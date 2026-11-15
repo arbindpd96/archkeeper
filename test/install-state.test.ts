@@ -1,7 +1,17 @@
-import { chmodSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { install } from '../src/cli/install.js';
+import { plannedWrites } from '../src/cli/apply-changes.js';
+import { install, planProject } from '../src/cli/install.js';
 import { PathSafetyError } from '../src/core/errors.js';
 import { canSymlink, tempDir, writeFiles } from './helpers.js';
 import { filesUnder, fixtureTree, OPTIONS } from './install-helpers.js';
@@ -65,5 +75,28 @@ describe('the kit state folders on disk', () => {
     writeFiles(dir, { [`${STATE}/local/.gitignore`]: '*\n!backup/\n' });
     install(dir, fixtureTree(), OPTIONS);
     expect(readFileSync(path.join(dir, STATE, 'local/.gitignore'), 'utf8')).toBe('*\n');
+  });
+
+  it('counts a lock a formatter laid out anew as unchanged, so a second apply writes nothing', () => {
+    const dir = tempDir();
+    install(dir, fixtureTree(), OPTIONS);
+    const lock = path.join(dir, STATE, 'lock.json');
+    const reformatted = JSON.stringify(JSON.parse(readFileSync(lock, 'utf8')), null, 4);
+    writeFileSync(lock, reformatted);
+    const plan = planProject(dir, fixtureTree(), OPTIONS);
+    expect(plannedWrites(realpathSync.native(dir), plan, TEST_BRAND)).toEqual([]);
+    expect(install(dir, fixtureTree(), OPTIONS, plan).applied.changed).toBe(false);
+    expect(readFileSync(lock, 'utf8')).toBe(reformatted);
+  });
+
+  it('removes the kit folders an update emptied once the lock is written, and keeps the state folders', () => {
+    const dir = tempDir();
+    const tree = fixtureTree();
+    install(dir, tree, OPTIONS);
+    const dropped = new Map([...tree].filter(([file]) => !file.startsWith('.claude/skills/')));
+    const { applied } = install(dir, dropped, { ...OPTIONS, ownable: () => true });
+    expect(applied.warnings).toEqual([]);
+    expect(readdirSync(path.join(dir, '.claude')).sort()).toEqual(['hooks', 'rules', 'settings.json']);
+    expect(readdirSync(path.join(dir, STATE, 'local/backup'))).toHaveLength(2);
   });
 });

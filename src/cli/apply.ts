@@ -3,9 +3,10 @@ import path from 'node:path';
 import { BRAND, type Brand } from '../core/brand.js';
 import { ApplyError, ArchkeeperError, PathSafetyError } from '../core/errors.js';
 import { HASH } from '../core/hash.js';
-import { blobHashes, type Lock, lockFilePath, sameLock } from '../core/lock.js';
-import type { Plan } from '../core/plan.js';
+import { blobHashes, type Lock } from '../core/lock.js';
 import { compareText, quoted } from '../core/text.js';
+import { type Applicable, type Change, changes, movedChanges } from './apply-changes.js';
+import { removeEmptiedFolders } from './apply-folders.js';
 import { ensureFolder, removeFile, removeFolders, writeAtomically } from './atomic-files.js';
 import {
   assertRealStateFolders,
@@ -16,8 +17,8 @@ import {
   restore,
   type SavedPath,
 } from './backup.js';
-import { baseFolder, compressed } from './blob-store.js';
-import { confinedPath, lstatOrUndefined, readConfined, readFileBytes } from './project-files.js';
+import { baseFolder } from './blob-store.js';
+import { confinedPath, lstatOrUndefined, readFileBytes } from './project-files.js';
 
 /** What an apply did: whether it wrote anything, where its backup is, and cleanup problems worth reporting. */
 export interface ApplyResult {
@@ -27,48 +28,8 @@ export interface ApplyResult {
   readonly warnings: readonly string[];
 }
 
-interface Change {
-  readonly relative: string;
-  readonly absolute: string;
-  /** The bytes to write, or null to delete the file. */
-  readonly data: Buffer | string | null;
-}
-
 const KEPT_BACKUPS = 3;
 const RUN_ID = /^\d{8}T\d{9}Z-[0-9a-f]{8}$/;
-
-// Blobs first and the lock last, so an interrupted run leaves the previous lock and the next run plans again.
-function changes(rootReal: string, plan: Plan, brand: Brand): Change[] {
-  const confined = (relative: string): string => confinedPath(rootReal, relative, 'written by the plan');
-  const blobs = [...plan.blobs].flatMap(([hash, content]) => {
-    const relative = `${baseFolder(brand)}/${hash}`;
-    const absolute = confined(relative);
-    return lstatOrUndefined(absolute) === undefined
-      ? [{ relative, absolute, data: compressed(content) }]
-      : [];
-  });
-  const writes = [...plan.writes].map(([relative, data]) => ({
-    relative,
-    absolute: confined(relative),
-    data,
-  }));
-  const lock = lockFilePath(brand);
-  const lockPath = confined(lock);
-  const current = readConfined(rootReal, lock, 'the kit lock');
-  const lockChange =
-    current?.kind === 'file' && sameLock(current.content, plan.lockText)
-      ? []
-      : [{ relative: lock, absolute: lockPath, data: plan.lockText }];
-  return [...blobs, ...writes, ...lockChange];
-}
-
-/**
- * The project paths applying `plan` writes, in the order it writes them: each missing base blob, each file of the
- * plan, then the lock when its text changes. Empty when the apply would write nothing.
- */
-export function plannedWrites(rootReal: string, plan: Plan, brand: Brand = BRAND): string[] {
-  return changes(rootReal, plan, brand).map((change) => change.relative);
-}
 
 function refuseUnwritable(paths: readonly SavedPath[]): void {
   const blocked = paths.find(({ saved }) => saved.type === 'symlink' || saved.type === 'other');
@@ -110,7 +71,8 @@ function applyChange(
     return;
   }
   ensureFolder(path.dirname(absolute), created);
-  writeAtomically(absolute, change.data, saved?.saved.type === 'file' ? saved.saved.mode : undefined);
+  const mode = change.mode ?? (saved?.saved.type === 'file' ? saved.saved.mode : undefined);
+  writeAtomically(absolute, change.data, mode);
 }
 
 // A path that was absent before the run is removed only while it holds exactly what the run wrote there, so a
@@ -255,19 +217,22 @@ function pruneBackups(rootReal: string, brand: Brand, current: string): string[]
 
 /**
  * Applies a plan all-or-nothing (#24). Every path it touches is backed up first under
- * `<state dir>/local/backup/<runId>/`; each write goes to a temp sibling renamed into place; any failure restores
- * each path the run reached to its earlier content and type and removes the folders the run created; the lock is
- * written last.
- * Base blobs are written only when absent, and unreferenced ones and all but the last 3 backups are removed.
+ * `<state dir>/local/backup/<runId>/`; each write goes to a temp sibling renamed into place, and each move writes
+ * its source's bytes and mode at its target before it deletes the source (ADR-0012); any failure restores each path
+ * the run reached to its earlier content and type and removes the folders the run created; the lock is written
+ * last, or deleted last when the plan's is null.
+ * Base blobs are written only when absent; once the lock is written, unreferenced blobs, all but the last 3 backups
+ * and the folders the run's deletes emptied are removed.
  */
-export function applyPlan(root: string, plan: Plan, brand: Brand = BRAND): ApplyResult {
+export function applyPlan(root: string, plan: Applicable, brand: Brand = BRAND): ApplyResult {
   const rootReal = realpathSync.native(root);
   assertRealStateFolders(rootReal, brand);
-  const planned = changes(rootReal, plan, brand);
-  if (planned.length === 0) return { changed: false, warnings: [] };
-  const current = currentPaths(planned);
+  const listed = changes(rootReal, plan, brand);
+  if (listed.length === 0) return { changed: false, warnings: [] };
+  const current = currentPaths(listed);
   refuseUnwritable(current);
   refuseChanged(current, plan.expected);
+  const planned = movedChanges(listed, current);
   const backup = beforeChanges(brand, () => backUp(rootReal, current, brand));
   const created: string[] = [];
   let reached = 0;
@@ -284,9 +249,11 @@ export function applyPlan(root: string, plan: Plan, brand: Brand = BRAND): Apply
     throw failure(error, planned[failing], backup, unrestored);
   }
   const run = path.posix.basename(backup.folder);
+  const deleted = planned.filter((change) => change.data === null).map((change) => change.relative);
   const warnings = [
     ...cleanup(baseFolder(brand), () => pruneBlobs(rootReal, plan.lock, brand)),
     ...cleanup(backupsFolder(brand), () => pruneBackups(rootReal, brand, run)),
+    ...removeEmptiedFolders(rootReal, deleted, brand),
   ];
   return { changed: true, backup: backup.folder, warnings };
 }
