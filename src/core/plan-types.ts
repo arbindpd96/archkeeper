@@ -12,17 +12,21 @@ export type PathState =
 /** The project as the planner sees it: the state of each path it asked for; a missing path is absent. */
 export type Snapshot = ReadonlyMap<string, PathState>;
 
+/** Every kind of planned operation (#21, ADR-0014), which the command reports list. */
+export const OP_KINDS = [
+  'create',
+  'insertBlock',
+  'replaceBlock',
+  'mergeJson',
+  'sidecar',
+  'adopt',
+  'skip',
+  'delete',
+  'respectRemoval',
+] as const;
+
 /** What one planned operation does (#21, ADR-0014). */
-export type OpKind =
-  | 'create'
-  | 'insertBlock'
-  | 'replaceBlock'
-  | 'mergeJson'
-  | 'sidecar'
-  | 'adopt'
-  | 'skip'
-  | 'delete'
-  | 'respectRemoval';
+export type OpKind = (typeof OP_KINDS)[number];
 
 /** One planned operation on a file, block or JSON entry, with the reason a user reads in the plan. */
 export interface PlanOp {

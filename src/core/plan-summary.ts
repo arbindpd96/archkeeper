@@ -4,10 +4,11 @@ import type { PlanOp } from './plan-types.js';
 import { sidecarPath } from './sidecar.js';
 import { compareText } from './text.js';
 
-/** How a path fares in a plan, as #27 groups it: created, modified, left with a sidecar, or left as it is. */
-export type PlanGroup = 'create' | 'modify' | 'conflict' | 'skip';
+/** The groups of a plan's paths, in the order a plan lists them (#27). */
+export const PLAN_GROUPS = ['create', 'modify', 'conflict', 'skip'] as const;
 
-const PLAN_GROUPS: readonly PlanGroup[] = ['create', 'modify', 'conflict', 'skip'];
+/** How a path fares in a plan, as #27 groups it: created, modified, left with a sidecar, or left as it is. */
+export type PlanGroup = (typeof PLAN_GROUPS)[number];
 
 /** One project path of a plan with its group and its operations. */
 export interface PathSummary {
