@@ -197,6 +197,13 @@ describe('module manifest schema', () => {
       'demo.tape',
       'kebab-case',
     ],
+    ['an absolute retired path', (m) => (m.retired = ['/etc/x.md']), 'retired[0]', 'use a relative path'],
+    [
+      'a retired path of names that are not portable',
+      (m) => (m.retired = ['docs/ſ.md']),
+      'retired[0]',
+      'ASCII',
+    ],
   ])('rejects %s', (_name, change, location, fix) => {
     const error = load(change);
     expect(error.file).toBe('modules/rich/module.json');

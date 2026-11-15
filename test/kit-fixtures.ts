@@ -54,6 +54,7 @@ export function richManifest(): ManifestData {
       { to: '.claude/settings.json', strategy: 'json', target: 'project' },
       { to: '.mcp.json', strategy: 'json', target: 'project' },
     ],
+    retired: ['{{brand.hookDir}}/old-guard.mjs', '.claude/skills/old-why/SKILL.md'],
     blocks: [{ file: 'AGENTS.md', id: 'rules', template: 'agents.md' }],
     hooks: [
       {

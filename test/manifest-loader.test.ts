@@ -187,6 +187,28 @@ describe('loadModule cross-field rules', () => {
     expect(error.hint).toContain(fix);
   });
 
+  it.each<[string, string, string]>([
+    ['a file in the state folder', '{{brand.stateDir}}/config.json', 'another folder'],
+    ['a sidecar', `CLAUDE.md${BRAND.sidecarSuffix}`, 'taken for one'],
+    ['a settings file in a subfolder', 'app/.claude/settings.json', 'only the root settings'],
+    ['a file in the hook folder that is no bundle', '{{brand.hookDir}}/notes.md', 'another folder'],
+    ['a file the module still writes', '.claude/skills/why/SKILL.md', 'remove it from retired'],
+    ['a bundle the module still registers', '{{ brand.hookDir }}/guard-bash.mjs', 'remove it from retired'],
+  ])('rejects %s as a retired file', (_name, path, fix) => {
+    const error = loadRich((m) => (m.retired = [path]));
+    expect([error.location, error.hint]).toEqual(['retired[0]', expect.stringContaining(fix)]);
+  });
+
+  it('accepts retired owned files and hook bundles, each listed once', () => {
+    const retired = ['{{brand.hookDir}}/old-guard.mjs', '{{ brand.rulesDir }}/old.md', 'docs/x.md'];
+    const read = memoryReader({
+      'modules/rich/module.json': JSON.stringify({ ...richManifest(), retired }),
+      ...richSources(),
+    });
+    expect(loadModule('rich', read).manifest.retired).toEqual(retired);
+    expect(loadRich((m) => (m.retired = ['docs/x.md', 'docs/x.md'])).location).toBe('retired[1]');
+  });
+
   it('accepts a committed .env template as the target of a template file', () => {
     const manifest = richManifest();
     entry(manifest, 'files', 1).to = '.env.example';

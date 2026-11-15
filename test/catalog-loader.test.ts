@@ -13,6 +13,30 @@ function failure(run: () => unknown): ManifestError {
   throw new Error('no ManifestError was thrown');
 }
 
+describe('loadCatalog and retired files (#40)', () => {
+  const presets = ['small', 'medium', 'full'];
+  const owner = plainManifest('owner', {
+    presets,
+    files: [{ from: 'skill.md', to: '.claude/skills/kept/SKILL.md', strategy: 'owned', target: 'project' }],
+  });
+  const load = (retired: readonly string[]): unknown => {
+    const files = kitFiles([owner, plainManifest('retiring', { presets, retired })], {
+      'modules/owner/files/skill.md': '# Kept\n',
+    });
+    return loadCatalog(['owner', 'retiring'], memoryReader(files));
+  };
+
+  it('rejects a retired file that another module still writes, in any case', () => {
+    const error = failure(() => load(['.claude/skills/KEPT/SKILL.md']));
+    expect([error.file, error.location]).toEqual(['modules/retiring/module.json', 'retired[0]']);
+    expect(error.message).toContain('is a file module owner still writes');
+  });
+
+  it('loads a catalog whose retired files no module writes', () => {
+    expect(load(['.claude/skills/gone/SKILL.md'])).toMatchObject({ defaultPreset: 'medium' });
+  });
+});
+
 describe('loadCatalog', () => {
   const small = plainManifest('base', { presets: ['small', 'medium', 'full'] });
 

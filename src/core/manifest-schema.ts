@@ -145,6 +145,10 @@ export const moduleManifestSchema = z
       file,
       'Every file the module writes, with its ownership strategy and target (ADR-0014, ADR-0016).',
     ),
+    retired: listOf(
+      targetPath,
+      'Owned files the module wrote in an earlier kit version, as targets such as {{brand.hookDir}}/old.mjs: update deletes each while the user has not changed it (ADR-0014).',
+    ),
     blocks: listOf(
       block,
       'Managed blocks rendered from templates into files declared with the blocks strategy.',

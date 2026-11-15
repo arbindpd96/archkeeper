@@ -44,10 +44,11 @@ v0.1 milestone M7 part A (issues #40 and #41): `update` takes kit fixes and conf
 - 2026-11-15 (item 1, build): `markdownTable` (`src/core/markdown-table.ts`) gives each column the width Prettier 3.9.9 measures for text below U+1100, one column per character and none for a combining diacritic (U+0300 to U+036F), checked against Prettier for every code point from U+0020 to U+10FF; the map's Layout leaves out a folder whose name holds a character at U+1100 or above, where Prettier's two-column characters (East Asian wide and fullwidth, emoji) start. Rejected: a Unicode width table in core, which costs bundle bytes for names rare in code folders; `/update-map` can still add such a folder (Open questions). Why: the brief's table helper; zero runtime dependencies (ADR-0011).
 - 2026-11-15 (item 1, build): `sameLock` in `src/core/lock.ts` compares the lock on disk with the planned one as canonical JSON after the exact LF check, and the apply decides whether to write the lock with it, so `plannedWrites` (and `update --check` with it) never counts a lock a formatter laid out anew. Why: the brief's first question; `prettier --write .` folds a short `modules` list onto one line.
 - 2026-11-15 (item 1, measured): always-on context after the padding, small 1,122, medium 1,844, full 2,094 tokens (were 1,098, 1,818, 2,068), largest on mixed; tarball 256.1 kB of 300 kB.
+- 2026-11-15 (item 1, build): a `retired` entry passes the rules a `files[].to` target passes, except that a bundle in the hook folder, `{{brand.hookDir}}/<id>.mjs`, is allowed, since templates may not target that folder; it may name no file or hook bundle its own module writes (a manifest rule) or any module of the catalog writes (`retiredClash`, which `loadCatalog` runs), compared as target templates in folded case. Why: update deletes a retired file while it is unchanged, so no module may still own one; hook bundles are what a kit retires most.
 
 ## Done
 
-Nothing yet: the plan above is recorded, and the build starts with item 1.
+- [x] Item 1, update's core: Prettier-stable kit Markdown, `markdownTable`, `sameLock` and the Prettier test (5b63441); manifest `retired` with its rules and catalog check (the next commit).
 
 ## Next step
 
