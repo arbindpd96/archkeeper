@@ -1,4 +1,4 @@
-import type { Brand } from './brand.js';
+import { type Brand, slugNames } from './brand.js';
 import { MCP_FILE, SETTINGS_FILE } from './manifest-schema.js';
 import { foldedPath as folded } from './paths.js';
 
@@ -71,7 +71,10 @@ function personalFile(name: string): TargetProblem | undefined {
 }
 
 function kitName(name: string, folders: KitFolders): TargetProblem | undefined {
-  const suffixes = [folders.sidecarSuffix, ...folders.legacySlugs.map((slug) => `.${slug}-new`)];
+  const suffixes = [
+    folders.sidecarSuffix,
+    ...folders.legacySlugs.map((slug) => slugNames(slug).sidecarSuffix),
+  ];
   const segments = name.split('/');
   const suffix = suffixes.find((candidate) =>
     segments.some((segment) => segment.endsWith(folded(candidate))),

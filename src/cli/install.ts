@@ -5,7 +5,8 @@ import { LockError } from '../core/errors.js';
 import { exactHash, HASH } from '../core/hash.js';
 import { type KitId, type Lock, lockFilePath, type LockRead, readLock } from '../core/lock.js';
 import { rebuildLock } from '../core/lock-rebuild.js';
-import { type Plan, planInstall, snapshotPaths } from '../core/plan.js';
+import { planKeepingRegistered } from '../core/ownable.js';
+import { type Plan, snapshotPaths } from '../core/plan.js';
 import type { Ownable } from '../core/plan-types.js';
 import type { RenderTree } from '../core/render-tree.js';
 import { type ApplyResult, applyPlan } from './apply.js';
@@ -88,9 +89,10 @@ export function previousLock(root: string, kit: KitId, brand: Brand = BRAND): Lo
 
 /**
  * Plans an install against the project at `root` without writing anything: reads the lock (rebuilding one that
- * a git merge left with conflict markers), takes a snapshot of every path the plan needs, and plans (#21). The
- * plan's `expected` also records the lock as read, so an apply refuses a lock that changed since, such as one a
- * newer kit wrote meanwhile (ADR-0014: a downgrade cannot rewrite a newer install).
+ * a git merge left with conflict markers), takes a snapshot of every path the plan needs, and plans (#21), keeping
+ * each hook script a kept registration still runs. The plan's `expected` also records the lock as read, so an
+ * apply refuses a lock that changed since, such as one a newer kit wrote meanwhile (ADR-0014: a downgrade cannot
+ * rewrite a newer install).
  */
 export function planProject(root: string, tree: RenderTree, options: InstallOptions): Plan {
   const brand = options.brand ?? BRAND;
@@ -103,7 +105,7 @@ export function planProject(root: string, tree: RenderTree, options: InstallOpti
     read?.conflicted === true
       ? rebuildLock(read.sides, snapshot, blobNames(rootReal, brand), brand)
       : read?.lock;
-  const plan = planInstall(tree, snapshot, lock, {
+  const plan = planKeepingRegistered(tree, snapshot, lock, {
     kit: options.kit,
     modules: options.modules,
     brand,
