@@ -90,6 +90,8 @@ describe("update checks init's warnings about what the hooks would run (#37, #38
     const quiet = await runUpdate(dir, [], { interactive: true });
     expect([quiet.code, quiet.asked]).toEqual([0, []]);
     expect(quiet.stderr).toContain(commands);
+    const dry = await runUpdate(dir, ['--dry-run'], { ...NEXT, interactive: true });
+    expect([dry.code, dry.asked, dry.stderr.includes(commands)]).toEqual([0, [], true]);
     const asked = await runUpdate(dir, [], { ...NEXT, interactive: true, answers: [false] });
     expect(asked.asked).toEqual(['Continue, letting the hooks run these commands?']);
     expect(asked.defaults).toEqual([false]);
