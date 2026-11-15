@@ -7,6 +7,8 @@ export interface UpdateFlags {
   readonly dryRun?: boolean;
   /** Write nothing, and exit 1 when update would change anything, else 2 while a sidecar waits, else 0. */
   readonly check?: boolean;
+  /** The one project path to put back from the running kit (ADR-0014), with forward slashes. */
+  readonly restore?: string;
   readonly verbose?: boolean;
 }
 

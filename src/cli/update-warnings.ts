@@ -32,10 +32,15 @@ function gapWarnings(run: UpdateRun, planned: UpdatePlanned): string[] {
   return gaps.map((gap) => gapWarning(gap, run.brand));
 }
 
-function leftOutWarnings(planned: UpdatePlanned, brand: Brand): string[] {
-  const config = configPath(brand);
-  const guards = guardsLeftOut(planned.next.config);
-  const optedOut = planned.optedOut;
+// What the config leaves out, which update removes; --restore removes nothing, so it has no such warning or question.
+function leftOut(run: UpdateRun, planned: UpdatePlanned): readonly [guards: string[], optedOut: string[]] {
+  if (run.flags.restore !== undefined) return [[], []];
+  return [guardsLeftOut(planned.next.config), [...planned.optedOut]];
+}
+
+function leftOutWarnings(run: UpdateRun, planned: UpdatePlanned): string[] {
+  const config = configPath(run.brand);
+  const [guards, optedOut] = leftOut(run, planned);
   return [
     ...(guards.length === 0
       ? []
@@ -52,13 +57,13 @@ function leftOutWarnings(planned: UpdatePlanned, brand: Brand): string[] {
 
 /**
  * The warnings update prints under its plan on every run (#40, ADR-0014, ADR-0015): guard modules the config leaves
- * out and optOut entries the lock does not record yet, each safety deny rule or guard the settings lack or removed[]
- * lists unless optOut names it, then init's warnings about what the hooks would run without asking: the config's
- * commands, the tools a repository ships in `node_modules` or `.venv`, and the sandbox.
+ * out and optOut entries the lock does not record yet, unless `--restore` runs, each safety deny rule or guard the
+ * settings lack or removed[] lists unless optOut names it, then init's warnings about what the hooks would run
+ * without asking: the config's commands, the tools a repository ships in `node_modules` or `.venv`, and the sandbox.
  */
 export function updateWarnings(run: UpdateRun, planned: UpdatePlanned): string[] {
   return [
-    ...leftOutWarnings(planned, run.brand),
+    ...leftOutWarnings(run, planned),
     ...gapWarnings(run, planned),
     ...configCommandWarnings(planned, run.brand),
   ];
@@ -69,8 +74,7 @@ export function updateWarnings(run: UpdateRun, planned: UpdatePlanned): string[]
  * the hooks would run, each defaulting to no on a terminal, then for the yes, which a scripted run gives with --yes.
  */
 export async function goAheadUpdate(run: UpdateRun, planned: UpdatePlanned): Promise<boolean> {
-  const leftOut = [...guardsLeftOut(planned.next.config), ...planned.optedOut];
-  if (!(await goOnWithoutGuards(run.asking, leftOut))) return false;
+  if (!(await goOnWithoutGuards(run.asking, leftOut(run, planned).flat()))) return false;
   if (!(await goOnWithCommands(run.asking, configCommandWarnings(planned, run.brand)))) return false;
   return confirmApply(run.asking, 'update');
 }

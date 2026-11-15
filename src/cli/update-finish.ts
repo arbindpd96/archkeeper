@@ -45,6 +45,20 @@ export function finishCheck(run: UpdateRun, planned: UpdatePlanned): number {
   return exitCode;
 }
 
+/**
+ * `--restore <path>` with nothing to put back (#40): every block, entry or file the kit writes there is present, so
+ * it says why, writes nothing, the lock included, and exits 0.
+ */
+export function finishNoRestore(run: UpdateRun, planned: UpdatePlanned): number {
+  const restore = run.flags.restore ?? '';
+  const reasons = planned.plan.ops.filter((op) => op.path === restore).map((op) => op.reason);
+  const why = [...new Set(reasons)].join('; ') || 'the kit writes nothing there that is missing';
+  run.asking.report.say();
+  run.asking.report.say(escapeUnprintable(`Nothing to restore in ${restore}: ${why}.`));
+  printUpdateJson(run, planned, null, { exitCode: 0, nextSteps: [] });
+  return 0;
+}
+
 /** `--dry-run` (#40): a unified diff of every file the plan writes, the config included, and nothing written. */
 export function finishUpdateDryRun(run: UpdateRun, planned: UpdatePlanned): number {
   sayDiffs(run, planned);
