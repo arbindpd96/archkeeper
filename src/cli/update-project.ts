@@ -1,13 +1,14 @@
 import { detectStack } from '../core/detect.js';
-import { lockFilePath } from '../core/lock.js';
+import { emptyLock, lockFilePath } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { catalogOwnable } from '../core/ownable.js';
 import type { Plan } from '../core/plan.js';
 import { render, type RenderTree } from '../core/render.js';
+import { planRestore } from '../core/restore-plan.js';
 import { planUpdate } from '../core/update-plan.js';
 import { plannedWrites } from './apply-changes.js';
 import { ownedHooks } from './init-answers.js';
-import { withConfig } from './init-config.js';
+import { type NextConfig, withConfig } from './init-config.js';
 import { toolRisks } from './init-config-commands.js';
 import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';
 import { warnProblems } from './init-report.js';
@@ -28,20 +29,37 @@ interface Planning {
   readonly tree: RenderTree;
   readonly project: UpdateProject;
   readonly modules: readonly string[];
-}
-
-// The catalog's Ownable, selected modules or not, so what a module the config now leaves out wrote goes while the
-// user left it as the kit wrote it (ADR-0014).
-function updatePlan(run: UpdateRun, { tree, project, modules }: Planning): Plan {
-  const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
-  const ownable = catalogOwnable(manifests, run.brand);
-  const context = { kit: run.kit, modules, brand: run.brand };
-  return planUpdate({ tree, snapshot: project.snapshot, lock: project.lock, ownable }, context);
+  readonly state: UpdateState;
+  readonly next: NextConfig;
 }
 
 // The apply refuses a lock that changed since it was read, such as one a newer kit wrote meanwhile.
 function withLockRead(plan: Plan, run: UpdateRun, state: UpdateState): Plan {
   return { ...plan, expected: new Map(plan.expected).set(lockFilePath(run.brand), state.hash) };
+}
+
+// The catalog's Ownable, selected modules or not, so what a module the config now leaves out wrote goes while the
+// user left it as the kit wrote it (ADR-0014), and the config joins the plan; --restore puts back one path and
+// changes nothing else.
+function updatePlan(run: UpdateRun, { tree, project, modules, state, next }: Planning): Plan {
+  const context = { kit: run.kit, modules, brand: run.brand };
+  const { restore } = run.flags;
+  const { snapshot } = project;
+  if (restore !== undefined) {
+    const lock = project.lock ?? emptyLock(run.kit, modules);
+    return withLockRead(planRestore(restore, { tree, snapshot, lock }, context), run, state);
+  }
+  const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
+  const ownable = catalogOwnable(manifests, run.brand);
+  const plan = planUpdate({ tree, snapshot, lock: project.lock, ownable }, context);
+  return withLockRead(withConfig(plan, next, state.existing, run.brand), run, state);
+}
+
+// A restore with nothing to put back writes nothing, not even a lock whose bases it would refresh.
+function writtenBy(run: UpdateRun, plan: Plan): string[] {
+  const { restore } = run.flags;
+  if (restore !== undefined && !plan.writes.has(restore)) return [];
+  return plannedWrites(run.rootReal, plan, run.brand);
 }
 
 function settingsAfter(plan: Plan, project: UpdateProject): string | undefined {
@@ -70,13 +88,12 @@ export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const values = initValues(run, profile, stack, { kits, lock: lockAsRead(state) });
   const tree = treeToWrite(run, render(kits, { stack, options, tools, values }, run.brand));
   const project = readProject(run, tree, state);
-  const updated = updatePlan(run, { tree, project, modules });
-  const plan = withLockRead(withConfig(updated, next, state.existing, run.brand), run, state);
+  const plan = updatePlan(run, { tree, project, modules, state, next });
   const optedOut = unrecordedOptOuts(optOutsOf(kits, options, run.brand), project.lock, plan.ops);
   const hooksKept = ownedHooks(plan.lock, run.brand);
   const { existing } = state;
   const { dropped } = resolution;
-  const written = plannedWrites(run.rootReal, plan, run.brand);
+  const written = writtenBy(run, plan);
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
   const from = project.lock?.kit.version ?? null;
   const risks = toolRisks(run, { modules, hooksKept, next });

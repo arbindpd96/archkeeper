@@ -1,9 +1,12 @@
-import { escapeUnprintable } from '../core/text.js';
+import path from 'node:path';
+import { UsageError } from '../core/errors.js';
+import { pathSafetyProblem } from '../core/path-safety.js';
+import { escapeUnprintable, quoted } from '../core/text.js';
 import type { CommandSetup, Session } from './context.js';
 import { presetLine } from './init-answers.js';
 import { droppedLines, type Reporter, reporterFor } from './init-report.js';
 import { projectRoot } from './project-root.js';
-import { applyUpdate, finishCheck, finishUpdateDryRun } from './update-finish.js';
+import { applyUpdate, finishCheck, finishNoRestore, finishUpdateDryRun } from './update-finish.js';
 import { planUpdateRun } from './update-project.js';
 import { updatePlanLines } from './update-report.js';
 import type { UpdateFlags, UpdatePlanned, UpdateRun } from './update-run.js';
@@ -25,9 +28,32 @@ function recording(report: Reporter, warnings: string[]): Reporter {
   };
 }
 
-function startUpdate(session: Session, flags: UpdateFlags): UpdateRun {
+function refusedRestore(given: string, problem: string, hint: string): UsageError {
+  return new UsageError({ file: '--restore', location: quoted(given), problem, hint });
+}
+
+// --restore names a project path as the kit writes it, so a shell's ./ or a Windows separator is taken away; a path
+// outside the project, or one the kit would never write, is refused before anything is read.
+function updateFlags(given: UpdateFlags): UpdateFlags {
+  const { restore } = given;
+  if (restore === undefined) return given;
+  if (given.check === true) {
+    const hint = 'run update --check and update --restore <path> one at a time';
+    throw refusedRestore(restore, 'cannot go with --check, which writes nothing', hint);
+  }
+  const normal = path.posix.normalize(restore.replaceAll('\\', '/'));
+  const problem = pathSafetyProblem(normal);
+  if (problem !== undefined) {
+    const hint = 'name a project path as the kit writes it, such as CLAUDE.md';
+    throw refusedRestore(restore, `is refused: it ${problem}`, hint);
+  }
+  return { ...given, restore: normal };
+}
+
+function startUpdate(session: Session, given: UpdateFlags): UpdateRun {
   const { context, info } = session;
   const globals = session.flags();
+  const flags = updateFlags(given);
   const [root, rootReal] = projectRoot(context, globals.cwd, 'update');
   const [json, yes] = [globals.json === true, globals.yes === true];
   const warnings: string[] = [];
@@ -46,15 +72,19 @@ function startUpdate(session: Session, flags: UpdateFlags): UpdateRun {
   };
 }
 
-// The kit version a run moves the project to, when the lock names another one or there is none yet.
-function kitLines(from: string | null, to: string): string[] {
+// The kit version a run moves the project to, when the lock names another one or there is none yet; --restore
+// moves no version, and takes the one path from the running kit.
+function kitLines(run: UpdateRun, from: string | null): string[] {
+  const to = run.kit.version;
+  const { restore } = run.flags;
+  if (restore !== undefined) return [`Restore: ${restore}, as ${run.brand.displayName} ${to} writes it`];
   if (from === null) return [`Kit: ${to}, with no lock yet`];
   return from === to ? [] : [`Kit: ${from} to ${to}`];
 }
 
 function showPlan(run: UpdateRun, planned: UpdatePlanned): void {
   const { say, paint, warn } = run.asking.report;
-  for (const line of kitLines(planned.from, run.kit.version)) say(line);
+  for (const line of kitLines(run, planned.from)) say(escapeUnprintable(line));
   say(presetLine(planned.next.config.preset));
   say(`Stack: ${planned.stack.join(', ') || 'none'}`);
   say(`Modules: ${planned.modules.join(', ')}`);
@@ -71,6 +101,8 @@ async function runUpdate(run: UpdateRun): Promise<number> {
   const planned = planUpdateRun(run);
   showPlan(run, planned);
   if (run.flags.check === true) return finishCheck(run, planned);
+  const { restore } = run.flags;
+  if (restore !== undefined && !planned.plan.writes.has(restore)) return finishNoRestore(run, planned);
   if (run.flags.dryRun === true) return finishUpdateDryRun(run, planned);
   if (planned.written.length > 0 && !(await goAheadUpdate(run, planned))) {
     say('Cancelled. Nothing was written.');
@@ -80,9 +112,9 @@ async function runUpdate(run: UpdateRun): Promise<number> {
 }
 
 /**
- * `update` (#40): re-renders from the config with the running kit, never overwriting a user edit, shows the plan and
- * its warnings, then `--check`, the `--dry-run` diff, or, after a yes, the apply; scripted with --yes, --json or no
- * terminal.
+ * `update` (#40): re-renders from the config with the running kit, never overwriting a user edit, or with
+ * `--restore <path>` puts the kit content back at that one path; shows the plan and its warnings, then `--check`, the
+ * `--dry-run` diff, or, after a yes, the apply; scripted with --yes, --json or no terminal.
  */
 export const setupUpdate: CommandSetup = (command, session) => {
   command
@@ -90,6 +122,10 @@ export const setupUpdate: CommandSetup = (command, session) => {
     .option(
       '--check',
       'Write nothing; exit 1 when update would change anything, else 2 while a sidecar waits',
+    )
+    .option(
+      '--restore <path>',
+      'Put the kit content back at one path, after a backup, and change nothing else',
     )
     .option('--verbose', 'List every file in the plan instead of a summary by folder')
     .addHelpText('after', EXIT_HELP)
