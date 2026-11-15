@@ -21,7 +21,7 @@ import {
 } from './init-answers.js';
 import { type ExistingConfig, readExistingConfig, withConfig } from './init-config.js';
 import { configCommandWarnings, goOnWithCommands, toolRisks } from './init-config-commands.js';
-import { plannedWrites } from './apply.js';
+import { plannedWrites } from './apply-changes.js';
 import { applyPlanned, finishDryRun } from './init-finish.js';
 import {
   condensedPlanLines,
