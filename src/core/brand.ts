@@ -23,6 +23,24 @@ export interface Brand {
   readonly legacySlugs: readonly string[];
 }
 
+/** The names a slug gives the kit in a project: its marker prefix, state, hook and rules folders and sidecar suffix. */
+export type SlugNames = Pick<Brand, 'markerPrefix' | 'stateDir' | 'hookDir' | 'rulesDir' | 'sidecarSuffix'>;
+
+/**
+ * The names `slug` gives the kit in a project (ADR-0012), for each legacy slug that `update` migrates from. BRAND
+ * spells its own the same way rather than call this, which would cost every hook bundle 64 bytes; a test holds
+ * the two equal.
+ */
+export function slugNames(slug: string): SlugNames {
+  return {
+    markerPrefix: slug,
+    stateDir: `.${slug}`,
+    hookDir: `.claude/hooks/${slug}`,
+    rulesDir: `.claude/rules/${slug}`,
+    sidecarSuffix: `.${slug}-new`,
+  };
+}
+
 /** The product's brand: the only place the slug is written (ADR-0012); `check-brand` enforces it. */
 export const BRAND: Brand = Object.freeze({
   npmName: SLUG,

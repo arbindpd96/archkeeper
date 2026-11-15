@@ -1,5 +1,6 @@
 import { BRAND, type Brand } from './brand.js';
 import { planBlocks } from './blocks-plan.js';
+import { caseClash, foldedPaths } from './case-clash.js';
 import { PathSafetyError, RenderError } from './errors.js';
 import { planFile } from './file-plan.js';
 import { contentHash, exactHash } from './hash.js';
@@ -59,7 +60,8 @@ function stateHash(state: PathState | undefined): string | null {
 
 /** The kit's own `.gitattributes` block, which marks the base blobs as binary and generated (ADR-0014). */
 export const STATE_BLOCK = 'base-blobs';
-const GITATTRIBUTES_FILE = '.gitattributes';
+/** The file that holds {@link STATE_BLOCK}. */
+export const GITATTRIBUTES_FILE = '.gitattributes';
 
 function stateBlock(brand: Brand): RenderedEntry {
   const content = `${brand.stateDir}/base/** binary linguist-generated\n`;
@@ -105,6 +107,8 @@ interface Planning {
   readonly removed: ReadonlySet<string>;
   /** What a hook script holds once the plan is applied, known once the owned files are planned. */
   readonly script: (path: string) => ScriptState;
+  /** Each rendered path by its folded form, to find lock paths that name the same file on macOS and Windows. */
+  readonly folded: ReadonlyMap<string, string>;
 }
 
 // The lock is untrusted, so a lock entry may not name the kit's own state, such as the lock or a blob.
@@ -132,6 +136,8 @@ function strategyOf({ tree, lock }: Planning, path: string): Strategy {
 function planPath(input: Planning, path: string): PathOutcome {
   const { tree, snapshot, lock, brand, ownable, removed } = input;
   assertPlannable(path, tree.has(path), brand);
+  const clash = caseClash(path, input.folded, lock);
+  if (clash !== undefined) return clash;
   const entries = tree.get(path) ?? [];
   const strategy = strategyOf(input, path);
   const state = snapshot.get(path);
@@ -259,6 +265,7 @@ export function planInstall(
     ownable: context.ownable ?? (() => false),
     script: () => 'other',
     removed,
+    folded: foldedPaths(full.keys()),
   };
   const paths = [...new Set([...full.keys(), ...lockPaths(previous)])].sort(compareText);
   const plan = assemble(planPaths(input, paths), previous, context, brand);

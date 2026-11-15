@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRAND } from '../src/core/brand.js';
+import { BRAND, slugNames } from '../src/core/brand.js';
 
 const RESERVED_PREFIXES = ['claude-', 'anthropic-', 'anthropics-', 'cc-plugin-'];
 const RESERVED_NAMES = new Set(['claude', 'anthropic', 'anthropics', 'claude-code', 'claude-mods']);
@@ -41,6 +41,11 @@ describe('BRAND', () => {
     expect(BRAND.rulesDir).toBe(`.claude/rules/${BRAND.npmName}`);
     expect(BRAND.markerPrefix).toBe(BRAND.npmName);
     expect(BRAND.sidecarSuffix).toBe(`.${BRAND.npmName}-new`);
+  });
+
+  it('spells its own names as slugNames derives the names of a legacy slug, so the two never drift', () => {
+    const { markerPrefix, stateDir, hookDir, rulesDir, sidecarSuffix } = BRAND;
+    expect(slugNames(BRAND.npmName)).toEqual({ markerPrefix, stateDir, hookDir, rulesDir, sidecarSuffix });
   });
 
   it('carries the non-affiliation disclaimer', () => {

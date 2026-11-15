@@ -6,7 +6,6 @@ import { type ProblemReport, UsageError } from '../core/errors.js';
 import { withoutImportedBlocks, withoutRefusedImports } from '../core/import-blocks.js';
 import { optOutOwnable } from '../core/opt-out.js';
 import { condensePlan, summarizePlan } from '../core/plan-summary.js';
-import type { Plan } from '../core/plan.js';
 import { render, type RenderTree } from '../core/render.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
@@ -40,13 +39,7 @@ import {
 import { type InitFlags, type InitRun, type Planned, textAt } from './init-run.js';
 import { settleModules } from './init-tools.js';
 import { initValues } from './init-values.js';
-import {
-  keepingRegisteredScripts,
-  type ModuleOptOut,
-  optOutsOf,
-  unknownOptOutReports,
-  unrecordedOptOuts,
-} from './init-opt-out.js';
+import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';
 import { planProject, previousLock } from './install.js';
 import { lstatOrUndefined } from './project-files.js';
 import { projectView } from './project-view.js';
@@ -182,18 +175,9 @@ async function planInit(
   const lock = previousLock(run.rootReal, run.kit, run.brand);
   const values = initValues(run, profile, stack, { kits, lock });
   const tree = treeToWrite(run, render(kits, { stack, options, tools, values }, run.brand));
-  const planWith = (entries: readonly ModuleOptOut[]): Plan =>
-    planProject(run.rootReal, tree, {
-      kit: run.kit,
-      modules,
-      brand: run.brand,
-      ownable: optOutOwnable(entries),
-    });
-  const everyOptOut = optOutsOf(kits, options, run.brand);
-  const firstPlan = planWith(everyOptOut);
-  // A second plan keeps the bundles that guard registrations the user changed, and the first plan kept, still run.
-  const optOuts = keepingRegisteredScripts(everyOptOut, firstPlan.ops);
-  const installPlan = optOuts === everyOptOut ? firstPlan : planWith(optOuts);
+  const optOuts = optOutsOf(kits, options, run.brand);
+  const ownable = optOutOwnable(optOuts);
+  const installPlan = planProject(run.rootReal, tree, { kit: run.kit, modules, brand: run.brand, ownable });
   const optedOut = unrecordedOptOuts(optOuts, lock, installPlan.ops);
   const plan = withConfig(installPlan, next, existing, run.brand);
   const written = plannedWrites(run.rootReal, plan, run.brand);
