@@ -212,12 +212,12 @@ export function presetLine(preset: string): string {
   return `Preset: ${preset} (${tokens(preset)})`;
 }
 
-/** Asks for a yes before init writes (#27); without a terminal, --yes is that yes, and its absence is an error. */
-export async function confirmApply(asking: Asking): Promise<boolean> {
+/** Asks for a yes before `command` writes (#27); without a terminal, --yes is that yes, and its absence is an error. */
+export async function confirmApply(asking: Asking, command = 'init'): Promise<boolean> {
   if (asking.yes) return true;
   if (!asking.interactive) {
     throw new UsageError({
-      file: 'init',
+      file: command,
       location: '',
       problem: asking.json
         ? 'needs a yes to write, and --json runs without questions'

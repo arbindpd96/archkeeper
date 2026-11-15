@@ -9,8 +9,10 @@ import {
 import { ConfigError, type ProblemReport } from './errors.js';
 import { checkSchema, jsonPath } from './issues.js';
 import { isRecord, parseJson } from './json.js';
+import { SEMVER } from './version.js';
 
 const CONFIG_SCHEMA = 'schema/config.schema.json';
+const SCHEMA_CDN = 'https://cdn.jsdelivr.net/npm/';
 
 /** A project config together with the warnings about keys the kit does not know. */
 export interface ParsedConfig {
@@ -28,7 +30,21 @@ export function configPath(brand: Brand = BRAND): string {
  * Editors fetch it; the kit never does (ADR-0018). Pinned to the version, so it always matches the kit that wrote it.
  */
 export function configSchemaUrl(version: string, brand: Brand = BRAND): string {
-  return `https://cdn.jsdelivr.net/npm/${brand.npmName}@${version}/${CONFIG_SCHEMA}`;
+  return `${SCHEMA_CDN}${brand.npmName}@${version}/${CONFIG_SCHEMA}`;
+}
+
+/**
+ * The kit version a config's `$schema` pins when the kit wrote it, `configSchemaUrl` of any version under the brand's
+ * npm name or a legacy slug; undefined for any other value, which is the user's.
+ */
+export function kitSchemaVersion(url: string, brand: Brand = BRAND): string | undefined {
+  const suffix = `/${CONFIG_SCHEMA}`;
+  if (!url.startsWith(SCHEMA_CDN) || !url.endsWith(suffix)) return undefined;
+  const pinned = url.slice(SCHEMA_CDN.length, -suffix.length);
+  const at = pinned.lastIndexOf('@');
+  const version = pinned.slice(at + 1);
+  const named = [brand.npmName, ...brand.legacySlugs].includes(pinned.slice(0, at));
+  return named && SEMVER.test(version) ? version : undefined;
 }
 
 function unknownKeys(value: unknown, known: readonly string[], path: readonly string[]): string[] {

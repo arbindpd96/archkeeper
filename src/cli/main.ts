@@ -13,12 +13,16 @@ import { setupInit } from './init.js';
 import { packageRoot, readKit } from './kit.js';
 import { PROCESS_OUTPUT, printError, styled } from './output.js';
 import { CLACK_PROMPTER } from './prompts.js';
+import { setupUpdate } from './update.js';
 
 export type { PackageInfo } from './context.js';
 export type { CliOutput } from './output.js';
 
 /** The options and action of each command in the registry, by name. */
-const SETUPS: ReadonlyMap<string, CommandSetup> = new Map([['init', setupInit]]);
+const SETUPS: ReadonlyMap<string, CommandSetup> = new Map([
+  ['init', setupInit],
+  ['update', setupUpdate],
+]);
 
 // Every run registers every command, so a registry entry without a setup fails the first test that runs main.
 function setupOf(name: string): CommandSetup {

@@ -1,0 +1,30 @@
+import type { ResolvedOptions } from '../core/options.js';
+import type { ExistingConfig } from './init-config.js';
+import type { InitRun, Planned } from './init-run.js';
+
+/** The flags of `update` itself (#40); the global ones come from the session. */
+export interface UpdateFlags {
+  readonly dryRun?: boolean;
+  /** Write nothing, and exit 1 when update would change anything, else 2 while a sidecar waits, else 0. */
+  readonly check?: boolean;
+  readonly verbose?: boolean;
+}
+
+/** One run of `update`: init's run with update's flags, and every warning it printed, for `--json`. */
+export interface UpdateRun extends Omit<InitRun, 'flags'> {
+  readonly flags: UpdateFlags;
+  readonly warnings: string[];
+}
+
+/**
+ * What update planned, in init's shape: the config on disk, which update needs, and the one it leaves, the modules,
+ * the tree and the plan, plus the kit version that wrote the lock and what the warnings read.
+ */
+export interface UpdatePlanned extends Planned {
+  readonly existing: ExistingConfig;
+  /** The kit version that wrote the lock as read, or null without a lock. */
+  readonly from: string | null;
+  readonly options: ResolvedOptions;
+  /** The text of `.claude/settings.json` once the plan is applied, or undefined when there is none. */
+  readonly settings: string | undefined;
+}

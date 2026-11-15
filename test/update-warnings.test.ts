@@ -1,0 +1,114 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { fixtureCopy, writeFiles } from './helpers.js';
+import { projectText } from './install-helpers.js';
+import { runInit, runUpdate } from './init-helpers.js';
+import { TEST_BRAND } from './kit-fixtures.js';
+import { CONFIG, configure, edit, LOCK, NEXT, read, SETTINGS } from './update-helpers.js';
+
+const GUARD_BASH = path.join(TEST_BRAND.hookDir, 'guard-bash.mjs');
+const RESTORE = `run update --restore ${SETTINGS} to put it back, or name it in options.safety.optOut in ${CONFIG} to leave it out on purpose`;
+
+async function initialised(): Promise<string> {
+  const { dir } = fixtureCopy('ts-app');
+  expect((await runInit(dir, ['--yes'])).code).toBe(0);
+  return dir;
+}
+
+describe('update warns on every run about each safety gap (#40, ADR-0014)', () => {
+  it('names each deny rule and guard the user deleted, which update never adds back', async () => {
+    const dir = await initialised();
+    edit(dir, SETTINGS, (text) => text.replace('      "Bash(rm -rf:*)",\n', ''));
+    for (const run of [1, 2]) {
+      const result = await runUpdate(dir, ['--yes']);
+      expect(result.code, `run ${String(run)}`).toBe(0);
+      expect(result.stderr).toContain(
+        `Warning: the safety deny rule Bash(rm -rf:*) is in removed[] of ${LOCK}, so update never adds it back; ${RESTORE}\n`,
+      );
+    }
+    expect(read(dir, SETTINGS)).not.toContain('"Bash(rm -rf:*)"');
+  });
+
+  it('names no gap that optOut names, and none while the settings hold every rule and guard', async () => {
+    const dir = await initialised();
+    expect((await runUpdate(dir, ['--yes'])).stderr).toBe('');
+    edit(dir, SETTINGS, (text) => text.replace('      "Bash(rm -rf:*)",\n', ''));
+    configure(dir, { options: { safety: { optOut: ['Bash(rm -rf:*)'] } } });
+    const first = await runUpdate(dir, ['--yes']);
+    expect(first.code).toBe(0);
+    expect(first.stderr).toBe(
+      `Warning: optOut in ${CONFIG} leaves out safety: Bash(rm -rf:*), so update removes these protections for everyone who runs update with this config\n`,
+    );
+    expect((await runUpdate(dir, ['--yes'])).stderr).toBe('');
+  });
+});
+
+describe('update asks about the guards it would take out, defaulting to no (#40)', () => {
+  it('asks before it removes the guards a config leaves out, and a no writes nothing', async () => {
+    const dir = await initialised();
+    configure(dir, { modules: { remove: ['safety'] } });
+    const before = projectText(dir);
+    const result = await runUpdate(dir, [], { interactive: true, answers: [false] });
+    expect(result.asked).toEqual(['Continue without safety?']);
+    expect(result.defaults).toEqual([false]);
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain('Cancelled. Nothing was written.');
+    expect(result.stderr).toContain(
+      `modules.remove in ${CONFIG} leaves out safety, so update removes the guards and deny rules it installed that you did not change`,
+    );
+    expect(projectText(dir)).toBe(before);
+    const removed = await runUpdate(dir, ['--yes']);
+    expect(removed.code).toBe(0);
+    expect(existsSync(path.join(dir, GUARD_BASH))).toBe(false);
+    expect(read(dir, SETTINGS)).not.toContain('Bash(rm -rf:*)');
+    expect(removed.stdout).toContain(
+      `  removes   ${SETTINGS} permissions.deny Bash(rm -rf:*): the kit no longer writes it; unchanged since the kit wrote it, so it is removed\n`,
+    );
+  });
+
+  it('asks before it takes out what a new optOut entry names, defaulting to no', async () => {
+    const dir = await initialised();
+    configure(dir, { options: { safety: { optOut: ['guard-bash'] } } });
+    const result = await runUpdate(dir, [], { interactive: true, answers: [false] });
+    expect(result.asked).toEqual(['Continue without safety: guard-bash?']);
+    expect(result.defaults).toEqual([false]);
+    expect(result.stderr).toContain(
+      `optOut in ${CONFIG} leaves out safety: guard-bash, so update removes these protections`,
+    );
+    expect(existsSync(path.join(dir, GUARD_BASH))).toBe(true);
+  });
+});
+
+describe("update checks init's warnings about what the hooks would run (#37, #38, #40)", () => {
+  it('warns about commands the config sets, and asks before it writes, defaulting to no', async () => {
+    const dir = await initialised();
+    edit(dir, CONFIG, (text) =>
+      text.replace('"linters": [', '"commands": [["echo", "edited"]],\n      "linters": ['),
+    );
+    const commands = `commands in ${CONFIG} run "echo edited" after each edit Claude makes, without asking`;
+    const quiet = await runUpdate(dir, [], { interactive: true });
+    expect([quiet.code, quiet.asked]).toEqual([0, []]);
+    expect(quiet.stderr).toContain(commands);
+    const asked = await runUpdate(dir, [], { ...NEXT, interactive: true, answers: [false] });
+    expect(asked.asked).toEqual(['Continue, letting the hooks run these commands?']);
+    expect(asked.defaults).toEqual([false]);
+    expect(asked.code).toBe(1);
+    const yes = await runUpdate(dir, [], { ...NEXT, interactive: true, answers: [true, true] });
+    expect(yes.asked).toEqual(['Continue, letting the hooks run these commands?', 'Apply this plan?']);
+    expect(yes.code).toBe(0);
+  });
+
+  it('warns about tools git tracks in node_modules, and about the sandbox, as init does', async () => {
+    const dir = await initialised();
+    writeFiles(dir, { '.claude/settings.local.json': '{ "sandbox": { "enabled": true } }\n' });
+    const result = await runUpdate(dir, ['--yes'], { shipped: ['node_modules'] });
+    expect(result.code).toBe(0);
+    expect(result.stderr).toContain(
+      'git tracks files in node_modules/, so format-on-edit would run tools this repository ships rather than ones you installed',
+    );
+    expect(result.stderr).toContain(
+      "Claude Code's sandbox is on in .claude/settings.local.json, but hooks run outside it",
+    );
+  });
+});

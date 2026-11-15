@@ -1,0 +1,53 @@
+import type { Brand } from '../core/brand.js';
+import { configPath, configSchemaUrl, kitSchemaVersion, parseConfig } from '../core/config.js';
+import { ConfigError } from '../core/errors.js';
+import { editDocument } from '../core/json-entries.js';
+import { isRecord, parseJson } from '../core/json.js';
+import type { StackProfile } from '../core/stack-profile.js';
+import { BYTE_ORDER_MARK } from '../core/text.js';
+import { compareVersions } from '../core/version.js';
+import type { ExistingConfig, NextConfig } from './init-config.js';
+import { recordedTools, type Settled, settle } from './init-tools.js';
+import type { UpdateRun } from './update-run.js';
+
+function refuseNewer(written: string, version: string, brand: Brand): never {
+  throw new ConfigError({
+    file: configPath(brand),
+    location: '$schema',
+    problem: `names ${brand.displayName} ${written}, newer than this one (${version}), which wrote it`,
+    hint: `upgrade ${brand.displayName} (npx ${brand.npmName}@latest) and run it again`,
+  });
+}
+
+/**
+ * The config with `$schema` pinned to the running kit's version where the kit wrote it (M3's decision), edited in
+ * place so every other byte stays; a value the user set stays as it is. A `$schema` of a newer kit throws, since an
+ * older kit would move it back.
+ */
+export function movedSchema(next: NextConfig, version: string, brand: Brand): NextConfig {
+  const parsed = parseJson(next.text);
+  const url = parsed.ok && isRecord(parsed.value) ? parsed.value.$schema : undefined;
+  const written = typeof url === 'string' ? kitSchemaVersion(url, brand) : undefined;
+  if (written === undefined) return next;
+  if (compareVersions(written, version) > 0) refuseNewer(written, version, brand);
+  const wanted = configSchemaUrl(version, brand);
+  if (url === wanted) return next;
+  const bom = next.text.startsWith(BYTE_ORDER_MARK) ? BYTE_ORDER_MARK : '';
+  const text = bom + editDocument(next.text.slice(bom.length), ['$schema'], wanted);
+  return { ...parseConfig(text, brand), text, changed: true };
+}
+
+/**
+ * Settles what update renders without asking (#40): the config's preset, modules, stack and options, with
+ * format-on-edit's detected tools recorded as init records them, while the module is selected and the config sets
+ * neither list, and `$schema` moved to the running kit's version where the kit wrote it.
+ */
+export function updateSettled(run: UpdateRun, profile: StackProfile, existing: ExistingConfig): Settled {
+  const { config } = existing;
+  const answers = { preset: config.preset, add: config.modules.add, remove: config.modules.remove };
+  const plain = settle(run, profile, existing, answers);
+  const tools = recordedTools(plain, profile);
+  const settled =
+    tools === undefined ? plain : settle(run, profile, existing, { ...answers, options: tools });
+  return { ...settled, next: movedSchema(settled.next, run.kit.version, run.brand) };
+}
