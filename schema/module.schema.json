@@ -422,6 +422,15 @@
         ]
       }
     },
+    "retired": {
+      "default": [],
+      "description": "Owned files the module wrote in an earlier kit version, as targets such as {{brand.hookDir}}/old.mjs: update deletes each while the user has not changed it (ADR-0014).",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?:[\\w. /-]|\\{\\{[^{}]*\\}\\})*$"
+      }
+    },
     "blocks": {
       "default": [],
       "description": "Managed blocks rendered from templates into files declared with the blocks strategy.",

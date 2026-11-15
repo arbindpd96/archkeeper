@@ -2,11 +2,16 @@ import { BRAND } from './brand.js';
 import type { Finding } from './errors.js';
 import { jsonPath } from './issues.js';
 import { GITIGNORE_FILE, MCP_FILE, type ModuleManifest, SETTINGS_FILE } from './manifest-schema.js';
-import { type KitFolders, reservedTarget } from './targets.js';
+import { foldedPath } from './paths.js';
+import { type KitFolders, reservedTarget, type TargetProblem } from './targets.js';
 
 type Rule = (manifest: ModuleManifest) => Finding | undefined;
 
 const PLUGIN_FOLDERS = ['.claude/skills/', '.claude/agents/'];
+const HOOK_FOLDER = '{{brand.hookDir}}';
+const RETIRED_BUNDLE = /^\{\{brand\.hookDir\}\}\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.mjs$/;
+const RETIRED_HINT =
+  'remove it from retired: update deletes a retired file, and a module that writes it would lose it';
 // A target can name a kit folder through a brand variable, spaced or not; render checks the brand it is given.
 const TEMPLATED_FOLDERS: KitFolders = {
   stateDir: '{{brand.stateDir}}',
@@ -46,6 +51,7 @@ const uniqueLists: Rule = (manifest) => {
     conflicts: manifest.conflicts,
     presets: manifest.presets,
     files: manifest.files.map((entry) => entry.to),
+    retired: manifest.retired,
     blocks: manifest.blocks.map((entry) => `${entry.file}#${entry.id}`),
     hooks: manifest.hooks.map((entry) => `${entry.event} ${entry.script}`),
     mcpServers: manifest.mcpServers.map((entry) => entry.name),
@@ -88,15 +94,67 @@ const pluginTargets: Rule = ({ files }) => {
   );
 };
 
+function spaced(target: string): string {
+  return target.replaceAll(/\{\{\s*([^{}]*?)\s*\}\}/g, '{{$1}}');
+}
+
+function reservedProblem(target: string): TargetProblem | undefined {
+  const to = spaced(target);
+  return reservedTarget(to, BRAND) ?? reservedTarget(to, TEMPLATED_FOLDERS);
+}
+
 const reservedTargets: Rule = ({ files }) => {
   for (const [index, entry] of files.entries()) {
     if (entry.strategy === 'json') continue;
-    const to = entry.to.replaceAll(/\{\{\s*([^{}]*?)\s*\}\}/g, '{{$1}}');
-    const reserved = reservedTarget(to, BRAND) ?? reservedTarget(to, TEMPLATED_FOLDERS);
+    const reserved = reservedProblem(entry.to);
     if (reserved !== undefined) return finding(['files', index, 'to'], reserved.problem, reserved.hint);
   }
   return undefined;
 };
+
+// Every path a module writes as a target template, its hook bundles in the hook folder included.
+function writtenTargets(manifest: ModuleManifest): Set<string> {
+  const bundles = manifest.hooks.map(
+    ({ script }) => `${HOOK_FOLDER}/${script.slice(script.lastIndexOf('/') + 1)}`,
+  );
+  return new Set(
+    [...manifest.files.map((entry) => entry.to), ...bundles].map((to) => foldedPath(spaced(to))),
+  );
+}
+
+// A retired path is an owned file a module once wrote: a target the rules allow, or a bundle in the hook folder.
+const retiredTargets: Rule = (manifest) => {
+  const written = writtenTargets(manifest);
+  for (const [index, path] of manifest.retired.entries()) {
+    if (written.has(foldedPath(spaced(path)))) {
+      return finding(['retired', index], 'is a file this module still writes', RETIRED_HINT);
+    }
+    if (RETIRED_BUNDLE.test(spaced(path))) continue;
+    const reserved = reservedProblem(path);
+    if (reserved !== undefined) return finding(['retired', index], reserved.problem, reserved.hint);
+  }
+  return undefined;
+};
+
+/**
+ * The first retired path of a module in `manifests` that another module still writes, with the manifest it is in,
+ * since update would delete that module's file while it is as the kit wrote it.
+ */
+export function retiredClash(
+  manifests: readonly ModuleManifest[],
+): { readonly id: string; readonly finding: Finding } | undefined {
+  for (const manifest of manifests) {
+    for (const [index, path] of manifest.retired.entries()) {
+      const writer = manifests.find(
+        (other) => other !== manifest && writtenTargets(other).has(foldedPath(spaced(path))),
+      );
+      if (writer === undefined) continue;
+      const problem = `is a file module ${writer.id} still writes`;
+      return { id: manifest.id, finding: finding(['retired', index], problem, RETIRED_HINT) };
+    }
+  }
+  return undefined;
+}
 
 // An allow rule skips the prompt, and a narrow-looking one can still give a shell (Bash(node:*)), the agent's own
 // guards (Edit(.claude/**)) or files outside the project. No module needs one yet, so none is accepted.
@@ -240,6 +298,7 @@ const whenOptions: Rule = (manifest) => {
 const RULES: readonly Rule[] = [
   demoOrInternal,
   reservedTargets,
+  retiredTargets,
   noAllowRules,
   uniqueLists,
   noSelfReference,
