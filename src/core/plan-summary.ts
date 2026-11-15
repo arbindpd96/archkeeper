@@ -17,9 +17,11 @@ export interface PathSummary {
   readonly ops: readonly PlanOp[];
 }
 
+// A move's source is no write of the plan, but the move takes it away (ADR-0012).
 function groupOf(plan: Plan, path: string, ops: readonly PlanOp[]): PlanGroup {
   if (ops.some((op) => op.kind === 'sidecar')) return 'conflict';
-  if (!plan.writes.has(path)) return 'skip';
+  const moved = plan.moves.some((move) => move.from === path);
+  if (!plan.writes.has(path) && !moved) return 'skip';
   return plan.expected.get(path) === null ? 'create' : 'modify';
 }
 
@@ -39,8 +41,8 @@ export function pendingSidecars(plan: Plan, brand: Pick<Brand, 'sidecarSuffix'> 
 
 /**
  * Groups a plan's operations by project path (#27): `conflict` when the kit's version goes to a sidecar, `create`
- * when the path is new, `modify` when an existing file changes, and `skip` when the plan leaves it as it is. Paths
- * come in group order, then path order.
+ * when the path is new, `modify` when an existing file changes or moves away, and `skip` when the plan leaves it as
+ * it is. Paths come in group order, then path order.
  */
 export function summarizePlan(plan: Plan): PathSummary[] {
   const byPath = new Map<string, PlanOp[]>();

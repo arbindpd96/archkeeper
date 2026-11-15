@@ -16,6 +16,7 @@ import { initValues } from './init-values.js';
 import { treeToWrite } from './kit-tree.js';
 import { projectView } from './project-view.js';
 import { updateSettled } from './update-config.js';
+import { withLegacyState } from './update-legacy.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 import {
   lockAsRead,
@@ -39,20 +40,21 @@ function withLockRead(plan: Plan, run: UpdateRun, state: UpdateState): Plan {
 }
 
 // The catalog's Ownable, selected modules or not, so what a module the config now leaves out wrote goes while the
-// user left it as the kit wrote it (ADR-0014), and the config joins the plan; --restore puts back one path and
-// changes nothing else.
+// user left it as the kit wrote it (ADR-0014), and the config joins the plan; a legacy install moves to the current
+// names (ADR-0012); --restore puts back one path and changes nothing else.
 function updatePlan(run: UpdateRun, { tree, project, modules, state, next }: Planning): Plan {
   const context = { kit: run.kit, modules, brand: run.brand };
   const { restore } = run.flags;
-  const { snapshot } = project;
+  const { snapshot, legacyFiles } = project;
   if (restore !== undefined) {
     const lock = project.lock ?? emptyLock(run.kit, modules);
     return withLockRead(planRestore(restore, { tree, snapshot, lock }, context), run, state);
   }
   const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
   const ownable = catalogOwnable(manifests, run.brand);
-  const plan = planUpdate({ tree, snapshot, lock: project.lock, ownable }, context);
-  return withLockRead(withConfig(plan, next, state.existing, run.brand), run, state);
+  const plan = planUpdate({ tree, snapshot, lock: project.lock, ownable, legacyFiles }, context);
+  const configured = withLockRead(withConfig(plan, next, state.existing, run.brand), run, state);
+  return withLegacyState(configured, plan.left, state, run.brand);
 }
 
 // A restore with nothing to put back writes nothing, not even a lock whose bases it would refresh.
