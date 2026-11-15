@@ -61,12 +61,12 @@ function importable(path: string): boolean {
   return !path.startsWith('@') && !SYMBOLS_ONLY.test(path) && PATH_START.test(path);
 }
 
-function addImports(text: string, found: Set<string>): void {
+function addImports(text: string, found: string[]): void {
   for (const match of text.matchAll(IMPORT)) {
     const path = (match[1] ?? '').split('#', 1)[0]?.replaceAll('\\ ', ' ') ?? '';
     if (path === '' || !importable(path)) continue;
     if (path.includes('\0')) throw new SkippedFile('a NUL in an import path');
-    found.add(path.trim());
+    found.push(path.trim());
   }
 }
 
@@ -80,7 +80,7 @@ function commentLeftover(raw: string): string {
 
 const SKIPPED_TYPES = new Set(['code', 'codespan']);
 
-function walk(tokens: readonly WalkedToken[], found: Set<string>): void {
+function walk(tokens: readonly WalkedToken[], found: string[]): void {
   for (const token of tokens) {
     if (SKIPPED_TYPES.has(token.type)) continue;
     if (token.type === 'html') {
@@ -107,15 +107,25 @@ function walk(tokens: readonly WalkedToken[], found: Set<string>): void {
  * bounded-lexer.ts).
  */
 export function memoryImports(text: string): string[] {
-  const body = skipsMemoryFile(text) || !text.includes('@') ? undefined : withoutFrontmatter(text);
+  return [...new Set(memoryImportList(text) ?? [])];
+}
+
+/**
+ * Every `@` import {@link memoryImports} reads in a memory file's text, in order and with each repeat, so a caller
+ * can count them; undefined where the kit cannot tell what Claude Code imports: frontmatter that may make it skip
+ * the file, or a text that takes more work than the kit spends on it.
+ */
+export function memoryImportList(text: string): string[] | undefined {
+  if (skipsMemoryFile(text) || !text.includes('@')) return [];
+  const body = withoutFrontmatter(text);
   const tokens: readonly WalkedToken[] | undefined = body === undefined ? undefined : lexedTokens(body);
-  if (tokens === undefined) return [];
-  const found = new Set<string>();
+  if (tokens === undefined) return undefined;
+  const found: string[] = [];
   try {
     walk(tokens, found);
   } catch (error) {
     if (error instanceof SkippedFile) return [];
     throw error;
   }
-  return [...found];
+  return found;
 }

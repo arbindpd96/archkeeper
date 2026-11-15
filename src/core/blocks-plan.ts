@@ -1,3 +1,4 @@
+import { importChange, withoutBlocks } from './block-removal.js';
 import type { Brand } from './brand.js';
 import { type BlockEdits, editBlocks } from './blocks-edit.js';
 import { blockParts, type BlocksFile, emptyBlocks, parseBlocks } from './blocks-file.js';
@@ -143,6 +144,29 @@ function decide(job: BlocksJob, file: BlocksFile): Decision[] {
   return decisions;
 }
 
+// A dropped block stays, with the reason, while taking its lines out would change what the user's text imports.
+function guardedStrips(job: BlocksJob, file: BlocksFile, decisions: readonly Decision[]): Decision[] {
+  const change = importChange(
+    job.path,
+    file,
+    new Set(decisions.filter((d) => d.strip === true).map((d) => d.id)),
+  );
+  if (change === undefined) return [...decisions];
+  const lock = resolvedLock(job);
+  return decisions.map((decision) => {
+    if (decision.strip !== true) return decision;
+    const entry = lock.get(decision.id);
+    const reason = `the kit no longer writes it, but ${change}; kept`;
+    return { id: decision.id, op: 'skip', reason, ...(entry === undefined ? {} : { entry }) };
+  });
+}
+
+// A dropped block goes with the blank line editBlocks put beside it, so a file the kit only added to comes back.
+function edited(job: BlocksJob, file: BlocksFile, changes: BlockEdits): string {
+  const kept = withoutBlocks(file, changes.remove);
+  return editBlocks(kept, { ...changes, remove: new Set() }, job.brand.markerPrefix);
+}
+
 function settled(job: BlocksJob, decision: Decision): Decision {
   const moved = `records the kit version that ${sidecarPath(job.path, job.brand)} already holds`;
   const before = job.lock?.get(decision.id);
@@ -197,7 +221,7 @@ function withSidecar(
   decisions: Decision[],
 ): { decisions: Decision[]; sidecar?: string } {
   if (!decisions.some((decision) => decision.op === 'sidecar')) return { decisions };
-  const text = editBlocks(file, edits(decisions, true), job.brand.markerPrefix);
+  const text = edited(job, file, edits(decisions, true));
   const action = sidecarAction(job.sidecar, text, (existing) => uneditedSidecar(job, file, existing));
   const sidecar = sidecarPath(job.path, job.brand);
   if (action === 'write') {
@@ -240,7 +264,7 @@ function outcome(job: BlocksJob, file: BlocksFile, decided: Decision[]): PathOut
     ops,
     removed,
     blocks,
-    ...(changed ? { content: editBlocks(file, changes, job.brand.markerPrefix) } : {}),
+    ...(changed ? { content: edited(job, file, changes) } : {}),
     ...(sidecar === undefined ? {} : { sidecar }),
   };
 }
@@ -258,5 +282,5 @@ export function planBlocks(job: BlocksJob): PathOutcome {
     return planUnwritableBlocks(job, resolvedLock(job), what);
   }
   const file = state === undefined ? emptyBlocks(job.path) : parseBlocks(job.path, state.content, job.brand);
-  return outcome(job, file, decide(job, file));
+  return outcome(job, file, guardedStrips(job, file, decide(job, file)));
 }
