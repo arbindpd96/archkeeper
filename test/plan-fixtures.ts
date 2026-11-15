@@ -25,9 +25,14 @@ export function snapshotOf(files: Readonly<Record<string, string>> = {}): Map<st
   return new Map(Object.entries(files).map(([path, content]) => [path, { kind: 'file', content }]));
 }
 
-/** The snapshot a plan leaves behind once applied, computed without any IO. */
+/** The snapshot a plan leaves behind once applied, its moves first, computed without any IO. */
 export function applied(snapshot: Snapshot, plan: Plan): Map<string, PathState> {
   const next = new Map(snapshot);
+  for (const { from, to } of plan.moves) {
+    const state = next.get(from);
+    next.delete(from);
+    if (state !== undefined) next.set(to, state);
+  }
   for (const [path, content] of plan.writes) {
     if (content === null) next.delete(path);
     else next.set(path, { kind: 'file', content });

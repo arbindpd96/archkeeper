@@ -54,3 +54,9 @@ export type ScriptState = 'kit' | 'missing' | 'other';
 
 /** Whether the current kit could own a path, or a block or JSON entry in it; the lock is untrusted (ADR-0014). */
 export type Ownable = (path: string, entry?: string) => boolean;
+
+/** A file a plan moves byte for byte, from a legacy name of the kit to its current one (ADR-0012). */
+export interface Move {
+  readonly from: string;
+  readonly to: string;
+}

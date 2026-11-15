@@ -188,9 +188,16 @@ function edits(decisions: readonly Decision[], withSidecar: boolean): BlockEdits
   };
 }
 
-// The kit's sidecar is the file as it is now with each pending block holding its pending content. Any other
-// byte, in a block or between blocks, is the user's, and a sidecar that holds one is never rewritten (ADR-0014).
-function uneditedSidecar(job: BlocksJob, file: BlocksFile, text: string): boolean {
+/**
+ * Whether `text` is the kit's own sidecar of a blocks file: the file as it is now with each pending block holding
+ * its pending content. Any other byte, in a block or between blocks, is the user's, and a sidecar that holds one is
+ * never rewritten (ADR-0014).
+ */
+export function uneditedSidecar(
+  job: Pick<BlocksJob, 'path' | 'lock' | 'brand'>,
+  file: BlocksFile,
+  text: string,
+): boolean {
   const pending = [...(job.lock ?? [])].filter(([, entry]) => entry.pending !== undefined);
   if (pending.length === 0) return false;
   try {
