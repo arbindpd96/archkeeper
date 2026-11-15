@@ -1,20 +1,20 @@
 1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21  state        .acmekit/base/1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21
-336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49  state        .acmekit/base/336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49
+33a4b72103f9171f4d331ed48804fc71ef6f845568f185833fa2793bb0e0f945  state        .acmekit/base/33a4b72103f9171f4d331ed48804fc71ef6f845568f185833fa2793bb0e0f945
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  state        .acmekit/base/343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703
 3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428  state        .acmekit/base/3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428
 528a7a9997d6681bc8f1a39466802519d29f1f0b202742d4b3320659a84a78d0  state        .acmekit/base/528a7a9997d6681bc8f1a39466802519d29f1f0b202742d4b3320659a84a78d0
+6352225b7d22bb3ea7e041c10d45996bacde776b315c46fe3481f441e3dbc08d  state        .acmekit/base/6352225b7d22bb3ea7e041c10d45996bacde776b315c46fe3481f441e3dbc08d
+7137d2717d93d624268b7666b9229ef1e76c86d0a2592651138fe62c781c3b33  state        .acmekit/base/7137d2717d93d624268b7666b9229ef1e76c86d0a2592651138fe62c781c3b33
 78aa3291b646c9377145ceeffa2db3e32dd432c8d1b69ba7ec8d5b95083270d7  state        .acmekit/base/78aa3291b646c9377145ceeffa2db3e32dd432c8d1b69ba7ec8d5b95083270d7
 863aa344b1d719be44b9cd1b056ad390825da91cb77f8de1f652bfacd66fc7f3  state        .acmekit/base/863aa344b1d719be44b9cd1b056ad390825da91cb77f8de1f652bfacd66fc7f3
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  state        .acmekit/base/96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  state        .acmekit/base/afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e
-b14df213662c8f70aa222047cc5093c9975c21005343db864945fe72a13946b4  state        .acmekit/base/b14df213662c8f70aa222047cc5093c9975c21005343db864945fe72a13946b4
-beab0e8a02e38248bf3c8a2eea8dbbd29b4a2575038107b24811cd42fde5a4af  state        .acmekit/base/beab0e8a02e38248bf3c8a2eea8dbbd29b4a2575038107b24811cd42fde5a4af
-c21a50a58576afdc151c02bcf12b1b86801606d4cd86396998bb1a5d6e1961ab  state        .acmekit/base/c21a50a58576afdc151c02bcf12b1b86801606d4cd86396998bb1a5d6e1961ab
-c36b483b6893c8446c7149f858e2de81c843421eb167d7927eee2dd5717442c7  state        .acmekit/base/c36b483b6893c8446c7149f858e2de81c843421eb167d7927eee2dd5717442c7
+c944e92b180540fb17cba84d53e653983b215285df0e7595607fdd9ccc1bc694  state        .acmekit/base/c944e92b180540fb17cba84d53e653983b215285df0e7595607fdd9ccc1bc694
+d4ca2cccfc7036bac2b912cc876c3066aea4f8e890638aabfc01cdb99ae8ac97  state        .acmekit/base/d4ca2cccfc7036bac2b912cc876c3066aea4f8e890638aabfc01cdb99ae8ac97
 fce4bb35997926a2d93b95e482b93cf28976f408278086e9133a050ab7bbdace  state        .acmekit/base/fce4bb35997926a2d93b95e482b93cf28976f408278086e9133a050ab7bbdace
 e2e410aaa403c11a6a46ee154c6c1d8582d22fefa27dd4f9b9d173da37be2f1c  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-5b515fa75680b1d6e1212df5e3757adf5d9cd1d40dab49c5774d9ef5193661a6  state        .acmekit/lock.json
+418d9f00d871c03a3b7a66272e8f3ac015fd4d8ad6cbc7f91cf10a3eadde29da  state        .acmekit/lock.json
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  owned        .claude/hooks/acmekit/guard-secrets.mjs
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  owned        .claude/hooks/acmekit/memory-stop.mjs
@@ -25,8 +25,8 @@ b5f62c0a7a102efbbd554bcb2ef94ec304b4e04b1c436fa580e722ef0380b5f8  json         .
 fce4bb35997926a2d93b95e482b93cf28976f408278086e9133a050ab7bbdace  owned        .claude/skills/new-feature/SKILL.md
 cd7366ce9cbf42d295cad1b0bfc1900a96028d33afe15008be380ab9bba0265c  blocks       .gitattributes
 491e2e47d3979f026ba67314885071414ac11c06d84e74857f6ba84cc6c98f0b  blocks       .gitignore
-15c09fa7badfbac8eb6a455e61756cc4c819a962c12f912b46b484d7d07b1e5d  blocks       AGENTS.md
-031024b53fb74cc63dfb2b442b9bf02a31bb03886e654db37d0994f6ae28f0c0  blocks       CLAUDE.md
+04f7aed0f2236cc162a36b8c017d9eacade19af9ac37a520a6388c8ffcc8f85a  blocks       AGENTS.md
+864e2a6b845d17caaa30f96a99750c8be5d383d9480c4a2d80a94fed444e2a54  blocks       CLAUDE.md
 4e63c485c075be179b03e75f99367ef85473980862ed524c8ddc8afc1d7b2d24  create-only  docs/features/_template/MEMORY.md
 8416aa35e62721c8e76855f76596ce13a6fbaa5adc15dade6135c94c55632045  create-only  docs/mistakes.md
 c58f52088b11f6419abfbde0f2df33e767e73cf88b808e70f7f7f1b50e0581b5  user         pyproject.toml
@@ -35,18 +35,23 @@ c58f52088b11f6419abfbde0f2df33e767e73cf88b808e70f7f7f1b50e0581b5  user         p
 
 === CLAUDE.md
 <!-- acmekit:begin agents-import -->
+
 @AGENTS.md
+
 <!-- acmekit:end agents-import -->
 
 <!-- acmekit:begin claude-code -->
+
 ## Claude Code
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
 - Keep personal notes in CLAUDE.local.md, which git ignores.
 - Claude Code reads .claude/settings.json and its hooks at startup, so restart it after changing them.
+
 <!-- acmekit:end claude-code -->
 === AGENTS.md
 <!-- acmekit:begin agent-rules -->
+
 Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and Copilot, in this repository.
 
 ## Principles
@@ -63,14 +68,16 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `pytest` | Run the tests |
-| `ruff check .` | Lint |
-| `ruff format .` | Format |
+| Command         | What it does  |
+| --------------- | ------------- |
+| `pytest`        | Run the tests |
+| `ruff check .`  | Lint          |
+| `ruff format .` | Format        |
+
 <!-- acmekit:end agent-rules -->
 
 <!-- acmekit:begin feature-memory -->
+
 ## Feature memory
 
 Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: the goal, decisions, progress and next step, so any session can resume it. The active feature is the one named in `.acmekit/local/active-feature`, else the only MEMORY.md that says `Status: in progress`.
@@ -80,9 +87,11 @@ Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: th
 - Before ending a session, or when the context grows large, update **Done** and **Next step** (`/handoff` does both).
 - Never contradict a recorded decision without asking the user first.
 - Record approaches that failed in `docs/mistakes.md`, so nobody tries them again.
+
 <!-- acmekit:end feature-memory -->
 
 <!-- acmekit:begin safety -->
+
 ## Safety guards
 
 Hooks guard this repository unless its config opts one out. guard-bash denies destructive shell commands and asks before irreversible ones. guard-secrets denies likely secrets in written files and asks before edits to `.env` files. When a guard blocks a call, change the approach; never work around it.
@@ -91,6 +100,7 @@ Hooks guard this repository unless its config opts one out. guard-bash denies de
 - Deny rules match on the command prefix only, so the guards are the fine-grained layer. Unless opted out, `Bash(rm -rf:*)` denies every command that starts with `rm -rf`, safe ones such as `rm -rf dist` included: ask the user to run those.
 - Unless opted out, `Read(**/.env.*)` also blocks reading templates such as `.env.example` with the Read tool.
 - Keep secrets in environment variables. A test fixture that needs a token-like value takes `acmekit:allow-secret` on its line, and the user confirms each new one.
+
 <!-- acmekit:end safety -->
 === .claude/settings.json
 {

@@ -93,6 +93,7 @@ CLAUDE.local.md
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)
+
 Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and Copilot, in this repository.
 
 ## Principles
@@ -109,13 +110,15 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `npm run build` | Build |
-| `npm run test` | Run the tests |
-| `npm run lint` | Lint |
-| `npm run format` | Format |
+| Command          | What it does  |
+| ---------------- | ------------- |
+| `npm run build`  | Build         |
+| `npm run test`   | Run the tests |
+| `npm run lint`   | Lint          |
+| `npm run format` | Format        |
+
 === AGENTS.md (blocks, feature-memory, block feature-memory)
+
 ## Feature memory
 
 Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: the goal, decisions, progress and next step, so any session can resume it. The active feature is the one named in `.acmekit/local/active-feature`, else the only MEMORY.md that says `Status: in progress`.
@@ -125,14 +128,19 @@ Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: th
 - Before ending a session, or when the context grows large, update **Done** and **Next step** (`/handoff` does both).
 - Never contradict a recorded decision without asking the user first.
 - Record approaches that failed in `docs/mistakes.md`, so nobody tries them again.
+
 === CLAUDE.md (blocks, base, block agents-import)
+
 @AGENTS.md
+
 === CLAUDE.md (blocks, base, block claude-code)
+
 ## Claude Code
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
 - Keep personal notes in CLAUDE.local.md, which git ignores.
 - Claude Code reads .claude/settings.json and its hooks at startup, so restart it after changing them.
+
 === docs/features/_template/MEMORY.md (create-only, feature-memory)
 # Feature: <name>
 
@@ -263,6 +271,7 @@ CLAUDE.local.md
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)
+
 Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and Copilot, in this repository.
 
 ## Principles
@@ -279,12 +288,14 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `pytest` | Run the tests |
-| `ruff check .` | Lint |
-| `ruff format .` | Format |
+| Command         | What it does  |
+| --------------- | ------------- |
+| `pytest`        | Run the tests |
+| `ruff check .`  | Lint          |
+| `ruff format .` | Format        |
+
 === AGENTS.md (blocks, feature-memory, block feature-memory)
+
 ## Feature memory
 
 Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: the goal, decisions, progress and next step, so any session can resume it. The active feature is the one named in `.acmekit/local/active-feature`, else the only MEMORY.md that says `Status: in progress`.
@@ -294,14 +305,19 @@ Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: th
 - Before ending a session, or when the context grows large, update **Done** and **Next step** (`/handoff` does both).
 - Never contradict a recorded decision without asking the user first.
 - Record approaches that failed in `docs/mistakes.md`, so nobody tries them again.
+
 === CLAUDE.md (blocks, base, block agents-import)
+
 @AGENTS.md
+
 === CLAUDE.md (blocks, base, block claude-code)
+
 ## Claude Code
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
 - Keep personal notes in CLAUDE.local.md, which git ignores.
 - Claude Code reads .claude/settings.json and its hooks at startup, so restart it after changing them.
+
 === docs/features/_template/MEMORY.md (create-only, feature-memory)
 # Feature: <name>
 

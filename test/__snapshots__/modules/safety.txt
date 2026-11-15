@@ -52,6 +52,7 @@ CLAUDE.local.md
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)
+
 Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and Copilot, in this repository.
 
 ## Principles
@@ -68,13 +69,15 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `npm run build` | Build |
-| `npm run test` | Run the tests |
-| `npm run lint` | Lint |
-| `npm run format` | Format |
+| Command          | What it does  |
+| ---------------- | ------------- |
+| `npm run build`  | Build         |
+| `npm run test`   | Run the tests |
+| `npm run lint`   | Lint          |
+| `npm run format` | Format        |
+
 === AGENTS.md (blocks, safety, block safety)
+
 ## Safety guards
 
 Hooks guard this repository unless its config opts one out. guard-bash denies destructive shell commands and asks before irreversible ones. guard-secrets denies likely secrets in written files and asks before edits to `.env` files. When a guard blocks a call, change the approach; never work around it.
@@ -83,14 +86,19 @@ Hooks guard this repository unless its config opts one out. guard-bash denies de
 - Deny rules match on the command prefix only, so the guards are the fine-grained layer. Unless opted out, `Bash(rm -rf:*)` denies every command that starts with `rm -rf`, safe ones such as `rm -rf dist` included: ask the user to run those.
 - Unless opted out, `Read(**/.env.*)` also blocks reading templates such as `.env.example` with the Read tool.
 - Keep secrets in environment variables. A test fixture that needs a token-like value takes `acmekit:allow-secret` on its line, and the user confirms each new one.
+
 === CLAUDE.md (blocks, base, block agents-import)
+
 @AGENTS.md
+
 === CLAUDE.md (blocks, base, block claude-code)
+
 ## Claude Code
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
 - Keep personal notes in CLAUDE.local.md, which git ignores.
 - Claude Code reads .claude/settings.json and its hooks at startup, so restart it after changing them.
+
 
 ##### safety on examples/py-app
 === .claude/hooks/acmekit/guard-bash.mjs (owned, safety)
@@ -146,6 +154,7 @@ CLAUDE.local.md
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)
+
 Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and Copilot, in this repository.
 
 ## Principles
@@ -162,12 +171,14 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `pytest` | Run the tests |
-| `ruff check .` | Lint |
-| `ruff format .` | Format |
+| Command         | What it does  |
+| --------------- | ------------- |
+| `pytest`        | Run the tests |
+| `ruff check .`  | Lint          |
+| `ruff format .` | Format        |
+
 === AGENTS.md (blocks, safety, block safety)
+
 ## Safety guards
 
 Hooks guard this repository unless its config opts one out. guard-bash denies destructive shell commands and asks before irreversible ones. guard-secrets denies likely secrets in written files and asks before edits to `.env` files. When a guard blocks a call, change the approach; never work around it.
@@ -176,11 +187,16 @@ Hooks guard this repository unless its config opts one out. guard-bash denies de
 - Deny rules match on the command prefix only, so the guards are the fine-grained layer. Unless opted out, `Bash(rm -rf:*)` denies every command that starts with `rm -rf`, safe ones such as `rm -rf dist` included: ask the user to run those.
 - Unless opted out, `Read(**/.env.*)` also blocks reading templates such as `.env.example` with the Read tool.
 - Keep secrets in environment variables. A test fixture that needs a token-like value takes `acmekit:allow-secret` on its line, and the user confirms each new one.
+
 === CLAUDE.md (blocks, base, block agents-import)
+
 @AGENTS.md
+
 === CLAUDE.md (blocks, base, block claude-code)
+
 ## Claude Code
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
 - Keep personal notes in CLAUDE.local.md, which git ignores.
 - Claude Code reads .claude/settings.json and its hooks at startup, so restart it after changing them.
+

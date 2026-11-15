@@ -35,8 +35,13 @@ function seedOf(tracked: readonly string[] | undefined, files: Readonly<Record<s
   return mapValues(EMPTY, viewOf(files), tracked, TEST_BRAND).map as unknown as Seed;
 }
 
+// The table's padding is markdownTable's, which test/markdown-table.test.ts holds to Prettier; these tests check rows.
+function unpadded(line: string): string {
+  return /^\|[ |-]+\|$/.test(line) ? line.replace(/-+/g, '---') : line.replace(/ +\|/g, ' |');
+}
+
 function layoutOf(tracked: readonly string[]): readonly string[] {
-  return seedOf(tracked).layout;
+  return seedOf(tracked).layout.map(unpadded);
 }
 
 function rows(...folders: string[]): string[] {
@@ -149,6 +154,8 @@ describe('the map layout (#36)', () => {
     ['an @ import of the home folder', 'notes@~'],
     ['an @ import of a parent folder', '@..'],
     ['an @ import of a secrets file', 'x@.env'],
+    ['a character Prettier counts as two columns', `a${String.fromCodePoint(0x6587)}b`],
+    ['an emoji', `a${String.fromCodePoint(0x1f600)}b`],
   ])('leaves out a folder with %s, and the folders under it', (_kind, name) => {
     expect(layoutOf([`${name}/x.ts`, `${name}/sub/x.ts`, `ok/${name}/x.ts`, 'ok/x.ts'])).toEqual(rows('ok/'));
   });

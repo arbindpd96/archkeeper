@@ -9,7 +9,7 @@ import { hookScriptPath, type JsonPart, mcpPart, settingsPart, toJson } from './
 import { collectEntries, type Draft, type RenderTree } from './render-tree.js';
 import type { Stack } from './schema-parts.js';
 import { importProblem } from './imports.js';
-import { markerIn } from './markers.js';
+import { markerIn, markerStyle } from './markers.js';
 import { findSecret } from './secrets.js';
 import { reservedTarget } from './targets.js';
 import { brandScope, renderTemplate, type TemplateScope, unsafeValue } from './template.js';
@@ -93,6 +93,12 @@ function ignoreLine(job: ModuleRender, line: string, index: number): string {
   });
 }
 
+// Prettier puts a blank line between a Markdown block and the comment lines of its markers, so the kit writes one on
+// each side: a user's `prettier --write .` then leaves every block as the kit wrote it, matching its lock base.
+function paddedBody(path: string, body: string): string {
+  return markerStyle(path) === 'html' && body.trim() !== '' ? `\n${body}\n` : body;
+}
+
 function blockDrafts(job: ModuleRender, file: ManifestFile, path: string): Draft[] {
   const { manifest } = job.kit;
   const drafts: Draft[] = manifest.blocks
@@ -102,7 +108,7 @@ function blockDrafts(job: ModuleRender, file: ManifestFile, path: string): Draft
       strategy: 'blocks',
       module: manifest.id,
       blockId: block.id,
-      content: template(job, block.template),
+      content: paddedBody(path, template(job, block.template)),
     }));
   if (file.to === GITIGNORE_FILE && manifest.gitignore.length > 0) {
     const lines = manifest.gitignore.map((line, index) => ignoreLine(job, line, index));

@@ -81,9 +81,11 @@ describe('init on a CLAUDE.md that opens with YAML frontmatter', () => {
     writeFiles(dir, { 'CLAUDE.md': `${frontmatter}# Notes\r\n` });
     expect((await runInit(dir, ['--yes'])).code).toBe(0);
     const claude = read(dir, 'CLAUDE.md');
-    const imports = `${marker('begin', 'agents-import')}\r\n@AGENTS.md\r\n${marker('end', 'agents-import')}\r\n`;
+    const imports = `${marker('begin', 'agents-import')}\r\n\r\n@AGENTS.md\r\n\r\n${marker('end', 'agents-import')}\r\n`;
     expect(
-      claude.startsWith(`${frontmatter}${imports}\r\n# Notes\r\n\r\n${marker('begin', 'claude-code')}\r\n`),
+      claude.startsWith(
+        `${frontmatter}${imports}\r\n# Notes\r\n\r\n${marker('begin', 'claude-code')}\r\n\r\n`,
+      ),
     ).toBe(true);
     expect(memoryImports(claude)).toEqual(['AGENTS.md']);
     expect(claude.match(/@AGENTS\.md/g)).toHaveLength(1);

@@ -1,3 +1,4 @@
+import { markdownTable } from './markdown-table.js';
 import type { Stack } from './schema-parts.js';
 import type { CommandPurpose, StackProfile } from './stack-profile.js';
 import type { TemplateScope } from './template.js';
@@ -22,8 +23,8 @@ function commandRows(profile: StackProfile, stack: readonly Stack[]): string[] {
     (command) => stack.includes(command.stack) && !BREAKS_MARKDOWN.test(command.command),
   );
   if (commands.length === 0) return [profile.commands.length === 0 ? NO_COMMANDS : NONE_FOR_STACKS];
-  const rows = commands.map((command) => `| \`${command.command}\` | ${PURPOSE_TEXT[command.purpose]} |`);
-  return ['| Command | What it does |', '| --- | --- |', ...rows];
+  const rows = commands.map((command) => [`\`${command.command}\``, PURPOSE_TEXT[command.purpose]]);
+  return markdownTable([['Command', 'What it does'], ...rows]);
 }
 
 function docLines(profile: StackProfile): string[] {
