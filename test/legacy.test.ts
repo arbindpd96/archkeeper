@@ -4,8 +4,9 @@ import { currentName, migrateLegacy, withCurrentMarkers } from '../src/core/lega
 import { loadModule } from '../src/core/loader.js';
 import { SETTINGS_FILE } from '../src/core/manifest-schema.js';
 import { catalogOwnable } from '../src/core/ownable.js';
-import { planInstall } from '../src/core/plan.js';
+import { planInstall, stateHash } from '../src/core/plan.js';
 import { render } from '../src/core/render.js';
+import { planUpdate } from '../src/core/update-plan.js';
 import { memoryReader, plainManifest } from './kit-fixtures.js';
 import { applied, opsOf, snapshotOf, TEST_BRAND, TEST_KIT, textAt } from './plan-fixtures.js';
 
@@ -165,5 +166,35 @@ describe('migrateLegacy (#40, ADR-0012)', () => {
     const { lock, files } = legacyProject();
     const migration = migrateLegacy({ lock, snapshot: files, files: [], ownable: OWNABLE, brand: OLD });
     expect([migration.lock, migration.snapshot, migration.moves]).toEqual([lock, files, []]);
+  });
+});
+
+describe('planUpdate of a legacy install (#40)', () => {
+  const { lock, files } = legacyProject();
+  const legacyFiles = [...files.keys()].filter((path) =>
+    /^(\.oldkit|\.claude\/(hooks|rules)\/oldkit)\//.test(path),
+  );
+  const tree = render([KIT], { stack: ['ts'] }, TEST_BRAND);
+  const plan = planUpdate({ tree, snapshot: files, lock, ownable: OWNABLE, legacyFiles }, CURRENT);
+  const after = applied(files, plan);
+
+  it('moves the files, writes the renamed markers and hook paths, and takes the legacy lock away', () => {
+    expect(plan.moves).toContainEqual({
+      from: '.claude/hooks/oldkit/guard.mjs',
+      to: '.claude/hooks/acmekit/guard.mjs',
+    });
+    expect(plan.writes.get('.oldkit/lock.json')).toBeNull();
+    for (const path of ['AGENTS.md', SETTINGS_FILE, '.gitattributes']) {
+      expect(textAt(after, path)).not.toContain('oldkit');
+    }
+    expect(textAt(after, '.claude/hooks/acmekit/guard.mjs')).toBe('// guard\n');
+    expect(plan.left).toEqual(['.claude/hooks/oldkit/mine.mjs']);
+    expect(plan.expected.get('AGENTS.md')).toBe(stateHash(files.get('AGENTS.md')));
+  });
+
+  it('plans only skips when it runs again under the current names', () => {
+    const again = planUpdate({ tree, snapshot: after, lock: plan.lock, ownable: OWNABLE }, CURRENT);
+    expect(again.ops.filter((op) => op.kind !== 'skip')).toEqual([]);
+    expect([again.writes.size, again.moves.length]).toEqual([0, 0]);
   });
 });

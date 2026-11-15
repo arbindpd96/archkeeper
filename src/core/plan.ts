@@ -55,7 +55,8 @@ export interface Plan {
   readonly expected: ReadonlyMap<string, string | null>;
 }
 
-function stateHash(state: PathState | undefined): string | null {
+/** What a path held as planned, for a plan's `expected`: the sha256 of a file's exact bytes, its kind, or null. */
+export function stateHash(state: PathState | undefined): string | null {
   if (state === undefined) return null;
   return state.kind === 'file' ? exactHash(state.content) : state.kind;
 }
