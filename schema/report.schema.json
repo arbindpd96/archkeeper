@@ -1,0 +1,420 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "command": {
+          "type": "string",
+          "const": "update"
+        },
+        "root": {
+          "type": "string"
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "check": {
+          "type": "boolean"
+        },
+        "restore": {
+          "description": "The path --restore named, or null.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kit": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "to": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ],
+          "additionalProperties": false,
+          "description": "The kit version that wrote the lock, null without one, and the running one."
+        },
+        "preset": {
+          "type": "string"
+        },
+        "stack": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "ts",
+              "python"
+            ]
+          }
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dropped": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Each module the resolver leaves out, with why."
+        },
+        "plan": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string",
+                "enum": [
+                  "create",
+                  "modify",
+                  "conflict",
+                  "skip"
+                ]
+              },
+              "ops": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "create",
+                        "insertBlock",
+                        "replaceBlock",
+                        "mergeJson",
+                        "sidecar",
+                        "adopt",
+                        "skip",
+                        "delete",
+                        "respectRemoval"
+                      ]
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "entry": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "path",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "path",
+              "group",
+              "ops"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Each path the run plans, grouped as create, modify, conflict (a sidecar) or skip, with its operations and why."
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "changed": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "path",
+            "changed"
+          ],
+          "additionalProperties": false
+        },
+        "sidecars": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Every sidecar waiting for review, from this run or an earlier one."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "applied": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "changed": {
+                  "type": "boolean"
+                },
+                "backup": {
+                  "type": "string"
+                },
+                "warnings": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "changed",
+                "warnings"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the apply did, or null when nothing was applied (a dry run, a check or a cancel)."
+        },
+        "nextSteps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exitCode": {
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            },
+            {
+              "type": "number",
+              "const": 2
+            }
+          ],
+          "description": "0 done or nothing to change, 1 an error, a cancel or a check that found changes, 2 done with sidecars to review or kept edits."
+        }
+      },
+      "required": [
+        "command",
+        "root",
+        "dryRun",
+        "check",
+        "restore",
+        "kit",
+        "preset",
+        "stack",
+        "modules",
+        "dropped",
+        "plan",
+        "config",
+        "sidecars",
+        "warnings",
+        "applied",
+        "nextSteps",
+        "exitCode"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "command": {
+          "type": "string",
+          "const": "uninstall"
+        },
+        "root": {
+          "type": "string"
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "force": {
+          "type": "boolean"
+        },
+        "plan": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string",
+                "enum": [
+                  "create",
+                  "modify",
+                  "conflict",
+                  "skip"
+                ]
+              },
+              "ops": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "create",
+                        "insertBlock",
+                        "replaceBlock",
+                        "mergeJson",
+                        "sidecar",
+                        "adopt",
+                        "skip",
+                        "delete",
+                        "respectRemoval"
+                      ]
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "entry": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "path",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "path",
+              "group",
+              "ops"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Each path the run plans, grouped as create, modify, conflict (a sidecar) or skip, with its operations and why."
+        },
+        "kept": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "entry": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          "description": "What uninstall keeps because the user changed it, with why."
+        },
+        "applied": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "changed": {
+                  "type": "boolean"
+                },
+                "backup": {
+                  "type": "string"
+                },
+                "warnings": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "changed",
+                "warnings"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the apply did, or null when nothing was applied (a dry run, a check or a cancel)."
+        },
+        "exitCode": {
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            },
+            {
+              "type": "number",
+              "const": 2
+            }
+          ],
+          "description": "0 done or nothing to change, 1 an error, a cancel or a check that found changes, 2 done with sidecars to review or kept edits."
+        }
+      },
+      "required": [
+        "command",
+        "root",
+        "dryRun",
+        "force",
+        "plan",
+        "kept",
+        "applied",
+        "exitCode"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "title": "Command report",
+  "description": "What update or uninstall did, as the one JSON line --json prints."
+}

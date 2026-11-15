@@ -1,10 +1,17 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import * as z from 'zod/mini';
+import { reportSchema } from '../src/core/report-schema.js';
 import { REPO_ROOT, runScript, tempDir } from './helpers.js';
 
 const SCRIPT = 'scripts/build-schemas.mjs';
-const GENERATED = ['schema/config.schema.json', 'schema/lock.schema.json', 'schema/module.schema.json'];
+const GENERATED = [
+  'schema/config.schema.json',
+  'schema/lock.schema.json',
+  'schema/module.schema.json',
+  'schema/report.schema.json',
+];
 
 describe('build-schemas', () => {
   it('finds the committed schemas current', () => {
@@ -28,7 +35,7 @@ describe('build-schemas', () => {
     const result = runScript(SCRIPT, { args: ['--check', tempDir()] });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
-      'schema/config.schema.json, schema/lock.schema.json, schema/module.schema.json differ from the zod schemas in src/core',
+      'schema/config.schema.json, schema/lock.schema.json, schema/module.schema.json, schema/report.schema.json differ from the zod schemas in src/core',
     );
     expect(result.stderr).toContain('Run npm run schema and commit schema/.');
   });
@@ -45,5 +52,68 @@ describe('build-schemas', () => {
     const result = runScript(SCRIPT, { args: ['--write'] });
     expect(result.status).toBe(2);
     expect(result.stderr).toContain('Usage: node scripts/build-schemas.mjs');
+  });
+});
+
+describe('the command report schema (#40, #41)', () => {
+  const update = {
+    command: 'update',
+    root: '/work/app',
+    dryRun: false,
+    check: false,
+    restore: null,
+    kit: { from: '1.0.0', to: '1.1.0' },
+    preset: 'medium',
+    stack: ['ts'],
+    modules: ['base', 'safety'],
+    dropped: [{ id: 'stop-check', reason: 'the medium preset leaves it out' }],
+    plan: [
+      {
+        path: 'AGENTS.md',
+        group: 'modify',
+        ops: [
+          {
+            kind: 'replaceBlock',
+            path: 'AGENTS.md',
+            entry: 'agent-rules',
+            reason: 'unchanged since the kit wrote it',
+          },
+        ],
+      },
+    ],
+    config: { path: '.acmekit/config.json', changed: false },
+    sidecars: ['AGENTS.md.acmekit-new'],
+    warnings: [],
+    applied: { changed: true, backup: '.acmekit/local/backup/run', warnings: [] },
+    nextSteps: ['Commit AGENTS.md.acmekit-new with .acmekit/lock.json.'],
+    exitCode: 2,
+  };
+  const uninstall = {
+    command: 'uninstall',
+    root: '/work/app',
+    dryRun: true,
+    force: false,
+    plan: [],
+    kept: [{ path: 'CLAUDE.md', entry: 'claude-code', reason: 'the user changed it' }],
+    applied: null,
+    exitCode: 0,
+  };
+
+  it('accepts an update and an uninstall report', () => {
+    expect(z.safeParse(reportSchema, update).success).toBe(true);
+    expect(z.safeParse(reportSchema, uninstall).success).toBe(true);
+  });
+
+  it.each([
+    ['another command', { ...uninstall, command: 'remove' }],
+    ['a field of the other command', { ...uninstall, check: false }],
+    [
+      'an operation kind the planner has not',
+      { ...update, plan: [{ path: 'x', group: 'skip', ops: [{ kind: 'move', path: 'x', reason: 'r' }] }] },
+    ],
+    ['an exit code no command gives', { ...update, exitCode: 3 }],
+    ['a missing field', { ...update, warnings: undefined }],
+  ])('refuses %s', (_name, report) => {
+    expect(z.safeParse(reportSchema, report).success).toBe(false);
   });
 });
