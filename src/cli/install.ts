@@ -34,13 +34,15 @@ export interface InstallResult {
   readonly applied: ApplyResult;
 }
 
-interface ProjectLock {
+/** The lock as read from a project: its readable content, and the sha256 of its exact text. */
+export interface ProjectLock {
   readonly read: LockRead | undefined;
   /** The sha256 of the exact lock text read, or null when there was none. */
   readonly hash: string | null;
 }
 
-function readProjectLock(rootReal: string, kit: KitId, brand: Brand): ProjectLock {
+/** Reads the lock at `<state dir>/lock.json`, refusing one that is not a regular text file (ADR-0014). */
+export function readProjectLock(rootReal: string, kit: KitId, brand: Brand): ProjectLock {
   const relative = lockFilePath(brand);
   const state = readConfined(rootReal, relative, 'the kit lock');
   if (state === undefined) return { read: undefined, hash: null };
@@ -70,7 +72,8 @@ function isValidBlob(folder: string, name: string, brand: Brand): boolean {
   }
 }
 
-function blobNames(rootReal: string, brand: Brand): Set<string> {
+/** The blobs in `<state dir>/base/` that decompress to content hashing to their name, so they vouch for kit content. */
+export function blobNames(rootReal: string, brand: Brand): Set<string> {
   const folder = confinedPath(rootReal, baseFolder(brand), 'the kit base folder');
   if (lstatOrUndefined(folder)?.isDirectory() !== true) return new Set();
   const names = readdirSync(folder).filter((name) => HASH.test(name));

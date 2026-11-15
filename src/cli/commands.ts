@@ -23,4 +23,9 @@ export const COMMANDS: readonly CommandInfo[] = [
     summary: 'Detect the stack, show the plan and set up Claude Code in this project',
     demo: { tape: 'init', section: 'Quick start' },
   },
+  {
+    name: 'update',
+    summary: 'Take kit fixes and config changes, never overwriting your edits',
+    internal: true,
+  },
 ];

@@ -5,6 +5,7 @@ import type { GitState } from '../src/cli/git-state.js';
 import { kitReader } from '../src/cli/kit.js';
 import { main } from '../src/cli/main.js';
 import type { Prompter } from '../src/cli/prompts.js';
+import type { Brand } from '../src/core/brand.js';
 import { type Catalog, type KitModule, loadCatalog, type ReadKitFile } from '../src/core/loader.js';
 import { render, type RenderTree } from '../src/core/render.js';
 import { fixtureCopy, REPO_ROOT, tempDir, writeFiles } from './helpers.js';
@@ -127,6 +128,8 @@ export interface InitSetup {
   readonly version?: string;
   /** The home folder to run with, a fresh empty one by default, so no real or repository settings reach init. */
   readonly home?: string;
+  /** The brand to run as, such as one named after a legacy slug; the test brand by default. */
+  readonly brand?: Brand;
 }
 
 function scriptedPrompter(setup: InitSetup, log: (question: string, initial: unknown) => void): Prompter {
@@ -157,11 +160,12 @@ function scriptedPrompter(setup: InitSetup, log: (question: string, initial: unk
   };
 }
 
-/** Runs `init --cwd <dir> ...args` in-process with the test brand, as a terminal or as CI. */
-export async function runInit(
+// Runs `<command> --cwd <dir> ...args` in-process with the test brand, or the setup's, as a terminal or as CI.
+async function runCommand(
+  command: string,
   dir: string,
-  args: readonly string[] = [],
-  setup: InitSetup = {},
+  args: readonly string[],
+  setup: InitSetup,
 ): Promise<InitRan> {
   const written = { stdout: '', stderr: '', transcript: '' };
   const asked: string[] = [];
@@ -178,7 +182,7 @@ export async function runInit(
     },
     readInfo: () => ({ ...INFO, version: setup.version ?? INFO.version }),
     loadKit: () => setup.catalog ?? KIT,
-    brand: TEST_BRAND,
+    brand: setup.brand ?? TEST_BRAND,
     cwd: dir,
     home: setup.home ?? tempDir(),
     interactive: setup.interactive ?? false,
@@ -197,6 +201,24 @@ export async function runInit(
       return shipped === null ? undefined : folders.filter((folder) => shipped?.includes(folder) === true);
     },
   };
-  const code = await main(['init', '--cwd', dir, ...args], context);
+  const code = await main([command, '--cwd', dir, ...args], context);
   return { code, ...written, asked, defaults };
+}
+
+/** Runs `init --cwd <dir> ...args` in-process with the test brand, as a terminal or as CI. */
+export async function runInit(
+  dir: string,
+  args: readonly string[] = [],
+  setup: InitSetup = {},
+): Promise<InitRan> {
+  return runCommand('init', dir, args, setup);
+}
+
+/** Runs `update --cwd <dir> ...args` in-process with the test brand, as a terminal or as CI, only in a temp folder. */
+export async function runUpdate(
+  dir: string,
+  args: readonly string[] = [],
+  setup: InitSetup = {},
+): Promise<InitRan> {
+  return runCommand('update', dir, args, setup);
 }

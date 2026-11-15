@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BRAND, type Brand } from '../src/core/brand.js';
-import { configPath, parseConfig } from '../src/core/config.js';
+import { configPath, configSchemaUrl, kitSchemaVersion, parseConfig } from '../src/core/config.js';
 import { ConfigError } from '../src/core/errors.js';
 import { loadCatalog } from '../src/core/loader.js';
 import { resolveOptions } from '../src/core/options.js';
@@ -140,6 +140,29 @@ describe('parseConfig', () => {
   it('names the config file under the brand it is given', () => {
     const brand: Brand = { ...BRAND, stateDir: '.acmekit' };
     expect(() => parseConfig('{}', brand)).toThrow('.acmekit/config.json: preset: ');
+  });
+});
+
+describe('kitSchemaVersion', () => {
+  const brand: Brand = { ...BRAND, npmName: 'acmekit', legacySlugs: ['oldkit'] };
+
+  it.each([
+    [configSchemaUrl('1.2.3', brand), '1.2.3'],
+    [configSchemaUrl('0.1.0-rc.0', brand), '0.1.0-rc.0'],
+    ['https://cdn.jsdelivr.net/npm/oldkit@0.9.0/schema/config.schema.json', '0.9.0'],
+  ])('reads the kit version %s pins', (url, version) => {
+    expect(kitSchemaVersion(url, brand)).toBe(version);
+  });
+
+  it.each([
+    './config.schema.json',
+    'https://cdn.jsdelivr.net/npm/otherkit@1.0.0/schema/config.schema.json',
+    'https://cdn.jsdelivr.net/npm/acmekit@latest/schema/config.schema.json',
+    'https://cdn.jsdelivr.net/npm/acmekit/schema/config.schema.json',
+    'https://cdn.jsdelivr.net/npm/acmekit@1.0.0/schema/lock.schema.json',
+    'http://cdn.jsdelivr.net/npm/acmekit@1.0.0/schema/config.schema.json',
+  ])('reads %s as the user’s own value', (url) => {
+    expect(kitSchemaVersion(url, brand)).toBeUndefined();
   });
 });
 
