@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseBlocks } from '../src/core/blocks-file.js';
 import { LEFT_OUT_FOLDERS } from '../src/core/map-seed.js';
+import { markdownTable } from '../src/core/markdown-table.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
 import { type InitSetup, moduleContent, moduleEntries, renderedKit, runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -24,6 +25,11 @@ function read(dir: string, file: string): string {
 function section(text: string, heading: string): string[] {
   const body = text.split(`\n## ${heading}\n`)[1]?.split('\n## ')[0] ?? '';
   return body.trim().split('\n');
+}
+
+// The Layout table the map holds for these folders, padded as test/markdown-table.test.ts holds to Prettier.
+function layoutTable(folders: readonly string[]): string[] {
+  return markdownTable([['Path', 'Purpose'], ...folders.map((folder) => [`\`${folder}\``, ''])]);
 }
 
 async function mediumInit(fixture: string, tracked?: readonly string[] | null): Promise<string> {
@@ -118,8 +124,7 @@ describe('init with the architecture-map module (#36)', () => {
   ])('seeds the map of %s with its stack and its tracked folders', async (fixture, stack, folders) => {
     const map = read(await mediumInit(fixture), MAP);
     expect(section(map, 'Overview').at(-1)).toBe(`- Stack: ${stack}`);
-    const rows = folders.map((folder) => `| \`${folder}\` | |`);
-    expect(section(map, 'Layout')).toEqual(['| Path | Purpose |', '| --- | --- |', ...rows]);
+    expect(section(map, 'Layout')).toEqual(layoutTable(folders));
     expect(section(map, 'Entry points')).toEqual(['None found in `package.json` or `pyproject.toml`.']);
   });
 
@@ -144,7 +149,7 @@ describe('init with the architecture-map module (#36)', () => {
       'c-->d/x',
     ];
     const map = read(await mediumInit('py-app', tracked), MAP);
-    expect(section(map, 'Layout')).toEqual(['| Path | Purpose |', '| --- | --- |', '| `src/` | |']);
+    expect(section(map, 'Layout')).toEqual(layoutTable(['src/']));
   });
 
   it("keeps a project's own docs/architecture.md byte for byte, with no sidecar", async () => {

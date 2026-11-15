@@ -22,6 +22,7 @@ CLAUDE.local.md
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)
+
 Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and Copilot, in this repository.
 
 ## Principles
@@ -38,27 +39,34 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `npm run build` | Build |
-| `npm run test` | Run the tests |
-| `npm run lint` | Lint |
-| `npm run format` | Format |
+| Command          | What it does  |
+| ---------------- | ------------- |
+| `npm run build`  | Build         |
+| `npm run test`   | Run the tests |
+| `npm run lint`   | Lint          |
+| `npm run format` | Format        |
+
 === AGENTS.md (blocks, architecture-map, block architecture-map)
+
 ## Architecture map
 
 `docs/architecture.md` maps what exists and where: the stack, the folders and the entry points.
 
 - Before creating anything new, check the map for code that already does the job.
 - After adding or removing a module, package, command or shared util, update the map with `/update-map`.
+
 === CLAUDE.md (blocks, base, block agents-import)
+
 @AGENTS.md
+
 === CLAUDE.md (blocks, base, block claude-code)
+
 ## Claude Code
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
 - Keep personal notes in CLAUDE.local.md, which git ignores.
 - Claude Code reads .claude/settings.json and its hooks at startup, so restart it after changing them.
+
 === docs/architecture.md (create-only, architecture-map)
 # Architecture map
 
@@ -72,12 +80,12 @@ What exists in this project and where: check it before creating anything, and ru
 
 ## Layout
 
-| Path | Purpose |
-| --- | --- |
-| `docs/` | |
-| `src/` | |
-| `test/` | |
-| `docs/adr/` | |
+| Path        | Purpose |
+| ----------- | ------- |
+| `docs/`     |         |
+| `src/`      |         |
+| `test/`     |         |
+| `docs/adr/` |         |
 
 ## Entry points
 
@@ -114,6 +122,7 @@ CLAUDE.local.md
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)
+
 Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and Copilot, in this repository.
 
 ## Principles
@@ -130,26 +139,33 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `pytest` | Run the tests |
-| `ruff check .` | Lint |
-| `ruff format .` | Format |
+| Command         | What it does  |
+| --------------- | ------------- |
+| `pytest`        | Run the tests |
+| `ruff check .`  | Lint          |
+| `ruff format .` | Format        |
+
 === AGENTS.md (blocks, architecture-map, block architecture-map)
+
 ## Architecture map
 
 `docs/architecture.md` maps what exists and where: the stack, the folders and the entry points.
 
 - Before creating anything new, check the map for code that already does the job.
 - After adding or removing a module, package, command or shared util, update the map with `/update-map`.
+
 === CLAUDE.md (blocks, base, block agents-import)
+
 @AGENTS.md
+
 === CLAUDE.md (blocks, base, block claude-code)
+
 ## Claude Code
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
 - Keep personal notes in CLAUDE.local.md, which git ignores.
 - Claude Code reads .claude/settings.json and its hooks at startup, so restart it after changing them.
+
 === docs/architecture.md (create-only, architecture-map)
 # Architecture map
 
@@ -163,11 +179,11 @@ What exists in this project and where: check it before creating anything, and ru
 
 ## Layout
 
-| Path | Purpose |
-| --- | --- |
-| `src/` | |
-| `tests/` | |
-| `src/py_app/` | |
+| Path          | Purpose |
+| ------------- | ------- |
+| `src/`        |         |
+| `tests/`      |         |
+| `src/py_app/` |         |
 
 ## Entry points
 

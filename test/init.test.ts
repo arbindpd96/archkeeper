@@ -32,7 +32,7 @@ describe('init, scripted', () => {
     const first = await runInit(dir, ['--yes']);
     expect(first.code).toBe(0);
     expect(read(dir, 'CLAUDE.md')).toContain('@AGENTS.md');
-    expect(read(dir, 'AGENTS.md')).toContain('| `npm run test` | Run the tests |');
+    expect(read(dir, 'AGENTS.md')).toMatch(/^\| `npm run test` +\| Run the tests +\|$/m);
     expect(JSON.parse(read(dir, CONFIG))).toEqual({
       $schema: 'https://cdn.jsdelivr.net/npm/acmekit@1.0.0/schema/config.schema.json',
       version: 1,
@@ -81,7 +81,7 @@ describe('init, scripted', () => {
     const result = await runInit(dir, ['--dry-run']);
     expect(result.code).toBe(0);
     expect(result.stdout).toContain('--- /dev/null\n+++ b/CLAUDE.md\n@@ -0,0 +1,');
-    expect(result.stdout).toContain('+| `pytest` | Run the tests |');
+    expect(result.stdout).toMatch(/^\+\| `pytest` +\| Run the tests +\|$/m);
     expect(result.stdout).toContain(`+++ b/${CONFIG}`);
     expect(result.stdout).toContain('Dry run: nothing was written.');
     expect(projectText(dir)).toBe(before);

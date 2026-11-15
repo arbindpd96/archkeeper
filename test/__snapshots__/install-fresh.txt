@@ -1,11 +1,9 @@
-=== .acmekit/base/01c5ef61f9db28eccc0af2cd621a5013e0fa7f8e8fbc5853eabdd2a9c55344cb
-<gzip blob of 66 characters>
 === .acmekit/base/09b3561909b15a596598cbcf51c362b48236995e19f14a66654190d481faf552
 <gzip blob of 77 characters>
-=== .acmekit/base/1b3b43fd591aef8830dc333f49a38a7c2d942ad0bf4dc0049c034b7f85d50e56
-<gzip blob of 173 characters>
-=== .acmekit/base/44fb4b3f177ebd93b87992d50200f598975d8b71a1ed29ae6b265745a6fa328b
-<gzip blob of 32 characters>
+=== .acmekit/base/37d65b230fa19df5ccd31ac7e2e87d871f642b58cf258d78f29b33080e55b8c1
+<gzip blob of 175 characters>
+=== .acmekit/base/57b4cbafd65d440fdea6ac221ce40304ec6771f886b66e93368756b296348d29
+<gzip blob of 68 characters>
 === .acmekit/base/764e380737f4d1a49da0936634c343ea91d0b2d036e5fb5bcd5e3522092ec390
 <gzip blob of 32 characters>
 === .acmekit/base/78aa3291b646c9377145ceeffa2db3e32dd432c8d1b69ba7ec8d5b95083270d7
@@ -16,6 +14,8 @@
 <gzip blob of 121 characters>
 === .acmekit/base/cf9d14e7907c204cbdc889ef5f8ed3f6439c1c05b7b513b086827735bfa0bf06
 <gzip blob of 190 characters>
+=== .acmekit/base/e871a5c52af109a678ced206504e5de7030352e37141cc2f85b379d2de1a12e0
+<gzip blob of 34 characters>
 === .acmekit/local/.gitignore
 *
 === .acmekit/lock.json
@@ -70,15 +70,15 @@
     },
     "AGENTS.md": {
       "guard": {
-        "base": "01c5ef61f9db28eccc0af2cd621a5013e0fa7f8e8fbc5853eabdd2a9c55344cb"
+        "base": "57b4cbafd65d440fdea6ac221ce40304ec6771f886b66e93368756b296348d29"
       },
       "principles": {
-        "base": "1b3b43fd591aef8830dc333f49a38a7c2d942ad0bf4dc0049c034b7f85d50e56"
+        "base": "37d65b230fa19df5ccd31ac7e2e87d871f642b58cf258d78f29b33080e55b8c1"
       }
     },
     "CLAUDE.md": {
       "imports": {
-        "base": "44fb4b3f177ebd93b87992d50200f598975d8b71a1ed29ae6b265745a6fa328b"
+        "base": "e871a5c52af109a678ced206504e5de7030352e37141cc2f85b379d2de1a12e0"
       }
     }
   },
@@ -202,21 +202,27 @@ CLAUDE.local.md
 }
 === AGENTS.md
 <!-- acmekit:begin guard -->
+
 ## Safety
 
 `acmekit` blocks destructive commands before they run.
+
 <!-- acmekit:end guard -->
 
 <!-- acmekit:begin principles -->
+
 ## Working with Acme Kit
 
 Hooks live in `.claude/hooks/acmekit/`, and the kit keeps its state in `.acmekit/`.
 Write {{name}} in a template to show a literal pair of braces.
+
 <!-- acmekit:end principles -->
 === CLAUDE.md
 <!-- acmekit:begin imports -->
+
 @AGENTS.md
 @Design\ Docs/api.md
+
 <!-- acmekit:end imports -->
 === docs/notes.md
 # Notes

@@ -5,6 +5,7 @@ CLAUDE.local.md
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)
+
 Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and Copilot, in this repository.
 
 ## Principles
@@ -21,20 +22,25 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `npm run build` | Build |
-| `npm run test` | Run the tests |
-| `npm run lint` | Lint |
-| `npm run format` | Format |
+| Command          | What it does  |
+| ---------------- | ------------- |
+| `npm run build`  | Build         |
+| `npm run test`   | Run the tests |
+| `npm run lint`   | Lint          |
+| `npm run format` | Format        |
+
 === CLAUDE.md (blocks, base, block agents-import)
+
 @AGENTS.md
+
 === CLAUDE.md (blocks, base, block claude-code)
+
 ## Claude Code
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
 - Keep personal notes in CLAUDE.local.md, which git ignores.
 - Claude Code reads .claude/settings.json and its hooks at startup, so restart it after changing them.
+
 
 ##### base on examples/py-app
 === .gitignore (blocks, base, block base)
@@ -43,6 +49,7 @@ CLAUDE.local.md
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)
+
 Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and Copilot, in this repository.
 
 ## Principles
@@ -59,16 +66,21 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `pytest` | Run the tests |
-| `ruff check .` | Lint |
-| `ruff format .` | Format |
+| Command         | What it does  |
+| --------------- | ------------- |
+| `pytest`        | Run the tests |
+| `ruff check .`  | Lint          |
+| `ruff format .` | Format        |
+
 === CLAUDE.md (blocks, base, block agents-import)
+
 @AGENTS.md
+
 === CLAUDE.md (blocks, base, block claude-code)
+
 ## Claude Code
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
 - Keep personal notes in CLAUDE.local.md, which git ignores.
 - Claude Code reads .claude/settings.json and its hooks at startup, so restart it after changing them.
+

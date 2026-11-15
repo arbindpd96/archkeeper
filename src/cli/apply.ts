@@ -3,9 +3,9 @@ import path from 'node:path';
 import { BRAND, type Brand } from '../core/brand.js';
 import { ApplyError, ArchkeeperError, PathSafetyError } from '../core/errors.js';
 import { HASH } from '../core/hash.js';
-import { blobHashes, type Lock, lockFilePath } from '../core/lock.js';
+import { blobHashes, type Lock, lockFilePath, sameLock } from '../core/lock.js';
 import type { Plan } from '../core/plan.js';
-import { compareText, quoted, toLf } from '../core/text.js';
+import { compareText, quoted } from '../core/text.js';
 import { ensureFolder, removeFile, removeFolders, writeAtomically } from './atomic-files.js';
 import {
   assertRealStateFolders,
@@ -56,7 +56,7 @@ function changes(rootReal: string, plan: Plan, brand: Brand): Change[] {
   const lockPath = confined(lock);
   const current = readConfined(rootReal, lock, 'the kit lock');
   const lockChange =
-    current?.kind === 'file' && toLf(current.content) === plan.lockText
+    current?.kind === 'file' && sameLock(current.content, plan.lockText)
       ? []
       : [{ relative: lock, absolute: lockPath, data: plan.lockText }];
   return [...blobs, ...writes, ...lockChange];

@@ -1,6 +1,7 @@
 import { parse, TomlError } from 'smol-toml';
 import { BRAND, type Brand } from './brand.js';
 import { parseJson } from './json.js';
+import { markdownTable, measuredAsPrettier } from './markdown-table.js';
 import { findSecret } from './secrets.js';
 import { type ProjectView, recordOf, type StackProfile, stackSummary } from './stack-profile.js';
 import { type TemplateScope, unsafeValue } from './template.js';
@@ -67,6 +68,11 @@ function writable(names: readonly string[], line: string, brand: Brand): boolean
   return plain && unsafeValue({ line }, brand) === undefined && findSecret(line) === undefined;
 }
 
+// A folder sits in the Layout table, which the kit pads as Prettier does, so a name it cannot measure is left out.
+function writableFolder(folder: string, brand: Brand): boolean {
+  return measuredAsPrettier(folder) && writable([folder], rowOf(folder), brand);
+}
+
 function folderAt(file: string, depth: number): string | undefined {
   let end = -1;
   for (let level = 0; level < depth; level += 1) {
@@ -83,7 +89,7 @@ function rowOf(folder: string): string {
 function listed(folder: string, brand: Brand): boolean {
   const names = folder.slice(0, -1).split('/');
   const leftOut = names.some((name) => LEFT_OUT_FOLDERS.has(name) || name === brand.stateDir);
-  return !leftOut && writable([folder], rowOf(folder), brand);
+  return !leftOut && writableFolder(folder, brand);
 }
 
 function foldersAt(tracked: readonly string[], depth: number, keep: (folder: string) => boolean): string[] {
@@ -109,8 +115,8 @@ function layoutLines(tracked: readonly string[] | undefined, brand: Brand): stri
   if (folders.length === 0) return [NO_LAYOUT];
   const shown = folders.length > MAX_ROWS ? folders.slice(0, MAX_ROWS - 1) : folders;
   const more = folders.length - shown.length;
-  const rest = more === 0 ? [] : [`| … and ${String(more)} more folders | |`];
-  return ['| Path | Purpose |', '| --- | --- |', ...shown.map(rowOf), ...rest];
+  const rest = more === 0 ? [] : [[`… and ${String(more)} more folders`, '']];
+  return markdownTable([['Path', 'Purpose'], ...shown.map((folder) => [`\`${folder}\``, '']), ...rest]);
 }
 
 function namedStrings(value: unknown): [name: string, text: string][] {

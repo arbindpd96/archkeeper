@@ -63,7 +63,7 @@ describe('the base module', () => {
     const lines = claude.split('\n');
     expect(lines.length).toBeLessThan(100);
     expect(lines.filter((line) => line.includes('@AGENTS.md'))).toEqual(['@AGENTS.md']);
-    expect(lines[1]).toBe('@AGENTS.md');
+    expect(lines.slice(1, 4)).toEqual(['', '@AGENTS.md', '']);
   });
 
   it('keeps the Claude-specific CLAUDE.md block to at most five pointer lines', () => {
@@ -77,8 +77,8 @@ describe('the base module', () => {
       expect(rules).toContain(`**${heading}.**`);
     }
     expect(rules).toContain('## Before creating anything new');
-    expect(rules).toContain('| `pnpm run test` | Run the tests |');
-    expect(rules).toContain('| `uv run ruff check .` | Lint |');
+    expect(rules).toMatch(/^\| `pnpm run test` +\| Run the tests +\|$/m);
+    expect(rules).toMatch(/^\| `uv run ruff check \.` +\| Lint +\|$/m);
     expect(blockOf(baseTree(PROFILE, ['ts']), 'AGENTS.md', 'agent-rules')).not.toContain('ruff');
   });
 
@@ -259,7 +259,7 @@ describe('withoutImportedBlocks', () => {
       file === 'CLAUDE.md' ? 'Workspace rules: @../../AGENTS.md\n' : undefined,
     );
     const imports = kept.get('CLAUDE.md')?.find((entry) => entry.blockId === 'agents-import');
-    expect(imports?.content).toBe('@AGENTS.md\n');
+    expect(imports?.content).toBe('\n@AGENTS.md\n\n');
   });
 });
 

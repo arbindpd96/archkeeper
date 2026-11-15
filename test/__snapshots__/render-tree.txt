@@ -95,17 +95,23 @@ CLAUDE.local.md
   }
 }
 === AGENTS.md [blocks guard#guard]
+
 ## Safety
 
 `acmekit` blocks destructive commands before they run.
+
 === AGENTS.md [blocks core-docs#principles]
+
 ## Working with Acme Kit
 
 Hooks live in `.claude/hooks/acmekit/`, and the kit keeps its state in `.acmekit/`.
 Write {{name}} in a template to show a literal pair of braces.
+
 === CLAUDE.md [blocks core-docs#imports]
+
 @AGENTS.md
 @Design\ Docs/api.md
+
 === docs/notes.md [create-only core-docs]
 # Notes
 

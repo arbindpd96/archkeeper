@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LockError } from '../src/core/errors.js';
 import { contentHash, HASH } from '../src/core/hash.js';
 import { JSON_KEY } from '../src/core/json-keys.js';
-import { emptyLock, type Lock, lockFilePath, readLock, serializeLock } from '../src/core/lock.js';
+import { emptyLock, type Lock, lockFilePath, readLock, sameLock, serializeLock } from '../src/core/lock.js';
 import { compareVersions } from '../src/core/version.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
@@ -131,6 +131,27 @@ describe('serializeLock and readLock', () => {
 
   it('names the lock file under the brand state folder', () => {
     expect(lockFilePath(TEST_BRAND)).toBe('.acmekit/lock.json');
+  });
+});
+
+describe('sameLock', () => {
+  const planned = serializeLock(sampleLock());
+
+  it('counts the lock as written in any layout, line ending or byte-order mark as the same lock', () => {
+    const compact = JSON.stringify(JSON.parse(planned));
+    expect(sameLock(planned, planned)).toBe(true);
+    expect(sameLock(planned.replaceAll('\n', '\r\n'), planned)).toBe(true);
+    expect(sameLock(`${String.fromCodePoint(0xfeff)}${compact}`, planned)).toBe(true);
+    expect(sameLock(JSON.stringify(JSON.parse(planned), null, 4), planned)).toBe(true);
+  });
+
+  it('counts a changed entry, a reordered list or text that is not JSON as another lock', () => {
+    const json = JSON.parse(planned) as { removed: unknown[]; kit: { version: string } };
+    expect(sameLock(JSON.stringify({ ...json, kit: { ...json.kit, version: '9.9.9' } }), planned)).toBe(
+      false,
+    );
+    expect(sameLock(JSON.stringify({ ...json, removed: [...json.removed].reverse() }), planned)).toBe(false);
+    expect(sameLock(`${planned}}`, planned)).toBe(false);
   });
 });
 

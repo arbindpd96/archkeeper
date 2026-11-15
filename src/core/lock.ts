@@ -4,7 +4,7 @@ import { type Finding, LockError } from './errors.js';
 import { checkSchema } from './issues.js';
 import { isRecord, parseJson } from './json.js';
 import { LOCKFILE_VERSION, lockSchema } from './lock-schema.js';
-import { compareText } from './text.js';
+import { compareText, toLf } from './text.js';
 import { compareVersions, SEMVER } from './version.js';
 
 /** The kit that wrote a lock: its package name and version. */
@@ -225,6 +225,25 @@ function removalOrder(left: Removal, right: Removal): number {
     compareText(left.blockId ?? '', right.blockId ?? '') ||
     compareText(left.key ?? '', right.key ?? '')
   );
+}
+
+// Sorted keys and no whitespace, so two texts of one lock compare equal however a formatter laid them out.
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  if (!isRecord(value)) return JSON.stringify(value);
+  const keys = Object.keys(value).sort(compareText);
+  return `{${keys.map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}`;
+}
+
+/**
+ * Whether the lock text on disk holds what `planned`, a serialised lock, holds: the same entries in any layout, so
+ * neither an autocrlf checkout nor a formatter run over the lock, such as `prettier --write .`, is a change to write.
+ */
+export function sameLock(text: string, planned: string): boolean {
+  if (toLf(text) === planned) return true;
+  const read = parseJson(text);
+  const wanted = parseJson(planned);
+  return read.ok && wanted.ok && canonical(read.value) === canonical(wanted.value);
 }
 
 /** Serialises a lock with sorted keys and a trailing newline, so the same lock is always the same bytes. */
