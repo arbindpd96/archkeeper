@@ -23,8 +23,12 @@ export interface Settled {
   readonly warnings: readonly ProblemReport[];
 }
 
-function settle(
-  run: InitRun,
+/**
+ * Settles the config and modules from `answers` without asking: the config they leave, the stack in effect and its
+ * detected tools, the options over each module's defaults, and the modules the resolver keeps and leaves out.
+ */
+export function settle(
+  run: Pick<InitRun, 'session' | 'kit' | 'brand'>,
   profile: StackProfile,
   existing: ExistingConfig | undefined,
   answers: ConfigAnswers,
@@ -40,9 +44,12 @@ function settle(
   return { next, stack, tools, options, resolution, warnings: [...next.warnings, ...warnings] };
 }
 
-// format-on-edit runs only what the config records, so init records the detected tools once, while the config sets
-// neither list: a value the config has, even an empty list, is the user's and stays as it is.
-function recordedTools(settled: Settled, profile: StackProfile): ConfigAnswers['options'] {
+/**
+ * The tools format-on-edit runs for the stacks in effect, to record while the module is selected and the config sets
+ * neither list; undefined otherwise. The hook runs only what the config records, and a value the config has, even an
+ * empty list, is the user's and stays as it is.
+ */
+export function recordedTools(settled: Settled, profile: StackProfile): ConfigAnswers['options'] {
   const own = settled.next.config.options[FORMAT_ON_EDIT] ?? {};
   const set = Object.hasOwn(own, 'formatters') || Object.hasOwn(own, 'linters');
   if (!isSelected(settled, FORMAT_ON_EDIT) || set) return undefined;
