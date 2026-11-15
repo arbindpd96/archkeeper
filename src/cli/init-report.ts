@@ -1,5 +1,6 @@
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
+import type { ProblemReport } from '../core/errors.js';
 import { lockFilePath } from '../core/lock.js';
 import type { OpKind } from '../core/plan-types.js';
 import type { PathSummary, PlanGroup, PlanRow } from '../core/plan-summary.js';
@@ -27,6 +28,13 @@ export function reporterFor(output: CliOutput, json: boolean): Reporter {
     },
     paint: (format, text) => styled(output, format, text),
   };
+}
+
+/** Warns about each problem as `file: location: problem (hint)`, such as a file detection could not read. */
+export function warnProblems(report: Reporter, reports: readonly ProblemReport[]): void {
+  for (const { file, location, problem, hint } of reports) {
+    report.warn(`${file}: ${location === '' ? '' : `${location}: `}${problem} (${hint})`);
+  }
 }
 
 function toolLine(profile: StackProfile): string[] {
