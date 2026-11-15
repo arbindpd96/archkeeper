@@ -2,13 +2,14 @@ import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { condensePlan, pendingSidecars, type PlanRow, summarizePlan } from '../core/plan-summary.js';
-import type { PlanOp } from '../core/plan-types.js';
+import type { Move, PlanOp } from '../core/plan-types.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { sidecarPath } from '../core/sidecar.js';
 import { escapeUnprintable } from '../core/text.js';
 import type { ApplyResult } from './apply.js';
 import { condensedPlanLines, planLines, type Reporter, stateLines, verboseHintLines } from './init-report.js';
 import type { StyleFormat } from './output.js';
+import { LEFT_REASONS } from './update-legacy.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
 /** A row under update's plan: its label, the colour of the label, and what it says. */
@@ -28,13 +29,46 @@ function noticeLine([label, style, text]: Notice, paint: Reporter['paint']): str
   return `  ${paint(style, label.padEnd(8))}  ${escapeUnprintable(text)}`;
 }
 
+const LEFT: ReadonlySet<string> = new Set(Object.values(LEFT_REASONS));
+
 function opNotice(op: PlanOp): Notice[] {
   const named = `${op.entry === undefined ? op.path : `${op.path} ${op.entry}`}: ${op.reason}`;
   if (op.kind === 'delete' && op.path === SETTINGS_FILE && RULE.test(op.entry ?? '')) {
     return [['removes', 'red', named]];
   }
-  const found = op.kind === 'skip' ? KEPT.find(([, reason]) => reason.test(op.reason)) : undefined;
+  if (op.kind !== 'skip') return [];
+  if (LEFT.has(op.reason)) return [['left', 'yellow', named]];
+  const found = KEPT.find(([, reason]) => reason.test(op.reason));
   return found === undefined ? [] : [[found[0], 'yellow', named]];
+}
+
+// The folders a move renames, once the trailing segments both ends share are taken off; undefined when they share
+// none, as for a sidecar whose suffix changes.
+function movedFolders({ from, to }: Move): readonly [from: string, to: string] | undefined {
+  const [source, target] = [from.split('/'), to.split('/')];
+  let shared = 0;
+  const most = Math.min(source.length, target.length) - 1;
+  while (shared < most && source.at(-1 - shared) === target.at(-1 - shared)) shared += 1;
+  if (shared === 0) return undefined;
+  return [source.slice(0, -shared).join('/'), target.slice(0, -shared).join('/')];
+}
+
+// A legacy install's moves (ADR-0012): a row per folder of the kit's earlier name with the count of files that move
+// from it, and a row for each other move; --verbose gives every move a row.
+function moveNotices(moves: readonly Move[], verbose: boolean): Notice[] {
+  const groups = new Map<string, { readonly folders: readonly [string, string]; readonly moves: Move[] }>();
+  for (const move of moves) {
+    const folders = (verbose ? undefined : movedFolders(move)) ?? [move.from, move.to];
+    const key = JSON.stringify(folders);
+    const group = groups.get(key) ?? { folders, moves: [] };
+    group.moves.push(move);
+    groups.set(key, group);
+  }
+  return [...groups.values()].map(({ folders: [from, to], moves: inGroup }): Notice => {
+    const [only] = inGroup;
+    if (inGroup.length === 1 && only !== undefined) return ['moves', 'yellow', `${only.from} to ${only.to}`];
+    return ['moves', 'yellow', `${String(inGroup.length)} files from ${from}/ to ${to}/`];
+  });
 }
 
 function waitingNotices(planned: UpdatePlanned, brand: Brand): Notice[] {
@@ -56,18 +90,25 @@ function rowLines(row: PlanRow, brand: Brand, paint: Reporter['paint']): string[
 
 /**
  * The plan update prints (#40): init's short plan by folder, or every path with `--verbose`, then the kit's own files
- * it writes, then a row for each sidecar still waiting from an earlier run, each kit entry it keeps because the user
- * changed it, each lock entry no manifest could own, and each deny or ask rule it removes.
+ * it writes, then a row for the files a legacy install moves, each sidecar still waiting from an earlier run, each
+ * kit entry it keeps because the user changed it, each lock entry no manifest could own, each file a legacy install
+ * leaves, and each deny or ask rule it removes.
  */
 export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[] {
   const { paint } = run.asking.report;
-  const summaries = summarizePlan(planned.plan);
+  const { moves } = planned.plan;
+  const verbose = run.flags.verbose === true;
+  const moved = new Set(moves.map((move) => move.from));
+  const summaries = summarizePlan(planned.plan).filter((summary) => !moved.has(summary.path));
   const rows = condensePlan(summaries);
-  const listed =
-    run.flags.verbose === true
-      ? planLines(summaries, paint)
-      : [...rows.flatMap((row) => rowLines(row, run.brand, paint)), ...verboseHintLines(rows)];
-  const notices = [...waitingNotices(planned, run.brand), ...planned.plan.ops.flatMap(opNotice)];
+  const listed = verbose
+    ? planLines(summaries, paint)
+    : [...rows.flatMap((row) => rowLines(row, run.brand, paint)), ...verboseHintLines(rows)];
+  const notices = [
+    ...moveNotices(moves, verbose),
+    ...waitingNotices(planned, run.brand),
+    ...planned.plan.ops.flatMap(opNotice),
+  ];
   const state = stateLines(planned.written, run.brand);
   return [...listed, ...state, ...notices.map((notice) => noticeLine(notice, paint))];
 }
