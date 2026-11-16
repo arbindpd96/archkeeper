@@ -28,4 +28,9 @@ export const COMMANDS: readonly CommandInfo[] = [
     summary: 'Take kit fixes and config changes, never overwriting your edits',
     internal: true,
   },
+  {
+    name: 'uninstall',
+    summary: 'Remove what the kit added and you left unchanged, keeping a backup',
+    internal: true,
+  },
 ];

@@ -1,4 +1,13 @@
-import { closeSync, fstatSync, lstatSync, openSync, readFileSync, realpathSync, type Stats } from 'node:fs';
+import {
+  closeSync,
+  fstatSync,
+  lstatSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  type Stats,
+} from 'node:fs';
 import path from 'node:path';
 import { ApplyError, PathSafetyError } from '../core/errors.js';
 import { assertSafePath, pathSafetyProblem } from '../core/path-safety.js';
@@ -149,4 +158,24 @@ export function readSnapshot(rootReal: string, paths: readonly string[]): Snapsh
     if (state !== undefined) snapshot.set(relative, state);
   }
   return snapshot;
+}
+
+/**
+ * Every regular file under a project folder, at a path the kit may write, in no set order, for a run that moves or
+ * deletes a kit folder's files: a symlink is never followed or listed, and a folder `skipped` names is not read.
+ */
+export function regularFiles(
+  rootReal: string,
+  folder: string,
+  source: string,
+  skipped: (folder: string) => boolean = () => false,
+): string[] {
+  const absolute = confinedPath(rootReal, folder, source);
+  if (lstatOrUndefined(absolute)?.isDirectory() !== true) return [];
+  return readdirSync(absolute, { withFileTypes: true }).flatMap((entry) => {
+    const child = `${folder}/${entry.name}`;
+    if (pathSafetyProblem(child) !== undefined) return [];
+    if (entry.isDirectory()) return skipped(child) ? [] : regularFiles(rootReal, child, source, skipped);
+    return entry.isFile() ? [child] : [];
+  });
 }

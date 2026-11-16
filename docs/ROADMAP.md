@@ -261,7 +261,7 @@ The first contact with existing user files loses nothing.
 **M7: Lifecycle: update, uninstall, doctor v0, e2e, live acceptance.** Users can take fixes safely, diagnose problems in the install and in their own memory files, and leave cleanly. This is proven on the real tarball, across two kit versions and three OSes, and in a real Claude Code session.
 
 - [ ] feat(cli): `update` with a never-overwrite policy, --check and --restore
-- [ ] feat(cli): `uninstall` that restores the pre-init state
+- [x] feat(cli): `uninstall` that restores the pre-init state (the command stays `internal` until the coordinator commits `lifecycle.gif` from the PR's demo-gifs run, which goes under the README Update and uninstall section)
 - [ ] feat(cli): `doctor` v0 install and memory-file checks (read-only, offline)
   - The memory-file checks read CLAUDE.md, `.claude/CLAUDE.md`, `CLAUDE.local.md`, AGENTS.md, `.claude/AGENTS.md`, `.claude/rules/**/*.md` and the files they import, through the kit's port of Claude Code's import reader.
   - They report imports that are broken or that Claude Code silently ignores (imports of folders, binary files and private files wait for v0.2 M2), AGENTS.md not reaching Claude, files that are too large to load or miss the target of fewer than 200 lines, paths that no longer exist, and commands or scripts that do not exist (looked up, never run).

@@ -13,6 +13,7 @@ import { setupInit } from './init.js';
 import { packageRoot, readKit } from './kit.js';
 import { PROCESS_OUTPUT, printError, styled } from './output.js';
 import { CLACK_PROMPTER } from './prompts.js';
+import { setupUninstall } from './uninstall.js';
 import { setupUpdate } from './update.js';
 
 export type { PackageInfo } from './context.js';
@@ -22,6 +23,7 @@ export type { CliOutput } from './output.js';
 const SETUPS: ReadonlyMap<string, CommandSetup> = new Map([
   ['init', setupInit],
   ['update', setupUpdate],
+  ['uninstall', setupUninstall],
 ]);
 
 // Every run registers every command, so a registry entry without a setup fails the first test that runs main.
