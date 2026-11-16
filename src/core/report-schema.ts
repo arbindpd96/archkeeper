@@ -28,7 +28,7 @@ const applied = described(
 
 const exitCode = described(
   z.union([z.literal(0), z.literal(1), z.literal(2)]),
-  '0 done or nothing to change, 1 an error, a cancel or a check that found changes, 2 done with sidecars to review or kept edits.',
+  '0 done or nothing to change, 1 an error, a cancel or a check that found changes, 2 done with sidecars to review or with what uninstall kept.',
 );
 
 const update = z.strictObject({
@@ -64,11 +64,14 @@ const uninstall = z.strictObject({
   command: z.literal('uninstall'),
   root: z.string(),
   dryRun: z.boolean(),
-  force: z.boolean(),
+  force: described(
+    z.boolean(),
+    'Whether the run also removes the kit files, blocks and entries the user changed.',
+  ),
   plan,
   kept: described(
     z.array(z.strictObject({ path: z.string(), entry: z.optional(z.string()), reason: z.string() })),
-    'What uninstall keeps because the user changed it, with why.',
+    'What uninstall keeps and lists, with why: what the user changed, files the kit never wrote or the user added to a kit folder, edited sidecars and lock entries no manifest could own.',
   ),
   applied,
   exitCode,

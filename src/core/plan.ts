@@ -114,8 +114,11 @@ interface Planning {
   readonly folded: ReadonlyMap<string, string>;
 }
 
-// The lock is untrusted, so a lock entry may not name the kit's own state, such as the lock or a blob.
-function assertPlannable(path: string, rendered: boolean, brand: Brand): void {
+/**
+ * Refuses a path a plan would write or delete that fails path safety, and a lock entry inside the state folder: the
+ * lock is untrusted, so none may name the kit's own state, such as the lock or a blob (ADR-0014).
+ */
+export function assertPlannable(path: string, rendered: boolean, brand: Brand): void {
   assertSafePath(path, rendered ? 'rendered by the kit' : 'listed in the lock');
   const state = foldedPath(brand.stateDir);
   const folded = foldedPath(path);

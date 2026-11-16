@@ -3,7 +3,7 @@ import { parseBlocks } from '../src/core/blocks-file.js';
 import { SETTINGS_FILE, MCP_FILE } from '../src/core/manifest-schema.js';
 import type { Ownable, PathState } from '../src/core/plan-types.js';
 import type { RenderedEntry, RenderTree } from '../src/core/render-tree.js';
-import { blockEntry, denyEntry, fileEntry, snapshotOf, TEST_BRAND, treeOf } from './plan-fixtures.js';
+import { blockEntry, denyEntry, fileEntry, snapshotOf, TEST_BRAND, textAt, treeOf } from './plan-fixtures.js';
 
 /** The kit rules a version may write, each owned by its list and exact string. */
 export const RULES = ['Read(**/.env)', 'Bash(rm -rf:*)', 'Bash(git push --force:*)', 'Read(**/.env.*)'];
@@ -128,4 +128,85 @@ export function bodies(text: string): Map<string, string> {
 /** A snapshot from a record of files. */
 export function project(files: Readonly<Record<string, string>>): Map<string, PathState> {
   return snapshotOf(files);
+}
+
+/** The URL a user who changes the kit's MCP server points it at. */
+export const USER_URL = 'https://user.example.com/mcp';
+/** The kit's owned files the user may keep, edit or delete, by the edit that says which. */
+export const OWNED = [
+  ['rule.md', 'rule'],
+  ['gone.md', 'gone'],
+  ['old.md', 'old'],
+] as const;
+
+interface Settings {
+  permissions: { deny: string[] };
+}
+/** The MCP servers of `.mcp.json` by name. */
+export type Servers = Record<string, { url?: string }>;
+
+function file(content: string): PathState {
+  return { kind: 'file', content };
+}
+
+/** The deny rules of the settings in a snapshot, none without settings. */
+export function denyOf(snapshot: ReadonlyMap<string, PathState>): string[] {
+  return snapshot.has(SETTINGS_FILE)
+    ? (JSON.parse(textAt(snapshot, SETTINGS_FILE)) as Settings).permissions.deny
+    : [];
+}
+
+/** The MCP servers of `.mcp.json` in a snapshot. */
+export function serversOf(snapshot: ReadonlyMap<string, PathState>): Servers {
+  return (JSON.parse(textAt(snapshot, MCP_FILE)) as { mcpServers: Servers }).mcpServers;
+}
+
+// Lines the user adds between the parts of AGENTS.md, which is always outside every block.
+function withUserLines(text: string, inserts: UserEdits['inserts']): string {
+  const pieces = parseBlocks('AGENTS.md', text, TEST_BRAND).parts.map((part) =>
+    part.kind === 'text' ? part.text : `${part.begin}${part.body}${part.end}`,
+  );
+  for (const [at, line] of inserts) pieces.splice(at % (pieces.length + 1), 0, `${line}\n`);
+  return pieces.join('');
+}
+
+function editedAgents(text: string, edits: UserEdits): string {
+  let agents = text;
+  for (const id of BLOCKS) {
+    const block = new RegExp(`(<!-- acmekit:begin ${id} -->\\n)[\\s\\S]*?(<!-- acmekit:end ${id} -->\\n)`);
+    if (edits.blocks[id] === 'edit') agents = agents.replace(block, `$1${edits.blockText}\n$2`);
+    if (edits.blocks[id] === 'delete') agents = agents.replace(block, '');
+  }
+  return withUserLines(agents, edits.inserts);
+}
+
+function editedJson(next: Map<string, PathState>, edits: UserEdits): void {
+  const deny = denyOf(next).filter((rule, index) => !(edits.deleteRule && index === 0));
+  if (edits.userRule !== null) deny.push(edits.userRule);
+  if (next.has(SETTINGS_FILE) || edits.userRule !== null) {
+    next.set(SETTINGS_FILE, file(`${JSON.stringify({ permissions: { deny } }, null, 2)}\n`));
+  }
+  const servers = serversOf(next);
+  if (edits.divergeServer && servers.docs !== undefined) servers.docs = { ...servers.docs, url: USER_URL };
+  if (edits.userServer !== null) {
+    servers[`user-${String(edits.userServer)}`] = { url: 'https://mine.example.com' };
+  }
+  next.set(MCP_FILE, file(`${JSON.stringify({ mcpServers: servers }, null, 2)}\n`));
+}
+
+/**
+ * The project once the user edits text outside the blocks, edits and deletes blocks, kit files and JSON entries, adds
+ * JSON entries and a file in a kit folder, and writes a file of their own where the rule file's sidecar would go.
+ */
+export function edited(installed: ReadonlyMap<string, PathState>, edits: UserEdits): Map<string, PathState> {
+  const next = new Map(installed);
+  next.set('AGENTS.md', file(editedAgents(textAt(next, 'AGENTS.md'), edits)));
+  for (const [path, key] of OWNED) {
+    if (edits[key] === 'edit') next.set(path, file(`${edits.fileText}\n`));
+    if (edits[key] === 'delete') next.delete(path);
+  }
+  editedJson(next, edits);
+  if (edits.userFile) next.set(USER_FILE, file(`${edits.fileText}\n`));
+  if (edits.sidecar) next.set(RULE_SIDECAR, file(`${edits.fileText} notes\n`));
+  return next;
 }

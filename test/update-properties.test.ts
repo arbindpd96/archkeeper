@@ -1,6 +1,5 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { parseBlocks } from '../src/core/blocks-file.js';
 import { readLock } from '../src/core/lock.js';
 import { MCP_FILE, SETTINGS_FILE } from '../src/core/manifest-schema.js';
 import { planInstall } from '../src/core/plan.js';
@@ -11,94 +10,25 @@ import {
   BLOCKS,
   blockBody,
   bodies,
+  denyOf,
+  edited,
   type KitChange,
   kitChange,
   kitTree,
   OWNABLE,
+  OWNED,
   project,
   RULE_SIDECAR,
   RULES,
   ruleText,
+  serversOf,
   serverUrl,
   USER_FILE,
+  USER_URL,
   type UserEdits,
   userEdits,
   userLines,
 } from './update-fixtures.js';
-
-const USER_URL = 'https://user.example.com/mcp';
-const OWNED = [
-  ['rule.md', 'rule'],
-  ['gone.md', 'gone'],
-  ['old.md', 'old'],
-] as const;
-
-interface Settings {
-  permissions: { deny: string[] };
-}
-type Servers = Record<string, { url?: string }>;
-
-function file(content: string): PathState {
-  return { kind: 'file', content };
-}
-
-function denyOf(snapshot: ReadonlyMap<string, PathState>): string[] {
-  return snapshot.has(SETTINGS_FILE)
-    ? (JSON.parse(textAt(snapshot, SETTINGS_FILE)) as Settings).permissions.deny
-    : [];
-}
-
-function serversOf(snapshot: ReadonlyMap<string, PathState>): Servers {
-  return (JSON.parse(textAt(snapshot, MCP_FILE)) as { mcpServers: Servers }).mcpServers;
-}
-
-// Lines the user adds between the parts of AGENTS.md, which is always outside every block.
-function withUserLines(text: string, inserts: UserEdits['inserts']): string {
-  const pieces = parseBlocks('AGENTS.md', text, TEST_BRAND).parts.map((part) =>
-    part.kind === 'text' ? part.text : `${part.begin}${part.body}${part.end}`,
-  );
-  for (const [at, line] of inserts) pieces.splice(at % (pieces.length + 1), 0, `${line}\n`);
-  return pieces.join('');
-}
-
-function editedAgents(text: string, edits: UserEdits): string {
-  let agents = text;
-  for (const id of BLOCKS) {
-    const block = new RegExp(`(<!-- acmekit:begin ${id} -->\\n)[\\s\\S]*?(<!-- acmekit:end ${id} -->\\n)`);
-    if (edits.blocks[id] === 'edit') agents = agents.replace(block, `$1${edits.blockText}\n$2`);
-    if (edits.blocks[id] === 'delete') agents = agents.replace(block, '');
-  }
-  return withUserLines(agents, edits.inserts);
-}
-
-function editedJson(next: Map<string, PathState>, edits: UserEdits): void {
-  const deny = denyOf(next).filter((rule, index) => !(edits.deleteRule && index === 0));
-  if (edits.userRule !== null) deny.push(edits.userRule);
-  if (next.has(SETTINGS_FILE) || edits.userRule !== null) {
-    next.set(SETTINGS_FILE, file(`${JSON.stringify({ permissions: { deny } }, null, 2)}\n`));
-  }
-  const servers = serversOf(next);
-  if (edits.divergeServer && servers.docs !== undefined) servers.docs = { ...servers.docs, url: USER_URL };
-  if (edits.userServer !== null) {
-    servers[`user-${String(edits.userServer)}`] = { url: 'https://mine.example.com' };
-  }
-  next.set(MCP_FILE, file(`${JSON.stringify({ mcpServers: servers }, null, 2)}\n`));
-}
-
-// The user edits text outside the blocks, edits and deletes blocks, kit files and JSON entries, adds JSON entries
-// and a file in a kit folder, and writes a file of their own where the rule file's sidecar would go.
-function edited(installed: ReadonlyMap<string, PathState>, edits: UserEdits): Map<string, PathState> {
-  const next = new Map(installed);
-  next.set('AGENTS.md', file(editedAgents(textAt(next, 'AGENTS.md'), edits)));
-  for (const [path, key] of OWNED) {
-    if (edits[key] === 'edit') next.set(path, file(`${edits.fileText}\n`));
-    if (edits[key] === 'delete') next.delete(path);
-  }
-  editedJson(next, edits);
-  if (edits.userFile) next.set(USER_FILE, file(`${edits.fileText}\n`));
-  if (edits.sidecar) next.set(RULE_SIDECAR, file(`${edits.fileText} notes\n`));
-  return next;
-}
 
 interface Run {
   readonly change: KitChange;

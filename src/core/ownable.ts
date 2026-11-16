@@ -84,8 +84,18 @@ export function catalogOwnable(manifests: readonly ModuleManifest[], brand: Bran
 function settingsText(plan: Plan, settings: PathState | undefined): string | undefined {
   const written = plan.writes.get(SETTINGS_FILE);
   if (written === null) return undefined;
-  const text = written ?? (settings?.kind === 'file' ? settings.content : undefined);
-  return text?.startsWith(BYTE_ORDER_MARK) === true ? text.slice(1) : text;
+  return written ?? (settings?.kind === 'file' ? settings.content : undefined);
+}
+
+/**
+ * Whether the settings text registers the hook script at a path, on any event, in the kit's exec form; text that
+ * is not a JSON object registers nothing.
+ */
+export function scriptRegistrations(settings: string | undefined): (path: string) => boolean {
+  const text = settings?.startsWith(BYTE_ORDER_MARK) === true ? settings.slice(1) : settings;
+  const root = text === undefined ? undefined : parseTree(text);
+  if (root?.type !== 'object') return () => false;
+  return (path) => HOOK_EVENTS.some((event) => findEntry(root, entryKey(hookKey(event, path))) !== undefined);
 }
 
 /**
@@ -99,12 +109,8 @@ export function keepingRegisteredScripts(
   settings: PathState | undefined,
 ): Ownable {
   const deleted = [...plan.writes].flatMap(([path, content]) => (content === null ? [path] : []));
-  const text = deleted.length === 0 ? undefined : settingsText(plan, settings);
-  const root = text === undefined ? undefined : parseTree(text);
-  if (root?.type !== 'object') return ownable;
-  const registered = (path: string): boolean =>
-    HOOK_EVENTS.some((event) => findEntry(root, entryKey(hookKey(event, path))) !== undefined);
-  const kept = new Set(deleted.filter(registered));
+  if (deleted.length === 0) return ownable;
+  const kept = new Set(deleted.filter(scriptRegistrations(settingsText(plan, settings))));
   if (kept.size === 0) return ownable;
   return (path, entry) => !(entry === undefined && kept.has(path)) && ownable(path, entry);
 }

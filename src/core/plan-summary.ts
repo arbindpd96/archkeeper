@@ -17,8 +17,11 @@ export interface PathSummary {
   readonly ops: readonly PlanOp[];
 }
 
+/** What summarizing reads of a plan: its operations, writes, moves and expected hashes, so uninstall's plan fits too. */
+export type Summarized = Pick<Plan, 'ops' | 'writes' | 'moves' | 'expected'>;
+
 // A move's source is no write of the plan, but the move takes it away (ADR-0012).
-function groupOf(plan: Plan, path: string, ops: readonly PlanOp[]): PlanGroup {
+function groupOf(plan: Summarized, path: string, ops: readonly PlanOp[]): PlanGroup {
   if (ops.some((op) => op.kind === 'sidecar')) return 'conflict';
   const moved = plan.moves.some((move) => move.from === path);
   if (!plan.writes.has(path) && !moved) return 'skip';
@@ -44,7 +47,7 @@ export function pendingSidecars(plan: Plan, brand: Pick<Brand, 'sidecarSuffix'> 
  * when the path is new, `modify` when an existing file changes or moves away, and `skip` when the plan leaves it as
  * it is. Paths come in group order, then path order.
  */
-export function summarizePlan(plan: Plan): PathSummary[] {
+export function summarizePlan(plan: Summarized): PathSummary[] {
   const byPath = new Map<string, PlanOp[]>();
   for (const op of plan.ops) byPath.set(op.path, [...(byPath.get(op.path) ?? []), op]);
   const summaries = [...byPath].map(([path, ops]) => ({ path, group: groupOf(plan, path, ops), ops }));
@@ -77,7 +80,11 @@ function rowForFolder(group: PlanGroup, folder: string, summaries: readonly Path
   return { kind: 'folder', group, folder, count: summaries.length };
 }
 
-function rowsByFolder(group: PlanGroup, summaries: readonly PathSummary[]): PlanRow[] {
+/**
+ * A group's paths as init's short plan condenses them: the files at the project root by name, then a count per
+ * top-level folder, a folder of one file showing its path, in text order.
+ */
+export function rowsByFolder(group: PlanGroup, summaries: readonly PathSummary[]): PlanRow[] {
   const byFolder = new Map<string, PathSummary[]>();
   for (const summary of summaries) {
     const folder = topFolder(summary.path);
