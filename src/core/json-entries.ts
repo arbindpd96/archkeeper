@@ -7,6 +7,7 @@ import {
   type Node,
   type ParseError,
   parseTree,
+  visit,
 } from 'jsonc-parser';
 import { MergeError } from './errors.js';
 import { contentHash } from './hash.js';
@@ -171,4 +172,83 @@ export function formattingOf(text: string): FormattingOptions {
 export function editDocument(text: string, path: JSONPath, value: unknown, first = false): string {
   const options = { formattingOptions: formattingOf(text), ...(first ? { getInsertionIndex: () => 0 } : {}) };
   return applyEdits(text, modify(text, path, value, options));
+}
+
+type Range = readonly [from: number, to: number];
+
+function commentRanges(text: string): Range[] {
+  const comments: Range[] = [];
+  const onComment = (offset: number, length: number): void => {
+    comments.push([offset, offset + length]);
+  };
+  visit(text, { onComment }, LENIENT);
+  return comments;
+}
+
+function holdsComment(comments: readonly Range[], [from, to]: Range): boolean {
+  return comments.some(([start]) => start >= from && start < to);
+}
+
+// The offset of the first character at or after `at` that is neither white space nor part of a comment.
+function solidAfter(text: string, comments: readonly Range[], at: number): number {
+  let index = at;
+  while (index < text.length) {
+    const comment = comments.find(([from]) => from === index);
+    if (comment !== undefined) index = comment[1];
+    else if (/\s/u.test(text.charAt(index))) index += 1;
+    else return index;
+  }
+  return index;
+}
+
+// The offset of the last character before `at` that is neither white space nor part of a comment, or -1.
+function solidBefore(text: string, comments: readonly Range[], at: number): number {
+  let index = at - 1;
+  while (index >= 0) {
+    const comment = comments.find(([, to]) => to === index + 1);
+    if (comment !== undefined) index = comment[0] - 1;
+    else if (/\s/u.test(text.charAt(index))) index -= 1;
+    else return index;
+  }
+  return index;
+}
+
+// The range widened to its whole lines, line break included, when nothing but white space shares them.
+function lineRange(text: string, [from, to]: Range): Range {
+  const start = text.lastIndexOf('\n', from - 1) + 1;
+  const newline = text.indexOf('\n', to);
+  const end = newline === -1 ? text.length : newline + 1;
+  const alone = text.slice(start, from).trim() === '' && text.slice(to, end).trim() === '';
+  return alone ? [start, end] : [from, to];
+}
+
+// The entry and the one comma that separates it, the comma apart from it when a comment sits between the two.
+function removedRanges(text: string, node: Node): Range[] | undefined {
+  const comments = commentRanges(text);
+  const own: Range = [node.offset, node.offset + node.length];
+  if (holdsComment(comments, own)) return undefined;
+  const after = solidAfter(text, comments, own[1]);
+  if (text.charAt(after) === ',') {
+    if (holdsComment(comments, [own[1], after])) return [[after, after + 1], lineRange(text, own)];
+    const end = after + 1 + (/^[ \t]*/.exec(text.slice(after + 1))?.[0].length ?? 0);
+    return [lineRange(text, [own[0], end])];
+  }
+  const before = solidBefore(text, comments, own[0]);
+  if (text.charAt(before) !== ',') return [lineRange(text, own)];
+  if (holdsComment(comments, [before, own[0]])) return [lineRange(text, own), [before, before + 1]];
+  return [[before, own[1]]];
+}
+
+/**
+ * The text without one entry, an object's property or a list's item, and the one comma that separates it from the
+ * next or the previous: every comment stays, a line left holding only white space goes, and nothing else is
+ * reformatted, unlike jsonc-parser's own removal, which takes the comments between two entries with it (#41).
+ * Undefined when the entry holds a comment itself.
+ */
+export function withoutNode(text: string, node: Node): string | undefined {
+  const ranges = removedRanges(text, node);
+  if (ranges === undefined) return undefined;
+  return [...ranges]
+    .sort(([left], [right]) => right - left)
+    .reduce((result, [from, to]) => result.slice(0, from) + result.slice(to), text);
 }

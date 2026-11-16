@@ -227,7 +227,7 @@
               "const": 2
             }
           ],
-          "description": "0 done or nothing to change, 1 an error, a cancel or a check that found changes, 2 done with sidecars to review or kept edits."
+          "description": "0 done or nothing to change, 1 an error, a cancel or a check that found changes, 2 done with sidecars to review or with what uninstall kept."
         }
       },
       "required": [
@@ -265,7 +265,8 @@
           "type": "boolean"
         },
         "force": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "Whether the run also removes the kit files, blocks and entries the user changed."
         },
         "plan": {
           "type": "array",
@@ -352,7 +353,7 @@
             ],
             "additionalProperties": false
           },
-          "description": "What uninstall keeps because the user changed it, with why."
+          "description": "What uninstall keeps and lists, with why: what the user changed, files the kit never wrote or the user added to a kit folder, edited sidecars and lock entries no manifest could own."
         },
         "applied": {
           "anyOf": [
@@ -399,7 +400,7 @@
               "const": 2
             }
           ],
-          "description": "0 done or nothing to change, 1 an error, a cancel or a check that found changes, 2 done with sidecars to review or kept edits."
+          "description": "0 done or nothing to change, 1 an error, a cancel or a check that found changes, 2 done with sidecars to review or with what uninstall kept."
         }
       },
       "required": [

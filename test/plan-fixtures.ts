@@ -26,7 +26,7 @@ export function snapshotOf(files: Readonly<Record<string, string>> = {}): Map<st
 }
 
 /** The snapshot a plan leaves behind once applied, its moves first, computed without any IO. */
-export function applied(snapshot: Snapshot, plan: Plan): Map<string, PathState> {
+export function applied(snapshot: Snapshot, plan: Pick<Plan, 'moves' | 'writes'>): Map<string, PathState> {
   const next = new Map(snapshot);
   for (const { from, to } of plan.moves) {
     const state = next.get(from);
