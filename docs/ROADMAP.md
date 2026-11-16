@@ -260,7 +260,7 @@ The first contact with existing user files loses nothing.
 
 **M7: Lifecycle: update, uninstall, doctor v0, e2e, live acceptance.** Users can take fixes safely, diagnose problems in the install and in their own memory files, and leave cleanly. This is proven on the real tarball, across two kit versions and three OSes, and in a real Claude Code session.
 
-- [ ] feat(cli): `update` with a never-overwrite policy, --check and --restore
+- [x] feat(cli): `update` with a never-overwrite policy, --check and --restore (the command stays `internal` until the coordinator commits `lifecycle.gif` from the PR's demo-gifs run, which goes under the README Update and uninstall section)
 - [x] feat(cli): `uninstall` that restores the pre-init state (the command stays `internal` until the coordinator commits `lifecycle.gif` from the PR's demo-gifs run, which goes under the README Update and uninstall section)
 - [ ] feat(cli): `doctor` v0 install and memory-file checks (read-only, offline)
   - The memory-file checks read CLAUDE.md, `.claude/CLAUDE.md`, `CLAUDE.local.md`, AGENTS.md, `.claude/AGENTS.md`, `.claude/rules/**/*.md` and the files they import, through the kit's port of Claude Code's import reader.
@@ -288,10 +288,11 @@ The first contact with existing user files loses nothing.
   - from a path with a space and non-ASCII characters
   - proven by both the packed-tarball e2e and the post-publish registry smoke job
 - **Two-version e2e.** The run is: init with kit v1, scripted user edits, then `update` to a synthetic `kit-next`. It loses 0 user bytes, respects deleted files and applies the kit's changes. The fast-check property "no user byte lost" (at least 1,000 runs) is green.
-- **Idempotent.** A second `init` or `update` plans 0 operations.
+- **Idempotent.** A second `init` or `update` plans 0 operations. Met in M7 part A (#40, #41).
 - **Uninstall.**
   - Where the kit created every file, `git status --porcelain` is empty afterwards.
   - A pre-existing `settings.json` or `.mcp.json` comes back deep-equal to the original, with comments preserved.
+  - Met in M7 part A (#40, #41).
 - **Hooks.**
   - Every hook passes `--self-test`, with p95 latency of 200 ms or less on ubuntu CI (formatter time excluded).
   - guard-bash passes at least 40 table cases, and guard-secrets passes its false-positive suite.
