@@ -91,7 +91,7 @@ your-project/
 └── .archkeeper/                     your choices, and a record of what was installed
 ```
 
-Edit any of it. `update` brings in new versions without touching your changes, and `uninstall` removes what it added.
+Edit any of it. `update` brings in new versions without touching your changes, and `uninstall` removes what it added, keeping what you changed.
 
 ## Safety
 
@@ -149,6 +149,10 @@ The full preset can run your tests before Claude says a task is done. The check 
 
 `init` offers [Superpowers](https://github.com/obra/superpowers), a Claude Code plugin of planning, TDD and code review skills, and [Spec Kit](https://github.com/github/spec-kit), for spec-driven development. Right after the preset it asks whether you want either or both, defaulting to no; `--with superpowers,speckit` answers in a scripted run. A yes is recorded in `.archkeeper/config.json`, and `init` prints the exact install commands, Spec Kit's pinned to the version we checked, with a warning to commit first, since `specify init` may replace files. Nothing is installed or downloaded, and none of archkeeper's skills shares a name with theirs.
 
+## Update and uninstall
+
+`npx archkeeper update` brings in a newer kit's fixes and your config changes, and never overwrites an edit: where you changed a kit file or block, it keeps yours, writes the kit's version beside it as a sidecar for you to review, and exits 2. `update --check` writes nothing and exits non-zero while anything is left to update or review, so CI can keep a project current, and `update --restore <path>` puts the kit's content back at one path, such as a block you deleted. `npx archkeeper uninstall` removes what the kit added and you left as it wrote it, keeps and lists what you changed, and leaves a backup of everything it touched in `.archkeeper/local/backup/`.
+
 ## Pick a preset
 
 `init` asks which preset you want; `medium` is the default.
@@ -177,7 +181,7 @@ No. archkeeper writes only its own marked blocks and leaves every line you wrote
 <details>
 <summary><b>How do I remove it?</b></summary>
 <br>
-Run <code>npx archkeeper uninstall</code>. It puts back the files as they were before <code>init</code> and removes everything it added.
+Run <code>npx archkeeper uninstall</code>. It removes everything it added that you left as it wrote it, so a file it only added blocks or settings to comes back with just your own content and comments, as before <code>init</code>. What you changed stays, and uninstall lists it. A backup of every file it touched stays in <code>.archkeeper/local/backup/</code>.
 </details>
 
 <details>
@@ -207,7 +211,7 @@ Node.js 22.17+, 24.4+ or 26+ on your PATH, and Claude Code. It works on macOS, L
 <details>
 <summary><b>Can I run it in CI?</b></summary>
 <br>
-Yes. <code>npx archkeeper init --yes</code> asks no questions. It exits 0 when it is done, 1 on an error or when cancelled, and 2 when it left copies beside files you changed, for you to review.
+Yes. With <code>--yes</code>, <code>init</code>, <code>update</code> and <code>uninstall</code> ask no questions, and none of them waits for input without a terminal. Each exits 0 when it is done, 1 on an error or when cancelled, and 2 when it left something for you to review: a copy of the kit's version beside a file you changed, or, from <code>uninstall</code>, what you changed, which it kept. <code>npx archkeeper update --check</code> writes nothing and exits 1 when there is anything to update, 2 while a copy waits for review, and 0 when the project is current.
 </details>
 
 ## What's coming
