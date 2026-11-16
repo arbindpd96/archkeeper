@@ -65,6 +65,16 @@ export function reportOf(stdout: string): UpdateReport {
   return report;
 }
 
+/** The report `uninstall --json` prints. */
+export type UninstallReport = Extract<CommandReport, { command: 'uninstall' }>;
+
+/** The one line `uninstall --json` printed, checked against the schema `schema/report.schema.json` is exported from. */
+export function uninstallReportOf(stdout: string): UninstallReport {
+  const report = reportSchema.parse(JSON.parse(stdout));
+  if (report.command !== 'uninstall') throw new Error(`expected an uninstall report, got ${report.command}`);
+  return report;
+}
+
 /** Every operation of a report's plan that changes something, as `kind path entry`. */
 export function changesIn(report: UpdateReport): string[] {
   const ops = report.plan.flatMap((row) => row.ops);

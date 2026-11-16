@@ -1,16 +1,14 @@
-import { readdirSync } from 'node:fs';
 import type { Brand, SlugNames } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { UsageError } from '../core/errors.js';
 import { exactHash } from '../core/hash.js';
 import { currentName, legacyNames } from '../core/legacy.js';
 import { type Lock, lockFilePath } from '../core/lock.js';
-import { pathSafetyProblem } from '../core/path-safety.js';
 import type { Plan } from '../core/plan.js';
 import type { PlanOp } from '../core/plan-types.js';
 import { sidecarPath } from '../core/sidecar.js';
 import { compareText } from '../core/text.js';
-import { confinedPath, lstatOrUndefined } from './project-files.js';
+import { confinedPath, lstatOrUndefined, regularFiles } from './project-files.js';
 
 const SOURCE = 'read for an install under an earlier name';
 const STATE_FILES = ['config.json', 'lock.json'];
@@ -71,22 +69,10 @@ export function refuseLegacyRestore(folder: StateFolder): void {
   });
 }
 
-// Regular files only, at paths the kit may write; a symlink is never followed or moved.
-function filesIn(rootReal: string, folder: string): string[] {
-  const absolute = confinedPath(rootReal, folder, SOURCE);
-  if (lstatOrUndefined(absolute)?.isDirectory() !== true) return [];
-  return readdirSync(absolute, { withFileTypes: true }).flatMap((entry) => {
-    const child = `${folder}/${entry.name}`;
-    if (pathSafetyProblem(child) !== undefined) return [];
-    if (entry.isDirectory()) return filesIn(rootReal, child);
-    return entry.isFile() ? [child] : [];
-  });
-}
-
 /** Every regular file in a legacy slug's state, hook and rules folders, which the migration moves or leaves. */
 export function legacyFolderFiles(rootReal: string, legacy: SlugNames): string[] {
   const folders = [legacy.stateDir, legacy.hookDir, legacy.rulesDir];
-  return folders.flatMap((folder) => filesIn(rootReal, folder)).sort(compareText);
+  return folders.flatMap((folder) => regularFiles(rootReal, folder, SOURCE)).sort(compareText);
 }
 
 /**

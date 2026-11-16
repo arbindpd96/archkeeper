@@ -12,8 +12,8 @@ import type { StyleFormat } from './output.js';
 import { LEFT_REASONS } from './update-legacy.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
-/** A row under update's plan: its label, the colour of the label, and what it says. */
-type Notice = readonly [label: string, style: StyleFormat, text: string];
+/** A row under update's or uninstall's plan: its label, the colour of the label, and what it says. */
+export type Notice = readonly [label: string, style: StyleFormat, text: string];
 
 // What the planners say of a kit entry they keep or leave, each listed on a row of its own (ADR-0014).
 const KEPT: readonly (readonly [label: string, reason: RegExp])[] = [
@@ -25,7 +25,8 @@ const KEPT: readonly (readonly [label: string, reason: RegExp])[] = [
 // A deny or ask rule the kit takes out, or narrows by replacing it; no module may add an allow rule (ADR-0014).
 const RULE = /^permissions\.(?:ask|deny) /;
 
-function noticeLine([label, style, text]: Notice, paint: Reporter['paint']): string {
+/** A row in the plan's columns: its label padded and painted, then its text, escaped. */
+export function noticeLine([label, style, text]: Notice, paint: Reporter['paint']): string {
   return `  ${paint(style, label.padEnd(8))}  ${escapeUnprintable(text)}`;
 }
 

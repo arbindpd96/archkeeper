@@ -4,8 +4,8 @@ import net from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gitState } from '../src/cli/git-state.js';
 import { fixtureCopy, tempDir } from './helpers.js';
-import { runInit, runUpdate } from './init-helpers.js';
-import { configure, NEXT } from './update-helpers.js';
+import { runInit, runUninstall, runUpdate } from './init-helpers.js';
+import { configure, edit, NEXT } from './update-helpers.js';
 
 vi.mock('node:child_process', async (importOriginal) => {
   const actual = await importOriginal<typeof childProcess>();
@@ -26,18 +26,26 @@ function programsStarted(): string[] {
     .map(([name]) => name);
 }
 
-describe('update stays offline (ADR-0018)', () => {
+// Spies that throw on any connection, name lookup or fetch, so a test can count them.
+function refusingNetwork(): readonly { mock: { calls: unknown[] } }[] {
+  const refuse = (): never => {
+    throw new Error('network');
+  };
+  const fetch = vi.fn(refuse);
+  vi.stubGlobal('fetch', fetch);
+  return [
+    vi.spyOn(net.Socket.prototype, 'connect').mockImplementation(refuse),
+    vi.spyOn(dns, 'lookup').mockImplementation(refuse),
+    fetch,
+  ];
+}
+
+describe('update and uninstall stay offline (ADR-0018)', () => {
   it('starts no program and reaches for no network: a check, a dry run, an asked and a scripted run', async () => {
     const { dir } = fixtureCopy('ts-app');
     expect((await runInit(dir, ['--yes'])).code).toBe(0);
     vi.clearAllMocks();
-    const refuse = (): never => {
-      throw new Error('network');
-    };
-    const connect = vi.spyOn(net.Socket.prototype, 'connect').mockImplementation(refuse);
-    const lookup = vi.spyOn(dns, 'lookup').mockImplementation(refuse);
-    const fetch = vi.fn(refuse);
-    vi.stubGlobal('fetch', fetch);
+    const network = refusingNetwork();
     configure(dir, { modules: { remove: ['knowledge'] } });
     const runs = [
       await runUpdate(dir, ['--check'], NEXT),
@@ -47,7 +55,23 @@ describe('update stays offline (ADR-0018)', () => {
     ];
     expect(runs.map((run) => run.code)).toEqual([1, 0, 0, 0]);
     expect(programsStarted()).toEqual([]);
-    expect([connect, lookup, fetch].map((spy) => spy.mock.calls.length)).toEqual([0, 0, 0]);
+    expect(network.map((spy) => spy.mock.calls.length)).toEqual([0, 0, 0]);
+  });
+
+  it('uninstall starts no program and reaches for no network either: a dry run, an asked and a scripted run', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    expect((await runInit(dir, ['--yes'])).code).toBe(0);
+    edit(dir, '.claude/skills/why/SKILL.md', (text) => `${text}\nAsk Ada first.\n`);
+    vi.clearAllMocks();
+    const network = refusingNetwork();
+    const runs = [
+      await runUninstall(dir, ['--dry-run', '--force']),
+      await runUninstall(dir, ['--force'], { interactive: true, answers: [false, false] }),
+      await runUninstall(dir, ['--yes', '--json']),
+    ];
+    expect(runs.map((run) => run.code)).toEqual([0, 1, 2]);
+    expect(programsStarted()).toEqual([]);
+    expect(network.map((spy) => spy.mock.calls.length)).toEqual([0, 0, 0]);
   });
 
   it('sees a program the kit does start, so the check above is not vacuous', () => {

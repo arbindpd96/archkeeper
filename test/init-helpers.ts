@@ -222,3 +222,12 @@ export async function runUpdate(
 ): Promise<InitRan> {
   return runCommand('update', dir, args, setup);
 }
+
+/** Runs `uninstall --cwd <dir> ...args` in-process with the test brand, as a terminal or as CI, only in a temp folder. */
+export async function runUninstall(
+  dir: string,
+  args: readonly string[] = [],
+  setup: InitSetup = {},
+): Promise<InitRan> {
+  return runCommand('uninstall', dir, args, setup);
+}
