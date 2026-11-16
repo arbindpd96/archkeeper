@@ -93,7 +93,7 @@ function rowLines(row: PlanRow, brand: Brand, paint: Reporter['paint']): string[
  * The plan update prints (#40): init's short plan by folder, or every path with `--verbose`, then the kit's own files
  * it writes, then a row for the files a legacy install moves, each sidecar still waiting from an earlier run, each
  * kit entry it keeps because the user changed it, each lock entry no manifest could own, each file a legacy install
- * leaves, and each deny or ask rule it removes.
+ * leaves, and each deny or ask rule it removes; last, as in init's and uninstall's plans, the `--verbose` hint.
  */
 export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[] {
   const { paint } = run.asking.report;
@@ -104,14 +104,15 @@ export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[
   const rows = condensePlan(summaries);
   const listed = verbose
     ? planLines(summaries, paint)
-    : [...rows.flatMap((row) => rowLines(row, run.brand, paint)), ...verboseHintLines(rows)];
+    : rows.flatMap((row) => rowLines(row, run.brand, paint));
   const notices = [
     ...moveNotices(moves, verbose),
     ...waitingNotices(planned, run.brand),
     ...planned.plan.ops.flatMap(opNotice),
   ];
   const state = stateLines(planned.written, run.brand);
-  return [...listed, ...state, ...notices.map((notice) => noticeLine(notice, paint))];
+  const hint = verbose ? [] : verboseHintLines(rows);
+  return [...listed, ...state, ...notices.map((notice) => noticeLine(notice, paint)), ...hint];
 }
 
 /** Prints the run as the one JSON line `update --json` gives, as `schema/report.schema.json` describes it (#40). */
