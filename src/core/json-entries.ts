@@ -101,18 +101,22 @@ function propertyEntry(container: Node | undefined, key: EntryKey): FoundEntry |
   return value === undefined ? undefined : { path: [...key.container, key.id], node: value };
 }
 
-function itemEntry(container: Node | undefined, key: EntryKey): FoundEntry | undefined {
+// A user's own group may run a kit bundle too, so the item that still hashes to the kit's `base` comes first.
+function itemEntry(container: Node | undefined, key: EntryKey, base?: string): FoundEntry | undefined {
   if (container?.type !== 'array') return undefined;
   const children = container.children ?? [];
-  const index = children.findIndex((child) => matches(child, key));
-  const node = children[index];
-  return node === undefined ? undefined : { path: [...key.container, index], node };
+  const matching = children.flatMap((node, index) => (matches(node, key) ? [{ node, index }] : []));
+  const found = matching.find(({ node }) => entryHash(node) === base) ?? matching[0];
+  return found === undefined ? undefined : { path: [...key.container, found.index], node: found.node };
 }
 
-/** Finds the entry an owned key names in a parsed document, or returns undefined when it has none. */
-export function findEntry(root: Node, key: EntryKey): FoundEntry | undefined {
+/**
+ * Finds the entry an owned key names in a parsed document, or returns undefined when it has none. Of a list's
+ * items that match a hook key, the one whose hash is `base`, the lock's, wins over the first.
+ */
+export function findEntry(root: Node, key: EntryKey, base?: string): FoundEntry | undefined {
   const container = findNodeAtLocation(root, [...key.container]);
-  return key.match === 'property' ? propertyEntry(container, key) : itemEntry(container, key);
+  return key.match === 'property' ? propertyEntry(container, key) : itemEntry(container, key, base);
 }
 
 /**
@@ -168,7 +172,10 @@ export function formattingOf(text: string): FormattingOptions {
     : { insertSpaces: true, tabSize: indent.length, eol };
 }
 
-/** Sets (or, with undefined, removes) the value at `path` through jsonc-parser, keeping comments and formatting. */
+/**
+ * Sets the value at `path` through jsonc-parser, keeping comments and formatting. A removal goes through
+ * {@link removeEntry} instead, since jsonc-parser's removal takes the comments beside the entry with it.
+ */
 export function editDocument(text: string, path: JSONPath, value: unknown, first = false): string {
   const options = { formattingOptions: formattingOf(text), ...(first ? { getInsertionIndex: () => 0 } : {}) };
   return applyEdits(text, modify(text, path, value, options));
@@ -185,16 +192,32 @@ function commentRanges(text: string): Range[] {
   return comments;
 }
 
-function holdsComment(comments: readonly Range[], [from, to]: Range): boolean {
-  return comments.some(([start]) => start >= from && start < to);
+/** A document's comments, as ranges and indexed by where each starts and ends, so a step over one is a lookup. */
+interface Comments {
+  readonly ranges: readonly Range[];
+  readonly ends: ReadonlyMap<number, number>;
+  readonly starts: ReadonlyMap<number, number>;
+}
+
+function commentsOf(text: string): Comments {
+  const ranges = commentRanges(text);
+  return {
+    ranges,
+    ends: new Map(ranges.map(([from, to]) => [from, to])),
+    starts: new Map(ranges.map(([from, to]) => [to, from])),
+  };
+}
+
+function holdsComment(comments: Comments, [from, to]: Range): boolean {
+  return comments.ranges.some(([start]) => start >= from && start < to);
 }
 
 // The offset of the first character at or after `at` that is neither white space nor part of a comment.
-function solidAfter(text: string, comments: readonly Range[], at: number): number {
+function solidAfter(text: string, comments: Comments, at: number): number {
   let index = at;
   while (index < text.length) {
-    const comment = comments.find(([from]) => from === index);
-    if (comment !== undefined) index = comment[1];
+    const end = comments.ends.get(index);
+    if (end !== undefined) index = end;
     else if (/\s/u.test(text.charAt(index))) index += 1;
     else return index;
   }
@@ -202,11 +225,11 @@ function solidAfter(text: string, comments: readonly Range[], at: number): numbe
 }
 
 // The offset of the last character before `at` that is neither white space nor part of a comment, or -1.
-function solidBefore(text: string, comments: readonly Range[], at: number): number {
+function solidBefore(text: string, comments: Comments, at: number): number {
   let index = at - 1;
   while (index >= 0) {
-    const comment = comments.find(([, to]) => to === index + 1);
-    if (comment !== undefined) index = comment[0] - 1;
+    const start = comments.starts.get(index + 1);
+    if (start !== undefined) index = start - 1;
     else if (/\s/u.test(text.charAt(index))) index -= 1;
     else return index;
   }
@@ -224,7 +247,7 @@ function lineRange(text: string, [from, to]: Range): Range {
 
 // The entry and the one comma that separates it, the comma apart from it when a comment sits between the two.
 function removedRanges(text: string, node: Node): Range[] | undefined {
-  const comments = commentRanges(text);
+  const comments = commentsOf(text);
   const own: Range = [node.offset, node.offset + node.length];
   if (holdsComment(comments, own)) return undefined;
   const after = solidAfter(text, comments, own[1]);
@@ -251,4 +274,13 @@ export function withoutNode(text: string, node: Node): string | undefined {
   return [...ranges]
     .sort(([left], [right]) => right - left)
     .reduce((result, [from, to]) => result.slice(0, from) + result.slice(to), text);
+}
+
+/**
+ * The text without the entry {@link findEntry} found for `key`, an object's property or a list's item, through
+ * {@link withoutNode}, so every comment beside it stays. Undefined when the entry holds a comment itself.
+ */
+export function removeEntry(text: string, found: FoundEntry, key: EntryKey): string | undefined {
+  const node = key.match === 'property' ? found.node.parent : found.node;
+  return node === undefined ? undefined : withoutNode(text, node);
 }

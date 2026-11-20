@@ -1,4 +1,5 @@
 import fc from 'fast-check';
+import { parse } from 'jsonc-parser';
 import { describe, expect, it } from 'vitest';
 import { parseBlocks } from '../src/core/blocks-file.js';
 import { MCP_FILE, SETTINGS_FILE } from '../src/core/manifest-schema.js';
@@ -41,7 +42,7 @@ function text(snapshot: ReadonlyMap<string, PathState>, path: string): string {
 }
 
 function denyOf(snapshot: ReadonlyMap<string, PathState>): string[] {
-  const settings = JSON.parse(text(snapshot, SETTINGS_FILE) || '{}') as { permissions?: { deny?: string[] } };
+  const settings = parse(text(snapshot, SETTINGS_FILE) || '{}') as { permissions?: { deny?: string[] } };
   return settings.permissions?.deny ?? [];
 }
 
@@ -101,6 +102,7 @@ function expectEditsKeptUnlessForced({ edits, force, before, after }: Run): void
   for (const [path, key] of OWNED) {
     if (edits[key] === 'edit' && before.has(path)) expect(after.has(path)).toBe(!force);
   }
+  if (edits.notes === 'edit') expect(text(after, 'notes.md')).toBe(text(before, 'notes.md'));
 }
 
 // Everything of the kit the user left as the kit wrote it goes: blocks, files, rules and the server.
@@ -110,7 +112,9 @@ function expectUnchangedKitContentGone({ edits, after }: Run): void {
     if (id === 'delta' || edits.blocks[id] === 'keep') expect(now.has(id), id).toBe(false);
   }
   for (const [path, key] of OWNED) if (edits[key] === 'keep') expect(after.has(path), path).toBe(false);
-  for (const path of ['new.md', 'notes.md']) expect(after.has(path), path).toBe(false);
+  for (const path of ['new.md', ...(edits.notes === 'keep' ? ['notes.md'] : [])]) {
+    expect(after.has(path), path).toBe(false);
+  }
   expect(denyOf(after).filter((rule) => RULES.includes(rule))).toEqual([]);
   if (!edits.divergeServer) expect(serversOf(after).docs).toBeUndefined();
 }

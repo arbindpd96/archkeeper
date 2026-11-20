@@ -1,4 +1,5 @@
 import fc from 'fast-check';
+import { parse } from 'jsonc-parser';
 import { parseBlocks } from '../src/core/blocks-file.js';
 import { SETTINGS_FILE, MCP_FILE } from '../src/core/manifest-schema.js';
 import type { Ownable, PathState } from '../src/core/plan-types.js';
@@ -24,6 +25,7 @@ export const kitChange = fc.record({
   v1Rules: fc.subarray(RULES),
   v2Rules: fc.subarray(RULES),
   server: fc.boolean(),
+  notes: fc.boolean(),
   words: fc.tuple(kitLine, kitLine),
 });
 /** One drawn kit change. */
@@ -50,6 +52,11 @@ export function serverUrl(change: KitChange, version: 1 | 2): string {
   return `https://${version === 2 && change.server ? 'b' : 'a'}.example.com/mcp`;
 }
 
+/** The create-only doc's text in one version. */
+export function notesText(change: KitChange, version: 1 | 2): string {
+  return `${change.words[1]} notes ${version === 2 && change.notes ? 'v2' : 'v1'}\n`;
+}
+
 /** The kit's tree in one version: v1 also writes the module that v2's config leaves out, and a file v2 retires. */
 export function kitTree(change: KitChange, version: 1 | 2): RenderTree {
   const blocks: string[] =
@@ -57,7 +64,7 @@ export function kitTree(change: KitChange, version: 1 | 2): RenderTree {
   const rules = version === 1 ? change.v1Rules : change.v2Rules;
   return treeOf(
     ['rule.md', fileEntry(ruleText(change, version))],
-    ['notes.md', fileEntry(`${change.words[1]} notes\n`, 'create-only')],
+    ['notes.md', fileEntry(notesText(change, version), 'create-only')],
     ...(version === 1
       ? ([
           ['gone.md', fileEntry('kit gone\n', 'owned', 'gone')],
@@ -88,9 +95,12 @@ const userLine = fc
   .tuple(fc.nat(9999), fc.stringMatching(/^[a-z ]{0,12}$/))
   .map(([n, words]) => `user-${String(n)}: ${words}`);
 
+// What the user writes between blocks: their lines, blank lines, and Markdown such as a list item or a heading.
+const insertLine = fc.oneof(userLine, fc.constant(''), fc.stringMatching(/^[#>*-] [a-z ]{0,12}$/));
+
 /** The user's edits once v1 is installed, each drawn on its own. */
 export const userEdits = fc.record({
-  inserts: fc.array(fc.tuple(fc.nat(), userLine), { maxLength: 4 }),
+  inserts: fc.array(fc.tuple(fc.nat(), insertLine), { maxLength: 4 }),
   blocks: fc.record({
     alpha: fc.constantFrom('keep', 'edit', 'delete'),
     beta: fc.constantFrom('keep', 'edit', 'delete'),
@@ -100,9 +110,11 @@ export const userEdits = fc.record({
   rule: fc.constantFrom('keep', 'edit', 'delete'),
   gone: fc.constantFrom('keep', 'edit', 'delete'),
   old: fc.constantFrom('keep', 'edit', 'delete'),
+  notes: fc.constantFrom('keep', 'edit', 'delete'),
   fileText: userLine,
   userRule: fc.option(userLine.map((line) => `Read(${line})`)),
   deleteRule: fc.boolean(),
+  comments: fc.boolean(),
   divergeServer: fc.boolean(),
   userServer: fc.option(fc.nat(9999)),
   userFile: fc.boolean(),
@@ -114,6 +126,21 @@ export type UserEdits = typeof userEdits extends fc.Arbitrary<infer T> ? T : nev
 /** The user-authored lines of a text, in order. */
 export function userLines(text: string): string[] {
   return text.split('\n').filter((line) => line.startsWith('user-'));
+}
+
+/** The lines of a blocks file outside its blocks, blank ones included, in order. */
+export function outsideLines(text: string): string[] {
+  return parseBlocks('AGENTS.md', text, TEST_BRAND).parts.flatMap((part) =>
+    part.kind === 'text' && part.text !== '' ? part.text.replace(/\n$/u, '').split('\n') : [],
+  );
+}
+
+/** The comment lines of a JSON text, trimmed, in order. */
+export function commentLines(text: string): string[] {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith('//'));
 }
 
 /** The blocks of AGENTS.md by id with their bodies. */
@@ -149,10 +176,10 @@ function file(content: string): PathState {
   return { kind: 'file', content };
 }
 
-/** The deny rules of the settings in a snapshot, none without settings. */
+/** The deny rules of the settings in a snapshot, none without settings; the settings may hold comments. */
 export function denyOf(snapshot: ReadonlyMap<string, PathState>): string[] {
   return snapshot.has(SETTINGS_FILE)
-    ? (JSON.parse(textAt(snapshot, SETTINGS_FILE)) as Settings).permissions.deny
+    ? (parse(textAt(snapshot, SETTINGS_FILE)) as Settings).permissions.deny
     : [];
 }
 
@@ -180,11 +207,18 @@ function editedAgents(text: string, edits: UserEdits): string {
   return withUserLines(agents, edits.inserts);
 }
 
+// The settings as the user lays them out, with a comment above their permissions and each rule when they comment.
+function settingsText(deny: readonly string[], comments: boolean): string {
+  if (!comments) return `${JSON.stringify({ permissions: { deny } }, null, 2)}\n`;
+  const items = deny.map((rule, index) => `      // note ${String(index)}\n      ${JSON.stringify(rule)}`);
+  return `{\n  // our rules\n  "permissions": {\n    "deny": [\n${items.join(',\n')}\n    ]\n  }\n}\n`;
+}
+
 function editedJson(next: Map<string, PathState>, edits: UserEdits): void {
   const deny = denyOf(next).filter((rule, index) => !(edits.deleteRule && index === 0));
   if (edits.userRule !== null) deny.push(edits.userRule);
   if (next.has(SETTINGS_FILE) || edits.userRule !== null) {
-    next.set(SETTINGS_FILE, file(`${JSON.stringify({ permissions: { deny } }, null, 2)}\n`));
+    next.set(SETTINGS_FILE, file(settingsText(deny, edits.comments)));
   }
   const servers = serversOf(next);
   if (edits.divergeServer && servers.docs !== undefined) servers.docs = { ...servers.docs, url: USER_URL };
@@ -195,8 +229,9 @@ function editedJson(next: Map<string, PathState>, edits: UserEdits): void {
 }
 
 /**
- * The project once the user edits text outside the blocks, edits and deletes blocks, kit files and JSON entries, adds
- * JSON entries and a file in a kit folder, and writes a file of their own where the rule file's sidecar would go.
+ * The project once the user edits text outside the blocks, edits and deletes blocks, kit files, the create-only doc
+ * and JSON entries, comments the settings, adds JSON entries and a file in a kit folder, and writes a file of their
+ * own where the rule file's sidecar would go.
  */
 export function edited(installed: ReadonlyMap<string, PathState>, edits: UserEdits): Map<string, PathState> {
   const next = new Map(installed);
@@ -205,6 +240,8 @@ export function edited(installed: ReadonlyMap<string, PathState>, edits: UserEdi
     if (edits[key] === 'edit') next.set(path, file(`${edits.fileText}\n`));
     if (edits[key] === 'delete') next.delete(path);
   }
+  if (edits.notes === 'edit') next.set('notes.md', file(`${edits.fileText} notes\n`));
+  if (edits.notes === 'delete') next.delete('notes.md');
   editedJson(next, edits);
   if (edits.userFile) next.set(USER_FILE, file(`${edits.fileText}\n`));
   if (edits.sidecar) next.set(RULE_SIDECAR, file(`${edits.fileText} notes\n`));
