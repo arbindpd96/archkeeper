@@ -1,6 +1,7 @@
 import type { JSONPath } from 'jsonc-parser';
 import { blocksText } from './block-removal.js';
 import { uneditedSidecar } from './blocks-plan.js';
+import { unwritableKitSidecar } from './blocks-unwritable.js';
 import { parseBlocks } from './blocks-file.js';
 import { type Brand, slugNames, type SlugNames } from './brand.js';
 import { contentHash } from './hash.js';
@@ -21,8 +22,14 @@ export interface LegacyMigration {
   readonly moves: readonly Move[];
   /** The new text of each path whose legacy markers or kit hook script paths the migration rewrote. */
   readonly rewrites: ReadonlyMap<string, string>;
-  /** Files left in a legacy folder or beside a kit file: ones the kit did not write, and sidecars the user edited. */
-  readonly left: readonly string[];
+  /** Files left in a legacy folder or beside a kit file, with why. */
+  readonly left: readonly LeftFile[];
+}
+
+/** A file a legacy install leaves where it is: one the kit did not write, a sidecar the user edited, or a link. */
+export interface LeftFile {
+  readonly path: string;
+  readonly why: 'file' | 'sidecar' | 'link';
 }
 
 /** What the migration reads: the lock and snapshot as read, the files of the legacy folders, and what the kit owns. */
@@ -182,7 +189,7 @@ interface Moving {
   readonly input: LegacyInput;
   readonly rewrites: Map<string, string>;
   readonly moves: Move[];
-  readonly left: string[];
+  readonly left: LeftFile[];
 }
 
 function textOf(state: PathState | undefined): string | undefined {
@@ -190,15 +197,21 @@ function textOf(state: PathState | undefined): string | undefined {
 }
 
 // The kit's blocks sidecar holds the file with each pending block's pending content, once both carry the current
-// markers, so a moved one keeps its pending versions; the renamed text, or undefined for one the user edited.
+// markers, or the blocks alone beside a path the kit never writes through, such as a symlink, so a moved one keeps
+// its pending versions; the renamed text, or undefined for one the user edited.
 function kitBlocksSidecar(moving: Moving, path: string, sidecar: string): string | undefined {
   const { input, rewrites } = moving;
-  const file = rewrites.get(path) ?? textOf(input.snapshot.get(path));
+  const state = input.snapshot.get(path);
+  const file = rewrites.get(path) ?? textOf(state);
   const lock = input.lock?.blocks.get(path);
-  if (file === undefined || lock === undefined) return undefined;
+  if (state === undefined || lock === undefined) return undefined;
   const renamed = withCurrentMarkers(path, sidecar, input.brand);
   const job = { path, lock, brand: input.brand };
-  return uneditedSidecar(job, parseBlocks(path, file, input.brand), renamed) ? renamed : undefined;
+  const kit =
+    file === undefined
+      ? unwritableKitSidecar(job, renamed)
+      : uneditedSidecar(job, parseBlocks(path, file, input.brand), renamed);
+  return kit ? renamed : undefined;
 }
 
 // A legacy sidecar the kit wrote moves to the current suffix, its markers renamed; one the user edited stays.
@@ -211,7 +224,7 @@ function moveSidecars(moving: Moving, path: string, kitText: (text: string) => s
     if (text === undefined) continue;
     const kit = input.snapshot.has(to) ? undefined : kitText(text);
     if (kit === undefined) {
-      moving.left.push(from);
+      moving.left.push({ path: from, why: 'sidecar' });
       continue;
     }
     moving.moves.push({ from, to });
@@ -219,12 +232,15 @@ function moveSidecars(moving: Moving, path: string, kitText: (text: string) => s
   }
 }
 
+// Only a regular file moves: the apply refuses to move anything else, so a link stays where it is, listed.
 function moveLockFiles(moving: Moving, lock: Lock): void {
   const { input } = moving;
   for (const [path, entry] of lock.files) {
     if (!input.ownable(path)) continue;
     const to = currentName(path, input.brand);
-    if (to !== path && input.snapshot.has(path)) moving.moves.push({ from: path, to });
+    const kind = input.snapshot.get(path)?.kind;
+    if (to !== path && kind === 'file') moving.moves.push({ from: path, to });
+    else if (to !== path && kind !== undefined) moving.left.push({ path, why: 'link' });
     moveSidecars(moving, path, (text) => (contentHash(text) === entry.pending ? text : undefined));
   }
   for (const path of lock.blocks.keys()) {
@@ -235,13 +251,15 @@ function moveLockFiles(moving: Moving, lock: Lock): void {
 // The kit's state folder moves whole; in a legacy hook or rules folder only what the lock lists moves.
 function moveFolders(moving: Moving): void {
   const { input } = moving;
-  const taken = new Set([...moving.moves.map((move) => move.from), ...moving.left]);
+  const taken = new Set([...moving.moves.map((move) => move.from), ...moving.left.map((left) => left.path)]);
   for (const legacy of legacyNames(input.brand)) {
     const kits = [legacy.hookDir, legacy.rulesDir].map((folder) => `${folder}/`);
     for (const file of input.files.filter((path) => !taken.has(path))) {
       if (file.startsWith(`${legacy.stateDir}/`)) {
         moving.moves.push({ from: file, to: currentName(file, input.brand) });
-      } else if (kits.some((folder) => file.startsWith(folder))) moving.left.push(file);
+      } else if (kits.some((folder) => file.startsWith(folder))) {
+        moving.left.push({ path: file, why: 'file' });
+      }
     }
   }
 }
@@ -281,5 +299,6 @@ export function migrateLegacy(input: LegacyInput): LegacyMigration {
   if (lock !== undefined) moveLockFiles(moving, lock);
   moveFolders(moving);
   const snapshot = movedSnapshot(input.snapshot, moving.moves, rewrites);
-  return { lock: mapped, snapshot, moves: moving.moves, rewrites, left: [...new Set(moving.left)] };
+  const left = [...new Map(moving.left.map((file) => [file.path, file])).values()];
+  return { lock: mapped, snapshot, moves: moving.moves, rewrites, left };
 }

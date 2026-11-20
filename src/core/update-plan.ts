@@ -1,5 +1,5 @@
 import { BRAND, type Brand } from './brand.js';
-import { type LegacyMigration, migrateLegacy } from './legacy.js';
+import { type LeftFile, type LegacyMigration, migrateLegacy } from './legacy.js';
 import { type Lock, lockFilePath } from './lock.js';
 import { SETTINGS_FILE } from './manifest-schema.js';
 import { planKeepingRegistered } from './ownable.js';
@@ -21,7 +21,7 @@ export interface UpdateInput {
 
 /** An update plan, and the files a legacy install leaves where they are, for the report. */
 export interface UpdatePlan extends Plan {
-  readonly left: readonly string[];
+  readonly left: readonly LeftFile[];
 }
 
 interface Merged {

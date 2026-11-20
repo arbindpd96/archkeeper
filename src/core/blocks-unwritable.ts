@@ -8,14 +8,19 @@ import type { OpKind, PathOutcome } from './plan-types.js';
 import { keptSidecarReason, sidecarAction, sidecarPath } from './sidecar.js';
 import { toLf } from './text.js';
 
-function sidecarText(job: BlocksJob, blocks: readonly NewBlock[]): string {
+type Judged = Pick<BlocksJob, 'path' | 'lock' | 'brand'>;
+
+function sidecarText(job: Judged, blocks: readonly NewBlock[]): string {
   const edits = { replace: new Map<string, string>(), remove: new Set<string>(), insert: blocks };
   return editBlocks(emptyBlocks(job.path), edits, job.brand.markerPrefix);
 }
 
-// The kit's sidecar holds only kit blocks, laid out as the kit writes them, each with content the lock records as
-// its base or pending; any other byte in it is the user's, and such a sidecar is never rewritten (ADR-0014).
-function kitSidecar(job: BlocksJob, text: string): boolean {
+/**
+ * Whether `text` is the kit's own sidecar of a blocks path it never writes through: only kit blocks, laid out as
+ * {@link planUnwritableBlocks} writes them, each with content the lock records as its base or pending. Any other byte
+ * in it is the user's, and such a sidecar is never rewritten or deleted (ADR-0014).
+ */
+export function unwritableKitSidecar(job: Judged, text: string): boolean {
   try {
     const parts = [...blockParts(parseBlocks(job.path, text, job.brand)).values()];
     const known = parts.every((part) => {
@@ -65,7 +70,7 @@ export function planUnwritableBlocks(
   const offered = blocks.filter((block) => lock.get(block.id)?.base !== contentHash(block.body));
   if (offered.length === 0) return nothingNew(job, lock, why);
   const text = sidecarText(job, blocks);
-  const action = sidecarAction(job.sidecar, text, (existing) => kitSidecar(job, existing));
+  const action = sidecarAction(job.sidecar, text, (existing) => unwritableKitSidecar(job, existing));
   const sidecar = sidecarPath(job.path, job.brand);
   if (action === 'kept') {
     const reason = `${why}; ${keptSidecarReason(job.path, job.brand)}`;
