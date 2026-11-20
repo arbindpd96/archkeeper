@@ -1,9 +1,9 @@
 import { LockError, UsageError } from '../core/errors.js';
 import { type Lock, lockFilePath } from '../core/lock.js';
 import { rebuildLock } from '../core/lock-rebuild.js';
-import { snapshotPaths } from '../core/plan.js';
 import type { Ownable, Snapshot } from '../core/plan-types.js';
 import { kitFolders, type UninstallInput } from '../core/uninstall-plan.js';
+import { uninstallSnapshotPaths } from '../core/uninstall-sidecar.js';
 import { assertRealStateFolders, backupsFolder } from './backup.js';
 import type { InitRun } from './init-run.js';
 import { blobNames, readProjectLock } from './install.js';
@@ -84,7 +84,7 @@ export function readUninstallState(run: UninstallRun, ownable: Ownable): Uninsta
     );
   }
   const sides = read.conflicted ? read.sides : [read.lock];
-  const snapshot = readSnapshot(rootReal, snapshotPaths(new Map(), sides, brand));
+  const snapshot = readSnapshot(rootReal, uninstallSnapshotPaths(sides, brand));
   const lock = read.conflicted ? rebuilt(run, read.sides, snapshot) : read.lock;
   const backups = backupsFolder(brand);
   const state = regularFiles(rootReal, brand.stateDir, SOURCE, (inner) => inner === backups);

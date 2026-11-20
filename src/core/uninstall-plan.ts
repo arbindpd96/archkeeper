@@ -1,17 +1,15 @@
 import { blocksText, importChange, withoutBlocks } from './block-removal.js';
 import { blockParts, type BlocksFile, parseBlocks } from './blocks-file.js';
-import { uneditedSidecar } from './blocks-plan.js';
 import { BRAND, type Brand } from './brand.js';
 import { contentHash } from './hash.js';
-import { entryKey } from './json-keys.js';
 import { type BlockEntry, emptyLock, type FileEntry, type Lock, lockFilePath } from './lock.js';
 import { SETTINGS_FILE } from './manifest-schema.js';
 import { scriptRegistrations } from './ownable.js';
 import { assertPlannable, type Plan, stateHash } from './plan.js';
 import type { Ownable, Snapshot } from './plan-types.js';
-import { sidecarPath } from './sidecar.js';
 import { compareText } from './text.js';
 import { uninstallJson } from './uninstall-json.js';
+import { sidecarOutcomes } from './uninstall-sidecar.js';
 import {
   emptied,
   keeps,
@@ -59,28 +57,24 @@ interface Job {
 
 type Verdict = readonly [act: typeof removes, reason: string];
 
-function fileVerdict(
-  job: Job,
-  path: string,
-  entry: FileEntry,
-  registered: (script: string) => boolean,
-): Verdict {
+function fileVerdict(job: Job, path: string, entry: FileEntry, held: Held): Verdict {
   const state = job.input.snapshot.get(path);
+  const runs = held(path);
   if (!job.ownable(path)) return [keeps, WHY.left];
   if (state === undefined) return [skips, WHY.gone];
   if (state.kind !== 'file') return [keeps, state.kind === 'symlink' ? WHY.symlink : WHY.other];
-  if (registered(path)) return [keeps, WHY.registered];
+  if (runs !== undefined) return [keeps, runs];
   if (entry.base === null) return [keeps, WHY.neverWritten];
   if (contentHash(state.content) === entry.base) return [removes, WHY.unchanged];
   if (entry.strategy === 'create-only') return [keeps, WHY.changedDoc];
   return job.force ? [removes, WHY.forced] : [keeps, WHY.changed];
 }
 
-function uninstallFile(job: Job, path: string, registered: (script: string) => boolean): Uninstalled {
+function uninstallFile(job: Job, path: string, held: Held): Uninstalled {
   const into = outcome();
   const entry = job.input.lock.files.get(path);
   if (entry === undefined) return into;
-  const [act, reason] = fileVerdict(job, path, entry, registered);
+  const [act, reason] = fileVerdict(job, path, entry, held);
   act(into, { path, reason });
   if (act === removes) into.content = null;
   return into;
@@ -136,44 +130,21 @@ function uninstallBlocks(job: Job, path: string): Uninstalled {
   return into;
 }
 
-// The kit's own sidecar, holding the version the lock records as pending, of a path the kit could own.
-function kitSidecar(job: Job, path: string, text: string): boolean {
-  const { lock, snapshot } = job.input;
-  const file = lock.files.get(path);
-  if (file !== undefined) {
-    return job.ownable(path) && file.pending !== undefined && contentHash(text) === file.pending;
-  }
-  const blocks = lock.blocks.get(path);
-  const current = snapshot.get(path);
-  if (blocks === undefined || current?.kind !== 'file') return false;
-  const pending = [...blocks].filter(([, entry]) => entry.pending !== undefined);
-  if (!pending.every(([id]) => job.ownable(path, id))) return false;
-  const parsed = parseBlocks(path, current.content, job.brand);
-  return uneditedSidecar({ path, lock: blocks, brand: job.brand }, parsed, text);
-}
+/** Why a hook bundle stays, or undefined where nothing may still run it. */
+type Held = (script: string) => string | undefined;
 
-function uninstallSidecar(job: Job, path: string, sidecar: string): Uninstalled {
-  const into = outcome();
-  const state = job.input.snapshot.get(sidecar);
-  if (state?.kind === 'file' && kitSidecar(job, path, state.content)) {
-    removes(into, { path: sidecar, reason: WHY.kitSidecar });
-    into.content = null;
-  } else {
-    keeps(into, { path: sidecar, reason: WHY.sidecar });
-  }
-  return into;
-}
-
-// The hook scripts the settings uninstall leaves still run, so their bundles stay; settings the kit cannot read
-// keep every registration the lock owns there.
-function registeredAfter(job: Job, settings: Uninstalled | undefined): (script: string) => boolean {
+// The hook scripts the settings uninstall leaves still run, so their bundles stay; settings the kit cannot read, such
+// as a symlink, may register any kit bundle, so every one stays.
+function registeredAfter(job: Job, settings: Uninstalled | undefined): Held {
   const state = job.input.snapshot.get(SETTINGS_FILE);
-  const content = settings?.content;
-  if (content !== undefined) return scriptRegistrations(content ?? undefined);
-  if (state === undefined || state.kind === 'file') return scriptRegistrations(state?.content);
-  const keys = [...(job.input.lock.json.get(SETTINGS_FILE)?.keys() ?? [])].map(entryKey);
-  const scripts = new Set(keys.filter((key) => key.match === 'hook').map((key) => key.id));
-  return (script) => scripts.has(script);
+  const planned = settings?.content;
+  const held =
+    (runs: (script: string) => boolean): Held =>
+    (script) =>
+      runs(script) ? WHY.registered : undefined;
+  if (planned !== undefined) return held(scriptRegistrations(planned ?? undefined));
+  if (state === undefined || state.kind === 'file') return held(scriptRegistrations(state?.content));
+  return (script) => (script.startsWith(`${job.brand.hookDir}/`) ? WHY.unread : undefined);
 }
 
 function lockPaths(lock: Lock): string[] {
@@ -191,19 +162,12 @@ function planned(job: Job): Map<string, Uninstalled> {
     const owned = lock.json.get(path) ?? new Map<string, string>();
     outcomes.set(path, uninstallJson({ path, state, lock: owned, ownable: job.ownable, force: job.force }));
   }
-  const registered = registeredAfter(job, outcomes.get(SETTINGS_FILE));
+  const held = registeredAfter(job, outcomes.get(SETTINGS_FILE));
   for (const path of paths.filter((p) => !outcomes.has(p))) {
-    outcomes.set(
-      path,
-      lock.files.has(path) ? uninstallFile(job, path, registered) : uninstallBlocks(job, path),
-    );
+    outcomes.set(path, lock.files.has(path) ? uninstallFile(job, path, held) : uninstallBlocks(job, path));
   }
-  for (const path of paths) {
-    const sidecar = sidecarPath(path, job.brand);
-    if (snapshot.has(sidecar) && !outcomes.has(sidecar)) {
-      outcomes.set(sidecar, uninstallSidecar(job, path, sidecar));
-    }
-  }
+  const sidecars = sidecarOutcomes({ lock, snapshot, ownable: job.ownable, brand: job.brand }, paths);
+  for (const [sidecar, into] of sidecars) if (!outcomes.has(sidecar)) outcomes.set(sidecar, into);
   return outcomes;
 }
 

@@ -5,6 +5,7 @@ import { loadModule } from '../src/core/loader.js';
 import { SETTINGS_FILE } from '../src/core/manifest-schema.js';
 import { catalogOwnable } from '../src/core/ownable.js';
 import { planInstall, stateHash } from '../src/core/plan.js';
+import type { PathState } from '../src/core/plan-types.js';
 import { render } from '../src/core/render.js';
 import { planUpdate } from '../src/core/update-plan.js';
 import { memoryReader, plainManifest } from './kit-fixtures.js';
@@ -117,7 +118,7 @@ describe('migrateLegacy (#40, ADR-0012)', () => {
         { from: '.oldkit/lock.json', to: '.acmekit/lock.json' },
       ]),
     );
-    expect(left).toEqual(['.claude/hooks/oldkit/mine.mjs']);
+    expect(left).toEqual([{ path: '.claude/hooks/oldkit/mine.mjs', why: 'file' }]);
   });
 
   it('leaves a project the current kit plans to change only where the state folder is named', () => {
@@ -158,8 +159,42 @@ describe('migrateLegacy (#40, ADR-0012)', () => {
       ownable: OWNABLE,
       brand: TEST_BRAND,
     });
-    expect(migration.left).toEqual([`${STYLE}.oldkit-new`]);
+    expect(migration.left).toEqual([{ path: `${STYLE}.oldkit-new`, why: 'sidecar' }]);
     expect(migration.moves.map((move) => move.from)).not.toContain(`${STYLE}.oldkit-new`);
+  });
+
+  it('leaves a kit file that is now a symlink where it is, and lists it, since the apply never moves one', () => {
+    const { lock, files } = legacyProject();
+    const linked = new Map<string, PathState>(files).set('.claude/hooks/oldkit/guard.mjs', {
+      kind: 'symlink',
+    });
+    const migration = migrateLegacy({
+      lock,
+      snapshot: linked,
+      files: [],
+      ownable: OWNABLE,
+      brand: TEST_BRAND,
+    });
+    expect(migration.moves.map((move) => move.from)).not.toContain('.claude/hooks/oldkit/guard.mjs');
+    expect(migration.left).toContainEqual({ path: '.claude/hooks/oldkit/guard.mjs', why: 'link' });
+  });
+
+  it("moves the kit's blocks sidecar beside a symlinked blocks file, its markers renamed", () => {
+    const start = new Map([['AGENTS.md', { kind: 'symlink' } as const]]);
+    const tree = render([KIT], { stack: ['ts'] }, OLD);
+    const plan = planInstall(tree, start, undefined, { ...CURRENT, brand: OLD });
+    const files = applied(start, plan);
+    expect(textAt(files, 'AGENTS.md.oldkit-new')).toContain('<!-- oldkit:begin rules -->');
+    const migration = migrateLegacy({
+      lock: plan.lock,
+      snapshot: files,
+      files: [],
+      ownable: OWNABLE,
+      brand: TEST_BRAND,
+    });
+    expect(migration.moves).toContainEqual({ from: 'AGENTS.md.oldkit-new', to: 'AGENTS.md.acmekit-new' });
+    expect(migration.rewrites.get('AGENTS.md.acmekit-new')).toContain('<!-- acmekit:begin rules -->');
+    expect(migration.left).toEqual([]);
   });
 
   it('changes nothing for a brand with no legacy slug', () => {
@@ -188,7 +223,7 @@ describe('planUpdate of a legacy install (#40)', () => {
       expect(textAt(after, path)).not.toContain('oldkit');
     }
     expect(textAt(after, '.claude/hooks/acmekit/guard.mjs')).toBe('// guard\n');
-    expect(plan.left).toEqual(['.claude/hooks/oldkit/mine.mjs']);
+    expect(plan.left).toEqual([{ path: '.claude/hooks/oldkit/mine.mjs', why: 'file' }]);
     expect(plan.expected.get('AGENTS.md')).toBe(stateHash(files.get('AGENTS.md')));
   });
 

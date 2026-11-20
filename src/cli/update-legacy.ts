@@ -2,7 +2,7 @@ import type { Brand, SlugNames } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { UsageError } from '../core/errors.js';
 import { exactHash } from '../core/hash.js';
-import { currentName, legacyNames } from '../core/legacy.js';
+import { currentName, type LeftFile, legacyNames } from '../core/legacy.js';
 import { type Lock, lockFilePath } from '../core/lock.js';
 import type { Plan } from '../core/plan.js';
 import type { PlanOp } from '../core/plan-types.js';
@@ -18,6 +18,7 @@ export const LEFT_REASONS = {
   sidecar:
     "a sidecar of the kit's earlier name, edited or with its new name taken, so it stays; review it, then delete it",
   file: "the kit did not write it, so it stays in the folder of the kit's earlier name",
+  link: 'a symlink or other file the kit never moves, so it stays where it is',
 } as const;
 
 /** The state folder update reads (ADR-0012): the current one, else the first legacy one with a lock or a config. */
@@ -88,9 +89,8 @@ export function legacyPaths(locks: readonly Lock[], legacy: SlugNames, brand: Br
     });
 }
 
-function leftOp(path: string, brand: Brand): PlanOp {
-  const sidecar = legacyNames(brand).some((names) => path.endsWith(names.sidecarSuffix));
-  return { kind: 'skip', path, reason: sidecar ? LEFT_REASONS.sidecar : LEFT_REASONS.file };
+function leftOp({ path, why }: LeftFile): PlanOp {
+  return { kind: 'skip', path, reason: LEFT_REASONS[why] };
 }
 
 // When update writes the config anew, the legacy one goes, rather than moving onto it.
@@ -110,8 +110,8 @@ function writtenConfig(plan: Plan, from: string, to: string): Plan {
  * legacy slug, the lock and config expected as read at their legacy paths with nothing yet at the current ones; when
  * update writes the config anew, the legacy one is deleted rather than moved (ADR-0012).
  */
-export function withLegacyState(plan: Plan, left: readonly string[], read: StateRead, brand: Brand): Plan {
-  const ops = [...plan.ops, ...left.map((path) => leftOp(path, brand))];
+export function withLegacyState(plan: Plan, left: readonly LeftFile[], read: StateRead, brand: Brand): Plan {
+  const ops = [...plan.ops, ...left.map(leftOp)];
   const { legacy, reading } = read.folder;
   if (legacy === undefined) return { ...plan, ops };
   const [from, to] = [configPath(reading), configPath(brand)];
