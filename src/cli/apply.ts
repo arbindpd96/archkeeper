@@ -2,10 +2,9 @@ import { readdirSync, realpathSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { BRAND, type Brand } from '../core/brand.js';
 import { ApplyError, ArchkeeperError, PathSafetyError } from '../core/errors.js';
-import { HASH } from '../core/hash.js';
-import { blobHashes, type Lock } from '../core/lock.js';
+import type { Lock } from '../core/lock.js';
 import { compareText, quoted } from '../core/text.js';
-import { type Applicable, type Change, changes, movedChanges } from './apply-changes.js';
+import { type Applicable, type Change, changes, movedChanges, unreferencedBlobs } from './apply-changes.js';
 import { removeEmptiedFolders } from './apply-folders.js';
 import { ensureFolder, removeFile, removeFolders, writeAtomically } from './atomic-files.js';
 import {
@@ -181,20 +180,24 @@ function cleanup(folder: string, prune: () => string[]): string[] {
 
 // A blob is removed when no lock entry references it; anything not named like a blob is left alone.
 function pruneBlobs(rootReal: string, lock: Lock, brand: Brand): string[] {
-  const folder = confinedPath(rootReal, baseFolder(brand), 'the kit base folder');
-  const referenced = blobHashes(lock);
-  return folderEntries(folder)
-    .filter((name) => HASH.test(name) && !referenced.has(name))
-    .flatMap((name) => {
-      try {
-        removeFile(path.join(folder, name));
-        return [];
-      } catch (error) {
-        return [
-          `${baseFolder(brand)}/${name} is no longer needed but could not be removed: ${String(error)}`,
-        ];
-      }
-    });
+  return unreferencedBlobs(rootReal, lock, brand).flatMap((relative) => {
+    try {
+      removeFile(confinedPath(rootReal, relative, 'the kit base folder'));
+      return [];
+    } catch (error) {
+      return [`${relative} is no longer needed but could not be removed: ${String(error)}`];
+    }
+  });
+}
+
+// With nothing else to change, the blobs the lock no longer references still go, so an update that finds only them
+// does what its check counted (#40).
+function prunedAlone(rootReal: string, plan: Applicable, brand: Brand): ApplyResult {
+  if (unreferencedBlobs(rootReal, plan.lock, brand).length === 0) return { changed: false, warnings: [] };
+  return {
+    changed: true,
+    warnings: cleanup(baseFolder(brand), () => pruneBlobs(rootReal, plan.lock, brand)),
+  };
 }
 
 // Runs are named by UTC time to the millisecond, so they sort by age; this run's own backup is never pruned.
@@ -222,13 +225,14 @@ function pruneBackups(rootReal: string, brand: Brand, current: string): string[]
  * the run reached to its earlier content and type and removes the folders the run created; the lock is written
  * last, or deleted last when the plan's is null.
  * Base blobs are written only when absent; once the lock is written, unreferenced blobs, all but the last 3 backups
- * and the folders the run's deletes or the plan's `vacated` paths left empty are removed.
+ * and the folders the run's deletes or the plan's `vacated` paths left empty are removed; a plan that changes nothing
+ * else still removes the blobs the lock no longer references.
  */
 export function applyPlan(root: string, plan: Applicable, brand: Brand = BRAND): ApplyResult {
   const rootReal = realpathSync.native(root);
   assertRealStateFolders(rootReal, brand);
   const listed = changes(rootReal, plan, brand);
-  if (listed.length === 0) return { changed: false, warnings: [] };
+  if (listed.length === 0) return prunedAlone(rootReal, plan, brand);
   const current = currentPaths(listed);
   refuseUnwritable(current);
   refuseChanged(current, plan.expected);

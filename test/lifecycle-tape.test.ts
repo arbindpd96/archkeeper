@@ -242,7 +242,7 @@ describe('lifecycle.tape shows update and uninstall within its frame (#40, #41)'
     }
   });
 
-  it('runs update, which keeps the edited block, lists the sidecar it writes and exits 2', async () => {
+  it('runs update, which keeps the edited block, lists the sidecar it writes, asks no restart and exits 2', async () => {
     const update = commandOf((await played()).runs, 'update --yes');
     const sidecar = `AGENTS.md${BRAND.sidecarSuffix}`;
     expect(update.code).toBe(2);
@@ -250,6 +250,7 @@ describe('lifecycle.tape shows update and uninstall within its frame (#40, #41)'
       `  conflict  AGENTS.md: kept as it is; the kit version goes to ${sidecar}`,
     );
     expect(update.lines).toContain(`  ${sidecar}`);
+    expect(update.lines.join('\n')).not.toContain('Restart Claude Code');
   });
 
   it('runs uninstall, which leaves only AGENTS.md, its edited block kept, and README.md untracked', async () => {

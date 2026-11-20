@@ -195,7 +195,9 @@ describe('update refuses what it cannot do safely (#40, ADR-0014)', () => {
     edit(dir, CONFIG, (text) => text.replace('"version": 2', '"version": 1').replace('@1.0.0/', '@2.0.0/'));
     const newer = await runUpdate(dir, ['--yes']);
     expect(newer.code).toBe(1);
-    expect(newer.stderr).toContain('$schema: names Acme Kit 2.0.0, newer than this one (1.0.0)');
+    expect(newer.stderr).toContain(
+      '$schema: was written by Acme Kit 2.0.0, as its $schema says, newer than this one (1.0.0)',
+    );
   });
 
   it('needs the config, and says how to get it back', async () => {

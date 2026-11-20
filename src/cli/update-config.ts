@@ -14,7 +14,7 @@ function refuseNewer(written: string, version: string, brand: Brand): never {
   throw new ConfigError({
     file: configPath(brand),
     location: '$schema',
-    problem: `names ${brand.displayName} ${written}, newer than this one (${version}), which wrote it`,
+    problem: `was written by ${brand.displayName} ${written}, as its $schema says, newer than this one (${version})`,
     hint: `upgrade ${brand.displayName} (npx ${brand.npmName}@latest) and run it again`,
   });
 }

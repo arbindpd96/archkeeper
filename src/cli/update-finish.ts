@@ -1,8 +1,9 @@
 import { pendingSidecars } from '../core/plan-summary.js';
 import { escapeUnprintable } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
-import { diffLines, nextStepLines, nextSteps, sidecarLines } from './init-report.js';
+import { diffLines, RESTART_STEP, sidecarLines, stepLines } from './init-report.js';
 import { textAt } from './init-run.js';
+import type { ApplyResult } from './apply.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
 import { printUpdateJson } from './update-report.js';
@@ -68,10 +69,34 @@ export function finishUpdateDryRun(run: UpdateRun, planned: UpdatePlanned): numb
   return 0;
 }
 
+// Claude Code loads instructions, settings and hooks when it starts; sidecars and the kit's own state it never loads.
+function updateSteps(run: UpdateRun, planned: UpdatePlanned, sidecars: readonly string[]): string[] {
+  const shown = new Set(sidecars);
+  const loaded = planned.written.some(
+    (path) => !path.startsWith(`${run.brand.stateDir}/`) && !shown.has(path),
+  );
+  return [...(loaded ? [RESTART_STEP] : []), ...stopCheckSteps(planned, run.brand)];
+}
+
+function sayDone(
+  run: UpdateRun,
+  applied: ApplyResult,
+  sidecars: readonly string[],
+  steps: readonly string[],
+): void {
+  const { say } = run.asking.report;
+  const backup = applied.backup === undefined ? '' : ` A backup of what changed is in ${applied.backup}.`;
+  say(escapeUnprintable(`Done.${backup}`));
+  if (sidecars.length === 0 && steps.length === 0) return;
+  say();
+  for (const line of stepLines(sidecars, steps, run.brand)) say(line);
+}
+
 /**
  * Applies the plan update showed through `install`, which refuses it when a file, the lock or the config changed
  * since, then reports where the backup is, the sidecars to review and commit with the lock, and the Next steps:
- * restart Claude Code, then the stop check's. Exit 2 while any sidecar waits for review, else 0.
+ * restart Claude Code when it changed what Claude Code loads, then the stop check's. Exit 2 while any sidecar waits
+ * for review, else 0.
  */
 export function applyUpdate(run: UpdateRun, planned: UpdatePlanned): number {
   const { say, warn } = run.asking.report;
@@ -79,13 +104,10 @@ export function applyUpdate(run: UpdateRun, planned: UpdatePlanned): number {
   const { applied } = install(run.rootReal, planned.tree, options, planned.plan);
   for (const warning of applied.warnings) warn(warning);
   const sidecars = pendingSidecars(planned.plan, run.brand);
-  const more = stopCheckSteps(planned, run.brand);
+  const steps = updateSteps(run, planned, sidecars);
   say();
   if (applied.changed) {
-    const backup = applied.backup === undefined ? '' : ` A backup of what changed is in ${applied.backup}.`;
-    say(escapeUnprintable(`Done.${backup}`));
-    say();
-    for (const line of nextStepLines(sidecars, [], run.brand, more)) say(line);
+    sayDone(run, applied, sidecars, steps);
   } else if (sidecars.length > 0) {
     say('Nothing to change, but sidecars still wait for review:');
     for (const line of sidecarLines(sidecars, run.brand)) say(line);
@@ -93,6 +115,6 @@ export function applyUpdate(run: UpdateRun, planned: UpdatePlanned): number {
     say('Nothing to change: the project already matches the kit.');
   }
   const exitCode = sidecars.length > 0 ? 2 : 0;
-  printUpdateJson(run, planned, applied, { exitCode, nextSteps: applied.changed ? nextSteps([], more) : [] });
+  printUpdateJson(run, planned, applied, { exitCode, nextSteps: applied.changed ? steps : [] });
   return exitCode;
 }

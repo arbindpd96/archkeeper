@@ -1,6 +1,8 @@
+import { readdirSync } from 'node:fs';
 import { BRAND, type Brand } from '../core/brand.js';
 import { ApplyError } from '../core/errors.js';
-import { lockFilePath, sameLock } from '../core/lock.js';
+import { HASH } from '../core/hash.js';
+import { blobHashes, type Lock, lockFilePath, sameLock } from '../core/lock.js';
 import type { Plan } from '../core/plan.js';
 import type { SavedPath } from './backup.js';
 import { baseFolder, compressed } from './blob-store.js';
@@ -70,13 +72,43 @@ export function changes(rootReal: string, plan: Applicable, brand: Brand): Chang
   return [...blobs, ...moveChanges(rootReal, plan, made), ...writes, ...lockChange(rootReal, plan, brand)];
 }
 
+function listed(rootReal: string, folder: string): string[] {
+  const absolute = confinedPath(rootReal, folder, 'the kit base folder');
+  if (lstatOrUndefined(absolute)?.isDirectory() !== true) return [];
+  try {
+    return readdirSync(absolute);
+  } catch (error) {
+    throw new ApplyError({
+      file: folder,
+      location: '',
+      problem: `could not be listed (${error instanceof Error ? error.message : String(error)}), so the kit cannot tell which blobs it no longer needs`,
+      hint: 'fix its permissions and run again',
+    });
+  }
+}
+
+/**
+ * Each blob of `<state dir>/base/` that `lock` no longer references (ADR-0014), such as one a lock merge resolved
+ * to the other side left: a regular file named like a blob. Anything else there stays.
+ */
+export function unreferencedBlobs(rootReal: string, lock: Lock, brand: Brand): string[] {
+  const folder = baseFolder(brand);
+  const referenced = blobHashes(lock);
+  return listed(rootReal, folder)
+    .filter((name) => HASH.test(name) && !referenced.has(name))
+    .map((name) => `${folder}/${name}`)
+    .filter((relative) => lstatOrUndefined(confinedPath(rootReal, relative, 'pruned'))?.isFile() === true);
+}
+
 /**
  * The project paths applying `plan` writes or deletes, in the order it changes them: each missing base blob, both
- * ends of each move, each file of the plan, then the lock when its content changes. Empty when the apply would
- * change nothing.
+ * ends of each move, each file of the plan, the lock when its content changes, then each blob the planned lock no
+ * longer references, which the apply removes once the lock is written. Empty when the apply would change nothing.
  */
 export function plannedWrites(rootReal: string, plan: Applicable, brand: Brand = BRAND): string[] {
-  return changes(rootReal, plan, brand).map((change) => change.relative);
+  const paths = changes(rootReal, plan, brand).map((change) => change.relative);
+  const pruned = unreferencedBlobs(rootReal, plan.lock, brand).filter((blob) => !plan.writes.has(blob));
+  return [...paths, ...pruned];
 }
 
 function stale(file: string, problem: string, hint: string): ApplyError {

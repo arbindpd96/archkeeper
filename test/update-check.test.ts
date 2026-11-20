@@ -1,10 +1,10 @@
-import { existsSync, unlinkSync } from 'node:fs';
+import { copyFileSync, existsSync, readdirSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import { fixtureCopy, runCliProcess, tempDir, withEnv } from './helpers.js';
 import { projectText } from './install-helpers.js';
-import { runInit, runUpdate } from './init-helpers.js';
+import { runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { CONFIG, changesIn, edit, NEXT, read, reportOf } from './update-helpers.js';
 
@@ -145,11 +145,49 @@ describe('update without a terminal (#40, #43)', () => {
 });
 
 describe('update --help', () => {
-  it("states update's exit codes, --check's among them", async () => {
+  it("states update's exit codes, --check's, --dry-run's, --restore's and --json's among them", async () => {
     const result = await runUpdate(tempDir(), ['--help']);
     expect(result.code).toBe(0);
-    expect(result.stdout.replaceAll('\n', ' ')).toContain(
+    const help = result.stdout.replaceAll('\n', ' ');
+    expect(help).toContain(
       'With --check it writes nothing, and exits 1 when it would change anything, else 2 while a sidecar waits, else 0.',
     );
+    expect(help).toContain(
+      'With --dry-run, or a --restore with nothing to put back, it writes nothing and exits 0.',
+    );
+    expect(help).toContain(
+      'With --json it prints one line, and none on an error, whose message goes to stderr.',
+    );
+    expect(help).toContain("2 done with something to review; a command's --help says what.");
+  });
+
+  it("states uninstall's exit codes, --json's among them", async () => {
+    const result = await runUninstall(tempDir(), ['--help']);
+    expect(result.code).toBe(0);
+    const help = result.stdout.replaceAll('\n', ' ');
+    expect(help).toContain('and 2 when it kept what it lists as kept or left, such as a file you changed.');
+    expect(help).toContain(
+      'With --json it prints one line, and none on an error, whose message goes to stderr.',
+    );
+  });
+});
+
+describe('update and the base blobs no lock entry references (#40, ADR-0014)', () => {
+  it('counts such a blob as a change for --check, and removes it, even when nothing else changes', async () => {
+    const dir = await initialised();
+    const base = path.join(dir, TEST_BRAND.stateDir, 'base');
+    const [blob = ''] = readdirSync(base);
+    const stale = 'f'.repeat(64);
+    copyFileSync(path.join(base, blob), path.join(base, stale));
+    const check = await runUpdate(dir, ['--check']);
+    expect(check.code).toBe(1);
+    expect(check.stdout).toContain('Check: update would change 1 path.');
+    const result = await runUpdate(dir, ['--yes']);
+    expect(result.code).toBe(0);
+    expect(existsSync(path.join(base, stale))).toBe(false);
+    expect(existsSync(path.join(base, blob))).toBe(true);
+    expect(result.stdout).toContain('\nDone.');
+    expect(result.stdout).not.toContain('Restart Claude Code');
+    expect((await runUpdate(dir, ['--check'])).code).toBe(0);
   });
 });

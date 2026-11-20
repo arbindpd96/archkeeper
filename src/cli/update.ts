@@ -15,7 +15,8 @@ import { goAheadUpdate, updateWarnings } from './update-warnings.js';
 const EXIT_HELP = `
 update exits 0 when done or with nothing to change, 1 on an error or a cancel, and 2 while a sidecar waits for
 review, written now or by an earlier run. With --check it writes nothing, and exits 1 when it would change anything,
-else 2 while a sidecar waits, else 0.`;
+else 2 while a sidecar waits, else 0. With --dry-run, or a --restore with nothing to put back, it writes nothing and
+exits 0. With --json it prints one line, and none on an error, whose message goes to stderr.`;
 
 // Every warning goes to stderr as it is printed, and into the run's list, which --json reports.
 function recording(report: Reporter, warnings: string[]): Reporter {

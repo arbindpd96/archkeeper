@@ -20,7 +20,8 @@ import {
 
 const EXIT_HELP = `
 uninstall exits 0 when everything the kit added is gone, 1 on an error or a cancel, and 2 when it kept what it
-lists as kept or left, such as a file you changed. With --dry-run it writes nothing and exits 0.`;
+lists as kept or left, such as a file you changed. With --dry-run it writes nothing and exits 0. With --json it
+prints one line, and none on an error, whose message goes to stderr.`;
 
 /** The plans of one uninstall: by default, and with --force, and the state both came from. */
 interface Planned {

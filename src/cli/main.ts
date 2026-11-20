@@ -37,7 +37,7 @@ function setupOf(name: string): CommandSetup {
 
 /** The exit codes every command shares (#26), printed in --help. */
 export const EXIT_CODES =
-  'Exit codes: 0 done, 1 error or cancelled, 2 done with sidecars or conflicts to review.';
+  "Exit codes: 0 done, 1 error or cancelled, 2 done with something to review; a command's --help says what.";
 
 /** Reads the nearest package.json above `fromUrl`, which is the package root both in src/ and in dist/. */
 export function readPackageInfo(fromUrl: string = import.meta.url): PackageInfo {
@@ -125,7 +125,7 @@ function programOf(context: CliContext, info: PackageInfo): Command {
 
 /**
  * Runs the CLI with the given arguments and returns the process exit code (#26): 0 done, 1 error or cancelled,
- * 2 done with sidecars or conflicts to review. An ArchkeeperError prints one line and a `Try:` line; a stack
+ * 2 done with something to review, such as a sidecar or what uninstall kept. An ArchkeeperError prints one line and a `Try:` line; a stack
  * trace only with --debug. Every command comes from the registry in `commands.ts`.
  */
 export async function main(args: readonly string[], overrides: Partial<CliContext> = {}): Promise<number> {

@@ -5,7 +5,7 @@
 # else the kit added and keeps the edited block, so git status lists only AGENTS.md and README.md. The fixture copy is
 # a git repository, so init warns about nothing, and the tape answers no prompt (docs/mistakes.md, 2026-10-10). The
 # frame holds 23 rows of 100 columns (docs/mistakes.md, 2026-11-15): init's 19 lines and the three typed lines fill
-# 22, then clear gives update's 21 lines, and uninstall's 19 with git status's 2, a screen each. perl edits in place
+# 22, then clear gives update's 20 lines, and uninstall's 19 with git status's 2, a screen each. perl edits in place
 # alike on macOS and the ubuntu renderer, unlike sed -i. test/lifecycle-tape.test.ts plays these lines in-process and
 # holds each screen to 22 rows, each line to 100 columns and each Wait+Screen to one line its command prints; typing
 # at 20 ms keeps the GIF within its 20 s.

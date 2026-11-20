@@ -104,7 +104,8 @@ function scriptOf(job: Restoring): (path: string) => ScriptState {
 
 function restoredJson(job: Restoring, gone: (key: string) => boolean): PathOutcome {
   const { path, state, brand } = job;
-  const text = state?.content.replace(BYTE_ORDER_MARK, '');
+  const content = state?.content;
+  const text = content?.startsWith(BYTE_ORDER_MARK) === true ? content.slice(1) : content;
   const root = text === undefined ? undefined : parseDocument(path, text);
   const present = (key: string): boolean =>
     root !== undefined && findEntry(root, entryKey(key)) !== undefined;
