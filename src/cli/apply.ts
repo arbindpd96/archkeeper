@@ -222,7 +222,7 @@ function pruneBackups(rootReal: string, brand: Brand, current: string): string[]
  * the run reached to its earlier content and type and removes the folders the run created; the lock is written
  * last, or deleted last when the plan's is null.
  * Base blobs are written only when absent; once the lock is written, unreferenced blobs, all but the last 3 backups
- * and the folders the run's deletes emptied are removed.
+ * and the folders the run's deletes or the plan's `vacated` paths left empty are removed.
  */
 export function applyPlan(root: string, plan: Applicable, brand: Brand = BRAND): ApplyResult {
   const rootReal = realpathSync.native(root);
@@ -253,7 +253,7 @@ export function applyPlan(root: string, plan: Applicable, brand: Brand = BRAND):
   const warnings = [
     ...cleanup(baseFolder(brand), () => pruneBlobs(rootReal, plan.lock, brand)),
     ...cleanup(backupsFolder(brand), () => pruneBackups(rootReal, brand, run)),
-    ...removeEmptiedFolders(rootReal, deleted, brand),
+    ...removeEmptiedFolders(rootReal, [...deleted, ...(plan.vacated ?? [])], brand),
   ];
   return { changed: true, backup: backup.folder, warnings };
 }

@@ -6,8 +6,14 @@ import type { SavedPath } from './backup.js';
 import { baseFolder, compressed } from './blob-store.js';
 import { confinedPath, lstatOrUndefined, readConfined } from './project-files.js';
 
-/** A plan the apply takes: core's, or one whose null `lockText` deletes the lock, as uninstall's does. */
-export type Applicable = Omit<Plan, 'lockText'> & { readonly lockText: string | null };
+/**
+ * A plan the apply takes: core's, or one whose null `lockText` deletes the lock, as uninstall's does, and whose
+ * `vacated` paths, deleted by this run or an earlier one, leave their folders to go once empty.
+ */
+export type Applicable = Omit<Plan, 'lockText'> & {
+  readonly lockText: string | null;
+  readonly vacated?: readonly string[];
+};
 
 /** One path an apply changes, with the bytes to write or null to delete it. */
 export interface Change {

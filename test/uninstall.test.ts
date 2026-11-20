@@ -1,9 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { BRAND } from '../src/core/brand.js';
 import path from 'node:path';
 import { parse } from 'jsonc-parser';
 import { describe, expect, it } from 'vitest';
 import { exactHash } from '../src/core/hash.js';
-import { commitFiles, fixtureCopy, git, writeFiles } from './helpers.js';
+import { commitFiles, fixtureCopy, git, runCliProcess, withEnv, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { existingClaudeSetup, runInit, runUninstall, USER_SETUP } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -11,8 +12,9 @@ import { edit, kitWith, read, SETTINGS, uninstallReportOf } from './update-helpe
 
 const WHY = '.claude/skills/why/SKILL.md';
 const LENIENT = { allowTrailingComma: true };
-const KEPT_HINT =
-  'Kept what the plan lists above; uninstall --force removes what you changed too, after a backup.\n';
+const KEPT_HINT = 'Kept what the plan lists above; everything else the kit added is gone.\n';
+const FORCE_HINT =
+  '  Add --verbose to list every file, or --force to remove what you changed too, after a backup.\n';
 
 // The repository's kit with the base module also writing an MCP server into `.mcp.json`.
 const MCP_KIT = kitWith({
@@ -97,6 +99,7 @@ describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
     expect(read(dir, WHY)).toContain('Ask Ada first.');
     expect(result.stdout).toContain('  kept      AGENTS.md agent-rules: the user changed it\n');
     expect(result.stdout).toContain(`  kept      ${WHY}: the user changed it\n`);
+    expect(result.stdout).toContain(FORCE_HINT);
     expect(result.stdout).toContain(KEPT_HINT);
   });
 
@@ -131,7 +134,7 @@ describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
     expect(result.stdout).toContain(
       '  kept      docs/decisions.md: the user changed it, and a doc the kit created stays even with --force\n',
     );
-    expect(result.stdout).not.toContain('uninstall --force removes');
+    expect(result.stdout).not.toContain('or --force to remove');
   });
 
   it('refuses --force without --yes where it cannot ask, before it reads or writes anything', async () => {
@@ -166,5 +169,35 @@ describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
       new RegExp(`^${TEST_BRAND.stateDir.replace('.', '\\.')}/local/backup/`, 'u'),
     );
     expect(report.plan.find((row) => row.path === 'AGENTS.md')?.ops.at(-1)).toMatchObject({ kind: 'delete' });
+  });
+
+  it('leaves the tree it keeps as the snapshot holds it, and a second run, with no lock left, changes nothing', async () => {
+    const dir = await initialised();
+    edit(dir, 'AGENTS.md', (text) => text.replace('Think before coding.', 'Think hard before coding.'));
+    expect((await runUninstall(dir, ['--yes'])).code).toBe(2);
+    const after = projectText(dir);
+    await expect(after).toMatchFileSnapshot('__snapshots__/uninstall-kept.txt');
+    const again = await runUninstall(dir, ['--yes']);
+    expect(again.code).toBe(1);
+    expect(again.stderr).toContain('is missing, so uninstall cannot tell what the kit wrote');
+    expect(projectText(dir)).toBe(after);
+  });
+});
+
+describe('uninstall with stdin closed (#41, #43)', () => {
+  it('never waits on a prompt: without --yes it exits 1 at once and writes nothing, with --yes it applies', () => {
+    const { dir } = fixtureCopy('ts-app');
+    const env = withEnv({ CI: '' });
+    expect(runCliProcess(['init', '--cwd', dir, '--yes'], { env, timeoutMs: 20_000 }).status).toBe(0);
+    const before = projectText(dir);
+    const asked = runCliProcess(['uninstall', '--cwd', dir], { env, timeoutMs: 20_000 });
+    expect(asked.status).toBe(1);
+    expect(asked.stderr).toContain('--yes');
+    expect(projectText(dir)).toBe(before);
+    const applied = runCliProcess(['uninstall', '--cwd', dir, '--yes'], { env, timeoutMs: 20_000 });
+    expect(applied.stderr).not.toContain('Error:');
+    expect(applied.status).toBe(0);
+    expect(existsSync(path.join(dir, BRAND.stateDir, 'lock.json'))).toBe(false);
+    expect(existsSync(path.join(dir, 'AGENTS.md'))).toBe(false);
   });
 });

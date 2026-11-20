@@ -1,0 +1,112 @@
+=== .acmekit/local/.gitignore
+*
+=== .prettierrc.json
+{
+  "singleQuote": true
+}
+=== AGENTS.md
+<!-- acmekit:begin agent-rules -->
+
+Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and Copilot, in this repository.
+
+## Principles
+
+1. **Think hard before coding.** State your assumptions. When a request is ambiguous, offer options or ask.
+2. **Simplicity first.** Write the least code that solves the problem. No speculative features or abstractions.
+3. **Surgical changes.** Touch only what the task needs. Never refactor unrelated working code.
+4. **Goal-driven.** Define what "done" means, such as the tests passing, and verify it yourself before you report.
+
+## Before creating anything new
+
+1. Search the codebase for code that already does the job.
+2. Reuse or extend it. Never duplicate it.
+
+## Commands
+
+| Command          | What it does  |
+| ---------------- | ------------- |
+| `npm run build`  | Build         |
+| `npm run test`   | Run the tests |
+| `npm run lint`   | Lint          |
+| `npm run format` | Format        |
+
+<!-- acmekit:end agent-rules -->
+=== docs/adr/0001-run-tests-with-vitest.md
+# ADR-0001: Run the tests with Vitest
+
+- Status: accepted
+- Date: 2026-09-14
+- Deciders: the maintainers
+
+## Context
+
+The code is TypeScript in ES modules (`"type": "module"`). Jest needed a transform and an experimental Node.js flag to run it, and that setup drifted from `tsconfig.json`.
+
+## Decision
+
+Vitest runs the tests. It runs the TypeScript sources and their ES modules as they are, with no separate transform to keep in step with `tsconfig.json`.
+
+## Consequences
+
+Tests start quickly and need no build first. Plugins written only for Jest cannot be used.
+
+## Alternatives considered
+
+- Jest with ts-jest: a second TypeScript setup to maintain, and ES modules only behind an experimental flag.
+=== eslint.config.js
+import js from '@eslint/js';
+import { defineConfig } from 'eslint/config';
+import tseslint from 'typescript-eslint';
+
+export default defineConfig(js.configs.recommended, tseslint.configs.recommended);
+=== package.json
+{
+  "name": "ts-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "format": "prettier --write .",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.12.0",
+    "prettier": "^3.9.9",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.71.1",
+    "vitest": "^5.0.3"
+  }
+}
+=== src/greet.ts
+export function greet(name: string): string {
+  return `Hello, ${name}!`;
+}
+=== test/greet.test.ts
+import { expect, it } from 'vitest';
+import { greet } from '../src/greet.js';
+
+it('greets by name', () => {
+  expect(greet('Ada')).toBe('Hello, Ada!');
+});
+=== tsconfig.json
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "outDir": "dist"
+  },
+  "include": ["src"]
+}
+=== vitest.config.ts
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    include: ['test/**/*.test.ts'],
+  },
+});
