@@ -1,5 +1,5 @@
 import { findNodeAtLocation, type Node } from 'jsonc-parser';
-import { entryHash, findEntry, parseDocument, withoutNode } from './json-entries.js';
+import { entryHash, findEntry, parseDocument, removeEntry, withoutNode } from './json-entries.js';
 import { entryKey } from './json-keys.js';
 import { HOOK_EVENTS } from './manifest-schema.js';
 import type { Ownable, PathState } from './plan-types.js';
@@ -46,12 +46,11 @@ interface Fate {
 function entryFate(job: JsonUninstall, text: string, [key, base]: readonly [string, string]): Fate {
   if (!job.ownable(job.path, key)) return { act: keeps, reason: WHY.left };
   const target = entryKey(key);
-  const found = findEntry(parseDocument(job.path, text), target);
+  const found = findEntry(parseDocument(job.path, text), target, base);
   if (found === undefined) return { act: skips, reason: WHY.gone };
   const changed = entryHash(found.node) !== base;
   if (changed && !job.force) return { act: keeps, reason: WHY.changed };
-  const node = target.match === 'property' ? found.node.parent : found.node;
-  const left = node === undefined ? undefined : withoutNode(text, node);
+  const left = removeEntry(text, found, target);
   if (left === undefined) return { act: keeps, reason: WHY.comment };
   return { act: removes, reason: changed ? WHY.forced : WHY.unchanged, text: left };
 }

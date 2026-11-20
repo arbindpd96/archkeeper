@@ -18,7 +18,7 @@ export type Notice = readonly [label: string, style: StyleFormat, text: string];
 // What the planners say of a kit entry they keep or leave, each listed on a row of its own (ADR-0014).
 const KEPT: readonly (readonly [label: string, reason: RegExp])[] = [
   ['kept', /^diverged: /],
-  ['kept', /^its script is (?:gone, but the user changed|not the kit version, so the registration)/],
+  ['kept', /^its script is (?:gone, but |not the kit version, so the registration)/],
   ['kept', /^the kit no longer writes it, but /],
   ['left', /^the lock lists it, but no selected module writes it/],
 ];

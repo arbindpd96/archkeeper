@@ -10,11 +10,14 @@ import {
   BLOCKS,
   blockBody,
   bodies,
+  commentLines,
   denyOf,
   edited,
   type KitChange,
   kitChange,
   kitTree,
+  notesText,
+  outsideLines,
   OWNABLE,
   OWNED,
   project,
@@ -27,7 +30,6 @@ import {
   USER_URL,
   type UserEdits,
   userEdits,
-  userLines,
 } from './update-fixtures.js';
 
 interface Run {
@@ -49,8 +51,27 @@ function updated(change: KitChange, edits: UserEdits): Run & { readonly lockText
   return { change, edits, deleted, before, after: applied(before, plan), lockText: plan.lockText };
 }
 
+const blank = (lines: readonly string[]): number => lines.filter((line) => line === '').length;
+
+// Every line the user wrote outside the blocks stays, and each blank line but the one beside a block the kit takes out.
+function expectUserTextKept(
+  before: ReadonlyMap<string, PathState>,
+  after: ReadonlyMap<string, PathState>,
+): void {
+  const was = outsideLines(textAt(before, 'AGENTS.md'));
+  const now = outsideLines(textAt(after, 'AGENTS.md'));
+  const written = (lines: readonly string[]): string[] => lines.filter((line) => line !== '');
+  expect(written(now)).toEqual(written(was));
+  const has = bodies(textAt(after, 'AGENTS.md'));
+  const taken = [...bodies(textAt(before, 'AGENTS.md')).keys()].filter((id) => !has.has(id)).length;
+  expect(blank(now)).toBeGreaterThanOrEqual(blank(was) - taken);
+}
+
 function expectUserBytesKept({ edits, before, after }: Run): void {
-  expect(userLines(textAt(after, 'AGENTS.md'))).toEqual(userLines(textAt(before, 'AGENTS.md')));
+  expectUserTextKept(before, after);
+  if (before.has(SETTINGS_FILE)) {
+    expect(commentLines(textAt(after, SETTINGS_FILE))).toEqual(commentLines(textAt(before, SETTINGS_FILE)));
+  }
   if (edits.userRule !== null) expect(denyOf(after)).toContain(edits.userRule);
   const servers = serversOf(after);
   for (const [name, server] of Object.entries(serversOf(before))) {
@@ -72,6 +93,13 @@ function expectEditsKept({ edits, before, after }: Run): void {
     if (edits[key] === 'edit') expect(textAt(after, path)).toBe(textAt(before, path));
     if (edits[key] === 'delete') expect(after.has(path)).toBe(false);
   }
+}
+
+// A create-only doc is never replaced (#40): edited, deleted or as the kit first wrote it, it stays as it is.
+function expectDocKept({ change, edits, before, after }: Run): void {
+  if (edits.notes === 'delete') expect(after.has('notes.md')).toBe(false);
+  else expect(textAt(after, 'notes.md')).toBe(textAt(before, 'notes.md'));
+  if (edits.notes === 'keep') expect(textAt(after, 'notes.md')).toBe(notesText(change, 1));
 }
 
 function expectKitBlocks({ change, edits, after }: Run): void {
@@ -119,6 +147,7 @@ describe('update through a kit change (#40, ADR-0014)', () => {
         const run = updated(change, edits);
         expectUserBytesKept(run);
         expectEditsKept(run);
+        expectDocKept(run);
         expectKitBlocks(run);
         expectKitFiles(run);
         expectKitEntries(run);

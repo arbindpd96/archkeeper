@@ -8,9 +8,12 @@ import {
   entryHash,
   entryValue,
   findEntry,
+  type FoundEntry,
   parseDocument,
+  removeEntry,
 } from './json-entries.js';
 import { entryKey, SCHEMA_KEY } from './json-keys.js';
+import { decideEntry } from './json-step.js';
 import { lineAndColumn } from './json.js';
 import type { Removal } from './lock.js';
 import { SETTINGS_FILE } from './manifest-schema.js';
@@ -109,57 +112,42 @@ function refuseBadContainers(job: JsonJob, text: string, kit: readonly KitEntry[
   }
 }
 
+function lookup(merge: Merge, key: string): FoundEntry | undefined {
+  return findEntry(parseDocument(merge.job.path, merge.text), entryKey(key), merge.job.lock?.get(key));
+}
+
 function edit(merge: Merge, key: string, value: unknown): void {
   const target = entryKey(key);
-  const found = findEntry(parseDocument(merge.job.path, merge.text), target);
-  const at = found?.path ?? [...target.container, target.match === 'property' ? target.id : -1];
-  merge.text = editDocument(merge.text, at, value, found === undefined && key === SCHEMA_KEY);
+  const entry = lookup(merge, key);
+  const at = entry?.path ?? [...target.container, target.match === 'property' ? target.id : -1];
+  merge.text = editDocument(merge.text, at, value, entry === undefined && key === SCHEMA_KEY);
   merge.edited = true;
 }
 
-/** What happens to one kit entry: the operation, and whether to write it, own it, disown it or record its removal. */
-interface Step {
-  readonly kind: OpKind;
-  readonly reason: string;
-  readonly write?: boolean;
-  readonly own?: boolean;
-  readonly removal?: boolean;
-}
-
-function decideEntry(kitHash: string, base: string | undefined, current: string | undefined): Step {
-  if (current === undefined && base === undefined) {
-    return { kind: 'mergeJson', reason: 'adds the kit entry', write: true, own: true };
-  }
-  if (current === undefined) {
-    const reason = 'the user deleted the kit entry; recorded in removed[] so it is never added back';
-    return { kind: 'respectRemoval', reason, removal: true };
-  }
-  if (base === undefined) {
-    return { kind: 'skip', reason: 'the user already has this entry, so it stays theirs' };
-  }
-  if (current === base && kitHash === base) return { kind: 'skip', reason: 'unchanged' };
-  if (current === base) {
-    const reason = 'unchanged since the kit wrote it, so it gets the new kit version';
-    return { kind: 'mergeJson', reason, write: true, own: true };
-  }
-  if (current === kitHash) return { kind: 'adopt', reason: 'already holds the kit version', own: true };
-  return { kind: 'skip', reason: 'diverged: the user changed it, so it is kept as it is' };
+// Every comment beside the entry stays (#41's comment rule), and an entry holding one stays whole.
+function removed(merge: Merge, key: string, entry: FoundEntry): boolean {
+  const left = removeEntry(merge.text, entry, entryKey(key));
+  if (left !== undefined) [merge.text, merge.edited] = [left, true];
+  return left !== undefined;
 }
 
 function unregister(merge: Merge, key: string, base: string): void {
-  const found = findEntry(parseDocument(merge.job.path, merge.text), entryKey(key));
-  if (found === undefined) {
+  const entry = lookup(merge, key);
+  if (entry === undefined) {
     merge.owned.delete(key);
     merge.removed.push({ path: merge.job.path, key });
     const reason = 'the user deleted the kit entry; recorded in removed[] so it is never added back';
     record(merge, 'respectRemoval', key, reason);
     return;
   }
-  if (entryHash(found.node) !== base) {
+  if (entryHash(entry.node) !== base) {
     record(merge, 'skip', key, 'its script is gone, but the user changed the registration; kept');
     return;
   }
-  edit(merge, key, undefined);
+  if (!removed(merge, key, entry)) {
+    record(merge, 'skip', key, 'its script is gone, but the registration holds a comment; kept');
+    return;
+  }
   merge.owned.delete(key);
   record(merge, 'delete', key, 'its script is gone, so the kit removes the registration it wrote');
 }
@@ -195,11 +183,11 @@ function mergeEntry(merge: Merge, entry: KitEntry): void {
     return;
   }
   if (unregisteredHook(merge, key)) return;
-  const found = findEntry(parseDocument(job.path, merge.text), entryKey(key));
+  const current = lookup(merge, key);
   const step = decideEntry(
     entry.hash,
     job.lock?.get(key),
-    found === undefined ? undefined : entryHash(found.node),
+    current === undefined ? undefined : entryHash(current.node),
   );
   if (step.write === true) edit(merge, key, entry.value);
   if (step.own === true) owned.set(key, entry.hash);
@@ -216,14 +204,17 @@ function dropEntry(merge: Merge, key: string, base: string): void {
     record(merge, 'skip', key, 'the lock lists it, but no selected module writes it; left alone');
     return;
   }
-  const found = findEntry(parseDocument(job.path, merge.text), entryKey(key));
-  if (found !== undefined && entryHash(found.node) !== base) {
+  const entry = lookup(merge, key);
+  if (entry !== undefined && entryHash(entry.node) !== base) {
     record(merge, 'skip', key, 'the kit no longer writes it, but the user changed it; kept');
     return;
   }
-  if (found !== undefined) edit(merge, key, undefined);
+  if (entry !== undefined && !removed(merge, key, entry)) {
+    record(merge, 'skip', key, 'the kit no longer writes it, but it holds a comment; kept');
+    return;
+  }
   owned.delete(key);
-  const reason = found === undefined ? 'already gone' : 'unchanged since the kit wrote it, so it is removed';
+  const reason = entry === undefined ? 'already gone' : 'unchanged since the kit wrote it, so it is removed';
   record(merge, 'delete', key, `the kit no longer writes it; ${reason}`);
 }
 
