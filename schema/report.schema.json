@@ -204,7 +204,7 @@
               "type": "null"
             }
           ],
-          "description": "What the apply did, or null when nothing was applied (a dry run, a check or a cancel)."
+          "description": "What the apply did, or null when nothing was applied: a dry run, a check, or a --restore with nothing to put back."
         },
         "nextSteps": {
           "type": "array",
@@ -227,7 +227,7 @@
               "const": 2
             }
           ],
-          "description": "0 done or nothing to change, 1 an error, a cancel or a check that found changes, 2 done with sidecars to review or with what uninstall kept."
+          "description": "0 done, a dry run or nothing to change; 1 only from update --check, when the apply would change something; 2 done with sidecars to review, or with what uninstall kept. On an error --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1."
         }
       },
       "required": [
@@ -383,7 +383,7 @@
               "type": "null"
             }
           ],
-          "description": "What the apply did, or null when nothing was applied (a dry run, a check or a cancel)."
+          "description": "What the apply did, or null when nothing was applied: a dry run, a check, or a --restore with nothing to put back."
         },
         "exitCode": {
           "anyOf": [
@@ -400,7 +400,7 @@
               "const": 2
             }
           ],
-          "description": "0 done or nothing to change, 1 an error, a cancel or a check that found changes, 2 done with sidecars to review or with what uninstall kept."
+          "description": "0 done, a dry run or nothing to change; 1 only from update --check, when the apply would change something; 2 done with sidecars to review, or with what uninstall kept. On an error --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1."
         }
       },
       "required": [

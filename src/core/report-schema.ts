@@ -23,12 +23,12 @@ const applied = described(
       warnings: z.array(z.string()),
     }),
   ),
-  'What the apply did, or null when nothing was applied (a dry run, a check or a cancel).',
+  'What the apply did, or null when nothing was applied: a dry run, a check, or a --restore with nothing to put back.',
 );
 
 const exitCode = described(
   z.union([z.literal(0), z.literal(1), z.literal(2)]),
-  '0 done or nothing to change, 1 an error, a cancel or a check that found changes, 2 done with sidecars to review or with what uninstall kept.',
+  '0 done, a dry run or nothing to change; 1 only from update --check, when the apply would change something; 2 done with sidecars to review, or with what uninstall kept. On an error --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1.',
 );
 
 const update = z.strictObject({

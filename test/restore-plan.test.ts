@@ -153,6 +153,19 @@ describe('planRestore (#40, ADR-0014)', () => {
     expect(owned(restore.lock)).toBe(owned(plan.lock));
   });
 
+  it('reads a byte-order mark only at the start, so a rule holding U+FEFF elsewhere is not the kit’s', () => {
+    const mark = String.fromCodePoint(0xfeff);
+    const marked = (rule: string): string => (rule === 'Bash(rm -rf:*)' ? `Bash(rm -rf${mark}:*)` : rule);
+    const { project, plan } = edited((files) => {
+      withSettings(files, (value) => {
+        value.permissions.deny = value.permissions.deny.map(marked);
+      });
+    });
+    const restore = planRestore(SETTINGS_FILE, { tree: TREE, snapshot: project, lock: plan.lock }, CONTEXT);
+    expect(opsOf(restore)).toContain(`mergeJson ${SETTINGS_FILE}#permissions.deny Bash(rm -rf:*)`);
+    expect(settings(applied(project, restore)).permissions.deny).toContain(`Bash(rm -rf${mark}:*)`);
+  });
+
   it('says nothing is left to restore when the user deleted nothing there', () => {
     const { project, plan } = edited(() => undefined);
     const restore = planRestore('AGENTS.md', { tree: TREE, snapshot: project, lock: plan.lock }, CONTEXT);

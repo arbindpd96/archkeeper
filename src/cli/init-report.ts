@@ -190,13 +190,16 @@ export function sidecarLines(sidecars: readonly string[], brand: Brand): string[
 
 const NEW_FEATURE_SKILL = '.claude/skills/new-feature/SKILL.md';
 
+/** The step after an apply that changed what Claude Code loads when it starts. */
+export const RESTART_STEP = 'Restart Claude Code so it loads the new instructions, settings and hooks.';
+
 /**
  * The steps to take once init has applied its plan (#27): restart Claude Code, start a feature when one of the
  * `files` the modules write is the /new-feature skill, then any `more`, such as the stop check's and compose's.
  */
 export function nextSteps(files: readonly string[], more: readonly string[] = []): string[] {
   return [
-    'Restart Claude Code so it loads the new instructions, settings and hooks.',
+    RESTART_STEP,
     ...(files.includes(NEW_FEATURE_SKILL)
       ? ['In Claude Code, run /new-feature <name> to start your first feature.']
       : []),
@@ -216,7 +219,11 @@ export function nextStepLines(
   brand: Brand,
   more: readonly string[] = [],
 ): string[] {
+  return stepLines(sidecars, nextSteps(files, more), brand);
+}
+
+/** Next steps as init and update print them: any sidecars to review, then `steps`, numbered. */
+export function stepLines(sidecars: readonly string[], steps: readonly string[], brand: Brand): string[] {
   const review = sidecars.length === 0 ? [] : ['  Review the sidecars the kit wrote beside your files:'];
-  const numbered = numberedSteps(nextSteps(files, more));
-  return ['Next steps:', ...review, ...sidecarLines(sidecars, brand), ...numbered];
+  return ['Next steps:', ...review, ...sidecarLines(sidecars, brand), ...numberedSteps(steps)];
 }
