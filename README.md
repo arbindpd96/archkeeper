@@ -181,7 +181,7 @@ No. archkeeper writes only its own marked blocks and leaves every line you wrote
 <details>
 <summary><b>How do I remove it?</b></summary>
 <br>
-Run <code>npx archkeeper uninstall</code>. It removes everything it added that you left as it wrote it, so a file it only added blocks or settings to comes back with just your own content and comments, as before <code>init</code>. What you changed stays, and uninstall lists it. A backup of every file it touched stays in <code>.archkeeper/local/backup/</code>.
+Run <code>npx archkeeper uninstall</code>. It removes everything it added that you left as it wrote it, so a file it only added blocks or settings to comes back with just your own content and comments, as before <code>init</code> (a file that ended without a newline keeps the one the kit added). What you changed stays, and uninstall lists it. A backup of every file it touched stays in <code>.archkeeper/local/backup/</code>.
 </details>
 
 <details>

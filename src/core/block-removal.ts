@@ -33,7 +33,8 @@ function droppedBlankAbove(parts: Part[]): boolean {
 /**
  * The file without the blocks `ids` names, each taken out with the one blank line `editBlocks` put beside it while
  * that line is still there: the empty line right above the block, else the one right below it. A file the kit
- * only added blocks to so comes back byte for byte; every other byte stays as it is.
+ * only added blocks to so comes back byte for byte, but for the final newline `editBlocks` gave a file that ended
+ * without one, which nothing records; every other byte stays as it is.
  */
 export function withoutBlocks(file: BlocksFile, ids: ReadonlySet<string>): BlocksFile {
   if (ids.size === 0) return file;

@@ -196,9 +196,8 @@ function textOf(state: PathState | undefined): string | undefined {
   return state?.kind === 'file' ? state.content : undefined;
 }
 
-// The kit's blocks sidecar holds the file with each pending block's pending content, once both carry the current
-// markers, or the blocks alone beside a path the kit never writes through, such as a symlink, so a moved one keeps
-// its pending versions; the renamed text, or undefined for one the user edited.
+// The kit's blocks sidecar holds the file, or beside a link only the blocks, with each pending block's pending content
+// once both carry the current markers; the renamed text, or undefined for one the user edited.
 function kitBlocksSidecar(moving: Moving, path: string, sidecar: string): string | undefined {
   const { input, rewrites } = moving;
   const state = input.snapshot.get(path);
@@ -207,11 +206,9 @@ function kitBlocksSidecar(moving: Moving, path: string, sidecar: string): string
   if (state === undefined || lock === undefined) return undefined;
   const renamed = withCurrentMarkers(path, sidecar, input.brand);
   const job = { path, lock, brand: input.brand };
-  const kit =
-    file === undefined
-      ? unwritableKitSidecar(job, renamed)
-      : uneditedSidecar(job, parseBlocks(path, file, input.brand), renamed);
-  return kit ? renamed : undefined;
+  const parsed = file === undefined ? undefined : parseBlocks(path, file, input.brand);
+  if (parsed === undefined) return unwritableKitSidecar(job, renamed) ? renamed : undefined;
+  return uneditedSidecar(job, parsed, renamed) ? renamed : undefined;
 }
 
 // A legacy sidecar the kit wrote moves to the current suffix, its markers renamed; one the user edited stays.
@@ -253,13 +250,12 @@ function moveFolders(moving: Moving): void {
   const { input } = moving;
   const taken = new Set([...moving.moves.map((move) => move.from), ...moving.left.map((left) => left.path)]);
   for (const legacy of legacyNames(input.brand)) {
-    const kits = [legacy.hookDir, legacy.rulesDir].map((folder) => `${folder}/`);
+    const inKit = (file: string): boolean =>
+      [legacy.hookDir, legacy.rulesDir].some((folder) => file.startsWith(`${folder}/`));
     for (const file of input.files.filter((path) => !taken.has(path))) {
-      if (file.startsWith(`${legacy.stateDir}/`)) {
-        moving.moves.push({ from: file, to: currentName(file, input.brand) });
-      } else if (kits.some((folder) => file.startsWith(folder))) {
-        moving.left.push({ path: file, why: 'file' });
-      }
+      const state = file.startsWith(`${legacy.stateDir}/`);
+      if (state) moving.moves.push({ from: file, to: currentName(file, input.brand) });
+      if (!state && inKit(file)) moving.left.push({ path: file, why: 'file' });
     }
   }
 }

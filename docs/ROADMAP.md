@@ -288,11 +288,11 @@ The first contact with existing user files loses nothing.
   - from a path with a space and non-ASCII characters
   - proven by both the packed-tarball e2e and the post-publish registry smoke job
 - **Two-version e2e.** The run is: init with kit v1, scripted user edits, then `update` to a synthetic `kit-next`. It loses 0 user bytes, respects deleted files and applies the kit's changes. The fast-check property "no user byte lost" (at least 1,000 runs) is green.
-- **Idempotent.** A second `init` or `update` plans 0 operations. Met in M7 part A (#40, #41).
+- **Idempotent.** A second `init` or `update` plans 0 operations. Met in M7 part A (#40, #41) as "a second update plans only skips and writes nothing", a reading that awaits the maintainer's sign-off (Open questions in the M7 memory).
 - **Uninstall.**
   - Where the kit created every file, `git status --porcelain` is empty afterwards.
   - A pre-existing `settings.json` or `.mcp.json` comes back deep-equal to the original, with comments preserved.
-  - Met in M7 part A (#40, #41).
+  - Met in M7 part A (#40, #41), except a pre-existing empty file or empty container (such as `{}` or `"deny": []`) the kit added to, which goes with the kit's content (Open questions in the M7 memory).
 - **Hooks.**
   - Every hook passes `--self-test`, with p95 latency of 200 ms or less on ubuntu CI (formatter time excluded).
   - guard-bash passes at least 40 table cases, and guard-secrets passes its false-positive suite.

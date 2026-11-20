@@ -1,13 +1,12 @@
-import { parseTree } from 'jsonc-parser';
 import { BRAND, type Brand } from './brand.js';
 import { findEntry } from './json-entries.js';
+import { lenientRoot } from './json.js';
 import { entryKey } from './json-keys.js';
 import type { Lock } from './lock.js';
 import { type ModuleManifest, SETTINGS_FILE } from './manifest-schema.js';
 import { hookName, withoutOptedOut } from './opt-out.js';
 import type { ModuleOptions } from './options.js';
 import { hookKey, hookScriptPath, permissionKey } from './render-json.js';
-import { BYTE_ORDER_MARK } from './text.js';
 
 /** A safety deny rule or guard registration that a project's settings lack, or that its lock lists as removed. */
 export interface SafetyGap {
@@ -17,12 +16,6 @@ export interface SafetyGap {
   readonly key: string;
   /** `removed` while `removed[]` lists it, so update never adds it back; `missing` while the settings lack it. */
   readonly why: 'removed' | 'missing';
-}
-
-function settingsRoot(settings: string | undefined): ReturnType<typeof parseTree> {
-  const text = settings?.startsWith(BYTE_ORDER_MARK) === true ? settings.slice(1) : settings;
-  const root = text === undefined ? undefined : parseTree(text);
-  return root?.type === 'object' ? root : undefined;
 }
 
 /** What {@link safetyGaps} reads: the safety module and its options, the settings as planned, and the next lock. */
@@ -42,7 +35,7 @@ export interface SafetyState {
 export function safetyGaps(state: SafetyState, brand: Brand = BRAND): SafetyGap[] {
   const { lock } = state;
   const kept = withoutOptedOut(state.safety, state.options);
-  const root = settingsRoot(state.settings);
+  const root = lenientRoot(state.settings);
   const removed = new Set(
     lock.removed.flatMap(({ path, key }) => (path === SETTINGS_FILE && key !== undefined ? [key] : [])),
   );

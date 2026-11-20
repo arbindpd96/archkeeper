@@ -22,8 +22,8 @@ const KEPT: readonly (readonly [label: string, reason: RegExp])[] = [
   ['kept', /^the kit no longer writes it, but /],
   ['left', /^the lock lists it, but no selected module writes it/],
 ];
-// A deny or ask rule the kit takes out, or narrows by replacing it; no module may add an allow rule (ADR-0014).
-const RULE = /^permissions\.(?:ask|deny) /;
+/** The owned key of a deny or ask rule, which ADR-0014 has every command list by name when it takes one out. */
+export const DENY_OR_ASK_RULE = /^permissions\.(?:ask|deny) /;
 
 /** A row in the plan's columns: its label padded and painted, then its text, escaped. */
 export function noticeLine([label, style, text]: Notice, paint: Reporter['paint']): string {
@@ -34,7 +34,7 @@ const LEFT: ReadonlySet<string> = new Set(Object.values(LEFT_REASONS));
 
 function opNotice(op: PlanOp): Notice[] {
   const named = `${op.entry === undefined ? op.path : `${op.path} ${op.entry}`}: ${op.reason}`;
-  if (op.kind === 'delete' && op.path === SETTINGS_FILE && RULE.test(op.entry ?? '')) {
+  if (op.kind === 'delete' && op.path === SETTINGS_FILE && DENY_OR_ASK_RULE.test(op.entry ?? '')) {
     return [['removes', 'red', named]];
   }
   if (op.kind !== 'skip') return [];

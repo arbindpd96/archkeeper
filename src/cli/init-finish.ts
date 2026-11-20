@@ -1,11 +1,10 @@
 import { configPath } from '../core/config.js';
 import { pendingSidecars, summarizePlan } from '../core/plan-summary.js';
 import { escapeUnprintable } from '../core/text.js';
-import { unifiedDiff } from '../core/unified-diff.js';
 import type { ApplyResult } from './apply.js';
 import { composeSteps } from './init-compose.js';
-import { diffLines, nextStepLines, nextSteps, numberedSteps, sidecarLines } from './init-report.js';
-import { type InitRun, type Planned, textAt } from './init-run.js';
+import { nextStepLines, nextSteps, numberedSteps, sayDiffs, sidecarLines } from './init-report.js';
+import type { InitRun, Planned } from './init-run.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
 
@@ -57,13 +56,8 @@ function printJson(run: InitRun, planned: Planned, applied: ApplyResult | null, 
 
 /** `--dry-run` (#27): a unified diff of every file the plan writes, the config included, and nothing written. */
 export function finishDryRun(run: InitRun, planned: Planned): number {
-  const { say, paint } = run.asking.report;
-  for (const [file, text] of planned.plan.writes) {
-    const diff = unifiedDiff(file, textAt(run.rootReal, file), text ?? undefined);
-    if (diff === '') continue;
-    say();
-    for (const line of diffLines(diff, paint)) say(line);
-  }
+  const { say } = run.asking.report;
+  sayDiffs(run.asking.report, run.rootReal, planned.plan.writes);
   say();
   say('Dry run: nothing was written.');
   printJson(run, planned, null, 0);

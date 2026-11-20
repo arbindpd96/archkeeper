@@ -1,6 +1,6 @@
-import { parseTree } from 'jsonc-parser';
 import { BRAND, type Brand, slugNames } from './brand.js';
 import { findEntry } from './json-entries.js';
+import { lenientRoot } from './json.js';
 import { entryKey, SCHEMA_KEY } from './json-keys.js';
 import type { Lock } from './lock.js';
 import { manifestPath } from './loader.js';
@@ -16,7 +16,6 @@ import type { Ownable, PathState, Snapshot } from './plan-types.js';
 import { hookKey, hookScriptPath, PERMISSION_LISTS, permissionKey } from './render-json.js';
 import type { RenderTree } from './render-tree.js';
 import { brandScope, renderTemplate } from './template.js';
-import { BYTE_ORDER_MARK } from './text.js';
 
 /** What a catalog could own: whole files by path, the create-only ones among them, and co-owned blocks and keys. */
 interface Owned {
@@ -111,9 +110,8 @@ function settingsText(plan: Plan, settings: PathState | undefined): string | und
  * is not a JSON object registers nothing.
  */
 export function scriptRegistrations(settings: string | undefined): (path: string) => boolean {
-  const text = settings?.startsWith(BYTE_ORDER_MARK) === true ? settings.slice(1) : settings;
-  const root = text === undefined ? undefined : parseTree(text);
-  if (root?.type !== 'object') return () => false;
+  const root = lenientRoot(settings);
+  if (root === undefined) return () => false;
   return (path) => HOOK_EVENTS.some((event) => findEntry(root, entryKey(hookKey(event, path))) !== undefined);
 }
 
