@@ -2,13 +2,11 @@ import { UsageError } from '../core/errors.js';
 import { lockFilePath } from '../core/lock.js';
 import { catalogCreateOnly, catalogOwnable } from '../core/ownable.js';
 import { escapeUnprintable } from '../core/text.js';
-import { unifiedDiff } from '../core/unified-diff.js';
 import { planUninstall, type UninstallPlan } from '../core/uninstall-plan.js';
 import { applyPlan } from './apply.js';
 import type { CommandSetup, Session } from './context.js';
 import { type Asking, confirmApply } from './init-answers.js';
-import { diffLines, reporterFor } from './init-report.js';
-import { textAt } from './init-run.js';
+import { reporterFor, sayDiffs } from './init-report.js';
 import { projectRoot } from './project-root.js';
 import { doneLines, printUninstallJson, uninstallPlanLines } from './uninstall-report.js';
 import {
@@ -77,13 +75,9 @@ function forcible({ plain, forced }: Planned): number {
 
 /** `--dry-run` (#41): a unified diff of each file uninstall edits and keeps, and nothing written; exit 0. */
 function finishDryRun(run: UninstallRun, plan: UninstallPlan, force: boolean): number {
-  const { say, paint } = run.asking.report;
-  for (const [file, text] of plan.writes) {
-    const diff = text === null ? '' : unifiedDiff(file, textAt(run.rootReal, file), text);
-    if (diff === '') continue;
-    say();
-    for (const line of diffLines(diff, paint)) say(line);
-  }
+  const { say } = run.asking.report;
+  const kept = [...plan.writes].flatMap(([file, text]) => (text === null ? [] : [[file, text] as const]));
+  sayDiffs(run.asking.report, run.rootReal, new Map(kept));
   say();
   say('Dry run: nothing was written.');
   printUninstallJson(run, plan, { applied: null, exitCode: 0, force });

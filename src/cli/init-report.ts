@@ -7,7 +7,9 @@ import type { PathSummary, PlanGroup, PlanRow } from '../core/plan-summary.js';
 import type { DroppedModule } from '../core/resolve.js';
 import { type StackProfile, stackSummary } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
+import { unifiedDiff } from '../core/unified-diff.js';
 import { baseFolder } from './blob-store.js';
+import { textAt } from './init-run.js';
 import { type CliOutput, type StyleFormat, styled } from './output.js';
 
 /** What init prints: lines on stdout unless --json is set, warnings on stderr always. */
@@ -176,6 +178,23 @@ export function diffLines(diff: string, paint: Reporter['paint']): string[] {
       const text = escapeUnprintable(line);
       return format === undefined ? text : paint(format, text);
     });
+}
+
+/**
+ * Prints a unified diff of each file `writes` changes, against the file as it is in the project, as `--dry-run` shows
+ * them: a delete as the file's lines taken out, and nothing for a file the write leaves as it is.
+ */
+export function sayDiffs(
+  report: Reporter,
+  rootReal: string,
+  writes: ReadonlyMap<string, string | null>,
+): void {
+  for (const [file, text] of writes) {
+    const diff = unifiedDiff(file, textAt(rootReal, file), text ?? undefined);
+    if (diff === '') continue;
+    report.say();
+    for (const line of diffLines(diff, report.paint)) report.say(line);
+  }
 }
 
 /** How to resolve the sidecars waiting for review (ADR-0014): take what you want, delete the sidecar, commit. */

@@ -9,10 +9,7 @@ import type { UninstallPlan } from '../core/uninstall-plan.js';
 import type { ApplyResult } from './apply.js';
 import { verboseHintLines } from './init-report.js';
 import type { UninstallRun } from './uninstall-state.js';
-import { type Notice, noticeLine } from './update-report.js';
-
-// A deny or ask rule the run removes, which ADR-0014 has every command list by name.
-const RULE = /^permissions\.(?:ask|deny) /;
+import { DENY_OR_ASK_RULE, type Notice, noticeLine } from './update-report.js';
 
 function named({ path, entry }: Pick<Kept, 'path' | 'entry'>): string {
   return entry === undefined ? path : `${path} ${entry}`;
@@ -59,7 +56,7 @@ function modifiedNotices(run: UninstallRun, plan: UninstallPlan, lock: Lock): No
 function opNotices(plan: UninstallPlan): Notice[] {
   return plan.ops.flatMap((op): Notice[] => {
     if (isForced(op)) return [['removes', 'red', `${named(op)}: ${op.reason}`]];
-    const rule = op.kind === 'delete' && RULE.test(op.entry ?? '');
+    const rule = op.kind === 'delete' && DENY_OR_ASK_RULE.test(op.entry ?? '');
     return rule ? [['removes', 'red', named(op)]] : [];
   });
 }

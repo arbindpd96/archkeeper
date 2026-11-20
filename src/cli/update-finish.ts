@@ -1,8 +1,6 @@
 import { pendingSidecars } from '../core/plan-summary.js';
 import { escapeUnprintable } from '../core/text.js';
-import { unifiedDiff } from '../core/unified-diff.js';
-import { diffLines, RESTART_STEP, sidecarLines, stepLines } from './init-report.js';
-import { textAt } from './init-run.js';
+import { RESTART_STEP, sayDiffs, sidecarLines, stepLines } from './init-report.js';
 import type { ApplyResult } from './apply.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
@@ -13,14 +11,8 @@ function plural(count: number, one: string, many: string): string {
   return `${String(count)} ${count === 1 ? one : many}`;
 }
 
-function sayDiffs(run: UpdateRun, planned: UpdatePlanned): void {
-  const { say, paint } = run.asking.report;
-  for (const [file, text] of planned.plan.writes) {
-    const diff = unifiedDiff(file, textAt(run.rootReal, file), text ?? undefined);
-    if (diff === '') continue;
-    say();
-    for (const line of diffLines(diff, paint)) say(line);
-  }
+function sayPlanDiffs(run: UpdateRun, planned: UpdatePlanned): void {
+  sayDiffs(run.asking.report, run.rootReal, planned.plan.writes);
 }
 
 /**
@@ -30,7 +22,7 @@ function sayDiffs(run: UpdateRun, planned: UpdatePlanned): void {
 export function finishCheck(run: UpdateRun, planned: UpdatePlanned): number {
   const { say } = run.asking.report;
   const sidecars = pendingSidecars(planned.plan, run.brand);
-  if (run.flags.dryRun === true) sayDiffs(run, planned);
+  if (run.flags.dryRun === true) sayPlanDiffs(run, planned);
   const changes = planned.written.length;
   const exitCode = changes > 0 ? 1 : sidecars.length > 0 ? 2 : 0;
   say();
@@ -62,7 +54,7 @@ export function finishNoRestore(run: UpdateRun, planned: UpdatePlanned): number 
 
 /** `--dry-run` (#40): a unified diff of every file the plan writes, the config included, and nothing written. */
 export function finishUpdateDryRun(run: UpdateRun, planned: UpdatePlanned): number {
-  sayDiffs(run, planned);
+  sayPlanDiffs(run, planned);
   run.asking.report.say();
   run.asking.report.say('Dry run: nothing was written.');
   printUpdateJson(run, planned, null, { exitCode: 0, nextSteps: [] });

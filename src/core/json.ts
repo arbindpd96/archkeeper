@@ -1,4 +1,4 @@
-import { parse, type ParseError, printParseErrorCode } from 'jsonc-parser';
+import { type Node, parse, type ParseError, parseTree, printParseErrorCode } from 'jsonc-parser';
 import type { Finding } from './errors.js';
 import { BYTE_ORDER_MARK } from './text.js';
 
@@ -53,3 +53,13 @@ export function parseJson(text: string): JsonResult {
 }
 
 export { isRecord } from './text.js';
+
+/**
+ * The root object of a JSON text read leniently, as Claude Code reads its settings: comments allowed, a leading
+ * byte-order mark aside and syntax errors tolerated; undefined when the text holds no JSON object.
+ */
+export function lenientRoot(text: string | undefined): Node | undefined {
+  const body = text?.startsWith(BYTE_ORDER_MARK) === true ? text.slice(1) : text;
+  const root = body === undefined ? undefined : parseTree(body);
+  return root?.type === 'object' ? root : undefined;
+}
