@@ -18,9 +18,10 @@ import type { RenderTree } from './render-tree.js';
 import { brandScope, renderTemplate } from './template.js';
 import { BYTE_ORDER_MARK } from './text.js';
 
-/** What a catalog could own: whole files by path, and the block ids and JSON keys of co-owned files. */
+/** What a catalog could own: whole files by path, the create-only ones among them, and co-owned blocks and keys. */
 interface Owned {
   readonly files: Set<string>;
+  readonly createOnly: Set<string>;
   readonly entries: Map<string, Set<string>>;
 }
 
@@ -54,6 +55,7 @@ function addModule(owned: Owned, manifest: ModuleManifest, brand: Brand): void {
   const target = (path: string): string => renderTemplate(path, scope, manifestPath(manifest.id));
   for (const entry of manifest.files) {
     if (entry.strategy === 'owned' || entry.strategy === 'create-only') owned.files.add(target(entry.to));
+    if (entry.strategy === 'create-only') owned.createOnly.add(target(entry.to));
   }
   for (const block of manifest.blocks) addEntry(owned, target(block.file), block.id);
   if (manifest.gitignore.length > 0) addEntry(owned, GITIGNORE_FILE, manifest.id);
@@ -71,14 +73,31 @@ function addModule(owned: Owned, manifest: ModuleManifest, brand: Brand): void {
  * same under each legacy slug's names. update and uninstall delete or change nothing else the lock lists.
  */
 export function catalogOwnable(manifests: readonly ModuleManifest[], brand: Brand = BRAND): Ownable {
-  const owned: Owned = { files: new Set(), entries: new Map() };
+  const owned = catalogOwned(manifests, brand);
+  return (path, entry) =>
+    entry === undefined ? owned.files.has(path) : owned.entries.get(path)?.has(entry) === true;
+}
+
+/**
+ * Whether a path is a create-only target of a module of the catalog, under the current or a legacy slug's names:
+ * uninstall never removes one the user changed, whatever strategy the untrusted lock records for it (ADR-0014).
+ */
+export function catalogCreateOnly(
+  manifests: readonly ModuleManifest[],
+  brand: Brand = BRAND,
+): (path: string) => boolean {
+  const { createOnly } = catalogOwned(manifests, brand);
+  return (path) => createOnly.has(path);
+}
+
+function catalogOwned(manifests: readonly ModuleManifest[], brand: Brand): Owned {
+  const owned: Owned = { files: new Set(), createOnly: new Set(), entries: new Map() };
   for (const named of [brand, ...brand.legacySlugs.map((slug) => ({ ...brand, ...slugNames(slug) }))]) {
     for (const manifest of manifests) addModule(owned, manifest, named);
   }
   addEntry(owned, GITATTRIBUTES_FILE, STATE_BLOCK);
   addEntry(owned, SETTINGS_FILE, SCHEMA_KEY);
-  return (path, entry) =>
-    entry === undefined ? owned.files.has(path) : owned.entries.get(path)?.has(entry) === true;
+  return owned;
 }
 
 function settingsText(plan: Plan, settings: PathState | undefined): string | undefined {

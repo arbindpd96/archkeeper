@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { contentHash } from '../src/core/hash.js';
 import { blobHashes, readLock } from '../src/core/lock.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
-import { projectText } from './install-helpers.js';
+import { filesUnder, projectText } from './install-helpers.js';
 import { runInit, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { CONFIG, changesIn, edit, LOCK, NEXT, read, reportOf, SETTINGS } from './update-helpers.js';
@@ -20,6 +20,16 @@ function guardTimeout(dir: string): unknown {
     hooks: { PreToolUse: { hooks: { timeout: unknown }[] }[] };
   };
   return settings.hooks.PreToolUse[0]?.hooks[0]?.timeout;
+}
+
+// The project's files, backups aside and base blobs counted, then the text of AGENTS.md and its sidecar.
+function treeText(dir: string): string {
+  const backups = `${TEST_BRAND.stateDir}/local/backup/`;
+  const blobs = `${TEST_BRAND.stateDir}/base/`;
+  const files = filesUnder(dir).filter((file) => !file.startsWith(backups));
+  const listed = files.map((file) => (file.startsWith(blobs) ? `${blobs}<blob>` : file));
+  const shown = ['AGENTS.md', `AGENTS.md${SIDECAR}`].map((file) => `=== ${file}\n${read(dir, file)}`);
+  return `${listed.join('\n')}\n${shown.join('')}`;
 }
 
 async function initialised(fixture = 'ts-app', args: readonly string[] = []): Promise<string> {
@@ -63,6 +73,7 @@ describe('update takes a kit change (#40)', () => {
     const sidecar = read(dir, `AGENTS.md${SIDECAR}`);
     expect(sidecar).toContain('## Principles for every change');
     expect(sidecar).not.toContain('Think hard before coding.');
+    await expect(treeText(dir)).toMatchFileSnapshot('__snapshots__/update-sidecar.txt');
     const before = projectText(dir);
     const again = await runUpdate(dir, ['--json'], NEXT);
     expect(again.code).toBe(2);

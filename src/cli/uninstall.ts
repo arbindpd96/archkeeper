@@ -1,6 +1,6 @@
 import { UsageError } from '../core/errors.js';
 import { lockFilePath } from '../core/lock.js';
-import { catalogOwnable } from '../core/ownable.js';
+import { catalogCreateOnly, catalogOwnable } from '../core/ownable.js';
 import { escapeUnprintable } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
 import { planUninstall, type UninstallPlan } from '../core/uninstall-plan.js';
@@ -57,10 +57,13 @@ function startUninstall(session: Session, flags: UninstallFlags): UninstallRun {
 
 function plannedRun(run: UninstallRun): Planned {
   const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
-  const ownable = catalogOwnable(manifests, run.brand);
-  const state = readUninstallState(run, ownable);
+  const catalog = {
+    ownable: catalogOwnable(manifests, run.brand),
+    createOnly: catalogCreateOnly(manifests, run.brand),
+  };
+  const state = readUninstallState(run, catalog);
   const plan = (force: boolean): UninstallPlan =>
-    planUninstall(state.input, { ownable, brand: run.brand, force });
+    planUninstall(state.input, { ...catalog, brand: run.brand, force });
   return { state, plain: plan(false), forced: plan(true) };
 }
 
@@ -105,7 +108,7 @@ function applyUninstall(run: UninstallRun, plan: UninstallPlan, planned: Planned
   for (const warning of applied.warnings) warn(warning);
   const force = plan === planned.forced && run.flags.force === true;
   say();
-  for (const line of doneLines(plan, applied, force ? 0 : forcible(planned))) say(line);
+  for (const line of doneLines(plan, applied)) say(line);
   const exitCode = plan.kept.length > 0 ? 2 : 0;
   printUninstallJson(run, plan, { applied, exitCode, force });
   return exitCode;
@@ -119,7 +122,8 @@ async function runUninstall(run: UninstallRun): Promise<number> {
   const shown = force ? planned.forced : planned.plain;
   say();
   say(paint('bold', 'Plan:'));
-  for (const line of uninstallPlanLines(run, shown, planned.state.input.lock)) say(line);
+  const unforced = force ? 0 : forcible(planned);
+  for (const line of uninstallPlanLines(run, shown, planned.state.input.lock, unforced)) say(line);
   if (run.flags.dryRun === true) return finishDryRun(run, shown, force);
   const plan = await chosenPlan(run, planned);
   if (plan === undefined || !(await confirmApply(run.asking, 'uninstall'))) {

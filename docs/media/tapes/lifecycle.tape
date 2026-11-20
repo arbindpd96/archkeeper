@@ -27,5 +27,5 @@ Sleep 4s
 Type "clear && {{brand.binName}} uninstall --yes; git status --short"
 Sleep 400ms
 Enter
-Wait+Screen /--force removes what you changed/
+Wait+Screen /Kept what the plan lists above/
 Sleep 5s

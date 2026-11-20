@@ -71,12 +71,27 @@ function keptNotices(plan: UninstallPlan): Notice[] {
   });
 }
 
+// The hints under the plan: --verbose while folder rows hide files, and --force while the plan keeps changes it would
+// remove; the run deletes the lock, so only a run with --force can take them, and no line after the apply names it.
+function hintLines(rows: readonly PlanRow[], forcible: number): string[] {
+  const verbose = verboseHintLines(rows);
+  if (forcible === 0) return verbose;
+  const force = '--force to remove what you changed too, after a backup.';
+  return [verbose.length > 0 ? `  Add --verbose to list every file, or ${force}` : `  Add ${force}`];
+}
+
 /**
  * The plan uninstall prints (#41, ADR-0014): the files it deletes by folder, or each with `--verbose`, the lock
  * included; each file it edits and keeps; each deny or ask rule it removes, by name; each change of the user's that
- * `--force` removes; then what stays, each with why, labelled `left` for a lock entry no manifest could own.
+ * `--force` removes; then what stays, each with why, labelled `left` for a lock entry no manifest could own; last the
+ * hints, `--force` among them while the plan keeps `forcible` changes it would remove.
  */
-export function uninstallPlanLines(run: UninstallRun, plan: UninstallPlan, lock: Lock): string[] {
+export function uninstallPlanLines(
+  run: UninstallRun,
+  plan: UninstallPlan,
+  lock: Lock,
+  forcible: number,
+): string[] {
   const { paint } = run.asking.report;
   const rows = deletedRows(run, plan);
   const notices = [
@@ -85,22 +100,19 @@ export function uninstallPlanLines(run: UninstallRun, plan: UninstallPlan, lock:
     ...opNotices(plan),
     ...keptNotices(plan),
   ];
-  return [...notices.map((notice) => noticeLine(notice, paint)), ...verboseHintLines(rows)];
+  return [...notices.map((notice) => noticeLine(notice, paint)), ...hintLines(rows, forcible)];
 }
 
 /**
  * The lines after the apply: where the backup is, which uninstall leaves with `<state dir>/local/.gitignore`, then,
- * when it kept anything, a pointer to the kept rows and, while some are changes `--force` would remove, that flag.
+ * when it kept anything, a pointer to the kept rows. None names `--force`: the apply deleted the lock, so a later run
+ * could not tell what the kit wrote.
  */
-export function doneLines(plan: UninstallPlan, applied: ApplyResult, forcible: number): string[] {
+export function doneLines(plan: UninstallPlan, applied: ApplyResult): string[] {
   const backup = applied.backup === undefined ? '' : ` A backup of what changed is in ${applied.backup}.`;
   const done = escapeUnprintable(`Done.${backup}`);
   if (plan.kept.length === 0) return [done];
-  const rest =
-    forcible > 0
-      ? 'uninstall --force removes what you changed too, after a backup.'
-      : 'everything else the kit added is gone.';
-  return [done, `Kept what the plan lists above; ${rest}`];
+  return [done, 'Kept what the plan lists above; everything else the kit added is gone.'];
 }
 
 /** Prints the run as the one JSON line `uninstall --json` gives, as `schema/report.schema.json` describes it (#41). */

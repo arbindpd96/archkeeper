@@ -1,0 +1,209 @@
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/config.json
+.acmekit/local/.gitignore
+.acmekit/lock.json
+.claude/hooks/acmekit/format-on-edit.mjs
+.claude/hooks/acmekit/guard-bash.mjs
+.claude/hooks/acmekit/guard-secrets.mjs
+.claude/hooks/acmekit/memory-stop.mjs
+.claude/hooks/acmekit/pre-compact.mjs
+.claude/hooks/acmekit/session-start.mjs
+.claude/settings.json
+.claude/skills/adr/SKILL.md
+.claude/skills/handoff/SKILL.md
+.claude/skills/new-feature/SKILL.md
+.claude/skills/update-map/SKILL.md
+.claude/skills/why/SKILL.md
+.gitattributes
+.gitignore
+.prettierrc.json
+AGENTS.md
+AGENTS.md.acmekit-new
+CLAUDE.md
+docs/adr/0000-template.md
+docs/adr/0001-run-tests-with-vitest.md
+docs/architecture.md
+docs/decisions.md
+docs/features/_template/MEMORY.md
+docs/glossary.md
+docs/mistakes.md
+eslint.config.js
+package.json
+src/greet.ts
+test/greet.test.ts
+tsconfig.json
+vitest.config.ts
+=== AGENTS.md
+<!-- acmekit:begin agent-rules -->
+
+Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and Copilot, in this repository.
+
+## Principles
+
+1. **Think hard before coding.** State your assumptions. When a request is ambiguous, offer options or ask.
+2. **Simplicity first.** Write the least code that solves the problem. No speculative features or abstractions.
+3. **Surgical changes.** Touch only what the task needs. Never refactor unrelated working code.
+4. **Goal-driven.** Define what "done" means, such as the tests passing, and verify it yourself before you report.
+
+## Before creating anything new
+
+1. Search the codebase for code that already does the job.
+2. Reuse or extend it. Never duplicate it.
+
+## Commands
+
+| Command          | What it does  |
+| ---------------- | ------------- |
+| `npm run build`  | Build         |
+| `npm run test`   | Run the tests |
+| `npm run lint`   | Lint          |
+| `npm run format` | Format        |
+
+<!-- acmekit:end agent-rules -->
+
+<!-- acmekit:begin architecture-map -->
+
+## Architecture map
+
+`docs/architecture.md` maps what exists and where: the stack, the folders and the entry points.
+
+- Before creating anything new, check the map for code that already does the job.
+- After adding or removing a module, package, command or shared util, update the map with `/update-map`.
+
+<!-- acmekit:end architecture-map -->
+
+<!-- acmekit:begin feature-memory -->
+
+## Feature memory
+
+Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: the goal, decisions, progress and next step, so any session can resume it. The active feature is the one named in `.acmekit/local/active-feature`, else the only MEMORY.md that says `Status: in progress`.
+
+- Before changing code, read the active feature's MEMORY.md fully. If you do not know which feature is active, ask, and offer `/new-feature <name>` to start one.
+- After an important decision, append it to **Decisions** with the date and the reason.
+- Before ending a session, or when the context grows large, update **Done** and **Next step** (`/handoff` does both).
+- Never contradict a recorded decision without asking the user first.
+- Record approaches that failed in `docs/mistakes.md`, so nobody tries them again.
+
+<!-- acmekit:end feature-memory -->
+
+<!-- acmekit:begin knowledge -->
+
+## Decisions
+
+`docs/decisions.md` lists the project's long-term decisions, each recorded as an ADR in `docs/adr/`. `docs/glossary.md` defines the project's terms.
+
+- Before changing an established pattern, find out why it is so (`/why <topic>`).
+- Never contradict an accepted ADR without asking the user first. To change one, record a new ADR that supersedes it (`/adr <title>`).
+- Use the glossary's terms, and add one when a new term starts to matter.
+
+<!-- acmekit:end knowledge -->
+
+<!-- acmekit:begin safety -->
+
+## Safety guards
+
+Hooks guard this repository unless its config opts one out. guard-bash denies destructive shell commands and asks before irreversible ones. guard-secrets denies likely secrets in written files and asks before edits to `.env` files. When a guard blocks a call, change the approach; never work around it.
+
+- Native deny rules back the guards and still apply when a hook cannot run, such as when Node.js is missing.
+- Deny rules match on the command prefix only, so the guards are the fine-grained layer. Unless opted out, `Bash(rm -rf:*)` denies every command that starts with `rm -rf`, safe ones such as `rm -rf dist` included: ask the user to run those.
+- Unless opted out, `Read(**/.env.*)` also blocks reading templates such as `.env.example` with the Read tool.
+- Keep secrets in environment variables. A test fixture that needs a token-like value takes `acmekit:allow-secret` on its line, and the user confirms each new one.
+
+<!-- acmekit:end safety -->
+=== AGENTS.md.acmekit-new
+<!-- acmekit:begin agent-rules -->
+
+Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and Copilot, in this repository.
+
+## Principles for every change
+
+1. **Think before coding.** State your assumptions. When a request is ambiguous, offer options or ask.
+2. **Simplicity first.** Write the least code that solves the problem. No speculative features or abstractions.
+3. **Surgical changes.** Touch only what the task needs. Never refactor unrelated working code.
+4. **Goal-driven.** Define what "done" means, such as the tests passing, and verify it yourself before you report.
+
+## Before creating anything new
+
+1. Search the codebase for code that already does the job.
+2. Reuse or extend it. Never duplicate it.
+
+## Commands
+
+| Command          | What it does  |
+| ---------------- | ------------- |
+| `npm run build`  | Build         |
+| `npm run test`   | Run the tests |
+| `npm run lint`   | Lint          |
+| `npm run format` | Format        |
+
+<!-- acmekit:end agent-rules -->
+
+<!-- acmekit:begin architecture-map -->
+
+## Architecture map
+
+`docs/architecture.md` maps what exists and where: the stack, the folders and the entry points.
+
+- Before creating anything new, check the map for code that already does the job.
+- After adding or removing a module, package, command or shared util, update the map with `/update-map`.
+
+<!-- acmekit:end architecture-map -->
+
+<!-- acmekit:begin feature-memory -->
+
+## Feature memory
+
+Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: the goal, decisions, progress and next step, so any session can resume it. The active feature is the one named in `.acmekit/local/active-feature`, else the only MEMORY.md that says `Status: in progress`.
+
+- Before changing code, read the active feature's MEMORY.md fully. If you do not know which feature is active, ask, and offer `/new-feature <name>` to start one.
+- After an important decision, append it to **Decisions** with the date and the reason.
+- Before ending a session, or when the context grows large, update **Done** and **Next step** (`/handoff` does both).
+- Never contradict a recorded decision without asking the user first.
+- Record approaches that failed in `docs/mistakes.md`, so nobody tries them again.
+
+<!-- acmekit:end feature-memory -->
+
+<!-- acmekit:begin knowledge -->
+
+## Decisions
+
+`docs/decisions.md` lists the project's long-term decisions, each recorded as an ADR in `docs/adr/`. `docs/glossary.md` defines the project's terms.
+
+- Before changing an established pattern, find out why it is so (`/why <topic>`).
+- Never contradict an accepted ADR without asking the user first. To change one, record a new ADR that supersedes it (`/adr <title>`).
+- Use the glossary's terms, and add one when a new term starts to matter.
+
+<!-- acmekit:end knowledge -->
+
+<!-- acmekit:begin safety -->
+
+## Safety guards
+
+Hooks guard this repository unless its config opts one out. guard-bash denies destructive shell commands and asks before irreversible ones. guard-secrets denies likely secrets in written files and asks before edits to `.env` files. When a guard blocks a call, change the approach; never work around it.
+
+- Native deny rules back the guards and still apply when a hook cannot run, such as when Node.js is missing.
+- Deny rules match on the command prefix only, so the guards are the fine-grained layer. Unless opted out, `Bash(rm -rf:*)` denies every command that starts with `rm -rf`, safe ones such as `rm -rf dist` included: ask the user to run those.
+- Unless opted out, `Read(**/.env.*)` also blocks reading templates such as `.env.example` with the Read tool.
+- Keep secrets in environment variables. A test fixture that needs a token-like value takes `acmekit:allow-secret` on its line, and the user confirms each new one.
+
+<!-- acmekit:end safety -->

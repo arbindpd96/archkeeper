@@ -3,11 +3,12 @@ import { blockParts, type BlocksFile, parseBlocks } from './blocks-file.js';
 import { BRAND, type Brand } from './brand.js';
 import { contentHash } from './hash.js';
 import { type BlockEntry, emptyLock, type FileEntry, type Lock, lockFilePath } from './lock.js';
-import { SETTINGS_FILE } from './manifest-schema.js';
+import { GITIGNORE_FILE, SETTINGS_FILE } from './manifest-schema.js';
 import { scriptRegistrations } from './ownable.js';
 import { assertPlannable, type Plan, stateHash } from './plan.js';
 import type { Ownable, Snapshot } from './plan-types.js';
 import { compareText } from './text.js';
+import { stillIgnoring } from './uninstall-ignore.js';
 import { uninstallJson } from './uninstall-json.js';
 import { sidecarOutcomes } from './uninstall-sidecar.js';
 import {
@@ -31,6 +32,8 @@ export interface UninstallInput {
   readonly state: readonly string[];
   /** Every regular file of the folders {@link kitFolders} names, so one the user added there is listed. */
   readonly folders: readonly string[];
+  /** Each path the kit's `.gitignore` blocks name (`ignoreTargets`) that the project holds, whose block stays. */
+  readonly ignored?: readonly string[];
 }
 
 /** What uninstall may remove and how far it goes. */
@@ -40,12 +43,16 @@ export interface UninstallContext {
   readonly brand?: Brand;
   /** Also remove the kit files, blocks and entries the user changed, never a doc or a file the kit never wrote. */
   readonly force?: boolean;
+  /** The catalog's create-only targets (`catalogCreateOnly`), which stay once changed whatever the lock says. */
+  readonly createOnly?: (path: string) => boolean;
 }
 
 /** An uninstall plan: deletes and edits, no lock to write, since the apply deletes it last, and what stays, with why. */
 export interface UninstallPlan extends Omit<Plan, 'lockText'> {
   readonly lockText: null;
   readonly kept: readonly Kept[];
+  /** The paths of the kit whose folders go once empty, deleted now or earlier, such as a kit skill the user deleted. */
+  readonly vacated: readonly string[];
 }
 
 interface Job {
@@ -53,9 +60,16 @@ interface Job {
   readonly ownable: Ownable;
   readonly brand: Brand;
   readonly force: boolean;
+  readonly createOnly: (path: string) => boolean;
+  readonly ignored: ReadonlySet<string>;
 }
 
 type Verdict = readonly [act: typeof removes, reason: string];
+
+// The catalog says which files are docs, as the lock is untrusted; a doc the lock records as one stays a doc too.
+function isDoc(job: Job, path: string, entry: FileEntry): boolean {
+  return entry.strategy === 'create-only' || job.createOnly(path);
+}
 
 function fileVerdict(job: Job, path: string, entry: FileEntry, held: Held): Verdict {
   const state = job.input.snapshot.get(path);
@@ -66,7 +80,7 @@ function fileVerdict(job: Job, path: string, entry: FileEntry, held: Held): Verd
   if (runs !== undefined) return [keeps, runs];
   if (entry.base === null) return [keeps, WHY.neverWritten];
   if (contentHash(state.content) === entry.base) return [removes, WHY.unchanged];
-  if (entry.strategy === 'create-only') return [keeps, WHY.changedDoc];
+  if (isDoc(job, path, entry)) return [keeps, WHY.changedDoc];
   return job.force ? [removes, WHY.forced] : [keeps, WHY.changed];
 }
 
@@ -80,17 +94,21 @@ function uninstallFile(job: Job, path: string, held: Held): Uninstalled {
   return into;
 }
 
+// A `.gitignore` block that ignores a file the project holds stays, even with force, so that file never shows up.
 function blockVerdict(
   job: Job,
   at: Required<Omit<Kept, 'reason'>>,
   entry: BlockEntry,
-  current?: string,
+  body?: string,
 ): Verdict {
   if (!job.ownable(at.path, at.entry)) return [keeps, WHY.left];
-  if (current === undefined) return [skips, WHY.gone];
+  if (body === undefined) return [skips, WHY.gone];
   if (entry.base === null) return [keeps, WHY.neverWritten];
-  if (current === entry.base) return [removes, WHY.unchanged];
-  return job.force ? [removes, WHY.forced] : [keeps, WHY.changed];
+  const unchanged = contentHash(body) === entry.base;
+  if (!unchanged && !job.force) return [keeps, WHY.changed];
+  const ignoring = at.path === GITIGNORE_FILE ? stillIgnoring(body, job.ignored) : undefined;
+  if (ignoring !== undefined) return [keeps, ignoring];
+  return [removes, unchanged ? WHY.unchanged : WHY.forced];
 }
 
 // A file left with only white space goes, as does one the user emptied of the kit's blocks, since it held nothing
@@ -106,9 +124,9 @@ function strippedText(job: Job, path: string, into: Uninstalled, text: string): 
 function blocksOutcome(job: Job, path: string, file: BlocksFile): Uninstalled {
   const into = outcome();
   const entries = job.input.lock.blocks.get(path) ?? new Map<string, BlockEntry>();
-  const current = new Map([...blockParts(file)].map(([id, part]) => [id, contentHash(part.body)]));
+  const parts = blockParts(file);
   const verdicts = [...entries].map(
-    ([id, entry]) => [id, blockVerdict(job, { path, entry: id }, entry, current.get(id))] as const,
+    ([id, entry]) => [id, blockVerdict(job, { path, entry: id }, entry, parts.get(id)?.body)] as const,
   );
   const strips = new Set(verdicts.filter(([, [act]]) => act === removes).map(([id]) => id));
   const change = importChange(path, file, strips);
@@ -194,14 +212,38 @@ function addedOutcome(path: string): Uninstalled {
 
 /**
  * The kit's own folders (ADR-0014): the folder of each owned file the lock lists, the kit wrote and could own, such
- * as the hook folder and a kit skill's folder, where a file the user added is kept and listed.
+ * as the hook folder and a kit skill's folder, where a file the user added is kept and listed. A path the catalog
+ * writes as a create-only doc never names one, whatever strategy the untrusted lock records for it.
  */
-export function kitFolders(lock: Lock, ownable: Ownable): string[] {
+export function kitFolders(
+  lock: Lock,
+  ownable: Ownable,
+  createOnly: (path: string) => boolean = () => false,
+): string[] {
   const folders = [...lock.files]
-    .filter(([path, entry]) => entry.strategy === 'owned' && entry.base !== null && ownable(path))
+    .filter(([, entry]) => entry.strategy === 'owned' && entry.base !== null)
+    .filter(([path]) => ownable(path) && !createOnly(path))
     .map(([path]) => path.slice(0, Math.max(0, path.lastIndexOf('/'))))
     .filter((folder) => folder !== '');
   return [...new Set(folders)].sort(compareText);
+}
+
+// Each path of the lock, and of its removals, that a module could own: its folders go once empty, so a crafted lock
+// names no folder of the user's.
+function vacatedPaths(job: Job): string[] {
+  const { files, blocks, json, removed } = job.input.lock;
+  const owns = (path: string, entries: Iterable<string>): boolean =>
+    [...entries].some((entry) => job.ownable(path, entry));
+  return [
+    ...new Set([
+      ...[...files.keys()].filter((path) => job.ownable(path)),
+      ...[...blocks].filter(([path, ids]) => owns(path, ids.keys())).map(([path]) => path),
+      ...[...json].filter(([path, keys]) => owns(path, keys.keys())).map(([path]) => path),
+      ...removed
+        .filter(({ path, blockId, key }) => job.ownable(path, blockId ?? key))
+        .map(({ path }) => path),
+    ]),
+  ].sort(compareText);
 }
 
 /**
@@ -218,6 +260,8 @@ export function planUninstall(input: UninstallInput, context: UninstallContext):
     ownable: context.ownable,
     brand: context.brand ?? BRAND,
     force: context.force === true,
+    createOnly: context.createOnly ?? (() => false),
+    ignored: new Set(input.ignored),
   };
   const outcomes = planned(job);
   for (const [path, into] of stateOutcomes(job)) outcomes.set(path, into);
@@ -236,5 +280,6 @@ export function planUninstall(input: UninstallInput, context: UninstallContext):
     blobs: new Map(),
     expected: new Map(read.map((path) => [path, stateHash(input.snapshot.get(path))])),
     kept: sorted.flatMap(([, into]) => into.kept),
+    vacated: vacatedPaths(job),
   };
 }

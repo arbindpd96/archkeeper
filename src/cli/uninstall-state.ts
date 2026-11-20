@@ -1,13 +1,15 @@
+import path from 'node:path';
 import { LockError, UsageError } from '../core/errors.js';
 import { type Lock, lockFilePath } from '../core/lock.js';
 import { rebuildLock } from '../core/lock-rebuild.js';
 import type { Ownable, Snapshot } from '../core/plan-types.js';
+import { ignoreTargets } from '../core/uninstall-ignore.js';
 import { kitFolders, type UninstallInput } from '../core/uninstall-plan.js';
 import { uninstallSnapshotPaths } from '../core/uninstall-sidecar.js';
 import { assertRealStateFolders, backupsFolder } from './backup.js';
 import type { InitRun } from './init-run.js';
 import { blobNames, readProjectLock } from './install.js';
-import { readSnapshot, regularFiles } from './project-files.js';
+import { lstatOrUndefined, readSnapshot, regularFiles } from './project-files.js';
 import { type StateFolder, stateFolder } from './update-legacy.js';
 
 /** The flags of `uninstall` itself (#41); the global ones come from the session. */
@@ -21,6 +23,12 @@ export interface UninstallFlags {
 /** One run of `uninstall`: init's run shape with uninstall's flags. */
 export interface UninstallRun extends Omit<InitRun, 'flags'> {
   readonly flags: UninstallFlags;
+}
+
+/** What the catalog could own, and which of those paths are create-only docs. */
+export interface UninstallCatalog {
+  readonly ownable: Ownable;
+  readonly createOnly: (path: string) => boolean;
 }
 
 /** What uninstall plans from, and the sha256 of the lock as read, which the apply expects unchanged. */
@@ -68,11 +76,12 @@ function rebuilt(run: UninstallRun, sides: readonly Lock[], snapshot: Snapshot):
 
 /**
  * Reads what uninstall plans from (#41, ADR-0014): the lock, refused when a newer kit wrote it and rebuilt with a
- * warning when a git merge left conflict markers in it, each path it lists with its sidecar, every file of the state
- * folder but the backups, and every file of the kit's own folders. Only the current state folder is read: a project
- * whose state is under an earlier name of the kit is told to run update first, and a missing lock is a UsageError.
+ * warning when a git merge left conflict markers in it, each path it lists with its sidecar, the files the kit's
+ * `.gitignore` blocks name that exist, every file of the state folder but the backups, and every file of the kit's
+ * own folders. Only the current state folder is read: a project whose state is under an earlier name of the kit is
+ * told to run update first, and a missing lock is a UsageError.
  */
-export function readUninstallState(run: UninstallRun, ownable: Ownable): UninstallState {
+export function readUninstallState(run: UninstallRun, catalog: UninstallCatalog): UninstallState {
   const { rootReal, brand } = run;
   assertRealStateFolders(rootReal, brand);
   const folder = stateFolder(rootReal, brand);
@@ -88,6 +97,11 @@ export function readUninstallState(run: UninstallRun, ownable: Ownable): Uninsta
   const lock = read.conflicted ? rebuilt(run, read.sides, snapshot) : read.lock;
   const backups = backupsFolder(brand);
   const state = regularFiles(rootReal, brand.stateDir, SOURCE, (inner) => inner === backups);
-  const folders = kitFolders(lock, ownable).flatMap((inner) => regularFiles(rootReal, inner, SOURCE));
-  return { input: { lock, snapshot, state, folders: [...new Set(folders)] }, hash };
+  const folders = kitFolders(lock, catalog.ownable, catalog.createOnly).flatMap((inner) =>
+    regularFiles(rootReal, inner, SOURCE),
+  );
+  const present = ignoreTargets(lock, snapshot, brand).filter(
+    (target) => lstatOrUndefined(path.join(rootReal, target)) !== undefined,
+  );
+  return { input: { lock, snapshot, state, folders: [...new Set(folders)], ignored: present }, hash };
 }
