@@ -167,6 +167,7 @@ export default defineConfig(
       'examples/',
       '.claude/state/',
       '.claude/worktrees/',
+      '.claude/hooks/archkeeper/',
     ],
   },
   js.configs.recommended,

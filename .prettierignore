@@ -10,5 +10,6 @@ plugin/
 examples/
 CHANGELOG.md
 .claude/worktrees/
+.claude/hooks/archkeeper/
 schema/
 test/fixtures/detect/
