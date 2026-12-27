@@ -38,6 +38,11 @@ export interface PlanContext {
   readonly held?: ReadonlyMap<string, string>;
   /** The files the project holds that a kit `.gitignore` block names: a block that ignores one stays (#41). */
   readonly ignored?: ReadonlySet<string>;
+  /**
+   * The catalog's create-only targets (`catalogCreateOnly`): one the tree no longer renders stays, whatever strategy
+   * the untrusted lock records for it (ADR-0014).
+   */
+  readonly createOnly?: (path: string) => boolean;
 }
 
 /** A reviewable install plan (#21): the operations, the bytes they write, and the lock to write last. */
@@ -115,6 +120,7 @@ interface Planning {
   readonly ownable: Ownable;
   readonly held: ReadonlyMap<string, string>;
   readonly ignored: ReadonlySet<string>;
+  readonly createOnly: (path: string) => boolean;
   readonly removed: ReadonlySet<string>;
   /** What a hook script holds once the plan is applied, known once the owned files are planned. */
   readonly script: (path: string) => ScriptState;
@@ -176,8 +182,8 @@ function planPath(input: Planning, path: string): PathOutcome {
     return planJson({ ...json, script: input.script });
   }
   const job = { path, entry: entries[0], state, sidecar, lock: lock.files.get(path), brand };
-  const held = input.held.get(path);
-  return planFile({ ...job, removed: removed.has(removalKey(path)), ownable: ownable(path), held });
+  const kept = { held: input.held.get(path), createOnly: input.createOnly(path) };
+  return planFile({ ...job, removed: removed.has(removalKey(path)), ownable: ownable(path), ...kept });
 }
 
 function nextState(state: PathState | undefined, outcome: PathOutcome | undefined): PathState | undefined {
@@ -281,6 +287,7 @@ export function planInstall(
     ownable: context.ownable ?? (() => false),
     held: context.held ?? new Map(),
     ignored: context.ignored ?? new Set(),
+    createOnly: context.createOnly ?? (() => false),
     script: () => 'other',
     removed,
     folded: foldedPaths(full.keys()),

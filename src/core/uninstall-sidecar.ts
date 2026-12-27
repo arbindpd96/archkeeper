@@ -34,7 +34,8 @@ function kitBlocksSidecar(job: SidecarJob, path: string, text: string): boolean 
   return uneditedSidecar(judged, parseBlocks(path, current.content, job.brand), text);
 }
 
-// The kit's own sidecar, holding the version the lock records as pending, of a path the kit could own.
+// The kit's own sidecar, holding the version the lock records as pending, of a path the kit could own: the catalog
+// bounds which paths go, while the pending hash is the untrusted lock's, so it vouches for content no further.
 function kitSidecar(job: SidecarJob, path: string, text: string): boolean {
   const file = job.lock.files.get(path);
   if (file === undefined) return kitBlocksSidecar(job, path, text);

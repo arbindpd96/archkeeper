@@ -17,6 +17,8 @@ export interface FileJob {
   readonly ownable: boolean;
   /** Why a hook script the kit no longer writes stays, since a registration may still run it. */
   readonly held?: string | undefined;
+  /** Whether the catalog writes the path as a create-only doc, which stays once the kit stops writing it. */
+  readonly createOnly?: boolean;
   readonly brand: Brand;
 }
 
@@ -145,7 +147,8 @@ function planDropped(job: FileJob, lock: FileEntry): PathOutcome {
   if (!job.ownable) {
     return outcome(job, 'skip', UNOWNABLE, keep);
   }
-  if (lock.strategy === 'create-only') {
+  // The catalog says which files are docs, as the lock is untrusted; a doc the lock records as one stays a doc too.
+  if (lock.strategy === 'create-only' || job.createOnly === true) {
     return outcome(job, 'skip', 'create-only files stay after the kit stops writing them', keep);
   }
   if (job.held !== undefined) {
