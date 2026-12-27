@@ -14,6 +14,7 @@ import { ApplyError, PathSafetyError } from '../core/errors.js';
 import type { Lock } from '../core/lock.js';
 import { assertSafePath, pathSafetyProblem } from '../core/path-safety.js';
 import type { PathState, Snapshot } from '../core/plan-types.js';
+import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
 import { quoted } from '../core/text.js';
 import { ignoreTargets } from '../core/uninstall-ignore.js';
 import { SAFE_READ } from '../hooks/runtime/project.js';
@@ -153,13 +154,30 @@ export function readConfined(rootReal: string, relative: string, source: string)
   }
 }
 
-/** Reads each project path the plan needs, after confining it to the project (#23). */
+// The kit never writes the local settings, but a hook registered there may run a kit bundle; where they cannot be
+// read safely, such as through a link out of the project, they count as a file the kit cannot read, which keeps
+// every bundle.
+function localSettings(rootReal: string): PathState | undefined {
+  try {
+    return readConfined(rootReal, LOCAL_SETTINGS_FILE, 'read for the plan');
+  } catch (error) {
+    if (error instanceof PathSafetyError || error instanceof ApplyError) return { kind: 'other' };
+    throw error;
+  }
+}
+
+/**
+ * Reads each project path the plan needs, after confining it to the project (#23), and the local settings, whose
+ * hook registrations keep the bundles they run.
+ */
 export function readSnapshot(rootReal: string, paths: readonly string[]): Snapshot {
   const snapshot = new Map<string, PathState>();
   for (const relative of paths) {
     const state = readConfined(rootReal, relative, 'read for the plan');
     if (state !== undefined) snapshot.set(relative, state);
   }
+  const local = snapshot.has(LOCAL_SETTINGS_FILE) ? undefined : localSettings(rootReal);
+  if (local !== undefined) snapshot.set(LOCAL_SETTINGS_FILE, local);
   return snapshot;
 }
 
