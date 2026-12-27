@@ -151,7 +151,7 @@ The full preset can run your tests before Claude says a task is done. The check 
 
 ## Update and uninstall
 
-`npx archkeeper update` brings in a newer kit's fixes and your config changes, and never overwrites an edit: where you changed a kit file or block, it keeps yours, writes the kit's version beside it as a sidecar for you to review, and exits 2. `update --check` writes nothing and exits non-zero while anything is left to update or review, so CI can keep a project current, and `update --restore <path>` puts the kit's content back at one path, such as a block you deleted. `npx archkeeper uninstall` removes what the kit added and you left as it wrote it, keeps and lists what you changed, and leaves a backup of everything it touched in `.archkeeper/local/backup/`.
+`npx archkeeper update` brings in a newer kit's fixes and your config changes, and never overwrites an edit: where you changed a kit file or block, it keeps yours, writes the kit's version beside it as a sidecar for you to review, and exits 2. `update --check` writes nothing and exits non-zero while anything is left to update or a file or block sidecar waits for review, so CI can keep a project current, and `update --restore <path>` puts the kit's content back at one path, such as a block you deleted. `npx archkeeper uninstall` removes what the kit added and you left as it wrote it, keeps and lists what you changed, and leaves a backup of everything it touched in `.archkeeper/local/backup/`.
 
 ## Pick a preset
 

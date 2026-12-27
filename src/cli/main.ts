@@ -125,8 +125,9 @@ function programOf(context: CliContext, info: PackageInfo): Command {
 
 /**
  * Runs the CLI with the given arguments and returns the process exit code (#26): 0 done, 1 error or cancelled,
- * 2 done with something to review, such as a sidecar or what uninstall kept. An ArchkeeperError prints one line and a `Try:` line; a stack
- * trace only with --debug. Every command comes from the registry in `commands.ts`.
+ * 2 done with something to review, such as a sidecar or what uninstall kept. An ArchkeeperError prints one
+ * line and a `Try:` line; a stack trace only with --debug. Every command comes from the registry in
+ * `commands.ts`.
  */
 export async function main(args: readonly string[], overrides: Partial<CliContext> = {}): Promise<number> {
   const context: CliContext = { ...defaultContext(), ...overrides };

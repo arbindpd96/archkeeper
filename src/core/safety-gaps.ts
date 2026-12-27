@@ -10,7 +10,10 @@ import { hookKey, hookScriptPath, permissionKey } from './render-json.js';
 
 /** A safety deny rule or guard registration that a project's settings lack, or that its lock lists as removed. */
 export interface SafetyGap {
-  /** What the safety module's optOut would list: the deny rule, such as `Bash(rm -rf:*)`, or the guard, such as `guard-bash`. */
+  /**
+   * What the safety module's optOut would list: the deny rule, such as `Bash(rm -rf:*)`, or the guard, such
+   * as `guard-bash`.
+   */
   readonly name: string;
   /** Its owned key in `.claude/settings.json`. */
   readonly key: string;
