@@ -85,6 +85,19 @@ describe.runIf(canSymlink())('uninstall through links fails closed (#41, ADR-001
     );
   });
 
+  it('says the stop check still runs while a symlinked settings.json keeps its hook, and how to turn it off', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    expect((await runInit(dir, ['--yes', '--preset', 'full', '--stop-check'])).code).toBe(0);
+    linkedOut(dir, SETTINGS);
+    configure(dir, { modules: { remove: ['stop-check'] } });
+    const result = await runUpdate(dir, ['--yes']);
+    expect(exists(dir, `${TEST_BRAND.hookDir}/stop-check.mjs`)).toBe(true);
+    expect(result.stdout).toContain(
+      `The stop check still runs "npm run test" before Claude stops: update keeps its hook while ${SETTINGS} is not a file the kit reads, since a registration there may still run it; to turn it off now, set checks.stop under options.stop-check in ${TEST_BRAND.stateDir}/config.json to [].`,
+    );
+    expect(result.stdout).not.toContain('or delete that registration');
+  });
+
   it("keeps and lists a kit skill that is now a link, and leaves the link's target as it is", async () => {
     const { dir } = fixtureCopy('ts-app');
     expect((await runInit(dir, ['--yes'])).code).toBe(0);

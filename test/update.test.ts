@@ -168,7 +168,7 @@ describe('update and the modules the config leaves out (#40, ADR-0014)', () => {
     expect(result.code).toBe(0);
     expect(read(dir, 'notes/plan.md')).toBe('My plan.\n');
     expect(result.stdout).toContain(
-      '  left      notes/plan.md: the lock lists it, but no selected module writes it; left alone\n',
+      '  left      notes/plan.md: no module of this kit could have written it, so it is left alone\n',
     );
   });
 

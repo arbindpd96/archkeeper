@@ -1,7 +1,7 @@
 import type { Brand } from './brand.js';
 import { contentHash } from './hash.js';
 import type { FileEntry } from './lock.js';
-import type { OpKind, PathOutcome, PathState } from './plan-types.js';
+import { type OpKind, type PathOutcome, type PathState, UNOWNABLE } from './plan-types.js';
 import type { RenderedEntry } from './render-tree.js';
 import { keptSidecarReason, settledOp, sidecarAction, sidecarPath } from './sidecar.js';
 
@@ -143,7 +143,7 @@ function planDropped(job: FileJob, lock: FileEntry): PathOutcome {
   const keep = { file: lock };
   const { state } = job;
   if (!job.ownable) {
-    return outcome(job, 'skip', 'the lock lists it, but no selected module writes it; left alone', keep);
+    return outcome(job, 'skip', UNOWNABLE, keep);
   }
   if (lock.strategy === 'create-only') {
     return outcome(job, 'skip', 'create-only files stay after the kit stops writing them', keep);

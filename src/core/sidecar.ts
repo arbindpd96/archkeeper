@@ -29,7 +29,7 @@ export function sidecarAction(
 
 /** The reason a sidecar was not written, for the plan. */
 export function keptSidecarReason(path: string, brand: Pick<Brand, 'sidecarSuffix'>): string {
-  return `${sidecarPath(path, brand)} was edited or is not the kit's, so it is left alone and the kit version is not offered`;
+  return `${sidecarPath(path, brand)} was edited or is not the kit's, so it is left alone and the kit version is not offered; delete it once reviewed, and the next run offers the newest one`;
 }
 
 /** A file's or a block's lock entry, as a plan compares it before and after. */

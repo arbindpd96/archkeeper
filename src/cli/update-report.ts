@@ -2,7 +2,7 @@ import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { condensePlan, pendingSidecars, type PlanRow, summarizePlan } from '../core/plan-summary.js';
-import type { Move, PlanOp } from '../core/plan-types.js';
+import { type Move, type PlanOp, UNOWNABLE } from '../core/plan-types.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { sidecarPath } from '../core/sidecar.js';
 import { escapeUnprintable } from '../core/text.js';
@@ -15,12 +15,17 @@ import type { UpdatePlanned, UpdateRun } from './update-run.js';
 /** A row under update's or uninstall's plan: its label, the colour of the label, and what it says. */
 export type Notice = readonly [label: string, style: StyleFormat, text: string];
 
-// What the planners say of a kit entry they keep or leave, each listed on a row of its own (ADR-0014).
-const KEPT: readonly (readonly [label: string, reason: RegExp])[] = [
-  ['kept', /^diverged: /],
-  ['kept', /^its script is (?:gone, but |not the kit version, so the registration)/],
-  ['kept', /^the kit no longer writes it, but /],
-  ['left', /^the lock lists it, but no selected module writes it/],
+// What the planners say when a sidecar the user edited, or a file of theirs at its path, keeps a kit version out.
+const WITHHELD: readonly RegExp[] = [
+  / was edited or is not the kit's, so it is left alone and the kit version is not offered/,
+  / so the kit cannot tell it from one the user edited and leaves it alone; /,
+];
+// What the planners say of a kit entry they keep, each listed on a row of its own (ADR-0014).
+const KEPT: readonly RegExp[] = [
+  /^diverged: /,
+  /^its script is (?:gone, but |not the kit version, so the registration)/,
+  /^the kit no longer writes it, but /,
+  ...WITHHELD,
 ];
 /** The owned key of a deny or ask rule, which ADR-0014 has every command list by name when it takes one out. */
 export const DENY_OR_ASK_RULE = /^permissions\.(?:ask|deny) /;
@@ -30,7 +35,7 @@ export function noticeLine([label, style, text]: Notice, paint: Reporter['paint'
   return `  ${paint(style, label.padEnd(8))}  ${escapeUnprintable(text)}`;
 }
 
-const LEFT: ReadonlySet<string> = new Set(Object.values(LEFT_REASONS));
+const LEFT: ReadonlySet<string> = new Set([...Object.values(LEFT_REASONS), UNOWNABLE]);
 
 function opNotice(op: PlanOp): Notice[] {
   const named = `${op.entry === undefined ? op.path : `${op.path} ${op.entry}`}: ${op.reason}`;
@@ -39,8 +44,7 @@ function opNotice(op: PlanOp): Notice[] {
   }
   if (op.kind !== 'skip') return [];
   if (LEFT.has(op.reason)) return [['left', 'yellow', named]];
-  const found = KEPT.find(([, reason]) => reason.test(op.reason));
-  return found === undefined ? [] : [[found[0], 'yellow', named]];
+  return KEPT.some((reason) => reason.test(op.reason)) ? [['kept', 'yellow', named]] : [];
 }
 
 // The folders a move renames, once the trailing segments both ends share are taken off; undefined when they share
@@ -72,20 +76,30 @@ function moveNotices(moves: readonly Move[], verbose: boolean): Notice[] {
   });
 }
 
+// A sidecar written now has its conflict row, and one the user edited has a kept row that says the kit holds back.
 function waitingNotices(planned: UpdatePlanned, brand: Brand): Notice[] {
-  const written = new Set(
-    planned.plan.ops.filter((op) => op.kind === 'sidecar').map((op) => sidecarPath(op.path, brand)),
+  const { ops } = planned.plan;
+  const withheld = (op: PlanOp): boolean => WITHHELD.some((reason) => reason.test(op.reason));
+  const shown = new Set(
+    ops.filter((op) => op.kind === 'sidecar' || withheld(op)).map((op) => sidecarPath(op.path, brand)),
   );
   return pendingSidecars(planned.plan, brand)
-    .filter((sidecar) => !written.has(sidecar))
+    .filter((sidecar) => !shown.has(sidecar))
     .map((sidecar): Notice => ['waits', 'red', `${sidecar}: the kit version from an earlier run, to review`]);
 }
 
-// A conflict row says what happens in a few words, so it fits a terminal; --verbose gives each reason in full.
-function rowLines(row: PlanRow, brand: Brand, paint: Reporter['paint']): string[] {
+// A conflict row says what happens in a few words, so it fits a terminal; --verbose gives each reason in full. A
+// blocks file whose unchanged blocks the plan updates is written too, beside its sidecar (ADR-0014).
+function rowLines(
+  row: PlanRow,
+  brand: Brand,
+  paint: Reporter['paint'],
+  written: ReadonlyMap<string, unknown>,
+): string[] {
   if (row.kind !== 'path' || row.summary.group !== 'conflict') return condensedPlanLines([row], paint);
   const { path } = row.summary;
-  const text = `${path}: kept as it is; the kit version goes to ${sidecarPath(path, brand)}`;
+  const done = written.has(path) ? 'updated but for your edits' : 'kept as it is';
+  const text = `${path}: ${done}; the kit version goes to ${sidecarPath(path, brand)}`;
   return [noticeLine(['conflict', 'red', text], paint)];
 }
 
@@ -104,7 +118,7 @@ export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[
   const rows = condensePlan(summaries);
   const listed = verbose
     ? planLines(summaries, paint)
-    : rows.flatMap((row) => rowLines(row, run.brand, paint));
+    : rows.flatMap((row) => rowLines(row, run.brand, paint, planned.plan.writes));
   const notices = [
     ...moveNotices(moves, verbose),
     ...waitingNotices(planned, run.brand),
