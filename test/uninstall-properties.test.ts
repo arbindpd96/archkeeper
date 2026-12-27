@@ -14,6 +14,7 @@ import {
   BLOCKS,
   bodies,
   edited,
+  emptyContainers,
   GUARD,
   groupsOf,
   type KitChange,
@@ -37,6 +38,8 @@ interface Run {
   readonly change: KitChange;
   readonly edits: UserEdits;
   readonly force: boolean;
+  /** The project once the user's edits are made, before any update. */
+  readonly touched: Map<string, PathState>;
   readonly before: Map<string, PathState>;
   readonly plan: UninstallPlan;
   readonly after: Map<string, PathState>;
@@ -70,7 +73,7 @@ function uninstalled(change: KitChange, edits: UserEdits, upgrade: boolean, forc
   const folders = before.has(USER_FILE) ? [USER_FILE] : [];
   const input = { lock: update?.lock ?? first.lock, snapshot: before, state: [], folders };
   const plan = planUninstall(input, { ownable, brand: TEST_BRAND, force });
-  return { change, edits, force, before, plan, after: applied(before, plan) };
+  return { change, edits, force, touched, before, plan, after: applied(before, plan) };
 }
 
 // The user's own text of AGENTS.md: all of it, or, under force, which removes the blocks they changed, all but blocks.
@@ -172,6 +175,16 @@ function expectNothingElseOfTheKit({ plan, after }: Run): void {
   }
 }
 
+// The project was empty before init, so a list, object or file left empty is one the user made empty, even where an
+// update to the next version took the kit's last rule out of a list before uninstall ran (#41).
+function expectNoKitContainerLeft({ touched, after }: Run): void {
+  for (const path of [SETTINGS_FILE, MCP_FILE]) {
+    for (const container of emptyContainers(after, path)) {
+      expect(emptyContainers(touched, path), `${path} ${container}`).toContain(container);
+    }
+  }
+}
+
 describe('uninstall through the kit and the user edits (#41, ADR-0014)', () => {
   it('keeps every user-authored line and file, and removes only kit content as the kit wrote it, unless forced', () => {
     fc.assert(
@@ -184,6 +197,7 @@ describe('uninstall through the kit and the user edits (#41, ADR-0014)', () => {
         expectNothingElseOfTheKit(run);
         expectUserGroup(run);
         expectKitGroup(run);
+        expectNoKitContainerLeft(run);
       }),
       { numRuns: 500 },
     );

@@ -14,6 +14,7 @@ import {
 } from './json-entries.js';
 import { entryKey, SCHEMA_KEY } from './json-keys.js';
 import { holdsCommentAt } from './json-comments.js';
+import { isEmptyObject, withoutEmptied } from './json-emptied.js';
 import { AMBIGUOUS, COMMENTED, decideEntry, type Step } from './json-step.js';
 import { lineAndColumn } from './json.js';
 import type { Removal } from './lock.js';
@@ -268,12 +269,23 @@ function unwritable(job: JsonJob, kit: readonly KitEntry[], what: string): PathO
   return { ops: [{ kind: 'skip', path: job.path, reason: `${why}; ${reason}` }], ...kept };
 }
 
+// A container the run's removals emptied goes, as uninstall's do, and so does the file once nothing but an empty
+// object is left, so uninstall later finds no empty list or file of the kit's (#41).
+function settled(merge: Merge, original: string, bom: string): PathOutcome {
+  const kept = { ops: merge.ops, removed: merge.removed, json: merge.owned };
+  if (!merge.edited) return kept;
+  const text = withoutEmptied(merge.job.path, merge.text, parseDocument(merge.job.path, original));
+  if (!isEmptyObject(text)) return { ...kept, content: bom + text };
+  const reason = 'the kit took out every entry it wrote, and nothing else is left in it, so it goes';
+  return { ...kept, ops: [...merge.ops, { kind: 'delete', path: merge.job.path, reason }], content: null };
+}
+
 /**
  * Plans a co-owned JSON file (#22, ADR-0014) through jsonc-parser `modify`, keeping comments and formatting.
  * Entries are owned by key: a key the kit never wrote but the user has stays the user's; a kit entry the user
  * changed is kept and reported as diverged; one the user deleted goes to `removed[]`. User entries are never
- * changed or reordered, `$schema` is set only where absent and the kit owns another entry, and malformed JSON
- * throws MergeError before any write.
+ * changed or reordered, `$schema` is set only where absent and the kit owns another entry, a container or file the
+ * run's removals empty goes, and malformed JSON throws MergeError before any write.
  */
 export function planJson(job: JsonJob): PathOutcome {
   const kit = kitEntries(job);
@@ -290,6 +302,5 @@ export function planJson(job: JsonJob): PathOutcome {
   for (const entry of kit.filter((candidate) => candidate !== schema)) mergeEntry(merge, entry);
   dropUnrendered(merge, kit);
   if (schema !== undefined) mergeSchema(merge, schema);
-  const written = merge.edited ? { content: bom + merge.text } : {};
-  return { ops: merge.ops, removed: merge.removed, json: merge.owned, ...written };
+  return settled(merge, text, bom);
 }

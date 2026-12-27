@@ -1,5 +1,5 @@
 import fc from 'fast-check';
-import { parse } from 'jsonc-parser';
+import { findNodeAtLocation, parse, parseTree } from 'jsonc-parser';
 import { parseBlocks } from '../src/core/blocks-file.js';
 import { SETTINGS_FILE, MCP_FILE } from '../src/core/manifest-schema.js';
 import type { PathState } from '../src/core/plan-types.js';
@@ -36,7 +36,8 @@ export const kitChange = fc.record({
   rule: fc.boolean(),
   delta: fc.boolean(),
   v1Rules: fc.subarray(RULES),
-  v2Rules: fc.subarray(RULES),
+  // Often none, so the next version drops every rule of the list, which empties it.
+  v2Rules: fc.oneof(fc.subarray(RULES), fc.constant<string[]>([])),
   retire: fc.boolean(),
   server: fc.boolean(),
   notes: fc.boolean(),
@@ -160,6 +161,31 @@ export function commentLines(text: string): string[] {
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line.startsWith('//'));
+}
+
+const KIT_CONTAINERS = [
+  ['permissions', 'deny'],
+  ['hooks', 'PreToolUse'],
+  ['permissions'],
+  ['hooks'],
+  ['mcpServers'],
+];
+
+/**
+ * The kit containers of a JSON text that hold no entry and no comment, such as `permissions.deny` for `"deny": []`,
+ * and `{}` when the text is an empty object with no comment; none for an absent file.
+ */
+export function emptyContainers(snapshot: ReadonlyMap<string, PathState>, path: string): string[] {
+  const text = snapshot.has(path) ? textAt(snapshot, path) : '';
+  const root = parseTree(text);
+  if (root === undefined) return [];
+  const empty = (node: { offset: number; length: number; children?: unknown[] }): boolean =>
+    (node.children?.length ?? 0) === 0 && !text.slice(node.offset, node.offset + node.length).includes('//');
+  const containers = KIT_CONTAINERS.flatMap((at) => {
+    const node = findNodeAtLocation(root, at);
+    return node !== undefined && empty(node) ? [at.join('.')] : [];
+  });
+  return [...(empty(root) ? ['{}'] : []), ...containers];
 }
 
 /** The blocks of AGENTS.md by id with their bodies. */
