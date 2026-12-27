@@ -151,6 +151,8 @@ The full preset can run your tests before Claude says a task is done. The check 
 
 ## Update and uninstall
 
+<p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init sets up a TypeScript project; after an edit to a kit block in AGENTS.md, update keeps the block and writes the kit's version to a sidecar, and uninstall removes the rest of what the kit added, so git status lists only AGENTS.md and README.md" width="100%"></p>
+
 `npx archkeeper update` brings in a newer kit's fixes and your config changes, and never overwrites an edit: where you changed a kit file or block, it keeps yours, writes the kit's version beside it as a sidecar for you to review, and exits 2. `update --check` writes nothing and exits non-zero while anything is left to update or a file or block sidecar waits for review, so CI can keep a project current, and `update --restore <path>` puts the kit's content back at one path, such as a block you deleted. `npx archkeeper uninstall` removes what the kit added and you left as it wrote it, keeps and lists what you changed, and leaves a backup of everything it touched in `.archkeeper/local/backup/`.
 
 ## Pick a preset

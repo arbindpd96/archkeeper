@@ -26,11 +26,11 @@ export const COMMANDS: readonly CommandInfo[] = [
   {
     name: 'update',
     summary: 'Take kit fixes and config changes, never overwriting your edits',
-    internal: true,
+    demo: { tape: 'lifecycle', section: 'Update and uninstall' },
   },
   {
     name: 'uninstall',
     summary: 'Remove what the kit added and you left unchanged, keeping a backup',
-    internal: true,
+    demo: { tape: 'lifecycle', section: 'Update and uninstall' },
   },
 ];
