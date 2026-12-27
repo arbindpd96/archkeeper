@@ -3,12 +3,12 @@ import { blockParts, type BlocksFile, parseBlocks } from './blocks-file.js';
 import { BRAND, type Brand } from './brand.js';
 import { contentHash } from './hash.js';
 import { type BlockEntry, emptyLock, type FileEntry, type Lock, lockFilePath } from './lock.js';
-import { GITIGNORE_FILE, SETTINGS_FILE } from './manifest-schema.js';
+import { SETTINGS_FILE } from './manifest-schema.js';
 import { type Held, heldBundles } from './ownable.js';
 import { assertPlannable, type Plan, stateHash } from './plan.js';
 import type { Ownable, Snapshot } from './plan-types.js';
 import { compareText } from './text.js';
-import { stillIgnoring } from './uninstall-ignore.js';
+import { ignoringBlock } from './uninstall-ignore.js';
 import { uninstallJson } from './uninstall-json.js';
 import { sidecarOutcomes } from './uninstall-sidecar.js';
 import {
@@ -106,7 +106,7 @@ function blockVerdict(
   if (entry.base === null) return [keeps, WHY.neverWritten];
   const unchanged = contentHash(body) === entry.base;
   if (!unchanged && !job.force) return [keeps, WHY.changed];
-  const ignoring = at.path === GITIGNORE_FILE ? stillIgnoring(body, job.ignored) : undefined;
+  const ignoring = ignoringBlock(at.path, body, job.ignored);
   if (ignoring !== undefined) return [keeps, ignoring];
   return [removes, unchanged ? WHY.unchanged : WHY.forced];
 }

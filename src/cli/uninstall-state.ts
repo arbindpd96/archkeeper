@@ -1,15 +1,13 @@
-import path from 'node:path';
 import { LockError, UsageError } from '../core/errors.js';
 import { type Lock, lockFilePath } from '../core/lock.js';
 import { rebuildLock } from '../core/lock-rebuild.js';
 import type { Ownable, Snapshot } from '../core/plan-types.js';
-import { ignoreTargets } from '../core/uninstall-ignore.js';
 import { kitFolders, type UninstallInput } from '../core/uninstall-plan.js';
 import { uninstallSnapshotPaths } from '../core/uninstall-sidecar.js';
 import { assertRealStateFolders, backupsFolder } from './backup.js';
 import type { InitRun } from './init-run.js';
 import { blobNames, readProjectLock } from './install.js';
-import { lstatOrUndefined, readSnapshot, regularFiles } from './project-files.js';
+import { presentIgnoreTargets, readSnapshot, regularFiles } from './project-files.js';
 import { type StateFolder, stateFolder } from './update-legacy.js';
 
 /** The flags of `uninstall` itself (#41); the global ones come from the session. */
@@ -100,8 +98,6 @@ export function readUninstallState(run: UninstallRun, catalog: UninstallCatalog)
   const folders = kitFolders(lock, catalog.ownable, catalog.createOnly).flatMap((inner) =>
     regularFiles(rootReal, inner, SOURCE),
   );
-  const present = ignoreTargets(lock, snapshot, brand).filter(
-    (target) => lstatOrUndefined(path.join(rootReal, target)) !== undefined,
-  );
+  const present = presentIgnoreTargets(rootReal, lock, snapshot, brand);
   return { input: { lock, snapshot, state, folders: [...new Set(folders)], ignored: present }, hash };
 }

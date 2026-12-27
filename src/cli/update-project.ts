@@ -14,6 +14,7 @@ import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-o
 import { warnProblems } from './init-report.js';
 import { initValues } from './init-values.js';
 import { treeToWrite } from './kit-tree.js';
+import { presentIgnoreTargets } from './project-files.js';
 import { projectView } from './project-view.js';
 import { updateSettled } from './update-config.js';
 import { withLegacyState } from './update-legacy.js';
@@ -52,7 +53,8 @@ function updatePlan(run: UpdateRun, { tree, project, modules, state, next }: Pla
   }
   const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
   const ownable = catalogOwnable(manifests, run.brand);
-  const plan = planUpdate({ tree, snapshot, lock: project.lock, ownable, legacyFiles }, context);
+  const ignored = presentIgnoreTargets(run.rootReal, project.lock, snapshot, state.folder.reading);
+  const plan = planUpdate({ tree, snapshot, lock: project.lock, ownable, legacyFiles, ignored }, context);
   const configured = withLockRead(withConfig(plan, next, state.existing, run.brand), run, state);
   return withLegacyState(configured, plan.left, state, run.brand);
 }

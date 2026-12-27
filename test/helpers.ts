@@ -163,6 +163,23 @@ export function tempDir(): string {
 }
 
 let symlinkSupport: boolean | undefined;
+let caseFolding: boolean | undefined;
+
+/** Tells whether the temp folder's file system ignores case in names, as macOS's and Windows's do by default. */
+export function foldsCase(): boolean {
+  caseFolding ??= probeCase();
+  return caseFolding;
+}
+
+function probeCase(): boolean {
+  const dir = mkdtempSync(path.join(tmpdir(), `${BRAND.npmName}-case-`));
+  try {
+    writeFileSync(path.join(dir, 'probe'), '');
+    return existsSync(path.join(dir, 'PROBE'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 /** Tells whether this process may create symlinks; Windows refuses (EPERM) without admin rights or developer mode. */
 export function canSymlink(): boolean {

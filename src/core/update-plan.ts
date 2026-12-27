@@ -17,6 +17,8 @@ export interface UpdateInput {
   readonly ownable: Ownable;
   /** Every file in a legacy state, hook or rules folder, while the project's state is under a legacy slug. */
   readonly legacyFiles?: readonly string[];
+  /** The files the project holds that a kit `.gitignore` block names, which the plan keeps ignored (decision 93). */
+  readonly ignored?: readonly string[];
 }
 
 /** An update plan, and the files a legacy install leaves where they are, for the report. */
@@ -89,7 +91,12 @@ export function planUpdate(input: UpdateInput, context: Omit<PlanContext, 'ownab
     ownable,
     brand,
   });
-  const plan = planKeepingRegistered(input.tree, migration.snapshot, migration.lock, { ...context, ownable });
+  const ignored = new Set(input.ignored);
+  const plan = planKeepingRegistered(input.tree, migration.snapshot, migration.lock, {
+    ...context,
+    ownable,
+    ignored,
+  });
   const merge = merged(plan, migration, brand);
   return { ...plan, ...merge, expected: expectedOf(snapshot, plan, merge), left: migration.left };
 }

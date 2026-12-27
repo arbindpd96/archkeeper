@@ -31,10 +31,19 @@ export function ignoreTargets(lock: Lock, snapshot: Snapshot, brand: Brand): str
 /**
  * Why a `.gitignore` block whose lines name files the project holds stays, or undefined when it names none: taking
  * it out would put them, such as personal memory or local settings with tokens, in `git status` (#41's security note).
+ * {@link ignoringBlock} asks it only for `.gitignore`.
  */
 export function stillIgnoring(body: string, present: ReadonlySet<string>): string | undefined {
   const named = literals(body).filter((path) => present.has(path));
   if (named.length === 0) return undefined;
   const them = named.length === 1 ? 'it' : 'them';
   return `it ignores ${named.join(' and ')}, which would show in git status without it; delete the block once you ignore ${them} elsewhere`;
+}
+
+/**
+ * Why a kit block that update or uninstall would take out of `path` stays: in `.gitignore`, while it ignores a file
+ * the project holds (decision 93); undefined otherwise.
+ */
+export function ignoringBlock(path: string, body: string, present: ReadonlySet<string>): string | undefined {
+  return path === GITIGNORE_FILE ? stillIgnoring(body, present) : undefined;
 }

@@ -9,10 +9,13 @@ import {
   type Stats,
 } from 'node:fs';
 import path from 'node:path';
+import type { Brand } from '../core/brand.js';
 import { ApplyError, PathSafetyError } from '../core/errors.js';
+import type { Lock } from '../core/lock.js';
 import { assertSafePath, pathSafetyProblem } from '../core/path-safety.js';
 import type { PathState, Snapshot } from '../core/plan-types.js';
 import { quoted } from '../core/text.js';
+import { ignoreTargets } from '../core/uninstall-ignore.js';
 import { SAFE_READ } from '../hooks/runtime/project.js';
 
 const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -178,4 +181,20 @@ export function regularFiles(
     if (entry.isDirectory()) return skipped(child) ? [] : regularFiles(rootReal, child, source, skipped);
     return entry.isFile() ? [child] : [];
   });
+}
+
+/**
+ * The files the kit's `.gitignore` blocks name one by one that the project holds, such as `CLAUDE.local.md`: update
+ * and uninstall keep each block that ignores one (decision 93). None without a lock.
+ */
+export function presentIgnoreTargets(
+  rootReal: string,
+  lock: Lock | undefined,
+  snapshot: Snapshot,
+  brand: Brand,
+): string[] {
+  if (lock === undefined) return [];
+  return ignoreTargets(lock, snapshot, brand).filter(
+    (target) => lstatOrUndefined(path.join(rootReal, target)) !== undefined,
+  );
 }
