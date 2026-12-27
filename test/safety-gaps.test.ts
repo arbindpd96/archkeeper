@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { entryHash, findEntry, parseDocument } from '../src/core/json-entries.js';
+import { entryKey } from '../src/core/json-keys.js';
 import { SETTINGS_FILE } from '../src/core/manifest-schema.js';
 import { planInstall } from '../src/core/plan.js';
 import { safetyGaps } from '../src/core/safety-gaps.js';
@@ -61,5 +63,36 @@ describe('safetyGaps (#40, ADR-0014)', () => {
       expect(gaps.map((gap) => gap.name)).toEqual(names);
       expect(gaps.every((gap) => gap.why === 'missing')).toBe(true);
     }
+  });
+
+  it('names every guard while the settings set disableAllHooks, which turns off every project hook', () => {
+    const settings = SETTINGS.replace('{\n', '{\n  "disableAllHooks": true,\n');
+    expect(safetyGaps({ safety: SAFETY, options: {}, settings, lock: INSTALL.lock }, TEST_BRAND)).toEqual([
+      { name: 'guard-bash', key: GUARD_BASH, why: 'disabled' },
+      {
+        name: 'guard-secrets',
+        key: `hooks.PreToolUse ${TEST_BRAND.hookDir}/guard-secrets.mjs`,
+        why: 'disabled',
+      },
+    ]);
+  });
+
+  it("names a guard whose registration is neither the kit's nor the one the lock records", () => {
+    const settings = SETTINGS.replace('"matcher": "Bash"', '"matcher": "Nothing"');
+    expect(safetyGaps({ safety: SAFETY, options: {}, settings, lock: INSTALL.lock }, TEST_BRAND)).toEqual([
+      { name: 'guard-bash', key: GUARD_BASH, why: 'changed' },
+    ]);
+  });
+
+  it('names no guard whose registration is the one the lock records, as an earlier kit wrote it', () => {
+    const settings = SETTINGS.replace(/(guard-bash\.mjs"\s*\],\s*"timeout": )10/, '$120');
+    const found = findEntry(parseDocument(SETTINGS_FILE, settings), entryKey(GUARD_BASH));
+    if (found === undefined) throw new Error('the settings lack guard-bash');
+    const owned = new Map(INSTALL.lock.json.get(SETTINGS_FILE)).set(GUARD_BASH, entryHash(found.node));
+    const lock = { ...INSTALL.lock, json: new Map(INSTALL.lock.json).set(SETTINGS_FILE, owned) };
+    expect(safetyGaps({ safety: SAFETY, options: {}, settings, lock }, TEST_BRAND)).toEqual([]);
+    expect(safetyGaps({ safety: SAFETY, options: {}, settings, lock: INSTALL.lock }, TEST_BRAND)).toEqual([
+      { name: 'guard-bash', key: GUARD_BASH, why: 'changed' },
+    ]);
   });
 });

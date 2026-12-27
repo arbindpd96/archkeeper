@@ -1,14 +1,15 @@
+import { findNodeAtLocation, type Node, parseTree } from 'jsonc-parser';
 import { BRAND, type Brand } from './brand.js';
-import { findEntry } from './json-entries.js';
+import { entryHash, findEntry } from './json-entries.js';
 import { lenientRoot } from './json.js';
 import { entryKey } from './json-keys.js';
 import type { Lock } from './lock.js';
 import { type ModuleManifest, SETTINGS_FILE } from './manifest-schema.js';
 import { hookName, withoutOptedOut } from './opt-out.js';
 import type { ModuleOptions } from './options.js';
-import { hookKey, hookScriptPath, permissionKey } from './render-json.js';
+import { hookGroup, hookKey, hookScriptPath, permissionKey } from './render-json.js';
 
-/** A safety deny rule or guard registration that a project's settings lack, or that its lock lists as removed. */
+/** A safety deny rule or guard registration that a project's settings lack, turn off or change, or that the lock removes. */
 export interface SafetyGap {
   /**
    * What the safety module's optOut would list: the deny rule, such as `Bash(rm -rf:*)`, or the guard, such
@@ -17,8 +18,12 @@ export interface SafetyGap {
   readonly name: string;
   /** Its owned key in `.claude/settings.json`. */
   readonly key: string;
-  /** `removed` while `removed[]` lists it, so update never adds it back; `missing` while the settings lack it. */
-  readonly why: 'removed' | 'missing';
+  /**
+   * `removed` while `removed[]` lists it, so update never adds it back; `missing` while the settings lack it;
+   * `disabled` while they set `disableAllHooks`, so no guard runs; `changed` while the guard's registration is neither
+   * the kit's nor the one the lock records, so it may never fire.
+   */
+  readonly why: 'removed' | 'missing' | 'disabled' | 'changed';
 }
 
 /** What {@link safetyGaps} reads: the safety module and its options, the settings as planned, and the next lock. */
@@ -30,28 +35,60 @@ export interface SafetyState {
   readonly lock: Lock;
 }
 
-/**
- * Each deny rule and guard registration of the safety module that the planned settings lack, or that the lock's
- * `removed[]` lists, unless the module's optOut option names it (ADR-0014): update warns about each on every run
- * and doctor reuses it, so a committed lock cannot turn a protection off for a whole team without a word.
- */
-export function safetyGaps(state: SafetyState, brand: Brand = BRAND): SafetyGap[] {
-  const { lock } = state;
+interface Wanted {
+  readonly name: string;
+  readonly key: string;
+  /** For a guard, the hash of its registration as the kit renders it. */
+  readonly kit?: string | undefined;
+}
+
+interface Settings {
+  readonly root: Node | undefined;
+  readonly removed: ReadonlySet<string>;
+  readonly owned: ReadonlyMap<string, string> | undefined;
+  readonly disabled: boolean;
+}
+
+function renderedHash(group: unknown): string | undefined {
+  const node = parseTree(JSON.stringify(group));
+  return node === undefined ? undefined : entryHash(node);
+}
+
+function wantedOf(state: SafetyState, brand: Brand): Wanted[] {
   const kept = withoutOptedOut(state.safety, state.options);
-  const root = lenientRoot(state.settings);
-  const removed = new Set(
-    lock.removed.flatMap(({ path, key }) => (path === SETTINGS_FILE && key !== undefined ? [key] : [])),
-  );
-  const wanted = [
+  return [
     ...(kept.permissions.deny ?? []).map((rule) => ({ name: rule, key: permissionKey('deny', rule) })),
     ...kept.hooks.map((hook) => ({
       name: hookName(hook),
       key: hookKey(hook.event, hookScriptPath(hook.script, brand)),
+      kit: renderedHash(hookGroup(hook, brand)),
     })),
   ];
-  return wanted.flatMap(({ name, key }): SafetyGap[] => {
-    if (removed.has(key)) return [{ name, key, why: 'removed' }];
-    const present = root !== undefined && findEntry(root, entryKey(key)) !== undefined;
-    return present ? [] : [{ name, key, why: 'missing' }];
-  });
+}
+
+function gapOf({ name, key, kit }: Wanted, settings: Settings): SafetyGap[] {
+  if (settings.removed.has(key)) return [{ name, key, why: 'removed' }];
+  const base = settings.owned?.get(key);
+  const found = settings.root === undefined ? undefined : findEntry(settings.root, entryKey(key), base);
+  if (found === undefined) return [{ name, key, why: 'missing' }];
+  if (kit === undefined) return [];
+  if (settings.disabled) return [{ name, key, why: 'disabled' }];
+  const hash = entryHash(found.node);
+  return hash === kit || hash === base ? [] : [{ name, key, why: 'changed' }];
+}
+
+/**
+ * Each deny rule and guard registration of the safety module that the planned settings lack, or that the lock's
+ * `removed[]` lists, and each guard that `disableAllHooks` turns off or whose registration is changed, unless the
+ * module's optOut option names it (ADR-0014): update warns about each on every run and doctor reuses it, so a
+ * committed lock or settings file cannot turn a protection off for a whole team without a word.
+ */
+export function safetyGaps(state: SafetyState, brand: Brand = BRAND): SafetyGap[] {
+  const root = lenientRoot(state.settings);
+  const removed = new Set(
+    state.lock.removed.flatMap(({ path, key }) => (path === SETTINGS_FILE && key !== undefined ? [key] : [])),
+  );
+  const disabled = root !== undefined && findNodeAtLocation(root, ['disableAllHooks'])?.value === true;
+  const settings = { root, removed, owned: state.lock.json.get(SETTINGS_FILE), disabled };
+  return wantedOf(state, brand).flatMap((wanted) => gapOf(wanted, settings));
 }
