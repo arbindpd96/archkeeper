@@ -54,7 +54,7 @@ describe('uninstall and the kit folders (#41, ADR-0014)', () => {
 
   it('deletes its state, the config even when edited, but keeps its backups and their ignore file, and names the backup', async () => {
     const dir = await initialised();
-    edit(dir, CONFIG, (text) => text.replace('{', '{\n  "note": "ours",'));
+    edit(dir, CONFIG, (text) => `{\n  "note": "ours",${text.slice(1)}`);
     writeFiles(dir, { [`${STATE}/local/active-feature`]: 'billing\n' });
     const result = await runUninstall(dir, ['--yes']);
     expect(result.code).toBe(0);
