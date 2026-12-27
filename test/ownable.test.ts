@@ -9,6 +9,7 @@ import {
 } from '../src/core/ownable.js';
 import { planInstall } from '../src/core/plan.js';
 import type { Ownable } from '../src/core/plan-types.js';
+import { LOCAL_SETTINGS_FILE } from '../src/core/targets.js';
 import { KIT, renderedKit } from './init-helpers.js';
 import { memoryReader, richManifest, richSources } from './kit-fixtures.js';
 import {
@@ -143,13 +144,27 @@ describe('keepingRegisteredScripts', () => {
 
   it("keeps a script that the user's own registration runs, on any event, and says why", () => {
     expect(dropping.writes.get(script)).toBeNull();
-    const kept = keepingRegisteredScripts(dropping, { kind: 'file', content: userSettings }, TEST_BRAND);
-    expect([...kept]).toEqual([[script, HELD_REASONS.registered]]);
+    const settings = snapshotOf({ [SETTINGS_FILE]: userSettings });
+    expect([...keepingRegisteredScripts(dropping, settings, TEST_BRAND)]).toEqual([
+      [script, HELD_REASONS.registered],
+    ]);
+  });
+
+  it('keeps a script that a registration in the local settings runs, which the kit never writes', () => {
+    const local = snapshotOf({ [LOCAL_SETTINGS_FILE]: userSettings });
+    expect([...keepingRegisteredScripts(dropping, local, TEST_BRAND)]).toEqual([
+      [script, HELD_REASONS.registeredLocally],
+    ]);
+    const linked = new Map([[LOCAL_SETTINGS_FILE, { kind: 'symlink' } as const]]);
+    expect([...keepingRegisteredScripts(dropping, linked, TEST_BRAND)]).toEqual([
+      [script, HELD_REASONS.unreadLocally],
+    ]);
   });
 
   it('keeps nothing when no registration runs a script the plan deletes', () => {
-    expect(keepingRegisteredScripts(dropping, undefined, TEST_BRAND).size).toBe(0);
-    expect(keepingRegisteredScripts(dropping, { kind: 'file', content: '{}' }, TEST_BRAND).size).toBe(0);
+    expect(keepingRegisteredScripts(dropping, snapshotOf(), TEST_BRAND).size).toBe(0);
+    const empty = snapshotOf({ [SETTINGS_FILE]: '{}', [LOCAL_SETTINGS_FILE]: '{}' });
+    expect(keepingRegisteredScripts(dropping, empty, TEST_BRAND).size).toBe(0);
   });
 });
 

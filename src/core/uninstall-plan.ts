@@ -7,6 +7,7 @@ import { SETTINGS_FILE } from './manifest-schema.js';
 import { type Held, heldBundles } from './ownable.js';
 import { assertPlannable, type Plan, stateHash } from './plan.js';
 import type { Ownable, Snapshot } from './plan-types.js';
+import { LOCAL_SETTINGS_FILE } from './targets.js';
 import { compareText } from './text.js';
 import { ignoringBlock } from './uninstall-ignore.js';
 import { uninstallJson } from './uninstall-json.js';
@@ -151,7 +152,13 @@ function uninstallBlocks(job: Job, path: string): Uninstalled {
 // The hook scripts the settings uninstall leaves still run, so their bundles stay; settings the kit cannot read, such
 // as a symlink, may register any kit bundle, so every one stays.
 function registeredAfter(job: Job, settings: Uninstalled | undefined): Held {
-  return heldBundles(settings?.content, job.input.snapshot.get(SETTINGS_FILE), job.brand);
+  const { snapshot } = job.input;
+  return heldBundles(
+    settings?.content,
+    snapshot.get(SETTINGS_FILE),
+    snapshot.get(LOCAL_SETTINGS_FILE),
+    job.brand,
+  );
 }
 
 function lockPaths(lock: Lock): string[] {

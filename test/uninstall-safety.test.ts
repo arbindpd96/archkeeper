@@ -3,6 +3,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { planInstall } from '../src/core/plan.js';
 import type { Ownable } from '../src/core/plan-types.js';
+import { hookArgument } from '../src/core/render-json.js';
+import { LOCAL_SETTINGS_FILE } from '../src/core/targets.js';
 import { UNINSTALL_REASONS as WHY } from '../src/core/uninstall-outcome.js';
 import { kitFolders, planUninstall } from '../src/core/uninstall-plan.js';
 import { commitFiles, fixtureCopy, foldsCase, git, writeFiles } from './helpers.js';
@@ -111,6 +113,33 @@ describe.runIf(foldsCase())('the state folder spelled otherwise on disk (ADR-001
     expect(result.code).toBe(1);
     expect(result.stderr).toContain('is refused: it is spelled "Local" on disk');
     expect(filesUnder(dir)).toEqual(before);
+  });
+});
+
+describe('a registration in the local settings keeps its kit bundle (#40, #41)', () => {
+  const bundle = `${TEST_BRAND.hookDir}/format-on-edit.mjs`;
+  const local = JSON.stringify({
+    hooks: {
+      PostToolUse: [
+        { matcher: 'Edit', hooks: [{ type: 'command', command: 'node', args: [hookArgument(bundle)] }] },
+      ],
+    },
+  });
+  const held = `a hook registration in ${LOCAL_SETTINGS_FILE} still runs it`;
+
+  it('keeps and lists the bundle of a left-out module in update and in uninstall, so no hook runs a missing file', async () => {
+    const dir = await initialised();
+    writeFiles(dir, { [LOCAL_SETTINGS_FILE]: local });
+    configure(dir, { modules: { remove: ['format-on-edit'] } });
+    const updated = await runUpdate(dir, ['--yes']);
+    expect(existsSync(path.join(dir, bundle))).toBe(true);
+    expect(updated.stdout).toContain(
+      `  kept      ${bundle}: the kit no longer writes it, but ${held}; kept\n`,
+    );
+    const removed = await runUninstall(dir, ['--yes']);
+    expect(removed.code).toBe(2);
+    expect(existsSync(path.join(dir, bundle))).toBe(true);
+    expect(removed.stdout).toContain(`  kept      ${bundle}: ${held}\n`);
   });
 });
 
