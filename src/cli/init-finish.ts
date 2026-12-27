@@ -1,6 +1,7 @@
 import { configPath } from '../core/config.js';
 import { pendingSidecars, summarizePlan } from '../core/plan-summary.js';
 import { escapeUnprintable } from '../core/text.js';
+import { jsonLine } from './output.js';
 import type { ApplyResult } from './apply.js';
 import { composeSteps } from './init-compose.js';
 import { nextStepLines, nextSteps, numberedSteps, sayDiffs, sidecarLines } from './init-report.js';
@@ -51,7 +52,7 @@ function printJson(run: InitRun, planned: Planned, applied: ApplyResult | null, 
     nextSteps: printedSteps(run, planned, applied),
     exitCode,
   };
-  run.session.context.output.stdout(`${escapeUnprintable(JSON.stringify(value))}\n`);
+  run.session.context.output.stdout(jsonLine(value));
 }
 
 /** `--dry-run` (#27): a unified diff of every file the plan writes, the config included, and nothing written. */

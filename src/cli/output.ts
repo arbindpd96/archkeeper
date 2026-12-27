@@ -1,6 +1,6 @@
 import { styleText } from 'node:util';
 import { ArchkeeperError } from '../core/errors.js';
-import { escapeUnprintable } from '../core/text.js';
+import { escapeUnprintable, UNPRINTABLE } from '../core/text.js';
 
 /** A `node:util` styleText format, such as `red` or `['bold', 'green']`. */
 export type StyleFormat = Parameters<typeof styleText>[0];
@@ -29,6 +29,23 @@ export const PROCESS_OUTPUT: CliOutput = {
   },
   style: (format, text, stream) => styleText(format, text, { stream: process[stream] }),
 };
+
+const UNPRINTABLE_IN_JSON = new RegExp(`[${UNPRINTABLE}]`, 'gu');
+
+// A character past U+FFFF, such as a tag character, is two UTF-16 code units; each gets its own escape.
+const codeUnitEscapes = (character: string): string =>
+  character
+    .split('')
+    .map((unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, '0')}`)
+    .join('');
+
+/**
+ * One line of JSON for `--json`: `value` stringified with every {@link UNPRINTABLE} character written as `\u`
+ * escapes of all its code units, so the line prints plainly and parses back to the very same strings.
+ */
+export function jsonLine(value: unknown): string {
+  return `${JSON.stringify(value).replace(UNPRINTABLE_IN_JSON, codeUnitEscapes)}\n`;
+}
 
 /** Styles `text` for `stream` when the output can, else returns it as is. */
 export function styled(
