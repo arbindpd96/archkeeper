@@ -19,7 +19,7 @@ function gapWarning(gap: SafetyGap, brand: Brand): string {
     case 'disabled':
       return `${SETTINGS_FILE} sets disableAllHooks, so ${what} never runs; remove that setting, or name the guard in ${optOut} to leave it out on purpose`;
     case 'changed':
-      return `${SETTINGS_FILE} registers ${what} otherwise than the kit writes it, so it may never run; undo that change, or name the guard in ${optOut} to keep yours on purpose`;
+      return `${SETTINGS_FILE} registers ${what} otherwise than the kit writes it, so it may never run; undo that change, or delete that registration and run update --restore ${SETTINGS_FILE}; to turn the guard off on purpose, name it in ${optOut}, which also stops update from updating its bundle`;
     case 'missing':
       return `${SETTINGS_FILE} lacks ${what}; put it back, or name it in ${optOut} to leave it out on purpose`;
   }
@@ -63,9 +63,10 @@ function leftOutWarnings(run: UpdateRun, planned: UpdatePlanned): string[] {
 
 /**
  * The warnings update prints under its plan on every run (#40, ADR-0014, ADR-0015): guard modules the config leaves
- * out and optOut entries the lock does not record yet, unless `--restore` runs, each safety deny rule or guard the
- * settings lack, turn off or change, or removed[] lists, unless optOut names it, then init's warnings about what the hooks would run
- * without asking: the config's commands, the tools a repository ships in `node_modules` or `.venv`, and the sandbox.
+ * out and optOut entries the lock does not record yet, unless `--restore` runs; each safety deny rule or guard the
+ * settings lack, turn off or change, or removed[] lists, unless optOut names it; then init's warnings about what the
+ * hooks would run without asking: the config's commands, the tools a repository ships in `node_modules` or `.venv`,
+ * and the sandbox.
  */
 export function updateWarnings(run: UpdateRun, planned: UpdatePlanned): string[] {
   return [

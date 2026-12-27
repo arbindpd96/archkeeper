@@ -170,6 +170,18 @@ describe('keepingRegisteredScripts', () => {
     ]);
   });
 
+  it('keeps a script that a shell-form registration names, in either settings file', () => {
+    const command = `node "$CLAUDE_PROJECT_DIR/${script}" --strict`;
+    const shell = JSON.stringify({ hooks: { PreToolUse: [{ hooks: [{ type: 'command', command }] }] } });
+    expect([
+      ...keepingRegisteredScripts(dropping, snapshotOf({ [SETTINGS_FILE]: shell }), TEST_BRAND),
+    ]).toEqual([[script, HELD_REASONS.registered]]);
+    const local = snapshotOf({ [LOCAL_SETTINGS_FILE]: shell.replaceAll('/', '\\\\') });
+    expect([...keepingRegisteredScripts(dropping, local, TEST_BRAND)]).toEqual([
+      [script, HELD_REASONS.registeredLocally],
+    ]);
+  });
+
   it('keeps nothing when no registration runs a script the plan deletes', () => {
     expect(keepingRegisteredScripts(dropping, snapshotOf(), TEST_BRAND).size).toBe(0);
     const empty = snapshotOf({ [SETTINGS_FILE]: '{}', [LOCAL_SETTINGS_FILE]: '{}' });

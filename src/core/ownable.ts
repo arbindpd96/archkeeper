@@ -1,3 +1,4 @@
+import { findNodeAtLocation, type Node } from 'jsonc-parser';
 import { BRAND, type Brand, slugNames } from './brand.js';
 import { findEntry } from './json-entries.js';
 import { lenientRoot } from './json.js';
@@ -105,14 +106,31 @@ function catalogOwned(manifests: readonly ModuleManifest[], brand: Brand): Owned
   return owned;
 }
 
+// Every hook handler's `command` string, on every event, with backslashes as slashes.
+function handlerCommands(root: Node): string[] {
+  const events = findNodeAtLocation(root, ['hooks']);
+  if (events?.type !== 'object') return [];
+  const groups = (events.children ?? []).flatMap((event) => event.children?.[1]?.children ?? []);
+  return groups.flatMap((group) =>
+    (findNodeAtLocation(group, ['hooks'])?.children ?? []).flatMap((handler) => {
+      const command: unknown = findNodeAtLocation(handler, ['command'])?.value;
+      return typeof command === 'string' ? [command.replaceAll('\\', '/')] : [];
+    }),
+  );
+}
+
 /**
- * Whether the settings text registers the hook script at a path, on any event, in the kit's exec form; text that
- * is not a JSON object registers nothing.
+ * Whether the settings text registers the hook script at a path, on any event: in the kit's exec form, or in a shell
+ * form whose `command` names the script's project path, such as `node "$CLAUDE_PROJECT_DIR/<path>"`. Text that is
+ * not a JSON object registers nothing.
  */
 export function scriptRegistrations(settings: string | undefined): (path: string) => boolean {
   const root = lenientRoot(settings);
   if (root === undefined) return () => false;
-  return (path) => HOOK_EVENTS.some((event) => findEntry(root, entryKey(hookKey(event, path))) !== undefined);
+  const commands = handlerCommands(root);
+  return (path) =>
+    HOOK_EVENTS.some((event) => findEntry(root, entryKey(hookKey(event, path))) !== undefined) ||
+    commands.some((command) => command.includes(path));
 }
 
 /** Why a hook bundle stays where a plan would delete it, in update and uninstall alike, so no hook runs a missing file. */

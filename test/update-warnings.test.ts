@@ -63,7 +63,7 @@ describe('update warns about guards the settings turn off or change (#40, ADR-00
     const result = await runUpdate(dir, ['--yes']);
     expect(result.code).toBe(0);
     expect(result.stderr).toContain(
-      `Warning: ${SETTINGS} registers the safety guard guard-bash otherwise than the kit writes it, so it may never run; undo that change, or name the guard in options.safety.optOut in ${CONFIG} to keep yours on purpose\n`,
+      `Warning: ${SETTINGS} registers the safety guard guard-bash otherwise than the kit writes it, so it may never run; undo that change, or delete that registration and run update --restore ${SETTINGS}; to turn the guard off on purpose, name it in options.safety.optOut in ${CONFIG}, which also stops update from updating its bundle\n`,
     );
   });
 });

@@ -1,8 +1,12 @@
+import { existsSync, mkdirSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fixtureCopy } from './helpers.js';
+import { hookArgument } from '../src/core/render-json.js';
+import { LOCAL_SETTINGS_FILE } from '../src/core/targets.js';
+import { fixtureCopy, writeFiles } from './helpers.js';
 import { runInit, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { configure, edit, kitWith, NEXT, read, SETTINGS } from './update-helpers.js';
+import { CONFIG, configure, edit, kitWith, NEXT, read, SETTINGS } from './update-helpers.js';
 
 const WHY = '.claude/skills/why/SKILL.md';
 const SIDECAR = TEST_BRAND.sidecarSuffix;
@@ -68,5 +72,44 @@ describe("update's plan rows say what the apply does (#40, ADR-0014)", () => {
     expect(result.stdout).toContain(
       `  kept      ${SETTINGS} hooks.PreToolUse ${TEST_BRAND.hookDir}/guard-bash.mjs: diverged: the kit has a new version, but the entry holds a comment, so it is kept as it is; delete the comment to take it\n`,
     );
+  });
+});
+
+describe("update's stop-check line names the settings file whose registration keeps the hook (#40)", () => {
+  const bundle = `${TEST_BRAND.hookDir}/stop-check.mjs`;
+  const head = 'The stop check still runs "npm run test" before Claude stops: update keeps its hook while';
+  const off = `to turn it off now, set checks.stop under options.stop-check in ${CONFIG} to []`;
+
+  async function leftOut(prepare: (dir: string) => void): Promise<{ dir: string; stdout: string }> {
+    const { dir } = fixtureCopy('ts-app');
+    expect((await runInit(dir, ['--yes', '--preset', 'full', '--stop-check'])).code).toBe(0);
+    prepare(dir);
+    configure(dir, { modules: { remove: ['stop-check'] } });
+    const result = await runUpdate(dir, ['--yes']);
+    expect(result.code).toBe(0);
+    expect(existsSync(path.join(dir, bundle))).toBe(true);
+    expect(read(dir, SETTINGS)).not.toContain('stop-check.mjs');
+    return { dir, stdout: result.stdout };
+  }
+
+  it('names .claude/settings.local.json while a registration there runs the bundle', async () => {
+    const group = { hooks: [{ type: 'command', command: 'node', args: [hookArgument(bundle)] }] };
+    const local = JSON.stringify({ hooks: { Stop: [group] } });
+    const { stdout } = await leftOut((dir) => {
+      writeFiles(dir, { [LOCAL_SETTINGS_FILE]: local });
+    });
+    expect(stdout).toContain(
+      `${head} a registration in ${LOCAL_SETTINGS_FILE} still runs it; ${off}, or delete that registration.`,
+    );
+  });
+
+  it('offers only checks.stop set to [] while .claude/settings.local.json is not a file the kit reads', async () => {
+    const { stdout } = await leftOut((dir) => {
+      mkdirSync(path.join(dir, LOCAL_SETTINGS_FILE));
+    });
+    expect(stdout).toContain(
+      `${head} ${LOCAL_SETTINGS_FILE} is not a file the kit reads, since a registration there may still run it; ${off}.`,
+    );
+    expect(stdout).not.toContain('or delete that registration');
   });
 });
