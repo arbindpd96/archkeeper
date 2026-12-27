@@ -67,7 +67,7 @@ function updateSteps(run: UpdateRun, planned: UpdatePlanned, sidecars: readonly 
   const loaded = planned.written.some(
     (path) => !path.startsWith(`${run.brand.stateDir}/`) && !shown.has(path),
   );
-  return [...(loaded ? [RESTART_STEP] : []), ...stopCheckSteps(planned, run.brand)];
+  return [...(loaded ? [RESTART_STEP] : []), ...stopCheckSteps(planned, run.brand, true)];
 }
 
 function sayDone(

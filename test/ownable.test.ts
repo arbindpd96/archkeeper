@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { loadModule } from '../src/core/loader.js';
 import { SETTINGS_FILE } from '../src/core/manifest-schema.js';
-import { catalogOwnable, keepingRegisteredScripts, planKeepingRegistered } from '../src/core/ownable.js';
+import {
+  catalogOwnable,
+  HELD_REASONS,
+  keepingRegisteredScripts,
+  planKeepingRegistered,
+} from '../src/core/ownable.js';
 import { planInstall } from '../src/core/plan.js';
 import type { Ownable } from '../src/core/plan-types.js';
 import { KIT, renderedKit } from './init-helpers.js';
@@ -102,6 +107,22 @@ describe('update with the catalog ownable', () => {
     expect(plan.writes.has(STOP_CHECK)).toBe(false);
     expect(plan.lock.files.get(STOP_CHECK)).toEqual(first.lock.files.get(STOP_CHECK));
     expect(textAt(applied(changed, plan), SETTINGS_FILE)).toContain('"timeout": 120');
+    expect(plan.ops.find((op) => op.path === STOP_CHECK)).toMatchObject({
+      kind: 'skip',
+      reason: `the kit no longer writes it, but ${HELD_REASONS.registered}; kept`,
+    });
+  });
+
+  it('keeps every bundle it would delete while the settings are a symlink, which may register any of them', () => {
+    const linked = new Map(installed).set(SETTINGS_FILE, { kind: 'symlink' });
+    const plan = planKeepingRegistered(withoutStopCheck, linked, first.lock, {
+      ...CONTEXT,
+      ownable: OWNABLE,
+    });
+    expect(plan.writes.has(STOP_CHECK)).toBe(false);
+    expect(plan.ops.find((op) => op.path === STOP_CHECK)?.reason).toBe(
+      `the kit no longer writes it, but ${HELD_REASONS.unread}; kept`,
+    );
   });
 });
 
@@ -120,16 +141,15 @@ describe('keepingRegisteredScripts', () => {
   const everything: Ownable = () => true;
   const dropping = planInstall(treeOf(), installed, first.lock, { ...CONTEXT, ownable: everything });
 
-  it("keeps a script that the user's own registration runs, on any event", () => {
+  it("keeps a script that the user's own registration runs, on any event, and says why", () => {
     expect(dropping.writes.get(script)).toBeNull();
-    const kept = keepingRegisteredScripts(everything, dropping, { kind: 'file', content: userSettings });
-    expect(kept(script)).toBe(false);
-    expect(kept('docs/other.md')).toBe(true);
+    const kept = keepingRegisteredScripts(dropping, { kind: 'file', content: userSettings }, TEST_BRAND);
+    expect([...kept]).toEqual([[script, HELD_REASONS.registered]]);
   });
 
-  it('returns the same ownable when no registration runs a script the plan deletes', () => {
-    expect(keepingRegisteredScripts(everything, dropping, undefined)).toBe(everything);
-    expect(keepingRegisteredScripts(everything, dropping, { kind: 'file', content: '{}' })).toBe(everything);
+  it('keeps nothing when no registration runs a script the plan deletes', () => {
+    expect(keepingRegisteredScripts(dropping, undefined, TEST_BRAND).size).toBe(0);
+    expect(keepingRegisteredScripts(dropping, { kind: 'file', content: '{}' }, TEST_BRAND).size).toBe(0);
   });
 });
 

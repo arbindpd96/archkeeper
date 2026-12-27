@@ -4,7 +4,7 @@ import { BRAND, type Brand } from './brand.js';
 import { contentHash } from './hash.js';
 import { type BlockEntry, emptyLock, type FileEntry, type Lock, lockFilePath } from './lock.js';
 import { GITIGNORE_FILE, SETTINGS_FILE } from './manifest-schema.js';
-import { scriptRegistrations } from './ownable.js';
+import { type Held, heldBundles } from './ownable.js';
 import { assertPlannable, type Plan, stateHash } from './plan.js';
 import type { Ownable, Snapshot } from './plan-types.js';
 import { compareText } from './text.js';
@@ -148,21 +148,10 @@ function uninstallBlocks(job: Job, path: string): Uninstalled {
   return into;
 }
 
-/** Why a hook bundle stays, or undefined where nothing may still run it. */
-type Held = (script: string) => string | undefined;
-
 // The hook scripts the settings uninstall leaves still run, so their bundles stay; settings the kit cannot read, such
 // as a symlink, may register any kit bundle, so every one stays.
 function registeredAfter(job: Job, settings: Uninstalled | undefined): Held {
-  const state = job.input.snapshot.get(SETTINGS_FILE);
-  const planned = settings?.content;
-  const held =
-    (runs: (script: string) => boolean): Held =>
-    (script) =>
-      runs(script) ? WHY.registered : undefined;
-  if (planned !== undefined) return held(scriptRegistrations(planned ?? undefined));
-  if (state === undefined || state.kind === 'file') return held(scriptRegistrations(state?.content));
-  return (script) => (script.startsWith(`${job.brand.hookDir}/`) ? WHY.unread : undefined);
+  return heldBundles(settings?.content, job.input.snapshot.get(SETTINGS_FILE), job.brand);
 }
 
 function lockPaths(lock: Lock): string[] {

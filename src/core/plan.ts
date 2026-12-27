@@ -34,6 +34,8 @@ export interface PlanContext {
    * plan may delete it (ADR-0014: the lock is untrusted). By default nothing outside the tree is deleted.
    */
   readonly ownable?: Ownable;
+  /** Hook scripts the plan keeps, though the kit no longer writes them, since a registration may still run them. */
+  readonly held?: ReadonlyMap<string, string>;
 }
 
 /** A reviewable install plan (#21): the operations, the bytes they write, and the lock to write last. */
@@ -107,6 +109,7 @@ interface Planning {
   readonly lock: Lock;
   readonly brand: Brand;
   readonly ownable: Ownable;
+  readonly held: ReadonlyMap<string, string>;
   readonly removed: ReadonlySet<string>;
   /** What a hook script holds once the plan is applied, known once the owned files are planned. */
   readonly script: (path: string) => ScriptState;
@@ -167,7 +170,8 @@ function planPath(input: Planning, path: string): PathOutcome {
     return planJson({ ...json, script: input.script });
   }
   const job = { path, entry: entries[0], state, sidecar, lock: lock.files.get(path), brand };
-  return planFile({ ...job, removed: removed.has(removalKey(path)), ownable: ownable(path) });
+  const held = input.held.get(path);
+  return planFile({ ...job, removed: removed.has(removalKey(path)), ownable: ownable(path), held });
 }
 
 function nextState(state: PathState | undefined, outcome: PathOutcome | undefined): PathState | undefined {
@@ -269,6 +273,7 @@ export function planInstall(
     lock: previous,
     brand,
     ownable: context.ownable ?? (() => false),
+    held: context.held ?? new Map(),
     script: () => 'other',
     removed,
     folded: foldedPaths(full.keys()),
