@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { install } from '../src/cli/install.js';
@@ -29,5 +29,30 @@ describe('backup pruning (#24)', () => {
     changedRun(dir, 3);
     expect(existsSync(path.join(dir, first))).toBe(false);
     expect(readdirSync(path.join(dir, BACKUPS)).filter((name) => FUTURE.includes(name))).toEqual(FUTURE);
+  });
+
+  it('never counts run folders a repository brings named just before this run, which git stamps at checkout', () => {
+    const dir = tempDir();
+    const first = changedRun(dir, 0);
+    const named = Date.parse(
+      path
+        .basename(first)
+        .replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(\d{3})Z-.*$/u, '$1-$2-$3T$4:$5:$6.$7Z'),
+    );
+    const planted = [1, 2].map(
+      (step) => `${new Date(named + step).toISOString().replace(/[-:.]/gu, '')}-00000000`,
+    );
+    const checkedOut = new Date(named + 120_000);
+    for (const name of planted) {
+      mkdirSync(path.join(dir, BACKUPS, name));
+      writeFileSync(path.join(dir, BACKUPS, name, 'manifest.json'), '{}\n');
+      utimesSync(path.join(dir, BACKUPS, name, 'manifest.json'), checkedOut, checkedOut);
+    }
+    changedRun(dir, 1);
+    changedRun(dir, 2);
+    expect(existsSync(path.join(dir, first))).toBe(true);
+    changedRun(dir, 3);
+    expect(existsSync(path.join(dir, first))).toBe(false);
+    expect(readdirSync(path.join(dir, BACKUPS)).filter((name) => planted.includes(name))).toEqual(planted);
   });
 });
