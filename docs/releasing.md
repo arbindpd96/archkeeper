@@ -35,7 +35,7 @@ The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never c
 
    `npm stage reject <id>` discards a stage, and `npm stage download <id>` fetches its tarball.
 
-5. **Verify.** The workflow polls the registry for an hour. Once you approve, it checks that npm serves exactly the files it built, installs `archkeeper@X.Y.Z` on ubuntu, macOS and Windows, runs `--version`, and creates the GitHub Release from the CHANGELOG section. If you approved later, re-run only the **Wait for the approved publish** job. Re-running the whole workflow before you approve would stage the version a second time.
+5. **Verify.** The workflow polls the registry for an hour. Once you approve, it checks that npm serves exactly the files it built, runs `init --yes` from `archkeeper@X.Y.Z` on a copy of each example project on ubuntu (Node.js 22, 24 and 26), macOS and Windows (`scripts/registry-smoke.mjs`), and creates the GitHub Release from the CHANGELOG section. If you approved later, re-run only the **Wait for the approved publish** job. Re-running the whole workflow before you approve would stage the version a second time.
 
 ## Release candidates
 
