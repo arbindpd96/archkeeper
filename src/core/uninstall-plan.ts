@@ -72,6 +72,7 @@ function isDoc(job: Job, path: string, entry: FileEntry): boolean {
   return entry.strategy === 'create-only' || job.createOnly(path);
 }
 
+// The catalog bounds which paths go; the base is the untrusted lock's, so it vouches for content no further.
 function fileVerdict(job: Job, path: string, entry: FileEntry, held: Held): Verdict {
   const state = job.input.snapshot.get(path);
   const runs = held(path);

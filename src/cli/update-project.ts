@@ -1,7 +1,7 @@
 import { detectStack } from '../core/detect.js';
 import { emptyLock, lockFilePath } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
-import { catalogOwnable } from '../core/ownable.js';
+import { catalogCreateOnly, catalogOwnable } from '../core/ownable.js';
 import type { Plan } from '../core/plan.js';
 import { render, type RenderTree } from '../core/render.js';
 import { planRestore } from '../core/restore-plan.js';
@@ -54,7 +54,9 @@ function updatePlan(run: UpdateRun, { tree, project, modules, state, next }: Pla
   const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
   const ownable = catalogOwnable(manifests, run.brand);
   const ignored = presentIgnoreTargets(run.rootReal, project.lock, snapshot, state.folder.reading);
-  const plan = planUpdate({ tree, snapshot, lock: project.lock, ownable, legacyFiles, ignored }, context);
+  const createOnly = catalogCreateOnly(manifests, run.brand);
+  const input = { tree, snapshot, lock: project.lock, ownable, legacyFiles, ignored };
+  const plan = planUpdate(input, { ...context, createOnly });
   const configured = withLockRead(withConfig(plan, next, state.existing, run.brand), run, state);
   return withLegacyState(configured, plan.left, state, run.brand);
 }
