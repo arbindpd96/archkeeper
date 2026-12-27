@@ -17,7 +17,7 @@ export interface UpdateInput {
   readonly ownable: Ownable;
   /** Every file in a legacy state, hook or rules folder, while the project's state is under a legacy slug. */
   readonly legacyFiles?: readonly string[];
-  /** The files the project holds that a kit `.gitignore` block names, which the plan keeps ignored (decision 93). */
+  /** The files the project holds that a kit `.gitignore` block names, which the plan keeps ignored (#41). */
   readonly ignored?: readonly string[];
 }
 

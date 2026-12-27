@@ -42,7 +42,7 @@ export function stillIgnoring(body: string, present: ReadonlySet<string>): strin
 
 /**
  * Why a kit block that update or uninstall would take out of `path` stays: in `.gitignore`, while it ignores a file
- * the project holds (decision 93); undefined otherwise.
+ * the project holds (#41), so git status never shows that file; undefined otherwise.
  */
 export function ignoringBlock(path: string, body: string, present: ReadonlySet<string>): string | undefined {
   return path === GITIGNORE_FILE ? stillIgnoring(body, present) : undefined;

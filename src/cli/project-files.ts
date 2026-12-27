@@ -203,7 +203,7 @@ export function regularFiles(
 
 /**
  * The files the kit's `.gitignore` blocks name one by one that the project holds, such as `CLAUDE.local.md`: update
- * and uninstall keep each block that ignores one (decision 93). None without a lock.
+ * and uninstall keep each block that ignores one (#41). None without a lock.
  */
 export function presentIgnoreTargets(
   rootReal: string,

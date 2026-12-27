@@ -15,7 +15,7 @@ export const BLOCKS = ['alpha', 'beta', 'gamma'] as const;
 export const USER_FILE = `${TEST_BRAND.rulesDir}/mine.md`;
 /** The sidecar of the owned rule file. */
 export const RULE_SIDECAR = `rule.md${TEST_BRAND.sidecarSuffix}`;
-/** The kit's hook bundle, its key, and a group of the user's own that runs it too (decision 87). */
+/** The kit's hook bundle, its key, and a group of the user's own that runs it too. */
 export const GUARD = `${TEST_BRAND.hookDir}/guard.mjs`;
 const GUARD_KEY = hookKey('PreToolUse', GUARD);
 export const USER_GROUP = {

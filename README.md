@@ -211,7 +211,7 @@ Node.js 22.17+, 24.4+ or 26+ on your PATH, and Claude Code. It works on macOS, L
 <details>
 <summary><b>Can I run it in CI?</b></summary>
 <br>
-Yes. With <code>--yes</code>, <code>init</code>, <code>update</code> and <code>uninstall</code> ask no questions, and none of them waits for input without a terminal. Each exits 0 when it is done, 1 on an error or when cancelled, and 2 when it left something for you to review: a copy of the kit's version beside a file you changed, or, from <code>uninstall</code>, what you changed, which it kept. <code>npx archkeeper update --check</code> writes nothing and exits 1 when there is anything to update, 2 while a copy waits for review, and 0 when the project is current.
+Yes. With <code>--yes</code>, <code>init</code>, <code>update</code> and <code>uninstall</code> ask no questions, and none of them waits for input without a terminal. Each exits 0 when it is done, 1 on an error or when cancelled, and 2 when it left something for you to review: a copy of the kit's version beside a file you changed, or, from <code>uninstall</code>, what you changed, which it kept. <code>npx archkeeper update --check</code> writes nothing and exits 1 when there is anything to update, 2 while a copy of a kit file or block waits for review, and 0 when the project is current.
 </details>
 
 ## What's coming

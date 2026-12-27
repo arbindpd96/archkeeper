@@ -115,7 +115,7 @@ function expectEditsKeptUnlessForced({ edits, force, before, after }: Run): void
 const same = (left: object, right: object): boolean => JSON.stringify(left) === JSON.stringify(right);
 
 // The user's own group that runs the kit's bundle stays, but where it is the only one: nothing tells it from the
-// kit's group changed, so --force removes it (decision 87).
+// kit's group changed, so --force removes it (#41).
 function expectUserGroup({ change, edits, force, after }: Run): void {
   if (change.hook === 'none' || !edits.userGroup) return;
   const stays = !(force && edits.hook === 'delete');
