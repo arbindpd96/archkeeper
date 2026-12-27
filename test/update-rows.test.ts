@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fixtureCopy } from './helpers.js';
 import { runInit, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { configure, edit, kitWith, NEXT, read } from './update-helpers.js';
+import { configure, edit, kitWith, NEXT, read, SETTINGS } from './update-helpers.js';
 
 const WHY = '.claude/skills/why/SKILL.md';
 const SIDECAR = TEST_BRAND.sidecarSuffix;
@@ -48,5 +48,25 @@ describe("update's plan rows say what the apply does (#40, ADR-0014)", () => {
       `  kept      ${WHY}: the user changed it; ${WHY}${SIDECAR} was edited or is not the kit's, so it is left alone and the kit version is not offered; delete it once reviewed, and the next run offers the newest one\n`,
     );
     expect(result.stdout).not.toContain(`waits     ${WHY}${SIDECAR}`);
+  });
+
+  it('keeps a kit entry the user commented inside, though unchanged, rather than write the new version over it', async () => {
+    const dir = await initialised();
+    edit(dir, SETTINGS, (text) =>
+      text.replace('"matcher": "Bash",', '// Team decision: Bash only.\n      "matcher": "Bash",'),
+    );
+    const longer = {
+      version: '1.1.0',
+      catalog: kitWith({
+        'modules/safety/module.json': (text) =>
+          text.replace('guard-bash.mjs", "timeout": 10', 'guard-bash.mjs", "timeout": 20'),
+      }),
+    };
+    const result = await runUpdate(dir, ['--yes'], longer);
+    expect(result.code).toBe(0);
+    expect(read(dir, SETTINGS)).toContain('// Team decision: Bash only.');
+    expect(result.stdout).toContain(
+      `  kept      ${SETTINGS} hooks.PreToolUse ${TEST_BRAND.hookDir}/guard-bash.mjs: diverged: the kit has a new version, but the entry holds a comment, so it is kept as it is; delete the comment to take it\n`,
+    );
   });
 });

@@ -223,9 +223,9 @@ export function groupsOf(snapshot: ReadonlyMap<string, PathState>): object[] {
   return settingsOf(snapshot).hooks?.PreToolUse ?? [];
 }
 
-/** The MCP servers of `.mcp.json` in a snapshot. */
+/** The MCP servers of `.mcp.json` in a snapshot, which may hold comments. */
 export function serversOf(snapshot: ReadonlyMap<string, PathState>): Servers {
-  return (JSON.parse(textAt(snapshot, MCP_FILE)) as { mcpServers: Servers }).mcpServers;
+  return (parse(textAt(snapshot, MCP_FILE)) as { mcpServers: Servers }).mcpServers;
 }
 
 // Lines the user adds between the parts of AGENTS.md, which is always outside every block.

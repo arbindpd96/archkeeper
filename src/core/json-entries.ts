@@ -7,10 +7,10 @@ import {
   type Node,
   type ParseError,
   parseTree,
-  visit,
 } from 'jsonc-parser';
 import { MergeError } from './errors.js';
 import { contentHash } from './hash.js';
+import { type Comments, commentsOf, holdsComment, LENIENT, type Range } from './json-comments.js';
 import { lineAndColumn, parseErrorWords } from './json.js';
 import type { EntryKey } from './json-keys.js';
 import { hookArgument } from './render-json.js';
@@ -23,8 +23,6 @@ export interface FoundEntry {
   /** Several list items match a hook key and none hashes to the lock's base, so none is surely the kit's. */
   readonly ambiguous?: true;
 }
-
-const LENIENT = { allowTrailingComma: true, disallowComments: false, allowEmptyContent: false };
 
 function repeatedName(object: Node): Node | undefined {
   const names = new Set<unknown>();
@@ -190,37 +188,6 @@ export function formattingOf(text: string): FormattingOptions {
 export function editDocument(text: string, path: JSONPath, value: unknown, first = false): string {
   const options = { formattingOptions: formattingOf(text), ...(first ? { getInsertionIndex: () => 0 } : {}) };
   return applyEdits(text, modify(text, path, value, options));
-}
-
-type Range = readonly [from: number, to: number];
-
-function commentRanges(text: string): Range[] {
-  const comments: Range[] = [];
-  const onComment = (offset: number, length: number): void => {
-    comments.push([offset, offset + length]);
-  };
-  visit(text, { onComment }, LENIENT);
-  return comments;
-}
-
-/** A document's comments, as ranges and indexed by where each starts and ends, so a step over one is a lookup. */
-interface Comments {
-  readonly ranges: readonly Range[];
-  readonly ends: ReadonlyMap<number, number>;
-  readonly starts: ReadonlyMap<number, number>;
-}
-
-function commentsOf(text: string): Comments {
-  const ranges = commentRanges(text);
-  return {
-    ranges,
-    ends: new Map(ranges.map(([from, to]) => [from, to])),
-    starts: new Map(ranges.map(([from, to]) => [to, from])),
-  };
-}
-
-function holdsComment(comments: Comments, [from, to]: Range): boolean {
-  return comments.ranges.some(([start]) => start >= from && start < to);
 }
 
 // The offset of the first character at or after `at` that is neither white space nor part of a comment.

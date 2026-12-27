@@ -13,6 +13,10 @@ export interface Step {
 export const AMBIGUOUS =
   'diverged: several groups run this bundle and none is as the kit wrote it, so each is kept as it is';
 
+/** Why update keeps a kit entry the user commented inside, though unchanged, rather than write the kit's new version. */
+export const COMMENTED =
+  'diverged: the kit has a new version, but the entry holds a comment, so it is kept as it is; delete the comment to take it';
+
 /**
  * Decides one kit entry of a co-owned JSON file from three hashes (ADR-0014): the kit's entry now, the lock's `base`
  * and the entry in the file, each undefined where there is none.
