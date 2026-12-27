@@ -65,6 +65,9 @@ export interface MemoryView extends FolderView {
    * outside a repository, or undefined when git cannot be asked.
    */
   readonly ignored: (paths: readonly string[]) => ReadonlySet<string> | undefined;
-  /** Walks the project once, leaving out ignored folders, `.git`, the kit's state, dependencies and build output. */
+  /**
+   * Walks the project once, leaving out ignored folders, `.git`, the kit's state, dependencies and build output. Where
+   * git cannot be asked it enters ignored folders too, and it enters a submodule's, which only its own files name.
+   */
   readonly walk: () => ProjectWalk;
 }

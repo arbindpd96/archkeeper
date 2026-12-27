@@ -5,7 +5,8 @@ import { BYTE_ORDER_MARK, toLf } from './text.js';
 import { linesAt, type Offsets, type Span, visitPlaced, type WalkedToken } from './token-places.js';
 
 /** Claude Code 2.1.295 skips a memory file larger than this many bytes, imports and all (reference §2.1). */
-const MEMORY_FILE_BYTES = 4_194_304;
+/** The size past which Claude Code skips a memory file. */
+export const MEMORY_FILE_BYTES = 4_194_304;
 const FRONTMATTER = /^(---\s*\n([\s\S]*?)---)\s*\n?/;
 // Claude Code expands a frontmatter's `paths` recursively, so a self-referential value, which takes a YAML alias, or
 // a deeply nested one overflows its stack and it skips the file. A backslash escape could spell either in a key.

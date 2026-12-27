@@ -21,7 +21,8 @@ import { quoted } from '../core/text.js';
 import { type Ignored, ignoreTargets } from '../core/uninstall-ignore.js';
 import { SAFE_READ } from '../hooks/runtime/project.js';
 
-const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+/** Decodes UTF-8 text, keeping a byte-order mark, and throws where the bytes are not valid. */
+export const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 /** The status of a path without following a symlink, or undefined when nothing is there. */
 export function lstatOrUndefined(absolute: string): Stats | undefined {
@@ -58,6 +59,16 @@ function refused(relative: string, source: string, problem: string, hint = UNLIN
 
 function codeOf(error: unknown): string {
   return (error as NodeJS.ErrnoException).code ?? String(error);
+}
+
+/** Where a symlink leads, or undefined when that is nothing or a loop; throws when it cannot be looked up. */
+export function linkTarget(absolute: string): string | undefined {
+  try {
+    return realpathSync.native(absolute);
+  } catch (error) {
+    if (BROKEN_LINK.has(codeOf(error))) return undefined;
+    throw error;
+  }
 }
 
 // realpath fails on a symlink to a missing target or a loop, as in a dotfiles setup whose target is gone.
@@ -106,12 +117,13 @@ export function confinedPath(rootReal: string, relative: string, source: string)
 
 /**
  * Reads the bytes of a regular file without following a symlink or waiting on a FIFO, or returns undefined when
- * what it opens is not a regular file, such as a FIFO swapped in after an lstat.
+ * what it opens is not a regular file, such as a FIFO swapped in after an lstat, or holds over `maxBytes`.
  */
-export function readFileBytes(absolute: string): Buffer | undefined {
+export function readFileBytes(absolute: string, maxBytes = Infinity): Buffer | undefined {
   const descriptor = openSync(absolute, SAFE_READ);
   try {
-    return fstatSync(descriptor).isFile() ? readFileSync(descriptor) : undefined;
+    const stats = fstatSync(descriptor);
+    return stats.isFile() && stats.size <= maxBytes ? readFileSync(descriptor) : undefined;
   } finally {
     closeSync(descriptor);
   }

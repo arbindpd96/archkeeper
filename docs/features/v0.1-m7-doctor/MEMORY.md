@@ -21,6 +21,9 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 - 2026-12-27 (S1): a top-level token's place is noted as marked reads it, not found by searching for its raw text as #42 proposes, so a link reference definition that repeats an import never takes its line. Nested tokens are looked up inside their parent, without white space.
 - 2026-12-27 (S1, refines M3's "the static rules live in `test/static-rules.ts`"): the skill rules move to `src/core/skill-rules.ts`, so doctor and the static test share one list (ADR-0015); the settings, CLAUDE.md and agent rules stay in the test.
 - 2026-12-27 (S1): `loadedText` keeps the context budget's results but no longer rescans for each unclosed comment, since doctor reads files a hostile repository wrote.
+- 2026-12-27 (S2): in a view of the home folder, of a folder above it or of `~/.claude`, nothing at all is read, also when the project itself is one of these; `listing` and `real` still show what is there. Elsewhere a file whose real path is in `~/.claude` is not read, for a dotfiles repository that holds it.
+- 2026-12-27 (S2): `check-ignore` takes its paths as arguments, in batches, since `-z` needs `--stdin` and the hardened runner has none: adding it would grow the hook bundles, and `stop-check` is at its 30.0 kB cap. A path in a submodule counts as ignored for a finding, while the walk enters submodules, so that a script that lives in one is not called missing.
+- 2026-12-27 (S2): the walk's cap is 50,000 entries, which takes about 0.15 s; on this repo the walk takes about 0.09 s.
 
 ## Done
 
@@ -28,9 +31,13 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 
 - [x] S1: the skill rules and `loadedText` in core (b678fe4); `locatedImports`, the lexer's reasons and token places (eed3c28); the finding, the exit code, `MemoryView`, the report's `doctor` member and the exported helpers (the commit that adds this line). `npm run check` green before each commit. No changeset yet: it comes with the command (S6).
 
+- [x] S1 review fixes (0b1fe33): `FolderAbove.home`, `FolderView.listing`, `ProjectWalk.unread`, an import's `offset`, and no import given another's place.
+
+- [x] S2: `doctorView(rootReal, home)` in `src/cli/doctor-view.ts`, with `doctor-lookup.ts` and `doctor-walk.ts` (the commit that adds this line). Nothing in the CLI imports it before S6, so the tarball does not show its size yet.
+
 ## Next step
 
-S2 of #42: `src/cli/doctor-view.ts`, `doctorView(rootReal, home)`, which builds the `MemoryView` of `src/core/doctor/view.ts`. S3 then builds its line mapping on `visitPlaced` and `linesAt` (`src/core/token-places.ts`) rather than searching again.
+S3 of #42: `src/core/doctor/load-graph.ts`, `line-map.ts`, `fix-text.ts` and `memory-checks.ts` (MEM-01 to MEM-08 and MEM-19), on `MemoryView`. Build the line mapping on `visitPlaced` and `linesAt` (`src/core/token-places.ts`) rather than searching again. First the maintainer decides on the tarball's 300,000-byte cap (see Open questions).
 
 ## Gotchas / don't try again
 
@@ -43,3 +50,4 @@ S2 of #42: `src/cli/doctor-view.ts`, `doctorView(rootReal, home)`, which builds 
 ## Open questions
 
 - For the owner: confirm or change the three defaults above.
+- For the maintainer: the tarball will pass its 300,000-byte cap (ADR-0017) when S6 wires `doctor` in. S1 and S2 add about 8.2 kB, gzipped, that no command imports yet; with part A's tip at 291.8 kB (c91d846) that alone reaches about 301 kB, before S3 to S6.
