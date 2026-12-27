@@ -36,6 +36,8 @@ export interface PlanContext {
   readonly ownable?: Ownable;
   /** Hook scripts the plan keeps, though the kit no longer writes them, since a registration may still run them. */
   readonly held?: ReadonlyMap<string, string>;
+  /** The files the project holds that a kit `.gitignore` block names: a block that ignores one stays (decision 93). */
+  readonly ignored?: ReadonlySet<string>;
 }
 
 /** A reviewable install plan (#21): the operations, the bytes they write, and the lock to write last. */
@@ -110,6 +112,7 @@ interface Planning {
   readonly brand: Brand;
   readonly ownable: Ownable;
   readonly held: ReadonlyMap<string, string>;
+  readonly ignored: ReadonlySet<string>;
   readonly removed: ReadonlySet<string>;
   /** What a hook script holds once the plan is applied, known once the owned files are planned. */
   readonly script: (path: string) => ScriptState;
@@ -161,6 +164,7 @@ function planPath(input: Planning, path: string): PathOutcome {
       lock: lock.blocks.get(path),
       isRemoved,
       ownable,
+      ignored: input.ignored,
       brand,
     });
   }
@@ -274,6 +278,7 @@ export function planInstall(
     brand,
     ownable: context.ownable ?? (() => false),
     held: context.held ?? new Map(),
+    ignored: context.ignored ?? new Set(),
     script: () => 'other',
     removed,
     folded: foldedPaths(full.keys()),

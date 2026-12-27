@@ -4,6 +4,7 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -13,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { plannedWrites } from '../src/cli/apply-changes.js';
 import { install, planProject } from '../src/cli/install.js';
 import { PathSafetyError } from '../src/core/errors.js';
-import { canSymlink, tempDir, writeFiles } from './helpers.js';
+import { canSymlink, foldsCase, tempDir, writeFiles } from './helpers.js';
 import { filesUnder, fixtureTree, OPTIONS } from './install-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
@@ -34,6 +35,21 @@ describe('the kit state folders on disk', () => {
       expect(run).toThrow(`"${folder}": the kit state folder: is refused: it is a symlink`);
       expect(filesUnder(path.join(dir, 'vendor-cache'))).toEqual(['.gitignore']);
       expect(readFileSync(path.join(dir, 'AGENTS.md'), 'utf8')).toBe('# Mine\n');
+    },
+  );
+
+  it.runIf(foldsCase())(
+    'refuses local/ spelled Local/ on disk, where case does not count, before writing',
+    () => {
+      const dir = tempDir();
+      install(dir, fixtureTree(), OPTIONS);
+      renameSync(path.join(dir, STATE, 'local'), path.join(dir, STATE, 'Local'));
+      const before = filesUnder(dir);
+      const run = (): unknown => install(dir, fixtureTree(), OPTIONS);
+      expect(run).toThrow(
+        `"${STATE}/local": the kit state folder: is refused: it is spelled "Local" on disk`,
+      );
+      expect(filesUnder(dir)).toEqual(before);
     },
   );
 

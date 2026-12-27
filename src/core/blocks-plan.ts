@@ -10,6 +10,7 @@ import type { OpKind, Ownable, PathOutcome, PathState, PlanOp } from './plan-typ
 import type { RenderedEntry } from './render-tree.js';
 import { settledOp, sidecarAction, sidecarPath } from './sidecar.js';
 import { toLf } from './text.js';
+import { ignoringBlock } from './uninstall-ignore.js';
 
 /** Everything the planner knows about one blocks path. */
 export interface BlocksJob {
@@ -20,6 +21,8 @@ export interface BlocksJob {
   readonly lock: ReadonlyMap<string, BlockEntry> | undefined;
   readonly isRemoved: (blockId: string) => boolean;
   readonly ownable: Ownable;
+  /** The files the project holds that a `.gitignore` block may name: a block that ignores one stays. */
+  readonly ignored?: ReadonlySet<string>;
   readonly brand: Brand;
 }
 
@@ -144,19 +147,20 @@ function decide(job: BlocksJob, file: BlocksFile): Decision[] {
   return decisions;
 }
 
-// A dropped block stays, with the reason, while taking its lines out would change what the user's text imports.
+// A dropped block stays, with the reason, while taking its lines out would change what the user's text imports or
+// would put a file it ignores in git status.
 function guardedStrips(job: BlocksJob, file: BlocksFile, decisions: readonly Decision[]): Decision[] {
-  const change = importChange(
-    job.path,
-    file,
-    new Set(decisions.filter((d) => d.strip === true).map((d) => d.id)),
-  );
-  if (change === undefined) return [...decisions];
+  const strips = new Set(decisions.filter((d) => d.strip === true).map((d) => d.id));
+  const change = importChange(job.path, file, strips);
+  const parts = blockParts(file);
   const lock = resolvedLock(job);
+  const why = (id: string): string | undefined =>
+    change ?? ignoringBlock(job.path, parts.get(id)?.body ?? '', job.ignored ?? new Set());
   return decisions.map((decision) => {
-    if (decision.strip !== true) return decision;
+    const kept = decision.strip === true ? why(decision.id) : undefined;
+    if (kept === undefined) return decision;
     const entry = lock.get(decision.id);
-    const reason = `the kit no longer writes it, but ${change}; kept`;
+    const reason = `the kit no longer writes it, but ${kept}; kept`;
     return { id: decision.id, op: 'skip', reason, ...(entry === undefined ? {} : { entry }) };
   });
 }

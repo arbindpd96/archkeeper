@@ -1,14 +1,15 @@
-import { existsSync, unlinkSync } from 'node:fs';
+import { existsSync, renameSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { planInstall } from '../src/core/plan.js';
 import type { Ownable } from '../src/core/plan-types.js';
 import { UNINSTALL_REASONS as WHY } from '../src/core/uninstall-outcome.js';
 import { kitFolders, planUninstall } from '../src/core/uninstall-plan.js';
-import { fixtureCopy, writeFiles } from './helpers.js';
-import { runInit, runUninstall } from './init-helpers.js';
+import { commitFiles, fixtureCopy, foldsCase, git, writeFiles } from './helpers.js';
+import { filesUnder } from './install-helpers.js';
+import { KIT, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { applied, CONTEXT, fileEntry, snapshotOf, TEST_BRAND, treeOf } from './plan-fixtures.js';
-import { read } from './update-helpers.js';
+import { configure, read } from './update-helpers.js';
 
 const ALL: Ownable = () => true;
 const DECISIONS = 'docs/decisions.md';
@@ -76,6 +77,40 @@ describe('uninstall keeps the .gitignore block that ignores a file the project h
     const result = await runUninstall(dir, ['--yes']);
     expect(result.code).toBe(0);
     expect(existsSync(path.join(dir, '.gitignore'))).toBe(false);
+  });
+});
+
+describe('update keeps the .gitignore block that ignores a file the project holds (decision 93)', () => {
+  it('keeps and lists the block once the config leaves every module out, so git status never shows the file', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    git(dir, 'init', '-q', '-b', 'main');
+    commitFiles(dir, {}, { message: 'fixture' });
+    expect((await runInit(dir, ['--yes'])).code).toBe(0);
+    writeFiles(dir, { 'CLAUDE.local.md': '# My notes\n' });
+    configure(dir, { modules: { remove: [...KIT.modules.keys()] } });
+    const result = await runUpdate(dir, ['--yes']);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain(
+      `  kept      .gitignore base: the kit no longer writes it, but ${IGNORE_REASON}; kept\n`,
+    );
+    expect(read(dir, '.gitignore')).toContain('CLAUDE.local.md\n');
+    expect(git(dir, 'status', '--porcelain', '--untracked-files=all')).not.toContain('CLAUDE.local.md');
+    expect((await runUpdate(dir, ['--check'])).code).toBe(0);
+  });
+});
+
+describe.runIf(foldsCase())('the state folder spelled otherwise on disk (ADR-0014)', () => {
+  it('refuses uninstall while local/ is spelled Local/, so the backups and their ignore file stay', async () => {
+    const dir = await initialised();
+    const local = path.join(dir, TEST_BRAND.stateDir, 'local');
+    renameSync(local, path.join(dir, TEST_BRAND.stateDir, 'Local'));
+    const before = filesUnder(dir);
+    expect(before).toContain(`${TEST_BRAND.stateDir}/Local/.gitignore`);
+    expect(before.some((file) => file.startsWith(`${TEST_BRAND.stateDir}/Local/backup/`))).toBe(true);
+    const result = await runUninstall(dir, ['--yes']);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain('is refused: it is spelled "Local" on disk');
+    expect(filesUnder(dir)).toEqual(before);
   });
 });
 

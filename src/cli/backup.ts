@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto';
-import { readlinkSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { readdirSync, readlinkSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { ApplyError, PathSafetyError } from '../core/errors.js';
 import { exactHash } from '../core/hash.js';
+import { foldedPath } from '../core/paths.js';
 import type { PathState } from '../core/plan-types.js';
 import { compareText, quoted, toLf } from '../core/text.js';
 import { ensureFolder, writeAtomically } from './atomic-files.js';
@@ -51,15 +52,35 @@ function stateFolders(brand: Brand): string[] {
   return [...new Set(prefixes)];
 }
 
+// On macOS and Windows a folder spelled otherwise, such as `Local/` that a repository brought, is the same folder, but
+// the ignore line in `.gitignore` and uninstall's rule for the backups name only the kit's own spelling.
+function assertSpelled(relative: string, absolute: string): void {
+  const name = path.basename(absolute);
+  const names = readdirSync(path.dirname(absolute));
+  if (names.includes(name)) return;
+  const onDisk = names.find((entry) => foldedPath(entry) === foldedPath(name)) ?? name;
+  throw stateRefused(
+    relative,
+    `is refused: it is spelled ${quoted(onDisk)} on disk, and the kit keeps its state only in folders spelled as it names them`,
+    `rename ${quoted(onDisk)} to ${quoted(name)}, through another name first where case does not count, and run again`,
+  );
+}
+
 /**
- * Refuses a kit state folder (`<state dir>`, `local/`, `local/backup/` or `base/`) that is a symlink, a junction
- * or not a folder, before the kit reads or writes there: a link would put backups, which can hold copies of
- * ignored files with tokens, where neither ignore covers them, and let pruning delete files through it.
+ * Refuses a kit state folder (`<state dir>`, `local/`, `local/backup/` or `base/`) that is a symlink, a junction,
+ * not a folder or spelled otherwise on disk, before the kit reads or writes there: a link would put backups, which
+ * can hold copies of ignored files with tokens, where neither ignore covers them, and let pruning delete files
+ * through it, and another spelling would show them in git status and let uninstall delete them.
  */
 export function assertRealStateFolders(rootReal: string, brand: Brand): void {
   for (const relative of stateFolders(brand)) {
-    const stats = lstatOrUndefined(confinedPath(rootReal, relative, STATE_SOURCE));
-    if (stats === undefined || (stats.isDirectory() && !stats.isSymbolicLink())) continue;
+    const absolute = confinedPath(rootReal, relative, STATE_SOURCE);
+    const stats = lstatOrUndefined(absolute);
+    if (stats === undefined) continue;
+    if (stats.isDirectory() && !stats.isSymbolicLink()) {
+      assertSpelled(relative, absolute);
+      continue;
+    }
     const what = stats.isSymbolicLink() ? 'a symlink' : 'not a folder';
     throw stateRefused(
       relative,
