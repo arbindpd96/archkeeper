@@ -196,7 +196,7 @@ describe('update and the modules the config leaves out (#40, ADR-0014)', () => {
       `  kept      ${bundle}: the kit no longer writes it, but a hook registration in ${SETTINGS} still runs it; kept\n`,
     );
     expect(result.stdout).toContain(
-      `The stop check still runs "npm run test" before Claude stops: update keeps its hook while you have changed it or its registration in ${SETTINGS}; to turn it off now, set checks.stop under options.stop-check in ${CONFIG} to [], or delete that registration.`,
+      `The stop check still runs "npm run test" before Claude stops: update keeps its hook while a registration in ${SETTINGS} still runs it; to turn it off now, set checks.stop under options.stop-check in ${CONFIG} to [], or delete that registration.`,
     );
     expect(result.stdout).not.toContain('until update removes its hook');
   });

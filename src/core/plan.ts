@@ -57,6 +57,8 @@ export interface Plan {
    * an edit made after planning is never overwritten.
    */
   readonly expected: ReadonlyMap<string, string | null>;
+  /** Each hook script the plan keeps, though the kit no longer writes it, with the `HELD_REASONS` text of why. */
+  readonly held?: ReadonlyMap<string, string>;
 }
 
 /** What a path held as planned, for a plan's `expected`: the sha256 of a file's exact bytes, its kind, or null. */
@@ -286,5 +288,6 @@ export function planInstall(
   const paths = [...new Set([...full.keys(), ...lockPaths(previous)])].sort(compareText);
   const plan = assemble(planPaths(input, paths), previous, context, brand);
   const expected = new Map([...plan.writes.keys()].map((path) => [path, stateHash(snapshot.get(path))]));
-  return { ...plan, moves: [], blobs: blobContents(full, plan.lock), expected };
+  const held = context.held === undefined ? {} : { held: context.held };
+  return { ...plan, moves: [], blobs: blobContents(full, plan.lock), expected, ...held };
 }

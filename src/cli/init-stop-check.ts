@@ -4,6 +4,7 @@ import { UsageError } from '../core/errors.js';
 import { detectedTools } from '../core/format-tools.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { HELD_REASONS } from '../core/ownable.js';
+import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
 import { type Stack, STACKS } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { isStringList, quoted } from '../core/text.js';
@@ -160,35 +161,45 @@ function offStep(planned: Planned, where: string): string {
 }
 
 // Why the hook of a left-out stop check stays: init keeps what it installed, which update removes; update keeps it
-// while the user changed it or what runs it, or while settings it cannot read may still run it.
-type StillRuns = 'init' | 'changed' | 'unread';
+// while the user changed it, or while a registration in either settings file, or one it cannot read, may still run it.
+type StillRuns = 'init' | 'changed' | keyof typeof HELD_REASONS;
+
+const HELD_KEYS = Object.keys(HELD_REASONS) as (keyof typeof HELD_REASONS)[];
 
 function stillRunsWhy(planned: Planned, brand: Brand, updating: boolean): StillRuns {
   if (!updating) return 'init';
-  const bundle = `${brand.hookDir}/${MODULE}.mjs`;
-  const unread = planned.plan.ops.some((op) => op.path === bundle && op.reason.includes(HELD_REASONS.unread));
-  return unread ? 'unread' : 'changed';
+  const held = planned.plan.held?.get(`${brand.hookDir}/${MODULE}.mjs`);
+  return HELD_KEYS.find((key) => HELD_REASONS[key] === held) ?? 'changed';
 }
 
 function stillRunsStep(runs: string, where: string, why: StillRuns): string {
   const head = `The stop check still runs ${runs} before Claude stops`;
-  if (why === 'init') {
-    return `${head}, until update removes its hook; to turn it off now, set ${where} to [].`;
-  }
-  if (why === 'unread') {
-    return `${head}: update keeps its hook while ${SETTINGS_FILE} is not a file the kit reads, since a registration there may still run it; to turn it off now, set ${where} to [].`;
-  }
-  return `${head}: update keeps its hook while you have changed it or its registration in ${SETTINGS_FILE}; to turn it off now, set ${where} to [], or delete that registration.`;
+  const off = `to turn it off now, set ${where} to []`;
+  const keeps = (since: string, deleting = ''): string =>
+    `${head}: update keeps its hook while ${since}; ${off}${deleting}.`;
+  const unread = (file: string): string =>
+    keeps(`${file} is not a file the kit reads, since a registration there may still run it`);
+  const registered = (file: string): string =>
+    keeps(`a registration in ${file} still runs it`, ', or delete that registration');
+  const steps: Record<StillRuns, string> = {
+    init: `${head}, until update removes its hook; ${off}.`,
+    changed: keeps('you have changed it'),
+    registered: registered(SETTINGS_FILE),
+    registeredLocally: registered(LOCAL_SETTINGS_FILE),
+    unread: unread(SETTINGS_FILE),
+    unreadLocally: unread(LOCAL_SETTINGS_FILE),
+  };
+  return steps[why];
 }
 
 /**
  * The Next steps line while the stop-check module is in: the command it runs and where the config sets it, or, while
  * the config sets no `checks.stop`, that it runs nothing until one is set; none after a no, recorded as `[]`. While
- * the module is left out but the hook stays, the line says the command still runs: until update removes the hook,
- * after init, or, after update, while the user has changed it or its registration, or while the settings are not a
- * file the kit reads. A line that asks for an edit
- * names the option's place in full, `checks.stop under options.stop-check`, while the runs line keeps to one row of
- * the stop-check tape's 100 columns.
+ * the module is left out but the hook stays, the line says the command still runs: after init, until update removes
+ * the hook; after update, while the user has changed it, or while a registration in `.claude/settings.json` or
+ * `.claude/settings.local.json` runs it or that file is not one the kit reads, as the plan's held reason says. A
+ * line that asks for an edit names the option's place in full, `checks.stop under options.stop-check`, while the
+ * runs line keeps to one row of the stop-check tape's 100 columns.
  */
 export function stopCheckSteps(planned: Planned, brand: Brand, updating = false): string[] {
   const selected = planned.modules.includes(MODULE);
