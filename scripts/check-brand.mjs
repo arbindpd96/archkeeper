@@ -8,12 +8,16 @@ const BRAND_SOURCE = 'src/core/brand.ts';
 
 // The slug may appear only in the brand itself, package and release metadata (.changeset/ names the
 // package), generated output and docs, plus this repo's own dogfood setup: .claude/, the guard tests,
-// and the two tools that recognise its pragma.
+// the two tools that recognise its pragma, and what init writes here (#45): its state folder, its blocks in
+// the root .gitignore and .gitattributes, and the hook folder .prettierignore names.
 const ALLOWED_FILES = new Set([
   BRAND_SOURCE,
   'package.json',
   'package-lock.json',
   'LICENSE',
+  '.gitattributes',
+  '.gitignore',
+  '.prettierignore',
   'eslint.config.mjs',
   'scripts/check-comments.mjs',
   'test/guards.test.ts',
@@ -32,6 +36,7 @@ function isAllowed(file) {
   return (
     ALLOWED_FILES.has(file) ||
     ROOT_MARKDOWN.test(file) ||
+    file.startsWith(`${BRAND.stateDir}/`) ||
     ALLOWED_DIRECTORIES.some((directory) => directory.test(file))
   );
 }
