@@ -28,7 +28,10 @@ import {
 /** What uninstall plans from: the lock, the project as read, and the files of the state and kit folders. */
 export interface UninstallInput {
   readonly lock: Lock;
-  /** Each path the lock lists, and its sidecar, as read. */
+  /**
+   * The project as read: each path the lock lists with its sidecar, `.claude/settings.json` and `.mcp.json` with
+   * theirs, and `.claude/settings.local.json`, whose registrations keep the bundles they run.
+   */
   readonly snapshot: Snapshot;
   /** Every regular file of the state folder; all go but the backups, `local/.gitignore` and the lock, which goes last. */
   readonly state: readonly string[];
