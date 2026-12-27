@@ -1,4 +1,4 @@
-import { AI_ATTRIBUTION } from './.claude/hooks/attribution.mjs';
+import { AI_ATTRIBUTION } from './scripts/attribution.mjs';
 
 export default {
   extends: ['@commitlint/config-conventional'],

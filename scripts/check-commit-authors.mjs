@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { AI_ATTRIBUTION } from '../.claude/hooks/attribution.mjs';
+import { AI_ATTRIBUTION } from './attribution.mjs';
 import { exitWith, git, gitRevision } from './lib.mjs';
 
 const USAGE =
