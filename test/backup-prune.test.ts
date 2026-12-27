@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { install } from '../src/cli/install.js';
@@ -22,7 +22,7 @@ describe('backup pruning (#24)', () => {
     const first = changedRun(dir, 0);
     for (const name of FUTURE) {
       mkdirSync(path.join(dir, BACKUPS, name));
-      writeFileSync(path.join(dir, BACKUPS, name, 'manifest.json'), '{}\n');
+      writeFileSync(path.join(dir, BACKUPS, name, 'manifest.json'), '{}\n', { mode: 0o600 });
     }
     const runs = [first, changedRun(dir, 1), changedRun(dir, 2)];
     for (const run of runs) expect(existsSync(path.join(dir, run)), run).toBe(true);
@@ -45,7 +45,7 @@ describe('backup pruning (#24)', () => {
     const checkedOut = new Date(named + 120_000);
     for (const name of planted) {
       mkdirSync(path.join(dir, BACKUPS, name));
-      writeFileSync(path.join(dir, BACKUPS, name, 'manifest.json'), '{}\n');
+      writeFileSync(path.join(dir, BACKUPS, name, 'manifest.json'), '{}\n', { mode: 0o600 });
       utimesSync(path.join(dir, BACKUPS, name, 'manifest.json'), checkedOut, checkedOut);
     }
     changedRun(dir, 1);
@@ -55,4 +55,26 @@ describe('backup pruning (#24)', () => {
     expect(existsSync(path.join(dir, first))).toBe(false);
     expect(readdirSync(path.join(dir, BACKUPS)).filter((name) => planted.includes(name))).toEqual(planted);
   });
+
+  it.runIf(process.platform !== 'win32')(
+    'never counts a planted run whose manifest git checked out within a minute of its name, by its mode',
+    () => {
+      const dir = tempDir();
+      const first = changedRun(dir, 0);
+      const now = Date.now();
+      const planted = [1, 2].map(
+        (step) => `${new Date(now + step).toISOString().replace(/[-:.]/gu, '')}-00000000`,
+      );
+      for (const name of planted) {
+        mkdirSync(path.join(dir, BACKUPS, name));
+        const manifest = path.join(dir, BACKUPS, name, 'manifest.json');
+        writeFileSync(manifest, '{}\n');
+        chmodSync(manifest, 0o644);
+      }
+      changedRun(dir, 1);
+      changedRun(dir, 2);
+      expect(existsSync(path.join(dir, first))).toBe(true);
+      expect(readdirSync(path.join(dir, BACKUPS)).filter((name) => planted.includes(name))).toEqual(planted);
+    },
+  );
 });
