@@ -7,6 +7,8 @@ import { runScript, tempDir, writeFiles, type RunResult } from './helpers.js';
 const HOOK = `${BRAND.hookDir}/guard.mjs`;
 const HEALTHY = {
   printed: '1.2.0',
+  failures: 0,
+  error: 'npm error code ETARGET',
   initExit: 0,
   lock: { kit: { version: '1.2.0' }, files: { [HOOK]: {} }, blocks: { 'CLAUDE.md': {} } } as object,
   settings: {
@@ -23,7 +25,11 @@ const path = require('node:path');
 const kit = JSON.parse(readFileSync(path.join(__dirname, 'kit.json'), 'utf8'));
 const args = process.argv.slice(2);
 appendFileSync(path.join(__dirname, 'calls.log'), JSON.stringify({ args, cwd: process.cwd() }) + '\\n');
-if (args.includes('--version')) console.log(kit.printed);
+const tries = readFileSync(path.join(__dirname, 'calls.log'), 'utf8').split('\\n').length - 1;
+if (args.includes('--version') && tries <= kit.failures) {
+  console.error(kit.error);
+  process.exitCode = 1;
+} else if (args.includes('--version')) console.log(kit.printed);
 else if (args.includes('--json')) {
   console.log(JSON.stringify({ plan: [{ path: 'CLAUDE.md', ops: [{ kind: kit.secondPlan }] }] }));
 } else {
@@ -77,6 +83,31 @@ describe('registry-smoke', () => {
     }
   });
 
+  it.each(['ETARGET', 'E404'])('waits while npm answers %s, then runs offline on that download', (code) => {
+    const result = smoke({ failures: 2, error: `npm error code ${code}` }, ['1.2.0', '--retry-ms', '0']);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('yet (try 2 of 13)');
+    const offline = result.calls.map(({ args }) => args.includes('--offline'));
+    expect(offline).toEqual([false, false, false, ...Array.from({ length: 6 }, () => true)]);
+  });
+
+  it('asks for a re-run, not a rollback, when npm never lists the version', () => {
+    const result = smoke({ failures: 99 }, ['1.2.0', '--retry-ms', '0']);
+    expect(result.status).toBe(1);
+    expect(result.calls).toHaveLength(13);
+    expect(result.stderr).toContain('Re-run the failed jobs later.');
+    expect(result.stderr).not.toContain('Rollback');
+  });
+
+  it('fails at once on any other npm error', () => {
+    const result = smoke({ failures: 99, error: 'npm error code EINTEGRITY' }, ['1.2.0', '--retry-ms', '0']);
+    expect(result.status).toBe(1);
+    expect(result.calls).toHaveLength(1);
+    expect(result.stderr).toContain('EINTEGRITY');
+    expect(result.stderr).toContain('see Rollback');
+  });
+
   it('runs another package when one is given', () => {
     const { calls, status } = smoke({}, ['1.2.0', '--package', './kit.tgz']);
     expect(status).toBe(0);
@@ -106,9 +137,12 @@ describe('registry-smoke', () => {
     expect(result.stderr).toContain(problem);
   });
 
-  it.each([[[]], [['1.2.0', 'extra']], [['--tag', 'next']]])('rejects %j with usage', (args) => {
-    const result = smoke({}, args);
-    expect(result.status).toBe(2);
-    expect(result.stderr).toContain('Usage: node scripts/registry-smoke.mjs <version>');
-  });
+  it.each([[[]], [['1.2.0', 'extra']], [['--tag', 'next']], [['1.2.0', '--retry-ms', 'soon']]])(
+    'rejects %j with usage',
+    (args) => {
+      const result = smoke({}, args);
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain('Usage: node scripts/registry-smoke.mjs <version>');
+    },
+  );
 });
