@@ -37,6 +37,8 @@ The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never c
 
 5. **Verify.** The workflow polls the registry for an hour. Once you approve, it checks that npm serves exactly the files it built, runs `init --yes` from `archkeeper@X.Y.Z` on a copy of each example project on ubuntu (Node.js 22, 24 and 26), macOS and Windows (`scripts/registry-smoke.mjs`), and creates the GitHub Release from the CHANGELOG section. If you approved later, re-run only the **Wait for the approved publish** job. Re-running the whole workflow before you approve would stage the version a second time.
 
+   If a **Registry smoke** job fails, choose **Re-run failed jobs** first: npm can take a few minutes to list a new version everywhere. Follow [Rollback](#rollback) only if it fails again on a package that installs but is broken.
+
 ## Release candidates
 
 ```sh
@@ -73,12 +75,13 @@ The first release is published from your laptop, then tagged:
    diff "$packed/ci.sha256" "$packed/laptop.sha256" && echo "Same build"
    ```
 
-4. Log in only to stage and approve the packed tarball, then log out:
+4. Log in only to stage and approve the packed tarball, then log out. `npm stage publish` prints the stage id. Before you approve, check that `npm stage view <id>` shows the shasum `pack-release` printed in step 2; if it differs, run `npm stage reject <id>` instead:
 
    ```sh
    npm login
    npm stage publish "$packed/archkeeper-0.1.0-rc.0.tgz" --registry https://registry.npmjs.org/ \
      --access public --tag next --ignore-scripts
+   npm stage view <id>       # the shasum must match pack-release's
    npm stage approve <id>
    npm logout
    git checkout -- package.json
