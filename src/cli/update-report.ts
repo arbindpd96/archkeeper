@@ -8,7 +8,7 @@ import { sidecarPath } from '../core/sidecar.js';
 import { escapeUnprintable } from '../core/text.js';
 import type { ApplyResult } from './apply.js';
 import { condensedPlanLines, planLines, type Reporter, stateLines, verboseHintLines } from './init-report.js';
-import type { StyleFormat } from './output.js';
+import { jsonLine, type StyleFormat } from './output.js';
 import { LEFT_REASONS } from './update-legacy.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
@@ -156,5 +156,5 @@ export function printUpdateJson(
     nextSteps: [...ending.nextSteps],
     exitCode: ending.exitCode,
   };
-  run.session.context.output.stdout(`${escapeUnprintable(JSON.stringify(report))}\n`);
+  run.session.context.output.stdout(jsonLine(report));
 }

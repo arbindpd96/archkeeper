@@ -4,6 +4,7 @@ import { type PathSummary, type PlanRow, rowsByFolder, summarizePlan } from '../
 import type { PlanOp } from '../core/plan-types.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { compareText, escapeUnprintable } from '../core/text.js';
+import { jsonLine } from './output.js';
 import { UNINSTALL_REASONS, type Kept } from '../core/uninstall-outcome.js';
 import type { UninstallPlan } from '../core/uninstall-plan.js';
 import type { ApplyResult } from './apply.js';
@@ -134,5 +135,5 @@ export function printUninstallJson(
     applied: applied === null ? null : { ...applied, warnings: [...applied.warnings] },
     exitCode: ending.exitCode,
   };
-  run.session.context.output.stdout(`${escapeUnprintable(JSON.stringify(report))}\n`);
+  run.session.context.output.stdout(jsonLine(report));
 }
