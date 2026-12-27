@@ -1,3 +1,4 @@
+import { parse } from 'jsonc-parser';
 import { describe, expect, it } from 'vitest';
 import { slugNames } from '../src/core/brand.js';
 import { currentName, migrateLegacy, withCurrentMarkers } from '../src/core/legacy.js';
@@ -63,6 +64,27 @@ function migrated(): ReturnType<typeof migrateLegacy> {
     /^(\.oldkit|\.claude\/(hooks|rules)\/oldkit)\//.test(path),
   );
   return migrateLegacy({ lock, snapshot: files, files: listed, ownable: OWNABLE, brand: TEST_BRAND });
+}
+
+const GUARD = '.claude/hooks/acmekit/guard.mjs';
+
+interface Hooks {
+  hooks: { PreToolUse: { matcher?: string; hooks: { type?: string; command?: string; args: string[] }[] }[] };
+}
+
+// The settings with a group of the user's that runs the legacy guard bundle too, put before the kit's.
+function withUserGroup(settings: string): string {
+  const value = JSON.parse(settings) as Hooks;
+  const args = ['${CLAUDE_PROJECT_DIR}/.claude/hooks/oldkit/guard.mjs', '--mine'];
+  value.hooks.PreToolUse.unshift({ matcher: 'Bash', hooks: [{ type: 'command', command: 'node', args }] });
+  return `${JSON.stringify(value, null, 2)}\n`;
+}
+
+function migrateWith(
+  files: ReadonlyMap<string, PathState>,
+  lock = legacyProject().lock,
+): ReturnType<typeof migrateLegacy> {
+  return migrateLegacy({ lock, snapshot: files, files: [], ownable: OWNABLE, brand: TEST_BRAND });
 }
 
 describe('legacy names (ADR-0012)', () => {
@@ -195,6 +217,41 @@ describe('migrateLegacy (#40, ADR-0012)', () => {
     expect(migration.moves).toContainEqual({ from: 'AGENTS.md.oldkit-new', to: 'AGENTS.md.acmekit-new' });
     expect(migration.rewrites.get('AGENTS.md.acmekit-new')).toContain('<!-- acmekit:begin rules -->');
     expect(migration.left).toEqual([]);
+  });
+
+  it("moves only the kit's own registration when a user's group that runs the legacy bundle comes first", () => {
+    const { files } = legacyProject();
+    const settings = withUserGroup(textAt(files, SETTINGS_FILE).replace('"timeout": 20', '"timeout": 10'));
+    const migration = migrateWith(files.set(SETTINGS_FILE, { kind: 'file', content: settings }));
+    const groups = (parse(migration.rewrites.get(SETTINGS_FILE) ?? '') as Hooks).hooks.PreToolUse;
+    expect(groups.map((group) => group.hooks[0]?.args)).toEqual([
+      ['${CLAUDE_PROJECT_DIR}/.claude/hooks/oldkit/guard.mjs', '--mine'],
+      ['${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/guard.mjs'],
+    ]);
+    const tree = render([KIT], { stack: ['ts'] }, TEST_BRAND);
+    const plan = planInstall(tree, migration.snapshot, migration.lock, { ...CURRENT, ownable: OWNABLE });
+    expect(plan.ops.find((op) => op.entry === `hooks.PreToolUse ${GUARD}`)?.reason).toBe('unchanged');
+  });
+
+  it('moves no group, and keeps the legacy key, while several run the bundle and none is as the kit wrote it', () => {
+    const { lock, files } = legacyProject();
+    const settings = withUserGroup(textAt(files, SETTINGS_FILE));
+    const migration = migrateWith(files.set(SETTINGS_FILE, { kind: 'file', content: settings }));
+    expect(migration.rewrites.has(SETTINGS_FILE)).toBe(false);
+    const legacyKey = 'hooks.PreToolUse .claude/hooks/oldkit/guard.mjs';
+    expect(migration.lock?.json.get(SETTINGS_FILE)?.get(legacyKey)).toBe(
+      lock.json.get(SETTINGS_FILE)?.get(legacyKey),
+    );
+  });
+
+  it('renames no marker in a file the lock lists but no module could own a block of', () => {
+    const { lock, files } = legacyProject();
+    const notes = '# Notes\n<!-- oldkit:begin rules -->\nQuoted.\n<!-- oldkit:end rules -->\n';
+    files.set('docs/notes.md', { kind: 'file', content: notes });
+    const blocks = new Map(lock.blocks).set('docs/notes.md', new Map([['rules', { base: null }]]));
+    const migration = migrateWith(files, { ...lock, blocks });
+    expect(migration.rewrites.has('docs/notes.md')).toBe(false);
+    expect(migration.rewrites.has('AGENTS.md')).toBe(true);
   });
 
   it('changes nothing for a brand with no legacy slug', () => {

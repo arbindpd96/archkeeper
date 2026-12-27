@@ -1,17 +1,15 @@
-import type { JSONPath } from 'jsonc-parser';
 import { blocksText } from './block-removal.js';
 import { uneditedSidecar } from './blocks-plan.js';
 import { unwritableKitSidecar } from './blocks-unwritable.js';
 import { parseBlocks } from './blocks-file.js';
 import { type Brand, slugNames, type SlugNames } from './brand.js';
 import { contentHash } from './hash.js';
-import { editDocument, entryHash, entryValue, findEntry, parseDocument } from './json-entries.js';
 import { entryKey } from './json-keys.js';
+import { type MigratingSettings, moveRegistration } from './legacy-hooks.js';
 import type { BlockEntry, Lock, Removal } from './lock.js';
 import { SETTINGS_FILE } from './manifest-schema.js';
 import type { Move, Ownable, PathState, Snapshot } from './plan-types.js';
-import { hookArgument } from './render-json.js';
-import { BYTE_ORDER_MARK, isRecord } from './text.js';
+import { BYTE_ORDER_MARK } from './text.js';
 
 /** What a legacy install becomes under the current names, before planning (ADR-0012). */
 export interface LegacyMigration {
@@ -104,41 +102,6 @@ function mappedRemoval(removal: Removal, input: LegacyInput): Removal {
   };
 }
 
-// The JSON path of each `args` item of a hook entry that runs `argument`.
-function argumentPaths(value: unknown, argument: string): JSONPath[] {
-  const handlers: unknown[] = isRecord(value) && Array.isArray(value.hooks) ? value.hooks : [];
-  return handlers.flatMap((handler, index) => {
-    const args: unknown[] = isRecord(handler) && Array.isArray(handler.args) ? handler.args : [];
-    return args.flatMap((arg, at): JSONPath[] => (arg === argument ? [['hooks', index, 'args', at]] : []));
-  });
-}
-
-interface Settings {
-  text: string | undefined;
-  readonly keys: Map<string, string>;
-}
-
-// A kit hook registration keeps every change the user made to it: only the script it runs moves to the current
-// hook folder, and one still as the kit wrote it takes the hash of its new form, so it still reads as unchanged.
-function moveRegistration(settings: Settings, key: string, base: string, brand: Brand): void {
-  const { text } = settings;
-  const next = mappedKey(key, brand);
-  const found = text === undefined ? undefined : findEntry(parseDocument(SETTINGS_FILE, text), entryKey(key));
-  if (text === undefined || found === undefined) {
-    settings.keys.set(next, base);
-    return;
-  }
-  const script = entryKey(key).id;
-  let edited = text;
-  for (const path of argumentPaths(entryValue(text, found.node), hookArgument(script))) {
-    edited = editDocument(edited, [...found.path, ...path], hookArgument(currentName(script, brand)));
-  }
-  const moved = findEntry(parseDocument(SETTINGS_FILE, edited), entryKey(next));
-  settings.text = edited;
-  const unchanged = entryHash(found.node) === base && moved !== undefined;
-  settings.keys.set(next, unchanged ? entryHash(moved.node) : base);
-}
-
 // The settings text with its byte-order mark set apart, since jsonc-parser reads no mark.
 function settingsText(state: PathState | undefined): {
   readonly bom: string;
@@ -153,18 +116,26 @@ function migratedJson(input: LegacyInput, lock: Lock, rewrites: Map<string, stri
   const owned = lock.json.get(SETTINGS_FILE);
   if (owned === undefined) return lock.json;
   const { bom, text } = settingsText(input.snapshot.get(SETTINGS_FILE));
-  const settings: Settings = { text, keys: new Map() };
+  const settings: MigratingSettings = { text, keys: new Map() };
   for (const [key, base] of owned) {
-    const moves = mappedKey(key, input.brand) !== key && input.ownable(SETTINGS_FILE, key);
-    if (moves) moveRegistration(settings, key, base, input.brand);
+    const [next, script] = [mappedKey(key, input.brand), currentName(entryKey(key).id, input.brand)];
+    const moves = next !== key && input.ownable(SETTINGS_FILE, key);
+    if (moves) moveRegistration(settings, { key, base, next, script });
     else settings.keys.set(key, base);
   }
   if (settings.text !== undefined && settings.text !== text) rewrites.set(SETTINGS_FILE, bom + settings.text);
   return new Map(lock.json).set(SETTINGS_FILE, settings.keys);
 }
 
+// Only a file where a module could own one of the lock's blocks: the lock is untrusted, and a file of the user's
+// may quote a legacy marker.
+function blockOwned(input: LegacyInput, path: string, blocks: ReadonlyMap<string, BlockEntry>): boolean {
+  return [...blocks.keys()].some((id) => input.ownable(path, id));
+}
+
 function renamedMarkers(input: LegacyInput, lock: Lock, rewrites: Map<string, string>): void {
-  for (const path of lock.blocks.keys()) {
+  for (const [path, blocks] of lock.blocks) {
+    if (!blockOwned(input, path, blocks)) continue;
     const state = input.snapshot.get(path);
     if (state?.kind !== 'file') continue;
     const renamed = withCurrentMarkers(path, state.content, input.brand);
@@ -174,12 +145,12 @@ function renamedMarkers(input: LegacyInput, lock: Lock, rewrites: Map<string, st
 
 function mappedLock(input: LegacyInput, lock: Lock, json: Lock['json']): Lock {
   const rename = (path: string, owned: boolean): string => (owned ? currentName(path, input.brand) : path);
-  const blockOwned = (path: string, blocks: ReadonlyMap<string, BlockEntry>): boolean =>
-    [...blocks.keys()].some((id) => input.ownable(path, id));
   return {
     ...lock,
     files: new Map([...lock.files].map(([path, entry]) => [rename(path, input.ownable(path)), entry])),
-    blocks: new Map([...lock.blocks].map(([path, entry]) => [rename(path, blockOwned(path, entry)), entry])),
+    blocks: new Map(
+      [...lock.blocks].map(([path, entry]) => [rename(path, blockOwned(input, path, entry)), entry]),
+    ),
     json,
     removed: lock.removed.map((removal) => mappedRemoval(removal, input)),
   };
