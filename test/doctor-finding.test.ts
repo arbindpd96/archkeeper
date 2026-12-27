@@ -26,3 +26,12 @@ describe('doctorExitCode', () => {
     expect(doctorExitCode(findingsOf(found), true)).toBe(strict);
   });
 });
+
+describe('DoctorFinding', () => {
+  it('has no line without a file', () => {
+    const [finding] = findingsOf(['info']);
+    // @ts-expect-error -- a finding about the machine is on no line
+    const placeless: DoctorFinding = { ...finding, id: 'node', file: null, line: 3 };
+    expect(placeless.file).toBeNull();
+  });
+});

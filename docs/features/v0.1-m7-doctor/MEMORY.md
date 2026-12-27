@@ -36,7 +36,9 @@ S2 of #42: `src/cli/doctor-view.ts`, `doctorView(rootReal, home)`, which builds 
 
 - The Gotchas of [v0.1-m7-lifecycle](../v0.1-m7-lifecycle/MEMORY.md) hold here too.
 - `AGENTS_IMPORT` is a global regex: use it with `replace` or `matchAll`; `test` keeps its `lastIndex` between calls.
-- Where marked rewrites a link's text (`\]` to `]`), an import inside it is found by searching, so on odd texts its `raw` or line can be off (4 of 300,000 random texts).
+- Where marked rewrites a link's text (`\]` to `]`), an import inside it is found by a search within that token's own text, with and without each `\`. An import the search misses has no `offset`; its `raw` is `@` and the path, and its `line` is where that text starts, never the import before it (0 of 300,000 random texts misplaced).
+- One rare case stays wrong: the same path written first in a code span and then as an import, both inside such a link's text (``[a\]b\n`@b]c.md`\n@b\]c.md](u)``), gets the code span's line.
+- For S6: 8,000 link definitions (166 KB) take marked about 1.9 s to lex, as they did before part B, so one such file breaks the 1 s target for the memory checks.
 
 ## Open questions
 

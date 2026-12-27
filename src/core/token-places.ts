@@ -71,8 +71,23 @@ function offsetsOf(written: string, starts: Offsets, offsets: readonly number[])
   });
 }
 
-/** Called for each token in document order, a parent before its children; `offsets` works its places out when asked. */
-export type VisitPlaced = (token: WalkedToken, offsets: () => Offsets) => void;
+/** The part of the lexed text, from one offset up to another, that a token's text is somewhere in. */
+export interface Span {
+  readonly from: number;
+  readonly to: number;
+}
+
+/**
+ * Called for each token in document order, a parent before its children; `offsets` works its places out when asked.
+ * `span` starts at the token, or where the one before it ends when some of its text was not found, and ends with its
+ * parent.
+ */
+export type VisitPlaced = (token: WalkedToken, offsets: () => Offsets, span: Span) => void;
+
+function spanOf(scope: Compact, start: number): Span {
+  const last = scope.offsets[scope.text.length - 1] ?? -1;
+  return { from: scope.offsets[start] ?? last + 1, to: last + 1 };
+}
 
 function visitWithin(
   tokens: readonly WalkedToken[],
@@ -84,15 +99,12 @@ function visitWithin(
   for (const token of tokens) {
     const written = writtenText(token);
     const lines = linesIn(scope.text, written, cursor);
-    visit(token, () => offsetsOf(written, lines.starts, scope.offsets));
+    const first = lines.found ? lines.starts.find((place) => place !== undefined) : undefined;
+    const start = first ?? cursor;
+    visit(token, () => offsetsOf(written, lines.starts, scope.offsets), spanOf(scope, start));
     const children = [...(token.tokens ?? []), ...(token.items ?? [])];
     const inner = lines.found ? { ...scope, text: scope.text.slice(0, lines.end) } : scope;
-    const last = visitWithin(
-      children,
-      inner,
-      lines.starts.find((start) => start !== undefined) ?? cursor,
-      visit,
-    );
+    const last = visitWithin(children, inner, start, visit);
     cursor = Math.max(lines.end, last);
   }
   return cursor;

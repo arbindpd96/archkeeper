@@ -106,13 +106,47 @@ describe('locatedImports', () => {
     ['@Design\\ Docs/a.md#rules x', 'Design Docs/a.md', '@Design\\ Docs/a.md#rules'],
     ['@Design Docs/a.md', 'Design', '@Design'],
   ])('gives the word %j as written beside the path Claude Code reads', (text, path, raw) => {
-    expect(importsIn(text)).toEqual([{ path, raw, line: 1 }]);
+    expect(importsIn(text)).toEqual([{ path, raw, line: 1, offset: text.indexOf('@') }]);
   });
 
   it('gives both paths Claude Code reads at one word of a list item', () => {
     expect(placesIn('- @a.md*b*')).toEqual([
       ['a.md*b*', 1],
       ['a.md', 1],
+    ]);
+  });
+
+  it.each([
+    [
+      'escaped and plain brackets in one path',
+      '@docs/x.md\n\n[see @a[b]c\\]d.md](u)',
+      '@a[b]c\\]d.md](u)',
+      3,
+    ],
+    ['the same path before it', '@b].md\n\n[\\] @b\\].md](u)', '@b\\].md](u)', 3],
+    ['a later line of its link text found', '@x\n\n[@a\\]-\nb](u)', '@a\\]-', 3],
+    ['regex characters in the path', '@x\n\n[\\] @a.(b)+\\]](u)', '@a.(b)+\\]](u)', 3],
+  ])('finds an import marked unescaped, with %s', (_name, text, raw, line) => {
+    expect(importsIn(text).at(-1)).toMatchObject({ raw, line, offset: text.lastIndexOf('@') });
+  });
+
+  it('gives an import it cannot place its own text and line, never the import before it', () => {
+    const text = '@docs/x.md\n\n[a\\]b\n`@b]c.md`\n@b\\]c.md\n\\] @zz\\]](u)\n\n@y.md';
+    const imports = importsIn(text);
+    expect(imports[0]).toEqual({ path: 'docs/x.md', raw: '@docs/x.md', line: 1, offset: 0 });
+    expect(imports.at(-1)).toMatchObject({ path: 'y.md', offset: text.indexOf('@y') });
+    for (const { path, raw, line } of imports.slice(1, -1)) {
+      expect(raw.replaceAll('\\', '')).toContain(`@${path.slice(0, 2)}`);
+      expect(line).toBeGreaterThan(2);
+    }
+  });
+
+  it('gives each import its offset in the whole file with LF line ends', () => {
+    const text = '\uFEFF---\r\nname: a\r\n---\r\n@Design a @Design Docs/x.md';
+    const lf = text.replaceAll('\r\n', '\n');
+    expect(importsIn(text).map(({ path, offset }) => [path, offset])).toEqual([
+      ['Design', lf.indexOf('@')],
+      ['Design', lf.lastIndexOf('@')],
     ]);
   });
 
