@@ -1115,6 +1115,11 @@ Every feature in handoff §6, mapped to the phase where it ships.
   - The kit never rewrites user-written text without the user's approval of the exact diff. User-written text is everything ADR-0014 leaves to the user outside `.archkeeper/`: every byte outside the kit's markers in a blocks file, every JSON entry the kit does not own, and every file that is neither owned nor co-owned (a create-only doc is the user's once written). `.archkeeper/config.json` is not user-written text: users edit it by hand, but init writes it too (ADR-0014), and guided fixes never touch it.
   - Where the guided-fix skill lives is open (question F). The approval named a plugin skill in v0.2, but the plugin ships in v0.3 (ADR-0016).
   - Why: these problems appear mid-project and most of them fail silently; deterministic, offline findings can gate CI, which a model-run audit cannot; and a kit that edited user text unasked would lose the trust its never-overwrite contract earns.
+- **Doctor's exit code and scope.** The owner settled question D (2026-12-27).
+  - Warnings make `doctor` exit 1 only under `--strict`; errors always do.
+  - `doctor` may read folders above the project up to the git root, never in the home folder or above it.
+  - The private-file import, rule frontmatter and rule file-name checks (MEM-21 to MEM-23) stay in v0.2.
+  - v0.1 has no way to silence a finding. Adding an ignore list after 0.1.0 will need a config migration.
 
 ### Proposed defaults (we proceed with these unless the owner objects)
 
@@ -1133,17 +1138,19 @@ Every feature in handoff §6, mapped to the phase where it ships.
 | 11  | Authorship       | The maintainer authors every commit. CI may create GitHub Releases (not commits). Dependabot bumps keep `dependabot[bot]` authorship. Human contributors keep their own. AI attribution is never allowed. |
 | 12  | Grouped demos    | Small related items may share one README section and GIF (v0.4 UI rules, v0.6 skill groups, v0.7 stats and doctor checks, v0.8 integrations).                                                             |
 | 13  | Agent memory     | `.claude/agent-memory/` is gitignored unless the v0.3 ADR decides otherwise.                                                                                                                              |
+| 14  | Doctor scope     | `doctor` refuses in a project with neither config nor lock and names `init`. v0.2's audit mode lifts this.                                                                                                |
+| 15  | Claude version   | `doctor` runs `claude --version` with a timeout.                                                                                                                                                          |
+| 16  | Report format    | The `--json` reports carry no format version in v0.1.                                                                                                                                                     |
 
 ### Questions for the owner, asked when they become relevant
 
-| #   | Question                                                                                                                                                                                                                                                                                                                                                | Needed by |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| A   | Which soft-launch channel, and is "at least 5 external installs reporting back" the right bar for the public launch?                                                                                                                                                                                                                                    | v0.1 M9   |
-| B   | Benchmark: which API key, what monthly cap, how many runs per arm, and may raw transcripts be published?                                                                                                                                                                                                                                                | v0.2 M6   |
-| C   | Launch publicly at v0.3 (plugin, benchmark, design-tokens lite), or wait for live design sync in v0.4?                                                                                                                                                                                                                                                  | v0.3 M6   |
-| D   | Doctor memory-file checks: may warnings fail a run only under `--strict`? May doctor look above the project? Should the private-file import, rule frontmatter and rule file-name checks move into v0.1? How does a user silence a deliberate finding (a `config.json` ignore list changes the config schema, which costs a migration once 0.1.0 ships)? | v0.1 M7   |
-| E   | Guided fixes: how is approval of the exact diff enforced, and where does the backup go once the v0.3 plugin brings the skill to a repo without the kit?                                                                                                                                                                                                 | v0.2 M2   |
-| F   | Guided-fix skill: write it into the project in v0.2, as every kit skill is written until the v0.3 plugin, or wait for that plugin, which the approval's "plugin skill" names?                                                                                                                                                                           | v0.2 M2   |
+| #   | Question                                                                                                                                                                      | Needed by |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| A   | Which soft-launch channel, and is "at least 5 external installs reporting back" the right bar for the public launch?                                                          | v0.1 M9   |
+| B   | Benchmark: which API key, what monthly cap, how many runs per arm, and may raw transcripts be published?                                                                      | v0.2 M6   |
+| C   | Launch publicly at v0.3 (plugin, benchmark, design-tokens lite), or wait for live design sync in v0.4?                                                                        | v0.3 M6   |
+| E   | Guided fixes: how is approval of the exact diff enforced, and where does the backup go once the v0.3 plugin brings the skill to a repo without the kit?                       | v0.2 M2   |
+| F   | Guided-fix skill: write it into the project in v0.2, as every kit skill is written until the v0.3 plugin, or wait for that plugin, which the approval's "plugin skill" names? | v0.2 M2   |
 
 ### Owner actions (tracked as `owner-action` issues)
 
