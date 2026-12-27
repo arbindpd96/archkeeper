@@ -3,6 +3,7 @@ import type { Brand } from './brand.js';
 import type { Lock } from './lock.js';
 import { GITIGNORE_FILE } from './manifest-schema.js';
 import { pathSafetyProblem } from './path-safety.js';
+import { foldedPath } from './paths.js';
 import type { Snapshot } from './plan-types.js';
 import { compareText } from './text.js';
 
@@ -40,8 +41,10 @@ export function ignoreTargets(lock: Lock, snapshot: Snapshot, brand: Brand): Ign
   return [...new Map(targets.map((target) => [JSON.stringify(target), target])).values()];
 }
 
+// In folded case, as git matches names where case does not count; elsewhere that keeps a block it could take out.
 function ignores({ path, anywhere }: IgnoreTarget, present: string): boolean {
-  return present === path || (anywhere && present.endsWith(`/${path}`));
+  const [name, file] = [foldedPath(path), foldedPath(present)];
+  return file === name || (anywhere && file.endsWith(`/${name}`));
 }
 
 /**

@@ -41,6 +41,29 @@ describe('uninstall keeps the .gitignore block while a CLAUDE.local.md sits belo
     expect(git(dir, 'status', '--porcelain', '--untracked-files=all')).not.toContain('CLAUDE.local.md');
   });
 
+  it('keeps it for a name in another case, which git ignores where case does not count', async () => {
+    const dir = await committedInit();
+    git(dir, 'config', 'core.ignorecase', 'true');
+    writeFiles(dir, { 'src/api/claude.local.md': '# My notes\n' });
+    const result = await runUninstall(dir, ['--yes']);
+    expect(result.stdout).toContain(`  kept      .gitignore base: ${reasonFor('src/api/claude.local.md')}\n`);
+    expect(git(dir, 'status', '--porcelain', '--untracked-files=all')).not.toContain('claude.local.md');
+  });
+
+  it.each(['true', 'false'])(
+    'goes on past a name in another case to the exact one, with core.ignorecase %s',
+    async (ignoreCase) => {
+      const dir = await committedInit();
+      git(dir, 'config', 'core.ignorecase', ignoreCase);
+      writeFiles(dir, { 'a/claude.local.md': '# Notes\n', 'b/CLAUDE.local.md': '# My notes\n' });
+      const result = await runUninstall(dir, ['--yes']);
+      expect(result.stdout).toContain('it ignores a/claude.local.md and b/CLAUDE.local.md, which would show');
+      const status = git(dir, 'status', '--porcelain', '--untracked-files=all');
+      expect(status).not.toContain('b/CLAUDE.local.md');
+      expect(status.includes('a/claude.local.md')).toBe(ignoreCase === 'false');
+    },
+  );
+
   it.runIf(process.platform !== 'win32' && process.getuid?.() !== 0)(
     'keeps it while a folder the search cannot read may hold one',
     async () => {

@@ -226,7 +226,7 @@ function searchedEntries(rootReal: string, folder: string): Dirent[] | undefined
 function searchedFolder(
   entries: readonly Dirent[],
   folder: string,
-  names: ReadonlySet<string>,
+  names: ReadonlyMap<string, string>,
   stateDir: string,
 ): Searched {
   const at = (name: string): string => (folder === '' ? name : `${folder}/${name}`);
@@ -237,18 +237,21 @@ function searchedFolder(
   return { found, below };
 }
 
-// The project paths, in any folder, named one of `names`, found breadth first until each name has one; past the
-// folder cap, or at a folder it cannot read, each name not found yet counts as present at the root.
+// The project paths, in any folder, named one of `names` in any case, found breadth first until each name has one
+// spelled exactly so, since where case counts git ignores only that one; past the folder cap, or at a folder it
+// cannot read, each name not found yet counts as present at the root.
 function nestedNames(rootReal: string, names: readonly string[], stateDir: string): string[] {
-  const wanted = new Set(names.map(foldedPath));
+  const wanted = new Map(names.map((name) => [foldedPath(name), name]));
   const found: string[] = [];
   const queue = [''];
   for (let read = 0; queue.length > 0 && wanted.size > 0; read += 1) {
     const folder = queue.shift() ?? '';
     const entries = read < SEARCHED_FOLDERS ? searchedEntries(rootReal, folder) : undefined;
-    if (entries === undefined) return [...found, ...names.filter((name) => wanted.has(foldedPath(name)))];
+    if (entries === undefined) return [...found, ...wanted.values()];
     const searched = searchedFolder(entries, folder, wanted, stateDir);
-    for (const file of searched.found) wanted.delete(foldedPath(path.posix.basename(file)));
+    for (const name of searched.found.map((file) => path.posix.basename(file))) {
+      if (wanted.get(foldedPath(name)) === name) wanted.delete(foldedPath(name));
+    }
     found.push(...searched.found);
     queue.push(...searched.below);
   }
