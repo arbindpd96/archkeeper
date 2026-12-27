@@ -97,7 +97,7 @@ const LOCK = {
   [RULE_KEY]: hashOf('Read(**/.env)'),
 };
 
-describe("update's JSON removals keep every comment beside the entry (#40, decision 72)", () => {
+describe("update's JSON removals keep every comment beside the entry (#40)", () => {
   it("drops a left-out module's group, `$schema` kept, and the comment between it and the user's group stays", () => {
     const text = written(plan(SETTINGS_TEXT, LOCK));
     expect(text).toContain('      // Team rule: our own Stop hook, reviewed in PRs.\n');
@@ -156,7 +156,7 @@ describe("update's JSON removals keep every comment beside the entry (#40, decis
   });
 });
 
-describe("a user's own group that runs a kit bundle ahead of the kit's (decision 35)", () => {
+describe("a user's own group that runs a kit bundle ahead of the kit's (#40, #41)", () => {
   const userGroup = { matcher: 'Bash', ...groupOf(GUARD, 30) };
   const settings = { $schema: SCHEMA, hooks: { PreToolUse: [userGroup, groupOf(GUARD)] } };
   const text = `${JSON.stringify(settings, null, 2)}\n`;
@@ -186,7 +186,7 @@ describe("a user's own group that runs a kit bundle ahead of the kit's (decision
   });
 });
 
-describe("a user's own group ahead of a kit group the user changed or deleted (decisions 35 and 87)", () => {
+describe("a user's own group ahead of a kit group the user changed or deleted (#40, #41)", () => {
   const userGroup = { matcher: 'Bash', ...groupOf(GUARD, 5) };
   const lock = { $schema: hashOf(SCHEMA), [GUARD_KEY]: hashOf(groupOf(GUARD, 30)) };
   const textOf = (groups: readonly object[]): string =>

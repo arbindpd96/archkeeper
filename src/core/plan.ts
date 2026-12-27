@@ -36,7 +36,7 @@ export interface PlanContext {
   readonly ownable?: Ownable;
   /** Hook scripts the plan keeps, though the kit no longer writes them, since a registration may still run them. */
   readonly held?: ReadonlyMap<string, string>;
-  /** The files the project holds that a kit `.gitignore` block names: a block that ignores one stays (decision 93). */
+  /** The files the project holds that a kit `.gitignore` block names: a block that ignores one stays (#41). */
   readonly ignored?: ReadonlySet<string>;
 }
 

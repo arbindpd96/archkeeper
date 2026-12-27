@@ -82,7 +82,7 @@ describe('uninstall keeps the .gitignore block that ignores a file the project h
   });
 });
 
-describe('update keeps the .gitignore block that ignores a file the project holds (decision 93)', () => {
+describe('update keeps the .gitignore block that ignores a file the project holds (#40, #41)', () => {
   it('keeps and lists the block once the config leaves every module out, so git status never shows the file', async () => {
     const { dir } = fixtureCopy('ts-app');
     git(dir, 'init', '-q', '-b', 'main');

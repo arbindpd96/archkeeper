@@ -141,7 +141,7 @@ describe('update --restore refuses what it cannot do (#40)', () => {
     [['--restore', '../outside.md'], '--restore: "../outside.md": is refused: it '],
     [
       ['--restore', 'docs/other.md'],
-      '"docs/other.md": --restore: is no path the kit writes with this config',
+      '--restore: "docs/other.md": is no path the kit writes with this config',
     ],
   ])('refuses update %j, and writes nothing', async (args, problem) => {
     const dir = await initialised();

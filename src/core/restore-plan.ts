@@ -32,7 +32,7 @@ function removalKey(path: string, blockId = '', key = ''): string {
 }
 
 function refused(path: string, problem: string, hint: string): UsageError {
-  return new UsageError({ file: quoted(path), location: '--restore', problem, hint });
+  return new UsageError({ file: '--restore', location: quoted(path), problem, hint });
 }
 
 function nothing(path: string): PathOutcome {
@@ -103,7 +103,7 @@ function scriptOf(job: Restoring): (path: string) => ScriptState {
 }
 
 // The kit entries missing while the lock owns them or `removed[]` lists them; `$schema`, which serves the entries,
-// comes back beside them, never alone (decision 54).
+// comes back beside them, never alone (ADR-0014's `--restore`).
 function entriesBack(
   job: Restoring,
   owned: ReadonlyMap<string, string>,
