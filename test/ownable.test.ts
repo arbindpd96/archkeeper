@@ -182,6 +182,18 @@ describe('keepingRegisteredScripts', () => {
     ]);
   });
 
+  it('keeps a script that an argument of a node handler names by its relative path, in either settings file', () => {
+    const handler = { type: 'command', command: 'node', args: ['--no-warnings', script] };
+    const relative = JSON.stringify({ hooks: { PreToolUse: [{ hooks: [handler] }] } });
+    expect([
+      ...keepingRegisteredScripts(dropping, snapshotOf({ [SETTINGS_FILE]: relative }), TEST_BRAND),
+    ]).toEqual([[script, HELD_REASONS.registered]]);
+    const local = snapshotOf({ [LOCAL_SETTINGS_FILE]: relative });
+    expect([...keepingRegisteredScripts(dropping, local, TEST_BRAND)]).toEqual([
+      [script, HELD_REASONS.registeredLocally],
+    ]);
+  });
+
   it('keeps nothing when no registration runs a script the plan deletes', () => {
     expect(keepingRegisteredScripts(dropping, snapshotOf(), TEST_BRAND).size).toBe(0);
     const empty = snapshotOf({ [SETTINGS_FILE]: '{}', [LOCAL_SETTINGS_FILE]: '{}' });
