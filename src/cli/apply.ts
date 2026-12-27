@@ -200,11 +200,12 @@ function prunedAlone(rootReal: string, plan: Applicable, brand: Brand): ApplyRes
   };
 }
 
-// Runs are named by UTC time to the millisecond, so they sort by age; this run's own backup is never pruned.
+// Runs are named by UTC time to the millisecond, so they sort by age; this run's own backup is never pruned, and only
+// runs named before it count, so run folders a cloned repository dates in the future never push out the real ones.
 function pruneBackups(rootReal: string, brand: Brand, current: string): string[] {
   const folder = confinedPath(rootReal, backupsFolder(brand), 'the kit backup folder');
   const older = folderEntries(folder)
-    .filter((name) => RUN_ID.test(name) && name !== current)
+    .filter((name) => RUN_ID.test(name) && compareText(name, current) < 0)
     .sort(compareText);
   return older.slice(0, Math.max(0, older.length - (KEPT_BACKUPS - 1))).flatMap((name) => {
     const run = path.join(folder, name);
