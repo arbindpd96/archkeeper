@@ -102,16 +102,28 @@ function scriptOf(job: Restoring): (path: string) => ScriptState {
   };
 }
 
-function restoredJson(job: Restoring, gone: (key: string) => boolean): PathOutcome {
-  const { path, state, brand } = job;
-  const content = state?.content;
+// The kit entries missing while the lock owns them or `removed[]` lists them; `$schema`, which serves the entries,
+// comes back beside them, never alone (decision 54).
+function entriesBack(
+  job: Restoring,
+  owned: ReadonlyMap<string, string>,
+  gone: (key: string) => boolean,
+): Set<string> {
+  const content = job.state?.content;
   const text = content?.startsWith(BYTE_ORDER_MARK) === true ? content.slice(1) : content;
-  const root = text === undefined ? undefined : parseDocument(path, text);
+  const root = text === undefined ? undefined : parseDocument(job.path, text);
   const present = (key: string): boolean =>
     root !== undefined && findEntry(root, entryKey(key)) !== undefined;
+  const restorable = (key: string): boolean => !present(key) && (owned.has(key) || gone(key));
+  const back = new Set(job.entries.flatMap((entry) => entry.keys ?? []).filter(restorable));
+  if (back.size > 0 && restorable(SCHEMA_KEY)) back.add(SCHEMA_KEY);
+  return back;
+}
+
+function restoredJson(job: Restoring, gone: (key: string) => boolean): PathOutcome {
+  const { path, state, brand } = job;
   const owned = job.lock.json.get(path) ?? new Map<string, string>();
-  const keys = job.entries.flatMap((entry) => entry.keys ?? []);
-  const back = new Set(keys.filter((key) => !present(key) && (owned.has(key) || gone(key))));
+  const back = entriesBack(job, owned, gone);
   if (back.size === 0) return nothing(path);
   const entries = job.entries.map((entry) => ({
     ...entry,
