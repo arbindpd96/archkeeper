@@ -74,9 +74,7 @@ describe('check-release', () => {
     expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('ready to stage fixture-kit@1.2.0 (dist-tag latest)');
-    expect(result.outputs).toBe(
-      'name=fixture-kit\nversion=1.2.0\nbin=fixture-kit\nprerelease=false\ndist-tag=latest\n',
-    );
+    expect(result.outputs).toBe('name=fixture-kit\nversion=1.2.0\nprerelease=false\ndist-tag=latest\n');
   });
 
   it('stages a prerelease under the next dist-tag', () => {
