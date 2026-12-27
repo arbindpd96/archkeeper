@@ -7,6 +7,7 @@ import { planInstall } from '../src/core/plan.js';
 import type { PathState } from '../src/core/plan-types.js';
 import { planUpdate } from '../src/core/update-plan.js';
 import { applied, CONTEXT, TEST_BRAND, TEST_KIT, textAt } from './plan-fixtures.js';
+import { leftRule, ownableOf } from './update-catalog.js';
 import {
   BLOCKS,
   blockBody,
@@ -23,7 +24,6 @@ import {
   kitTree,
   notesText,
   outsideLines,
-  OWNABLE,
   OWNED,
   project,
   RULE_SIDECAR,
@@ -81,7 +81,7 @@ function updated(
   const installed = applied(project({}), first);
   const before = edited(installed, edits);
   if (commented) withEntryComments(before);
-  const input = { tree: kitTree(change, 2), snapshot: before, lock: first.lock, ownable: OWNABLE };
+  const input = { tree: kitTree(change, 2), snapshot: before, lock: first.lock, ownable: ownableOf(change) };
   const plan = planUpdate(input, CONTEXT);
   const deleted = edits.deleteRule ? denyOf(installed)[0] : undefined;
   const after = applied(before, plan);
@@ -170,10 +170,12 @@ function expectKitGroup({ change, edits, commented, after }: Run): void {
   if (edits.hook === 'delete') expect(groups).toEqual(edits.userGroup ? [USER_GROUP] : []);
 }
 
+// A rule the next version drops goes while unchanged only where it retires the rule; one it does not retire stays.
 function expectKitEntries({ change, edits, commented, deleted, after }: Run): void {
   const deny = denyOf(after);
   for (const rule of RULES) {
-    expect(deny.includes(rule), rule).toBe(change.v2Rules.includes(rule) && rule !== deleted);
+    const kit = change.v2Rules.includes(rule) || leftRule(change, rule);
+    expect(deny.includes(rule), rule).toBe(kit && rule !== deleted);
   }
   if (!edits.divergeServer) expect(serversOf(after).docs?.url).toBe(serverUrl(change, commented ? 1 : 2));
 }
@@ -216,7 +218,8 @@ describe('update through a kit change (#40, ADR-0014)', () => {
         const run = updated(change, edits, commented);
         const read = readLock(run.lockText, TEST_KIT, TEST_BRAND);
         if (read.conflicted) throw new Error('the lock text holds conflict markers');
-        const input = { tree: kitTree(change, 2), snapshot: run.after, lock: read.lock, ownable: OWNABLE };
+        const ownable = ownableOf(change);
+        const input = { tree: kitTree(change, 2), snapshot: run.after, lock: read.lock, ownable };
         const again = planUpdate(input, CONTEXT);
         expect(again.ops.filter((op) => op.kind !== 'skip')).toEqual([]);
         expect([again.writes.size, again.moves.length]).toEqual([0, 0]);

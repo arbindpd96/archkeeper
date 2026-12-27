@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { parse } from 'jsonc-parser';
 import { parseBlocks } from '../src/core/blocks-file.js';
 import { SETTINGS_FILE, MCP_FILE } from '../src/core/manifest-schema.js';
-import type { Ownable, PathState } from '../src/core/plan-types.js';
+import type { PathState } from '../src/core/plan-types.js';
 import { hookArgument, hookKey } from '../src/core/render-json.js';
 import type { RenderedEntry, RenderTree } from '../src/core/render-tree.js';
 import { blockEntry, denyEntry, fileEntry, snapshotOf, TEST_BRAND, textAt, treeOf } from './plan-fixtures.js';
@@ -37,6 +37,7 @@ export const kitChange = fc.record({
   delta: fc.boolean(),
   v1Rules: fc.subarray(RULES),
   v2Rules: fc.subarray(RULES),
+  retire: fc.boolean(),
   server: fc.boolean(),
   notes: fc.boolean(),
   hook: fc.constantFrom('none', 'same', 'changed'),
@@ -106,20 +107,6 @@ export function kitTree(change: KitChange, version: 1 | 2): RenderTree {
     [MCP_FILE, serverEntry(serverUrl(change, version))],
   );
 }
-
-const KIT_FILES = new Set(['rule.md', 'notes.md', 'gone.md', 'old.md', 'new.md', GUARD]);
-const KIT_BLOCKS = new Set([...BLOCKS, 'delta', 'base-blobs']);
-
-/** What the catalog of both versions could own, as `catalogOwnable` would build it. */
-export const OWNABLE: Ownable = (path, entry) => {
-  if (entry === undefined) return KIT_FILES.has(path);
-  if (path === 'AGENTS.md' || path === '.gitattributes') return KIT_BLOCKS.has(entry);
-  if (path === MCP_FILE) return entry === 'mcpServers docs';
-  return (
-    path === SETTINGS_FILE &&
-    (entry === '$schema' || entry === GUARD_KEY || RULES.some((rule) => entry === `permissions.deny ${rule}`))
-  );
-};
 
 const userLine = fc
   .tuple(fc.nat(9999), fc.stringMatching(/^[a-z ]{0,12}$/))

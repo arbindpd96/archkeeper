@@ -42,12 +42,13 @@ function addBundles(owned: Owned, bundles: readonly string[]): void {
   }
 }
 
-function addJsonKeys(owned: Owned, manifest: ModuleManifest): void {
+type Rules = Readonly<Partial<Record<(typeof PERMISSION_LISTS)[number], readonly string[] | undefined>>>;
+
+function addJsonKeys(owned: Owned, rules: Rules, servers: readonly string[]): void {
   for (const list of PERMISSION_LISTS) {
-    const rules = manifest.permissions[list] ?? [];
-    for (const rule of rules) addEntry(owned, SETTINGS_FILE, permissionKey(list, rule));
+    for (const rule of rules[list] ?? []) addEntry(owned, SETTINGS_FILE, permissionKey(list, rule));
   }
-  for (const server of manifest.mcpServers) addEntry(owned, MCP_FILE, `mcpServers ${server.name}`);
+  for (const server of servers) addEntry(owned, MCP_FILE, `mcpServers ${server}`);
 }
 
 function addModule(owned: Owned, manifest: ModuleManifest, brand: Brand): void {
@@ -57,9 +58,12 @@ function addModule(owned: Owned, manifest: ModuleManifest, brand: Brand): void {
     if (entry.strategy === 'owned' || entry.strategy === 'create-only') owned.files.add(target(entry.to));
     if (entry.strategy === 'create-only') owned.createOnly.add(target(entry.to));
   }
-  for (const block of manifest.blocks) addEntry(owned, target(block.file), block.id);
+  const { retiredEntries: gone } = manifest;
+  for (const block of [...manifest.blocks, ...gone.blocks]) addEntry(owned, target(block.file), block.id);
   if (manifest.gitignore.length > 0) addEntry(owned, GITIGNORE_FILE, manifest.id);
-  addJsonKeys(owned, manifest);
+  const servers = manifest.mcpServers.map((server) => server.name);
+  addJsonKeys(owned, manifest.permissions, servers);
+  addJsonKeys(owned, gone.permissions, gone.mcpServers);
   const retired = manifest.retired.map(target);
   for (const path of retired) owned.files.add(path);
   const hooks = manifest.hooks.map((hook) => hookScriptPath(hook.script, brand));
@@ -68,9 +72,10 @@ function addModule(owned: Owned, manifest: ModuleManifest, brand: Brand): void {
 
 /**
  * Whether the kit could own a path, block or JSON entry (ADR-0014: the lock is untrusted), from every module of the
- * catalog, selected or not: its owned and create-only targets, hook bundles, blocks, permission rules, MCP servers
- * and retired files, each bundle's registration on any event, the kit's `$schema` and `base-blobs` block, and the
- * same under each legacy slug's names. update and uninstall delete or change nothing else the lock lists.
+ * catalog, selected or not: its owned and create-only targets, hook bundles, blocks, permission rules, MCP servers,
+ * retired files and retired entries, each bundle's registration on any event, the kit's `$schema` and `base-blobs`
+ * block, and the same under each legacy slug's names. update and uninstall delete or change nothing else the lock
+ * lists.
  */
 export function catalogOwnable(manifests: readonly ModuleManifest[], brand: Brand = BRAND): Ownable {
   const owned = catalogOwned(manifests, brand);

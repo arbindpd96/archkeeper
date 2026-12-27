@@ -431,6 +431,72 @@
         "pattern": "^(?:[\\w. /-]|\\{\\{[^{}]*\\}\\})*$"
       }
     },
+    "retiredEntries": {
+      "default": {
+        "blocks": [],
+        "permissions": {},
+        "mcpServers": []
+      },
+      "description": "Blocks, permission rules and MCP servers the module wrote in an earlier kit version: update removes each while the user has not changed it (ADR-0014).",
+      "type": "object",
+      "properties": {
+        "blocks": {
+          "default": [],
+          "description": "Blocks the module wrote in an earlier kit version, by file and id.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string",
+                "pattern": "^(?:[\\w. /-]|\\{\\{[^{}]*\\}\\})*$"
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+              }
+            },
+            "required": [
+              "file",
+              "id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "permissions": {
+          "default": {},
+          "description": "Permission rules the module added to .claude/settings.json in an earlier kit version, by list.",
+          "type": "object",
+          "properties": {
+            "ask": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z][\\w-]*(?:\\(.+\\))?$"
+              }
+            },
+            "deny": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z][\\w-]*(?:\\(.+\\))?$"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "mcpServers": {
+          "default": [],
+          "description": "MCP servers the module wrote to .mcp.json in an earlier kit version, by name.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "blocks": {
       "default": [],
       "description": "Managed blocks rendered from templates into files declared with the blocks strategy.",

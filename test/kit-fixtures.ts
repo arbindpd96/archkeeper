@@ -55,6 +55,11 @@ export function richManifest(): ManifestData {
       { to: '.mcp.json', strategy: 'json', target: 'project' },
     ],
     retired: ['{{brand.hookDir}}/old-guard.mjs', '.claude/skills/old-why/SKILL.md'],
+    retiredEntries: {
+      blocks: [{ file: 'CLAUDE.md', id: 'old-rules' }],
+      permissions: { ask: ['Bash(git push:*)'], deny: ['Bash(git push -f:*)'] },
+      mcpServers: ['old-docs'],
+    },
     blocks: [{ file: 'AGENTS.md', id: 'rules', template: 'agents.md' }],
     hooks: [
       {

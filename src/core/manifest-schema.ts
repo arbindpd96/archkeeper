@@ -1,5 +1,5 @@
 import * as z from 'zod/mini';
-import { mcpServerSchema } from './mcp-schema.js';
+import { mcpServerSchema, serverName } from './mcp-schema.js';
 import { hasControlCharacter } from './paths.js';
 import {
   described,
@@ -127,6 +127,21 @@ const permissions = z.strictObject({
   deny: z.optional(z.array(rule)),
 });
 
+const retiredEntries = z.strictObject({
+  blocks: listOf(
+    z.strictObject({ file: targetPath, id: kebabId }),
+    'Blocks the module wrote in an earlier kit version, by file and id.',
+  ),
+  permissions: described(
+    z._default(z.strictObject({ ask: z.optional(z.array(rule)), deny: z.optional(z.array(rule)) }), {}),
+    'Permission rules the module added to .claude/settings.json in an earlier kit version, by list.',
+  ),
+  mcpServers: listOf(
+    serverName,
+    'MCP servers the module wrote to .mcp.json in an earlier kit version, by name.',
+  ),
+});
+
 const DEMO =
   'A user-facing module: docs/media/tapes/<tape>.tape renders docs/media/<tape>.gif for the README section.';
 
@@ -148,6 +163,10 @@ export const moduleManifestSchema = z
     retired: listOf(
       targetPath,
       'Owned files the module wrote in an earlier kit version, as targets such as {{brand.hookDir}}/old.mjs: update deletes each while the user has not changed it (ADR-0014).',
+    ),
+    retiredEntries: described(
+      z._default(retiredEntries, { blocks: [], permissions: {}, mcpServers: [] }),
+      'Blocks, permission rules and MCP servers the module wrote in an earlier kit version: update removes each while the user has not changed it (ADR-0014).',
     ),
     blocks: listOf(
       block,

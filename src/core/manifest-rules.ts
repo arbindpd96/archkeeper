@@ -98,7 +98,8 @@ function spaced(target: string): string {
   return target.replaceAll(/\{\{\s*([^{}]*?)\s*\}\}/g, '{{$1}}');
 }
 
-function reservedProblem(target: string): TargetProblem | undefined {
+/** Why a target template names a path no module may write, such as a kit state file, or undefined. */
+export function reservedProblem(target: string): TargetProblem | undefined {
   const to = spaced(target);
   return reservedTarget(to, BRAND) ?? reservedTarget(to, TEMPLATED_FOLDERS);
 }
