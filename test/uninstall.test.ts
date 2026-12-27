@@ -123,6 +123,19 @@ describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
     );
   });
 
+  it('after a no to --force, shows the plan it then applies, without --force, before asking for the yes', async () => {
+    const dir = await initialised();
+    edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);
+    const result = await runUninstall(dir, ['--force'], { interactive: true, answers: [false, true] });
+    const [forced = '', plain = ''] = result.stdout.split(
+      'Keeping what you changed; the plan without --force is:\n',
+    );
+    expect(forced).toContain(`  removes   ${WHY}: the user changed it; --force removes it\n`);
+    expect(plain).toContain(`  kept      ${WHY}: the user changed it\n`);
+    expect(plain).not.toContain('--force removes it');
+    expect(result.code).toBe(2);
+  });
+
   it('removes what the user changed with --force --yes, but never a doc the user changed', async () => {
     const dir = await initialised();
     edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);

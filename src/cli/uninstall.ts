@@ -84,6 +84,14 @@ function finishDryRun(run: UninstallRun, plan: UninstallPlan, force: boolean): n
   return 0;
 }
 
+// After a no, the plan without --force is shown before the yes, since it may differ beyond the forced rows: a block
+// the larger forced set had to keep, so as not to change a file's imports, may go in the smaller one.
+function showPlain(run: UninstallRun, planned: Planned): void {
+  const { say } = run.asking.report;
+  say('Keeping what you changed; the plan without --force is:');
+  for (const line of uninstallPlanLines(run, planned.plain, planned.state.input.lock, 0)) say(line);
+}
+
 // --force lists what the user changed as rows that go, then asks, defaulting to no; --yes answers it in a script.
 async function chosenPlan(run: UninstallRun, planned: Planned): Promise<UninstallPlan | undefined> {
   if (run.flags.force !== true) return planned.plain;
@@ -92,7 +100,7 @@ async function chosenPlan(run: UninstallRun, planned: Planned): Promise<Uninstal
   const what =
     count === 1 ? 'the kit file, block or entry' : `the ${String(count)} kit files, blocks and entries`;
   const answer = await run.asking.prompter.confirm(`Also remove ${what} you changed?`, false);
-  if (answer === false) run.asking.report.say('Keeping what you changed; the rest goes as planned.');
+  if (answer === false) showPlain(run, planned);
   return answer === undefined ? undefined : answer ? planned.forced : planned.plain;
 }
 
