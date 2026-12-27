@@ -1,9 +1,7 @@
-import { findNodeAtLocation, type Node } from 'jsonc-parser';
-import { entryHash, findEntry, parseDocument, removeEntry, withoutNode } from './json-entries.js';
+import { isEmptyObject, withoutEmptied } from './json-emptied.js';
+import { entryHash, findEntry, parseDocument, removeEntry } from './json-entries.js';
 import { entryKey } from './json-keys.js';
-import { HOOK_EVENTS } from './manifest-schema.js';
 import type { Ownable, PathState } from './plan-types.js';
-import { PERMISSION_LISTS } from './render-json.js';
 import { BYTE_ORDER_MARK } from './text.js';
 import {
   emptied,
@@ -27,15 +25,6 @@ export interface JsonUninstall {
   readonly force: boolean;
 }
 
-// Deepest first, so a list the run empties goes before the object that holds it.
-const CONTAINERS: readonly (readonly string[])[] = [
-  ...PERMISSION_LISTS.map((list) => ['permissions', list]),
-  ...HOOK_EVENTS.map((event) => ['hooks', event]),
-  ['permissions'],
-  ['hooks'],
-  ['mcpServers'],
-];
-
 /** What happens to one owned entry: removed, leaving `text`, or kept or skipped, with why. */
 interface Fate {
   readonly act: (into: Uninstalled, at: Kept) => void;
@@ -56,25 +45,10 @@ function entryFate(job: JsonUninstall, text: string, [key, base]: readonly [stri
   return { act: removes, reason: changed ? WHY.forced : WHY.unchanged, text: left };
 }
 
-function childCount(node: Node | undefined): number {
-  return node?.children?.length ?? 0;
-}
-
-// A container goes once the run has emptied it, so it held only kit entries, unless it holds a comment.
-function withoutEmptied(job: JsonUninstall, text: string, original: Node): string {
-  let result = text;
-  for (const path of CONTAINERS) {
-    const node = findNodeAtLocation(parseDocument(job.path, result), [...path]);
-    const emptied = childCount(findNodeAtLocation(original, [...path])) > 0 && childCount(node) === 0;
-    if (emptied && node?.parent !== undefined) result = withoutNode(result, node.parent) ?? result;
-  }
-  return result;
-}
-
 // A file left as an empty object with no comment goes, as does one the user emptied, but only where a module could
 // own an entry: the lock is untrusted, so it names no user file to delete.
 function emptiedFile(job: JsonUninstall, text: string): boolean {
-  return text.replace(/\s/gu, '') === '{}' && [...job.lock.keys()].some((key) => job.ownable(job.path, key));
+  return isEmptyObject(text) && [...job.lock.keys()].some((key) => job.ownable(job.path, key));
 }
 
 /**
@@ -101,7 +75,7 @@ export function uninstallJson(job: JsonUninstall): Uninstalled {
     fate.act(into, { path, entry: owned[0], reason: fate.reason });
     left = fate.text ?? left;
   }
-  if (left !== text) left = withoutEmptied(job, left, original);
+  if (left !== text) left = withoutEmptied(path, left, original);
   if (emptiedFile(job, left)) emptied(into, path);
   else if (left !== text) into.content = bom + left;
   return into;

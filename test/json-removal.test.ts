@@ -156,6 +156,40 @@ describe("update's JSON removals keep every comment beside the entry (#40)", () 
   });
 });
 
+describe('update drops the lists and objects its own removals empty, as uninstall does (#41)', () => {
+  const text = [
+    '{',
+    `  "$schema": "${SCHEMA}",`,
+    `  "hooks": { "PreToolUse": [${JSON.stringify(groupOf(GUARD))}], "Stop": [${JSON.stringify(groupOf(STOP))}] },`,
+    '  "permissions": {',
+    '    "deny": [',
+    '      // Keep secrets out of reach.',
+    '      "Read(**/.env)"',
+    '    ]',
+    '  }',
+    '}',
+    '',
+  ].join('\n');
+
+  it('drops the Stop list its last group leaves, and keeps a list that holds a comment', () => {
+    const left = written(plan(text, LOCK));
+    expect(left).toContain('// Keep secrets out of reach.');
+    expect(parse(left)).toEqual({
+      $schema: SCHEMA,
+      hooks: { PreToolUse: [groupOf(GUARD)] },
+      permissions: { deny: [] },
+    });
+  });
+
+  it('deletes the file once nothing but an empty object is left, with an op that says so', () => {
+    const outcome = plan(text.replace('      // Keep secrets out of reach.\n', ''), LOCK, []);
+    expect(outcome.content).toBeNull();
+    expect(outcome.json?.size).toBe(0);
+    expect(outcome.ops.at(-1)).toMatchObject({ kind: 'delete', path: SETTINGS });
+    expect(outcome.ops.at(-1)?.entry).toBeUndefined();
+  });
+});
+
 describe("a user's own group that runs a kit bundle ahead of the kit's (#40, #41)", () => {
   const userGroup = { matcher: 'Bash', ...groupOf(GUARD, 30) };
   const settings = { $schema: SCHEMA, hooks: { PreToolUse: [userGroup, groupOf(GUARD)] } };

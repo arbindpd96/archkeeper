@@ -15,6 +15,7 @@ import {
   commentLines,
   denyOf,
   edited,
+  emptyContainers,
   GUARD,
   groupsOf,
   guardGroup,
@@ -104,10 +105,14 @@ function expectUserTextKept(
   expect(blank(now)).toBeGreaterThanOrEqual(blank(was) - taken);
 }
 
+// A JSON file update empties of the kit's entries goes, so its text is then none.
+const jsonText = (snapshot: ReadonlyMap<string, PathState>, path: string): string =>
+  snapshot.has(path) ? textAt(snapshot, path) : '';
+
 function expectUserBytesKept({ edits, before, after }: Run): void {
   expectUserTextKept(before, after);
   for (const path of [SETTINGS_FILE, MCP_FILE].filter((file) => before.has(file))) {
-    expect(commentLines(textAt(after, path)), path).toEqual(commentLines(textAt(before, path)));
+    expect(commentLines(jsonText(after, path)), path).toEqual(commentLines(jsonText(before, path)));
   }
   if (edits.userRule !== null) expect(denyOf(after)).toContain(edits.userRule);
   const servers = serversOf(after);
@@ -180,6 +185,16 @@ function expectKitEntries({ change, edits, commented, deleted, after }: Run): vo
   if (!edits.divergeServer) expect(serversOf(after).docs?.url).toBe(serverUrl(change, commented ? 1 : 2));
 }
 
+// A list or object update's removals empty goes, and so does the file then left as `{}` (#41): what stays empty was
+// empty before, or holds a comment.
+function expectNoEmptiedContainer({ before, after }: Run): void {
+  for (const path of [SETTINGS_FILE, MCP_FILE]) {
+    for (const container of emptyContainers(after, path)) {
+      expect(emptyContainers(before, path), `${path} ${container}`).toContain(container);
+    }
+  }
+}
+
 // A sidecar shows exactly where a piece the user edited meets a kit change, and never over a file of the user's.
 function expectSidecars({ change, edits, before, after }: Run): void {
   const sidecar = (path: string): string => `${path}${TEST_BRAND.sidecarSuffix}`;
@@ -206,6 +221,7 @@ describe('update through a kit change (#40, ADR-0014)', () => {
         expectKitFiles(run);
         expectKitEntries(run);
         expectKitGroup(run);
+        expectNoEmptiedContainer(run);
         expectSidecars(run);
       }),
       { numRuns: 1000 },
