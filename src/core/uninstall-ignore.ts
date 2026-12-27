@@ -16,6 +16,12 @@ export interface IgnoreTarget {
   readonly anywhere: boolean;
 }
 
+/**
+ * The project paths a kit `.gitignore` block names that exist (`found`), and each name the CLI looked for without
+ * finding one, though it could not search every folder (`unsearched`).
+ */
+export type Ignored = ReadonlyMap<string, 'found' | 'unsearched'>;
+
 // A line that names one path: no glob, negation, comment, escape or folder slash at its end.
 const LITERAL = /^\/?[^*?[\]!#\\\s][^*?[\]\\]*$/u;
 
@@ -50,26 +56,28 @@ function ignores({ path, anywhere }: IgnoreTarget, present: string): boolean {
 /**
  * Why a `.gitignore` block whose lines name files the project holds stays, or undefined when it names none: taking
  * it out would put them, such as personal memory or local settings with tokens, in `git status` (#41's security note).
- * `present` holds the project paths found, a nested `src/api/CLAUDE.local.md` among them. {@link ignoringBlock} asks
- * it only for `.gitignore`.
+ * `present` holds the project paths found, a nested `src/api/CLAUDE.local.md` among them, and a name whose search was
+ * incomplete counts too. {@link ignoringBlock} asks it only for `.gitignore`.
  */
-export function stillIgnoring(body: string, present: ReadonlySet<string>): string | undefined {
-  const named = [
-    ...new Set(
-      literals(body).flatMap((target) =>
-        [...present].filter((file) => ignores(target, file)).sort(compareText),
-      ),
+export function stillIgnoring(body: string, present: Ignored): string | undefined {
+  const all = new Set(
+    literals(body).flatMap((target) =>
+      [...present.keys()].filter((file) => ignores(target, file)).sort(compareText),
     ),
-  ];
-  if (named.length === 0) return undefined;
+  );
+  if (all.size === 0) return undefined;
+  const found = [...all].filter((file) => present.get(file) === 'found');
+  const named = found.length === 0 ? [...all] : found;
+  const unsearched =
+    found.length === 0 ? ' in any folder, and the kit could not search every folder for one' : '';
   const them = named.length === 1 ? 'it' : 'them';
-  return `it ignores ${named.join(' and ')}, which would show in git status without it; delete the block once you ignore ${them} elsewhere`;
+  return `it ignores ${named.join(' and ')}${unsearched}, which would show in git status without it; delete the block once you ignore ${them} elsewhere`;
 }
 
 /**
  * Why a kit block that update or uninstall would take out of `path` stays: in `.gitignore`, while it ignores a file
  * the project holds (#41), so git status never shows that file; undefined otherwise.
  */
-export function ignoringBlock(path: string, body: string, present: ReadonlySet<string>): string | undefined {
+export function ignoringBlock(path: string, body: string, present: Ignored): string | undefined {
   return path === GITIGNORE_FILE ? stillIgnoring(body, present) : undefined;
 }

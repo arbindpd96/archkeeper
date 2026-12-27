@@ -10,7 +10,7 @@ import type { Ownable, Snapshot } from './plan-types.js';
 import { foldedPath } from './paths.js';
 import { LOCAL_SETTINGS_FILE } from './targets.js';
 import { compareText } from './text.js';
-import { ignoringBlock } from './uninstall-ignore.js';
+import { type Ignored, ignoringBlock } from './uninstall-ignore.js';
 import { uninstallJson } from './uninstall-json.js';
 import { sidecarOutcomes } from './uninstall-sidecar.js';
 import {
@@ -38,7 +38,7 @@ export interface UninstallInput {
   /** Every regular file of the folders {@link kitFolders} names, so one the user added there is listed. */
   readonly folders: readonly string[];
   /** Each path the kit's `.gitignore` blocks name (`ignoreTargets`) that the project holds, whose block stays. */
-  readonly ignored?: readonly string[];
+  readonly ignored?: Ignored;
 }
 
 /** What uninstall may remove and how far it goes. */
@@ -66,7 +66,7 @@ interface Job {
   readonly brand: Brand;
   readonly force: boolean;
   readonly createOnly: (path: string) => boolean;
-  readonly ignored: ReadonlySet<string>;
+  readonly ignored: Ignored;
 }
 
 type Verdict = readonly [act: typeof removes, reason: string];
@@ -263,7 +263,7 @@ export function planUninstall(input: UninstallInput, context: UninstallContext):
     brand: context.brand ?? BRAND,
     force: context.force === true,
     createOnly: context.createOnly ?? (() => false),
-    ignored: new Set(input.ignored),
+    ignored: input.ignored ?? new Map(),
   };
   const outcomes = planned(job);
   for (const [path, into] of stateOutcomes(job)) outcomes.set(path, into);

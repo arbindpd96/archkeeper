@@ -1,15 +1,20 @@
 import { chmodSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { presentIgnoreTargets } from '../src/cli/project-files.js';
+import { planInstall } from '../src/core/plan.js';
 import { stillIgnoring } from '../src/core/uninstall-ignore.js';
-import { commitFiles, fixtureCopy, git, writeFiles } from './helpers.js';
+import { commitFiles, fixtureCopy, git, tempDir, writeFiles } from './helpers.js';
 import { runInit, runUninstall } from './init-helpers.js';
+import { applied, blockEntry, CONTEXT, snapshotOf, TEST_BRAND, treeOf } from './plan-fixtures.js';
 import { read } from './update-helpers.js';
 
 const BODY = 'CLAUDE.local.md\n.claude/settings.local.json\n/TODO.md\n';
 const NESTED = 'src/api/CLAUDE.local.md';
 const reasonFor = (file: string): string =>
   `it ignores ${file}, which would show in git status without it; delete the block once you ignore it elsewhere`;
+const UNSEARCHED =
+  'it ignores CLAUDE.local.md in any folder, and the kit could not search every folder for one, which would show in git status without it; delete the block once you ignore it elsewhere';
 
 async function committedInit(): Promise<string> {
   const { dir } = fixtureCopy('ts-app');
@@ -21,12 +26,20 @@ async function committedInit(): Promise<string> {
 
 describe('which files a kit .gitignore block ignores, as git reads its lines (#41)', () => {
   it('matches a name without a slash in any folder', () => {
-    expect(stillIgnoring(BODY, new Set([NESTED]))).toBe(reasonFor(NESTED));
+    expect(stillIgnoring(BODY, new Map([[NESTED, 'found']]))).toBe(reasonFor(NESTED));
   });
 
   it('matches a line with a leading or inner slash only from the root', () => {
-    expect(stillIgnoring(BODY, new Set(['app/.claude/settings.local.json', 'docs/TODO.md']))).toBeUndefined();
-    expect(stillIgnoring(BODY, new Set(['TODO.md']))).toBe(reasonFor('TODO.md'));
+    expect(
+      stillIgnoring(
+        BODY,
+        new Map([
+          ['app/.claude/settings.local.json', 'found'],
+          ['docs/TODO.md', 'found'],
+        ]),
+      ),
+    ).toBeUndefined();
+    expect(stillIgnoring(BODY, new Map([['TODO.md', 'found']]))).toBe(reasonFor('TODO.md'));
   });
 });
 
@@ -64,6 +77,18 @@ describe('uninstall keeps the .gitignore block while a CLAUDE.local.md sits belo
     },
   );
 
+  it('counts the name as unsearched past the folders the search reads, and says so in the reason', () => {
+    const tree = treeOf(['.gitignore', blockEntry('base', 'CLAUDE.local.md\n')]);
+    const plan = planInstall(tree, snapshotOf(), undefined, CONTEXT);
+    const dir = tempDir();
+    for (let index = 0; index < 5000; index += 1) {
+      mkdirSync(path.join(dir, String(index)));
+    }
+    const present = presentIgnoreTargets(dir, plan.lock, applied(snapshotOf(), plan), TEST_BRAND);
+    expect([...present]).toEqual([['CLAUDE.local.md', 'unsearched']]);
+    expect(stillIgnoring(BODY, present)).toBe(UNSEARCHED);
+  });
+
   it.runIf(process.platform !== 'win32' && process.getuid?.() !== 0)(
     'keeps it while a folder the search cannot read may hold one',
     async () => {
@@ -73,7 +98,7 @@ describe('uninstall keeps the .gitignore block while a CLAUDE.local.md sits belo
       chmodSync(locked, 0);
       try {
         const result = await runUninstall(dir, ['--yes']);
-        expect(result.stdout).toContain(`  kept      .gitignore base: ${reasonFor('CLAUDE.local.md')}\n`);
+        expect(result.stdout).toContain(`  kept      .gitignore base: ${UNSEARCHED}\n`);
       } finally {
         chmodSync(locked, 0o700);
       }

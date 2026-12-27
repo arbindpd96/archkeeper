@@ -18,7 +18,7 @@ import { foldedPath } from '../core/paths.js';
 import type { PathState, Snapshot } from '../core/plan-types.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
 import { quoted } from '../core/text.js';
-import { ignoreTargets } from '../core/uninstall-ignore.js';
+import { type Ignored, ignoreTargets } from '../core/uninstall-ignore.js';
 import { SAFE_READ } from '../hooks/runtime/project.js';
 
 const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -212,7 +212,7 @@ interface Searched {
   readonly below: string[];
 }
 
-// A folder the search cannot read may hold such a name, so the caller counts every name not found yet as present.
+// A folder the search cannot read may hold such a name, so the caller counts every name not found yet as `unsearched`.
 function searchedEntries(rootReal: string, folder: string): Dirent[] | undefined {
   try {
     return readdirSync(path.join(rootReal, ...folder.split('/')), { withFileTypes: true });
@@ -239,20 +239,24 @@ function searchedFolder(
 
 // The project paths, in any folder, named one of `names` in any case, found breadth first until each name has one
 // spelled exactly so, since where case counts git ignores only that one; past the folder cap, or at a folder it
-// cannot read, each name not found yet counts as present at the root.
-function nestedNames(rootReal: string, names: readonly string[], stateDir: string): string[] {
+// cannot read, each name not found yet counts as `unsearched`.
+function nestedNames(rootReal: string, names: readonly string[], stateDir: string): Ignored {
   const wanted = new Map(names.map((name) => [foldedPath(name), name]));
-  const found: string[] = [];
+  const found = new Map<string, 'found' | 'unsearched'>();
   const queue = [''];
   for (let read = 0; queue.length > 0 && wanted.size > 0; read += 1) {
     const folder = queue.shift() ?? '';
     const entries = read < SEARCHED_FOLDERS ? searchedEntries(rootReal, folder) : undefined;
-    if (entries === undefined) return [...found, ...wanted.values()];
+    if (entries === undefined) {
+      for (const name of wanted.values()) found.set(name, 'unsearched');
+      return found;
+    }
     const searched = searchedFolder(entries, folder, wanted, stateDir);
-    for (const name of searched.found.map((file) => path.posix.basename(file))) {
+    for (const file of searched.found) {
+      found.set(file, 'found');
+      const name = path.posix.basename(file);
       if (wanted.get(foldedPath(name)) === name) wanted.delete(foldedPath(name));
     }
-    found.push(...searched.found);
     queue.push(...searched.below);
   }
   return found;
@@ -261,27 +265,23 @@ function nestedNames(rootReal: string, names: readonly string[], stateDir: strin
 /**
  * The files the kit's `.gitignore` blocks name one by one that the project holds, such as `CLAUDE.local.md`, which
  * git ignores in every folder, so one below the root counts too: update and uninstall keep each block that ignores
- * one (#41). None without a lock.
+ * one, or may ignore one where the search was incomplete (#41). None without a lock.
  */
 export function presentIgnoreTargets(
   rootReal: string,
   lock: Lock | undefined,
   snapshot: Snapshot,
   brand: Brand,
-): string[] {
-  if (lock === undefined) return [];
+): Ignored {
+  if (lock === undefined) return new Map();
   const targets = ignoreTargets(lock, snapshot, brand);
   const atRoot = targets
     .filter((target) => lstatOrUndefined(path.join(rootReal, target.path)) !== undefined)
     .map((target) => target.path);
   const below = targets.filter((target) => target.anywhere && !atRoot.includes(target.path));
-  if (below.length === 0) return atRoot;
-  return [
-    ...atRoot,
-    ...nestedNames(
-      rootReal,
-      below.map((target) => target.path),
-      brand.stateDir,
-    ),
-  ];
+  const names = below.map((target) => target.path);
+  return new Map([
+    ...atRoot.map((file) => [file, 'found'] as const),
+    ...nestedNames(rootReal, names, brand.stateDir),
+  ]);
 }

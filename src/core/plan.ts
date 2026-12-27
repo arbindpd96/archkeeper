@@ -21,6 +21,7 @@ import type { Move, Ownable, PathOutcome, PathState, PlanOp, ScriptState, Snapsh
 import type { RenderedEntry, RenderTree, Strategy } from './render-tree.js';
 import { sidecarPath } from './sidecar.js';
 import { compareText, quoted } from './text.js';
+import type { Ignored } from './uninstall-ignore.js';
 
 /** What a plan depends on besides the tree, the snapshot and the lock. */
 export interface PlanContext {
@@ -37,7 +38,7 @@ export interface PlanContext {
   /** Hook scripts the plan keeps, though the kit no longer writes them, since a registration may still run them. */
   readonly held?: ReadonlyMap<string, string>;
   /** The files the project holds that a kit `.gitignore` block names: a block that ignores one stays (#41). */
-  readonly ignored?: ReadonlySet<string>;
+  readonly ignored?: Ignored;
   /**
    * The catalog's create-only targets (`catalogCreateOnly`): one the tree no longer renders stays, whatever strategy
    * the untrusted lock records for it (ADR-0014).
@@ -119,7 +120,7 @@ interface Planning {
   readonly brand: Brand;
   readonly ownable: Ownable;
   readonly held: ReadonlyMap<string, string>;
-  readonly ignored: ReadonlySet<string>;
+  readonly ignored: Ignored;
   readonly createOnly: (path: string) => boolean;
   readonly removed: ReadonlySet<string>;
   /** What a hook script holds once the plan is applied, known once the owned files are planned. */
@@ -286,7 +287,7 @@ export function planInstall(
     brand,
     ownable: context.ownable ?? (() => false),
     held: context.held ?? new Map(),
-    ignored: context.ignored ?? new Set(),
+    ignored: context.ignored ?? new Map(),
     createOnly: context.createOnly ?? (() => false),
     script: () => 'other',
     removed,

@@ -17,7 +17,7 @@ import {
 import type { RenderedEntry } from './render-tree.js';
 import { settledOp, sidecarAction, sidecarPath } from './sidecar.js';
 import { toLf } from './text.js';
-import { ignoringBlock } from './uninstall-ignore.js';
+import { type Ignored, ignoringBlock } from './uninstall-ignore.js';
 
 /** Everything the planner knows about one blocks path. */
 export interface BlocksJob {
@@ -29,7 +29,7 @@ export interface BlocksJob {
   readonly isRemoved: (blockId: string) => boolean;
   readonly ownable: Ownable;
   /** The files the project holds that a `.gitignore` block may name: a block that ignores one stays. */
-  readonly ignored?: ReadonlySet<string>;
+  readonly ignored?: Ignored;
   readonly brand: Brand;
 }
 
@@ -157,7 +157,7 @@ function guardedStrips(job: BlocksJob, file: BlocksFile, decisions: readonly Dec
   const parts = blockParts(file);
   const lock = resolvedLock(job);
   const why = (id: string): string | undefined =>
-    change ?? ignoringBlock(job.path, parts.get(id)?.body ?? '', job.ignored ?? new Set());
+    change ?? ignoringBlock(job.path, parts.get(id)?.body ?? '', job.ignored ?? new Map());
   return decisions.map((decision) => {
     const kept = decision.strip === true ? why(decision.id) : undefined;
     if (kept === undefined) return decision;
