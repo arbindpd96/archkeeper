@@ -81,6 +81,18 @@ describe('update --restore <path> (#40, ADR-0014)', () => {
     expect((await runUpdate(dir, ['--yes'])).stderr).toBe('');
   });
 
+  it('puts back a settings file the user deleted whole, `$schema` included, and empties removed[]', async () => {
+    const dir = await initialised();
+    const settings = read(dir, SETTINGS);
+    unlinkSync(path.join(dir, SETTINGS));
+    expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
+    expect(read(dir, LOCK)).toContain('"key": "$schema"');
+    expect((await runUpdate(dir, ['--yes', '--restore', SETTINGS])).code).toBe(0);
+    expect(JSON.parse(read(dir, SETTINGS))).toEqual(JSON.parse(settings));
+    expect((JSON.parse(read(dir, LOCK)) as { removed: unknown[] }).removed).toEqual([]);
+    expect(changesIn(reportOf((await runUpdate(dir, ['--json'])).stdout))).toEqual([]);
+  });
+
   it('says so, writes nothing and exits 0 when nothing is left to restore', async () => {
     const dir = await initialised();
     const before = projectText(dir);
