@@ -27,8 +27,8 @@ const TOOLS: readonly (readonly [tool: Tool, pkg: string, config: RegExp])[] = [
   ['jest', 'jest', /^jest\.config\.(?:[cm]?[jt]s|json)$/],
 ];
 const NODE_FRAMEWORKS: readonly Framework[] = ['react', 'next'];
-// `npm init` writes a test script that only fails; listing it would tell agents to run a command that always fails.
-const NPM_PLACEHOLDER = 'no test specified';
+/** What the test script `npm init` writes prints: it only fails, so listing it would name a command that never works. */
+export const NPM_PLACEHOLDER = 'no test specified';
 // A runner in watch mode never exits on its own: `--watch` or `--watchAll`, and react-scripts test and ng test, which
 // watch unless the script turns it off.
 const WATCHES = /\b(?:react-scripts|ng) test\b|--watch(?:All)?(?:=true)?(?![\w=-])/;
@@ -67,8 +67,8 @@ function stringKeys(value: unknown): string[] {
   return record === undefined ? [] : Object.keys(record).filter((key) => typeof record[key] === 'string');
 }
 
-// The script's text only rules a script out; it never reaches a template.
-function scriptNames(value: unknown): Set<string> {
+/** The names of package.json `scripts` that run something: npm's placeholder and values that are not text are left out. */
+export function scriptNames(value: unknown): Set<string> {
   const scripts = recordOf(value) ?? {};
   return new Set(
     stringKeys(scripts).filter((name) => {

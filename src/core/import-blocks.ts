@@ -17,9 +17,10 @@ const LINE_END = /\r?\n$/;
 const OUTSIDE_START = /^(?:[~/\\]|[A-Za-z]:)/;
 const OUTSIDE_REASON = 'it may name a file outside the project';
 /** Memory files Claude Code loads together with a file the kit writes (reference §2.1), so their imports count too. */
-const COMPANIONS: Readonly<Record<string, readonly string[]>> = { 'CLAUDE.md': ['.claude/CLAUDE.md'] };
+export const COMPANIONS: Readonly<Record<string, readonly string[]>> = { 'CLAUDE.md': ['.claude/CLAUDE.md'] };
 const PROJECT_SETTINGS = [SETTINGS_FILE, LOCAL_SETTINGS_FILE];
-const AGENTS_IMPORT = /@(?:\.\/)?AGENTS\.md(?=[\s#]|$)/g;
+/** An `@` import of the AGENTS.md beside the file; global, for `replace` and `matchAll`, never `test`. */
+export const AGENTS_IMPORT = /@(?:\.\/)?AGENTS\.md(?=[\s#]|$)/g;
 
 function importLines(entry: RenderedEntry): string[] {
   return entry.content.split('\n').filter((line) => line.trim() !== '');
@@ -137,16 +138,20 @@ function importsIn(path: string, views: readonly string[]): string[] {
   return found ?? [];
 }
 
-function namesExcludes(text: string): boolean {
+/** Whether a settings file's text, comments allowed, sets `claudeMdExcludes`, which may drop project memory files. */
+export function namesExcludes(text: string): boolean {
   const source = text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
   const settings: unknown = parse(source, [], { allowTrailingComma: true });
   return isRecord(settings) && Object.hasOwn(settings, 'claudeMdExcludes');
 }
 
-// Claude Code drops a project memory file that a `claudeMdExcludes` pattern matches before it reads it, so the
-// companions count only while no project settings file sets that key. Its patterns are not matched: counting
-// fewer imports costs at most a redundant import line, while counting one Claude Code drops never loads AGENTS.md.
-function companionsOf(path: string, read: (path: string) => string | undefined): readonly string[] {
+/**
+ * The {@link COMPANIONS} of a file that surely load. Claude Code drops a project memory file that a
+ * `claudeMdExcludes` pattern matches before it reads it, so they count only while no project settings file sets that
+ * key. Its patterns are not matched: counting fewer imports costs at most a redundant import line, while counting one
+ * Claude Code drops never loads AGENTS.md.
+ */
+export function companionsOf(path: string, read: (path: string) => string | undefined): readonly string[] {
   const companions = COMPANIONS[path] ?? [];
   if (companions.length === 0) return [];
   const excludes = PROJECT_SETTINGS.some((file) => {

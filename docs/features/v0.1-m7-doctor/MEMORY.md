@@ -16,18 +16,27 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
   - `doctor` refuses in a project with neither config nor lock and names `init`; v0.2's audit mode lifts this.
   - It runs `claude --version` with a timeout.
   - The JSON reports carry no format version in v0.1.
+- 2026-12-27 (S1): a finding's `file` and `line` may be null, for a check about the machine (Node.js, `claude --version`) or about no one line. The report's `kit` is `{ lock, running }`, not update's `{ from, to }`, since doctor moves nothing; `grammar` is `IMPORT_GRAMMAR_VERSION`.
+- 2026-12-27 (S1, #42's implementation notes): `locatedImports` gives `read`, `skipped` (`size`, `nul`) or `unanalysed` (`work`, `depth`, `marked`, `nul` in an absolute path, `nested-paths`), each cause with its line. It reads the body under a frontmatter `paths`, where `memoryImportList` still says it cannot tell, so init, update and uninstall read exactly as before (400,000 random texts gave the same lists).
+- 2026-12-27 (S1): a top-level token's place is noted as marked reads it, not found by searching for its raw text as #42 proposes, so a link reference definition that repeats an import never takes its line. Nested tokens are looked up inside their parent, without white space.
+- 2026-12-27 (S1, refines M3's "the static rules live in `test/static-rules.ts`"): the skill rules move to `src/core/skill-rules.ts`, so doctor and the static test share one list (ADR-0015); the settings, CLAUDE.md and agent rules stay in the test.
+- 2026-12-27 (S1): `loadedText` keeps the context budget's results but no longer rescans for each unclosed comment, since doctor reads files a hostile repository wrote.
 
 ## Done
 
 - [x] S0: this memory, and question D's answers in `docs/ROADMAP.md` and `docs/decisions.md`.
 
+- [x] S1: the skill rules and `loadedText` in core (b678fe4); `locatedImports`, the lexer's reasons and token places (eed3c28); the finding, the exit code, `MemoryView`, the report's `doctor` member and the exported helpers (the commit that adds this line). `npm run check` green before each commit. No changeset yet: it comes with the command (S6).
+
 ## Next step
 
-S1 of #42: the contracts and shared code in `src/core`, with no command yet.
+S2 of #42: `src/cli/doctor-view.ts`, `doctorView(rootReal, home)`, which builds the `MemoryView` of `src/core/doctor/view.ts`. S3 then builds its line mapping on `visitPlaced` and `linesAt` (`src/core/token-places.ts`) rather than searching again.
 
 ## Gotchas / don't try again
 
 - The Gotchas of [v0.1-m7-lifecycle](../v0.1-m7-lifecycle/MEMORY.md) hold here too.
+- `AGENTS_IMPORT` is a global regex: use it with `replace` or `matchAll`; `test` keeps its `lastIndex` between calls.
+- Where marked rewrites a link's text (`\]` to `]`), an import inside it is found by searching, so on odd texts its `raw` or line can be off (4 of 300,000 random texts).
 
 ## Open questions
 
