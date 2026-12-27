@@ -1,4 +1,4 @@
-import { SETTINGS_FILE } from './manifest-schema.js';
+import { HELD_REASONS } from './ownable.js';
 import type { PathState, PlanOp } from './plan-types.js';
 
 /** Something uninstall leaves in place, a kit file, block or entry, a sidecar or a file in a kit folder, with why. */
@@ -25,8 +25,8 @@ export const UNINSTALL_REASONS = {
   changedDoc: 'the user changed it, and a doc the kit created stays even with --force',
   neverWritten: 'the kit never wrote it',
   left: 'no module of this kit could have written it, so it is left alone',
-  registered: `a hook registration in ${SETTINGS_FILE} still runs it`,
-  unread: `${SETTINGS_FILE} is not a file the kit reads, so a registration there may still run it`,
+  registered: HELD_REASONS.registered,
+  unread: HELD_REASONS.unread,
   symlink: 'it is a symlink, which the kit never writes through or deletes',
   other: 'it is not a regular text file, which the kit never writes through or deletes',
   comment: 'it holds a comment, which uninstall never removes',

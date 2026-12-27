@@ -99,12 +99,6 @@ function catalogOwned(manifests: readonly ModuleManifest[], brand: Brand): Owned
   return owned;
 }
 
-function settingsText(plan: Plan, settings: PathState | undefined): string | undefined {
-  const written = plan.writes.get(SETTINGS_FILE);
-  if (written === null) return undefined;
-  return written ?? (settings?.kind === 'file' ? settings.content : undefined);
-}
-
 /**
  * Whether the settings text registers the hook script at a path, on any event, in the kit's exec form; text that
  * is not a JSON object registers nothing.
@@ -115,26 +109,56 @@ export function scriptRegistrations(settings: string | undefined): (path: string
   return (path) => HOOK_EVENTS.some((event) => findEntry(root, entryKey(hookKey(event, path))) !== undefined);
 }
 
+/** Why a hook bundle stays where a plan would delete it, in update and uninstall alike (decisions 19 and 90). */
+export const HELD_REASONS = {
+  registered: `a hook registration in ${SETTINGS_FILE} still runs it`,
+  unread: `${SETTINGS_FILE} is not a file the kit reads, so a registration there may still run it`,
+} as const;
+
+/** Why a hook bundle stays, or undefined where nothing may still run it. */
+export type Held = (script: string) => string | undefined;
+
 /**
- * The ownable without the hook scripts that `plan` deletes while a registration in the settings it leaves still
- * runs one, on any event, such as a kit registration the user changed: without its script, `node` would fail before
- * every matching tool call. The same ownable when the plan deletes no such script.
+ * Why each hook bundle stays: a registration in the settings a plan leaves still runs it, on any event, where
+ * `planned` is their new text, null when the plan deletes them and undefined when it leaves `state` as it is;
+ * settings that are not a regular file may register any bundle in the hook folder, so every one there stays.
  */
-export function keepingRegisteredScripts(
-  ownable: Ownable,
-  plan: Plan,
-  settings: PathState | undefined,
-): Ownable {
-  const deleted = [...plan.writes].flatMap(([path, content]) => (content === null ? [path] : []));
-  if (deleted.length === 0) return ownable;
-  const kept = new Set(deleted.filter(scriptRegistrations(settingsText(plan, settings))));
-  if (kept.size === 0) return ownable;
-  return (path, entry) => !(entry === undefined && kept.has(path)) && ownable(path, entry);
+export function heldBundles(
+  planned: string | null | undefined,
+  state: PathState | undefined,
+  brand: Brand,
+): Held {
+  const runs =
+    (registered: (path: string) => boolean): Held =>
+    (script) =>
+      registered(script) ? HELD_REASONS.registered : undefined;
+  if (planned !== undefined) return runs(scriptRegistrations(planned ?? undefined));
+  if (state === undefined || state.kind === 'file') return runs(scriptRegistrations(state?.content));
+  return (script) => (script.startsWith(`${brand.hookDir}/`) ? HELD_REASONS.unread : undefined);
 }
 
 /**
- * Plans an install, then plans it again without deleting a hook script that a registration the first plan kept
- * still runs (`keepingRegisteredScripts`): what init and update plan with their `Ownable`.
+ * The hook scripts that `plan` deletes while the settings it leaves may still run one (`heldBundles`), each with
+ * why, such as a kit registration the user changed or a symlinked settings file: without its script, `node` would
+ * fail before every matching tool call. Empty when the plan deletes no such script.
+ */
+export function keepingRegisteredScripts(
+  plan: Plan,
+  settings: PathState | undefined,
+  brand: Brand,
+): ReadonlyMap<string, string> {
+  const held = heldBundles(plan.writes.get(SETTINGS_FILE), settings, brand);
+  return new Map(
+    [...plan.writes].flatMap(([path, content]) => {
+      const why = content === null ? held(path) : undefined;
+      return why === undefined ? [] : [[path, why] as const];
+    }),
+  );
+}
+
+/**
+ * Plans an install, then plans it again without deleting a hook script that the settings the first plan leaves may
+ * still run (`keepingRegisteredScripts`), each kept with why: what init and update plan with their `Ownable`.
  */
 export function planKeepingRegistered(
   tree: RenderTree,
@@ -143,8 +167,7 @@ export function planKeepingRegistered(
   context: PlanContext,
 ): Plan {
   const first = planInstall(tree, snapshot, lock, context);
-  const { ownable } = context;
-  if (ownable === undefined) return first;
-  const kept = keepingRegisteredScripts(ownable, first, snapshot.get(SETTINGS_FILE));
-  return kept === ownable ? first : planInstall(tree, snapshot, lock, { ...context, ownable: kept });
+  if (context.ownable === undefined) return first;
+  const held = keepingRegisteredScripts(first, snapshot.get(SETTINGS_FILE), context.brand ?? BRAND);
+  return held.size === 0 ? first : planInstall(tree, snapshot, lock, { ...context, held });
 }

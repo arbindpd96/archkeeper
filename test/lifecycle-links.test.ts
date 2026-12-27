@@ -14,7 +14,7 @@ import { canSymlink, fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { NEXT, read, SETTINGS } from './update-helpers.js';
+import { configure, NEXT, read, SETTINGS } from './update-helpers.js';
 
 const WHY = '.claude/skills/why/SKILL.md';
 const SIDECAR = TEST_BRAND.sidecarSuffix;
@@ -66,6 +66,22 @@ describe.runIf(canSymlink())('uninstall through links fails closed (#41, ADR-001
     );
     expect(result.stdout).toContain(
       `  kept      ${TEST_BRAND.hookDir}/guard-bash.mjs: ${SETTINGS} is not a file the kit reads, so a registration there may still run it\n`,
+    );
+  });
+
+  it('update keeps the bundle of a left-out module while a symlinked settings.json may still run it', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    expect((await runInit(dir, ['--yes'])).code).toBe(0);
+    const bundle = `${TEST_BRAND.hookDir}/format-on-edit.mjs`;
+    const before = read(dir, bundle);
+    const shared = linkedOut(dir, SETTINGS);
+    configure(dir, { modules: { remove: ['format-on-edit'] } });
+    const result = await runUpdate(dir, ['--yes']);
+    expect(result.stderr).not.toContain('Error');
+    expect(read(dir, bundle)).toBe(before);
+    expect(readFileSync(shared, 'utf8')).toContain('format-on-edit.mjs');
+    expect(result.stdout).toContain(
+      `  kept      ${bundle}: the kit no longer writes it, but ${SETTINGS} is not a file the kit reads, so a registration there may still run it; kept\n`,
     );
   });
 

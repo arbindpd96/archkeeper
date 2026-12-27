@@ -15,6 +15,8 @@ export interface FileJob {
   readonly lock: FileEntry | undefined;
   readonly removed: boolean;
   readonly ownable: boolean;
+  /** Why a hook script the kit no longer writes stays, since a registration may still run it. */
+  readonly held?: string | undefined;
   readonly brand: Brand;
 }
 
@@ -145,6 +147,9 @@ function planDropped(job: FileJob, lock: FileEntry): PathOutcome {
   }
   if (lock.strategy === 'create-only') {
     return outcome(job, 'skip', 'create-only files stay after the kit stops writing them', keep);
+  }
+  if (job.held !== undefined) {
+    return outcome(job, 'skip', `the kit no longer writes it, but ${job.held}; kept`, keep);
   }
   if (state === undefined) {
     return outcome(job, 'delete', 'the kit no longer writes it, and it is already gone');
