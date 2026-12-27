@@ -4,6 +4,7 @@ import { type Finding, ManifestError } from './errors.js';
 import { checkSchema } from './issues.js';
 import { parseJson } from './json.js';
 import { manifestRuleFinding, retiredClash } from './manifest-rules.js';
+import { retiredEntryClash } from './retired-rules.js';
 import {
   type ModuleManifest,
   moduleManifestSchema,
@@ -181,7 +182,8 @@ function checkConflicts(modules: ReadonlyMap<string, KitModule>): void {
 
 /**
  * Loads every module in `moduleIds`, `modules/presets.json` and `modules/compose.json`, checking each module's
- * presets against the chain, its conflicts against the modules, and its retired files against what they write.
+ * presets against the chain, its conflicts against the modules, and its retired files and entries against what they
+ * write.
  */
 export function loadCatalog(moduleIds: readonly string[], read: ReadKitFile): Catalog {
   const presets = loadPresets(read);
@@ -194,7 +196,8 @@ export function loadCatalog(moduleIds: readonly string[], read: ReadKitFile): Ca
     modules.set(id, kit);
   }
   checkConflicts(modules);
-  const clash = retiredClash([...modules.values()].map((kit) => kit.manifest));
+  const manifests = [...modules.values()].map((kit) => kit.manifest);
+  const clash = retiredClash(manifests) ?? retiredEntryClash(manifests);
   if (clash !== undefined) fail(manifestPath(clash.id), clash.finding);
   const compose = validate(composeCatalogSchema, readJson(COMPOSE_FILE, read), COMPOSE_FILE, COMPOSE_SCHEMA);
   return { modules, presets: presets.presets, defaultPreset: presets.default, compose };

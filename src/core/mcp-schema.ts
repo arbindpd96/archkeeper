@@ -8,7 +8,8 @@ const REFERENCE_ONLY = new RegExp(`^${REFERENCE}$`);
 const envReference = z.string().check(z.regex(REFERENCE_ONLY, { error: ENV_HINT }));
 // Names such as __proto__ or toString read as inherited properties when a server list is indexed by name.
 const OBJECT_KEYS = new Set([...Object.getOwnPropertyNames(Object.prototype), 'prototype']);
-const serverName = z.string().check(
+/** The name of an MCP server in `.mcp.json`: letters, digits, `_` and `-`, and no JavaScript object key. */
+export const serverName = z.string().check(
   z.regex(/^[A-Za-z0-9_-]+$/, { error: 'use letters, digits, _ and -' }),
   refusing((value) =>
     OBJECT_KEYS.has(value)

@@ -9,6 +9,7 @@ import { UNINSTALL_REASONS as WHY } from '../src/core/uninstall-outcome.js';
 import { planUninstall, type UninstallPlan } from '../src/core/uninstall-plan.js';
 import { planUpdate } from '../src/core/update-plan.js';
 import { applied, CONTEXT, TEST_BRAND, textAt } from './plan-fixtures.js';
+import { leftRule, ownableOf } from './update-catalog.js';
 import {
   BLOCKS,
   bodies,
@@ -18,7 +19,6 @@ import {
   type KitChange,
   kitChange,
   kitTree,
-  OWNABLE,
   OWNED,
   project,
   RULE_SIDECAR,
@@ -62,13 +62,14 @@ function serversOf(snapshot: ReadonlyMap<string, PathState>): Record<string, unk
 function uninstalled(change: KitChange, edits: UserEdits, upgrade: boolean, force: boolean): Run {
   const first = planInstall(kitTree(change, 1), project({}), undefined, CONTEXT);
   const touched = edited(applied(project({}), first), edits);
+  const ownable = ownableOf(change);
   const update = upgrade
-    ? planUpdate({ tree: kitTree(change, 2), snapshot: touched, lock: first.lock, ownable: OWNABLE }, CONTEXT)
+    ? planUpdate({ tree: kitTree(change, 2), snapshot: touched, lock: first.lock, ownable }, CONTEXT)
     : undefined;
   const before = update === undefined ? touched : applied(touched, update);
   const folders = before.has(USER_FILE) ? [USER_FILE] : [];
   const input = { lock: update?.lock ?? first.lock, snapshot: before, state: [], folders };
-  const plan = planUninstall(input, { ownable: OWNABLE, brand: TEST_BRAND, force });
+  const plan = planUninstall(input, { ownable, brand: TEST_BRAND, force });
   return { change, edits, force, before, plan, after: applied(before, plan) };
 }
 
@@ -80,9 +81,10 @@ function userText(snapshot: ReadonlyMap<string, PathState>, force: boolean): str
   return parts.map((part) => (part.kind === 'text' ? part.text : '')).join('');
 }
 
-function expectUserBytesKept({ edits, force, before, after }: Run): void {
+function expectUserBytesKept({ change, edits, force, before, after }: Run): void {
   expect(userLines(userText(after, force))).toEqual(userLines(userText(before, force)));
-  if (edits.userRule !== null) expect(denyOf(after)).toEqual([edits.userRule]);
+  const deny = denyOf(after).filter((rule) => !leftRule(change, rule));
+  if (edits.userRule !== null) expect(deny).toEqual([edits.userRule]);
   const mine = Object.entries(serversOf(before)).filter(([name]) => name.startsWith('user-'));
   for (const [name, server] of mine) expect(serversOf(after)[name]).toEqual(server);
   for (const path of [USER_FILE, ...(edits.sidecar ? [RULE_SIDECAR] : [])]) {
@@ -132,8 +134,9 @@ function expectKitGroup({ change, edits, force, before, plan, after }: Run): voi
   if (groups.length === 0) expect(after.has(GUARD)).toBe(false);
 }
 
-// Everything of the kit the user left as the kit wrote it goes: blocks, files, rules and the server.
-function expectUnchangedKitContentGone({ edits, after }: Run): void {
+// Everything of the kit the user left as the kit wrote it goes: blocks, files, rules and the server; but a rule the
+// running kit dropped without retiring it, which no module could own, stays and is listed as left.
+function expectUnchangedKitContentGone({ change, edits, plan, after }: Run): void {
   const now = bodies(text(after, 'AGENTS.md'));
   for (const id of [...BLOCKS, 'delta'] as const) {
     if (id === 'delta' || edits.blocks[id] === 'keep') expect(now.has(id), id).toBe(false);
@@ -142,7 +145,15 @@ function expectUnchangedKitContentGone({ edits, after }: Run): void {
   for (const path of ['new.md', ...(edits.notes === 'keep' ? ['notes.md'] : [])]) {
     expect(after.has(path), path).toBe(false);
   }
-  expect(denyOf(after).filter((rule) => RULES.includes(rule))).toEqual([]);
+  const kit = denyOf(after).filter((rule) => RULES.includes(rule));
+  expect(kit.filter((rule) => !leftRule(change, rule))).toEqual([]);
+  for (const rule of kit) {
+    expect(plan.kept).toContainEqual({
+      path: SETTINGS_FILE,
+      entry: `permissions.deny ${rule}`,
+      reason: WHY.left,
+    });
+  }
   if (!edits.divergeServer) expect(serversOf(after).docs).toBeUndefined();
 }
 

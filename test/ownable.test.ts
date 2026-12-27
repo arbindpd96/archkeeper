@@ -74,6 +74,15 @@ describe('catalogOwnable (#40, ADR-0014)', () => {
     expect(ownable('.mcp.json', 'mcpServers graph')).toBe(true);
   });
 
+  it('owns the retired blocks, permission rules and MCP servers, which no module writes any more', () => {
+    const ownable = catalogOwnable([RICH], TEST_BRAND);
+    expect(ownable('CLAUDE.md', 'old-rules')).toBe(true);
+    expect(ownable(SETTINGS_FILE, 'permissions.ask Bash(git push:*)')).toBe(true);
+    expect(ownable(SETTINGS_FILE, 'permissions.deny Bash(git push -f:*)')).toBe(true);
+    expect(ownable('.mcp.json', 'mcpServers old-docs')).toBe(true);
+    expect(ownable(SETTINGS_FILE, 'permissions.deny Bash(git push:*)')).toBe(false);
+  });
+
   it("owns the same under each legacy slug's names", () => {
     expect(OWNABLE('.claude/hooks/oldkit/guard-bash.mjs')).toBe(true);
     expect(OWNABLE(SETTINGS_FILE, 'hooks.PreToolUse .claude/hooks/oldkit/guard-bash.mjs')).toBe(true);

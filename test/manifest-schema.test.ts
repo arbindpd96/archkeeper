@@ -48,6 +48,18 @@ describe('module manifest schema', () => {
     ],
     ['once on a hook', (m) => (hook(m, 0).once = true), 'hooks[0].once', 'only skill frontmatter honours it'],
     [
+      'a retired allow rule, which no module could have written',
+      (m) => (m.retiredEntries = { permissions: { allow: ['Read(**)'] } }),
+      'retiredEntries.permissions.allow',
+      'remove it',
+    ],
+    [
+      'a retired MCP server name that is not one',
+      (m) => (m.retiredEntries = { mcpServers: ['old docs'] }),
+      'retiredEntries.mcpServers[0]',
+      'use letters, digits, _ and -',
+    ],
+    [
       'if on a non-tool event',
       (m) => (hook(m, 1).if = 'Bash(x)'),
       'hooks[1].if',

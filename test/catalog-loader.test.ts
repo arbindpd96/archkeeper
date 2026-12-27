@@ -37,6 +37,57 @@ describe('loadCatalog and retired files (#40)', () => {
   });
 });
 
+describe('loadCatalog and retired entries (#40)', () => {
+  const presets = ['small', 'medium', 'full'];
+  const owner = plainManifest('owner', {
+    presets,
+    files: [
+      { to: 'AGENTS.md', strategy: 'blocks', target: 'project' },
+      { to: '.claude/settings.json', strategy: 'json', target: 'project' },
+    ],
+    blocks: [{ file: 'AGENTS.md', id: 'rules', template: 'rules.md' }],
+    permissions: { deny: ['Bash(rm -rf:*)'] },
+  });
+  const load = (retiredEntries: object, own: object = {}): unknown => {
+    const retiring = plainManifest('retiring', { presets, retiredEntries, ...own });
+    const files = kitFiles([owner, retiring], { 'modules/owner/files/rules.md': 'Rules.\n' });
+    return loadCatalog(['owner', 'retiring'], memoryReader(files));
+  };
+
+  it.each<[string, object, string, string]>([
+    ['a block', { blocks: [{ file: 'AGENTS.md', id: 'rules' }] }, 'blocks[0]', 'a block'],
+    ['a deny rule', { permissions: { deny: ['Bash(rm -rf:*)'] } }, 'permissions.deny[0]', 'a deny rule'],
+  ])('rejects a retired %s that another module still writes', (_name, retired, location, what) => {
+    const error = failure(() => load(retired));
+    expect([error.file, error.location]).toEqual([
+      'modules/retiring/module.json',
+      `retiredEntries.${location}`,
+    ]);
+    expect(error.message).toContain(`is ${what} module owner still writes`);
+  });
+
+  it('rejects a retired MCP server that the module itself still writes', () => {
+    const server = { name: 'docs', type: 'http', url: 'https://example.com/mcp' };
+    const own = { mcpServers: [server], files: [{ to: '.mcp.json', strategy: 'json', target: 'project' }] };
+    const error = failure(() => load({ mcpServers: ['docs'] }, own));
+    expect(error.location).toBe('retiredEntries.mcpServers[0]');
+    expect(error.message).toContain('is an MCP server this module still writes');
+  });
+
+  it('rejects a retired block in a kit state file', () => {
+    const error = failure(() => load({ blocks: [{ file: '{{brand.stateDir}}/lock.json', id: 'x' }] }));
+    expect(error.location).toBe('retiredEntries.blocks[0].file');
+  });
+
+  it('loads a catalog whose retired entries no module writes', () => {
+    const retired = {
+      blocks: [{ file: 'AGENTS.md', id: 'old' }],
+      permissions: { deny: ['Bash(git push:*)'] },
+    };
+    expect(load(retired)).toMatchObject({ defaultPreset: 'medium' });
+  });
+});
+
 describe('loadCatalog', () => {
   const small = plainManifest('base', { presets: ['small', 'medium', 'full'] });
 
