@@ -7,6 +7,7 @@ import { SETTINGS_FILE } from './manifest-schema.js';
 import { type Held, heldBundles } from './ownable.js';
 import { assertPlannable, type Plan, stateHash } from './plan.js';
 import type { Ownable, Snapshot } from './plan-types.js';
+import { foldedPath } from './paths.js';
 import { LOCAL_SETTINGS_FILE } from './targets.js';
 import { compareText } from './text.js';
 import { ignoringBlock } from './uninstall-ignore.js';
@@ -187,12 +188,13 @@ function planned(job: Job): Map<string, Uninstalled> {
 }
 
 // Every file of the state folder goes, even when edited, but the backups and the ignore file that keeps them out
-// of git; the lock goes last, through the apply (ADR-0014).
+// of git, in any case, as macOS and Windows open them; the lock goes last, through the apply (ADR-0014).
 function stateOutcomes(job: Job): [string, Uninstalled][] {
   const { stateDir } = job.brand;
-  const stays = new Set([lockFilePath(job.brand), `${stateDir}/local/.gitignore`]);
+  const stays = new Set([lockFilePath(job.brand), `${stateDir}/local/.gitignore`].map(foldedPath));
+  const backups = foldedPath(`${stateDir}/local/backup/`);
   const goes = (path: string): boolean =>
-    path.startsWith(`${stateDir}/`) && !stays.has(path) && !path.startsWith(`${stateDir}/local/backup/`);
+    path.startsWith(`${stateDir}/`) && !stays.has(foldedPath(path)) && !foldedPath(path).startsWith(backups);
   return job.input.state.filter(goes).map((path) => {
     const into = outcome();
     removes(into, { path, reason: WHY.state });

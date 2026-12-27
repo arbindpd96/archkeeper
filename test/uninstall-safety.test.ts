@@ -114,6 +114,33 @@ describe.runIf(foldsCase())('the state folder spelled otherwise on disk (ADR-001
     expect(result.stderr).toContain('is refused: it is spelled "Local" on disk');
     expect(filesUnder(dir)).toEqual(before);
   });
+
+  it('refuses uninstall and update while local/.gitignore is spelled .GITIGNORE, so the backups stay ignored', async () => {
+    const dir = await initialised();
+    const local = path.join(dir, TEST_BRAND.stateDir, 'local');
+    renameSync(path.join(local, '.gitignore'), path.join(local, '.GITIGNORE'));
+    const before = filesUnder(dir);
+    for (const run of [runUninstall, runUpdate]) {
+      const result = await run(dir, ['--yes']);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain('is refused: it is spelled ".GITIGNORE" on disk');
+    }
+    expect(filesUnder(dir)).toEqual(before);
+  });
+});
+
+describe("uninstall's state rules read names in any case, as macOS and Windows open them (ADR-0014)", () => {
+  it('keeps the backups and their ignore file however a repository spells them', () => {
+    const plan = planInstall(treeOf(), snapshotOf({}), undefined, CONTEXT);
+    const state = ['local/.GITIGNORE', 'Local/Backup/run/manifest.json', 'config.json'].map(
+      (file) => `${TEST_BRAND.stateDir}/${file}`,
+    );
+    const result = planUninstall(
+      { lock: plan.lock, snapshot: snapshotOf({}), state, folders: [] },
+      { ownable: ALL, brand: TEST_BRAND },
+    );
+    expect([...result.writes.keys()]).toEqual([`${TEST_BRAND.stateDir}/config.json`]);
+  });
 });
 
 describe('a registration in the local settings keeps its kit bundle (#40, #41)', () => {

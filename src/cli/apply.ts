@@ -1,9 +1,9 @@
-import { readdirSync, realpathSync, rmSync } from 'node:fs';
+import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { BRAND, type Brand } from '../core/brand.js';
 import { ApplyError, ArchkeeperError, PathSafetyError } from '../core/errors.js';
 import type { Lock } from '../core/lock.js';
-import { compareText, quoted } from '../core/text.js';
+import { quoted } from '../core/text.js';
 import { type Applicable, type Change, changes, movedChanges, unreferencedBlobs } from './apply-changes.js';
 import { removeEmptiedFolders } from './apply-folders.js';
 import { ensureFolder, removeFile, removeFolders, writeAtomically } from './atomic-files.js';
@@ -16,6 +16,7 @@ import {
   restore,
   type SavedPath,
 } from './backup.js';
+import { pruneBackups } from './backup-prune.js';
 import { baseFolder } from './blob-store.js';
 import { confinedPath, lstatOrUndefined, readFileBytes } from './project-files.js';
 
@@ -26,9 +27,6 @@ export interface ApplyResult {
   readonly backup?: string;
   readonly warnings: readonly string[];
 }
-
-const KEPT_BACKUPS = 3;
-const RUN_ID = /^\d{8}T\d{9}Z-[0-9a-f]{8}$/;
 
 function refuseUnwritable(paths: readonly SavedPath[]): void {
   const blocked = paths.find(({ saved }) => saved.type === 'symlink' || saved.type === 'other');
@@ -165,10 +163,6 @@ function failure(
   });
 }
 
-function folderEntries(absolute: string): string[] {
-  return lstatOrUndefined(absolute)?.isDirectory() === true ? readdirSync(absolute) : [];
-}
-
 // Pruning runs after the lock is written, so the apply has succeeded; a failure here is a warning, never thrown.
 function cleanup(folder: string, prune: () => string[]): string[] {
   try {
@@ -200,25 +194,6 @@ function prunedAlone(rootReal: string, plan: Applicable, brand: Brand): ApplyRes
   };
 }
 
-// Runs are named by UTC time to the millisecond, so they sort by age; this run's own backup is never pruned, and only
-// runs named before it count, so run folders a cloned repository dates in the future never push out the real ones.
-function pruneBackups(rootReal: string, brand: Brand, current: string): string[] {
-  const folder = confinedPath(rootReal, backupsFolder(brand), 'the kit backup folder');
-  const older = folderEntries(folder)
-    .filter((name) => RUN_ID.test(name) && compareText(name, current) < 0)
-    .sort(compareText);
-  return older.slice(0, Math.max(0, older.length - (KEPT_BACKUPS - 1))).flatMap((name) => {
-    const run = path.join(folder, name);
-    if (lstatOrUndefined(run)?.isDirectory() !== true) return [];
-    try {
-      rmSync(run, { recursive: true });
-      return [];
-    } catch (error) {
-      return [`${backupsFolder(brand)}/${name} is an old backup that could not be removed: ${String(error)}`];
-    }
-  });
-}
-
 /**
  * Applies a plan all-or-nothing (#24). Every path it touches is backed up first under
  * `<state dir>/local/backup/<runId>/`; each write goes to a temp sibling renamed into place, and each move writes
@@ -226,8 +201,8 @@ function pruneBackups(rootReal: string, brand: Brand, current: string): string[]
  * the run reached to its earlier content and type and removes the folders the run created; the lock is written
  * last, or deleted last when the plan's is null.
  * Base blobs are written only when absent; once the lock is written, unreferenced blobs, all but the last 3 backups
- * and the folders the run's deletes or the plan's `vacated` paths left empty are removed; a plan that changes nothing
- * else still removes the blobs the lock no longer references.
+ * this machine's kit made (`pruneBackups`) and the folders the run's deletes or the plan's `vacated` paths left empty
+ * are removed; a plan that changes nothing else still removes the blobs the lock no longer references.
  */
 export function applyPlan(root: string, plan: Applicable, brand: Brand = BRAND): ApplyResult {
   const rootReal = realpathSync.native(root);

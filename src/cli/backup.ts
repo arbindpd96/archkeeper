@@ -52,25 +52,31 @@ function stateFolders(brand: Brand): string[] {
   return [...new Set(prefixes)];
 }
 
-// On macOS and Windows a folder spelled otherwise, such as `Local/` that a repository brought, is the same folder, but
-// the ignore line in `.gitignore` and uninstall's rule for the backups name only the kit's own spelling.
-function assertSpelled(relative: string, absolute: string): void {
+// On macOS and Windows a name spelled otherwise, such as a `Local/` or `local/.GITIGNORE` that a repository brought,
+// opens the same folder or file, but the ignore line in `.gitignore` and uninstall's rules for the backups and their
+// ignore file name only the kit's own spelling.
+function assertSpelled(relative: string, absolute: string, what = 'folders'): void {
   const name = path.basename(absolute);
   const names = readdirSync(path.dirname(absolute));
   if (names.includes(name)) return;
   const onDisk = names.find((entry) => foldedPath(entry) === foldedPath(name)) ?? name;
   throw stateRefused(
     relative,
-    `is refused: it is spelled ${quoted(onDisk)} on disk, and the kit keeps its state only in folders spelled as it names them`,
+    `is refused: it is spelled ${quoted(onDisk)} on disk, and the kit keeps its state only in ${what} spelled as it names them`,
     `rename ${quoted(onDisk)} to ${quoted(name)}, through another name first where case does not count, and run again`,
   );
 }
 
+function localIgnoreFile(brand: Brand): string {
+  return `${brand.stateDir}/local/.gitignore`;
+}
+
 /**
  * Refuses a kit state folder (`<state dir>`, `local/`, `local/backup/` or `base/`) that is a symlink, a junction,
- * not a folder or spelled otherwise on disk, before the kit reads or writes there: a link would put backups, which
- * can hold copies of ignored files with tokens, where neither ignore covers them, and let pruning delete files
- * through it, and another spelling would show them in git status and let uninstall delete them.
+ * not a folder or spelled otherwise on disk, and a `local/.gitignore` spelled otherwise, before the kit reads or
+ * writes there: a link would put backups, which can hold copies of ignored files with tokens, where neither ignore
+ * covers them, and let pruning delete files through it, and another spelling would show them in git status and let
+ * uninstall delete them or their ignore file.
  */
 export function assertRealStateFolders(rootReal: string, brand: Brand): void {
   for (const relative of stateFolders(brand)) {
@@ -88,6 +94,8 @@ export function assertRealStateFolders(rootReal: string, brand: Brand): void {
       'replace it with a real folder, or remove it so the kit creates one, and run again',
     );
   }
+  const ignore = confinedPath(rootReal, localIgnoreFile(brand), STATE_SOURCE);
+  if (lstatOrUndefined(ignore) !== undefined) assertSpelled(localIgnoreFile(brand), ignore, 'files');
 }
 
 function isIgnoreAll(state: PathState | undefined): boolean {
@@ -103,7 +111,7 @@ export function ensureLocalFolder(rootReal: string, brand: Brand): void {
   const local = confinedPath(rootReal, `${brand.stateDir}/local`, STATE_SOURCE);
   ensureFolder(path.dirname(local), []);
   ensureFolder(local, [], PRIVATE_FOLDER);
-  const relative = `${brand.stateDir}/local/.gitignore`;
+  const relative = localIgnoreFile(brand);
   const ignore = confinedPath(rootReal, relative, STATE_SOURCE);
   const stats = lstatOrUndefined(ignore);
   if (stats !== undefined && !stats.isFile()) {
