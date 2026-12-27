@@ -3,6 +3,7 @@ import { configPath } from '../core/config.js';
 import { UsageError } from '../core/errors.js';
 import { detectedTools } from '../core/format-tools.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
+import { HELD_REASONS } from '../core/ownable.js';
 import { type Stack, STACKS } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { isStringList, quoted } from '../core/text.js';
@@ -158,19 +159,34 @@ function offStep(planned: Planned, where: string): string {
   return `The stop check is off: set ${where}${flag}.`;
 }
 
-// While the module is left out, init keeps the hook it installed, which update removes; update keeps it only while
-// the user changed it or what runs it.
-function stillRunsStep(runs: string, where: string, updating: boolean): string {
-  return updating
-    ? `The stop check still runs ${runs} before Claude stops: update keeps its hook while you have changed it or its registration in ${SETTINGS_FILE}; to turn it off now, set ${where} to [], or delete that registration.`
-    : `The stop check still runs ${runs} before Claude stops, until update removes its hook; to turn it off now, set ${where} to [].`;
+// Why the hook of a left-out stop check stays: init keeps what it installed, which update removes; update keeps it
+// while the user changed it or what runs it, or while settings it cannot read may still run it.
+type StillRuns = 'init' | 'changed' | 'unread';
+
+function stillRunsWhy(planned: Planned, brand: Brand, updating: boolean): StillRuns {
+  if (!updating) return 'init';
+  const bundle = `${brand.hookDir}/${MODULE}.mjs`;
+  const unread = planned.plan.ops.some((op) => op.path === bundle && op.reason.includes(HELD_REASONS.unread));
+  return unread ? 'unread' : 'changed';
+}
+
+function stillRunsStep(runs: string, where: string, why: StillRuns): string {
+  const head = `The stop check still runs ${runs} before Claude stops`;
+  if (why === 'init') {
+    return `${head}, until update removes its hook; to turn it off now, set ${where} to [].`;
+  }
+  if (why === 'unread') {
+    return `${head}: update keeps its hook while ${SETTINGS_FILE} is not a file the kit reads, since a registration there may still run it; to turn it off now, set ${where} to [].`;
+  }
+  return `${head}: update keeps its hook while you have changed it or its registration in ${SETTINGS_FILE}; to turn it off now, set ${where} to [], or delete that registration.`;
 }
 
 /**
  * The Next steps line while the stop-check module is in: the command it runs and where the config sets it, or, while
  * the config sets no `checks.stop`, that it runs nothing until one is set; none after a no, recorded as `[]`. While
  * the module is left out but the hook stays, the line says the command still runs: until update removes the hook,
- * after init, or, after update, while the user has changed it or its registration. A line that asks for an edit
+ * after init, or, after update, while the user has changed it or its registration, or while the settings are not a
+ * file the kit reads. A line that asks for an edit
  * names the option's place in full, `checks.stop under options.stop-check`, while the runs line keeps to one row of
  * the stop-check tape's 100 columns.
  */
@@ -184,5 +200,5 @@ export function stopCheckSteps(planned: Planned, brand: Brand, updating = false)
   const runs = quoted(command.join(' '));
   return selected
     ? [`The stop check runs ${runs} before Claude stops (${OPTION} in ${configPath(brand)}).`]
-    : [stillRunsStep(runs, where, updating)];
+    : [stillRunsStep(runs, where, stillRunsWhy(planned, brand, updating))];
 }

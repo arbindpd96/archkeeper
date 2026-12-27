@@ -6,7 +6,14 @@ import { planUnwritableBlocks } from './blocks-unwritable.js';
 import { MergeError } from './errors.js';
 import { contentHash } from './hash.js';
 import type { BlockEntry, Removal } from './lock.js';
-import type { OpKind, Ownable, PathOutcome, PathState, PlanOp } from './plan-types.js';
+import {
+  type OpKind,
+  type Ownable,
+  type PathOutcome,
+  type PathState,
+  type PlanOp,
+  UNOWNABLE,
+} from './plan-types.js';
 import type { RenderedEntry } from './render-tree.js';
 import { settledOp, sidecarAction, sidecarPath } from './sidecar.js';
 import { toLf } from './text.js';
@@ -96,12 +103,7 @@ function droppedDecision(
   lock: BlockEntry,
 ): Decision {
   if (!job.ownable(job.path, id)) {
-    return {
-      id,
-      op: 'skip',
-      reason: 'the lock lists it, but no selected module writes it; left alone',
-      entry: lock,
-    };
+    return { id, op: 'skip', reason: UNOWNABLE, entry: lock };
   }
   if (current === undefined) {
     return { id, op: 'delete', reason: 'the kit no longer writes it, and it is already gone' };

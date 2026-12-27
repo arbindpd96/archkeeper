@@ -18,6 +18,7 @@ import { lineAndColumn } from './json.js';
 import type { Removal } from './lock.js';
 import { SETTINGS_FILE } from './manifest-schema.js';
 import type { OpKind, Ownable, PathOutcome, PathState, PlanOp, ScriptState } from './plan-types.js';
+import { UNOWNABLE } from './plan-types.js';
 import type { RenderedEntry } from './render-tree.js';
 import { sidecarAction, sidecarPath } from './sidecar.js';
 import { BYTE_ORDER_MARK } from './text.js';
@@ -204,7 +205,7 @@ function mergeEntry(merge: Merge, entry: KitEntry): void {
 function dropEntry(merge: Merge, key: string, base: string): void {
   const { job, owned } = merge;
   if (!job.ownable(job.path, key)) {
-    record(merge, 'skip', key, 'the lock lists it, but no selected module writes it; left alone');
+    record(merge, 'skip', key, UNOWNABLE);
     return;
   }
   const entry = lookup(merge, key);

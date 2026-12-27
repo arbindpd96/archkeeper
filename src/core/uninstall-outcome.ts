@@ -1,5 +1,5 @@
 import { HELD_REASONS } from './ownable.js';
-import type { PathState, PlanOp } from './plan-types.js';
+import { type PathState, type PlanOp, UNOWNABLE } from './plan-types.js';
 
 /** Something uninstall leaves in place, a kit file, block or entry, a sidecar or a file in a kit folder, with why. */
 export interface Kept {
@@ -24,7 +24,7 @@ export const UNINSTALL_REASONS = {
   changed: 'the user changed it',
   changedDoc: 'the user changed it, and a doc the kit created stays even with --force',
   neverWritten: 'the kit never wrote it',
-  left: 'no module of this kit could have written it, so it is left alone',
+  left: UNOWNABLE,
   registered: HELD_REASONS.registered,
   unread: HELD_REASONS.unread,
   symlink: 'it is a symlink, which the kit never writes through or deletes',
