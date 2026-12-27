@@ -9,6 +9,10 @@ export interface Step {
   readonly removal?: boolean;
 }
 
+/** Why update keeps a hook key's groups as they are when several run the bundle and none is as the kit wrote it. */
+export const AMBIGUOUS =
+  'diverged: several groups run this bundle and none is as the kit wrote it, so each is kept as it is';
+
 /**
  * Decides one kit entry of a co-owned JSON file from three hashes (ADR-0014): the kit's entry now, the lock's `base`
  * and the entry in the file, each undefined where there is none.

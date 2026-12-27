@@ -30,6 +30,7 @@ export const UNINSTALL_REASONS = {
   symlink: 'it is a symlink, which the kit never writes through or deletes',
   other: 'it is not a regular text file, which the kit never writes through or deletes',
   comment: 'it holds a comment, which uninstall never removes',
+  ambiguous: 'several groups run its bundle and none is as the kit wrote it, so it stays even with --force',
   kitSidecar: 'the kit version it offered, which goes with the kit',
   sidecar: 'edited, or not the version the lock records; review it, then delete it',
   added: 'the user added it to a kit folder, so it and the folder stay',
