@@ -44,6 +44,30 @@ describe('update warns on every run about each safety gap (#40, ADR-0014)', () =
   });
 });
 
+describe('update warns about guards the settings turn off or change (#40, ADR-0014)', () => {
+  it('names each guard while a merged settings file sets disableAllHooks', async () => {
+    const dir = await initialised();
+    edit(dir, SETTINGS, (text) => text.replace('{\n', '{\n  "disableAllHooks": true,\n'));
+    const result = await runUpdate(dir, ['--yes']);
+    expect(result.code).toBe(0);
+    for (const guard of ['guard-bash', 'guard-secrets']) {
+      expect(result.stderr).toContain(
+        `Warning: ${SETTINGS} sets disableAllHooks, so the safety guard ${guard} never runs; remove that setting, or name the guard in options.safety.optOut in ${CONFIG} to leave it out on purpose\n`,
+      );
+    }
+  });
+
+  it('names a guard whose registration the user changed so it may never fire', async () => {
+    const dir = await initialised();
+    edit(dir, SETTINGS, (text) => text.replace('"matcher": "Bash"', '"matcher": "Nothing"'));
+    const result = await runUpdate(dir, ['--yes']);
+    expect(result.code).toBe(0);
+    expect(result.stderr).toContain(
+      `Warning: ${SETTINGS} registers the safety guard guard-bash otherwise than the kit writes it, so it may never run; undo that change, or name the guard in options.safety.optOut in ${CONFIG} to keep yours on purpose\n`,
+    );
+  });
+});
+
 describe('update asks about the guards it would take out, defaulting to no (#40)', () => {
   it('asks before it removes the guards a config leaves out, and a no writes nothing', async () => {
     const dir = await initialised();

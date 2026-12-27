@@ -58,7 +58,8 @@ function withoutUndefined(entries: Record<string, JsonValue | undefined>): Recor
   );
 }
 
-function hookGroup(hook: Hook, brand: Brand): JsonValue {
+/** The group that registers one hook in exec form, as the kit writes it into `.claude/settings.json` (ADR-0015). */
+export function hookGroup(hook: Hook, brand: Brand): JsonValue {
   const handler = withoutUndefined({
     type: 'command',
     command: 'node',
