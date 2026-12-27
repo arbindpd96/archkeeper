@@ -3,6 +3,7 @@ import { parse } from 'jsonc-parser';
 import { parseBlocks } from '../src/core/blocks-file.js';
 import { SETTINGS_FILE, MCP_FILE } from '../src/core/manifest-schema.js';
 import type { Ownable, PathState } from '../src/core/plan-types.js';
+import { hookArgument, hookKey } from '../src/core/render-json.js';
 import type { RenderedEntry, RenderTree } from '../src/core/render-tree.js';
 import { blockEntry, denyEntry, fileEntry, snapshotOf, TEST_BRAND, textAt, treeOf } from './plan-fixtures.js';
 
@@ -14,6 +15,18 @@ export const BLOCKS = ['alpha', 'beta', 'gamma'] as const;
 export const USER_FILE = `${TEST_BRAND.rulesDir}/mine.md`;
 /** The sidecar of the owned rule file. */
 export const RULE_SIDECAR = `rule.md${TEST_BRAND.sidecarSuffix}`;
+/** The kit's hook bundle, its key, and a group of the user's own that runs it too (decision 87). */
+export const GUARD = `${TEST_BRAND.hookDir}/guard.mjs`;
+const GUARD_KEY = hookKey('PreToolUse', GUARD);
+export const USER_GROUP = {
+  matcher: 'Bash',
+  hooks: [{ type: 'command', command: 'node', args: [hookArgument(GUARD), '--mine'], timeout: 5 }],
+};
+
+/** The group the kit registers its bundle with, at a timeout. */
+export function guardGroup(timeout: number): object {
+  return { hooks: [{ type: 'command', command: 'node', args: [hookArgument(GUARD)], timeout }] };
+}
 
 const kitLine = fc.stringMatching(/^kit [a-z]{1,8}$/);
 
@@ -26,10 +39,26 @@ export const kitChange = fc.record({
   v2Rules: fc.subarray(RULES),
   server: fc.boolean(),
   notes: fc.boolean(),
+  hook: fc.constantFrom('none', 'same', 'changed'),
   words: fc.tuple(kitLine, kitLine),
 });
 /** One drawn kit change. */
 export type KitChange = typeof kitChange extends fc.Arbitrary<infer T> ? T : never;
+
+/** The timeout of the kit's group in one version. */
+export function hookTimeout(change: KitChange, version: 1 | 2): number {
+  return version === 2 && change.hook === 'changed' ? 20 : 10;
+}
+
+function hookEntries(change: KitChange, version: 1 | 2): (readonly [string, RenderedEntry])[] {
+  if (change.hook === 'none') return [];
+  const content = `${JSON.stringify({ hooks: { PreToolUse: [guardGroup(hookTimeout(change, version))] } })}\n`;
+  const registration: RenderedEntry = { strategy: 'json', module: 'm', content, keys: [GUARD_KEY] };
+  return [
+    [GUARD, fileEntry('kit guard\n')],
+    [SETTINGS_FILE, registration],
+  ];
+}
 
 function serverEntry(url: string): RenderedEntry {
   const content = `${JSON.stringify({ mcpServers: { docs: { type: 'http', url } } }, null, 2)}\n`;
@@ -73,11 +102,12 @@ export function kitTree(change: KitChange, version: 1 | 2): RenderTree {
       : ([['new.md', fileEntry('kit new\n')]] as const)),
     ...blocks.map((id) => ['AGENTS.md', blockEntry(id, blockBody(change, id, version))] as const),
     ...(rules.length > 0 ? [[SETTINGS_FILE, denyEntry(rules)] as const] : []),
+    ...hookEntries(change, version),
     [MCP_FILE, serverEntry(serverUrl(change, version))],
   );
 }
 
-const KIT_FILES = new Set(['rule.md', 'notes.md', 'gone.md', 'old.md', 'new.md']);
+const KIT_FILES = new Set(['rule.md', 'notes.md', 'gone.md', 'old.md', 'new.md', GUARD]);
 const KIT_BLOCKS = new Set([...BLOCKS, 'delta', 'base-blobs']);
 
 /** What the catalog of both versions could own, as `catalogOwnable` would build it. */
@@ -87,7 +117,7 @@ export const OWNABLE: Ownable = (path, entry) => {
   if (path === MCP_FILE) return entry === 'mcpServers docs';
   return (
     path === SETTINGS_FILE &&
-    (entry === '$schema' || RULES.some((rule) => entry === `permissions.deny ${rule}`))
+    (entry === '$schema' || entry === GUARD_KEY || RULES.some((rule) => entry === `permissions.deny ${rule}`))
   );
 };
 
@@ -114,6 +144,8 @@ export const userEdits = fc.record({
   fileText: userLine,
   userRule: fc.option(userLine.map((line) => `Read(${line})`)),
   deleteRule: fc.boolean(),
+  hook: fc.constantFrom('keep', 'edit', 'delete'),
+  userGroup: fc.boolean(),
   comments: fc.boolean(),
   divergeServer: fc.boolean(),
   userServer: fc.option(fc.nat(9999)),
@@ -167,7 +199,8 @@ export const OWNED = [
 ] as const;
 
 interface Settings {
-  permissions: { deny: string[] };
+  permissions?: { deny?: string[] };
+  hooks?: { PreToolUse?: object[] };
 }
 /** The MCP servers of `.mcp.json` by name. */
 export type Servers = Record<string, { url?: string }>;
@@ -176,11 +209,18 @@ function file(content: string): PathState {
   return { kind: 'file', content };
 }
 
+function settingsOf(snapshot: ReadonlyMap<string, PathState>): Settings {
+  return snapshot.has(SETTINGS_FILE) ? (parse(textAt(snapshot, SETTINGS_FILE)) as Settings) : {};
+}
+
 /** The deny rules of the settings in a snapshot, none without settings; the settings may hold comments. */
 export function denyOf(snapshot: ReadonlyMap<string, PathState>): string[] {
-  return snapshot.has(SETTINGS_FILE)
-    ? (parse(textAt(snapshot, SETTINGS_FILE)) as Settings).permissions.deny
-    : [];
+  return settingsOf(snapshot).permissions?.deny ?? [];
+}
+
+/** The PreToolUse groups of the settings in a snapshot, none without settings. */
+export function groupsOf(snapshot: ReadonlyMap<string, PathState>): object[] {
+  return settingsOf(snapshot).hooks?.PreToolUse ?? [];
 }
 
 /** The MCP servers of `.mcp.json` in a snapshot. */
@@ -208,17 +248,28 @@ function editedAgents(text: string, edits: UserEdits): string {
 }
 
 // The settings as the user lays them out, with a comment above their permissions and each rule when they comment.
-function settingsText(deny: readonly string[], comments: boolean): string {
-  if (!comments) return `${JSON.stringify({ permissions: { deny } }, null, 2)}\n`;
+function settingsText(deny: readonly string[], groups: readonly object[], comments: boolean): string {
+  const hooks = groups.length > 0 ? { hooks: { PreToolUse: groups } } : {};
+  if (!comments) return `${JSON.stringify({ permissions: { deny }, ...hooks }, null, 2)}\n`;
   const items = deny.map((rule, index) => `      // note ${String(index)}\n      ${JSON.stringify(rule)}`);
-  return `{\n  // our rules\n  "permissions": {\n    "deny": [\n${items.join(',\n')}\n    ]\n  }\n}\n`;
+  const tail = groups.length > 0 ? `,\n  "hooks": ${JSON.stringify(hooks.hooks)}` : '';
+  return `{\n  // our rules\n  "permissions": {\n    "deny": [\n${items.join(',\n')}\n    ]\n  }${tail}\n}\n`;
+}
+
+// The kit's group kept, edited or deleted, and the user's own group that runs the bundle put first.
+function editedGroups(groups: readonly object[], edits: UserEdits): object[] {
+  const kit = groups.flatMap((group) => {
+    if (edits.hook === 'delete') return [];
+    return edits.hook === 'edit' ? [{ ...group, matcher: 'Edit' }] : [group];
+  });
+  return [...(edits.userGroup && groups.length > 0 ? [USER_GROUP] : []), ...kit];
 }
 
 function editedJson(next: Map<string, PathState>, edits: UserEdits): void {
   const deny = denyOf(next).filter((rule, index) => !(edits.deleteRule && index === 0));
   if (edits.userRule !== null) deny.push(edits.userRule);
   if (next.has(SETTINGS_FILE) || edits.userRule !== null) {
-    next.set(SETTINGS_FILE, file(settingsText(deny, edits.comments)));
+    next.set(SETTINGS_FILE, file(settingsText(deny, editedGroups(groupsOf(next), edits), edits.comments)));
   }
   const servers = serversOf(next);
   if (edits.divergeServer && servers.docs !== undefined) servers.docs = { ...servers.docs, url: USER_URL };

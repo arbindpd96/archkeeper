@@ -13,6 +13,10 @@ import {
   commentLines,
   denyOf,
   edited,
+  GUARD,
+  groupsOf,
+  guardGroup,
+  hookTimeout,
   type KitChange,
   kitChange,
   kitTree,
@@ -27,6 +31,7 @@ import {
   serversOf,
   serverUrl,
   USER_FILE,
+  USER_GROUP,
   USER_URL,
   type UserEdits,
   userEdits,
@@ -116,6 +121,19 @@ function expectKitFiles({ change, edits, after }: Run): void {
   if (edits.gone === 'keep') expect(after.has('gone.md')).toBe(false);
   if (edits.old === 'keep') expect(after.has('old.md')).toBe(false);
   expect(textAt(after, 'new.md')).toBe('kit new\n');
+  if (change.hook !== 'none') expect(textAt(after, GUARD)).toBe('kit guard\n');
+}
+
+// The user's own group that runs the kit's bundle stays as it is, and the kit's gets the new version while unchanged.
+function expectKitGroup({ change, edits, after }: Run): void {
+  if (change.hook === 'none') return;
+  const groups = groupsOf(after);
+  if (edits.userGroup) expect(groups).toContainEqual(USER_GROUP);
+  if (edits.hook === 'keep') expect(groups).toContainEqual(guardGroup(hookTimeout(change, 2)));
+  if (edits.hook === 'edit') {
+    expect(groups).toContainEqual({ ...guardGroup(hookTimeout(change, 1)), matcher: 'Edit' });
+  }
+  if (edits.hook === 'delete') expect(groups).toEqual(edits.userGroup ? [USER_GROUP] : []);
 }
 
 function expectKitEntries({ change, edits, deleted, after }: Run): void {
@@ -151,6 +169,7 @@ describe('update through a kit change (#40, ADR-0014)', () => {
         expectKitBlocks(run);
         expectKitFiles(run);
         expectKitEntries(run);
+        expectKitGroup(run);
         expectSidecars(run);
       }),
       { numRuns: 1000 },

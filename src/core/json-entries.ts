@@ -20,6 +20,8 @@ import { compareText, quoted } from './text.js';
 export interface FoundEntry {
   readonly path: JSONPath;
   readonly node: Node;
+  /** Several list items match a hook key and none hashes to the lock's base, so none is surely the kit's. */
+  readonly ambiguous?: true;
 }
 
 const LENIENT = { allowTrailingComma: true, disallowComments: false, allowEmptyContent: false };
@@ -101,18 +103,27 @@ function propertyEntry(container: Node | undefined, key: EntryKey): FoundEntry |
   return value === undefined ? undefined : { path: [...key.container, key.id], node: value };
 }
 
-// A user's own group may run a kit bundle too, so the item that still hashes to the kit's `base` comes first.
+// A user's own group may run a kit bundle too, so the item that still hashes to the kit's `base` comes first; when
+// several match and none does, the first is marked ambiguous, since it may be the user's.
 function itemEntry(container: Node | undefined, key: EntryKey, base?: string): FoundEntry | undefined {
   if (container?.type !== 'array') return undefined;
   const children = container.children ?? [];
   const matching = children.flatMap((node, index) => (matches(node, key) ? [{ node, index }] : []));
-  const found = matching.find(({ node }) => entryHash(node) === base) ?? matching[0];
-  return found === undefined ? undefined : { path: [...key.container, found.index], node: found.node };
+  const kit = matching.find(({ node }) => entryHash(node) === base);
+  const found = kit ?? matching[0];
+  if (found === undefined) return undefined;
+  const ambiguous = base !== undefined && kit === undefined && matching.length > 1;
+  return {
+    path: [...key.container, found.index],
+    node: found.node,
+    ...(ambiguous ? { ambiguous: true } : {}),
+  };
 }
 
 /**
  * Finds the entry an owned key names in a parsed document, or returns undefined when it has none. Of a list's
- * items that match a hook key, the one whose hash is `base`, the lock's, wins over the first.
+ * items that match a hook key, the one whose hash is `base`, the lock's, wins over the first; when several match
+ * and none hashes to `base`, the first comes back `ambiguous`, and update and uninstall keep it as it is.
  */
 export function findEntry(root: Node, key: EntryKey, base?: string): FoundEntry | undefined {
   const container = findNodeAtLocation(root, [...key.container]);

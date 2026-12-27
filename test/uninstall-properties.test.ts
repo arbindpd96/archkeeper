@@ -13,6 +13,8 @@ import {
   BLOCKS,
   bodies,
   edited,
+  GUARD,
+  groupsOf,
   type KitChange,
   kitChange,
   kitTree,
@@ -22,14 +24,17 @@ import {
   RULE_SIDECAR,
   RULES,
   USER_FILE,
+  USER_GROUP,
   type UserEdits,
   userEdits,
   userLines,
 } from './update-fixtures.js';
 
-const KIT_FILES = ['rule.md', 'gone.md', 'old.md', 'new.md', 'notes.md'];
+const KIT_FILES = ['rule.md', 'gone.md', 'old.md', 'new.md', 'notes.md', GUARD];
+const GUARD_KEY = `${SETTINGS_FILE} hooks.PreToolUse ${GUARD}`;
 
 interface Run {
+  readonly change: KitChange;
   readonly edits: UserEdits;
   readonly force: boolean;
   readonly before: Map<string, PathState>;
@@ -64,7 +69,7 @@ function uninstalled(change: KitChange, edits: UserEdits, upgrade: boolean, forc
   const folders = before.has(USER_FILE) ? [USER_FILE] : [];
   const input = { lock: update?.lock ?? first.lock, snapshot: before, state: [], folders };
   const plan = planUninstall(input, { ownable: OWNABLE, brand: TEST_BRAND, force });
-  return { edits, force, before, plan, after: applied(before, plan) };
+  return { change, edits, force, before, plan, after: applied(before, plan) };
 }
 
 // The user's own text of AGENTS.md: all of it, or, under force, which removes the blocks they changed, all but blocks.
@@ -103,6 +108,28 @@ function expectEditsKeptUnlessForced({ edits, force, before, after }: Run): void
     if (edits[key] === 'edit' && before.has(path)) expect(after.has(path)).toBe(!force);
   }
   if (edits.notes === 'edit') expect(text(after, 'notes.md')).toBe(text(before, 'notes.md'));
+}
+
+const same = (left: object, right: object): boolean => JSON.stringify(left) === JSON.stringify(right);
+
+// The user's own group that runs the kit's bundle stays, but where it is the only one: nothing tells it from the
+// kit's group changed, so --force removes it (decision 87).
+function expectUserGroup({ change, edits, force, after }: Run): void {
+  if (change.hook === 'none' || !edits.userGroup) return;
+  const stays = !(force && edits.hook === 'delete');
+  expect(groupsOf(after).some((group) => same(group, USER_GROUP))).toBe(stays);
+}
+
+// The kit's group the user changed stays, listed, unless forced, and even then while the user's group makes it
+// ambiguous; one left as the kit wrote it goes, and so does the bundle once no group runs it.
+function expectKitGroup({ change, edits, force, before, plan, after }: Run): void {
+  if (change.hook === 'none') return;
+  const groups = groupsOf(after);
+  const stays = edits.hook === 'edit' && (!force || edits.userGroup);
+  const kit = groupsOf(before).filter((group) => !same(group, USER_GROUP));
+  for (const group of kit) expect(groups.some((left) => same(left, group))).toBe(stays);
+  if (stays) expect(plan.kept.map((entry) => `${entry.path} ${entry.entry ?? ''}`)).toContain(GUARD_KEY);
+  if (groups.length === 0) expect(after.has(GUARD)).toBe(false);
 }
 
 // Everything of the kit the user left as the kit wrote it goes: blocks, files, rules and the server.
@@ -144,6 +171,8 @@ describe('uninstall through the kit and the user edits (#41, ADR-0014)', () => {
         expectEditsKeptUnlessForced(run);
         expectUnchangedKitContentGone(run);
         expectNothingElseOfTheKit(run);
+        expectUserGroup(run);
+        expectKitGroup(run);
       }),
       { numRuns: 500 },
     );

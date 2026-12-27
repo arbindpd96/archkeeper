@@ -2,10 +2,12 @@ import { findNodeAtLocation, parse, parseTree } from 'jsonc-parser';
 import { describe, expect, it } from 'vitest';
 import { contentHash } from '../src/core/hash.js';
 import { type JsonJob, planJson } from '../src/core/json-plan.js';
+import { AMBIGUOUS } from '../src/core/json-step.js';
 import type { PathState } from '../src/core/plan-types.js';
 import type { RenderedEntry } from '../src/core/render-tree.js';
 import { compareText } from '../src/core/text.js';
 import { uninstallJson } from '../src/core/uninstall-json.js';
+import { UNINSTALL_REASONS as WHY } from '../src/core/uninstall-outcome.js';
 import { fixtureCopy } from './helpers.js';
 import { runInit, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -181,6 +183,45 @@ describe("a user's own group that runs a kit bundle ahead of the kit's (decision
       });
       expect(parse(outcome.content ?? '')).toEqual({ hooks: { PreToolUse: [userGroup] } });
     }
+  });
+});
+
+describe("a user's own group ahead of a kit group the user changed or deleted (decisions 35 and 87)", () => {
+  const userGroup = { matcher: 'Bash', ...groupOf(GUARD, 5) };
+  const lock = { $schema: hashOf(SCHEMA), [GUARD_KEY]: hashOf(groupOf(GUARD, 30)) };
+  const textOf = (groups: readonly object[]): string =>
+    `${JSON.stringify({ $schema: SCHEMA, hooks: { PreToolUse: groups } }, null, 2)}\n`;
+  const uninstalled = (text: string, force: boolean): ReturnType<typeof uninstallJson> => {
+    const owned = new Map(Object.entries(lock));
+    return uninstallJson({ path: SETTINGS, state: file(text), lock: owned, ownable: () => true, force });
+  };
+
+  it('keeps both groups, listed, when uninstall runs with or without --force', () => {
+    const groups = [userGroup, groupOf(GUARD, 20)];
+    for (const force of [false, true]) {
+      const outcome = uninstalled(textOf(groups), force);
+      expect(parse(outcome.content ?? '')).toEqual({ hooks: { PreToolUse: groups } });
+      expect(outcome.kept).toEqual([{ path: SETTINGS, entry: GUARD_KEY, reason: WHY.ambiguous }]);
+    }
+  });
+
+  it("never adopts the user's group, even when it holds the kit's new version, and writes nothing", () => {
+    const outcome = plan(textOf([groupOf(GUARD), groupOf(GUARD, 20)]), lock);
+    expect(outcome.content).toBeUndefined();
+    expect(outcome.json?.get(GUARD_KEY)).toBe(lock[GUARD_KEY]);
+    expect(outcome.ops.find((op) => op.entry === GUARD_KEY)).toMatchObject({
+      kind: 'skip',
+      reason: AMBIGUOUS,
+    });
+  });
+
+  it("reads a lone group not as the kit wrote it as the kit's, changed: kept, and removed only with --force", () => {
+    const text = textOf([userGroup]);
+    expect(uninstalled(text, false).kept).toEqual([
+      { path: SETTINGS, entry: GUARD_KEY, reason: WHY.changed },
+    ]);
+    expect(uninstalled(text, true).content).toBeNull();
+    expect(plan(text, lock).content).toBeUndefined();
   });
 });
 

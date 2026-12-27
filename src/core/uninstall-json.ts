@@ -48,6 +48,7 @@ function entryFate(job: JsonUninstall, text: string, [key, base]: readonly [stri
   const target = entryKey(key);
   const found = findEntry(parseDocument(job.path, text), target, base);
   if (found === undefined) return { act: skips, reason: WHY.gone };
+  if (found.ambiguous === true) return { act: keeps, reason: WHY.ambiguous };
   const changed = entryHash(found.node) !== base;
   if (changed && !job.force) return { act: keeps, reason: WHY.changed };
   const left = removeEntry(text, found, target);
