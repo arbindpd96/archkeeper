@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { importsOf } from '../scripts/context-rules.mjs';
 import { withoutImportedBlocks } from '../src/core/import-blocks.js';
+import { locatedImports } from '../src/core/memory-imports.js';
 import type { RenderTree } from '../src/core/render.js';
 import { blockEntry, TEST_BRAND } from './kit-fixtures.js';
 
@@ -56,6 +57,8 @@ const CASES: readonly (readonly [text: string, imports: boolean])[] = [
   ['<div>\n@AGENTS.md\n</div>', false],
   ['<!--\n@AGENTS.md', false],
   ['<!-- note --> @AGENTS.md', true],
+  ['[rules]: x\n\n@AGENTS.md', true],
+  ['[rules]: @AGENTS.md\n\nNo import.', false],
   ['@AGENTS.mdx', false],
   ['@../AGENTS.md', false],
   ['@../../AGENTS.md', false],
@@ -86,10 +89,16 @@ function kitLeavesOutItsImport(text: string): boolean {
   return !withoutImportedBlocks(tree, read, TEST_BRAND).has('CLAUDE.md');
 }
 
+function doctorReadsItsImport(text: string): boolean {
+  const located = locatedImports(text);
+  return located.kind === 'read' && located.imports.some(({ path }) => path === 'AGENTS.md');
+}
+
 describe('the @ import readers of the kit and of the context budget', () => {
   it.each(CASES)('agree on whether %j imports AGENTS.md', (text, imports) => {
     expect(importsOf(text).includes('AGENTS.md')).toBe(imports);
     expect(kitLeavesOutItsImport(text)).toBe(imports);
+    expect(doctorReadsItsImport(text)).toBe(imports);
   });
 
   it.each(SAFE_SIDES)('differ on %s: the kit counts no import there, the budget counts it', (_name, text) => {
