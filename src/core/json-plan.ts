@@ -13,7 +13,8 @@ import {
   removeEntry,
 } from './json-entries.js';
 import { entryKey, SCHEMA_KEY } from './json-keys.js';
-import { AMBIGUOUS, decideEntry, type Step } from './json-step.js';
+import { holdsCommentAt } from './json-comments.js';
+import { AMBIGUOUS, COMMENTED, decideEntry, type Step } from './json-step.js';
 import { lineAndColumn } from './json.js';
 import type { Removal } from './lock.js';
 import { SETTINGS_FILE } from './manifest-schema.js';
@@ -173,12 +174,15 @@ function unregisteredHook(merge: Merge, key: string): boolean {
   return true;
 }
 
-// Several groups that run a kit bundle, none as the kit wrote it, leave none that is surely the kit's to adopt.
+// Several groups that run a kit bundle, none as the kit wrote it, leave none that is surely the kit's to adopt; a
+// comment the user put inside an entry would go with the entry the kit writes over it.
 function stepOf(merge: Merge, entry: KitEntry): Step {
   const current = lookup(merge, entry.key);
   if (current?.ambiguous === true) return { kind: 'skip', reason: AMBIGUOUS };
   const hash = current === undefined ? undefined : entryHash(current.node);
-  return decideEntry(entry.hash, merge.job.lock?.get(entry.key), hash);
+  const step = decideEntry(entry.hash, merge.job.lock?.get(entry.key), hash);
+  const commented = step.write === true && current !== undefined && holdsCommentAt(merge.text, current.node);
+  return commented ? { kind: 'skip', reason: COMMENTED } : step;
 }
 
 function mergeEntry(merge: Merge, entry: KitEntry): void {

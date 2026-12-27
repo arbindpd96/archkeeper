@@ -1,4 +1,5 @@
 import fc from 'fast-check';
+import { findNodeAtLocation, type Node, parseTree } from 'jsonc-parser';
 import { describe, expect, it } from 'vitest';
 import { readLock } from '../src/core/lock.js';
 import { MCP_FILE, SETTINGS_FILE } from '../src/core/manifest-schema.js';
@@ -40,20 +41,51 @@ import {
 interface Run {
   readonly change: KitChange;
   readonly edits: UserEdits;
+  /** Whether the user commented inside the kit's hook group and MCP server, which a write over either would delete. */
+  readonly commented: boolean;
   /** The kit rule the user deleted, if any. */
   readonly deleted: string | undefined;
   readonly before: Map<string, PathState>;
   readonly after: Map<string, PathState>;
 }
 
-function updated(change: KitChange, edits: UserEdits): Run & { readonly lockText: string } {
+type Find = (root: Node, text: string) => Node | undefined;
+
+// A comment line put first inside the entry `find` picks in a JSON file, where there is one.
+function commentedInside(snapshot: Map<string, PathState>, path: string, find: Find): void {
+  if (!snapshot.has(path)) return;
+  const text = textAt(snapshot, path);
+  const root = parseTree(text);
+  const node = root === undefined ? undefined : find(root, text);
+  if (node?.type !== 'object') return;
+  const at = node.offset + 1;
+  snapshot.set(path, { kind: 'file', content: `${text.slice(0, at)}\n// keep: ours\n${text.slice(at)}` });
+}
+
+// The user's comment inside the kit's own group, not their own one that runs the bundle too, and the kit's server.
+function withEntryComments(snapshot: Map<string, PathState>): void {
+  commentedInside(snapshot, SETTINGS_FILE, (root, text) =>
+    findNodeAtLocation(root, ['hooks', 'PreToolUse'])?.children?.find(
+      (group) => !text.slice(group.offset, group.offset + group.length).includes('--mine'),
+    ),
+  );
+  commentedInside(snapshot, MCP_FILE, (root) => findNodeAtLocation(root, ['mcpServers', 'docs']));
+}
+
+function updated(
+  change: KitChange,
+  edits: UserEdits,
+  commented: boolean,
+): Run & { readonly lockText: string } {
   const first = planInstall(kitTree(change, 1), project({}), undefined, CONTEXT);
   const installed = applied(project({}), first);
   const before = edited(installed, edits);
+  if (commented) withEntryComments(before);
   const input = { tree: kitTree(change, 2), snapshot: before, lock: first.lock, ownable: OWNABLE };
   const plan = planUpdate(input, CONTEXT);
   const deleted = edits.deleteRule ? denyOf(installed)[0] : undefined;
-  return { change, edits, deleted, before, after: applied(before, plan), lockText: plan.lockText };
+  const after = applied(before, plan);
+  return { change, edits, commented, deleted, before, after, lockText: plan.lockText };
 }
 
 const blank = (lines: readonly string[]): number => lines.filter((line) => line === '').length;
@@ -74,8 +106,8 @@ function expectUserTextKept(
 
 function expectUserBytesKept({ edits, before, after }: Run): void {
   expectUserTextKept(before, after);
-  if (before.has(SETTINGS_FILE)) {
-    expect(commentLines(textAt(after, SETTINGS_FILE))).toEqual(commentLines(textAt(before, SETTINGS_FILE)));
+  for (const path of [SETTINGS_FILE, MCP_FILE].filter((file) => before.has(file))) {
+    expect(commentLines(textAt(after, path)), path).toEqual(commentLines(textAt(before, path)));
   }
   if (edits.userRule !== null) expect(denyOf(after)).toContain(edits.userRule);
   const servers = serversOf(after);
@@ -124,24 +156,26 @@ function expectKitFiles({ change, edits, after }: Run): void {
   if (change.hook !== 'none') expect(textAt(after, GUARD)).toBe('kit guard\n');
 }
 
-// The user's own group that runs the kit's bundle stays as it is, and the kit's gets the new version while unchanged.
-function expectKitGroup({ change, edits, after }: Run): void {
+// The user's own group that runs the kit's bundle stays as it is, and the kit's gets the new version while unchanged
+// and uncommented.
+function expectKitGroup({ change, edits, commented, after }: Run): void {
   if (change.hook === 'none') return;
   const groups = groupsOf(after);
   if (edits.userGroup) expect(groups).toContainEqual(USER_GROUP);
-  if (edits.hook === 'keep') expect(groups).toContainEqual(guardGroup(hookTimeout(change, 2)));
+  const version = commented ? 1 : 2;
+  if (edits.hook === 'keep') expect(groups).toContainEqual(guardGroup(hookTimeout(change, version)));
   if (edits.hook === 'edit') {
     expect(groups).toContainEqual({ ...guardGroup(hookTimeout(change, 1)), matcher: 'Edit' });
   }
   if (edits.hook === 'delete') expect(groups).toEqual(edits.userGroup ? [USER_GROUP] : []);
 }
 
-function expectKitEntries({ change, edits, deleted, after }: Run): void {
+function expectKitEntries({ change, edits, commented, deleted, after }: Run): void {
   const deny = denyOf(after);
   for (const rule of RULES) {
     expect(deny.includes(rule), rule).toBe(change.v2Rules.includes(rule) && rule !== deleted);
   }
-  if (!edits.divergeServer) expect(serversOf(after).docs?.url).toBe(serverUrl(change, 2));
+  if (!edits.divergeServer) expect(serversOf(after).docs?.url).toBe(serverUrl(change, commented ? 1 : 2));
 }
 
 // A sidecar shows exactly where a piece the user edited meets a kit change, and never over a file of the user's.
@@ -161,8 +195,8 @@ function expectSidecars({ change, edits, before, after }: Run): void {
 describe('update through a kit change (#40, ADR-0014)', () => {
   it('loses no user byte, keeps every edit and deletion, applies the kit change elsewhere, and offers sidecars', () => {
     fc.assert(
-      fc.property(kitChange, userEdits, (change, edits) => {
-        const run = updated(change, edits);
+      fc.property(kitChange, userEdits, fc.boolean(), (change, edits, commented) => {
+        const run = updated(change, edits, commented);
         expectUserBytesKept(run);
         expectEditsKept(run);
         expectDocKept(run);
@@ -178,8 +212,8 @@ describe('update through a kit change (#40, ADR-0014)', () => {
 
   it('plans only skips, and writes nothing, when it runs again', () => {
     fc.assert(
-      fc.property(kitChange, userEdits, (change, edits) => {
-        const run = updated(change, edits);
+      fc.property(kitChange, userEdits, fc.boolean(), (change, edits, commented) => {
+        const run = updated(change, edits, commented);
         const read = readLock(run.lockText, TEST_KIT, TEST_BRAND);
         if (read.conflicted) throw new Error('the lock text holds conflict markers');
         const input = { tree: kitTree(change, 2), snapshot: run.after, lock: read.lock, ownable: OWNABLE };
