@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { readKit } from '../src/cli/kit.js';
 import { templatePath } from '../src/core/loader.js';
 import { resolveModules } from '../src/core/resolve.js';
+import { frontmatterOf } from '../src/core/skill-rules.js';
 import { REPO_ROOT } from './helpers.js';
-import { frontmatterOf } from './static-rules.js';
 
 const catalog = readKit(REPO_ROOT);
 const SKILL_FILE = /^\.claude\/skills\/([a-z0-9-]+)\/SKILL\.md$/;

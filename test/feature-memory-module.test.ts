@@ -5,12 +5,12 @@ import { parse } from 'jsonc-parser';
 import { describe, expect, it } from 'vitest';
 import { readKit } from '../src/cli/kit.js';
 import { BRAND } from '../src/core/brand.js';
+import { frontmatterOf } from '../src/core/skill-rules.js';
 import { fixtureCopy, git, REPO_ROOT, withEnv, writeFiles } from './helpers.js';
 import { memoryText } from './hook-helpers.js';
 import { projectText } from './install-helpers.js';
 import { moduleContent, moduleEntries, renderedKit, runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { frontmatterOf } from './static-rules.js';
 
 const TEMPLATE = 'docs/features/_template/MEMORY.md';
 const MISTAKES = 'docs/mistakes.md';
