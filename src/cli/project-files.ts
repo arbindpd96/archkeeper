@@ -1,5 +1,6 @@
 import {
   closeSync,
+  type Dirent,
   fstatSync,
   lstatSync,
   openSync,
@@ -13,6 +14,7 @@ import type { Brand } from '../core/brand.js';
 import { ApplyError, PathSafetyError } from '../core/errors.js';
 import type { Lock } from '../core/lock.js';
 import { assertSafePath, pathSafetyProblem } from '../core/path-safety.js';
+import { foldedPath } from '../core/paths.js';
 import type { PathState, Snapshot } from '../core/plan-types.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
 import { quoted } from '../core/text.js';
@@ -201,9 +203,62 @@ export function regularFiles(
   });
 }
 
+// Folders the search for a nested ignored name never reads: git's own and installed packages; the state folder too.
+const UNSEARCHED = new Set(['.git', 'node_modules', '.venv']);
+const SEARCHED_FOLDERS = 5000;
+
+interface Searched {
+  readonly found: string[];
+  readonly below: string[];
+}
+
+// A folder the search cannot read may hold such a name, so the caller counts every name not found yet as present.
+function searchedEntries(rootReal: string, folder: string): Dirent[] | undefined {
+  try {
+    return readdirSync(path.join(rootReal, ...folder.split('/')), { withFileTypes: true });
+  } catch {
+    return undefined;
+  }
+}
+
+// The entries of one folder named one of `names` in any case, as git matches them where case does not count, and
+// the real folders below it, never through a symlink.
+function searchedFolder(
+  entries: readonly Dirent[],
+  folder: string,
+  names: ReadonlySet<string>,
+  stateDir: string,
+): Searched {
+  const at = (name: string): string => (folder === '' ? name : `${folder}/${name}`);
+  const found = entries.filter((entry) => names.has(foldedPath(entry.name))).map((entry) => at(entry.name));
+  const below = entries
+    .filter((entry) => entry.isDirectory() && !UNSEARCHED.has(entry.name) && at(entry.name) !== stateDir)
+    .map((entry) => at(entry.name));
+  return { found, below };
+}
+
+// The project paths, in any folder, named one of `names`, found breadth first until each name has one; past the
+// folder cap, or at a folder it cannot read, each name not found yet counts as present at the root.
+function nestedNames(rootReal: string, names: readonly string[], stateDir: string): string[] {
+  const wanted = new Set(names.map(foldedPath));
+  const found: string[] = [];
+  const queue = [''];
+  for (let read = 0; queue.length > 0 && wanted.size > 0; read += 1) {
+    const folder = queue.shift() ?? '';
+    const entries = read < SEARCHED_FOLDERS ? searchedEntries(rootReal, folder) : undefined;
+    if (entries === undefined) return [...found, ...names.filter((name) => wanted.has(foldedPath(name)))];
+    const searched = searchedFolder(entries, folder, wanted, stateDir);
+    for (const file of searched.found) wanted.delete(foldedPath(path.posix.basename(file)));
+    found.push(...searched.found);
+    queue.push(...searched.below);
+  }
+  return found;
+}
+
 /**
- * The files the kit's `.gitignore` blocks name one by one that the project holds, such as `CLAUDE.local.md`: update
- * and uninstall keep each block that ignores one (#41). None without a lock.
+ * The files the kit's `.gitignore` blocks name one by one that the project holds, such as `CLAUDE.local.md`, which
+ * git ignores in every folder, so one below the root counts too: update and uninstall keep each block that ignores
+ * one (#41). None without a lock.
  */
 export function presentIgnoreTargets(
   rootReal: string,
@@ -212,7 +267,18 @@ export function presentIgnoreTargets(
   brand: Brand,
 ): string[] {
   if (lock === undefined) return [];
-  return ignoreTargets(lock, snapshot, brand).filter(
-    (target) => lstatOrUndefined(path.join(rootReal, target)) !== undefined,
-  );
+  const targets = ignoreTargets(lock, snapshot, brand);
+  const atRoot = targets
+    .filter((target) => lstatOrUndefined(path.join(rootReal, target.path)) !== undefined)
+    .map((target) => target.path);
+  const below = targets.filter((target) => target.anywhere && !atRoot.includes(target.path));
+  if (below.length === 0) return atRoot;
+  return [
+    ...atRoot,
+    ...nestedNames(
+      rootReal,
+      below.map((target) => target.path),
+      brand.stateDir,
+    ),
+  ];
 }

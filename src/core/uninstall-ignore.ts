@@ -4,37 +4,60 @@ import type { Lock } from './lock.js';
 import { GITIGNORE_FILE } from './manifest-schema.js';
 import { pathSafetyProblem } from './path-safety.js';
 import type { Snapshot } from './plan-types.js';
+import { compareText } from './text.js';
+
+/**
+ * One path a kit `.gitignore` block names line by line: a line with no slash, such as `CLAUDE.local.md`, ignores
+ * that name in every folder (`anywhere`), while one with a leading or inner slash names a path from the root.
+ */
+export interface IgnoreTarget {
+  readonly path: string;
+  readonly anywhere: boolean;
+}
 
 // A line that names one path: no glob, negation, comment, escape or folder slash at its end.
 const LITERAL = /^\/?[^*?[\]!#\\\s][^*?[\]\\]*$/u;
 
-function literals(body: string): string[] {
+function literals(body: string): IgnoreTarget[] {
   return body
     .split(/\r?\n/u)
     .map((line) => line.trim())
     .filter((line) => LITERAL.test(line) && !line.endsWith('/'))
-    .map((line) => line.replace(/^\//u, ''))
-    .filter((path) => pathSafetyProblem(path) === undefined);
+    .map((line) => ({ path: line.replace(/^\//u, ''), anywhere: !line.includes('/') }))
+    .filter(({ path }) => pathSafetyProblem(path) === undefined);
 }
 
 /**
- * The project paths the kit's blocks in `.gitignore` name one by one, such as `CLAUDE.local.md` and
- * `.claude/settings.local.json`; the CLI checks which of them exist before uninstall plans.
+ * The paths the kit's blocks in `.gitignore` name one by one, such as `CLAUDE.local.md` in any folder and
+ * `.claude/settings.local.json` at the root; the CLI checks which of them the project holds before update and
+ * uninstall plan.
  */
-export function ignoreTargets(lock: Lock, snapshot: Snapshot, brand: Brand): string[] {
+export function ignoreTargets(lock: Lock, snapshot: Snapshot, brand: Brand): IgnoreTarget[] {
   const state = snapshot.get(GITIGNORE_FILE);
   if (!lock.blocks.has(GITIGNORE_FILE) || state?.kind !== 'file') return [];
   const parts = blockParts(parseBlocks(GITIGNORE_FILE, state.content, brand));
-  return [...new Set([...parts.values()].flatMap((part) => literals(part.body)))];
+  const targets = [...parts.values()].flatMap((part) => literals(part.body));
+  return [...new Map(targets.map((target) => [JSON.stringify(target), target])).values()];
+}
+
+function ignores({ path, anywhere }: IgnoreTarget, present: string): boolean {
+  return present === path || (anywhere && present.endsWith(`/${path}`));
 }
 
 /**
  * Why a `.gitignore` block whose lines name files the project holds stays, or undefined when it names none: taking
  * it out would put them, such as personal memory or local settings with tokens, in `git status` (#41's security note).
- * {@link ignoringBlock} asks it only for `.gitignore`.
+ * `present` holds the project paths found, a nested `src/api/CLAUDE.local.md` among them. {@link ignoringBlock} asks
+ * it only for `.gitignore`.
  */
 export function stillIgnoring(body: string, present: ReadonlySet<string>): string | undefined {
-  const named = literals(body).filter((path) => present.has(path));
+  const named = [
+    ...new Set(
+      literals(body).flatMap((target) =>
+        [...present].filter((file) => ignores(target, file)).sort(compareText),
+      ),
+    ),
+  ];
   if (named.length === 0) return undefined;
   const them = named.length === 1 ? 'it' : 'them';
   return `it ignores ${named.join(' and ')}, which would show in git status without it; delete the block once you ignore ${them} elsewhere`;
