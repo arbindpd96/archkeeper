@@ -148,7 +148,7 @@ jobs:
     needs: [build, stage]
     if: ${{ !cancelled() && needs.build.result == 'success' && needs.stage.result != 'failure' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 80
     outputs:
       published: ${{ steps.poll.outputs.published }}
     steps:
@@ -189,7 +189,17 @@ jobs:
             exit 1
           fi
           mkdir -p registry built-files registry-files
-          npm pack "$SPEC" --registry https://registry.npmjs.org/ --ignore-scripts --pack-destination registry > /dev/null
+          # Like registry-smoke.mjs, wait up to 6 minutes for an npm edge that does not list the version yet.
+          for attempt in $(seq 1 13); do
+            if npm pack "$SPEC" --registry https://registry.npmjs.org/ --prefer-online --ignore-scripts \
+              --pack-destination registry > /dev/null 2> pack-error.log; then break; fi
+            cat pack-error.log
+            if [ "$attempt" = 13 ] || ! grep -qE 'npm error code (ETARGET|E404)' pack-error.log; then
+              echo "::error title=npm pack failed::Could not download $SPEC, so nothing was compared. Re-run the failed jobs."
+              exit 1
+            fi
+            sleep 30
+          done
           tar -xzf "built/$TARBALL" -C built-files
           tar -xzf "registry/$TARBALL" -C registry-files
           if ! diff -r built-files registry-files; then
@@ -204,7 +214,7 @@ jobs:
     needs: [build, wait-for-publish]
     if: ${{ !cancelled() && needs.wait-for-publish.result == 'success' && needs.wait-for-publish.outputs.published == 'true' }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
