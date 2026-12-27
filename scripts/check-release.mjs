@@ -102,7 +102,6 @@ function writeOutputs(manifest) {
   const outputs = {
     name: manifest.name,
     version: manifest.version,
-    bin: Object.keys(manifest.bin ?? {})[0] ?? manifest.name,
     prerelease: String(prerelease),
     'dist-tag': prerelease ? 'next' : 'latest',
   };
