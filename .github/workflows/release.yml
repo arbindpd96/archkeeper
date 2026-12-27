@@ -27,7 +27,6 @@ jobs:
     outputs:
       name: ${{ steps.guards.outputs.name }}
       version: ${{ steps.guards.outputs.version }}
-      bin: ${{ steps.guards.outputs.bin }}
       prerelease: ${{ steps.guards.outputs.prerelease }}
       dist-tag: ${{ steps.guards.outputs.dist-tag }}
       published: ${{ steps.registry.outputs.published }}
@@ -201,7 +200,7 @@ jobs:
   # A laptop publish skips the stage job, and a skipped ancestor makes GitHub skip every later job whose
   # condition has no status function. So this job and the next use !cancelled() and name the result they need.
   smoke:
-    name: Registry smoke (${{ matrix.os }})
+    name: Registry smoke (${{ matrix.os }}, Node ${{ matrix.node }})
     needs: [build, wait-for-publish]
     if: ${{ !cancelled() && needs.wait-for-publish.result == 'success' && needs.wait-for-publish.outputs.published == 'true' }}
     runs-on: ${{ matrix.os }}
@@ -209,27 +208,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          - { os: ubuntu-latest, node: 22 }
+          - { os: ubuntu-latest, node: 24 }
+          - { os: ubuntu-latest, node: 26 }
+          - { os: macos-latest, node: 24 }
+          - { os: windows-latest, node: 24 }
     steps:
+      # Only for the example projects and the dependency-free registry-smoke.mjs: the package comes from npm.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           package-manager-cache: false
-          node-version: 24
-      - name: Install from the registry under a path with a space and run the bin
+          node-version: ${{ matrix.node }}
+      - name: Run init --yes from the registry on each example, under a path with a space and an accent
         shell: bash
         env:
-          SPEC: ${{ needs.build.outputs.name }}@${{ needs.build.outputs.version }}
-          BIN: ${{ needs.build.outputs.bin }}
           VERSION: ${{ needs.build.outputs.version }}
-        run: |
-          smoke="${RUNNER_TEMP//\\//}/registry smoke"
-          mkdir -p "$smoke"
-          cd "$smoke"
-          npm init -y > /dev/null
-          npm install --no-audit --no-fund --ignore-scripts "$SPEC"
-          printed="$(npx --no-install "$BIN" --version)"
-          echo "$BIN --version printed $printed"
-          test "$printed" = "$VERSION"
+        run: node scripts/registry-smoke.mjs "$VERSION"
 
   github-release:
     name: GitHub Release
