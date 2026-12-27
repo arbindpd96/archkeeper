@@ -181,7 +181,7 @@ No. archkeeper writes only its own marked blocks and leaves every line you wrote
 <details>
 <summary><b>How do I remove it?</b></summary>
 <br>
-Run <code>npx archkeeper uninstall</code>. It removes everything it added that you left as it wrote it, so a file it only added blocks or settings to comes back with just your own content and comments, as before <code>init</code> (a file that ended without a newline keeps the one the kit added). What you changed stays, and uninstall lists it. A backup of every file it touched stays in <code>.archkeeper/local/backup/</code>.
+Run <code>npx archkeeper uninstall</code>. It removes everything it added that you left as it wrote it, so a file it only added blocks or settings to comes back with just your own content and comments, as before <code>init</code> (a file that ended without a newline keeps the one the kit added, and an empty file, list or object the kit added to goes with its entries). What you changed stays, and uninstall lists it. So does the kit's <code>.gitignore</code> block while a file it ignores, such as <code>CLAUDE.local.md</code> or <code>.claude/settings.local.json</code>, is there, so that file never shows in <code>git status</code>: delete the block once you ignore the file elsewhere. A backup of every file it touched stays in <code>.archkeeper/local/backup/</code>.
 </details>
 
 <details>
@@ -211,7 +211,7 @@ Node.js 22.17+, 24.4+ or 26+ on your PATH, and Claude Code. It works on macOS, L
 <details>
 <summary><b>Can I run it in CI?</b></summary>
 <br>
-Yes. With <code>--yes</code>, <code>init</code>, <code>update</code> and <code>uninstall</code> ask no questions, and none of them waits for input without a terminal. Each exits 0 when it is done, 1 on an error or when cancelled, and 2 when it left something for you to review: a copy of the kit's version beside a file you changed, or, from <code>uninstall</code>, what you changed, which it kept. <code>npx archkeeper update --check</code> writes nothing and exits 1 when there is anything to update, 2 while a copy of a kit file or block waits for review, and 0 when the project is current.
+Yes. With <code>--yes</code>, <code>init</code>, <code>update</code> and <code>uninstall</code> ask no questions, and none of them waits for input without a terminal. Each exits 0 when it is done, 1 on an error or when cancelled, and 2 when it left something for you to review: a copy of the kit's version beside a file you changed, or, from <code>uninstall</code>, what it kept and lists. <code>npx archkeeper update --check</code> writes nothing and exits 1 when there is anything to update, 2 while a copy of a kit file or block waits for review, and 0 when the project is current.
 </details>
 
 ## What's coming
