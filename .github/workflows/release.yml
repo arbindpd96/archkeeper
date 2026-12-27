@@ -198,10 +198,12 @@ jobs:
             exit 1
           fi
 
+  # A laptop publish skips the stage job, and a skipped ancestor makes GitHub skip every later job whose
+  # condition has no status function. So this job and the next use !cancelled() and name the result they need.
   smoke:
     name: Registry smoke (${{ matrix.os }})
     needs: [build, wait-for-publish]
-    if: needs.wait-for-publish.outputs.published == 'true'
+    if: ${{ !cancelled() && needs.wait-for-publish.result == 'success' && needs.wait-for-publish.outputs.published == 'true' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
@@ -232,6 +234,7 @@ jobs:
   github-release:
     name: GitHub Release
     needs: [build, smoke]
+    if: ${{ !cancelled() && needs.smoke.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
