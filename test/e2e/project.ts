@@ -11,7 +11,7 @@ import { changesBetween, readSettings, snapshot } from './user-edits.js';
 export type DoctorReport = Extract<CommandReport, { command: 'doctor' }>;
 
 const FAKE_TOKEN = `ghp_${'a'.repeat(36)}`;
-// The git commands that read the local repository; any other program, or a git that could fetch, fails the test.
+// The git commands that read the local repository; a git that could fetch fails the test.
 const LOCAL_GIT = ['check-ignore', 'config', 'ls-files', 'rev-parse', 'status'];
 
 /** A committed copy of an example under a path with a space and an accent, whose every run is logged. */
