@@ -37,9 +37,8 @@ export function inlinedModules(root: string): Rolldown.Plugin {
   };
 }
 
-// The target comes from engines.node, and onlyImport fails the build if a bundle would import anything but
-// node: built-ins. Output stays unminified, so a user's stack trace points at readable code, but drops JSDoc for its
-// size (ADR-0017); THIRD_PARTY_LICENSES.md holds every license.
+// The target comes from engines.node, and onlyImport fails a bundle that imports anything but node: built-ins. Bundles
+// drop JSDoc, whose licenses THIRD_PARTY_LICENSES.md holds. Hooks stay unminified: users commit them (ADR-0017).
 const shared = {
   platform: 'node',
   format: 'esm',
@@ -65,9 +64,13 @@ export const hookBuilds: UserConfig[] = hookFiles().map((file): UserConfig => ({
   deps: { onlyBundle: [], onlyImport: [] },
 }));
 
+// Class names survive minifying because commander takes an error's `name` from its class.
+const KEEP_CLASS_NAMES = { class: true, function: false };
+
 // Node.js links static imports before code runs, so the program is a chunk behind the bin's version check.
 const cliBuild = {
   ...shared,
+  minify: { compress: { keepNames: KEEP_CLASS_NAMES }, mangle: { keepNames: KEEP_CLASS_NAMES } },
   entry: { cli: 'src/cli/bin.ts' },
   deps: { onlyImport: [] },
   outputOptions: { ...shared.outputOptions, codeSplitting: true, chunkFileNames: '[name].mjs' },
