@@ -58,6 +58,22 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
   - A command counts in a code span, a shell code block, or a line of plain text that is nothing but the command and its flags. After a `cd` the rest of the span or block is not checked.
   - A package.json that cannot be read or is over 4 MiB makes a script check MEM-19, never "no package.json". Any unread one in the project makes MEM-16 information.
   - MEM-18 is an error in a memory file, a rule and what surely loads, and a warning in what only an unverified import reaches.
+- 2026-12-28 (S5, the install checks, INS-01 to INS-14, where #42 leaves room or the plan differs):
+  - INS-01 `node`: an unsupported version is an error, none on PATH a warning, since one inside the repository is never looked at. It is asked in the project's folder, where a version manager picks it. INS-02 `claude`: an error below 2.1.277, a warning below 2.1.283, information when there is none. It is asked in its own folder with updates and telemetry off.
+  - INS-03: a lock or config that is missing, broken, newer or conflicted, or a lock that lists a file with a secret name, which is then never opened. Only the missing lock is a warning. The kit's files cannot be compared then, hooks included, and the finding says so.
+  - Planning runs with the project as its home folder and no git, so doctor never reads `~/.claude/settings.json` for update's warnings, and a drift is compared straight with the lock and the running render, not through `plannedWrites`.
+  - INS-04 is one information line for all that `update` would change. INS-05: gone is a warning, edited is information. Retired files and entries, create-only docs, personal settings and what another check reports are no drift.
+  - INS-06 a sidecar that waits (warning), INS-07 base copies missing (warning) or corrupt (error).
+  - INS-08: a registered kit hook is started only when it is exactly the running render. Changed, gone or failing is an error, also when the lock's hash was moved along; one another version wrote, or that the kit retired, is a warning. After an upgrade each hook that changed warns until `update` runs.
+  - INS-09 does the same for a kit skill, as a warning. INS-10 words each safety gap as `update` does (warning), or says that the config leaves safety out (information).
+  - INS-11 settings that a project file cannot or should not set (warnings), INS-12 an MCP server without a `type` (an error with a `url`), INS-13 a CLAUDE.md of 101 to 199 lines, INS-14 state files that git tracks (warnings).
+  - Settings are read through a link inside the project, as Claude Code does; those that lead outside are reported as not checked, never as lacking a guard. No finding shows a value.
+- 2026-12-28 (the S4 check's 10 findings and its nit):
+  - The words of #42 still exempt their whole line. Common ones (not, no, deleted, moved, e.g., optional) exempt only the sentence around the path or command, up to 300 characters each way, so that a "not" elsewhere in a long paragraph hides nothing. A word that is part of a path exempts nothing.
+  - A path that is there from a folder above the project is not reported, and a script is information where a folder above has a package.json, which doctor may not read.
+  - A path without an extension or an end slash is information, since it may be a branch or a route. `a.js` counts as there when `a.ts` is.
+  - Only blocks in a shell language or in none hold commands. #42 lists the exceptions instead (json, yaml, js).
+  - A link's fix is written from the folder of its file.
 
 ## Done
 
@@ -81,18 +97,21 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 
 - [x] S4: MEM-09 to MEM-18 and the fix for kit text (rule 5), in d543876. No finding but MEM-13 on a fresh init of the example projects in each preset, nor on this repository, which takes about 0.1 s cold.
 
+- [x] S5: `doctorInstall(session, place)` in `src/cli/doctor-install.ts` with INS-01 to INS-14, `programsFor` in `src/cli/doctor-programs.ts` (ce5935d, 3e7ffcd). No error on a fresh init in each preset. It takes about 0.25 to 0.5 s with the real self-tests. 18 guards were disabled, and a test fails for each. `main` at 191edad is merged in (1e7fe53).
+
+- [x] S4 fixes: findings 1 to 10 of the S4 check and its nit (e1a3ce3). 27 of the new tests fail on the code before. The slow cases take under 0.4 s, from 5 to 20 s, and the 10 false warnings on real packages of a larger repository are gone.
+
 ## Next step
 
-S5 of #42, the install checks, as `m7b-plan.md` says; then S6 wires `memoryFindings(view, lock)` into the command. Watch the tarball: 252.6 kB now, about 280.4 kB with S1 to S4 wired in (the gzip difference of `dist/main.mjs`, 27.8 kB), so S5 to S7 have about 19 kB of the 300 kB cap. They were estimated at 12 to 17 kB, which gives 292 to 297 kB for the finished doctor.
+S6 of #42, the command, as `m7b-plan.md` says: add `programsFor` to `CliContext`, so that no test starts `claude`; call `doctorInstall(session, { root, rootReal, view, programs })`, then `memoryFindings(view, lock)` with the lock it gives; refuse with neither config nor lock, naming `init`. Watch the tarball: 254.6 kB now, about 292 kB with S1 to S5 wired in (the gzip difference of `dist/main.mjs`, 37.4 kB), so S6 and S7 have about 8 kB of the 300 kB cap and are estimated at 3 to 5 kB.
 
-For S5 and S6, from the S2 and S3 reviews:
+For S6, from the reviews:
 
 - S6 (finding 12 of the S3 check): a finding's `file` is the raw path, since the ignore answer and `local` need it. Put it through `shown`, which escapes it and hides a likely secret, when printing and in `--json`.
 - "Could not check" is reported as such, never as clean: an `unanswered` path, a folder in the walk's `unread`, a `refused` or `outside` listing, a file over 4 MiB.
 - `ignored` starts git at each call (20 calls took 249 ms, one call with 20 paths 12 ms), so gather the paths and ask once.
 - `read` serves any file of the project. A rule must not read a `.env`-style or secret-like name (`src/core/targets.ts`, `src/core/imports.ts`), and no finding may quote a file's contents.
-- S5 looks for `claude` with `findProgram`, which leaves out every `node_modules` but not the enclosing repository: pass `repositoryRoot(root) ?? root` as its project.
-- S5, from part A's last fixes: `safetyGaps` has four causes, `removed`, `missing`, `disabled` and `changed`, and doctor words each; `readSnapshot` always holds `.claude/settings.local.json`, which the kit never owns, so it is no drift and its text is never quoted; hook bundles that a registration keeps have their reasons in `HELD_REASONS` (`src/core/ownable.ts`); a retired file or entry is not drift.
+- For S8, which the S4 check could not cover: a run on Windows, and hostile files on a real disk with git (odd encodings, thousands of rules).
 
 ## Gotchas / don't try again
 
@@ -108,6 +127,8 @@ For S5 and S6, from the S2 and S3 reviews:
   - Where the home folder is itself a repository, a git installed inside it, such as in `~/.local/bin`, is no longer found for a project that has no repository of its own.
 - Limits of the memory checks:
   - They do not match the patterns of `claudeMdExcludes` (MEM-25 is v0.2), so a finding may be about a file Claude Code leaves out; none is an error then, and MEM-19 says so. The user's own settings are never read.
+  - The words that exempt a line or a sentence are English only, so a memory file in another language that names what must not be there gets a warning. In a code block and a line of plain text only the words of #42 on that line count.
+  - A binary counts as built only after `-o` in the same file, not after `make` or `cargo build`.
   - MEM-14 needs the first folder of a path to exist, so a path whose whole top folder is gone goes unreported.
   - MEM-16 and MEM-17 do not follow a `cd`, and leave out `yarn`, `bun` and the short forms, which also run binaries.
   - One file's Markdown is bounded, but not their number: a project of thousands of rules made to be slow to read makes doctor slow.
