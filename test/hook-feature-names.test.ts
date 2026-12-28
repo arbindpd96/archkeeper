@@ -11,7 +11,8 @@ const IGNORE_ALL = `${BRAND.stateDir}/local/.gitignore`;
 const memoryOf = (name: string): string => `docs/features/${name}/MEMORY.md`;
 
 const DOTTED = ['v0.1-m7-lifecycle', 'v0.1', '1.2.3', 'a.b-c.d', 'login-v2.0', 'console.log', 'a-con.x'];
-const PLAIN = ['login', 'v0-1-m9', '2fa', 'x'];
+// A bare `con` worked before dots did, though Windows cannot make a folder of that name.
+const PLAIN = ['login', 'v0-1-m9', '2fa', 'x', ...(process.platform === 'win32' ? [] : ['con'])];
 // Names a folder can have on every OS; git and Windows treat some of them as special.
 const REFUSED_FOLDERS = [
   '.hidden',
