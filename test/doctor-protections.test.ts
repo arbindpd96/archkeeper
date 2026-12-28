@@ -1,7 +1,18 @@
+import { rmSync, symlinkSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
-import { git, writeFiles } from './helpers.js';
-import { CONFIG, installed, installRows, onlyFinding, SETTINGS } from './doctor-install-helpers.js';
+import { contentHash } from '../src/core/hash.js';
+import { canSymlink, git, realTemp, writeFiles } from './helpers.js';
+import {
+  CONFIG,
+  editLock,
+  GUARD,
+  installed,
+  installRows,
+  onlyFinding,
+  SETTINGS,
+} from './doctor-install-helpers.js';
 import { disarmGuardBash, edit } from './update-helpers.js';
 
 describe('INS-10 and INS-14: protections', () => {
@@ -30,8 +41,40 @@ describe('INS-10 and INS-14: protections', () => {
       expect(found).toMatchObject({ severity: 'warn', file: SETTINGS });
       expect(found.problem).toContain('the safety guard guard-bash as only the lock says');
       expect(found.fix).toContain('see in git who changed it and the lock');
+      expect(found.fix).toContain(`run npx ${BRAND.npmName} update`);
     },
   );
+
+  it('cuts the version the lock gives for a hook another version wrote', async () => {
+    const dir = await installed();
+    writeFiles(dir, { [GUARD]: '// weak\n' });
+    editLock(dir, ({ files, ...lock }) => ({
+      ...lock,
+      kit: { name: BRAND.npmName, version: `0.1.0-${'a'.repeat(5_000)}` },
+      files: { ...files, [GUARD]: { ...files[GUARD], base: contentHash('// weak\n') } },
+    }));
+    expect(onlyFinding(dir, 'INS-08').why.length).toBeLessThan(400);
+  });
+
+  it('warns, for this machine only, of personal settings that turn every hook off', async () => {
+    const dir = await installed();
+    const local = '.claude/settings.local.json';
+    writeFiles(dir, { [local]: '{ "disableAllHooks": true }\n' });
+    expect(onlyFinding(dir, 'INS-08')).toMatchObject({ severity: 'warn', file: local, local: true });
+    writeFiles(dir, { [local]: '{ "disableAllHooks": false }\n' });
+    expect(installRows(dir)).toEqual([]);
+  });
+
+  it.runIf(canSymlink())('checks each hook that is there when no one can say which ones run', async () => {
+    const dir = await installed();
+    rmSync(path.join(dir, SETTINGS));
+    symlinkSync(path.join(realTemp({ 's.json': '{}\n' }), 's.json'), path.join(dir, SETTINGS));
+    writeFiles(dir, { [GUARD]: '// weak\n' });
+    rmSync(path.join(dir, BRAND.hookDir, 'format-on-edit.mjs'));
+    const rows = installRows(dir);
+    expect(rows.filter((row) => row.startsWith('INS-08'))).toEqual([`INS-08 error ${GUARD}:-`]);
+    expect(rows).toContain(`INS-05 warn ${BRAND.hookDir}/format-on-edit.mjs:-`);
+  });
 
   it('reports guards that disableAllHooks turns off', async () => {
     const dir = await installed();
