@@ -48,12 +48,31 @@ describe('MEM-14, a path that no longer exists', () => {
     ['the .js name of a .ts file', '`src/cli.js` `src/lib/utils.js` `src/cli.ts(10,5)` `src/cli.ts(3)`'],
     ['a made-up name', '`src/your-file.ts` `src/my_script.py`'],
     ['what is gone, as the sentence says', '`src/old.ts` was deleted.\n\n`src/old.ts` moved to `src/lib/`.'],
-    ['what is not there', 'There is no `src/old.ts` here. It doesn’t need `src/old.ts`.'],
-    ['a negation on the line above', 'You must never\nadd `src/gone.ts` by hand.'],
-    ['a negation on the line below', 'The file `src/gone.ts`\ndoes not exist yet.'],
+    ['a word of the plan on the line above', 'You must never\nadd `src/gone.ts` by hand.'],
     ['examples and what is optional', 'A file, e.g. `src/foo.ts`.\n\nRead `src/x.ts` if it exists.'],
   ])('says nothing of %s', (_name, text) => {
     expect(about(`${text}\n`, { 'dist/a.js': '' })).toEqual([]);
+  });
+
+  it.each([
+    'There is no `src/old.ts` here.',
+    'It doesn’t need `src/old.ts`.',
+    'The file `src/gone.ts`\ndoes not exist yet.',
+    'Read `src/gone.ts`, do not guess.',
+    'Never change a type before you read `src/gone.ts`.',
+  ])('is only information in a sentence that may be about its absence: %s', (text) => {
+    expect(about(`${text}\n`)).toEqual([expect.stringMatching(/^MEM-14 info /)]);
+  });
+
+  it.each([
+    'Before you delete anything, read `src/gone.ts`.',
+    'Do not start until you have read `src/gone.ts`.',
+    'Do not edit types without `src/gone.ts`.',
+    'You cannot merge unless `src/gone.ts` is right.',
+    'Do not forget `src/gone.ts`.',
+    'Don’t skip `src/gone.ts`.',
+  ])('is a warning in a sentence that asks for it with a negation: %s', (text) => {
+    expect(about(`${text}\n`)).toEqual(['MEM-14 warn CLAUDE.md:1']);
   });
 
   it.each([

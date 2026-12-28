@@ -55,12 +55,15 @@ function goneFindings(context: CheckContext, file: string): Draft[] {
     const found = pathIn(piece);
     const { line, place } = piece;
     const key = `${String(line)} ${found?.path ?? ''}`;
-    if (found === undefined || seen.has(key) || isExempt(line, place)) return [];
+    if (found === undefined || seen.has(key)) return [];
+    const exemption = isExempt(line, place);
+    if (exemption === 'silent') return [];
     seen.add(key);
     const named = { file, ...found };
     if (!startsInFolder(context, named)) return [];
     const finding = pathFinding(context, named, GONE);
-    return finding === undefined ? [] : [{ ...finding, file, line }];
+    if (finding === undefined) return [];
+    return [{ ...finding, severity: exemption === 'note' ? 'info' : finding.severity, file, line }];
   });
 }
 
