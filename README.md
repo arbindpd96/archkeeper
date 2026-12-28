@@ -177,7 +177,7 @@ Choose one with `--preset small|medium|full`, or add and remove single parts wit
 <details>
 <summary><b>Will it overwrite my CLAUDE.md or my settings?</b></summary>
 <br>
-No. archkeeper writes only its own marked blocks and leaves every line you wrote exactly as it is. When it would have to replace a file you changed, it writes its version beside yours for you to review instead.
+No. archkeeper writes only its own marked blocks and leaves every line you wrote exactly as it is. When it would have to replace a file you changed, it writes its version beside yours for you to review instead. If your project already has hooks of its own, they stay and run beside archkeeper's, and <code>init</code> warns you, naming each event both use and the settings file.
 </details>
 
 <details>

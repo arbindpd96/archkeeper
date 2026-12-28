@@ -33,6 +33,7 @@ import {
   verboseHintLines,
   warnProblems,
 } from './init-report.js';
+import { ownHooksWarnings } from './init-own-hooks.js';
 import type { InitFlags, InitRun, Planned } from './init-run.js';
 import { settleModules } from './init-tools.js';
 import { initValues } from './init-values.js';
@@ -121,7 +122,8 @@ function showPlan(run: InitRun, planned: Planned): void {
         'off for everyone who runs init with this config',
     );
   }
-  for (const warning of configCommandWarnings(planned, run.brand)) run.asking.report.warn(warning);
+  const warnings = [...ownHooksWarnings(run, planned), ...configCommandWarnings(planned, run.brand)];
+  for (const warning of warnings) run.asking.report.warn(warning);
 }
 
 function cancelled(run: InitRun): number {
