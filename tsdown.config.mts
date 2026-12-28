@@ -38,14 +38,15 @@ export function inlinedModules(root: string): Rolldown.Plugin {
 }
 
 // The target comes from engines.node, and onlyImport fails the build if a bundle would import anything but
-// node: built-ins. Output stays unminified, so a stack trace from a user's machine points at readable code.
+// node: built-ins. Output stays unminified, so a user's stack trace points at readable code, but drops JSDoc for its
+// size (ADR-0017); THIRD_PARTY_LICENSES.md holds every license.
 const shared = {
   platform: 'node',
   format: 'esm',
   dts: false,
   sourcemap: false,
   alias: { 'jsonc-parser': 'jsonc-parser/lib/esm/main.js' },
-  outputOptions: { codeSplitting: false },
+  outputOptions: { codeSplitting: false, comments: { legal: true, annotation: true, jsdoc: false } },
   plugins: [inlinedModules(ROOT)],
 } satisfies UserConfig;
 
@@ -57,13 +58,9 @@ function hookFiles(): string[] {
     .sort();
 }
 
-/**
- * One build per hook keeps every hook bundle self-contained; vitest's global setup runs them before the tests.
- * The code stays unminified, but JSDoc is dropped, as `//` comments already are, to keep each bundle in budget.
- */
+/** One build per hook keeps every hook bundle self-contained; vitest's global setup runs them before the tests. */
 export const hookBuilds: UserConfig[] = hookFiles().map((file): UserConfig => ({
   ...shared,
-  outputOptions: { ...shared.outputOptions, comments: { legal: true, annotation: true, jsdoc: false } },
   entry: { [`hooks/${path.basename(file, '.ts')}`]: `src/hooks/${file}` },
   deps: { onlyBundle: [], onlyImport: [] },
 }));
@@ -73,7 +70,7 @@ const cliBuild = {
   ...shared,
   entry: { cli: 'src/cli/bin.ts' },
   deps: { onlyImport: [] },
-  outputOptions: { codeSplitting: true, chunkFileNames: '[name].mjs' },
+  outputOptions: { ...shared.outputOptions, codeSplitting: true, chunkFileNames: '[name].mjs' },
 } satisfies UserConfig;
 
 export default defineConfig([cliBuild, ...hookBuilds]);
