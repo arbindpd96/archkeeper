@@ -4,6 +4,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { FAILURE_POLICY } from '../src/hooks/runtime/launch.js';
+import { PROOF_POLICY } from '../src/hooks/runtime/proof/policy.js';
 import { BRAND } from '../src/core/brand.js';
 import { REPO_ROOT, tempDir, withEnv, writeFiles } from './helpers.js';
 
@@ -11,8 +12,9 @@ const HOOK_SOURCES = readdirSync(path.join(REPO_ROOT, 'src/hooks'))
   .filter((file) => file.endsWith('.ts'))
   .map((file) => path.basename(file, '.ts'))
   .sort();
-const GUARDS = HOOK_SOURCES.filter((hook) => FAILURE_POLICY[hook] === 'ask');
-const OPEN_HOOKS = HOOK_SOURCES.filter((hook) => FAILURE_POLICY[hook] === 'open');
+const POLICIES = { ...FAILURE_POLICY, ...PROOF_POLICY };
+const GUARDS = HOOK_SOURCES.filter((hook) => POLICIES[hook] === 'ask');
+const OPEN_HOOKS = HOOK_SOURCES.filter((hook) => POLICIES[hook] === 'open');
 // A bundle's static imports, one per line as tsdown writes them; its dynamic imports are inlined.
 const STATIC_IMPORT = /^import\s(?:[^'"]*\sfrom\s*)?["']([^"']+)["']/gm;
 const NETWORK = /node:(?:net|http|https|http2|tls|dgram|dns)\b|\bfetch\(|\bWebSocket\b/;
@@ -60,7 +62,7 @@ function run(
 
 describe('hook bundles (#30, ADR-0015)', () => {
   it('give every hook a failure policy, both guards failing closed with ask and the memory hooks open', () => {
-    expect(Object.keys(FAILURE_POLICY).sort()).toEqual(HOOK_SOURCES);
+    expect(Object.keys(POLICIES).sort()).toEqual(HOOK_SOURCES);
     expect(GUARDS).toEqual(['guard-bash', 'guard-secrets']);
     expect(OPEN_HOOKS).toEqual(HOOK_SOURCES.filter((hook) => !GUARDS.includes(hook)));
   });

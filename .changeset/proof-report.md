@@ -1,0 +1,5 @@
+---
+'archkeeper': minor
+---
+
+Add the proof module to every preset. A short block in AGENTS.md asks every agent to end a task with what changed, what it ran and saw (or "not run" and why) and one thing you can check yourself. In Claude Code a Stop hook, proof-stop, asks for that report when work files differ from the last commit, new files included, and Claude's last message has none of the three labels. It asks once for each set of changes and not again after a report, in a fixed sentence that repeats nothing from your files or the message, and lets Claude stop whenever it cannot tell, such as outside a git repository or where the repository's own config sets a git filter. The kit asks for proof and does not check it: a report can still be incomplete or wrong. The labels are in English, so a report in another language gets one extra nudge for each set of changes, and work Claude commits before it stops is not seen. `update` adds the block and the hook to a project that is already set up; leave them out with `--modules -proof`.

@@ -8,23 +8,24 @@ import { frontmatterOf } from './static-rules.js';
 const catalog = readKit(REPO_ROOT);
 const SKILL_FILE = /^\.claude\/skills\/([a-z0-9-]+)\/SKILL\.md$/;
 
-// The v0.1 preset table in docs/ROADMAP.md and #19.
+// The v0.1 preset table in docs/ROADMAP.md and #19, and v0.2's proof module.
 const MEMBERSHIP: Record<string, readonly string[]> = {
   base: ['small', 'medium', 'full'],
   safety: ['small', 'medium', 'full'],
   'feature-memory': ['small', 'medium', 'full'],
+  proof: ['small', 'medium', 'full'],
   knowledge: ['medium', 'full'],
   'architecture-map': ['medium', 'full'],
   'format-on-edit': ['medium', 'full'],
   'stop-check': ['full'],
 };
 
-describe('the v0.1 modules', () => {
-  it('are exactly the seven modules of the v0.1 table, and every manifest loads', () => {
+describe('the modules', () => {
+  it('are exactly the modules of the table, and every manifest loads', () => {
     expect([...catalog.modules.keys()].sort()).toEqual(Object.keys(MEMBERSHIP).sort());
   });
 
-  it.each(Object.entries(MEMBERSHIP))('%s lists the presets of the v0.1 table', (id, presets) => {
+  it.each(Object.entries(MEMBERSHIP))('%s lists the presets of the table', (id, presets) => {
     expect(catalog.modules.get(id)?.manifest.presets).toEqual(presets);
   });
 

@@ -6,7 +6,7 @@ import { commitFiles, fixtureCopy, git } from './helpers.js';
 import { runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { configure, read, SETTINGS } from './update-helpers.js';
 
-const LEFT_OUT = { remove: ['format-on-edit', 'feature-memory'] };
+const LEFT_OUT = { remove: ['format-on-edit', 'feature-memory', 'proof'] };
 const REVIEWED = '{\n  // Reviewed in PRs.\n  "permissions": { "allow": ["Bash(npm test)"] }\n}\n';
 
 // A git copy of ts-app, committed with the user's files, set up by init.

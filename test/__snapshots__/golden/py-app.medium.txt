@@ -1,5 +1,6 @@
 00c9f709e7abb10a8407b03b3f0ee00a06c669e92c08d92745837deb9acd847c  state        .acmekit/base/00c9f709e7abb10a8407b03b3f0ee00a06c669e92c08d92745837deb9acd847c
 1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21  state        .acmekit/base/1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21
+2ecd7b7e8c91b9de25f187116c872e4ed3d06ee855dcb9ba511d5cff93066422  state        .acmekit/base/2ecd7b7e8c91b9de25f187116c872e4ed3d06ee855dcb9ba511d5cff93066422
 33a4b72103f9171f4d331ed48804fc71ef6f845568f185833fa2793bb0e0f945  state        .acmekit/base/33a4b72103f9171f4d331ed48804fc71ef6f845568f185833fa2793bb0e0f945
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  state        .acmekit/base/343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703
 3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428  state        .acmekit/base/3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428
@@ -17,17 +18,19 @@
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  state        .acmekit/base/afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e
 c944e92b180540fb17cba84d53e653983b215285df0e7595607fdd9ccc1bc694  state        .acmekit/base/c944e92b180540fb17cba84d53e653983b215285df0e7595607fdd9ccc1bc694
 d4ca2cccfc7036bac2b912cc876c3066aea4f8e890638aabfc01cdb99ae8ac97  state        .acmekit/base/d4ca2cccfc7036bac2b912cc876c3066aea4f8e890638aabfc01cdb99ae8ac97
+e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a  state        .acmekit/base/e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a
 fce4bb35997926a2d93b95e482b93cf28976f408278086e9133a050ab7bbdace  state        .acmekit/base/fce4bb35997926a2d93b95e482b93cf28976f408278086e9133a050ab7bbdace
 4ff1ecc70432704a982ce880dcae8bf75dd3f92284d949d4da3c0197f5404f86  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-b7576a471bb993e7c6f190b01e3e1b686464a53bd91ac26c6e280f4cc4a8d4ce  state        .acmekit/lock.json
+ad60d1a789d925f2ba3be81b9c45bf2bd997fcbe43f328a3e7a06beb203ac32a  state        .acmekit/lock.json
 9f26d35d9f3f9fb8eb08f2aca9d13eda706c0376bcad2fc62cb4b82cdff63d56  owned        .claude/hooks/acmekit/format-on-edit.mjs
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  owned        .claude/hooks/acmekit/guard-secrets.mjs
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  owned        .claude/hooks/acmekit/memory-stop.mjs
 1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21  owned        .claude/hooks/acmekit/pre-compact.mjs
+2ecd7b7e8c91b9de25f187116c872e4ed3d06ee855dcb9ba511d5cff93066422  owned        .claude/hooks/acmekit/proof-stop.mjs
 3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428  owned        .claude/hooks/acmekit/session-start.mjs
-0c8330442f9603d749d032efe1001d1895e7a2f546d9b8a80c950772969c1ad3  json         .claude/settings.json
+8751e78c4585fac35dc4b892011b4ba0aff5ac8dd07d243db440ea9e60dc94a0  json         .claude/settings.json
 00c9f709e7abb10a8407b03b3f0ee00a06c669e92c08d92745837deb9acd847c  owned        .claude/skills/adr/SKILL.md
 528a7a9997d6681bc8f1a39466802519d29f1f0b202742d4b3320659a84a78d0  owned        .claude/skills/handoff/SKILL.md
 fce4bb35997926a2d93b95e482b93cf28976f408278086e9133a050ab7bbdace  owned        .claude/skills/new-feature/SKILL.md
@@ -35,7 +38,7 @@ fce4bb35997926a2d93b95e482b93cf28976f408278086e9133a050ab7bbdace  owned        .
 86a04404b65e2118b5761b0faa92c54dfa99dd7b654e263dda73fe5b6287d4cc  owned        .claude/skills/why/SKILL.md
 cd7366ce9cbf42d295cad1b0bfc1900a96028d33afe15008be380ab9bba0265c  blocks       .gitattributes
 491e2e47d3979f026ba67314885071414ac11c06d84e74857f6ba84cc6c98f0b  blocks       .gitignore
-675d72bed4b7450c211ab7ee87deb0ccf46061fe01628ae74d436165f233f219  blocks       AGENTS.md
+dc253268c8075dd7641ba42da08c36fadb202b4943c3c256e3445cbb57e05eb1  blocks       AGENTS.md
 864e2a6b845d17caaa30f96a99750c8be5d383d9480c4a2d80a94fed444e2a54  blocks       CLAUDE.md
 352c829f9f658f90eef7a90183872c4f83e48f080bb6265fd34d0dd09a347d73  create-only  docs/adr/0000-template.md
 6e633aa740627530615289a04c4cc180e38bd1a23a007ef7eefbbf96ad56e11c  create-only  docs/architecture.md
@@ -127,6 +130,20 @@ Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: th
 
 <!-- acmekit:end knowledge -->
 
+<!-- acmekit:begin proof -->
+
+## Prove it works
+
+Before you say a task is done, end your message with:
+
+- **What changed:** the files and the behaviour, in a line or two.
+- **What I ran:** each command and what it showed, or "not run" and why.
+- **Check it yourself:** one thing the person can do to see it work.
+
+Never say that something works unless you ran it in this session.
+
+<!-- acmekit:end proof -->
+
 <!-- acmekit:begin safety -->
 
 ## Safety guards
@@ -180,6 +197,18 @@ Hooks guard this repository unless its config opts one out. guard-bash denies de
             "command": "node",
             "args": [
               "${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/memory-stop.mjs"
+            ],
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/proof-stop.mjs"
             ],
             "timeout": 10
           }

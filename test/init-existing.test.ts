@@ -160,7 +160,7 @@ describe.skipIf(!canSymlink())(
 
     it('sets up the rest of the project without reading through the link when the modules writing under .claude are left out', async () => {
       const { dir } = linkedClaudeFolder();
-      const modules = '-safety,-feature-memory,-knowledge,-architecture-map,-format-on-edit';
+      const modules = '-safety,-feature-memory,-proof,-knowledge,-architecture-map,-format-on-edit';
       const result = await runInit(dir, ['--yes', '--modules', modules]);
       expect(result.code).toBe(0);
       expect(read(dir, 'CLAUDE.md')).toContain('@AGENTS.md');
@@ -168,7 +168,7 @@ describe.skipIf(!canSymlink())(
 
     it('needs the stop check left out too with the full preset, since its hook lives under .claude', async () => {
       const { dir } = linkedClaudeFolder();
-      const modules = '-safety,-feature-memory,-knowledge,-architecture-map,-format-on-edit';
+      const modules = '-safety,-feature-memory,-proof,-knowledge,-architecture-map,-format-on-edit';
       const refused = await runInit(dir, ['--yes', '--preset', 'full', '--modules', modules]);
       expect(refused.code).toBe(1);
       expect(refused.stderr).toContain('.claude/hooks/');

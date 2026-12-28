@@ -157,7 +157,8 @@ describe('the memory hooks (#35, ADR-0015)', () => {
 
   it('run as Claude Code runs them, from the real bundles under a path with a space', async () => {
     const { dir } = fixtureCopy('ts-app');
-    expect((await runInit(dir, ['--yes', '--preset', 'small'], { catalog: KIT_ON_DISK })).code).toBe(0);
+    const flags = ['--yes', '--preset', 'small', '--modules', '-proof'];
+    expect((await runInit(dir, flags, { catalog: KIT_ON_DISK })).code).toBe(0);
     writeFiles(dir, { [LOGIN]: memoryText() });
     git(dir, 'init', '-q', '-b', 'main');
     git(dir, 'add', '-A');

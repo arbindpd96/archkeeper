@@ -19,6 +19,8 @@
 .acmekit/base/<blob>
 .acmekit/base/<blob>
 .acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
 .acmekit/config.json
 .acmekit/local/.gitignore
 .acmekit/lock.json
@@ -27,6 +29,7 @@
 .claude/hooks/acmekit/guard-secrets.mjs
 .claude/hooks/acmekit/memory-stop.mjs
 .claude/hooks/acmekit/pre-compact.mjs
+.claude/hooks/acmekit/proof-stop.mjs
 .claude/hooks/acmekit/session-start.mjs
 .claude/settings.json
 .claude/skills/adr/SKILL.md
@@ -118,6 +121,20 @@ Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: th
 
 <!-- acmekit:end knowledge -->
 
+<!-- acmekit:begin proof -->
+
+## Prove it works
+
+Before you say a task is done, end your message with:
+
+- **What changed:** the files and the behaviour, in a line or two.
+- **What I ran:** each command and what it showed, or "not run" and why.
+- **Check it yourself:** one thing the person can do to see it work.
+
+Never say that something works unless you ran it in this session.
+
+<!-- acmekit:end proof -->
+
 <!-- acmekit:begin safety -->
 
 ## Safety guards
@@ -194,6 +211,20 @@ Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: th
 - Use the glossary's terms, and add one when a new term starts to matter.
 
 <!-- acmekit:end knowledge -->
+
+<!-- acmekit:begin proof -->
+
+## Prove it works
+
+Before you say a task is done, end your message with:
+
+- **What changed:** the files and the behaviour, in a line or two.
+- **What I ran:** each command and what it showed, or "not run" and why.
+- **Check it yourself:** one thing the person can do to see it work.
+
+Never say that something works unless you ran it in this session.
+
+<!-- acmekit:end proof -->
 
 <!-- acmekit:begin safety -->
 
