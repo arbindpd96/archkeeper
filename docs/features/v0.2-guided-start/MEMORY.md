@@ -32,7 +32,7 @@ v0.2 milestone M8: a newcomer runs `init --guided`, answers a few plain question
 
 ## Next step
 
-After 0.1.0 is tagged: merge `origin/main` into the branch, regenerate the snapshots, measure the tarball again, and wire in the agents question once `init --agents` is on main. Then the maintainer pulls `guided.gif` from a demo-gifs run, shows it in the README's Quick start and replaces `internal` with `"demo": { "tape": "guided", "section": "Quick start" }`.
+The tarball is 301,017 bytes with main at 191edad merged, 1,017 over the cap (main alone: 297.3 kB), so `npm run package` fails: the maintainer decides where the room comes from (ADR-0017). After 0.1.0 is tagged: merge `origin/main` into the branch, measure again, and wire in the agents question once `init --agents` is on main. Then the maintainer pulls `guided.gif` from a demo-gifs run, shows it in the README's Quick start and replaces `internal` with `"demo": { "tape": "guided", "section": "Quick start" }`.
 
 ## Gotchas / don't try again
 
