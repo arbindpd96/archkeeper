@@ -72,8 +72,8 @@ function editSettings(dir: string): void {
   const settings = readSettings(dir) as { hooks: Record<string, unknown[]> };
   const Stop = [...(settings.hooks.Stop ?? []), ...USER_SETTINGS.hooks.Stop];
   const edited = { ...settings, model: USER_SETTINGS.model, hooks: { ...settings.hooks, Stop } };
-  const text = JSON.stringify(edited, null, 2).replace('{', `{\n  ${SETTINGS_COMMENT}`);
-  writeFiles(dir, { [SETTINGS]: `${text}\n` });
+  const [brace, ...rest] = JSON.stringify(edited, null, 2).split('\n');
+  writeFiles(dir, { [SETTINGS]: [brace, `  ${SETTINGS_COMMENT}`, ...rest, ''].join('\n') });
 }
 
 /** The edits #43 names: around and inside a block, a hook in the settings, a skill, two memories, a deleted file. */
