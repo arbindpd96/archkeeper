@@ -153,15 +153,15 @@ The full preset can run your tests before Claude says a task is done. The check 
 
 <p align="center"><img src="docs/media/adapters.gif" alt="archkeeper init --yes --agents codex,cursor,copilot,gemini lists what each agent reads by its own documentation and says not to count on the guards there; then the GEMINI.md it wrote, which imports AGENTS.md" width="100%"></p>
 
-archkeeper is built for Claude Code, and Codex, Cursor, GitHub Copilot and Gemini CLI can share the same rules, feature memory and decisions, which are plain Markdown. `init` asks whether you use one of them and suggests those your project has files of; `--agents codex,cursor,copilot,gemini` answers in a scripted run. Only Gemini CLI needs a file of its own, a `GEMINI.md` that imports `AGENTS.md`; text you already have there stays.
+archkeeper is built for Claude Code, and Codex, Cursor, GitHub Copilot and Gemini CLI can share the same rules, feature memory and decisions, which are plain Markdown. `init` asks whether you use one of them and suggests those your project has files of; `--agents codex,cursor,copilot,gemini` answers in a scripted run. Gemini CLI gets a `GEMINI.md` that imports `AGENTS.md`; text you already have there stays. For Codex and Gemini CLI, `init` also writes each skill to `.agents/skills/`, the same file as in `.claude/skills/`; a skill of yours with the same name stays as it is. `update` and `uninstall` treat these files like every other kit file.
 
-| Agent          | Your rules in `AGENTS.md`                        | Skills in `.claude/skills/`       | Guards and memory hooks                                      | Checked               |
-| -------------- | ------------------------------------------------ | --------------------------------- | ------------------------------------------------------------ | --------------------- |
-| Claude Code    | Yes, through `CLAUDE.md`                         | Yes                               | Yes                                                          | Tested                |
-| Codex          | Yes                                              | No, it looks in `.agents/skills/` | No                                                           | Per its documentation |
-| Cursor         | Yes                                              | Yes                               | Do not count on them: it says it loads them, nobody tried it | Per its documentation |
-| GitHub Copilot | Yes, in its cloud agent, its CLI and VS Code     | Yes                               | Do not count on them: see the note below                     | Per its documentation |
-| Gemini CLI     | Yes, through `GEMINI.md`, with `--agents gemini` | No, it looks in `.agents/skills/` | No                                                           | Per its documentation |
+| Agent          | Your rules in `AGENTS.md`                        | The kit's skills                                  | Guards and memory hooks                                      | Checked               |
+| -------------- | ------------------------------------------------ | ------------------------------------------------- | ------------------------------------------------------------ | --------------------- |
+| Claude Code    | Yes, through `CLAUDE.md`                         | Yes                                               | Yes                                                          | Tested                |
+| Codex          | Yes                                              | Yes, in `.agents/skills/`, with `--agents codex`  | No                                                           | Per its documentation |
+| Cursor         | Yes                                              | Yes                                               | Do not count on them: it says it loads them, nobody tried it | Per its documentation |
+| GitHub Copilot | Yes, in its cloud agent, its CLI and VS Code     | Yes                                               | Do not count on them: see the note below                     | Per its documentation |
+| Gemini CLI     | Yes, through `GEMINI.md`, with `--agents gemini` | Yes, in `.agents/skills/`, with `--agents gemini` | No                                                           | Per its documentation |
 
 "Per its documentation" means we read it in the tool's own documentation on 2026-12-28 and have not run it ourselves; the sources and what is still open are in [docs/research/other-agents.md](docs/research/other-agents.md). Without the hooks, an agent is only asked to be careful and to keep the memory up to date: nothing from archkeeper stops a dangerous command or reminds it, only the tool's own approvals do.
 

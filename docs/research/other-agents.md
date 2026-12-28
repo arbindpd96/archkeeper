@@ -49,7 +49,7 @@ On 2026-12-28 `cursor.com/docs` redirects to `docs.grok.com`, and those pages ca
 
 ## Not verified
 
-1. Whether Codex and Gemini CLI load a SKILL.md with Claude Code's own keys, `disable-model-invocation` and `argument-hint`. The Agent Skills specification [17] lists only `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools`, and does not say what a tool does with others. If a tool ignores `disable-model-invocation`, its model may start `/new-feature` or `/adr` on its own.
+1. Whether Codex and Gemini CLI load a SKILL.md with Claude Code's own keys, `disable-model-invocation` and `argument-hint`. The Agent Skills specification [17] lists only `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools`, and does not say what a tool does with others. If a tool ignores `disable-model-invocation`, its model may start `/new-feature` or `/adr` on its own. Those two and `/why` also name `$ARGUMENTS`, which Claude Code fills in; whether another tool does is unknown.
 2. What Cursor and Copilot do when one skill name is in both `.claude/skills/` and `.agents/skills/`. Codex says it does not merge two skills of one name.
 3. Whether the kit's hooks work in Cursor. Its page maps the tool name `Bash` to its own `Shell`, and its Terminal UI says it reads Claude Code's hooks [6], but the kit registers `command` with `args`, a form the page does not show. Until someone checks, count on no guard there.
 4. What Copilot does in a project with AGENTS.md, CLAUDE.md and GEMINI.md: the page says "or" and gives no order.
@@ -58,8 +58,7 @@ On 2026-12-28 `cursor.com/docs` redirects to `docs.grok.com`, and those pages ca
 
 ## Live checks
 
-For the maintainer, about ten minutes per tool. Start from a throwaway copy of `examples/ts-app` that is a git repository, run `init --yes --agents codex,cursor,copilot,gemini` in it, and commit. Write the tool's version and the date beside each box. The skill checks need the version of the kit that writes `.agents/skills/`.
-
+For the maintainer, about ten minutes per tool. Start from a throwaway copy of `examples/ts-app` that is a git repository, run `init --yes --agents codex,cursor,copilot,gemini` in it, and commit. Write the tool's version and the date beside each box.
 **Codex** (version: , date: )
 
 - [ ] Run `codex --ask-for-approval never "Summarize the current instructions."` It names the four principles and the feature memory.
