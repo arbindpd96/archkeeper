@@ -1,19 +1,17 @@
 import { type Dirent, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { BRAND } from '../core/brand.js';
-import type { ProjectWalk } from '../core/doctor/view.js';
+import type { IgnoreAnswer, ProjectWalk } from '../core/doctor/view.js';
 import { LEFT_OUT_FOLDERS } from '../core/map-seed.js';
 import { compareText } from '../core/text.js';
-import { type Git, gitRunner, unsafeForStatus } from '../hooks/runtime/git.js';
+import { type Git, gitRunner, repositoryRoot, unsafeForStatus } from '../hooks/runtime/git.js';
+import { realOrUndefined } from '../hooks/runtime/project.js';
+import { lstatOrUndefined } from './project-files.js';
 
-/** What git says of the paths it is asked about: the ignored ones, and those in a submodule, whose own files say. */
-export interface IgnoreAnswer {
-  readonly ignored: Set<string>;
-  readonly inSubmodule: Set<string>;
-}
+/** Asks git about some paths of the project, none of which may run through a symlink. */
+export type AskIgnored = (paths: readonly string[]) => IgnoreAnswer;
 
-/** Asks git about some paths: nothing is ignored outside a repository; undefined when git cannot be asked. */
-export type AskIgnored = (paths: readonly string[]) => IgnoreAnswer | undefined;
+type Answer = Record<keyof IgnoreAnswer, Set<string>>;
 
 const GIT_BUDGET_MS = 5_000;
 const GIT_MAX_BYTES = 32 * 1024 * 1024;
@@ -21,7 +19,6 @@ const GIT_MAX_BYTES = 32 * 1024 * 1024;
 const BATCH_CHARACTERS = process.platform === 'win32' ? 24_000 : 100_000;
 const CHECK_IGNORE = '-c core.excludesFile= -c core.quotePath=false check-ignore --'.split(' ');
 const IN_SUBMODULE = /^fatal: Pathspec '\.\/([^]*)' is in submodule '([^]*)'\s*$/;
-const NO_REPOSITORY = 'fatal: not a git repository';
 const ESCAPED = /\\(?:([0-7]{3})|(.))/g;
 const CONTROLS: Readonly<Record<string, string>> = {
   a: '\x07',
@@ -57,46 +54,77 @@ function batches(paths: readonly string[]): string[][] {
   return all;
 }
 
-// The part of the path that is the submodule, which git names from the repository's root, not from the project.
-function submoduleOf(stderr: string): string | undefined {
+// The paths in the submodule that git's refusal names, from the repository's root rather than from the project.
+function insideSubmodule(batch: readonly string[], stderr: string): string[] {
   const [, asked = '', submodule = ''] = IN_SUBMODULE.exec(stderr) ?? [];
-  const segments = asked.split('/');
-  return segments
+  const segments = asked.split('/').slice(0, -1);
+  const folder = segments
     .map((_, index) => segments.slice(0, segments.length - index).join('/'))
-    .find((folder) => folder !== '' && `/${submodule}`.endsWith(`/${folder}`));
+    .find((one) => `/${submodule}`.endsWith(`/${one}`));
+  return folder === undefined ? [] : batch.filter((one) => one.startsWith(`${folder}/`));
 }
 
-// Git answers nothing for a batch with a path in a submodule, so those paths are taken out and the rest asked again.
-function askBatch(git: Git, batch: readonly string[], answer: IgnoreAnswer): boolean {
-  let left = batch;
-  while (left.length > 0) {
-    const run = git([...CHECK_IGNORE, ...left.map((one) => `./${one}`)]);
-    if (run.status === 0 || run.status === 1) {
-      const lines = run.stdout.split('\n').filter((line) => line !== '');
-      for (const line of lines) answer.ignored.add(unquoted(line).slice(2));
-      return true;
-    }
-    if (run.status === null) return false;
-    if (run.stderr.startsWith(NO_REPOSITORY)) return true;
-    const submodule = submoduleOf(run.stderr);
-    if (submodule === undefined) return false;
-    for (const one of left) if (one.startsWith(`${submodule}/`)) answer.inSubmodule.add(one);
-    left = left.filter((one) => !answer.inSubmodule.has(one));
+// Git answers nothing for a batch that holds a path it refuses, so the paths of a submodule it names are taken out,
+// and for any other refusal the batch is halved until the refused path is alone.
+function askBatch(git: Git, batch: readonly string[], answer: Answer): void {
+  if (batch.length === 0) return;
+  const run = git([...CHECK_IGNORE, ...batch.map((one) => `./${one}`)]);
+  if (run.status === 0 || run.status === 1) {
+    const lines = run.stdout.split('\n').filter((line) => line !== '');
+    for (const line of lines) answer.ignored.add(unquoted(line).slice(2));
+    return;
   }
-  return true;
+  const inside = insideSubmodule(batch, run.stderr);
+  for (const one of inside) answer.inSubmodule.add(one);
+  if (inside.length > 0) {
+    askBatch(
+      git,
+      batch.filter((one) => !answer.inSubmodule.has(one)),
+      answer,
+    );
+  } else if (run.status === null || batch.length === 1) {
+    for (const one of batch) answer.unanswered.add(one);
+  } else {
+    const half = batch.length >> 1;
+    askBatch(git, batch.slice(0, half), answer);
+    askBatch(git, batch.slice(half), answer);
+  }
+}
+
+// Whether git would read its ignore rules from the repository alone: `core.worktree` can name any folder as the one
+// git works in, and `.git/info/exclude` can be a link to any file.
+function readsOnlyRepository(git: Git, rootReal: string, repository: string): boolean {
+  const run = git('rev-parse --show-toplevel --git-path info/exclude'.split(' '));
+  const [top = '', named = ''] = run.status === 0 ? run.stdout.split(/\r?\n/) : [];
+  if (named === '' || realOrUndefined(top) !== repository) return false;
+  const exclude = path.resolve(rootReal, named);
+  const gitFolder = realOrUndefined(path.join(exclude, '../..'));
+  const real = realOrUndefined(exclude);
+  if (gitFolder === undefined) return false;
+  if (real === undefined) return true;
+  return real === path.join(gitFolder, 'info/exclude') && lstatOrUndefined(real)?.isFile() === true;
+}
+
+function safeGit(rootReal: string, repository: string): Git | undefined {
+  const git = gitRunner(rootReal, GIT_BUDGET_MS, GIT_MAX_BYTES);
+  if (git === undefined || unsafeForStatus(git) !== false) return undefined;
+  return readsOnlyRepository(git, rootReal, repository) ? git : undefined;
 }
 
 /**
  * Asks git which paths of the project the repository's own ignore files ignore (#42): `check-ignore` with no global
- * ignore file, through the hardened runner, and never in a repository whose config sets a filter program or a promisor
- * remote. The paths must not run through a symlink. The calls of one asker share a 5-second budget.
+ * ignore file, through the hardened runner, and never in a repository whose config sets a filter program, a promisor
+ * remote or another work tree, or whose `info/exclude` is a link. All calls share a 5-second budget, which starts with
+ * the asker; past it every path is unanswered. Outside a repository nothing is ignored, and no git runs.
  */
 export function ignoreAsker(rootReal: string): AskIgnored {
-  const git = gitRunner(rootReal, GIT_BUDGET_MS, GIT_MAX_BYTES);
-  if (git === undefined || unsafeForStatus(git) !== false) return () => undefined;
+  const repository = repositoryRoot(rootReal);
+  const git = repository === undefined ? undefined : safeGit(rootReal, repository);
   return (paths) => {
-    const answer: IgnoreAnswer = { ignored: new Set(), inSubmodule: new Set() };
-    return batches(paths).every((batch) => askBatch(git, batch, answer)) ? answer : undefined;
+    const answer: Answer = { ignored: new Set(), inSubmodule: new Set(), unanswered: new Set() };
+    if (git !== undefined) for (const batch of batches(paths)) askBatch(git, batch, answer);
+    else if (repository !== undefined) for (const one of paths) answer.unanswered.add(one);
+    return answer;
   };
 }
 
@@ -108,15 +136,16 @@ function entriesOf(absolute: string): Dirent[] | undefined {
   }
 }
 
-// The folders git does not ignore; it is not asked again below a submodule's top folders, as it cannot say there.
-function unignored(ask: AskIgnored): (folders: readonly string[]) => string[] {
-  if (ask([''])?.ignored.has('') !== false) return (folders) => [...folders];
-  const foreign = new Set<string>();
+// The folders git does not ignore. It is not asked about those in `foreign`, the submodules and the folders in them,
+// as it cannot say there.
+function unignored(ask: AskIgnored, foreign: Set<string>): (folders: readonly string[]) => string[] {
+  const top = ask(['']);
+  if (top.ignored.has('') || top.unanswered.has('')) return (folders) => [...folders];
   return (folders) => {
     for (const folder of folders) if (foreign.has(path.posix.dirname(folder))) foreign.add(folder);
-    const answer = ask(folders.filter((folder) => !foreign.has(folder)));
-    for (const folder of answer?.inSubmodule ?? []) foreign.add(folder);
-    return folders.filter((folder) => answer?.ignored.has(folder) !== true);
+    const { ignored, inSubmodule } = ask(folders.filter((folder) => !foreign.has(folder)));
+    for (const folder of inSubmodule) foreign.add(folder);
+    return folders.filter((folder) => !ignored.has(folder));
   };
 }
 
@@ -128,15 +157,16 @@ function isLeftOut(name: string): boolean {
  * Walks the project level by level, so that git is asked once a level, until it has visited `maxEntries` entries. A
  * project that lies in an ignored folder itself is walked whole, and so is a submodule.
  */
-export function walkProject(rootReal: string, maxEntries: number): ProjectWalk {
-  const ask = ignoreAsker(rootReal);
-  const kept = unignored(ask);
+export function walkProject(rootReal: string, ask: AskIgnored, maxEntries: number): ProjectWalk {
+  const foreign = new Set<string>();
+  const kept = unignored(ask, foreign);
   const files: string[] = [];
   const unread: string[] = [];
   let visited = 0;
   const visit = (folder: string): string[] => {
     const entries = entriesOf(path.join(rootReal, folder));
     if (entries === undefined) unread.push(folder);
+    if (folder !== '' && entries?.some(({ name }) => name === '.git') === true) foreign.add(folder);
     const within = (entries ?? []).slice(0, maxEntries - visited);
     visited += entries?.length ?? 0;
     const pathOf = ({ name }: Dirent): string => (folder === '' ? name : `${folder}/${name}`);

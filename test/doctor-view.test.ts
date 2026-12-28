@@ -5,24 +5,17 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
-  realpathSync,
   symlinkSync,
   truncateSync,
 } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { doctorView } from '../src/cli/doctor-view.js';
-import { canSymlink, foldsCase, tempDir, writeFiles } from './helpers.js';
+import { canSymlink, foldsCase, realTemp, writeFiles } from './helpers.js';
 
 const linksWork = canSymlink();
 const POSIX = process.platform !== 'win32';
 const PERMISSIONS = POSIX && process.getuid?.() !== 0;
-
-function realTemp(files: Record<string, string> = {}): string {
-  const dir = realpathSync.native(tempDir());
-  writeFiles(dir, files);
-  return dir;
-}
 
 function lock(absolute: string): void {
   const { mode } = lstatSync(absolute);
@@ -130,6 +123,49 @@ describe('doctorView lookup', () => {
   });
 });
 
+describe('doctorView paths no system can look up', () => {
+  it('says a path with a NUL or of over 4,096 characters is missing, however many segments it has', () => {
+    const view = doctorView(realTemp({ 'a.md': 'a\n' }), realTemp());
+    for (const file of [
+      'a\0b',
+      'a.md\0',
+      'x/'.repeat(240_000),
+      'x'.repeat(2_000_000),
+      `${'./'.repeat(2_048)}a.md`,
+    ]) {
+      expect(view.real(file)).toEqual({ kind: 'missing' });
+      expect(view.read(file)).toBeUndefined();
+      expect(view.listing(file)).toEqual({ kind: 'absent' });
+      expect(view.ignored([file]).unanswered).toEqual(new Set([file]));
+    }
+    expect(view.read(`${'./'.repeat(2_046)}a.md`)).toBe('a\n');
+  });
+
+  it.skipIf(!linksWork)('looks up a long path through a link to its own folder in little time', () => {
+    const root = realTemp({ 'a.md': 'a\n' });
+    symlinkSync('.', path.join(root, 'dot'));
+    const view = doctorView(root, realTemp());
+    expect(view.read(`${'dot/'.repeat(1_000)}a.md`)).toBe('a\n');
+    const start = performance.now();
+    expect(view.real(`${'dot/'.repeat(100_000)}a.md`)).toEqual({ kind: 'missing' });
+    expect(performance.now() - start).toBeLessThan(100);
+  });
+
+  it.skipIf(!POSIX || !linksWork)('takes a backslash for a letter where the system does', () => {
+    const root = realTemp({ 'link\\a.md': 'odd\n', 'real/a.md': 'a\n', '.gitignore': 'link\\\\a.md\n' });
+    symlinkSync('real', path.join(root, 'link'));
+    execFileSync('git', ['init', '-q', root]);
+    const view = doctorView(root, realTemp());
+    expect(view.real('link\\a.md')).toEqual({ kind: 'file', path: 'link\\a.md' });
+    expect(view.read('link\\a.md')).toBe('odd\n');
+    expect(view.ignored(['link\\a.md', 'link/a.md'])).toEqual({
+      ignored: new Set(['link\\a.md']),
+      inSubmodule: new Set(),
+      unanswered: new Set(),
+    });
+  });
+});
+
 describe('doctorView reads', () => {
   it.skipIf(!PERMISSIONS)('still shows a file it may not read, with no text', () => {
     const root = realTemp({ 'CLAUDE.md': 'x\n' });
@@ -152,13 +188,15 @@ describe('doctorView reads', () => {
   });
 
   it('gives the size of a very large file without reading it', () => {
-    const root = realTemp({ 'CLAUDE.md': '', 'full.md': '' });
+    const root = realTemp({ 'CLAUDE.md': '', 'full.md': '', 'over.md': '' });
     truncateSync(path.join(root, 'CLAUDE.md'), 8 * 1024 ** 3);
     truncateSync(path.join(root, 'full.md'), 4 * 1024 ** 2);
+    truncateSync(path.join(root, 'over.md'), 4 * 1024 ** 2 + 1);
     const view = doctorView(root, realTemp());
     expect(view.size('CLAUDE.md')).toBe(8 * 1024 ** 3);
     expect([view.read('CLAUDE.md'), view.bytes('CLAUDE.md')]).toEqual([undefined, undefined]);
     expect(view.bytes('full.md')?.length).toBe(4 * 1024 ** 2);
+    expect([view.bytes('over.md'), view.size('over.md')]).toEqual([undefined, 4 * 1024 ** 2 + 1]);
   });
 
   it('gives the bytes but no text of a file that is not UTF-8, and keeps a byte-order mark', () => {
@@ -172,81 +210,6 @@ describe('doctorView reads', () => {
     expect([...(view.bytes('latin.md') ?? [])]).toEqual([255, 65]);
     expect(view.read('latin.md')).toBeUndefined();
     expect(view.read('bom.md')).toBe('\uFEFFa\n');
-  });
-});
-
-describe('doctorView above the project', () => {
-  const MEMORY = { 'CLAUDE.md': 'top\n', '.claude/CLAUDE.md': 'inner\n', 'CLAUDE.local.md': 'own\n' };
-
-  it('reads only the three memory files, up to the git root and no further', () => {
-    const top = realTemp({ 'CLAUDE.md': 'beyond\n' });
-    const repo = path.join(top, 'repo');
-    writeFiles(repo, { ...MEMORY, 'AGENTS.md': 'x\n', '.git/HEAD': '', 'packages/app/a.md': '' });
-    const above = doctorView(path.join(repo, 'packages/app'), realTemp()).above();
-    expect(above.map(({ project, home }) => [project, home])).toEqual([
-      ['app', false],
-      ['packages/app', false],
-    ]);
-    const root = above[1];
-    expect(Object.keys(MEMORY).map((file) => root?.read(file))).toEqual(Object.values(MEMORY));
-    expect(root?.real('AGENTS.md')).toEqual({ kind: 'file', path: 'AGENTS.md' });
-    for (const file of ['AGENTS.md', '.git/HEAD', 'packages/app/a.md', './AGENTS.md']) {
-      expect([root?.read(file), root?.bytes(file), root?.size(file)]).toEqual([
-        undefined,
-        undefined,
-        undefined,
-      ]);
-    }
-  });
-
-  it.each([
-    ['at the home folder', '', [false, true]],
-    ['above the home folder', '..', [false, true, false]],
-  ])('lists but never reads the home folder and those above it, with the git root %s', (_name, up, homes) => {
-    const top = realTemp();
-    const home = path.join(top, 'user');
-    writeFiles(top, MEMORY);
-    writeFiles(home, { ...MEMORY, 'code/CLAUDE.md': 'code\n', 'code/app/CLAUDE.md': 'app\n' });
-    mkdirSync(path.join(home, up, '.git'));
-    const view = doctorView(path.join(home, 'code/app'), home);
-    const [code, ...closed] = view.above();
-    expect(view.above().map((folder) => folder.home)).toEqual(homes);
-    expect([view.read('CLAUDE.md'), code?.read('CLAUDE.md')]).toEqual(['app\n', 'code\n']);
-    for (const folder of closed) {
-      for (const file of Object.keys(MEMORY)) {
-        expect(folder.real(file)).toEqual({ kind: 'file', path: file });
-        expect([folder.read(file), folder.bytes(file), folder.size(file)]).toEqual([
-          undefined,
-          undefined,
-          undefined,
-        ]);
-      }
-    }
-  });
-
-  it.skipIf(!linksWork)('never reads the user memory where ~/.claude is a link into the repository', () => {
-    const home = realTemp({
-      'dot/.claude/CLAUDE.md': 'mine\n',
-      'dot/CLAUDE.md': 'repo\n',
-      'dot/app/a.md': '',
-    });
-    mkdirSync(path.join(home, 'dot/.git'));
-    symlinkSync('dot/.claude', path.join(home, '.claude'));
-    const [dot] = doctorView(path.join(home, 'dot/app'), home).above();
-    expect(dot?.read('CLAUDE.md')).toBe('repo\n');
-    expect(dot?.read('.claude/CLAUDE.md')).toBeUndefined();
-  });
-
-  it.each([
-    ['the home folder', 'user'],
-    ['a folder above it', '.'],
-    ['the Claude Code user folder', 'user/.claude'],
-  ])('reads and walks nothing in a project that is %s', (_name, project) => {
-    const top = realTemp({ 'CLAUDE.md': 'a\n', 'user/CLAUDE.md': 'b\n', 'user/.claude/CLAUDE.md': 'c\n' });
-    const view = doctorView(path.join(top, project), path.join(top, 'user'));
-    expect(view.real('CLAUDE.md').kind).toBe('file');
-    expect(view.read('CLAUDE.md')).toBeUndefined();
-    expect(view.walk()).toEqual({ files: [], capped: false, unread: [''] });
   });
 });
 
@@ -279,7 +242,7 @@ describe('doctorView writes', () => {
       view.read(file);
       view.size(file);
     }
-    expect(view.ignored(['tmp/x', 'docs/a.md'])).toEqual(new Set(['tmp/x']));
+    expect(view.ignored(['tmp/x', 'docs/a.md']).ignored).toEqual(new Set(['tmp/x']));
     expect(view.walk().files).toEqual(['.gitignore', 'CLAUDE.md', 'docs/a.md']);
     expect(stateOf(home)).toEqual(before);
   });

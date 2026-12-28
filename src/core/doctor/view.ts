@@ -56,15 +56,28 @@ export interface FolderAbove extends FolderView {
   readonly home: boolean;
 }
 
+/**
+ * What git says of the paths it was asked about. A path in no set is one the repository does not ignore; one that is
+ * `unanswered` must never be reported as if it were ignored or not.
+ */
+export interface IgnoreAnswer {
+  /** Ignored by the repository's own ignore files, so only this machine has it. */
+  readonly ignored: ReadonlySet<string>;
+  /** In a submodule or a nested repository, which is shared but whose own files say what is ignored. */
+  readonly inSubmodule: ReadonlySet<string>;
+  /** Git could not be asked, refused the path or ran out of time, or the path leaves the project or is no path. */
+  readonly unanswered: ReadonlySet<string>;
+}
+
 /** The project as doctor's memory-file checks see it (#42), injected so that they stay pure and write nothing. */
 export interface MemoryView extends FolderView {
   /** The folders above the project, nearest first. */
   readonly above: () => readonly FolderAbove[];
   /**
-   * Which of these paths the repository's own ignore files ignore, or lie in a submodule, whose own files say; none
-   * outside a repository, or undefined when git cannot be asked.
+   * Sorts out paths by git's ignore rules. Every call starts git, about 10 ms however many paths it holds, so callers
+   * must gather their paths and ask once.
    */
-  readonly ignored: (paths: readonly string[]) => ReadonlySet<string> | undefined;
+  readonly ignored: (paths: readonly string[]) => IgnoreAnswer;
   /**
    * Walks the project once, leaving out ignored folders, `.git`, the kit's state, dependencies and build output. Where
    * git cannot be asked it enters ignored folders too, and it enters a submodule's, which only its own files name.
