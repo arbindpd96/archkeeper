@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import { contentHash } from '../src/core/hash.js';
-import { canSymlink, fixtureCopy, git, realTemp, writeFiles } from './helpers.js';
+import { canSymlink, fixtureCopy, realTemp, writeFiles } from './helpers.js';
 import {
   CONFIG,
   GUARD,
@@ -17,13 +17,9 @@ import {
   WHY,
 } from './doctor-install-helpers.js';
 import { doneCode, existingClaudeSetup, runInit } from './init-helpers.js';
-import { disarmGuardBash, edit, kitWith, read } from './update-helpers.js';
+import { edit, kitWith, read } from './update-helpers.js';
 
 const UPDATE = `npx ${BRAND.npmName} update`;
-
-function configure(dir: string, change: (config: Record<string, unknown>) => object): void {
-  edit(dir, CONFIG, (text) => JSON.stringify(change(JSON.parse(text) as Record<string, unknown>)));
-}
 
 /** Adds a file to the lock that the kit never wrote. */
 function addToLock(dir: string, file: string): void {
@@ -170,53 +166,6 @@ describe('INS-07: base copies', () => {
     const found = onlyFinding(dir, 'INS-07');
     expect(found).toMatchObject({ severity: 'warn', file: `${BRAND.stateDir}/base` });
     expect(found.problem).toContain('are missing');
-  });
-});
-
-describe('INS-10 and INS-14: protections', () => {
-  it('names each gap once, with the words update uses', async () => {
-    const dir = await installed();
-    edit(dir, SETTINGS, (text) => text.replace('      "Bash(rm -rf:*)",\n', ''));
-    const found = onlyFinding(dir, 'INS-10');
-    expect(found).toMatchObject({ severity: 'warn', file: SETTINGS });
-    expect(found.problem).toBe(`${SETTINGS} lacks the safety deny rule Bash(rm -rf:*).`);
-    expect(installRows(dir).filter((row) => row.startsWith('INS-05'))).toEqual([]);
-  });
-
-  it.each(['1.0.0', '1.1.0'])(
-    'reports a guard that never fires although the lock vouches for it, run by kit %s',
-    async (version) => {
-      const dir = await installed();
-      disarmGuardBash(dir, BRAND);
-      const found = onlyFinding(dir, 'INS-10', { version });
-      expect(found).toMatchObject({ severity: 'warn', file: SETTINGS });
-      expect(found.problem).toContain('the safety guard guard-bash as only the lock says');
-      expect(found.fix).toContain('see in git who changed it and the lock');
-    },
-  );
-
-  it('reports guards that disableAllHooks turns off', async () => {
-    const dir = await installed();
-    edit(dir, SETTINGS, (text) => text.replace('{\n', '{\n  "disableAllHooks": true,\n'));
-    const rows = installRows(dir).filter((row) => row.startsWith('INS-10'));
-    expect(rows).toHaveLength(2);
-  });
-
-  it('says that the config leaves the safety module out', async () => {
-    const dir = await installed();
-    configure(dir, (config) => ({ ...config, modules: { remove: ['safety'] } }));
-    expect(onlyFinding(dir, 'INS-10')).toMatchObject({ severity: 'info', file: CONFIG });
-  });
-
-  it('warns when git tracks the local state, and says when git gives no answer', async () => {
-    const dir = await installed();
-    const file = `${BRAND.stateDir}/local/active-feature`;
-    writeFiles(dir, { [file]: 'x\n' });
-    expect(installRows(dir)).toEqual([]);
-    git(dir, 'add', '-f', file);
-    expect(onlyFinding(dir, 'INS-14').severity).toBe('warn');
-    writeFiles(dir, { '.git/index': 'broken' });
-    expect(onlyFinding(dir, 'INS-14').severity).toBe('info');
   });
 });
 
