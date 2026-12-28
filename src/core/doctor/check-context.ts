@@ -5,8 +5,10 @@ import { recordOf } from '../stack-profile.js';
 import { compareText } from '../text.js';
 import type { DoctorFinding, Severity } from './finding.js';
 import { isPrivatePath } from './import-target.js';
+import { type KitBlock, kitBlocks } from './kit-fix.js';
 import { type LoadGraph, loadGraph, loads, type Routes } from './load-graph.js';
 import { memo, once } from './memo.js';
+import { type Piece, piecesOf } from './pieces.js';
 import { AGENTS_FILES, MEMORY_FILES, type MemoryView } from './view.js';
 
 /** A finding before git is asked about its paths. */
@@ -15,12 +17,18 @@ export type Draft = Pick<DoctorFinding, 'id' | 'severity' | 'problem' | 'why' | 
   readonly line: number | null;
   /** The missing path it is about: one that git ignores or that is built may exist on another machine. */
   readonly missing?: string;
+  /** Whether a finding whose `missing` path git ignores, or that is built, says nothing at all, not less. */
+  readonly elsewhere?: 'drop' | 'keep';
 };
 
 /** What the memory-file checks share: the load graph, and what they look up only when a finding needs it. */
 export interface CheckContext {
   readonly view: MemoryView;
   readonly graph: LoadGraph;
+  /** The {@link piecesOf} a memory file, by its path. */
+  readonly pieces: (path: string) => readonly Piece[];
+  /** The {@link kitBlocks} of a memory file, by its path. */
+  readonly blocks: (path: string) => readonly KitBlock[];
   /** Whether a rule, an AGENTS.md, a nested memory file or a file doctor could not read might load a file. */
   readonly maybeLoads: (path: string) => boolean;
   /** The project's files with this name, from its walk; private names are left out. */
@@ -39,7 +47,9 @@ export interface CheckContext {
 /** What a package.json holds; one that is there and has no object to give is `unread`, never `absent`. */
 export type Manifest = Readonly<Record<string, unknown>> | 'absent' | 'unread';
 
-const LAZY_NAMES: ReadonlySet<string> = new Set(['CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md']);
+/** The memory file that only this machine has. */
+export const LOCAL_MEMORY = 'CLAUDE.local.md';
+const MEMORY_NAMES: ReadonlySet<string> = new Set(['CLAUDE.md', LOCAL_MEMORY, 'AGENTS.md']);
 
 /** The last name of a path. */
 export function lastName(path: string): string {
@@ -65,7 +75,8 @@ function manifestIn(view: MemoryView, folder: string): Manifest {
   return (parsed?.ok === true ? recordOf(parsed.value) : undefined) ?? 'unread';
 }
 
-function withFoldersAbove(folder: string): string[] {
+/** A folder and those above it, nearest first, up to the project's root. */
+export function withFoldersAbove(folder: string): string[] {
   return folder === '' ? [''] : [folder, ...withFoldersAbove(folderOf(folder))];
 }
 
@@ -73,7 +84,7 @@ function withFoldersAbove(folder: string): string[] {
 function lazyRoutes(view: MemoryView, graph: LoadGraph): Routes {
   const own: ReadonlySet<string> = new Set([...MEMORY_FILES, ...AGENTS_FILES, ...graph.roots.certain]);
   return graph.routesFrom(
-    view.walk().files.filter((file) => LAZY_NAMES.has(lastName(file)) && !own.has(file)),
+    view.walk().files.filter((file) => MEMORY_NAMES.has(lastName(file)) && !own.has(file)),
   );
 }
 
@@ -94,6 +105,8 @@ export function checkContext(view: MemoryView): CheckContext {
   return {
     view,
     graph,
+    pieces: memo((path) => piecesOf(graph.file(path))),
+    blocks: memo((path) => kitBlocks(path, graph.file(path).text)),
     maybeLoads: (path) => {
       if (graph.blind || loads(graph.uncertain, path)) return true;
       const { capped, unread } = view.walk();
@@ -132,6 +145,11 @@ export function filesWithin({ graph }: CheckContext, hops: number): ReadFile[] {
 /** Whether Claude Code surely loads a file at launch. */
 export function surelyLoads({ graph }: CheckContext, path: string): boolean {
   return loads(graph.certain, path) || graph.roots.atLaunch.has(path);
+}
+
+/** Whether a file is written for Claude, not a document that one of its memory files imports. */
+export function isMemoryFile({ graph: { roots } }: CheckContext, path: string): boolean {
+  return MEMORY_NAMES.has(lastName(path)) || [...roots.certain, ...roots.uncertain].includes(path);
 }
 
 /** An error where the import surely counts, and a warning on a route Claude Code may not follow (#42). */

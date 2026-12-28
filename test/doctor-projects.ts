@@ -1,9 +1,11 @@
 import { appendFileSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { doctorView } from '../src/cli/doctor-view.js';
+import { BRAND } from '../src/core/brand.js';
 import type { DoctorFinding } from '../src/core/doctor/finding.js';
 import { memoryFindings } from '../src/core/doctor/memory-checks.js';
 import type { MemoryView } from '../src/core/doctor/view.js';
+import type { Lock } from '../src/core/lock.js';
 import { canSymlink, fixtureCopy, git, realTemp, writeFiles } from './helpers.js';
 import { runInit } from './init-helpers.js';
 
@@ -20,9 +22,19 @@ export function rowsOf(findings: readonly DoctorFinding[]): FindingRow[] {
   return findings.map(({ id, severity, file, line }) => ({ id, severity, file, line }));
 }
 
-/** What the memory checks find in a project folder, with an empty home folder elsewhere. */
-export function findingsAt(dir: string): DoctorFinding[] {
-  return memoryFindings(doctorView(realpathSync.native(dir), realTemp()));
+/** What the memory checks find in a project folder, with an empty home folder elsewhere, and the estimate they end on. */
+export function allFindingsAt(dir: string, lock?: Lock): DoctorFinding[] {
+  return memoryFindings(doctorView(realpathSync.native(dir), realTemp()), lock);
+}
+
+/** Findings without MEM-13, which every project with a memory file gets. */
+export function withoutEstimate(findings: readonly DoctorFinding[]): DoctorFinding[] {
+  return findings.filter(({ id }) => id !== 'MEM-13');
+}
+
+/** {@link allFindingsAt}, {@link withoutEstimate}. */
+export function findingsAt(dir: string, lock?: Lock): DoctorFinding[] {
+  return withoutEstimate(allFindingsAt(dir, lock));
 }
 
 /** doctor's view of a folder, with the files opened through it, in order. */
@@ -55,7 +67,7 @@ export function line({ id, severity, file, line: at }: DoctorFinding): string {
 
 async function initialised(): Promise<string> {
   const { dir } = fixtureCopy('ts-app');
-  await runInit(dir, ['--yes']);
+  await runInit(dir, ['--yes'], { brand: BRAND });
   git(dir, 'init', '-q');
   return dir;
 }
@@ -87,7 +99,38 @@ const INDEX = [
   '',
 ].join('\n');
 
-/** An initialised project with one problem for each of MEM-01 to MEM-08 and MEM-19, each at a known line. */
+const RULE = [
+  'Read `docs/broken/moved.md`.',
+  '',
+  'Run `npm run no-such-script`, then `node docs/broken/gone.mjs`.',
+  '',
+  '<<<<<<< HEAD',
+  'Ours.',
+  '=======',
+  'Theirs.',
+  '>>>>>>> branch',
+  '',
+].join('\n');
+const RULE_FILES = {
+  '.claude/AGENTS.md': 'Rules no one imports.\n',
+  '.claude/rules/broken.md': RULE,
+  '.claude/rules/idle.md': '---\npaths: "services/api/**"\n---\nIdle.\n',
+  '.claude/rules/long.md': 'Long.\n'.repeat(200),
+  '.claude/settings.local.json':
+    '{\n  "pluginConfigs": { "cc-plugin-agents-md@builtin": { "mode": "both" } }\n}\n',
+};
+const RULE_ROWS: readonly FindingRow[] = [
+  { id: 'MEM-14', severity: 'warn', file: '.claude/rules/broken.md', line: 1 },
+  { id: 'MEM-16', severity: 'warn', file: '.claude/rules/broken.md', line: 3 },
+  { id: 'MEM-17', severity: 'warn', file: '.claude/rules/broken.md', line: 3 },
+  { id: 'MEM-18', severity: 'error', file: '.claude/rules/broken.md', line: 5 },
+  { id: 'MEM-15', severity: 'info', file: '.claude/rules/idle.md', line: 2 },
+  { id: 'MEM-12', severity: 'warn', file: '.claude/rules/long.md', line: null },
+  { id: 'MEM-10', severity: 'warn', file: '.claude/settings.local.json', line: 2 },
+  { id: 'MEM-09', severity: 'warn', file: 'CLAUDE.md', line: null },
+];
+
+/** An initialised project with one problem for each of MEM-01 to MEM-19 but MEM-11 and MEM-13, each at a known line. */
 export async function brokenMemoryProject(): Promise<DoctorProject> {
   const dir = await initialised();
   appendFileSync(path.join(dir, 'CLAUDE.md'), `\n@${BROKEN}/index.md\n`);
@@ -103,6 +146,7 @@ export async function brokenMemoryProject(): Promise<DoctorProject> {
     'hop4.md': '@./hop5.md\n',
     'hop5.md': 'Five.\n',
   };
+  writeFiles(dir, RULE_FILES);
   writeFiles(path.join(dir, BROKEN), files);
   writeFileSync(path.join(dir, BROKEN, 'latin1.md'), Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x0a]));
   const row = (
@@ -119,6 +163,7 @@ export async function brokenMemoryProject(): Promise<DoctorProject> {
   return {
     dir,
     expected: [
+      ...RULE_ROWS,
       row('MEM-05', 'error', 'hop4.md', 1),
       row('MEM-01', 'error', 'index.md', 5),
       row('MEM-02', 'error', 'index.md', 7),
@@ -140,6 +185,16 @@ const LOOKS_BROKEN = [
   'Use @pytest.fixture, @app.route, @param and @media as usual, and `@docs/none.md` in prose.',
   'Name files @docs/{topic}.md, @docs/<topic>.md or @$DOCS/topic.md, and run /update-map.',
   'See src/cli.ts:42, [the guide](My%20Doc.md), src/lib/utils and process.execPath.',
+  'Name files `docs/<topic>.md` or `docs/**/*.md`, answer `and/or`, and never add `docs/old.md`.',
+  'Build into `dist/app.js`, keep `notes/today.md` to yourself, and run `npm run <script>`.',
+  '',
+  'A heading',
+  '=======',
+  '',
+  '```sh',
+  'cd ../other && npm run deploy',
+  './release.sh',
+  '```',
   '',
   '```md',
   '@docs/none.md',

@@ -2,6 +2,7 @@ import { appendFileSync, lstatSync, readdirSync, readFileSync, symlinkSync } fro
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { doctorView } from '../src/cli/doctor-view.js';
+import { BRAND } from '../src/core/brand.js';
 import { memoryFindings } from '../src/core/doctor/memory-checks.js';
 import {
   brokenMemoryProject,
@@ -27,7 +28,7 @@ import { existingClaudeSetup, runInit } from './init-helpers.js';
 function serious(dir: string): string[] {
   return findingsAt(dir)
     .filter(({ severity }) => severity !== 'info')
-    .map(line);
+    .map((finding) => `${line(finding)} ${finding.problem}`);
 }
 
 describe('memoryFindings (#42)', () => {
@@ -35,7 +36,9 @@ describe('memoryFindings (#42)', () => {
     const { dir, expected } = await brokenMemoryProject();
     const findings = findingsAt(dir);
     expect(rowsOf(findings)).toEqual(expected);
-    expect(findings.map(({ local }) => local)).toEqual(expected.map(() => false));
+    expect(findings.map(({ local }) => local)).toEqual(
+      expected.map(({ file }) => file === '.claude/settings.local.json'),
+    );
   });
 
   it('gives no error or warning on a project that only looks broken', async () => {
@@ -43,11 +46,11 @@ describe('memoryFindings (#42)', () => {
     expect(rowsOf(findingsAt(dir))).toEqual(expected);
   });
 
-  it.each(['small', 'medium', 'full'])('gives no error or warning on a fresh %s init', async (preset) => {
+  it.each(['small', 'medium', 'full'])('finds nothing on a fresh %s init', async (preset) => {
     const fixtures = ['ts-app', 'py-app', 'mixed'].map((name) => fixtureCopy(name).dir);
     for (const dir of [...fixtures, existingClaudeSetup()]) {
-      await runInit(dir, ['--yes', '--preset', preset]);
-      expect(serious(dir)).toEqual([]);
+      await runInit(dir, ['--yes', '--preset', preset], { brand: BRAND });
+      expect(findingsAt(dir)).toEqual([]);
     }
   });
 
@@ -76,7 +79,7 @@ describe('memoryFindings (#42)', () => {
       calls += 1;
       return view.ignored(paths);
     };
-    expect(memoryFindings({ ...view, ignored })).toHaveLength(3);
+    expect(memoryFindings({ ...view, ignored }).filter(({ id }) => id === 'MEM-01')).toHaveLength(3);
     expect(calls).toBe(1);
   });
 
@@ -143,6 +146,7 @@ describe('what doctor prints of a hostile project', () => {
     const { view, opened } = watchedView(root);
     expect(memoryFindings(view).map(line)).toEqual([
       'MEM-19 info CLAUDE.local.md:-',
+      'MEM-13 info CLAUDE.md:-',
       'MEM-19 info CLAUDE.md:1',
       'MEM-19 info CLAUDE.md:3',
     ]);

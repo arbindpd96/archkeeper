@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { doctorView } from '../src/cli/doctor-view.js';
 import { memoryFindings } from '../src/core/doctor/memory-checks.js';
-import { findingsAt, findingsIn, line, seen } from './doctor-projects.js';
+import { findingsAt, findingsIn, line, seen, withoutEstimate } from './doctor-projects.js';
 import { canSymlink, realTemp, tempRepo } from './helpers.js';
 
 /** CLAUDE.md > 1.md > 2.md > 3.md > 4.md > 5.md, a fifth hop. */
@@ -63,7 +63,7 @@ describe('MEM-05, an import past the fourth hop', () => {
 
   it('is only information when the walk stopped at its cap', () => {
     const view = doctorView(realTemp(CHAIN), realTemp(), 2);
-    expect(memoryFindings(view).map(line)).toEqual(['MEM-05 info 4.md:3']);
+    expect(withoutEstimate(memoryFindings(view)).map(line)).toEqual(['MEM-05 info 4.md:3']);
   });
 
   it('reports the imports of a .claude/CLAUDE.md that CLAUDE.md reaches at its fourth hop', () => {
@@ -126,15 +126,15 @@ describe('memory files above the project (#42)', () => {
   it('turn off the AGENTS.md that Claude Code would read by itself', () => {
     const files = { 'AGENTS.md': '@./gone.md\n' };
     expect(findingsAt(app({}, files)).map(line)).toEqual(['MEM-01 warn AGENTS.md:1']);
-    expect(findingsAt(app({ 'CLAUDE.md': 'Top.\n' }, files))).toEqual([]);
+    expect(findingsAt(app({ 'CLAUDE.md': 'Top.\n' }, files)).map(line)).toEqual(['MEM-09 warn AGENTS.md:-']);
   });
 
   it("do not count the user's own .claude/CLAUDE.md in a home folder that is a repository", () => {
     const root = realpathSync.native(
       app({ '.claude/CLAUDE.md': 'Mine.\n' }, { 'AGENTS.md': '@./gone.md\n' }),
     );
-    const inHome = memoryFindings(doctorView(root, path.join(root, '../..')));
+    const inHome = withoutEstimate(memoryFindings(doctorView(root, path.join(root, '../..'))));
     expect(inHome.map(line)).toEqual(['MEM-01 warn AGENTS.md:1']);
-    expect(findingsAt(root)).toEqual([]);
+    expect(findingsAt(root).map(line)).toEqual(['MEM-09 warn AGENTS.md:-']);
   });
 });

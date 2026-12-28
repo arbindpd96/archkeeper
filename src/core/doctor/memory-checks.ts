@@ -1,19 +1,24 @@
+import type { Lock } from '../lock.js';
 import { LEFT_OUT_FOLDERS } from '../map-seed.js';
 import { compareText } from '../text.js';
-import { checkContext, type Draft, lastName } from './check-context.js';
+import { agentsFindings } from './agents-checks.js';
+import { checkContext, type Draft, lastName, LOCAL_MEMORY } from './check-context.js';
+import { commandFindings } from './command-checks.js';
+import { conflictFindings } from './conflict-checks.js';
 import { fileFindings } from './file-checks.js';
 import type { DoctorFinding } from './finding.js';
 import { hopFindings } from './hop-checks.js';
 import { importFindings } from './import-checks.js';
+import { withKitFix } from './kit-fix.js';
+import { pathFindings } from './path-checks.js';
 import { placementFindings } from './placement-checks.js';
+import { sizeFindings } from './size-checks.js';
 import type { IgnoreAnswer, MemoryView } from './view.js';
-
-const LOCAL_MEMORY = 'CLAUDE.local.md';
 
 /** Why a file that is missing here may exist on another machine, or undefined when it surely belongs in the project. */
 function missingElsewhere(path: string, answer: IgnoreAnswer): string | undefined {
   if (answer.ignored.has(path)) return 'git ignores that path, so the file may exist on other machines.';
-  if (path.split('/').some((name) => LEFT_OUT_FOLDERS.has(name))) {
+  if (isBuilt(path)) {
     return 'that folder holds dependencies or build output, so the file may exist once they are there.';
   }
   if (answer.inSubmodule.has(path)) return 'that path is in a submodule, which may not be checked out here.';
@@ -27,12 +32,16 @@ function capped(draft: Draft, excluding: boolean): Draft {
   return excluding && draft.severity === 'error' ? { ...draft, severity: 'warn' } : draft;
 }
 
-function settled({ missing, ...draft }: Draft, answer: IgnoreAnswer): DoctorFinding {
+function isBuilt(path: string): boolean {
+  return path.split('/').some((name) => LEFT_OUT_FOLDERS.has(name));
+}
+
+function settled({ missing, elsewhere, ...draft }: Draft, answer: IgnoreAnswer): DoctorFinding[] {
   const local = answer.ignored.has(draft.file) || lastName(draft.file) === LOCAL_MEMORY;
-  const elsewhere = missing === undefined ? undefined : missingElsewhere(missing, answer);
-  return elsewhere === undefined
-    ? { ...draft, local }
-    : { ...draft, severity: 'info', why: elsewhere, local };
+  if (missing === undefined) return [{ ...draft, local }];
+  if (elsewhere === 'drop' && (answer.ignored.has(missing) || isBuilt(missing))) return [];
+  const why = missingElsewhere(missing, answer);
+  return [why === undefined ? { ...draft, local } : { ...draft, severity: 'info', why, local }];
 }
 
 // Without git's answer a finding in a file that only this machine has would pass for a shared one without a word.
@@ -62,20 +71,32 @@ function inOrder(left: DoctorFinding, right: DoctorFinding): number {
 }
 
 /**
- * Checks the memory files Claude Code loads in a project and the files they import (#42): MEM-01 to MEM-08, the size
- * limit of MEM-11, and MEM-19 for what could not be checked. The findings come by file, line and check.
+ * Checks the memory files Claude Code loads in a project and the files they import (#42): MEM-01 to MEM-18, and MEM-19
+ * for what could not be checked. The findings come by file, line and check. The lock only chooses the fix for text the
+ * kit wrote.
  */
-export function memoryFindings(view: MemoryView): DoctorFinding[] {
+export function memoryFindings(view: MemoryView, lock?: Lock): DoctorFinding[] {
   const context = checkContext(view);
+  const commands = commandFindings(context);
+  const checked = commands.map(
+    ({ file, line, problem }) => `${file} ${String(line)} ${problem.split(' ', 1)[0] ?? ''}`,
+  );
   const drafts = [
     ...fileFindings(context),
     ...importFindings(context),
     ...placementFindings(context),
     ...hopFindings(context),
-  ].map((draft) => capped(draft, context.graph.excluding));
+    ...agentsFindings(context, lock),
+    ...sizeFindings(context),
+    ...pathFindings(context, new Set(checked)),
+    ...commands,
+    ...conflictFindings(context),
+  ]
+    .map((draft) => capped(draft, context.graph.excluding))
+    .map((draft) => withKitFix(context, draft, lock));
   if (drafts.length === 0) return [];
   const files = drafts.map(({ file }) => file);
   const missing = drafts.flatMap((draft) => (draft.missing === undefined ? [] : [draft.missing]));
   const answer = view.ignored([...new Set([...files, ...missing])]);
-  return [...drafts.map((draft) => settled(draft, answer)), ...unanswered(files, answer)].sort(inOrder);
+  return [...drafts.flatMap((draft) => settled(draft, answer)), ...unanswered(files, answer)].sort(inOrder);
 }

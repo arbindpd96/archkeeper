@@ -2,7 +2,7 @@ import { symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { memoryFindings } from '../src/core/doctor/memory-checks.js';
-import { findingsAt, findingsIn, line, seen, watchedView } from './doctor-projects.js';
+import { findingsAt, findingsIn, line, seen, watchedView, withoutEstimate } from './doctor-projects.js';
 import { canSymlink, foldsCase, realTemp, tempRepo, writeFiles } from './helpers.js';
 
 function fixOf(files: Record<string, string>): string | undefined {
@@ -234,7 +234,7 @@ describe('MEM-19, an import doctor does not follow', () => {
     'certs/Server.PEM',
   ])('is one of %s, whose name holds secrets, which is never opened', (name) => {
     const { view, opened } = watchedView(realTemp({ 'CLAUDE.md': `@${name}\n`, [name]: '@./gone.md\n' }));
-    expect(memoryFindings(view).map(line)).toEqual(['MEM-19 info CLAUDE.md:1']);
+    expect(withoutEstimate(memoryFindings(view)).map(line)).toEqual(['MEM-19 info CLAUDE.md:1']);
     expect(opened).toEqual(['CLAUDE.md']);
   });
 

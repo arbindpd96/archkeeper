@@ -64,7 +64,8 @@ function candidatesIn(source: string, imports: readonly LocatedImport[]): Candid
   });
 }
 
-function extentOf(offsets: Offsets, span: Span): Span {
+/** From the first to the last character of a token that was found, or the span it is in. */
+export function extentOf(offsets: Offsets, span: Span): Span {
   const from = offsets.find((offset) => offset !== undefined);
   const to = offsets.findLast((offset) => offset !== undefined);
   return from === undefined || to === undefined ? span : { from, to: to + 1 };

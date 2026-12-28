@@ -125,6 +125,15 @@ export function loadGraph(view: MemoryView): LoadGraph {
   };
 }
 
+/** The files on the shortest way to one, itself last. */
+export function chainTo(routes: Routes, path: string): string[] {
+  const chain = [path];
+  for (let from = routes.get(path)?.from; from !== undefined; from = routes.get(from)?.from) {
+    chain.unshift(from);
+  }
+  return routes.get(chain[0] ?? '')?.hop === 0 ? chain : ['a CLAUDE.md above the project', ...chain];
+}
+
 /** Whether a route is short enough for its file to load. */
 export function loads(routes: Routes, path: string): boolean {
   return (routes.get(path)?.hop ?? Infinity) <= MAX_HOPS;

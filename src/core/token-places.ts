@@ -5,6 +5,8 @@ export interface WalkedToken {
   readonly type: string;
   readonly raw?: string;
   readonly text?: string;
+  readonly href?: string;
+  readonly lang?: string;
   readonly tokens?: readonly WalkedToken[];
   readonly items?: readonly WalkedToken[];
 }

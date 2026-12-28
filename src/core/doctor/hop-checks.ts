@@ -1,17 +1,9 @@
 import type { CheckContext, Draft } from './check-context.js';
 import { importAdvice, shown } from './fix-text.js';
-import { type LoadGraph, loads, MAX_HOPS, type Routes } from './load-graph.js';
+import { chainTo, type LoadGraph, loads, MAX_HOPS } from './load-graph.js';
 import type { FoundImport } from './memory-file.js';
 
 const PROJECT_MEMORY = '.claude/CLAUDE.md';
-
-function chainTo(routes: Routes, path: string): string[] {
-  const chain = [path];
-  for (let from = routes.get(path)?.from; from !== undefined; from = routes.get(from)?.from) {
-    chain.unshift(from);
-  }
-  return routes.get(chain[0] ?? '')?.hop === 0 ? chain : ['a CLAUDE.md above the project', ...chain];
-}
 
 type Finding = Pick<Draft, 'severity' | 'problem' | 'why' | 'fix'>;
 

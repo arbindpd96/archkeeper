@@ -10,7 +10,8 @@ import { AGENTS_FILES, MEMORY_FILES } from './view.js';
 type Finding = Pick<Draft, 'id' | 'severity' | 'line' | 'problem' | 'why' | 'fix'>;
 type Unanalysed = Extract<LocatedImports, { kind: 'unanalysed' }>['reason'];
 
-const MAY_LOAD = 'its imports are not checked, and Claude Code may still load it.';
+const MAY_LOAD = 'its imports, paths and commands are not checked, and Claude Code may still load it.';
+const OVER_LIMIT = `${MAY_LOAD.slice(0, -1)}, since its own limit is higher.`;
 const UNMATCHED =
   'doctor does not match its patterns, so a finding may be about a file that never loads, and none counts as an error.';
 
@@ -25,7 +26,8 @@ function unchecked(reason: string, why: string, fix: string): Finding {
   };
 }
 
-const REASONS: Readonly<Record<UncheckedReason, Finding>> = {
+/** What a check says of a memory file doctor does not read, by the reason. */
+export const UNCHECKED: Readonly<Record<UncheckedReason, Finding>> = {
   'linked-out': unchecked(
     'it is a link that leaves the project',
     MAY_LOAD,
@@ -91,7 +93,7 @@ function utf16(): Finding {
 
 function problemFinding(problem: Exclude<FileProblem, 'oversized'>): Finding {
   if (problem === 'utf16') return utf16();
-  if (problem === 'unreadable') return REASONS.unreadable;
+  if (problem === 'unreadable') return UNCHECKED.unreadable;
   return unchecked('it is not valid UTF-8', MAY_LOAD, 'save it as UTF-8.');
 }
 
@@ -109,12 +111,12 @@ function nulFinding(line: number, surely: boolean, certain: boolean): Finding {
 const LEXER_LIMITS: Readonly<Record<'work' | 'depth' | 'marked', Finding>> = {
   work: unchecked(
     'its Markdown takes more work to read than doctor spends on one file',
-    'its imports are not checked, and Claude Code may still load it, since its own limit is higher.',
+    OVER_LIMIT,
     'nothing is required; split the file if you want doctor to check it.',
   ),
   depth: unchecked(
     'it nests deeper than doctor reads (64 levels)',
-    'its imports are not checked, and Claude Code may still load it, since its own limit is higher.',
+    OVER_LIMIT,
     'nothing is required; split the deeply nested lists or quotes if you want doctor to check it.',
   ),
   marked: unchecked(
@@ -181,6 +183,6 @@ export function fileFindings(context: CheckContext): Draft[] {
     const finding = readingFinding({ ...file, certain }, context);
     return finding === undefined ? [] : [{ ...finding, file: file.path }];
   });
-  const places = roots.unchecked.map(({ file, reason }) => ({ ...REASONS[reason], file }));
+  const places = roots.unchecked.map(({ file, reason }) => ({ ...UNCHECKED[reason], file }));
   return [...settingsFindings(context), ...places, ...roots.misspelled.map(misspelledFinding), ...read];
 }

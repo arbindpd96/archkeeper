@@ -26,11 +26,13 @@ export interface LaunchRoots {
   readonly unchecked: readonly Unchecked[];
   /** Files such as `claude.md`, which only a file system that ignores letter case opens as a memory file. */
   readonly misspelled: readonly string[];
+  /** The AGENTS.md files that a memory file, here or above, keeps Claude Code from reading by itself. */
+  readonly unusedAgents: Places;
   readonly above: AboveRoots;
 }
 
 /** Files to read, by real path, and the places doctor does not read. */
-interface Places {
+export interface Places {
   readonly paths: readonly string[];
   readonly unchecked: readonly Unchecked[];
 }
@@ -109,7 +111,9 @@ export function launchRoots(view: MemoryView, textOf: TextOf): LaunchRoots {
   const own = placesOf(view, MEMORY_FILES);
   const present =
     above.present || own.paths.length > 0 || own.unchecked.some(({ reason }) => reason !== 'dangling');
-  const agents = placesOf(view, present ? [] : AGENTS_FILES);
+  const none: Places = { paths: [], unchecked: [] };
+  const found = placesOf(view, AGENTS_FILES);
+  const [agents, unusedAgents] = present ? [none, found] : [found, none];
   const misspelled = misspelledFiles(view);
   const rules = rulePlaces(view);
   const always = rules.paths.filter((path) => {
@@ -121,6 +125,7 @@ export function launchRoots(view: MemoryView, textOf: TextOf): LaunchRoots {
     uncertain: [...rules.paths, ...agents.paths, ...placesOf(view, misspelled).paths],
     atLaunch: new Set([...always, ...agents.paths]),
     misspelled,
+    unusedAgents,
     unchecked: [...own.unchecked, ...rules.unchecked, ...agents.unchecked],
     above,
   };

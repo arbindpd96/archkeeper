@@ -130,7 +130,7 @@ describe('a file over 4 MiB', () => {
     truncateSync(path.join(root, 'big.md'), 5_452_595);
     expect(findingsAt(root)[0]?.problem).toMatch(/is 5\.2 MiB, .* although CLAUDE\.md line 1 imports it\.$/);
     truncateSync(path.join(root, 'big.md'), 4_194_304);
-    expect(findingsAt(root).filter(({ id }) => id === 'MEM-11')).toEqual([]);
+    expect(findingsAt(root).map(line)).toContain('MEM-11 info big.md:-');
   });
 });
 
