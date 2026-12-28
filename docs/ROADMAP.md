@@ -240,9 +240,6 @@ The first contact with existing user files loses nothing.
 - [x] feat(hooks): guard-bash PreToolUse hook
 - [x] feat(hooks): guard-secrets PreToolUse hook that fails closed
 - [x] feat(modules): safety module with any-depth .env deny rules (the module stays `internal` until the maintainer records the live `guard.gif`)
-- [ ] feat(hooks): guard-bash asks less often about plainly harmless commands (added 2026-12-28, lands before M9)
-  - Only rules that can be proved safe, and few of them: a quoted pattern given to `grep` no longer counts as naming a `.env` file. The guard's tests give the exact conditions.
-  - No verdict on a dangerous command gets weaker, every existing guard test passes unchanged, and the bundle stays inside its 120 kB budget. A security review comes before the merge.
 
 **M5: Feature memory and decisions.** Every session starts knowing the active feature's goal, decisions and next step, including the first turn after compaction. Past decisions are searchable.
 
@@ -445,6 +442,9 @@ M9 adds three more things:
 **M5: Permissions, toggles and Superpowers.**
 
 - [ ] feat(modules): permission presets strict / normal / relaxed. They add allow, ask and deny rules only, and print an `autoMode` snippet with `$defaults` for user settings.
+- [ ] feat(modules): fewer guard prompts for plainly harmless commands (moved from 0.1.0 on 2026-12-28; see [Five additions](#five-additions-2026-12-28))
+  - Not by judging a command from its text: that attempt was closed unmerged ([mistakes](mistakes.md)).
+  - A different way, such as Claude Code's own allow rules for named read-only commands, with a security review first.
 - [ ] feat(cli): `modules enable|disable <id>`
 - [ ] feat(cli): consented Superpowers install via `claude plugin install superpowers@claude-plugins-official --scope project`, with doctor overlap checks (ADR-0008)
 
@@ -1148,7 +1148,7 @@ Every feature in handoff §6, mapped to the phase where it ships. Rows marked Ne
 | 55   | Animation rules                                                        | v0.4                                                                                                              |
 | 56   | Icon/image rules                                                       | v0.4                                                                                                              |
 | 57   | UX writing rules                                                       | v0.4                                                                                                              |
-| 58   | Dangerous command blocker                                              | v0.1 (with fewer prompts for harmless commands)                                                                   |
+| 58   | Dangerous command blocker                                              | v0.1; v0.2 (fewer prompts for harmless commands)                                                                  |
 | 59   | Permission presets                                                     | v0.2                                                                                                              |
 | 60   | Vulnerability scan                                                     | v0.7                                                                                                              |
 | 61   | Privacy check                                                          | v0.7                                                                                                              |
@@ -1192,7 +1192,7 @@ Every feature in handoff §6, mapped to the phase where it ships. Rows marked Ne
 
 The owner approved five additions and their phases on 2026-12-28:
 
-1. Fewer guard prompts for plainly harmless commands, in 0.1.0 (v0.1 M4).
+1. Fewer guard prompts for plainly harmless commands, in v0.2 (v0.2 M5). It was approved for 0.1.0 and moved the same day.
 2. A "prove it works" report, the headline of v0.2 beside its quality hooks (v0.2 M4).
 3. Support for every coding agent, not only Claude Code, moved from v0.8 M4 to v0.2 (v0.2 M7).
 4. A beginner start, new in v0.2 (v0.2 M8). v1.0 M3's onboarding guide builds on it.
@@ -1200,7 +1200,8 @@ The owner approved five additions and their phases on 2026-12-28:
 
 Why: archkeeper should be useful to everyone who starts with coding agents today, not only to people who already know Claude Code.
 
-- 0.1.0 still comes first, and only the first addition joins it.
+- 0.1.0 still comes first, and none of the additions joins it.
+- Why the first one moved: its first attempt judged harmlessness from the command text; two security reviews found commands that went from ask to allow, and the strictest safe rule removed no prompts. v0.2 looks for a different way, such as Claude Code's own allow rules for named read-only commands, with a security review first.
 - The lightness budgets hold (ADR-0017). Each item states its tarball and always-on context cost before it is built.
 - The milestones give each addition's smallest useful version. That scope is the plan's proposal, not yet the owner's decision: in v0.2 the hooks stay with Claude Code and the proof hook never judges whether a report is true, and in v0.3 the safety check reads and reports but changes no setting.
 - In v0.3 the launch run and the public launch are now M6 and M7. Question C keeps "v0.3 M6": its answer is needed before the launch run is paid for.
