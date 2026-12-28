@@ -85,7 +85,7 @@ describe('JSON nested too deep to parse ends in a typed error, not a stack overf
     ['unclosed lock', LOCK, OPEN],
   ])('init and update refuse %s brackets', async (_name, file, nested) => {
     const dir = await installed();
-    edit(dir, file, (text) => text.replace('{', () => `{ "x": ${nested},`));
+    edit(dir, file, (text) => `{ "x": ${nested},${text.slice(text.indexOf('{') + 1)}`);
     await refuses(dir, runInit, ['--yes', '--modules', '-safety'], TOO_DEEP);
     await refuses(dir, runUpdate, ['--yes'], TOO_DEEP);
   });
