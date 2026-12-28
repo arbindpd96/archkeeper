@@ -251,6 +251,7 @@ class Parser extends WordReader {
     seq.cmd.braces.push(word.braces);
     seq.cmd.splits.push(word.splits);
     seq.cmd.expands.push(word.expands);
+    seq.cmd.globs.push(word.globs);
     this.lastWordEnd = this.pos;
   }
 

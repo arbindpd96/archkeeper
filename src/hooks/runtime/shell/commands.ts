@@ -28,6 +28,8 @@ export interface Command {
   readonly splitArgs: boolean;
   /** For each argument, whether it holds an expansion. */
   readonly expands: boolean[];
+  /** For each argument, whether it holds an unquoted glob character. */
+  readonly globs: boolean[];
   readonly definesFunction: boolean;
   readonly redirects: string[];
   /** The targets of redirects that write a file. */
@@ -86,8 +88,8 @@ function workBudget(): Charge {
 function expandArgv(
   raw: RawCommand,
   charge: Charge,
-): { argv: string[]; splits: boolean[]; expands: boolean[] } {
-  const expanded = { argv: [] as string[], splits: [] as boolean[], expands: [] as boolean[] };
+): Pick<RawCommand, 'argv' | 'splits' | 'expands' | 'globs'> {
+  const expanded = newCommand();
   for (const [index, word] of raw.argv.entries()) {
     for (const alternative of expandBraces(word, raw.braces[index] ?? [], (amount) => {
       charge('braces', amount);
@@ -95,6 +97,7 @@ function expandArgv(
       expanded.argv.push(alternative);
       expanded.splits.push(raw.splits[index] ?? false);
       expanded.expands.push(raw.expands[index] ?? false);
+      expanded.globs.push(raw.globs[index] ?? true);
     }
     if (expanded.argv.length > MAX_ARGV) throw new ShellSyntaxError('a brace expansion too large to inspect');
   }
@@ -102,7 +105,7 @@ function expandArgv(
 }
 
 function normalize(raw: RawCommand, outer: Outer, charge: Charge): Command {
-  const { argv, splits, expands } = expandArgv(raw, charge);
+  const { argv, splits, expands, globs } = expandArgv(raw, charge);
   const { programIndex, argsIndex, ...command } = unwrap(argv);
   return {
     ...command,
@@ -112,6 +115,7 @@ function normalize(raw: RawCommand, outer: Outer, charge: Charge): Command {
     splitProgram: splits[programIndex] ?? false,
     splitArgs: splits.slice(argsIndex).some(Boolean),
     expands: expands.slice(argsIndex),
+    globs: globs.slice(argsIndex),
     definesFunction: raw.definesFunction,
     redirects: raw.redirects,
     outputs: raw.outputs,

@@ -11,6 +11,7 @@ const BRACE_DEPTH: ReadonlyMap<string, number> = new Map([
   ['}', -1],
 ]);
 const BRACE_SYNTAX: ReadonlySet<string> = new Set(['{', ',', '}']);
+const GLOB_SYNTAX: ReadonlySet<string> = new Set(['*', '?', '[']);
 const UNQUOTED_IFS = /^\$\{?IFS\b/;
 const EXPANSION_START = /^[\w({@*#?$!-]/;
 
@@ -36,6 +37,7 @@ export interface Word {
   braces: number[];
   splits: boolean;
   expands: boolean;
+  globs: boolean;
 }
 
 /** An enclosing group or substitution: its pipeline position and the list that collects the commands it runs. */
@@ -134,7 +136,7 @@ export abstract class WordReader {
 
   /** Reads the word at the cursor. */
   readWord(seq: Sequence): Word {
-    const word: Word = { text: '', quoted: false, braces: [], splits: false, expands: false };
+    const word: Word = { text: '', quoted: false, braces: [], splits: false, expands: false, globs: false };
     const before = this.expansions;
     while (!this.atWordEnd()) word.text += this.readWordPart(seq, word);
     word.expands = this.expansions > before;
@@ -147,6 +149,7 @@ export abstract class WordReader {
     if (QUOTING_CHARACTERS.has(char)) word.quoted = true;
     if (reader) return reader(this, seq, word);
     if (BRACE_SYNTAX.has(char)) word.braces.push(word.text.length);
+    word.globs ||= GLOB_SYNTAX.has(char);
     this.pos += 1;
     return char;
   }

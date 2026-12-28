@@ -14,6 +14,8 @@ export interface RawCommand {
   splits: boolean[];
   /** For each word, whether it holds any expansion or substitution, quoted or not. */
   expands: boolean[];
+  /** For each word, whether it holds an unquoted glob character. */
+  globs: boolean[];
   /** Redirect targets. */
   redirects: string[];
   /** The targets of redirects that write: `>`, `>>`, `>|`, `>&`, `&>`, `&>>` and `<>`. */
@@ -35,6 +37,7 @@ export function newCommand(): RawCommand {
     braces: [],
     splits: [],
     expands: [],
+    globs: [],
     redirects: [],
     outputs: [],
     heredocs: [],

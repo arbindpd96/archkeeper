@@ -24,6 +24,11 @@ A force-push to a named main or master is denied, `git send-pack --force` includ
 
 `git push --force-with-lease` to a feature branch, `rm -rf dist` and `cat .env.example` pass guard-bash. A pager or editor that runs nothing else, such as `GIT_PAGER=cat` or `GIT_EDITOR=true`, passes too.
 
+Two harmless kinds of command pass although they look like something it asks about:
+
+- A quoted pattern given to `grep`, `egrep` or `fgrep`, such as `grep -v '^examples/.*/'`. Its last part could match `.env` as a glob, but the shell leaves a quoted glob alone and grep never expands one. An unquoted glob, an `--include` or `-g` value, a file named `.env`, an unquoted variable or a function defined in the same command still asks.
+- `gh api` reading a quoted path under `repos/`, `orgs/` or `users/` that holds a variable, such as `gh api "repos/$REPO/pulls" --jq length`. Whatever the variable holds, it stays part of that path, and without a method, field, header, input or host option gh sends a GET. It still asks when anything in the same command writes a file, which could save the answer and run it. Without the quotes, `gh api repos/$REPO` asks, since the shell may split the value into options such as `-X DELETE`.
+
 ## guard-secrets
 
 guard-secrets runs before every Write, Edit, MultiEdit and NotebookEdit. It denies a likely secret, such as a cloud, GitHub, Anthropic, OpenAI, Slack, Stripe, Google or npm key, a private key, a JWT, a URL with a password, or a random-looking value assigned to a name such as `API_KEY`, `*_SECRET`, `*_TOKEN` or `*PASSWORD`, and names the rule and the file but never the value. It asks before any edit to a `.env`, `.env.*` or `.envrc` file, templates such as `.env.example` aside. It also asks before an edit to a file in `node_modules/` or `.venv/` at the project root, judged by both the given path and its real path, since format-on-edit and the stop check take the tools they run from there, so a tool changed there would run at Claude's next edit or stop.
