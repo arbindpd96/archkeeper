@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "schemaVersion": 1,
+  "id": "first-task",
+  "description": "A first feature memory whose next step guides one small change; init --guided adds it.",
+  "requires": ["feature-memory"],
+  "files": [
+    {
+      "from": "first-task.md",
+      "to": "docs/features/first-task/MEMORY.md",
+      "strategy": "create-only",
+      "target": "project"
+    }
+  ],
+  "options": {
+    "building": {
+      "type": "string",
+      "default": "not said yet",
+      "description": "What the project is, in one line, for the first task's goal."
+    }
+  },
+  "internal": true
+}
