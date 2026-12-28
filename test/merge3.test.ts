@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
-import { type CannotMergeReason, type MergeInput, mergeOwnedText } from '../src/core/merge3/merge-text.js';
+import { type MergeInput, mergeOwnedText } from '../src/core/merge3/merge-text.js';
+import { KIT_VERSION, type Written, written } from './merge3-helpers.js';
 
-type Sides = Pick<MergeInput, 'base' | 'yours' | 'kit'> & Partial<MergeInput>;
+type Sides = MergeInput;
 
 const BOM = '\u{feff}';
-const KIT_VERSION = '0.2.0';
 const KIT_LABEL = `>>>>>>> ${BRAND.displayName}@${KIT_VERSION}`;
 
-const merged = (sides: Sides) => mergeOwnedText({ kitVersion: KIT_VERSION, ...sides });
+const merged = (sides: Sides) => written(mergeOwnedText(sides));
 
 function conflict(yours: string, base: string, kit: string): string {
   return `<<<<<<< yours\n${yours}||||||| base\n${base}=======\n${kit}${KIT_LABEL}\n`;
@@ -244,7 +244,10 @@ const CONFLICTS: readonly (Sides & {
   },
 ];
 
-const REFUSED: readonly (Sides & { readonly name: string; readonly reason: CannotMergeReason })[] = [
+const REFUSED: readonly (Sides & {
+  readonly name: string;
+  readonly reason: Extract<Written, { kind: 'cannot-merge' }>['reason'];
+})[] = [
   { name: 'LF among CRLF', base: 'a\nb\n', yours: 'x\r\nb\n', kit: 'a\nk\n', reason: 'mixed-line-endings' },
   { name: 'a lone CR', base: 'a\nb\n', yours: 'x\ry\nb\n', kit: 'a\nk\n', reason: 'mixed-line-endings' },
   { name: 'a final lone CR', base: 'a\nb\n', yours: 'x\nb\r', kit: 'a\nk\n', reason: 'mixed-line-endings' },

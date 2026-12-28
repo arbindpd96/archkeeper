@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mergeOwnedText } from '../src/core/merge3/merge-text.js';
+import { written } from './merge3-helpers.js';
 
 const LINES = 100_000;
 const MEGABYTE = 1_000_000;
@@ -9,8 +10,7 @@ const LIMIT_MS = 10_000;
 const numbered = (count: number, word: string): string[] =>
   Array.from({ length: count }, (_, index) => `${word} ${String(index)}`);
 const text = (lines: readonly string[]): string => `${lines.join('\n')}\n`;
-const merged = (base: string, yours: string, kit: string) =>
-  mergeOwnedText({ base, yours, kit, kitVersion: '0.2.0' });
+const merged = (base: string, yours: string, kit: string) => written(mergeOwnedText({ base, yours, kit }));
 
 function timed<T>(run: () => T): T {
   const start = performance.now();

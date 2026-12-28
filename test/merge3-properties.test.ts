@@ -1,11 +1,11 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
-import { mergeBlockBody, type MergeOutcome, mergeOwnedText } from '../src/core/merge3/merge-text.js';
+import { mergeBlockBody, mergeOwnedText } from '../src/core/merge3/merge-text.js';
 import { toLf } from '../src/core/text.js';
+import { writtenText } from './merge3-helpers.js';
 
 const RUNS = { seed: 20261228, numRuns: 2000 };
-const KIT_VERSION = '0.2.0';
 
 interface Edit {
   readonly at: number;
@@ -48,14 +48,8 @@ const sides = fc
       base: textOf(base, true),
       yours: crlf ? yours.replaceAll('\n', '\r\n') : yours,
       kit: textOf(applyEdits(base, kit), true),
-      kitVersion: KIT_VERSION,
     };
   });
-
-function textFrom(outcome: MergeOutcome): string {
-  if (outcome.kind === 'cannot-merge') throw new Error(`not merged: ${outcome.reason}`);
-  return outcome.text;
-}
 
 function countOf(lines: readonly string[]): Map<string, number> {
   const counts = new Map<string, number>();
@@ -87,12 +81,17 @@ function resolvedWith(side: 'yours' | 'kit', text: string): string {
 describe('3-way merge properties', () => {
   it('gives the other side when one side equals the base', () => {
     fc.assert(
-      fc.property(sides, ({ base, yours, kit, kitVersion }) => {
-        expect(mergeOwnedText({ base, yours, kit: base, kitVersion })).toEqual({
+      fc.property(sides, ({ base, yours, kit }) => {
+        expect(mergeOwnedText({ base, yours, kit: base })).toEqual({
           kind: 'clean',
           text: yours,
+          unresolved: false,
         });
-        expect(mergeOwnedText({ base, yours: base, kit, kitVersion })).toEqual({ kind: 'clean', text: kit });
+        expect(mergeOwnedText({ base, yours: base, kit })).toEqual({
+          kind: 'clean',
+          text: kit,
+          unresolved: false,
+        });
       }),
       RUNS,
     );
@@ -101,9 +100,10 @@ describe('3-way merge properties', () => {
   it('changes nothing in a second merge, once the kit version is the base', () => {
     fc.assert(
       fc.property(sides, (input) => {
-        const text = textFrom(mergeOwnedText(input));
+        const first = mergeOwnedText(input);
+        const text = writtenText(first);
         const again = mergeOwnedText({ ...input, base: input.kit, yours: text });
-        expect(again).toEqual({ kind: 'clean', text });
+        expect(again).toEqual({ kind: 'clean', text, unresolved: first.kind === 'conflict' });
       }),
       RUNS,
     );
@@ -112,7 +112,7 @@ describe('3-way merge properties', () => {
   it('never loses a line only the user wrote, nor hides one only the kit wrote', () => {
     fc.assert(
       fc.property(sides, (input) => {
-        const text = textFrom(mergeOwnedText(input));
+        const text = writtenText(mergeOwnedText(input));
         expect(lostLines(input.yours, [input.base, input.kit], text)).toEqual([]);
         expect(lostLines(input.kit, [input.base, input.yours], text)).toEqual([]);
       }),
@@ -123,7 +123,7 @@ describe('3-way merge properties', () => {
   it('keeps the line endings of the user text', () => {
     fc.assert(
       fc.property(sides, (input) => {
-        const text = textFrom(mergeOwnedText(input));
+        const text = writtenText(mergeOwnedText(input));
         if (input.yours.includes('\r\n')) expect(text).not.toMatch(/(?<!\r)\n/);
         else expect(text).not.toContain('\r');
       }),
@@ -131,14 +131,14 @@ describe('3-way merge properties', () => {
     );
   });
 
-  it('merges a block body as it merges a file', () => {
+  it('merges a block body as it merges a file whose last line is ended', () => {
     fc.assert(
       fc.property(sides, (input) => {
-        const lf = toLf(input.yours);
-        const ended = { ...input, yours: lf === '' || lf.endsWith('\n') ? lf : `${lf}\n` };
-        const outcome = mergeBlockBody(ended, BRAND);
-        expect(outcome).toEqual(mergeOwnedText(ended));
-        expect(textFrom(outcome)).toMatch(/^$|\n$/);
+        const eol = input.yours.includes('\r\n') ? '\r\n' : '\n';
+        const ended = input.yours === '' || input.yours.endsWith('\n') ? input.yours : input.yours + eol;
+        const text = writtenText(mergeBlockBody(input, BRAND));
+        expect(text).toBe(writtenText(mergeOwnedText({ ...input, yours: ended })));
+        expect(text).toMatch(/^$|\n$/);
       }),
       RUNS,
     );
@@ -150,7 +150,7 @@ describe('3-way merge properties', () => {
         const first = mergeOwnedText(input);
         if (first.kind !== 'clean') return;
         // Where lines repeat, diff3 may match them differently the second time and write a conflict.
-        const again = textFrom(mergeOwnedText({ ...input, yours: first.text }));
+        const again = writtenText(mergeOwnedText({ ...input, yours: first.text }));
         expect(lostLines(input.yours, [input.base, input.kit], again)).toEqual([]);
       }),
       RUNS,
@@ -159,11 +159,36 @@ describe('3-way merge properties', () => {
 
   it('gives both sides the same merge when they swap places, apart from the order inside a conflict', () => {
     fc.assert(
-      fc.property(sides, ({ base, yours, kit, kitVersion }) => {
+      fc.property(sides, ({ base, yours, kit }) => {
         const mine = toLf(yours);
-        const forward = textFrom(mergeOwnedText({ base, yours: mine, kit, kitVersion }));
-        const swapped = textFrom(mergeOwnedText({ base, yours: kit, kit: mine, kitVersion }));
+        const forward = writtenText(mergeOwnedText({ base, yours: mine, kit }));
+        const swapped = writtenText(mergeOwnedText({ base, yours: kit, kit: mine }));
         expect(resolvedWith('yours', forward)).toBe(resolvedWith('kit', swapped));
+      }),
+      RUNS,
+    );
+  });
+
+  it('gives a file the whole frontmatter of one side, or does not merge it', () => {
+    const keys = fc.constantFrom(
+      '',
+      '---\nname: a\n---\n',
+      '---\nname: b\n---\n',
+      '---\nx: 1\nname: a\n---\n',
+    );
+    fc.assert(
+      fc.property(sides, keys, keys, keys, (input, base, mine, kit) => {
+        const yours = `${mine}${toLf(input.yours)}`;
+        const outcome = mergeOwnedText({ base: base + input.base, yours, kit: kit + input.kit });
+        const bothChanged = mine !== base && kit !== base && mine !== kit;
+        const same = base + input.base === kit + input.kit;
+        expect(outcome.kind === 'cannot-merge').toBe(bothChanged && !same);
+        if (outcome.kind === 'cannot-merge') return;
+        const expected = mine === base ? kit : mine;
+        const text = writtenText(outcome);
+        // Where the body is emptied, a user text without a final newline ends at the closing fence.
+        expect(`${text}\n`.startsWith(expected)).toBe(true);
+        expect(text.slice(expected.length)).not.toContain('---');
       }),
       RUNS,
     );
