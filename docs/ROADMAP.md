@@ -241,7 +241,8 @@ The first contact with existing user files loses nothing.
 - [x] feat(hooks): guard-secrets PreToolUse hook that fails closed
 - [x] feat(modules): safety module with any-depth .env deny rules (the module stays `internal` until the maintainer records the live `guard.gif`)
 - [ ] feat(hooks): guard-bash asks less often about plainly harmless commands (added 2026-12-28, lands before M9)
-  - Only rules that can be proved safe: for example, a loop variable whose values are all literal words is judged with each value in its place.
+  - Only rules that can be proved safe, and few of them: a quoted glob given to `grep`, and a `gh api` read of a quoted `repos/`, `orgs/` or `users/` path that holds a variable. The guard's tests give the exact conditions.
+  - Judging a loop variable by its literal values was left out: it did not fit the bundle's budget.
   - No verdict on a dangerous command gets weaker, every existing guard test passes unchanged, and the bundle stays inside its 120 kB budget. A security review comes before the merge.
 
 **M5: Feature memory and decisions.** Every session starts knowing the active feature's goal, decisions and next step, including the first turn after compaction. Past decisions are searchable.
