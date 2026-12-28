@@ -214,6 +214,23 @@ describe('INS-10 and INS-14: protections', () => {
   });
 });
 
+describe('what the checks look at', () => {
+  it('asks git only about the state folder, and never needs the home folder or the tracked files', async () => {
+    const dir = await installed();
+    const file = 'docs/architecture.md';
+    rmSync(path.join(dir, file));
+    edit(dir, LOCK, (text) => {
+      const lock = JSON.parse(text) as { files: Record<string, object> };
+      const files = Object.entries(lock.files).filter(([name]) => name !== file);
+      return JSON.stringify({ ...lock, files: Object.fromEntries(files) });
+    });
+    const asked: (readonly string[])[] = [];
+    const rows = installRows(dir, { onTracked: (folders) => asked.push(folders) });
+    expect(rows).toEqual([`INS-04 info ${LOCK}:-`]);
+    expect(asked).toEqual([[`${BRAND.stateDir}/local`]]);
+  });
+});
+
 describe('the programs', () => {
   const none = { selfTest: () => 0 };
 
@@ -226,6 +243,30 @@ describe('the programs', () => {
     expect(rows(null, null)).toEqual(['INS-01 info -:-', 'INS-02 info -:-']);
     expect(rows('24.4.1', undefined)).toEqual(['INS-02 info -:-']);
     expect(rows('26.0.0', '2.1.283')).toEqual([]);
+  });
+});
+
+describe.runIf(canSymlink())('settings that are links', () => {
+  it('reads them through a link in the project, as Claude Code does, so no guard is called missing', async () => {
+    const dir = await installed();
+    renameSync(path.join(dir, SETTINGS), path.join(dir, 'shared.json'));
+    symlinkSync('../shared.json', path.join(dir, SETTINGS));
+    writeFiles(dir, { [GUARD]: '// weak\n' });
+    const rows = installRows(dir);
+    expect(rows.filter((row) => row.startsWith('INS-10'))).toEqual([]);
+    expect(rows).toContain(`INS-08 error ${GUARD}:-`);
+  });
+
+  it('says that it could not check any that lead out of the project', async () => {
+    const dir = await installed();
+    const away = realTemp({ 'one.json': '{ "autoMode": {} }\n' });
+    const local = '.claude/settings.local.json';
+    rmSync(path.join(dir, SETTINGS));
+    for (const file of [SETTINGS, local]) symlinkSync(path.join(away, 'one.json'), path.join(dir, file));
+    const rows = installRows(dir);
+    expect(rows).toContain(`INS-11 info ${SETTINGS}:-`);
+    expect(rows).toContain(`INS-08 info ${local}:-`);
+    expect(rows.filter((row) => /error|INS-10/.test(row))).toEqual([]);
   });
 });
 

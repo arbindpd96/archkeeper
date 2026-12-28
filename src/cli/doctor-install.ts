@@ -7,6 +7,7 @@ import { hookFindings, registeredHooks } from '../core/doctor/hook-checks.js';
 import { isPrivatePath } from '../core/doctor/import-target.js';
 import type { Found, Install } from '../core/doctor/install.js';
 import { UPDATE } from '../core/doctor/kit-fix.js';
+import { textOf } from '../core/doctor/project-settings.js';
 import { lengthFindings, mcpFindings, settingsFindings } from '../core/doctor/settings-checks.js';
 import type { MemoryView } from '../core/doctor/view.js';
 import { ArchkeeperError } from '../core/errors.js';
@@ -14,7 +15,6 @@ import { blobHashes, emptyLock, type Lock, lockFilePath } from '../core/lock.js'
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { catalogOwnable } from '../core/ownable.js';
 import { pendingSidecars } from '../core/plan-summary.js';
-import type { PathState } from '../core/plan-types.js';
 import { withStateBlock } from '../core/plan.js';
 import { repositoryRoot } from '../hooks/runtime/git.js';
 import { baseFolder } from './blob-store.js';
@@ -93,10 +93,6 @@ function stateAt(rootReal: string): Install['state'] {
   };
 }
 
-function textIn(state: PathState | undefined): string | undefined {
-  return state?.kind === 'file' ? state.content : undefined;
-}
-
 // INS-04: what update would do, one line for all of it, since a project may change what the kit writes every day.
 function updateFindings(lock: Lock, planned: UpdatePlanned, { kit, brand }: UpdateRun): Found[] {
   const { version } = lock.kit;
@@ -173,6 +169,8 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
   const { brand, kit } = run;
   const planned = planUpdateRun(run);
   const state = stateAt(rootReal);
+  const settings = textOf(view, SETTINGS_FILE);
+  const unread = settings === undefined && view.real(SETTINGS_FILE).kind !== 'missing';
   const install: Install = {
     view,
     state,
@@ -185,7 +183,8 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
       brand,
     ),
     held: planned.plan.held ?? new Map(),
-    gaps: gapsIn(run, planned, textIn(state(SETTINGS_FILE)), lock),
+    // Settings that are there and cannot be read lack nothing for sure; INS-11 says they are not checked.
+    gaps: unread ? [] : gapsIn(run, planned, settings, lock),
     selfTest: programs.selfTest,
   };
   const hooks = registeredHooks(install);

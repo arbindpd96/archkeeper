@@ -1,10 +1,11 @@
 import { contentHash } from '../hash.js';
-import { SETTINGS_FILE } from '../manifest-schema.js';
+import { PROJECT_SETTINGS } from '../import-blocks.js';
 import { scriptRegistrations } from '../ownable.js';
 import { LOCAL_SETTINGS_FILE } from '../targets.js';
 import { shown } from './fix-text.js';
 import type { Found, Install } from './install.js';
 import { UPDATE } from './kit-fix.js';
+import { textOf } from './project-settings.js';
 
 type Told = Pick<Found, 'severity' | 'problem' | 'why' | 'fix'>;
 
@@ -13,10 +14,9 @@ function textAt({ state }: Install, path: string): string | undefined {
   return found?.kind === 'file' ? found.content : undefined;
 }
 
-/** The kit hook scripts that the project's shared or personal settings run. */
-export function registeredHooks(install: Install): string[] {
-  const { tree, lock, hookDir, ownable } = install;
-  const runs = [SETTINGS_FILE, LOCAL_SETTINGS_FILE].map((file) => scriptRegistrations(textAt(install, file)));
+/** The kit hook scripts that the project's shared or personal settings run, read as Claude Code reads them. */
+export function registeredHooks({ view, tree, lock, hookDir, ownable }: Install): string[] {
+  const runs = PROJECT_SETTINGS.map((file) => scriptRegistrations(textOf(view, file)));
   const known = [...tree.keys(), ...[...lock.files.keys()].filter((path) => ownable(path))];
   return [...new Set(known)]
     .filter((path) => path.startsWith(`${hookDir}/`) || lock.files.get(path)?.strategy === 'owned')
@@ -99,8 +99,23 @@ function hookProblem(install: Install, path: string): Told | undefined {
  * that differs from the running kit's is reported and never started, whatever the lock says of it (ADR-0014).
  */
 export function hookFindings(install: Install, hooks: readonly string[]): Found[] {
-  return hooks.flatMap((file): Found[] => {
+  const { view } = install;
+  const found = hooks.flatMap((file): Found[] => {
     const told = hookProblem(install, file);
     return told === undefined ? [] : [{ id: 'INS-08', file, line: null, ...told }];
   });
+  const file = LOCAL_SETTINGS_FILE;
+  if (view.real(file).kind === 'missing' || textOf(view, file) !== undefined) return found;
+  return [
+    ...found,
+    {
+      id: 'INS-08',
+      severity: 'info',
+      file,
+      line: null,
+      problem: 'doctor could not read these personal settings, so it cannot tell which hooks they run.',
+      why: 'a kit hook that only they run is not checked.',
+      fix: 'make it a regular file that you can read.',
+    },
+  ];
 }

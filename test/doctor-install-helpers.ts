@@ -24,6 +24,8 @@ export interface InstallSetup {
   /** The running kit's version, that of init by default. */
   readonly version?: string;
   readonly catalog?: typeof KIT;
+  /** Called with the folders git is asked about. */
+  readonly onTracked?: (folders: readonly string[]) => void;
 }
 
 /** Programs that all answer as they should, with each script whose self-test was asked for. */
@@ -43,7 +45,8 @@ function unused(): never {
   throw new Error('doctor must not use this');
 }
 
-function sessionOf({ version, catalog }: InstallSetup): Session {
+// Any use of the home folder or of the list of tracked files throws, so no check may need either.
+function sessionOf({ version, catalog, onTracked }: InstallSetup): Session {
   return {
     context: {
       output: { stdout: unused, stderr: unused },
@@ -51,12 +54,15 @@ function sessionOf({ version, catalog }: InstallSetup): Session {
       loadKit: unused,
       brand: BRAND,
       cwd: '/',
-      home: '/nowhere',
+      home: undefined as unknown as string,
       interactive: false,
       prompter: { select: unused, confirm: unused },
       gitState: unused,
       trackedFiles: unused,
-      trackedFolders,
+      trackedFolders: (root, folders) => {
+        onTracked?.(folders);
+        return trackedFolders(root, folders);
+      },
     },
     info: { ...INFO, version: version ?? INFO.version },
     catalog: catalog ?? KIT,
