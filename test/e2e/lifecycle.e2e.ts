@@ -6,7 +6,7 @@ import { BRAND } from '../../src/core/brand.js';
 import { git, REPO_ROOT } from '../helpers.js';
 import { reportOf, uninstallReportOf } from '../update-helpers.js';
 import { type InstalledKit, logged, makeKitNext, type Packed, Runner } from './kit.js';
-import { checkInstall, checkOffline, Project } from './project.js';
+import { checkDoctor, checkHooks, checkOffline, errorsIn, Project } from './project.js';
 import {
   applyUserEdits,
   AROUND,
@@ -43,7 +43,22 @@ const NEXT_LINE = 'only the next kit has';
 
 const hookFile = (name: string): string => `${BRAND.hookDir}/${name}.mjs`;
 const sidecar = (file: string): string => `${file}${BRAND.sidecarSuffix}`;
+const LOCK = `${BRAND.stateDir}/lock.json`;
 const isState = (file: string): boolean => file.startsWith(`${BRAND.stateDir}/`);
+
+// What doctor finds at each step, by ID and file: always the size of the memory files (MEM-13), then each edit
+// (INS-05) and that update has something to record (INS-04), then the sidecars that wait (INS-06).
+const EDITED = ['INS-05 AGENTS.md', `INS-05 ${EDITED_SKILL}`];
+const FOUND = {
+  afterInit: ['MEM-13 AGENTS.md'],
+  afterEdits: ['MEM-13 AGENTS.md', ...EDITED, `INS-05 ${DELETED_SKILL}`, `INS-04 ${LOCK}`],
+  afterUpdate: [
+    'MEM-13 AGENTS.md',
+    ...EDITED,
+    `INS-06 ${sidecar('AGENTS.md')}`,
+    `INS-06 ${sidecar(EDITED_SKILL)}`,
+  ],
+} as const;
 
 const work = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'kit e2e é ')));
 const runner = new Runner(work);
@@ -141,13 +156,16 @@ async function lifecycle(project: Project, preset: Preset): Promise<void> {
   const example = snapshot(project.dir);
   const ran = await project.kit(v1, 'init', '--yes', '--preset', preset);
   expect(ran, ran.stderr).toMatchObject({ code: 0, stderr: '' });
-  await checkInstall(project, HOOKS[preset]);
+  await checkHooks(project, HOOKS[preset]);
+  expect(errorsIn(await checkDoctor(project, v1, FOUND.afterInit))).toEqual([]);
   applyUserEdits(project.dir);
+  await checkDoctor(project, v1, FOUND.afterEdits);
   await checkUpdate(project, preset);
-  await checkInstall(
+  await checkHooks(
     project,
     HOOKS[preset].filter((hook) => hook !== RETIRED_HOOK),
   );
+  await checkDoctor(project, next, FOUND.afterUpdate);
   await checkSecondUpdate(project);
   await checkUninstall(project, example);
   checkOffline(project);

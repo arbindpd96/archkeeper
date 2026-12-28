@@ -2,9 +2,13 @@ import { cpSync } from 'node:fs';
 import path from 'node:path';
 import { expect } from 'vitest';
 import { BRAND } from '../../src/core/brand.js';
+import { type CommandReport, reportSchema } from '../../src/core/report-schema.js';
 import { git, REPO_ROOT } from '../helpers.js';
-import { type InstalledKit, logged, type Ran, type Runner, type RunOptions } from './kit.js';
-import { readSettings } from './user-edits.js';
+import { claudeStandIn, type InstalledKit, logged, type Ran, type Runner, type RunOptions } from './kit.js';
+import { changesBetween, readSettings, snapshot } from './user-edits.js';
+
+/** The report `doctor --json` prints. */
+export type DoctorReport = Extract<CommandReport, { command: 'doctor' }>;
 
 const FAKE_TOKEN = `ghp_${'a'.repeat(36)}`;
 // The git commands that read the local repository; any other program, or a git that could fetch, fails the test.
@@ -27,6 +31,10 @@ export class Project {
     git(this.dir, 'init', '-q', '-b', 'main');
     git(this.dir, 'add', '-A');
     git(this.dir, 'commit', '-q', '-m', 'Start');
+  }
+
+  get work(): string {
+    return this.runner.work;
   }
 
   kit(kit: InstalledKit, ...args: string[]): Promise<Ran> {
@@ -84,11 +92,35 @@ const PAYLOADS: Readonly<Record<string, readonly [payload: object, says: string]
 };
 
 /**
- * Checks an install where Claude Code would use it: each registered hook passes its self-test and answers a payload.
- * TODO(#42): once the CLI has doctor, run it here too, with no error after init and exactly the expected IDs after
- * the user's edits and the update; {@link checkOffline} and the closed-stdin run then cover it like the others.
+ * Runs an installed kit's doctor, which must write nothing, self-test every registered hook and find exactly
+ * `expected`, each as its ID and file. Severities and wording are the unit tests' business; only the exit code
+ * is held to them here.
  */
-export async function checkInstall(project: Project, hooks: readonly string[]): Promise<void> {
+export async function checkDoctor(
+  project: Project,
+  kit: InstalledKit,
+  expected: readonly string[],
+): Promise<DoctorReport> {
+  const before = snapshot(project.dir);
+  const ran = await project.kit(kit, 'doctor', '--json');
+  project.scripts.push(...registrations(project.dir).map(({ script }) => script));
+  expect(ran.stderr).toBe('');
+  const report = reportSchema.parse(JSON.parse(ran.stdout));
+  if (report.command !== 'doctor') throw new Error(`expected a doctor report, got ${report.command}`);
+  const found = report.findings.map(({ id, file }) => (file === null ? id : `${id} ${file}`));
+  expect(found.toSorted(), ran.stdout).toEqual(expected.toSorted());
+  expect([ran.code, report.exitCode]).toEqual(errorsIn(report).length > 0 ? [1, 1] : [0, 0]);
+  expect(changesBetween(before, snapshot(project.dir))).toEqual({ added: [], changed: [], removed: [] });
+  return report;
+}
+
+/** The IDs of the errors doctor found. */
+export function errorsIn(report: DoctorReport): string[] {
+  return report.findings.filter(({ severity }) => severity === 'error').map(({ id }) => id);
+}
+
+/** Checks an install where Claude Code would use it: each registered hook passes its self-test and answers a payload. */
+export async function checkHooks(project: Project, hooks: readonly string[]): Promise<void> {
   const registered = registrations(project.dir);
   const names = registered.map(({ script }) => path.basename(script, '.mjs'));
   expect(names.toSorted()).toEqual([...hooks]);
@@ -108,12 +140,22 @@ function isLocalGit([program = '', ...args]: readonly string[]): boolean {
   return /^git(?:\.exe)?$/i.test(path.basename(program)) && LOCAL_GIT.includes(command ?? '');
 }
 
-/** Checks that the stub was loaded into every run, that none reached for the network and that only local git ran. */
+/**
+ * Checks that the stub was loaded into every run and every self-test doctor starts, that none reached for the
+ * network, and that no program ran but local git, those self-tests and `claude --version`, which has a stand-in.
+ */
 export function checkOffline(project: Project): void {
   const entries = logged(project.log);
   const starts = entries.filter((entry) => entry.kind === 'start').map((entry) => entry.what);
-  expect(starts).toEqual(project.scripts);
+  expect(starts.toSorted()).toEqual(project.scripts.toSorted());
   expect(entries.filter((entry) => entry.kind === 'network')).toEqual([]);
+  const allowed = (program: readonly string[]): boolean => {
+    const [file, script = '', ...rest] = program;
+    const isSelfTest =
+      file === process.execPath && project.scripts.includes(script) && rest.join(' ') === '--self-test';
+    const asksVersion = file === claudeStandIn(project.work) && script === '--version' && rest.length === 0;
+    return isLocalGit(program) || isSelfTest || asksVersion;
+  };
   const programs = entries.flatMap((entry) => (entry.kind === 'program' ? [entry.what] : []));
-  expect(programs.filter((program) => !isLocalGit(program))).toEqual([]);
+  expect(programs.filter((program) => !allowed(program))).toEqual([]);
 }

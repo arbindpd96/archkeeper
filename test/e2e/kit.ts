@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import {
   appendFileSync,
+  copyFileSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -79,13 +80,29 @@ const writeJson = (file: string, value: unknown): void => {
   writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 };
 
+/** The program that stands in for Claude Code in `work`, where doctor asks `claude` its version. */
+export function claudeStandIn(work: string): string {
+  return path.join(work, 'bin', process.platform === 'win32' ? 'claude.exe' : 'claude');
+}
+
+// Windows starts no script by itself, so a copy of Node.js, which also prints its version, stands in there.
+function makeClaudeStandIn(work: string): void {
+  const file = claudeStandIn(work);
+  mkdirSync(path.dirname(file), { recursive: true });
+  if (process.platform === 'win32') copyFileSync(process.execPath, file);
+  else writeFileSync(file, '#!/bin/sh\necho "99.0.0 (Claude Code)"\n', { mode: 0o755 });
+}
+
 /**
  * The environment of every run: HOME, npm's cache and its config moved under `work`, no `npm_*` variable of the
- * npm that runs the tests, no token, and the network stub in every Node.js, which logs to `log`.
+ * npm that runs the tests, no token, a PATH that finds the stand-in `claude` and this Node.js first, and the network
+ * stub in every Node.js, which logs to `log`.
  */
 function isolatedEnv(work: string, log: string): NodeJS.ProcessEnv {
   const home = path.join(work, 'home');
-  const kept = Object.entries(withEnv()).filter(([name]) => !/^npm_|token|secret|^claude/i.test(name));
+  const folders = [path.dirname(claudeStandIn(work)), path.dirname(process.execPath), process.env.PATH ?? ''];
+  const inherited = withEnv({ PATH: folders.join(path.delimiter) });
+  const kept = Object.entries(inherited).filter(([name]) => !/^npm_|token|secret|^claude/i.test(name));
   return {
     ...Object.fromEntries(kept),
     HOME: home,
@@ -107,6 +124,7 @@ export class Runner {
   constructor(work: string) {
     this.work = work;
     mkdirSync(path.join(work, 'home'), { recursive: true });
+    makeClaudeStandIn(work);
   }
 
   /** Runs a script with Node.js, without a shell. */
