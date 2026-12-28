@@ -4,7 +4,8 @@ import { escapeUnprintable } from '../core/text.js';
 import { jsonLine } from './output.js';
 import type { ApplyResult } from './apply.js';
 import { composeSteps } from './init-compose.js';
-import { nextStepLines, nextSteps, numberedSteps, sayDiffs, sidecarLines } from './init-report.js';
+import { guidedSteps } from './init-guided.js';
+import { nextSteps, numberedSteps, sayDiffs, sidecarLines, stepLines } from './init-report.js';
 import type { InitRun, Planned } from './init-run.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
@@ -20,12 +21,18 @@ function chosenSteps(run: InitRun, planned: Planned): string[] {
   return run.flags.with === undefined ? [] : composeSteps(planned, run.session.catalog.compose);
 }
 
+// The Next steps of an apply that changed something. A guided run ends with its own three lines, after the stop
+// check's and the chosen tools', which plain init prints as well.
+function doneSteps(run: InitRun, planned: Planned): string[] {
+  const guided = guidedSteps(run, planned);
+  if (guided !== undefined) return [...moreSteps(run, planned), ...guided];
+  return nextSteps([...planned.tree.keys()], moreSteps(run, planned));
+}
+
 // The steps the run printed: the Next steps of an apply that changed something, else what --with chose.
 function printedSteps(run: InitRun, planned: Planned, applied: ApplyResult | null): string[] {
   if (applied === null) return [];
-  return applied.changed
-    ? nextSteps([...planned.tree.keys()], moreSteps(run, planned))
-    : chosenSteps(run, planned);
+  return applied.changed ? doneSteps(run, planned) : chosenSteps(run, planned);
 }
 
 /**
@@ -95,8 +102,7 @@ export function applyPlanned(run: InitRun, planned: Planned): number {
     const backup = applied.backup === undefined ? '' : ` A backup of what changed is in ${applied.backup}.`;
     say(escapeUnprintable(`Done.${backup}`));
     say();
-    const files = [...planned.tree.keys()];
-    for (const line of nextStepLines(sidecars, files, run.brand, moreSteps(run, planned))) say(line);
+    for (const line of stepLines(sidecars, doneSteps(run, planned), run.brand)) say(line);
   } else {
     sayUnchanged(run, planned, sidecars);
   }

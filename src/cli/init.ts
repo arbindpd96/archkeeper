@@ -23,6 +23,7 @@ import { type ExistingConfig, readExistingConfig, withConfig } from './init-conf
 import { configCommandWarnings, goOnWithCommands, toolRisks } from './init-config-commands.js';
 import { plannedWrites } from './apply-changes.js';
 import { applyPlanned, finishDryRun } from './init-finish.js';
+import { guidedRun } from './init-guided.js';
 import {
   condensedPlanLines,
   detectedLines,
@@ -71,7 +72,9 @@ async function planInit(
 ): Promise<Planned | undefined> {
   const stackGiven = stackFlag(run.flags.stack);
   const changes = moduleChanges(run.flags.modules, existing?.config, run.session.catalog);
-  const answers = { preset, ...changes, ...(stackGiven === undefined ? {} : { stack: stackGiven }) };
+  const recorded = run.options === undefined ? {} : { options: run.options };
+  const stackAnswer = stackGiven === undefined ? {} : { stack: stackGiven };
+  const answers = { preset, ...changes, ...stackAnswer, ...recorded };
   const settled = await settleModules(run, profile, existing, answers);
   if (settled === undefined) return undefined;
   const { next, stack, tools, options, resolution } = settled;
@@ -151,13 +154,15 @@ async function goAhead(run: InitRun, planned: Planned): Promise<boolean> {
   return (await goOnWithoutGit(run.asking, git, run.root)) && confirmApply(run.asking);
 }
 
-async function runInit(run: InitRun): Promise<number> {
-  const { asking, session } = run;
-  const profile = detect(run);
-  const existing = readExistingConfig(run.rootReal, run.brand);
+async function runInit(started: InitRun): Promise<number> {
+  const { asking, session } = started;
+  const profile = detect(started);
+  const existing = readExistingConfig(started.rootReal, started.brand);
   if (existing !== undefined) {
-    asking.report.say(`Using ${escapeUnprintable(configPath(run.brand))}, as update would.`);
+    asking.report.say(`Using ${escapeUnprintable(configPath(started.brand))}, as update would.`);
   }
+  const run = started.flags.guided === true ? await guidedRun(started, profile, existing) : started;
+  if (run === undefined) return cancelled(started);
   const preset = await choosePreset(asking, session.catalog, {
     flag: run.flags.preset,
     configured: existing?.config.preset,
@@ -183,6 +188,7 @@ export const setupInit: CommandSetup = (command, session) => {
     .option('--verbose', 'List every file in the plan instead of a summary by folder')
     .option('--stop-check', 'Turn on the stop check (full preset) with the detected test command')
     .option('--with <list>', 'Print how to add superpowers, speckit or both, and record it; installs nothing')
+    .option('--guided', 'New to this? Answer plain questions, then start with a small guided task')
     .action(async (flags: InitFlags) => {
       session.finish(await runInit(startRun(session, flags)));
     });

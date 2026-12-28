@@ -157,6 +157,11 @@ function scriptedPrompter(setup: InitSetup, log: (question: string, initial: unk
       if (given !== undefined && typeof given !== 'boolean') refuse(message, given);
       return Promise.resolve(given as boolean | undefined);
     },
+    text: (message) => {
+      const given = answer(message, '');
+      if (given !== undefined && typeof given !== 'string') refuse(message, given);
+      return Promise.resolve(given as string | undefined);
+    },
   };
 }
 

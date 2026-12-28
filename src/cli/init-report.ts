@@ -234,16 +234,6 @@ export function numberedSteps(steps: readonly string[]): string[] {
   return steps.map((step, index) => `  ${String(index + 1)}. ${escapeUnprintable(step)}`);
 }
 
-/** init's Next steps once it has applied its plan: any sidecars to review, then {@link nextSteps}, numbered. */
-export function nextStepLines(
-  sidecars: readonly string[],
-  files: readonly string[],
-  brand: Brand,
-  more: readonly string[] = [],
-): string[] {
-  return stepLines(sidecars, nextSteps(files, more), brand);
-}
-
 /** Next steps as init and update print them: any sidecars to review, then `steps`, numbered. */
 export function stepLines(sidecars: readonly string[], steps: readonly string[], brand: Brand): string[] {
   const review = sidecars.length === 0 ? [] : ['  Review the sidecars the kit wrote beside your files:'];

@@ -7,7 +7,7 @@ import type { Stack } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import type { Session } from './context.js';
 import type { Asking } from './init-answers.js';
-import type { ExistingConfig, NextConfig } from './init-config.js';
+import type { ConfigAnswers, ExistingConfig, NextConfig } from './init-config.js';
 import type { Settled } from './init-tools.js';
 import { readConfined } from './project-files.js';
 
@@ -22,6 +22,8 @@ export interface InitFlags {
   readonly stopCheck?: boolean;
   /** The tools to compose with, `superpowers`, `speckit` or both (#39): the answer to init's offer, from a script too. */
   readonly with?: string;
+  /** Ask a newcomer's plain questions instead of the usual ones, and add a guided first task. */
+  readonly guided?: boolean;
 }
 
 /** One run of `init`: the session, its flags, the project folder, the kit and how it may ask. */
@@ -34,6 +36,8 @@ export interface InitRun {
   readonly kit: KitId;
   readonly asking: Asking;
   readonly json: boolean;
+  /** Module options the run's answers record in the config, such as what the person is building. */
+  readonly options?: ConfigAnswers['options'];
 }
 
 /** The folders the hooks take project tools from that may hold tools the user never installed (#37, #38). */
