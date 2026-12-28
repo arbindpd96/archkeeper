@@ -151,6 +151,8 @@ The full preset can run your tests before Claude says a task is done. The check 
 
 ## Works with other coding agents
 
+<p align="center"><img src="docs/media/adapters.gif" alt="archkeeper init --yes --agents codex,cursor,copilot,gemini lists what each agent reads by its own documentation and says not to count on the guards there; then the GEMINI.md it wrote, which imports AGENTS.md" width="100%"></p>
+
 archkeeper is built for Claude Code, and Codex, Cursor, GitHub Copilot and Gemini CLI can share the same rules, feature memory and decisions, which are plain Markdown. `init` asks whether you use one of them and suggests those your project has files of; `--agents codex,cursor,copilot,gemini` answers in a scripted run. Only Gemini CLI needs a file of its own, a `GEMINI.md` that imports `AGENTS.md`; text you already have there stays.
 
 | Agent          | Your rules in `AGENTS.md`                        | Skills in `.claude/skills/`       | Guards and memory hooks                                      | Checked               |
