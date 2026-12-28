@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, realpathSync } from 'node:fs';
+import { chmodSync, existsSync, realpathSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { doctorView } from '../src/cli/doctor-view.js';
@@ -6,7 +6,7 @@ import { gitState, trackedFiles, trackedFolders } from '../src/cli/git-state.js'
 import { gitRunner, repositoryRoot } from '../src/hooks/runtime/git.js';
 import { projectStatus } from '../src/hooks/runtime/git-status.js';
 import { absoluteFolders } from '../src/hooks/runtime/tools.js';
-import { git, stubEnv, tempDir, tempRepo, writeFiles } from './helpers.js';
+import { canSymlink, git, stubEnv, tempDir, tempRepo, writeFiles } from './helpers.js';
 
 const CALLERS: [string, (project: string) => unknown][] = [
   ['gitState', gitState],
@@ -43,6 +43,16 @@ describe.each(CALLERS)('the git %s runs', (_name, call) => {
 });
 
 describe('gitRunner', () => {
+  it.skipIf(!canSymlink())('takes no git from a link to a node_modules/.bin outside the repository', () => {
+    const repo = tempRepo({ 'a.md': 'a\n' });
+    const other = tempDir();
+    const ran = plantGit(path.join(other, 'node_modules/.bin'));
+    symlinkSync(path.join(other, 'node_modules/.bin'), path.join(other, 'tools'));
+    stubEnv('PATH', [path.join(other, 'tools'), process.env.PATH ?? ''].join(path.delimiter));
+    expect(trackedFiles(repo)).toEqual(['a.md']);
+    expect(ran()).toBe(false);
+  });
+
   it('still finds the git of the machine past the folders it leaves out', () => {
     const repo = tempRepo({ 'packages/app/a.md': 'a\n' });
     plantGit(path.join(repo, 'node_modules/.bin'));

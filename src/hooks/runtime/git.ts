@@ -22,8 +22,8 @@ export function repositoryRoot(folder: string): string | undefined {
 function trustedPath(root: string): string {
   return absoluteFolders(process.env.PATH ?? '')
     .filter((entry) => {
-      const real = realOrUndefined(entry);
-      return real !== undefined && !isInside(root, real);
+      const real = realOrUndefined(entry) ?? root;
+      return !isInside(root, real) && absoluteFolders(real).length > 0;
     })
     .join(path.delimiter);
 }
