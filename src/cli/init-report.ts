@@ -207,7 +207,7 @@ function listed(sidecars: readonly string[], advice: readonly string[]): string[
 /**
  * How to resolve the sidecars waiting for review (ADR-0014): take what you want, delete each, run update, which
  * records the kit version as reviewed in the lock so `update --check` passes, and commit. The lock records no
- * version for a JSON file's sidecar, so update writes a deleted one again until a regular file replaces the symlink.
+ * version for a JSON file's sidecar, so update writes a deleted one again until a regular UTF-8 file is there.
  */
 export function sidecarLines(sidecars: readonly string[], brand: Brand): string[] {
   const json = new Set([SETTINGS_FILE, MCP_FILE].map((file) => sidecarPath(file, brand)));
@@ -224,9 +224,9 @@ export function sidecarLines(sidecars: readonly string[], brand: Brand): string[
     ...listed(
       sidecars.filter((sidecar) => json.has(sidecar)),
       [
-        '  The kit adds JSON entries only to a regular file, never through a symlink. Replace yours with a',
-        `  regular file, delete the sidecar, then run ${update} and commit the change`,
-        `  together with ${lock}; or keep the sidecar and commit it as it is.`,
+        '  The kit adds JSON entries only to a regular UTF-8 text file, never to a symlink or a folder.',
+        `  Replace yours with such a file, delete the sidecar, then run ${update} and commit`,
+        `  the change together with ${lock}; or keep the sidecar and commit it as it is.`,
       ],
     ),
   ];
