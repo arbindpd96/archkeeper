@@ -67,11 +67,7 @@ function lockFinding(file: string, severity: Found['severity'], problem: string,
   return { id: 'INS-03', severity, file, line: null, problem, why, fix };
 }
 
-function failure(error: unknown, lockFile: string): Found {
-  if (error instanceof RangeError) {
-    const problem = 'a JSON file of the project is nested too deeply to read.';
-    return lockFinding(lockFile, 'error', problem, `look at ${SETTINGS_FILE} and the kit's own files.`);
-  }
+function failure(error: unknown): Found {
   if (!(error instanceof ArchkeeperError)) throw error;
   const { file, location, hint, message } = error;
   const start = `${file}: ${location === '' ? '' : `${location}: `}`.length;
@@ -202,11 +198,10 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
 }
 
 function kitFindings(run: UpdateRun, place: InstallPlace): { found: Found[]; lock: Lock | undefined } {
-  let file = lockFilePath(run.brand);
   let lock: Lock | undefined;
   try {
     const { reading } = stateFolder(place.rootReal, run.brand);
-    file = lockFilePath(reading);
+    const file = lockFilePath(reading);
     const { read } = readProjectLock(place.rootReal, run.kit, reading);
     if (read?.conflicted === true) {
       const problem = 'git left conflict markers in the lock.';
@@ -223,7 +218,7 @@ function kitFindings(run: UpdateRun, place: InstallPlace): { found: Found[]; loc
     const found = comparedFindings(run, place, lock ?? emptyLock(run.kit));
     return { found: lock === undefined ? [none, ...found] : found, lock };
   } catch (error) {
-    return { found: [failure(error, file)], lock };
+    return { found: [failure(error)], lock };
   }
 }
 

@@ -2,9 +2,11 @@ import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import type { ProblemReport } from '../core/errors.js';
 import { lockFilePath } from '../core/lock.js';
+import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
 import type { OpKind } from '../core/plan-types.js';
 import type { PathSummary, PlanGroup, PlanRow } from '../core/plan-summary.js';
 import type { DroppedModule } from '../core/resolve.js';
+import { sidecarPath } from '../core/sidecar.js';
 import { type StackProfile, stackSummary } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
@@ -197,13 +199,36 @@ export function sayDiffs(
   }
 }
 
-/** How to resolve the sidecars waiting for review (ADR-0014): take what you want, delete the sidecar, commit. */
-export function sidecarLines(sidecars: readonly string[], brand: Brand): string[] {
+function listed(sidecars: readonly string[], advice: readonly string[]): string[] {
   if (sidecars.length === 0) return [];
+  return [...sidecars.map((sidecar) => `  ${escapeUnprintable(sidecar)}`), ...advice];
+}
+
+/**
+ * How to resolve the sidecars waiting for review (ADR-0014): take what you want, delete each, run update, which
+ * records the kit version as reviewed in the lock so `update --check` passes, and commit. The lock records no
+ * version for a JSON file's sidecar, so update writes a deleted one again until a regular UTF-8 file is there.
+ */
+export function sidecarLines(sidecars: readonly string[], brand: Brand): string[] {
+  const json = new Set([SETTINGS_FILE, MCP_FILE].map((file) => sidecarPath(file, brand)));
+  const update = `npx ${brand.npmName} update`;
+  const lock = `${escapeUnprintable(brand.stateDir)}/lock.json`;
   return [
-    ...sidecars.map((sidecar) => `  ${escapeUnprintable(sidecar)}`),
-    '  Take what you want from each into its file, delete the sidecar, and commit the change',
-    `  together with ${escapeUnprintable(brand.stateDir)}/lock.json.`,
+    ...listed(
+      sidecars.filter((sidecar) => !json.has(sidecar)),
+      [
+        `  Take what you want from each into its file, delete the sidecar, then run ${update}`,
+        `  and commit the change together with ${lock}.`,
+      ],
+    ),
+    ...listed(
+      sidecars.filter((sidecar) => json.has(sidecar)),
+      [
+        '  The kit adds JSON entries only to a regular UTF-8 text file, never to a symlink or a folder.',
+        `  Replace yours with such a file, delete the sidecar, then run ${update} and commit`,
+        `  the change together with ${lock}; or keep the sidecar and commit it as it is.`,
+      ],
+    ),
   ];
 }
 

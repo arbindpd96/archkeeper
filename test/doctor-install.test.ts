@@ -106,12 +106,16 @@ describe('INS-03: a lock or a config that cannot be compared', () => {
     expect(onlyFinding(dir, 'INS-03')).toMatchObject({ severity: 'error', file: LOCK });
   });
 
-  it('survives settings nested too deeply to parse', async () => {
-    const dir = await installed();
-    writeFiles(dir, { [SETTINGS]: `{"a":${'['.repeat(100_000)}${']'.repeat(100_000)}}` });
-    expect(installRows(dir)).toContain(`INS-11 info ${SETTINGS}:-`);
-    expect(onlyFinding(dir, 'INS-03').severity).toBe('error');
-  });
+  it.each([SETTINGS, LOCK, `${BRAND.stateDir}/config.json`])(
+    'survives a %s nested too deeply to parse',
+    async (file) => {
+      const dir = await installed();
+      writeFiles(dir, { [file]: `{"mcpServers":${'['.repeat(100_000)}${']'.repeat(100_000)}}` });
+      const found = onlyFinding(dir, 'INS-03');
+      expect([found.severity, found.file]).toEqual(['error', file]);
+      expect(found.problem).toContain('nests more than 500 levels');
+    },
+  );
 });
 
 describe('INS-04 and INS-05: what update would do, and drift', () => {

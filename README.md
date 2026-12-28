@@ -153,7 +153,7 @@ The full preset can run your tests before Claude says a task is done. The check 
 
 <p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init sets up a TypeScript project; after an edit to a kit block in AGENTS.md, update keeps the block and writes the kit's version to a sidecar, and uninstall removes the rest of what the kit added, so git status lists only AGENTS.md and README.md" width="100%"></p>
 
-`npx archkeeper update` brings in a newer kit's fixes and your config changes, and never overwrites an edit: where you changed a kit file or block, it keeps yours, writes the kit's version beside it as a sidecar for you to review, and exits 2. `update --check` writes nothing and exits non-zero while anything is left to update or a file or block sidecar waits for review, so CI can keep a project current, and `update --restore <path>` puts the kit's content back at one path, such as a block you deleted. `npx archkeeper uninstall` removes what the kit added and you left as it wrote it, keeps and lists what you changed, and leaves a backup of everything it touched in `.archkeeper/local/backup/`.
+`npx archkeeper update` brings in a newer kit's fixes and your config changes, and never overwrites an edit: where you changed a kit file or block, it keeps yours, writes the kit's version beside it as a sidecar for you to review, and exits 2. Take what you want from the sidecar, delete it, run `npx archkeeper update` once more, which records your choice in `.archkeeper/lock.json`, and commit. Where `.claude/settings.json` is a symlink or not a UTF-8 text file, the kit's entries wait in a sidecar: replace it with a regular UTF-8 file, delete the sidecar and run `update`, or keep the sidecar. `update --check` writes nothing and exits non-zero while anything is left to update or a file or block sidecar waits for review, so CI can keep a project current, and `update --restore <path>` puts the kit's content back at one path, such as a block you deleted. `npx archkeeper uninstall` removes what the kit added and you left as it wrote it, keeps and lists what you changed, and leaves a backup of everything it touched in `.archkeeper/local/backup/`.
 
 ## Pick a preset
 
@@ -177,7 +177,7 @@ Choose one with `--preset small|medium|full`, or add and remove single parts wit
 <details>
 <summary><b>Will it overwrite my CLAUDE.md or my settings?</b></summary>
 <br>
-No. archkeeper writes only its own marked blocks and leaves every line you wrote exactly as it is. When it would have to replace a file you changed, it writes its version beside yours for you to review instead.
+No. archkeeper writes only its own marked blocks and leaves every line you wrote exactly as it is. When it would have to replace a file you changed, it writes its version beside yours for you to review instead. If your project already has hooks of its own, they stay and run beside archkeeper's, and <code>init</code> warns you, naming each event both use and the settings file.
 </details>
 
 <details>

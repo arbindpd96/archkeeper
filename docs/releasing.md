@@ -35,7 +35,9 @@ The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never c
 
    `npm stage reject <id>` discards a stage, and `npm stage download <id>` fetches its tarball.
 
-5. **Verify.** The workflow polls the registry for an hour. Once you approve, it checks that npm serves exactly the files it built, installs `archkeeper@X.Y.Z` on ubuntu, macOS and Windows, runs `--version`, and creates the GitHub Release from the CHANGELOG section. If you approved later, re-run only the **Wait for the approved publish** job. Re-running the whole workflow before you approve would stage the version a second time.
+5. **Verify.** The workflow polls the registry for an hour. Once you approve, it checks that npm serves exactly the files it built, runs `init --yes` from `archkeeper@X.Y.Z` on a copy of each example project on ubuntu (Node.js 22, 24 and 26), macOS and Windows (`scripts/registry-smoke.mjs`), and creates the GitHub Release from the CHANGELOG section. If you approved later, re-run only the **Wait for the approved publish** job. Re-running the whole workflow before you approve would stage the version a second time.
+
+   If a **Registry smoke** job fails, choose **Re-run failed jobs** first: npm can take a few minutes to list a new version everywhere. Follow [Rollback](#rollback) only if it fails again on a package that installs but is broken.
 
 ## Release candidates
 
@@ -53,7 +55,7 @@ The name is reserved by a notice-only `0.0.1` placeholder on `latest`, so the fi
 The first release is published from your laptop, then tagged:
 
 1. Enable 2FA on the npm account. Merge the release commit, which removes `"private": true`.
-2. From a clean checkout of that commit, run the same guards and checks as the workflow while logged out of npm, so no dev dependency runs beside your npm session. Log in only to stage and approve the packed tarball, then log out:
+2. From a clean checkout of that commit, run the same guards and checks as the workflow while logged out of npm, so no dev dependency runs beside your npm session:
 
    ```sh
    npm ci --ignore-scripts
@@ -61,15 +63,31 @@ The first release is published from your laptop, then tagged:
    npm pkg delete scripts.prepare
    npm run check && npm run package -- --release
    packed="$(mktemp -d)" && node scripts/pack-release.mjs "$packed"
+   ```
+
+3. Compare your build with the one CI made of the same commit on ubuntu, once `main`'s CI run has finished. The workflow later compares the published files with an ubuntu build, and a published version cannot be replaced, so stop here if anything differs:
+
+   ```sh
+   run="$(gh run list --workflow ci.yml --branch main --commit "$(git rev-parse HEAD)" --limit 1 \
+     --json databaseId --jq '.[0].databaseId')"
+   gh run view "$run" --log | grep -oE '[0-9a-f]{64}  \./[[:alnum:]_./-]+' | sort -u > "$packed/ci.sha256"
+   (cd dist && find . -type f -exec shasum -a 256 {} + | sort) > "$packed/laptop.sha256"
+   diff "$packed/ci.sha256" "$packed/laptop.sha256" && echo "Same build"
+   ```
+
+4. Log in only to stage and approve the packed tarball, then log out. `npm stage publish` prints the stage id. Before you approve, check that `npm stage view <id>` shows the shasum `pack-release` printed in step 2; if it differs, run `npm stage reject <id>` instead:
+
+   ```sh
    npm login
    npm stage publish "$packed/archkeeper-0.1.0-rc.0.tgz" --registry https://registry.npmjs.org/ \
      --access public --tag next --ignore-scripts
+   npm stage view <id>       # the shasum must match pack-release's
    npm stage approve <id>
    npm logout
    git checkout -- package.json
    ```
 
-3. Tag the commit and push the tag. The workflow finds the version on npm and skips staging. It still checks that npm serves the files it builds from the tag, then runs the registry smoke test and the GitHub Release.
+5. Tag the commit and push the tag. The workflow finds the version on npm and skips staging. It still checks that npm serves the files it builds from the tag, then runs the registry smoke test and the GitHub Release.
 
 After the first approval, check `npm view archkeeper dist-tags`.
 

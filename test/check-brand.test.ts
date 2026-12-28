@@ -26,6 +26,34 @@ describe('check-brand', () => {
     expect(result.status).toBe(0);
   });
 
+  it('accepts the slug in the files init writes into this repo, and in .prettierignore', () => {
+    const result = checkBrand({
+      [`${BRAND.stateDir}/config.json`]: `{ "$schema": "${SLUG}" }\n`,
+      [`${BRAND.stateDir}/lock.json`]: `{ "kit": "${SLUG}" }\n`,
+      [`${BRAND.hookDir}/guard-bash.mjs`]: `const SLUG = "${SLUG}";\n`,
+      '.gitattributes': `# ${BRAND.markerPrefix}:begin base-blobs\n`,
+      '.gitignore': `# ${BRAND.markerPrefix}:begin base\n`,
+      '.prettierignore': `${BRAND.hookDir}/\n`,
+    });
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+  });
+
+  it.each([
+    'src/.gitignore',
+    'modules/base/files/.gitattributes',
+    'examples/ts-app/.prettierignore',
+    '.gitignore.bak',
+    '.npmrc',
+    `${BRAND.stateDir}.json`,
+    `${BRAND.stateDir}-old/config.json`,
+    `packages/app/${BRAND.stateDir}/config.json`,
+  ])('still reports the slug in %s', (file) => {
+    const result = checkBrand({ [file]: `# ${SLUG}\n` });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`${file}:1`);
+  });
+
   it('reports a slug literal outside the allowlist with its file and line', () => {
     const result = checkBrand({ 'src/cli/main.ts': `export const a = 1;\nexport const dir = '.${SLUG}';\n` });
     expect(result.status).toBe(1);

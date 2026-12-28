@@ -1,5 +1,6 @@
 import { findNodeAtLocation, type Node, parseTree } from 'jsonc-parser';
 import { PROJECT_SETTINGS } from '../import-blocks.js';
+import { tooDeepAt } from '../json.js';
 import { toLf } from '../text.js';
 import { linesAt } from '../token-places.js';
 import { isPrivatePath } from './import-target.js';
@@ -22,17 +23,9 @@ export function textOf(view: MemoryView, file: string): string | undefined {
   return text === undefined ? undefined : toLf(text).replace(/^\ufeff/, '');
 }
 
-/**
- * A JSON text as Claude Code reads its settings, comments allowed. The parser calls itself for each nested value, so
- * a file nested deep enough overflows the stack, and gives undefined.
- */
+/** A JSON text as Claude Code reads its settings, comments allowed, or undefined when it nests too deep to parse. */
 export function treeOf(text: string): Node | undefined {
-  try {
-    return parseTree(text, [], { allowTrailingComma: true });
-  } catch (error) {
-    if (error instanceof RangeError) return undefined;
-    throw error;
-  }
+  return tooDeepAt(text) === undefined ? parseTree(text, [], { allowTrailingComma: true }) : undefined;
 }
 
 /** Reads the project's shared and personal settings files that are there, comments allowed. */

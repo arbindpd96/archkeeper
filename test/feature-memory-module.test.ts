@@ -17,7 +17,8 @@ const MISTAKES = 'docs/mistakes.md';
 const POINTER = `${TEST_BRAND.stateDir}/local/active-feature`;
 const TREE = renderedKit(['base', 'feature-memory']);
 const KIT_ON_DISK = readKit(REPO_ROOT);
-const LOGIN = 'docs/features/login/MEMORY.md';
+const NAME_RULE =
+  'lowercase letters and digits joined by single hyphens or single dots, not starting with a Windows device name and a dot, such as `con.`';
 const MEMORY_EVENTS = ['SessionStart', 'PreCompact', 'Stop'];
 
 interface Handler {
@@ -104,20 +105,26 @@ describe('the feature-memory module (#34)', () => {
   it('points the active-feature file at the new feature only over nothing or a name, and writes no ignore file', () => {
     const skill = written('.claude/skills/new-feature/SKILL.md');
     expect(skill).toContain(`Make it the active feature in \`${POINTER}\``);
-    expect(skill).toContain('if it exists and holds anything other than one kebab-case name, stop');
+    expect(skill).toContain(`Turn the name into a feature name: ${NAME_RULE}.`);
+    expect(skill).toContain('Keep the dots of a version, as in `v0.1-login`');
+    expect(skill).toContain('if it exists and holds anything other than one such feature name, stop');
     expect(skill).toContain('Otherwise write `<name>` as its only line.');
     expect(skill).not.toContain('.gitignore');
   });
 
-  it('lets Claude save progress on its own, to the feature a kebab-case pointer names or the one in progress', () => {
+  it('lets Claude save progress on its own, to the feature the pointer names or the one in progress', () => {
     const skill = written('.claude/skills/handoff/SKILL.md');
     const fields = frontmatterOf(skill);
     expect(fields?.has('disable-model-invocation')).toBe(false);
     expect(fields?.get('description')).toMatch(
       /^Save this session's progress .* Use before ending a session/,
     );
-    expect(skill).toContain(`the one named in \`${POINTER}\`, if that file holds one kebab-case name`);
-    expect(skill).toContain('the only MEMORY.md in a kebab-case folder of `docs/features/` that says so');
+    expect(skill).toContain(
+      `the one named in \`${POINTER}\`, if that file holds one feature name (${NAME_RULE})`,
+    );
+    expect(skill).toContain(
+      'the only MEMORY.md in a folder of `docs/features/` with such a name that says so',
+    );
     expect(skill).toContain(
       'Unless the user chose or confirmed that feature in this session, confirm it with them before you edit its memory',
     );
@@ -155,25 +162,30 @@ describe('the memory hooks (#35, ADR-0015)', () => {
     ]);
   });
 
-  it('run as Claude Code runs them, from the real bundles under a path with a space', async () => {
+  const features = ['login', 'v0.1-m7-lifecycle'];
+
+  it.each(features)('run for %s as Claude Code runs them, from the real bundles', async (name) => {
     const { dir } = fixtureCopy('ts-app');
+    const memory = `docs/features/${name}/MEMORY.md`;
     expect((await runInit(dir, ['--yes', '--preset', 'small'], { catalog: KIT_ON_DISK })).code).toBe(0);
-    writeFiles(dir, { [LOGIN]: memoryText() });
+    writeFiles(dir, { [memory]: memoryText() });
     git(dir, 'init', '-q', '-b', 'main');
     git(dir, 'add', '-A');
     git(dir, 'commit', '-q', '-m', 'start');
-    writeFiles(dir, { [`${BRAND.stateDir}/local/active-feature`]: 'login\n' });
+    writeFiles(dir, { [`${BRAND.stateDir}/local/active-feature`]: `${name}\n` });
     const hourAgo = new Date(Date.now() - 3_600_000);
-    utimesSync(path.join(dir, LOGIN), hourAgo, hourAgo);
+    utimesSync(path.join(dir, memory), hourAgo, hourAgo);
     writeFiles(dir, { 'src/greet.ts': 'export const greet = (name: string): string => `Hi ${name}`;\n' });
     const hooks = new Map(registered(dir).filter(([event]) => MEMORY_EVENTS.includes(event)));
     expect([...hooks.keys()].sort()).toEqual([...MEMORY_EVENTS].sort());
     const run = (event: string, payload: unknown): string => runHook(dir, hooks.get(event) ?? [], payload);
     expect(run('PreCompact', { trigger: 'manual' })).toBe('');
     const context = run('SessionStart', { source: 'compact' });
-    expect(context).toContain(`the active feature is login (${LOGIN})`);
+    expect(context).toContain(`the active feature is ${name} (${memory})`);
     expect(context).toContain('M src/greet.ts');
-    expect(JSON.parse(run('Stop', { stop_hook_active: false }))).toMatchObject({ decision: 'block' });
+    const stop = JSON.parse(run('Stop', { stop_hook_active: false })) as { reason?: string };
+    expect(stop).toMatchObject({ decision: 'block' });
+    expect(stop.reason).toContain(memory);
     expect(run('Stop', { stop_hook_active: true })).toBe('');
   });
 });

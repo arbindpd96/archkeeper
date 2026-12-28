@@ -1,5 +1,7 @@
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { commitFiles, runScript, tempRepo, type RunResult } from './helpers.js';
+import { REPO_ROOT, commitFiles, runScript, tempRepo, type RunResult } from './helpers.js';
 
 const HUMAN = 'Ada Lovelace <ada@example.com>';
 const DEPENDABOT = 'dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>';
@@ -106,5 +108,21 @@ describe('check-commit-authors', () => {
     const result = runScript('scripts/check-commit-authors.mjs', { args, cwd: tempRepo() });
     expect(result.status).toBe(2);
     expect(result.stderr).toContain('Usage: node scripts/check-commit-authors.mjs <base> <head>');
+  });
+});
+
+describe('AI_ATTRIBUTION', () => {
+  const patternIn = async (file: string): Promise<RegExp> => {
+    const module = (await import(pathToFileURL(path.join(REPO_ROOT, file)).href)) as {
+      AI_ATTRIBUTION: RegExp;
+    };
+    return module.AI_ATTRIBUTION;
+  };
+
+  // guard-bash keeps its own copy until #45 removes the hand-written hooks; until then the two must not drift.
+  it('is the same pattern as the guard-bash hook uses', async () => {
+    const shared = await patternIn('scripts/attribution.mjs');
+    expect(shared).toBeInstanceOf(RegExp);
+    expect(await patternIn('.claude/hooks/attribution.mjs')).toEqual(shared);
   });
 });

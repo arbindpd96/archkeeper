@@ -1,21 +1,14 @@
-import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { parseJson } from '../core/json.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
 import { isRecord } from '../core/text.js';
-import { readFileBytes } from './project-files.js';
+import { settingsTextThroughLinks } from './project-files.js';
 
 // What a settings file says of the sandbox: on, off, or nothing. A file that cannot be read or parsed says nothing
 // here, since Claude Code reports it itself and this only decides whether init warns.
 function sandboxSetting(file: string): boolean | undefined {
-  let text: string | undefined;
-  try {
-    text = readFileBytes(realpathSync.native(file))?.toString('utf8');
-  } catch {
-    return undefined;
-  }
-  const parsed = parseJson(text ?? '');
+  const parsed = parseJson(settingsTextThroughLinks(file) ?? '');
   const sandbox = parsed.ok && isRecord(parsed.value) ? parsed.value.sandbox : undefined;
   const enabled = isRecord(sandbox) ? sandbox.enabled : undefined;
   return typeof enabled === 'boolean' ? enabled : undefined;

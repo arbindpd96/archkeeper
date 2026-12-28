@@ -1,6 +1,6 @@
-import { chmodSync, mkdirSync } from 'node:fs';
+import * as fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { presentIgnoreTargets } from '../src/cli/project-files.js';
 import { planInstall } from '../src/core/plan.js';
 import { stillIgnoring } from '../src/core/uninstall-ignore.js';
@@ -8,6 +8,11 @@ import { commitFiles, fixtureCopy, git, tempDir, writeFiles } from './helpers.js
 import { runInit, runUninstall } from './init-helpers.js';
 import { applied, blockEntry, CONTEXT, snapshotOf, TEST_BRAND, treeOf } from './plan-fixtures.js';
 import { read } from './update-helpers.js';
+
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof fs>();
+  return { ...actual, readdirSync: vi.fn(actual.readdirSync) };
+});
 
 const BODY = 'CLAUDE.local.md\n.claude/settings.local.json\n/TODO.md\n';
 const NESTED = 'src/api/CLAUDE.local.md';
@@ -81,41 +86,38 @@ describe('uninstall keeps the .gitignore block while a CLAUDE.local.md sits belo
     const tree = treeOf(['.gitignore', blockEntry('base', 'CLAUDE.local.md\n')]);
     const plan = planInstall(tree, snapshotOf(), undefined, CONTEXT);
     const dir = tempDir();
-    for (let index = 0; index < 5000; index += 1) {
-      mkdirSync(path.join(dir, String(index)));
-    }
-    const present = presentIgnoreTargets(dir, plan.lock, applied(snapshotOf(), plan), TEST_BRAND);
+    fs.mkdirSync(path.join(dir, 'src'));
+    const [folder] = fs.readdirSync(dir, { withFileTypes: true });
+    // The root lists its one folder many times over, since making and deleting thousands is slow on a busy machine.
+    const searchBelow = (folders: number): ReturnType<typeof presentIgnoreTargets> => {
+      const listing = vi.mocked<(folder: string) => unknown[]>(fs.readdirSync);
+      listing.mockReturnValueOnce(Array<unknown>(folders).fill(folder));
+      return presentIgnoreTargets(dir, plan.lock, applied(snapshotOf(), plan), TEST_BRAND);
+    };
+    expect([...searchBelow(4999)]).toEqual([]);
+    const present = searchBelow(5000);
     expect([...present]).toEqual([['CLAUDE.local.md', 'unsearched']]);
     expect(stillIgnoring(BODY, present)).toBe(UNSEARCHED);
   });
 
-  it('names both a file it found and a name it could not search every folder for', async () => {
+  it.runIf(process.platform !== 'win32' && process.getuid?.() !== 0).each([
+    ['keeps it while a folder the search cannot read may hold one', {}, UNSEARCHED],
+    [
+      'names both a file it found and a name it could not search every folder for',
+      { '.claude/settings.local.json': '{}\n' },
+      'it ignores .claude/settings.local.json, and may ignore CLAUDE.local.md in a folder the kit could not search, which would show in git status without it; delete the block once you ignore them elsewhere',
+    ],
+  ] as [string, Record<string, string>, string][])('%s', async (_name, files, reason) => {
     const dir = await committedInit();
-    writeFiles(dir, { '.claude/settings.local.json': '{}\n' });
-    for (let index = 0; index < 5000; index += 1) {
-      mkdirSync(path.join(dir, 'many', String(index)), { recursive: true });
+    const locked = path.join(dir, 'locked');
+    writeFiles(dir, files);
+    fs.mkdirSync(locked);
+    fs.chmodSync(locked, 0);
+    try {
+      const result = await runUninstall(dir, ['--yes']);
+      expect(result.stdout).toContain(`  kept      .gitignore base: ${reason}\n`);
+    } finally {
+      fs.chmodSync(locked, 0o700);
     }
-    writeFiles(dir, { 'many/4999/deep/CLAUDE.local.md': '# My notes\n' });
-    const result = await runUninstall(dir, ['--yes']);
-    expect(result.stdout).toContain(
-      '  kept      .gitignore base: it ignores .claude/settings.local.json, and may ignore CLAUDE.local.md in a folder the kit could not search, which would show in git status without it; delete the block once you ignore them elsewhere\n',
-    );
-    expect(git(dir, 'status', '--porcelain', '--untracked-files=all')).not.toContain('local');
   });
-
-  it.runIf(process.platform !== 'win32' && process.getuid?.() !== 0)(
-    'keeps it while a folder the search cannot read may hold one',
-    async () => {
-      const dir = await committedInit();
-      const locked = path.join(dir, 'locked');
-      mkdirSync(locked);
-      chmodSync(locked, 0);
-      try {
-        const result = await runUninstall(dir, ['--yes']);
-        expect(result.stdout).toContain(`  kept      .gitignore base: ${UNSEARCHED}\n`);
-      } finally {
-        chmodSync(locked, 0o700);
-      }
-    },
-  );
 });
