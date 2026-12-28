@@ -164,8 +164,8 @@ jobs:
       - name: Integrity and lightness budgets (publint, pack snapshot, budgets.json)
         run: npm run package
       - name: Publish dry run
-        # An explicit tag keeps the dry run independent of what is on npm (the name holds a 0.0.1 placeholder).
-        run: npm publish --dry-run --ignore-scripts --tag ci-dry-run
+        # npm refuses even a dry run of a stable version it already has; --force skips that check (#76).
+        run: npm publish --dry-run --force --ignore-scripts --tag ci-dry-run
 
   release-dry-run:
     name: Release dry run
