@@ -1,6 +1,6 @@
 # Feature: v0.1-m7-doctor
 
-Status: in progress | Branch: feat/v0.1-m7-doctor
+Status: in progress | Branch: feat/v0.1-m7-doctor-2
 
 ## Goal
 
@@ -31,18 +31,22 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 - 2026-12-27 (S2 security review): the home folder, `~/.claude` and the folders above them are known by device and inode as well as by real path, since macOS gives each folder of the data volume a second real path under `/System/Volumes/Data`.
 - 2026-12-27 (S2 security review): after opening a file the view checks that its path still leads to that same file with no link on the way, so a folder swapped for a link meanwhile gives no text.
 - 2026-12-28 (the coordinator, ADR-0017 note): the CLI bundle drops JSDoc, as the hook bundles do. Why: `doctor` would have taken the tarball past its 300 kB cap, and most of that text was inlined libraries' JSDoc. The code stays unminified and no budget changes.
+- 2026-12-28 (the coordinator): part B now sits on `main` at 258164a, part A merged, on `feat/v0.1-m7-doctor-2`; its commits were cherry-picked in order from `feat/v0.1-m7-doctor` (9f8d670), which stays as it was.
+- 2026-12-28 (the coordinator): the ci.yml gate fix and #76 go in with the M9 release PR, so S8 must not repeat them. S8's own `e2e` job stays in S8.
 
 ## Done
 
 - [x] S0: this memory, and question D's answers in `docs/ROADMAP.md` and `docs/decisions.md`.
 
-- [x] S1: the skill rules and `loadedText` in core (b678fe4); `locatedImports`, the lexer's reasons and token places (eed3c28); the finding, the exit code, `MemoryView`, the report's `doctor` member and the exported helpers (the commit that adds this line). `npm run check` green before each commit. No changeset yet: it comes with the command (S6).
+- [x] S1: the skill rules and `loadedText` in core (a2144ab); `locatedImports`, the lexer's reasons and token places (0dc1266); the finding, the exit code, `MemoryView`, the report's `doctor` member and the exported helpers (the commit that adds this line). `npm run check` green before each commit. No changeset yet: it comes with the command (S6).
 
-- [x] S1 review fixes (0b1fe33): `FolderAbove.home`, `FolderView.listing`, `ProjectWalk.unread`, an import's `offset`, and no import given another's place.
+- [x] S1 review fixes (895bcd5): `FolderAbove.home`, `FolderView.listing`, `ProjectWalk.unread`, an import's `offset`, and no import given another's place.
 
-- [x] S2: `doctorView(rootReal, home)` in `src/cli/doctor-view.ts`, with `doctor-lookup.ts` and `doctor-walk.ts` (ecea006). Nothing in the CLI imports it before S6, so the tarball does not show its size yet (S1 and S2 add about 7.5 kB, gzipped, without JSDoc).
+- [x] S2: `doctorView(rootReal, home)` in `src/cli/doctor-view.ts`, with `doctor-lookup.ts` and `doctor-walk.ts` (362e6ec). Nothing in the CLI imports it before S6, so the tarball does not show its size yet (S1 and S2 add about 7.5 kB, gzipped, without JSDoc).
 
-- [x] S2 review fixes: git from no `node_modules` or enclosing repository (8f43d1d), ignore answers path by path, and the home folder by inode with files checked once open.
+- [x] S2 review fixes: git from no `node_modules` or enclosing repository (a2b355b), ignore answers path by path, and the home folder by inode with files checked once open.
+
+- [x] Moved onto merged part A; uninstall and update name a file whose search was incomplete beside the ones they found (the commit before the one that adds this line).
 
 ## Next step
 
@@ -54,6 +58,7 @@ For S3 to S6, from the S2 reviews:
 - S3 and S4 gather their paths and call `ignored` once: each call starts git (20 calls took 249 ms, one call with 20 paths 12 ms).
 - `read` serves any file of the project. A rule must not read a `.env`-style or secret-like name (`src/core/targets.ts`, `src/core/imports.ts`), and no finding may quote a file's contents.
 - S5 looks for `claude` with `findProgram`, which leaves out every `node_modules` but not the enclosing repository: pass `repositoryRoot(root) ?? root` as its project.
+- S5, from part A's last fixes: `safetyGaps` has four causes, `removed`, `missing`, `disabled` and `changed`, and doctor words each; `readSnapshot` always holds `.claude/settings.local.json`, which the kit never owns, so it is no drift and its text is never quoted; hook bundles that a registration keeps have their reasons in `HELD_REASONS` (`src/core/ownable.ts`); a retired file or entry is not drift.
 
 S3 of #42: `src/core/doctor/load-graph.ts`, `line-map.ts`, `fix-text.ts` and `memory-checks.ts` (MEM-01 to MEM-08 and MEM-19), on `MemoryView`. Build the line mapping on `visitPlaced` and `linesAt` (`src/core/token-places.ts`) rather than searching again. The tarball has about 50 kB to spare since the CLI bundle drops JSDoc.
 
