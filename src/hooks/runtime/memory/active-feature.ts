@@ -52,8 +52,18 @@ function memoryInProgress(
   return IN_PROGRESS.test(text) ? { name, file, text, foundBy } : undefined;
 }
 
+// A path is absent too when a folder above it is a file, for which `throwIfNoEntry: false` still throws ENOTDIR.
+function unlessAbsent<T>(read: () => T, absent: T): T {
+  try {
+    return read();
+  } catch (error) {
+    if (ABSENT.has((error as NodeJS.ErrnoException).code ?? '')) return absent;
+    throw error;
+  }
+}
+
 function isRealFolder(folder: string): boolean {
-  return lstatSync(folder, { throwIfNoEntry: false })?.isDirectory() === true;
+  return unlessAbsent(() => lstatSync(folder).isDirectory(), false);
 }
 
 // The pointer counts only as one feature name, never a path, and only for a real folder in a real docs/features, as
@@ -70,15 +80,10 @@ function pointedFeature(projectDir: string): FeatureMemory | undefined {
 // in `_template`, which says `Status: in progress` too, never counts. A Stop with no pointer scans, so at most 200.
 function featureFolders(projectDir: string): string[] {
   const root = path.join(projectDir, ...FEATURES.split('/'));
-  try {
-    if (!isRealFolder(root)) return [];
-    const names = readdirSync(root).filter((name) => FEATURE_NAME.test(name));
-    const first = names.sort(compareText).slice(0, MAX_SCANNED_FOLDERS);
-    return first.filter((name) => isRealFolder(path.join(root, name)));
-  } catch (error) {
-    if (ABSENT.has((error as NodeJS.ErrnoException).code ?? '')) return [];
-    throw error;
-  }
+  if (!isRealFolder(root)) return [];
+  const names = unlessAbsent(() => readdirSync(root), []).filter((name) => FEATURE_NAME.test(name));
+  const first = names.sort(compareText).slice(0, MAX_SCANNED_FOLDERS);
+  return first.filter((name) => isRealFolder(path.join(root, name)));
 }
 
 // The status line tops a memory, so the scan reads only the head of each.

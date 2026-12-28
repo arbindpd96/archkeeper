@@ -109,6 +109,15 @@ describe('the feature names the memory hooks take (#45)', () => {
       expect(performance.now() - start).toBeLessThan(1_000);
     }
   });
+
+  it.each(['docs', 'docs/features', 'docs/features/login'])(
+    'finds no feature, and does not throw, when %s is a file',
+    (file) => {
+      const dir = tempDir();
+      writeFiles(dir, { [file]: 'A file.\n', [IGNORE_ALL]: '*\n', [POINTER]: 'login\n' });
+      expect(found(dir)).toEqual([]);
+    },
+  );
 });
 
 describe.skipIf(!canSymlink())('the pointer and symlinks inside the project (ADR-0015)', () => {
