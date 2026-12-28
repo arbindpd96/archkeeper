@@ -5,14 +5,17 @@ import { escapeUnprintable } from '../text.js';
 
 const MAX_SHOWN = 200;
 
+function safe(text: string): string {
+  return findSecret(text) === undefined ? escapeUnprintable(text) : '(a name that looks like a secret)';
+}
+
 /**
  * A path or word as a finding prints it: on one line, with what a terminal could act on or hide escaped, cut when
- * longer than `most`, and never one that looks like a secret.
+ * long, and never one that looks like a secret.
  */
-export function shown(text: string, most = MAX_SHOWN): string {
-  if (findSecret(text) !== undefined) return '(a name that looks like a secret)';
-  const plain = escapeUnprintable(text);
-  return plain.length > most ? `${plain.slice(0, most)}…` : plain;
+export function shown(text: string): string {
+  const plain = safe(text);
+  return plain.length > MAX_SHOWN ? `${plain.slice(0, MAX_SHOWN)}…` : plain;
 }
 
 function pathFrom(folder: string, target: string): string {
@@ -43,5 +46,5 @@ export function importAdvice(importer: string, target: string, before: string, a
   const written = importText(importer, target);
   return written === undefined
     ? `rename ${shown(target)}, whose name no import can spell, and import it by the new name.`
-    : `${before}${shown(written, Infinity)}${after}`;
+    : `${before}${safe(written)}${after}`;
 }

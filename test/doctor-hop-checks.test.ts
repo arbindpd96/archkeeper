@@ -1,4 +1,4 @@
-import { symlinkSync } from 'node:fs';
+import { realpathSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { doctorView } from '../src/cli/doctor-view.js';
@@ -47,6 +47,18 @@ describe('MEM-05, an import past the fourth hop', () => {
     expect(seen({ ...CHAIN, ...files }).filter((one) => one.startsWith('MEM-05'))).toEqual([
       `MEM-05 info 4.md:${'4.md' in files ? '1' : '3'}`,
     ]);
+  });
+
+  it('is unsure past a file that is not UTF-8, but not past one Claude Code skips for its size', () => {
+    const root = realTemp({ ...CHAIN, '2.md': '@3.md\n\n@odd.md\n', 'odd.md': '' });
+    writeFileSync(path.join(root, 'odd.md'), Buffer.from([0x61, 0xe9, 0x0a]));
+    expect(findingsAt(root).map(line)).toEqual(['MEM-05 info 4.md:3', 'MEM-19 info odd.md:-']);
+    truncateSync(path.join(root, 'odd.md'), 4_194_305);
+    expect(findingsAt(root).map(line)).toEqual(['MEM-05 error 4.md:3', 'MEM-11 error odd.md:-']);
+  });
+
+  it('is the only finding on the imports of a file at the fourth hop, none of which load', () => {
+    expect(seen({ ...CHAIN, '4.md': '@5.md\n\n@./gone.md\n' })).toEqual(['MEM-05 error 4.md:1']);
   });
 
   it('is only information when the walk stopped at its cap', () => {
@@ -115,5 +127,14 @@ describe('memory files above the project (#42)', () => {
     const files = { 'AGENTS.md': '@./gone.md\n' };
     expect(findingsAt(app({}, files)).map(line)).toEqual(['MEM-01 warn AGENTS.md:1']);
     expect(findingsAt(app({ 'CLAUDE.md': 'Top.\n' }, files))).toEqual([]);
+  });
+
+  it("do not count the user's own .claude/CLAUDE.md in a home folder that is a repository", () => {
+    const root = realpathSync.native(
+      app({ '.claude/CLAUDE.md': 'Mine.\n' }, { 'AGENTS.md': '@./gone.md\n' }),
+    );
+    const inHome = memoryFindings(doctorView(root, path.join(root, '../..')));
+    expect(inHome.map(line)).toEqual(['MEM-01 warn AGENTS.md:1']);
+    expect(findingsAt(root)).toEqual([]);
   });
 });

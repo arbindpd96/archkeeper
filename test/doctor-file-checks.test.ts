@@ -22,6 +22,7 @@ describe('MEM-08, a memory file Claude Code skips', () => {
     expect(seen({ '.claude/rules/r.md': '---\npaths: "a"\n---\n@./x\0.md\n' })).toEqual([
       'MEM-08 warn .claude/rules/r.md:4',
     ]);
+    expect(seen({ '.claude/rules/r.md': '@./x\0.md\n' })).toEqual(['MEM-08 error .claude/rules/r.md:1']);
   });
 
   it('is a warning for a paths value that nests itself', () => {

@@ -60,6 +60,20 @@ describe('MEM-03, an import where Claude Code reads none', () => {
     expect(seen({ 'CLAUDE.md': '`@AGENTS.md`\n', 'AGENTS.md': '' })).toEqual(['MEM-03 warn CLAUDE.md:1']);
   });
 
+  it('says nothing of a rule that loads in every session, also for a paths value that is no YAML', () => {
+    const memory = { 'CLAUDE.md': '`@.claude/rules/r.md`\n' };
+    expect(seen({ ...memory, '.claude/rules/r.md': 'Rule.\n' })).toEqual([]);
+    expect(seen({ ...memory, '.claude/rules/r.md': '---\npaths: **/*.py\n---\n' })).toEqual([]);
+    expect(seen({ ...memory, '.claude/rules/r.md': '---\npaths: "**/*.py"\n---\n' })).toEqual([
+      'MEM-03 info CLAUDE.md:1',
+    ]);
+  });
+
+  it('leaves out every word of an import whose own place was not found', () => {
+    const unplaced = { path: 'a.md', raw: '@a.md', line: 1, offset: undefined };
+    expect(unreadWords('"@a.md" and "@b.md"\n', [unplaced]).map((word) => word.path)).toEqual(['b.md']);
+  });
+
   it('never points at a private file', () => {
     expect(seen({ 'CLAUDE.md': '`@./settings.local.json`\n', 'settings.local.json': '{}' })).toEqual([]);
   });
