@@ -5,6 +5,8 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   statSync,
@@ -151,13 +153,18 @@ export class Runner {
     });
   }
 
-  /** Packs the package in `folder` as a release does, without running its scripts. */
+  /**
+   * Packs the package in `folder` as a release does. npm 10 runs `prepare` even with `--ignore-scripts` and prints what
+   * it says before its own JSON, so the tarball is found in a folder of its own, not read from the output.
+   */
   async pack(folder: string): Promise<Packed> {
-    const destination = path.join(this.work, 'tarballs');
-    mkdirSync(destination, { recursive: true });
-    const args = ['pack', '--ignore-scripts', '--json', '--pack-destination', destination];
-    const packed = JSON.parse(await this.npm(args, folder)) as { filename: string }[];
-    const tarball = path.join(destination, packed[0]?.filename ?? '');
+    const destination = mkdtempSync(path.join(this.work, 'tarball-'));
+    await this.npm(['pack', '--ignore-scripts', '--pack-destination', destination], folder);
+    const [name, ...more] = readdirSync(destination);
+    if (name === undefined || more.length > 0) {
+      throw new Error(`npm pack left no single file in ${destination}`);
+    }
+    const tarball = path.join(destination, name);
     return { tarball, bytes: statSync(tarball).size };
   }
 
