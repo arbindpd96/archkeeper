@@ -133,9 +133,11 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 
 - [x] S5 fixes: the 14 findings of the S5 check and its nits, on `fix/v0.1-m7-doctor-s5` (7bb9311 to d3cde15). 5 of the 6 guards that no test caught have one now, and the sixth is gone.
 
+- [x] S7, the tape: `docs/media/tapes/doctor.tape` shows a missing import found and fixed. `test/doctor-tape.test.ts` plays it, and shares `test/tape-player.ts` with the lifecycle tape's test. A tape broken in four ways fails all four tests.
+
 ## Next step
 
-The rest of S7, as `m7b-plan.md` says: `docs/media/tapes/doctor.tape` with its test and the README Doctor section. Then the first CI run of the e2e, and S9 (the final reviews). `doctor` changes from `internal: true` to a `demo` once `doctor.gif` is committed. Watch the tarball: it is 295.0 kB with the S5 fixes in it, S7 adds an estimated 0.5 to 1 kB (the README), and CI measures about 1.4 kB more than this machine, so it must stay at 297.5 kB or less here.
+S9, the final reviews of PR #127, which holds S1 to S8. Then a short README Doctor section, once PR #130 (the README rewrite) is on `main`. The maintainer pulls and commits `doctor.gif` from a `demo-gifs` run, and `doctor` changes from `internal: true` to a `demo` with it. Watch the tarball: it is 295.0 kB, the README section adds an estimated 0.5 to 1 kB, and CI measures about 1.4 kB more than this machine, so it must stay at 297 kB or less here.
 
 For later changes to the checks, from the reviews:
 

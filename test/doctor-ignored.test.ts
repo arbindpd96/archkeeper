@@ -271,14 +271,15 @@ describe('git started by the view', () => {
     const evil = `#!/bin/sh\ntouch '${marker}'\n`;
     const repo = tempRepo({ '.gitignore': 'tmp/\n', '.gitattributes': '* diff=evil filter=evil\n' });
     const hooks = ['post-index-change', 'pre-commit', 'fsmonitor-watchman', 'reference-transaction'];
+    const keys = ['core.fsmonitor', 'core.pager', 'pager.check-ignore', 'core.sshCommand', 'core.editor'];
+    for (const key of [...keys, 'diff.evil.textconv', 'credential.helper', 'alias.check-ignore']) {
+      git(repo, 'config', key, key.startsWith('alias') ? `!touch '${marker}'` : `touch '${marker}'`);
+    }
+    // Written last: Windows takes a program from the current folder first, so the test's own git would be this one.
     writeFiles(repo, { git: evil, 'git.exe': evil, 'tmp/a': '' });
     writeFiles(path.join(repo, '.git/hooks'), Object.fromEntries(hooks.map((name) => [name, evil])));
     for (const name of ['git', 'git.exe', ...hooks.map((hook) => `.git/hooks/${hook}`)]) {
       chmodSync(path.join(repo, name), 0o755);
-    }
-    const keys = ['core.fsmonitor', 'core.pager', 'pager.check-ignore', 'core.sshCommand', 'core.editor'];
-    for (const key of [...keys, 'diff.evil.textconv', 'credential.helper', 'alias.check-ignore']) {
-      git(repo, 'config', key, key.startsWith('alias') ? `!touch '${marker}'` : `touch '${marker}'`);
     }
     stubEnv('PATH', ['', '.', repo, process.env.PATH ?? ''].join(path.delimiter));
     const view = viewOf(repo);

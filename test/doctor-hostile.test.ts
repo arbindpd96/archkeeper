@@ -6,6 +6,7 @@ import { lexedTokens } from '../src/core/bounded-lexer.js';
 import { importText, shown } from '../src/core/doctor/fix-text.js';
 import { unclosedBlock, unreadWords } from '../src/core/doctor/line-map.js';
 import { memoryFindings } from '../src/core/doctor/memory-checks.js';
+import type { RealPath } from '../src/core/doctor/view.js';
 import { findingsAt, findingsIn, line, seen } from './doctor-projects.js';
 import { canSymlink, realTemp } from './helpers.js';
 
@@ -74,8 +75,10 @@ describe('memory files made to break doctor (#42)', () => {
     const view = doctorView(realTemp({ ...files, 'src/a.ts': '' }), realTemp());
     const walked = { files: names.map((name) => `src/${name}`), capped: false, unread: [] };
     const list = (folder: string): readonly string[] => (folder === 'src' ? names : view.list(folder));
+    // Ten thousand look-ups on disk take Windows seconds, so what is not there is answered here: only the checks are timed.
+    const real = (file: string): RealPath => (file.includes('gone-') ? { kind: 'missing' } : view.real(file));
     const start = performance.now();
-    memoryFindings({ ...view, list, walk: () => walked });
+    memoryFindings({ ...view, real, list, walk: () => walked, above: () => [] });
     expect(performance.now() - start).toBeLessThan(3_000);
   });
 
