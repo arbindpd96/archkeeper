@@ -1,0 +1,117 @@
+import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterAll } from 'vitest';
+import type { Session } from '../src/cli/context.js';
+import { doctorInstall, type InstallReport } from '../src/cli/doctor-install.js';
+import type { Programs } from '../src/cli/doctor-programs.js';
+import { doctorView } from '../src/cli/doctor-view.js';
+import { trackedFolders } from '../src/cli/git-state.js';
+import { BRAND } from '../src/core/brand.js';
+import type { DoctorFinding } from '../src/core/doctor/finding.js';
+import { fixtureCopy, git, realTemp, tempDir } from './helpers.js';
+import { INFO, KIT, runInit } from './init-helpers.js';
+
+export const LOCK = `${BRAND.stateDir}/lock.json`;
+export const CONFIG = `${BRAND.stateDir}/config.json`;
+export const SETTINGS = '.claude/settings.json';
+export const GUARD = `${BRAND.hookDir}/guard-bash.mjs`;
+export const WHY = '.claude/skills/why/SKILL.md';
+
+/** What a test's install checks run with besides the project. */
+export interface InstallSetup {
+  readonly programs?: Partial<Programs>;
+  /** The running kit's version, that of init by default. */
+  readonly version?: string;
+  readonly catalog?: typeof KIT;
+}
+
+/** Programs that all answer as they should, with each script whose self-test was asked for. */
+export function calmPrograms(): Programs & { readonly tested: string[] } {
+  const tested: string[] = [];
+  return {
+    tested,
+    version: (name) => (name === 'node' ? '24.4.1' : '2.1.283'),
+    selfTest: (script) => {
+      tested.push(script);
+      return 0;
+    },
+  };
+}
+
+function unused(): never {
+  throw new Error('doctor must not use this');
+}
+
+function sessionOf({ version, catalog }: InstallSetup): Session {
+  return {
+    context: {
+      output: { stdout: unused, stderr: unused },
+      readInfo: unused,
+      loadKit: unused,
+      brand: BRAND,
+      cwd: '/',
+      home: '/nowhere',
+      interactive: false,
+      prompter: { select: unused, confirm: unused },
+      gitState: unused,
+      trackedFiles: unused,
+      trackedFolders,
+    },
+    info: { ...INFO, version: version ?? INFO.version },
+    catalog: catalog ?? KIT,
+    flags: () => ({}),
+    finish: unused,
+  };
+}
+
+/** What the install checks give for a project, with stand-ins for the programs they start. */
+export function installAt(dir: string, setup: InstallSetup = {}): InstallReport {
+  const rootReal = realpathSync.native(dir);
+  const programs = { ...calmPrograms(), ...setup.programs };
+  const view = doctorView(rootReal, realTemp());
+  return doctorInstall(sessionOf(setup), { root: dir, rootReal, view, programs });
+}
+
+/** `id severity file:line` of each finding of the install checks. */
+export function installRows(dir: string, setup: InstallSetup = {}): string[] {
+  return installAt(dir, setup).findings.map(rowOf);
+}
+
+export function rowOf({ id, severity, file, line }: DoctorFinding): string {
+  return `${id} ${severity} ${file ?? '-'}:${String(line ?? '-')}`;
+}
+
+/** The one finding of a check; throws when it gave none or several. */
+export function onlyFinding(dir: string, id: string, setup: InstallSetup = {}): DoctorFinding {
+  const { findings } = installAt(dir, setup);
+  const [found, ...more] = findings.filter((one) => one.id === id);
+  if (found === undefined || more.length > 0) {
+    throw new Error(`expected one ${id}, got: ${findings.map(rowOf).join(', ')}`);
+  }
+  return found;
+}
+
+let made: string | undefined;
+
+afterAll(() => {
+  if (made !== undefined) rmSync(made, { recursive: true, force: true });
+  made = undefined;
+});
+
+async function template(): Promise<string> {
+  const { dir } = fixtureCopy('ts-app');
+  await runInit(dir, ['--yes'], { brand: BRAND });
+  git(dir, 'init', '-q');
+  const kept = mkdtempSync(path.join(tmpdir(), `${BRAND.npmName}-installed-`));
+  cpSync(dir, kept, { recursive: true });
+  return kept;
+}
+
+/** A copy of examples/ts-app after init, in a git repository of its own; init runs once for each test file. */
+export async function installed(): Promise<string> {
+  made ??= await template();
+  const dir = path.join(tempDir(), 'my project é');
+  cpSync(made, dir, { recursive: true });
+  return dir;
+}

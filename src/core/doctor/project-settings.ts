@@ -14,15 +14,19 @@ export interface ProjectSettings {
   readonly lineOf: (...key: readonly string[]) => number | undefined;
 }
 
-function textOf(view: MemoryView, file: string): string | undefined {
+/** A JSON file's text with LF line ends and no byte-order mark, or undefined when doctor may not or cannot read it. */
+export function textOf(view: MemoryView, file: string): string | undefined {
   const real = view.real(file);
   if (real.kind !== 'file' || (real.path !== file && isPrivatePath(real.path))) return undefined;
   const text = view.read(file);
   return text === undefined ? undefined : toLf(text).replace(/^\ufeff/, '');
 }
 
-// The parser calls itself for each nested value, so a file nested deep enough overflows the stack.
-function treeOf(text: string): Node | undefined {
+/**
+ * A JSON text as Claude Code reads its settings, comments allowed. The parser calls itself for each nested value, so
+ * a file nested deep enough overflows the stack, and gives undefined.
+ */
+export function treeOf(text: string): Node | undefined {
   try {
     return parseTree(text, [], { allowTrailingComma: true });
   } catch (error) {

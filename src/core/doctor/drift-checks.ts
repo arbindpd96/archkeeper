@@ -1,0 +1,177 @@
+import { contentHash } from '../hash.js';
+import { entryHash, findEntry } from '../json-entries.js';
+import { entryKey } from '../json-keys.js';
+import { lenientRoot } from '../json.js';
+import type { BlockEntry } from '../lock.js';
+import { skillProblems } from '../skill-rules.js';
+import { shown } from './fix-text.js';
+import type { Found, Install } from './install.js';
+import { kitBlocks, UPDATE } from './kit-fix.js';
+
+/** What of the kit's text at one path is gone or changed; an empty name stands for the whole file. */
+interface Drift {
+  readonly path: string;
+  readonly gone: readonly string[];
+  readonly edited: readonly string[];
+}
+
+const NAMED = 3;
+
+function driftOf(path: string, entries: Iterable<readonly [string, boolean | undefined]>): Drift {
+  const all = [...entries];
+  const named = (state: boolean | undefined): string[] =>
+    all.filter(([, same]) => same === state).map(([name]) => name);
+  return { path, gone: named(undefined), edited: named(false) };
+}
+
+/** Whether text is what the kit wrote or offered, or undefined when it is gone. */
+function isKits({ base, pending }: BlockEntry, hash: string | undefined): boolean | undefined {
+  if (base === null) return true;
+  return hash === undefined ? undefined : hash === base || hash === pending;
+}
+
+function fileDrift({ lock, state }: Install): Drift[] {
+  return [...lock.files].map(([path, entry]) => {
+    const found = state(path);
+    if (found === undefined) return driftOf(path, [['', isKits(entry, undefined)]]);
+    if (entry.strategy === 'create-only') return driftOf(path, []);
+    return driftOf(path, [['', isKits(entry, found.kind === 'file' ? contentHash(found.content) : '')]]);
+  });
+}
+
+function blockDrift({ lock, state, tree }: Install): Drift[] {
+  return [...lock.blocks].map(([path, entries]) => {
+    const found = state(path);
+    if (found === undefined) return driftOf(path, [['', undefined]]);
+    if (found.kind !== 'file') return driftOf(path, [['', false]]);
+    const hashes = new Map(kitBlocks(path, found.content).map(({ id, hash }) => [id, hash]));
+    const written = new Set(tree.get(path)?.map(({ blockId }) => blockId));
+    return driftOf(
+      path,
+      [...entries]
+        .filter(([id]) => written.has(id))
+        .map(([id, entry]) => [id, isKits(entry, hashes.get(id))] as const),
+    );
+  });
+}
+
+function jsonDrift({ lock, state, gaps, tree }: Install): Drift[] {
+  const told = new Set(gaps.map(({ key }) => key));
+  return [...lock.json].map(([path, keys]) => {
+    const found = state(path);
+    if (found === undefined) return driftOf(path, [['', undefined]]);
+    const root = found.kind === 'file' ? lenientRoot(found.content) : undefined;
+    if (root === undefined) return driftOf(path, [['', false]]);
+    const written = new Set(tree.get(path)?.flatMap((entry) => entry.keys ?? []));
+    const entries = [...keys].filter(([key]) => written.has(key) && !told.has(key));
+    return driftOf(
+      path,
+      entries.map(([key, base]) => {
+        const entry = findEntry(root, entryKey(key), base);
+        return [key, isKits({ base }, entry && entryHash(entry.node))] as const;
+      }),
+    );
+  });
+}
+
+function names(entries: readonly string[]): string {
+  const more = entries.length > NAMED ? ` and ${String(entries.length - NAMED)} more` : '';
+  return entries.slice(0, NAMED).map(shown).join(', ') + more;
+}
+
+function gone(file: string, entries: readonly string[]): Found {
+  const whole = entries[0] === '';
+  return {
+    id: 'INS-05',
+    severity: 'warn',
+    file,
+    line: null,
+    problem: whole
+      ? 'the lock lists this file, but it is gone.'
+      : `the lock lists ${names(entries)}, but this file no longer holds that.`,
+    why: 'the lock and the project disagree until update has recorded the removal.',
+    fix: `run ${UPDATE} to record that you removed it, or ${UPDATE} --restore ${shown(file)} to put it back.`,
+  };
+}
+
+function edited(file: string, entries: readonly string[]): Found {
+  const what = entries[0] === '' ? 'this file' : names(entries);
+  return {
+    id: 'INS-05',
+    severity: 'info',
+    file,
+    line: null,
+    problem: `${what} is not as the kit wrote it.`,
+    why: 'update keeps your version, so you do not get the kit’s later changes to it by themselves.',
+    fix: `nothing is required; to take the kit's version, delete yours and run ${UPDATE} --restore ${shown(file)}.`,
+  };
+}
+
+function unowned({ lock, ownable }: Install, lockFile: string): Found[] {
+  const paths = [...lock.files.keys(), ...lock.blocks.keys(), ...lock.json.keys()];
+  const entries = (path: string): string[] => [
+    ...(lock.blocks.get(path)?.keys() ?? []),
+    ...(lock.json.get(path)?.keys() ?? []),
+  ];
+  const strange = [...new Set(paths)].filter(
+    (path) => !ownable(path) && !entries(path).some((entry) => ownable(path, entry)),
+  );
+  if (strange.length === 0) return [];
+  return [
+    {
+      id: 'INS-05',
+      severity: 'info',
+      file: lockFile,
+      line: null,
+      problem: `the lock lists ${names(strange)}, which no module of this kit writes, so doctor did not check it.`,
+      why: 'another version of the kit may have written it, or someone changed the lock by hand.',
+      fix: 'compare lock.json with its history in git.',
+    },
+  ];
+}
+
+/**
+ * INS-05: where the project and the lock disagree, a path at a time: what is gone, and what the user changed. A file
+ * the kit retired is no drift, nor is what `reported` or a safety gap covers, nor a path no module could own.
+ */
+export function driftFindings(install: Install, reported: ReadonlySet<string>, lockFile: string): Found[] {
+  const { tree } = install;
+  const all = [...fileDrift(install), ...blockDrift(install), ...jsonDrift(install)];
+  const found = all
+    .filter(({ path }) => tree.has(path) && !reported.has(path))
+    .flatMap(({ path, gone: missing, edited: other }) => [
+      ...(missing.length > 0 ? [gone(path, missing)] : []),
+      ...(other.length > 0 ? [edited(path, other)] : []),
+    ]);
+  return [...found, ...unowned(install, lockFile)];
+}
+
+function skillFinding(file: string, isBase: boolean, isBroken: boolean): Found {
+  const fix = isBase ? `run ${UPDATE}` : `delete it and run ${UPDATE} --restore ${shown(file)}`;
+  return {
+    id: 'INS-09',
+    severity: 'warn',
+    file,
+    line: null,
+    problem: isBroken
+      ? 'this kit skill was changed, and now has frontmatter or a command that the kit allows in no skill.'
+      : 'the lock says the kit wrote this skill, but this version of the kit writes another text.',
+    why: 'Claude follows this text, and its frontmatter can let commands run without asking.',
+    fix: `see in git who changed it, then ${fix}.`,
+  };
+}
+
+/** INS-09: a kit skill that breaks the kit's own rules for skills, or that the lock vouches for and the kit does not write. */
+export function skillFindings({ lock, state, tree, running }: Install): Found[] {
+  const skills = [...lock.files].filter(([file, { base }]) => file.endsWith('/SKILL.md') && base !== null);
+  return skills.flatMap(([file, { base }]): Found[] => {
+    const [kit] = tree.get(file) ?? [];
+    const found = state(file);
+    if (kit === undefined || found?.kind !== 'file') return [];
+    const hash = contentHash(found.content);
+    if (hash === contentHash(kit.content)) return [];
+    const isBroken = skillProblems(found.content).length > 0;
+    const isMoved = hash === base && lock.kit.version === running;
+    return isBroken || isMoved ? [skillFinding(file, hash === base, isBroken)] : [];
+  });
+}
