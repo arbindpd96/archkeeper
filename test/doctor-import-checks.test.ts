@@ -1,6 +1,8 @@
 import { symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { doctorView } from '../src/cli/doctor-view.js';
+import { memoryFindings } from '../src/core/doctor/memory-checks.js';
 import { findingsAt, findingsIn, line, seen } from './doctor-projects.js';
 import { canSymlink, foldsCase, realTemp, tempRepo, writeFiles } from './helpers.js';
 
@@ -173,5 +175,29 @@ describe('MEM-19, an import doctor does not follow', () => {
       '.claude/settings.local.json': '{"a": 1}',
     };
     expect(seen(files)).toEqual(['MEM-19 info CLAUDE.md:1']);
+  });
+
+  it.each([
+    'secrets.json',
+    'config/credentials.yaml',
+    'secrets/notes.md',
+    'id_rsa',
+    '.npmrc',
+    'certs/Server.PEM',
+  ])('is one of %s, whose name holds secrets, which is never opened', (name) => {
+    const root = realTemp({ 'CLAUDE.md': `@${name}\n`, [name]: '@./gone.md\n' });
+    const view = doctorView(root, realTemp());
+    const opened: string[] = [];
+    const bytes: typeof view.bytes = (file) => {
+      opened.push(file);
+      return view.bytes(file);
+    };
+    expect(memoryFindings({ ...view, bytes }).map(line)).toEqual(['MEM-19 info CLAUDE.md:1']);
+    expect(new Set(opened)).toEqual(new Set(['CLAUDE.md']));
+  });
+
+  it('is not one of a file that only writes about secrets', () => {
+    const files = { 'CLAUDE.md': '@docs/secrets.md\n', 'docs/secrets.md': '@./gone.md\n' };
+    expect(seen(files)).toEqual(['MEM-01 error docs/secrets.md:1']);
   });
 });

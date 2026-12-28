@@ -27,6 +27,9 @@ export type FindTarget = (importer: string, path: string) => Target;
 
 const TEXT_NAME =
   /\.(?:mdx?|markdown|txt|rst|adoc|json[c5]?|ya?ml|toml|ini|[cm]?[jt]sx?|py|sh|bash|zsh|rb|go|rs|java|kt|swift|cs|php|sql|html|css|xml|csv)$/i;
+// Names that hold keys or passwords. Only doctor leaves them out: init may still map a project that has them.
+const SECRET_NAME =
+  /^\.?(?:secrets?|credentials?)(?:\.(?:json|ya?ml|toml|ini|txt|csv))?$|^\.(?:npmrc|netrc|pypirc|git-credentials|htpasswd)$|^id_(?:rsa|dsa|ecdsa|ed25519)$|\.(?:pem|key|p12|pfx|jks|keystore)$/;
 const OUTSIDE: Target = { kind: 'outside', path: '', named: '', misspelled: false };
 const PERSONAL_SETTINGS = LOCAL_SETTINGS_FILE.slice(LOCAL_SETTINGS_FILE.lastIndexOf('/') + 1);
 
@@ -41,8 +44,11 @@ export function looksLikeFile(path: string): boolean {
 
 /** Whether a path runs through a name that may hold secrets or personal settings, so doctor never reads it. */
 export function isPrivatePath(path: string): boolean {
-  if (foldedPath(lastName(path)) === PERSONAL_SETTINGS) return true;
-  return path.split('/').some((name) => isPrivateFileName(name) && foldedPath(name) !== 'claude.local.md');
+  const names = foldedPath(path).split('/');
+  if (names.at(-1) === PERSONAL_SETTINGS) return true;
+  return names.some(
+    (name) => SECRET_NAME.test(name) || (isPrivateFileName(name) && name !== 'claude.local.md'),
+  );
 }
 
 function isText(path: string): boolean {
