@@ -80,6 +80,7 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
   - "Neither config nor lock" means that nothing is at either path. State behind a link that leaves the project is INS-03, not a refusal.
   - `programsFor` is part of `CliContext`. The tests' `runDoctor` throws where a test gives no programs, and the one test of the real bin has an empty folder as PATH, so none starts `claude`.
   - After init on a project that had its own `why` skill, the sidecar init left is a warning (INS-06): init exits 2 for the same reason.
+- 2026-12-28 (S5's security check): INS-10 also reports a guard registration that only the lock vouches for (`vouched`), whatever version the lock names. Why: the lock is committed, so a matcher that never fires, with its hash moved along, passed as the kit's. After an upgrade that changes a registration it warns until `update` runs, as INS-08 does. update itself gives no such warning, since it writes that registration anew.
 
 ## Done
 

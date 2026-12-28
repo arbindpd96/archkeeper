@@ -31,6 +31,11 @@ export function gapWords(gap: SafetyGap, brand: Brand): readonly [problem: strin
         `${SETTINGS_FILE} registers ${what} otherwise than the kit writes it, so it may never run`,
         `undo that change, or delete that registration and run update --restore ${SETTINGS_FILE}; to turn the guard off on purpose, name it in ${optOut}, which also stops update from updating its bundle`,
       ];
+    case 'vouched':
+      return [
+        `${SETTINGS_FILE} registers ${what} as only the lock says the kit wrote it, not as this version writes it, so it may never run`,
+        `see in git who changed it and the lock, then run update, which writes it anew`,
+      ];
     case 'missing':
       return [
         `${SETTINGS_FILE} lacks ${what}`,
@@ -54,9 +59,11 @@ export function gapsIn(
   return safetyGaps({ safety, options: moduleOptions(planned.options, safety), settings, lock }, run.brand);
 }
 
-// Leaving the whole module out has its own warning.
+// Leaving the whole module out has its own warning. Only a --restore of another path leaves a registration that an
+// earlier kit wrote, which the next update writes anew.
 function gapWarnings(run: UpdateRun, planned: UpdatePlanned): string[] {
-  const gaps = gapsIn(run, planned, planned.settings, planned.plan.lock);
+  const all = gapsIn(run, planned, planned.settings, planned.plan.lock);
+  const gaps = all.filter(({ why }) => why !== 'vouched');
   return gaps.map((gap) => gapWords(gap, run.brand).join('; '));
 }
 
