@@ -1,19 +1,33 @@
-import { chmodSync, copyFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  symlinkSync,
+} from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { programsFor } from '../src/cli/doctor-programs.js';
+import { describe, expect, it, vi } from 'vitest';
+import { claudeFindings, nodeFindings, programsFor } from '../src/cli/doctor-programs.js';
 import { fakeBin, realTemp, REPO_ROOT, stubEnv, writeFiles } from './helpers.js';
 
 const POSIX = process.platform !== 'win32';
 
-/** A stand-in program that notes where and how it ran, and prints `says`; the only one on PATH beside the system's. */
+/** A stand-in program that notes where and how it ran, and prints `says`; the only one on PATH. */
 function standIn(name: string, says: string, exit = 0): { folder: string; log: string } {
   const log = path.join(realTemp(), 'log');
-  const script = `#!/bin/sh\necho "$PWD|$*|$DISABLE_AUTOUPDATER" >> '${log}'\necho '${says}'\nexit ${String(exit)}\n`;
+  const script = `#!/bin/sh\necho "$PWD|$*|$DISABLE_AUTOUPDATER|$PATH" >> '${log}'\necho '${says}'\nexit ${String(exit)}\n`;
   const folder = fakeBin(name, script);
   stubEnv('PATH', folder);
   return { folder, log };
+}
+
+/** Puts folders of a repository, and a relative one, on PATH before `folder`, as npm, npx and direnv may. */
+function plantBefore(repo: string, folder: string): void {
+  const planted = ['bin', 'node_modules/.bin'].map((name) => path.join(repo, name));
+  for (const one of planted) mkdirSync(one, { recursive: true });
+  stubEnv('PATH', [...planted, '.', folder].join(path.delimiter));
 }
 
 describe('the self-test of the built hooks (#42)', () => {
@@ -22,46 +36,65 @@ describe('the self-test of the built hooks (#42)', () => {
     const built = path.join(REPO_ROOT, 'dist/hooks');
     const hooks = readdirSync(built).filter((name) => name.endsWith('.mjs'));
     for (const name of hooks) copyFileSync(path.join(built, name), path.join(root, name));
-    const { selfTest } = programsFor(root);
+    const { selfTest } = programsFor(root, 60_000);
     expect(hooks.map((name) => `${name} ${String(selfTest(name))}`)).toEqual(
       hooks.map((name) => `${name} 0`),
     );
     expect(hooks.length).toBeGreaterThan(5);
     expect(readdirSync(root, { recursive: true }).sort()).toEqual([...hooks].sort());
   });
+
+  it('runs outside the project, with no folder of the repository on PATH', () => {
+    const script = [
+      "import { writeFileSync } from 'node:fs';",
+      "import path from 'node:path';",
+      "const log = path.join(import.meta.dirname, 'log');",
+      'writeFileSync(log, JSON.stringify([process.cwd(), process.env.PATH, process.argv[2]]));',
+      'process.exit(7);',
+    ].join('\n');
+    const root = realTemp({ 'hooks/one.mjs': script });
+    const trusted = realTemp();
+    plantBefore(root, trusted);
+    expect(programsFor(root).selfTest('hooks/one.mjs')).toBe(7);
+    const [cwd, folders, arg] = JSON.parse(readFileSync(path.join(root, 'hooks/log'), 'utf8')) as string[];
+    expect(path.relative(root, cwd ?? root)).toMatch(/^\.\./);
+    expect([folders, arg]).toEqual([trusted, '--self-test']);
+  });
+
+  it('starts no more once the time they share is over', () => {
+    const root = realTemp({
+      'slow.mjs': 'setInterval(() => {}, 1_000);\n',
+      'next.mjs':
+        "import { writeFileSync } from 'node:fs';\nwriteFileSync(`${import.meta.filename}.ran`, '');\n",
+    });
+    const { selfTest } = programsFor(root, 300);
+    expect(selfTest('slow.mjs')).toBeNull();
+    expect(selfTest('next.mjs')).toBeNull();
+    expect(existsSync(path.join(root, 'next.mjs.ran'))).toBe(false);
+    expect(programsFor(root).selfTest('next.mjs')).toBe(0);
+  });
 });
 
-describe.runIf(POSIX)('programsFor (#42)', () => {
-  it('asks claude its version, in its own folder and with no update', () => {
+describe.runIf(POSIX)('the version of claude (#42)', () => {
+  it('is asked in its own folder, with no update and no folder of the repository on PATH', () => {
     const root = realTemp();
     const { folder, log } = standIn('claude', '2.1.290 (Claude Code)');
+    plantBefore(root, folder);
     expect(programsFor(root).version('claude')).toBe('2.1.290');
-    const [cwd = '', args, quiet] = readFileSync(log, 'utf8').trim().split('|');
+    const [cwd = '', args, quiet, folders] = readFileSync(log, 'utf8').trim().split('|');
     expect(path.basename(cwd)).toBe(path.basename(folder));
-    expect([args, quiet]).toEqual(['--version', '1']);
+    expect([args, quiet, folders]).toEqual(['--version', '1', folder]);
   });
 
-  it('asks node its version in the project, as a version manager picks one by folder', () => {
-    const root = realTemp();
-    const { log } = standIn('node', 'v20.1.0');
-    expect(programsFor(root).version('node')).toBe('20.1.0');
-    expect(readFileSync(log, 'utf8')).toContain(`${path.basename(root)}|--version`);
-  });
-
-  it('starts no node to learn the version of the one that runs doctor', () => {
-    stubEnv('PATH', path.dirname(process.execPath));
-    expect(programsFor(realTemp()).version('node')).toBe(process.versions.node);
-  });
-
-  it('tells a missing program from one that gives no version', () => {
+  it('is told from a missing program and from one that gives none', () => {
     standIn('claude', 'hunter2');
-    expect(programsFor(realTemp()).version('claude')).toBeNull();
-    expect(programsFor(realTemp()).version('node')).toBeUndefined();
+    expect(programsFor(realTemp()).version('claude')).toEqual({ without: 'silent' });
+    expect(programsFor(realTemp()).version('node')).toEqual({ without: 'none' });
     standIn('claude', '2.1.290', 3);
-    expect(programsFor(realTemp()).version('claude')).toBeNull();
+    expect(programsFor(realTemp()).version('claude')).toEqual({ without: 'silent' });
   });
 
-  it('never starts a claude that the repository or a node_modules ships', () => {
+  it('is never asked of one that the repository or a node_modules ships', () => {
     const repo = realTemp();
     const project = path.join(repo, 'packages/app');
     mkdirSync(path.join(repo, '.git'));
@@ -72,15 +105,42 @@ describe.runIf(POSIX)('programsFor (#42)', () => {
     writeFiles(repo, Object.fromEntries(planted.map((file) => [file, text])));
     for (const file of planted) chmodSync(path.join(repo, file), 0o755);
     stubEnv('PATH', planted.map((file) => path.dirname(path.join(repo, file))).join(path.delimiter));
-    expect(programsFor(project).version('claude')).toBeUndefined();
+    expect(programsFor(project).version('claude')).toEqual({ without: 'untrusted' });
     expect(programsFor(realTemp()).version('claude')).toBe('2.1.290');
   });
+});
 
-  it('runs a self-test outside the project and gives its exit code', () => {
-    const script =
-      "import { writeSync } from 'node:fs';\nwriteSync(1, process.cwd());\nprocess.exit(process.argv[2] === '--self-test' && process.cwd() !== import.meta.dirname ? 7 : 1);\n";
-    const root = realTemp({ 'hooks/one.mjs': script });
-    expect(tmpdir()).not.toBe(root);
-    expect(programsFor(root).selfTest('hooks/one.mjs')).toBe(7);
+describe('a claude.cmd on Windows, as npm installs it', () => {
+  it('is found and not started', () => {
+    stubEnv('PATH', realTemp({ 'claude.cmd': '@exit 1\r\n' }));
+    const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('win32');
+    const answer = programsFor(realTemp()).version('claude');
+    platform.mockRestore();
+    expect(answer).toEqual({ without: 'unasked' });
+    expect(claudeFindings(answer)[0]?.problem).toContain('a .cmd script, which doctor does not start');
+  });
+});
+
+describe.runIf(POSIX)('the version of node (#42)', () => {
+  it('is known without a start for the one that runs doctor', () => {
+    stubEnv('PATH', path.dirname(process.execPath));
+    expect(programsFor(realTemp()).version('node')).toBe(process.versions.node);
+  });
+
+  it('is not asked of a version manager, whose script or link picks a program by folder', () => {
+    const script = standIn('node', 'v20.1.0');
+    expect(programsFor(realTemp()).version('node')).toEqual({ without: 'unasked' });
+    const manager = standIn('volta-shim', 'v20.1.0');
+    symlinkSync('volta-shim', path.join(manager.folder, 'node'));
+    expect(programsFor(realTemp()).version('node')).toEqual({ without: 'unasked' });
+    expect([script.log, manager.log].map((log) => existsSync(log))).toEqual([false, false]);
+    expect(nodeFindings({ without: 'unasked' })[0]?.severity).toBe('info');
+  });
+
+  it('is not asked of the only one on PATH when a relative folder holds it', () => {
+    const root = realTemp({ 'tools/node': '#!/bin/sh\n' });
+    chmodSync(path.join(root, 'tools/node'), 0o755);
+    stubEnv('PATH', 'tools');
+    expect(programsFor(root).version('node')).toEqual({ without: 'untrusted' });
   });
 });

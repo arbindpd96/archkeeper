@@ -1,6 +1,7 @@
 import { readdirSync, renameSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { NoVersion } from '../src/cli/doctor-programs.js';
 import { BRAND } from '../src/core/brand.js';
 import { contentHash } from '../src/core/hash.js';
 import { canSymlink, fixtureCopy, realTemp, writeFiles } from './helpers.js';
@@ -191,13 +192,17 @@ describe('the programs', () => {
 
   it('reports the versions of node and claude', async () => {
     const dir = await installed();
-    const rows = (node: string | null | undefined, claude: string | null | undefined): string[] =>
+    const rows = (node: string | NoVersion, claude: string | NoVersion): string[] =>
       installRows(dir, { programs: { ...none, version: (name) => (name === 'node' ? node : claude) } });
     expect(rows('20.1.0', '2.1.276')).toEqual(['INS-01 error -:-', 'INS-02 error -:-']);
-    expect(rows(undefined, '2.1.277')).toEqual(['INS-01 warn -:-', 'INS-02 warn -:-']);
-    expect(rows(null, null)).toEqual(['INS-01 info -:-', 'INS-02 info -:-']);
-    expect(rows('24.4.1', undefined)).toEqual(['INS-02 info -:-']);
+    expect(rows('24.4.1', '2.1.277')).toEqual(['INS-02 warn -:-']);
     expect(rows('26.0.0', '2.1.283')).toEqual([]);
+    const without = (why: NoVersion['without']): string[] => rows({ without: why }, { without: why });
+    expect(without('none')).toEqual(['INS-01 error -:-', 'INS-02 info -:-']);
+    expect(without('untrusted')).toEqual(['INS-01 warn -:-', 'INS-02 info -:-']);
+    for (const why of ['unasked', 'silent'] as const) {
+      expect(without(why)).toEqual(['INS-01 info -:-', 'INS-02 info -:-']);
+    }
   });
 });
 

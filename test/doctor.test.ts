@@ -248,12 +248,12 @@ describe('the bin, with the real hooks and stdin closed', () => {
     const { HOME: home = '' } = env;
     const quiet = withEnv({ HOME: home, USERPROFILE: home, PATH: realTemp() });
     const ran = runCliProcess(['doctor', '--json', '--cwd', dir], { env: quiet });
-    expect([ran.status, ran.stderr]).toEqual([0, '']);
-    expect(serious(reportOf(ran.stdout))).toEqual(['INS-01 warn -:-']);
+    expect([ran.status, ran.stderr]).toEqual([1, '']);
+    expect(serious(reportOf(ran.stdout))).toEqual(['INS-01 error -:-']);
     expect(treeOf(dir)).toEqual(before);
     expect(existsSync(local)).toBe(false);
     edit(dir, GUARD, (text) => `${text}\n// changed\n`);
     const changed = runCliProcess(['doctor', '--json', '--cwd', dir], { env: quiet });
-    expect(changed.status).toBe(1);
+    expect(serious(reportOf(changed.stdout))).toEqual(['INS-01 error -:-', `INS-08 error ${GUARD}:-`]);
   });
 });

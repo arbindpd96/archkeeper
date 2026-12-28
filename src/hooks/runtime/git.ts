@@ -18,8 +18,8 @@ export function repositoryRoot(folder: string): string | undefined {
   return parent === folder ? undefined : repositoryRoot(parent);
 }
 
-// Programs git starts come only from absolute PATH folders outside the repository too.
-function trustedPath(root: string): string {
+/** The PATH for a program such as git, which starts others: only absolute folders outside the repository `root`. */
+export function trustedPath(root: string): string {
   return absoluteFolders(process.env.PATH ?? '')
     .filter((entry) => {
       const real = realOrUndefined(entry) ?? root;
