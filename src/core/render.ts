@@ -13,7 +13,7 @@ import { markerIn, markerStyle } from './markers.js';
 import { findSecret } from './secrets.js';
 import { reservedTarget } from './targets.js';
 import { brandScope, renderTemplate, type TemplateScope, unsafeValue } from './template.js';
-import { asLfText, quoted } from './text.js';
+import { asLfText, quoted, UNPRINTABLE } from './text.js';
 import { whenMismatch } from './when.js';
 
 /** What a render depends on besides the modules and the brand: the stack, option values and template values. */
@@ -239,6 +239,45 @@ function checkValues(values: TemplateScope | undefined, brand: Brand): void {
   });
 }
 
+const MAX_OPTION_TEXT = 200;
+
+// Hidden text, an HTML comment that hides what follows it, or a very long line: none belongs in an option a person
+// reads in a file and Claude reads after them.
+function optionTextProblem(text: string): string | undefined {
+  if (new RegExp(`[${UNPRINTABLE}\\p{Default_Ignorable_Code_Point}]`, 'u').test(text)) {
+    return 'holds a character no one can see';
+  }
+  if (text.includes('<!--')) return 'opens an HTML comment';
+  return text.length > MAX_OPTION_TEXT ? `is longer than ${String(MAX_OPTION_TEXT)} characters` : undefined;
+}
+
+function checkOptionTexts(module: string, options: readonly (readonly [string, string])[]): void {
+  for (const [name, text] of options) {
+    const problem = optionTextProblem(text);
+    if (problem === undefined) continue;
+    const hint = `give options.${module}.${name} in the project config one short line of plain text`;
+    throw new RenderError({ file: 'template values', location: `options.${name}`, problem, hint });
+  }
+}
+
+// A template reads its own module's string options as `options.*`. A config can hold any text there, so each is
+// checked like every other value, and more strictly.
+function moduleScope(
+  kit: KitModule,
+  context: RenderContext,
+  scope: TemplateScope,
+  brand: Brand,
+): TemplateScope {
+  const strings = Object.entries(moduleOptions(context.options, kit.manifest)).filter(
+    (entry): entry is [string, string] => typeof entry[1] === 'string',
+  );
+  if (strings.length === 0) return scope;
+  const options = Object.fromEntries(strings);
+  checkValues({ options }, brand);
+  checkOptionTexts(kit.manifest.id, strings);
+  return { ...scope, options };
+}
+
 /**
  * Renders modules into a virtual tree of project paths (#20). The same modules, context and brand give the same
  * bytes on every run and OS and in any module order: output is LF, sorted, and reads no clock, path or
@@ -253,7 +292,9 @@ export function render(
 ): RenderTree {
   checkValues(context.values, brand);
   const scope: TemplateScope = { ...context.values, brand: brandScope(brand) };
-  const drafts = modules.flatMap((kit) => moduleDrafts({ kit, context, scope, brand }));
+  const drafts = modules.flatMap((kit) =>
+    moduleDrafts({ kit, context, scope: moduleScope(kit, context, scope, brand), brand }),
+  );
   const tree = collectEntries(drafts);
   refuseSecrets(tree);
   refuseImports(tree);
