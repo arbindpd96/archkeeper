@@ -35,10 +35,7 @@ export interface PlanContext {
    * plan may delete it (ADR-0014: the lock is untrusted). By default nothing outside the tree is deleted.
    */
   readonly ownable?: Ownable;
-  /**
-   * Files the plan keeps, though the kit no longer writes them, each with why: a registration may still run a hook
-   * script, or, through a link, the file is one the kit does write.
-   */
+  /** Hook scripts the plan keeps, though the kit no longer writes them, since a registration may still run them. */
   readonly held?: ReadonlyMap<string, string>;
   /** The files the project holds that a kit `.gitignore` block names: a block that ignores one stays (#41). */
   readonly ignored?: Ignored;

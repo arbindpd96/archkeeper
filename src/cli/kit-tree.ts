@@ -1,6 +1,7 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { withoutImportedBlocks, withoutRefusedImports } from '../core/import-blocks.js';
+import type { Lock } from '../core/lock.js';
 import type { RenderTree } from '../core/render.js';
 import { type InitRun, textAt } from './init-run.js';
 import { lstatOrUndefined } from './project-files.js';
@@ -39,24 +40,23 @@ function importRefusal(rootReal: string, target: string, file: string): string |
 }
 
 /**
- * Those of `files` the tree no longer holds that are, through a link in the project, the same file as one it does,
- * such as in `.agents/skills` linked to `.claude/skills`, each with why it stays: taking it out would take the other.
+ * The lock without the files the tree no longer holds that are, through a link in the project, the same file as one
+ * it does, such as in `.agents/skills` linked to `.claude/skills`: taking such a file out would take the other, whose
+ * own lock entry stands for both.
  */
-export function linkedCopies(
+export function withoutLinkedCopies<T extends Lock | undefined>(
   rootReal: string,
   tree: RenderTree,
-  files: Iterable<string>,
-): ReadonlyMap<string, string> {
-  const gone = [...files].filter((file) => !tree.has(file));
-  if (gone.length === 0) return new Map();
-  const kept = new Map([...tree.keys()].map((file) => [realRelative(rootReal, file), file]));
-  return new Map(
-    gone.flatMap((file) => {
-      const real = realRelative(rootReal, file);
-      const same = real === undefined ? undefined : kept.get(real);
-      return same === undefined ? [] : [[file, `it is the same file as ${same}, through a link`] as const];
-    }),
-  );
+  lock: T,
+): T {
+  const gone = [...(lock?.files.keys() ?? [])].filter((file) => !tree.has(file));
+  if (lock === undefined || gone.length === 0) return lock;
+  const kept = new Set([...tree.keys()].map((file) => realRelative(rootReal, file)));
+  const isCopy = (file: string): boolean => {
+    const real = realRelative(rootReal, file);
+    return !tree.has(file) && real !== undefined && kept.has(real);
+  };
+  return { ...lock, files: new Map([...lock.files].filter(([file]) => !isCopy(file))) };
 }
 
 /**

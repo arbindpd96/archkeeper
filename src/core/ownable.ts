@@ -221,6 +221,5 @@ export function planKeepingRegistered(
   const first = planInstall(tree, snapshot, lock, context);
   if (context.ownable === undefined) return first;
   const held = keepingRegisteredScripts(first, snapshot, context.brand ?? BRAND);
-  if (held.size === 0) return first;
-  return planInstall(tree, snapshot, lock, { ...context, held: new Map([...(context.held ?? []), ...held]) });
+  return held.size === 0 ? first : planInstall(tree, snapshot, lock, { ...context, held });
 }

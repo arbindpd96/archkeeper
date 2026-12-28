@@ -3,7 +3,6 @@ import { memoryImports } from '../core/memory-imports.js';
 import { quoted } from '../core/text.js';
 import type { ConfigAnswers, ExistingConfig } from './init-config.js';
 import { type InitRun, type Planned, textAt } from './init-run.js';
-import { linkedCopies } from './kit-tree.js';
 import type { Choice } from './prompts.js';
 import { projectView } from './project-view.js';
 
@@ -185,11 +184,10 @@ export function agentNotes(run: InitRun, planned: Planned): AgentNote[] {
 function leftoverLines(run: InitRun, planned: Planned): string[] {
   const { plan, tree } = planned;
   const block = `${run.brand.markerPrefix}:begin agents-import`;
-  const gone = plan.ops
-    .map(({ path }) => path)
-    .filter((path) => path.startsWith(SHARED_SKILLS) && !tree.has(path));
-  const linked = linkedCopies(run.rootReal, tree, gone);
-  const skills = gone.some((path) => !linked.has(path) && textAfter(run, planned, path) !== undefined);
+  const skills = plan.ops.some(
+    ({ path }) =>
+      path.startsWith(SHARED_SKILLS) && !tree.has(path) && textAfter(run, planned, path) !== undefined,
+  );
   const left = [
     ...(!tree.has(GEMINI_FILE) && textAfter(run, planned, GEMINI_FILE)?.includes(block) === true
       ? [`${GEMINI_FILE} keeps the kit's block`]

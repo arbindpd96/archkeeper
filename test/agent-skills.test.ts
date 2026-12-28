@@ -5,7 +5,7 @@ import { fixtureCopy, writeFiles } from './helpers.js';
 import { existingClaudeSetup, KIT, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { filesUnder, projectText } from './install-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { CONFIG, edit, kitWith, read } from './update-helpers.js';
+import { CONFIG, edit, kitWith, LOCK, read } from './update-helpers.js';
 
 const FIXTURES = ['ts-app', 'py-app', 'mixed', 'existing-claude-setup'] as const;
 const SKILLS = ['adr', 'handoff', 'new-feature', 'update-map', 'why'];
@@ -132,10 +132,20 @@ describe.skipIf(process.platform === 'win32')('.agents/skills linked to .claude/
     const dir = await linkedProject();
     const { stdout } = await runInit(dir, ['--yes', '--agents', 'cursor']);
     expect(stdout).not.toContain("keeps the kit's skills");
-    const update = await runUpdate(dir, ['--yes', '--verbose']);
-    expect(update.stdout).toContain(`it is the same file as ${claude('why')}, through a link; kept`);
+    expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
     for (const name of SKILLS) expect(existsSync(path.join(dir, claude(name)))).toBe(true);
     expect((await runUpdate(dir, ['--check'])).code).toBe(0);
+    expect(read(dir, LOCK)).not.toContain('.agents/');
+  });
+
+  it('leaves nothing for uninstall to call changed after a later kit version', async () => {
+    const dir = await linkedProject();
+    await runInit(dir, ['--yes', '--agents', 'cursor'], NEXT);
+    await runUpdate(dir, ['--yes'], NEXT);
+    const { code, stdout } = await runUninstall(dir, ['--yes'], NEXT);
+    expect(code).toBe(0);
+    expect(stdout).not.toContain('the user changed it');
+    for (const name of SKILLS) expect(existsSync(path.join(dir, claude(name)))).toBe(false);
   });
 
   it('takes a new kit version, and uninstall removes each skill once', async () => {
