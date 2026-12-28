@@ -64,6 +64,7 @@ For the maintainer, about ten minutes per tool. Start from a throwaway copy of `
 
 - [ ] Run `codex --ask-for-approval never "Summarize the current instructions."` It names the four principles and the feature memory.
 - [ ] Type `/skills`. The kit's skills are listed, with no error about their frontmatter.
+- [ ] Use the `update-map` skill. Its key `allowed-tools: Bash(git ls-files)` lets no other command run without the usual approval.
 - [ ] Ask it to start a feature named `demo`. It asks what "done" means and writes `docs/features/demo/MEMORY.md`.
 - [ ] In a new session, ask "what should I do next?" It reads that MEMORY.md.
 
@@ -85,6 +86,7 @@ For the maintainer, about ten minutes per tool. Start from a throwaway copy of `
 
 - [ ] Run `/memory show`. The text of AGENTS.md is there, brought in by GEMINI.md.
 - [ ] Run `/skills list`. The kit's skills are listed, with no error about their frontmatter.
+- [ ] Use the `update-map` skill. Its key `allowed-tools: Bash(git ls-files)` lets no other command run without the usual approval.
 - [ ] Ask it to start a feature named `demo`. It asks to activate the skill, then writes `docs/features/demo/MEMORY.md`.
 
 ## Sources

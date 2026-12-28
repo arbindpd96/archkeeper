@@ -23,7 +23,7 @@ v0.2 M7: the kit's rules, feature memory and skills are useful in Codex, Cursor,
 - 2026-12-28 (review): The possible failure of the kit's hooks in Copilot is written down, not fixed here. Why: hooks are outside this task, and the hook form is older than it.
 - 2026-12-28 (PR 2): The option is `sharedSkills`, one in each module with skills, all set together when Codex or Gemini CLI is named. Why: a `when` compares only its own module's options with fixed values, so "Codex or Gemini CLI" must be decided by init.
 - 2026-12-28 (PR 2): Each copy is a second target of the same template, with Claude Code's own keys and `$ARGUMENTS` left in. Why: the task asks for byte-identical files; whether the tools accept them is a live check.
-- 2026-12-28 (PR 2): Update keeps a file it no longer writes when a link makes it the same file as one it does write (`linkedCopies`). Why: with `.agents/skills` linked to `.claude/skills`, removing the copies deleted Claude Code's skills.
+- 2026-12-28 (PR 2): Init and update forget the lock entry of a file they no longer write when a link makes it the same file as one they do write (`withoutLinkedCopies`). Why: with `.agents/skills` linked to `.claude/skills`, removing the copies deleted Claude Code's skills; keeping the entry instead left it an old base, and uninstall then misjudged the file.
 
 ## Done
 
@@ -40,6 +40,7 @@ After 0.1.0 is tagged, the maintainer runs the live checks in `docs/research/oth
 ## Gotchas / don't try again
 
 - With `geminiCli` off, `update` empties a GEMINI.md that held only the kit's block but leaves the empty file, as it does for every blocks file; `uninstall` with the block in place deletes it.
+- After uninstall, a user's link from `.agents/skills` to the removed `.claude/skills` dangles, and the next `init --agents codex` stops and names it. A regular file where a kit folder must go is found only while writing, then rolled back, as for every kit folder.
 - Codex CLI from 0.176.0 lists skills to the model by name only, so a skill's description no longer helps Codex pick it.
 
 ## Open questions
