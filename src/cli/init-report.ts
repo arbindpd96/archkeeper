@@ -197,13 +197,16 @@ export function sayDiffs(
   }
 }
 
-/** How to resolve the sidecars waiting for review (ADR-0014): take what you want, delete the sidecar, commit. */
+/**
+ * How to resolve the sidecars waiting for review (ADR-0014): take what you want, delete each, run update, which
+ * records the kit version as reviewed in the lock so `update --check` passes, and commit.
+ */
 export function sidecarLines(sidecars: readonly string[], brand: Brand): string[] {
   if (sidecars.length === 0) return [];
   return [
     ...sidecars.map((sidecar) => `  ${escapeUnprintable(sidecar)}`),
-    '  Take what you want from each into its file, delete the sidecar, and commit the change',
-    `  together with ${escapeUnprintable(brand.stateDir)}/lock.json.`,
+    `  Take what you want from each into its file, delete the sidecar, then run npx ${brand.npmName} update`,
+    `  and commit the change together with ${escapeUnprintable(brand.stateDir)}/lock.json.`,
   ];
 }
 
