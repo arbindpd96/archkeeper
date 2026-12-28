@@ -1,12 +1,16 @@
 import { folderOf, resolved } from '../import-blocks.js';
 import { type CheckContext, type Draft, isMemoryFile, lastName } from './check-context.js';
-import { shown } from './fix-text.js';
-import { danglingAt } from './import-target.js';
+import { pathFrom, shown } from './fix-text.js';
+import { danglingAt, type Target } from './import-target.js';
 
 /** A path as a memory file names it. */
 export interface NamedPath {
   readonly file: string;
   readonly path: string;
+  /** Whether it is a link's address, which a reader follows from the file's own folder. */
+  readonly isLink?: boolean;
+  /** Whether it may be no path at all, such as a branch name or an API route. */
+  readonly isVague?: boolean;
 }
 
 type Finding = Pick<Draft, 'id' | 'severity' | 'problem' | 'why' | 'fix' | 'missing' | 'elsewhere'>;
@@ -16,29 +20,49 @@ export interface Wording {
   readonly id: string;
   readonly gone: string;
   readonly why: string;
+  /** Whether the path is surely a file's, so that git and the build folders are asked about it, not what is inside. */
+  readonly isFile: boolean;
 }
 
-/** Lines about what must not be there, or is not there yet (#42). */
-export const PLANNED = /\b(?:never|avoid|removed|created?|creates|generated?|generates|will|planned)\b/i;
 /** What marks a word as a placeholder, a glob or a variable. */
-export const PLACEHOLDER = /[<>{}[\]*?$"'`]|\.\.\./;
+export const PLACEHOLDER = /[<>{}[\]*?$"'`]|\.\.\.|(?:^|\/)(?:your[-_]|my_)/i;
 
-function moved({ filesNamed, view }: CheckContext, path: string): Pick<Finding, 'severity' | 'fix'> {
-  const plain = path.replace(/^(?:\.\/)+/, '');
-  const same = filesNamed(lastName(plain));
-  const [nested] = same.filter((file) => file.endsWith(`/${plain}`));
+function written({ file, path, isLink }: NamedPath, target: string): string {
+  if (isLink === true) return shown(pathFrom(folderOf(file), target).replaceAll(' ', '%20'));
+  return `${path.startsWith('./') ? './' : ''}${shown(target)}`;
+}
+
+function moved(context: CheckContext, named: NamedPath): Pick<Finding, 'severity' | 'fix'> {
+  const { filesNamed, fileBelow, view } = context;
+  const plain = named.path.replace(/^(?:\.\/)+/, '');
+  const nested = fileBelow(plain);
   if (nested !== undefined) {
     const folder = shown(nested.slice(0, -plain.length));
     return { severity: 'info', fix: `if it means the one in ${folder}, name that folder on the line.` };
   }
   const { capped, unread } = view.walk();
   const severity = capped || unread.length > 0 ? 'info' : 'warn';
-  const [only, other] = same;
+  const [only, other] = filesNamed(lastName(plain));
   const fix =
     only === undefined || other !== undefined
       ? 'correct the path, or delete the reference.'
-      : `change it to ${path.startsWith('./') ? './' : ''}${shown(only)} (a file with that name), or delete the reference.`;
-  return { severity, fix };
+      : `change it to ${written(named, only)} (a file with that name), or delete the reference.`;
+  return { severity: named.isVague === true ? 'info' : severity, fix };
+}
+
+// `src/lib/utils` names utils.ts as code does, and a package of a larger repository may name a path from its root.
+function isThere({ view, shortNames }: CheckContext, { file, path }: NamedPath, targets: readonly Target[]) {
+  if (targets.some(({ kind, misspelled }) => /^(?:file|not-text|private)$/.test(kind) && !misspelled)) {
+    return true;
+  }
+  const isShort = [folderOf(file), ''].some((folder) => {
+    const at = resolved(folder, path);
+    return at !== undefined && shortNames(folderOf(at)).has(lastName(at));
+  });
+  const fromTop = resolved('', path);
+  return (
+    isShort || (fromTop !== undefined && view.above().some(({ real }) => real(fromTop).kind !== 'missing'))
+  );
 }
 
 /** What is wrong with a path a memory file names, taken from the file's folder or the root, or undefined if it is there. */
@@ -46,11 +70,8 @@ export function pathFinding(context: CheckContext, named: NamedPath, words: Word
   const { graph, view } = context;
   const { file, path } = named;
   const targets = [graph.find(file, path), graph.find('', path)].filter(({ kind }) => kind !== 'outside');
-  const isThere = targets.some(
-    ({ kind, misspelled }) => /^(?:file|not-text|private)$/.test(kind) && !misspelled,
-  );
   const [target] = targets;
-  if (isThere || target === undefined) return undefined;
+  if (target === undefined || isThere(context, named, targets)) return undefined;
   const name = shown(path);
   if (targets.some(({ kind }) => kind === 'linked-out' || kind === 'unreadable')) {
     return {
@@ -64,10 +85,16 @@ export function pathFinding(context: CheckContext, named: NamedPath, words: Word
   const other = targets.find(({ misspelled }) => misspelled);
   if (other !== undefined) {
     const problem = `${name} is spelled ${shown(other.named)} on disk, so it is not found where letter case counts, as on Linux.`;
-    return { id: words.id, severity: 'warn', problem, why: words.why, fix: `write ${shown(other.named)}.` };
+    return {
+      id: words.id,
+      severity: 'warn',
+      problem,
+      why: words.why,
+      fix: `write ${written(named, other.named)}.`,
+    };
   }
   const root = resolved('', path) ?? target.path;
-  const { severity, fix } = moved(context, path);
+  const { severity, fix } = moved(context, named);
   return {
     id: words.id,
     severity: isMemoryFile(context, file) ? severity : 'info',
@@ -75,7 +102,7 @@ export function pathFinding(context: CheckContext, named: NamedPath, words: Word
     why: words.why,
     fix,
     // A path inside it, since git matches a pattern such as `state/` only to what it knows to be a folder.
-    missing: danglingAt(view, root) ?? `${root}/_`,
+    missing: danglingAt(view, root) ?? (words.isFile ? root : `${root}/_`),
     elsewhere: 'drop',
   };
 }

@@ -32,8 +32,10 @@ function capped(draft: Draft, excluding: boolean): Draft {
   return excluding && draft.severity === 'error' ? { ...draft, severity: 'warn' } : draft;
 }
 
+// The last name is a file's, such as the script `tools/build`, but a link to nothing at the root may be `dist`.
 function isBuilt(path: string): boolean {
-  return path.split('/').some((name) => LEFT_OUT_FOLDERS.has(name));
+  const names = path.split('/');
+  return names.some((name, index) => (index === 0 || index < names.length - 1) && LEFT_OUT_FOLDERS.has(name));
 }
 
 function settled({ missing, elsewhere, ...draft }: Draft, answer: IgnoreAnswer): DoctorFinding[] {

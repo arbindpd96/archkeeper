@@ -18,7 +18,8 @@ export function shown(text: string): string {
   return plain.length > MAX_SHOWN ? `${plain.slice(0, MAX_SHOWN)}…` : plain;
 }
 
-function pathFrom(folder: string, target: string): string {
+/** The path of a project file as seen from a folder of the project. */
+export function pathFrom(folder: string, target: string): string {
   const from = folder === '' ? [] : folder.split('/');
   const to = target.split('/');
   let same = 0;

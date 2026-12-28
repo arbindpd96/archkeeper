@@ -1,13 +1,19 @@
 import { symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { doctorView } from '../src/cli/doctor-view.js';
 import { lexedTokens } from '../src/core/bounded-lexer.js';
 import { importText, shown } from '../src/core/doctor/fix-text.js';
 import { unclosedBlock, unreadWords } from '../src/core/doctor/line-map.js';
+import { memoryFindings } from '../src/core/doctor/memory-checks.js';
 import { findingsAt, findingsIn, line, seen } from './doctor-projects.js';
 import { canSymlink, realTemp } from './helpers.js';
 
 const LONG = 400_000;
+
+function many(count: number, make: (index: string) => string): string {
+  return Array.from({ length: count }, (_, index) => make(String(index))).join('');
+}
 
 describe('memory files made to break doctor (#42)', () => {
   it.skipIf(!canSymlink())('ends on links that lead to each other or to themselves', () => {
@@ -46,6 +52,31 @@ describe('memory files made to break doctor (#42)', () => {
       `@f${String(index + 1)}.md\n`,
     ]);
     expect(seen(Object.fromEntries(chain) as Record<string, string>)).toEqual(['MEM-05 error f4.md:1']);
+  });
+
+  // Each of these took 5 to 20 seconds while a check compared everything with everything.
+  it.each([
+    ['200,000 slashes', { 'CLAUDE.md': `\`src/${'/'.repeat(200_000)}a\`\n` }, []],
+    [
+      '2,000 commands and 2,000 scripts',
+      {
+        'CLAUDE.md': many(2_000, (index) => `\`npm run scrupt-nome-${index}\`\n\n`),
+        'package.json': `{"scripts":{${many(2_000, (index) => `"script-name-${index}":"x",`)}"z":"x"}}`,
+      },
+      [],
+    ],
+    [
+      '5,000 paths and a folder of 20,000 names',
+      { 'CLAUDE.md': many(5_000, (index) => `\`src/gone-${index}.ts\`\n\n`) },
+      Array.from({ length: 20_000 }, (_, index) => `file-${String(index)}.ts`),
+    ],
+  ])('stays quick on %s', (_name, files, names) => {
+    const view = doctorView(realTemp({ ...files, 'src/a.ts': '' }), realTemp());
+    const walked = { files: names.map((name) => `src/${name}`), capped: false, unread: [] };
+    const list = (folder: string): readonly string[] => (folder === 'src' ? names : view.list(folder));
+    const start = performance.now();
+    memoryFindings({ ...view, list, walk: () => walked });
+    expect(performance.now() - start).toBeLessThan(3_000);
   });
 
   it('calls a file with an encoded lone surrogate not UTF-8, and prints one in a name escaped or whole', () => {

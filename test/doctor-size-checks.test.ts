@@ -30,6 +30,10 @@ describe('MEM-12, a memory file of 200 lines or more', () => {
     expect(seen({ 'CLAUDE.md': `${lines(199)}<!-- a\nb -->\n` })).toEqual([]);
   });
 
+  it('does not count the lines of a file whose imports a NUL character hides', () => {
+    expect(seen({ 'CLAUDE.md': `${lines(250)}@./a\0b.md\n` })).not.toContain('MEM-12 warn CLAUDE.md:-');
+  });
+
   it('names the chain of an imported file, and never says that text is cut', () => {
     const [found] = findingsIn({ 'CLAUDE.md': '@a.md\n', 'a.md': lines(412) });
     expect(found?.problem).toContain('412 lines in every session (CLAUDE.md > a.md)');

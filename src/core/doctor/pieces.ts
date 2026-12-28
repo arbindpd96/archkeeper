@@ -12,6 +12,8 @@ export interface Piece {
   readonly line: number;
   /** The language of a code block's fence. */
   readonly lang: string;
+  /** Where it stands in the file's text with LF line ends. */
+  readonly place: Span;
 }
 
 interface Found extends Span {
@@ -65,6 +67,7 @@ export function piecesOf({ text, lfText, reading, lex }: MemoryFile): Piece[] {
     const line = starts[index] ?? 1;
     const count = lexed.source.slice(one.from, one.to).trimEnd().split('\n').length;
     const own = one.kind === 'code' || one.kind === 'prose' ? lines.slice(line - 1, line - 1 + count) : [];
-    return { kind: one.kind, text: textOf(one, own), line, lang: one.token.lang ?? '' };
+    const place = { from: above + one.from, to: above + one.to };
+    return { kind: one.kind, text: textOf(one, own), line, lang: one.token.lang ?? '', place };
   });
 }

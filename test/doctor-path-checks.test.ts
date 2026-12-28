@@ -45,8 +45,51 @@ describe('MEM-14, a path that no longer exists', () => {
     ['what must not be or is not yet there', 'Never add `src/gone.ts`.\n\nCreate `docs/new.md` first.'],
     ['build output', '`dist/cli.js`'],
     ['a bad escape', '[a](nope/%zz.md)'],
+    ['the .js name of a .ts file', '`src/cli.js` `src/lib/utils.js` `src/cli.ts(10,5)` `src/cli.ts(3)`'],
+    ['a made-up name', '`src/your-file.ts` `src/my_script.py`'],
+    ['what is gone, as the sentence says', '`src/old.ts` was deleted.\n\n`src/old.ts` moved to `src/lib/`.'],
+    ['what is not there', 'There is no `src/old.ts` here. It doesn’t need `src/old.ts`.'],
+    ['a negation on the line above', 'You must never\nadd `src/gone.ts` by hand.'],
+    ['a negation on the line below', 'The file `src/gone.ts`\ndoes not exist yet.'],
+    ['examples and what is optional', 'A file, e.g. `src/foo.ts`.\n\nRead `src/x.ts` if it exists.'],
   ])('says nothing of %s', (_name, text) => {
     expect(about(`${text}\n`, { 'dist/a.js': '' })).toEqual([]);
+  });
+
+  it.each([
+    ['another sentence', 'This is not a library. Read `src/gone.ts` first. Do not guess.'],
+    ['another item', '- Do not guess\n- Read `src/gone.ts`\n- No `any`'],
+    ['another paragraph', 'Do not guess\n\nRead `src/gone.ts`\n\nThere is no docs folder'],
+    ['the path itself', 'Read `src/no/not/create-gone.ts`'],
+    ['a table row above', '| a | b |\n| - | - |\n| do not | guess |\n| read | `src/gone.ts` |'],
+  ])('still reports a path when a word such as not is in %s', (_name, text) => {
+    expect(about(`${text}\n`)).toEqual([expect.stringMatching(/^MEM-14 warn /)]);
+  });
+
+  it('is only information for a name that may be a branch or a route', () => {
+    expect(about('`docs/fix-typo`\n')).toEqual(['MEM-14 info CLAUDE.md:1']);
+    expect(about('`docs/fix-typo/`\n')).toEqual(['MEM-14 warn CLAUDE.md:1']);
+  });
+
+  it('writes the address of a link from the folder of its file', () => {
+    const fixOf = (text: string): string | undefined =>
+      findingsIn({ ...TREE, '.claude/rules/r.md': `${text}\n` })[0]?.fix;
+    expect(fixOf('[a](../../docs/setup.md)')).toContain('change it to ../../docs/guides/setup.md');
+    expect(fixOf('[a](../../docs/a%20b.md)')).toContain('change it to ../../my%20docs/a%20b.md');
+    expect(fixOf('[a](../../src/CLI.ts)')).toBe('write ../../src/cli.ts.');
+    expect(fixOf('`docs/setup.md`')).toContain('change it to docs/guides/setup.md');
+  });
+
+  it('says nothing of a path that is there from the root of the larger repository', () => {
+    const repo = tempRepo({
+      'docs/AGENTS.md': '',
+      'scripts/gen.py': '',
+      'pkg/CLAUDE.md': '`docs/AGENTS.md` `docs/gone.md`\n\n`python scripts/gen.py`\n',
+      'pkg/docs/a.md': '',
+      'pkg/AGENTS.md': '',
+    });
+    const found = findingsAt(path.join(repo, 'pkg')).filter(({ id }) => /^MEM-1[47]$/.test(id));
+    expect(found.map(({ problem }) => problem)).toEqual(['docs/gone.md no longer exists.']);
   });
 
   it('looks from the folder of the file and from the root', () => {
@@ -90,10 +133,13 @@ describe('MEM-14, a path that no longer exists', () => {
 
   it('prints a hostile path escaped and cut, and a secret one never', () => {
     const token = `ghp_${'a1B2'.repeat(10)}`;
-    const text = `\`src/a\u001b[2J.ts\`\n\n\`src/${token}.ts\`\n\n\`src/${'x'.repeat(3_000)}.ts\`\n`;
-    const printed = JSON.stringify(findingsIn({ ...TREE, 'CLAUDE.md': text }));
+    const text = `\`src/a\u001bc.ts\`\n\n\`src/${token}.ts\`\n\n\`src/${'x'.repeat(3_000)}.ts\`\n`;
+    const found = findingsIn({ ...TREE, 'CLAUDE.md': text });
+    const printed = JSON.stringify(found);
+    expect(found).toHaveLength(3);
+    expect(found[0]?.problem).toMatch(/^src\/a.+c\.ts no longer exists\.$/);
+    expect(found.map(({ problem }) => problem).join('')).not.toContain('\u001b');
     expect(printed).not.toContain(token);
-    expect(printed).not.toContain('\\u001b[2J.ts no');
     expect(printed.length).toBeLessThan(4_000);
   });
 
@@ -124,6 +170,10 @@ describe('MEM-15, a rule scoped only to folders that do not exist', () => {
     ['braces with a comma at the end', 'paths: "services/*.{ts,tsx}"'],
     ['a form it does not read', 'paths: |\n  services/**'],
     ['no paths', 'title: services/**'],
+    ['a glob from ./', 'paths: "./gone/**"'],
+    ['a glob from /', 'paths: "/gone/**"'],
+    ['a glob from ..', 'paths: "../gone/**"'],
+    ['a glob with an open quote', "paths: 'gone/**"],
   ])('says nothing for %s', (_name, paths) => {
     expect(rule(paths)).toEqual([]);
   });

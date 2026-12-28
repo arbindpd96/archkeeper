@@ -1,8 +1,8 @@
-import { existsSync, truncateSync } from 'node:fs';
+import { existsSync, readdirSync, truncateSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { findingsAt, findingsIn, line, seen } from './doctor-projects.js';
-import { realTemp } from './helpers.js';
+import { fakeBin, realTemp, stubEnv, tempRepo } from './helpers.js';
 
 const MANIFEST = JSON.stringify({
   scripts: { build: 'x', 'check-types': 'tsc', test: 'echo "Error: no test specified" && exit 1' },
@@ -31,6 +31,9 @@ describe('MEM-16, a package script that does not exist', () => {
     ['a prompt', '```console\n$ npm run lint\n```'],
     ['a later command', '`npm run build && CI=1 npm run lint`'],
     ['a quoted block', '> ```sh\n> npm run lint\n> ```'],
+    ['a block with a title', '```bash title="x"\nnpm run lint\n```'],
+    ['a block without a language', '```\nnpm run lint\n```'],
+    ['a line after another sentence', 'Do not guess. Run `npm run lint`. It is not slow.'],
   ])('reads %s', (_name, text) => {
     const at = text.includes('```') ? 2 : 1;
     expect(about(`${text}\n`)).toEqual([`MEM-16 warn CLAUDE.md:${String(at)}`]);
@@ -46,6 +49,12 @@ describe('MEM-16, a package script that does not exist', () => {
     ['what must not be run', 'Never use `npm run lint`.'],
     ['code that is no shell', '```json\nnpm run lint\n```'],
     ['a comment', '```sh\n# npm run lint\n```'],
+    ['what must not be run, in other words', 'Do not use `npm run lint`.\n\nThere is no `npm start` here.'],
+    ['a negation on the line above', 'Please don’t\nrun `npm run lint`.'],
+    ...['go', 'dockerfile', 'text', 'makefile', 'shellcheck'].map((lang) => [
+      `a ${lang} block`,
+      `\`\`\`${lang}\nnpm run lint\n\`\`\``,
+    ]),
   ])('says nothing of %s', (_name, text) => {
     expect(about(`${text}\n`)).toEqual([]);
   });
@@ -60,6 +69,22 @@ describe('MEM-16, a package script that does not exist', () => {
     const [found] = findingsIn({ ...files, 'CLAUDE.md': '`npm run lint`\n' });
     expect(found?.severity).toBe('info');
     expect(found?.fix).toContain('app/package.json');
+  });
+
+  it('is information when a package.json elsewhere cannot be read, or lies above the project', () => {
+    expect(about('`npm run lint`\n', { 'app/package.json': '{' })).toEqual(['MEM-16 info CLAUDE.md:1']);
+    const repo = tempRepo({
+      'package.json': '{}',
+      'pkg/package.json': '{}',
+      'pkg/CLAUDE.md': '`npm test`\n',
+    });
+    expect(findingsAt(path.join(repo, 'pkg')).map(line)).toEqual(['MEM-16 info CLAUDE.md:1']);
+  });
+
+  it('never prints a script name that looks like a secret', () => {
+    const [found] = findingsIn({ ...PROJECT, 'CLAUDE.md': `\`npm run ghp_${'a1B2'.repeat(10)}\`\n` });
+    expect(found?.fix).toBe('add that script to package.json.');
+    expect(JSON.stringify(found)).not.toContain('a1B2');
   });
 
   it('is information in a workspace and in an imported document', () => {
@@ -92,6 +117,7 @@ describe('MEM-17, a script file that does not exist', () => {
     'uv run tools/gone.py',
     'npx tsx scripts/gone.ts',
     './gradlew build',
+    'node scripts/build',
   ])('reads %s', (command) => {
     expect(about(`\`\`\`sh\n${command}\n\`\`\`\n`)).toEqual(['MEM-17 warn CLAUDE.md:2']);
   });
@@ -108,6 +134,10 @@ describe('MEM-17, a script file that does not exist', () => {
     'node dist/cli.js',
     'cd app && ./gone.sh',
     'bash <script>.sh',
+    'node scripts/a',
+    'python your_script.py',
+    'go build -o bin/app . && ./app',
+    'node build/gen.js',
   ])('says nothing of %s', (command) => {
     expect(about(`\`${command}\`\n`)).toEqual([]);
   });
@@ -122,10 +152,26 @@ describe('MEM-17, a script file that does not exist', () => {
     expect(found?.fix).toContain('backend/');
   });
 
-  it('never runs the script it looks for', () => {
-    const root = realTemp({ 'CLAUDE.md': '`bash mark.sh`\n', 'mark.sh': 'touch ran\n' });
-    expect(findingsAt(root)).toEqual([]);
-    expect(existsSync(path.join(root, 'ran'))).toBe(false);
+  it('says nothing of a script in an ignored folder', () => {
+    const files = { ...PROJECT, '.gitignore': 'tools/gen/\n', 'CLAUDE.md': '`node tools/gen/a.mjs`\n' };
+    expect(findingsAt(tempRepo(files))).toEqual([]);
+  });
+
+  it.skipIf(process.platform === 'win32')('starts only git, and writes nothing', () => {
+    const scripts = { test: 'touch ran', lint: 'touch ran' };
+    const root = tempRepo({
+      'package.json': JSON.stringify({ scripts }),
+      'mark.sh': 'touch ran\n',
+      'CLAUDE.md': '`npm test` `npm run lint` `npm run gone` `bash mark.sh` `sh mark.sh` `./mark.sh`\n',
+    });
+    const log = path.join(realTemp(), 'log');
+    const names = ['npm', 'npx', 'pnpm', 'node', 'bash', 'python3'];
+    const folders = names.map((name) => fakeBin(name, `#!/bin/sh\necho ${name} >> '${log}'\n`));
+    stubEnv('PATH', [...folders, process.env.PATH].join(path.delimiter));
+    const before = readdirSync(root, { recursive: true }).sort();
+    expect(findingsAt(root).map(line)).toEqual(['MEM-16 warn CLAUDE.md:1']);
+    expect(readdirSync(root, { recursive: true }).sort()).toEqual(before);
+    expect(existsSync(log)).toBe(false);
   });
 });
 

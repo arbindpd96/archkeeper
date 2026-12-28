@@ -33,6 +33,10 @@ export interface CheckContext {
   readonly maybeLoads: (path: string) => boolean;
   /** The project's files with this name, from its walk; private names are left out. */
   readonly filesNamed: (name: string) => readonly string[];
+  /** A file of the walk that has this path below another folder. */
+  readonly fileBelow: (path: string) => string | undefined;
+  /** What the files of a folder may be called for short: without an extension, or `a.js` for `a.ts`. */
+  readonly shortNames: (folder: string) => ReadonlySet<string>;
   /** The package.json in a folder. */
   readonly manifest: (folder: string) => Manifest;
   /** Whether the project's root holds a workspace, whose packages have a package.json each. */
@@ -65,6 +69,45 @@ function byName(view: MemoryView): Map<string, string[]> {
     else same.push(file);
   }
   return names;
+}
+
+function backwards(text: string): string {
+  return Array.from({ length: text.length }, (_, index) => text.charAt(text.length - 1 - index)).join('');
+}
+
+// Sorted from their ends, files with the same end are neighbours, so a search never goes through them all.
+function belowFinder(view: MemoryView): CheckContext['fileBelow'] {
+  const ends = once(() =>
+    view
+      .walk()
+      .files.filter((file) => !isPrivatePath(file))
+      .map(backwards)
+      .sort(compareText),
+  );
+  return (path) => {
+    const wanted = backwards(`/${path}`);
+    let low = 0;
+    let high = ends().length;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (compareText(ends()[middle] ?? '', wanted) < 0) low = middle + 1;
+      else high = middle;
+    }
+    const found = ends()[low];
+    return found?.startsWith(wanted) === true ? backwards(found) : undefined;
+  };
+}
+
+function shortNamesOf(names: readonly string[]): Set<string> {
+  const short = new Set<string>();
+  for (const name of names) {
+    for (let dot = name.indexOf('.', 1); dot !== -1; dot = name.indexOf('.', dot + 1)) {
+      short.add(name.slice(0, dot));
+    }
+    const script = /^(.+\.[cm]?)tsx?$/.exec(name)?.[1];
+    if (script !== undefined) short.add(`${script}js`).add(`${script}jsx`);
+  }
+  return short;
 }
 
 function manifestIn(view: MemoryView, folder: string): Manifest {
@@ -113,6 +156,8 @@ export function checkContext(view: MemoryView): CheckContext {
       return capped || unread.length > 0 || loads(lazy(), path);
     },
     filesNamed: (name) => names().get(name) ?? [],
+    fileBelow: belowFinder(view),
+    shortNames: memo((folder) => shortNamesOf(view.list(folder))),
     manifest,
     isWorkspace,
     isDependency: (path, importer) => {

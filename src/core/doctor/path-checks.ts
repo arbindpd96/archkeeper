@@ -1,11 +1,11 @@
 import { BRAND } from '../brand.js';
-import { folderOf, resolved } from '../import-blocks.js';
 import { splitFrontmatter } from '../memory-imports.js';
 import { linesAt } from '../token-places.js';
 import { type CheckContext, type Draft, filesWithin, lastName } from './check-context.js';
+import { exemptIn } from './exempt.js';
 import { shown } from './fix-text.js';
 import { MAX_HOPS } from './load-graph.js';
-import { pathFinding, PLACEHOLDER, PLANNED, startsInFolder, type Wording } from './named-path.js';
+import { type NamedPath, pathFinding, PLACEHOLDER, startsInFolder, type Wording } from './named-path.js';
 import type { Piece } from './pieces.js';
 
 const NO_PATH = /^(?:[/~@-]|\.git\/)|[\s:]/;
@@ -15,6 +15,7 @@ const GONE: Wording = {
   id: 'MEM-14',
   gone: 'no longer exists',
   why: 'Claude is pointed at a file that is gone, and may work from a layout the project no longer has.',
+  isFile: false,
 };
 
 function decoded(href: string): string {
@@ -26,37 +27,38 @@ function decoded(href: string): string {
   }
 }
 
-function pathIn({ kind, text }: Piece): string | undefined {
+// A regular expression for the slashes at the end takes quadratic time on a long run of them elsewhere.
+function withoutEndSlashes(path: string): string {
+  let end = path.length;
+  while (path[end - 1] === '/') end -= 1;
+  return path.slice(0, end);
+}
+
+function pathIn({ kind, text }: Piece): Omit<NamedPath, 'file'> | undefined {
   if (kind !== 'span' && kind !== 'link') return undefined;
-  const bare = text.replace(/[#?].*$/s, '').replace(/:\d+(?:[:-]\d+)?$/, '');
-  const path = (kind === 'link' ? decoded(bare) : bare).replaceAll('\\', '/').replace(/\/+$/, '');
+  const bare = text.replace(/[#?].*$/s, '').replace(/:\d+(?:[:-]\d+)?$|\(\d+(?:, ?\d+)?\)$/, '');
+  const whole = (kind === 'link' ? decoded(bare) : bare).replaceAll('\\', '/');
+  const path = withoutEndSlashes(whole);
   // A link's address may hold a space, and a code span with one is more than a path.
   const checked = kind === 'link' ? path.replaceAll(' ', '_') : path;
   // The kit's state folder holds each person's own state, which init has not written yet.
   const isState = path.startsWith(`${BRAND.stateDir}/`);
   const isOther = !path.includes('/') || NO_PATH.test(checked) || PLACEHOLDER.test(path);
-  return isState || isOther ? undefined : path;
-}
-
-// `src/lib/utils` names utils.ts as code does, without its extension.
-function hasExtension({ view }: CheckContext, file: string, path: string): boolean {
-  return [folderOf(file), ''].some((folder) => {
-    const at = resolved(folder, path);
-    return at !== undefined && view.list(folderOf(at)).some((name) => name.startsWith(`${lastName(at)}.`));
-  });
+  if (isState || isOther) return undefined;
+  return { path, isLink: kind === 'link', isVague: path === whole && !lastName(path).includes('.') };
 }
 
 function goneFindings(context: CheckContext, file: string): Draft[] {
-  const lines = context.graph.file(file).lfText.split('\n');
+  const isExempt = exemptIn(context.graph.file(file).lfText);
   const seen = new Set<string>();
   return context.pieces(file).flatMap((piece): Draft[] => {
-    const path = pathIn(piece);
-    const { line } = piece;
-    const key = `${String(line)} ${path ?? ''}`;
-    if (path === undefined || seen.has(key) || PLANNED.test(lines[line - 1] ?? '')) return [];
+    const found = pathIn(piece);
+    const { line, place } = piece;
+    const key = `${String(line)} ${found?.path ?? ''}`;
+    if (found === undefined || seen.has(key) || isExempt(line, place)) return [];
     seen.add(key);
-    const named = { file, path };
-    if (!startsInFolder(context, named) || hasExtension(context, file, path)) return [];
+    const named = { file, ...found };
+    if (!startsInFolder(context, named)) return [];
     const finding = pathFinding(context, named, GONE);
     return finding === undefined ? [] : [{ ...finding, file, line }];
   });
