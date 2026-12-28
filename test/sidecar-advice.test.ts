@@ -1,15 +1,22 @@
-import { existsSync, unlinkSync } from 'node:fs';
+import { existsSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { fixtureCopy, writeFiles } from './helpers.js';
+import { sidecarLines } from '../src/cli/init-report.js';
+import { canSymlink, fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { existingClaudeSetup, type InitRan, type InitSetup, runInit, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { edit, LOCK, NEXT, read } from './update-helpers.js';
+import { edit, LOCK, NEXT, read, SETTINGS } from './update-helpers.js';
 
 const SUFFIX = TEST_BRAND.sidecarSuffix;
 const WHY = '.claude/skills/why/SKILL.md';
 const ADVICE = new RegExp(
   `\\n((?: {2}\\S+\\n)+) {2}Take what you want from each into its file, delete the sidecar, ` +
     `then run npx ${TEST_BRAND.npmName} (\\S+)\\n {2}and commit the change together with ${LOCK}\\.\\n`,
+  'u',
+);
+const JSON_ADVICE = new RegExp(
+  `\\n {2}${SETTINGS}${SUFFIX}\\n {2}The kit adds JSON entries only to a regular file, never through a symlink\\. ` +
+    `Replace yours with a\\n {2}regular file, delete the sidecar, then run npx ${TEST_BRAND.npmName} update ` +
+    `and commit the change\\n {2}together with ${LOCK}; or keep the sidecar and commit it as it is\\.\\n`,
   'u',
 );
 
@@ -66,6 +73,60 @@ describe('the sidecar advice, followed to the letter, leaves update --check pass
     await follow(dir, ran, resolve, NEXT);
     expect((await runUpdate(dir, ['--check'], NEXT)).code).toBe(0);
   });
+
+  describe.runIf(canSymlink())(
+    'beside a symlinked settings.json, which the lock holds no version for',
+    () => {
+      const SIDECAR = `${SETTINGS}${SUFFIX}`;
+      const OWN = '{ "env": { "TEAM": "1" } }\n';
+
+      async function linkedSetup(): Promise<{ dir: string; ran: InitRan }> {
+        const { dir } = fixtureCopy('ts-app');
+        const shared = `${tempDir()}/settings.json`;
+        writeFiles(dir, { '.claude/notes.md': 'Notes.\n' });
+        writeFileSync(shared, OWN);
+        symlinkSync(shared, `${dir}/${SETTINGS}`);
+        const ran = await runInit(dir, ['--yes']);
+        expect(ran.code).toBe(2);
+        return { dir, ran };
+      }
+
+      it('says to replace the link with a regular file, after which update adds the entries', async () => {
+        const { dir, ran } = await linkedSetup();
+        expect(ran.stdout).toMatch(JSON_ADVICE);
+        expect(ran.stdout).not.toContain('Take what you want');
+        unlinkSync(`${dir}/${SETTINGS}`);
+        writeFiles(dir, { [SETTINGS]: OWN });
+        unlinkSync(`${dir}/${SIDECAR}`);
+        expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
+        expect(read(dir, SETTINGS)).toContain('"TEAM": "1"');
+        expect(read(dir, SETTINGS)).toContain('guard-bash.mjs');
+        expect(existsSync(`${dir}/${SIDECAR}`)).toBe(false);
+        expect((await runUpdate(dir, ['--check'])).code).toBe(0);
+      });
+
+      it('says the sidecar may stay, after which update and --check pass', async () => {
+        const { dir } = await linkedSetup();
+        expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
+        expect((await runUpdate(dir, ['--check'])).code).toBe(0);
+      });
+
+      it('gives the advice again when update writes a deleted sidecar again', async () => {
+        const { dir } = await linkedSetup();
+        unlinkSync(`${dir}/${SIDECAR}`);
+        const again = await runUpdate(dir, ['--yes']);
+        expect(again.code).toBe(2);
+        expect(again.stdout).toMatch(JSON_ADVICE);
+      });
+
+      it('gives each kind of sidecar its own advice', () => {
+        const text = sidecarLines([SIDECAR, `AGENTS.md${SUFFIX}`], TEST_BRAND).join('\n');
+        expect(`\n${text}\n`).toMatch(ADVICE);
+        expect(`\n${text}\n`).toMatch(JSON_ADVICE);
+        expect(Math.max(...text.split('\n').map((line) => line.length))).toBeLessThanOrEqual(100);
+      });
+    },
+  );
 
   it('is the same on a second init and in update --check while a sidecar waits', async () => {
     const dir = existingClaudeSetup();
