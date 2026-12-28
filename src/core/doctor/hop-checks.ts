@@ -1,10 +1,9 @@
-import { type CheckContext, type Draft, lastName } from './check-context.js';
+import type { CheckContext, Draft } from './check-context.js';
 import { importAdvice, shown } from './fix-text.js';
 import { type LoadGraph, loads, MAX_HOPS, type Routes } from './load-graph.js';
 import type { FoundImport } from './memory-file.js';
 
 const PROJECT_MEMORY = '.claude/CLAUDE.md';
-const LAZY_NAMES: ReadonlySet<string> = new Set(['CLAUDE.md', 'CLAUDE.local.md']);
 
 function chainTo(routes: Routes, path: string): string[] {
   const chain = [path];
@@ -12,20 +11,6 @@ function chainTo(routes: Routes, path: string): string[] {
     chain.unshift(from);
   }
   return routes.get(chain[0] ?? '')?.hop === 0 ? chain : ['a CLAUDE.md above the project', ...chain];
-}
-
-/** Whether a rule, an AGENTS.md, a nested CLAUDE.md or a file doctor could not read might load a file. */
-function maybeLoads({ view, graph }: CheckContext): (path: string) => boolean {
-  let nested: Routes | undefined;
-  return (path) => {
-    if (graph.blind || loads(graph.uncertain, path)) return true;
-    const { files, capped, unread } = view.walk();
-    if (capped || unread.length > 0) return true;
-    nested ??= graph.routesFrom(
-      files.filter((file) => LAZY_NAMES.has(lastName(file)) && !graph.roots.certain.includes(file)),
-    );
-    return loads(nested, path);
-  };
 }
 
 type Finding = Pick<Draft, 'severity' | 'problem' | 'why' | 'fix'>;
@@ -64,8 +49,7 @@ function metTooLate(file: string, { import: one, target }: FoundImport, surely: 
 
 /** MEM-05: an import past the hops Claude Code follows, whose file nothing else loads. */
 export function hopFindings(context: CheckContext): Draft[] {
-  const { graph } = context;
-  const maybe = maybeLoads(context);
+  const { graph, maybeLoads: maybe } = context;
   const isLast = (path: string): boolean =>
     graph.certain.get(path)?.hop === MAX_HOPS || graph.inOrder.get(path) === MAX_HOPS;
   return [...graph.certain.keys()].filter(isLast).flatMap((file) => {

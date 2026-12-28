@@ -38,6 +38,7 @@ describe('MEM-05, an import past the fourth hop', () => {
       { '4.md': '@.claude/rules/r.md\n', '.claude/rules/r.md': '---\npaths: "a"\n---\n' },
     ],
     ['a nested CLAUDE.md imports it', { 'src/CLAUDE.md': '@../5.md\n' }],
+    ['a nested AGENTS.md imports it', { 'src/AGENTS.md': '@../5.md\n' }],
     [
       'a file on the way was not analysed',
       { '2.md': '@3.md\n\n@deep.md\n', 'deep.md': `${'> '.repeat(80)}x\n` },

@@ -46,6 +46,20 @@ describe('MEM-03, an import where Claude Code reads none', () => {
     ]);
   });
 
+  it('is only information of a nested memory file, which Claude Code loads later, and of what one imports', () => {
+    const files = { 'packages/app/CLAUDE.md': '@./a.md\n', 'packages/app/a.md': '', 'lib/AGENTS.md': '' };
+    const names = Object.keys(files).map((name) => `- \`@${name}\`\n`);
+    expect(seen({ ...files, 'CLAUDE.md': names.join('') })).toEqual([
+      'MEM-03 info CLAUDE.md:1',
+      'MEM-03 info CLAUDE.md:2',
+      'MEM-03 info CLAUDE.md:3',
+    ]);
+  });
+
+  it("is a warning of the project's own AGENTS.md, which a CLAUDE.md keeps from loading", () => {
+    expect(seen({ 'CLAUDE.md': '`@AGENTS.md`\n', 'AGENTS.md': '' })).toEqual(['MEM-03 warn CLAUDE.md:1']);
+  });
+
   it('never points at a private file', () => {
     expect(seen({ 'CLAUDE.md': '`@./settings.local.json`\n', 'settings.local.json': '{}' })).toEqual([]);
   });

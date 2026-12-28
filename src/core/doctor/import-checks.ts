@@ -5,8 +5,8 @@ import {
   errorIf,
   filesWithin,
   lastName,
-  loading,
   type ReadFile,
+  surelyLoads,
 } from './check-context.js';
 import { importAdvice, shown } from './fix-text.js';
 import { looksLikeFile, type Target } from './import-target.js';
@@ -99,16 +99,15 @@ function rewrittenFinding(checked: Checked): Finding | undefined {
     .map((path) => context.graph.find(file.path, path))
     .find(({ kind }) => kind === 'file');
   if (meant === undefined) return undefined;
-  const loaded = loading(context, meant.path);
+  const loaded = surelyLoads(context, meant.path);
   const name = shown(meant.named);
   return {
     id: 'MEM-02',
-    severity: loaded === 'yes' ? 'info' : errorIf(file.certain),
+    severity: loaded ? 'info' : errorIf(file.certain),
     problem: `Claude Code reads this import as ${shown(found.path)}, which is not a file, so it does not load ${name}.`,
-    why:
-      loaded === 'yes'
-        ? 'another import loads that file, so only this line does nothing.'
-        : 'an import path ends only at white space or at a backslash, so punctuation after it counts and a space cuts it.',
+    why: loaded
+      ? 'another import loads that file, so only this line does nothing.'
+      : 'an import path ends only at white space or at a backslash, so punctuation after it counts and a space cuts it.',
     fix: importAdvice(file.path, meant.named, 'end the import with a space or a line break: '),
   };
 }

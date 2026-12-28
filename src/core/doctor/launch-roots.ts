@@ -2,7 +2,7 @@ import { splitFrontmatter } from '../memory-imports.js';
 import { type AboveRoots, aboveRoots } from './above-roots.js';
 import { isPrivatePath } from './import-target.js';
 import { memoryText } from './memory-file.js';
-import { MEMORY_FILES, type MemoryView } from './view.js';
+import { AGENTS_FILES, MEMORY_FILES, type MemoryView } from './view.js';
 
 /** Why doctor does not read a memory file or a folder of rules that is there. */
 export type UncheckedReason = 'linked-out' | 'unreadable' | 'not-a-file' | 'private';
@@ -31,7 +31,6 @@ interface Places {
   readonly unchecked: readonly Unchecked[];
 }
 
-const AGENTS_FILES = ['AGENTS.md', '.claude/AGENTS.md'] as const;
 const RULES = '.claude/rules';
 const PATHS_KEY = /^paths[ \t]*:/m;
 // An alias with no anchor, as in `paths: **/*.py`, is invalid YAML, with which a rule loads in every session.

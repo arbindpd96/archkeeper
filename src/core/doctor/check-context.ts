@@ -3,8 +3,8 @@ import { recordOf } from '../stack-profile.js';
 import { compareText } from '../text.js';
 import type { DoctorFinding, Severity } from './finding.js';
 import { isPrivatePath } from './import-target.js';
-import { type LoadGraph, loadGraph, loads } from './load-graph.js';
-import type { MemoryView } from './view.js';
+import { type LoadGraph, loadGraph, loads, type Routes } from './load-graph.js';
+import { AGENTS_FILES, MEMORY_FILES, type MemoryView } from './view.js';
 
 /** A finding before git is asked about its paths. */
 export type Draft = Pick<DoctorFinding, 'id' | 'severity' | 'problem' | 'why' | 'fix'> & {
@@ -18,6 +18,8 @@ export type Draft = Pick<DoctorFinding, 'id' | 'severity' | 'problem' | 'why' | 
 export interface CheckContext {
   readonly view: MemoryView;
   readonly graph: LoadGraph;
+  /** Whether a rule, an AGENTS.md, a nested memory file or a file doctor could not read might load a file. */
+  readonly maybeLoads: (path: string) => boolean;
   /** The project's files with this name, from its walk; private names are left out. */
   readonly filesNamed: (name: string) => readonly string[];
   /** Whether an `@` word starts with a dependency's name, or `unknown` when package.json cannot be read. */
@@ -25,6 +27,7 @@ export interface CheckContext {
 }
 
 const DEPENDENCIES = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
+const LAZY_NAMES: ReadonlySet<string> = new Set(['CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md']);
 
 function once<T>(make: () => T): () => T {
   let made: { readonly value: T } | undefined;
@@ -59,13 +62,28 @@ function dependencyNames(view: MemoryView): ReadonlySet<string> | undefined {
   return new Set(DEPENDENCIES.flatMap((key) => Object.keys(recordOf(manifest[key]) ?? {})));
 }
 
+// Claude Code loads a nested memory file only once it works in that folder, and the project's own at launch or never.
+function lazyRoutes(view: MemoryView, graph: LoadGraph): Routes {
+  const own: ReadonlySet<string> = new Set([...MEMORY_FILES, ...AGENTS_FILES, ...graph.roots.certain]);
+  return graph.routesFrom(
+    view.walk().files.filter((file) => LAZY_NAMES.has(lastName(file)) && !own.has(file)),
+  );
+}
+
 /** Reads the project's memory files for the checks. */
 export function checkContext(view: MemoryView): CheckContext {
   const names = once(() => byName(view));
   const dependencies = once(() => dependencyNames(view));
+  const graph = loadGraph(view);
+  const lazy = once(() => lazyRoutes(view, graph));
   return {
     view,
-    graph: loadGraph(view),
+    graph,
+    maybeLoads: (path) => {
+      if (graph.blind || loads(graph.uncertain, path)) return true;
+      const { capped, unread } = view.walk();
+      return capped || unread.length > 0 || loads(lazy(), path);
+    },
     filesNamed: (name) => names().get(name) ?? [],
     isDependency: (path) => {
       const [scope, name] = path.split('/', 2);
@@ -90,10 +108,9 @@ export function filesWithin({ graph }: CheckContext, hops: number): ReadFile[] {
     .map((path) => ({ path, certain: near(path) }));
 }
 
-/** Whether Claude Code loads a file at launch: surely, maybe, or as far as doctor can tell not at all. */
-export function loading({ graph }: CheckContext, path: string): 'yes' | 'maybe' | 'no' {
-  if (loads(graph.certain, path) || graph.roots.atLaunch.has(path)) return 'yes';
-  return graph.blind || loads(graph.uncertain, path) ? 'maybe' : 'no';
+/** Whether Claude Code surely loads a file at launch. */
+export function surelyLoads({ graph }: CheckContext, path: string): boolean {
+  return loads(graph.certain, path) || graph.roots.atLaunch.has(path);
 }
 
 /** An error where the import surely counts, and a warning on a route Claude Code may not follow (#42). */

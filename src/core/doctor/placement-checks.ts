@@ -1,4 +1,4 @@
-import { type CheckContext, type Draft, filesWithin, loading } from './check-context.js';
+import { type CheckContext, type Draft, filesWithin, surelyLoads } from './check-context.js';
 import { importAdvice, shown } from './fix-text.js';
 import { unclosedBlock, type UnreadPlace, unreadWords } from './line-map.js';
 import { MAX_HOPS } from './load-graph.js';
@@ -23,14 +23,14 @@ function misplacedFindings(context: CheckContext, file: string): Draft[] {
   if (reading?.kind !== 'read') return [];
   return unreadWords(text, reading.imports).flatMap(({ path, line, place }): Draft[] => {
     const target = context.graph.find(file, path);
-    const loaded = target.kind === 'file' ? loading(context, target.path) : 'yes';
-    if (loaded === 'yes') return [];
+    if (target.kind !== 'file' || surelyLoads(context, target.path)) return [];
+    const maybe = context.maybeLoads(target.path);
     const [where, why] = PLACES[place];
-    const alone = loaded === 'no' ? 'nothing else loads' : 'nothing else surely loads';
+    const alone = maybe ? 'nothing else surely loads' : 'nothing else loads';
     return [
       {
         id: 'MEM-03',
-        severity: loaded === 'no' ? 'warn' : 'info',
+        severity: maybe ? 'info' : 'warn',
         file,
         line,
         problem: `@${shown(path)} ${where}, so Claude Code does not import it, and ${alone} ${shown(target.named)}.`,
