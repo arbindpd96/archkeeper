@@ -1,6 +1,7 @@
-import type { LocatedImports } from '../memory-imports.js';
+import { type LocatedImports, MEMORY_FILE_BYTES } from '../memory-imports.js';
 import { foldedPath } from '../paths.js';
 import { type CheckContext, type Draft, errorIf, filesWithin, type ReadFile } from './check-context.js';
+import { shown } from './fix-text.js';
 import type { UncheckedReason } from './launch-roots.js';
 import { EXCLUDES, MAX_HOPS } from './load-graph.js';
 import type { FileProblem } from './memory-file.js';
@@ -55,12 +56,23 @@ const REASONS: Readonly<Record<UncheckedReason, Finding>> = {
   },
 };
 
-function oversized(certain: boolean): Finding {
+/** The import a file is reached by first, as `, although CLAUDE.md line 6 imports it`, or nothing for a root. */
+function importedBy({ graph }: CheckContext, path: string): string {
+  const from = (graph.certain.get(path) ?? graph.uncertain.get(path))?.from;
+  const found =
+    from === undefined ? undefined : graph.file(from).imports.find(({ target }) => target.path === path);
+  return found === undefined || from === undefined
+    ? ''
+    : `, although ${shown(from)} line ${String(found.import.line)} imports it`;
+}
+
+function oversized({ path, certain }: ReadFile, context: CheckContext): Finding {
+  const size = ((context.view.size(path) ?? MEMORY_FILE_BYTES) / 1_048_576).toFixed(1);
   return {
     id: 'MEM-11',
     severity: errorIf(certain),
     line: null,
-    problem: "this file is over Claude Code's 4 MiB limit for a memory file, so Claude Code skips it whole.",
+    problem: `this file is ${size} MiB, over Claude Code's limit of 4 MiB for a memory file, so Claude Code skips it whole${importedBy(context, path)}.`,
     why: 'none of its text reaches Claude.',
     fix: 'import a short summary instead, and let Claude read the full file on demand.',
   };
@@ -77,8 +89,7 @@ function utf16(): Finding {
   };
 }
 
-function problemFinding(problem: FileProblem, certain: boolean): Finding {
-  if (problem === 'oversized') return oversized(certain);
+function problemFinding(problem: Exclude<FileProblem, 'oversized'>): Finding {
   if (problem === 'utf16') return utf16();
   if (problem === 'unreadable') return REASONS.unreadable;
   return unchecked('it is not valid UTF-8', MAY_LOAD, 'save it as UTF-8.');
@@ -126,12 +137,13 @@ function unanalysedFinding(reason: Unanalysed, line: number): Finding {
   };
 }
 
-function readingFinding({ path, certain }: ReadFile, context: CheckContext): Finding | undefined {
-  const { problem, reading } = context.graph.file(path);
-  if (problem !== undefined) return problemFinding(problem, certain);
+function readingFinding(file: ReadFile, context: CheckContext): Finding | undefined {
+  const { problem, reading } = context.graph.file(file.path);
+  const skipped = reading?.kind === 'skipped' ? reading : undefined;
+  if (problem === 'oversized' || skipped?.reason === 'size') return oversized(file, context);
+  if (problem !== undefined) return problemFinding(problem);
   if (reading?.kind === 'unanalysed') return unanalysedFinding(reading.reason, reading.line);
-  if (reading?.kind !== 'skipped') return undefined;
-  return reading.reason === 'size' ? oversized(certain) : nulFinding(reading.line, true, certain);
+  return skipped && nulFinding(skipped.line, true, file.certain);
 }
 
 function misspelledFinding(file: string): Draft {

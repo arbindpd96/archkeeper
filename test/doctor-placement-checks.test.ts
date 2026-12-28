@@ -72,6 +72,11 @@ describe('MEM-03, an import where Claude Code reads none', () => {
     const text = `${'(@a.md) '.repeat(20_000)}\n`;
     expect(unreadWords(text, [])).toHaveLength(20_000);
   });
+
+  it('reads an HTML block of many comments', () => {
+    const text = `<div>\n${'<!---->'.repeat(70_000)}\n"@a.md"\n</div>\n`;
+    expect(unreadWords(text, [])).toEqual([{ path: 'a.md', line: 3, place: 'html' }]);
+  });
 });
 
 describe('MEM-04, a fence or comment that never closes', () => {

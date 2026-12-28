@@ -84,13 +84,17 @@ function htmlRegions(source: string, { from, to }: Span): Region[] {
 }
 
 function regionsIn(lexed: LexedText): Region[] {
-  const regions: Region[] = [];
+  // One list per token, joined at the end: a block of many comments has more regions than one call takes arguments.
+  const regions: Region[][] = [];
   visitPlaced(lexed, ({ type }, offsets, span) => {
-    if (type === 'html') regions.push(...htmlRegions(lexed.source, extentOf(offsets(), span)));
-    if (type === 'code') regions.push({ ...extentOf(offsets(), span), place: 'silent' });
-    if (type === 'codespan') regions.push({ ...extentOf(offsets(), span), place: 'code-span' });
+    if (type === 'html') regions.push(htmlRegions(lexed.source, extentOf(offsets(), span)));
+    if (type === 'code') regions.push([{ ...extentOf(offsets(), span), place: 'silent' }]);
+    if (type === 'codespan') regions.push([{ ...extentOf(offsets(), span), place: 'code-span' }]);
   });
-  return regions.filter(({ from, to }) => to > from).sort((left, right) => left.from - right.from);
+  return regions
+    .flat()
+    .filter(({ from, to }) => to > from)
+    .sort((left, right) => left.from - right.from);
 }
 
 function isWholeLine(source: string, { offset, end }: Candidate): boolean {

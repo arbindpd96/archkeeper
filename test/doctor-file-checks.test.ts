@@ -2,7 +2,7 @@ import { chmodSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it, onTestFinished } from 'vitest';
-import { importText, shown } from '../src/core/doctor/fix-text.js';
+import { importAdvice, importText, shown } from '../src/core/doctor/fix-text.js';
 import { memoryImports } from '../src/core/memory-imports.js';
 import { findingsAt, findingsIn, line, seen } from './doctor-projects.js';
 import { canSymlink, realTemp } from './helpers.js';
@@ -126,6 +126,8 @@ describe('a file over 4 MiB', () => {
     const root = realTemp({ 'CLAUDE.md': '@big.md\n', 'big.md': '' });
     truncateSync(path.join(root, 'big.md'), 4_194_305);
     expect(findingsAt(root).map(line)).toEqual(['MEM-11 error big.md:-']);
+    truncateSync(path.join(root, 'big.md'), 5_452_595);
+    expect(findingsAt(root)[0]?.problem).toMatch(/is 5\.2 MiB, .* although CLAUDE\.md line 1 imports it\.$/);
     truncateSync(path.join(root, 'big.md'), 4_194_304);
     expect(findingsAt(root).filter(({ id }) => id === 'MEM-11')).toEqual([]);
   });
@@ -159,7 +161,9 @@ describe('importText (#42)', () => {
     );
   });
 
-  it('shows a long name cut', () => {
+  it('shows a long name cut, but writes a long import whole, so that it can be pasted', () => {
     expect(shown('a'.repeat(300))).toHaveLength(201);
+    const long = `${'deep/'.repeat(60)}a.md`;
+    expect(importAdvice('CLAUDE.md', long, 'write ')).toBe(`write @${long}`);
   });
 });

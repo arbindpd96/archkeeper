@@ -7,12 +7,12 @@ const MAX_SHOWN = 200;
 
 /**
  * A path or word as a finding prints it: on one line, with what a terminal could act on or hide escaped, cut when
- * long, and never one that looks like a secret.
+ * longer than `most`, and never one that looks like a secret.
  */
-export function shown(text: string): string {
+export function shown(text: string, most = MAX_SHOWN): string {
   if (findSecret(text) !== undefined) return '(a name that looks like a secret)';
   const plain = escapeUnprintable(text);
-  return plain.length > MAX_SHOWN ? `${plain.slice(0, MAX_SHOWN)}…` : plain;
+  return plain.length > most ? `${plain.slice(0, most)}…` : plain;
 }
 
 function pathFrom(folder: string, target: string): string {
@@ -43,5 +43,5 @@ export function importAdvice(importer: string, target: string, before: string, a
   const written = importText(importer, target);
   return written === undefined
     ? `rename ${shown(target)}, whose name no import can spell, and import it by the new name.`
-    : `${before}${shown(written)}${after}`;
+    : `${before}${shown(written, Infinity)}${after}`;
 }
