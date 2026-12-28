@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -68,9 +68,12 @@ describe.runIf(POSIX)('programsFor (#42)', () => {
     mkdirSync(project, { recursive: true });
     const { folder } = standIn('claude', '2.1.290');
     const text = readFileSync(path.join(folder, 'claude'), 'utf8');
-    writeFiles(repo, { 'bin/claude': text, 'node_modules/.bin/claude': text });
-    stubEnv('PATH', [path.join(repo, 'bin'), path.join(repo, 'node_modules/.bin')].join(path.delimiter));
+    const planted = ['bin/claude', 'node_modules/.bin/claude'];
+    writeFiles(repo, Object.fromEntries(planted.map((file) => [file, text])));
+    for (const file of planted) chmodSync(path.join(repo, file), 0o755);
+    stubEnv('PATH', planted.map((file) => path.dirname(path.join(repo, file))).join(path.delimiter));
     expect(programsFor(project).version('claude')).toBeUndefined();
+    expect(programsFor(realTemp()).version('claude')).toBe('2.1.290');
   });
 
   it('runs a self-test outside the project and gives its exit code', () => {
