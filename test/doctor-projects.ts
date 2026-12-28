@@ -3,6 +3,7 @@ import path from 'node:path';
 import { doctorView } from '../src/cli/doctor-view.js';
 import type { DoctorFinding } from '../src/core/doctor/finding.js';
 import { memoryFindings } from '../src/core/doctor/memory-checks.js';
+import type { MemoryView } from '../src/core/doctor/view.js';
 import { canSymlink, fixtureCopy, git, realTemp, writeFiles } from './helpers.js';
 import { runInit } from './init-helpers.js';
 
@@ -22,6 +23,19 @@ export function rowsOf(findings: readonly DoctorFinding[]): FindingRow[] {
 /** What the memory checks find in a project folder, with an empty home folder elsewhere. */
 export function findingsAt(dir: string): DoctorFinding[] {
   return memoryFindings(doctorView(realpathSync.native(dir), realTemp()));
+}
+
+/** doctor's view of a folder, with the files opened through it, in order. */
+export function watchedView(dir: string): { readonly view: MemoryView; readonly opened: string[] } {
+  const view = doctorView(dir, realTemp());
+  const opened: string[] = [];
+  const watched =
+    <T>(open: (file: string) => T) =>
+    (file: string): T => {
+      opened.push(file);
+      return open(file);
+    };
+  return { view: { ...view, bytes: watched(view.bytes), read: watched(view.read) }, opened };
 }
 
 /** What the memory checks find in a temp folder with these files. */

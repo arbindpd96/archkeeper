@@ -10,6 +10,7 @@ import {
   line,
   lookBrokenProject,
   rowsOf,
+  watchedView,
 } from './doctor-projects.js';
 import {
   canSymlink,
@@ -139,19 +140,24 @@ describe('what doctor prints of a hostile project', () => {
     const root = realTemp({ 'CLAUDE.md': '@settings.txt\n\n@.envrc\n', '.envrc': '@./leak.md\n' });
     symlinkSync('.envrc', path.join(root, 'settings.txt'));
     symlinkSync('.envrc', path.join(root, 'CLAUDE.local.md'));
-    const view = doctorView(root, realTemp());
-    const opened: string[] = [];
-    const read: typeof view.read = (file) => {
-      opened.push(file);
-      return view.read(file);
-    };
-    const findings = memoryFindings({ ...view, read });
-    expect(findings.map(line)).toEqual([
+    const { view, opened } = watchedView(root);
+    expect(memoryFindings(view).map(line)).toEqual([
       'MEM-19 info CLAUDE.local.md:-',
       'MEM-19 info CLAUDE.md:1',
       'MEM-19 info CLAUDE.md:3',
     ]);
     expect(opened).toEqual(['CLAUDE.md']);
+  });
+
+  it('opens each memory file once', () => {
+    const root = realTemp({
+      'CLAUDE.md': '@a.md\n\n`@b.md`\n',
+      'a.md': '',
+      '.claude/rules/r.md': '@../../a.md\n',
+    });
+    const { view, opened } = watchedView(root);
+    memoryFindings(view);
+    expect(opened.sort()).toEqual(['.claude/rules/r.md', 'CLAUDE.md', 'a.md']);
   });
 
   it('ends on many imports of missing files, each found once', () => {

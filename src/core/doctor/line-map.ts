@@ -123,12 +123,16 @@ function placeInRegion(
  * Finds each `@path` in a memory file that `imports`, its {@link locatedImports}, leaves out for where it sits: none
  * in code, in a comment, or in a code span that is only part of its line, where people write about an import.
  */
-export function unreadWords(text: string, imports: readonly LocatedImport[]): UnreadWord[] {
+export function unreadWords(
+  text: string,
+  imports: readonly LocatedImport[],
+  lex = lexedTokens,
+): UnreadWord[] {
   const source = toLf(text);
   const candidates = candidatesIn(source, imports);
   if (candidates.length === 0) return [];
   const { body, frontmatter } = splitFrontmatter(text);
-  const lexed = lexedTokens(body);
+  const lexed = lex(body);
   if (typeof lexed === 'string') return [];
   const bodyAt = source.length - lexed.source.length;
   const regions = regionsIn(lexed);
@@ -165,9 +169,9 @@ function openingOf(raw: string, type: string): Pick<Unclosed, 'kind' | 'opening'
 }
 
 /** Finds the fence or comment that runs to the end of a memory file unclosed and hides imports there (#42). */
-export function unclosedBlock(text: string): Unclosed | undefined {
+export function unclosedBlock(text: string, lex: typeof lexedTokens): Unclosed | undefined {
   if (!text.includes('@') || !/```|~~~|<!--/.test(text)) return undefined;
-  const lexed = lexedTokens(splitFrontmatter(text).body);
+  const lexed = lex(splitFrontmatter(text).body);
   if (typeof lexed === 'string') return undefined;
   const index = lexed.tokens.findLastIndex(({ type }) => type !== 'space');
   const token = lexed.tokens[index];

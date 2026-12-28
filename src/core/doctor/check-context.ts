@@ -6,6 +6,7 @@ import { compareText } from '../text.js';
 import type { DoctorFinding, Severity } from './finding.js';
 import { isPrivatePath } from './import-target.js';
 import { type LoadGraph, loadGraph, loads, type Routes } from './load-graph.js';
+import { memo, once } from './memo.js';
 import { AGENTS_FILES, MEMORY_FILES, type MemoryView } from './view.js';
 
 /** A finding before git is asked about its paths. */
@@ -39,14 +40,6 @@ export interface CheckContext {
 export type Manifest = Readonly<Record<string, unknown>> | 'absent' | 'unread';
 
 const LAZY_NAMES: ReadonlySet<string> = new Set(['CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md']);
-
-function once<T>(make: () => T): () => T {
-  let made: { readonly value: T } | undefined;
-  return () => {
-    made ??= { value: make() };
-    return made.value;
-  };
-}
 
 /** The last name of a path. */
 export function lastName(path: string): string {
@@ -87,12 +80,7 @@ function lazyRoutes(view: MemoryView, graph: LoadGraph): Routes {
 /** Reads the project's memory files for the checks. */
 export function checkContext(view: MemoryView): CheckContext {
   const names = once(() => byName(view));
-  const manifests = new Map<string, Manifest>();
-  const manifest = (folder: string): Manifest => {
-    const known = manifests.get(folder) ?? manifestIn(view, folder);
-    manifests.set(folder, known);
-    return known;
-  };
+  const manifest = memo((folder) => manifestIn(view, folder));
   const isWorkspace = once(() => {
     const root = manifest('');
     const files = view.list('');

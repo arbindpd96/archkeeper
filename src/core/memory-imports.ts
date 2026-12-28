@@ -252,9 +252,9 @@ function placedImports(lexed: LexedText): LocatedImport[] {
 /**
  * The imports {@link memoryImports} reads, each with its line and its word as written, or why there are none to give,
  * for doctor to report (#42). Unlike `memoryImports`, it reads the body under a frontmatter `paths`, as Claude Code
- * does, unless that value nests itself.
+ * does, unless that value nests itself. `lex` lexes the body, for a caller that keeps its tokens.
  */
-export function locatedImports(text: string): LocatedImports {
+export function locatedImports(text: string, lex = lexedTokens): LocatedImports {
   if (skipsMemoryFile(text)) return { kind: 'skipped', reason: 'size', line: 1 };
   const { frontmatter = '', body } = splitFrontmatter(text);
   const head = toLf(text.slice(0, text.length - body.length));
@@ -263,7 +263,7 @@ export function locatedImports(text: string): LocatedImports {
     const line = lineBreaks(text.slice(0, text.indexOf(frontmatter) + nested)) + 1;
     return { kind: 'unanalysed', reason: 'nested-paths', line };
   }
-  const lexed = lexedTokens(body);
+  const lexed = lex(body);
   if (typeof lexed === 'string') return { kind: 'unanalysed', reason: lexed, line: 1 };
   const linesAbove = lineBreaks(head);
   const imports = placedImports(lexed).map((found) => ({

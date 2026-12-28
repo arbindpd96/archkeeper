@@ -19,9 +19,9 @@ const PLACES: Readonly<Record<UnreadPlace, readonly [where: string, why: string]
 
 /** MEM-03: an `@path` that names a file nothing loads, written where Claude Code reads no import. */
 function misplacedFindings(context: CheckContext, file: string): Draft[] {
-  const { text, reading } = context.graph.file(file);
+  const { text, reading, lex } = context.graph.file(file);
   if (reading?.kind !== 'read') return [];
-  return unreadWords(text, reading.imports).flatMap(({ path, line, place }): Draft[] => {
+  return unreadWords(text, reading.imports, lex).flatMap(({ path, line, place }): Draft[] => {
     const target = context.graph.find(file, path);
     if (target.kind !== 'file' || surelyLoads(context, target.path)) return [];
     const maybe = context.maybeLoads(target.path);
@@ -55,8 +55,8 @@ function linesText(lines: readonly number[]): string {
 
 /** MEM-04: a fence or comment that never closes, with imports after it. */
 function unclosedFindings(context: CheckContext, file: string): Draft[] {
-  const { text, reading } = context.graph.file(file);
-  const open = reading?.kind === 'read' ? unclosedBlock(text) : undefined;
+  const { text, reading, lex } = context.graph.file(file);
+  const open = reading?.kind === 'read' ? unclosedBlock(text, lex) : undefined;
   if (open === undefined) return [];
   const lines = [...new Set(open.imports.map(({ line }) => line))];
   const hidden = `nothing imported on ${linesText(lines)} loads`;

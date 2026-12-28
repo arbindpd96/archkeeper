@@ -1,7 +1,8 @@
 import type { FindTarget } from './import-target.js';
 import { targetFinder } from './import-target.js';
 import { type LaunchRoots, launchRoots } from './launch-roots.js';
-import { type MemoryFile, memoryFiles } from './memory-file.js';
+import { memo } from './memo.js';
+import { type MemoryFile, memoryFiles, memoryText } from './memory-file.js';
 import { type ProjectSettings, projectSettings } from './project-settings.js';
 import type { MemoryView } from './view.js';
 
@@ -90,8 +91,9 @@ function hidesImports({ path, problem, reading, imports }: MemoryFile, { above }
 /** Builds the {@link LoadGraph} of a project, reading each memory file once. */
 export function loadGraph(view: MemoryView): LoadGraph {
   const find = targetFinder(view);
-  const file = memoryFiles(view, find);
-  const roots = launchRoots(view);
+  const textOf = memo((path) => memoryText(view, path));
+  const file = memoryFiles(textOf, find);
+  const roots = launchRoots(view, textOf);
   const importsOf: Imports = (path) =>
     file(path).imports.flatMap(({ target }) => (target.kind === 'file' ? [target.path] : []));
   const fromAbove = roots.above.imported.flatMap((path): Step[] => {

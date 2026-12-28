@@ -3,7 +3,7 @@ import { splitFrontmatter } from '../memory-imports.js';
 import { foldedPath } from '../paths.js';
 import { type AboveRoots, aboveRoots } from './above-roots.js';
 import { danglingAt, isPrivatePath } from './import-target.js';
-import { memoryText } from './memory-file.js';
+import type { TextOf } from './memory-file.js';
 import { AGENTS_FILES, MEMORY_FILES, type MemoryView } from './view.js';
 
 /** Why doctor does not read a memory file or a folder of rules that is there; `dangling` is a link to nothing. */
@@ -104,7 +104,7 @@ function isScoped(text: string): boolean {
 }
 
 /** Finds the {@link LaunchRoots} of a project, and what the memory files above it load there. */
-export function launchRoots(view: MemoryView): LaunchRoots {
+export function launchRoots(view: MemoryView, textOf: TextOf): LaunchRoots {
   const above = aboveRoots(view.above());
   const own = placesOf(view, MEMORY_FILES);
   const present =
@@ -113,7 +113,7 @@ export function launchRoots(view: MemoryView): LaunchRoots {
   const misspelled = misspelledFiles(view);
   const rules = rulePlaces(view);
   const always = rules.paths.filter((path) => {
-    const text = memoryText(view, path);
+    const text = textOf(path);
     return typeof text === 'string' && !isScoped(text);
   });
   return {
