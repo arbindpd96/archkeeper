@@ -64,14 +64,30 @@ function insideSubmodule(batch: readonly string[], stderr: string): string[] {
   return folder === undefined ? [] : batch.filter((one) => one.startsWith(`${folder}/`));
 }
 
+// Git on macOS composes the names it is given; elsewhere the two forms of a name are two files.
+function asGitNames(one: string): string {
+  return process.platform === 'darwin' ? one.normalize() : one;
+}
+
+// An echo that matches none of the paths asked leaves in doubt every path that no echo matched.
+function placeAnswers(batch: readonly string[], stdout: string, answer: Answer): void {
+  const lines = stdout.split('\n').filter((line) => line !== '');
+  const echoed = new Set(lines.map((line) => unquoted(line).slice(2)).map(asGitNames));
+  const known = new Set(batch.map(asGitNames));
+  const inDoubt = [...echoed].some((one) => !known.has(one));
+  for (const one of batch) {
+    if (echoed.has(asGitNames(one))) answer.ignored.add(one);
+    else if (inDoubt) answer.unanswered.add(one);
+  }
+}
+
 // Git answers nothing for a batch that holds a path it refuses, so the paths of a submodule it names are taken out,
 // and for any other refusal the batch is halved until the refused path is alone.
 function askBatch(git: Git, batch: readonly string[], answer: Answer): void {
   if (batch.length === 0) return;
   const run = git([...CHECK_IGNORE, ...batch.map((one) => `./${one}`)]);
   if (run.status === 0 || run.status === 1) {
-    const lines = run.stdout.split('\n').filter((line) => line !== '');
-    for (const line of lines) answer.ignored.add(unquoted(line).slice(2));
+    placeAnswers(batch, run.stdout, answer);
     return;
   }
   const inside = insideSubmodule(batch, run.stderr);

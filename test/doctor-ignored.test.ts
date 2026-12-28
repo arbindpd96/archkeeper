@@ -64,6 +64,27 @@ describe('ignored (#42)', () => {
     expect(viewOf(tempRepo({ '.gitignore': '*.t\n' })).ignored(names).ignored).toEqual(new Set(names));
   });
 
+  it('matches a name git gives back composed, however it is spelled', () => {
+    const names = ['tmp/e\u0301.md', 'tmp/\u00e9.md', 'tmp/\u1112\u1161\u11ab "q".md', 'tmp/\u0958.md'];
+    const kept = ['e\u0301.md', '\u00e9.md'];
+    const answer = viewOf(tempRepo({ '.gitignore': 'tmp/\n' })).ignored([...names, ...kept]);
+    expect(answer).toEqual({ ignored: new Set(names), inSubmodule: NONE, unanswered: NONE });
+  });
+
+  it.skipIf(!POSIX)(
+    'gives no answer for the paths no echo matches when git echoes one it was not asked',
+    () => {
+      const repo = tempRepo({ 'a.md': '' });
+      const script = `#!/bin/sh\ncase "$*" in *get-regexp*) exit 1;; *rev-parse*) echo '${realpathSync.native(repo)}'; echo .git/info/exclude; exit 0;; esac\necho ./a.md; echo ./other.md\n`;
+      stubEnv('PATH', fakeBin('git', script));
+      expect(viewOf(repo).ignored(['a.md', 'b.md'])).toEqual({
+        ignored: new Set(['a.md']),
+        inSubmodule: NONE,
+        unanswered: new Set(['b.md']),
+      });
+    },
+  );
+
   it.skipIf(!canSymlink())(
     'asks about the place a path through a link names, and about a link itself',
     () => {
