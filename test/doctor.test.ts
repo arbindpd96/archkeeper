@@ -1,10 +1,11 @@
 import { appendFileSync, existsSync, renameSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { findingReport } from '../src/cli/doctor-report.js';
+import { findingReport, reportedFindings } from '../src/cli/doctor-report.js';
 import { readKit } from '../src/cli/kit.js';
 import { readPackageInfo } from '../src/cli/main.js';
 import { BRAND } from '../src/core/brand.js';
+import type { DoctorFinding } from '../src/core/doctor/finding.js';
 import { IMPORT_GRAMMAR_VERSION } from '../src/core/memory-imports.js';
 import { type CommandReport, reportSchema } from '../src/core/report-schema.js';
 import {
@@ -153,6 +154,23 @@ describe('what doctor prints', () => {
       '',
       'Found 0 errors, 0 warnings, 1 note.',
     ]);
+  });
+});
+
+describe('the number of findings', () => {
+  const finding = (severity: DoctorFinding['severity'], id = 'MEM-14'): DoctorFinding => ({
+    ...{ id, severity, file: 'a.md', line: 1, local: false },
+    ...{ problem: 'p', why: 'w', fix: 'f' },
+  });
+
+  it('is capped for each check and severity, with the number of the rest, so no warning hides an error', () => {
+    const many = [...Array<null>(40_000)].map(() => finding('warn'));
+    const found = reportedFindings([...many, finding('error'), finding('warn', 'MEM-16')]);
+    expect(found.map(({ severity }) => severity).slice(0, 2)).toEqual(['error', 'warn']);
+    expect(found).toHaveLength(103);
+    expect(found.at(-1)).toMatchObject({ id: 'MEM-14', severity: 'warn', file: null });
+    expect(found.at(-1)?.problem).toContain('found 39900 more');
+    expect(reportedFindings(many.slice(0, 100))).toHaveLength(100);
   });
 });
 
