@@ -59,6 +59,7 @@ On 2026-12-28 `cursor.com/docs` redirects to `docs.grok.com`, and those pages ca
 ## Live checks
 
 For the maintainer, about ten minutes per tool. Start from a throwaway copy of `examples/ts-app` that is a git repository, run `init --yes --agents codex,cursor,copilot,gemini` in it, and commit. Write the tool's version and the date beside each box.
+
 **Codex** (version: , date: )
 
 - [ ] Run `codex --ask-for-approval never "Summarize the current instructions."` It names the four principles and the feature memory.
