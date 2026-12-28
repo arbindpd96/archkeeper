@@ -16,9 +16,11 @@ v0.2 M7: the kit's rules, feature memory and skills are useful in Codex, Cursor,
 - 2026-12-28: GEMINI.md is a block of `base` behind its boolean option `geminiCli`, not a module of its own and no new config key. Why: a `when` compares only a module's own boolean or string option, and `options` needs no config version bump (ADR-0014).
 - 2026-12-28: The block holds only `@./AGENTS.md`. Why: it is the import form Gemini CLI documents, and a block of imports alone gets the checks CLAUDE.md's has: none where the user already imports the file, none through a link.
 - 2026-12-28: `--agents` is the whole answer, as `--with` is: a list without gemini turns `geminiCli` off where it was on. Init removes nothing; the next `update` takes the block out.
-- 2026-12-28: Init asks only while the project has no config, and records an option only when it differs. Why: a config on disk is the answer already, so a later run asks nothing and no other config changes.
+- 2026-12-28: Init asks only while the project has no config, and records an option only when it differs. Why: a no records nothing, so a later run would ask again each time. The cost: a project set up before this version is never asked, and its user passes `--agents`.
 - 2026-12-28: The question is one single-choice select: no, the detected set, each agent, or all four; other sets go through `--agents`. Why: `src/cli/prompts.ts`, which has no multi-select, belongs to the beginner start.
-- 2026-12-28: Init says the guards and memory hooks are "for Claude Code only: do not count on them in another agent". Why: Cursor's documentation says it loads Claude Code's hooks, so "run only in Claude Code" could be wrong there, and nobody has checked.
+- 2026-12-28: Init says the guards and memory hooks are "built for Claude Code: do not count on them in another agent". Why: Cursor, Copilot CLI and VS Code document that they read the hooks in `.claude/settings.json`, so "run only in Claude Code" could be wrong there, and nobody has checked.
+- 2026-12-28 (review): Init judges GEMINI.md by its text once the run is done, not by the plan's operation. Why: the plan also skips a block the user edited or deleted, so init said the import was there when it was not.
+- 2026-12-28 (review): The possible failure of the kit's hooks in Copilot is written down, not fixed here. Why: hooks are outside this task, and the hook form is older than it.
 
 ## Done
 
@@ -40,5 +42,7 @@ Build the second PR on `feat/v0.2-agent-skills`: a boolean option on `feature-me
 ## Open questions
 
 - Questions H and I wait for the maintainer's word.
+- Do the kit's hooks deny every tool call in Copilot CLI? See "Not verified" in the research note; it concerns 0.1.0 too.
+- Should init ask a project set up before this version once?
 - The live checks in `docs/research/other-agents.md`: nobody has run the kit in the four tools.
 - Neither PR merges before 0.1.0 is tagged.

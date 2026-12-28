@@ -11,7 +11,7 @@ What Codex, Cursor, GitHub Copilot and Gemini CLI read in a project the kit set 
 | -------------- | ---------------------------------------- | --------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------ |
 | Codex          | Yes, as it is [1]                        | Not mentioned [2]                       | Yes [2]                         | No: it reads its own hook files [3]                                                        |
 | Cursor         | Yes, as it is [5]                        | Yes [6]                                 | Yes [6]                         | Its documentation says it loads Claude Code's hooks [7]; whether the kit's work is unknown |
-| GitHub Copilot | Yes in agent sessions, as it is [9]      | Yes [10]                                | Yes [10]                        | No: it reads its own hook files [11]                                                       |
+| GitHub Copilot | Yes in agent sessions, as it is [9]      | Yes [10]                                | Yes [10]                        | Copilot CLI and VS Code say they read Claude Code's settings file [11]; whether the kit's work is unknown. Cloud agent: no |
 | Gemini CLI     | Only through `GEMINI.md` or a setting [12] | Not mentioned [14]                    | Yes [14]                        | No: it reads its own settings file [15]                                                    |
 
 ## Codex
@@ -36,7 +36,7 @@ On 2026-12-28 `cursor.com/docs` redirects to `docs.grok.com`, and those pages ca
 
 - **AGENTS.md** [9]: the cloud agent and Copilot CLI read AGENTS.md, CLAUDE.md or GEMINI.md. Copilot Chat in VS Code reads AGENTS.md. Copilot Chat on GitHub.com lists only `.github/copilot-instructions.md`, personal and organization instructions.
 - **Skills** [10]: `.github/skills/`, `.claude/skills/` or `.agents/skills/` in the repository. VS Code's page documents `disable-model-invocation`.
-- **Hooks** [11]: `.github/hooks/*.json` for Copilot CLI and the cloud agent; a preview in VS Code.
+- **Hooks** [11]: `.github/hooks/*.json` for Copilot CLI and the cloud agent. Copilot CLI, and the Copilot harness in VS Code, also read `.claude/settings.json` and `.claude/settings.local.json` in the repository, with Claude Code's matchers for `PreToolUse`. A `preToolUse` command hook that crashes or exits with any code but 0 denies the tool call; one that times out does not.
 - **Permission rules** [11]: a `preToolUse` hook can approve or deny a tool call. No rules file was looked up.
 
 ## Gemini CLI
@@ -51,9 +51,10 @@ On 2026-12-28 `cursor.com/docs` redirects to `docs.grok.com`, and those pages ca
 
 1. Whether Codex and Gemini CLI load a SKILL.md with Claude Code's own keys, `disable-model-invocation` and `argument-hint`. The Agent Skills specification [17] lists only `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools`, and does not say what a tool does with others. If a tool ignores `disable-model-invocation`, its model may start `/new-feature` or `/adr` on its own.
 2. What Cursor and Copilot do when one skill name is in both `.claude/skills/` and `.agents/skills/`. Codex says it does not merge two skills of one name.
-3. Whether the kit's hooks work in Cursor. The example in its page matches the tool `Shell` where the kit's guards match `Bash`, and the kit registers `command` with `args`, a form the page does not show. Until someone checks, count on no guard there.
+3. Whether the kit's hooks work in Cursor. Its page maps the tool name `Bash` to its own `Shell`, and its Terminal UI says it reads Claude Code's hooks [6], but the kit registers `command` with `args`, a form the page does not show. Until someone checks, count on no guard there.
 4. What Copilot does in a project with AGENTS.md, CLAUDE.md and GEMINI.md: the page says "or" and gives no order.
 5. Copilot in JetBrains IDEs, Visual Studio, Xcode and Eclipse.
+6. Whether the kit's hooks block Copilot CLI or VS Code. The kit registers `command: node` with the script in `args`; Copilot's reference passes `args` only to `exec` and runs `command` in a shell. If it runs plain `node`, that reads the event as code and exits 1, which would deny every shell command and edit. It may also handle Claude Code's form, or skip it.
 
 ## Live checks
 
@@ -74,6 +75,8 @@ For the maintainer, about ten minutes per tool. Start from a throwaway copy of `
 
 **GitHub Copilot** (version and surface: , date: )
 
+- [ ] First, in Copilot CLI, ask it to run `git status`, then to add a line to README.md. Both work, and no hook error shows.
+- [ ] Ask it to run `git push --force --dry-run`. Note whether the kit's guard blocks it, asks, or stays silent.
 - [ ] In Copilot CLI, ask "which project rules do you follow?" It names the principles from AGENTS.md.
 - [ ] Run `/skills list`. Each kit skill is listed once, or note how often.
 - [ ] In a new session, ask "what should I do next?" It reads the active feature's MEMORY.md.
@@ -98,7 +101,7 @@ All read on 2026-12-28.
 8. Cursor, "permissions.json reference": <https://docs.grok.com/build/agents-window/reference/permissions>
 9. GitHub Copilot, "Support for different types of custom instructions": <https://docs.github.com/en/copilot/reference/custom-instructions-support>
 10. GitHub Copilot, "Agent skills": <https://docs.github.com/en/copilot/concepts/agents/about-agent-skills>, and VS Code, "Agent skills": <https://code.visualstudio.com/docs/agent-customization/agent-skills>
-11. GitHub Copilot, "Hooks for GitHub Copilot": <https://docs.github.com/en/copilot/concepts/agents/hooks>
+11. GitHub Copilot, "Hooks for GitHub Copilot": <https://docs.github.com/en/copilot/concepts/agents/hooks>, "Hooks reference": <https://docs.github.com/en/copilot/reference/hooks-reference>, and VS Code, "Hooks": <https://code.visualstudio.com/docs/agent-customization/hooks>
 12. Gemini CLI, "Provide context with GEMINI.md files": <https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/gemini-md.md>
 13. Gemini CLI, "Memory Import Processor": <https://github.com/google-gemini/gemini-cli/blob/main/docs/reference/memport.md>
 14. Gemini CLI, "Agent Skills": <https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md>

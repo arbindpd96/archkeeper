@@ -147,7 +147,7 @@ The full preset can run your tests before Claude says a task is done. The check 
 
 <p align="center"><img src="docs/media/compose.gif" alt="archkeeper init --yes --with superpowers,speckit records the choice and prints the Superpowers and Spec Kit install commands, then the warning to commit first; nothing is installed" width="100%"></p>
 
-`init` offers [Superpowers](https://github.com/obra/superpowers), a Claude Code plugin of planning, TDD and code review skills, and [Spec Kit](https://github.com/github/spec-kit), for spec-driven development. Right after the preset it asks whether you want either or both, defaulting to no; `--with superpowers,speckit` answers in a scripted run. A yes is recorded in `.archkeeper/config.json`, and `init` prints the exact install commands, Spec Kit's pinned to the version we checked, with a warning to commit first, since `specify init` may replace files. Nothing is installed or downloaded, and none of archkeeper's skills shares a name with theirs.
+`init` offers [Superpowers](https://github.com/obra/superpowers), a Claude Code plugin of planning, TDD and code review skills, and [Spec Kit](https://github.com/github/spec-kit), for spec-driven development. After the preset it asks whether you want either or both, defaulting to no; `--with superpowers,speckit` answers in a scripted run. A yes is recorded in `.archkeeper/config.json`, and `init` prints the exact install commands, Spec Kit's pinned to the version we checked, with a warning to commit first, since `specify init` may replace files. Nothing is installed or downloaded, and none of archkeeper's skills shares a name with theirs.
 
 ## Works with other coding agents
 
@@ -158,10 +158,12 @@ archkeeper is built for Claude Code, and Codex, Cursor, GitHub Copilot and Gemin
 | Claude Code    | Yes, through `CLAUDE.md`                         | Yes                               | Yes                                                          | Tested                |
 | Codex          | Yes                                              | No, it looks in `.agents/skills/` | No                                                           | Per its documentation |
 | Cursor         | Yes                                              | Yes                               | Do not count on them: it says it loads them, nobody tried it | Per its documentation |
-| GitHub Copilot | Yes, in its cloud agent, its CLI and VS Code     | Yes                               | No                                                           | Per its documentation |
+| GitHub Copilot | Yes, in its cloud agent, its CLI and VS Code     | Yes                               | Do not count on them: see the note below                     | Per its documentation |
 | Gemini CLI     | Yes, through `GEMINI.md`, with `--agents gemini` | No, it looks in `.agents/skills/` | No                                                           | Per its documentation |
 
-"Per its documentation" means we read it in the tool's own documentation on 2026-12-28 and have not run it ourselves; the sources and what is still open are in [docs/research/other-agents.md](docs/research/other-agents.md). Without the hooks, an agent is only asked to be careful and to keep the memory up to date: nothing stops a dangerous command or reminds it.
+"Per its documentation" means we read it in the tool's own documentation on 2026-12-28 and have not run it ourselves; the sources and what is still open are in [docs/research/other-agents.md](docs/research/other-agents.md). Without the hooks, an agent is only asked to be careful and to keep the memory up to date: nothing from archkeeper stops a dangerous command or reminds it, only the tool's own approvals do.
+
+Copilot's CLI and VS Code say they read `.claude/settings.json`, where the hooks are registered, and its cloud agent does not. The hooks are written for Claude Code, and by Copilot's documentation a hook that fails there denies the tool call, so they may block Copilot's commands and edits. Nobody has tried it yet.
 
 ## Update and uninstall
 
