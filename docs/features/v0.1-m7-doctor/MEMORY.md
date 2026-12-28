@@ -74,6 +74,12 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
   - A path without an extension or an end slash is information, since it may be a branch or a route. `a.js` counts as there when `a.ts` is.
   - Only blocks in a shell language or in none hold commands. #42 lists the exceptions instead (json, yaml, js).
   - A link's fix is written from the folder of its file.
+- 2026-12-28 (S6, the command, where #42 leaves room):
+  - A finding prints as #42 says, with its check's ID and `(local)` after the problem, under Errors, Warnings or Notes; `--json` has the same order. The report also names the Claude Code version whose import grammar doctor models.
+  - A finding's `file` goes through `shown` in one place, `reportedFindings`, for the terminal and `--json` alike, so a tool that reads the JSON gets an escaped or hidden name for a hostile file, not one it can open.
+  - "Neither config nor lock" means that nothing is at either path. State behind a link that leaves the project is INS-03, not a refusal.
+  - `programsFor` is part of `CliContext`. The tests' `runDoctor` throws where a test gives no programs, and the one test of the real bin has an empty folder as PATH, so none starts `claude`.
+  - After init on a project that had its own `why` skill, the sidecar init left is a warning (INS-06): init exits 2 for the same reason.
 
 ## Done
 
@@ -101,13 +107,14 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 
 - [x] S4 fixes: findings 1 to 10 of the S4 check and its nit (e1a3ce3). 27 of the new tests fail on the code before. The slow cases take under 0.4 s, from 5 to 20 s, and the 10 false warnings on real packages of a larger repository are gone.
 
+- [x] S6: the `doctor` command, `src/cli/doctor.ts` and `src/cli/doctor-report.ts`, with `--json` and `--strict`, `internal: true` until its demo is there. No error or warning on a fresh init of the three example projects in each preset. 10 guards and connections were switched off, and a test fails for each. Times without `claude --version`: 0.3 s for a small install, 0.5 s on 100,000 files; the memory checks take 0.1 s on this repository.
+
 ## Next step
 
-S6 of #42, the command, as `m7b-plan.md` says: add `programsFor` to `CliContext`, so that no test starts `claude`; call `doctorInstall(session, { root, rootReal, view, programs })`, then `memoryFindings(view, lock)` with the lock it gives; refuse with neither config nor lock, naming `init`. Watch the tarball: 254.6 kB now, about 292 kB with S1 to S5 wired in (the gzip difference of `dist/main.mjs`, 37.4 kB), so S6 and S7 have about 8 kB of the 300 kB cap and are estimated at 3 to 5 kB.
+S7 of #42 and #44, as `m7b-plan.md` says: `docs/media/tapes/doctor.tape` with its test, the README Doctor section, `docs/testing/live-acceptance.md` and the release PR template. Then S8 (#43, the two-version e2e) and S9 (the final reviews). `doctor` changes from `internal: true` to a `demo` once `doctor.gif` is committed. Watch the tarball: it is 293.4 kB with the whole command in it, S7 adds an estimated 0.5 to 1 kB (the README), and CI measures about 1.4 kB more than this machine, so it must stay at 297.5 kB or less here.
 
-For S6, from the reviews:
+For later changes to the checks, from the reviews:
 
-- S6 (finding 12 of the S3 check): a finding's `file` is the raw path, since the ignore answer and `local` need it. Put it through `shown`, which escapes it and hides a likely secret, when printing and in `--json`.
 - "Could not check" is reported as such, never as clean: an `unanswered` path, a folder in the walk's `unread`, a `refused` or `outside` listing, a file over 4 MiB.
 - `ignored` starts git at each call (20 calls took 249 ms, one call with 20 paths 12 ms), so gather the paths and ask once.
 - `read` serves any file of the project. A rule must not read a `.env`-style or secret-like name (`src/core/targets.ts`, `src/core/imports.ts`), and no finding may quote a file's contents.
