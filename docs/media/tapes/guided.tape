@@ -1,0 +1,16 @@
+# repo
+# Beginner start: init --guided sets the project up and ends with three plain lines, then the next step it wrote into
+# the first task's memory, which the session-start hook puts in front of Claude. --yes takes the default answers, so
+# the tape shows no question: on the CI renderer, output after a keypress answering a prompt stalled twice
+# (docs/mistakes.md, 2026-10-10). The fixture copy is a git repository, so init warns about nothing.
+# fixture: ts-app
+Type "{{brand.binName}} init --guided --yes"
+Sleep 600ms
+Enter
+Wait+Screen /Your notes are in/
+Sleep 5s
+Type "clear && grep -A 8 '## Next step' docs/features/first-task/MEMORY.md"
+Sleep 400ms
+Enter
+Wait+Screen /what was saved and where/
+Sleep 6s

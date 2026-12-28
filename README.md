@@ -46,6 +46,14 @@ npx archkeeper init
 
 archkeeper detects your stack and tools, shows a short plan of what it will write, and asks before writing anything. Add `--verbose` to list every file, or `--dry-run` to see the plan without writing.
 
+**New to coding agents?** Run this instead:
+
+```bash
+npx archkeeper init --guided
+```
+
+It asks up to two plain questions, what you are building and how much the agent should keep track of, and uses the usual defaults for the rest. It still shows the plan and asks before writing. Then open Claude Code in the folder and say `start`: Claude walks you through one small change, tells you what it changed and checked, and saves your notes in `docs/features/first-task/MEMORY.md`. Steps 2 and 3 are for the features you build after that.
+
 **2. Start a feature.** Restart Claude Code so it loads the new setup, then type:
 
 ```text
