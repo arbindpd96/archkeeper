@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { CliContext, PackageInfo } from '../src/cli/context.js';
+import type { Programs } from '../src/cli/doctor-programs.js';
 import type { GitState } from '../src/cli/git-state.js';
 import { kitReader } from '../src/cli/kit.js';
 import { main } from '../src/cli/main.js';
@@ -130,6 +131,12 @@ export interface InitSetup {
   readonly home?: string;
   /** The brand to run as, such as one named after a legacy slug; the test brand by default. */
   readonly brand?: Brand;
+  /** The programs doctor starts besides git; without them any use throws, so no test starts the real `claude`. */
+  readonly programs?: Programs;
+}
+
+function noPrograms(): never {
+  throw new Error('this test gave no programs to start');
 }
 
 function scriptedPrompter(setup: InitSetup, log: (question: string, initial: unknown) => void): Prompter {
@@ -200,6 +207,7 @@ async function runCommand(
       const { shipped } = setup;
       return shipped === null ? undefined : folders.filter((folder) => shipped?.includes(folder) === true);
     },
+    programsFor: () => setup.programs ?? noPrograms(),
   };
   const code = await main([command, '--cwd', dir, ...args], context);
   return { code, ...written, asked, defaults };
@@ -230,4 +238,13 @@ export async function runUninstall(
   setup: InitSetup = {},
 ): Promise<InitRan> {
   return runCommand('uninstall', dir, args, setup);
+}
+
+/** Runs `doctor --cwd <dir> ...args` in-process with the test brand, or the setup's, and the setup's programs. */
+export async function runDoctor(
+  dir: string,
+  args: readonly string[] = [],
+  setup: InitSetup = {},
+): Promise<InitRan> {
+  return runCommand('doctor', dir, args, setup);
 }

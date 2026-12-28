@@ -1,4 +1,4 @@
-import { lstatSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync } from 'node:fs';
+import { readdirSync, renameSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
@@ -13,10 +13,11 @@ import {
   LOCK,
   onlyFinding,
   SETTINGS,
+  treeOf,
   WHY,
 } from './doctor-install-helpers.js';
 import { doneCode, existingClaudeSetup, runInit } from './init-helpers.js';
-import { edit, kitWith, read } from './update-helpers.js';
+import { disarmGuardBash, edit, kitWith, read } from './update-helpers.js';
 
 const UPDATE = `npx ${BRAND.npmName} update`;
 
@@ -31,17 +32,6 @@ function addToLock(dir: string, file: string): void {
     const lock = JSON.parse(text) as { files: Record<string, object> };
     return JSON.stringify({ ...lock, files: { ...lock.files, [file]: entry } });
   });
-}
-
-/** Every path in a folder with its time and bytes. */
-function treeOf(dir: string): string[] {
-  return readdirSync(dir, { recursive: true, encoding: 'utf8' })
-    .filter((name) => !name.startsWith('.git/'))
-    .map((name) => {
-      const stats = lstatSync(path.join(dir, name));
-      const text = stats.isFile() ? readFileSync(path.join(dir, name), 'base64') : '';
-      return `${name} ${stats.isFile() ? String(stats.mtimeMs) : ''} ${text}`;
-    });
 }
 
 describe('doctorInstall on a fresh init (#42)', () => {
@@ -192,6 +182,18 @@ describe('INS-10 and INS-14: protections', () => {
     expect(found.problem).toBe(`${SETTINGS} lacks the safety deny rule Bash(rm -rf:*).`);
     expect(installRows(dir).filter((row) => row.startsWith('INS-05'))).toEqual([]);
   });
+
+  it.each(['1.0.0', '1.1.0'])(
+    'reports a guard that never fires although the lock vouches for it, run by kit %s',
+    async (version) => {
+      const dir = await installed();
+      disarmGuardBash(dir, BRAND);
+      const found = onlyFinding(dir, 'INS-10', { version });
+      expect(found).toMatchObject({ severity: 'warn', file: SETTINGS });
+      expect(found.problem).toContain('the safety guard guard-bash as only the lock says');
+      expect(found.fix).toContain('see in git who changed it and the lock');
+    },
+  );
 
   it('reports guards that disableAllHooks turns off', async () => {
     const dir = await installed();

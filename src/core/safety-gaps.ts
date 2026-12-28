@@ -21,9 +21,10 @@ export interface SafetyGap {
   /**
    * `removed` while `removed[]` lists it, so update never adds it back; `missing` while the settings lack it;
    * `disabled` while they set `disableAllHooks`, so no guard runs; `changed` while the guard's registration is neither
-   * the kit's nor the one the lock records, so it may never fire.
+   * the kit's nor the one the lock records, so it may never fire; `vouched` while only the lock says the kit wrote it,
+   * as after an upgrade, or after someone changed both, since the lock is committed and untrusted.
    */
-  readonly why: 'removed' | 'missing' | 'disabled' | 'changed';
+  readonly why: 'removed' | 'missing' | 'disabled' | 'changed' | 'vouched';
 }
 
 /** What {@link safetyGaps} reads: the safety module and its options, the settings as planned, and the next lock. */
@@ -74,14 +75,15 @@ function gapOf({ name, key, kit }: Wanted, settings: Settings): SafetyGap[] {
   if (kit === undefined) return [];
   if (settings.disabled) return [{ name, key, why: 'disabled' }];
   const hash = entryHash(found.node);
-  return hash === kit || hash === base ? [] : [{ name, key, why: 'changed' }];
+  return hash === kit ? [] : [{ name, key, why: hash === base ? 'vouched' : 'changed' }];
 }
 
 /**
- * Each deny rule and guard registration of the safety module that the planned settings lack, or that the lock's
- * `removed[]` lists, and each guard that `disableAllHooks` turns off or whose registration is changed, unless the
- * module's optOut option names it (ADR-0014): update warns about each on every run and doctor reuses it, so a
- * committed lock or settings file cannot turn a protection off for a whole team without a word.
+ * Each deny rule and guard registration of the safety module that the settings lack, or that the lock's `removed[]`
+ * lists, and each guard that `disableAllHooks` turns off or whose registration is not the running kit's, unless the
+ * module's optOut option names it (ADR-0014): update warns about each on every run, but for a `vouched` one, which it
+ * writes anew, and doctor reports each, so a committed lock or settings file cannot turn a protection off for a whole
+ * team without a word.
  */
 export function safetyGaps(state: SafetyState, brand: Brand = BRAND): SafetyGap[] {
   const root = lenientRoot(state.settings);

@@ -84,13 +84,15 @@ describe('safetyGaps (#40, ADR-0014)', () => {
     ]);
   });
 
-  it('names no guard whose registration is the one the lock records, as an earlier kit wrote it', () => {
+  it('says when only the lock vouches for a registration, as after an upgrade or a change to both', () => {
     const settings = SETTINGS.replace(/(guard-bash\.mjs"\s*\],\s*"timeout": )10/, '$120');
     const found = findEntry(parseDocument(SETTINGS_FILE, settings), entryKey(GUARD_BASH));
     if (found === undefined) throw new Error('the settings lack guard-bash');
     const owned = new Map(INSTALL.lock.json.get(SETTINGS_FILE)).set(GUARD_BASH, entryHash(found.node));
     const lock = { ...INSTALL.lock, json: new Map(INSTALL.lock.json).set(SETTINGS_FILE, owned) };
-    expect(safetyGaps({ safety: SAFETY, options: {}, settings, lock }, TEST_BRAND)).toEqual([]);
+    expect(safetyGaps({ safety: SAFETY, options: {}, settings, lock }, TEST_BRAND)).toEqual([
+      { name: 'guard-bash', key: GUARD_BASH, why: 'vouched' },
+    ]);
     expect(safetyGaps({ safety: SAFETY, options: {}, settings, lock: INSTALL.lock }, TEST_BRAND)).toEqual([
       { name: 'guard-bash', key: GUARD_BASH, why: 'changed' },
     ]);

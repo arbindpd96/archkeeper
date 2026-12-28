@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { cpSync, lstatSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll } from 'vitest';
@@ -17,6 +17,17 @@ export const CONFIG = `${BRAND.stateDir}/config.json`;
 export const SETTINGS = '.claude/settings.json';
 export const GUARD = `${BRAND.hookDir}/guard-bash.mjs`;
 export const WHY = '.claude/skills/why/SKILL.md';
+
+/** Every path in a folder with its time and bytes, but for git's own. */
+export function treeOf(dir: string): string[] {
+  return readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .filter((name) => !name.startsWith('.git/'))
+    .map((name) => {
+      const stats = lstatSync(path.join(dir, name));
+      const text = stats.isFile() ? readFileSync(path.join(dir, name), 'base64') : '';
+      return `${name} ${stats.isFile() ? String(stats.mtimeMs) : ''} ${text}`;
+    });
+}
 
 /** What a test's install checks run with besides the project. */
 export interface InstallSetup {
@@ -63,6 +74,7 @@ function sessionOf({ version, catalog, onTracked }: InstallSetup): Session {
         onTracked?.(folders);
         return trackedFolders(root, folders);
       },
+      programsFor: unused,
     },
     info: { ...INFO, version: version ?? INFO.version },
     catalog: catalog ?? KIT,
@@ -84,7 +96,13 @@ export function installRows(dir: string, setup: InstallSetup = {}): string[] {
   return installAt(dir, setup).findings.map(rowOf);
 }
 
-export function rowOf({ id, severity, file, line }: DoctorFinding): string {
+/** `id severity file:line` of a finding, as the checks give it or as a report holds it. */
+export function rowOf({
+  id,
+  severity,
+  file,
+  line,
+}: Pick<DoctorFinding, 'id' | 'severity' | 'file' | 'line'>): string {
   return `${id} ${severity} ${file ?? '-'}:${String(line ?? '-')}`;
 }
 

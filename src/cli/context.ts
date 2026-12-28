@@ -1,6 +1,7 @@
 import type { Command } from 'commander';
 import type { Brand } from '../core/brand.js';
 import type { Catalog } from '../core/loader.js';
+import type { Programs } from './doctor-programs.js';
 import type { GitState } from './git-state.js';
 import type { CliOutput } from './output.js';
 import type { Prompter } from './prompts.js';
@@ -29,6 +30,8 @@ export interface CliContext {
   readonly trackedFiles: (root: string) => readonly string[] | undefined;
   /** Which of these folders of a project folder hold a file git tracks, or undefined when git gives no answer. */
   readonly trackedFolders: (root: string, folders: readonly string[]) => readonly string[] | undefined;
+  /** The programs doctor starts besides git for a project, so that no test starts the real `claude`. */
+  readonly programsFor: (rootReal: string) => Programs;
 }
 
 /** The global flags of every command (#26). */
