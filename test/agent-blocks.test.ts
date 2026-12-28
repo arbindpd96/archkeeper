@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { KIT } from './init-helpers.js';
 
-const COMMAND = /`\/[a-z][^`]*`/;
+const COMMAND = /(?:^|[\s(`])\/[a-z][a-z-]*/;
 const CLAUDE_ASIDE = / \(in Claude Code, `\/[a-z][^`]*`\)/g;
-const CLAUDE_ONLY = /\b(?:hooks?|guard-[a-z]+|deny rules?)\b/i;
+const CLAUDE_ONLY = /\b(?:hooks?|guards?|guard-[a-z]+|deny rules?|(?:Bash|Read)\(.*\))/i;
 const FEWEST_WORDS = 6;
 
 const BLOCKS = [...KIT.modules].flatMap(([id, kit]) =>
@@ -40,13 +40,14 @@ describe('the AGENTS.md blocks hold for any agent', () => {
     '- Run it (in Claude Code, `/handoff`).',
     '- Before changing an established pattern, find out why it is so (`/why <topic>`).',
     '- `/handoff` saves the progress of this session to its memory file.',
+    'Run /handoff before the session ends, or when the context grows large.',
   ])('the check refuses %j', (sentence) => {
     expect(commandProblems(sentence)).toEqual([sentence]);
   });
 
   it.each(BLOCKS)('%s speaks of hooks, guards and deny rules only as Claude Code’s', (_id, block) => {
-    const first = block.split('\n').find((line) => CLAUDE_ONLY.test(line) && !line.startsWith('#'));
-    expect(first ?? 'Claude Code').toContain('Claude Code');
+    const lines = block.split('\n').filter((line) => CLAUDE_ONLY.test(line) && !line.startsWith('#'));
+    expect(lines.filter((line) => !line.includes('Claude Code'))).toEqual([]);
   });
 
   it('asks every agent to read the active memory when a session starts, as the session-start hook does', () => {

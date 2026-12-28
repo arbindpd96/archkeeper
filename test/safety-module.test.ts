@@ -59,7 +59,7 @@ describe('the safety module (#33, ADR-0015)', () => {
     expect(block).toContain('still apply when a hook cannot run');
     expect(block).toContain('match on the command prefix only');
     expect(block).toContain('`Bash(rm -rf:*)` denies every command that starts with `rm -rf`, safe ones');
-    expect(block).toContain('`Read(**/.env.*)` also blocks reading templates such as `.env.example`');
+    expect(block).toContain('`Read(**/.env.*)` rule also blocks reading templates such as `.env.example`');
   });
 });
 
