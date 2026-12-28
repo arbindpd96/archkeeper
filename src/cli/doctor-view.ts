@@ -1,12 +1,13 @@
 import { type Stats, statSync } from 'node:fs';
 import path from 'node:path';
-import type {
-  FolderAbove,
-  FolderView,
-  IgnoreAnswer,
-  MemoryView,
-  ProjectWalk,
-  RealPath,
+import {
+  type FolderAbove,
+  type FolderView,
+  type IgnoreAnswer,
+  MEMORY_FILES,
+  type MemoryView,
+  type ProjectWalk,
+  type RealPath,
 } from '../core/doctor/view.js';
 import { MEMORY_FILE_BYTES } from '../core/memory-imports.js';
 import { realOrUndefined } from '../hooks/runtime/project.js';
@@ -15,7 +16,7 @@ import { type AskIgnored, ignoreAsker, walkProject } from './doctor-walk.js';
 import { lstatOrUndefined, readFileBytes, STRICT_UTF8 } from './project-files.js';
 import { foldersAbove } from './project-view.js';
 
-const MEMORY_FILES: ReadonlySet<string> = new Set(['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md']);
+const SERVED: ReadonlySet<string> = new Set(MEMORY_FILES);
 const MAX_ENTRIES = 50_000;
 
 /** The user's home folder and Claude Code user folder, by real path and by {@link identityOf}. */
@@ -122,7 +123,7 @@ function foldersOver(rootReal: string, folders: PrivateFolders): FolderAbove[] {
   let closed = false;
   return foldersAbove(rootReal).map((folder) => {
     closed ||= isOneOf(folder, folders.closed);
-    const serves = closed ? () => false : (file: string) => MEMORY_FILES.has(file);
+    const serves = closed ? () => false : (file: string) => SERVED.has(file);
     return {
       ...folderView(folder, lookupIn(folder), folders, serves),
       project: relativeTo(folder, rootReal),

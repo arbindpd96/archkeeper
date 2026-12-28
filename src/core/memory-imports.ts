@@ -51,7 +51,8 @@ interface SplitText {
   readonly body: string;
 }
 
-function splitFrontmatter(text: string): SplitText {
+/** Splits a memory file as Claude Code does before it reads imports; `body` is always the end of `text`. */
+export function splitFrontmatter(text: string): SplitText {
   const body = text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
   const match = frontmatterIn(body);
   return match === null ? { body: text } : { frontmatter: match[2] ?? '', body: body.slice(match[0].length) };

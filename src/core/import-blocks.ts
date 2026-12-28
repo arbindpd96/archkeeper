@@ -31,14 +31,17 @@ function isImportBlock(entry: RenderedEntry): boolean {
   return entry.strategy === 'blocks' && lines.length > 0 && lines.every((line) => IMPORT_LINE.test(line));
 }
 
-function folderOf(path: string): string {
+/** The folder a project path is in, `''` for the project's own. */
+export function folderOf(path: string): string {
   return path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
 }
 
-// The project path an import names, relative to the importing file's folder as Claude Code resolves it, or
-// undefined for a path outside the project: an absolute, home or drive path, a `..` above the root, or any path
-// with a backslash, which Windows reads as a separator. Only the project's own AGENTS.md may count as the import.
-function resolved(folder: string, target: string): string | undefined {
+/**
+ * The project path an import names, relative to the importing file's folder as Claude Code resolves it, or undefined
+ * for a path outside the project: an absolute, home or drive path, a `..` above the root, or any path with a
+ * backslash, which Windows reads as a separator. Links are not followed.
+ */
+export function resolved(folder: string, target: string): string | undefined {
   if (OUTSIDE_START.test(target) || target.includes('\\')) return undefined;
   const parts: string[] = [];
   for (const part of [...folder.split('/'), ...target.split('/')]) {

@@ -1,5 +1,8 @@
 import type { ProjectView } from '../stack-profile.js';
 
+/** The memory files Claude Code loads from a folder at launch, in load order (reference §2.1). */
+export const MEMORY_FILES = ['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md'] as const;
+
 /**
  * What a path names once links are followed, each segment matched in its exact letter case. `path` is the real path
  * within the view's folder, `''` for the folder itself. `missing` covers a dangling link and a link loop, `outside` is
