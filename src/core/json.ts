@@ -1,4 +1,11 @@
-import { type Node, parse, type ParseError, parseTree, printParseErrorCode } from 'jsonc-parser';
+import {
+  createScanner,
+  type Node,
+  parse,
+  type ParseError,
+  parseTree,
+  printParseErrorCode,
+} from 'jsonc-parser';
 import type { Finding } from './errors.js';
 import { BYTE_ORDER_MARK } from './text.js';
 
@@ -22,6 +29,37 @@ export function lineAndColumn(text: string, offset: number): string {
   return `line ${String(line)}, column ${String(offset - before.lastIndexOf('\n'))}`;
 }
 
+/** The deepest nesting the kit hands to jsonc-parser, which recurses and overflows the stack past about 2,000 levels. */
+export const MAX_NESTING = 500;
+
+const CLOSERS: Readonly<Record<string, string>> = { '[': ']', '{': '}' };
+
+/**
+ * The offset of the first bracket that nests a JSON text deeper than {@link MAX_NESTING}, or undefined when none
+ * does. Brackets in strings and comments don't count, and neither does a closing one that closes nothing.
+ */
+export function tooDeepAt(text: string): number | undefined {
+  const scanner = createScanner(text);
+  const awaited: string[] = [];
+  while (scanner.getPosition() < text.length) {
+    scanner.scan();
+    const first = text.charAt(scanner.getTokenOffset());
+    const closer = CLOSERS[first];
+    if (closer !== undefined) awaited.push(closer);
+    else if (first === awaited.at(-1)) awaited.pop();
+    if (awaited.length > MAX_NESTING) return scanner.getTokenOffset();
+  }
+  return undefined;
+}
+
+/** What is wrong with a JSON text that nests deeper than {@link MAX_NESTING}, and where, or undefined when none does. */
+export function nestingFinding(text: string): Finding | undefined {
+  const offset = tooDeepAt(text);
+  if (offset === undefined) return undefined;
+  const problem = `nests more than ${String(MAX_NESTING)} levels deep`;
+  return { location: lineAndColumn(text, offset), problem, hint: 'fix the JSON at that spot' };
+}
+
 // JSON.parse names no position for some errors (`Unexpected token '}', "…" is not valid JSON`), so the
 // location comes from jsonc-parser. The value itself comes from JSON.parse, which keeps a `__proto__` key
 // as plain data instead of setting the prototype of the object it builds.
@@ -39,9 +77,14 @@ function syntaxFinding(text: string, fallback: string): Finding {
   };
 }
 
-/** Parses a JSON document, ignoring a leading byte-order mark, and locates the first error when it is invalid. */
+/**
+ * Parses a JSON document, ignoring a leading byte-order mark, and locates the first error when it is invalid or
+ * nests too deep, which JSON.parse accepts but writing the value back would not survive.
+ */
 export function parseJson(text: string): JsonResult {
   const source = text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
+  const deep = nestingFinding(source);
+  if (deep !== undefined) return { ok: false, finding: deep };
   try {
     return { ok: true, value: JSON.parse(source) as unknown };
   } catch (error) {

@@ -11,7 +11,7 @@ import {
 import { MergeError } from './errors.js';
 import { contentHash } from './hash.js';
 import { type Comments, commentsOf, holdsComment, LENIENT, type Range } from './json-comments.js';
-import { lineAndColumn, parseErrorWords } from './json.js';
+import { lineAndColumn, nestingFinding, parseErrorWords } from './json.js';
 import type { EntryKey } from './json-keys.js';
 import { hookArgument } from './render-json.js';
 import { compareText, quoted } from './text.js';
@@ -59,10 +59,14 @@ function refuseDuplicateKeys(path: string, text: string, root: Node): void {
 
 /**
  * Parses a co-owned JSON file, comments and trailing commas allowed, and returns its root object. Malformed JSON,
- * a root that is not an object, or a key repeated in one object throws MergeError naming the file, line and
- * column, before any write.
+ * nesting too deep to parse, a root that is not an object, or a key repeated in one object throws MergeError naming
+ * the file, line and column, before any write.
  */
 export function parseDocument(path: string, text: string): Node {
+  const deep = nestingFinding(text);
+  if (deep !== undefined) {
+    throw new MergeError({ file: path, ...deep, hint: `${deep.hint} and run again; the kit wrote nothing` });
+  }
   const errors: ParseError[] = [];
   const root = parseTree(text, errors, LENIENT);
   const [first] = errors;

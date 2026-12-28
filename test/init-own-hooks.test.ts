@@ -1,5 +1,7 @@
+import { symlinkSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fixtureCopy, writeFiles } from './helpers.js';
+import { canSymlink, fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -88,6 +90,47 @@ describe("init beside a project's own hooks (#45)", () => {
     const result = await runInit(project(files), ['--yes']);
     expect(result.code).toBe(0);
     expect(result.stderr).not.toContain(WARNING);
+  });
+
+  it.runIf(canSymlink())(
+    'reads linked settings, and says the sidecar holds the hooks that would run too',
+    async () => {
+      const dir = project({ [LOCAL]: settings({ SessionStart: [own] }) });
+      const shared = path.join(tempDir(), 'settings.json');
+      writeFileSync(shared, settings({ Stop: [own], Notification: [own] }));
+      symlinkSync(shared, path.join(dir, SETTINGS));
+      const first = await runInit(dir, ['--yes']);
+      expect(first.code).toBe(2);
+      expect(first.stderr).toContain(
+        `${WARNING} in ${SETTINGS} (Stop) and ${LOCAL} (SessionStart); the kit's hooks in ${SETTINGS}${TEST_BRAND.sidecarSuffix} are on the same events, so Claude Code would run both once you add them;`,
+      );
+      expect(first.stdout + first.stderr).not.toContain(SECRET);
+      expect((await runInit(dir, ['--yes'])).stderr).not.toContain(WARNING);
+    },
+  );
+
+  it.runIf(canSymlink())('says nothing of linked settings that nest too deep to parse', async () => {
+    const dir = project({ '.claude/x.md': '' });
+    const shared = path.join(tempDir(), 'settings.json');
+    writeFileSync(shared, `{ "hooks": ${'['.repeat(200_000)}`);
+    symlinkSync(shared, path.join(dir, SETTINGS));
+    const result = await runInit(dir, ['--yes']);
+    expect(result.code).toBe(2);
+    expect(result.stderr).not.toContain(WARNING);
+  });
+
+  it.each([
+    ['the shared settings turn every hook off', true, undefined, false],
+    ['the local settings turn every hook off', undefined, true, false],
+    ['the local settings turn them back on', true, false, true],
+  ])('says so only where both would run: %s', async (_name, shared, local, warns) => {
+    const withFlag = (disableAllHooks: boolean | undefined, hooks: string): string =>
+      `${JSON.stringify({ ...(JSON.parse(hooks) as object), disableAllHooks })}\n`;
+    const dir = project({
+      [SETTINGS]: withFlag(shared, settings({ Stop: [own] })),
+      [LOCAL]: withFlag(local, '{}'),
+    });
+    expect((await runInit(dir, ['--yes'])).stderr.includes(WARNING)).toBe(warns);
   });
 
   it('warns when a later run adds a kit event the project already uses', async () => {
