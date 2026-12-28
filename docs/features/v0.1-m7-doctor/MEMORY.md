@@ -59,7 +59,7 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
   - A package.json that cannot be read or is over 4 MiB makes a script check MEM-19, never "no package.json". Any unread one in the project makes MEM-16 information.
   - MEM-18 is an error in a memory file, a rule and what surely loads, and a warning in what only an unverified import reaches.
 - 2026-12-28 (S5, the install checks, INS-01 to INS-14, where #42 leaves room or the plan differs):
-  - INS-01 `node`: an unsupported version is an error, none on PATH a warning, since one inside the repository is never looked at. It is asked in the project's folder, where a version manager picks it. INS-02 `claude`: an error below 2.1.277, a warning below 2.1.283, information when there is none. It is asked in its own folder with updates and telemetry off.
+  - INS-01 `node`: see the S5 fixes below, which changed it. INS-02 `claude`: an error below 2.1.277, a warning below 2.1.283, information when there is none. It is asked in its own folder with updates and telemetry off.
   - INS-03: a lock or config that is missing, broken, newer or conflicted, or a lock that lists a file with a secret name, which is then never opened. Only the missing lock is a warning. The kit's files cannot be compared then, hooks included, and the finding says so.
   - Planning runs with the project as its home folder and no git, so doctor never reads `~/.claude/settings.json` for update's warnings, and a drift is compared straight with the lock and the running render, not through `plannedWrites`.
   - INS-04 is one information line for all that `update` would change. INS-05: gone is a warning, edited is information. Retired files and entries, create-only docs, personal settings and what another check reports are no drift.
@@ -88,6 +88,16 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
   - `programsFor` is part of `CliContext`. The tests' `runDoctor` throws where a test gives no programs, and the one test of the real bin has an empty folder as PATH, so none starts `claude`.
   - After init on a project that had its own `why` skill, the sidecar init left is a warning (INS-06): init exits 2 for the same reason.
 - 2026-12-28 (S5's security check): INS-10 also reports a guard registration that only the lock vouches for (`vouched`), whatever version the lock names. Why: the lock is committed, so a matcher that never fires, with its hash moved along, passed as the kit's. After an upgrade that changes a registration it warns until `update` runs, as INS-08 does. update itself gives no such warning, since it writes that registration anew.
+- 2026-12-28 (the S5 check's fixes, where they change a decision above or leave the report's advice):
+  - Every program doctor starts gets only the PATH folders git gets (`trustedPath`), 5 seconds each and 10 in all, and none starts in the project. A `node` that is a version manager's script or link is not started (information): in the project a file there could name the program it runs, and in any other folder it answers for another Node.js.
+  - INS-01 is an error where PATH holds no `node`, and a warning where the only one is in the repository, a `node_modules` or a relative folder.
+  - A path is exempt from "is missing" only by the words of #42 and by words that say it is gone. `not`, `no`, `cannot` and `n't` make the finding information. `before`, `until`, `without`, `unless`, `forget` and `skip` end the exemption, but beside a word of #42 ("Create X before Y") the finding is information, not a warning.
+  - INS-05's fix names only the kit's block or entry to delete in a shared file, and the whole file only where it is the kit's alone. The render says which, never the lock.
+  - INS-04 is a warning when the lock names the running version and `update` would still rewrite text the lock lists: someone may have changed both. It names three paths.
+  - Settings that cannot be read count as running each kit hook that is there. `disableAllHooks` in the personal settings is a local warning (INS-08).
+  - A path no one may read is INS-03 at that path. `stateAt` no longer turns a refused path into "other": planning reads each such path first, so nothing reached that guard.
+  - A report lists at most 100 findings of one check and severity, then one line with the number of the rest.
+  - Many findings have shorter words, to keep the tarball under 295 kB.
 
 ## Done
 
@@ -121,9 +131,11 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 
 - [x] S6: the `doctor` command, `src/cli/doctor.ts` and `src/cli/doctor-report.ts`, with `--json` and `--strict`, `internal: true` until its demo is there. No error or warning on a fresh init of the three example projects in each preset. 10 guards and connections were switched off, and a test fails for each. Times without `claude --version`: 0.3 s for a small install, 0.5 s on 100,000 files; the memory checks take 0.1 s on this repository.
 
+- [x] S5 fixes: the 14 findings of the S5 check and its nits, on `fix/v0.1-m7-doctor-s5` (7bb9311 to d3cde15). 5 of the 6 guards that no test caught have one now, and the sixth is gone.
+
 ## Next step
 
-The rest of S7, as `m7b-plan.md` says: `docs/media/tapes/doctor.tape` with its test and the README Doctor section. Then the first CI run of the e2e, and S9 (the final reviews). `doctor` changes from `internal: true` to a `demo` once `doctor.gif` is committed. Watch the tarball: it is 293.4 kB with the whole command in it, S7 adds an estimated 0.5 to 1 kB (the README), and CI measures about 1.4 kB more than this machine, so it must stay at 297.5 kB or less here.
+The rest of S7, as `m7b-plan.md` says: `docs/media/tapes/doctor.tape` with its test and the README Doctor section. Then the first CI run of the e2e, and S9 (the final reviews). `doctor` changes from `internal: true` to a `demo` once `doctor.gif` is committed. Watch the tarball: it is 295.0 kB with the S5 fixes in it, S7 adds an estimated 0.5 to 1 kB (the README), and CI measures about 1.4 kB more than this machine, so it must stay at 297.5 kB or less here.
 
 For later changes to the checks, from the reviews:
 
