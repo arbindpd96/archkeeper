@@ -94,7 +94,19 @@ function gone(file: string, entries: readonly string[]): Found {
   };
 }
 
-function edited(file: string, entries: readonly string[]): Found {
+// Only a file that is the kit's alone may be deleted: a shared one holds the user's own text too. The render says which
+// it is, since the lock is untrusted (ADR-0014).
+function kitVersionFix({ tree }: Install, file: string, entries: readonly string[]): string {
+  const restore = `run ${UPDATE} --restore ${shown(file)}`;
+  const [kit] = tree.get(file) ?? [];
+  const isBlock = kit?.blockId !== undefined;
+  if (!isBlock && kit?.keys === undefined) return `to take the kit's version, delete yours and ${restore}`;
+  if (entries[0] === '') return `for the kit's part, make it a regular text file again and ${restore}`;
+  const what = `${isBlock ? 'block' : 'entry'} ${names(entries)}${isBlock ? ', markers included,' : ''}`;
+  return `to take the kit's version, delete only the ${what} and ${restore}`;
+}
+
+function edited(install: Install, file: string, entries: readonly string[]): Found {
   const what = entries[0] === '' ? 'this file' : names(entries);
   return {
     id: 'INS-05',
@@ -103,7 +115,7 @@ function edited(file: string, entries: readonly string[]): Found {
     line: null,
     problem: `${what} is not as the kit wrote it.`,
     why: 'update keeps your version, so you do not get the kit’s later changes to it by themselves.',
-    fix: `nothing is required; to take the kit's version, delete yours and run ${UPDATE} --restore ${shown(file)}.`,
+    fix: `nothing is required; ${kitVersionFix(install, file, entries)}.`,
   };
 }
 
@@ -141,7 +153,7 @@ export function driftFindings(install: Install, reported: ReadonlySet<string>, l
     .filter(({ path }) => tree.has(path) && !reported.has(path))
     .flatMap(({ path, gone: missing, edited: other }) => [
       ...(missing.length > 0 ? [gone(path, missing)] : []),
-      ...(other.length > 0 ? [edited(path, other)] : []),
+      ...(other.length > 0 ? [edited(install, path, other)] : []),
     ]);
   return [...found, ...unowned(install, lockFile)];
 }

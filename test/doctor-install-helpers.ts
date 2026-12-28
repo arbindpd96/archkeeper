@@ -11,12 +11,23 @@ import { BRAND } from '../src/core/brand.js';
 import type { DoctorFinding } from '../src/core/doctor/finding.js';
 import { fixtureCopy, git, realTemp, tempDir } from './helpers.js';
 import { INFO, KIT, runInit } from './init-helpers.js';
+import { edit } from './update-helpers.js';
 
 export const LOCK = `${BRAND.stateDir}/lock.json`;
 export const CONFIG = `${BRAND.stateDir}/config.json`;
 export const SETTINGS = '.claude/settings.json';
 export const GUARD = `${BRAND.hookDir}/guard-bash.mjs`;
 export const WHY = '.claude/skills/why/SKILL.md';
+
+/** The parts of a lock that a test changes. */
+interface LockText {
+  readonly files: Readonly<Record<string, object>>;
+}
+
+/** Changes the lock, as a commit could, since it is untrusted. */
+export function editLock(dir: string, change: (lock: LockText) => object): void {
+  edit(dir, LOCK, (text) => JSON.stringify(change(JSON.parse(text) as LockText)));
+}
 
 /** Every path in a folder with its time and bytes, but for git's own. */
 export function treeOf(dir: string): string[] {
