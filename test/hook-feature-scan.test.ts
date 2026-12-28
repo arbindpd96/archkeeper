@@ -28,7 +28,7 @@ describe('the scan for the feature in progress when no pointer names one (#35)',
     expect(scanned(dir)).toEqual([]);
   });
 
-  it('reads at most the first 200 kebab-case folders, in name order', () => {
+  it('reads at most the first 200 folders with a feature name, in name order', () => {
     const dir = tempDir();
     const names = Array.from({ length: 201 }, (_, index) => `f${String(index).padStart(3, '0')}`);
     writeFiles(
