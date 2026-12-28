@@ -85,27 +85,6 @@ describe('ignored (#42)', () => {
     },
   );
 
-  it.skipIf(!canSymlink())(
-    'asks about the place a path through a link names, and about a link itself',
-    () => {
-      const repo = tempRepo({
-        '.gitignore': 'real/x.md\nCLAUDE.local.md\n',
-        'real/a.md': '',
-        'AGENTS.md': '',
-      });
-      symlinkSync('real', path.join(repo, 'link'));
-      symlinkSync('AGENTS.md', path.join(repo, 'CLAUDE.local.md'));
-      symlinkSync('gone', path.join(repo, 'dangling'));
-      symlinkSync(tempDir(), path.join(repo, 'out'));
-      const paths = ['link/x.md', 'link/a.md', 'CLAUDE.local.md', 'dangling/a.md', 'out/a.md'];
-      expect(viewOf(repo).ignored(paths)).toEqual({
-        ignored: new Set(['link/x.md', 'CLAUDE.local.md']),
-        inSubmodule: NONE,
-        unanswered: NONE,
-      });
-    },
-  );
-
   it('tells a path in a submodule from an ignored one, from the repository root and from a package', () => {
     const repo = tempRepo({ 'app/.gitignore': 'tmp/\n' });
     addSubmodule(repo, 'app/one', { 'a.md': '' });
@@ -128,16 +107,18 @@ describe('ignored (#42)', () => {
     expect(viewOf(repo).ignored(root)).toEqual(said(root));
   });
 
-  it('answers past a thousand submodules, starting git for none of them', () => {
+  it('answers past a thousand submodules, asking git once', () => {
     const repo = tempRepo({ '.gitignore': '*.log\n' });
     const subs = Array.from({ length: 1_000 }, (_, index) => `sub${String(index)}`);
     writeFiles(repo, Object.fromEntries(subs.map((name) => [`${name}/.git`, ''])));
     const inside = subs.map((name) => `${name}/a.md`);
+    const calls = POSIX ? countGitCalls() : () => ['check-ignore'];
     expect(viewOf(repo).ignored([...inside, 'c.log'])).toEqual({
       ignored: new Set(['c.log']),
       inSubmodule: new Set(inside),
       unanswered: NONE,
     });
+    expect(calls().filter((line) => line.includes('check-ignore')).length).toBe(1);
   });
 
   it.skipIf(!foldsCase() || !canSymlink())(

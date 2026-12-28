@@ -9,7 +9,10 @@ import { linkTarget, lstatOrUndefined } from './project-files.js';
 export interface Located {
   readonly kind: RealPath['kind'];
   readonly real: string;
-  /** Undefined for a path that is written as leaving the folder, or that no system can look up. */
+  /**
+   * Undefined for a path that is written as leaving the folder, that no system can look up, or that goes on past a
+   * link which leads to no folder inside.
+   */
   readonly own: string | undefined;
 }
 
@@ -17,8 +20,8 @@ export interface Located {
 export interface Lookup {
   readonly locate: (relative: string) => Located;
   readonly listing: (relative: string) => FolderListing;
-  /** Whether a folder between the root and this absolute path holds a `.git`: a submodule or a nested repository. */
-  readonly inSubmodule: (absolute: string) => boolean;
+  /** The outermost folder between the root and this absolute path with a `.git`: a submodule or a nested repository. */
+  readonly submoduleOver: (absolute: string) => string | undefined;
 }
 
 interface Folder {
@@ -99,7 +102,7 @@ export function lookupIn(root: string): Lookup {
       const rest = segments.slice(index + 1).join('/');
       if (kind !== 'folder' && rest !== '') {
         const ended = kind === 'file' || kind === 'other' ? 'missing' : kind;
-        return { kind: ended, real, own: link ? own : path.join(own, rest) };
+        return { kind: ended, real, own: link ? undefined : path.join(own, rest) };
       }
       at = { kind, real, own };
     }
@@ -111,10 +114,10 @@ export function lookupIn(root: string): Lookup {
     if (kind === 'unreadable') return { kind: 'refused' };
     return { kind: kind === 'outside' ? 'outside' : 'absent' };
   };
-  const inSubmodule = (absolute: string): boolean => {
+  const submoduleOver = (absolute: string): string | undefined => {
     const folder = path.dirname(absolute);
-    if (folder === root || !isInside(root, folder)) return false;
-    return folderAt(folder).names.has('.git') || inSubmodule(folder);
+    if (folder === root || !isInside(root, folder)) return undefined;
+    return submoduleOver(folder) ?? (folderAt(folder).names.has('.git') ? folder : undefined);
   };
-  return { locate, listing, inSubmodule };
+  return { locate, listing, submoduleOver };
 }

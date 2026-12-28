@@ -131,29 +131,33 @@ function foldersOver(rootReal: string, folders: PrivateFolders): FolderAbove[] {
   });
 }
 
-// Git refuses a path that runs through a link, so it is asked about the path past the links.
+// Git refuses a path that runs through a link, so it is asked about the path past the links. It refuses one in a
+// submodule too, so there it is asked about the submodule, which it may ignore whole, as it does a clone in tmp/.
 function sortedOut(
   rootReal: string,
   lookup: Lookup,
   ask: AskIgnored,
   paths: readonly string[],
 ): IgnoreAnswer {
-  const owns = paths.map((one): [string, string | undefined] => [one, lookup.locate(one).own]);
-  const nested = new Set<string>();
-  const asked = new Map<string, string>();
-  for (const [one, own] of owns) {
-    if (own !== undefined && lookup.inSubmodule(own)) nested.add(one);
-    else if (own !== undefined) asked.set(one, relativeTo(rootReal, own));
-  }
-  const answer = ask([...new Set(asked.values())]);
-  const saidOf = (set: ReadonlySet<string>): string[] =>
-    [...asked].filter(([, own]) => set.has(own)).map(([one]) => one);
-  const unasked = owns.filter(([, own]) => own === undefined).map(([one]) => one);
-  return {
-    ignored: new Set(saidOf(answer.ignored)),
-    inSubmodule: new Set([...nested, ...saidOf(answer.inSubmodule)]),
-    unanswered: new Set([...unasked, ...saidOf(answer.unanswered)]),
+  const answer = {
+    ignored: new Set<string>(),
+    inSubmodule: new Set<string>(),
+    unanswered: new Set<string>(),
   };
+  const asked = new Map<string, { readonly of: string; readonly nested: boolean }>();
+  for (const one of paths) {
+    const { own } = lookup.locate(one);
+    const submodule = own === undefined ? undefined : lookup.submoduleOver(own);
+    if (own === undefined) answer.unanswered.add(one);
+    else asked.set(one, { of: relativeTo(rootReal, submodule ?? own), nested: submodule !== undefined });
+  }
+  const said = ask([...new Set([...asked.values()].map((question) => question.of))]);
+  for (const [one, { of, nested }] of asked) {
+    if (said.ignored.has(of)) answer.ignored.add(one);
+    else if (said.unanswered.has(of)) answer.unanswered.add(one);
+    else if (nested || said.inSubmodule.has(of)) answer.inSubmodule.add(one);
+  }
+  return answer;
 }
 
 /**

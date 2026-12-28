@@ -63,9 +63,12 @@ export interface FolderAbove extends FolderView {
 export interface IgnoreAnswer {
   /** Ignored by the repository's own ignore files, so only this machine has it. */
   readonly ignored: ReadonlySet<string>;
-  /** In a submodule or a nested repository, which is shared but whose own files say what is ignored. */
+  /** In a submodule or a nested repository that is not ignored whole: it is shared, but its own files say what is ignored. */
   readonly inSubmodule: ReadonlySet<string>;
-  /** Git could not be asked, refused the path or ran out of time, or the path leaves the project or is no path. */
+  /**
+   * Git could not be asked, refused the path or ran out of time, or the path is none, leaves the project, or goes on
+   * past a link that leads to no folder in it.
+   */
   readonly unanswered: ReadonlySet<string>;
 }
 
