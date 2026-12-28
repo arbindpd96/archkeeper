@@ -360,7 +360,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Fail if any required job failed or was cancelled
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
-      - run: echo "All required jobs passed."
+      # A job that never gets a runner reaches this job as the undocumented result "abandoned", though the API
+      # calls it cancelled. So name the results that pass, never the ones that fail.
+      - name: Require every job to succeed; only the pull request jobs may skip, and only on a push
+        shell: node {0}
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          const pullRequestJobs = ['commits', 'commit-authors', 'changeset', 'dependency-review'];
+          const maySkip = process.env.EVENT === 'push' ? pullRequestJobs : [];
+          const results = Object.entries(JSON.parse(process.env.NEEDS)).map(([job, { result }]) => ({ job, result }));
+          const passes = ({ job, result }) => result === 'success' || (result === 'skipped' && maySkip.includes(job));
+          for (const entry of results) console.log(`${passes(entry) ? 'ok  ' : 'FAIL'} ${entry.job}: ${entry.result}`);
+          if (results.length === 0 || !results.every(passes)) {
+            console.log('::error title=CI did not pass::A job above failed, was cancelled or never ran. Re-run the failed jobs.');
+            process.exitCode = 1;
+          }
