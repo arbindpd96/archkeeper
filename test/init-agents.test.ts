@@ -64,11 +64,12 @@ describe('--agents', () => {
 });
 
 describe.each(FIXTURES)('init --agents on %s', (fixture) => {
-  it('adds only GEMINI.md to what plain init writes, and a second run changes nothing', async () => {
+  it('adds only GEMINI.md and the shared skills to what plain init writes, and a second run changes nothing', async () => {
     const [plain, dir] = [projectOf(fixture), projectOf(fixture)];
     const code = (await runInit(plain, ['--yes'])).code;
     expect((await runInit(dir, ['--yes', '--agents', ALL])).code).toBe(code);
-    expect(contents(dir)).toEqual(new Map([...contents(plain), [GEMINI, BLOCK]]));
+    const added = [...contents(dir)].filter(([file]) => !file.startsWith('.agents/skills/'));
+    expect(new Map(added)).toEqual(new Map([...contents(plain), [GEMINI, BLOCK]]));
     const before = projectText(dir);
     for (const args of [['--yes', '--agents', ALL], ['--yes']]) {
       const again = await runInit(dir, args);
@@ -112,7 +113,7 @@ describe.each(FIXTURES)('init --agents on %s', (fixture) => {
   it('says the block stays when --agents drops gemini, until update takes it out', async () => {
     const dir = projectOf(fixture);
     await runInit(dir, ['--yes', '--agents', 'gemini']);
-    const leftover = `GEMINI.md keeps the kit's block until ${TEST_BRAND.binName} update takes it out.`;
+    const leftover = `GEMINI.md keeps the kit's block until ${TEST_BRAND.binName} update takes out what you did not change.`;
     expect((await runInit(dir, ['--yes', '--agents', 'codex'])).stdout).toContain(leftover);
     expect(read(dir, GEMINI)).toBe(BLOCK);
     await runUpdate(dir, ['--yes']);
@@ -250,10 +251,10 @@ describe("init's report on other agents", () => {
     expect(result.stdout).toContain(
       [
         'Other agents, by their own documentation:',
-        `  Codex           ${reads}; no file of its own`,
+        `  Codex           ${reads} and the skills in .agents/skills/`,
         `  Cursor          ${reads} and the skills in .claude/skills/; no file of its own`,
         `  GitHub Copilot  ${reads} and the skills in .claude/skills/; no file of its own`,
-        '  Gemini CLI      reads GEMINI.md, which gets an import of AGENTS.md',
+        '  Gemini CLI      reads GEMINI.md, which now imports AGENTS.md, and the skills in .agents/skills/',
         '  The guards and memory hooks are built for Claude Code: do not count on them in another agent.',
         '',
         'Next steps:',
@@ -270,12 +271,13 @@ describe("init's report on other agents", () => {
   it('says on a second run that GEMINI.md imports AGENTS.md, and shows the notes in --json and --dry-run', async () => {
     const { dir } = fixtureCopy('ts-app');
     const dry = await runInit(dir, ['--dry-run', '--agents', 'gemini']);
-    expect(dry.stdout).toContain('which gets an import of AGENTS.md');
+    expect(dry.stdout).toContain('which now imports AGENTS.md');
     expect(existsSync(path.join(dir, GEMINI))).toBe(false);
     await runInit(dir, ['--yes', '--agents', 'gemini']);
     const again = await runInit(dir, ['--json', '--agents', 'gemini']);
     const { agents } = JSON.parse(again.stdout) as Json;
-    expect(agents).toEqual([{ agent: 'gemini', note: 'reads GEMINI.md, which imports AGENTS.md' }]);
+    const note = 'reads GEMINI.md, which imports AGENTS.md, and the skills in .agents/skills/';
+    expect(agents).toEqual([{ agent: 'gemini', note }]);
   });
 
   it("prints what adapters.tape greps and waits for, within the frame's 100 columns", async () => {

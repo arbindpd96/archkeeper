@@ -75,7 +75,7 @@ async function planInit(
   const agents = await chooseAgents(run, existing);
   if (agents === null) return undefined;
   const stackAnswer = stackGiven === undefined ? {} : { stack: stackGiven };
-  const answers = { preset, ...changes, ...stackAnswer, ...agentOptions(agents, existing) };
+  const answers = { preset, ...changes, ...stackAnswer, ...agentOptions(run, agents, existing) };
   const settled = await settleModules(run, profile, existing, answers);
   if (settled === undefined) return undefined;
   const { next, stack, tools, options, resolution } = settled;

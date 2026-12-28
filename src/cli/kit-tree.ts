@@ -39,6 +39,27 @@ function importRefusal(rootReal: string, target: string, file: string): string |
 }
 
 /**
+ * Those of `files` the tree no longer holds that are, through a link in the project, the same file as one it does,
+ * such as in `.agents/skills` linked to `.claude/skills`, each with why it stays: taking it out would take the other.
+ */
+export function linkedCopies(
+  rootReal: string,
+  tree: RenderTree,
+  files: Iterable<string>,
+): ReadonlyMap<string, string> {
+  const gone = [...files].filter((file) => !tree.has(file));
+  if (gone.length === 0) return new Map();
+  const kept = new Map([...tree.keys()].map((file) => [realRelative(rootReal, file), file]));
+  return new Map(
+    gone.flatMap((file) => {
+      const real = realRelative(rootReal, file);
+      const same = real === undefined ? undefined : kept.get(real);
+      return same === undefined ? [] : [[file, `it is the same file as ${same}, through a link`] as const];
+    }),
+  );
+}
+
+/**
  * The rendered tree a command writes: the kit's import blocks left out where the user's own memory files already
  * make the import, or where the imported file is a link or resolves outside the project, with a warning for each.
  */
