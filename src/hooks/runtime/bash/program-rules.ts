@@ -38,12 +38,13 @@ const ENV_FILE_NAMES: readonly string[] = [
   '.env.development',
 ];
 const GH_VALUES = { short: 'RXHfFqtp', long: ['--repo', '--method', '--header', '--field', '--jq'] };
-const GH_ENDPOINT = /^\/?(?:repos|orgs|users)\//;
-// The options of `gh api` that set no method, field, header or host, so it sends a GET to GitHub.
-const GH_READ_OPTIONS: ReadonlySet<string> = new Set([
-  ...['q', 't', 'i', '--jq', '--include', '--paginate', '--slurp', '--silent', '--allow-escape-sequences'],
-]);
 const GREPS: ReadonlySet<string> = new Set(['grep', 'egrep', 'fgrep']);
+// Filters that print what they read and never take a file name from it, as xargs or `wc --files0-from=-` do.
+const PRINTERS: ReadonlySet<string> = new Set([...GREPS, 'head', 'tail', 'cut', 'tr', 'uniq']);
+// Leaves out the options that search folders (-r, -R, -d), read a pattern file (-f) or take a glob (ugrep's -g).
+const GREP_OPTION = /^-[ABCEFHLPachilmnoqsvwxe\d]+$/;
+// The last part of a pattern such as `^src/.*test`, which isEnvFile reads as a glob that matches `.env`.
+const REGEX_TAIL = /(?:^|[/:=])\.\*[^/:=]*\/*$/;
 
 function isWorldWritable(mode: string): boolean {
   if (/^[0-7]{1,4}$/.test(mode)) return (parseInt(mode, 8) & 0o002) !== 0;
@@ -60,22 +61,6 @@ export const chmodRule: Rule = ({ args }) => {
   if (hasExpansion(mode)) return UNCHECKED_VALUE;
   return isWorldWritable(mode) ? WORLD_WRITABLE : null;
 };
-
-const writesFile = ({ program, outputs }: Command): boolean =>
-  program === 'tee' || outputs.some((target) => !/^(?:\d|\/dev\/null)$/.test(target));
-
-/**
- * Tells whether a command only reads a GitHub endpoint, whatever its variables hold: a quoted `repos/…$x` stays one
- * word and never becomes an option. A line that writes a file may save the answer and run it, so none counts there.
- */
-export function readsEndpoint(command: Command, line: readonly Command[]): boolean {
-  const { program, args, splitArgs, assignments, wrappers } = command;
-  const { operands, short, long } = parseOptions(args, GH_VALUES);
-  const [group, endpoint = '', ...extra] = operands;
-  const plain = program === 'gh' && !splitArgs && [...assignments, ...wrappers, ...extra].length === 0;
-  const reads = [...short, ...long].every((option) => GH_READ_OPTIONS.has(option));
-  return plain && reads && group === 'api' && GH_ENDPOINT.test(endpoint) && !line.some(writesFile);
-}
 
 /** Judges `gh`: deleting a repository or release, or any DELETE through the API, is denied. */
 export const ghRule: Rule = ({ args }) => {
@@ -122,26 +107,51 @@ function isEnvFile(word: string): boolean {
   return lower.startsWith('.') && /[*?[]/.test(lower) && envGlobMatches(lower);
 }
 
-// The shell leaves a quoted `^src/.*test` alone, and grep takes it as a pattern or as a file of that very name, never
-// as a glob, unless it is an option's value, such as `--include`'s or ugrep's `-g`'s.
-function isLiteralToGrep({ program, args, globs, splitArgs }: Command, index: number): boolean {
-  const arg = args[index] ?? '';
-  const quotedGlob = !splitArgs && globs[index] === false && /[*?[]/.test(arg);
-  const optionValue = arg.startsWith('-') || /^-(?:-\w|\w*g$)/.test(args[index - 1] ?? '');
-  return GREPS.has(program) && quotedGlob && !optionValue;
+// Nothing in the command is decided at run time, and it reads and writes no file through a redirect.
+const isPlain = ({ expands, wrappers, assignments, redirects }: Command): boolean =>
+  !expands.includes(true) &&
+  wrappers.length + assignments.length === 0 &&
+  redirects.every((target) => target === '/dev/null');
+
+// A function, an alias, `exec > file` or GREP_OPTIONS may change what a later command does or where it prints.
+const changesLater = ({ definesFunction, program, wrappers, args, assignments }: Command): boolean =>
+  definesFunction ||
+  program === 'alias' ||
+  wrappers.includes('exec') ||
+  [...args, ...assignments].some((word) => word.startsWith('GREP_OPTIONS'));
+
+/**
+ * Tells whether a grep only prints lines to the user: its words are literal, it searches no folder, and its output
+ * reaches nothing but printers. In a group, loop, script or substitution, something else may read that output.
+ */
+function onlyPrints(command: Command, line: readonly Command[]): boolean {
+  const { program, args, globs, pipes } = command;
+  const [own, ...outer] = pipes;
+  const literal =
+    globs.every((glob) => !glob) && args.every((arg) => !arg.startsWith('-') || GREP_OPTION.test(arg));
+  if (!GREPS.has(program) || !literal || !isPlain(command) || own === undefined || outer.length > 0) {
+    return false;
+  }
+  const readers = line.filter(({ pipes: stages }) =>
+    stages.some(({ pipeline, stage }) => pipeline === own.pipeline && stage > own.stage),
+  );
+  return (
+    readers.every((reader) => PRINTERS.has(reader.program) && isPlain(reader)) && !line.some(changesLater)
+  );
 }
 
 /**
  * Asks before any command that names a `.env`, `.env.*` or `.envrc` file at any depth, templates aside. A quoted
- * pattern given to grep names none, unless the line defines a function, which might replace grep.
+ * pattern such as `^src/.*test` names none when its grep only prints; `nested` is a script fed to a shell, whose
+ * output the outer line may read.
  */
-export function secretsFileVerdict(commands: readonly Command[]): Verdict | null {
-  const redefines = commands.some(({ definesFunction }) => definesFunction);
+export function secretsFileVerdict(line: readonly Command[], nested: boolean): Verdict | null {
   const namesEnvFile = (command: Command): boolean => {
-    const named = command.args.filter((_, index) => redefines || !isLiteralToGrep(command, index));
-    return [...named, ...command.redirects].some(isEnvFile);
+    const files = [...command.args, ...command.redirects].filter(isEnvFile);
+    if (files.length === 0) return false;
+    return nested || !files.every((file) => REGEX_TAIL.test(file)) || !onlyPrints(command, line);
   };
-  return commands.some(namesEnvFile) ? SECRETS_FILE : null;
+  return line.some(namesEnvFile) ? SECRETS_FILE : null;
 }
 
 /** Asks before sudo, doas and su. */

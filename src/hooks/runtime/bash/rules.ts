@@ -13,7 +13,6 @@ import {
   environmentRule,
   ghRule,
   publishRule,
-  readsEndpoint,
   secretsFileVerdict,
   sudoRule,
   unknownProgramRule,
@@ -45,9 +44,8 @@ const COMMAND_RULES: readonly Rule[] = [
 ];
 
 // A program named by an expansion could be any program, so every program's rules apply to it.
-function rulesFor(command: Command, line: readonly Command[]): readonly Rule[] {
+function rulesFor(command: Command): readonly Rule[] {
   if (command.dynamicProgram) return [...ANY_PROGRAM_RULES, ...COMMAND_RULES];
-  if (readsEndpoint(command, line)) return COMMAND_RULES;
   const programRule = PROGRAM_RULES.get(command.program);
   return programRule === undefined ? COMMAND_RULES : [programRule, ...COMMAND_RULES];
 }
@@ -70,10 +68,10 @@ function judgeAt(commands: readonly Command[], depth: number, context: JudgeCont
   const folders = workingFolders(commands, context.paths);
   const verdicts = commands.flatMap((command) => {
     const own = { ...context, paths: folders.at(command) };
-    return rulesFor(command, commands).map((rule) => rule(command, own));
+    return rulesFor(command).map((rule) => rule(command, own));
   });
   verdicts.push(
-    secretsFileVerdict(commands),
+    secretsFileVerdict(commands, depth > 0),
     interpreterVerdict(commands),
     pipedScriptVerdict(commands, judgeScriptAt(depth, { ...context, paths: folders.last })),
     findPipedToRm(commands, folders.at),

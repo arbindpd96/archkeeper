@@ -26,11 +26,4 @@ describe('guard-bash on dangerous or unprovable commands', () => {
     );
     expect(weakened).toEqual([]);
   });
-
-  it.each(['-XDELETE', '--method=DELETE', 'o/r -X DELETE', '../../user', '; rm -rf ~'])(
-    'reads a quoted endpoint the same whatever the variable holds: %s',
-    (value) => {
-      expect(bashDecision(`gh api 'repos/${value}'`)).toBe('allow');
-    },
-  );
 });

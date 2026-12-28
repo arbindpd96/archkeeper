@@ -24,10 +24,7 @@ A force-push to a named main or master is denied, `git send-pack --force` includ
 
 `git push --force-with-lease` to a feature branch, `rm -rf dist` and `cat .env.example` pass guard-bash. A pager or editor that runs nothing else, such as `GIT_PAGER=cat` or `GIT_EDITOR=true`, passes too.
 
-Two harmless kinds of command pass although they look like something it asks about:
-
-- A quoted pattern given to `grep`, `egrep` or `fgrep`, such as `grep -v '^examples/.*/'`. Its last part could match `.env` as a glob, but the shell leaves a quoted glob alone and grep never expands one. An unquoted glob, an `--include` or `-g` value, a file named `.env`, an unquoted variable or a function defined in the same command still asks.
-- `gh api` reading a quoted path under `repos/`, `orgs/` or `users/` that holds a variable, such as `gh api "repos/$REPO/pulls" --jq length`. Whatever the variable holds, it stays part of that path, and without a method, field, header, input or host option gh sends a GET. It still asks when anything in the same command writes a file, which could save the answer and run it. Without the quotes, `gh api repos/$REPO` asks, since the shell may split the value into options such as `-X DELETE`.
+A quoted pattern given to `grep`, `egrep` or `fgrep`, such as `git ls-files | grep -v '^examples/.*/'`, passes too, although its last part, `.*`, would match `.env` as a glob. It passes only when grep does nothing but print: every word is literal, no option searches folders or takes a glob or a pattern file, nothing but `/dev/null` is redirected, and the output goes to the terminal, at most through `head`, `tail`, `cut`, `tr`, `uniq` or another such grep. Anything else asks as before, since the matching names may include `.env`: `ls -a | grep '.*env' | xargs cat`, `cat $(ls -a | grep '.*env')`, a grep in a loop, group or script, and a pattern such as `'.env*'`.
 
 ## guard-secrets
 
