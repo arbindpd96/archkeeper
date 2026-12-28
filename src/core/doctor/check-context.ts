@@ -1,3 +1,5 @@
+import { DEPENDENCY_FIELDS, PACKAGE_JSON, WORKSPACE_FILES } from '../detect-node.js';
+import { folderOf } from '../import-blocks.js';
 import { parseJson } from '../json.js';
 import { recordOf } from '../stack-profile.js';
 import { compareText } from '../text.js';
@@ -22,11 +24,20 @@ export interface CheckContext {
   readonly maybeLoads: (path: string) => boolean;
   /** The project's files with this name, from its walk; private names are left out. */
   readonly filesNamed: (name: string) => readonly string[];
-  /** Whether an `@` word starts with a dependency's name, or `unknown` when package.json cannot be read. */
-  readonly isDependency: (path: string) => boolean | 'unknown';
+  /** The package.json in a folder. */
+  readonly manifest: (folder: string) => Manifest;
+  /** Whether the project's root holds a workspace, whose packages have a package.json each. */
+  readonly isWorkspace: () => boolean;
+  /**
+   * Whether an `@` word in a file starts with the name of a dependency of a package around it, or `unknown` when a
+   * package.json cannot be read or another package of the workspace may have it.
+   */
+  readonly isDependency: (path: string, importer: string) => boolean | 'unknown';
 }
 
-const DEPENDENCIES = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
+/** What a package.json holds; one that is there and has no object to give is `unread`, never `absent`. */
+export type Manifest = Readonly<Record<string, unknown>> | 'absent' | 'unread';
+
 const LAZY_NAMES: ReadonlySet<string> = new Set(['CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md']);
 
 function once<T>(make: () => T): () => T {
@@ -53,13 +64,16 @@ function byName(view: MemoryView): Map<string, string[]> {
   return names;
 }
 
-function dependencyNames(view: MemoryView): ReadonlySet<string> | undefined {
-  if (view.real('package.json').kind === 'missing') return new Set();
-  const text = view.read('package.json');
+function manifestIn(view: MemoryView, folder: string): Manifest {
+  const file = folder === '' ? PACKAGE_JSON : `${folder}/${PACKAGE_JSON}`;
+  if (view.real(file).kind === 'missing') return 'absent';
+  const text = view.read(file);
   const parsed = text === undefined ? undefined : parseJson(text);
-  const manifest = parsed?.ok === true ? recordOf(parsed.value) : undefined;
-  if (manifest === undefined) return undefined;
-  return new Set(DEPENDENCIES.flatMap((key) => Object.keys(recordOf(manifest[key]) ?? {})));
+  return (parsed?.ok === true ? recordOf(parsed.value) : undefined) ?? 'unread';
+}
+
+function withFoldersAbove(folder: string): string[] {
+  return folder === '' ? [''] : [folder, ...withFoldersAbove(folderOf(folder))];
 }
 
 // Claude Code loads a nested memory file only once it works in that folder, and the project's own at launch or never.
@@ -73,7 +87,20 @@ function lazyRoutes(view: MemoryView, graph: LoadGraph): Routes {
 /** Reads the project's memory files for the checks. */
 export function checkContext(view: MemoryView): CheckContext {
   const names = once(() => byName(view));
-  const dependencies = once(() => dependencyNames(view));
+  const manifests = new Map<string, Manifest>();
+  const manifest = (folder: string): Manifest => {
+    const known = manifests.get(folder) ?? manifestIn(view, folder);
+    manifests.set(folder, known);
+    return known;
+  };
+  const isWorkspace = once(() => {
+    const root = manifest('');
+    const files = view.list('');
+    return (
+      (typeof root === 'object' && 'workspaces' in root) ||
+      WORKSPACE_FILES.some((file) => files.includes(file))
+    );
+  });
   const graph = loadGraph(view);
   const lazy = once(() => lazyRoutes(view, graph));
   return {
@@ -85,10 +112,16 @@ export function checkContext(view: MemoryView): CheckContext {
       return capped || unread.length > 0 || loads(lazy(), path);
     },
     filesNamed: (name) => names().get(name) ?? [],
-    isDependency: (path) => {
+    manifest,
+    isWorkspace,
+    isDependency: (path, importer) => {
       const [scope, name] = path.split('/', 2);
       if (scope === undefined || name === undefined || scope.startsWith('.')) return false;
-      return dependencies()?.has(`@${scope}/${name}`) ?? 'unknown';
+      const near = withFoldersAbove(folderOf(importer)).map(manifest);
+      const names = (one: Manifest): boolean =>
+        typeof one === 'object' &&
+        DEPENDENCY_FIELDS.some((key) => Object.hasOwn(recordOf(one[key]) ?? {}, `@${scope}/${name}`));
+      return near.some(names) || (near.includes('unread') || isWorkspace() ? 'unknown' : false);
     },
   };
 }

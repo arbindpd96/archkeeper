@@ -25,8 +25,11 @@ export interface Target {
 /** Looks up the path an import in a project file names, relative to that file's folder. */
 export type FindTarget = (importer: string, path: string) => Target;
 
-const TEXT_NAME =
-  /\.(?:mdx?|markdown|txt|rst|adoc|json[c5]?|ya?ml|toml|ini|[cm]?[jt]sx?|py|sh|bash|zsh|rb|go|rs|java|kt|swift|cs|php|sql|html|css|xml|csv)$/i;
+const TEXT_EXTENSION =
+  /\.(?:mdx?|markdown|txt|rst|adoc|json[c5]?|ya?ml|toml|ini|[cm]?[jt]sx?|py|sh|bash|zsh|rb|go|rs|java|kt|swift|cs|php|sql|html|css|xml|csv)/
+    .source;
+const TEXT_NAME = new RegExp(`${TEXT_EXTENSION}$`, 'i');
+const UP_TO_EXTENSION = new RegExp(`^.*?${TEXT_EXTENSION}\\b`, 'i');
 // Names that hold keys or passwords. Only doctor leaves them out: init may still map a project that has them.
 const SECRET_NAME =
   /^\.?(?:secrets?|credentials?)(?:\.(?:json|ya?ml|toml|ini|txt|csv))?$|^\.(?:npmrc|netrc|pypirc|git-credentials|htpasswd)$|^id_(?:rsa|dsa|ecdsa|ed25519)$|\.(?:pem|key|p12|pfx|jks|keystore)$/;
@@ -40,6 +43,11 @@ function lastName(path: string): string {
 /** Whether an imported path looks like a file's: it starts with `./` or `../`, or has a known text extension (#42). */
 export function looksLikeFile(path: string): boolean {
   return path.startsWith('./') || path.startsWith('../') || TEXT_NAME.test(path);
+}
+
+/** A word up to its first known text extension, as the `AGENTS.md` of `AGENTS.md's`, or all of a word without one. */
+export function upToExtension(word: string): string {
+  return UP_TO_EXTENSION.exec(word)?.[0] ?? word;
 }
 
 /** Whether a path runs through a name that may hold secrets or personal settings, so doctor never reads it. */

@@ -38,6 +38,24 @@ describe('MEM-01, an import of a missing file', () => {
     expect(seen(memory)).toEqual(['MEM-01 error CLAUDE.md:1']);
   });
 
+  it('looks for the dependency in each package around the file, and is unsure in a workspace', () => {
+    const word = 'Extend @acme/base/tsconfig.json there\n';
+    const manifest = JSON.stringify({ dependencies: { '@acme/base': '1' } });
+    const root = { 'CLAUDE.md': '@app/a.md\n', 'package.json': '{}' };
+    expect(seen({ ...root, 'app/a.md': word, 'app/package.json': manifest })).toEqual([]);
+    expect(seen({ ...root, 'app/a.md': word, 'lib/package.json': manifest })).toEqual([
+      'MEM-01 error app/a.md:1',
+    ]);
+    for (const workspace of [
+      { 'package.json': '{"workspaces": ["*"]}' },
+      { 'pnpm-workspace.yaml': 'packages: [lib]\n' },
+    ]) {
+      expect(seen({ ...workspace, 'CLAUDE.md': word, 'lib/package.json': manifest })).toEqual([
+        'MEM-01 info CLAUDE.md:1',
+      ]);
+    }
+  });
+
   it('is a warning in a rule and in an AGENTS.md that Claude Code reads by itself', () => {
     expect(seen({ '.claude/rules/a.md': '@./gone.md\n' })).toEqual(['MEM-01 warn .claude/rules/a.md:1']);
     expect(seen({ 'AGENTS.md': '@./gone.md\n' })).toEqual(['MEM-01 warn AGENTS.md:1']);
@@ -118,6 +136,7 @@ describe('MEM-02, an import path the grammar changes', () => {
     ['Read @Design Docs/api.md first', 'Design Docs/api.md', String.raw`@Design\ Docs/api.md`],
     [String.raw`Read @docs\guide.md first`, 'docs/guide.md', '@docs/guide.md'],
     [String.raw`Read @my\_file.md first`, 'my_file.md', '@my_file.md'],
+    ["Follow @docs/a.md's rules", 'docs/a.md', '@docs/a.md'],
   ])('reports %s', (text, file, written) => {
     const findings = findingsIn({ 'CLAUDE.md': `${text}\n`, [file]: '' });
     expect(findings.map(line)).toEqual(['MEM-02 error CLAUDE.md:1']);
@@ -131,6 +150,15 @@ describe('MEM-02, an import path the grammar changes', () => {
   it('says that a section loads the whole file', () => {
     expect(seen({ 'CLAUDE.md': '@a.md#rules\n', 'a.md': '' })).toEqual(['MEM-02 info CLAUDE.md:1']);
     expect(seen({ 'CLAUDE.md': '@a.md#\n', 'a.md': '' })).toEqual([]);
+    expect(seen({ 'CLAUDE.md': '@my\\ a.md#rules\n', 'my a.md': '' })).toEqual(['MEM-02 info CLAUDE.md:1']);
+    expect(seen({ 'CLAUDE.md': 'See [@a.md](a.md#setup)\n', 'a.md': '' })).toEqual([]);
+  });
+
+  it('is only a warning of a word that lacks its extension, and says nothing of a folder', () => {
+    expect(seen({ 'CLAUDE.md': 'Read @README first\n', 'README.md': '' })).toEqual([
+      'MEM-02 warn CLAUDE.md:1',
+    ]);
+    expect(seen({ 'CLAUDE.md': 'Read @docs first\n', 'docs.md': '', 'docs/a.md': '' })).toEqual([]);
   });
 
   it('says nothing where no reading names a file, and never points at a private one', () => {
@@ -169,6 +197,12 @@ describe('MEM-07, an import from outside the project', () => {
     expect(whyOf('//server/a.md')).toContain('may also refuse');
     expect(whyOf('/network/a.md')).toContain('may also refuse');
     expect(whyOf('/networks/a.md')).not.toContain('may also refuse');
+  });
+
+  it('says nothing of a path alias in prose, and names the alias where the word has a text extension', () => {
+    expect(seen({ 'CLAUDE.md': 'Import from @/lib/utils and @/components\n' })).toEqual([]);
+    expect(fixOf({ 'CLAUDE.md': 'See @/lib/utils.ts\n' })).toContain('path alias in code');
+    expect(fixOf({ 'CLAUDE.md': 'See @~/notes.md\n' })).not.toContain('path alias');
   });
 
   it('never looks the file up', () => {

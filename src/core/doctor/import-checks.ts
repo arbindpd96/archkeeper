@@ -9,7 +9,7 @@ import {
   surelyLoads,
 } from './check-context.js';
 import { importAdvice, shown } from './fix-text.js';
-import { danglingAt, looksLikeFile, type Target } from './import-target.js';
+import { danglingAt, looksLikeFile, type Target, upToExtension } from './import-target.js';
 import { withoutTail } from './line-map.js';
 import { MAX_HOPS } from './load-graph.js';
 import type { FoundImport } from './memory-file.js';
@@ -29,7 +29,9 @@ interface Checked extends FoundImport {
 
 type Finding = Omit<Draft, 'file' | 'line'>;
 
-function outsideFinding({ import: { path }, file }: Checked): Finding {
+function outsideFinding({ import: { path }, file }: Checked): Finding | undefined {
+  const mayBeAlias = /^\/[^/]/.test(path);
+  if (mayBeAlias && !looksLikeFile(path)) return undefined;
   const personal = lastName(file.path) === LOCAL_MEMORY;
   const dropped = GUARDED.test(path)
     ? ' Claude Code may also refuse this kind of path without saying so.'
@@ -41,7 +43,7 @@ function outsideFinding({ import: { path }, file }: Checked): Finding {
     why: `Claude Code loads it only on machines that have this file, after each person approves its one-time dialog for outside imports.${dropped}`,
     fix: personal
       ? 'nothing is required; delete the line if you no longer need the file.'
-      : `if teammates need it, copy it into the project and import it by a relative path; if it is personal, move the import to ${LOCAL_MEMORY}.`,
+      : `${mayBeAlias ? 'if it is a path alias in code, put it in backticks; ' : ''}if teammates need it, copy it into the project and import it by a relative path; if it is personal, move the import to ${LOCAL_MEMORY}.`,
   };
 }
 
@@ -88,8 +90,9 @@ function rewrites(checked: Checked): string[] {
     word.replace(MARKDOWN_ESCAPE, '$1'),
   ].flatMap((reading) => {
     const plain = reading.replaceAll(String.raw`\ `, ' ');
-    return [plain, plain.replace(/[.,;:!?)\]*'"]$/, ''), withoutTail(plain)];
+    return [plain, plain.replace(/[.,;:!?)\]*'"]$/, ''), withoutTail(plain), upToExtension(plain)];
   });
+  if (checked.target.kind === 'missing') readings.push(`${checked.import.path}.md`);
   return [...new Set(readings)].filter((reading) => reading !== '' && reading !== checked.import.path);
 }
 
@@ -101,9 +104,11 @@ function rewrittenFinding(checked: Checked): Finding | undefined {
   if (meant === undefined) return undefined;
   const loaded = surelyLoads(context, meant.path);
   const name = shown(meant.named);
+  // A word that only lacks an extension, such as a person's name, may not mean the file.
+  const isGuess = lastName(meant.named) === `${lastName(found.path)}.md`;
   return {
     id: 'MEM-02',
-    severity: loaded ? 'info' : errorIf(file.certain),
+    severity: loaded ? 'info' : errorIf(file.certain && !isGuess),
     problem: `Claude Code reads this import as ${shown(found.path)}, which is not a file, so it does not load ${name}.`,
     why: loaded
       ? 'another import loads that file, so only this line does nothing.'
@@ -123,8 +128,10 @@ function spelledFinding({ file, import: { path }, target }: Checked): Finding {
 }
 
 function fragmentFinding({ import: { raw, path }, target }: Checked): Finding | undefined {
-  const fragment = withoutTail(raw.slice(raw.indexOf('#') + 1));
-  if (!raw.includes('#') || fragment === '') return undefined;
+  // The # of a link's address comes after its text's import, as in [@a.md](a.md#b).
+  const [written = '', ...rest] = raw.replaceAll(String.raw`\ `, ' ').split('#');
+  const fragment = withoutTail(rest.join('#'));
+  if (written !== `@${path}` || fragment === '') return undefined;
   return {
     id: 'MEM-02',
     severity: 'info',
@@ -146,7 +153,7 @@ function missingFinding(checked: Checked): Finding | undefined {
   const { context, file, import: found, target } = checked;
   const { path } = found;
   if (PLACEHOLDER.test(path) || !looksLikeFile(path)) return undefined;
-  const dependency = context.isDependency(path);
+  const dependency = context.isDependency(path, file.path);
   if (dependency === true) return undefined;
   const meant = suggestion(checked);
   return {
@@ -155,7 +162,7 @@ function missingFinding(checked: Checked): Finding | undefined {
     problem: `@${shown(path)} names a file that does not exist, so Claude Code loads nothing for this import.`,
     why:
       dependency === 'unknown'
-        ? 'doctor could not read package.json, so it cannot tell whether the word names a package instead.'
+        ? 'the word may name a package instead: doctor could not read a package.json, or another one of this workspace may list it.'
         : 'an import is looked up from the folder of the file that holds it, and a missing one is skipped without a message.',
     fix:
       meant === undefined

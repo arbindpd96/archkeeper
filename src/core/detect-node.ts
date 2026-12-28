@@ -15,7 +15,8 @@ import {
   type Tool,
 } from './stack-profile.js';
 
-const PACKAGE_JSON = 'package.json';
+/** The manifest of an npm package. */
+export const PACKAGE_JSON = 'package.json';
 
 /** A tool's package and the config file names that also give it away. */
 const TOOLS: readonly (readonly [tool: Tool, pkg: string, config: RegExp])[] = [
@@ -33,7 +34,8 @@ export const NPM_PLACEHOLDER = 'no test specified';
 // watch unless the script turns it off.
 const WATCHES = /\b(?:react-scripts|ng) test\b|--watch(?:All)?(?:=true)?(?![\w=-])/;
 const WATCH_OFF = /--(?:no-watch|watch(?:All)?=false)(?![\w-])/;
-const WORKSPACE_FILES = ['pnpm-workspace.yaml', 'lerna.json', 'nx.json', 'turbo.json', 'rush.json'];
+/** The files that make a root a workspace, besides the `workspaces` of its package.json. */
+export const WORKSPACE_FILES = ['pnpm-workspace.yaml', 'lerna.json', 'nx.json', 'turbo.json', 'rush.json'];
 const PNP_LOADERS = ['.pnp.cjs', '.pnp.js'];
 const SCRIPT_NAMES: Readonly<Record<CommandPurpose, readonly string[]>> = {
   build: ['build'],
@@ -42,7 +44,13 @@ const SCRIPT_NAMES: Readonly<Record<CommandPurpose, readonly string[]>> = {
   format: ['format', 'fmt'],
   typecheck: ['typecheck', 'type-check', 'types'],
 };
-const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
+/** The package.json fields that name other packages. */
+export const DEPENDENCY_FIELDS = [
+  'dependencies',
+  'devDependencies',
+  'peerDependencies',
+  'optionalDependencies',
+];
 
 /** What the kit reads from package.json, each field read on its own so one odd field drops only itself. */
 interface PackageFacts {
