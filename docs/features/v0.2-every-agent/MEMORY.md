@@ -1,0 +1,44 @@
+# Feature: v0.2-every-agent
+
+Status: in progress | Branch: feat/v0.2-every-agent
+
+## Goal
+
+v0.2 M7: the kit's rules, feature memory and skills are useful in Codex, Cursor, GitHub Copilot and Gemini CLI as well as Claude Code, with an honest list of what works where. Two PRs: the rules, `GEMINI.md` and `--agents` first; the skills in `.agents/skills/` second, a draft until the maintainer's live check.
+
+## Decisions (never undo without asking)
+
+- 2026-12-28: Claude Code stays the base; there is no setup without it (question H). Why: presets, update and uninstall assume its files. A working answer, not yet confirmed by the maintainer.
+- 2026-12-28: The README says "Tested" only for a tool a person ran, else "Per its documentation" (question I). Why: a claim nobody checked must not read as checked. A working answer, not yet confirmed by the maintainer.
+- 2026-12-28: Every claim about a tool comes from its own documentation, with the page and the date, in `docs/research/other-agents.md`; the README table and init's notes follow it. Why: blog posts and compatibility lists disagree with the tools' own pages.
+- 2026-12-28: A block names a slash command only in an aside, "(in Claude Code, `/x`)", after the duty in words, and `test/agent-blocks.test.ts` holds every AGENTS.md block to it. Why: other agents have no such commands.
+- 2026-12-28: The safety block opens with a duty for any agent, to ask before a destructive command, and names the hooks and deny rules as Claude Code's. Why: elsewhere nothing enforces it.
+- 2026-12-28: GEMINI.md is a block of `base` behind its boolean option `geminiCli`, not a module of its own and no new config key. Why: a `when` compares only a module's own boolean or string option, and `options` needs no config version bump (ADR-0014).
+- 2026-12-28: The block holds only `@./AGENTS.md`. Why: it is the import form Gemini CLI documents, and a block of imports alone gets the checks CLAUDE.md's has: none where the user already imports the file, none through a link.
+- 2026-12-28: `--agents` is the whole answer, as `--with` is: a list without gemini turns `geminiCli` off where it was on. Init removes nothing; the next `update` takes the block out.
+- 2026-12-28: Init asks only while the project has no config, and records an option only when it differs. Why: a config on disk is the answer already, so a later run asks nothing and no other config changes.
+- 2026-12-28: The question is one single-choice select: no, the detected set, each agent, or all four; other sets go through `--agents`. Why: `src/cli/prompts.ts`, which has no multi-select, belongs to the beginner start.
+- 2026-12-28: Init says the guards and memory hooks are "for Claude Code only: do not count on them in another agent". Why: Cursor's documentation says it loads Claude Code's hooks, so "run only in Claude Code" could be wrong there, and nobody has checked.
+
+## Done
+
+- [x] Research note with sources, open points and live checks
+- [x] AGENTS.md blocks that hold for any agent, with the test
+- [x] GEMINI.md, `init --agents`, the question, detection and report
+- [x] README section, `adapters.tape`, architecture map, changeset
+- [ ] Second PR: skills in `.agents/skills/`
+
+## Next step
+
+Build the second PR on `feat/v0.2-agent-skills`: a boolean option on `feature-memory`, `knowledge` and `architecture-map`, set when Codex or Gemini CLI is named, that writes each skill to `.agents/skills/<name>/SKILL.md` too, from the one template.
+
+## Gotchas / don't try again
+
+- With `geminiCli` off, `update` empties a GEMINI.md that held only the kit's block but leaves the empty file, as it does for every blocks file; `uninstall` with the block in place deletes it.
+- Codex CLI from 0.176.0 lists skills to the model by name only, so a skill's description no longer helps Codex pick it.
+
+## Open questions
+
+- Questions H and I wait for the maintainer's word.
+- The live checks in `docs/research/other-agents.md`: nobody has run the kit in the four tools.
+- Neither PR merges before 0.1.0 is tagged.
