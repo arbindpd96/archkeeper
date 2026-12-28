@@ -10,7 +10,9 @@ const POINTER_STATE = 'active-feature';
 /** The pointer's project-relative path, as hooks name it. */
 export const POINTER_FILE = `${BRAND.stateDir}/local/${POINTER_STATE}`;
 const FEATURES = 'docs/features';
-const KEBAB_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+// Each separator needs a letter or digit on both sides, so no `..` or hidden name passes and matching stays linear.
+// Windows opens a device for `con.x` in any folder; a bare `con` counted before dots did, so it still does.
+const FEATURE_NAME = /^(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])\.)[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
 const IN_PROGRESS = /^status:[ \t]*in progress\b/im;
 const MAX_MEMORY_BYTES = 1_000_000;
 const STATUS_BYTES = 4096;
@@ -50,10 +52,10 @@ function memoryInProgress(
   return IN_PROGRESS.test(text) ? { name, file, text, foundBy } : undefined;
 }
 
-// The pointer counts only as one kebab-case name, never a path, so it can never reach outside docs/features/.
+// The pointer counts only as one feature name, never a path, so it can never reach outside docs/features/.
 function pointedFeature(projectDir: string): FeatureMemory | undefined {
   const name = readState(projectDir, POINTER_STATE)?.trim();
-  return name !== undefined && KEBAB_NAME.test(name)
+  return name !== undefined && FEATURE_NAME.test(name)
     ? memoryInProgress(projectDir, name, 'pointer')
     : undefined;
 }
@@ -62,13 +64,13 @@ function isRealFolder(folder: string): boolean {
   return lstatSync(folder, { throwIfNoEntry: false })?.isDirectory() === true;
 }
 
-// Only kebab-case names count, as for the pointer: no name holds a line break or a control character, and the template
+// Only feature names count, as for the pointer: no name holds a line break or a control character, and the template
 // in `_template`, which says `Status: in progress` too, never counts. A Stop with no pointer scans, so at most 200.
 function featureFolders(projectDir: string): string[] {
   const root = path.join(projectDir, ...FEATURES.split('/'));
   try {
     if (!isRealFolder(root)) return [];
-    const names = readdirSync(root).filter((name) => KEBAB_NAME.test(name));
+    const names = readdirSync(root).filter((name) => FEATURE_NAME.test(name));
     const first = names.sort(compareText).slice(0, MAX_SCANNED_FOLDERS);
     return first.filter((name) => isRealFolder(path.join(root, name)));
   } catch (error) {
@@ -85,9 +87,10 @@ function saysInProgress(projectDir: string, name: string): boolean {
 
 /**
  * The active feature, found as `/handoff` finds it (the v0.1-m5-memory decision of 2026-10-17): the folder the
- * pointer names, when it holds one kebab-case name whose MEMORY.md says `Status: in progress`; else the only
- * MEMORY.md in a kebab-case folder of `docs/features/` that says so in its first 4 KB, among the first 200 folders.
- * Each read refuses symlinks and files outside the project.
+ * pointer names, when it holds one feature name whose MEMORY.md says `Status: in progress`; else the only MEMORY.md
+ * in a folder of `docs/features/` with such a name that says so in its first 4 KB, among the first 200 folders. A
+ * feature name is lowercase letters and digits joined by single hyphens or single dots, such as `v0.1-login` (the
+ * decision of 2026-12-28). Each read refuses symlinks and files outside the project.
  */
 export function activeFeature(projectDir: string): ActiveFeature {
   const pointed = pointedFeature(projectDir);
