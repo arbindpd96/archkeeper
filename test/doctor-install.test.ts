@@ -1,4 +1,4 @@
-import { lstatSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync } from 'node:fs';
+import { readdirSync, renameSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
@@ -13,6 +13,7 @@ import {
   LOCK,
   onlyFinding,
   SETTINGS,
+  treeOf,
   WHY,
 } from './doctor-install-helpers.js';
 import { doneCode, existingClaudeSetup, runInit } from './init-helpers.js';
@@ -31,17 +32,6 @@ function addToLock(dir: string, file: string): void {
     const lock = JSON.parse(text) as { files: Record<string, object> };
     return JSON.stringify({ ...lock, files: { ...lock.files, [file]: entry } });
   });
-}
-
-/** Every path in a folder with its time and bytes. */
-function treeOf(dir: string): string[] {
-  return readdirSync(dir, { recursive: true, encoding: 'utf8' })
-    .filter((name) => !name.startsWith('.git/'))
-    .map((name) => {
-      const stats = lstatSync(path.join(dir, name));
-      const text = stats.isFile() ? readFileSync(path.join(dir, name), 'base64') : '';
-      return `${name} ${stats.isFile() ? String(stats.mtimeMs) : ''} ${text}`;
-    });
 }
 
 describe('doctorInstall on a fresh init (#42)', () => {
