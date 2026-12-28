@@ -11,6 +11,8 @@ export type HookEvent = (typeof HOOK_EVENTS)[number];
 export interface RegisteredEvents {
   readonly kit: readonly HookEvent[];
   readonly own: readonly HookEvent[];
+  /** The text's `disableAllHooks`, or undefined when it sets none, so a file of lower precedence decides. */
+  readonly disabled: boolean | undefined;
 }
 
 const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
@@ -29,15 +31,18 @@ function runsKit(handler: Readonly<Record<string, unknown>>, brand: Brand): bool
 
 /**
  * The events on which a settings text registers hooks, the kit's apart from the user's, handler by handler, so a
- * group that holds both counts as both. Only event names come back, never a command from the settings.
+ * group that holds both counts as both, and whether it turns every hook off. Only event names come back, never a
+ * command from the settings.
  */
 export function registeredEvents(settings: string | undefined, brand: Brand): RegisteredEvents {
   const root = lenientRoot(settings);
   const value: unknown = root === undefined ? undefined : getNodeValue(root);
-  const hooks = isRecord(value) && isRecord(value.hooks) ? value.hooks : {};
+  const { hooks: registered, disableAllHooks } = isRecord(value) ? value : {};
+  const hooks = isRecord(registered) ? registered : {};
+  const disabled = typeof disableAllHooks === 'boolean' ? disableAllHooks : undefined;
   const eventsWith = (kit: boolean): HookEvent[] =>
     HOOK_EVENTS.filter((event) =>
       handlersOn(hooks, event).some((handler) => runsKit(handler, brand) === kit),
     );
-  return { kit: eventsWith(true), own: eventsWith(false) };
+  return { kit: eventsWith(true), own: eventsWith(false), disabled };
 }
