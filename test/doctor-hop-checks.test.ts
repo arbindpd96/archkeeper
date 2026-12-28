@@ -87,6 +87,23 @@ describe('memory files above the project (#42)', () => {
     expect(findingsAt(app(top, CHAIN)).map(line)).toEqual(['MEM-05 info 4.md:3']);
   });
 
+  it('make it uncertain when a project file imports one of the repository, but not one that is missing', () => {
+    const files = { ...CHAIN, 'CLAUDE.md': '@1.md\n\n@../../AGENTS.md\n' };
+    const top = { 'AGENTS.md': '@packages/app/5.md\n' };
+    expect(findingsAt(app(top, files)).map(line)).toEqual(['MEM-05 info 4.md:3', 'MEM-07 info CLAUDE.md:3']);
+    expect(findingsAt(app({}, files)).map(line)).toEqual(['MEM-05 error 4.md:3', 'MEM-07 info CLAUDE.md:3']);
+    const quoted = { 'CLAUDE.md': '@../../AGENTS.md\n\n`@5.md`\n', '5.md': '' };
+    expect(findingsAt(app(top, quoted)).map(line)).toEqual([
+      'MEM-07 info CLAUDE.md:1',
+      'MEM-03 info CLAUDE.md:3',
+    ]);
+  });
+
+  it('make it uncertain when there are rules above the project', () => {
+    const rule = { '.claude/rules/r.md': '@../../packages/app/5.md\n' };
+    expect(findingsAt(app(rule, CHAIN)).map(line)).toEqual(['MEM-05 info 4.md:3']);
+  });
+
   it.skipIf(!canSymlink())('are not read when they link to a private file, nor taken for absent', () => {
     const root = app({ 'settings.local.json': '@packages/app/5.md\n' }, CHAIN);
     symlinkSync('settings.local.json', path.join(root, '../../CLAUDE.md'));

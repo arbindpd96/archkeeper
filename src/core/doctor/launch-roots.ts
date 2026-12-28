@@ -1,5 +1,5 @@
 import { splitFrontmatter } from '../memory-imports.js';
-import { aboveRoots } from './above-roots.js';
+import { type AboveRoots, aboveRoots } from './above-roots.js';
 import { isPrivatePath } from './import-target.js';
 import { memoryText } from './memory-file.js';
 import { MEMORY_FILES, type MemoryView } from './view.js';
@@ -15,8 +15,6 @@ export interface Unchecked {
 
 /** The memory files Claude Code starts from, each by its real path in the project, in load order (#42). */
 export interface LaunchRoots {
-  /** The project files the memory files above the project import: their first hop. */
-  readonly fromAbove: readonly string[];
   /** The CLAUDE.md, `.claude/CLAUDE.md` and CLAUDE.local.md, whose imports surely load. */
   readonly certain: readonly string[];
   /** The rules, and an AGENTS.md Claude Code reads by itself, whose imports may load. */
@@ -24,8 +22,7 @@ export interface LaunchRoots {
   /** The rules without `paths:` and that AGENTS.md, which themselves load at launch. */
   readonly atLaunch: ReadonlySet<string>;
   readonly unchecked: readonly Unchecked[];
-  /** Whether a memory file above the project could load more than doctor sees. */
-  readonly unseenAbove: boolean;
+  readonly above: AboveRoots;
 }
 
 /** Files to read, by real path, and the places doctor does not read. */
@@ -106,11 +103,10 @@ export function launchRoots(view: MemoryView): LaunchRoots {
     return typeof text === 'string' && !isScoped(text);
   });
   return {
-    fromAbove: above.imported,
     certain: [...new Set([...above.linked, ...own.paths])],
     uncertain: [...rules.paths, ...agents.paths],
     atLaunch: new Set([...always, ...agents.paths]),
     unchecked: [...own.unchecked, ...rules.unchecked, ...agents.unchecked],
-    unseenAbove: above.unseen,
+    above,
   };
 }

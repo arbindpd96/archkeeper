@@ -68,10 +68,13 @@ function loadOrder(starts: readonly Step[], importsOf: Imports): Map<string, num
   return met;
 }
 
-function hidesImports({ problem, reading, imports }: MemoryFile): boolean {
+// A file of the repository outside the project may import one back into it.
+function hidesImports({ path, problem, reading, imports }: MemoryFile, { above }: LaunchRoots): boolean {
   if (problem !== undefined) return problem !== 'oversized';
   if (reading?.kind === 'unanalysed') return true;
-  return imports.some(({ target }) => target.kind === 'linked-out' || target.kind === 'unreadable');
+  return imports.some(({ import: one, target: { kind } }) =>
+    kind === 'outside' ? above.holds(path, one.path) : kind === 'linked-out' || kind === 'unreadable',
+  );
 }
 
 /** Builds the {@link LoadGraph} of a project, reading each memory file once. */
@@ -81,7 +84,7 @@ export function loadGraph(view: MemoryView): LoadGraph {
   const roots = launchRoots(view);
   const importsOf: Imports = (path) =>
     file(path).imports.flatMap(({ target }) => (target.kind === 'file' ? [target.path] : []));
-  const fromAbove = roots.fromAbove.flatMap((path): Step[] => {
+  const fromAbove = roots.above.imported.flatMap((path): Step[] => {
     const target = find('', path);
     return target.kind === 'file' ? [{ path: target.path, hop: 1 }] : [];
   });
@@ -98,7 +101,9 @@ export function loadGraph(view: MemoryView): LoadGraph {
     uncertain,
     inOrder: loadOrder(starts, importsOf),
     blind:
-      roots.unseenAbove || roots.unchecked.length > 0 || followed.some(([path]) => hidesImports(file(path))),
+      roots.above.unseen ||
+      roots.unchecked.length > 0 ||
+      followed.some(([path]) => hidesImports(file(path), roots)),
     routesFrom: (paths) => shortest(atRoot(paths), importsOf),
   };
 }

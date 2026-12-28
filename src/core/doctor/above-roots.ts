@@ -12,8 +12,13 @@ export interface AboveRoots {
   readonly linked: readonly string[];
   /** Whether there are any, which stops Claude Code reading the project's AGENTS.md by itself. */
   readonly present: boolean;
-  /** Whether one could load more than doctor sees: it was not read, or it imports a file outside the project. */
+  /**
+   * Whether one could load more than doctor sees: it was not read, it imports a file outside the project, or it is a
+   * rule, which doctor never reads there.
+   */
   readonly unseen: boolean;
+  /** Whether a path that a project file imports names something in the repository outside the project. */
+  readonly holds: (importer: string, path: string) => boolean;
 }
 
 /** One memory file above the project, with its path from the farthest folder. */
@@ -58,10 +63,17 @@ function importsAbove(
   };
 }
 
+function hasRules(folder: FolderAbove): boolean {
+  const listing = folder.home ? undefined : folder.listing('.claude/rules');
+  return listing?.kind === 'listed' ? listing.names.length > 0 : (listing?.kind ?? 'absent') !== 'absent';
+}
+
 /** Reads the memory files above the project for what they load in it; `folders` are nearest first. */
 export function aboveRoots(folders: readonly FolderAbove[]): AboveRoots {
   const top = folders.at(-1);
-  if (top === undefined) return { imported: [], linked: [], present: false, unseen: false };
+  if (top === undefined) {
+    return { imported: [], linked: [], present: false, unseen: false, holds: () => false };
+  }
   const inProject = (path: string): string | undefined =>
     path.startsWith(`${top.project}/`) ? path.slice(top.project.length + 1) : undefined;
   const files = filesAbove([...folders].reverse(), top.project);
@@ -74,6 +86,10 @@ export function aboveRoots(folders: readonly FolderAbove[]): AboveRoots {
     imported: loaded.flatMap(({ imported = [] }) => imported),
     linked: loaded.flatMap(({ linked = [] }) => linked),
     present: files.length > 0,
-    unseen: loaded.some(({ unseen = false }) => unseen),
+    unseen: folders.some(hasRules) || loaded.some(({ unseen = false }) => unseen),
+    holds: (importer, path) => {
+      const target = resolved(folderOf(`${top.project}/${importer}`), path);
+      return target !== undefined && top.real(target).kind !== 'missing';
+    },
   };
 }
