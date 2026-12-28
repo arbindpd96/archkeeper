@@ -12,8 +12,7 @@ type Unanalysed = Extract<LocatedImports, { kind: 'unanalysed' }>['reason'];
 
 const MAY_LOAD = 'its imports, paths and commands are not checked, and Claude Code may still load it.';
 const OVER_LIMIT = `${MAY_LOAD.slice(0, -1)}, since its own limit is higher.`;
-const UNMATCHED =
-  'doctor does not match its patterns, so a finding may be about a file that never loads, and none counts as an error.';
+const UNMATCHED = 'doctor does not match its patterns, so a finding may be about a file that never loads.';
 
 function unchecked(reason: string, why: string, fix: string): Finding {
   return {
@@ -103,7 +102,7 @@ function nulFinding(line: number, surely: boolean, certain: boolean): Finding {
     severity: errorIf(surely && certain),
     line,
     problem: `the import on this line holds a NUL byte, and Claude Code ${surely ? 'skips' : 'may skip'} the whole file when it meets one, imports included.`,
-    why: `none of the file's instructions ${surely ? 'reach' : 'may reach'} Claude while the byte is there.`,
+    why: `none of its text ${surely ? 'reaches' : 'may reach'} Claude.`,
     fix: 'delete the NUL byte and save the file as UTF-8.',
   };
 }
@@ -117,7 +116,7 @@ const LEXER_LIMITS: Readonly<Record<'work' | 'depth' | 'marked', Finding>> = {
   depth: unchecked(
     'it nests deeper than doctor reads (64 levels)',
     OVER_LIMIT,
-    'nothing is required; split the deeply nested lists or quotes if you want doctor to check it.',
+    'nothing is required; nest its lists or quotes less if you want doctor to check it.',
   ),
   marked: unchecked(
     'the Markdown reader that Claude Code uses fails on it',
@@ -134,7 +133,7 @@ function unanalysedFinding(reason: Unanalysed, line: number): Finding {
     severity: 'warn',
     line,
     problem: 'the paths: value refers back to itself on this line, and Claude Code may skip the whole file.',
-    why: 'Claude Code expands the value again and again until it gives up on the file.',
+    why: 'Claude Code expands it until it gives up on the file.',
     fix: 'write the globs out in full, each in quotes, without the & anchor and the * alias.',
   };
 }
@@ -169,7 +168,7 @@ function settingsFindings({ graph }: CheckContext): Draft[] {
       return [{ ...unchecked(reason, UNMATCHED, 'fix its JSON, or check its permissions.'), file }];
     }
     if (line === undefined) return [];
-    const problem = `doctor cannot tell which memory files Claude Code leaves out for ${EXCLUDES}, set here.`;
+    const problem = `this sets ${EXCLUDES}, which leaves out memory files.`;
     const fix = 'nothing is required; run /memory in Claude Code to see which files load.';
     return [{ ...unchecked('', UNMATCHED, fix), problem, file, line }];
   });

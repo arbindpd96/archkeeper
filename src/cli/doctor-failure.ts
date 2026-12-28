@@ -11,15 +11,15 @@ export function isSystemError(error: unknown): error is NodeJS.ErrnoException {
 
 /** INS-03: something wrong with the lock, the config or a file of the kit that stops doctor from comparing them. */
 export function lockFinding(file: string, severity: Found['severity'], problem: string, fix: string): Found {
-  const why = 'until then doctor cannot compare the install with the kit, its hooks included.';
+  const why = 'until then doctor cannot check the kit’s files and hooks.';
   return { id: 'INS-03', severity, file, line: null, problem, why, fix };
 }
 
-// The errors of planning speak of an update that would write; doctor only reads.
+/** The errors of planning speak of an update that would write; doctor only reads. */
 function readingWords(problem: string): string {
   return problem
-    .replace('is refused as a write or delete target: it', 'the kit does not follow this path: it')
-    .replace(/, so the kit wrote nothing$/, '');
+    .replace('is refused as a write or delete target: it', 'this path')
+    .replace(', so the kit wrote nothing', '');
 }
 
 function systemFailure(error: NodeJS.ErrnoException, rootReal: string, lockFile: string): Found {

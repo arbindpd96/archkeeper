@@ -83,13 +83,15 @@ function gone(file: string, entries: readonly string[]): Found {
     problem: whole
       ? 'the lock lists this file, but it is gone.'
       : `the lock lists ${named(entries)}, but this file no longer holds that.`,
-    why: 'the lock and the project disagree until update has recorded the removal.',
-    fix: `run ${UPDATE} to record that you removed it, or ${UPDATE} --restore ${shown(file)} to put it back.`,
+    why: 'until update records the removal, the lock is wrong.',
+    fix: `run ${UPDATE} to record the removal, or ${UPDATE} --restore ${shown(file)} to put it back.`,
   };
 }
 
-// Only a file that is the kit's alone may be deleted: a shared one holds the user's own text too. The render says which
-// it is, since the lock is untrusted (ADR-0014).
+/**
+ * Only a file that is the kit's alone may be deleted: a shared one holds the user's own text too. The render says which
+ * it is, since the lock is untrusted (ADR-0014).
+ */
 function kitVersionFix({ tree }: Install, file: string, entries: readonly string[]): string {
   const restore = `run ${UPDATE} --restore ${shown(file)}`;
   const [kit] = tree.get(file) ?? [];
@@ -108,7 +110,7 @@ function edited(install: Install, file: string, entries: readonly string[]): Fou
     file,
     line: null,
     problem: `${what} is not as the kit wrote it.`,
-    why: 'update keeps your version, so you do not get the kit’s later changes to it by themselves.',
+    why: 'update keeps your version, without the kit’s later changes.',
     fix: `nothing is required; ${kitVersionFix(install, file, entries)}.`,
   };
 }
@@ -130,7 +132,7 @@ function unowned({ lock, ownable }: Install, lockFile: string): Found[] {
       file: lockFile,
       line: null,
       problem: `the lock lists ${named(strange)}, which no module of this kit writes, so doctor did not check it.`,
-      why: 'another version of the kit may have written it, or someone changed the lock by hand.',
+      why: 'another version of the kit wrote it, or someone changed the lock.',
       fix: 'compare lock.json with its history in git.',
     },
   ];
@@ -160,8 +162,8 @@ function skillFinding(file: string, isBase: boolean, isBroken: boolean): Found {
     file,
     line: null,
     problem: isBroken
-      ? 'this kit skill was changed, and now has frontmatter or a command that the kit allows in no skill.'
-      : 'the lock says the kit wrote this skill, but this version of the kit writes another text.',
+      ? 'this kit skill was changed, and has frontmatter or a command that the kit allows in no skill.'
+      : 'the lock says the kit wrote this skill, but it writes another text.',
     why: 'Claude follows this text, and its frontmatter can let commands run without asking.',
     fix: `see in git who changed it, then ${fix}.`,
   };

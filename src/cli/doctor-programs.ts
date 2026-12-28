@@ -34,18 +34,20 @@ export interface Programs {
   readonly selfTest: (script: string) => number | null;
 }
 
-// A program doctor starts may start others by name, such as `env node` or git, so it gets the PATH git gets.
+/** A program doctor starts may start others by name, such as `env node` or git, so it gets the PATH git gets. */
 function envWith(folders: string): NodeJS.ProcessEnv {
   const kept = Object.entries(process.env).filter(([name]) => !/^path$/i.test(name));
   return { ...Object.fromEntries(kept), PATH: folders };
 }
 
-// Neither an update nor telemetry may come of asking Claude Code its version (ADR-0018).
+/** Neither an update nor telemetry may come of asking Claude Code its version (ADR-0018). */
 const QUIET = { DISABLE_AUTOUPDATER: '1', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' };
 
-// A version manager's `node` is a script, or a link to the manager, that picks a Node.js by folder: in the project's a
-// file of the project may name the program it runs, and in any other folder it answers for another Node.js. One that
-// cannot be read may be such a script too.
+/**
+ * A version manager's `node` is a script, or a link to the manager, that picks a Node.js by folder: in the project's a
+ * file of the project may name the program it runs, and in any other folder it answers for another Node.js. One that
+ * cannot be read may be such a script too.
+ */
 function isShim(real: string): boolean {
   if (!/^node(?:js)?-?[\d.]*(?:\.exe)?$/i.test(path.basename(real))) return true;
   try {
@@ -112,25 +114,23 @@ function machine(
   return [{ id, severity, file: null, line: null, ...words, local: true }];
 }
 
-const ONLY_UNTRUSTED =
-  'on PATH is in this repository or a node_modules, or in a folder PATH does not name in full';
+const WITHOUT: Record<NoVersion['without'], string> = {
+  none: 'is not on PATH',
+  untrusted:
+    'is on PATH only in this repository, a node_modules or a relative folder, so doctor did not start it',
+  unasked: 'on PATH is a script, so doctor did not start it',
+  silent: 'on PATH gave no version',
+};
 
 /** INS-01: the Node.js on PATH, which runs the hooks. */
 export function nodeFindings(version: string | NoVersion): DoctorFinding[] {
   const why =
     'Claude Code starts each kit hook with the node on PATH, and goes on without a hook that fails.';
-  const fix = 'install a supported LTS release from https://nodejs.org, and check node --version here.';
+  const fix = 'install a supported LTS release from https://nodejs.org.';
   if (typeof version !== 'string') {
-    const [severity, problem] = {
-      none: ['error', 'there is no node on PATH, so no kit hook runs, the guards included.'],
-      untrusted: ['warn', `the only node ${ONLY_UNTRUSTED}, so doctor did not start it.`],
-      unasked: [
-        'info',
-        'the node on PATH is a version manager’s, which picks one by folder; it is not checked.',
-      ],
-      silent: ['info', 'the node on PATH gave no version, so it is not checked.'],
-    }[version.without] as [DoctorFinding['severity'], string];
-    return machine('INS-01', severity, { problem, why, fix });
+    const { without } = version;
+    const severity = without === 'none' ? 'error' : without === 'untrusted' ? 'warn' : 'info';
+    return machine('INS-01', severity, { problem: `node ${WITHOUT[without]}.`, why, fix });
   }
   const [problem] = nodeVersionProblem(version)?.split('\n') ?? [];
   return problem === undefined ? [] : machine('INS-01', 'error', { problem, why, fix });
@@ -138,23 +138,17 @@ export function nodeFindings(version: string | NoVersion): DoctorFinding[] {
 
 /** INS-02: the Claude Code version, where `claude` is on PATH. */
 export function claudeFindings(version: string | NoVersion): DoctorFinding[] {
-  const fix = 'run claude update.';
   if (typeof version !== 'string') {
-    const found = {
-      none: 'doctor found no claude on PATH',
-      untrusted: `the only claude ${ONLY_UNTRUSTED}`,
-      unasked: 'the claude on PATH is a .cmd script, which doctor does not start',
-      silent: 'the claude on PATH gave no version',
-    }[version.without];
-    const problem = `${found}, so the version of Claude Code is not checked.`;
+    const problem = `claude ${WITHOUT[version.without]}; its version is not checked.`;
     const why = `the kit needs ${OLDEST_CLAUDE} or later.`;
     return machine('INS-02', 'info', { problem, why, fix: 'run claude --version yourself.' });
   }
-  if (compareVersions(version, OLDEST_CLAUDE) < 0) {
-    const problem = `this is Claude Code ${version}, but the kit needs ${OLDEST_CLAUDE} or later.`;
-    return machine('INS-02', 'error', { problem, why: 'an older one never reads AGENTS.md by itself.', fix });
-  }
   if (compareVersions(version, CURRENT_CLAUDE) >= 0) return [];
-  const problem = `this is Claude Code ${version}; the kit is made for ${CURRENT_CLAUDE} or later.`;
-  return machine('INS-02', 'warn', { problem, why: 'its settings and hooks may work otherwise there.', fix });
+  const isTooOld = compareVersions(version, OLDEST_CLAUDE) < 0;
+  const wanted = isTooOld ? `needs ${OLDEST_CLAUDE}` : `is made for ${CURRENT_CLAUDE}`;
+  return machine('INS-02', isTooOld ? 'error' : 'warn', {
+    problem: `this is Claude Code ${version}, but the kit ${wanted} or later.`,
+    why: isTooOld ? 'it never reads AGENTS.md by itself.' : 'settings and hooks may work otherwise there.',
+    fix: 'run claude update.',
+  });
 }

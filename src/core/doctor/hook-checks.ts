@@ -7,7 +7,7 @@ import { LOCAL_SETTINGS_FILE } from '../targets.js';
 import { shown } from './fix-text.js';
 import type { Found, Install } from './install.js';
 import { UPDATE } from './kit-fix.js';
-import { textOf, treeOf } from './project-settings.js';
+import { isUnread, textOf, treeOf } from './project-settings.js';
 
 type Told = Pick<Found, 'severity' | 'problem' | 'why' | 'fix'>;
 
@@ -22,12 +22,12 @@ function textAt({ state }: Install, path: string): string | undefined {
  */
 export function registeredHooks({ view, state, tree, lock, hookDir, ownable }: Install): string[] {
   const runs = PROJECT_SETTINGS.map((file) => scriptRegistrations(textOf(view, file)));
-  const isUnread = textOf(view, SETTINGS_FILE) === undefined && view.real(SETTINGS_FILE).kind !== 'missing';
+  const mayRun = isUnread(view, SETTINGS_FILE);
   const known = [...tree.keys(), ...[...lock.files.keys()].filter((path) => ownable(path))];
   return [...new Set(known)]
     .filter((path) => path.startsWith(`${hookDir}/`) || lock.files.get(path)?.strategy === 'owned')
     .filter((path) => path.endsWith('.mjs'))
-    .filter((path) => runs.some((isRun) => isRun(path)) || (isUnread && state(path) !== undefined));
+    .filter((path) => runs.some((isRun) => isRun(path)) || (mayRun && state(path) !== undefined));
 }
 
 function tested({ selfTest }: Install, path: string): Told | undefined {
@@ -35,10 +35,10 @@ function tested({ selfTest }: Install, path: string): Told | undefined {
   if (status === 0) return undefined;
   const fix = `run node ${shown(path)} --self-test to see which sample fails, and check your Node.js version.`;
   if (status === null) {
-    const problem = 'this hook did not finish its self-test, so doctor cannot tell whether it works.';
+    const problem = 'this hook did not finish its self-test.';
     return { severity: 'info', problem, why: 'a hook that hangs holds up each call it checks.', fix };
   }
-  const why = 'it is as the kit wrote it, so something on this machine stops it from doing its job.';
+  const why = 'it is as the kit wrote it, so something on this machine stops it.';
   return { severity: 'error', problem: 'this hook fails its self-test.', why, fix };
 }
 
@@ -58,31 +58,16 @@ function dropped({ held }: Install, path: string): Told {
 // The lock is committed, so a change that moves the lock's hash along with a script must be reported too (ADR-0014).
 function changed({ lock, running }: Install, path: string, hash: string | undefined): Told {
   const isBase = hash !== undefined && lock.files.get(path)?.base === hash;
+  const problem = `this hook is not as this kit (${running}) writes it, so doctor did not run it.`;
   if (isBase && lock.kit.version !== running) {
-    return {
-      severity: 'warn',
-      problem: `this hook is not the one this kit (${running}) writes, so doctor did not run its self-test.`,
-      why: `version ${shown(lock.kit.version)} may have written it, as the lock says, but only that version could tell.`,
-      fix: `run ${UPDATE}, then doctor again.`,
-    };
+    const why = `version ${shown(lock.kit.version)} may have written it, as the lock says.`;
+    return { severity: 'warn', problem, why, fix: `run ${UPDATE}, then doctor again.` };
   }
   const why = 'Claude Code runs it on every matching call, and a changed guard may let anything through.';
-  if (isBase) {
-    const problem =
-      'the lock says the kit wrote this hook, but this version of the kit writes another one; doctor did not run it.';
-    return {
-      severity: 'error',
-      problem,
-      why,
-      fix: `see in git who changed it and the lock, then run ${UPDATE}.`,
-    };
-  }
-  return {
-    severity: 'error',
-    problem: 'this hook is not as the kit wrote it, so doctor did not run it.',
-    why,
-    fix: `delete it and run ${UPDATE} --restore ${shown(path)}.`,
-  };
+  const fix = isBase
+    ? `the lock says the kit wrote it: see in git who changed both, then run ${UPDATE}.`
+    : `delete it and run ${UPDATE} --restore ${shown(path)}.`;
+  return { severity: 'error', problem, why, fix };
 }
 
 function hookProblem(install: Install, path: string): Told | undefined {
@@ -92,7 +77,7 @@ function hookProblem(install: Install, path: string): Told | undefined {
     return {
       severity: 'error',
       problem: 'the settings run this hook, but the file is gone.',
-      why: 'node fails before each call the hook should check, and Claude Code goes on without it.',
+      why: 'Claude Code goes on without a hook that fails.',
       fix: `run ${UPDATE} --restore ${shown(path)}.`,
     };
   }
@@ -101,26 +86,23 @@ function hookProblem(install: Install, path: string): Told | undefined {
   return hash === contentHash(kit) ? tested(install, path) : changed(install, path, hash);
 }
 
-// The personal settings win over the shared ones, so what they turn off is off here, whatever safetyGaps finds there.
+/** The personal settings win over the shared ones, so what they turn off is off here, whatever the shared ones say. */
 function personalFinding({ view }: Install): Told | undefined {
-  const text = textOf(view, LOCAL_SETTINGS_FILE);
-  if (view.real(LOCAL_SETTINGS_FILE).kind === 'missing') return undefined;
-  if (text === undefined) {
+  if (isUnread(view, LOCAL_SETTINGS_FILE)) {
     return {
       severity: 'info',
-      problem: 'doctor could not read these personal settings, so it cannot tell which hooks they run.',
+      problem: 'doctor could not read these personal settings.',
       why: 'a kit hook that only they run is not checked.',
       fix: 'make it a regular file that you can read.',
     };
   }
-  const root = treeOf(text);
+  const root = treeOf(textOf(view, LOCAL_SETTINGS_FILE) ?? '');
   if (root === undefined || findNodeAtLocation(root, ['disableAllHooks'])?.value !== true) return undefined;
   return {
     severity: 'warn',
-    problem:
-      'these personal settings set disableAllHooks, so no hook runs for you, the kit’s guards included.',
-    why: 'the kit’s hooks are there and pass their self-tests, but nothing starts them on this machine.',
-    fix: 'delete disableAllHooks there, unless you turned the hooks off on purpose.',
+    problem: 'these personal settings set disableAllHooks, so no kit hook runs on this machine.',
+    why: 'the kit’s guards are off for you.',
+    fix: 'delete disableAllHooks, unless it is there on purpose.',
   };
 }
 

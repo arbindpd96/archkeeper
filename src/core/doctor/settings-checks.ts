@@ -35,7 +35,7 @@ function unread(id: string, file: string): Found {
     file,
     line: null,
     problem: 'doctor could not read this file as JSON, so it is not checked.',
-    why: 'Claude Code may leave it out too, with the hooks, rules or servers in it.',
+    why: 'Claude Code may leave it out too.',
     fix: 'make it a regular file in the project that holds one JSON object.',
   };
 }
@@ -91,8 +91,8 @@ function handlerFindings({ event, node }: Handler, hookDir: string): Mark[] {
     }),
     ...marked(isShell ? command : undefined, {
       problem: 'this runs a kit hook through a shell, not in exec form.',
-      why: 'a shell may be missing or split a path with a space, and then the hook does not run.',
-      fix: 'set command to node and args to a list with the script’s path, as the kit writes it.',
+      why: 'without a shell, or with a space in the path, the hook does not run.',
+      fix: 'set command to node and args to a list with the script’s path.',
     }),
   ];
 }
@@ -107,7 +107,7 @@ export function settingsFindings(view: MemoryView, hookDir: string): Found[] {
     }),
     ...marked(findNodeAtLocation(root, ['permissions', 'defaultMode']), {
       problem: 'this sets permissions.defaultMode for everyone who works in the project.',
-      why: 'the mode decides what Claude Code asks about, which each person should choose.',
+      why: 'each person should choose what Claude Code asks about.',
       fix: 'move permissions.defaultMode to your own ~/.claude/settings.json.',
     }),
     ...handlersIn(root).flatMap((handler) => handlerFindings(handler, hookDir)),
@@ -128,7 +128,7 @@ export function mcpFindings(view: MemoryView): Found[] {
           problem: `this MCP server has ${remote ? 'a url but ' : ''}no type, so Claude Code takes it for a stdio one.`,
           why: remote
             ? 'a stdio server needs a command, so this one never starts.'
-            : 'it works, but a reader has to know that a server without a type is a stdio one.',
+            : 'it works, but a reader may not know which type that is.',
           fix: remote ? 'add "type": "http", or sse or ws if the server says so.' : 'add "type": "stdio".',
         };
         return [server, told];

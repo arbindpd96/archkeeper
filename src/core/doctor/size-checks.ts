@@ -36,7 +36,7 @@ function nearLimit(context: CheckContext): Draft[] {
         file: path,
         line: null,
         problem: `this file is ${(size / 1_048_576).toFixed(2)} MiB, close to the 4 MiB past which Claude Code skips a memory file whole.`,
-        why: 'a checkout with CRLF line ends adds a byte per line, which may take it past the limit on another machine.',
+        why: 'a checkout with CRLF line ends, a byte more per line, may take it past the limit.',
         fix: 'import a short summary instead, and let Claude read the full file on demand.',
       },
     ];
@@ -52,8 +52,8 @@ function tooLong({ graph }: CheckContext, { file, lines }: Loaded): Draft {
     file,
     line: null,
     problem: `this file loads ${String(lines)} lines in every session${way}; Claude Code's target is fewer than ${String(TARGET_LINES)} lines per CLAUDE.md.`,
-    why: 'every loaded line costs context before any work starts, an imported one too.',
-    fix: 'move topic sections into .claude/rules/ files with paths:, so they load only for matching files.',
+    why: 'every line costs context before any work starts, an imported one too.',
+    fix: 'move topic sections into .claude/rules/ files with paths:, or into a skill.',
   };
 }
 

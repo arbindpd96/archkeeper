@@ -117,7 +117,7 @@ describe('a claude.cmd on Windows, as npm installs it', () => {
     const answer = programsFor(realTemp()).version('claude');
     platform.mockRestore();
     expect(answer).toEqual({ without: 'unasked' });
-    expect(claudeFindings(answer)[0]?.problem).toContain('a .cmd script, which doctor does not start');
+    expect(claudeFindings(answer)[0]?.problem).toContain('a script, so doctor did not start it');
   });
 });
 

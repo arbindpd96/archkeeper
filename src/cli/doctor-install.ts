@@ -7,10 +7,9 @@ import { hookFindings, registeredHooks } from '../core/doctor/hook-checks.js';
 import { isPrivatePath } from '../core/doctor/import-target.js';
 import type { Found, Install } from '../core/doctor/install.js';
 import { UPDATE } from '../core/doctor/kit-fix.js';
-import { textOf } from '../core/doctor/project-settings.js';
+import { isUnread, textOf } from '../core/doctor/project-settings.js';
 import { lengthFindings, mcpFindings, settingsFindings } from '../core/doctor/settings-checks.js';
 import type { MemoryView } from '../core/doctor/view.js';
-import { ArchkeeperError } from '../core/errors.js';
 import { blobHashes, emptyLock, type Lock, lockFilePath } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { catalogOwnable } from '../core/ownable.js';
@@ -63,19 +62,10 @@ function quietRun(session: Session, { root, rootReal }: InstallPlace): UpdateRun
   };
 }
 
-function stateAt(rootReal: string): Install['state'] {
-  return (file) => {
-    try {
-      return readConfined(rootReal, file, 'read by doctor');
-    } catch (error) {
-      if (error instanceof ArchkeeperError) return { kind: 'other' };
-      throw error;
-    }
-  };
-}
-
-// INS-04: what update would do, one line for all of it. Update rewrites only text that is as the lock says the kit
-// wrote it; where the lock names this very version, someone may have changed that text and the lock (ADR-0014).
+/**
+ * INS-04: what update would do, one line for all of it. Update rewrites only text that is as the lock says the kit
+ * wrote it; where the lock names this very version, someone may have changed that text and the lock (ADR-0014).
+ */
 function updateFindings(lock: Lock, planned: UpdatePlanned, { kit, brand }: UpdateRun): Found[] {
   const { version } = lock.kit;
   const running = kit.version;
@@ -83,20 +73,19 @@ function updateFindings(lock: Lock, planned: UpdatePlanned, { kit, brand }: Upda
   if (count === 0 && version === running) return [];
   const inLock = (file: string): boolean =>
     [lock.files, lock.blocks, lock.json].some((kind) => kind.has(file));
-  const rewritten = planned.written.filter(inLock);
-  const others = planned.written.filter((file) => !inLock(file));
   const isSame = version === running;
   const older = isSame ? '' : `version ${shown(version)} wrote this install, and this is ${running}; `;
-  const paths = count === 0 ? '' : `: ${named([...rewritten, ...others])}`;
-  const why = 'the kit, its config or what it found in the project changed since the last update';
+  const listed = [...planned.written].sort((left, right) => Number(inLock(right)) - Number(inLock(left)));
+  const paths = count === 0 ? '' : `: ${named(listed)}`;
+  const why = 'the kit, its config or the project changed since the last update';
   return [
     {
       id: 'INS-04',
-      severity: isSame && rewritten.length > 0 ? 'warn' : 'info',
+      severity: isSame && planned.written.some(inLock) ? 'warn' : 'info',
       file: lockFilePath(brand),
       line: null,
       problem: `${older}update would change ${String(count)} ${count === 1 ? 'path' : 'paths'}${paths}.`,
-      why: isSame ? `${why}, or someone changed the kit's text and the lock with it.` : `${why}.`,
+      why: `${why}${isSame ? ', or someone changed the kit’s text and the lock' : ''}.`,
       fix: `run ${UPDATE} --dry-run to see the changes, then ${UPDATE}.`,
     },
   ];
@@ -110,8 +99,8 @@ function sidecarFindings(planned: UpdatePlanned, { state }: Install, run: Update
       severity: 'warn',
       file,
       line: null,
-      problem: 'this sidecar holds a newer kit version of the file beside it, and waits for your review.',
-      why: 'until then you have neither merged the kit’s change nor turned it down.',
+      problem: 'this sidecar holds a newer kit version of the file beside it.',
+      why: 'it waits for your review.',
       fix: 'merge what you want into the file beside it, then delete this one.',
     }));
 }
@@ -131,11 +120,8 @@ function blobFindings(rootReal: string, lock: Lock, run: UpdateRun): Found[] {
       file: broken === undefined ? folder : `${folder}/${broken}`,
       line: null,
       problem: `${count} ${bad.length === 1 ? 'is' : 'are'} missing or not what the name says.`,
-      why: 'the kit compares your files with these copies to tell your changes from its own.',
-      fix:
-        broken === undefined
-          ? `restore ${folder}/ from git, or run ${UPDATE} if git has no copy, and commit it.`
-          : `restore it from git, or delete it and run ${UPDATE} if git has no good copy.`,
+      why: 'the kit tells your changes from its own by these copies.',
+      fix: `restore it from git, or ${broken === undefined ? '' : 'delete it and '}run ${UPDATE}.`,
     },
   ];
 }
@@ -160,12 +146,10 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
   const { rootReal, view, programs } = place;
   const { brand, kit } = run;
   const planned = planUpdateRun(run);
-  const state = stateAt(rootReal);
   const settings = textOf(view, SETTINGS_FILE);
-  const unread = settings === undefined && view.real(SETTINGS_FILE).kind !== 'missing';
   const install: Install = {
     view,
-    state,
+    state: (file) => readConfined(rootReal, file, ''),
     lock,
     running: kit.version,
     hookDir: brand.hookDir,
@@ -176,7 +160,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
     ),
     held: planned.plan.held ?? new Map(),
     // Settings that are there and cannot be read lack nothing for sure; INS-11 says they are not checked.
-    gaps: unread ? [] : gapsIn(run, planned, settings, lock),
+    gaps: isUnread(view, SETTINGS_FILE) ? [] : gapsIn(run, planned, settings, lock),
     selfTest: programs.selfTest,
   };
   const hooks = registeredHooks(install);
@@ -208,7 +192,7 @@ function kitFindings(run: UpdateRun, place: InstallPlace): { found: Found[]; loc
     lock = read?.lock;
     const paths = lock && [...lock.files.keys(), ...lock.blocks.keys(), ...lock.json.keys()];
     if (paths?.some(isPrivatePath) === true) {
-      const problem = 'the lock lists a file whose name says it holds secrets, which the kit never writes.';
+      const problem = 'the lock lists a file whose name says it holds secrets.';
       return { found: [lockFinding(file, 'error', problem, 'restore lock.json from git.')], lock };
     }
     const none = lockFinding(file, 'warn', 'the project has no lock.', `run ${UPDATE}, which writes it.`);
@@ -233,9 +217,9 @@ function localFindings({ context }: Session, rootReal: string): Found[] {
       file,
       line: null,
       problem: unknown
-        ? 'git gave no answer, so doctor cannot tell whether this folder is committed.'
+        ? 'git did not say whether this folder is committed.'
         : 'git tracks files in this folder, which is for this machine only.',
-      why: 'it holds backups of your files, which may have tokens in them.',
+      why: 'its backups of your files may hold tokens.',
       fix: unknown ? `run git ls-files ${file}.` : `run git rm -r --cached ${file} and commit.`,
     },
   ];

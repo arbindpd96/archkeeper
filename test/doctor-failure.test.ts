@@ -66,7 +66,7 @@ describe.runIf(CAN_CLOSE)('a path no one may read (#42)', () => {
     chmodSync(path.join(dir, sidecar), 0);
     const rows = installRows(dir);
     chmodSync(path.join(dir, sidecar), 0o644);
-    expect(rows.filter((row) => row.includes(sidecar))).toHaveLength(1);
+    expect(rows).toEqual([`INS-03 error ${sidecar}:-`]);
   });
 });
 
@@ -90,7 +90,7 @@ describe('INS-03 for an error (#42)', () => {
       }));
       const found = onlyFinding(dir, 'INS-03');
       expect(found).toMatchObject({ file: 'out/x.md', severity: 'error' });
-      expect(found.problem).toMatch(/^the kit does not follow this path: it resolves through a symlink/);
+      expect(found.problem).toMatch(/^this path resolves through a symlink/);
       expect(JSON.stringify(found)).not.toMatch(/write or delete|for the plan|wrote nothing/);
     },
   );
@@ -144,7 +144,7 @@ describe('INS-07: the fix', () => {
     writeFiles(dir, { [`${BASE}/${first}`]: 'not gzip' });
     expect(onlyFinding(dir, 'INS-07').fix).toMatch(/^restore it from git, or delete it and run npx /);
     for (const name of [first, second]) rmSync(path.join(dir, BASE, name));
-    expect(onlyFinding(dir, 'INS-07').fix).toContain('if git has no copy');
+    expect(onlyFinding(dir, 'INS-07').fix).toMatch(/^restore it from git, or run npx /);
     expect((await runUpdate(dir, ['--yes'], { brand: BRAND })).code).toBe(0);
     expect(installRows(dir)).toEqual([]);
     expect(readdirSync(path.join(dir, BASE))).toEqual(expect.arrayContaining([first, second]));

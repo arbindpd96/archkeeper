@@ -72,7 +72,7 @@ function verdictOn(context: CheckContext, agents: string, at: string): Verdict {
     return { severity: 'info', problem, why: 'an edit to one of the two does not reach the other.' };
   }
   if (!isRead || context.maybeLoads(agents)) {
-    const problem = `doctor cannot tell whether ${name} reaches Claude: a memory file turns off Claude Code's own AGENTS.md reading, and no import that surely loads names it.`;
+    const problem = `doctor cannot tell whether ${name} reaches Claude: a memory file turns off Claude Code's own AGENTS.md reading, and nothing that surely loads imports it.`;
     return { severity: 'info', problem, why, fix: 'run /memory in Claude Code to see which files load.' };
   }
   const which = at === agents ? 'a memory file above the project' : 'this file';
@@ -112,8 +112,8 @@ function modeFindings(context: CheckContext): Draft[] {
         file,
         line,
         problem: `${BOTH_FILES[0]}["${BOTH_FILES[1]}"] has no effect in project settings.`,
-        why: `Claude Code reads the both-files mode only from user, --settings or managed settings, or from /config${unreached ? ', so AGENTS.md still does not load from here' : ''}.`,
-        fix: `delete the entry${unreached ? ' and import AGENTS.md from CLAUDE.md, which works for every teammate' : ''}.`,
+        why: `Claude Code reads the both-files mode only from user, --settings or managed settings, or from /config.`,
+        fix: `delete the entry${unreached ? ' and import AGENTS.md from CLAUDE.md' : ''}.`,
       },
     ];
   });

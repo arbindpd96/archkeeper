@@ -116,7 +116,7 @@ function missingScript(
     id: 'MEM-16',
     severity: mayBeElsewhere || !isMemoryFile(context, file) ? 'info' : 'warn',
     problem: `\`${written}\` names a script that ${manifest} does not have.`,
-    why: `when Claude runs it, ${program} stops with a missing-script error, and the step is skipped or improvised.`,
+    why: 'Claude is told to run a script that is gone, so it fails or improvises a replacement.',
     fix:
       holder === undefined
         ? change

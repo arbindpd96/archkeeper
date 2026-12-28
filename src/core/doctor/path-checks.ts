@@ -3,7 +3,7 @@ import { splitFrontmatter } from '../memory-imports.js';
 import { linesAt } from '../token-places.js';
 import { type CheckContext, type Draft, filesWithin, lastName } from './check-context.js';
 import { exemptIn } from './exempt.js';
-import { shown } from './fix-text.js';
+import { named } from './fix-text.js';
 import { MAX_HOPS } from './load-graph.js';
 import { type NamedPath, pathFinding, PLACEHOLDER, startsInFolder, type Wording } from './named-path.js';
 import type { Piece } from './pieces.js';
@@ -101,9 +101,9 @@ function idleRules({ graph, view }: CheckContext): Draft[] {
         severity: 'info',
         file,
         line: linesAt(head, [match.index])[0] ?? 1,
-        problem: `every paths: glob in this rule starts in a folder that does not exist (${folders.slice(0, 3).map(shown).join(', ')}), so no file matches the rule now.`,
+        problem: `every paths: glob in this rule starts in a folder that does not exist (${named(folders)}).`,
         why: 'a path-scoped rule loads only when Claude reads, writes or edits a matching file.',
-        fix: "point paths: at the folder's current location, or delete the rule if it is no longer needed.",
+        fix: 'point paths: at a folder that exists, or delete the rule.',
         missing: `${first}/_`,
         elsewhere: folders.length === 1 ? 'drop' : 'keep',
       },

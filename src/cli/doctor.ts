@@ -29,7 +29,7 @@ interface DoctorFlags {
   readonly strict?: boolean;
 }
 
-// State behind a link, or in a folder no one may read, counts as there: the install checks say what is wrong with it.
+/** State behind a link, or in a folder no one may read, counts as there: the install checks say what is wrong. */
 function hasState(brand: Brand, rootReal: string): boolean {
   try {
     const { reading } = stateFolder(rootReal, brand);
