@@ -110,9 +110,11 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 
 - [x] S6: the `doctor` command, `src/cli/doctor.ts` and `src/cli/doctor-report.ts`, with `--json` and `--strict`, `internal: true` until its demo is there. No error or warning on a fresh init of the three example projects in each preset. 10 guards and connections were switched off, and a test fails for each. Times without `claude --version`: 0.3 s for a small install, 0.5 s on 100,000 files; the memory checks take 0.1 s on this repository.
 
+- [x] S7, the tape: `docs/media/tapes/doctor.tape` shows a missing import found and fixed. `test/doctor-tape.test.ts` plays it, and shares `test/tape-player.ts` with the lifecycle tape's test. A tape broken in four ways fails all four tests.
+
 ## Next step
 
-S7 of #42 and #44, as `m7b-plan.md` says: `docs/media/tapes/doctor.tape` with its test, the README Doctor section, `docs/testing/live-acceptance.md` and the release PR template. Then S8 (#43, the two-version e2e) and S9 (the final reviews). `doctor` changes from `internal: true` to a `demo` once `doctor.gif` is committed. Watch the tarball: it is 293.4 kB with the whole command in it, S7 adds an estimated 0.5 to 1 kB (the README), and CI measures about 1.4 kB more than this machine, so it must stay at 297.5 kB or less here.
+The rest of S7, #42 and #44: a short README Doctor section, once the README rewrite is merged. `docs/testing/live-acceptance.md` and the release PR template are built on `test/v0.1-m7-e2e`. The maintainer pulls and commits `doctor.gif` from a `demo-gifs` run. Then S8 (#43, the two-version e2e) and S9 (the final reviews). `doctor` changes from `internal: true` to a `demo` once `doctor.gif` is committed. Watch the tarball: it is 293.4 kB with the whole command in it, S7 adds an estimated 0.5 to 1 kB (the README), and CI measures about 1.4 kB more than this machine, so it must stay at 297.5 kB or less here.
 
 For later changes to the checks, from the reviews:
 
