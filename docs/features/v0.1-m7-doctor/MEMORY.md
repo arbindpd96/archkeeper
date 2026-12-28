@@ -74,6 +74,12 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
   - A path without an extension or an end slash is information, since it may be a branch or a route. `a.js` counts as there when `a.ts` is.
   - Only blocks in a shell language or in none hold commands. #42 lists the exceptions instead (json, yaml, js).
   - A link's fix is written from the folder of its file.
+- 2026-12-28 (S7 and S8, the parts without the command, where #43 leaves room):
+  - The kits are installed once each beside the example copies, not into them: an offline `npm install` in ts-app would need its devDependencies.
+  - kit-next is described by `overlay.json` (text to append, files to add and retire), not by whole copies of kit files, which would go stale. It retires a hook in every preset and a skill in medium and full.
+  - The stub also logs each program started, and only local git commands pass, since a `git fetch` would not show in a Node.js stub.
+  - The job summary reports the tarball size and the warm init time; `npm run context` in Package checks still gates the time.
+  - `npm run e2e` is not part of `npm run check`.
 
 ## Done
 
@@ -100,6 +106,8 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 - [x] S5: `doctorInstall(session, place)` in `src/cli/doctor-install.ts` with INS-01 to INS-14, `programsFor` in `src/cli/doctor-programs.ts` (ce5935d, 3e7ffcd). No error on a fresh init in each preset. It takes about 0.25 to 0.5 s with the real self-tests. 18 guards were disabled, and a test fails for each. `main` at 191edad is merged in (1e7fe53).
 
 - [x] S4 fixes: findings 1 to 10 of the S4 check and its nit (e1a3ce3). 27 of the new tests fail on the code before. The slow cases take under 0.4 s, from 5 to 20 s, and the 10 false warnings on real packages of a larger repository are gone.
+
+- [x] S7 and S8 without doctor: `npm run e2e`, its CI job, a gate test that fails when a push skips any other job, `docs/testing/live-acceptance.md` and the release pull request template. Left for after S6: doctor in `checkInstall` (`test/e2e/project.ts`), the tape and the README section.
 
 ## Next step
 
