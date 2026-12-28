@@ -1,0 +1,242 @@
+import { spawn } from 'node:child_process';
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import path from 'node:path';
+import { performance } from 'node:perf_hooks';
+import { pathToFileURL } from 'node:url';
+import { BRAND } from '../../src/core/brand.js';
+import { withEnv } from '../helpers.js';
+
+const OVERLAY = path.join(import.meta.dirname, 'fixtures/kit-next');
+const STUB = pathToFileURL(path.join(import.meta.dirname, 'network-stub.mjs')).href;
+const RUN_TIMEOUT_MS = 60_000;
+
+/** How a run ended and how long it took. */
+export interface Ran {
+  readonly code: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly ms: number;
+}
+
+/** What the stub logged: a Node.js it was loaded into, a refused network call or a program started. */
+export type Logged =
+  | { readonly kind: 'start' | 'network'; readonly what: string }
+  | { readonly kind: 'program'; readonly what: readonly string[] };
+
+/**
+ * How to run a script. Without `stdin` it has none: Node.js opens the null device over a closed one itself, so that is
+ * what a closed stdin looks like from inside. With it, stdin is a pipe that gives the text and ends.
+ */
+export interface RunOptions {
+  readonly cwd: string;
+  readonly log: string;
+  readonly stdin?: string;
+  readonly env?: NodeJS.ProcessEnv;
+}
+
+/** A packed kit tarball. */
+export interface Packed {
+  readonly tarball: string;
+  readonly bytes: number;
+}
+
+/** A kit installed from its tarball: the package folder, its version and the file its bin runs. */
+export interface InstalledKit {
+  readonly folder: string;
+  readonly version: string;
+  readonly bin: string;
+}
+
+interface PackageJson {
+  version: string;
+  bin: Record<string, string>;
+}
+
+interface Manifest {
+  files: { from?: string; to: string }[];
+  hooks: { script: string }[];
+  retired?: string[];
+}
+
+interface Overlay {
+  readonly append: Readonly<Record<string, string>>;
+  readonly addFiles: Readonly<Record<string, Manifest['files']>>;
+  readonly retireFiles: Readonly<Record<string, readonly string[]>>;
+  readonly retireHooks: Readonly<Record<string, readonly string[]>>;
+}
+
+const readJson = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8'));
+const writeJson = (file: string, value: unknown): void => {
+  writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+};
+
+/**
+ * The environment of every run: HOME, npm's cache and its config moved under `work`, no `npm_*` variable of the
+ * npm that runs the tests, no token, and the network stub in every Node.js, which logs to `log`.
+ */
+function isolatedEnv(work: string, log: string): NodeJS.ProcessEnv {
+  const home = path.join(work, 'home');
+  const kept = Object.entries(withEnv()).filter(([name]) => !/^npm_|token|secret|^claude/i.test(name));
+  return {
+    ...Object.fromEntries(kept),
+    HOME: home,
+    USERPROFILE: home,
+    XDG_CONFIG_HOME: path.join(home, '.config'),
+    GIT_CONFIG_GLOBAL: path.join(home, '.gitconfig'),
+    GIT_CONFIG_NOSYSTEM: '1',
+    npm_config_cache: path.join(work, 'npm-cache'),
+    npm_config_userconfig: path.join(home, '.npmrc'),
+    NODE_OPTIONS: `--import=${STUB}`,
+    KIT_E2E_LOG: log,
+  };
+}
+
+/** The runs of one test session: every process they start is isolated under `work`. */
+export class Runner {
+  readonly work: string;
+
+  constructor(work: string) {
+    this.work = work;
+    mkdirSync(path.join(work, 'home'), { recursive: true });
+  }
+
+  /** Runs a script with Node.js, without a shell. */
+  node(script: string, args: readonly string[], options: RunOptions): Promise<Ran> {
+    const { cwd, log, stdin, env } = options;
+    return new Promise((resolve, reject) => {
+      const start = performance.now();
+      const child = spawn(process.execPath, [script, ...args], {
+        cwd,
+        env: { ...isolatedEnv(this.work, log), ...env },
+        stdio: [stdin === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
+        timeout: RUN_TIMEOUT_MS,
+      });
+      let stdout = '';
+      let stderr = '';
+      child.stdout?.setEncoding('utf8').on('data', (text: string) => (stdout += text));
+      child.stderr?.setEncoding('utf8').on('data', (text: string) => (stderr += text));
+      // A hook may answer and exit before it reads its input, which then breaks the pipe.
+      child.stdin?.on('error', () => undefined).end(stdin);
+      child.on('error', reject);
+      child.on('close', (code) => {
+        resolve({ code, stdout, stderr, ms: performance.now() - start });
+      });
+    });
+  }
+
+  /** Packs the package in `folder` as a release does, without running its scripts. */
+  async pack(folder: string): Promise<Packed> {
+    const destination = path.join(this.work, 'tarballs');
+    mkdirSync(destination, { recursive: true });
+    const args = ['pack', '--ignore-scripts', '--json', '--pack-destination', destination];
+    const packed = JSON.parse(await this.npm(args, folder)) as { filename: string }[];
+    const tarball = path.join(destination, packed[0]?.filename ?? '');
+    return { tarball, bytes: statSync(tarball).size };
+  }
+
+  /** Installs a tarball into the new folder `name`, offline and from an empty npm cache. */
+  async install(tarball: string, name: string): Promise<InstalledKit> {
+    const project = path.join(this.work, name);
+    mkdirSync(project);
+    writeJson(path.join(project, 'package.json'), { name: 'e2e', private: true });
+    await this.npm(['install', '--offline', '--no-audit', '--no-fund', tarball], project);
+    const folder = path.join(project, 'node_modules', BRAND.npmName);
+    const { version, bin } = readJson(path.join(folder, 'package.json')) as PackageJson;
+    return { folder, version, bin: path.join(folder, bin[BRAND.binName] ?? '') };
+  }
+
+  /** The npm that runs the tests, through Node.js, so that no shell reads a path with a space. */
+  private async npm(args: readonly string[], cwd: string): Promise<string> {
+    const cli = process.env.npm_execpath;
+    if (cli === undefined) throw new Error('Run the end-to-end tests with: npm run e2e');
+    const run = await this.node(cli, args, { cwd, log: this.npmLog });
+    if (run.code !== 0) throw new Error(`npm ${args.join(' ')} exited ${String(run.code)}:\n${run.stderr}`);
+    return run.stdout;
+  }
+
+  /** Where npm's own runs log, apart from the kit's. */
+  get npmLog(): string {
+    return path.join(this.work, 'npm.log');
+  }
+}
+
+/** What the stub logged to `log`, in order. */
+export function logged(log: string): Logged[] {
+  if (!existsSync(log)) return [];
+  const lines = readFileSync(log, 'utf8').split('\n').filter(Boolean);
+  return lines.map((line) => JSON.parse(line) as Logged);
+}
+
+function editManifest(folder: string, module: string, change: (manifest: Manifest) => void): void {
+  const file = path.join(folder, 'modules', module, 'module.json');
+  const manifest = readJson(file) as Manifest;
+  change(manifest);
+  writeJson(file, manifest);
+}
+
+/** Takes the entry `matches` finds out of a manifest list, and fails when there is none. */
+function takeOne<T>(list: T[], matches: (entry: T) => boolean, what: string): T {
+  const at = list.findIndex(matches);
+  const [taken] = at === -1 ? [] : list.splice(at, 1);
+  if (taken === undefined) {
+    throw new Error(`fixtures/kit-next retires ${what}, which this kit does not have.`);
+  }
+  return taken;
+}
+
+function retire(folder: string, overlay: Overlay): void {
+  for (const [module, templates] of Object.entries(overlay.retireFiles)) {
+    for (const template of templates) {
+      editManifest(folder, module, (manifest) => {
+        const { to } = takeOne(manifest.files, (file) => file.from === template, template);
+        manifest.retired = [...(manifest.retired ?? []), to];
+      });
+      rmSync(path.join(folder, 'modules', module, 'files', template));
+    }
+  }
+  for (const [module, hooks] of Object.entries(overlay.retireHooks)) {
+    for (const hook of hooks) {
+      const script = `dist/hooks/${hook}.mjs`;
+      editManifest(folder, module, (manifest) => {
+        takeOne(manifest.hooks, (entry) => entry.script === script, script);
+        manifest.retired = [...(manifest.retired ?? []), `{{brand.hookDir}}/${hook}.mjs`];
+      });
+      rmSync(path.join(folder, script));
+    }
+  }
+}
+
+/** The minor version after `version`, which every version of this kit is older than. */
+function nextVersion(version: string): string {
+  const [major = '0', minor = '0'] = version.split('.');
+  return `${major}.${String(Number(minor) + 1)}.0`;
+}
+
+/**
+ * Makes the next kit version in `folder`: a copy of the installed package with `fixtures/kit-next` laid over it,
+ * which changes templates and a hook, adds a file, and retires a skill and a hook.
+ */
+export function makeKitNext(kit: InstalledKit, folder: string): void {
+  cpSync(kit.folder, folder, { recursive: true });
+  cpSync(path.join(OVERLAY, 'files'), folder, { recursive: true });
+  const overlay = readJson(path.join(OVERLAY, 'overlay.json')) as Overlay;
+  for (const [file, text] of Object.entries(overlay.append)) {
+    if (!existsSync(path.join(folder, file))) throw new Error(`fixtures/kit-next changes ${file}, now gone.`);
+    appendFileSync(path.join(folder, file), text);
+  }
+  for (const [module, files] of Object.entries(overlay.addFiles)) {
+    editManifest(folder, module, (manifest) => manifest.files.push(...files));
+  }
+  retire(folder, overlay);
+  const manifest = path.join(folder, 'package.json');
+  writeJson(manifest, { ...(readJson(manifest) as PackageJson), version: nextVersion(kit.version) });
+}
