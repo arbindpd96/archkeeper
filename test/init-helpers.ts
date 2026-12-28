@@ -114,6 +114,11 @@ export interface InitSetup {
   readonly interactive?: boolean;
   /** Answers in the order the questions come; undefined cancels, as Ctrl+C does. */
   readonly answers?: readonly (string | boolean | undefined)[];
+  /**
+   * The answer to the question about other coding agents, such as `codex,gemini`, or null to cancel it. Without one,
+   * the question gets a no and is left out of `asked`, since test/init-agents.test.ts covers it.
+   */
+  readonly agents?: string | null;
   readonly git?: GitState;
   /** The files git tracks, or null for no list; by default every file in the project when init lists them. */
   readonly tracked?: readonly string[] | null;
@@ -132,6 +137,9 @@ export interface InitSetup {
   readonly brand?: Brand;
 }
 
+/** How init's question about other coding agents starts. */
+export const AGENTS_QUESTION = 'Do you use another coding agent here?';
+
 function scriptedPrompter(setup: InitSetup, log: (question: string, initial: unknown) => void): Prompter {
   const answers = [...(setup.answers ?? [])];
   const answer = (question: string, initial: unknown): unknown => {
@@ -144,10 +152,16 @@ function scriptedPrompter(setup: InitSetup, log: (question: string, initial: unk
   const refuse = (question: string, given: unknown): never => {
     throw new Error(`init asked "${question}", which cannot take the answer ${JSON.stringify(given)}`);
   };
+  const agentsAnswer = (question: string, initial: unknown): unknown => {
+    if (setup.agents === undefined) return 'none';
+    log(question, initial);
+    return setup.agents ?? undefined;
+  };
   return {
     select: (message, choices, initial) => {
       const question = `${message}: ${choices.map((choice) => `${choice.label} (${choice.hint ?? ''})`).join(' | ')}`;
-      const given = answer(question, initial);
+      const asksAgents = message.startsWith(AGENTS_QUESTION);
+      const given = asksAgents ? agentsAnswer(question, initial) : answer(question, initial);
       const choice = choices.find(({ value }) => value === given);
       if (given !== undefined && choice === undefined) refuse(question, given);
       return Promise.resolve(choice?.value);

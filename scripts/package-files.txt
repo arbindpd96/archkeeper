@@ -18,6 +18,7 @@ modules/architecture-map/module.json
 modules/base/files/agents.md
 modules/base/files/claude-code.md
 modules/base/files/claude-import.md
+modules/base/files/gemini-import.md
 modules/base/module.json
 modules/compose.json
 modules/feature-memory/files/agents-feature-memory.md
