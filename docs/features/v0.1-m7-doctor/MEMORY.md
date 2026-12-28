@@ -1,6 +1,6 @@
 # Feature: v0.1-m7-doctor
 
-Status: in progress | Branch: feat/v0.1-m7-doctor-2
+Status: in progress | Branch: feat/v0.1-m7-doctor-3
 
 ## Goal
 
@@ -43,6 +43,21 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
   - A name that may hold secrets or personal settings is MEM-19, without its text, wherever it is a memory file or an import; no fix offers one.
   - `local` is true for each file git ignores and, as #42 says, for every CLAUDE.local.md, also a committed one.
   - A path in a fix is escaped, not put through `quoted`, whose JSON quoting would double the backslash of an escaped space.
+- 2026-12-28 (the S3 check's 15 findings; 12 waits for S6):
+  - A name that holds keys or passwords (`secrets.json`, `id_rsa`, `*.pem`, `.npmrc`, a `secrets/` folder) is never opened. The list is in `isPrivatePath`, for doctor only, so init still maps a project that has one.
+  - Where project settings set `claudeMdExcludes`, or cannot be read, no memory-file finding is an error, and one MEM-19 at the setting says why. The patterns are still not matched (MEM-25).
+  - A file that only a nested CLAUDE.md or AGENTS.md, a rule above the project or a repository file outside it could load gets information, never "nothing loads it".
+  - A memory file that is a link to nothing is MEM-01, a warning. One whose name differs only in letter case is MEM-06, and its imports count as uncertain.
+  - Each memory file is opened once and lexed once per check run.
+- 2026-12-28 (S4, where #42 leaves room or the plan differs):
+  - `memoryFindings(view, lock?)`: the lock chooses the fix for kit text only. Text left alone says `update`. An edited block or file says to correct it, or to delete it and run `update --restore <path>`. Without a lock the fix covers both. A create-only doc never gets `--restore`, and findings about a whole file keep their own fix.
+  - MEM-09 is information for a copy of 80% or more, for an AGENTS.md that could not be read, and where another file may load it. It is on the first shared memory file, on CLAUDE.local.md when there is no other, and on AGENTS.md when only a file above the project turns it off. An AGENTS.md that only CLAUDE.local.md imports is a warning when a shared memory file is there.
+  - MEM-13 uses doctor's load graph, as the brief says, and so drifts from the context budget (`scripts/context-rules.mjs`): doctor also counts CLAUDE.local.md, an AGENTS.md read by itself, files reached through links or imported from above the project, and a rule whose `paths:` is an anchorless alias; the budget also counts skill descriptions and the session-start output. It says "at least" where a file could not be read.
+  - MEM-14, MEM-15 and MEM-17 say nothing of a path that git ignores or that is build output, where MEM-01 gives information, since a memory file often names such a path on purpose. A path in the kit's state folder is never reported. Where git gives no answer they are information.
+  - MEM-14 and MEM-17 are a warning for a path that is there only in another letter case, and MEM-19 for one behind a link that leaves the project.
+  - A command counts in a code span, a shell code block, or a line of plain text that is nothing but the command and its flags. After a `cd` the rest of the span or block is not checked.
+  - A package.json that cannot be read or is over 4 MiB makes a script check MEM-19, never "no package.json". Any unread one in the project makes MEM-16 information.
+  - MEM-18 is an error in a memory file, a rule and what surely loads, and a warning in what only an unverified import reaches.
 
 ## Done
 
@@ -62,15 +77,19 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 
 - [x] S3: `memoryFindings(view)` in `src/core/doctor/memory-checks.ts` with MEM-01 to MEM-08, MEM-11's size limit and MEM-19, and `test/doctor-projects.ts`. No error or warning on the fixtures after init in each preset, nor on this repository. It takes 34 ms here cold, and 0.4 s on 100,000 files with one broken import. It adds about 11.2 kB gzipped once S6 wires it, on top of the 7.6 kB of S1 and S2.
 
+- [x] S3 fixes: findings 1 to 11 and 13 to 15 of the S3 check, one commit per finding or group (98d8693 to 60a5ddd), with tests of files made to break doctor (link loops, 400 kB paths, 3,000 chained imports, lone surrogates). 17 rules or guards were disabled one at a time, and a test fails for each; 7 of them had none before.
+
+- [x] S4: MEM-09 to MEM-18 and the fix for kit text (rule 5), in d543876. No finding but MEM-13 on a fresh init of the example projects in each preset, nor on this repository, which takes about 0.1 s cold.
+
 ## Next step
 
-S4 of #42: MEM-09, MEM-10, the rest of MEM-11, and MEM-12 to MEM-18, each as a function from `CheckContext` (`src/core/doctor/check-context.ts`) to `Draft[]`, added to `memoryFindings`. `LaunchRoots.atLaunch`, `loading` and `filesWithin` say what loads. A fix in a kit block must name `update`, or `update --restore <path>`, which S3's fixes do not do yet. Watch the tarball: 252.5 kB plus 18.8 kB for S1 to S3 leaves about 28 kB of the cap for S4 to S6.
+S5 of #42, the install checks, as `m7b-plan.md` says; then S6 wires `memoryFindings(view, lock)` into the command. Watch the tarball: 252.6 kB now, about 280.4 kB with S1 to S4 wired in (the gzip difference of `dist/main.mjs`, 27.8 kB), so S5 to S7 have about 19 kB of the 300 kB cap. They were estimated at 12 to 17 kB, which gives 292 to 297 kB for the finished doctor.
 
-For S4 to S6, from the S2 reviews:
+For S5 and S6, from the S2 and S3 reviews:
 
+- S6 (finding 12 of the S3 check): a finding's `file` is the raw path, since the ignore answer and `local` need it. Put it through `shown`, which escapes it and hides a likely secret, when printing and in `--json`.
 - "Could not check" is reported as such, never as clean: an `unanswered` path, a folder in the walk's `unread`, a `refused` or `outside` listing, a file over 4 MiB.
-- S4 must not take an oversized or unreadable `package.json` for an absent one, and gives info rather than a warning where git cannot answer, as #42 says.
-- S4 leaves `ignored` to `memoryFindings`, which calls it once for every draft: each call starts git (20 calls took 249 ms, one call with 20 paths 12 ms).
+- `ignored` starts git at each call (20 calls took 249 ms, one call with 20 paths 12 ms), so gather the paths and ask once.
 - `read` serves any file of the project. A rule must not read a `.env`-style or secret-like name (`src/core/targets.ts`, `src/core/imports.ts`), and no finding may quote a file's contents.
 - S5 looks for `claude` with `findProgram`, which leaves out every `node_modules` but not the enclosing repository: pass `repositoryRoot(root) ?? root` as its project.
 - S5, from part A's last fixes: `safetyGaps` has four causes, `removed`, `missing`, `disabled` and `changed`, and doctor words each; `readSnapshot` always holds `.claude/settings.local.json`, which the kit never owns, so it is no drift and its text is never quoted; hook bundles that a registration keeps have their reasons in `HELD_REASONS` (`src/core/ownable.ts`); a retired file or entry is not drift.
@@ -83,12 +102,14 @@ For S4 to S6, from the S2 reviews:
 - For S6: 8,000 link definitions (166 KB) take marked about 1.9 s to lex, as they did before part B, so one such file breaks the 1 s target for the memory checks.
 - Limits of the view: git still reads the files a repository's config includes (`include.path`), as config only; git before 2.32 follows a linked `.gitignore`; the root of the macOS data volume, `/System/Volumes/Data`, is not known as a folder above home when the project itself is there.
 - Limits of where git may come from:
-  - Only the nearest repository is left out, so a PATH folder of an outer one still counts: the repository around a linked worktree or a nested clone, or around a project that holds a stray `.git`. A `node_modules` is left out everywhere.
+  - Only the nearest repository is left out, so a PATH folder of an outer one still counts: the repository around a linked worktree, a nested clone or a submodule, or around a project that holds a stray `.git`. A `node_modules` is left out everywhere.
   - A repository is known by its real path as text, so a PATH folder of it spelled `/System/Volumes/Data/...` still counts, unless it is in a `node_modules`. Comparing inodes does not fit: `stop-check` is at 29,996 of its 30,000 bytes and `format-on-edit` at 29,999.
   - `findProgram` for npm and ruff leaves out every `node_modules` by its written path, but not the rest of the repository.
   - Where the home folder is itself a repository, a git installed inside it, such as in `~/.local/bin`, is no longer found for a project that has no repository of its own.
 - Limits of the memory checks:
-  - They do not match `claudeMdExcludes` (MEM-25 is v0.2), so a finding may be about a file Claude Code leaves out.
+  - They do not match the patterns of `claudeMdExcludes` (MEM-25 is v0.2), so a finding may be about a file Claude Code leaves out; none is an error then, and MEM-19 says so. The user's own settings are never read.
+  - MEM-14 needs the first folder of a path to exist, so a path whose whole top folder is gone goes unreported.
+  - MEM-16 and MEM-17 do not follow a `cd`, and leave out `yarn`, `bun` and the short forms, which also run binaries.
   - One file's Markdown is bounded, but not their number: a project of thousands of rules made to be slow to read makes doctor slow.
   - `[text](@path)` counts as an import after a character, so MEM-03 warns of it when that file exists and nothing loads it.
 
