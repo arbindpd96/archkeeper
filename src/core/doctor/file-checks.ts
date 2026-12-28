@@ -1,8 +1,10 @@
 import type { LocatedImports } from '../memory-imports.js';
+import { foldedPath } from '../paths.js';
 import { type CheckContext, type Draft, errorIf, filesWithin, type ReadFile } from './check-context.js';
 import type { UncheckedReason } from './launch-roots.js';
 import { EXCLUDES, MAX_HOPS } from './load-graph.js';
 import type { FileProblem } from './memory-file.js';
+import { AGENTS_FILES, MEMORY_FILES } from './view.js';
 
 type Finding = Pick<Draft, 'id' | 'severity' | 'line' | 'problem' | 'why' | 'fix'>;
 type Unanalysed = Extract<LocatedImports, { kind: 'unanalysed' }>['reason'];
@@ -43,6 +45,14 @@ const REASONS: Readonly<Record<UncheckedReason, Finding>> = {
     'Claude Code may load it into every session.',
     'move the instructions to a file with another name.',
   ),
+  dangling: {
+    id: 'MEM-01',
+    severity: 'warn',
+    line: null,
+    problem: 'this is a link to a file that does not exist, so Claude Code loads nothing from it.',
+    why: 'every session here runs without the instructions it was meant to load.',
+    fix: 'point the link at the file, or replace it with a regular file.',
+  },
 };
 
 function oversized(certain: boolean): Finding {
@@ -124,6 +134,19 @@ function readingFinding({ path, certain }: ReadFile, context: CheckContext): Fin
   return reading.reason === 'size' ? oversized(certain) : nulFinding(reading.line, true, certain);
 }
 
+function misspelledFinding(file: string): Draft {
+  const name = [...MEMORY_FILES, ...AGENTS_FILES].find((one) => foldedPath(one) === foldedPath(file)) ?? file;
+  return {
+    id: 'MEM-06',
+    severity: 'warn',
+    file,
+    line: null,
+    problem: `Claude Code looks for ${name}, which this file is only on a file system that ignores letter case.`,
+    why: 'it loads there, such as on macOS by default, but not on a stricter one, as in Linux CI.',
+    fix: `rename it to ${name}`,
+  };
+}
+
 function settingsFindings({ graph }: CheckContext): Draft[] {
   return graph.settings.flatMap(({ file, readable, lineOf }): Draft[] => {
     const line = lineOf(EXCLUDES);
@@ -147,5 +170,5 @@ export function fileFindings(context: CheckContext): Draft[] {
     return finding === undefined ? [] : [{ ...finding, file: file.path }];
   });
   const places = roots.unchecked.map(({ file, reason }) => ({ ...REASONS[reason], file }));
-  return [...settingsFindings(context), ...places, ...read];
+  return [...settingsFindings(context), ...places, ...roots.misspelled.map(misspelledFinding), ...read];
 }

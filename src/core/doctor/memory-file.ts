@@ -37,8 +37,11 @@ function isUtf16(bytes: Uint8Array): boolean {
   const [first, second] = bytes;
   if ((first === 0xff && second === 0xfe) || (first === 0xfe && second === 0xff)) return true;
   const sample = bytes.subarray(0, Math.min(UTF16_SAMPLE, bytes.length - (bytes.length % 2)));
-  const zeros = (side: number): boolean => sample.every((byte, index) => index % 2 !== side || byte === 0);
-  return sample.length > 0 && zeros(0) !== zeros(1);
+  const zeros = (side: number): number =>
+    sample.filter((byte, index) => index % 2 === side && byte === 0).length;
+  const [even, odd] = [zeros(0), zeros(1)];
+  // Mostly, not only: a character outside Latin-1 has no zero byte.
+  return Math.max(even, odd) * 4 > sample.length && Math.min(even, odd) * 8 < Math.max(even, odd);
 }
 
 /** Reads a memory file's text from a view, or says why there is none. */

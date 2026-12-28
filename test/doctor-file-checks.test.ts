@@ -34,7 +34,8 @@ describe('MEM-08, a memory file Claude Code skips', () => {
   it('is a warning for UTF-16, with a byte-order mark or without', () => {
     const text = Buffer.from('# Rules\n', 'utf16le');
     const marked = Buffer.concat([Buffer.from([0xff, 0xfe]), text]);
-    for (const bytes of [marked, text, Buffer.from(text).swap16()]) {
+    const other = Buffer.from('# Rules → here\n', 'utf16le');
+    for (const bytes of [marked, text, Buffer.from(text).swap16(), other, Buffer.from(other).swap16()]) {
       expect(findingsAt(withBytes('a.md', bytes)).map(line)).toEqual(['MEM-08 warn a.md:1']);
     }
   });
@@ -94,6 +95,29 @@ describe('MEM-19, a memory file doctor could not check', () => {
     symlinkSync('AGENTS.md', path.join(root, 'CLAUDE.md'));
     symlinkSync('.', path.join(root, '.claude/rules/loop'));
     expect(findingsAt(root)).toEqual([]);
+  });
+});
+
+describe('a memory file under a name that may not load', () => {
+  it.skipIf(!canSymlink())('is a warning when it is a link to nothing', () => {
+    const root = realTemp({ 'AGENTS.md': '@./gone.md\n', '.claude/rules/b.md': '' });
+    symlinkSync('nowhere.md', path.join(root, 'CLAUDE.md'));
+    symlinkSync('nowhere.md', path.join(root, '.claude/rules/a.md'));
+    expect(findingsAt(root).map(line)).toEqual([
+      'MEM-01 warn .claude/rules/a.md:-',
+      'MEM-01 warn AGENTS.md:1',
+      'MEM-01 warn CLAUDE.md:-',
+    ]);
+  });
+
+  it('is a warning in another letter case, and its imports are still checked', () => {
+    const files = { 'claude.md': '@./gone.md\n', '.claude/Agents.md': '' };
+    expect(seen(files)).toEqual([
+      'MEM-06 warn .claude/Agents.md:-',
+      'MEM-06 warn claude.md:-',
+      'MEM-01 warn claude.md:1',
+    ]);
+    expect(findingsIn(files).at(-2)?.fix).toBe('rename it to CLAUDE.md');
   });
 });
 

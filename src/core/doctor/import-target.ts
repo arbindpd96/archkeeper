@@ -51,6 +51,17 @@ export function isPrivatePath(path: string): boolean {
   );
 }
 
+/** The link to nothing that a missing path is or runs through, or undefined when no name on it is there at all. */
+export function danglingAt(view: MemoryView, path: string): string | undefined {
+  let at = '';
+  for (const name of path.split('/')) {
+    if (!view.list(at).includes(name)) return undefined;
+    at = at === '' ? name : `${at}/${name}`;
+    if (view.real(at).kind === 'missing') return at;
+  }
+  return undefined;
+}
+
 function isText(path: string): boolean {
   return TEXT_NAME.test(path) || !lastName(path).slice(1).includes('.');
 }

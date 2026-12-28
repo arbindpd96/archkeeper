@@ -1,11 +1,13 @@
+import { folderOf } from '../import-blocks.js';
 import { splitFrontmatter } from '../memory-imports.js';
+import { foldedPath } from '../paths.js';
 import { type AboveRoots, aboveRoots } from './above-roots.js';
-import { isPrivatePath } from './import-target.js';
+import { danglingAt, isPrivatePath } from './import-target.js';
 import { memoryText } from './memory-file.js';
 import { AGENTS_FILES, MEMORY_FILES, type MemoryView } from './view.js';
 
-/** Why doctor does not read a memory file or a folder of rules that is there. */
-export type UncheckedReason = 'linked-out' | 'unreadable' | 'not-a-file' | 'private';
+/** Why doctor does not read a memory file or a folder of rules that is there; `dangling` is a link to nothing. */
+export type UncheckedReason = 'linked-out' | 'unreadable' | 'not-a-file' | 'private' | 'dangling';
 
 /** A memory file, or a folder of rules, that is there and that doctor does not read. */
 export interface Unchecked {
@@ -22,6 +24,8 @@ export interface LaunchRoots {
   /** The rules without `paths:` and that AGENTS.md, which themselves load at launch. */
   readonly atLaunch: ReadonlySet<string>;
   readonly unchecked: readonly Unchecked[];
+  /** Files such as `claude.md`, which only a file system that ignores letter case opens as a memory file. */
+  readonly misspelled: readonly string[];
   readonly above: AboveRoots;
 }
 
@@ -35,11 +39,11 @@ const RULES = '.claude/rules';
 const PATHS_KEY = /^paths[ \t]*:/m;
 // An alias with no anchor, as in `paths: **/*.py`, is invalid YAML, with which a rule loads in every session.
 const BARE_ALIAS = /^(?:paths[ \t]*:|[ \t]*-)[ \t]*\*/m;
-const PATHLESS = { outside: 'linked-out', unreadable: 'unreadable', missing: undefined } as const;
 
 function uncheckedAt(view: MemoryView, file: string): UncheckedReason | undefined {
   const real = view.real(file);
-  if (!('path' in real)) return PATHLESS[real.kind];
+  if (real.kind === 'missing') return danglingAt(view, file) === undefined ? undefined : 'dangling';
+  if (!('path' in real)) return real.kind === 'outside' ? 'linked-out' : 'unreadable';
   if (isPrivatePath(file) || isPrivatePath(real.path)) return 'private';
   return real.kind === 'file' ? undefined : 'not-a-file';
 }
@@ -54,6 +58,15 @@ function placesOf(view: MemoryView, files: readonly string[]): Places {
     else if (real.kind === 'file') paths.add(real.path);
   }
   return { paths: [...paths], unchecked };
+}
+
+// The names that a file system which ignores letter case opens as one of the memory files, which is not there itself.
+function misspelledFiles(view: MemoryView): string[] {
+  return [...MEMORY_FILES, ...AGENTS_FILES].flatMap((file) => {
+    const folder = folderOf(file);
+    const names = view.list(folder).map((name) => (folder === '' ? name : `${folder}/${name}`));
+    return names.includes(file) ? [] : names.filter((name) => foldedPath(name) === foldedPath(file));
+  });
 }
 
 // A folder, or a link out of the project with no extension, which may be one.
@@ -94,8 +107,10 @@ function isScoped(text: string): boolean {
 export function launchRoots(view: MemoryView): LaunchRoots {
   const above = aboveRoots(view.above());
   const own = placesOf(view, MEMORY_FILES);
-  const present = above.present || own.paths.length > 0 || own.unchecked.length > 0;
+  const present =
+    above.present || own.paths.length > 0 || own.unchecked.some(({ reason }) => reason !== 'dangling');
   const agents = placesOf(view, present ? [] : AGENTS_FILES);
+  const misspelled = misspelledFiles(view);
   const rules = rulePlaces(view);
   const always = rules.paths.filter((path) => {
     const text = memoryText(view, path);
@@ -103,8 +118,9 @@ export function launchRoots(view: MemoryView): LaunchRoots {
   });
   return {
     certain: [...new Set([...above.linked, ...own.paths])],
-    uncertain: [...rules.paths, ...agents.paths],
+    uncertain: [...rules.paths, ...agents.paths, ...placesOf(view, misspelled).paths],
     atLaunch: new Set([...always, ...agents.paths]),
+    misspelled,
     unchecked: [...own.unchecked, ...rules.unchecked, ...agents.unchecked],
     above,
   };

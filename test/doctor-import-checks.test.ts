@@ -91,6 +91,21 @@ describe('MEM-01, an import of a missing file', () => {
     expect(findingsAt(root).map(line)).toEqual(['MEM-01 error CLAUDE.md:3']);
   });
 
+  it.skipIf(!canSymlink())(
+    'is an error past a linked folder that leads nowhere, unless git ignores the link',
+    () => {
+      const files = { 'CLAUDE.md': '@docs/a.md\n', '.gitignore': 'docs\n' };
+      const outside = realTemp({ 'CLAUDE.md': files['CLAUDE.md'] });
+      const ignored = tempRepo(files);
+      const shared = tempRepo({ 'CLAUDE.md': files['CLAUDE.md'] });
+      for (const root of [outside, ignored, shared]) symlinkSync('nowhere', path.join(root, 'docs'));
+      expect(findingsAt(outside).map(line)).toEqual(['MEM-01 error CLAUDE.md:1']);
+      expect(findingsAt(shared).map(line)).toEqual(['MEM-01 error CLAUDE.md:1']);
+      expect(findingsAt(ignored).map(line)).toEqual(['MEM-01 info CLAUDE.md:1']);
+      expect(findingsAt(ignored)[0]?.why).toContain('git ignores that path');
+    },
+  );
+
   it('says nothing of a folder or of a file that is no text', () => {
     expect(seen({ 'CLAUDE.md': '@./docs and @./logo.png\n', 'docs/a.md': '', 'logo.png': '' })).toEqual([]);
   });

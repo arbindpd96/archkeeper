@@ -9,7 +9,7 @@ import {
   surelyLoads,
 } from './check-context.js';
 import { importAdvice, shown } from './fix-text.js';
-import { looksLikeFile, type Target } from './import-target.js';
+import { danglingAt, looksLikeFile, type Target } from './import-target.js';
 import { withoutTail } from './line-map.js';
 import { MAX_HOPS } from './load-graph.js';
 import type { FoundImport } from './memory-file.js';
@@ -161,7 +161,7 @@ function missingFinding(checked: Checked): Finding | undefined {
       meant === undefined
         ? 'correct the path, or delete the line.'
         : importAdvice(file.path, meant, 'change it to ', ' (a file with that name), or delete the line.'),
-    missing: target.path,
+    missing: danglingAt(context.view, target.path) ?? target.path,
   };
 }
 
