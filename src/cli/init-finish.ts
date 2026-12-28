@@ -31,8 +31,8 @@ function printedSteps(run: InitRun, planned: Planned, applied: ApplyResult | nul
 
 /**
  * Prints the run as one JSON line for --json: the answers, the modules and those left out with why, a note for each
- * other agent it names, the detected stack, the plan, what applying did and the steps it printed: the Next steps, or, when it changed nothing, only the
- * commands `--with` asked for.
+ * other agent it names, the detected stack, the plan, what applying did and the steps it printed: the Next steps,
+ * or, when it changed nothing, only the commands `--with` asked for.
  */
 function printJson(run: InitRun, planned: Planned, applied: ApplyResult | null, exitCode: number): void {
   if (!run.json) return;
@@ -45,7 +45,7 @@ function printJson(run: InitRun, planned: Planned, applied: ApplyResult | null, 
     modules: planned.modules,
     dropped: planned.dropped,
     compose: planned.next.config.compose,
-    agents: agentNotes(planned),
+    agents: agentNotes(run, planned),
     detected: planned.profile,
     plan: summarizePlan(planned.plan),
     config: { path: configPath(run.brand), changed: planned.next.changed },
@@ -59,7 +59,7 @@ function printJson(run: InitRun, planned: Planned, applied: ApplyResult | null, 
 
 // What each other agent named in this run reads and gets, with a blank line after; nothing without one.
 function sayAgents(run: InitRun, planned: Planned): void {
-  const lines = agentLines(planned);
+  const lines = agentLines(run, planned);
   for (const line of lines) run.asking.report.say(line);
   if (lines.length > 0) run.asking.report.say();
 }

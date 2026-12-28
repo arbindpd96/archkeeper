@@ -1,7 +1,8 @@
 import { UsageError } from '../core/errors.js';
+import { memoryImports } from '../core/memory-imports.js';
 import { quoted } from '../core/text.js';
 import type { ConfigAnswers, ExistingConfig } from './init-config.js';
-import type { InitRun, Planned } from './init-run.js';
+import { type InitRun, type Planned, textAt } from './init-run.js';
 import type { Choice } from './prompts.js';
 import { projectView } from './project-view.js';
 
@@ -35,6 +36,7 @@ const GEMINI_OPTION = 'geminiCli';
 const GEMINI_FILE = 'GEMINI.md';
 const SKILLS = '.claude/skills/';
 const NONE = 'none';
+const UNREADABLE = new Set(['EACCES', 'EPERM']);
 const QUESTION = 'Do you use another coding agent here? (for several, pass --agents, such as codex,gemini)';
 
 function isAgent(name: string): name is Agent {
@@ -56,12 +58,24 @@ export function agentsFlag(value: string): Agent[] {
   return AGENTS.filter((agent) => names.includes(agent));
 }
 
-/** The agents a project already holds files of, such as a `.codex` folder, which init's question suggests. */
+function isUnreadable(error: unknown): boolean {
+  return error instanceof Error && 'code' in error && UNREADABLE.has(String(error.code));
+}
+
+/**
+ * The agents a project already holds files of, such as a `.codex` folder, which init's question suggests. A folder
+ * that may not be read suggests none, since the user still answers the question.
+ */
 export function detectedAgents(rootReal: string): Agent[] {
   const view = projectView(rootReal);
   const holds = (file: string): boolean => {
     const slash = file.lastIndexOf('/');
-    return view.list(file.slice(0, Math.max(slash, 0))).includes(file.slice(slash + 1));
+    try {
+      return view.list(file.slice(0, Math.max(slash, 0))).includes(file.slice(slash + 1));
+    } catch (error) {
+      if (isUnreadable(error)) return false;
+      throw error;
+    }
   };
   return AGENTS.filter((agent) => FOOTPRINTS[agent].some(holds));
 }
@@ -80,7 +94,7 @@ function choices(detected: readonly Agent[]): Choice<string>[] {
     ...offered.map((set) => ({
       value: set.join(','),
       label: listed(set),
-      ...(set.join(',') === detected.join(',') ? { hint: 'this project has files of it' } : {}),
+      ...(set.join(',') === detected.join(',') ? { hint: 'found in this project' } : {}),
     })),
   ];
 }
@@ -116,32 +130,53 @@ export function agentOptions(
   return { options: { [BASE]: { [GEMINI_OPTION]: gemini } } };
 }
 
-function geminiNote({ plan, tree }: Planned): string {
-  if (plan.writes.has(GEMINI_FILE)) return `reads ${GEMINI_FILE}, which gets an import of AGENTS.md`;
-  const kept = plan.ops.some((op) => op.path === GEMINI_FILE && op.kind !== 'skip');
-  return tree.has(GEMINI_FILE) && !kept
-    ? `reads ${GEMINI_FILE}, which imports AGENTS.md`
+// GEMINI.md as the run leaves it: what the plan writes, else the text on disk.
+function geminiText(run: InitRun, { plan }: Planned): string | undefined {
+  return plan.writes.get(GEMINI_FILE) ?? textAt(run.rootReal, GEMINI_FILE);
+}
+
+function importsAgents(text: string | undefined): boolean {
+  return memoryImports(text ?? '').some((target) => target.replace(/^\.\//, '') === 'AGENTS.md');
+}
+
+function geminiNote(run: InitRun, planned: Planned): string {
+  const text = geminiText(run, planned);
+  if (importsAgents(text)) {
+    const verb = planned.plan.writes.has(GEMINI_FILE) ? 'gets an import of' : 'imports';
+    return `reads ${GEMINI_FILE}, which ${verb} AGENTS.md`;
+  }
+  return text === undefined
+    ? `reads ${GEMINI_FILE}, which init did not write, so it does not see AGENTS.md; if you deleted the file, run ${run.brand.binName} update --restore ${GEMINI_FILE}`
     : `reads ${GEMINI_FILE}, left as it is: check that it imports AGENTS.md`;
 }
 
-function noteOf(agent: Agent, planned: Planned): string {
-  if (agent === 'gemini') return geminiNote(planned);
+function noteOf(agent: Agent, run: InitRun, planned: Planned): string {
+  if (agent === 'gemini') return geminiNote(run, planned);
   const skills = agent !== 'codex' && [...planned.tree.keys()].some((file) => file.startsWith(SKILLS));
   return `reads AGENTS.md as it is${skills ? ` and the skills in ${SKILLS}` : ''}; no file of its own`;
 }
 
 /** What each agent named in this run reads, by its own documentation (docs/research/other-agents.md), and gets. */
-export function agentNotes(planned: Planned): AgentNote[] {
-  return (planned.agents ?? []).map((agent) => ({ agent, note: noteOf(agent, planned) }));
+export function agentNotes(run: InitRun, planned: Planned): AgentNote[] {
+  return (planned.agents ?? []).map((agent) => ({ agent, note: noteOf(agent, run, planned) }));
+}
+
+// Init removes nothing, so a GEMINI.md block it no longer wants stays until update.
+function leftoverLines(run: InitRun, planned: Planned): string[] {
+  const off = planned.next.config.options[BASE]?.[GEMINI_OPTION] === false;
+  const text = off ? geminiText(run, planned) : undefined;
+  if (text?.includes(`${run.brand.markerPrefix}:begin agents-import`) !== true) return [];
+  return [`  ${GEMINI_FILE} keeps the kit's block until ${run.brand.binName} update takes it out.`];
 }
 
 /** init's "Other agents" lines: a note per agent the run names and where the guards stop, or none without agents. */
-export function agentLines(planned: Planned): string[] {
-  const notes = agentNotes(planned);
+export function agentLines(run: InitRun, planned: Planned): string[] {
+  const notes = agentNotes(run, planned);
   if (notes.length === 0) return [];
   return [
     'Other agents, by their own documentation:',
     ...notes.map(({ agent, note }) => `  ${NAMES[agent].padEnd(NAME_WIDTH)}  ${note}`),
-    '  The guards and memory hooks are for Claude Code only: do not count on them in another agent.',
+    ...leftoverLines(run, planned),
+    '  The guards and memory hooks are built for Claude Code: do not count on them in another agent.',
   ];
 }

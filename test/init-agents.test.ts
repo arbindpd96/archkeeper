@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { agentsFlag, detectedAgents } from '../src/cli/init-agents.js';
@@ -6,7 +15,7 @@ import { fixtureCopy, REPO_ROOT, tempDir, writeFiles } from './helpers.js';
 import { filesUnder, projectText } from './install-helpers.js';
 import { AGENTS_QUESTION, existingClaudeSetup, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { CONFIG, configure, kitWith, read, reportOf } from './update-helpers.js';
+import { CONFIG, kitWith, read } from './update-helpers.js';
 
 const FIXTURES = ['ts-app', 'py-app', 'mixed', 'existing-claude-setup'] as const;
 const ALL = 'codex,cursor,copilot,gemini';
@@ -88,6 +97,28 @@ describe.each(FIXTURES)('init --agents on %s', (fixture) => {
     await runUninstall(dir, ['--yes']);
     expect(read(dir, GEMINI)).toBe(OWN);
   });
+
+  it('takes a new kit version of the block with update, and loses all of it with uninstall', async () => {
+    const dir = projectOf(fixture);
+    await runInit(dir, ['--yes', '--agents', 'gemini']);
+    const catalog = kitWith({ 'modules/base/files/gemini-import.md': (text) => `${text}@./README.md\n` });
+    const next = { catalog, version: '1.1.0' };
+    await runUpdate(dir, ['--yes'], next);
+    expect(read(dir, GEMINI)).toContain('@./AGENTS.md\n@./README.md\n');
+    await runUninstall(dir, ['--yes'], next);
+    expect(existsSync(path.join(dir, GEMINI))).toBe(false);
+  });
+
+  it('says the block stays when --agents drops gemini, until update takes it out', async () => {
+    const dir = projectOf(fixture);
+    await runInit(dir, ['--yes', '--agents', 'gemini']);
+    const leftover = `GEMINI.md keeps the kit's block until ${TEST_BRAND.binName} update takes it out.`;
+    expect((await runInit(dir, ['--yes', '--agents', 'codex'])).stdout).toContain(leftover);
+    expect(read(dir, GEMINI)).toBe(BLOCK);
+    await runUpdate(dir, ['--yes']);
+    expect(read(dir, GEMINI)).toBe('');
+    expect((await runInit(dir, ['--yes', '--agents', 'codex'])).stdout).not.toContain(leftover);
+  });
 });
 
 describe('GEMINI.md once init wrote it', () => {
@@ -97,27 +128,6 @@ describe('GEMINI.md once init wrote it', () => {
     return dir;
   }
 
-  it('goes with uninstall when the kit wrote all of it', async () => {
-    const dir = await withGemini();
-    expect((await runUninstall(dir, ['--yes'])).code).toBe(0);
-    expect(existsSync(path.join(dir, GEMINI))).toBe(false);
-  });
-
-  it('takes a new kit version of its block with update', async () => {
-    const dir = await withGemini();
-    const catalog = kitWith({ 'modules/base/files/gemini-import.md': (text) => `${text}@./README.md\n` });
-    const result = await runUpdate(dir, ['--json', '--yes'], { catalog, version: '1.1.0' });
-    expect(reportOf(result.stdout).exitCode).toBe(0);
-    expect(read(dir, GEMINI)).toContain('@./AGENTS.md\n@./README.md\n');
-  });
-
-  it('loses its import with update once the config turns it off', async () => {
-    const dir = await withGemini();
-    configure(dir, { options: { base: { geminiCli: false } } });
-    expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
-    expect(read(dir, GEMINI)).toBe('');
-  });
-
   it('is recorded off when --agents names other agents only, and stays as it is with no flag', async () => {
     const dir = await withGemini();
     await runInit(dir, ['--yes']);
@@ -126,12 +136,49 @@ describe('GEMINI.md once init wrote it', () => {
     expect(geminiOption(dir)).toBe(false);
   });
 
-  it('gets no second import where the user already makes it, and init says to check', async () => {
+  it.each([
+    ['another import', BLOCK.replace('@./AGENTS.md', '@./OTHER.md')],
+    ['no import', BLOCK.replace('@./AGENTS.md\n', '')],
+    ['no block', OWN],
+  ])('is not said to import AGENTS.md, on any run, once the user leaves %s in it', async (_what, text) => {
+    const dir = await withGemini();
+    writeFiles(dir, { [GEMINI]: text });
+    for (let run = 0; run < 2; run += 1) {
+      const { stdout } = await runInit(dir, ['--yes', '--agents', 'gemini']);
+      expect(stdout).toContain('reads GEMINI.md, left as it is: check that it imports AGENTS.md');
+    }
+    expect(read(dir, GEMINI)).toBe(text);
+  });
+
+  it('is said to be missing, with the command that restores it, once the user deletes it', async () => {
+    const dir = await withGemini();
+    unlinkSync(path.join(dir, GEMINI));
+    for (let run = 0; run < 2; run += 1) {
+      const { stdout } = await runInit(dir, ['--yes', '--agents', 'gemini']);
+      expect(stdout).toContain(`run ${TEST_BRAND.binName} update --restore GEMINI.md`);
+    }
+    await runUpdate(dir, ['--yes', '--restore', GEMINI]);
+    expect(read(dir, GEMINI)).toBe(BLOCK);
+  });
+
+  it.skipIf(process.platform === 'win32')('is never said to import AGENTS.md through a link', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    const outside = path.join(tempDir(), 'mine.md');
+    writeFileSync(outside, OWN);
+    symlinkSync(outside, path.join(dir, GEMINI));
+    for (let run = 0; run < 2; run += 1) {
+      const { stdout } = await runInit(dir, ['--yes', '--agents', 'gemini']);
+      expect(stdout).toContain('which init did not write, so it does not see AGENTS.md');
+    }
+    expect(readFileSync(outside, 'utf8')).toBe(OWN);
+  });
+
+  it('gets no second import where the user already makes it', async () => {
     const { dir } = fixtureCopy('ts-app');
     writeFiles(dir, { [GEMINI]: '# Mine\n\n@./AGENTS.md\n' });
     const result = await runInit(dir, ['--yes', '--agents', 'gemini']);
     expect(read(dir, GEMINI)).toBe('# Mine\n\n@./AGENTS.md\n');
-    expect(result.stdout).toContain('left as it is: check that it imports AGENTS.md');
+    expect(result.stdout).toContain('reads GEMINI.md, which imports AGENTS.md');
   });
 });
 
@@ -155,7 +202,7 @@ describe("init's question about other agents", () => {
     const setup = { interactive: true, answers: ['no', true], agents: 'codex,gemini' };
     const result = await runInit(asked, ['--preset', 'small'], setup);
     expect(result.defaults[0]).toBe('codex,gemini');
-    expect(result.asked[0]).toContain('Codex and Gemini CLI (this project has files of it)');
+    expect(result.asked[0]).toContain('Codex and Gemini CLI (found in this project)');
     expect((await runInit(flagged, ['--yes', '--preset', 'small', '--agents', 'codex,gemini'])).code).toBe(0);
     expect(contents(asked)).toEqual(contents(flagged));
   });
@@ -183,6 +230,17 @@ describe("init's question about other agents", () => {
     writeFileSync(path.join(dir, GEMINI), '');
     expect(detectedAgents(dir)).toEqual(['codex', 'cursor', 'copilot', 'gemini']);
   });
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'passes over a folder it may not read',
+    () => {
+      const dir = realpathSync.native(tempDir());
+      writeFiles(dir, { '.github/copilot-instructions.md': '', [GEMINI]: '' });
+      chmodSync(path.join(dir, '.github'), 0o000);
+      expect(detectedAgents(dir)).toEqual(['gemini']);
+      chmodSync(path.join(dir, '.github'), 0o755);
+    },
+  );
 });
 
 describe("init's report on other agents", () => {
@@ -196,7 +254,7 @@ describe("init's report on other agents", () => {
         `  Cursor          ${reads} and the skills in .claude/skills/; no file of its own`,
         `  GitHub Copilot  ${reads} and the skills in .claude/skills/; no file of its own`,
         '  Gemini CLI      reads GEMINI.md, which gets an import of AGENTS.md',
-        '  The guards and memory hooks are for Claude Code only: do not count on them in another agent.',
+        '  The guards and memory hooks are built for Claude Code: do not count on them in another agent.',
         '',
         'Next steps:',
       ].join('\n'),
