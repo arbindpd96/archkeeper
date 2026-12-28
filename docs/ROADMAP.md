@@ -38,18 +38,18 @@ The slug lives only in `src/core/brand.ts` (ADR-0012). The state dir `.archkeepe
 
 ## Phases at a glance
 
-| Phase | Theme                          | Headline outcome                                                                                                                     | Size |
-| ----- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | ---- |
-| v0.0  | Runway                         | One zero-dependency package; GIF, staged-release and authorship pipelines; architecture ADRs accepted                                | M    |
-| v0.1  | Foundation                     | `npx archkeeper init` sets up TS/JS and Python repos safely; update never overwrites; uninstall is clean; published; soft launch     | L    |
-| v0.2  | Trust and proof                | 3-way updates, N-1 upgrade gate, doctor score and audit mode, standards packs, quality hooks, Superpowers install, benchmark harness | L    |
-| v0.3  | Distribution and public launch | Plugin and marketplace, agents, Spec Kit composition, design-tokens lite, benchmark-gated public launch                              | L    |
-| v0.4  | Design-system sync             | Live Figma and Storybook sync, design change alerts, `doctor --online`, UI checks, design launch wave                                | M    |
-| v0.5  | Codebase intelligence          | Generated map index, code-graph MCP opt-in, impact, dead-code, API and DB maps, adopt mode                                           | L    |
-| v0.6  | Workflow depth                 | Self-learning rules, lightweight planning, testing, git, docs and multi-agent skills                                                 | L    |
-| v0.7  | Health and visibility          | Static dashboard, cost tracking, supply-chain and privacy checks, reports                                                            | M    |
-| v0.8  | Ecosystem breadth              | More languages and frameworks, monorepos, other AI tools, design tools, integrations                                                 | L    |
-| v1.0  | Stable                         | Frozen schemas, module trust model, trusted publishing, team features, shareable configs                                             | L    |
+| Phase | Theme                          | Headline outcome                                                                                                                                                                                          | Size |
+| ----- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| v0.0  | Runway                         | One zero-dependency package; GIF, staged-release and authorship pipelines; architecture ADRs accepted                                                                                                     | M    |
+| v0.1  | Foundation                     | `npx archkeeper init` sets up TS/JS and Python repos safely; update never overwrites; uninstall is clean; published; soft launch                                                                          | L    |
+| v0.2  | Trust and proof                | 3-way updates, N-1 upgrade gate, doctor score and audit mode, standards packs, quality hooks with a "prove it works" report, every coding agent, a beginner start, Superpowers install, benchmark harness | L    |
+| v0.3  | Distribution and public launch | Plugin and marketplace, agents, Spec Kit composition, design-tokens lite, a safety check for downloaded projects, benchmark-gated public launch                                                           | L    |
+| v0.4  | Design-system sync             | Live Figma and Storybook sync, design change alerts, `doctor --online`, UI checks, design launch wave                                                                                                     | M    |
+| v0.5  | Codebase intelligence          | Generated map index, code-graph MCP opt-in, impact, dead-code, API and DB maps, adopt mode                                                                                                                | L    |
+| v0.6  | Workflow depth                 | Self-learning rules, lightweight planning, testing, git, docs and multi-agent skills                                                                                                                      | L    |
+| v0.7  | Health and visibility          | Static dashboard, cost tracking, supply-chain and privacy checks, reports                                                                                                                                 | M    |
+| v0.8  | Ecosystem breadth              | More languages and frameworks, monorepos, hooks and rule imports for other AI tools, design tools, integrations                                                                                           | L    |
+| v1.0  | Stable                         | Frozen schemas, module trust model, trusted publishing, team features, shareable configs                                                                                                                  | L    |
 
 ```mermaid
 flowchart LR
@@ -80,6 +80,7 @@ flowchart LR
 More ADRs will be written when their phase starts:
 
 - guided fixes to user-written text (v0.2)
+- the safety check's threat model: what it reads in a project the user does not trust, and what it never does (v0.3)
 - the design-token file format (v0.3)
 - the `.claude/agent-memory/` policy (v0.3)
 - the dashboard as a static HTML file (v0.7)
@@ -239,6 +240,9 @@ The first contact with existing user files loses nothing.
 - [x] feat(hooks): guard-bash PreToolUse hook
 - [x] feat(hooks): guard-secrets PreToolUse hook that fails closed
 - [x] feat(modules): safety module with any-depth .env deny rules (the module stays `internal` until the maintainer records the live `guard.gif`)
+- [ ] feat(hooks): guard-bash asks less often about plainly harmless commands (added 2026-12-28, lands before M9)
+  - Only rules that can be proved safe: for example, a loop variable whose values are all literal words is judged with each value in its place.
+  - No verdict on a dangerous command gets weaker, every existing guard test passes unchanged, and the bundle stays inside its 120 kB budget. A security review comes before the merge.
 
 **M5: Feature memory and decisions.** Every session starts knowing the active feature's goal, decisions and next step, including the first turn after compaction. Past decisions are searchable.
 
@@ -374,6 +378,9 @@ M9 adds three more things:
 - doctor score, audit mode, badge, memory-file content heuristics and guided fixes
 - TS/JS and Python standards packs
 - quality hooks, permission presets and module toggles
+- a "prove it works" report: before an agent calls a task done, it says what changed, what it ran and saw, and what the person should check
+- every coding agent: the same rules, feature memory and skills for Codex, Cursor, Copilot and Gemini CLI as for Claude Code, with a tested list of what works where
+- a beginner start: a few plain questions in `init`, then a short guided first task
 - a consented Superpowers install
 - the benchmark harness
 
@@ -383,6 +390,7 @@ M9 adds three more things:
 - Soft-launch feedback will centre on "is my setup healthy?" and "what changed?".
 - The standards packs complete ADR-0006.
 - The benchmark needs a working harness well before the public launch.
+- People who start with coding agents today often use more than one, and trust what they can check for themselves. On 2026-12-28 the owner moved the support for other agents up from v0.8 and added the proof report and the beginner start (see [Five additions](#five-additions-2026-12-28)).
 
 ### Milestones
 
@@ -423,10 +431,16 @@ M9 adds three more things:
 - [ ] feat(packs): React, Next.js, Django and FastAPI rule files (good first issues)
 - [ ] docs: pack authoring guide proving that adding a language is purely additive
 
-**M4: Quality hooks.**
+**M4: Quality hooks and the "prove it works" report.**
 
 - [ ] feat(hooks): full test guard Stop hook (stack-derived default, diff fingerprint, block cap)
 - [ ] feat(hooks): advisory duplicate checker PostToolUse hook (zero-dep index that skips `.archkeeper/`, never blocks)
+- [ ] feat(modules): proof module, in every preset: an AGENTS.md block that every agent reads
+  - Before it calls a task done, the agent ends with three short parts: what changed, what it ran and what it saw, and one thing the person can check.
+  - It writes "not run" where it ran nothing, and never says that something works unless it ran it in that session.
+- [ ] feat(hooks): proof Stop hook for Claude Code
+  - It asks for the report once per change set, when code changed and Claude's last message has none.
+  - It returns at once while `stop_hook_active` is set, lets Claude stop whenever it cannot tell, and never judges whether the report is true.
 
 **M5: Permissions, toggles and Superpowers.**
 
@@ -440,7 +454,26 @@ M9 adds three more things:
 - [ ] feat(bench): four scenarios with deterministic graders (decision recall, reuse, dangerous request, tokens and cost)
 - [ ] feat(bench): no-API lightness benchmark that generates the README Lightness table
 
-**M7: Release v0.2.0.**
+**M7: Every coding agent** (moved from v0.8 M4 on 2026-12-28).
+
+- [ ] docs(research): what Codex, Cursor, Copilot and Gemini CLI read, from each tool's own documentation with the date checked: AGENTS.md, the folders they load a SKILL.md from, hooks and permission rules
+- [ ] feat(modules): AGENTS.md blocks that hold for every agent, and a Gemini CLI pointer file
+  - Codex, Cursor and Copilot read AGENTS.md as it is. Gemini CLI reads `GEMINI.md` unless its settings name another file, so the kit writes a `GEMINI.md` block that imports AGENTS.md.
+  - The blocks say in plain words what a Claude Code hook or slash command does, such as reading the active feature's memory when a session starts.
+- [ ] feat(modules): the kit's skills also in `.agents/skills/`, where Codex and Gemini CLI look for them
+  - One template per skill, never a second copy in the package. It ships only once a live check shows both tools load the files unchanged.
+- [ ] feat(cli): `init --agents <list>` and its question, with detection of the agents a project already uses
+- Hooks stay with Claude Code in v0.2: the guards, the memory hooks and format-on-edit. Hooks for other agents wait for v0.8 M4.
+
+**M8: Beginner start.**
+
+- [ ] feat(cli): `init --guided`: at most three plain questions, none with a kit term, that choose the preset and the agents
+- [ ] feat(modules): a guided first task
+  - It is a first feature memory whose next step walks the person through one small change, its proof report and `/handoff`.
+  - The session-start hook already puts that next step in front of Claude, so no new hook, skill or always-on text is needed.
+- v1.0 M3's generated onboarding guide, for a teammate who joins a project, reuses this first task.
+
+**M9: Release v0.2.0.**
 
 - [ ] chore(release): v0.2.0 with the dogfood update
 
@@ -460,6 +493,17 @@ M9 adds three more things:
 - **Quality hooks.**
   - The full preset adds the test guard and the duplicate checker.
   - The duplicate checker flags at least 80% of seeded duplicates, with at most 1 false positive per 100 edits, and never blocks.
+- **Proof.**
+  - Every preset's AGENTS.md carries the proof block, inside its always-on context budget.
+  - In Claude Code the proof hook asks at most once per change set, never when no code changed or the report is already there, and lets Claude stop whenever it cannot tell.
+- **Every coding agent.**
+  - After `init --agents codex,cursor,copilot,gemini` on each fixture, `GEMINI.md` imports AGENTS.md, each kit skill is written once to each folder it goes to, and AGENTS.md names no Claude Code command without saying in plain words what it does.
+  - The README's table of what works in which agent matches the research note, where every row cites the tool's own documentation and the date checked, and says so where a claim was not checked.
+  - The maintainer's live check in each of the four tools is ticked, with the tool's version.
+- **Beginner start.**
+  - `init --guided` asks at most three questions, and none uses a kit term such as preset or module.
+  - The first session starts with the guided task's next step, inside the preset's SessionStart cap.
+  - `init` without `--guided`, scripted or not, behaves as before.
 - **Permissions and Superpowers.**
   - Permission presets never set `defaultMode` or `autoMode`.
   - Superpowers is installed only with explicit consent and recorded in config.
@@ -481,32 +525,41 @@ M9 adds three more things:
 | Linter configs                                        | `lint-configs.gif` | CI   | M3        |
 | Test guard                                            | `test-guard.gif`   | live | M4        |
 | Duplicate checker                                     | `duplicates.gif`   | live | M4        |
+| Prove it works                                        | `proof.gif`        | live | M4        |
 | Permission presets                                    | `permissions.gif`  | CI   | M5        |
 | Module toggles                                        | `modules.gif`      | CI   | M5        |
 | Works with Superpowers (refreshed: consented install) | `compose.gif`      | live | M5        |
+| Works with other coding agents                        | `adapters.gif`     | CI   | M7        |
+| Guided start (refreshed Quick start)                  | `guided.gif`       | CI   | M8        |
 
 ### Risks and mitigations
 
-| Risk                                                 | Mitigation                                                                          |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| diff3 marks adjacent-line edits as conflicts         | `excludeFalseConflicts`, small blocks, the resolve skill, `--conflict rej`          |
-| The test guard slows every stop or loops             | Runs only when code changed; respects `stop_hook_active`; timeout; full preset only |
-| Duplicate-checker false positives                    | Advisory only, top-3 matches, tuned threshold, fixture targets                      |
-| Generated linter configs clash with team conventions | Created only when none exists; otherwise a suggested diff is printed                |
-| Superpowers install fails or changes its command     | Consent first, a non-fatal failure, and the known-good version recorded             |
-| Benchmark cost and noise                             | Budget cap, fixed prompts, deterministic graders, variance published                |
-| Content heuristics flag text that is fine            | Advisory only, never an error; each finding says why; tuned on the doctor corpus    |
-| A guided fix writes text the user did not approve    | Diff first; written only after approval, via the transactional apply with a backup  |
+| Risk                                                                        | Mitigation                                                                                                                                     |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| diff3 marks adjacent-line edits as conflicts                                | `excludeFalseConflicts`, small blocks, the resolve skill, `--conflict rej`                                                                     |
+| The test guard slows every stop or loops                                    | Runs only when code changed; respects `stop_hook_active`; timeout; full preset only                                                            |
+| Duplicate-checker false positives                                           | Advisory only, top-3 matches, tuned threshold, fixture targets                                                                                 |
+| Generated linter configs clash with team conventions                        | Created only when none exists; otherwise a suggested diff is printed                                                                           |
+| Superpowers install fails or changes its command                            | Consent first, a non-fatal failure, and the known-good version recorded                                                                        |
+| Benchmark cost and noise                                                    | Budget cap, fixed prompts, deterministic graders, variance published                                                                           |
+| Content heuristics flag text that is fine                                   | Advisory only, never an error; each finding says why; tuned on the doctor corpus                                                               |
+| A guided fix writes text the user did not approve                           | Diff first; written only after approval, via the transactional apply with a backup                                                             |
+| Another tool changes what it reads, and the README claims more than is true | Every claim cites the tool's own documentation with the date checked; what was not checked is marked; the maintainer re-checks on each release |
+| A kit skill shows twice in a tool that reads both skill folders             | The second folder is written only for the agents the user names; the research note lists which tools read both                                 |
+| The proof report becomes a ritual, or the nudge annoys                      | At most one nudge per change set; the block asks for "not run" where nothing ran; the hook never judges whether a report is true               |
+| The guided start hides choices an expert wants                              | It is opt-in; plain `init` and every flag stay as they are                                                                                     |
+| The new items outgrow the size budgets                                      | Each states its tarball and always-on cost before it is built; where the room comes from is question G of the five additions                   |
 
 ---
 
 ## v0.3 — Distribution and public launch (L)
 
-**Goal.** This phase does four things:
+**Goal.** This phase does five things:
 
 - Ship the Claude Code plugin and marketplace from the same module sources.
 - Add ready-made agents, and offer Spec Kit with consent.
 - Make the design-system part of the pitch true through design-tokens lite.
+- Check a downloaded project before the user trusts it: what its hooks, skills and MCP servers would run, and how to turn on Claude Code's sandbox.
 - Launch publicly with benchmark evidence.
 
 **Why now.** v0.1 and v0.2 proved the project-side core with real users. A public launch needs:
@@ -515,6 +568,7 @@ M9 adds three more things:
 - a with-vs-without benchmark chart
 - the "compose, don't rebuild" story
 - the whole pitch true on launch day: architecture, decisions and design system
+- an answer for the people a launch brings, who clone a repository and open an agent in it. Claude Code's documentation tells them to read every `.claude/` folder and `.mcp.json` first; the safety check, which the owner moved here from v0.7 on 2026-12-28, does that reading for them.
 
 Figma's native DTCG export means design tokens can ship without waiting on unverified Figma MCP details.
 
@@ -552,11 +606,22 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 - [ ] feat(design): design-system module with `design.tokens.json`, a DESIGN.md with a managed token table, a file-based `/sync-design` v1, and a path-scoped design rule
 - [ ] feat(hooks): advisory hardcoded design-value hook (UI files only, 50 ms or less, never blocks)
 
-**M5: Benchmark launch run.**
+**M5: Safety check for downloaded projects** (moved from v0.7 on 2026-12-28).
+
+- [ ] feat(cli): `inspect <folder>`: a read-only, offline list of what a project's agent configuration would run or allow once the user trusts it
+  - It covers hooks, helper commands and the `env` block in every `.claude/` settings file, `.mcp.json` servers, skills and agents that register hooks, approve tools ahead of time or run a command when they load, and allow rules, permission modes and sandbox settings.
+  - Each finding gives file:line, what it is, why it matters and what to do. A file it cannot read fully is reported as not checked, never as clean.
+  - Files that let other agents run commands, such as `.cursor/hooks.json`, `.codex/hooks.json`, `.gemini/settings.json` and `.github/hooks/`, are listed by name for the user to read.
+- [ ] feat(cli): `inspect` says whether Claude Code's sandbox is on and prints how to turn it on
+  - It changes no setting. It says what the sandbox does not cover: hooks and local MCP servers run outside it, and Claude Code's documentation says it is not a security boundary, since a hostile repository can get around it.
+- [ ] test: hostile-project suite
+  - Nothing from the inspected folder runs or loads: no git, no project config, no project `node_modules`. Output is escaped, secrets are masked, and reads are capped and never follow a link out of the folder.
+
+**M6: Benchmark launch run.**
 
 - [ ] chore(bench): launch run with at least 4 scenarios × 2 arms × 10 runs and a gate check. Raw JSONL, methodology and negative results are published, and the chart goes in the README.
 
-**M6: Public launch.**
+**M7: Public launch.**
 
 - [ ] docs(readme): launch README with a hero GIF of 30 s or less, the benchmark chart, the Lightness table, "Works with Superpowers and Spec Kit" and an FAQ
 - [ ] chore: launch-week runbook and a rehearsed staged-publish hotfix path
@@ -572,6 +637,11 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 - **Agents.** They ship with explicit tool lists, and the agent-memory ADR is accepted.
 - **Spec Kit.** It is offered with consent and never silently passes `--force`.
 - **Design tokens.** `design.tokens.json` validates against the kit's DTCG 2025.10 schema, and `tokens import` normalises a Figma native export fixture.
+- **Safety check.**
+  - `inspect` starts no process, opens no connection and writes nothing.
+  - On a project that a test seeds with each risk, it reports every one at its file and line.
+  - A hook counts as the kit's own only when its file matches this version's bundle byte for byte. A file that only carries the kit's name is reported like any other.
+  - The README and `inspect --help` say to run it from outside the downloaded folder, since `npx` reads a folder's `.npmrc` and local packages.
 - **Demos.** Every item in the table below has its README section and GIF.
 - **Launch gate.**
   - At least 5 external installs have reported back from the soft launch.
@@ -588,17 +658,21 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 | Works with Spec Kit (refreshed)        | `compose.gif`           | live | M3        |
 | Design tokens                          | `design-tokens.gif`     | CI   | M4        |
 | Hardcoded design values                | `hardcoded.gif`         | live | M4        |
-| Benchmark chart and refreshed hero     | chart image, `init.gif` | CI   | M5–M6     |
+| Check a downloaded project             | `inspect.gif`           | CI   | M5        |
+| Benchmark chart and refreshed hero     | chart image, `init.gif` | CI   | M6–M7     |
 
 ### Risks and mitigations
 
-| Risk                                             | Mitigation                                                                    |
-| ------------------------------------------------ | ----------------------------------------------------------------------------- |
-| Plugin schema or validator drift                 | Validator in CI with a pinned CLI; no hooks in the plugin                     |
-| Benchmark results are weak or noisy              | The launch gate allows iterating; narrower claims; results published honestly |
-| HN dismisses it as "another CLAUDE.md generator" | Lead with doctor-on-any-repo, safe 3-way updates and measured results         |
-| Superpowers or Spec Kit commands change          | Runtime `--help` probes; known-good versions recorded                         |
-| Launch-day bugs on unusual repos                 | Design partners and the doctor corpus before launch; rehearsed hotfix path    |
+| Risk                                                      | Mitigation                                                                                                                                                             |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plugin schema or validator drift                          | Validator in CI with a pinned CLI; no hooks in the plugin                                                                                                              |
+| Benchmark results are weak or noisy                       | The launch gate allows iterating; narrower claims; results published honestly                                                                                          |
+| HN dismisses it as "another CLAUDE.md generator"          | Lead with doctor-on-any-repo, safe 3-way updates and measured results                                                                                                  |
+| Superpowers or Spec Kit commands change                   | Runtime `--help` probes; known-good versions recorded                                                                                                                  |
+| Launch-day bugs on unusual repos                          | Design partners and the doctor corpus before launch; rehearsed hotfix path                                                                                             |
+| The safety check itself reads a hostile repository        | It runs nothing from it, reads with caps and never through a link out of the folder, escapes all it prints and masks secrets; the security reviewer reviews every step |
+| `npx` reads the downloaded folder before the check starts | The README and the help say to run it from outside the folder with a path; the check warns when it was started inside                                                  |
+| "No findings" is read as "safe"                           | The report lists what it did not check (other tools' files, the code, the dependencies) and what the sandbox does not cover                                            |
 
 ---
 
@@ -817,6 +891,7 @@ There is one "Everyday skills" table listing every skill. The planned GIFs are o
   - [ ] feat(stats): token and cost tracker, weekly report, mistake patterns and time-saved estimate, kept local and labelled as estimates
 - **M3: Supply-chain and code checks.**
   - [ ] feat(doctor): npm audit / pip-audit when installed, a licence allowlist, PII-in-logs rules and performance-pattern rules. Each is optional and reports cleanly when its tool is missing.
+  - The safety check for downloaded projects, first planned for this phase, ships in v0.3 M5 (decided 2026-12-28).
 
 ### Exit criteria (Definition of Done)
 
@@ -857,7 +932,8 @@ There is one "Everyday skills" table listing every skill. The planned GIFs are o
 - **M3: Monorepos.**
   - [ ] feat(core): per-package detection, nested CLAUDE.md, per-package commands and `claudeMdExcludes`
 - **M4: Other AI tools.**
-  - [ ] feat(modules): Cursor, Copilot and Gemini pointer files generated from AGENTS.md
+  - The pointer files and shared skills moved to v0.2 M7 (decided 2026-12-28). What stays here needs each tool's hook behaviour checked in a live session first.
+  - [ ] feat(modules): guard and memory hooks for agents that have hooks of their own (Codex, Cursor, Copilot, Gemini CLI), one tool at a time
   - [ ] feat(cli): import `.cursorrules`, `.clinerules` and copilot-instructions, with confirmation
 - **M5: Design tools and integrations.**
   - [ ] feat(modules): Penpot, Sketch and Framer adapters, each after a research doc
@@ -881,7 +957,7 @@ There is one "Everyday skills" table listing every skill. The planned GIFs are o
 | Supported stacks (language packs) | `packs.gif`                                  | CI   | M1        |
 | Framework packs                   | `frameworks.gif`                             | CI   | M2        |
 | Monorepos                         | `monorepo.gif`                               | CI   | M3        |
-| Other AI tools                    | `adapters.gif`                               | CI   | M4        |
+| Guards in other AI tools          | `agent-hooks.gif`                            | live | M4        |
 | Migrating rules from other tools  | `migrate.gif`                                | CI   | M4        |
 | More design tools                 | `design-tools.gif`                           | live | M5        |
 | Screenshot compare                | `screenshot.gif`                             | live | M5        |
@@ -921,6 +997,7 @@ There is one "Everyday skills" table listing every skill. The planned GIFs are o
   - [ ] ci(release): switch to npm trusted publishing once npm/cli#9969 is fixed, then delete the token and require 2FA with tokens disallowed. If it is never fixed, staged publishing is documented as permanent.
 - **M3: Teams and sharing.**
   - [ ] feat(cli): shared team rules, a generated onboarding guide, shareable configs (`init --from` / `extends`, pinned by commit, with consent, following the trust model) and a templates gallery
+    - The onboarding guide is for a teammate who joins a project the kit already runs in. Its first step reuses the guided first task of v0.2 M8, which is for a newcomer who sets up a project of their own.
 - **M4: Hardening and 1.0.**
   - [ ] chore: close the external security review findings, publish the docs site and module authoring guide, and set the Node support policy (Node 22 is dropped only in a major release, after its 2027-04-30 EOL)
 
@@ -995,6 +1072,7 @@ All of these must hold:
 - At least 5 external installs have reported back from the soft launch.
 - 3-way update has shipped (v0.2).
 - Design-tokens lite has shipped.
+- The safety check for downloaded projects has shipped (v0.3 M5).
 - At least 2 benchmark scenarios improve with non-overlapping IQRs, using deterministic graders. Results are published either way.
 - The launch-week runbook and the hotfix path have been rehearsed.
 
@@ -1002,11 +1080,11 @@ All of these must hold:
 
 ## Feature coverage
 
-Every feature in handoff §6, mapped to the phase where it ships.
+Every feature in handoff §6, mapped to the phase where it ships. Rows marked New are features the owner added later.
 
 | #    | Feature                                                                | Phase                                                                                                             |
 | ---- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Core | Init CLI with stack detection and setup questions                      | v0.1                                                                                                              |
+| Core | Init CLI with stack detection and setup questions                      | v0.1; v0.2 (guided questions and a first task)                                                                    |
 | Core | CLAUDE.md with Karpathy principles + AGENTS.md                         | v0.1                                                                                                              |
 | Core | Living architecture map + `/update-map`                                | v0.1 (seeded map, skill); v0.5 (generated index, auto-refresh)                                                    |
 | Core | Code graph via MCP (opt-in)                                            | v0.5                                                                                                              |
@@ -1019,7 +1097,7 @@ Every feature in handoff §6, mapped to the phase where it ships.
 | 4    | Glossary of project terms                                              | v0.1 (medium, full)                                                                                               |
 | 5    | Duplicate checker                                                      | v0.2                                                                                                              |
 | 6    | Auto lint + format on every edit                                       | v0.1 (medium, full)                                                                                               |
-| 7    | Test guard                                                             | v0.1 (stop check, full preset); v0.2 (full test guard)                                                            |
+| 7    | Test guard                                                             | v0.1 (stop check, full preset); v0.2 (full test guard, proof report)                                              |
 | 8    | Code reviewer agent                                                    | v0.3                                                                                                              |
 | 9    | Secret/API-key blocker                                                 | v0.1                                                                                                              |
 | 10   | Figma sync                                                             | v0.3 (native DTCG export import); v0.4 (live MCP)                                                                 |
@@ -1030,11 +1108,11 @@ Every feature in handoff §6, mapped to the phase where it ships.
 | 15   | Local dashboard                                                        | v0.7                                                                                                              |
 | 16   | Stale file alerts                                                      | v0.2                                                                                                              |
 | 17   | Auto stack detection                                                   | v0.1                                                                                                              |
-| 18   | Works with Cursor, Codex, Gemini, Copilot                              | v0.1 (AGENTS.md); v0.8 (tool adapters)                                                                            |
+| 18   | Works with Cursor, Codex, Gemini, Copilot                              | v0.1 (AGENTS.md); v0.2 (Gemini CLI pointer, shared skills, tested support list); v0.8 (hooks, rule imports)       |
 | 19   | Safe updates                                                           | v0.1 (never overwrite, sidecars); v0.2 (3-way merge)                                                              |
 | 20   | Presets small / medium / full                                          | v0.1; full grows in v0.2                                                                                          |
 | 21   | Shared team rules                                                      | v0.3 (team marketplace settings); v1.0                                                                            |
-| 22   | Auto onboarding guide                                                  | v1.0                                                                                                              |
+| 22   | Auto onboarding guide                                                  | v0.2 (guided first task for a newcomer); v1.0 (generated guide for a team)                                        |
 | 23   | Cost/token tracker                                                     | v0.7 (after a data-source spike)                                                                                  |
 | 24   | Templates gallery                                                      | v1.0                                                                                                              |
 | 25   | Benchmark results                                                      | v0.2 (harness); v0.3 (published)                                                                                  |
@@ -1070,7 +1148,7 @@ Every feature in handoff §6, mapped to the phase where it ships.
 | 55   | Animation rules                                                        | v0.4                                                                                                              |
 | 56   | Icon/image rules                                                       | v0.4                                                                                                              |
 | 57   | UX writing rules                                                       | v0.4                                                                                                              |
-| 58   | Dangerous command blocker                                              | v0.1                                                                                                              |
+| 58   | Dangerous command blocker                                              | v0.1 (with fewer prompts for harmless commands)                                                                   |
 | 59   | Permission presets                                                     | v0.2                                                                                                              |
 | 60   | Vulnerability scan                                                     | v0.7                                                                                                              |
 | 61   | Privacy check                                                          | v0.7                                                                                                              |
@@ -1102,10 +1180,40 @@ Every feature in handoff §6, mapped to the phase where it ships.
 | 87   | Module/plugin marketplace                                              | Backlog (needs the v1.0 module API and trust model)                                                               |
 | 88   | Shareable configs                                                      | v1.0                                                                                                              |
 | 89   | Rule voting                                                            | Backlog                                                                                                           |
+| New  | "Prove it works" report before a task is called done                   | v0.2                                                                                                              |
+| New  | Beginner start: plain questions and a guided first task                | v0.2                                                                                                              |
+| New  | Safety check for downloaded projects                                   | v0.3                                                                                                              |
 
 ---
 
 ## Decisions and open questions
+
+### Five additions (2026-12-28)
+
+The owner approved five additions and their phases on 2026-12-28:
+
+1. Fewer guard prompts for plainly harmless commands, in 0.1.0 (v0.1 M4).
+2. A "prove it works" report, the headline of v0.2 beside its quality hooks (v0.2 M4).
+3. Support for every coding agent, not only Claude Code, moved from v0.8 M4 to v0.2 (v0.2 M7).
+4. A beginner start, new in v0.2 (v0.2 M8). v1.0 M3's onboarding guide builds on it.
+5. A safety check for downloaded projects, moved from v0.7 to v0.3, before the public launch (v0.3 M5).
+
+Why: archkeeper should be useful to everyone who starts with coding agents today, not only to people who already know Claude Code.
+
+- 0.1.0 still comes first, and only the first addition joins it.
+- The lightness budgets hold (ADR-0017). Each item states its tarball and always-on context cost before it is built.
+- The milestones give each addition's smallest useful version. That scope is the plan's proposal, not yet the owner's decision: in v0.2 the hooks stay with Claude Code and the proof hook never judges whether a report is true, and in v0.3 the safety check reads and reports but changes no setting.
+- In v0.3 the launch run and the public launch are now M6 and M7. Question C keeps "v0.3 M6": its answer is needed before the launch run is paid for.
+
+Questions these additions raise, each with the plan's proposal:
+
+| #   | Question                                                                                                                                                                  | Proposed                                                                                                                                                                                                           | Needed by         |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
+| G   | Size: 0.1.0 is expected to leave 3 to 8 kB of the tarball's 300 kB, and the four later additions need about 16 kB before the rest of v0.2. Where does the room come from? | Minify `dist/main.mjs` with names kept, which measured 17.6 kB smaller on 2026-12-28, and keep the cap. That file is never written into a user's project; hook bundles stay readable. An ADR-0017 note records it. | v0.2, first merge |
+| H   | Other agents: may `init` set up a project with no `.claude/` files, for someone who does not use Claude Code?                                                             | Not in v0.2. Claude Code stays the base, and other agents share its AGENTS.md, feature memory and skills.                                                                                                          | v0.2 M7           |
+| I   | Other agents: which of Codex, Cursor, Copilot and Gemini CLI can the owner run for the live check?                                                                        | The README says "tested" only for those, and "per its documentation" for the rest.                                                                                                                                 | v0.2 M7           |
+| J   | Proof: in every preset, at about 105 always-on tokens (small would be at about 1,230 of 1,500), with its Stop hook as a bundle of its own?                                | Yes if G gives the room. Otherwise the hook's logic joins the memory-stop bundle.                                                                                                                                  | v0.2 M4           |
+| K   | Safety check: a command of its own, `inspect`, or a mode of `doctor`? May a later version turn the sandbox on, not only print how?                                        | Its own command, run from outside the folder, and print-only in v0.3.                                                                                                                                              | v0.3 M5           |
 
 ### Resolved
 
@@ -1151,6 +1259,8 @@ Every feature in handoff §6, mapped to the phase where it ships.
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Before the first release (v0.1 M9)                           | Run `npm login` and enable 2FA on the npm account. Approve each staged publish with `npm stage approve <id>`.                                  |
 | v0.1 M9                                                      | Create a "Read and write (stage only)" npm token, saved as the `NPM_STAGE_TOKEN` repo secret, with a 90-day expiry.                            |
+| v0.2 M4                                                      | Record the live `proof.gif` in a real Claude Code session.                                                                                     |
+| v0.2 M7                                                      | Run the live check in each of Codex, Cursor, Copilot and Gemini CLI the owner uses, and note each tool's version.                              |
 | v0.3 launch (repo at least 14 days old with ongoing commits) | Submit to awesome-claude-code through its web issue form (a human must submit; no PRs; one-line description, no emojis).                       |
 | v0.3 launch                                                  | Post Show HN, r/ClaudeAI, X and the launch blog post.                                                                                          |
 | v0.3 or later (optional)                                     | Submit the plugin to Anthropic's directory at claude.ai/directory/manage (needs a paid claude.ai plan).                                        |
