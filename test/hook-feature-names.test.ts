@@ -1,7 +1,9 @@
+import { symlinkSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import { activeFeature } from '../src/hooks/runtime/memory/active-feature.js';
-import { tempDir, writeFiles } from './helpers.js';
+import { canSymlink, tempDir, writeFiles } from './helpers.js';
 import { memoryText } from './hook-helpers.js';
 
 const POINTER = `${BRAND.stateDir}/local/active-feature`;
@@ -105,5 +107,21 @@ describe('the feature names the memory hooks take (#45)', () => {
       expect(found(dir)).toEqual(['login', 'other']);
       expect(performance.now() - start).toBeLessThan(1_000);
     }
+  });
+});
+
+describe.skipIf(!canSymlink())('the pointer and symlinks inside the project (ADR-0015)', () => {
+  it('refuses a feature folder that is a symlink, as the scan does', () => {
+    const dir = pointingAt('linked', { 'notes/linked/MEMORY.md': memoryText() });
+    symlinkSync(path.join(dir, 'notes/linked'), path.join(dir, 'docs/features/linked'), 'dir');
+    expect(found(dir)).toEqual(['login', 'other']);
+  });
+
+  it('refuses a docs/features that is a symlink, as the scan does', () => {
+    const dir = tempDir();
+    writeFiles(dir, { 'notes/login/MEMORY.md': memoryText(), 'docs/README.md': 'Docs.\n' });
+    writeFiles(dir, { [IGNORE_ALL]: '*\n', [POINTER]: 'login\n' });
+    symlinkSync(path.join(dir, 'notes'), path.join(dir, 'docs/features'), 'dir');
+    expect(found(dir)).toEqual([]);
   });
 });
