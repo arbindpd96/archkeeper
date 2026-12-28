@@ -1,0 +1,103 @@
+name: Benchmark
+
+# Runs the with-versus-without harness (ADR-0018), only when a person starts it. The dry job plays recorded
+# sessions without a key. The live job costs money: it reads the key from the `benchmark` environment, where the
+# owner can require an approval, and hands it to one step.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: dry plays recorded sessions; live starts Claude Code and costs money
+        type: choice
+        options: [dry, live]
+        default: dry
+      runs:
+        description: Runs per scenario and arm
+        default: '1'
+      cap_usd:
+        description: Live only. No run starts that might take the total past this many US dollars
+        default: '5'
+      per_run_usd:
+        description: Live only. The most one run may spend, at most half of the cap
+        default: '1'
+      model:
+        description: Live only. The full model name
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  HUSKY: 0
+
+jobs:
+  dry:
+    name: Dry run
+    if: inputs.mode == 'dry'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - name: Play the recorded sessions
+        env:
+          RUNS: ${{ inputs.runs }}
+        run: npm run bench -- --runs "$RUNS" --out "$RUNNER_TEMP/results.jsonl"
+      - name: Scan the results for secrets
+        run: npm run bench -- check "$RUNNER_TEMP/results.jsonl"
+
+  live:
+    name: Live run
+    if: inputs.mode == 'live'
+    runs-on: ubuntu-latest
+    environment: benchmark
+    timeout-minutes: 350
+    env:
+      CLAUDE_VERSION: 2.1.358
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - name: Install the pinned Claude Code
+        run: |
+          npm install --global "@anthropic-ai/claude-code@$CLAUDE_VERSION"
+          claude --version
+      - name: Run the benchmark
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.BENCH_ANTHROPIC_API_KEY }}
+          RUNS: ${{ inputs.runs }}
+          CAP_USD: ${{ inputs.cap_usd }}
+          PER_RUN_USD: ${{ inputs.per_run_usd }}
+          MODEL: ${{ inputs.model }}
+        run: >-
+          npm run bench -- --live --runs "$RUNS" --cap-usd "$CAP_USD" --per-run-usd "$PER_RUN_USD"
+          --model "$MODEL" --claude-version "$CLAUDE_VERSION" --out "$RUNNER_TEMP/results.jsonl"
+      # A run that failed or was cut short still cost money, so its results are kept once the scan passes.
+      - name: Scan the results for secrets
+        id: scan
+        if: ${{ !cancelled() }}
+        run: npm run bench -- check "$RUNNER_TEMP/results.jsonl"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.scan.outcome == 'success' }}
+        with:
+          name: benchmark-results
+          path: ${{ runner.temp }}/results.jsonl
+          if-no-files-found: error
+          retention-days: 90
