@@ -218,9 +218,9 @@ describe('doctorView writes', () => {
     const source = readFileSync(path.resolve(import.meta.dirname, `../src/cli/${name}.ts`), 'utf8');
     const [, imported = ''] = /import \{([^}]*)\} from 'node:fs'/.exec(source) ?? [];
     const names = imported.split(',').map((one) => one.trim());
-    expect(names.filter((one) => !['', 'readdirSync', 'type Stats', 'type Dirent'].includes(one))).toEqual(
-      [],
-    );
+    expect(
+      names.filter((one) => !['', 'readdirSync', 'statSync', 'type Stats', 'type Dirent'].includes(one)),
+    ).toEqual([]);
     expect(source).not.toMatch(/node:child_process|node:fs\/promises|import\(|require\(/);
   });
 

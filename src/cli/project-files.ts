@@ -117,13 +117,18 @@ export function confinedPath(rootReal: string, relative: string, source: string)
 
 /**
  * Reads the bytes of a regular file without following a symlink or waiting on a FIFO, or returns undefined when
- * what it opens is not a regular file, such as a FIFO swapped in after an lstat, or holds over `maxBytes`.
+ * what it opens is not a regular file, such as a FIFO swapped in after an lstat, holds over `maxBytes`,
+ * or is not one the caller `accepts` by the status of the opened file.
  */
-export function readFileBytes(absolute: string, maxBytes = Infinity): Buffer | undefined {
+export function readFileBytes(
+  absolute: string,
+  maxBytes = Infinity,
+  accepts: (opened: Stats) => boolean = () => true,
+): Buffer | undefined {
   const descriptor = openSync(absolute, SAFE_READ);
   try {
     const stats = fstatSync(descriptor);
-    return stats.isFile() && stats.size <= maxBytes ? readFileSync(descriptor) : undefined;
+    return stats.isFile() && stats.size <= maxBytes && accepts(stats) ? readFileSync(descriptor) : undefined;
   } finally {
     closeSync(descriptor);
   }

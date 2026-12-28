@@ -1,3 +1,4 @@
+import { type Stats, statSync } from 'node:fs';
 import path from 'node:path';
 import type {
   FolderAbove,
@@ -8,7 +9,7 @@ import type {
   RealPath,
 } from '../core/doctor/view.js';
 import { MEMORY_FILE_BYTES } from '../core/memory-imports.js';
-import { isInside, realOrUndefined } from '../hooks/runtime/project.js';
+import { realOrUndefined } from '../hooks/runtime/project.js';
 import { type Lookup, lookupIn } from './doctor-lookup.js';
 import { type AskIgnored, ignoreAsker, walkProject } from './doctor-walk.js';
 import { lstatOrUndefined, readFileBytes, STRICT_UTF8 } from './project-files.js';
@@ -17,20 +18,44 @@ import { foldersAbove } from './project-view.js';
 const MEMORY_FILES: ReadonlySet<string> = new Set(['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md']);
 const MAX_ENTRIES = 50_000;
 
-/** The user's home folder and Claude Code user folder, as real paths. */
+/** The user's home folder and Claude Code user folder, by real path and by {@link identityOf}. */
 interface PrivateFolders {
-  readonly home: string;
-  readonly user: string;
+  readonly home: ReadonlySet<string>;
+  readonly user: ReadonlySet<string>;
+  /** Both folders and every folder above the home folder. */
+  readonly closed: ReadonlySet<string>;
+}
+
+// The device and inode of a folder, since two real paths can name one: macOS shows /Users under /System/Volumes/Data.
+function identityOf(folder: string): string {
+  const stats = attempt(() => statSync(folder, { bigint: true }));
+  return stats === undefined ? folder : `${String(stats.dev)}:${String(stats.ino)}`;
+}
+
+function namesOf(folder: string): string[] {
+  return [folder, identityOf(folder)];
+}
+
+function isOneOf(folder: string, known: ReadonlySet<string>): boolean {
+  return namesOf(folder).some((name) => known.has(name));
+}
+
+function withFoldersAbove(folder: string): string[] {
+  const parent = path.dirname(folder);
+  return parent === folder ? [folder] : [folder, ...withFoldersAbove(parent)];
 }
 
 function privateFolders(home: string): PrivateFolders {
   const real = realOrUndefined(home) ?? path.resolve(home);
-  return { home: real, user: realOrUndefined(path.join(home, '.claude')) ?? path.join(real, '.claude') };
+  const user = realOrUndefined(path.join(home, '.claude')) ?? path.join(real, '.claude');
+  const closed = [user, ...withFoldersAbove(real)].flatMap(namesOf);
+  return { home: new Set(namesOf(real)), user: new Set(namesOf(user)), closed: new Set(closed) };
 }
 
-// The home folder, a folder above it, or the Claude Code user folder: nothing is read from a view of one.
-function isPrivate(root: string, { home, user }: PrivateFolders): boolean {
-  return isInside(root, home) || root === user;
+// Where ~/.claude is a link into a dotfiles repository, that repository's folder holds the user's own files.
+function isPersonal(root: string, file: string, { user }: PrivateFolders): boolean {
+  const folders = withFoldersAbove(path.dirname(file));
+  return folders.slice(0, folders.indexOf(root)).some((folder) => isOneOf(folder, user));
 }
 
 function attempt<T>(read: () => T | undefined): T | undefined {
@@ -43,6 +68,12 @@ function attempt<T>(read: () => T | undefined): T | undefined {
 
 function relativeTo(root: string, absolute: string): string {
   return path.relative(root, absolute).split(path.sep).join('/');
+}
+
+// Whether the path still leads to the file that was opened, and not through a folder swapped for a link meanwhile.
+function stillAt(real: string, opened: Stats): boolean {
+  const now = lstatOrUndefined(real);
+  return now?.ino === opened.ino && now.dev === opened.dev && realOrUndefined(real) === real;
 }
 
 function realPath(root: string, lookup: Lookup, relative: string): RealPath {
@@ -60,14 +91,12 @@ function folderView(
   const readable = (file: string): string | undefined => {
     if (!serves(file)) return undefined;
     const { kind, real } = lookup.locate(file);
-    // Where ~/.claude is a link into a dotfiles repository, that repository's folder holds the user's own files.
-    const personal = isInside(folders.user, real) && !isInside(folders.user, root);
-    return kind === 'file' && !personal ? real : undefined;
+    return kind === 'file' && !isPersonal(root, real, folders) ? real : undefined;
   };
   const bytes = (file: string): Uint8Array | undefined => {
     const real = readable(file);
     if (real === undefined) return undefined;
-    return attempt(() => readFileBytes(real, MEMORY_FILE_BYTES));
+    return attempt(() => readFileBytes(real, MEMORY_FILE_BYTES, (opened) => stillAt(real, opened)));
   };
   return {
     list: (folder) => {
@@ -88,16 +117,16 @@ function folderView(
   };
 }
 
-// Every folder above a private one is above the home folder too.
+// Every folder above a private one is above the home folder too, by whichever real path the project was reached.
 function foldersOver(rootReal: string, folders: PrivateFolders): FolderAbove[] {
   let closed = false;
   return foldersAbove(rootReal).map((folder) => {
-    closed ||= isPrivate(folder, folders);
+    closed ||= isOneOf(folder, folders.closed);
     const serves = closed ? () => false : (file: string) => MEMORY_FILES.has(file);
     return {
       ...folderView(folder, lookupIn(folder), folders, serves),
       project: relativeTo(folder, rootReal),
-      home: folder === folders.home,
+      home: isOneOf(folder, folders.home),
     };
   });
 }
@@ -136,7 +165,7 @@ function sortedOut(
 export function doctorView(rootReal: string, home: string, maxEntries = MAX_ENTRIES): MemoryView {
   const folders = privateFolders(home);
   const lookup = lookupIn(rootReal);
-  const closed = isPrivate(rootReal, folders);
+  const closed = isOneOf(rootReal, folders.closed);
   let asker: AskIgnored | undefined;
   let walked: ProjectWalk | undefined;
   const ask: AskIgnored = (paths) => {

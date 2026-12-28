@@ -28,6 +28,8 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 - 2026-12-27 (S2 reviews): `ignored` gives three sets, `ignored`, `inSubmodule` and `unanswered`, and no longer all or nothing. Why: a submodule's file is shared, so its finding is not `(local)`, and one path git refuses must not cost the others their answers. A view asks git through one asker with 5 seconds in all.
 - 2026-12-27 (S2 security review): git is not asked where `core.worktree` names another folder or `.git/info/exclude` is a link, found with one `git rev-parse`, so that no home file becomes ignore rules. This is the one git command beside `config` and `check-ignore`.
 - 2026-12-27 (S2 security review): a path with a NUL or of over 4,096 characters is missing, before any lookup, and unanswered.
+- 2026-12-27 (S2 security review): the home folder, `~/.claude` and the folders above them are known by device and inode as well as by real path, since macOS gives each folder of the data volume a second real path under `/System/Volumes/Data`.
+- 2026-12-27 (S2 security review): after opening a file the view checks that its path still leads to that same file with no link on the way, so a folder swapped for a link meanwhile gives no text.
 
 ## Done
 
@@ -37,7 +39,9 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 
 - [x] S1 review fixes (0b1fe33): `FolderAbove.home`, `FolderView.listing`, `ProjectWalk.unread`, an import's `offset`, and no import given another's place.
 
-- [x] S2: `doctorView(rootReal, home)` in `src/cli/doctor-view.ts`, with `doctor-lookup.ts` and `doctor-walk.ts` (the commit that adds this line). Nothing in the CLI imports it before S6, so the tarball does not show its size yet.
+- [x] S2: `doctorView(rootReal, home)` in `src/cli/doctor-view.ts`, with `doctor-lookup.ts` and `doctor-walk.ts` (ecea006). Nothing in the CLI imports it before S6, so the tarball does not show its size yet.
+
+- [x] S2 review fixes: git from no `node_modules` or enclosing repository (8f43d1d), ignore answers path by path, and the home folder by inode with files checked once open.
 
 ## Next step
 

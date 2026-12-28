@@ -1,10 +1,12 @@
-import { mkdirSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, realpathSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { doctorView } from '../src/cli/doctor-view.js';
 import { canSymlink, realTemp, writeFiles } from './helpers.js';
 
 const linksWork = canSymlink();
+// macOS shows every folder of the data volume under this one too, each by a real path of its own.
+const ALIAS = '/System/Volumes/Data';
 
 describe('doctorView above the project', () => {
   const MEMORY = { 'CLAUDE.md': 'top\n', '.claude/CLAUDE.md': 'inner\n', 'CLAUDE.local.md': 'own\n' };
@@ -66,6 +68,18 @@ describe('doctorView above the project', () => {
     const [dot] = doctorView(path.join(home, 'dot/app'), home).above();
     expect(dot?.read('CLAUDE.md')).toBe('repo\n');
     expect(dot?.read('.claude/CLAUDE.md')).toBeUndefined();
+  });
+
+  it.skipIf(!existsSync(ALIAS))('knows the home folder by another real path', () => {
+    const home = realTemp({ ...MEMORY, 'code/app/CLAUDE.md': 'app\n' });
+    mkdirSync(path.join(home, '.git'));
+    const alias = path.join(ALIAS, home);
+    expect(realpathSync.native(alias)).toBe(alias);
+    const [code, top, ...over] = doctorView(path.join(alias, 'code/app'), home).above();
+    expect([code?.home, top?.home, over]).toEqual([false, true, []]);
+    expect(Object.keys(MEMORY).map((file) => top?.read(file))).toEqual([undefined, undefined, undefined]);
+    expect(doctorView(alias, home).read('CLAUDE.md')).toBeUndefined();
+    expect(doctorView(path.join(alias, '.claude'), home).read('CLAUDE.md')).toBeUndefined();
   });
 
   it.each([
