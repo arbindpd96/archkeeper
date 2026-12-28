@@ -4,7 +4,7 @@ import { entryKey } from '../json-keys.js';
 import { lenientRoot } from '../json.js';
 import type { BlockEntry } from '../lock.js';
 import { skillProblems } from '../skill-rules.js';
-import { shown } from './fix-text.js';
+import { named, shown } from './fix-text.js';
 import type { Found, Install } from './install.js';
 import { kitBlocks, UPDATE } from './kit-fix.js';
 
@@ -15,13 +15,11 @@ interface Drift {
   readonly edited: readonly string[];
 }
 
-const NAMED = 3;
-
 function driftOf(path: string, entries: Iterable<readonly [string, boolean | undefined]>): Drift {
   const all = [...entries];
-  const named = (state: boolean | undefined): string[] =>
+  const those = (state: boolean | undefined): string[] =>
     all.filter(([, same]) => same === state).map(([name]) => name);
-  return { path, gone: named(undefined), edited: named(false) };
+  return { path, gone: those(undefined), edited: those(false) };
 }
 
 /** Whether text is what the kit wrote or offered, or undefined when it is gone. */
@@ -30,8 +28,9 @@ function isKits({ base, pending }: BlockEntry, hash: string | undefined): boolea
   return hash === undefined ? undefined : hash === base || hash === pending;
 }
 
-function fileDrift({ lock, state }: Install): Drift[] {
-  return [...lock.files].map(([path, entry]) => {
+function fileDrift({ lock, state, tree }: Install): Drift[] {
+  const written = [...lock.files].filter(([path]) => tree.has(path));
+  return written.map(([path, entry]) => {
     const found = state(path);
     if (found === undefined) return driftOf(path, [['', isKits(entry, undefined)]]);
     if (entry.strategy === 'create-only') return driftOf(path, []);
@@ -74,11 +73,6 @@ function jsonDrift({ lock, state, gaps, tree }: Install): Drift[] {
   });
 }
 
-function names(entries: readonly string[]): string {
-  const more = entries.length > NAMED ? ` and ${String(entries.length - NAMED)} more` : '';
-  return entries.slice(0, NAMED).map(shown).join(', ') + more;
-}
-
 function gone(file: string, entries: readonly string[]): Found {
   const whole = entries[0] === '';
   return {
@@ -88,7 +82,7 @@ function gone(file: string, entries: readonly string[]): Found {
     line: null,
     problem: whole
       ? 'the lock lists this file, but it is gone.'
-      : `the lock lists ${names(entries)}, but this file no longer holds that.`,
+      : `the lock lists ${named(entries)}, but this file no longer holds that.`,
     why: 'the lock and the project disagree until update has recorded the removal.',
     fix: `run ${UPDATE} to record that you removed it, or ${UPDATE} --restore ${shown(file)} to put it back.`,
   };
@@ -102,12 +96,12 @@ function kitVersionFix({ tree }: Install, file: string, entries: readonly string
   const isBlock = kit?.blockId !== undefined;
   if (!isBlock && kit?.keys === undefined) return `to take the kit's version, delete yours and ${restore}`;
   if (entries[0] === '') return `for the kit's part, make it a regular text file again and ${restore}`;
-  const what = `${isBlock ? 'block' : 'entry'} ${names(entries)}${isBlock ? ', markers included,' : ''}`;
+  const what = `${isBlock ? 'block' : 'entry'} ${named(entries)}${isBlock ? ', markers included,' : ''}`;
   return `to take the kit's version, delete only the ${what} and ${restore}`;
 }
 
 function edited(install: Install, file: string, entries: readonly string[]): Found {
-  const what = entries[0] === '' ? 'this file' : names(entries);
+  const what = entries[0] === '' ? 'this file' : named(entries);
   return {
     id: 'INS-05',
     severity: 'info',
@@ -135,7 +129,7 @@ function unowned({ lock, ownable }: Install, lockFile: string): Found[] {
       severity: 'info',
       file: lockFile,
       line: null,
-      problem: `the lock lists ${names(strange)}, which no module of this kit writes, so doctor did not check it.`,
+      problem: `the lock lists ${named(strange)}, which no module of this kit writes, so doctor did not check it.`,
       why: 'another version of the kit may have written it, or someone changed the lock by hand.',
       fix: 'compare lock.json with its history in git.',
     },

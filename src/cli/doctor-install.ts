@@ -2,7 +2,7 @@ import path from 'node:path';
 import { configPath } from '../core/config.js';
 import { driftFindings, skillFindings } from '../core/doctor/drift-checks.js';
 import type { DoctorFinding } from '../core/doctor/finding.js';
-import { shown } from '../core/doctor/fix-text.js';
+import { named, shown } from '../core/doctor/fix-text.js';
 import { hookFindings, registeredHooks } from '../core/doctor/hook-checks.js';
 import { isPrivatePath } from '../core/doctor/import-target.js';
 import type { Found, Install } from '../core/doctor/install.js';
@@ -19,6 +19,7 @@ import { withStateBlock } from '../core/plan.js';
 import { repositoryRoot } from '../hooks/runtime/git.js';
 import { baseFolder } from './blob-store.js';
 import type { Session } from './context.js';
+import { failure, lockFinding } from './doctor-failure.js';
 import { claudeFindings, nodeFindings, type Programs } from './doctor-programs.js';
 import { blobNames, readProjectLock } from './install.js';
 import { lstatOrUndefined, readConfined } from './project-files.js';
@@ -62,22 +63,6 @@ function quietRun(session: Session, { root, rootReal }: InstallPlace): UpdateRun
   };
 }
 
-function lockFinding(file: string, severity: Found['severity'], problem: string, fix: string): Found {
-  const why = 'until then doctor cannot compare the install with the kit, its hooks included.';
-  return { id: 'INS-03', severity, file, line: null, problem, why, fix };
-}
-
-function failure(error: unknown): Found {
-  if (!(error instanceof ArchkeeperError)) throw error;
-  const { file, location, hint, message } = error;
-  const start = `${file}: ${location === '' ? '' : `${location}: `}`.length;
-  const problem = shown(message.slice(start, message.indexOf('\nTry: ')));
-  const line = /^line (\d+)/.exec(location)?.[1];
-  const where = location === '' || line !== undefined ? '' : `${shown(location)} `;
-  const found = lockFinding(file, 'error', `${where}${problem}.`, `${shown(hint)}.`);
-  return { ...found, line: line === undefined ? null : Number(line) };
-}
-
 function stateAt(rootReal: string): Install['state'] {
   return (file) => {
     try {
@@ -89,21 +74,29 @@ function stateAt(rootReal: string): Install['state'] {
   };
 }
 
-// INS-04: what update would do, one line for all of it, since a project may change what the kit writes every day.
+// INS-04: what update would do, one line for all of it. Update rewrites only text that is as the lock says the kit
+// wrote it; where the lock names this very version, someone may have changed that text and the lock (ADR-0014).
 function updateFindings(lock: Lock, planned: UpdatePlanned, { kit, brand }: UpdateRun): Found[] {
   const { version } = lock.kit;
   const running = kit.version;
   const count = planned.written.length;
   if (count === 0 && version === running) return [];
-  const older = version === running ? '' : `version ${version} wrote this install, and this is ${running}; `;
+  const inLock = (file: string): boolean =>
+    [lock.files, lock.blocks, lock.json].some((kind) => kind.has(file));
+  const rewritten = planned.written.filter(inLock);
+  const others = planned.written.filter((file) => !inLock(file));
+  const isSame = version === running;
+  const older = isSame ? '' : `version ${shown(version)} wrote this install, and this is ${running}; `;
+  const paths = count === 0 ? '' : `: ${named([...rewritten, ...others])}`;
+  const why = 'the kit, its config or what it found in the project changed since the last update';
   return [
     {
       id: 'INS-04',
-      severity: 'info',
+      severity: isSame && rewritten.length > 0 ? 'warn' : 'info',
       file: lockFilePath(brand),
       line: null,
-      problem: `${older}update would change ${String(count)} ${count === 1 ? 'path' : 'paths'}.`,
-      why: 'the kit, its config or what it found in the project changed since the last update.',
+      problem: `${older}update would change ${String(count)} ${count === 1 ? 'path' : 'paths'}${paths}.`,
+      why: isSame ? `${why}, or someone changed the kit's text and the lock with it.` : `${why}.`,
       fix: `run ${UPDATE} --dry-run to see the changes, then ${UPDATE}.`,
     },
   ];
@@ -139,7 +132,10 @@ function blobFindings(rootReal: string, lock: Lock, run: UpdateRun): Found[] {
       line: null,
       problem: `${count} ${bad.length === 1 ? 'is' : 'are'} missing or not what the name says.`,
       why: 'the kit compares your files with these copies to tell your changes from its own.',
-      fix: `restore ${folder}/ from git, and commit it if it was never committed.`,
+      fix:
+        broken === undefined
+          ? `restore ${folder}/ from git, or run ${UPDATE} if git has no copy, and commit it.`
+          : `restore it from git, or delete it and run ${UPDATE} if git has no good copy.`,
     },
   ];
 }
@@ -155,7 +151,7 @@ function safetyFindings(planned: UpdatePlanned, { gaps }: Install, run: UpdateRu
   }
   return gaps.map((gap) => {
     const [problem, fix] = gapWords(gap, run.brand);
-    const words = { problem: `${problem}.`, why, fix: `${fix}.` };
+    const words = { problem: `${problem}.`, why, fix: `${fix.replaceAll('run update', `run ${UPDATE}`)}.` };
     return { id: 'INS-10', severity: 'warn', file: SETTINGS_FILE, line: null, ...words };
   });
 }
@@ -198,11 +194,12 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
 }
 
 function kitFindings(run: UpdateRun, place: InstallPlace): { found: Found[]; lock: Lock | undefined } {
+  const { rootReal } = place;
   let lock: Lock | undefined;
   try {
-    const { reading } = stateFolder(place.rootReal, run.brand);
+    const { reading } = stateFolder(rootReal, run.brand);
     const file = lockFilePath(reading);
-    const { read } = readProjectLock(place.rootReal, run.kit, reading);
+    const { read } = readProjectLock(rootReal, run.kit, reading);
     if (read?.conflicted === true) {
       const problem = 'git left conflict markers in the lock.';
       const fix = `run ${UPDATE}, which rebuilds the lock from both sides, and commit it.`;
@@ -218,7 +215,7 @@ function kitFindings(run: UpdateRun, place: InstallPlace): { found: Found[]; loc
     const found = comparedFindings(run, place, lock ?? emptyLock(run.kit));
     return { found: lock === undefined ? [none, ...found] : found, lock };
   } catch (error) {
-    return { found: [failure(error)], lock };
+    return { found: [failure(error, rootReal, lockFilePath(run.brand))], lock };
   }
 }
 
