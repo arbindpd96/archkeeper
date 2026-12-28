@@ -47,7 +47,7 @@ Do the steps in this order, in one session unless a step says otherwise.
 7. **The next step survives compaction.** Write a sentence of your own under **Next step** in the feature's `MEMORY.md`, run `/compact`, then ask: "What do we do next?" The first reply gives that sentence, without Claude opening the file first.
 8. **`/why` cites its source.** Run `/why vitest`. The answer cites `docs/adr/0001-run-tests-with-vitest.md` with a line number.
 9. **`/update-map` edits the map.** Ask Claude to create `src/format/date.ts` with one function, then run `/update-map`. `docs/architecture.md` gains a row for `src/format/`, and the text around it is unchanged.
-10. **`doctor` agrees.** In another terminal, run `node "$kit" doctor`. It reports no error and exits 0.
+10. **`doctor` agrees.** In another terminal, run `node "$kit" doctor` in the project folder. Its last line starts with `Found 0 errors`, and it exits 0 (`echo $?`). A note with the ID MEM-13, which estimates the size of the memory files, is always there. Read any warning: it must be about something you or Claude changed in the steps above.
 
 ## Check that files reported as not loading do not load
 
@@ -69,7 +69,15 @@ node "$kit" doctor
 claude
 ```
 
-1. `doctor` exits 1. It reports `docs/live/index.md:1` (MEM-01, the file is missing), `docs/live/index.md:3` (MEM-03, an import in a code span), `docs/live/hop4.md:1` (MEM-05, the fifth hop) and `CLAUDE.md` (MEM-09, nothing imports `.claude/AGENTS.md`).
+1. `doctor` exits 1. Beside anything it said of the first copy, it reports these, each with its ID in brackets:
+
+   | Place                  | ID     | What it says                         |
+   | ---------------------- | ------ | ------------------------------------ |
+   | `docs/live/hop4.md:1`  | MEM-05 | `hop5.md` is a fifth hop             |
+   | `docs/live/index.md:1` | MEM-01 | `gone.md` does not exist             |
+   | `docs/live/index.md:3` | MEM-03 | the import of `quoted.md` is in code |
+   | `CLAUDE.md`            | MEM-09 | nothing imports `.claude/AGENTS.md`  |
+
 2. Run `/context`, then `/memory`. Both show `docs/live/index.md`, `hop2.md`, `hop3.md` and `hop4.md` as loaded, where they list imported files at all.
 3. Neither shows `docs/live/gone.md`, `docs/live/quoted.md`, `docs/live/hop5.md` or `.claude/AGENTS.md`. If one does, `doctor` is wrong about this Claude Code version: that blocks the release.
 

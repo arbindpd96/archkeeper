@@ -74,12 +74,13 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
   - A path without an extension or an end slash is information, since it may be a branch or a route. `a.js` counts as there when `a.ts` is.
   - Only blocks in a shell language or in none hold commands. #42 lists the exceptions instead (json, yaml, js).
   - A link's fix is written from the folder of its file.
-- 2026-12-28 (S7 and S8, the parts without the command, where #43 leaves room):
+- 2026-12-28 (S8 and the documents of S7, where #43 leaves room):
   - The kits are installed once each beside the example copies, not into them: an offline `npm install` in ts-app would need its devDependencies.
   - kit-next is described by `overlay.json` (text to append, files to add and retire), not by whole copies of kit files, which would go stale. It retires a hook in every preset and a skill in medium and full.
   - The stub also logs each program started, and only local git commands pass, since a `git fetch` would not show in a Node.js stub.
   - The job summary reports the tarball size and the warm init time; `npm run context` in Package checks still gates the time.
   - `npm run e2e` is not part of `npm run check`.
+  - doctor's findings are compared by ID and file, not by severity or wording, which may still change. A stand-in `claude` comes first on PATH, so the real one never starts, and doctor's own self-tests run under the network stub too.
 - 2026-12-28 (S6, the command, where #42 leaves room):
   - A finding prints as #42 says, with its check's ID and `(local)` after the problem, under Errors, Warnings or Notes; `--json` has the same order. The report also names the Claude Code version whose import grammar doctor models.
   - A finding's `file` goes through `shown` in one place, `reportedFindings`, for the terminal and `--json` alike, so a tool that reads the JSON gets an escaped or hidden name for a hostile file, not one it can open.
@@ -114,13 +115,15 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 
 - [x] S4 fixes: findings 1 to 10 of the S4 check and its nit (e1a3ce3). 27 of the new tests fail on the code before. The slow cases take under 0.4 s, from 5 to 20 s, and the 10 false warnings on real packages of a larger repository are gone.
 
-- [x] S7 and S8 without doctor: `npm run e2e`, its CI job, a gate test that fails when a push skips any other job, `docs/testing/live-acceptance.md` and the release pull request template. Left for after S6: doctor in `checkInstall` (`test/e2e/project.ts`), the tape and the README section.
+- [x] S8 (#43): `npm run e2e` with its CI job, and a gate test that fails when a push skips any other job. doctor runs after init, after the edits and after the update, and must find exactly the listed IDs. Eight ways to break the kit and five to break doctor were tried, and the e2e fails for each. It has not run on Linux or Windows yet.
+
+- [x] S7 (#44): `docs/testing/live-acceptance.md` and the release pull request template. The live run is still to do.
 
 - [x] S6: the `doctor` command, `src/cli/doctor.ts` and `src/cli/doctor-report.ts`, with `--json` and `--strict`, `internal: true` until its demo is there. No error or warning on a fresh init of the three example projects in each preset. 10 guards and connections were switched off, and a test fails for each. Times without `claude --version`: 0.3 s for a small install, 0.5 s on 100,000 files; the memory checks take 0.1 s on this repository.
 
 ## Next step
 
-S7 of #42 and #44, as `m7b-plan.md` says: `docs/media/tapes/doctor.tape` with its test, the README Doctor section, `docs/testing/live-acceptance.md` and the release PR template. Then S8 (#43, the two-version e2e) and S9 (the final reviews). `doctor` changes from `internal: true` to a `demo` once `doctor.gif` is committed. Watch the tarball: it is 293.4 kB with the whole command in it, S7 adds an estimated 0.5 to 1 kB (the README), and CI measures about 1.4 kB more than this machine, so it must stay at 297.5 kB or less here.
+The rest of S7, as `m7b-plan.md` says: `docs/media/tapes/doctor.tape` with its test and the README Doctor section. Then the first CI run of the e2e, and S9 (the final reviews). `doctor` changes from `internal: true` to a `demo` once `doctor.gif` is committed. Watch the tarball: it is 293.4 kB with the whole command in it, S7 adds an estimated 0.5 to 1 kB (the README), and CI measures about 1.4 kB more than this machine, so it must stay at 297.5 kB or less here.
 
 For later changes to the checks, from the reviews:
 

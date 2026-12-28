@@ -24,7 +24,7 @@ Operating system: `…`
 - [ ] After `/compact`, the first reply gives the next step
 - [ ] `/why` cites an ADR by path and line
 - [ ] `/update-map` edits `docs/architecture.md`
-- [ ] `doctor` reports no error
+- [ ] `doctor` ends with `Found 0 errors` and exits 0
 - [ ] The memory files that `doctor` reports as not loading do not load
 
 GitHub Copilot CLI is not tested, and the release notes do not claim it is.
