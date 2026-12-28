@@ -18,7 +18,8 @@ const OUTSIDE_START = /^(?:[~/\\]|[A-Za-z]:)/;
 const OUTSIDE_REASON = 'it may name a file outside the project';
 /** Memory files Claude Code loads together with a file the kit writes (reference §2.1), so their imports count too. */
 export const COMPANIONS: Readonly<Record<string, readonly string[]>> = { 'CLAUDE.md': ['.claude/CLAUDE.md'] };
-const PROJECT_SETTINGS = [SETTINGS_FILE, LOCAL_SETTINGS_FILE];
+/** Claude Code's settings files in a project: the shared one and the personal one. */
+export const PROJECT_SETTINGS = [SETTINGS_FILE, LOCAL_SETTINGS_FILE];
 /** An `@` import of the AGENTS.md beside the file; global, for `replace` and `matchAll`, never `test`. */
 export const AGENTS_IMPORT = /@(?:\.\/)?AGENTS\.md(?=[\s#]|$)/g;
 

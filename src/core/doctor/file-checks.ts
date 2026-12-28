@@ -1,13 +1,15 @@
 import type { LocatedImports } from '../memory-imports.js';
 import { type CheckContext, type Draft, errorIf, filesWithin, type ReadFile } from './check-context.js';
 import type { UncheckedReason } from './launch-roots.js';
-import { MAX_HOPS } from './load-graph.js';
+import { EXCLUDES, MAX_HOPS } from './load-graph.js';
 import type { FileProblem } from './memory-file.js';
 
 type Finding = Pick<Draft, 'id' | 'severity' | 'line' | 'problem' | 'why' | 'fix'>;
 type Unanalysed = Extract<LocatedImports, { kind: 'unanalysed' }>['reason'];
 
 const MAY_LOAD = 'its imports are not checked, and Claude Code may still load it.';
+const UNMATCHED =
+  'doctor does not match its patterns, so a finding may be about a file that never loads, and none counts as an error.';
 
 function unchecked(reason: string, why: string, fix: string): Finding {
   return {
@@ -122,7 +124,21 @@ function readingFinding({ path, certain }: ReadFile, context: CheckContext): Fin
   return reading.reason === 'size' ? oversized(certain) : nulFinding(reading.line, true, certain);
 }
 
-/** MEM-08, MEM-11's size limit and MEM-19 for each memory file and each folder of rules. */
+function settingsFindings({ graph }: CheckContext): Draft[] {
+  return graph.settings.flatMap(({ file, readable, lineOf }): Draft[] => {
+    const line = lineOf(EXCLUDES);
+    if (!readable) {
+      const reason = `it cannot be read, so it may set ${EXCLUDES}, which leaves out memory files`;
+      return [{ ...unchecked(reason, UNMATCHED, 'fix its JSON, or check its permissions.'), file }];
+    }
+    if (line === undefined) return [];
+    const problem = `doctor cannot tell which memory files Claude Code leaves out for ${EXCLUDES}, set here.`;
+    const fix = 'nothing is required; run /memory in Claude Code to see which files load.';
+    return [{ ...unchecked('', UNMATCHED, fix), problem, file, line }];
+  });
+}
+
+/** MEM-08, MEM-11's size limit and MEM-19 for each memory file, each folder of rules and the project's settings. */
 export function fileFindings(context: CheckContext): Draft[] {
   const { roots } = context.graph;
   const read = filesWithin(context, MAX_HOPS).flatMap((file): Draft[] => {
@@ -130,5 +146,6 @@ export function fileFindings(context: CheckContext): Draft[] {
     const finding = readingFinding({ ...file, certain }, context);
     return finding === undefined ? [] : [{ ...finding, file: file.path }];
   });
-  return [...roots.unchecked.map(({ file, reason }) => ({ ...REASONS[reason], file })), ...read];
+  const places = roots.unchecked.map(({ file, reason }) => ({ ...REASONS[reason], file }));
+  return [...settingsFindings(context), ...places, ...read];
 }

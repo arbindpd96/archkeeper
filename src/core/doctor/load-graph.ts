@@ -2,10 +2,14 @@ import type { FindTarget } from './import-target.js';
 import { targetFinder } from './import-target.js';
 import { type LaunchRoots, launchRoots } from './launch-roots.js';
 import { type MemoryFile, memoryFiles } from './memory-file.js';
+import { type ProjectSettings, projectSettings } from './project-settings.js';
 import type { MemoryView } from './view.js';
 
 /** Claude Code follows imports up to this many hops from a file it loads at launch (reference §2.1). */
 export const MAX_HOPS = 4;
+
+/** The setting whose patterns make Claude Code leave out memory files, the project's own too (reference §2.1). */
+export const EXCLUDES = 'claudeMdExcludes';
 
 /** The shortest way a file is reached. */
 export interface Route {
@@ -29,7 +33,13 @@ export interface LoadGraph {
   readonly uncertain: Routes;
   /** The hop at which each file is first met in load order, where a file met again is not followed again. */
   readonly inOrder: ReadonlyMap<string, number>;
-  /** Whether a file that may hold more imports could not be read, so that no file surely fails to load. */
+  readonly settings: readonly ProjectSettings[];
+  /** Whether project settings leave out memory files by patterns, which doctor does not match, or may do so. */
+  readonly excluding: boolean;
+  /**
+   * Whether doctor cannot tell all that loads, so that no file surely fails to load: a file that may hold more imports
+   * could not be read, or the settings leave some out.
+   */
   readonly blind: boolean;
   /** The routes from other files, such as a nested CLAUDE.md. */
   readonly routesFrom: (paths: readonly string[]) => Routes;
@@ -93,6 +103,8 @@ export function loadGraph(view: MemoryView): LoadGraph {
   const certain = shortest(starts, importsOf);
   const uncertain = shortest(atRoot(roots.uncertain), importsOf);
   const followed = [...certain, ...uncertain].filter(([, { hop }]) => hop < MAX_HOPS);
+  const settings = projectSettings(view);
+  const excluding = settings.some(({ readable, lineOf }) => !readable || lineOf(EXCLUDES) !== undefined);
   return {
     find,
     file,
@@ -100,7 +112,10 @@ export function loadGraph(view: MemoryView): LoadGraph {
     certain,
     uncertain,
     inOrder: loadOrder(starts, importsOf),
+    settings,
+    excluding,
     blind:
+      excluding ||
       roots.above.unseen ||
       roots.unchecked.length > 0 ||
       followed.some(([path]) => hidesImports(file(path), roots)),

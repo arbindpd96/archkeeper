@@ -22,6 +22,11 @@ function missingElsewhere(path: string, answer: IgnoreAnswer): string | undefine
     : undefined;
 }
 
+// Settings that leave out memory files may leave out the very file a finding is about, so none is surely a defect.
+function capped(draft: Draft, excluding: boolean): Draft {
+  return excluding && draft.severity === 'error' ? { ...draft, severity: 'warn' } : draft;
+}
+
 function settled({ missing, ...draft }: Draft, answer: IgnoreAnswer): DoctorFinding {
   const local = answer.ignored.has(draft.file) || lastName(draft.file) === LOCAL_MEMORY;
   const elsewhere = missing === undefined ? undefined : missingElsewhere(missing, answer);
@@ -67,7 +72,7 @@ export function memoryFindings(view: MemoryView): DoctorFinding[] {
     ...importFindings(context),
     ...placementFindings(context),
     ...hopFindings(context),
-  ];
+  ].map((draft) => capped(draft, context.graph.excluding));
   if (drafts.length === 0) return [];
   const files = drafts.map(({ file }) => file);
   const missing = drafts.flatMap((draft) => (draft.missing === undefined ? [] : [draft.missing]));
