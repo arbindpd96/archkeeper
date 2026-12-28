@@ -1,4 +1,5 @@
-import { existsSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { sidecarLines } from '../src/cli/init-report.js';
 import { canSymlink, fixtureCopy, tempDir, writeFiles } from './helpers.js';
@@ -14,9 +15,10 @@ const ADVICE = new RegExp(
   'u',
 );
 const JSON_ADVICE = new RegExp(
-  `\\n {2}${SETTINGS}${SUFFIX}\\n {2}The kit adds JSON entries only to a regular file, never through a symlink\\. ` +
-    `Replace yours with a\\n {2}regular file, delete the sidecar, then run npx ${TEST_BRAND.npmName} update ` +
-    `and commit the change\\n {2}together with ${LOCK}; or keep the sidecar and commit it as it is\\.\\n`,
+  `\\n {2}(?:${SETTINGS}|\\.mcp\\.json)${SUFFIX}\\n {2}The kit adds JSON entries only to a regular UTF-8 text file, ` +
+    `never to a symlink or a folder\\.\\n {2}Replace yours with such a file, delete the sidecar, ` +
+    `then run npx ${TEST_BRAND.npmName} update and commit\\n {2}the change together with ${LOCK}; ` +
+    `or keep the sidecar and commit it as it is\\.\\n`,
   'u',
 );
 
@@ -118,13 +120,42 @@ describe('the sidecar advice, followed to the letter, leaves update --check pass
         expect(again.code).toBe(2);
         expect(again.stdout).toMatch(JSON_ADVICE);
       });
+    },
+  );
 
-      it('gives each kind of sidecar its own advice', () => {
-        const text = sidecarLines([SIDECAR, `AGENTS.md${SUFFIX}`], TEST_BRAND).join('\n');
-        expect(`\n${text}\n`).toMatch(ADVICE);
-        expect(`\n${text}\n`).toMatch(JSON_ADVICE);
-        expect(Math.max(...text.split('\n').map((line) => line.length))).toBeLessThanOrEqual(100);
-      });
+  it.each([
+    ['a folder', (file: string) => mkdirSync(file, { recursive: true })],
+    [
+      'not UTF-8 text',
+      (file: string) => {
+        mkdirSync(path.dirname(file), { recursive: true });
+        writeFileSync(file, Buffer.from('{ "env": { "TEAM": "Zo\u00eb" } }\n', 'latin1'));
+      },
+    ],
+  ])('holds beside a settings.json that is %s, whichever way the user takes', async (_name, make) => {
+    const { dir } = fixtureCopy('ts-app');
+    const settings = path.join(dir, SETTINGS);
+    make(settings);
+    const ran = await runInit(dir, ['--yes']);
+    expect(ran.code).toBe(2);
+    expect(ran.stdout).toMatch(JSON_ADVICE);
+    expect((await runUpdate(dir, ['--check'])).code).toBe(0);
+    renameSync(settings, path.join(tempDir(), 'settings.json'));
+    writeFiles(dir, { [SETTINGS]: '{ "env": { "TEAM": "Zo\u00eb" } }\n' });
+    unlinkSync(`${settings}${SUFFIX}`);
+    expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
+    expect(read(dir, SETTINGS)).toContain('"TEAM": "Zo\u00eb"');
+    expect(read(dir, SETTINGS)).toContain('guard-bash.mjs');
+    expect((await runUpdate(dir, ['--check'])).code).toBe(0);
+  });
+
+  it.each([SETTINGS, '.mcp.json'])(
+    'gives the sidecar of %s advice of its own beside a file sidecar',
+    (file) => {
+      const text = sidecarLines([`${file}${SUFFIX}`, `AGENTS.md${SUFFIX}`], TEST_BRAND).join('\n');
+      expect(`\n${text}\n`).toMatch(ADVICE);
+      expect(`\n${text}\n`).toMatch(JSON_ADVICE);
+      expect(Math.max(...text.split('\n').map((line) => line.length))).toBeLessThanOrEqual(100);
     },
   );
 
