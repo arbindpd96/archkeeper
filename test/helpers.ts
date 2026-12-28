@@ -30,6 +30,9 @@ const TEST_GIT_CONFIG = [
   'user.email=test@example.com',
   '-c',
   'commit.gpgsign=false',
+  // A commit starts maintenance in the background, whose lock file comes and goes under a test that lists files.
+  '-c',
+  'maintenance.auto=false',
 ];
 
 /** Result of running a script the way Claude Code or a developer would. */
