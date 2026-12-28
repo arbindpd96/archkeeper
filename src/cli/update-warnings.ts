@@ -1,6 +1,6 @@
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
-import { lockFilePath } from '../core/lock.js';
+import { type Lock, lockFilePath } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { moduleOptions } from '../core/options.js';
 import { type SafetyGap, safetyGaps } from '../core/safety-gaps.js';
@@ -8,34 +8,56 @@ import { confirmApply, goOnWithoutGuards, guardsLeftOut } from './init-answers.j
 import { configCommandWarnings, goOnWithCommands } from './init-config-commands.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
-const SAFETY = 'safety';
+/** The module that holds the guards and deny rules. */
+export const SAFETY = 'safety';
 
-function gapWarning(gap: SafetyGap, brand: Brand): string {
+/** What is wrong with a safety gap, and what to do about it, as update and doctor word it. */
+export function gapWords(gap: SafetyGap, brand: Brand): readonly [problem: string, fix: string] {
   const what = `the safety ${gap.key.startsWith('permissions.deny ') ? 'deny rule' : 'guard'} ${gap.name}`;
   const optOut = `options.${SAFETY}.optOut in ${configPath(brand)}`;
   switch (gap.why) {
     case 'removed':
-      return `${what} is in removed[] of ${lockFilePath(brand)}, so update never adds it back; run update --restore ${SETTINGS_FILE} to put it back, or name it in ${optOut} to leave it out on purpose`;
+      return [
+        `${what} is in removed[] of ${lockFilePath(brand)}, so update never adds it back`,
+        `run update --restore ${SETTINGS_FILE} to put it back, or name it in ${optOut} to leave it out on purpose`,
+      ];
     case 'disabled':
-      return `${SETTINGS_FILE} sets disableAllHooks, so ${what} never runs; remove that setting, or name the guard in ${optOut} to leave it out on purpose`;
+      return [
+        `${SETTINGS_FILE} sets disableAllHooks, so ${what} never runs`,
+        `remove that setting, or name the guard in ${optOut} to leave it out on purpose`,
+      ];
     case 'changed':
-      return `${SETTINGS_FILE} registers ${what} otherwise than the kit writes it, so it may never run; undo that change, or delete that registration and run update --restore ${SETTINGS_FILE}; to turn the guard off on purpose, name it in ${optOut}, which also stops update from updating its bundle`;
+      return [
+        `${SETTINGS_FILE} registers ${what} otherwise than the kit writes it, so it may never run`,
+        `undo that change, or delete that registration and run update --restore ${SETTINGS_FILE}; to turn the guard off on purpose, name it in ${optOut}, which also stops update from updating its bundle`,
+      ];
     case 'missing':
-      return `${SETTINGS_FILE} lacks ${what}; put it back, or name it in ${optOut} to leave it out on purpose`;
+      return [
+        `${SETTINGS_FILE} lacks ${what}`,
+        `put it back, or name it in ${optOut} to leave it out on purpose`,
+      ];
   }
 }
 
-// Each safety deny rule and guard the planned settings lack or removed[] lists, and each guard they turn off or
-// change, unless optOut names it (ADR-0014), while the module is selected; leaving it out has its own warning.
-function gapWarnings(run: UpdateRun, planned: UpdatePlanned): string[] {
+/**
+ * Each safety deny rule and guard that these settings lack or the lock's `removed[]` lists, and each guard they turn
+ * off or change, unless optOut names it (ADR-0014), while the module is selected.
+ */
+export function gapsIn(
+  run: UpdateRun,
+  planned: UpdatePlanned,
+  settings: string | undefined,
+  lock: Lock,
+): SafetyGap[] {
   const safety = run.session.catalog.modules.get(SAFETY)?.manifest;
   if (safety === undefined || !planned.modules.includes(SAFETY)) return [];
-  const options = moduleOptions(planned.options, safety);
-  const gaps = safetyGaps(
-    { safety, options, settings: planned.settings, lock: planned.plan.lock },
-    run.brand,
-  );
-  return gaps.map((gap) => gapWarning(gap, run.brand));
+  return safetyGaps({ safety, options: moduleOptions(planned.options, safety), settings, lock }, run.brand);
+}
+
+// Leaving the whole module out has its own warning.
+function gapWarnings(run: UpdateRun, planned: UpdatePlanned): string[] {
+  const gaps = gapsIn(run, planned, planned.settings, planned.plan.lock);
+  return gaps.map((gap) => gapWords(gap, run.brand).join('; '));
 }
 
 // What the config leaves out, which update removes; --restore removes nothing, so it has no such warning or question.
