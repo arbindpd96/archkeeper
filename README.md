@@ -107,6 +107,7 @@ When a guard blocks a call, Claude sees the reason and can try another way:
 ### Known limits
 
 - **The guards are a safety net, not a sandbox.** They [miss some commands](docs/guards.md#known-limits).
+- **The deny rules are blunt.** They look only at how a command starts, so `rm -rf dist` is blocked too, and so is reading `.env.example` with the Read tool. The guards do the finer work. [Change the rules](docs/guards.md#options).
 - **The format and test hooks run your project's tools with full access**, outside Claude Code's sandbox. [Read what to trust](docs/format-and-tests.md#trust-and-known-limits) first.
 - **Not tested with GitHub Copilot CLI.** It also reads `.claude/settings.json`, so the hooks may block its commands and edits.
 
