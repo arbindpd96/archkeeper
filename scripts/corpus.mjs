@@ -1,0 +1,219 @@
+#!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
+import {
+  appendFileSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+import { BRAND } from '../src/core/brand.ts';
+import { fetchRepository } from './corpus-fetch.mjs';
+import { exitWith } from './lib.mjs';
+
+const USAGE =
+  'Usage: node scripts/corpus.mjs [--only <name>]... [--reports <folder>] [--list <file>] [--mirror <folder>] [--cli <file>]';
+const ROOT = path.resolve(import.meta.dirname, '..');
+const LIMITS = ['fetchMb', 'fetchSeconds', 'files', 'checkoutMb', 'doctorSeconds', 'slowSeconds'];
+const PATTERNS = {
+  name: /^[a-z\d][a-z\d-]*$/,
+  address: /^https:\/\/github\.com\/[\w-]+\/[\w-][\w.-]*$/,
+  commit: /^[\da-f]{40}$/,
+  licence: /^[\w.-]+$/,
+  why: /\S/,
+};
+const CHECK_ID = /^[A-Z]{2,8}-\d{1,3}$/;
+const SEVERITIES = ['error', 'warn', 'info'];
+// All that doctor and the git it starts need; a token or key of the job is in none of them.
+const PASSED_ON = /^(?:PATH|PATHEXT|SYSTEMROOT|SYSTEMDRIVE|WINDIR|TEMP|TMP|TMPDIR)$/i;
+const REPORT_BYTES = 64_000_000;
+
+/** Reads the command line, or exits with usage. */
+function readOptions() {
+  try {
+    return parseArgs({
+      options: {
+        only: { type: 'string', multiple: true, default: [] },
+        reports: { type: 'string' },
+        list: { type: 'string', default: path.join(ROOT, 'scripts', 'corpus.json') },
+        mirror: { type: 'string' },
+        cli: { type: 'string', default: path.join(ROOT, 'dist', 'cli.mjs') },
+      },
+    }).values;
+  } catch (error) {
+    return exitWith(`corpus: ${error.message}\n${USAGE}`, 2);
+  }
+}
+
+/** Says what is wrong with the list, or returns undefined. */
+function listProblem({ limits, repositories }) {
+  const limit = LIMITS.find((name) => !(typeof limits?.[name] === 'number' && limits[name] > 0));
+  if (limit !== undefined) return `limits.${limit} must be a number above 0`;
+  if (!Array.isArray(repositories) || repositories.length === 0) return 'repositories must name at least one';
+  for (const [index, repository] of repositories.entries()) {
+    const field = Object.keys(PATTERNS).find((key) => {
+      const value = repository?.[key];
+      return typeof value !== 'string' || !PATTERNS[key].test(value);
+    });
+    if (field !== undefined) return `repositories[${index}].${field} must match ${PATTERNS[field]}`;
+  }
+  const names = repositories.map(({ name }) => name);
+  const twice = names.find((name, index) => names.indexOf(name) !== index);
+  return twice === undefined ? undefined : `two repositories are named ${twice}`;
+}
+
+/** Reads the list and keeps the repositories asked for, or exits saying what is wrong with it. */
+function readList({ list, only }) {
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(list, 'utf8'));
+  } catch (error) {
+    return exitWith(`corpus: cannot read ${list}: ${error.message}`, 2);
+  }
+  const problem = listProblem(parsed ?? {});
+  if (problem !== undefined) return exitWith(`corpus: ${list}: ${problem}.`, 2);
+  const known = parsed.repositories.map(({ name }) => name);
+  const unknown = only.find((name) => !known.includes(name));
+  if (unknown !== undefined) return exitWith(`corpus: ${list} names no repository ${unknown}.`, 2);
+  const wanted = parsed.repositories.filter(({ name }) => only.length === 0 || only.includes(name));
+  return { limits: parsed.limits, repositories: wanted };
+}
+
+/** Runs doctor on a project under Node.js's permission model, which refuses it every write, with a home of its own. */
+function runDoctor(cli, { project, home, limits }) {
+  const kept = Object.entries(process.env).filter(([name]) => PASSED_ON.test(name));
+  const readOnly = ['--permission', '--allow-fs-read=*', '--allow-child-process'];
+  const started = performance.now();
+  const run = spawnSync(process.execPath, [...readOnly, cli, 'doctor', '--json', '--cwd', project], {
+    cwd: home,
+    env: { ...Object.fromEntries(kept), HOME: home, USERPROFILE: home },
+    encoding: 'utf8',
+    maxBuffer: REPORT_BYTES,
+    timeout: limits.doctorSeconds * 1000,
+    killSignal: 'SIGKILL',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  return { ...run, seconds: (performance.now() - started) / 1000 };
+}
+
+/** The findings of the one JSON line doctor prints, or undefined when it is not a report that fits the exit code. */
+function findingsOf({ status, stdout }) {
+  try {
+    const { command, findings, exitCode } = JSON.parse(stdout);
+    const isReport = command === 'doctor' && exitCode === status && Array.isArray(findings);
+    const areKnown = isReport && findings.every((found) => SEVERITIES.includes(found?.severity));
+    return areKnown && findings.every(({ id }) => CHECK_ID.test(id)) ? findings : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Judges one run of doctor by its exit and time alone, so that no text of a repository reaches the summary. */
+function judged(run, limits) {
+  const { seconds } = run;
+  if (run.error?.code === 'ETIMEDOUT') {
+    return { result: 'slow', detail: `stopped after ${limits.doctorSeconds} s`, seconds, findings: [] };
+  }
+  const findings = findingsOf(run);
+  if (findings === undefined) {
+    const end = run.error?.code ?? run.signal ?? `exit ${run.status}`;
+    return { result: 'crash', detail: `${end}, no report`, seconds, findings: [] };
+  }
+  if (seconds > limits.slowSeconds) {
+    return { result: 'slow', detail: `over ${limits.slowSeconds} s`, seconds, findings };
+  }
+  return { result: 'ok', detail: '', seconds, findings };
+}
+
+/** Whether a project holds the kit, whose hooks doctor would start; an audit starts nothing but git. */
+const isSetUp = (project) =>
+  [BRAND.stateDir, BRAND.hookDir].some(
+    (folder) => lstatSync(path.join(project, folder), { throwIfNoEntry: false }) !== undefined,
+  );
+
+/** Fetches one repository, runs doctor on it and deletes it again. */
+async function checkRepository(repository, { limits, cli, mirror, reports, work }) {
+  const { name } = repository;
+  const project = path.join(work, name);
+  const home = path.join(work, 'home');
+  const address = mirror === undefined ? repository.address : pathToFileURL(path.resolve(mirror, name)).href;
+  try {
+    const problem = await fetchRepository({ ...repository, address }, { project, home, limits });
+    const unchecked =
+      problem ?? (isSetUp(project) ? 'it is set up with the kit, so doctor would run hooks' : '');
+    if (unchecked !== '') return { name, result: 'not checked', detail: unchecked, findings: [] };
+    const run = runDoctor(cli, { project, home, limits });
+    if (reports !== undefined) {
+      writeFileSync(path.join(reports, `${name}.json`), run.stdout ?? '');
+      writeFileSync(path.join(reports, `${name}.stderr.txt`), run.stderr ?? '');
+    }
+    return { name, ...judged(run, limits) };
+  } finally {
+    rmSync(project, { recursive: true, force: true, maxRetries: 5 });
+  }
+}
+
+const row = (cells) => `| ${cells.join(' | ')} |`;
+const countOf = (findings, severity) => findings.filter((found) => found.severity === severity).length;
+
+/** The summary: how each repository ended, then how often each check spoke and in how many of them. */
+function summary(outcomes) {
+  const all = outcomes.flatMap(({ name, findings }) => findings.map((found) => ({ ...found, name })));
+  const ids = [...new Set(all.map(({ id }) => id))].sort();
+  const checks = ids.map((id) => {
+    const found = all.filter((finding) => finding.id === id);
+    const counts = SEVERITIES.map((severity) => countOf(found, severity));
+    return row([id, ...counts, new Set(found.map(({ name }) => name)).size]);
+  });
+  const repositories = outcomes.map(({ name, result, detail, seconds, findings }) => {
+    const counts = SEVERITIES.map((severity) => countOf(findings, severity));
+    return row([name, detail === '' ? result : `${result}: ${detail}`, seconds?.toFixed(1) ?? '', ...counts]);
+  });
+  return [
+    '### doctor on public repositories',
+    '',
+    row(['Repository', 'Result', 'Seconds', 'Errors', 'Warnings', 'Notes']),
+    row(['---', '---', '---:', '---:', '---:', '---:']),
+    ...repositories,
+    '',
+    row(['Check', 'Errors', 'Warnings', 'Notes', 'Repositories']),
+    row(['---', '---:', '---:', '---:', '---:']),
+    ...checks,
+    '',
+    'To read the findings of one: `npm run build`, then ' +
+      '`node scripts/corpus.mjs --only <name> --reports <folder>`. Never report them to the project.',
+    '',
+  ].join('\n');
+}
+
+const options = readOptions();
+const { limits, repositories } = readList(options);
+const cli = path.resolve(options.cli);
+if (!existsSync(cli)) exitWith(`corpus: ${cli} is not there. Run npm run build first.`, 2);
+if (options.reports !== undefined) mkdirSync(options.reports, { recursive: true });
+const work = mkdtempSync(path.join(tmpdir(), 'corpus-'));
+process.on('exit', () => rmSync(work, { recursive: true, force: true, maxRetries: 5 }));
+mkdirSync(path.join(work, 'home'));
+
+const outcomes = [];
+for (const repository of repositories) {
+  const outcome = await checkRepository(repository, { ...options, limits, cli, work });
+  process.stderr.write(`corpus: ${outcome.name}: ${outcome.result}\n`);
+  outcomes.push(outcome);
+}
+const text = summary(outcomes);
+process.stdout.write(text);
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+
+const failed = outcomes.filter(({ result }) => result === 'crash' || result === 'slow');
+if (failed.length > 0) exitWith(`corpus: doctor failed on ${failed.map(({ name }) => name).join(', ')}.`, 1);
+if (outcomes.every(({ result }) => result === 'not checked')) {
+  exitWith('corpus: no repository could be checked. Look at the network and the pinned commits.', 1);
+}

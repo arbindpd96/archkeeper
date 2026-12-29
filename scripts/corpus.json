@@ -1,0 +1,187 @@
+{
+  "limits": {
+    "fetchMb": 400,
+    "fetchSeconds": 300,
+    "files": 100000,
+    "checkoutMb": 1500,
+    "doctorSeconds": 60,
+    "slowSeconds": 10
+  },
+  "repositories": [
+    {
+      "name": "claude-code-action",
+      "address": "https://github.com/anthropics/claude-code-action",
+      "commit": "b4703608000d30d6a111cd21abd87d051ab75da9",
+      "licence": "MIT",
+      "why": "Small TypeScript project with a CLAUDE.md of its own and agents, commands and settings beside it"
+    },
+    {
+      "name": "mcp-python-sdk",
+      "address": "https://github.com/modelcontextprotocol/python-sdk",
+      "commit": "528341bdd3b0a60b68823050865b18243e6c49ac",
+      "licence": "MIT",
+      "why": "Mid-size Python project whose CLAUDE.md only imports AGENTS.md"
+    },
+    {
+      "name": "pydantic-ai",
+      "address": "https://github.com/pydantic/pydantic-ai",
+      "commit": "57814cd773f42551d45e011dfde0a12426bcaeae",
+      "licence": "MIT",
+      "why": "Python workspace with a long AGENTS.md and a CLAUDE.md that is a link to it"
+    },
+    {
+      "name": "langchain",
+      "address": "https://github.com/langchain-ai/langchain",
+      "commit": "a561b67a812d4c5d4fb6fc2a108e7da8d6a1c68e",
+      "licence": "MIT",
+      "why": "Python monorepo with a long AGENTS.md and no CLAUDE.md"
+    },
+    {
+      "name": "airflow",
+      "address": "https://github.com/apache/airflow",
+      "commit": "8d66ccbd8dafaf8624d11ad433f218cbcb83d0e7",
+      "licence": "Apache-2.0",
+      "why": "Very large Python monorepo with one of the longest AGENTS.md files"
+    },
+    {
+      "name": "transformers",
+      "address": "https://github.com/huggingface/transformers",
+      "commit": "ade58b2e77395ce98de234af58736bef63c0245b",
+      "licence": "Apache-2.0",
+      "why": "Large Python library that runs its checks through make"
+    },
+    {
+      "name": "ruff",
+      "address": "https://github.com/astral-sh/ruff",
+      "commit": "a9021780829f902e04e3ab0f1991c66e1f09c220",
+      "licence": "MIT",
+      "why": "Rust and Python workspace with a long AGENTS.md, hooks and settings"
+    },
+    {
+      "name": "uv",
+      "address": "https://github.com/astral-sh/uv",
+      "commit": "26bb5c78b06c26b55bf29f766eeb5ab703ad0f1d",
+      "licence": "Apache-2.0",
+      "why": "Rust workspace with a short AGENTS.md and no CLAUDE.md"
+    },
+    {
+      "name": "deno",
+      "address": "https://github.com/denoland/deno",
+      "commit": "5dc81de6790f4e801eb44cc78f2a313ed11b31f7",
+      "licence": "MIT",
+      "why": "Rust and JavaScript project with a long CLAUDE.md and no AGENTS.md"
+    },
+    {
+      "name": "biome",
+      "address": "https://github.com/biomejs/biome",
+      "commit": "e5076ae3f9275792a6420761d5579d499059eeb6",
+      "licence": "Apache-2.0",
+      "why": "Rust workspace beside a pnpm workspace, run through just"
+    },
+    {
+      "name": "ghostty",
+      "address": "https://github.com/ghostty-org/ghostty",
+      "commit": "3aec13b768d95ee3c3079915834fcde5d5fc0d21",
+      "licence": "MIT",
+      "why": "Zig, Swift and C, languages doctor knows nothing of, with a short AGENTS.md"
+    },
+    {
+      "name": "svelte",
+      "address": "https://github.com/sveltejs/svelte",
+      "commit": "60e5f3371a47f8917cdd38777e74b0f0c918410c",
+      "licence": "MIT",
+      "why": "JavaScript pnpm monorepo with a short AGENTS.md"
+    },
+    {
+      "name": "react",
+      "address": "https://github.com/react/react",
+      "commit": "599f5cd016e136d27f191af4312be13d20284397",
+      "licence": "MIT",
+      "why": "Large yarn monorepo with a very short CLAUDE.md and more files in .claude"
+    },
+    {
+      "name": "material-ui",
+      "address": "https://github.com/mui/material-ui",
+      "commit": "253ffc5bfe9220789059f81805975263f42e850c",
+      "licence": "MIT",
+      "why": "Large pnpm monorepo with both files and tens of thousands of others"
+    },
+    {
+      "name": "payload",
+      "address": "https://github.com/payloadcms/payload",
+      "commit": "e2ef403795f40adaa150f53263b49c0adc86c5cf",
+      "licence": "MIT",
+      "why": "TypeScript monorepo with commands, hooks, skills and settings"
+    },
+    {
+      "name": "playwright",
+      "address": "https://github.com/microsoft/playwright",
+      "commit": "602ecb864aa7e1c362406cc23ed9820346c556d1",
+      "licence": "Apache-2.0",
+      "why": "TypeScript npm workspace with a long AGENTS.md and no CLAUDE.md"
+    },
+    {
+      "name": "workers-sdk",
+      "address": "https://github.com/cloudflare/workers-sdk",
+      "commit": "9ef6f5f5aa3176c5ce3800724f1affce6029d5cc",
+      "licence": "Apache-2.0",
+      "why": "TypeScript pnpm monorepo with a short CLAUDE.md beside a longer AGENTS.md"
+    },
+    {
+      "name": "prometheus",
+      "address": "https://github.com/prometheus/prometheus",
+      "commit": "af9983c9b63dba93ac6ae78f1bc2b806bce8aec5",
+      "licence": "Apache-2.0",
+      "why": "Go project with a web interface, a Makefile that includes another, and both files"
+    },
+    {
+      "name": "rails",
+      "address": "https://github.com/rails/rails",
+      "commit": "e74ea732ce703f13c54667a8408c4674448e9d12",
+      "licence": "MIT",
+      "why": "Ruby monorepo with an AGENTS.md and a package.json that is not its main tool"
+    },
+    {
+      "name": "aspire",
+      "address": "https://github.com/microsoft/aspire",
+      "commit": "07da6f438682394dc923562bead94cbee69497f1",
+      "licence": "MIT",
+      "why": "C# project with the longest AGENTS.md of this list"
+    },
+    {
+      "name": "vite",
+      "address": "https://github.com/vitejs/vite",
+      "commit": "744c1c3c6a98234674b51a081467c4c17e16337f",
+      "licence": "MIT",
+      "why": "TypeScript pnpm monorepo without memory files at its root"
+    },
+    {
+      "name": "express",
+      "address": "https://github.com/expressjs/express",
+      "commit": "2b40687138943154feb41dbf378b3c795db54c72",
+      "licence": "MIT",
+      "why": "Small JavaScript package without memory files"
+    },
+    {
+      "name": "flask",
+      "address": "https://github.com/pallets/flask",
+      "commit": "49943b5a94413a530761350f04e896f76e8d620e",
+      "licence": "BSD-3-Clause",
+      "why": "Small Python package without memory files"
+    },
+    {
+      "name": "gin",
+      "address": "https://github.com/gin-gonic/gin",
+      "commit": "83c3daf63456e7c05774e27678c345cad2f11a8d",
+      "licence": "MIT",
+      "why": "Small Go module without memory files"
+    },
+    {
+      "name": "spring-petclinic",
+      "address": "https://github.com/spring-projects/spring-petclinic",
+      "commit": "3be767b4d6ebde5e331302c546d31a3e6884737c",
+      "licence": "Apache-2.0",
+      "why": "Small Java application without memory files"
+    }
+  ]
+}
