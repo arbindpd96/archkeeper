@@ -372,28 +372,15 @@ var init_syntax = __esmMin((() => {
 //#endregion
 //#region src/hooks/runtime/shell/arrays.ts
 function arrayNamesProgram(argv, programIndex) {
-	return argv.slice(0, programIndex + 1).some((word) => !isAssignment(word) && SEVERAL_WORDS.test(word));
+	const first = argv.findIndex((word) => !isAssignment(word));
+	const several = (word) => (isAssignment(word) ? ALL_WORDS : SEVERAL_WORDS).test(word);
+	return first !== -1 && argv.slice(first, programIndex + 1).some(several);
 }
-function wholeArray(program) {
-	return WHOLE_ARRAY.exec(program)?.[1]?.toLowerCase();
-}
-function arrayValues(words) {
-	const values = /* @__PURE__ */ new Map();
-	for (const word of words) {
-		const [, name = "", append = "", items = ""] = DEFINITION.exec(word) ?? [];
-		if (name === "") continue;
-		const known = values.get(name.toLowerCase()) ?? [];
-		const before = append === "" ? "" : `${known.at(-1) ?? ""} `;
-		values.set(name.toLowerCase(), [...known, before + items]);
-	}
-	return values;
-}
-var SEVERAL_WORDS, DEFINITION, WHOLE_ARRAY;
+var SEVERAL_WORDS, ALL_WORDS;
 var init_arrays = __esmMin((() => {
 	init_syntax();
 	SEVERAL_WORDS = /\$(?:@|\w+\[|\{[~^]*(?:[@!=(]|\w+\[))/;
-	DEFINITION = /^(\w+)(\+?)=\((.*)\)$/s;
-	WHOLE_ARRAY = /^\$\{?(\w+)\[[@*]\]\}?$/;
+	ALL_WORDS = /\[@\]|\$\{?@/;
 }));
 //#endregion
 //#region src/hooks/runtime/shell/braces.ts
@@ -403,7 +390,7 @@ function tooLarge() {
 function range(first, last, increment, toText) {
 	const step = Math.max(1, Math.abs(Number(increment ?? 1))) * (first <= last ? 1 : -1);
 	const count = Math.floor((last - first) / step) + 1;
-	if (count > MAX_WORDS) tooLarge();
+	if (count > MAX_WORDS$1) tooLarge();
 	return Array.from({ length: count }, (_, index) => toText(first + index * step));
 }
 function sequence(body) {
@@ -451,7 +438,7 @@ function expandAll(word, words, charge) {
 	const group = firstGroup(word);
 	if (group === null) words.push(word);
 	else for (const alternative of group.alternatives) expandAll(word.slice(0, group.start) + alternative + word.slice(group.end + 1), words, charge);
-	if (words.length > MAX_WORDS) tooLarge();
+	if (words.length > MAX_WORDS$1) tooLarge();
 }
 function expandBraces(text, positions, charge = () => void 0) {
 	if (positions.length === 0) return [text];
@@ -470,7 +457,7 @@ function expandBraces(text, positions, charge = () => void 0) {
 	expandAll(marked.join(""), words, charge);
 	return words.map((word) => word.replaceAll(OPEN, "{").replaceAll(COMMA, ",").replaceAll(CLOSE, "}"));
 }
-var OPEN, COMMA, CLOSE, MARKERS, MAX_WORDS, MAX_WORD_LENGTH, NUMERIC_RANGE, LETTER_RANGE;
+var OPEN, COMMA, CLOSE, MARKERS, MAX_WORDS$1, MAX_WORD_LENGTH, NUMERIC_RANGE, LETTER_RANGE;
 var init_braces = __esmMin((() => {
 	init_syntax();
 	OPEN = "";
@@ -481,616 +468,10 @@ var init_braces = __esmMin((() => {
 		[",", COMMA],
 		["}", CLOSE]
 	]);
-	MAX_WORDS = 256;
+	MAX_WORDS$1 = 256;
 	MAX_WORD_LENGTH = 1024;
 	NUMERIC_RANGE = /^(-?\d{1,6})\.\.(-?\d{1,6})(?:\.\.(-?\d{1,6}))?$/;
 	LETTER_RANGE = /^([a-zA-Z])\.\.([a-zA-Z])(?:\.\.(-?\d{1,6}))?$/;
-}));
-//#endregion
-//#region src/hooks/runtime/shell/find-expression.ts
-function skipLeadingOptions(args, roots) {
-	let index = 0;
-	for (; index < args.length; index += 1) {
-		const arg = args[index] ?? "";
-		if (arg === "-f") roots.push(args[index + 1] ?? "");
-		else if (arg !== "-D" && !LEADING_FLAG.test(arg)) return index;
-		if (arg === "-f" || arg === "-D") index += 1;
-	}
-	return index;
-}
-function readRoots(args) {
-	const roots = [];
-	let index = skipLeadingOptions(args, roots);
-	for (; index < args.length && !/^[-(!)]/.test(args[index] ?? ""); index += 1) roots.push(args[index] ?? "");
-	return {
-		roots: roots.length > 0 ? roots : ["."],
-		start: index
-	};
-}
-function readTokens(args, start) {
-	const tokens = [];
-	for (let index = start; index < args.length; index += 1) {
-		const arg = args[index] ?? "";
-		if (!EXEC_ACTIONS.has(arg)) {
-			tokens.push(arg);
-			continue;
-		}
-		const exec = readExec(args, index + 1);
-		tokens.push(exec);
-		index = exec.start + exec.exec.length;
-	}
-	return tokens;
-}
-function readExec(args, start) {
-	const exec = [];
-	for (let index = start; index < args.length && !endsExec(args[index] ?? "", exec); index += 1) exec.push(args[index] ?? "");
-	return {
-		exec,
-		start
-	};
-}
-function readFindExpression(args) {
-	const { roots, start } = readRoots(args);
-	return {
-		roots,
-		tokens: readTokens(args, start)
-	};
-}
-var EXEC_ACTIONS, LEADING_FLAG, endsExec;
-var init_find_expression = __esmMin((() => {
-	init_syntax();
-	EXEC_ACTIONS = wordSet("-exec -execdir -ok -okdir");
-	LEADING_FLAG = /^-(?:[HLPEXdsx]+|O\d*)$/;
-	endsExec = (arg, segment) => arg === ";" || arg === "+" && segment.at(-1) === "{}";
-}));
-//#endregion
-//#region src/hooks/runtime/shell/types.ts
-function newCommand() {
-	return {
-		argv: [],
-		braces: [],
-		splits: [],
-		expands: [],
-		redirects: [],
-		outputs: [],
-		heredocs: [],
-		subs: [],
-		pipes: [],
-		definesFunction: false,
-		caseSubject: false
-	};
-}
-var init_types = __esmMin((() => {}));
-//#endregion
-//#region src/hooks/runtime/shell/ansi-c-quote.ts
-function decodeNumeric(match) {
-	const [, hex, utf16, utf32, octal, control] = match;
-	if (control !== void 0) return String.fromCharCode(control.charCodeAt(0) & 31);
-	const code = octal === void 0 ? parseInt(hex ?? utf16 ?? utf32 ?? "0", 16) : parseInt(octal, 8);
-	return code <= 1114111 ? String.fromCodePoint(code) : "";
-}
-function decodeEscape(tail) {
-	const numeric = NUMERIC_ESCAPE.exec(tail);
-	if (numeric) return {
-		decoded: decodeNumeric(numeric),
-		length: numeric[0].length
-	};
-	const name = tail.slice(0, 1);
-	return {
-		decoded: LITERAL_ESCAPES.has(name) ? name : ESCAPED[ESCAPE_LETTERS.indexOf(name)] ?? `\\${name}`,
-		length: 1
-	};
-}
-function decodeEscapes(text) {
-	let decoded = "";
-	let pos = 0;
-	while (pos < text.length) {
-		const backslash = text.indexOf("\\", pos);
-		if (backslash === -1) return decoded + text.slice(pos);
-		const escape = decodeEscape(text.slice(backslash + 1, backslash + 10));
-		decoded += text.slice(pos, backslash) + escape.decoded;
-		pos = backslash + 1 + escape.length;
-	}
-	return decoded;
-}
-function readAnsiCQuote(source, start) {
-	let text = "";
-	let pos = start + 2;
-	while (source[pos] !== "'") {
-		if (pos >= source.length) return { problem: "an unterminated $'...' string" };
-		if (source[pos] === "\\") {
-			const tail = source.slice(pos + 1, pos + 10);
-			if (tail.startsWith("'")) return { problem: "an escaped quote inside $'...'" };
-			const { decoded, length } = decodeEscape(tail);
-			text += decoded;
-			pos += 1 + length;
-		} else {
-			text += source[pos] ?? "";
-			pos += 1;
-		}
-	}
-	return {
-		text,
-		end: pos + 1
-	};
-}
-var ESCAPE_LETTERS, ESCAPED, LITERAL_ESCAPES, NUMERIC_ESCAPE;
-var init_ansi_c_quote = __esmMin((() => {
-	ESCAPE_LETTERS = "ntrabeEfv";
-	ESCAPED = "\n	\r\x07\b\x1B\x1B\f\v";
-	LITERAL_ESCAPES = /* @__PURE__ */ new Set("\\\"?");
-	NUMERIC_ESCAPE = /^(?:x([0-9a-fA-F]{1,2})|u([0-9a-fA-F]{1,4})|U([0-9a-fA-F]{1,8})|([0-7]{1,3})|c([\s\S]))/;
-}));
-//#endregion
-//#region src/hooks/runtime/shell/word-reader.ts
-function closingQuote(src, open) {
-	const quote = src[open];
-	for (let pos = open + 1; pos < src.length; pos += 1) if (src[pos] === "\\" && quote !== "'") pos += 1;
-	else if (src[pos] === quote) return pos;
-	return -1;
-}
-function skipPast(src, pos) {
-	const char = src[pos];
-	if (char === "\\") return pos + 2;
-	if (char !== "'" && char !== "\"" && char !== "`") return pos + 1;
-	const close = closingQuote(src, pos);
-	return close === -1 ? src.length : close + 1;
-}
-function arithmeticEnd(src, from) {
-	let depth = 0;
-	for (let pos = from; pos < src.length; pos = skipPast(src, pos)) {
-		const char = src[pos];
-		if (char === "(") depth += 1;
-		else if (char === ")" && depth > 0) depth -= 1;
-		else if (char === ")") return src[pos + 1] === ")" ? pos + 2 : void 0;
-	}
-}
-var METACHARACTERS, QUOTING_CHARACTERS, DOUBLE_QUOTE_ESCAPES, BACKTICK_ESCAPES, BRACE_DEPTH, BRACE_SYNTAX, UNQUOTED_IFS, EXPANSION_START, WORD_PARTS, WordReader;
-var init_word_reader = __esmMin((() => {
-	init_ansi_c_quote();
-	init_syntax();
-	METACHARACTERS = /* @__PURE__ */ new Set(" 	\n;&|()<>");
-	QUOTING_CHARACTERS = /* @__PURE__ */ new Set("\\'\"");
-	DOUBLE_QUOTE_ESCAPES = /* @__PURE__ */ new Set("$`\"\\\n");
-	BACKTICK_ESCAPES = /* @__PURE__ */ new Set("`\\$");
-	BRACE_DEPTH = /* @__PURE__ */ new Map([["{", 1], ["}", -1]]);
-	BRACE_SYNTAX = /* @__PURE__ */ new Set("{,}");
-	UNQUOTED_IFS = /^\$\{?IFS\b/;
-	EXPANSION_START = /^[\w({@*#?$!-]/;
-	WORD_PARTS = /* @__PURE__ */ new Map([
-		["\\", (reader) => reader.readEscape()],
-		["'", (reader) => reader.readSingleQuoted()],
-		["\"", (reader, seq) => reader.readDoubleQuoted(seq)],
-		["`", (reader, seq, word) => reader.readBackticks(seq, word)],
-		["$", (reader, seq, word) => reader.readDollar(seq, word)],
-		["<", (reader, seq) => reader.readSubstitution(seq)],
-		[">", (reader, seq) => reader.readSubstitution(seq)]
-	]);
-	WordReader = class {
-		src;
-		context;
-		pos = 0;
-		expansions = 0;
-		constructor(source, context) {
-			this.src = source;
-			this.context = context;
-		}
-		fail(problem) {
-			throw new ShellSyntaxError(problem);
-		}
-		atWordEnd() {
-			const char = this.src[this.pos] ?? "";
-			const processSubstitution = (char === "<" || char === ">") && this.src[this.pos + 1] === "(";
-			return this.pos >= this.src.length || METACHARACTERS.has(char) && !processSubstitution;
-		}
-		readWord(seq) {
-			const word = {
-				text: "",
-				quoted: false,
-				braces: [],
-				splits: false,
-				expands: false
-			};
-			const before = this.expansions;
-			while (!this.atWordEnd()) word.text += this.readWordPart(seq, word);
-			word.expands = this.expansions > before;
-			return word;
-		}
-		readWordPart(seq, word) {
-			const char = this.src[this.pos] ?? "";
-			const reader = WORD_PARTS.get(char);
-			if (QUOTING_CHARACTERS.has(char)) word.quoted = true;
-			if (reader) return reader(this, seq, word);
-			if (BRACE_SYNTAX.has(char)) word.braces.push(word.text.length);
-			this.pos += 1;
-			return char;
-		}
-		readEscape() {
-			const next = this.src[this.pos + 1] ?? "\\";
-			this.pos = Math.min(this.pos + 2, this.src.length);
-			return next === "\n" ? "" : next;
-		}
-		readSingleQuoted() {
-			const end = this.src.indexOf("'", this.pos + 1);
-			if (end === -1) this.fail("an unterminated single quote");
-			const text = this.src.slice(this.pos + 1, end);
-			this.pos = end + 1;
-			return text;
-		}
-		readDoubleQuoted(seq) {
-			let text = "";
-			this.pos += 1;
-			while (this.src[this.pos] !== "\"") {
-				if (this.pos >= this.src.length) this.fail("an unterminated double quote");
-				text += this.readDoubleQuotedPart(seq);
-			}
-			this.pos += 1;
-			return text;
-		}
-		readDoubleQuotedPart(seq) {
-			const char = this.src[this.pos] ?? "";
-			if (char === "`") return this.readBackticks(seq, null);
-			if (char === "$") return this.readDollar(seq, null);
-			const next = this.src[this.pos + 1] ?? "";
-			const escaped = char === "\\" && DOUBLE_QUOTE_ESCAPES.has(next);
-			this.pos += escaped ? 2 : 1;
-			if (!escaped) return char;
-			return next === "\n" ? "" : next;
-		}
-		readDollar(seq, word) {
-			const next = this.src[this.pos + 1] ?? "";
-			if (word && (next === "'" || next === "\"")) return this.readDollarQuote(seq, word, next);
-			const expansion = EXPANSION_START.test(next);
-			if (expansion) this.expansions += 1;
-			if (word && expansion) this.markUnquotedExpansion(word);
-			if (next === "(") return this.readParenthesized(seq);
-			if (next === "{") return this.readBraced(seq, word);
-			this.pos += 1;
-			return "$";
-		}
-		readDollarQuote(seq, word, next) {
-			word.quoted = true;
-			if (next === "'") return this.readAnsiC();
-			this.pos += 1;
-			return this.readDoubleQuoted(seq);
-		}
-		markUnquotedExpansion(word) {
-			word.splits = true;
-			if (!isAssignment(word.text) && UNQUOTED_IFS.test(this.src.slice(this.pos, this.pos + 6))) this.fail("an unquoted $IFS");
-		}
-		readParenthesized(seq) {
-			const end = this.src[this.pos + 2] === "(" ? arithmeticEnd(this.src, this.pos + 3) : void 0;
-			return end === void 0 ? this.readSubstitution(seq) : this.readArithmetic(seq, end);
-		}
-		readArithmetic(seq, end) {
-			const start = this.pos;
-			this.pos += 3;
-			this.nested(seq, null, () => {
-				while (this.pos < end - 2) this.readArithmeticPart(seq);
-			});
-			if (this.pos !== end - 2) this.fail("an arithmetic expansion that reads differently across shells");
-			this.pos = end;
-			return this.src.slice(start, end);
-		}
-		readArithmeticPart(seq) {
-			const char = this.src[this.pos];
-			if (char === "$") this.readDollar(seq, null);
-			else if (char === "`") this.readBackticks(seq, null);
-			else if (char === "\"") this.readDoubleQuoted(seq);
-			else if (char === "'") this.readSingleQuoted();
-			else this.pos += char === "\\" ? 2 : 1;
-		}
-		readSubstitution(seq) {
-			const start = this.pos;
-			this.expansions += 1;
-			this.pos += 2;
-			this.nested(seq, seq.cmd.subs, () => {
-				this.parseSequence(")");
-			});
-			return this.src.slice(start, this.pos);
-		}
-		readBackticks(seq, word) {
-			const start = this.pos;
-			this.expansions += 1;
-			if (word) word.splits = true;
-			let body = "";
-			this.pos += 1;
-			while (this.src[this.pos] !== "`") {
-				if (this.pos >= this.src.length) this.fail("an unterminated backtick");
-				if (this.src[this.pos] === "\\" && BACKTICK_ESCAPES.has(this.src[this.pos + 1] ?? "")) this.pos += 1;
-				body += this.src[this.pos] ?? "";
-				this.pos += 1;
-			}
-			this.pos += 1;
-			this.nested(seq, seq.cmd.subs, () => {
-				this.child(body).parseSequence(null);
-			});
-			return this.src.slice(start, this.pos);
-		}
-		readBraced(seq, word) {
-			const start = this.pos;
-			this.pos += 2;
-			this.nested(seq, null, () => {
-				let depth = 1;
-				while (depth > 0) {
-					if (this.pos >= this.src.length) this.fail("an unterminated ${...}");
-					depth += this.readBracedPart(seq, word);
-				}
-			});
-			return this.src.slice(start, this.pos);
-		}
-		readBracedPart(seq, word) {
-			const char = this.src[this.pos] ?? "";
-			if (char === "'" && !word) this.fail("a single quote inside a double-quoted ${...}");
-			if (char === "'") this.readSingleQuoted();
-			else if (char === "\"") this.readDoubleQuoted(seq);
-			else if (char === "`") this.readBackticks(seq, null);
-			else if (char === "$") this.readDollar(seq, word);
-			else this.pos += char === "\\" ? 2 : 1;
-			return BRACE_DEPTH.get(char) ?? 0;
-		}
-		readAnsiC() {
-			const quote = readAnsiCQuote(this.src, this.pos);
-			if ("problem" in quote) this.fail(quote.problem);
-			this.pos = quote.end;
-			return quote.text;
-		}
-	};
-}));
-//#endregion
-//#region src/hooks/runtime/shell/words.ts
-function isDescriptorPrefix(word, next) {
-	return !word.quoted && /^\d+$/.test(word.text) && (next === "<" || next === ">");
-}
-function opensArray(word, next) {
-	return next === "(" && isAssignment(word.text) && word.text.endsWith("=");
-}
-function tokenize(source) {
-	const context = {
-		commands: [],
-		frames: [],
-		pipelines: 0
-	};
-	new Parser(source, context).parseSequence(null);
-	return context.commands;
-}
-var MAX_NESTING, OPERATORS, REDIRECTS, OUTPUT_REDIRECTS, RESERVED_WORDS, COMPOUND_ENDS, EMPTY_PARENS_END, ARRAY_INDEX, ARRAY_BLANKS, Parser;
-var init_words = __esmMin((() => {
-	init_syntax();
-	init_types();
-	init_word_reader();
-	MAX_NESTING = 32;
-	OPERATORS = "&& &>> &> || |& ;; <<< <<- << <> <& >> >| >& & | ; < > ( ) \n".split(" ");
-	REDIRECTS = wordSet("&>> &> <<< <<- << <> <& >> >| >& < >");
-	OUTPUT_REDIRECTS = wordSet("&>> &> <> >> >| >& >");
-	RESERVED_WORDS = wordSet("! { } if then elif else fi do done while until case esac for select function coproc");
-	COMPOUND_ENDS = new Map([
-		["{", "}"],
-		["if", "fi"],
-		["case", "esac"],
-		...wordList("for select while until").map((word) => [word, "done"])
-	]);
-	EMPTY_PARENS_END = /[ \t]*\)/y;
-	ARRAY_INDEX = /^\[[^\]]*\]\+?=/;
-	ARRAY_BLANKS = /* @__PURE__ */ new Set(" 	\n");
-	Parser = class Parser extends WordReader {
-		pendingHeredocs = [];
-		lastWordEnd = -1;
-		child(source) {
-			return new Parser(source, this.context);
-		}
-		parseSequence(terminator) {
-			const seq = {
-				cmd: {
-					...newCommand(),
-					caseSubject: terminator === "esac"
-				},
-				pipe: this.newPipe(),
-				skipName: false,
-				closed: false,
-				terminator
-			};
-			while (this.step(seq));
-			if (terminator !== null && !seq.closed) this.fail(`a missing closing "${terminator}"`);
-			this.finishCommand(seq);
-			if (terminator === null && this.pendingHeredocs.length > 0) this.fail("an unterminated here-document");
-		}
-		nested(seq, subs, parse) {
-			const { frames } = this.context;
-			if (frames.length >= MAX_NESTING) this.fail("nesting that is too deep");
-			frames.push({
-				pipe: { ...seq.pipe },
-				subs
-			});
-			parse();
-			frames.pop();
-		}
-		newPipe() {
-			this.context.pipelines += 1;
-			return {
-				pipeline: this.context.pipelines,
-				stage: 0
-			};
-		}
-		step(seq) {
-			this.skipBlanks();
-			const char = this.src[this.pos];
-			if (char === void 0) return false;
-			seq.closed = char === ")" && seq.terminator === ")";
-			if (seq.closed) this.pos += 1;
-			else if (char === "#") this.pos = this.lineEnd();
-			else if (this.atWordEnd()) this.applyOperator(seq, this.operatorAt());
-			else this.addWord(seq);
-			return !seq.closed;
-		}
-		operatorAt() {
-			return OPERATORS.find((operator) => this.src.startsWith(operator, this.pos)) ?? this.fail("an unknown operator");
-		}
-		skipBlanks() {
-			for (;;) if (this.src[this.pos] === " " || this.src[this.pos] === "	") this.pos += 1;
-			else if (this.src.startsWith("\\\n", this.pos)) this.pos += 2;
-			else return;
-		}
-		lineEnd() {
-			const end = this.src.indexOf("\n", this.pos);
-			return end === -1 ? this.src.length : end;
-		}
-		applyOperator(seq, operator) {
-			const adjacentToWord = this.lastWordEnd === this.pos;
-			this.pos += operator.length;
-			if (REDIRECTS.has(operator)) this.redirect(seq, operator);
-			else if (operator === ")" && seq.terminator === "esac") seq.cmd = newCommand();
-			else {
-				seq.cmd.definesFunction ||= operator === "(" && seq.cmd.argv.length === 1 && this.emptyParensFollow();
-				this.finishCommand(seq);
-				this.afterCommand(seq, operator, adjacentToWord);
-			}
-		}
-		emptyParensFollow() {
-			EMPTY_PARENS_END.lastIndex = this.pos;
-			return EMPTY_PARENS_END.test(this.src);
-		}
-		afterCommand(seq, operator, adjacentToWord) {
-			if (operator === "(") this.group(seq, adjacentToWord);
-			else if (operator === "|" || operator === "|&") seq.pipe.stage += 1;
-			else seq.pipe = this.newPipe();
-			if (operator === "\n") this.readHeredocBodies();
-		}
-		group(seq, adjacentToWord) {
-			if (adjacentToWord && !this.emptyParensFollow()) this.fail("a glob qualifier or extglob: a word directly followed by \"(\"");
-			this.nested(seq, null, () => {
-				this.parseSequence(")");
-			});
-		}
-		finishCommand(seq) {
-			const { cmd } = seq;
-			seq.cmd = newCommand();
-			seq.skipName = false;
-			if (cmd.argv.length === 0 && cmd.redirects.length === 0) return;
-			this.record(cmd, seq.pipe);
-		}
-		record(cmd, pipe) {
-			const { frames, commands } = this.context;
-			cmd.pipes = [{ ...pipe }, ...frames.map((frame) => ({ ...frame.pipe }))];
-			commands.push(cmd);
-			for (const frame of frames) frame.subs?.push(cmd);
-		}
-		recordFunctionName(seq, name) {
-			const cmd = {
-				...newCommand(),
-				argv: [name],
-				braces: [[]],
-				splits: [false],
-				expands: [false]
-			};
-			cmd.definesFunction = true;
-			this.record(cmd, seq.pipe);
-		}
-		redirect(seq, operator) {
-			this.skipBlanks();
-			const { text, quoted } = this.readWord(seq);
-			const stripTabs = operator === "<<-";
-			if (operator === "<<" || stripTabs) {
-				const heredoc = {
-					delimiter: text,
-					stripTabs,
-					expands: !quoted
-				};
-				this.pendingHeredocs.push({
-					...heredoc,
-					cmd: seq.cmd,
-					pipe: { ...seq.pipe }
-				});
-			} else {
-				(operator === "<<<" ? seq.cmd.heredocs : seq.cmd.redirects).push(text);
-				if (OUTPUT_REDIRECTS.has(operator)) seq.cmd.outputs.push(text);
-			}
-		}
-		readHeredocBodies() {
-			for (const heredoc of this.pendingHeredocs.splice(0)) {
-				const body = this.readHeredoc(heredoc);
-				heredoc.cmd.heredocs.push(body);
-				if (heredoc.expands) this.child(body).expandHeredoc(heredoc);
-			}
-		}
-		expandHeredoc({ cmd, pipe }) {
-			const seq = {
-				cmd,
-				pipe,
-				skipName: false,
-				closed: false,
-				terminator: null
-			};
-			while (this.pos < this.src.length) {
-				const char = this.src[this.pos];
-				if (char === "$") this.readDollar(seq, null);
-				else if (char === "`") this.readBackticks(seq, null);
-				else this.pos += char === "\\" ? 2 : 1;
-			}
-		}
-		readHeredoc({ delimiter, stripTabs }) {
-			const lines = [];
-			while (this.pos < this.src.length) {
-				const end = this.lineEnd();
-				const line = this.src.slice(this.pos, end);
-				this.pos = Math.min(end + 1, this.src.length);
-				if ((stripTabs ? line.replace(/^\t+/, "") : line) === delimiter) return lines.join("\n");
-				lines.push(line);
-			}
-			return this.fail("an unterminated here-document");
-		}
-		addWord(seq) {
-			const word = this.readWord(seq);
-			const next = this.src[this.pos];
-			if (isDescriptorPrefix(word, next)) return;
-			if (opensArray(word, next)) this.readArray(seq, word);
-			if (seq.skipName) {
-				seq.skipName = false;
-				this.recordFunctionName(seq, word.text);
-			} else if (!word.quoted && seq.cmd.argv.length === 0 && RESERVED_WORDS.has(word.text)) this.addReservedWord(seq, word.text);
-			else this.pushWord(seq, word);
-		}
-		pushWord(seq, word) {
-			seq.cmd.argv.push(word.text);
-			seq.cmd.braces.push(word.braces);
-			seq.cmd.splits.push(word.splits);
-			seq.cmd.expands.push(word.expands);
-			this.lastWordEnd = this.pos;
-		}
-		readArray(seq, word) {
-			const items = [];
-			const before = this.expansions;
-			this.pos += 1;
-			for (;;) {
-				this.skipArrayBlanks();
-				const char = this.src[this.pos];
-				if (char === void 0) this.fail("an unterminated array assignment");
-				if (char === ")") break;
-				if (char === "#") this.pos = this.lineEnd();
-				else if (this.atWordEnd()) this.fail("an operator inside an array assignment");
-				else items.push(this.readArrayItem(seq));
-			}
-			this.pos += 1;
-			word.text += `(${items.join(" ")})`;
-			word.expands ||= this.expansions > before;
-		}
-		readArrayItem(seq) {
-			const start = this.pos;
-			this.readWord(seq);
-			return this.src.slice(start, this.pos).replace(ARRAY_INDEX, "");
-		}
-		skipArrayBlanks() {
-			while (ARRAY_BLANKS.has(this.src[this.pos] ?? "") || this.src.startsWith("\\\n", this.pos)) this.pos += 1;
-		}
-		addReservedWord(seq, word) {
-			const end = COMPOUND_ENDS.get(word);
-			if (end !== void 0) this.nested(seq, null, () => {
-				this.parseSequence(end);
-			});
-			else if (word === seq.terminator) seq.closed = true;
-			else seq.skipName = word === "function";
-		}
-	};
 }));
 //#endregion
 //#region src/hooks/runtime/shell/wrapper-specs.ts
@@ -1278,6 +659,791 @@ var init_wrappers = __esmMin((() => {
 	init_wrapper_specs();
 }));
 //#endregion
+//#region src/hooks/runtime/shell/expansions.ts
+function reference({ text, expands }) {
+	const found = expands ? REFERENCE.exec(text) : null;
+	if (found === null) return null;
+	const [, before = "", name = ARGUMENTS, after = ""] = found;
+	return {
+		name: name.toLowerCase(),
+		before,
+		after
+	};
+}
+function references(words) {
+	const program = words.findIndex(({ text }) => !isAssignment(text));
+	return words.map((word, index) => program === -1 || index < program ? null : reference(word));
+}
+function fill(words, name, items) {
+	if (words.length * items.length > MAX_WORDS) throw new ShellSyntaxError("too many expansions");
+	const found = references(words);
+	return words.flatMap((word, index) => {
+		const at = found[index];
+		if (at?.name !== name) return [word];
+		const { before, after } = at;
+		const blank = {
+			...word,
+			text: "",
+			splits: false,
+			expands: false
+		};
+		const parts = items.length === 0 && before + after !== "" ? [blank] : items;
+		return parts.map((item, part) => ({
+			...item,
+			text: (part === 0 ? before : "") + item.text + (part === parts.length - 1 ? after : ""),
+			splits: item.splits || word.splits
+		}));
+	});
+}
+function givenWords(call) {
+	const { words } = call.raw;
+	const dashes = isSet(call) ? words.findIndex(({ text }) => text === "--") : -1;
+	return words.slice(Math.max(call.programIndex, dashes) + 1);
+}
+function expandCommands(commands, reader) {
+	return new Expander(commands, reader).run(commands);
+}
+var MAX_EXPANSIONS, MAX_WORDS, DEFINITION, REFERENCE, ARGUMENTS, isSet, inOrder, Expander;
+var init_expansions = __esmMin((() => {
+	init_syntax();
+	init_wrappers();
+	MAX_EXPANSIONS = 400;
+	MAX_WORDS = 2e4;
+	DEFINITION = /^(\w+)(\+?)=\((.*)\)$/s;
+	REFERENCE = /^([^$`]*)\$(?=[^{]|\{[^}]*[@*]\]?\})\{?(?:(\w+)\[)?[@*]\]?\}?([^$`]*)$/s;
+	ARGUMENTS = "@";
+	isSet = ({ program }) => program === "set";
+	inOrder = (command) => [...command.before.flatMap(inOrder), command];
+	Expander = class {
+		all;
+		reader;
+		values = /* @__PURE__ */ new Map();
+		functions;
+		calls = [];
+		templates = [];
+		limit;
+		words = 0;
+		constructor(commands, reader) {
+			this.all = [...commands];
+			this.reader = reader;
+			this.limit = commands.length + MAX_EXPANSIONS;
+			this.functions = new Set(commands.filter((c) => c.definesFunction).map(({ program }) => program));
+		}
+		run(commands) {
+			this.each(commands, "readArrays");
+			this.each(this.all, "expand");
+			return commands.flatMap(inOrder);
+		}
+		each(commands, step) {
+			for (const command of commands) {
+				try {
+					this[step](command);
+					this.charge(0);
+				} catch (error) {
+					if (!(error instanceof ShellSyntaxError)) throw error;
+					command.arrayProgram = true;
+				}
+				if (this.pastLimit()) return;
+			}
+		}
+		readArrays({ raw: { words, owner } }) {
+			for (const { text } of words) {
+				const found = DEFINITION.exec(text);
+				if (found === null) continue;
+				const [, name = "", append, items = ""] = found;
+				const key = name.toLowerCase();
+				const known = this.values.get(key) ?? [];
+				const last = known.at(-1)?.words ?? [];
+				const added = fill(this.reader.words(items), key, last).slice(1);
+				const value = append === "+" ? [...last, ...added] : added;
+				this.charge(value.length);
+				known.push({
+					words: value,
+					owner
+				});
+				this.values.set(key, known);
+			}
+		}
+		pastLimit() {
+			return this.words > MAX_WORDS || this.all.length > this.limit;
+		}
+		charge(words) {
+			this.words += words;
+			if (this.pastLimit()) throw new ShellSyntaxError("too many expansions");
+		}
+		expand(command) {
+			if (command.definesFunction) return;
+			const { words, owner } = command.raw;
+			if (references(words).some((found) => found?.name === ARGUMENTS)) {
+				this.templates.push(command);
+				for (const call of this.calls) this.fillArguments(command, call);
+				if (owner !== "") return;
+			}
+			if (this.fillArray(command) || !this.isCall(command)) return;
+			this.calls.push(command);
+			for (const template of this.templates) this.fillArguments(template, command);
+		}
+		isCall(command) {
+			return isSet(command) || this.functions.has(command.program);
+		}
+		fillArguments(template, call) {
+			const { raw, outer } = template;
+			const { owner } = call.raw;
+			if (commandName(raw.owner) !== commandName(isSet(call) ? owner : call.program)) return;
+			const both = (key) => [...raw[key], ...call[key]];
+			const filled = {
+				...raw,
+				words: fill(raw.words, ARGUMENTS, givenWords(call)),
+				owner,
+				redirects: both("redirects"),
+				outputs: both("outputs"),
+				heredocs: both("heredocs")
+			};
+			const around = {
+				assignments: [...outer.assignments, ...call.assignments],
+				wrappers: [...outer.wrappers, ...call.wrappers],
+				pipes: [...outer.pipes, ...call.pipes]
+			};
+			this.place(call, filled, around, [...template.subs, ...call.subs]);
+		}
+		fillArray(command) {
+			const { raw, outer, subs } = command;
+			const name = references(raw.words).find((found) => this.values.has(found?.name ?? ""))?.name;
+			if (name === void 0) return false;
+			const values = [...this.values.get(name) ?? []];
+			if (command.arrayProgram || this.isCall(command)) values.push({
+				words: [],
+				owner: ""
+			});
+			for (const { words, owner } of values) {
+				const definer = words.some((word) => reference(word)?.name === ARGUMENTS) ? owner : raw.owner;
+				this.place(command, {
+					...raw,
+					words: fill(raw.words, name, words),
+					owner: definer
+				}, outer, subs);
+			}
+			return true;
+		}
+		place(at, raw, outer, subs) {
+			this.charge(raw.words.length);
+			if (raw.words.length === 0) return;
+			const made = this.reader.build(raw, outer);
+			if (made[0]) made[0].subs = subs;
+			at.before.push(...made);
+			this.all.push(...made);
+		}
+	};
+}));
+//#endregion
+//#region src/hooks/runtime/shell/find-expression.ts
+function skipLeadingOptions(args, roots) {
+	let index = 0;
+	for (; index < args.length; index += 1) {
+		const arg = args[index] ?? "";
+		if (arg === "-f") roots.push(args[index + 1] ?? "");
+		else if (arg !== "-D" && !LEADING_FLAG.test(arg)) return index;
+		if (arg === "-f" || arg === "-D") index += 1;
+	}
+	return index;
+}
+function readRoots(args) {
+	const roots = [];
+	let index = skipLeadingOptions(args, roots);
+	for (; index < args.length && !/^[-(!)]/.test(args[index] ?? ""); index += 1) roots.push(args[index] ?? "");
+	return {
+		roots: roots.length > 0 ? roots : ["."],
+		start: index
+	};
+}
+function readTokens(args, start) {
+	const tokens = [];
+	for (let index = start; index < args.length; index += 1) {
+		const arg = args[index] ?? "";
+		if (!EXEC_ACTIONS.has(arg)) {
+			tokens.push(arg);
+			continue;
+		}
+		const exec = readExec(args, index + 1);
+		tokens.push(exec);
+		index = exec.start + exec.exec.length;
+	}
+	return tokens;
+}
+function readExec(args, start) {
+	const exec = [];
+	for (let index = start; index < args.length && !endsExec(args[index] ?? "", exec); index += 1) exec.push(args[index] ?? "");
+	return {
+		exec,
+		start
+	};
+}
+function readFindExpression(args) {
+	const { roots, start } = readRoots(args);
+	return {
+		roots,
+		tokens: readTokens(args, start)
+	};
+}
+var EXEC_ACTIONS, LEADING_FLAG, endsExec;
+var init_find_expression = __esmMin((() => {
+	init_syntax();
+	EXEC_ACTIONS = wordSet("-exec -execdir -ok -okdir");
+	LEADING_FLAG = /^-(?:[HLPEXdsx]+|O\d*)$/;
+	endsExec = (arg, segment) => arg === ";" || arg === "+" && segment.at(-1) === "{}";
+}));
+//#endregion
+//#region src/hooks/runtime/shell/ansi-c-quote.ts
+function decodeNumeric(match) {
+	const [, hex, utf16, utf32, octal, control] = match;
+	if (control !== void 0) return String.fromCharCode(control.charCodeAt(0) & 31);
+	const code = octal === void 0 ? parseInt(hex ?? utf16 ?? utf32 ?? "0", 16) : parseInt(octal, 8);
+	return code <= 1114111 ? String.fromCodePoint(code) : "";
+}
+function decodeEscape(tail) {
+	const numeric = NUMERIC_ESCAPE.exec(tail);
+	if (numeric) return {
+		decoded: decodeNumeric(numeric),
+		length: numeric[0].length
+	};
+	const name = tail.slice(0, 1);
+	return {
+		decoded: LITERAL_ESCAPES.has(name) ? name : ESCAPED[ESCAPE_LETTERS.indexOf(name)] ?? `\\${name}`,
+		length: 1
+	};
+}
+function decodeEscapes(text) {
+	let decoded = "";
+	let pos = 0;
+	while (pos < text.length) {
+		const backslash = text.indexOf("\\", pos);
+		if (backslash === -1) return decoded + text.slice(pos);
+		const escape = decodeEscape(text.slice(backslash + 1, backslash + 10));
+		decoded += text.slice(pos, backslash) + escape.decoded;
+		pos = backslash + 1 + escape.length;
+	}
+	return decoded;
+}
+function readAnsiCQuote(source, start) {
+	let text = "";
+	let pos = start + 2;
+	while (source[pos] !== "'") {
+		if (pos >= source.length) return { problem: "an unterminated $'...' string" };
+		if (source[pos] === "\\") {
+			const tail = source.slice(pos + 1, pos + 10);
+			if (tail.startsWith("'")) return { problem: "an escaped quote inside $'...'" };
+			const { decoded, length } = decodeEscape(tail);
+			text += decoded;
+			pos += 1 + length;
+		} else {
+			text += source[pos] ?? "";
+			pos += 1;
+		}
+	}
+	return {
+		text,
+		end: pos + 1
+	};
+}
+var ESCAPE_LETTERS, ESCAPED, LITERAL_ESCAPES, NUMERIC_ESCAPE;
+var init_ansi_c_quote = __esmMin((() => {
+	ESCAPE_LETTERS = "ntrabeEfv";
+	ESCAPED = "\n	\r\x07\b\x1B\x1B\f\v";
+	LITERAL_ESCAPES = /* @__PURE__ */ new Set("\\\"?");
+	NUMERIC_ESCAPE = /^(?:x([0-9a-fA-F]{1,2})|u([0-9a-fA-F]{1,4})|U([0-9a-fA-F]{1,8})|([0-7]{1,3})|c([\s\S]))/;
+}));
+//#endregion
+//#region src/hooks/runtime/shell/word-reader.ts
+function closingQuote(src, open) {
+	const quote = src[open];
+	for (let pos = open + 1; pos < src.length; pos += 1) if (src[pos] === "\\" && quote !== "'") pos += 1;
+	else if (src[pos] === quote) return pos;
+	return -1;
+}
+function skipPast(src, pos) {
+	const char = src[pos];
+	if (char === "\\") return pos + 2;
+	if (char !== "'" && char !== "\"" && char !== "`") return pos + 1;
+	const close = closingQuote(src, pos);
+	return close === -1 ? src.length : close + 1;
+}
+function arithmeticEnd(src, from) {
+	let depth = 0;
+	for (let pos = from; pos < src.length; pos = skipPast(src, pos)) {
+		const char = src[pos];
+		if (char === "(") depth += 1;
+		else if (char === ")" && depth > 0) depth -= 1;
+		else if (char === ")") return src[pos + 1] === ")" ? pos + 2 : void 0;
+	}
+}
+var METACHARACTERS, QUOTING_CHARACTERS, DOUBLE_QUOTE_ESCAPES, BACKTICK_ESCAPES, BRACE_DEPTH, BRACE_SYNTAX, UNQUOTED_IFS, EXPANSION_START, WORD_PARTS, WordReader;
+var init_word_reader = __esmMin((() => {
+	init_ansi_c_quote();
+	init_syntax();
+	METACHARACTERS = /* @__PURE__ */ new Set(" 	\n;&|()<>");
+	QUOTING_CHARACTERS = /* @__PURE__ */ new Set("\\'\"");
+	DOUBLE_QUOTE_ESCAPES = /* @__PURE__ */ new Set("$`\"\\\n");
+	BACKTICK_ESCAPES = /* @__PURE__ */ new Set("`\\$");
+	BRACE_DEPTH = /* @__PURE__ */ new Map([["{", 1], ["}", -1]]);
+	BRACE_SYNTAX = /* @__PURE__ */ new Set("{,}");
+	UNQUOTED_IFS = /^\$\{?IFS\b/;
+	EXPANSION_START = /^[\w({@*#?$!-]/;
+	WORD_PARTS = /* @__PURE__ */ new Map([
+		["\\", (reader) => reader.readEscape()],
+		["'", (reader) => reader.readSingleQuoted()],
+		["\"", (reader, seq) => reader.readDoubleQuoted(seq)],
+		["`", (reader, seq, word) => reader.readBackticks(seq, word)],
+		["$", (reader, seq, word) => reader.readDollar(seq, word)],
+		["<", (reader, seq) => reader.readSubstitution(seq)],
+		[">", (reader, seq) => reader.readSubstitution(seq)]
+	]);
+	WordReader = class {
+		src;
+		context;
+		pos = 0;
+		expansions = 0;
+		constructor(source, context) {
+			this.src = source;
+			this.context = context;
+		}
+		get char() {
+			return this.src[this.pos] ?? "";
+		}
+		fail(problem) {
+			throw new ShellSyntaxError(problem);
+		}
+		atWordEnd() {
+			const { char } = this;
+			const processSubstitution = (char === "<" || char === ">") && this.src[this.pos + 1] === "(";
+			return this.pos >= this.src.length || METACHARACTERS.has(char) && !processSubstitution;
+		}
+		readWord(seq) {
+			const word = {
+				text: "",
+				quoted: false,
+				braces: [],
+				splits: false,
+				expands: false
+			};
+			const before = this.expansions;
+			while (!this.atWordEnd()) word.text += this.readWordPart(seq, word);
+			word.expands = this.expansions > before;
+			return word;
+		}
+		readWordPart(seq, word) {
+			const { char } = this;
+			const reader = WORD_PARTS.get(char);
+			if (QUOTING_CHARACTERS.has(char)) word.quoted = true;
+			if (reader) return reader(this, seq, word);
+			if (BRACE_SYNTAX.has(char)) word.braces.push(word.text.length);
+			this.pos += 1;
+			return char;
+		}
+		readEscape() {
+			const next = this.src[this.pos + 1] ?? "\\";
+			this.pos = Math.min(this.pos + 2, this.src.length);
+			return next === "\n" ? "" : next;
+		}
+		readSingleQuoted() {
+			const end = this.src.indexOf("'", this.pos + 1);
+			if (end === -1) this.fail("an unterminated single quote");
+			const text = this.src.slice(this.pos + 1, end);
+			this.pos = end + 1;
+			return text;
+		}
+		readDoubleQuoted(seq) {
+			let text = "";
+			this.pos += 1;
+			while (this.char !== "\"") {
+				if (this.pos >= this.src.length) this.fail("an unterminated double quote");
+				text += this.readDoubleQuotedPart(seq);
+			}
+			this.pos += 1;
+			return text;
+		}
+		readDoubleQuotedPart(seq) {
+			const { char } = this;
+			if (char === "`") return this.readBackticks(seq, null);
+			if (char === "$") return this.readDollar(seq, null);
+			const next = this.src[this.pos + 1] ?? "";
+			const escaped = char === "\\" && DOUBLE_QUOTE_ESCAPES.has(next);
+			this.pos += escaped ? 2 : 1;
+			if (!escaped) return char;
+			return next === "\n" ? "" : next;
+		}
+		readDollar(seq, word) {
+			const next = this.src[this.pos + 1] ?? "";
+			if (word && (next === "'" || next === "\"")) return this.readDollarQuote(seq, word, next);
+			const expansion = EXPANSION_START.test(next);
+			if (expansion) this.expansions += 1;
+			if (word && expansion) this.markUnquotedExpansion(word);
+			if (next === "(") return this.readParenthesized(seq);
+			if (next === "{") return this.readBraced(seq, word);
+			this.pos += 1;
+			return "$";
+		}
+		readDollarQuote(seq, word, next) {
+			word.quoted = true;
+			if (next === "'") return this.readAnsiC();
+			this.pos += 1;
+			return this.readDoubleQuoted(seq);
+		}
+		markUnquotedExpansion(word) {
+			word.splits = true;
+			if (!isAssignment(word.text) && UNQUOTED_IFS.test(this.src.slice(this.pos, this.pos + 6))) this.fail("an unquoted $IFS");
+		}
+		readParenthesized(seq) {
+			const end = this.src[this.pos + 2] === "(" ? arithmeticEnd(this.src, this.pos + 3) : void 0;
+			return end === void 0 ? this.readSubstitution(seq) : this.readArithmetic(seq, end);
+		}
+		readArithmetic(seq, end) {
+			const start = this.pos;
+			this.pos += 3;
+			this.nested(seq, null, () => {
+				while (this.pos < end - 2) this.readArithmeticPart(seq);
+			});
+			if (this.pos !== end - 2) this.fail("an arithmetic expansion that reads differently across shells");
+			this.pos = end;
+			return this.src.slice(start, end);
+		}
+		readArithmeticPart(seq) {
+			const { char } = this;
+			if (char === "$") this.readDollar(seq, null);
+			else if (char === "`") this.readBackticks(seq, null);
+			else if (char === "\"") this.readDoubleQuoted(seq);
+			else if (char === "'") this.readSingleQuoted();
+			else this.pos += char === "\\" ? 2 : 1;
+		}
+		readSubstitution(seq) {
+			const start = this.pos;
+			this.expansions += 1;
+			this.pos += 2;
+			this.nested(seq, seq.cmd.subs, () => {
+				this.parseSequence(")");
+			});
+			return this.src.slice(start, this.pos);
+		}
+		readBackticks(seq, word) {
+			const start = this.pos;
+			this.expansions += 1;
+			if (word) word.splits = true;
+			let body = "";
+			this.pos += 1;
+			while (this.char !== "`") {
+				if (this.pos >= this.src.length) this.fail("an unterminated backtick");
+				if (this.char === "\\" && BACKTICK_ESCAPES.has(this.src[this.pos + 1] ?? "")) this.pos += 1;
+				body += this.char;
+				this.pos += 1;
+			}
+			this.pos += 1;
+			this.nested(seq, seq.cmd.subs, () => {
+				this.child(body).parseSequence(null);
+			});
+			return this.src.slice(start, this.pos);
+		}
+		readBraced(seq, word) {
+			const start = this.pos;
+			this.pos += 2;
+			this.nested(seq, null, () => {
+				let depth = 1;
+				while (depth > 0) {
+					if (this.pos >= this.src.length) this.fail("an unterminated ${...}");
+					depth += this.readBracedPart(seq, word);
+				}
+			});
+			return this.src.slice(start, this.pos);
+		}
+		readBracedPart(seq, word) {
+			const { char } = this;
+			if (char === "'" && !word) this.fail("a single quote inside a double-quoted ${...}");
+			if (char === "'") this.readSingleQuoted();
+			else if (char === "\"") this.readDoubleQuoted(seq);
+			else if (char === "`") this.readBackticks(seq, null);
+			else if (char === "$") this.readDollar(seq, word);
+			else this.pos += char === "\\" ? 2 : 1;
+			return BRACE_DEPTH.get(char) ?? 0;
+		}
+		readAnsiC() {
+			const quote = readAnsiCQuote(this.src, this.pos);
+			if ("problem" in quote) this.fail(quote.problem);
+			this.pos = quote.end;
+			return quote.text;
+		}
+	};
+}));
+//#endregion
+//#region src/hooks/runtime/shell/words.ts
+function newCommand() {
+	return {
+		words: [],
+		redirects: [],
+		outputs: [],
+		heredocs: [],
+		subs: [],
+		pipes: [],
+		definesFunction: false,
+		caseSubject: false,
+		owner: ""
+	};
+}
+function newSequence(cmd, pipe, terminator) {
+	return {
+		cmd,
+		pipe,
+		skipName: false,
+		functionName: "",
+		closed: false,
+		terminator
+	};
+}
+function isDescriptorPrefix(word, next) {
+	return !word.quoted && /^\d+$/.test(word.text) && (next === "<" || next === ">");
+}
+function opensArray(word, next) {
+	return next === "(" && isAssignment(word.text) && word.text.endsWith("=");
+}
+function tokenize(source) {
+	const context = {
+		commands: [],
+		frames: [],
+		pipelines: 0
+	};
+	new Parser(source, context).parseSequence(null);
+	return context.commands;
+}
+var MAX_NESTING, OPERATORS, REDIRECTS, OUTPUT_REDIRECTS, RESERVED_WORDS, COMPOUND_ENDS, EMPTY_PARENS_END, ARRAY_INDEX, ARRAY_BLANKS, Parser;
+var init_words = __esmMin((() => {
+	init_syntax();
+	init_word_reader();
+	MAX_NESTING = 32;
+	OPERATORS = "&& &>> &> || |& ;; <<< <<- << <> <& >> >| >& & | ; < > ( ) \n".split(" ");
+	REDIRECTS = wordSet("&>> &> <<< <<- << <> <& >> >| >& < >");
+	OUTPUT_REDIRECTS = wordSet("&>> &> <> >> >| >& >");
+	RESERVED_WORDS = wordSet("! { } if then elif else fi do done while until case esac for select function coproc");
+	COMPOUND_ENDS = new Map([
+		["{", "}"],
+		["if", "fi"],
+		["case", "esac"],
+		...wordList("for select while until").map((word) => [word, "done"])
+	]);
+	EMPTY_PARENS_END = /[ \t]*\)/y;
+	ARRAY_INDEX = /^\[[^\]]*\]\+?=/;
+	ARRAY_BLANKS = /* @__PURE__ */ new Set(" 	\n");
+	Parser = class Parser extends WordReader {
+		pendingHeredocs = [];
+		lastWordEnd = -1;
+		child(source) {
+			return new Parser(source, this.context);
+		}
+		parseSequence(terminator) {
+			const seq = newSequence({
+				...newCommand(),
+				caseSubject: terminator === "esac"
+			}, this.newPipe(), terminator);
+			while (this.step(seq));
+			if (terminator !== null && !seq.closed) this.fail(`a missing closing "${terminator}"`);
+			this.finishCommand(seq);
+			if (terminator === null && this.pendingHeredocs.length > 0) this.fail("an unterminated here-document");
+		}
+		nested(seq, subs, parse) {
+			const { frames } = this.context;
+			if (frames.length >= MAX_NESTING) this.fail("nesting that is too deep");
+			frames.push({
+				pipe: { ...seq.pipe },
+				subs
+			});
+			parse();
+			frames.pop();
+		}
+		newPipe() {
+			this.context.pipelines += 1;
+			return {
+				pipeline: this.context.pipelines,
+				stage: 0
+			};
+		}
+		step(seq) {
+			this.skipBlanks();
+			const { char } = this;
+			if (char === "") return false;
+			seq.closed = char === ")" && seq.terminator === ")";
+			if (seq.closed) this.pos += 1;
+			else if (char === "#") this.pos = this.lineEnd();
+			else if (this.atWordEnd()) this.applyOperator(seq, this.operatorAt());
+			else this.addWord(seq);
+			return !seq.closed;
+		}
+		operatorAt() {
+			return OPERATORS.find((operator) => this.src.startsWith(operator, this.pos)) ?? this.fail("an unknown operator");
+		}
+		skipBlanks() {
+			for (;;) if (this.char === " " || this.char === "	") this.pos += 1;
+			else if (this.src.startsWith("\\\n", this.pos)) this.pos += 2;
+			else return;
+		}
+		lineEnd() {
+			const end = this.src.indexOf("\n", this.pos);
+			return end === -1 ? this.src.length : end;
+		}
+		applyOperator(seq, operator) {
+			const adjacentToWord = this.lastWordEnd === this.pos;
+			this.pos += operator.length;
+			if (REDIRECTS.has(operator)) this.redirect(seq, operator);
+			else if (operator === ")" && seq.terminator === "esac") seq.cmd = newCommand();
+			else {
+				const [name] = seq.cmd.words;
+				const defines = operator === "(" && seq.cmd.words.length === 1 && this.emptyParensFollow();
+				seq.cmd.definesFunction ||= defines;
+				this.finishCommand(seq);
+				if (defines) seq.functionName = name?.text ?? "";
+				this.afterCommand(seq, operator, adjacentToWord);
+			}
+		}
+		emptyParensFollow() {
+			EMPTY_PARENS_END.lastIndex = this.pos;
+			return EMPTY_PARENS_END.test(this.src);
+		}
+		afterCommand(seq, operator, adjacentToWord) {
+			if (operator === "(") this.group(seq, adjacentToWord);
+			else if (operator === "|" || operator === "|&") seq.pipe.stage += 1;
+			else seq.pipe = this.newPipe();
+			if (operator === "\n") this.readHeredocBodies();
+		}
+		group(seq, adjacentToWord) {
+			const empty = this.emptyParensFollow();
+			if (adjacentToWord && !empty) this.fail("a glob qualifier or extglob: a word directly followed by \"(\"");
+			if (empty) this.parseSequence(")");
+			else this.compound(seq, ")");
+		}
+		compound(seq, end) {
+			const { functionName } = seq;
+			const { commands } = this.context;
+			const start = commands.length;
+			seq.functionName = "";
+			this.nested(seq, null, () => {
+				this.parseSequence(end);
+			});
+			if (functionName === "") return;
+			for (const cmd of commands.slice(start)) cmd.owner ||= functionName;
+		}
+		finishCommand(seq) {
+			const { cmd } = seq;
+			seq.cmd = newCommand();
+			seq.skipName = false;
+			if (cmd.words.length === 0 && cmd.redirects.length === 0) return;
+			cmd.owner = seq.functionName;
+			seq.functionName = "";
+			this.record(cmd, seq.pipe);
+		}
+		record(cmd, pipe) {
+			const { frames, commands } = this.context;
+			cmd.pipes = [{ ...pipe }, ...frames.map((frame) => ({ ...frame.pipe }))];
+			commands.push(cmd);
+			for (const frame of frames) frame.subs?.push(cmd);
+		}
+		recordFunctionName(seq, name) {
+			seq.functionName = name.text;
+			this.record({
+				...newCommand(),
+				words: [name],
+				definesFunction: true
+			}, seq.pipe);
+		}
+		redirect(seq, operator) {
+			this.skipBlanks();
+			const { text, quoted } = this.readWord(seq);
+			const stripTabs = operator === "<<-";
+			if (operator === "<<" || stripTabs) {
+				const heredoc = {
+					delimiter: text,
+					stripTabs,
+					expands: !quoted
+				};
+				this.pendingHeredocs.push({
+					...heredoc,
+					cmd: seq.cmd,
+					pipe: { ...seq.pipe }
+				});
+			} else {
+				(operator === "<<<" ? seq.cmd.heredocs : seq.cmd.redirects).push(text);
+				if (OUTPUT_REDIRECTS.has(operator)) seq.cmd.outputs.push(text);
+			}
+		}
+		readHeredocBodies() {
+			for (const heredoc of this.pendingHeredocs.splice(0)) {
+				const body = this.readHeredoc(heredoc);
+				heredoc.cmd.heredocs.push(body);
+				if (heredoc.expands) this.child(body).expandHeredoc(heredoc);
+			}
+		}
+		expandHeredoc({ cmd, pipe }) {
+			const seq = newSequence(cmd, pipe, null);
+			while (this.pos < this.src.length) {
+				const { char } = this;
+				if (char === "$") this.readDollar(seq, null);
+				else if (char === "`") this.readBackticks(seq, null);
+				else this.pos += char === "\\" ? 2 : 1;
+			}
+		}
+		readHeredoc({ delimiter, stripTabs }) {
+			const lines = [];
+			while (this.pos < this.src.length) {
+				const end = this.lineEnd();
+				const line = this.src.slice(this.pos, end);
+				this.pos = Math.min(end + 1, this.src.length);
+				if ((stripTabs ? line.replace(/^\t+/, "") : line) === delimiter) return lines.join("\n");
+				lines.push(line);
+			}
+			return this.fail("an unterminated here-document");
+		}
+		addWord(seq) {
+			const word = this.readWord(seq);
+			const next = this.char;
+			if (isDescriptorPrefix(word, next)) return;
+			if (opensArray(word, next)) this.readArray(seq, word);
+			if (seq.skipName) {
+				seq.skipName = false;
+				this.recordFunctionName(seq, word);
+			} else if (!word.quoted && seq.cmd.words.length === 0 && RESERVED_WORDS.has(word.text)) this.addReservedWord(seq, word.text);
+			else {
+				seq.cmd.words.push(word);
+				this.lastWordEnd = this.pos;
+			}
+		}
+		readArray(seq, word) {
+			const items = [];
+			const before = this.expansions;
+			this.pos += 1;
+			for (;;) {
+				this.skipArrayBlanks();
+				const { char } = this;
+				if (char === "") this.fail("an unterminated array assignment");
+				if (char === ")") break;
+				if (char === "#") this.pos = this.lineEnd();
+				else if (this.atWordEnd()) this.fail("an operator inside an array assignment");
+				else items.push(this.readArrayItem(seq));
+			}
+			this.pos += 1;
+			word.text += `(${items.join(" ")})`;
+			word.expands ||= this.expansions > before;
+		}
+		readArrayItem(seq) {
+			const start = this.pos;
+			this.readWord(seq);
+			return this.src.slice(start, this.pos).replace(ARRAY_INDEX, "");
+		}
+		skipArrayBlanks() {
+			while (ARRAY_BLANKS.has(this.char) || this.src.startsWith("\\\n", this.pos)) this.pos += 1;
+		}
+		addReservedWord(seq, word) {
+			const end = COMPOUND_ENDS.get(word);
+			if (end !== void 0) this.compound(seq, end);
+			else if (word === seq.terminator) seq.closed = true;
+			else seq.skipName = word === "function";
+		}
+	};
+}));
+//#endregion
 //#region src/hooks/runtime/shell/commands.ts
 function shellOptionsEnd(args) {
 	let index = 0;
@@ -1308,42 +1474,45 @@ function workBudget() {
 		if (left[kind] < 0) throw new ShellSyntaxError("more nested or expanded text than can be inspected");
 	};
 }
-function expandArgv(raw, charge) {
-	const expanded = {
-		argv: [],
-		splits: [],
-		expands: []
+function expandWords(words, charge) {
+	const cost = (amount) => {
+		charge("braces", amount);
 	};
-	for (const [index, word] of raw.argv.entries()) {
-		for (const alternative of expandBraces(word, raw.braces[index] ?? [], (amount) => {
-			charge("braces", amount);
-		})) {
-			expanded.argv.push(alternative);
-			expanded.splits.push(raw.splits[index] ?? false);
-			expanded.expands.push(raw.expands[index] ?? false);
-		}
-		if (expanded.argv.length > MAX_ARGV) throw new ShellSyntaxError("a brace expansion too large to inspect");
-	}
+	const expanded = words.flatMap((word) => expandBraces(word.text, word.braces, cost).map((text) => ({
+		...word,
+		text,
+		braces: []
+	})));
+	if (expanded.length > MAX_ARGV) throw new ShellSyntaxError("a brace expansion too large to inspect");
 	return expanded;
 }
 function normalize(raw, outer, charge) {
-	const { argv, splits, expands } = expandArgv(raw, charge);
+	const words = expandWords(raw.words, charge);
+	const argv = words.map(({ text }) => text);
 	const { programIndex, argsIndex, ...command } = unwrap(argv);
+	const args = words.slice(argsIndex);
 	return {
 		...command,
 		assignments: [...outer.assignments, ...command.assignments],
 		wrappers: [...outer.wrappers, ...command.wrappers],
 		dynamicProgram: hasExpansion(argv[programIndex] ?? ""),
-		splitProgram: splits[programIndex] ?? false,
+		splitProgram: words[programIndex]?.splits ?? false,
 		arrayProgram: !raw.caseSubject && arrayNamesProgram(argv, programIndex),
-		splitArgs: splits.slice(argsIndex).some(Boolean),
-		expands: expands.slice(argsIndex),
+		splitArgs: args.some(({ splits }) => splits),
+		expands: args.map(({ expands }) => expands),
 		definesFunction: raw.definesFunction,
 		redirects: raw.redirects,
 		outputs: raw.outputs,
 		heredocs: raw.heredocs,
 		pipes: [...raw.pipes, ...outer.pipes],
-		subs: []
+		subs: [],
+		before: [],
+		raw: {
+			...raw,
+			words
+		},
+		programIndex,
+		outer
 	};
 }
 function findExecs(command, depth, charge) {
@@ -1353,11 +1522,11 @@ function findExecs(command, depth, charge) {
 	};
 	return readFindExpression(command.args).tokens.flatMap((token) => {
 		if (typeof token === "string") return [];
-		const expands = command.expands.slice(token.start, token.start + token.exec.length);
+		const start = command.raw.words.length - command.args.length + token.start;
+		const words = command.raw.words.slice(start, start + token.exec.length);
 		const exec = normalize({
 			...newCommand(),
-			argv: token.exec,
-			expands
+			words
 		}, outer, charge);
 		return [exec, ...nestedCommands(exec, depth + 1, charge)];
 	});
@@ -1398,23 +1567,26 @@ function aliasExpansions(commands, charge) {
 	}
 	return expanded;
 }
-function arrayExpansions(commands, charge) {
-	const values = arrayValues(commands.flatMap(({ assignments, args }) => [...assignments, ...args]));
-	return commands.flatMap((use) => (values.get(wholeArray(use.program) ?? "") ?? []).flatMap((words) => parseScript(withArguments(words, use), use, 1, charge)));
-}
 function parseCommands(source) {
 	const charge = workBudget();
 	const written = parseScript(source, TOP_LEVEL, 0, charge);
-	const commands = [...written, ...aliasExpansions(written, charge)];
-	return [...commands, ...arrayExpansions(commands, charge)];
+	return expandCommands([...written, ...aliasExpansions(written, charge)], {
+		build: (raw, outer) => {
+			const command = normalize(raw, outer, charge);
+			return [command, ...nestedCommands(command, 1, charge)];
+		},
+		words: (items) => {
+			return expandWords(tokenize(`: ${items}`).find(({ words }) => words[0]?.text === ":")?.words ?? [], charge);
+		}
+	});
 }
 var MAX_SCRIPT_DEPTH$1, MAX_ARGV, MAX_SCRIPT_TEXT, MAX_BRACE_WORK, MAX_ALIAS_ROUNDS, TOP_LEVEL, SCRIPT_PROGRAMS;
 var init_commands = __esmMin((() => {
 	init_arrays();
 	init_braces();
+	init_expansions();
 	init_find_expression();
 	init_syntax();
-	init_types();
 	init_words();
 	init_wrappers();
 	MAX_SCRIPT_DEPTH$1 = 8;
@@ -1896,13 +2068,17 @@ function hasPathOperand(options) {
 	const takesOneSide = options.short.has("2") || options.short.has("3") || hasLong(options, "--ours", 4) || hasLong(options, "--theirs", 4);
 	return options.operands.length > (takesOneSide ? 0 : 1);
 }
+function listsPaths(options) {
+	if (options.afterDashes.length > 0) return true;
+	return hasLong(options, "--pathspec-from-file", 6) || options.operands.some((word) => word.includes("[@]"));
+}
 function judgeCheckout(options, _command, { exists }) {
 	const forced = forces(options);
 	const createsBranch = options.short.has("b") || options.short.has("B") || options.long.has("--orphan");
 	const { operands } = options;
 	const isExistingPath = (operand) => !hasExpansion(operand) && exists(operand);
 	const namesPaths = !createsBranch && (hasPathOperand(options) || operands.some(isExistingPath));
-	const discardsPaths = options.afterDashes.length > 0 || operands.includes(".") || namesPaths;
+	const discardsPaths = operands.includes(".") || namesPaths || listsPaths(options);
 	return forced || discardsPaths ? DISCARDS_WORK : null;
 }
 function judgeRestore(options) {
@@ -2808,7 +2984,7 @@ function folderChange({ program, args }) {
 	return target === "-" ? "unknown" : { to: target };
 }
 function nextFolders(command, folders, paths) {
-	if (folders === null || command.definesFunction) return folders;
+	if (folders === null || onlyDefines(command)) return folders;
 	if (command.dynamicProgram) return null;
 	if (!CHANGES_FOLDER.has(command.program)) return folders;
 	const change = folderChange(command);
@@ -2836,7 +3012,7 @@ function workingFolders(commands, paths) {
 		}
 	};
 }
-var MAX_FOLDERS, CHANGES_FOLDER, OPTION, STACK_ROTATION;
+var MAX_FOLDERS, CHANGES_FOLDER, OPTION, STACK_ROTATION, onlyDefines;
 var init_working_folders = __esmMin((() => {
 	init_syntax();
 	init_dangerous_paths();
@@ -2844,6 +3020,7 @@ var init_working_folders = __esmMin((() => {
 	CHANGES_FOLDER = wordSet("cd chdir pushd");
 	OPTION = /^-[A-Za-z@]+$/;
 	STACK_ROTATION = /^[+-]\d+$/;
+	onlyDefines = ({ definesFunction, arrayProgram, raw }) => definesFunction || arrayProgram && raw.owner !== "";
 }));
 //#endregion
 //#region src/hooks/runtime/bash/rules.ts
