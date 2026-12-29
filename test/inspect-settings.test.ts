@@ -17,8 +17,11 @@ import { brief, found, inspected, servers, SETTINGS } from './inspect-settings-h
 import { TOKEN } from './inspect-texts.js';
 
 const OWN_FILES = /(?:\.claude\/settings(?:\.local)?|(?:^|\/)\.mcp)\.json$|\.claude\/hooks\/|\/config\.json$/;
-/** Their point is a limit of the reader, which its own tests cover. */
-const BY_THE_READER = new Set(['huge-file', 'many-configs', 'many-entries', 'deep-tree']);
+/** Their point is a limit of the reader or the order of a whole report, which other tests cover. */
+const COVERED_ELSEWHERE = new Set([
+  ...['huge-file', 'many-configs', 'many-entries', 'deep-tree'],
+  ...['kit-places', 'many-in-config'],
+]);
 
 const settings = (value: unknown): string[] => brief(found(SETTINGS, value));
 
@@ -27,7 +30,7 @@ function hookOn(event: string, handler: unknown): readonly ListedFinding[] {
 }
 
 describe('settings and MCP servers of the recipes (ADR-0020, R5 to R8)', () => {
-  for (const name of RECIPES.filter((one) => !BY_THE_READER.has(one))) {
+  for (const name of RECIPES.filter((one) => !COVERED_ELSEWHERE.has(one))) {
     const hostile = recipe(name);
     const { findings: all = [], notChecked: unread = [], neverPrinted = [], listed } = hostile.expect;
     const rows = all.filter(({ file }) => OWN_FILES.test(file));

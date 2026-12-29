@@ -18,7 +18,11 @@ Slices E and F of `inspect` (v0.3 M5, INS-3 and INS-4, ADR-0020): the check of a
 - 2026-12-29: Hidden characters are one commit of their own, `eec53a8`. Why: the owner has not decided on them, and one commit can be reverted.
 - 2026-12-29: Every check gets every folder; none is left out for having no `.claude`. Why: the kit's config can lie in such a folder, and leaving it out lost findings once slice C read it everywhere.
 - 2026-12-29: Nothing is looked up in a folder that the walk read to its end and found empty. Why: it halves the time of the slowest walk, and needs no comparing of names, which only the file system may do.
-- 2026-12-29: All of inspect may take 18 kB gzipped (manager); it takes 17.3 kB.
+- 2026-12-29: No hook is the kit's own beside settings that set a variable which can choose a program, or that were not read. Why: either can change what the hook starts.
+- 2026-12-29: Settings and `.mcp.json` files are read before the kit's scripts, and a script of another size is not opened. Why: the cap on all bytes is for the files that hold the configuration.
+- 2026-12-29: Scripts of another version of the kit are one finding for each folder, with a count (manager).
+- 2026-12-29: The sandbox line and `sandbox.folder` in `--json` say what the folder's own two settings files say. Why: ADR-0020, R10. Which file wins is not documented, so the report does not claim it.
+- 2026-12-29: All of inspect may take 18 kB gzipped (manager); it takes 17.9 kB.
 
 ## Done
 
@@ -26,10 +30,11 @@ Slices E and F of `inspect` (v0.3 M5, INS-3 and INS-4, ADR-0020): the check of a
 - [x] Recipes `kit-below`, `kit-config` and `many-below`, from the reviews of slices B and C.
 - [x] `test/e2e/inspect.e2e.ts`: the packed kit calls each hook of a fresh install the kit's, with the real bundles.
 - [x] Each part switched off once: its test file failed every time.
+- [x] The fixes from the security review, with the recipes `kit-program`, `kit-unread`, `kit-places` and `many-in-config`.
 
 ## Next step
 
-The security review of the draft PR. Then the maintainer pulls the GIF that CI renders; the README gets it, and `inspect` in `src/cli/commands.ts` gets its `demo` in place of `internal: true`.
+CI on the fixes. Then the maintainer pulls the GIF that CI renders; the README gets it, and `inspect` in `src/cli/commands.ts` gets its `demo` in place of `internal: true`.
 
 ## Shared-file edits
 
@@ -39,6 +44,7 @@ The security review of the draft PR. Then the maintainer pulls the GIF that CI r
 
 ## Gotchas / don't try again
 
+- The view keeps each text by the path asked for. Kept by the file it leads to, many links to one large file would each be parsed and count once towards the cap.
 - `vitest run -u <file>` takes the file for the value of `-u` and runs the whole suite in update mode. Write `vitest run <file> -u`.
 - The build's growth is the size that counts: a bundle of these files alone also holds code that doctor brings already.
 

@@ -130,7 +130,7 @@ describe('the listing of what was found', () => {
 
   it('ranks .claude/CLAUDE.md with the root’s files', () => {
     const tally = findingTally(1);
-    for (const file of ['a/.mcp.json', '.claude/CLAUDE.md']) tally.add(hook(1, { file }));
+    for (const file of ['!a/.mcp.json', '.claude/CLAUDE.md']) tally.add(hook(1, { file }));
     expect(tally.listing().findings[0]?.file).toBe('.claude/CLAUDE.md');
   });
 
