@@ -16,6 +16,23 @@ Every preset includes feature memory. Each feature you start gets a `MEMORY.md` 
 
 What a session start adds is capped at 1,200 characters in the small preset, 3,000 in medium and 4,000 in full.
 
+## Stale files
+
+A map or a memory that no longer matches the code misleads Claude, so a session start says so in one line, and says nothing when all is well. It goes by your commits, never by age:
+
+- The architecture map is stale when it names, in backticks, a path that was deleted since the map was last committed, or when a new folder with code in it, at most two levels deep, is not in it. Claude then offers `/update-map`.
+- The active feature's memory is stale when its next step names a deleted path, or when 20 or more commits changed code since it was last committed. Claude then checks the next step against the code.
+
+It can be wrong: a map may leave a folder out on purpose, and on a shared branch the commits may be other people's. It reads at most the newest 300 commits, takes at most about a second, and says nothing without git or when git cannot tell. To turn it off, set this in `.archkeeper/config.json`:
+
+```json
+{
+  "options": {
+    "feature-memory": { "staleAlerts": false }
+  }
+}
+```
+
 ## Decisions
 
 The medium and full presets keep a decision log, so Claude can say why your code is the way it is instead of guessing:
