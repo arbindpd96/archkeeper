@@ -13,7 +13,7 @@ A Claude Code subagent whose frontmatter sets `memory` keeps notes between sessi
 - "Claude Code adds Read, Write, and Edit to the subagent's tools, and they work outside the memory directory too." `disallowedTools` can take them away again.
 - `project` is the scope it recommends, because version control can then share the notes.
 
-It does not say where a plugin's agent keeps its memory.
+It does not say where a plugin's agent keeps its memory. Where auto memory is off, `memory` does nothing.
 
 Three things follow for the kit:
 
