@@ -24,6 +24,11 @@ describe('claudeMdExcludes in project settings, whose patterns doctor does not m
     }
   });
 
+  it('says that no memory finding is an error, since doctor lowers them', () => {
+    const [found] = findingsIn({ 'CLAUDE.md': '', [SHARED]: excludes('x') });
+    expect(found?.why).toContain('no memory finding is an error');
+  });
+
   it('makes a file that never loads uncertain', () => {
     const chain = { 'CLAUDE.md': '@1.md\n', '1.md': '@2.md\n', '2.md': '@3.md\n', '3.md': '@4.md\n' };
     const files = { ...chain, '4.md': '@5.md\n', '5.md': '' };

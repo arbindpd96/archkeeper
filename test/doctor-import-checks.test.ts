@@ -205,6 +205,10 @@ describe('MEM-07, an import from outside the project', () => {
     expect(fixOf({ 'CLAUDE.md': 'See @~/notes.md\n' })).not.toContain('path alias');
   });
 
+  it('says to import the copy, not only to make it', () => {
+    expect(fixOf({ 'CLAUDE.md': '@../notes.md\n' })).toContain('into the project and import it from there');
+  });
+
   it('never looks the file up', () => {
     const parent = realTemp({ 'notes.md': '@./gone.md\n', 'app/CLAUDE.md': '@../notes.md\n' });
     expect(findingsAt(path.join(parent, 'app')).map(line)).toEqual(['MEM-07 info CLAUDE.md:1']);
