@@ -183,4 +183,4 @@ For later changes to the checks, from the reviews:
 
 ## Open questions
 
-- For the owner: confirm or change the three defaults above.
+- **Answered 2026-12-29 (the owner).** The three defaults above: the JSON reports get `reportVersion`; the other two stay. A missing `node` stays an error, and INS-04 stays as decided on 2026-12-29.
