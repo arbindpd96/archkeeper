@@ -22,8 +22,8 @@ function scriptsOf(text: string): Readonly<Record<string, unknown>> {
 // --no-workspaces on the first npm would not stop. The one in the home folder is the user's own, not a project's.
 function npmSettings(folder: string): ProjectRead[] {
   const parent = path.dirname(folder);
-  const above = parent === folder || parent === realOrUndefined(homedir()) ? [] : npmSettings(parent);
-  return [readProjectFile(folder, '.npmrc', MAX_BYTES), ...above];
+  const last = parent === folder || parent === realOrUndefined(homedir());
+  return [readProjectFile(folder, '.npmrc', MAX_BYTES)].concat(last ? [] : npmSettings(parent));
 }
 
 /**
@@ -35,13 +35,13 @@ function npmSettings(folder: string): ProjectRead[] {
 export function commandMeaning(projectDir: string, command: readonly string[]): CommandMeaning {
   if (!/^npm(?:\.exe)?$/i.test(command[0] ?? '')) return { id: sha256(JSON.stringify(command)) };
   const manifest = readProjectFile(projectDir, 'package.json', MAX_BYTES);
-  const settings = npmSettings(realOrUndefined(projectDir) ?? projectDir);
+  const settings = npmSettings(realpathSync.native(projectDir));
   if ('text' in manifest && !settings.some((read) => 'problem' in read)) {
     try {
       const scripts = scriptsOf(manifest.text);
-      const named = scripts[command[1] === 'test' ? 'test' : (command[2] ?? '')];
+      const script = scripts[command[1] === 'test' ? 'test' : (command[2] ?? '')];
       const id = sha256(JSON.stringify([command, scripts, settings]));
-      return typeof named === 'string' ? { id, script: named } : { id };
+      return typeof script === 'string' ? { id, script } : { id };
     } catch {
       // A package.json that is no JSON is a problem the user hears of, as below.
     }

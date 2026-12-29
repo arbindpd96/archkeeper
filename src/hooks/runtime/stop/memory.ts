@@ -10,6 +10,8 @@ export interface StopMemory {
   readonly green?: unknown;
   readonly blocked?: unknown;
   readonly unknown?: unknown;
+  /** Which of the three the last run was; `green` too once the user heard that a failure's changes are gone. */
+  readonly last?: unknown;
   /** What the user was last told about a command that did not run, so each reason is told once. */
   readonly hinted?: unknown;
   /** How often each recent session was blocked in its current turn. */

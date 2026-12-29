@@ -36,7 +36,8 @@ interface Check {
   /** The command as answers name it, quoted. */
   readonly name: string;
   readonly seconds: number;
-  readonly fingerprint: string;
+  /** Undefined when no work file differs from HEAD. */
+  readonly fingerprint: string | undefined;
   readonly memory: StopMemory;
   readonly session: string;
   /** How often this turn was sent back already. */
@@ -107,7 +108,8 @@ function checked(check: Check, tool: ProjectTool, args: readonly string[]): Answ
   const fingerprint = changeFingerprint(projectDir, check.command) ?? check.fingerprint;
   const kind = status === null ? 'unknown' : status === 0 ? 'green' : 'blocked';
   const count = kind === 'blocked' ? Math.min(blocks + 1, MAX_BLOCKS) : blocks;
-  const memory = { ...withBlocks(check.memory, session, count), [kind]: fingerprint };
+  const turn = withBlocks(check.memory, session, count);
+  const memory = { ...turn, last: kind, [kind]: fingerprint };
   const problem = remember(projectDir, memory);
   return problem === undefined
     ? answered(check, result)
@@ -115,8 +117,17 @@ function checked(check: Check, tool: ProjectTool, args: readonly string[]): Answ
 }
 
 // A change set already settled runs nothing. Where Claude was sent back over it and stops with nothing changed, the
-// user hears that the tests still fail, since Claude's own last message may not say so.
-function settled({ memory, fingerprint, blocks, name }: Check): Answer | undefined {
+// user hears that the tests still fail, since Claude's own last message may not say so. Where Claude committed or undid
+// the changes instead, nothing is left to run on, and the user hears that once.
+function settled({ projectDir, memory, fingerprint, blocks, name }: Check): Answer | undefined {
+  const gone = fingerprint === undefined;
+  if (memory.last === 'blocked' && (gone || memory.green === fingerprint)) {
+    remember(projectDir, { ...memory, last: 'green' });
+    if (gone && blocks > 0) {
+      return say(`${name} failed, then its changes were committed or undone with no new run`);
+    }
+  }
+  if (gone) return noAnswer();
   if (blocks > 0 && memory.blocked === fingerprint) {
     return say(`${name} still fails and nothing changed since. ${NOT_DONE}`);
   }
@@ -135,8 +146,8 @@ function judged(check: Check): Answer {
   const meaning = commandMeaning(projectDir, command);
   if ('problem' in meaning) return hint(check, meaning.problem, meaning.problem);
   if (isAgreed(projectDir, meaning.id)) return checked(check, found.tool, found.args);
-  const agree = `run npx ${BRAND.npmName} update in a terminal to see it and agree`;
-  return hint(check, `nobody agreed to run it in this folder as it stands now; ${agree}`, meaning.id);
+  const why = `nobody agreed to run it in this folder as it stands now; run npx ${BRAND.npmName} update in a terminal to see it and agree`;
+  return hint(check, why, meaning.id);
 }
 
 // A config that cannot be read sets nothing, and a value of the wrong type counts as unset, as init and update report
@@ -163,9 +174,9 @@ function memoryFor(projectDir: string, session: string, active: boolean): StopMe
 function answer(input: HookInput, { projectDir }: HookContext): Answer {
   if (input.problem !== undefined) return noAnswer(`stop-check: ${input.problem}`);
   const { command, seconds } = settingsOf(readModuleOptions(projectDir, 'stop-check'));
-  const fingerprint = command.length === 0 ? undefined : changeFingerprint(projectDir, command);
+  if (command.length === 0) return noAnswer();
+  const fingerprint = changeFingerprint(projectDir, command);
   if (fingerprint === null) return noAnswer('stop-check: git could not say what changed, so nothing ran');
-  if (fingerprint === undefined) return noAnswer();
   const session = stringField(input.payload, 'session_id') ?? '';
   const memory = memoryFor(projectDir, session, stopHookActive(input.payload));
   const turn = { session, memory, blocks: blocksOf(memory, session) };
