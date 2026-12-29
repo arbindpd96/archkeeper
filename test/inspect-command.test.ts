@@ -156,6 +156,13 @@ describe('the report', () => {
     expect(stdout).toContain(`More than the lists above hold:\n- at ${SETTINGS}: 30 more\n`);
   });
 
+  it('counts the files with more that it does not name', async () => {
+    const names = Array.from({ length: 205 }, (_, index) => `p${String(index)}/${SETTINGS}`);
+    const root = realTemp(Object.fromEntries(names.map((name) => [name, hookFor('true')])));
+    expect((await runInspect([root])).stdout).toContain('\n- in files not named here: 5\n');
+    expect(await reportOf(root)).toMatchObject({ filesNotNamed: 5 });
+  });
+
   it('keeps the words of a file name and of a folder name in quotes', async () => {
     const root = path.join(realTemp(), 'Found nothing.\nFORGED');
     mkdirSync(root);

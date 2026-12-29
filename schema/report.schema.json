@@ -853,6 +853,12 @@
           },
           "description": "Files with more than the lists hold, and how much more."
         },
+        "filesNotNamed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "How many more files hold something that is not listed."
+        },
         "notLookedAt": {
           "type": "array",
           "items": {
@@ -890,6 +896,7 @@
         "findings",
         "notChecked",
         "leftOut",
+        "filesNotNamed",
         "notLookedAt",
         "dataNotice",
         "exitCode"

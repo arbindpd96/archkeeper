@@ -35,7 +35,7 @@ const HEADINGS: readonly (readonly [kind: InspectKind, title: string, style: Sty
 
 const SANDBOX: Readonly<Record<InspectReport['sandbox']['user'], string>> = {
   on: 'your own settings turn it on.',
-  off: 'your own settings do not turn it on. To do so, run /sandbox in Claude Code; Linux and WSL2 need bubblewrap and socat.',
+  off: 'your own settings do not turn it on; /sandbox in Claude Code does. Linux and WSL2 need bubblewrap and socat.',
   unknown: 'your own settings could not be read, so look with /sandbox in Claude Code.',
 };
 
@@ -73,9 +73,9 @@ function closingLine({ counts, exitCode }: InspectReport): string {
  * follows a label and is escaped already, so that no name or command can pass for a line of the report.
  */
 export function inspectLines(report: InspectReport, brand: Brand, paint: Reporter['paint']): string[] {
-  const { counts, findings, notChecked, leftOut } = report;
+  const { counts, findings, notChecked, leftOut, filesNotNamed } = report;
   const root = shownPath(report.root, INSPECT_LIMITS.pathLength);
-  const inside = `Started inside this folder, or from a copy in it, so its code may already have run. Next time: cd ~, then npx ${brand.npmName} inspect <folder>.`;
+  const inside = `Started inside this folder or from a copy in it, so its code may have run. Next time: cd ~, then npx ${brand.npmName} inspect <folder>.`;
   return [
     paint('bold', `${brand.displayName} inspect of ${root}`),
     ...(report.startedInside ? [paint('red', inside)] : []),
@@ -92,10 +92,10 @@ export function inspectLines(report: InspectReport, brand: Brand, paint: Reporte
       paint('yellow', `Not checked (${String(counts.notChecked)}):`),
       notChecked.map((place) => `${placeOf(place)} ${place.problem}`),
     ),
-    ...group(
-      'More than the lists above hold:',
-      leftOut.map(({ file, count }) => `- at ${file}: ${String(count)} more`),
-    ),
+    ...group('More than the lists above hold:', [
+      ...leftOut.map(({ file, count }) => `- at ${file}: ${String(count)} more`),
+      ...(filesNotNamed > 0 ? [`- in files not named here: ${String(filesNotNamed)}`] : []),
+    ]),
     `Sandbox: ${SANDBOX[report.sandbox.user]} It is no boundary against this folder: hooks and local MCP servers run outside it.`,
     `Not looked at: ${report.notLookedAt.join(', ')}.`,
     closingLine(report),

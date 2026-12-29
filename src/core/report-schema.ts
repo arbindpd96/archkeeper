@@ -217,6 +217,7 @@ const inspect = z.strictObject({
     z.array(z.strictObject({ file: shownFile, count })),
     'Files with more than the lists hold, and how much more.',
   ),
+  filesNotNamed: described(count, 'How many more files hold something that is not listed.'),
   notLookedAt: described(z.array(z.string()), 'What inspect never looks at.'),
   dataNotice: z.string(),
   exitCode: described(

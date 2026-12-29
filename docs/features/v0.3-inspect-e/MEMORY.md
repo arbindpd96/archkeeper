@@ -9,7 +9,7 @@ Slices E and F of `inspect` (v0.3 M5, INS-3 and INS-4, ADR-0020): the check of a
 ## Decisions (never undo without asking)
 
 - 2026-12-29: The suite runs the command, not only `inspectFolder`, on every recipe. Why: one run then proves the findings, the words, the JSON and the exit code.
-- 2026-12-29: `--json` has two fields more than the plan: `hidesCommand` of a finding and the list `leftOut`. Why: the text report says both, and a script should not know less.
+- 2026-12-29: `--json` has three fields more than the plan: `hidesCommand` of a finding, the list `leftOut` and the count `filesNotNamed`. Why: the text report says all three, and a script should not know less.
 - 2026-12-29: `root` in `--json` is the folder as the user named it, resolved. In the text it is in quotes unless it is plain. Why: scripts need the path, and a folder name must not pass for words of the kit.
 - 2026-12-29: The sandbox is `off` when the user's own settings do not name it, and `unknown` only when they cannot be read. Why: it is off by default.
 - 2026-12-29: Findings on one line keep the order of the file. Why: slice D no longer compares their texts, and the order of the file is easier to follow.

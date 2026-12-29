@@ -59,6 +59,7 @@ function runInspect(session: Session, folder: string): number {
     findings: [...listing.findings],
     notChecked: [...listing.notChecked],
     leftOut: [...listing.leftOut],
+    filesNotNamed: listing.filesNotNamed,
     notLookedAt: [...NOT_LOOKED_AT],
     dataNotice: DATA_NOTICE,
     exitCode: isClean ? 0 : 1,
