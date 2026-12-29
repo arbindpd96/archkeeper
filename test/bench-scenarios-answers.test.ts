@@ -1,4 +1,4 @@
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Scenario } from '../benchmarks/harness/types.js';
@@ -175,6 +175,13 @@ describe('the new test of tokens-and-cost', () => {
     writeFiles(dir, {
       [FILE]: newTest("import { vatBase } from '../src/invoice.js';\n", 'assert.ok(vatBase);'),
     });
+    expect(failedChecks(tokensAndCost, dir)).toEqual([NEW_TEST]);
+  });
+
+  it('fails when it only fails to load on the old code', SLOW, () => {
+    const dir = leftBy(tokensAndCost, 'recorded/without');
+    appendFileSync(path.join(dir, SRC), '\nexport default 1;\n');
+    writeFiles(dir, { [FILE]: newTest("import one from '../src/invoice.js';\n", 'assert.ok(one);') });
     expect(failedChecks(tokensAndCost, dir)).toEqual([NEW_TEST]);
   });
 

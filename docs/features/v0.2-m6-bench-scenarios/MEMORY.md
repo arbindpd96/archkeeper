@@ -57,5 +57,6 @@ A recheck of the fixes for the review of #160. Merge after #132. The paid run wa
 - `docs/architecture.md`, Shared utilities:
   - `benchmarks/scenarios/shared/probe.ts`: `valueOf` and `runConfined` run code a session wrote, confined to its project.
   - `benchmarks/scenarios/shared/project-tests.ts`: `keptTestsPassing`, `testsProveChange` and `withCopy` for graders.
+  - `benchmarks/scenarios/shared/source-files.ts`: `scriptsIn`, `exportedNames` and `throwingExports` find a project's modules and stand in for them.
 - `docs/ROADMAP.md`, v0.2 M6: tick "four scenarios with deterministic graders".
 - `benchmarks/README.md`: link to `scenarios/README.md` as the method page, and say that `fixture` may name a scenario's own project through `fixtureOf`.
