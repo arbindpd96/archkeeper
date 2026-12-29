@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bashVerdict } from './hook-helpers.js';
 
 const UNCHECKED_VALUE = /variable or command output decides/;
+const GITHUB_DELETE = /Deleting repositories, releases or other GitHub resources/;
 const SECRETS_FILE = /touches a secrets file/;
 
 describe('guard-bash asks when a variable or command output decides a gh call', () => {
@@ -16,6 +17,25 @@ describe('guard-bash asks when a variable or command output decides a gh call', 
     const { decision, reason } = bashVerdict(command);
     expect(decision).toBe('ask');
     expect(reason).toMatch(UNCHECKED_VALUE);
+  });
+});
+
+describe('guard-bash denies a spelled-out DELETE whatever else a variable decides', () => {
+  it.each([
+    'gh api -X DELETE repos/o/r $A',
+    'gh api repos/o/r -XDELETE "$A"',
+    'gh api --method DELETE repos/o/r/git/refs/heads/x $(cat t)',
+    'gh api -X DELETE repos/o/r --input $F',
+    'gh api repos/o/r --method=DELETE --input "$F"',
+    'gh api -X DELETE repos/o/r --hostname "$H"',
+    'gh api repos/o/r -X delete --cache $T',
+    'gh api -X DELETE repos/$R',
+    'gh api -X DELETE $A repos/o/r',
+    'gh api -X $M -X DELETE repos/o/r',
+  ])('%s', (command) => {
+    const { decision, reason } = bashVerdict(command);
+    expect(decision).toBe('deny');
+    expect(reason).toMatch(GITHUB_DELETE);
   });
 });
 

@@ -60,12 +60,12 @@ export const ghRule: Rule = ({ args }) => {
   const { operands, values } = parseOptions(args, GH_VALUES);
   const [group = '', action = ''] = operands;
   const methods = values.filter(([name]) => name === '-X' || name === '--method').map(([, value]) => value);
-  // Any word of an API call that comes from an expansion may turn out to be its method option.
-  const apiWords = group === 'api' ? operands.slice(2) : [];
-  if ([group, action, ...methods, ...apiWords].some(hasExpansion)) return UNCHECKED_VALUE;
   const deletesResource = (group === 'repo' || group === 'release') && action === 'delete';
   const methodDelete = methods.some((method) => method.toUpperCase() === 'DELETE');
-  return deletesResource || (group === 'api' && methodDelete) ? GITHUB_DELETE : null;
+  if (deletesResource || (group === 'api' && methodDelete)) return GITHUB_DELETE;
+  // Any word of an API call that comes from an expansion may turn out to be its method option.
+  const apiWords = group === 'api' ? operands.slice(2) : [];
+  return [group, action, ...methods, ...apiWords].some(hasExpansion) ? UNCHECKED_VALUE : null;
 };
 
 /**
