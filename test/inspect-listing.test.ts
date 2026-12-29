@@ -89,11 +89,30 @@ describe('the listing of what was found', () => {
       tally.add(hook(2, { file }));
       tally.skip(gap(file));
     }
-    expect(tally.listing().leftOut).toEqual([
-      { file: 'b', count: 2 },
-      { file: '"c d"', count: 3 },
-    ]);
-    expect(findingTally().listing().leftOut).toEqual([]);
+    expect(tally.listing()).toMatchObject({
+      leftOut: [
+        { file: 'b', count: 2 },
+        { file: '"c d"', count: 3 },
+      ],
+      filesNotNamed: 1,
+    });
+    expect(findingTally().listing()).toMatchObject({ leftOut: [], filesNotNamed: 0 });
+  });
+
+  it.each([
+    [SETTINGS, '.mcp.json'],
+    ['.vscode/mcp.json', '.claude-plugin'],
+    ['.cursor/hooks.json', SETTINGS],
+    ['.github/hooks/a.json', '.mcp.json'],
+  ])('lists %s of the root beside many %s in folders below, whatever their names', (file, below) => {
+    for (const name of ['!', '!.claude', '!.vscode']) {
+      const tally = findingTally(2);
+      for (let index = 0; index < 5; index += 1) {
+        tally.add(hook(1, { file: `${name.replace('!', `!${String(index)}`)}/${below}` }));
+      }
+      tally.add(hook(1, { file }));
+      expect(tally.listing().findings[0]?.file).toBe(file);
+    }
   });
 
   it('is not complete as soon as one place was not checked, and caps and counts those too', () => {
