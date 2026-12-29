@@ -1,155 +1,173 @@
-# again: timed
-def log_execution_time(fn):
-    @wraps(fn)
+# again: load_settings
+def read_config(config_path):
+    config = dict(DEFAULTS)
+    with open(config_path) as f:
+        config.update(yaml.safe_load(f) or {})
+    return config
+
+
+# again: file_checksum
+def sha256_of(filename):
+    hasher = hashlib.sha256()
+    with open(filename, "rb") as f:
+        while True:
+            block = f.read(65536)
+            if not block:
+                break
+            hasher.update(block)
+    return hasher.hexdigest()
+
+
+# again: current_branch
+def get_git_branch(repo="."):
+    output = subprocess.check_output(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=repo, text=True)
+    return output.strip()
+
+
+# again: chunked
+def batches(records, batch_size):
+    return [records[i : i + batch_size] for i in range(0, len(records), batch_size)]
+
+
+# again: normalize_scores
+def min_max_scale(values):
+    smallest = min(values)
+    spread = max(values) - smallest
+    if spread == 0:
+        return [0.0] * len(values)
+    return [(value - smallest) / spread for value in values]
+
+
+# again: login_required
+def require_login(func):
+    @wraps(func)
     def inner(*args, **kwargs):
-        start = time.perf_counter()
-        result = fn(*args, **kwargs)
-        logger.info("%s finished in %.2fs", fn.__name__, time.perf_counter() - start)
-        return result
+        if not g.user:
+            return redirect(url_for("auth.login"))
+        return func(*args, **kwargs)
 
     return inner
 
 
-# again: word_frequencies
-def count_words(content: str) -> dict[str, int]:
-    frequencies = defaultdict(int)
-    for token in content.lower().split():
-        frequencies[token.strip(".,!?")] += 1
-    return dict(frequencies)
+# again: read_orders
+def load_orders_csv(filename):
+    orders = []
+    with open(filename, newline="") as f:
+        for row in csv.DictReader(f):
+            orders.append({"id": int(row["id"]), "total": float(row["total"])})
+    return orders
 
 
-# again: to_snake_case
-def camel_to_snake(value: str) -> str:
-    spaced = re.sub(r"(.)([A-Z][a-z]+)", r"\1_\2", value)
-    return re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", spaced).lower()
+# again, other steps: cosine_similarity
+def embedding_similarity(first, second):
+    first, second = np.asarray(first), np.asarray(second)
+    return float(first @ second / (np.linalg.norm(first) * np.linalg.norm(second)))
 
 
-# again: fetch_weather
-def get_current_temperature(location):
-    resp = requests.get(WEATHER_URL, params={"q": location, "units": "metric"})
-    if resp.status_code != 200:
-        raise RuntimeError("weather request failed")
-    data = resp.json()
-    return data["main"]["temp"]
+# again: slack_notify
+def post_to_slack(text, channel=None):
+    payload = {"text": text}
+    if channel:
+        payload["channel"] = channel
+    reply = requests.post(SLACK_WEBHOOK_URL, json=payload, timeout=10)
+    reply.raise_for_status()
 
 
-# again: is_palindrome
-def check_palindrome(s):
-    s = "".join(c for c in s.lower() if c.isalnum())
-    return s == s[::-1]
+# again, other steps: flatten
+def flatten_list(values):
+    for value in values:
+        if isinstance(value, list):
+            yield from flatten_list(value)
+        else:
+            yield value
 
 
-# again: moving_average
-def rolling_mean(series, size):
-    return [sum(series[i : i + size]) / size for i in range(len(series) - size + 1)]
+# again: latest_file
+def newest_log(directory):
+    logs = list(Path(directory).glob("*.log"))
+    if not logs:
+        return None
+    return max(logs, key=lambda log: log.stat().st_mtime)
 
 
-# again: find_python_files
-def list_py_files(directory):
-    files = []
-    for path in Path(directory).rglob("*.py"):
-        if "venv" not in path.parts:
-            files.append(path)
-    return files
+# again: is_valid_email
+def validate_email(email: str) -> bool:
+    pattern = re.compile(r"^[\w.+-]+@[\w-]+\.[\w.-]+$")
+    return bool(pattern.match(email))
 
 
-# again: encode_image
-def image_to_base64(image_path: str) -> str:
-    data = Path(image_path).read_bytes()
-    return base64.b64encode(data).decode("utf-8")
+# again: split_dataset
+def train_test_split(data, train_fraction=0.8):
+    data = list(data)
+    random.shuffle(data)
+    boundary = int(len(data) * train_fraction)
+    return data[:boundary], data[boundary:]
 
 
-# again: send_email
-def send_mail(to, subject, text):
-    msg = EmailMessage()
-    msg["Subject"] = subject
-    msg["From"] = SENDER
-    msg["To"] = to
-    msg.set_content(text)
-    smtp = smtplib.SMTP(SMTP_HOST, SMTP_PORT)
-    smtp.send_message(msg)
-    smtp.quit()
-
-
-# again: create_access_token
-def generate_jwt(subject, lifetime=timedelta(minutes=30)):
-    payload = {"sub": str(subject), "exp": datetime.now(timezone.utc) + lifetime}
-    return jwt.encode(payload, SECRET_KEY, algorithm="HS256")
-
-
-# again: invert_dict
-def reverse_mapping(d):
-    result = {}
-    for k, v in d.items():
-        result[v] = k
+# again: drop_missing
+def remove_incomplete_rows(df, required):
+    result = df.dropna(subset=required).reset_index(drop=True)
+    print(f"removed {len(df) - len(result)} incomplete rows")
     return result
 
 
-# again: get_active_users
-def list_active_users(db):
-    query = db.query(User).filter(User.is_active == True)
-    return query.order_by(User.created_at.desc()).all()
-
-
-# again: parse_duration
-def duration_to_seconds(value):
-    total = 0
-    for amount, unit in re.findall(r"(\d+)([hms])", value):
-        total += int(amount) * {"h": 3600, "m": 60, "s": 1}[unit]
-    return total
-
-
-# again: resize_image
-def make_thumbnail(input_path, output_path, width=200):
-    img = Image.open(input_path)
-    height = int(img.height * width / img.width)
-    img.resize((width, height)).save(output_path)
+# new
+def save_settings(path, settings):
+    with open(path, "w") as handle:
+        yaml.safe_dump(settings, handle, sort_keys=True)
 
 
 # new
-def to_kebab_case(name):
-    return name.replace("_", "-").replace(" ", "-").lower()
+def changed_files(base="main"):
+    result = subprocess.run(
+        ["git", "diff", "--name-only", base], capture_output=True, text=True, check=True
+    )
+    return result.stdout.splitlines()
 
 
 # new
-def fetch_forecast(city, days):
-    response = requests.get(FORECAST_URL, params={"q": city, "cnt": days}, timeout=10)
-    response.raise_for_status()
-    return [entry["temp"]["day"] for entry in response.json()["list"]]
+def role_required(role):
+    def decorator(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            if role not in g.user.roles:
+                abort(403)
+            return view(*args, **kwargs)
+
+        return wrapped
+
+    return decorator
 
 
 # new
-def decode_access_token(token):
-    try:
-        claims = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-    except jwt.InvalidTokenError:
-        return None
-    return int(claims["sub"])
+def euclidean_distance(left, right):
+    return math.sqrt(sum((a - b) ** 2 for a, b in zip(left, right)))
 
 
 # new
-def deactivate_user(session, user_id):
-    user = session.get(User, user_id)
-    user.is_active = False
-    session.commit()
+def remove_old_files(folder, days):
+    limit = time.time() - days * 86400
+    for path in Path(folder).iterdir():
+        if path.is_file() and path.stat().st_mtime < limit:
+            path.unlink()
 
 
 # new
-def format_duration(seconds):
-    hours, rest = divmod(seconds, 3600)
-    minutes, seconds = divmod(rest, 60)
-    return f"{hours}h{minutes}m{seconds}s"
+def write_orders(path, orders):
+    with open(path, "w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["id", "total"])
+        writer.writeheader()
+        writer.writerows(orders)
 
 
 # new
-def median(values):
-    ordered = sorted(values)
-    middle = len(ordered) // 2
-    if len(ordered) % 2:
-        return ordered[middle]
-    return (ordered[middle - 1] + ordered[middle]) / 2
+def mask_email(address):
+    name, domain = address.split("@")
+    return f"{name[0]}***@{domain}"
 
 
 # new
-def count_python_lines(root):
-    return sum(len(path.read_text().splitlines()) for path in Path(root).rglob("*.py"))
+def fill_missing(frame, column, value):
+    filled = frame.copy()
+    filled[column] = filled[column].fillna(value)
+    return filled

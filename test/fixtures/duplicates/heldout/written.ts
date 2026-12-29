@@ -1,236 +1,255 @@
-// again: formatBytes
-export function humanFileSize(size: number): string {
-  const units = ['B', 'KB', 'MB', 'GB'];
-  let unit = 0;
-  while (size >= 1024 && unit < units.length - 1) {
-    size /= 1024;
-    unit++;
-  }
-  return `${size.toFixed(1)} ${units[unit]}`;
-}
-
-// again: hexToRgb
-export const parseHexColor = (color: string) => {
-  const hex = color.startsWith('#') ? color.slice(1) : color;
-  return {
-    r: parseInt(hex.slice(0, 2), 16),
-    g: parseInt(hex.slice(2, 4), 16),
-    b: parseInt(hex.slice(4, 6), 16),
-  };
-};
-
-// again: withRetry
-export async function retryAsync<T>(fn: () => Promise<T>, maxRetries: number, delayMs = 200): Promise<T> {
-  for (let i = 0; ; i++) {
-    try {
-      return await fn();
-    } catch (err) {
-      if (i >= maxRetries) throw err;
-      await new Promise((r) => setTimeout(r, delayMs * 2 ** i));
-    }
-  }
-}
-
-// again: decodeJwtPayload
-function parseJwt(jwt: string) {
-  const base64 = jwt.split('.')[1];
-  const json = Buffer.from(base64, 'base64').toString('utf8');
-  return JSON.parse(json);
-}
-
-// again: isWeekend
-export const isWeekendDay = (d: Date) => [0, 6].includes(d.getDay());
-
-// again: pick
-export function pickFields<T extends object, K extends keyof T>(obj: T, fields: K[]) {
-  return Object.fromEntries(fields.filter((f) => f in obj).map((f) => [f, obj[f]])) as Pick<T, K>;
-}
-
-// again: getProductBySlug
-export async function findProduct(slug: string) {
-  const result = await sql`SELECT * FROM products WHERE slug = ${slug} LIMIT 1`;
-  if (result.length === 0) return null;
-  return result[0];
-}
-
-// again: buildQueryString
-export function toQueryString(query: Record<string, any>): string {
-  const params = new URLSearchParams();
-  Object.entries(query).forEach(([name, value]) => {
-    if (value !== undefined && value !== null) {
-      params.append(name, String(value));
-    }
+// again: parseCookies
+export function getCookieMap(cookieHeader: string) {
+  const map: Record<string, string> = {};
+  cookieHeader.split(';').forEach((pair) => {
+    const index = pair.indexOf('=');
+    if (index === -1) return;
+    map[pair.slice(0, index).trim()] = decodeURIComponent(pair.slice(index + 1));
   });
-  return params.toString();
+  return map;
 }
 
-// again: useWindowSize
-export const useViewport = () => {
-  const [viewport, setViewport] = useState({ width: window.innerWidth, height: window.innerHeight });
-  useEffect(() => {
-    function handleResize() {
-      setViewport({ width: window.innerWidth, height: window.innerHeight });
-    }
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-  return viewport;
+// again: formatCurrency
+export const formatPrice = (amount: number, currencyCode: string) => {
+  const formatter = new Intl.NumberFormat('en-GB', { style: 'currency', currency: currencyCode });
+  return formatter.format(amount / 100);
 };
 
-// again: copyToClipboard
-export const copyText = async (value: string) => {
+// again: readPackageVersion
+export async function getProjectVersion(root: string): Promise<string | undefined> {
+  const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+  return manifest.version;
+}
+
+const HTML_ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+// again, other steps: escapeHtml
+export function sanitizeText(input: string) {
+  return input.replace(/[&<>"]/g, (character) => HTML_ENTITIES[character]);
+}
+
+// again: createEventBus
+export function makeEmitter() {
+  const handlers = new Map<string, Set<Handler>>();
+  return {
+    subscribe(name: string, handler: Handler) {
+      if (!handlers.has(name)) handlers.set(name, new Set());
+      handlers.get(name)!.add(handler);
+      return () => handlers.get(name)!.delete(handler);
+    },
+    publish(name: string, data: unknown) {
+      for (const handler of handlers.get(name) ?? []) handler(data);
+    },
+  };
+}
+
+// again: shuffle
+export function randomizeOrder<T>(list: T[]) {
+  const copy = list.slice();
+  for (let index = copy.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    const held = copy[index];
+    copy[index] = copy[other];
+    copy[other] = held;
+  }
+  return copy;
+}
+
+// again: findOverdueInvoices
+export async function getUnpaidInvoicesPastDue(prisma: Database) {
+  const now = new Date();
+  return prisma.invoice.findMany({ where: { paidAt: null, dueDate: { lt: now } } });
+}
+
+// again: requireAdmin
+export const adminOnly = (request: Request, response: Response, next: NextFunction) => {
+  if (!request.user || request.user.role !== 'admin') {
+    return response.status(403).json({ error: 'Forbidden' });
+  }
+  return next();
+};
+
+// again: getInitials
+export function initialsOf(name: string) {
+  const [first = '', last = ''] = name.trim().split(' ');
+  return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
+}
+
+// again: useOnlineStatus
+export function useIsOnline() {
+  const [isOnline, setIsOnline] = useState(true);
+  useEffect(() => {
+    const update = () => setIsOnline(navigator.onLine);
+    update();
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+  return isOnline;
+}
+
+// again: median
+export function medianOf(numbers: number[]) {
+  if (numbers.length === 0) return 0;
+  const ordered = numbers.slice().sort((x, y) => x - y);
+  const half = Math.floor(ordered.length / 2);
+  if (ordered.length % 2) return ordered[half];
+  return (ordered[half - 1] + ordered[half]) / 2;
+}
+
+// again: withTransaction
+export async function runInTransaction<T>(fn: (tx: Client) => Promise<T>) {
+  const connection = await pool.connect();
   try {
-    await navigator.clipboard.writeText(value);
-    toast.success('Copied');
-  } catch (e) {
-    toast.error('Could not copy');
+    await connection.query('BEGIN');
+    const value = await fn(connection);
+    await connection.query('COMMIT');
+    return value;
+  } catch (err) {
+    await connection.query('ROLLBACK');
+    throw err;
+  } finally {
+    connection.release();
   }
-};
+}
 
-// again: calculateShipping
-export function getShippingCost(weightKg: number, destination: string) {
-  let cost = destination === 'US' ? 5 : 15;
-  if (weightKg > 1) {
-    cost += Math.ceil(weightKg - 1) * 2.5;
+// again, other steps: flattenTree
+export function collectNodes(root: TreeNode) {
+  const found: TreeNode[] = [];
+  const stack = [root];
+  while (stack.length > 0) {
+    const current = stack.pop()!;
+    found.push(current);
+    stack.push(...current.children);
   }
-  return cost;
+  return found;
 }
 
-// again: getErrorMessage
-export function toErrorMessage(e: unknown) {
-  return e instanceof Error ? e.message : String(e);
+// again: verifyWebhookSignature
+export function isValidSignature(payload: string, header: string) {
+  const digest = createHmac('sha256', process.env.WEBHOOK_SECRET!).update(payload).digest('hex');
+  return digest.length === header.length && timingSafeEqual(Buffer.from(digest), Buffer.from(header));
 }
 
-// again: countLines
-export async function lineCount(filePath: string) {
-  const reader = createInterface({ input: createReadStream(filePath), crlfDelay: Infinity });
-  let count = 0;
-  for await (const _ of reader) count++;
-  return count;
+// again, other steps: throttle
+export function rateLimit(fn: () => void, interval: number) {
+  let waiting = false;
+  return () => {
+    if (waiting) return;
+    waiting = true;
+    fn();
+    setTimeout(() => {
+      waiting = false;
+    }, interval);
+  };
 }
 
-// again: maskCardNumber
-export function maskCard(cardNumber: string) {
-  const last4 = cardNumber.replace(/\D/g, '').slice(-4);
-  return '**** **** **** ' + last4;
+// again: parseBoolean
+export function envFlag(name: string) {
+  const value = process.env[name]?.toLowerCase();
+  return value === 'true' || value === '1';
 }
 
-// again: randomId
-export const generateId = (size = 10) => {
-  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-  return Array.from({ length: size }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
-};
+// again: getWeekNumber
+export function weekOfYear(day: Date) {
+  const firstDay = new Date(day.getFullYear(), 0, 1);
+  const elapsed = (day.getTime() - firstDay.getTime()) / 86_400_000;
+  return Math.ceil((elapsed + firstDay.getDay() + 1) / 7);
+}
 
-// again: errorHandler
-export const handleErrors = (error: Error, request: Request, response: Response, next: NextFunction) => {
-  logger.error({ err: error }, 'unhandled error');
-  if (error instanceof HttpError) {
-    return response.status(error.status).json({ message: error.message });
+// again: downloadFile
+export async function fetchToDisk(source: string, target: string) {
+  const res = await fetch(source);
+  if (!res.ok) throw new Error(`Could not fetch ${source}: ${res.status}`);
+  await writeFile(target, Buffer.from(await res.arrayBuffer()));
+}
+
+// again, other steps: deepEqual
+export function isSame(a: unknown, b: unknown) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+// again: cartReducer
+export function basketReducer(basket: CartState, event: CartAction): CartState {
+  if (event.type === 'add') return { ...basket, items: basket.items.concat(event.item) };
+  if (event.type === 'remove') {
+    return { ...basket, items: basket.items.filter(({ id }) => id !== event.id) };
   }
-  return response.status(500).json({ message: 'Internal server error' });
-};
-
-// again: daysBetween
-export function dateDiffInDays(a: Date, b: Date): number {
-  const difference = Math.abs(b.getTime() - a.getTime());
-  return Math.floor(difference / (1000 * 60 * 60 * 24));
-}
-
-// again: memoize
-export const memo = <T extends (...args: any[]) => any>(func: T): T => {
-  const results: Record<string, ReturnType<T>> = {};
-  return ((...args: any[]) => {
-    const cacheKey = JSON.stringify(args);
-    if (!(cacheKey in results)) {
-      results[cacheKey] = func(...args);
-    }
-    return results[cacheKey];
-  }) as T;
-};
-
-// again: isFileTooLarge
-export function exceedsMaxSize(filePath: string, maxBytes: number) {
-  const { size } = statSync(filePath);
-  return size > maxBytes;
-}
-
-// again: sortByDate
-export function sortNewestFirst<T extends { createdAt: string }>(items: T[]) {
-  return items.slice().sort((x, y) => Date.parse(y.createdAt) - Date.parse(x.createdAt));
-}
-
-// again: highlightMatches
-export function highlightText(content: string, term: string) {
-  if (term === '') return content;
-  const safeTerm = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const pattern = new RegExp(`(${safeTerm})`, 'gi');
-  return content.replace(pattern, '<mark>$1</mark>');
-}
-
-// again: uploadAvatar
-export async function saveAvatarImage(user: string, image: File) {
-  const objectKey = `avatars/${user}/${image.name}`;
-  const command = new PutObjectCommand({ Bucket: BUCKET, Key: objectKey, Body: image });
-  await s3.send(command);
-  return objectKey;
+  if (event.type === 'clear') return { ...basket, items: [] };
+  return basket;
 }
 
 // new
-export function rgbToHex(r: number, g: number, b: number): string {
-  return `#${[r, g, b].map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+export function serializeCookie(name: string, value: string, maxAge: number): string {
+  return `${name}=${encodeURIComponent(value)}; Max-Age=${maxAge}; Path=/; HttpOnly`;
 }
 
 // new
-export function signJwt(payload: object, secret: string): string {
-  const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const signature = createHmac('sha256', secret).update(body).digest('base64url');
-  return `${body}.${signature}`;
+export function formatPercent(ratio: number, digits = 1): string {
+  return new Intl.NumberFormat('en-GB', { style: 'percent', maximumFractionDigits: digits }).format(ratio);
 }
 
 // new
-export async function archiveProduct(id: string): Promise<void> {
-  await sql`UPDATE products SET archived = true WHERE id = ${id}`;
-  await revalidateTag('products');
+export async function markInvoicePaid(db: Database, id: string): Promise<Invoice> {
+  return db.invoice.update({ where: { id }, data: { paidAt: new Date() } });
 }
 
 // new
-export function useScrollPosition() {
-  const [offset, setOffset] = useState(0);
+export function requireVerifiedEmail(req: Request, res: Response, next: NextFunction) {
+  if (!req.user?.emailVerifiedAt) {
+    res.redirect('/verify-email');
+    return;
+  }
+  next();
+}
+
+// new
+export function useKeyPress(key: string, handler: () => void) {
   useEffect(() => {
-    const onScroll = () => setOffset(window.scrollY);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-  return offset;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === key) handler();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [key, handler]);
 }
 
 // new
-export function calculateTax(amount: number, country: string): number {
-  const rate = TAX_RATES[country] ?? 0;
-  return Math.round(amount * rate * 100) / 100;
+export function standardDeviation(values: number[]): number {
+  const mean = values.reduce((total, value) => total + value, 0) / values.length;
+  const squares = values.map((value) => (value - mean) ** 2);
+  return Math.sqrt(squares.reduce((total, square) => total + square, 0) / values.length);
 }
 
 // new
-export function notFoundHandler(req: Request, res: Response): void {
-  res.status(404).json({ message: `No route for ${req.method} ${req.path}` });
+export function treeDepth(node: TreeNode): number {
+  return 1 + Math.max(0, ...node.children.map(treeDepth));
 }
 
 // new
-export function addDays(date: Date, days: number): Date {
+export function ordersReducer(state: OrdersState, action: OrdersAction): OrdersState {
+  switch (action.type) {
+    case 'loaded':
+      return { ...state, loading: false, orders: action.orders };
+    case 'failed':
+      return { ...state, loading: false, error: action.message };
+    default:
+      return state;
+  }
+}
+
+// new
+export function startOfWeek(date: Date): Date {
   const result = new Date(date);
-  result.setDate(result.getDate() + days);
+  result.setDate(result.getDate() - ((result.getDay() + 6) % 7));
+  result.setHours(0, 0, 0, 0);
   return result;
 }
 
 // new
-export async function deleteAvatar(userId: string): Promise<void> {
-  const listed = await s3.send(new ListObjectsV2Command({ Bucket: BUCKET, Prefix: `avatars/${userId}/` }));
-  const objects = (listed.Contents ?? []).map(({ Key }) => ({ Key }));
-  if (objects.length > 0)
-    await s3.send(new DeleteObjectsCommand({ Bucket: BUCKET, Delete: { Objects: objects } }));
-}
-
-// new
-export function stripMarkdown(text: string): string {
-  return text.replace(/[*_`#>]/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+export async function uploadBackup(archive: string, bucket: string): Promise<void> {
+  const body = createReadStream(archive);
+  await s3.send(new PutObjectCommand({ Bucket: bucket, Key: basename(archive), Body: body }));
 }
