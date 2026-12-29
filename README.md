@@ -81,6 +81,7 @@ It shows you the plan and asks before it writes anything. Add `--dry-run` to onl
 | Standards         | Short rules for TypeScript, JavaScript and Python, loaded only with matching files                                            | [Standards](#standards)                                 |
 | Tests before done | Runs the test command you agreed to before Claude finishes, and sends a failure back up to three times; off until you say yes | [Tests](docs/format-and-tests.md#tests-before-done)     |
 | Health check      | `doctor` finds problems in the setup, `CLAUDE.md` and `AGENTS.md`                                                             | [Doctor](docs/doctor.md)                                |
+| Guided fixes      | `/doctor-fix` drafts a fix for what `doctor` finds in your memory files; you approve each diff in your terminal               | [Guided fixes](docs/doctor.md#fix-what-it-finds)        |
 | Other agents      | Shares the rules with Codex, Cursor, Copilot and Gemini CLI                                                                   | [Other agents](docs/other-agents.md)                    |
 
 ### Standards
@@ -104,7 +105,7 @@ your-project/
 ├── .claude/
 │   ├── settings.json                permissions and hook registration
 │   ├── hooks/archkeeper/            guards, session memory, format on edit
-│   └── skills/                      /new-feature  /handoff  /why  /adr  /update-map  /resolve
+│   └── skills/                      /new-feature  /handoff  /why  /adr  /update-map  /resolve  /doctor-fix
 ├── docs/
 │   ├── architecture.md              the living map: what exists and where
 │   ├── decisions.md, adr/           why things are the way they are
@@ -155,7 +156,7 @@ In a script, choose with `--preset small|medium|full`. Add or leave out single p
 
 |                                     | Now                | Limit        |
 | ----------------------------------- | ------------------ | ------------ |
-| npm package                         | about 287 kB       | 350 kB       |
+| npm package                         | about 297 kB       | 350 kB       |
 | Runtime dependencies                | 0                  | 0            |
 | Loaded into every session, `small`  | about 1,281 tokens | 1,500 tokens |
 | Loaded into every session, `medium` | about 2,028 tokens | 3,000 tokens |
@@ -170,6 +171,7 @@ CI fails when a limit is passed. Tokens are an estimate, not a measurement: char
 | `npx archkeeper update`         | Brings in fixes and merges them with your changes. Where both changed the same lines, you choose. |
 | `npx archkeeper update --check` | Changes nothing. Tells you, or your CI, if there is something to update.                          |
 | `npx archkeeper doctor`         | Changes nothing. Finds problems in your setup and suggests a fix for each.                        |
+| `npx archkeeper fix`            | Shows each fix `/doctor-fix` drafted and writes only what you approve. `--undo` takes it back.    |
 | `npx archkeeper uninstall`      | Removes what archkeeper added, but keeps what you changed. Saves a backup.                        |
 
 <p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init sets up a TypeScript project; after an edit to a kit block in AGENTS.md, update keeps the block and writes the kit's version to a sidecar, and uninstall removes the rest of what the kit added, so git status lists only AGENTS.md and README.md" width="100%"></p>
@@ -187,6 +189,8 @@ Run `/resolve` in Claude Code to settle the conflicts: it explains both sides, p
 <p align="center"><img src="docs/media/doctor.gif" alt="archkeeper doctor reports that CLAUDE.md imports a style guide that does not exist, with the line and a fix; once the file is there, it finds no errors" width="100%"></p>
 
 Not using the kit? Run `npx archkeeper doctor` in any project. It checks the memory files Claude Code loads there, changes nothing and stays offline.
+
+To fix what it finds in your memory files, type `/doctor-fix` in Claude Code and then run `npx archkeeper fix` in your own terminal. The kit never takes an agent's word for your yes, and through `fix` an agent gains nothing it could not do with its own edit tool. [How guided fixes work](docs/doctor.md#fix-what-it-finds).
 
 ## Questions
 

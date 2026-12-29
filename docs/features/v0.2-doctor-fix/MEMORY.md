@@ -22,7 +22,7 @@ Status: in progress | Branch: feat/v0.2-fix-f, against feat/v0.2-integration
 
 ## Next step
 
-Slice G sets the presets in `module.json`, in `test/modules.test.ts` and in the first test of `test/doctor-fix-module.test.ts`, updates the golden trees, adds the tape below and makes the shared-file edits.
+Slice G is written: the module is in every preset, and the tape and the shared-file edits below are in. Left: a person records `doctor-fix.gif`, the README shows it, and `"demo"` replaces `"internal": true`.
 
 ## Gotchas / don't try again
 

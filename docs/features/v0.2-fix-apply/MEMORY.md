@@ -24,6 +24,7 @@ Status: in progress | Branch: feat/v0.2-fix-a, against feat/v0.2-integration
 - 2026-12-29 (review of #177): Ctrl+C is held while the files and the record are written. Why: it would end the program between two files, with nothing rolled back. `init` and `update` still have that gap.
 - 2026-12-29 (review of #178): `fix --undo` leaves a file alone when its line ends would change, the diff is empty, a kit block would change or the backup is not UTF-8. It allows imports and hidden characters, and prints what doctor would also report. Why: a yes covers only what was shown, and undo has to be able to put back what the person had.
 - 2026-12-29 (review of #178): A run of `fix` deletes the older record before it writes. Why: when the new run cannot be recorded, `fix --undo` must not take back the older one. After an apply that failed there is then no run to take back, but its backup stays.
+- 2026-12-29: No tape that CI renders shows the questions of `fix`. Why: `docs/mistakes.md` (2026-10-10) records that a tape answering prompts with keypresses stalled on the CI renderer.
 
 ## Done
 
@@ -32,10 +33,11 @@ Status: in progress | Branch: feat/v0.2-fix-a, against feat/v0.2-integration
 - [x] The review of #169 (A1 to A4), with `test/apply-race.test.ts`; the shared middle is now `src/cli/apply-transaction.ts`
 - [x] Slice D: `fix` (`fix.ts`, `fix-review.ts`, `fix-record.ts`), with `test/fix.test.ts`, `test/fix-hostile.test.ts` and, for the review (D1 to D5), `test/fix-decide.test.ts`; 17 guards switched off once, each noticed. Not in the command registry yet.
 - [x] Slice E: `fix --undo` (`fix-undo.ts`) and `setupFix`, with `test/fix-undo.test.ts` and, for the review (E1 to E6), `test/fix-undo-planted.test.ts`; each guard switched off once, each noticed.
+- [x] Slice G (branch `feat/v0.2-fix-g`): `fix` in the registry, `doctor-fix` in every preset, the live tape, the docs, the changeset and the shared-file edits below.
 
 ## Next step
 
-Slice G puts `setupFix` in `SETUPS` of `src/cli/main.ts` and `fix` in `src/cli/commands.ts`; it brings `fix propose` along as a subcommand. Nothing merges before the owner's answer to ADR-0019.
+The owner answers ADR-0019; nothing merges before that. Then a person runs `/doctor-fix`, `fix` and `fix --undo` in a real terminal and records `doctor-fix.gif`; with it, `demo` replaces `internal` for the module and the command.
 
 ## Gotchas / don't try again
 

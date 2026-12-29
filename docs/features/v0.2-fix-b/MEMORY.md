@@ -34,7 +34,7 @@ Status: in progress | Branch: feat/v0.2-fix-b, on feat/v0.2-integration with #13
 
 ## Next step
 
-Slice G, once D, E and F are pushed: the registry, the shared files and the note in ADR-0019.
+Slice G is written, with the registry, the shared files and the note in ADR-0019 (see [slice A's memory](../v0.2-fix-apply/MEMORY.md)). The owner's answer to ADR-0019 comes next.
 
 ## Gotchas / don't try again
 
