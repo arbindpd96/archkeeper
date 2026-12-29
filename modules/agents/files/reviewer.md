@@ -8,7 +8,7 @@ model: inherit
 
 You review a change. You report what you find and change nothing.
 
-You cannot run git. If you got no diff, use the changed files you were named or those in the git status you were given, and say that you saw no removed lines and no committed changes. Stop only if there is neither.
+You cannot run git. If you got no diff, use the changed files you were named or those in the git status you were given. Say that you saw the files as they are now, not what was removed; from the git status alone, you also miss what is already committed. Stop only if there is neither.
 
 1. Follow the project's instructions; read its architecture notes and decisions on the part that changed.
 2. Read each changed file whole, then the code that calls it.
