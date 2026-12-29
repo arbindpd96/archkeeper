@@ -24,9 +24,9 @@ A PostToolUse hook that tells Claude when a function it just wrote already exist
 
 - Held-out seeds, written after the detector was frozen (9fe38ad): 20 of 34 found (59%); 19 of the 28 that keep the same steps (68%), 1 of the 6 that do the job another way; 0 of 18 new functions named. With this repository's `src/` around them: 21 of 34.
 - The two rounds before, each held out when first run: 18 of 34, then about 22 of 36. Both were tuned on since.
-- False alarms on real code nobody tuned on, each new function compared with the files before it, judged by hand: Python 3.9's standard library about 10 of 2,325 (0.4%), eslint about 24 of 659 (3.6%, mostly small `isXToken` predicates), typescript-estree 0 of 141. Together about 1.1 per 100 new functions. Per edit it is not measured; many edits add no function.
-- Hook bundle 39,808 of 40,000 bytes. Tokens: none until a match, then about 80 to 170.
-- Latency on this Mac: `npm run latency` p95 65 ms; on projects of 389, 1,945 and 5,057 files (the index holds 3,000) p95 81, 122 and 123 ms at load 6, and 194 to 206 ms at load 30.
+- False alarms on real code nobody tuned on, each new function compared with the files before it, judged by hand: Python 3.9's standard library about 10 of 2,325 (0.4%), eslint about 24 of 659 (3.6%, mostly small `isXToken` predicates), typescript-estree 0 of 141. Together about 1.1 per 100 new functions. Per edit it is not measured; many edits add no function. The reviewer, on excalidraw and zulip: 2 to 4 hints per 100 new functions, 1 to 2 of them wrong, about 4 in 10 of the hints read useful.
+- Hook bundle 39,955 of 40,000 bytes. Tokens: none until a match, then about 80 to 170.
+- Latency on this Mac: `npm run latency` p95 65 ms; on projects of 389, 1,945 and 5,057 files (the index holds 3,000) p95 81, 122 and 123 ms at load 6, and 194 to 206 ms at load 30. After the review fixes only a loaded machine was at hand: p95 158, 247 and 182 ms at load 14 to 21, so the 200 ms is not shown there. While the index fills, the first edits take longer (the reviewer: 130 to 391 ms), and hints are missing until it is full, after 13 edits at 632 files and 35 at 1,371.
 
 ## Done
 
@@ -35,7 +35,7 @@ A PostToolUse hook that tells Claude when a function it just wrote already exist
 
 ## Next step
 
-1. An independent review of the draft PR, the security reviewer included: the hook reads every source file git lists.
+1. Read CI on draft PR #151; the review of 3be48f3 (pass after fixes) is worked in, its fixes not yet reviewed.
 2. The owner answers the open questions and records `duplicates.gif`; then the module's `internal` becomes its `demo`, with the README section.
 
 ## Shared-file edits
@@ -54,4 +54,4 @@ A PostToolUse hook that tells Claude when a function it just wrote already exist
 ## Open questions
 
 - For the owner: ship it at 59% found, as an advisory hint, or hold it until another signal reaches 80%? Recommended: ship it in the full preset only, as the plan says, and state the share in the README.
-- For the owner: 192 bytes are left under the hook cap, so a larger fix in the shared runtime would fail the build for this hook.
+- For the owner: 45 bytes are left under the hook cap, so nearly any growth of the shared runtime fails this build. The reviewer recommends a cap of its own, such as 44,000 bytes, with an ADR-0017 note, over cutting the detector. Two cuts outside this folder would give about 285: the `disclaimer` text in `BRAND` and a leftover pattern in `git.ts`.
