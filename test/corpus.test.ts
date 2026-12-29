@@ -182,6 +182,14 @@ describe('the corpus run', () => {
     expect(none.stderr).toContain('no repository could be checked');
   });
 
+  it('goes on with the rest when the script itself fails on one', () => {
+    const corpus = new Corpus().add('blocked', { mode: 'ok' }).add('fine', { mode: 'ok' });
+    writeFiles(corpus.dir, { 'reports/blocked.json/in-the-way': '' });
+    const { stdout } = corpus.run();
+    expect(stdout).toContain('| blocked | not checked: this script failed on it (E');
+    expect(stdout).toContain('| fine | ok |');
+  });
+
   it.each([
     [{ fetchMb: 0.05 }, 'the download is over 0.05 MB'],
     [{ files: 2 }, 'it has over 2 files'],
