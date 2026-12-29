@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
@@ -45,8 +46,11 @@ interface DoctorFlags {
 /** The project doctor looked at, and whether it checked an install or audited a project that never had one. */
 interface Checked extends InstallReport, MemoryReport {
   readonly root: string;
-  readonly mode: 'install' | 'audit';
+  readonly mode: DoctorMode;
 }
+
+/** How doctor looks at a project: as an install, or auditing one that never had one. */
+export type DoctorMode = 'install' | 'audit';
 
 /** State behind a link, or in a folder no one may read, counts as there: the install checks say what is wrong. */
 function hasState(brand: Brand, rootReal: string): boolean {
@@ -68,33 +72,43 @@ function setUpAbove(brand: Brand, folder: string): string | undefined {
   return hasState(brand, above) ? above : setUpAbove(brand, above);
 }
 
-/** Whether a project was set up once, so that one that lost its config and its lock never passes for a plain one. */
-function hasTraces({ stateDir, hookDir }: Brand, rootReal: string): boolean {
-  return [stateDir, hookDir].some((folder) => {
-    try {
-      return lstatOrUndefined(path.join(rootReal, folder)) !== undefined;
-    } catch (error) {
-      if (isSystemError(error)) return true;
-      throw error;
-    }
-  });
+// Guided fixes keep their drafts and backups in `local/` of a project without the kit too (ADR-0019).
+function holdsOnlyLocal(folder: string): boolean {
+  if (lstatOrUndefined(folder)?.isDirectory() !== true) return false;
+  const names = readdirSync(folder);
+  return names.length === 1 && names[0] === 'local';
 }
 
-function refuseUserFolder(rootReal: string): never {
+/** Whether a project was set up once, so that one that lost its config and its lock never passes for a plain one. */
+function hasTraces({ stateDir, hookDir }: Brand, rootReal: string): boolean {
+  const isThere = (folder: string): boolean => lstatOrUndefined(path.join(rootReal, folder)) !== undefined;
+  try {
+    return isThere(hookDir) || (isThere(stateDir) && !holdsOnlyLocal(path.join(rootReal, stateDir)));
+  } catch (error) {
+    if (isSystemError(error)) return true;
+    throw error;
+  }
+}
+
+function refuseUserFolder(rootReal: string, command: string): never {
   throw new UsageError({
     file: quoted(rootReal),
     location: '',
     problem: 'is in your Claude Code user folder, whose files are your own and no project',
-    hint: 'pass --cwd an existing project folder, or run doctor inside one',
+    hint: `pass --cwd an existing project folder, or run ${command} inside one`,
   });
 }
 
-/** Whether doctor checks an install, or audits a project that never had one; it refuses what is neither. */
-function modeFor({ context: { brand, home } }: Session, rootReal: string): Checked['mode'] {
+/** How `command` looks at a project, as doctor does: an install, or a project that never had one. It refuses the rest. */
+export function modeFor(
+  { context: { brand, home } }: Session,
+  rootReal: string,
+  command: string,
+): DoctorMode {
   if (hasState(brand, rootReal)) return 'install';
   const above = setUpAbove(brand, rootReal);
   if (above === undefined && !hasTraces(brand, rootReal)) {
-    if (isInUserFolder(rootReal, home)) refuseUserFolder(rootReal);
+    if (isInUserFolder(rootReal, home)) refuseUserFolder(rootReal, command);
     return 'audit';
   }
   const init = `run npx ${brand.npmName} init to set the project up, or restore ${brand.stateDir}/ from git`;
@@ -102,11 +116,12 @@ function modeFor({ context: { brand, home } }: Session, rootReal: string): Check
     file: configPath(brand),
     location: '',
     problem: 'is missing, and so is the lock, so there is no install to check',
-    hint: above === undefined ? init : `run doctor in ${path.relative(rootReal, above)}, which is set up`,
+    hint: above === undefined ? init : `run ${command} in ${path.relative(rootReal, above)}, which is set up`,
   });
 }
 
-function todayInUtc(): string {
+/** The date in UTC, such as `2026-12-29`, which the audit compares dates in the files with. */
+export function todayInUtc(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
@@ -146,7 +161,7 @@ function printBadge({ output, brand }: Session['context'], score: MemoryScore): 
 function checkedProject(session: Session): Checked {
   const { context } = session;
   const [root, rootReal] = projectRoot(context, session.flags().cwd, 'doctor');
-  const mode = modeFor(session, rootReal);
+  const mode = modeFor(session, rootReal, 'doctor');
   const report = mode === 'audit' ? audited(context.home, rootReal) : installChecked(session, root, rootReal);
   return { ...report, root, mode };
 }

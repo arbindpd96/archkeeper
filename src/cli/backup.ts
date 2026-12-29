@@ -35,7 +35,8 @@ export interface Backup {
 
 /** The mode of every file in a backup run: readable and writable by its owner alone. */
 export const PRIVATE_FILE = 0o600;
-const PRIVATE_FOLDER = 0o700;
+/** The mode of a folder that holds such files. */
+export const PRIVATE_FOLDER = 0o700;
 const STATE_SOURCE = 'the kit state folder';
 // Gzip adds a few bytes per block to data it cannot shrink.
 const GZIP_SLACK_BYTES = 65_536;
@@ -45,12 +46,17 @@ export function backupsFolder(brand: Brand): string {
   return `${brand.stateDir}/local/backup`;
 }
 
+/** The project folder that holds an agent's proposal and the drafts waiting for `fix` (ADR-0019). */
+export function fixFolder(brand: Brand): string {
+  return `${brand.stateDir}/local/fix`;
+}
+
 function stateRefused(relative: string, problem: string, hint: string): PathSafetyError {
   return new PathSafetyError({ file: quoted(relative), location: STATE_SOURCE, problem, hint });
 }
 
 function stateFolders(brand: Brand): string[] {
-  const folders = [backupsFolder(brand), baseFolder(brand)];
+  const folders = [backupsFolder(brand), fixFolder(brand), baseFolder(brand)];
   const prefixes = folders.flatMap((folder) =>
     folder.split('/').map((_, index, parts) => parts.slice(0, index + 1).join('/')),
   );
@@ -77,7 +83,7 @@ function localIgnoreFile(brand: Brand): string {
 }
 
 /**
- * Refuses a kit state folder (`<state dir>`, `local/`, `local/backup/` or `base/`) that is a symlink, a junction,
+ * Refuses a kit state folder (`<state dir>`, `local/`, its `backup/` and `fix/`, or `base/`) that is a symlink, a junction,
  * not a folder or spelled otherwise on disk, and a `local/.gitignore` spelled otherwise, before the kit reads or
  * writes there: a link would put backups, which can hold copies of ignored files with tokens, where neither ignore
  * covers them, and let pruning delete files through it, and another spelling would show them in git status and let
@@ -132,9 +138,9 @@ export function ensureLocalFolder(rootReal: string, brand: Brand): void {
   }
 }
 
-/** A new run ID, `<yyyymmdd>T<hhmmssmmm>Z-<8 hex>` in UTC, so IDs sort by age. */
-export function runId(): string {
-  const stamp = new Date().toISOString().replace(/[-:.]/g, '');
+/** A new run ID for a time, `<yyyymmdd>T<hhmmssmmm>Z-<8 hex>` in UTC, so IDs sort by age. */
+export function runId(at = new Date()): string {
+  const stamp = at.toISOString().replace(/[-:.]/g, '');
   return `${stamp}-${randomBytes(4).toString('hex')}`;
 }
 
