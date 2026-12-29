@@ -147,9 +147,11 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 
 - [x] S9 fixes: both final reviews' findings, on PR #127. Left: `docs/ROADMAP.md` still says that doctor "warns" without a `node`, where it gives an error, since another branch owns that file.
 
+- [x] README: a row for doctor in each of the tables "What you get" and "Update and uninstall", in PR #130's style, with the details in `docs/doctor.md`.
+
 ## Next step
 
-Merge PR #127, which holds S1 to S9, once CI is green; the recheck of the S9 fixes passed. The README text for doctor is a follow-up PR of its own, once PR #130 (the README rewrite) is on `main`. The maintainer pulls and commits `doctor.gif` from a `demo-gifs` run, and `doctor` changes from `internal: true` to a `demo` with it. Watch the tarball: it is 297.0 kB, the README section adds an estimated 0.5 to 1 kB, and CI measures about 1.4 kB more than this machine, so it must stay at 297 kB or less here.
+S1 to S9 are on `main` (PR #127). The maintainer pulls and commits `doctor.gif` from a `demo-gifs` run, and `doctor` changes from `internal: true` to a `demo` with it. Watch the tarball's 300 kB cap: CI measures 1 to 1.4 kB more than the maintainer's Mac.
 
 For later changes to the checks, from the reviews:
 
