@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -88,6 +88,17 @@ function projectOf(setup: Setup, name: string): Project {
   git(project.dir, 'add', '-A');
   git(project.dir, 'commit', '-q', '-m', 'Own setup');
   return project;
+}
+
+/** The hand-written skills of test/fixtures/own-skills, each at the path of the kit's skill of its name. */
+function ownSkills(): Record<string, string> {
+  const folder = path.join(REPO_ROOT, 'test/fixtures/own-skills');
+  return Object.fromEntries(
+    readdirSync(folder).map((file) => [
+      `.claude/skills/${path.basename(file, '.txt')}/SKILL.md`,
+      readFileSync(path.join(folder, file), 'utf8'),
+    ]),
+  );
 }
 
 /** The older kit says what to do and touches nothing, whatever it is asked. */
@@ -200,6 +211,29 @@ describe.skipIf(FROM === '').concurrent('update from the previous release', () =
     expect(readSettings(dir)).toEqual(userSettings(setup));
     expect(readText(dir, SETTINGS)).toContain(SETTINGS_COMMENT);
     expect(readText(dir, 'CLAUDE.md')).not.toContain(BRAND.markerPrefix);
+  });
+
+  it('skills of the user’s own with kit names, settled with the old kit: no merge, and --force leaves them', async () => {
+    const project = new Project(runner, 'own skills', 'ts-app', '');
+    const { dir } = project;
+    const own = ownSkills();
+    writeFiles(dir, own);
+    const isTheirs = (): boolean => Object.entries(own).every(([file, text]) => readText(dir, file) === text);
+    const settle = async (kit: InstalledKit): Promise<void> => {
+      for (const file of waitingIn(snapshot(dir)).sidecars) rmSync(path.join(dir, file));
+      expect((await project.kit(kit, 'update', '--yes')).code).toBe(0);
+    };
+    expect((await project.kit(old, 'init', '--yes')).code).toBe(2);
+    await settle(old);
+    let last = old;
+    for (const kit of newer) {
+      expect((await update(project, kit)).conflicts).toEqual([]);
+      expect(isTheirs()).toBe(true);
+      await settle(kit);
+      last = kit;
+    }
+    expect((await project.kit(last, 'uninstall', '--yes', '--force')).code).toBe(2);
+    expect(isTheirs()).toBe(true);
   });
 
   it.each(['ts-app', 'py-app'] as const)(

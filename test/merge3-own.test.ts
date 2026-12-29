@@ -44,13 +44,13 @@ describe('isOwnText tells a skill of the same name from the kit’s, edited', ()
   it.each([
     [
       'the frontmatter and a heading',
-      '---\nname: why\n---\n\n# Why the code is so\n\nAsk Ada about it all.\n',
       true,
+      '---\nname: why\n---\n\n# Why the code is so\n\nAsk Ada about it all.\n',
     ],
-    ['a line of three words', '- Read the records.\n', true],
-    ['nothing at all', '', true],
-    ['one longer line', 'Ours.\n\n* Search the records in this order.\n', false],
-  ])('with %s of the kit left: own is %s', (_what, yours, own) => {
+    ['a line of three words', true, '- Read the records.\n'],
+    ['nothing at all', true, ''],
+    ['one longer line', false, 'Ours.\n\n* Search the records in this order.\n'],
+  ])('with %s of the kit left: own is %s', (_what, own, yours) => {
     expect(isOwnText(KIT, yours)).toBe(own);
   });
 });
