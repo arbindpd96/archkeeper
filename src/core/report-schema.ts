@@ -121,7 +121,7 @@ const doctor = z.strictObject({
       ),
       value: described(
         z.nullable(z.int().check(z.minimum(0), z.maximum(100))),
-        'From 0 to 100, or null where no memory file loads.',
+        'From 0 to 100, or null where no memory file that git shares loads at launch and can be read.',
       ),
       partial: described(z.boolean(), 'Whether a part could not be checked, so the score may be too high.'),
     }),

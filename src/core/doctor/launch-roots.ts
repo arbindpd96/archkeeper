@@ -114,7 +114,7 @@ function isScoped(text: string): boolean {
 }
 
 /** Finds the {@link LaunchRoots} of a project, and what the memory files above it load there. */
-export function launchRoots(view: MemoryView, textOf: TextOf): LaunchRoots {
+export function launchRoots(view: MemoryView, textOf: TextOf, forScore = false): LaunchRoots {
   const above = aboveRoots(view.above());
   const own = placesOf(view, MEMORY_FILES);
   const present =
@@ -123,14 +123,15 @@ export function launchRoots(view: MemoryView, textOf: TextOf): LaunchRoots {
   const found = placesOf(view, AGENTS_FILES);
   const [agents, unusedAgents] = present ? [none, found] : [found, none];
   const misspelled = misspelledFiles(view);
+  const meant = placesOf(view, misspelled).paths;
   const rules = rulePlaces(view);
   const always = rules.paths.filter((path) => {
     const text = textOf(path);
     return typeof text === 'string' && !isScoped(text);
   });
   return {
-    certain: [...new Set([...above.linked, ...own.paths])],
-    uncertain: [...rules.paths, ...agents.paths, ...placesOf(view, misspelled).paths],
+    certain: [...new Set([...above.linked, ...own.paths, ...(forScore ? meant : [])])],
+    uncertain: [...rules.paths, ...agents.paths, ...meant],
     atLaunch: new Set([...always, ...agents.paths]),
     rules,
     misspelled,

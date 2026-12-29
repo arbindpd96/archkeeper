@@ -488,7 +488,7 @@
                   "type": "null"
                 }
               ],
-              "description": "From 0 to 100, or null where no memory file loads."
+              "description": "From 0 to 100, or null where no memory file that git shares loads at launch and can be read."
             },
             "partial": {
               "type": "boolean",

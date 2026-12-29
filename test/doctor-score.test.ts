@@ -3,13 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { scoreText } from '../src/cli/doctor-report.js';
 import { BRAND } from '../src/core/brand.js';
 import { type DoctorFinding, SEVERITIES } from '../src/core/doctor/finding.js';
-import { memoryScore, nextFix, scoreBadge } from '../src/core/doctor/score.js';
+import { memoryScore, nextFix, scoreBadge, type ScoredMemory } from '../src/core/doctor/score.js';
 
 type Row = readonly [id: string, severity: DoctorFinding['severity'], more?: Partial<DoctorFinding>];
 
 function found([id, severity, more]: Row): DoctorFinding {
   const words = { problem: 'p', why: 'w', fix: 'f' };
   return { id, severity, file: 'CLAUDE.md', line: 1, local: false, ...words, ...more } as DoctorFinding;
+}
+
+function read(findings: readonly DoctorFinding[]): ScoredMemory {
+  return { findings, isRead: true };
 }
 
 /** The estimate every project with a memory file gets. */
@@ -22,7 +26,7 @@ function times(count: number, row: Row): Row[] {
 }
 
 function valueWith(...rows: Row[]): number | null {
-  return memoryScore([ESTIMATE, ...rows].map(found)).value;
+  return memoryScore(read([ESTIMATE, ...rows].map(found))).value;
 }
 
 describe('the weights of the score', () => {
@@ -35,6 +39,12 @@ describe('the weights of the score', () => {
     ['a likely secret', [['MEM-26', 'warn']], 80],
     ['hidden characters', [['MEM-27', 'warn']], 80],
     ['one other warning', [WARNING], 95],
+    ['imports after a fence that never closes', [['MEM-04', 'warn']], 80],
+    ['a file saved as UTF-16', [['MEM-08', 'warn']], 80],
+    ['an AGENTS.md that nothing imports', [['MEM-09', 'warn']], 80],
+    ['a rule over 4 MiB', [['MEM-11', 'warn']], 80],
+    ['a memory file that is a dead link', [['MEM-01', 'warn', { line: null }]], 80],
+    ['an import that may not load', [['MEM-01', 'warn']], 95],
     ['a long file', [['MEM-12', 'warn']], 95],
     ['five warnings', times(5, WARNING), 77],
     ['ten warnings', times(10, WARNING), 60],
@@ -56,22 +66,40 @@ describe('the weights of the score', () => {
     expect(valueWith(row, row, row)).toBe(100);
   });
 
-  it('give no score where no memory file loads, whatever the install says', () => {
-    expect(memoryScore([])).toEqual({ value: null, partial: false });
-    expect(memoryScore([found(['INS-07', 'error'])]).value).toBeNull();
+  it('give no score where no memory file was read, whatever was found', () => {
+    const unread = (...rows: Row[]): object => memoryScore({ findings: rows.map(found), isRead: false });
+    expect(unread()).toEqual({ value: null, partial: false });
+    expect(unread(ERROR)).toEqual({ value: null, partial: false });
+    expect(unread(['MEM-08', 'warn'])).toEqual({ value: null, partial: true });
   });
 
   it('call the score partial where a shared file was not checked', () => {
-    const partial = (row: Row): boolean => memoryScore([found(row)]).partial;
+    const partial = (row: Row): boolean => memoryScore(read([found(row)])).partial;
     expect(partial(['MEM-19', 'info'])).toBe(true);
     expect(partial(['MEM-19', 'info', { local: true }])).toBe(false);
-    expect(partial(ESTIMATE)).toBe(false);
+    for (const id of ['MEM-04', 'MEM-08', 'MEM-11']) expect(partial([id, 'warn']), id).toBe(true);
+    expect(partial(['MEM-01', 'warn', { line: null }])).toBe(true);
+    for (const row of [ESTIMATE, ERROR, WARNING]) expect(partial(row)).toBe(false);
+    expect(partial(['MEM-09', 'warn'])).toBe(false);
+    expect(partial(['MEM-11', 'info'])).toBe(false);
   });
 });
 
 const anyFinding = fc
   .tuple(
-    fc.constantFrom('MEM-01', 'MEM-12', 'MEM-14', 'MEM-19', 'MEM-21', 'MEM-26', 'MEM-27', 'MEM-32', 'INS-07'),
+    fc.constantFrom(
+      'MEM-01',
+      'MEM-04',
+      'MEM-09',
+      'MEM-12',
+      'MEM-14',
+      'MEM-19',
+      'MEM-21',
+      'MEM-26',
+      'MEM-27',
+      'MEM-32',
+      'INS-07',
+    ),
     fc.constantFrom(...SEVERITIES),
     fc.boolean(),
   )
@@ -83,7 +111,10 @@ describe('any set of findings', () => {
     fc.assert(
       fc.property(anyFindings, anyFinding, (findings, more) => {
         const base = [found(ESTIMATE), ...findings];
-        const [before, after] = [memoryScore(base).value ?? -1, memoryScore([...base, more]).value ?? -1];
+        const [before, after] = [
+          memoryScore(read(base)).value ?? -1,
+          memoryScore(read([...base, more])).value ?? -1,
+        ];
         expect(after).toBeLessThanOrEqual(before);
         expect(Number.isInteger(after) && after >= 0 && before <= 100).toBe(true);
       }),
@@ -99,7 +130,7 @@ describe('any set of findings', () => {
     );
     fc.assert(
       fc.property(shuffled, ([findings, other]) => {
-        expect(memoryScore(other)).toEqual(memoryScore(findings));
+        expect(memoryScore(read(other))).toEqual(memoryScore(read(findings)));
       }),
     );
   });
@@ -107,7 +138,7 @@ describe('any set of findings', () => {
   it('has 100 only when nothing counts, and names a problem to fix whenever something does', () => {
     fc.assert(
       fc.property(anyFindings, (findings) => {
-        const { value } = memoryScore([found(ESTIMATE), ...findings]);
+        const { value } = memoryScore(read([found(ESTIMATE), ...findings]));
         const next = nextFix(findings);
         expect(value === 100).toBe(next === undefined);
         if (next !== undefined) expect(next.value).toBeGreaterThanOrEqual(value ?? 101);
@@ -127,18 +158,29 @@ describe('what to fix first', () => {
   });
 
   it('stands beside the score, with the score it gives', () => {
-    const text = (...rows: Row[]): string => scoreText(rows.map(found));
+    const text = (...rows: Row[]): string => scoreText(read(rows.map(found)), []);
     expect(text(ESTIMATE)).toBe('Memory files score 100 of 100.');
     expect(text(WARNING, ERROR)).toBe('Memory files score 76 of 100; fix CLAUDE.md:1 first for 95.');
     expect(text(...times(100, WARNING))).toBe('Memory files score 1 of 100; fix CLAUDE.md:1 first.');
     expect(text(['MEM-19', 'info'])).toBe(
       'Memory files score 100 of 100. It may be too high, since a part was not checked.',
     );
-    expect(text()).toBe('No score, since no memory file loads at launch.');
+    const local = [found(['MEM-01', 'error', { local: true }])];
+    expect(scoreText(read([]), local)).toBe(
+      'Memory files score 100 of 100. Findings marked (local) do not count.',
+    );
+    const none = (...rows: Row[]): string => scoreText({ findings: rows.map(found), isRead: false }, []);
+    expect(none()).toBe('No score, since no shared memory file loads at launch.');
+    expect(none(['MEM-19', 'info'])).toBe(
+      'No score, since doctor could read no shared memory file that loads at launch.',
+    );
   });
 
   it('escapes the name of its file', () => {
-    const text = scoreText([found(['MEM-18', 'error', { file: 'a\u001b[2J\u202e.md', line: null }])]);
+    const text = scoreText(
+      read([found(['MEM-18', 'error', { file: 'a\u001b[2J\u202e.md', line: null }])]),
+      [],
+    );
     expect(text).toContain(String.raw`fix a\u001b[2J\u202e.md first`);
     for (const raw of ['\u001b', '\u202e']) expect(text).not.toContain(raw);
   });
@@ -166,8 +208,10 @@ describe('the badge text', () => {
     expect(badge(value)).toContain(`%2F100-${colour})`);
   });
 
-  it('says that a score is partial, in a link that no parenthesis ends early', () => {
+  it('says that a score is partial and is never green, in a link that no parenthesis ends early', () => {
     expect(badge(100, true)).toContain('memory files 100/100 (partial)](');
+    expect(badge(100, true)).toContain('-yellow)');
+    expect(badge(59, true)).toContain('-red)');
     expect(badge(100, true)).toMatch(/\]\([^()]+\)$/u);
   });
 

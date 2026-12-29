@@ -5,6 +5,7 @@ import { auditFindings } from '../core/doctor/audit/audit-checks.js';
 import { doctorExitCode } from '../core/doctor/finding.js';
 import { shown } from '../core/doctor/fix-text.js';
 import { memoryScore, type MemoryScore, SCORE_VERSION, scoreBadge } from '../core/doctor/score.js';
+import { type MemoryReport, memoryReport } from '../core/doctor/shared-memory.js';
 import { UsageError } from '../core/errors.js';
 import { lockFilePath } from '../core/lock.js';
 import { IMPORT_GRAMMAR_VERSION } from '../core/memory-imports.js';
@@ -14,7 +15,7 @@ import { repositoryRoot } from '../hooks/runtime/git.js';
 import type { CommandSetup, Session } from './context.js';
 import { isSystemError } from './doctor-failure.js';
 import { doctorInstall, type InstallReport } from './doctor-install.js';
-import { findingReport, reportedFindings, scoreText } from './doctor-report.js';
+import { findingReport, reportedFindings, scoreText, whyNoScore } from './doctor-report.js';
 import { doctorView, isInUserFolder } from './doctor-view.js';
 import { reporterFor } from './init-report.js';
 import { jsonLine } from './output.js';
@@ -30,9 +31,10 @@ doctor changes nothing. It exits 0 when it finds no error, and 1 on an error it 
 when it cannot run, as where an install lost its config and its lock. With --json it prints one line, and none when it
 cannot run, whose message goes to stderr.
 
-The score is about the memory files alone. It starts at 100. Each error takes a fifth of the points left, and so does a
-likely secret, a private file or hidden text. Each other warning takes a twentieth. Notes, findings marked (local) and
-the checks of the install take nothing. --badge prints the score as Markdown for a README and nothing else.`;
+The score is about the memory files that git shares. It starts at 100. Each error takes a fifth of the points left, and so
+do a file whose text Claude does not get, a likely secret, a private file and hidden text. Each other warning takes a
+twentieth. Notes, findings marked (local) and the checks of the install take nothing. --badge prints the score as
+Markdown for a README and nothing else.`;
 
 interface DoctorFlags {
   readonly strict?: boolean;
@@ -40,7 +42,7 @@ interface DoctorFlags {
 }
 
 /** The project doctor looked at, and whether it checked an install or audited a project that never had one. */
-interface Checked {
+interface Checked extends InstallReport, MemoryReport {
   readonly root: string;
   readonly mode: 'install' | 'audit';
 }
@@ -107,18 +109,20 @@ function todayInUtc(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function audited(home: string, rootReal: string): InstallReport {
-  const findings = auditFindings(doctorView(rootReal, home), { root: rootReal, today: todayInUtc() });
-  return { findings, lock: undefined };
+function audited(home: string, rootReal: string): InstallReport & MemoryReport {
+  const project = { root: rootReal, today: todayInUtc() };
+  const report = memoryReport(doctorView(rootReal, home), (memory) => auditFindings(memory, project));
+  return { ...report, lock: undefined };
 }
 
-function installChecked(session: Session, root: string, rootReal: string): InstallReport {
+function installChecked(session: Session, root: string, rootReal: string): InstallReport & MemoryReport {
   const { context } = session;
   const view = doctorView(rootReal, context.home);
   const programs = context.programsFor(rootReal);
   const { findings, lock } = doctorInstall(session, { root, rootReal, view, programs });
-  const inMemory = auditFindings(view, { root: rootReal, today: todayInUtc(), install: { lock } });
-  return { findings: [...findings, ...inMemory], lock };
+  const project = { root: rootReal, today: todayInUtc(), install: { lock } };
+  const inMemory = memoryReport(view, (memory) => auditFindings(memory, project));
+  return { findings: [...findings, ...inMemory.findings], scored: inMemory.scored, lock };
 }
 
 function refuseBadgeWithJson(): never {
@@ -133,12 +137,12 @@ function refuseBadgeWithJson(): never {
 /** Prints the badge alone, so that stdout can go straight into a README, and says on stderr why there is none. */
 function printBadge({ output, brand }: Session['context'], score: MemoryScore): void {
   const badge = scoreBadge(score, brand);
-  if (badge === undefined) output.stderr('No badge, since no memory file loads at launch.\n');
+  if (badge === undefined) output.stderr(`No badge, since ${whyNoScore(score)}.\n`);
   else output.stdout(`${badge}\n`);
 }
 
 /** What doctor finds in the project the flags name, and how it looked at it. */
-function checkedProject(session: Session): InstallReport & Checked {
+function checkedProject(session: Session): Checked {
   const { context } = session;
   const [root, rootReal] = projectRoot(context, session.flags().cwd, 'doctor');
   const mode = modeFor(session, rootReal);
@@ -148,8 +152,8 @@ function checkedProject(session: Session): InstallReport & Checked {
 
 function runBadge(session: Session, strict: boolean): number {
   if (session.flags().json === true) refuseBadgeWithJson();
-  const { findings } = checkedProject(session);
-  printBadge(session.context, memoryScore(findings));
+  const { findings, scored } = checkedProject(session);
+  printBadge(session.context, memoryScore(scored));
   return doctorExitCode(findings, strict);
 }
 
@@ -157,7 +161,7 @@ function runDoctor(session: Session, strict: boolean): number {
   const { context, info } = session;
   const json = session.flags().json === true;
   const { say, paint } = reporterFor(context.output, json);
-  const { findings: found, lock, root, mode } = checkedProject(session);
+  const { findings: found, scored, lock, root, mode } = checkedProject(session);
   const findings = reportedFindings(found);
   const report: CommandReport = {
     reportVersion: 1,
@@ -166,7 +170,7 @@ function runDoctor(session: Session, strict: boolean): number {
     strict,
     kit: { lock: lock === undefined ? null : shown(lock.kit.version), running: info.version },
     grammar: IMPORT_GRAMMAR_VERSION,
-    score: { version: SCORE_VERSION, ...memoryScore(found) },
+    score: { version: SCORE_VERSION, ...memoryScore(scored) },
     findings,
     exitCode: doctorExitCode(findings, strict),
   };
@@ -174,7 +178,7 @@ function runDoctor(session: Session, strict: boolean): number {
   if (mode === 'audit') say('No install here, so doctor checks only the memory files. Nothing is changed.');
   say(`Imports are read as Claude Code ${IMPORT_GRAMMAR_VERSION} reads them.`);
   say();
-  for (const line of findingReport(findings, paint, scoreText(found))) say(line);
+  for (const line of findingReport(findings, paint, scoreText(scored, found))) say(line);
   if (json) context.output.stdout(jsonLine(report));
   return report.exitCode;
 }

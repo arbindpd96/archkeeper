@@ -75,7 +75,7 @@ describe('what doctor prints', () => {
     expect(stdout).toMatch(/\nErrors:\nCLAUDE\.md:\d+: .+ \(MEM-01\)\nWhy: .+\nTry: .+\n\nWarnings:\n/);
     expect(stdout).toMatch(/\nCLAUDE\.local\.md:1: .+ \(MEM-14\) \(local\)\nWhy: .+\nTry: .+\n\nNotes:\n/);
     expect(stdout).toMatch(
-      /\nFound 1 error, 1 warning, 1 note\. Memory files score 80 of 100; fix CLAUDE\.md:\d+ first for 100\.\n$/,
+      /\nFound 1 error, 1 warning, 1 note\. Memory files score 80 of 100; fix CLAUDE\.md:\d+ first for 100\. Findings marked \(local\) do not count\.\n$/,
     );
   });
 

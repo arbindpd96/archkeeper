@@ -36,7 +36,9 @@ function mayNameOne({ graph, pieces }: CheckContext, path: string, scripts: Read
 export function checkCommandHeuristic(context: CheckContext): Draft[] {
   const { graph, manifest } = context;
   const found = manifest('');
-  if (graph.blind || typeof found !== 'object') return [];
+  // A hook may add text at the start of a session, and only running it would show what that text says.
+  const isAddedTo = graph.settings.some(({ lineOf }) => lineOf('hooks', 'SessionStart') !== undefined);
+  if (graph.blind || isAddedTo || typeof found !== 'object') return [];
   const scripts = scriptNames(found.scripts);
   const checks = CHECKS.filter((name) => scripts.has(name));
   const files = filesWithin(context, MAX_HOPS);

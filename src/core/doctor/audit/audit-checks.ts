@@ -1,10 +1,9 @@
 import type { Lock } from '../../lock.js';
-import { checkContext, type Draft } from '../check-context.js';
+import type { CheckContext, Draft } from '../check-context.js';
 import type { DoctorFinding } from '../finding.js';
 import { heuristicDrafts } from '../heuristics/heuristics.js';
 import { withKitFix } from '../kit-fix.js';
 import { memoryDrafts, settledFindings } from '../memory-checks.js';
-import type { MemoryView } from '../view.js';
 import { commandAudit } from './command-audit.js';
 import { excludeAudit } from './exclude-audit.js';
 import { auditImport } from './import-audit.js';
@@ -27,8 +26,10 @@ export interface AuditedProject {
  * kit: MEM-01 to MEM-29, MEM-31 and the heuristics. The findings come by file, line and check. An install only changes
  * the fix for text the kit wrote; without one no fix names a command of the kit, as none works there.
  */
-export function auditFindings(view: MemoryView, { root, today, install }: AuditedProject): DoctorFinding[] {
-  const context = checkContext(view);
+export function auditFindings(
+  context: CheckContext,
+  { root, today, install }: AuditedProject,
+): DoctorFinding[] {
   const excludes = excludeAudit(context, root.replaceAll('\\', '/').replace(/\/$/, ''));
   // The audit has matched the patterns that this MEM-19 calls unmatched; one without a line is about a broken file.
   const isAnswered = ({ id, file, line }: Draft): boolean =>

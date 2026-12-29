@@ -133,8 +133,8 @@ function lazyRoutes(view: MemoryView, graph: LoadGraph): Routes {
   );
 }
 
-/** Reads the project's memory files for the checks. */
-export function checkContext(view: MemoryView): CheckContext {
+/** Reads the project's memory files for the checks; `forScore` as in {@link loadGraph}. */
+export function checkContext(view: MemoryView, forScore = false): CheckContext {
   const names = once(() => byName(view));
   const manifest = memo((folder) => manifestIn(view, folder));
   const isWorkspace = once(() => {
@@ -145,7 +145,7 @@ export function checkContext(view: MemoryView): CheckContext {
       WORKSPACE_FILES.some((file) => files.includes(file))
     );
   });
-  const graph = loadGraph(view);
+  const graph = loadGraph(view, forScore);
   const lazy = once(() => lazyRoutes(view, graph));
   return {
     view,

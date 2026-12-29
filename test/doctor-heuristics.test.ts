@@ -151,6 +151,15 @@ describe('MEM-34, no command that checks a change', () => {
       { 'CLAUDE.md': 'x\n', 'package.json': '{"scripts":{"test":"echo \\"Error: no test specified\\""}}' },
     ],
     [
+      'a hook that may add text at the start of a session',
+      {
+        'CLAUDE.md': '# React\n\nThe compiler has its own instructions.\n',
+        '.claude/instructions.md': 'Run `yarn test` first.\n',
+        '.claude/settings.json':
+          '{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"cat .claude/instructions.md"}]}]}}',
+      },
+    ],
+    [
       'settings that leave out files',
       { 'CLAUDE.md': 'x\n', '.claude/settings.json': '{"claudeMdExcludes":["**/x/{a,b}.md"]}' },
     ],

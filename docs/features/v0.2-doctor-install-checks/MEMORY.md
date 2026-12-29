@@ -27,12 +27,13 @@ Read the CI of the draft PR and wait for the owner's answer. After #152 is on `m
 
 For the merge slot's last commit:
 
-- `docs/architecture.md`: the row of `memory-checks.ts` names `memoryDrafts` and `settledFindings`, not `memoryFindings`. The row of `audit-checks.ts`: `auditFindings(view, project)`, every check of the memory files, with and without the kit.
+- `docs/architecture.md`: the row of `memory-checks.ts` names `memoryDrafts` and `settledFindings`, not `memoryFindings`. The row of `audit-checks.ts`: `auditFindings(context, project)`, every check of the memory files, with and without the kit.
 - `docs/decisions.md`: both kinds of project get the same checks of their memory files.
 
 ## Gotchas / don't try again
 
 - In an install, an import of a private file was the note MEM-19 and is now the warning MEM-21, and MEM-25 replaces the MEM-19 on `claudeMdExcludes`, as in the audit. A project with such a line can now fail `doctor --strict`.
+- MEM-34 is never given where the hook of the kit runs at session start, as for any project with a SessionStart hook. It is a note, so the score is the same.
 - init puts text above the user's in CLAUDE.md, so the same finding has another line after it.
 - `test/doctor-hostile.test.ts` writes 3,000 files in one test. On a busy machine that took 33 s and once ran past its time limit; alone it takes about 6 s.
 
