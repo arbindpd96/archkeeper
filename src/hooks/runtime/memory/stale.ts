@@ -6,9 +6,10 @@ import { type Git, gitRunner, unsafeForStatus } from '../git.js';
 import { isWorkFile } from '../work-files.js';
 import { readableMarkdown, sectionText } from './markdown.js';
 
-// No renames, so a moved file counts as deleted, and no signatures, which would run the repository's own gpg.program.
+// First parents only, so a merge counts as one commit however many it brings in; no renames, so a moved file counts as
+// deleted; and no signatures, which would run the repository's own gpg.program.
 const LOG =
-  'log --max-count=300 --format=tformat:@%H --name-status --no-renames --relative --no-show-signature --no-color';
+  'log --first-parent --max-count=300 --format=tformat:@%H --name-status --no-renames --relative --no-show-signature --no-color';
 const MANY_COMMITS = 20;
 // A name can hold a sentence, and Claude reads the alert, so only a short plain path is ever shown.
 const PLAIN_PATH = /^[\w.@+/-]{1,60}$/;
