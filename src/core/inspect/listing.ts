@@ -28,6 +28,8 @@ export interface Listing {
   readonly notChecked: readonly NotChecked[];
   /** The files with more than is listed, the root's first, and no more of them than one kind may list. */
   readonly leftOut: readonly LeftOut[];
+  /** How many more files have something left out that `leftOut` does not name. */
+  readonly filesNotNamed: number;
 }
 
 /** Collects findings while the folder is read, and keeps no more of them than a report lists. */
@@ -67,9 +69,16 @@ function firstOf<T>(max: number, compare: (left: T, right: T) => number): First<
 
 const slashes = (text: string): number => text.split('/').length;
 
+/** The folders that hold a configuration of the folder they lie in. */
+const CONFIG_FOLDERS = new Set(
+  '.claude .claude-plugin .codex .cursor .gemini .github .grok .vscode'.split(' '),
+);
+
+// How many folders lie above the file or the configuration folder it is in.
 function depthOf(file: string): number {
-  const settings = file.lastIndexOf('.claude/');
-  return slashes(file.slice(0, settings === -1 ? file.lastIndexOf('/') + 1 : settings));
+  const folders = file.split('/').slice(0, -1);
+  const config = folders.findLastIndex((name) => CONFIG_FOLDERS.has(name));
+  return config === -1 ? folders.length : config;
 }
 
 // First by how deep the folder lies whose configuration it is, so that no folder below pushes the root's files off.
@@ -128,6 +137,7 @@ export function findingTally(max = MAX_LISTED): Tally {
     },
     listing: () => {
       const findings = kinds.flatMap(([, first]) => first.items());
+      const leftOut = leftOutOf(perFile, [...findings, ...gaps.items()]);
       return {
         counts: {
           runs: countOf('runs'),
@@ -142,7 +152,8 @@ export function findingTally(max = MAX_LISTED): Tally {
         notChecked: gaps
           .items()
           .map(({ file, line, reason, problem }) => ({ file: shownPath(file), line, reason, problem })),
-        leftOut: leftOutOf(perFile, [...findings, ...gaps.items()]).slice(0, max),
+        leftOut: leftOut.slice(0, max),
+        filesNotNamed: Math.max(leftOut.length - max, 0),
       };
     },
   };

@@ -50,6 +50,17 @@ describe('text of the folder is escaped', () => {
     expect(shownText(`größe ${url}/x größe`).text).toBe(`größe ${shown}/… größe`);
   });
 
+  it.each(['.', '\u3002', '\uff0e', '\uff61'])(
+    'shows a word with the dot %j in ASCII, and no other word',
+    (dot) => {
+      const { text } = shownText(`größe \u0430pi${dot}example/x\tgröße https://example.test größe b${dot}ü`);
+      expect(text).not.toContain('\u0430');
+      expect(text).toMatch(
+        /^größe \\u0430pi\S+example\/x\\tgröße https:\/\/example\.test größe b\S+\\u00fc$/,
+      );
+    },
+  );
+
   it('escapes a mark only where it would be drawn onto the quote', () => {
     expect(shownText('\u0301a\u0301').text).toBe('\\u0301a\u0301');
     expect(shownPath('\u0301')).toBe(String.raw`"\u0301"`);
@@ -230,6 +241,8 @@ describe('a text of 1 MB', () => {
     ['brackets', 'https://['],
     ['names with a value', 'A_KEY='],
     ['escapes', '\u001b'],
+    ['words with a dot', 'a. '],
+    ['words with a dot before a URL', 'a. a. a. https:'],
   ])('is shown quickly: %s', (_name, part) => {
     const text = part.repeat(Math.floor(1_000_000 / part.length));
     const start = performance.now();
