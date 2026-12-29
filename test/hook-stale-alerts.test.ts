@@ -88,6 +88,13 @@ describe('session-start and a stale map (ROADMAP v0.2 M2)', () => {
     expect(alerts(dir)).toEqual([]);
   });
 
+  it('says nothing of dependency and build folders, which /update-map leaves out', () => {
+    const dir = project({ 'app/main.ts': '' });
+    const files = { 'vendor/lib/a.go': '', 'app/build/a.js': '', 'dist/a.js': '', 'web/out/a.js': '' };
+    commitFiles(dir, files, { message: 'built' });
+    expect(alerts(dir)).toEqual([]);
+  });
+
   it('judges the map with no active feature too, and never in the small preset', () => {
     const dir = project({ [LOGIN]: memoryText({ status: 'done' }) });
     commitFiles(dir, { 'src/billing/total.ts': '' }, { message: 'billing' });

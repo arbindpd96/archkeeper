@@ -2,7 +2,7 @@ import { existsSync, readFileSync, renameSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseBlocks } from '../src/core/blocks-file.js';
-import { LEFT_OUT_FOLDERS } from '../src/core/map-seed.js';
+import { LEFT_OUT_FOLDERS } from '../src/core/left-out-folders.js';
 import { markdownTable } from '../src/core/markdown-table.js';
 import { frontmatterOf, skillProblems } from '../src/core/skill-rules.js';
 import { fixtureCopy, writeFiles } from './helpers.js';

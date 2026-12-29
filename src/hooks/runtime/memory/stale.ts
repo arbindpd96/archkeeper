@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { BRAND } from '../../../core/brand.js';
+import { LEFT_OUT_FOLDERS } from '../../../core/left-out-folders.js';
 import { type Git, gitRunner, unsafeForStatus } from '../git.js';
 import { isWorkFile } from '../work-files.js';
 import { readableMarkdown, sectionText } from './markdown.js';
@@ -59,9 +60,16 @@ function goneNames(markdown: string, since: Since): string[] {
   );
 }
 
-// Folders at most two levels deep, as /update-map lists them.
+function isBuilt(file: string): boolean {
+  return file
+    .split('/')
+    .slice(0, -1)
+    .some((folder) => LEFT_OUT_FOLDERS.has(folder));
+}
+
+// Folders at most two levels deep, as /update-map lists them, which leaves out dependency and build folders.
 function newFolders(markdown: string, since: Since): string[] {
-  const added = pathsWith('A', since).filter(isWorkFile);
+  const added = pathsWith('A', since).filter((file) => isWorkFile(file) && !isBuilt(file));
   const folders = added.flatMap((file) =>
     [/^[^/]+(?=\/)/, /^[^/]+\/[^/]+(?=\/)/].flatMap((folder) => folder.exec(file)?.[0] ?? []),
   );

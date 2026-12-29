@@ -1,5 +1,5 @@
+import { LEFT_OUT_FOLDERS } from '../left-out-folders.js';
 import type { Lock } from '../lock.js';
-import { LEFT_OUT_FOLDERS } from '../map-seed.js';
 import { compareText } from '../text.js';
 import { agentsFindings } from './agents-checks.js';
 import { checkContext, type Draft, lastName, LOCAL_MEMORY } from './check-context.js';

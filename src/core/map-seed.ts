@@ -1,34 +1,13 @@
 import { parse, TomlError } from 'smol-toml';
 import { BRAND, type Brand } from './brand.js';
 import { parseJson } from './json.js';
+import { LEFT_OUT_FOLDERS } from './left-out-folders.js';
 import { markdownTable, measuredAsPrettier } from './markdown-table.js';
 import { findSecret } from './secrets.js';
 import { type ProjectView, recordOf, type StackProfile, stackSummary } from './stack-profile.js';
 import { type TemplateScope, unsafeValue } from './template.js';
 import { compareText, UNPRINTABLE } from './text.js';
 
-/**
- * The folder names the map's Layout leaves out at either level, besides the state folder: dependency, build and cache
- * folders, which `/update-map` tells Claude to leave out too.
- */
-export const LEFT_OUT_FOLDERS: ReadonlySet<string> = new Set([
-  'node_modules',
-  '.yarn',
-  'bower_components',
-  'jspm_packages',
-  'vendor',
-  'dist',
-  'build',
-  'out',
-  'coverage',
-  'target',
-  '.venv',
-  'venv',
-  '__pycache__',
-  '.next',
-  '.turbo',
-  '.cache',
-]);
 const MAX_ROWS = 40;
 const MAX_ENTRY_POINTS = 20;
 const MAX_CONDITIONS = 4;
