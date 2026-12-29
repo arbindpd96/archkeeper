@@ -1,6 +1,6 @@
 import { isAssignment, wordList, wordSet } from './syntax.js';
-import { newCommand, type RawCommand } from './types.js';
-import { type ParseContext, type Pipe, type Sequence, type Word, WordReader } from './word-reader.js';
+import type { RawCommand, Word } from './types.js';
+import { type ParseContext, type Pipe, type Sequence, WordReader } from './word-reader.js';
 
 const MAX_NESTING = 32;
 
@@ -20,6 +20,25 @@ const EMPTY_PARENS_END = /[ \t]*\)/y;
 const ARRAY_INDEX = /^\[[^\]]*\]\+?=/;
 const ARRAY_BLANKS: ReadonlySet<string> = new Set(' \t\n');
 
+/** An empty raw command. */
+export function newCommand(): RawCommand {
+  return {
+    words: [],
+    redirects: [],
+    outputs: [],
+    heredocs: [],
+    subs: [],
+    pipes: [],
+    definesFunction: false,
+    caseSubject: false,
+    owner: '',
+  };
+}
+
+function newSequence(cmd: RawCommand, pipe: Pipe, terminator: string | null): Sequence {
+  return { cmd, pipe, skipName: false, functionName: '', closed: false, terminator };
+}
+
 interface PendingHeredoc {
   readonly delimiter: string;
   readonly stripTabs: boolean;
@@ -29,11 +48,11 @@ interface PendingHeredoc {
 }
 
 // `2>err` and `3<&0` name a file descriptor, which is no word of the command.
-function isDescriptorPrefix(word: Word, next: string | undefined): boolean {
+function isDescriptorPrefix(word: Word, next: string): boolean {
   return !word.quoted && /^\d+$/.test(word.text) && (next === '<' || next === '>');
 }
 
-function opensArray(word: Word, next: string | undefined): boolean {
+function opensArray(word: Word, next: string): boolean {
   return next === '(' && isAssignment(word.text) && word.text.endsWith('=');
 }
 
@@ -50,13 +69,8 @@ class Parser extends WordReader {
   }
 
   parseSequence(terminator: string | null): void {
-    const seq: Sequence = {
-      cmd: { ...newCommand(), caseSubject: terminator === 'esac' },
-      pipe: this.newPipe(),
-      skipName: false,
-      closed: false,
-      terminator,
-    };
+    const cmd = { ...newCommand(), caseSubject: terminator === 'esac' };
+    const seq = newSequence(cmd, this.newPipe(), terminator);
     while (this.step(seq));
     if (terminator !== null && !seq.closed) this.fail(`a missing closing "${terminator}"`);
     this.finishCommand(seq);
@@ -78,8 +92,8 @@ class Parser extends WordReader {
 
   private step(seq: Sequence): boolean {
     this.skipBlanks();
-    const char = this.src[this.pos];
-    if (char === undefined) return false;
+    const { char } = this;
+    if (char === '') return false;
     seq.closed = char === ')' && seq.terminator === ')';
     if (seq.closed) this.pos += 1;
     else if (char === '#') this.pos = this.lineEnd();
@@ -97,7 +111,7 @@ class Parser extends WordReader {
 
   private skipBlanks(): void {
     for (;;) {
-      if (this.src[this.pos] === ' ' || this.src[this.pos] === '\t') this.pos += 1;
+      if (this.char === ' ' || this.char === '\t') this.pos += 1;
       else if (this.src.startsWith('\\\n', this.pos)) this.pos += 2;
       else return;
     }
@@ -117,8 +131,11 @@ class Parser extends WordReader {
       // The words before `)` in a case statement are patterns, not a command.
       seq.cmd = newCommand();
     } else {
-      seq.cmd.definesFunction ||= operator === '(' && seq.cmd.argv.length === 1 && this.emptyParensFollow();
+      const [name] = seq.cmd.words;
+      const defines = operator === '(' && seq.cmd.words.length === 1 && this.emptyParensFollow();
+      seq.cmd.definesFunction ||= defines;
       this.finishCommand(seq);
+      if (defines) seq.functionName = name?.text ?? '';
       this.afterCommand(seq, operator, adjacentToWord);
     }
   }
@@ -138,19 +155,34 @@ class Parser extends WordReader {
 
   private group(seq: Sequence, adjacentToWord: boolean): void {
     // zsh glob qualifiers such as *(e:'cmd':) run code that bash would reject, so refuse to guess.
-    if (adjacentToWord && !this.emptyParensFollow()) {
+    const empty = this.emptyParensFollow();
+    if (adjacentToWord && !empty) {
       this.fail('a glob qualifier or extglob: a word directly followed by "("');
     }
+    if (empty) this.parseSequence(')');
+    else this.compound(seq, ')');
+  }
+
+  // A group, loop or condition; right after a function's name it is the function's body.
+  private compound(seq: Sequence, end: string): void {
+    const { functionName } = seq;
+    const { commands } = this.context;
+    const start = commands.length;
+    seq.functionName = '';
     this.nested(seq, null, () => {
-      this.parseSequence(')');
+      this.parseSequence(end);
     });
+    if (functionName === '') return;
+    for (const cmd of commands.slice(start)) cmd.owner ||= functionName;
   }
 
   private finishCommand(seq: Sequence): void {
     const { cmd } = seq;
     seq.cmd = newCommand();
     seq.skipName = false;
-    if (cmd.argv.length === 0 && cmd.redirects.length === 0) return;
+    if (cmd.words.length === 0 && cmd.redirects.length === 0) return;
+    cmd.owner = seq.functionName;
+    seq.functionName = '';
     this.record(cmd, seq.pipe);
   }
 
@@ -162,10 +194,9 @@ class Parser extends WordReader {
   }
 
   // `function name` is not a command, but rules need to know the name runs the body that follows.
-  private recordFunctionName(seq: Sequence, name: string): void {
-    const cmd = { ...newCommand(), argv: [name], braces: [[]], splits: [false], expands: [false] };
-    cmd.definesFunction = true;
-    this.record(cmd, seq.pipe);
+  private recordFunctionName(seq: Sequence, name: Word): void {
+    seq.functionName = name.text;
+    this.record({ ...newCommand(), words: [name], definesFunction: true }, seq.pipe);
   }
 
   private redirect(seq: Sequence, operator: string): void {
@@ -191,9 +222,9 @@ class Parser extends WordReader {
 
   // An unquoted delimiter means the shell runs $(...) and backticks inside the body.
   private expandHeredoc({ cmd, pipe }: PendingHeredoc): void {
-    const seq: Sequence = { cmd, pipe, skipName: false, closed: false, terminator: null };
+    const seq = newSequence(cmd, pipe, null);
     while (this.pos < this.src.length) {
-      const char = this.src[this.pos];
+      const { char } = this;
       if (char === '$') this.readDollar(seq, null);
       else if (char === '`') this.readBackticks(seq, null);
       else this.pos += char === '\\' ? 2 : 1;
@@ -214,25 +245,18 @@ class Parser extends WordReader {
 
   private addWord(seq: Sequence): void {
     const word = this.readWord(seq);
-    const next = this.src[this.pos];
+    const next = this.char;
     if (isDescriptorPrefix(word, next)) return;
     if (opensArray(word, next)) this.readArray(seq, word);
     if (seq.skipName) {
       seq.skipName = false;
-      this.recordFunctionName(seq, word.text);
-    } else if (!word.quoted && seq.cmd.argv.length === 0 && RESERVED_WORDS.has(word.text)) {
+      this.recordFunctionName(seq, word);
+    } else if (!word.quoted && seq.cmd.words.length === 0 && RESERVED_WORDS.has(word.text)) {
       this.addReservedWord(seq, word.text);
     } else {
-      this.pushWord(seq, word);
+      seq.cmd.words.push(word);
+      this.lastWordEnd = this.pos;
     }
-  }
-
-  private pushWord(seq: Sequence, word: Word): void {
-    seq.cmd.argv.push(word.text);
-    seq.cmd.braces.push(word.braces);
-    seq.cmd.splits.push(word.splits);
-    seq.cmd.expands.push(word.expands);
-    this.lastWordEnd = this.pos;
   }
 
   // `arr=(rm -rf ~)` assigns words, it runs nothing (#31); a substitution among them still runs. The word keeps the
@@ -243,8 +267,8 @@ class Parser extends WordReader {
     this.pos += 1;
     for (;;) {
       this.skipArrayBlanks();
-      const char = this.src[this.pos];
-      if (char === undefined) this.fail('an unterminated array assignment');
+      const { char } = this;
+      if (char === '') this.fail('an unterminated array assignment');
       if (char === ')') break;
       if (char === '#') this.pos = this.lineEnd();
       else if (this.atWordEnd()) this.fail('an operator inside an array assignment');
@@ -262,7 +286,7 @@ class Parser extends WordReader {
   }
 
   private skipArrayBlanks(): void {
-    while (ARRAY_BLANKS.has(this.src[this.pos] ?? '') || this.src.startsWith('\\\n', this.pos)) {
+    while (ARRAY_BLANKS.has(this.char) || this.src.startsWith('\\\n', this.pos)) {
       this.pos += 1;
     }
   }
@@ -270,9 +294,7 @@ class Parser extends WordReader {
   private addReservedWord(seq: Sequence, word: string): void {
     const end = COMPOUND_ENDS.get(word);
     if (end !== undefined) {
-      this.nested(seq, null, () => {
-        this.parseSequence(end);
-      });
+      this.compound(seq, end);
     } else if (word === seq.terminator) {
       seq.closed = true;
     } else {

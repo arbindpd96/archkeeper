@@ -11,6 +11,12 @@ function hasPathOperand(options: ParsedOptions): boolean {
   return options.operands.length > (takesOneSide ? 0 : 1);
 }
 
+// Everything after `--`, a file of paths, or an array, which may hold several.
+function listsPaths(options: ParsedOptions): boolean {
+  if (options.afterDashes.length > 0) return true;
+  return hasLong(options, '--pathspec-from-file', 6) || options.operands.some((word) => word.includes('[@]'));
+}
+
 /** Judges `git checkout`: forcing it, or naming paths as `git checkout <rev> <file>` does, discards edits unasked. */
 export function judgeCheckout(
   options: ParsedOptions,
@@ -22,7 +28,7 @@ export function judgeCheckout(
   const { operands } = options;
   const isExistingPath = (operand: string): boolean => !hasExpansion(operand) && exists(operand);
   const namesPaths = !createsBranch && (hasPathOperand(options) || operands.some(isExistingPath));
-  const discardsPaths = options.afterDashes.length > 0 || operands.includes('.') || namesPaths;
+  const discardsPaths = operands.includes('.') || namesPaths || listsPaths(options);
   return forced || discardsPaths ? DISCARDS_WORK : null;
 }
 
