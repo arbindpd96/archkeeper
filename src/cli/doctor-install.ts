@@ -61,6 +61,7 @@ function quietRun(session: Session, { root, rootReal }: InstallPlace): UpdateRun
   const report = { say: nothing, warn: nothing, paint: (_format: unknown, text: string) => text };
   return {
     session: { ...session, context: { ...context, ...quiet } },
+    command: 'update',
     flags: {},
     root,
     rootReal,

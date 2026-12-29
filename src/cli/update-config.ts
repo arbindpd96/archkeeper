@@ -6,6 +6,7 @@ import { isRecord, parseJson } from '../core/json.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { BYTE_ORDER_MARK } from '../core/text.js';
 import { compareVersions } from '../core/version.js';
+import { moduleChanges } from './init-answers.js';
 import type { ExistingConfig, NextConfig } from './init-config.js';
 import { recordedTools, type Settled, settle } from './init-tools.js';
 import type { UpdateRun } from './update-run.js';
@@ -38,16 +39,21 @@ export function movedSchema(next: NextConfig, version: string, brand: Brand): Ne
 }
 
 /**
- * Settles what update renders without asking (#40): the config's preset, modules, stack and options, with
- * format-on-edit's detected tools recorded as init records them, while the module is selected and the config sets
- * neither list, and `$schema` moved to the running kit's version where the kit wrote it.
+ * Settles what update renders without asking (#40): the config's preset, modules, stack and options, or the modules
+ * and options the `modules` command chose, with format-on-edit's detected tools recorded as init records them, while
+ * the module is selected and the config sets neither list, and `$schema` moved to the running kit's version where the
+ * kit wrote it.
  */
 export function updateSettled(run: UpdateRun, profile: StackProfile, existing: ExistingConfig): Settled {
   const { config } = existing;
-  const answers = { preset: config.preset, add: config.modules.add, remove: config.modules.remove };
+  const { words, options } = run.choice ?? {};
+  const lists = moduleChanges(words, config, run.session.catalog);
+  const answers = { preset: config.preset, ...lists, ...(options === undefined ? {} : { options }) };
   const plain = settle(run, profile, existing, answers);
   const tools = recordedTools(plain, profile);
   const settled =
-    tools === undefined ? plain : settle(run, profile, existing, { ...answers, options: tools });
+    tools === undefined
+      ? plain
+      : settle(run, profile, existing, { ...answers, options: { ...options, ...tools } });
   return { ...settled, next: movedSchema(settled.next, run.kit.version, run.brand) };
 }

@@ -116,5 +116,5 @@ export function updateWarnings(run: UpdateRun, planned: UpdatePlanned): string[]
 export async function goAheadUpdate(run: UpdateRun, planned: UpdatePlanned): Promise<boolean> {
   if (!(await goOnWithoutGuards(run.asking, leftOut(run, planned).flat()))) return false;
   if (!(await goOnWithCommands(run.asking, configCommandWarnings(planned, run.brand)))) return false;
-  return confirmApply(run.asking, 'update');
+  return confirmApply(run.asking, run.command);
 }
