@@ -18,10 +18,10 @@ const SKILL_FILES = ['adr', 'handoff', 'new-feature', 'resolve', 'update-map', '
 const hasPlugin = (id: string): boolean => id === ID;
 
 function duplicates(dir: string, installedIds = hasPlugin): ReturnType<typeof installAt>['findings'] {
-  return installAt(dir, { hasPlugin: installedIds }).findings.filter(({ id }) => id === 'INS-15');
+  return installAt(dir, { hasPlugin: installedIds }).findings.filter(({ id }) => id === 'INS-16');
 }
 
-describe('INS-15: a skill that Claude Code has twice (ADR-0016)', () => {
+describe('INS-16: a skill that Claude Code has twice (ADR-0016)', () => {
   it('names each skill of the project as both, with the fix, once the plugin is installed', async () => {
     const dir = await installed();
     const found = duplicates(dir);
