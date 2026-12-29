@@ -44,9 +44,12 @@ The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never c
 ```sh
 npx changeset pre enter rc
 npm run version-packages    # with the read-only GITHUB_TOKEN exported as above; for example 0.1.0-rc.0
+npm pkg delete private      # the first candidate only: nothing else removes it, and the release guards refuse it
 ```
 
-Commit `.changeset/pre.json` with the release commit, then tag `v0.1.0-rc.0`; it is staged under the `next` dist-tag. Each further changeset and `version-packages` run produces the next `rc.N`. Before the final release, run `npx changeset pre exit`, then `version-packages` again for `0.1.0`.
+Commit all of `.changeset/` with the release commit: `pre.json`, and the changesets, which `version-packages` moves to `.changeset/pre/`. Then tag `v0.1.0-rc.0`; it is staged under the `next` dist-tag. Each further changeset and `version-packages` run produces the next `rc.N`.
+
+Before the final release, run `npx changeset pre exit`, then `version-packages` again for `0.1.0`. This deletes `pre.json` and `.changeset/pre/`, and writes a `## 0.1.0` section that repeats every entry of the candidates. That section becomes the GitHub Release, so edit it into short notes for users; the full entries stay under the candidate's section.
 
 ## The first publish
 
@@ -54,7 +57,7 @@ The name is reserved by a notice-only `0.0.1` placeholder on `latest`, so the fi
 
 The first release is published from your laptop, then tagged:
 
-1. Enable 2FA on the npm account. Merge the release commit, which removes `"private": true`.
+1. Enable 2FA on the npm account. Merge the release commit, made as [Release candidates](#release-candidates) says, `"private": true` removed.
 2. From a clean checkout of that commit, run the same guards and checks as the workflow while logged out of npm, so no dev dependency runs beside your npm session:
 
    ```sh
@@ -106,7 +109,7 @@ The stage job reads `NPM_STAGE_TOKEN` from the `npm-stage` environment and refus
 npm versions are immutable, so roll forward:
 
 - Deprecate the bad version: `npm deprecate archkeeper@X.Y.Z "Broken: <why>. Use X.Y.W."`
-- Point the dist-tag back at a good version: `npm dist-tag add archkeeper@<good> latest` (or `next`).
+- Point the dist-tag back at a good version: `npm dist-tag add archkeeper@<good> latest` (or `next`). Before a second stable release exists, the only versions to go back to are the last good candidate and the `0.0.1` notice.
 - Release a fixed patch. Unpublish only as a last resort, within npm's 72-hour window.
 
 ## Trusted publishing

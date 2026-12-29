@@ -1266,7 +1266,7 @@ Questions these additions raise, each with the plan's proposal:
 | When                                                         | Action                                                                                                                                         |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Before the first release (v0.1 M9)                           | Run `npm login` and enable 2FA on the npm account. Approve each staged publish with `npm stage approve <id>`.                                  |
-| v0.1 M9                                                      | Create a "Read and write (stage only)" npm token, saved as the `NPM_STAGE_TOKEN` repo secret, with a 90-day expiry.                            |
+| v0.1 M9                                                      | Create a "Read and write (stage only)" npm token, saved as the `NPM_STAGE_TOKEN` secret of the `npm-stage` environment, with a 90-day expiry.  |
 | v0.2 M4                                                      | Record the live `proof.gif` in a real Claude Code session.                                                                                     |
 | v0.2 M7                                                      | Run the live check in each of Codex, Cursor, Copilot and Gemini CLI the owner uses, and note each tool's version.                              |
 | v0.3 launch (repo at least 14 days old with ongoing commits) | Submit to awesome-claude-code through its web issue form (a human must submit; no PRs; one-line description, no emojis).                       |
