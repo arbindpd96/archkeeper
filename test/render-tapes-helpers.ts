@@ -72,11 +72,10 @@ export function project(tapes: Record<string, string>, settings = SETTINGS): str
   return root;
 }
 
-/** A project committed by the maintainer, test@example.com, which is also its repo-local user.email. */
-export function maintainedProject(tapes: Record<string, string>): string {
+/** A project as a git clone with one commit, which a live tape needs. */
+export function clonedProject(tapes: Record<string, string>): string {
   const root = project(tapes);
   git(root, 'init', '-q', '-b', 'main');
-  git(root, 'config', 'user.email', 'test@example.com');
   git(root, 'add', '-A');
   git(root, 'commit', '-q', '-m', 'init');
   return root;
@@ -123,4 +122,10 @@ export function renderTapes(
   });
   const lines = readFileSync(log, 'utf8').split('\n').filter(Boolean);
   return { ...result, runs: lines.map((line) => JSON.parse(line) as VhsRun) };
+}
+
+/** The hash a refused live recording prints for the files as they are, which the maintainer passes on once read. */
+export function reviewHash(root: string, feature: string): string {
+  const { stderr } = renderTapes(root, ['--live', feature]);
+  return / --reviewed ([\da-f]{64})$/m.exec(stderr)?.[1] ?? '';
 }
