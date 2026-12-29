@@ -20,10 +20,10 @@ What a session start adds is capped at 1,200 characters in the small preset, 3,0
 
 A map or a memory that no longer matches the code misleads Claude, so a session start says so in one line, and says nothing when all is well. It goes by your commits, never by age:
 
-- The architecture map is stale when it names, in backticks, a path that was deleted since the map was last committed, or when a new folder with code in it, at most two levels deep, is not in it. Claude then offers `/update-map`.
-- The active feature's memory is stale when its next step names a deleted path, or when 20 or more commits changed code since it was last committed. Claude then checks the next step against the code.
+- The architecture map is stale when it names, in backticks, a path that was deleted since the map was last committed, or when a new folder with code in it, at most two levels deep, is not in it. Dependency and build folders, such as `vendor` and `dist`, never count. Claude then offers `/update-map`.
+- The active feature's memory is stale when its next step names a deleted path, or when 20 or more commits changed code since it was last committed, a merge counting as one. Claude then checks the next step against the code.
 
-It can be wrong: a map may leave a folder out on purpose, and on a shared branch the commits may be other people's. It reads at most the newest 300 commits, takes at most about a second, and says nothing without git or when git cannot tell. To turn it off, set this in `.archkeeper/config.json`:
+It can be wrong: a map may leave a folder out on purpose, and on a shared branch the commits may be other people's. It reads at most the newest 300 commits, takes at most about a second, and says nothing without git, when git cannot tell, or about a file that was never committed. To turn it off, set this in `.archkeeper/config.json`:
 
 ```json
 {
