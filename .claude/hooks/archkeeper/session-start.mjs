@@ -324,6 +324,10 @@ function readConfig(projectDir, brand) {
 		return { problem: "it is not valid JSON" };
 	}
 }
+function skillCommand(projectDir, skill, brand = BRAND) {
+	const read = readConfig(projectDir, brand);
+	return "config" in read && isRecord(read.config) && read.config.skills === "plugin" ? `/${brand.pluginName}:${skill}` : `/${skill}`;
+}
 function configPreset(projectDir, brand = BRAND) {
 	const read = readConfig(projectDir, brand);
 	const preset = "config" in read && isRecord(read.config) ? read.config.preset : void 0;
@@ -825,7 +829,7 @@ function shown(words, names, end = "") {
 function mapProblem({ file, text }, since) {
 	const markdown = readableMarkdown(text);
 	const parts = [...shown("still names", goneNames(markdown, since), ", now deleted"), ...shown("lacks the new folder", newFolders(markdown, since))];
-	return parts.length === 0 ? [] : [`${file} ${parts.join(" and ")}; offer /update-map.`];
+	return parts.length === 0 ? [] : [`${file} ${parts.join(" and ")}; offer ${skillCommand(since.projectDir, "update-map")}.`];
 }
 function memoryProblem({ file, text }, since) {
 	const next = sectionText(readableMarkdown(text), "Next step") ?? "";
@@ -881,6 +885,7 @@ var init_stale = __esmMin((() => {
 	init_brand();
 	init_left_out_folders();
 	init_git();
+	init_options();
 	init_work_files();
 	init_markdown();
 	LOG = "log --first-parent --max-count=300 --format=tformat:@%H --name-status --no-renames --relative --no-show-signature --no-color";
@@ -897,8 +902,8 @@ function memoryHeader(memory) {
 	const where = `${escapeUnprintable(memory.file)}${found}`;
 	return `${LABEL} the active feature is ${escapeUnprintable(memory.name)} (${where}). Read that file fully before changing code. ${confirmFirst("acting on its Next step")}`;
 }
-function askLine(inProgress) {
-	const ask = "Ask the user which feature this session is for, and offer /new-feature <name>";
+function askLine(inProgress, newFeature) {
+	const ask = `Ask the user which feature this session is for, and offer ${newFeature} <name>`;
 	if (inProgress.length === 0) return `${LABEL} no feature is active. ${ask} to start one.`;
 	const more = inProgress.length > NAMES_SHOWN ? ` and ${String(inProgress.length - NAMES_SHOWN)} more` : "";
 	const names = `${inProgress.slice(0, NAMES_SHOWN).map(escapeUnprintable).join(", ")}${more}`;
@@ -961,7 +966,7 @@ function contextText(projectDir, compact, preset) {
 	const alert = stale === void 0 ? [] : [stale];
 	const snapshot = compact ? snapshotSection(readSnapshot(projectDir, Date.now())) : [];
 	if (!("memory" in found)) return [
-		askLine(found.inProgress),
+		askLine(found.inProgress, skillCommand(projectDir, "new-feature")),
 		...alert,
 		...snapshot
 	].join("\n\n");

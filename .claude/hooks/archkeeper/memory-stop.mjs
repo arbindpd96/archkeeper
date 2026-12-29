@@ -52,11 +52,12 @@ function isRecord(value) {
 function toLf(text) {
 	return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
 }
-var UNPRINTABLE, UNPRINTABLE_CHARACTER, unicodeEscape;
+var UNPRINTABLE, UNPRINTABLE_CHARACTER, unicodeEscape, BYTE_ORDER_MARK;
 var init_text = __esmMin((() => {
 	UNPRINTABLE = String.raw`\p{Cc}\p{Cf}\u2028\u2029`;
 	UNPRINTABLE_CHARACTER = new RegExp(`[${UNPRINTABLE}]`, "gu");
 	unicodeEscape = (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`;
+	BYTE_ORDER_MARK = String.fromCodePoint(65279);
 }));
 function parseInput(text) {
 	if (text.trim() === "") return unread("stdin was empty");
@@ -558,6 +559,30 @@ var init_state = __esmMin((() => {
 	STATE_NAME = /^(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/;
 	CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
 }));
+function configFile(brand = BRAND) {
+	return `${brand.stateDir}/config.json`;
+}
+function readConfig(projectDir, brand) {
+	const read = readProjectFile(projectDir, configFile(brand), MAX_CONFIG_BYTES);
+	if (!("text" in read)) return read;
+	try {
+		return { config: JSON.parse(withoutByteOrderMark(read.text)) };
+	} catch {
+		return { problem: "it is not valid JSON" };
+	}
+}
+function skillCommand(projectDir, skill, brand = BRAND) {
+	const read = readConfig(projectDir, brand);
+	return "config" in read && isRecord(read.config) && read.config.skills === "plugin" ? `/${brand.pluginName}:${skill}` : `/${skill}`;
+}
+var MAX_CONFIG_BYTES, withoutByteOrderMark;
+var init_options = __esmMin((() => {
+	init_brand();
+	init_text();
+	init_project();
+	MAX_CONFIG_BYTES = 256e3;
+	withoutByteOrderMark = (text) => text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
+}));
 function isWorkFile(file) {
 	return !file.startsWith("docs/") && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
 }
@@ -667,10 +692,10 @@ function askedBefore(projectDir, changeSet) {
 		return false;
 	}
 }
-function reason(memory, files) {
+function reason(projectDir, memory, files) {
 	const more = files.length > NAMES_SHOWN ? ` and ${String(files.length - NAMES_SHOWN)} more` : "";
 	const changed = `${files.slice(0, NAMES_SHOWN).map(escapeUnprintable).join(", ")}${more}`;
-	const ask = "Run /handoff to record Done and Next step there, or tell the user why this needs no memory update.";
+	const ask = `Run ${skillCommand(projectDir, "handoff")} to record Done and Next step there, or tell the user why this needs no memory update.`;
 	const file = escapeUnprintable(memory.file);
 	return `${BRAND.displayName} feature memory: ${changed} changed after ${file} was last saved. ${ask} ${confirmFirst("editing that file")}`;
 }
@@ -683,7 +708,7 @@ function answer(input, context) {
 	if (unsaved === void 0 || askedBefore(context.projectDir, unsaved.changeSet)) return noAnswer();
 	const saved = writeState(context.projectDir, STATE, `${JSON.stringify({ askedFor: unsaved.changeSet })}\n`);
 	if (!saved.written) return noAnswer(`memory-stop: let Claude stop, since it could not record asking: ${slashed(saved.problem)}`);
-	return block(reason(found.memory, unsaved.files));
+	return block(reason(context.projectDir, found.memory, unsaved.files));
 }
 var STATE, NAMES_SHOWN, MEMORY, FEATURE, SAMPLES, memoryStop;
 var init_memory_stop = __esmMin((() => {
@@ -693,6 +718,7 @@ var init_memory_stop = __esmMin((() => {
 	init_io();
 	init_project();
 	init_state();
+	init_options();
 	init_work_files();
 	init_active_feature();
 	STATE = "memory-stop.json";

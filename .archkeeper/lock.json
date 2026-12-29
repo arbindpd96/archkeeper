@@ -7,6 +7,7 @@
   "modules": [
     "base",
     "architecture-map",
+    "doctor-fix",
     "duplicate-check",
     "feature-memory",
     "format-on-edit",
@@ -41,7 +42,7 @@
     ".claude/hooks/archkeeper/memory-stop.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "263150606e312d3cb2f8b62fb4e681af7c646f7b410cbb8cad8a9f670cb7fe7d"
+      "base": "163e342e5783bbaf56844b5f4cd77e9bd3e28198b3eb6d70ba5bd9a288f8f0f5"
     },
     ".claude/hooks/archkeeper/pre-compact.mjs": {
       "module": "feature-memory",
@@ -56,7 +57,7 @@
     ".claude/hooks/archkeeper/session-start.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "920e4e38b0c5c014f3b07c5dcfd961f76fdafc53ad5b3d845148fc451608abad"
+      "base": "9efd10c498801091aafbe74b0005f2a6c5307b06a5789255222928e688c2f420"
     },
     ".claude/hooks/archkeeper/stop-check.mjs": {
       "module": "stop-check",
@@ -76,17 +77,22 @@
     ".claude/skills/adr/SKILL.md": {
       "module": "knowledge",
       "strategy": "owned",
-      "base": "2d56d45baecd35f51c2d5869da318843ffa71f70f7aea80167ac75b3b9102a23"
+      "base": "d3f0039083d42765446936179d1b449f8c303918f10cee5a69a3f0becde5be9f"
+    },
+    ".claude/skills/doctor-fix/SKILL.md": {
+      "module": "doctor-fix",
+      "strategy": "owned",
+      "base": "831849c4350f30d1e2d4455ae4abab486927551f2466fc1e9633628fc3f463c4"
     },
     ".claude/skills/handoff/SKILL.md": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "184d00a65408277ec7e91665c107133b41dda22984e816730667461dda9cff22"
+      "base": "7decbbf9df3b10080c7f7fa8c0e0a040496992a74ffc2715bde0007c71a22c3b"
     },
     ".claude/skills/new-feature/SKILL.md": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "9669f9ee58721239d277b2e3f7e6baff7c9ffa3f96645995e4814e46c5a6c494"
+      "base": "d1286e39f8d4c50889718ef4b206e40ed07e21d4500386caa81c37cc8468fbfb"
     },
     ".claude/skills/resolve/SKILL.md": {
       "module": "resolve",
@@ -101,7 +107,7 @@
     ".claude/skills/why/SKILL.md": {
       "module": "knowledge",
       "strategy": "owned",
-      "base": "86a04404b65e2118b5761b0faa92c54dfa99dd7b654e263dda73fe5b6287d4cc"
+      "base": "9c959c188f238a3d0ba351d4ca8d420b311b68eec86103ed663fddff5a07b5a8"
     }
   },
   "blocks": {

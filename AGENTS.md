@@ -12,7 +12,7 @@ Status: pre-release, v0.1 in progress. Plan: `docs/ROADMAP.md`. Decisions: `docs
 - "Done" usually means that `npm run check` passes.
 - After adding a package, module or shared util, update `docs/architecture.md` in the same commit, its hand-kept Index tables included; `/update-map` does not know them.
 - Promote a project-wide decision from a feature's memory to an ADR, and commit it alone: `docs(adr): record ADR-NNNN <short title>`.
-- This repo runs on its own kit. The kit writes the marked blocks in this file, `CLAUDE.md`, `.gitignore` and `.gitattributes`, `.claude/hooks/archkeeper/`, `.claude/rules/archkeeper/`, its entries in `.claude/settings.json`, and the skills adr, handoff, new-feature, resolve, update-map and why. Never edit those by hand: change `modules/` or `src/hooks/`, run `npm run dogfood` and commit the result with the change. CI fails when they differ.
+- This repo runs on its own kit. The kit writes the marked blocks in this file, `CLAUDE.md`, `.gitignore` and `.gitattributes`, `.claude/hooks/archkeeper/`, `.claude/rules/archkeeper/`, its entries in `.claude/settings.json`, and the skills adr, doctor-fix, handoff, new-feature, resolve, update-map and why. Never edit those by hand: change `modules/` or `src/hooks/`, run `npm run dogfood` and commit the result with the change. CI fails when they differ.
 
 ## Code style (enforced in CI)
 
