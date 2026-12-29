@@ -13,7 +13,7 @@ const op = z.strictObject({
 
 const plan = described(
   z.array(z.strictObject({ path: z.string(), group: z.enum(PLAN_GROUPS), ops: z.array(op) })),
-  'Each path the run plans, grouped as create, modify, conflict (a sidecar) or skip, with its operations and why.',
+  'Each path the run plans, grouped as create, modify, conflict (a sidecar, or a merge the user has to finish) or skip, with its operations and why.',
 );
 
 const applied = described(
@@ -29,7 +29,7 @@ const applied = described(
 
 const exitCode = described(
   z.union([z.literal(0), z.literal(1), z.literal(2)]),
-  '0 done, a dry run or nothing to change; 1 only from update --check, when the apply would change something; 2 done with sidecars to review, or with what uninstall kept. On an error --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1.',
+  '0 done, a dry run or nothing to change; 1 only from update --check, when the apply would change something; 2 done with sidecars to review or conflicts to resolve, or with what uninstall kept. On an error --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1.',
 );
 
 const update = z.strictObject({
@@ -54,6 +54,10 @@ const update = z.strictObject({
   sidecars: described(
     z.array(z.string()),
     'Every sidecar waiting for review, from this run or an earlier one.',
+  ),
+  conflicts: described(
+    z.array(z.string()),
+    'Every file with a conflict to resolve, from this run or before: the file it is marked in, or the .rej file that holds the kit changes.',
   ),
   warnings: z.array(z.string()),
   applied,

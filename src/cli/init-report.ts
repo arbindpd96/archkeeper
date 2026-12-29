@@ -96,6 +96,8 @@ const OP_WORDS: Readonly<Record<OpKind, string>> = {
   insertBlock: 'add block',
   replaceBlock: 'update block',
   mergeJson: 'add',
+  merge: 'merge',
+  conflict: 'conflict',
   sidecar: 'sidecar',
   adopt: 'adopt',
   skip: 'keep',
@@ -105,8 +107,10 @@ const OP_WORDS: Readonly<Record<OpKind, string>> = {
 
 function detail(summary: PathSummary): string {
   if (summary.group === 'conflict') {
+    const conflict = summary.ops.find((op) => op.kind === 'conflict');
     const sidecar = summary.ops.find((op) => op.kind === 'sidecar');
-    return sidecar === undefined ? '' : `: ${sidecar.reason}`;
+    const reasons = [conflict, sidecar].flatMap((op) => (op === undefined ? [] : [op.reason]));
+    return `: ${reasons.join('; ')}`;
   }
   if (summary.group !== 'modify') return '';
   const changes = summary.ops.filter((op) => !['skip', 'adopt'].includes(op.kind));

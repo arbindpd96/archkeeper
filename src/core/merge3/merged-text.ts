@@ -39,6 +39,22 @@ export function textWithMarkers(merged: MergedText, kitVersion: string): MarkedT
   return { kind: 'marked', text: textOf(merged, lines, merged.ended || closesWithMarker) };
 }
 
+/** A conflict, and the line from 1 that the user's side of it starts on in {@link textWithYours}. */
+export interface PlacedConflict {
+  readonly line: number;
+  readonly conflict: Conflict;
+}
+
+/** Each conflict of a merged text, in order, with its line where the user's side is written. */
+export function placedConflicts({ regions }: MergedText): PlacedConflict[] {
+  let line = 1;
+  return regions.flatMap((region) => {
+    const start = line;
+    line += (region.kind === 'lines' ? region.lines : region.yours).length;
+    return region.kind === 'lines' ? [] : [{ line: start, conflict: region }];
+  });
+}
+
 /** Writes the user's side of each conflict and no marker, for a caller that reports the kit's side elsewhere. */
 export function textWithYours(merged: MergedText): string {
   const lines = merged.regions.flatMap((region) => (region.kind === 'lines' ? region.lines : region.yours));

@@ -44,6 +44,11 @@ export function holdsUnresolvedConflict(text: string, kitTexts: readonly string[
   );
 }
 
+/** What the kit's side of a conflict is called wherever users see one: the kit and its version. */
+export function kitLabel(kitVersion: string): string {
+  return `${BRAND.displayName}@${kitVersion}`;
+}
+
 /**
  * The lines a conflict is written as: git's diff3 style, with the base inline (ADR-0014). This is the only place
  * that decides the markers and the labels users see.
@@ -56,6 +61,6 @@ export function conflictLines(conflict: Conflict, kitVersion: string): string[] 
     ...conflict.base,
     '=======',
     ...conflict.kit,
-    `>>>>>>> ${BRAND.displayName}@${kitVersion}`,
+    `>>>>>>> ${kitLabel(kitVersion)}`,
   ];
 }

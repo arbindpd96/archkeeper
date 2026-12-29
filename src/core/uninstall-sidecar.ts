@@ -5,6 +5,7 @@ import type { Brand } from './brand.js';
 import { contentHash } from './hash.js';
 import type { Lock } from './lock.js';
 import { MCP_FILE, SETTINGS_FILE } from './manifest-schema.js';
+import { isKitReject, rejectPath } from './merge3/reject-text.js';
 import { snapshotPaths } from './plan.js';
 import type { Ownable, Snapshot } from './plan-types.js';
 import { sidecarPath } from './sidecar.js';
@@ -54,15 +55,28 @@ function uninstallSidecar(job: SidecarJob, path: string, sidecar: string): Unins
   return into;
 }
 
+// No lock vouches for a .rej file's content, so one the kit wrote stays, listed.
+function keptReject(job: SidecarJob, path: string): [string, Uninstalled][] {
+  const reject = rejectPath(path);
+  const state = job.snapshot.get(reject);
+  if (state?.kind !== 'file' || !isKitReject(path, state.content)) return [];
+  const into = outcome();
+  keeps(into, { path: reject, reason: WHY.reject });
+  return [[reject, into]];
+}
+
 /**
  * Uninstall's verdict on each sidecar there is beside `paths` and the settings and MCP files (ADR-0014): one that
  * holds the pending kit version of a path the catalog could own goes, and any other stays, listed. JSON sidecars
- * have no pending version, so they always stay.
+ * have no pending version, so they always stay, as does a `.rej` file `update --conflict rej` wrote.
  */
 export function sidecarOutcomes(job: SidecarJob, paths: readonly string[]): [string, Uninstalled][] {
   return [...new Set([...paths, ...JSON_FILES])].flatMap((path): [string, Uninstalled][] => {
     const sidecar = sidecarPath(path, job.brand);
-    return job.snapshot.has(sidecar) ? [[sidecar, uninstallSidecar(job, path, sidecar)]] : [];
+    const rejects = keptReject(job, path);
+    return job.snapshot.has(sidecar)
+      ? [[sidecar, uninstallSidecar(job, path, sidecar)], ...rejects]
+      : rejects;
   });
 }
 

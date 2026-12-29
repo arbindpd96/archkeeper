@@ -84,6 +84,7 @@ describe('the command report schema (#40, #41, #42)', () => {
     ],
     config: { path: '.acmekit/config.json', changed: false },
     sidecars: ['AGENTS.md.acmekit-new'],
+    conflicts: ['CLAUDE.md'],
     warnings: [],
     applied: { changed: true, backup: '.acmekit/local/backup/run', warnings: [] },
     nextSteps: ['Commit AGENTS.md.acmekit-new with .acmekit/lock.json.'],

@@ -59,25 +59,34 @@ export function readProjectLock(rootReal: string, kit: KitId, brand: Brand): Pro
 
 // Blobs are committed and untrusted: a file counts as known kit content only once it decompresses, within the
 // size cap, to content that hashes to its name (ADR-0014), so a planted empty file vouches for nothing.
-function isValidBlob(folder: string, name: string, brand: Brand): boolean {
+function validBlob(folder: string, name: string, brand: Brand): string | undefined {
   const absolute = path.join(folder, name);
   const bytes = lstatOrUndefined(absolute)?.isFile() === true ? readFileBytes(absolute) : undefined;
-  if (bytes === undefined) return false;
+  if (bytes === undefined) return undefined;
   try {
-    readBlob(name, bytes, brand);
-    return true;
+    return readBlob(name, bytes, brand);
   } catch (error) {
-    if (error instanceof LockError) return false;
+    if (error instanceof LockError) return undefined;
     throw error;
   }
 }
 
-/** The blobs in `<state dir>/base/` that decompress to content hashing to their name, so they vouch for kit content. */
-export function blobNames(rootReal: string, brand: Brand): Set<string> {
+/** The content, by name, of each blob in `<state dir>/base/` that decompresses to content hashing to its name. */
+export function baseTexts(rootReal: string, brand: Brand): Map<string, string> {
   const folder = confinedPath(rootReal, baseFolder(brand), 'the kit base folder');
-  if (lstatOrUndefined(folder)?.isDirectory() !== true) return new Set();
+  if (lstatOrUndefined(folder)?.isDirectory() !== true) return new Map();
   const names = readdirSync(folder).filter((name) => HASH.test(name));
-  return new Set(names.filter((name) => isValidBlob(folder, name, brand)));
+  return new Map(
+    names.flatMap((name) => {
+      const text = validBlob(folder, name, brand);
+      return text === undefined ? [] : [[name, text] as const];
+    }),
+  );
+}
+
+/** The names of {@link baseTexts}, the blobs that vouch for kit content. */
+export function blobNames(rootReal: string, brand: Brand): Set<string> {
+  return new Set(baseTexts(rootReal, brand).keys());
 }
 
 /**

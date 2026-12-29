@@ -72,15 +72,17 @@ describe('lifecycle.tape shows update and uninstall within its frame (#40, #41)'
   });
 
   it('waits each time for one line its command prints once done, within 100 columns, and for no typed text', async () => {
-    const { runs, waits, typed } = await played();
-    const printed = runs.flatMap((ran) => ran.lines);
+    const { screens, waits, typed } = await played();
     expect(waits).toHaveLength(3);
     for (const wait of waits) {
       const pattern = new RegExp(wait.pattern, 'u');
-      const matching = printed.filter((line) => pattern.test(line));
+      // A wait reads the screen as it is, from the last clear on.
+      const after = wait.after.flatMap((ran) => ran.lines);
+      const texts = screens.map((rows) => rows.map((row) => row.text));
+      const screen = texts.find((shown) => after.every((line) => shown.includes(line))) ?? [];
+      const matching = screen.filter((line) => pattern.test(line));
       expect(matching, wait.pattern).toHaveLength(1);
       // After the run's Done line, so the Sleep that follows the wait shows all that the command printed.
-      const after = wait.after.flatMap((ran) => ran.lines);
       const done = after.findIndex((line) => line.startsWith('Done.'));
       expect(done, `${wait.pattern}: its command printed no Done line`).toBeGreaterThanOrEqual(0);
       expect(after.indexOf(matching[0] ?? ''), wait.pattern).toBeGreaterThan(done);
@@ -92,15 +94,11 @@ describe('lifecycle.tape shows update and uninstall within its frame (#40, #41)'
     }
   });
 
-  it('runs update, which keeps the edited block, lists the sidecar it writes, asks no restart and exits 2', async () => {
+  it('runs update, which merges its change into the edited block, writes no sidecar and exits 0', async () => {
     const update = commandOf((await played()).runs, 'update --yes');
-    const sidecar = `AGENTS.md${BRAND.sidecarSuffix}`;
-    expect(update.code).toBe(2);
-    expect(update.lines).toContain(
-      `  conflict  AGENTS.md: kept as it is; the kit version goes to ${sidecar}`,
-    );
-    expect(update.lines).toContain(`  ${sidecar}`);
-    expect(update.lines.join('\n')).not.toContain('Restart Claude Code');
+    expect(update.code).toBe(0);
+    expect(update.lines).toContain('  modify    AGENTS.md (merge agent-rules)');
+    expect(update.lines.join('\n')).not.toContain(BRAND.sidecarSuffix);
   });
 
   it('runs uninstall, which leaves only AGENTS.md, its edited block kept, and README.md untracked', async () => {

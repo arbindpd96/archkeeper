@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Brand } from '../src/core/brand.js';
 import { entryHash, findEntry, parseDocument } from '../src/core/json-entries.js';
@@ -47,6 +47,12 @@ export function read(dir: string, file: string): string {
 /** Changes a project file in place, as a user would. */
 export function edit(dir: string, file: string, change: (text: string) => string): void {
   writeFileSync(path.join(dir, file), change(read(dir, file)));
+}
+
+/** Deletes the kit's base copies, without which update merges nothing and offers its version in a sidecar. */
+export function dropBases(dir: string, brand: Brand = TEST_BRAND): void {
+  const folder = path.join(dir, brand.stateDir, 'base');
+  for (const name of readdirSync(folder)) unlinkSync(path.join(folder, name));
 }
 
 const neverMatching = (text: string): string => text.replace('"matcher": "Bash"', '"matcher": "Nothing"');

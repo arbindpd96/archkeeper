@@ -1,3 +1,4 @@
+import type { ConflictStyle } from '../core/merge3/merge-step.js';
 import type { ResolvedOptions } from '../core/options.js';
 import type { ExistingConfig } from './init-config.js';
 import type { InitRun, Planned } from './init-run.js';
@@ -5,8 +6,10 @@ import type { InitRun, Planned } from './init-run.js';
 /** The flags of `update` itself (#40); the global ones come from the session. */
 export interface UpdateFlags {
   readonly dryRun?: boolean;
-  /** Write nothing, and exit 1 when update would change anything, else 2 while a sidecar waits, else 0. */
+  /** Write nothing, and exit 1 when update would change anything, else 2 while a sidecar or conflict waits, else 0. */
   readonly check?: boolean;
+  /** Where a conflict goes: between markers in the file, the default, or in a `.rej` file beside it (ADR-0014). */
+  readonly conflict?: ConflictStyle;
   /** The one project path to put back from the running kit (ADR-0014), with forward slashes. */
   readonly restore?: string;
   readonly verbose?: boolean;

@@ -6,7 +6,7 @@ import { fixtureCopy, runCliProcess, tempDir, withEnv } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { CONFIG, changesIn, edit, NEXT, read, reportOf } from './update-helpers.js';
+import { CONFIG, changesIn, dropBases, edit, NEXT, read, reportOf } from './update-helpers.js';
 
 const OPTIONS = /,\n {2}"options": \{[^]*\n {2}\}/;
 
@@ -56,6 +56,7 @@ describe('update --check (#40)', () => {
   it('exits 2 while a sidecar waits for review, then 1 for the lock once it is deleted, then 0', async () => {
     const dir = await initialised();
     edit(dir, 'AGENTS.md', (text) => text.replace('Think before coding.', 'Think hard before coding.'));
+    dropBases(dir);
     expect((await runUpdate(dir, ['--yes'], NEXT)).code).toBe(2);
     const waiting = await checked(dir, NEXT);
     expect(waiting.code).toBe(2);
@@ -150,7 +151,7 @@ describe('update --help', () => {
     expect(result.code).toBe(0);
     const help = result.stdout.replaceAll('\n', ' ');
     expect(help).toContain(
-      'With --check it writes nothing, and exits 1 when it would change anything, else 2 while a sidecar waits, else 0.',
+      'With --check it writes nothing, and exits 1 when it would change anything, else 2 while a sidecar or a conflict waits, else 0.',
     );
     expect(help).toContain(
       'With --dry-run, or a --restore with nothing to put back, it writes nothing and exits 0.',

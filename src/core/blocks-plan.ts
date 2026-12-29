@@ -6,6 +6,10 @@ import { planUnwritableBlocks } from './blocks-unwritable.js';
 import { MergeError } from './errors.js';
 import { contentHash } from './hash.js';
 import type { BlockEntry, Removal } from './lock.js';
+import { mergeStep, type MergeTaken, type PathMerge } from './merge3/merge-step.js';
+import { mergeBlockBody, type MergeOutcome } from './merge3/merge-text.js';
+import { rejectedInFile } from './merge3/reject-blocks.js';
+import { rejectChange } from './merge3/reject-text.js';
 import {
   type OpKind,
   type Ownable,
@@ -30,6 +34,8 @@ export interface BlocksJob {
   readonly ownable: Ownable;
   /** The files the project holds that a `.gitignore` block may name: a block that ignores one stays. */
   readonly ignored?: Ignored;
+  /** What to merge a changed block with; without it, the kit version goes to the file's sidecar. */
+  readonly merge?: PathMerge | undefined;
   readonly brand: Brand;
 }
 
@@ -42,6 +48,8 @@ interface Decision {
   readonly entry?: BlockEntry;
   /** Kit content written in place (insert or replace), or only into the sidecar (`sidecar`). */
   readonly body?: string;
+  /** The merge of the user's and the kit's changes, which is written in place. */
+  readonly merged?: MergeTaken;
   /** Removes the block from the file. */
   readonly strip?: boolean;
   /** Records the block in `removed[]`. */
@@ -56,6 +64,12 @@ interface KitBlock {
   /** The content the kit last wrote to the block, or null where it never wrote. */
   readonly base: string | null;
   readonly pending: string | undefined;
+}
+
+/** A kit block as it is in the file, with the line ending of the file. */
+interface FoundBlock {
+  readonly body: string;
+  readonly eol: BlocksFile['eol'];
 }
 
 function entryOf(base: string | null, pending?: string): BlockEntry {
@@ -77,8 +91,21 @@ function missingBlock(block: KitBlock): Decision {
   return { id, op: 'respectRemoval', reason, removal: true };
 }
 
-function presentBlock(block: KitBlock, current: string): Decision {
+// While a sidecar waits, its kit version is not in the block yet, so a merge from the older base would offer it twice.
+function bothChanged(job: BlocksJob, block: KitBlock, base: string, found: FoundBlock): Decision {
+  const { id, body, kitHash } = block;
+  const mergeWith = (baseText: string): MergeOutcome =>
+    mergeBlockBody({ base: baseText, yours: found.body, kit: body, eol: found.eol }, job.brand);
+  const step = mergeStep(block.pending === undefined ? job.merge : undefined, base, found.body, mergeWith);
+  if (step.op === 'sidecar') {
+    return { id, op: 'sidecar', reason: step.reason, entry: entryOf(base, kitHash), body };
+  }
+  return { id, op: step.op, reason: step.reason, entry: { base: kitHash }, merged: step };
+}
+
+function presentBlock(job: BlocksJob, block: KitBlock, found: FoundBlock): Decision {
   const { id, body, kitHash, base } = block;
+  const current = contentHash(found.body);
   if (current === kitHash) {
     const kept = base === kitHash && block.pending === undefined;
     const reason = kept ? 'unchanged' : 'already holds the kit version, which is recorded as its base';
@@ -92,7 +119,8 @@ function presentBlock(block: KitBlock, current: string): Decision {
     const reason = 'the user changed it and the kit has nothing new';
     return { id, op: 'skip', reason, entry: entryOf(base, block.pending) };
   }
-  const reason = base === null ? 'differs from the kit version, which never wrote it' : 'the user changed it';
+  if (base !== null) return bothChanged(job, block, base, found);
+  const reason = 'differs from the kit version, which never wrote it';
   return { id, op: 'sidecar', reason, entry: entryOf(base, kitHash), body };
 }
 
@@ -130,7 +158,7 @@ function resolvedLock(job: BlocksJob): ReadonlyMap<string, BlockEntry> {
 }
 
 function decide(job: BlocksJob, file: BlocksFile): Decision[] {
-  const current = new Map([...blockParts(file)].map(([id, part]) => [id, contentHash(part.body)]));
+  const current = blockParts(file);
   const lock = resolvedLock(job);
   const decisions = job.entries.map((entry): Decision => {
     const block = kitBlock(entry, lock.get(entry.blockId ?? ''));
@@ -140,11 +168,14 @@ function decide(job: BlocksJob, file: BlocksFile): Decision[] {
       return { id: block.id, op, reason: 'the user deleted it earlier; the kit never adds it back' };
     }
     const found = current.get(block.id);
-    return found === undefined ? missingBlock(block) : presentBlock(block, found);
+    if (found === undefined) return missingBlock(block);
+    return presentBlock(job, block, { body: found.body, eol: file.eol });
   });
   const kit = new Set(job.entries.map((entry) => entry.blockId));
   for (const [id, entry] of lock) {
-    if (!kit.has(id)) decisions.push(droppedDecision(job, id, current.get(id), entry));
+    if (kit.has(id)) continue;
+    const found = current.get(id);
+    decisions.push(droppedDecision(job, id, found && contentHash(found.body), entry));
   }
   return decisions;
 }
@@ -181,11 +212,14 @@ function settled(job: BlocksJob, decision: Decision): Decision {
   return { ...decision, op: kind, reason };
 }
 
-function edits(decisions: readonly Decision[], withSidecar: boolean): BlockEdits {
+function edits(decisions: readonly Decision[], withSidecar: boolean): Required<BlockEdits> {
   const written = (op: OpKind): boolean => op === 'replaceBlock' || (withSidecar && op === 'sidecar');
   return {
     replace: new Map(
       decisions.flatMap((d) => (written(d.op) && d.body !== undefined ? [[d.id, d.body] as const] : [])),
+    ),
+    merged: new Map(
+      decisions.flatMap(({ id, merged }) => (merged?.text === undefined ? [] : [[id, merged.text] as const])),
     ),
     remove: new Set(decisions.filter((d) => d.strip === true).map((d) => d.id)),
     insert: decisions.flatMap((d) =>
@@ -262,7 +296,9 @@ function outcome(job: BlocksJob, file: BlocksFile, decided: Decision[]): PathOut
   const { decisions: offered, sidecar } = withSidecar(job, file, decided);
   const decisions = offered.map((decision) => settled(job, decision));
   const changes = edits(decisions, false);
-  const changed = changes.replace.size + changes.remove.size + changes.insert.length > 0;
+  const { replace, merged, remove, insert } = changes;
+  const changed = replace.size + merged.size + remove.size + insert.length > 0;
+  const content = changed ? edited(job, file, changes) : undefined;
   const ops: PlanOp[] = decisions.map(({ op, id, reason }) => ({
     kind: op,
     path: job.path,
@@ -277,9 +313,20 @@ function outcome(job: BlocksJob, file: BlocksFile, decided: Decision[]): PathOut
     ops,
     removed,
     blocks,
-    ...(changed ? { content: edited(job, file, changes) } : {}),
+    ...(content === undefined ? {} : { content }),
     ...(sidecar === undefined ? {} : { sidecar }),
+    ...blocksReject(job, content, decisions),
   };
+}
+
+function blocksReject(
+  job: BlocksJob,
+  content: string | undefined,
+  decisions: readonly Decision[],
+): { reject?: string } {
+  const rejected = new Map(decisions.map(({ id, merged }) => [id, merged?.rejected ?? []]));
+  const text = content ?? (job.state?.kind === 'file' ? job.state.content : '');
+  return rejectChange(job.merge, rejectedInFile(job.path, text, job.brand, rejected));
 }
 
 /**

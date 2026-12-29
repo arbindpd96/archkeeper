@@ -6,7 +6,17 @@ import { fixtureCopy, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { CONFIG, changesIn, edit, LOCK, NEXT, read, reportOf, SETTINGS } from './update-helpers.js';
+import {
+  CONFIG,
+  changesIn,
+  dropBases,
+  edit,
+  LOCK,
+  NEXT,
+  read,
+  reportOf,
+  SETTINGS,
+} from './update-helpers.js';
 
 /** The test brand as it was named before a rename: its npm name and every name it gives a project come from `oldkit`. */
 const OLDKIT: Brand = Object.freeze({
@@ -36,8 +46,8 @@ function guardRegistration(dir: string): unknown {
 }
 
 // A project the kit set up and updated under its earlier name: the user changed the guard's timeout and a line of
-// the why skill and of AGENTS.md, which that update met with a sidecar each; then the user edited the AGENTS.md
-// sidecar and put a hook of their own in the earlier hook folder.
+// the why skill and of AGENTS.md, which that update met with a sidecar each, since the base copies were gone; then the
+// user edited the AGENTS.md sidecar and put a hook of their own in the earlier hook folder.
 async function legacyProject(): Promise<string> {
   const { dir } = fixtureCopy('ts-app');
   expect((await runInit(dir, ['--yes'], { brand: OLDKIT })).code).toBe(0);
@@ -46,6 +56,7 @@ async function legacyProject(): Promise<string> {
   edit(dir, SETTINGS, (text) =>
     text.replace(/(guard-bash\.mjs"\s*\],\s*"timeout": )10/, (_, head: string) => `${head}20`),
   );
+  dropBases(dir, OLDKIT);
   expect((await runUpdate(dir, ['--yes'], { ...NEXT, brand: OLDKIT })).code).toBe(2);
   edit(dir, `AGENTS.md${OLD_SIDECAR}`, (text) => `${text}\nMerged by hand so far.\n`);
   writeFiles(dir, { [MINE]: '// mine\n' });
