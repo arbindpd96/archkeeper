@@ -39,6 +39,7 @@ The `Commit authors` CI job checks every commit in a PR. It fails on a bot autho
 | Context budget | `npm run context`            | Each preset's always-on context and the warm `init` time, from the built CLI, stay within `budgets.json`            |
 | Hook latency   | `npm run latency`            | Each built hook's p95 time on its sample payloads, against `budgets.json`; gated on ubuntu CI, reported on every OS |
 | Package        | `npm run package`            | publint, pack snapshot, 0 runtime deps, no install scripts, budgets; CI adds publish dry run                        |
+| End-to-end     | `npm run e2e`                | The packed tarball from init to uninstall, offline, updating to a synthetic next kit; not in `npm run check`        |
 | Release        | CI only                      | Dry run: release guards (reported), prepare strip, release package checks, `npm stage publish`                      |
 | Install smoke  | CI only                      | The packed tarball installs under a path with a space and runs on ubuntu, macOS and Windows                         |
 | Node.js gate   | CI only                      | The built bin rejects Node.js 18, 20, 22.17.0 and 23 and runs on 22.17.1                                            |

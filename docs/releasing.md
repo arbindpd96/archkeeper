@@ -13,7 +13,7 @@ The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never c
    unset GITHUB_TOKEN
    ```
 
-   This applies the changesets to `package.json`, `package-lock.json` and `CHANGELOG.md`. The GitHub changelog looks up each changeset's PR and author, so it needs a token: use a fine-grained personal access token with read-only access to public repositories and no other permission, not your full `gh auth token`. Review `CHANGELOG.md`, commit `chore(release): vX.Y.Z`, and merge the PR like any other.
+   This applies the changesets to `package.json`, `package-lock.json` and `CHANGELOG.md`. The GitHub changelog looks up each changeset's PR and author, so it needs a token: use a fine-grained personal access token with read-only access to public repositories and no other permission, not your full `gh auth token`. Review `CHANGELOG.md`, commit `chore(release): vX.Y.Z`, and open the PR with the [release template](../.github/PULL_REQUEST_TEMPLATE/release.md) (add `?template=release.md` to the compare URL). Run the [live acceptance](testing/live-acceptance.md) on that commit and tick its list, then merge the PR like any other.
 
 3. **Tag and push.** On `main` at the release commit:
 

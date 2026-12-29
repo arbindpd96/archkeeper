@@ -8,6 +8,8 @@ import type { Catalog } from '../core/loader.js';
 import { escapeUnprintable } from '../core/text.js';
 import { COMMANDS } from './commands.js';
 import type { CliContext, CommandSetup, GlobalFlags, PackageInfo, Session } from './context.js';
+import { setupDoctor } from './doctor.js';
+import { programsFor } from './doctor-programs.js';
 import { gitState, trackedFiles, trackedFolders } from './git-state.js';
 import { setupInit } from './init.js';
 import { packageRoot, readKit } from './kit.js';
@@ -24,6 +26,7 @@ const SETUPS: ReadonlyMap<string, CommandSetup> = new Map([
   ['init', setupInit],
   ['update', setupUpdate],
   ['uninstall', setupUninstall],
+  ['doctor', setupDoctor],
 ]);
 
 // Every run registers every command, so a registry entry without a setup fails the first test that runs main.
@@ -72,6 +75,7 @@ function defaultContext(): CliContext {
     gitState,
     trackedFiles,
     trackedFolders,
+    programsFor,
   };
 }
 

@@ -1,4 +1,5 @@
 import { Lexer, type Token, type Tokens, type TokensList, Tokenizer } from 'marked';
+import { toLf } from './text.js';
 
 /**
  * The most lexing work, in estimated nanoseconds, the kit spends on one memory file before it gives up and
@@ -39,8 +40,28 @@ const TILDE_FENCE = /^ {0,3}~~~/;
 const PARAGRAPH_BREAK =
   /^(?: {0,3}(?:(?:(?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})$|<(?:!--|script|pre|style|textarea))| {1,3}(?:[*+-]|1[.)]) )/i;
 
-/** Thrown inside the lexer when a text would take more work than the kit spends on it. */
-class WorkRefused extends Error {}
+/**
+ * Why a text has no tokens: it takes more `work` than the kit spends or nests past its `depth`, where Claude Code
+ * may still read the file, or `marked` itself fails on it, where Claude Code may skip the file.
+ */
+export type LexRefusal = 'work' | 'depth' | 'marked';
+
+/** A lexed text: the text itself with LF line ends, its tokens, and where in it each top-level token starts. */
+export interface LexedText {
+  readonly source: string;
+  readonly tokens: TokensList;
+  readonly starts: readonly number[];
+}
+
+/** Thrown inside the lexer when a text goes past one of the kit's own limits. */
+class LimitReached extends Error {
+  readonly limit: 'work' | 'depth';
+
+  constructor(limit: 'work' | 'depth') {
+    super(`the text goes past the kit's ${limit} limit`);
+    this.limit = limit;
+  }
+}
 
 /** What the runs of non-blank lines make marked rescan: each run's length times its lines, and times its breaks. */
 interface Rescans {
@@ -108,11 +129,16 @@ class WorkBudget {
 
   spend(work: number): void {
     this.#work += work;
-    if (this.#work > MAX_WORK) throw new WorkRefused('the text takes more lexing work than the kit spends');
+    if (this.#work > MAX_WORK) throw new LimitReached('work');
+  }
+
+  /** Whether the blocks being lexed are the text's own, not those of a quote or a list in it. */
+  get atTop(): boolean {
+    return this.#depth === 1;
   }
 
   nested<T>(lex: () => T): T {
-    if (this.#depth >= MAX_DEPTH) throw new WorkRefused('the text nests deeper than the kit reads');
+    if (this.#depth >= MAX_DEPTH) throw new LimitReached('depth');
     this.#depth += 1;
     try {
       return lex();
@@ -124,14 +150,25 @@ class WorkBudget {
 
 /**
  * marked's Tokenizer, which counts the quote it reads before it reads it: a quote whose last block is a quote
- * re-reads its remaining lines as a new quote, once per level, without lexing blocks in between.
+ * re-reads its remaining lines as a new quote, once per level, without lexing blocks in between. It also notes where
+ * each top-level token starts.
  */
 class BoundedTokenizer extends Tokenizer {
   readonly #budget: WorkBudget;
+  readonly #length: number;
+  readonly starts: number[] = [];
 
-  constructor(budget: WorkBudget) {
+  constructor(budget: WorkBudget, length: number) {
     super();
     this.#budget = budget;
+    this.#length = length;
+  }
+
+  // marked tries this rule first at every block, on the text left to lex. A block that adds no token, such as a
+  // link reference definition or a line that joins the token before, leaves the place to the next one.
+  override space(src: string): Tokens.Space | undefined {
+    if (this.#budget.atTop) this.starts[this.lexer.tokens.length] = this.#length - src.length;
+    return super.space(src);
   }
 
   override blockquote(src: string): Tokens.Blockquote | undefined {
@@ -149,8 +186,8 @@ class BoundedTokenizer extends Tokenizer {
 class BoundedLexer extends Lexer {
   readonly #budget: WorkBudget;
 
-  constructor(budget: WorkBudget) {
-    super({ gfm: false, tokenizer: new BoundedTokenizer(budget) });
+  constructor(budget: WorkBudget, tokenizer: BoundedTokenizer) {
+    super({ gfm: false, tokenizer });
     this.#budget = budget;
   }
 
@@ -170,17 +207,21 @@ class BoundedLexer extends Lexer {
 }
 
 /**
- * Lexes `text` as Claude Code 2.1.295 does, with marked's Lexer and `{ gfm: false }`, or returns undefined where
- * Claude Code would read no import from it: marked throws (an "Infinite loop on byte" error, or a stack overflow
- * on deep nesting), which makes Claude Code skip the whole file, or the text takes more work than the kit spends.
+ * Lexes `text` as Claude Code 2.1.295 does, with marked's Lexer and `{ gfm: false }`, or says why it did not:
+ * marked throws (an "Infinite loop on byte" error, or a stack overflow on deep nesting), which makes Claude Code
+ * skip the whole file, or the text goes past the kit's work or depth limit.
  * Every error is taken, whatever its type: an error marked throws on a hostile text cannot be told apart by type
  * from a bug in the subclasses above, and init must not fail on a file it only reads; such a bug would show as a
  * redundant import line, which the tests of texts that do import catch.
  */
-export function lexedTokens(text: string): TokensList | undefined {
+export function lexedTokens(text: string): LexedText | LexRefusal {
+  const source = toLf(text);
+  const budget = new WorkBudget();
+  const tokenizer = new BoundedTokenizer(budget, source.length);
   try {
-    return new BoundedLexer(new WorkBudget()).lex(text);
-  } catch {
-    return undefined;
+    const tokens = new BoundedLexer(budget, tokenizer).lex(source);
+    return { source, tokens, starts: tokenizer.starts };
+  } catch (error) {
+    return error instanceof LimitReached ? error.limit : 'marked';
   }
 }
