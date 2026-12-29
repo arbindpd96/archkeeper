@@ -21,7 +21,7 @@ ADR-0009 deferred release automation and assumed trusted publishing with provena
 - `npx changeset pre exit` comes before the final `npx changeset version`.
 - `changesets/action` is not used, and no bot opens a "Version Packages" PR.
 
-**First publish.** From the maintainer's laptop: `npm stage publish --access public --tag next`, then `npm stage approve <id>` with 2FA.
+**First publish.** From the maintainer's laptop: `npm stage publish --access public --tag next`, then `npm stage approve <id>` with 2FA. Since the [note of 2026-12-29](#notes) this is the fallback.
 
 **Every later release.** A `v*` tag push triggers `release.yml`, which:
 
@@ -54,3 +54,7 @@ The maintainer approves each stage with 2FA. CI creates GitHub Releases but neve
 - **`changesets/action` or release-please.** Both produce bot-authored PRs or commits.
 - **Classic or bypass-2FA tokens.** Classic tokens are revoked, and bypass-2FA tokens are losing direct publish.
 - **Laptop-only publishing.** No CI gating.
+
+## Notes
+
+- **2026-12-29: the first candidate goes through the workflow (approved by the owner).** `0.1.0-rc.0` is staged by `release.yml` on its tag push, like every later release, and the maintainer approves it with 2FA. The laptop was chosen when neither the package nor its stage-only token existed; both do now, it takes fewer steps by hand, and the path `0.1.0` depends on is tried first on a candidate. Publishing from the laptop stays in the runbook as the fallback, for when the stage job cannot use its token.
