@@ -80,6 +80,7 @@ It shows you the plan and asks before it writes anything. Add `--dry-run` to onl
 | Format on edit    | Formats and lints each file Claude edits, with your own tools                                                                 | [Formatting](docs/format-and-tests.md#format-on-edit)   |
 | Standards         | Short rules for TypeScript, JavaScript and Python, loaded only with matching files                                            | [Standards](#standards)                                 |
 | Tests before done | Runs the test command you agreed to before Claude finishes, and sends a failure back up to three times; off until you say yes | [Tests](docs/format-and-tests.md#tests-before-done)     |
+| Duplicate check   | Tells Claude when a function it just wrote already exists; a hint that never blocks, in the `full` preset only                | [Duplicates](docs/format-and-tests.md#duplicate-check)  |
 | Health check      | `doctor` finds problems in the setup, `CLAUDE.md` and `AGENTS.md`                                                             | [Doctor](docs/doctor.md)                                |
 | Other agents      | Shares the rules with Codex, Cursor, Copilot and Gemini CLI                                                                   | [Other agents](docs/other-agents.md)                    |
 
@@ -152,6 +153,7 @@ When a guard blocks a call, Claude sees the reason and can try another way:
 | Architecture map                      |             |     ✓     |      ✓      |
 | Format on edit, if a formatter exists |             |     ✓     |      ✓      |
 | Standards for your languages          |             |     ✓     |      ✓      |
+| Duplicate check                       |             |           |      ✓      |
 | Tests before done, if you turn it on  |             |           |      ✓      |
 | Loaded into every session, at most    | 1.5k tokens | 3k tokens | 4.5k tokens |
 
