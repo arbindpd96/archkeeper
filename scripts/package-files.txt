@@ -39,8 +39,10 @@ modules/safety/files/agents-safety.md
 modules/safety/module.json
 modules/stop-check/module.json
 package.json
+packs/languages/python/lint/ruff.toml
 packs/languages/python/pack.json
 packs/languages/python/rules/python.md
+packs/languages/typescript/lint/eslint.config.mjs.txt
 packs/languages/typescript/pack.json
 packs/languages/typescript/rules/javascript.md
 packs/languages/typescript/rules/typescript.md

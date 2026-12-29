@@ -1,0 +1,5 @@
+---
+'archkeeper': minor
+---
+
+Add linter configs to the TypeScript and Python standards, in medium and full. Where a project has no linter set up, `init` and `update` create `eslint.config.mjs` (ESLint's and typescript-eslint's recommended rules, and a warning on a function that decides too much) or `ruff.toml` (Ruff's defaults and two more rules). They hold no layout rule, so a formatter is never fought. Any setup you have is left alone: every config name ESLint and Ruff read, a key in `package.json` or `pyproject.toml`, a config in a parent folder or a subfolder, and Biome, Oxlint, Flake8, Pylint and others. `init --verbose` and `init --dry-run` then print the kit's settings as a diff, with how to take them over. Nothing is installed: the Next steps name the packages a new config needs. A created file is yours to change: `update` never rewrites it, and `uninstall` removes it only while it is as the kit wrote it. To have none created, set `"options": { "typescript-rules": { "lint": false } }` (or `python-rules`) in `.archkeeper/config.json`.
