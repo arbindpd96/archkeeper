@@ -17,10 +17,12 @@ const MEMBERSHIP: Record<string, readonly string[]> = {
   'architecture-map': ['medium', 'full'],
   'format-on-edit': ['medium', 'full'],
   'stop-check': ['full'],
+  // v0.2 M4
+  'duplicate-check': ['full'],
 };
 
-describe('the v0.1 modules', () => {
-  it('are exactly the seven modules of the v0.1 table, and every manifest loads', () => {
+describe('the modules', () => {
+  it('are exactly the seven of the v0.1 table and the duplicate check, and every manifest loads', () => {
     expect([...catalog.modules.keys()].sort()).toEqual(Object.keys(MEMBERSHIP).sort());
   });
 

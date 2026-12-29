@@ -24,6 +24,11 @@ export interface Profile extends Keys {
   readonly uses: readonly number[];
 }
 
+/** Whether a function says enough to be compared: a one-line wrapper or getter looks like every other. */
+export function isComparable({ shape, useKeys }: Profile): boolean {
+  return shape.length >= 5 && useKeys.length >= 2;
+}
+
 /** Hashes text to a 24-bit number (FNV-1a), which keeps the index small. */
 export function hashOf(text: string): number {
   let hash = 0x811c9dc5;
@@ -68,14 +73,19 @@ function wordsOf(tokens: Tokens): string[] {
     .map((token) => token.text);
 }
 
+// The most tokens looked at for one declaration's names, so no body makes each of its declarations scan all the rest.
+const NEAR = 100;
+
 // The words from `from` to the first token outside brackets that `ends` takes.
-const wordsTo = (tokens: Tokens, from: number, ends: (token: Token) => boolean): string[] =>
-  wordsOf(tokens.slice(from, seek(tokens, from, ends)));
+function wordsTo(tokens: Tokens, from: number, ends: (token: Token) => boolean): string[] {
+  const near = tokens.slice(from, from + NEAR);
+  return wordsOf(near.slice(0, seek(near, 0, ends)));
+}
 
 // The parameters of the arrow function whose `=>` is at `arrow`.
 function arrowParams(tokens: Tokens, arrow: number): Tokens {
   let depth = 0;
-  for (let index = arrow - 1; index >= 0; index -= 1) {
+  for (let index = arrow - 1; index >= arrow - NEAR; index -= 1) {
     if (isOp(tokens[index], ')')) depth += 1;
     if (isOp(tokens[index], '(')) depth -= 1;
     if (depth === 0) return tokens.slice(index, arrow);

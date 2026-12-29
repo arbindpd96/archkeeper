@@ -2,8 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { type FunctionCode, functionsIn, type Language } from '../src/hooks/runtime/duplicates/functions.js';
 import type { IndexedFunction } from '../src/hooks/runtime/duplicates/index-store.js';
-import { findMatches, isComparable, type Match } from '../src/hooks/runtime/duplicates/matches.js';
-import { profileOf } from '../src/hooks/runtime/duplicates/profile.js';
+import { findMatches, type Match } from '../src/hooks/runtime/duplicates/matches.js';
+import { isComparable, profileOf } from '../src/hooks/runtime/duplicates/profile.js';
 import { REPO_ROOT } from './helpers.js';
 
 /** Where the seeded files are: one folder per round, each with existing and written functions in both languages. */

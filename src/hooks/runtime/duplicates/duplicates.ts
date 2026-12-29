@@ -5,9 +5,8 @@ import { additionalContext, type Answer, type HookInput, noAnswer, stringField }
 import type { HookContext, HookModule } from '../launch.js';
 import { realOrUndefined, slashed } from '../project.js';
 import { functionsIn, type Language } from './functions.js';
-import { projectIndex } from './index-store.js';
+import { languageOf, projectIndex, readSource, sourceFilesOf } from './index-store.js';
 import { findMatches, type Match } from './matches.js';
-import { languageOf, readSource, sourceFilesOf } from './source-files.js';
 
 // With Node.js's start, git's listing and the answer itself, this keeps the hook inside its 200 ms (ADR-0017).
 const INDEX_BUDGET_MS = 40;

@@ -192,19 +192,26 @@ function jsFunctionAt(tokens: Tokens, index: number): Found {
 // `def name(): ...`, its body running to the next statement at column 0, without its docstring.
 function pyFunctionAt(tokens: Tokens, index: number): Found {
   const def = isWord(tokens[index], 'async') ? index + 1 : index;
+  if (tokens[index]?.first !== true || !isWord(tokens[def], 'def')) return [def];
   const params = paramsAt(tokens, def + 2);
-  if (tokens[index]?.first !== true || !isWord(tokens[def], 'def') || params === undefined) return [def];
+  if (params === undefined) return [def];
   const colon = seek(tokens, params[1] + 1, (token) => isOp(token, ':'), isFirst);
   const start = tokens[colon + 1]?.kind === 'string' ? colon + 2 : colon + 1;
   return [def + 1, params, colon === -1 ? undefined : [start, seek(tokens, start, isFirst)]];
 }
+
+const DECLARATIONS = setOf('const let var function def');
+// Reading a declaration may scan to the end of the file, so a file made of thousands of them is read only this far.
+const MAX_DECLARATIONS = 500;
 
 /** The functions a source file declares at module level, in order; methods and nested functions are left out. */
 export function functionsIn(source: string, language: Language): FunctionCode[] {
   const tokens = tokenize(source, language);
   const functions: FunctionCode[] = [];
   let index = 0;
-  while (index < tokens.length) {
+  let declarations = 0;
+  while (index < tokens.length && declarations < MAX_DECLARATIONS) {
+    declarations += Number(DECLARATIONS.has(tokens[index]?.text ?? ''));
     const [at, params, body] = (language === 'js' ? jsFunctionAt : pyFunctionAt)(tokens, index);
     const name = tokens[at];
     if (name?.kind === 'word' && params !== undefined && body !== undefined) {

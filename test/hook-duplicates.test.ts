@@ -109,6 +109,14 @@ describe('the duplicate checker (v0.2 M4)', () => {
     expect(context.match(/looks like/g)).toHaveLength(3);
   });
 
+  it('checks the first twenty functions of a file written whole', () => {
+    const fillers = (count: number): string =>
+      Array.from({ length: count }, (_, index) => `const f${String(index)} = () => 0;\n`).join('');
+    const dir = gitProject({ 'a.ts': SLUGIFY });
+    expect(isQuiet(write(dir, 'b.ts', `${fillers(19)}${CREATE_SLUG}`))).toBe(false);
+    expect(isQuiet(write(dir, 'c.ts', `${fillers(20)}${CREATE_SLUG}`))).toBe(true);
+  });
+
   it('leaves alone a name that three files share, and main', () => {
     const shared = Object.fromEntries(['a', 'b', 'c'].map((name) => [`${name}.ts`, SLUGIFY]));
     expect(isQuiet(write(gitProject(shared), 'd.ts', SLUGIFY))).toBe(true);
@@ -183,6 +191,17 @@ describe("the duplicate checker's index", () => {
     const dir = gitProject({ 'a.ts': SLUGIFY });
     write(dir, 'c.ts', 'export const c = 1;\n');
     for (const file of readdirSync(path.join(dir, STATE))) writeFileSync(path.join(dir, STATE, file), text);
+    expect(injectedContext(write(dir, 'b.ts', CREATE_SLUG))).toContain('looks like slugify');
+  });
+
+  it('is built again when an entry of the right version holds a name alone', () => {
+    const dir = gitProject({ 'a.ts': SLUGIFY });
+    write(dir, 'c.ts', 'export const c = 1;\n');
+    for (const file of readdirSync(path.join(dir, STATE))) {
+      const target = path.join(dir, STATE, file);
+      const text = readFileSync(target, 'utf8');
+      writeFileSync(target, text.replace(/\["slugify",\[[\d,]+\],\[[\d,]+\]\]/, '["slugify"]'));
+    }
     expect(injectedContext(write(dir, 'b.ts', CREATE_SLUG))).toContain('looks like slugify');
   });
 
