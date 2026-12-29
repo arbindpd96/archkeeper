@@ -2,6 +2,7 @@
 1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21  state        .acmekit/base/1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21
 26e9cb16bd0613d4c356a23ab69cdb9306495add0a530976883f2159772f4b4d  state        .acmekit/base/26e9cb16bd0613d4c356a23ab69cdb9306495add0a530976883f2159772f4b4d
 2d56d45baecd35f51c2d5869da318843ffa71f70f7aea80167ac75b3b9102a23  state        .acmekit/base/2d56d45baecd35f51c2d5869da318843ffa71f70f7aea80167ac75b3b9102a23
+2ecd7b7e8c91b9de25f187116c872e4ed3d06ee855dcb9ba511d5cff93066422  state        .acmekit/base/2ecd7b7e8c91b9de25f187116c872e4ed3d06ee855dcb9ba511d5cff93066422
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  state        .acmekit/base/343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703
 3b95affc97d8f9572700113ec22891892ffd0957690dd5a5153b59063667378f  state        .acmekit/base/3b95affc97d8f9572700113ec22891892ffd0957690dd5a5153b59063667378f
 3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428  state        .acmekit/base/3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428
@@ -17,23 +18,25 @@ afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  state        .
 b3662da844952d584551f323386a223445811b1962920457141d3957ecd95c8a  state        .acmekit/base/b3662da844952d584551f323386a223445811b1962920457141d3957ecd95c8a
 c6211ecb979f1bbd9de13b11dafc190def4d055ad47d7ffaff4df5086100a059  state        .acmekit/base/c6211ecb979f1bbd9de13b11dafc190def4d055ad47d7ffaff4df5086100a059
 d6445de16f0261c6f9b266511a2f0b22aa7dd284043979e3b0c2622559337518  state        .acmekit/base/d6445de16f0261c6f9b266511a2f0b22aa7dd284043979e3b0c2622559337518
+e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a  state        .acmekit/base/e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a
 f1aedc665546537c8e765f443abc343d3b60e22dd12ed03fb5217962091f88ff  state        .acmekit/base/f1aedc665546537c8e765f443abc343d3b60e22dd12ed03fb5217962091f88ff
 f9fa98b3f6f17b53f3e9dc6eef925cc86f230e431016c05663586b5fff88cdd2  state        .acmekit/base/f9fa98b3f6f17b53f3e9dc6eef925cc86f230e431016c05663586b5fff88cdd2
 fbfbbcd1bdc7eaa7def18333d54775b7a97d33c72d3a7f18773fa75572c358cb  state        .acmekit/base/fbfbbcd1bdc7eaa7def18333d54775b7a97d33c72d3a7f18773fa75572c358cb
 fe1721800f3f4292278488098be54191fc15636dd7574389132107706faa09e0  state        .acmekit/base/fe1721800f3f4292278488098be54191fc15636dd7574389132107706faa09e0
 c5a45e3bddab6288d77098a0d61b68b37eabf8f16971cafe5d3530f51ae3222a  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-90ebadd87394a1f19e03c8adcbcc720d9041641996ab21ffbf60265eb245d419  state        .acmekit/lock.json
+1d1fdadee37fef85c2179bcc0052669f959eea483a2cfa4a313d0487c4f50625  state        .acmekit/lock.json
 9f26d35d9f3f9fb8eb08f2aca9d13eda706c0376bcad2fc62cb4b82cdff63d56  owned        .claude/hooks/acmekit/format-on-edit.mjs
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  owned        .claude/hooks/acmekit/guard-secrets.mjs
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  owned        .claude/hooks/acmekit/memory-stop.mjs
 1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21  owned        .claude/hooks/acmekit/pre-compact.mjs
+2ecd7b7e8c91b9de25f187116c872e4ed3d06ee855dcb9ba511d5cff93066422  owned        .claude/hooks/acmekit/proof-stop.mjs
 3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428  owned        .claude/hooks/acmekit/session-start.mjs
 c6211ecb979f1bbd9de13b11dafc190def4d055ad47d7ffaff4df5086100a059  owned        .claude/hooks/acmekit/stop-check.mjs
 d6445de16f0261c6f9b266511a2f0b22aa7dd284043979e3b0c2622559337518  owned        .claude/rules/acmekit/javascript.md
 fbfbbcd1bdc7eaa7def18333d54775b7a97d33c72d3a7f18773fa75572c358cb  owned        .claude/rules/acmekit/typescript.md
-c4f522ad0727f9f2d3be6bd493e9db95823058e3054bd87a7dac7424bf976e79  json         .claude/settings.json
+2cd3fc7564c42732ebe48a35bd08eff68ecc83741cfc7dc1313db4ed905ab295  json         .claude/settings.json
 2d56d45baecd35f51c2d5869da318843ffa71f70f7aea80167ac75b3b9102a23  owned        .claude/skills/adr/SKILL.md
 99a2860f65dd86438d3ec5647da4cd9bc0ad57102da1fc0b51bbe223c1208190  owned        .claude/skills/handoff/SKILL.md
 f9fa98b3f6f17b53f3e9dc6eef925cc86f230e431016c05663586b5fff88cdd2  owned        .claude/skills/new-feature/SKILL.md
@@ -42,7 +45,7 @@ f9fa98b3f6f17b53f3e9dc6eef925cc86f230e431016c05663586b5fff88cdd2  owned        .
 cd7366ce9cbf42d295cad1b0bfc1900a96028d33afe15008be380ab9bba0265c  blocks       .gitattributes
 491e2e47d3979f026ba67314885071414ac11c06d84e74857f6ba84cc6c98f0b  blocks       .gitignore
 37055c98043228133ffcc5cad7bba5ef6c8f24698a551cae547b90f51d22e519  user         .prettierrc.json
-f6eaa416aa882c8ccd27ba8a4662bb1e4796c9c7befb28f9032fd882c5ecde1a  blocks       AGENTS.md
+2f6d9b8d9fb7dc6dc0ed2cd7166fbfb66da14866bbfe1a31588806936bc77f7b  blocks       AGENTS.md
 22a4b812628aba0449dec5cd20933016662f341fba94ea99a9350c5f84ce92d6  blocks       CLAUDE.md
 352c829f9f658f90eef7a90183872c4f83e48f080bb6265fd34d0dd09a347d73  create-only  docs/adr/0000-template.md
 47af7278c6ea424f8f729f267c28847e13e200f7183c591d3d0f84de4fdab083  user         docs/adr/0001-run-tests-with-vitest.md
@@ -139,6 +142,20 @@ Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: th
 
 <!-- acmekit:end knowledge -->
 
+<!-- acmekit:begin proof -->
+
+## Prove it works
+
+Before you say a task is done, end your message with:
+
+- **What changed:** the files and the behaviour, in a line or two.
+- **What I ran:** each command and what it showed, or "not run" and why.
+- **Check it yourself:** one thing the person can do to see it work.
+
+Never say that something works unless you ran it in this session.
+
+<!-- acmekit:end proof -->
+
 <!-- acmekit:begin safety -->
 
 ## Safety guards
@@ -192,6 +209,18 @@ Ask the user before any destructive or irreversible shell command, and before re
             "command": "node",
             "args": [
               "${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/memory-stop.mjs"
+            ],
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/proof-stop.mjs"
             ],
             "timeout": 10
           }

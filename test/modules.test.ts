@@ -8,11 +8,12 @@ import { REPO_ROOT } from './helpers.js';
 const catalog = readKit(REPO_ROOT);
 const SKILL_FILE = /^\.claude\/skills\/([a-z0-9-]+)\/SKILL\.md$/;
 
-// The v0.1 preset table in docs/ROADMAP.md and #19, and first-task, which only init --guided adds.
+// The v0.1 preset table in docs/ROADMAP.md and #19, v0.2's proof module, and first-task, which only init --guided adds.
 const MEMBERSHIP: Record<string, readonly string[]> = {
   base: ['small', 'medium', 'full'],
   safety: ['small', 'medium', 'full'],
   'feature-memory': ['small', 'medium', 'full'],
+  proof: ['small', 'medium', 'full'],
   knowledge: ['medium', 'full'],
   'architecture-map': ['medium', 'full'],
   'format-on-edit': ['medium', 'full'],

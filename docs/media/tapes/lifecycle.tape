@@ -8,9 +8,10 @@
 # uninstall with git status a screen each. perl edits in place alike on macOS and the ubuntu renderer, unlike sed -i.
 # test/lifecycle-tape.test.ts plays these lines in-process and holds each screen to 22 rows, each line to 100 columns
 # and each Wait+Screen to one line its command prints; typing at 20 ms keeps the GIF within its 20 s.
+# The small preset keeps init's Modules line, which has every module of the preset, within one row.
 # fixture: ts-app
 Set TypingSpeed 20ms
-Type "{{brand.binName}} init --yes"
+Type "{{brand.binName}} init --yes --preset small"
 Sleep 400ms
 Enter
 Wait+Screen /start your first feature/

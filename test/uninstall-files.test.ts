@@ -75,7 +75,7 @@ describe('uninstall and the kit folders (#41, ADR-0014)', () => {
     expect(projectText(dir)).toBe(before);
     expect(result.stdout).toContain('--- a/AGENTS.md\n+++ b/AGENTS.md\n');
     expect(result.stdout).toContain(`-<!-- ${TEST_BRAND.markerPrefix}:begin safety -->`);
-    expect(result.stdout).toContain('  modify    AGENTS.md (takes out 5 kit blocks)\n');
+    expect(result.stdout).toContain('  modify    AGENTS.md (takes out 6 kit blocks)\n');
     expect(result.stdout).toContain('\nDry run: nothing was written.\n');
   });
 

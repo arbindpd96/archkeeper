@@ -87,6 +87,7 @@ const PAYLOADS: Readonly<Record<string, readonly [payload: object, says: string]
   ],
   'memory-stop': [{ stop_hook_active: false }, ''],
   'pre-compact': [{ trigger: 'manual' }, ''],
+  'proof-stop': [{ stop_hook_active: false, last_assistant_message: 'Done.' }, ''],
   'session-start': [{ source: 'startup' }, 'additionalContext'],
   'stop-check': [{ stop_hook_active: false }, ''],
 };

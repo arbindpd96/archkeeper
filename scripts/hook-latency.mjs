@@ -50,6 +50,12 @@ const SAMPLES = {
   ],
   'memory-stop': [{ stop_hook_active: false }, { stop_hook_active: true }],
   'pre-compact': [{ trigger: 'manual' }, { trigger: 'auto' }],
+  // A stop without the report, one with it and one a Stop hook caused; the first two read git and hash the changes.
+  'proof-stop': [
+    { stop_hook_active: false, last_assistant_message: 'Done.' },
+    { stop_hook_active: false, last_assistant_message: 'What I ran: npm test' },
+    { stop_hook_active: true, last_assistant_message: 'Done.' },
+  ],
   'session-start': [{ source: 'startup' }, { source: 'compact' }, { source: 'resume' }],
   // A recorded tool that is not installed, a file outside the project and a file no tool takes, so no formatter's
   // own time is timed (ADR-0015).

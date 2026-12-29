@@ -7,6 +7,7 @@ dist/hooks/guard-bash.mjs
 dist/hooks/guard-secrets.mjs
 dist/hooks/memory-stop.mjs
 dist/hooks/pre-compact.mjs
+dist/hooks/proof-stop.mjs
 dist/hooks/session-start.mjs
 dist/hooks/stop-check.mjs
 dist/main.mjs
@@ -38,6 +39,8 @@ modules/knowledge/files/skill-adr.md
 modules/knowledge/files/skill-why.md
 modules/knowledge/module.json
 modules/presets.json
+modules/proof/files/agents-proof.md
+modules/proof/module.json
 modules/safety/files/agents-safety.md
 modules/safety/module.json
 modules/stop-check/module.json

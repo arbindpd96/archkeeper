@@ -29,7 +29,14 @@ const FIXTURES = ['ts-app', 'py-app', 'mixed'];
 const PRESETS = ['small', 'medium', 'full'] as const;
 type Preset = (typeof PRESETS)[number];
 
-const SMALL_HOOKS = ['guard-bash', 'guard-secrets', 'memory-stop', 'pre-compact', 'session-start'];
+const SMALL_HOOKS = [
+  'guard-bash',
+  'guard-secrets',
+  'memory-stop',
+  'pre-compact',
+  'proof-stop',
+  'session-start',
+];
 const HOOKS: Readonly<Record<Preset, readonly string[]>> = {
   small: SMALL_HOOKS,
   medium: ['format-on-edit', ...SMALL_HOOKS],
