@@ -41,8 +41,9 @@ function recordOf(installs: unknown): Record<string, string> {
   return { [RECORD]: JSON.stringify({ version: 2, plugins: { [PLUGIN]: installs } }) };
 }
 
-// The machine's own setting would point the lookup at a real folder.
+// The machine's own settings would point the lookup at a real folder.
 beforeEach(() => {
+  stubEnv('CLAUDE_CODE_PLUGIN_CACHE_DIR', '');
   stubEnv('CLAUDE_CONFIG_DIR', realTemp());
 });
 
@@ -204,6 +205,18 @@ describe("Claude Code's record of installed plugins", () => {
     for (const odd of [undefined, [], {}, 'yes', [null], [{ scope: 'project' }]]) {
       expect(has(odd)).toBe(false);
     }
+  });
+
+  it('is read from the home folder when the variables that move it are empty, never from the current one', () => {
+    stubEnv('CLAUDE_CONFIG_DIR', '');
+    const home = realTemp({ [`.claude/${RECORD}`]: recordOf([{ scope: 'user' }])[RECORD] ?? '' });
+    expect(claudePlugins(realTemp(), home).hasSuperpowers()).toBe(true);
+  });
+
+  it('is read from the plugins folder that CLAUDE_CODE_PLUGIN_CACHE_DIR names', () => {
+    const moved = realTemp(recordOf([{ scope: 'user' }]));
+    stubEnv('CLAUDE_CODE_PLUGIN_CACHE_DIR', path.join(moved, 'plugins'));
+    expect(claudePlugins(realTemp(), realTemp()).hasSuperpowers()).toBe(true);
   });
 
   it('is no install when it is missing or not JSON', () => {

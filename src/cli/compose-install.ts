@@ -35,12 +35,19 @@ function coversProject(install: unknown, rootReal: string): boolean {
   return typeof projectPath === 'string' && realOrUndefined(projectPath) === rootReal;
 }
 
+// An empty variable counts as unset: joined into a path it would name the current folder, where a project could plant
+// a record of its own.
+function pluginsFolder(home: string): string {
+  const { CLAUDE_CODE_PLUGIN_CACHE_DIR: plugins = '', CLAUDE_CONFIG_DIR: config = '' } = process.env;
+  if (plugins !== '') return plugins;
+  return path.join(config === '' ? path.join(home, '.claude') : config, 'plugins');
+}
+
 // The record's shape is Claude Code's own and may change: whatever does not read as an install counts as none, and
 // `claude plugin install` itself then says that the plugin is there and exits 0.
 function isRecorded(rootReal: string, home: string): boolean {
-  const configDir = process.env.CLAUDE_CONFIG_DIR ?? path.join(home, '.claude');
   try {
-    const bytes = readFileBytes(path.join(configDir, 'plugins', 'installed_plugins.json'), RECORD_BYTES);
+    const bytes = readFileBytes(path.join(pluginsFolder(home), 'installed_plugins.json'), RECORD_BYTES);
     const record: unknown = JSON.parse(bytes?.toString('utf8') ?? 'null');
     const installs = isRecord(record) && isRecord(record.plugins) ? record.plugins[PLUGIN] : undefined;
     return Array.isArray(installs) && installs.some((install) => coversProject(install, rootReal));
