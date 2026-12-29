@@ -404,7 +404,7 @@ disable-model-invocation: true
 
 **Plugin subagents** ignore `hooks`, `mcpServers` and `permissionMode` "for security reasons" [src](https://code.claude.com/docs/en/sub-agents).
 
-**Memory.** `memory:` gives the agent its own persistent store in `.claude/agent-memory/<name>/`. The main session's auto memory is *not* loaded into subagents, except in a fork [src](https://code.claude.com/docs/en/sub-agents).
+**Memory.** `memory:` gives the agent its own persistent store in `.claude/agent-memory/<name>/`. It also adds Read, Write and Edit to the agent's tools, which work outside that folder too; `disallowedTools` can take them away (read 2026-12-29, ADR-0021). The main session's auto memory is *not* loaded into subagents, except in a fork [src](https://code.claude.com/docs/en/sub-agents).
 
 **Isolation.** `isolation: worktree` runs the agent in a git worktree under `.claude/worktrees/` [src](https://code.claude.com/docs/en/sub-agents).
 

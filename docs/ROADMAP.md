@@ -450,7 +450,7 @@ A tick means that the feature is built. The GIFs that are still missing are list
   - A different way, such as Claude Code's own allow rules for named read-only commands, with a security review first.
 - [x] feat(cli): `modules enable|disable <id>`
 - [x] feat(cli): consented Superpowers install via `claude plugin install superpowers@claude-plugins-official --scope project` (ADR-0008)
-- [ ] feat(cli): doctor overlap checks with Superpowers and Spec Kit (ADR-0008): INS-15, which comes with the Spec Kit install of v0.3 (#175)
+- [x] feat(cli): doctor overlap checks with Superpowers and Spec Kit (ADR-0008): INS-15, which comes with the Spec Kit install of v0.3 (#175)
 
 **M6: Benchmark harness.**
 
@@ -586,12 +586,12 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 **M1: Plugin and marketplace (ADR-0002, ADR-0016).**
 
-- [ ] chore(build): generate `plugin/` from module sources, with skills and agents only and **no hooks**
+- [x] chore(build): generate `plugin/` from module sources, with skills and agents only and **no hooks**
   - `plugin/` is committed only in release PRs, and CI asserts there that it matches the build.
   - CI fails any other PR that changes `plugin/` or `.claude-plugin/`, and CODEOWNERS names both paths (ADR-0016).
   - A root `.claude-plugin/marketplace.json` points at `./plugin`.
-- [ ] ci: validate the plugin and marketplace with a pinned Claude Code CLI (`claude plugin validate --strict`, with a zod mirror as fallback)
-- [ ] feat(cli): skill delivery `--skills local|plugin`, plus a doctor check for duplicate copies
+- [x] ci: validate the plugin and marketplace with a pinned Claude Code CLI (`claude plugin validate --strict`, with a zod mirror as fallback)
+- [x] feat(cli): skill delivery `--skills local|plugin`, plus a doctor check for duplicate copies
 - [ ] feat(cli): optional team onboarding settings (`extraKnownMarketplaces`, `enabledPlugins`), with consent and a note about workspace trust
 
 **M2: Agents.**
