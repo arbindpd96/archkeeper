@@ -14,18 +14,25 @@ const ANY_NAME = /(?:^|\s)[^\s./]*%[^\s./]*(?=\s|$)/;
 const JUST_UNKNOWN = /^(?:import|mod)\b|^set\s+fallback\b/;
 const RECIPE = /^@?([A-Za-z_][\w-]*)/;
 
+// Where a rule has its colon, or -1 in a recipe's line, a comment and a variable.
+function ruleColon(line: string): number {
+  if (/^(?:\t|\s*#)/.test(line)) return -1;
+  const colon = line.indexOf(':');
+  const isVariable = line.slice(0, colon).includes('=') || /^:{1,3}=/.test(line.slice(colon, colon + 4));
+  return isVariable ? -1 : colon;
+}
+
 function makeTargets(lines: readonly string[]): string[] | undefined {
   const targets: string[] = [];
   for (const line of lines) {
     if (MAKE_UNKNOWN.test(line.trimStart())) return undefined;
-    const colon = line.startsWith('\t') || line.trimStart().startsWith('#') ? -1 : line.indexOf(':');
+    const colon = ruleColon(line);
     if (colon === -1) continue;
     const before = line.slice(0, colon).trim();
-    if (before.includes('=')) continue;
     if (before.includes('$') || ANY_NAME.test(before)) return undefined;
     // A phony target needs no rule of its own.
     const named = before === '.PHONY' ? line.slice(colon + 1) : before.replace(/&$/, '');
-    targets.push(...named.split(/\s+/).filter((name) => name !== ''));
+    targets.push(...named.split(/\s+/).filter((name) => name !== '' && !name.startsWith('.')));
   }
   return targets;
 }

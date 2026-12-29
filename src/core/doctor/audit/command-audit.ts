@@ -29,6 +29,8 @@ const TARGET = /^[A-Za-z_][\w-]*$/;
 const PROSE = new Set(['sure', 'it', 'the', 'a', 'an', 'use', 'run', 'this', 'that', 'them', 'one', 'and']);
 const INSTALL = /^(npm|pnpm|yarn|bun) (?:install|ci|i)(?= |$)/;
 const MANAGERS = /\b(?:npm|pnpm|yarn|bun)\b/g;
+/** A sentence about what an install does, as in "`npm install` breaks the workspace", which may tell no one to run it. */
+const DESCRIBED = /(?:install|ci|i)`[ \t]{1,8}(?:breaks?|fails?|is|does|would|will|can|may)\b/;
 /** Flags that name another folder or file, or that install for the whole machine. */
 const ELSEWHERE =
   /^(?:-C|-f|-g|--(?:prefix|dir|cwd|global|directory|file|makefile|justfile|working-directory))(?:=|$)/;
@@ -132,6 +134,7 @@ function installFindings(context: CheckContext, commands: readonly Command[], ma
   if (installs.some(({ installer }) => installer === manager)) return [];
   const lines = context.graph.file(commands[0]?.file ?? '').lfText.split('\n');
   const namesTwo = memo((line) => new Set(lines[Number(line) - 1]?.match(MANAGERS)).size > 1);
+  const isDescribed = memo((line) => DESCRIBED.test(lines[Number(line) - 1] ?? ''));
   return installs.flatMap(({ command, installer }): Draft[] => {
     const { file, line } = command;
     const nearest = withFoldersAbove(folderOf(file)).find((one) => context.manifest(one) !== 'absent');
@@ -139,7 +142,7 @@ function installFindings(context: CheckContext, commands: readonly Command[], ma
     return [
       {
         id: 'MEM-29',
-        severity: severityOf(context, command),
+        severity: isDescribed(String(line)) ? 'info' : severityOf(context, command),
         file,
         line,
         problem: `this installs with ${installer}, and the project uses ${manager}.`,

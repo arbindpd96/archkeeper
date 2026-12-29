@@ -1,7 +1,7 @@
 import { symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { auditAt, audited } from './doctor-audit-helpers.js';
+import { auditAt, audited, auditIn } from './doctor-audit-helpers.js';
 import { canSymlink, realTemp } from './helpers.js';
 
 describe('MEM-28, a make or just target that is not there', () => {
@@ -36,6 +36,13 @@ describe('MEM-28, a make or just target that is not there', () => {
     ['a justfile module', 'just deploy', { justfile: 'mod web\nbuild:\n' }],
   ])('says nothing of %s', (_name, command, files) => {
     expect(audited({ ...memory(command), ...files })).toEqual([]);
+  });
+
+  it('names the targets there are, and no variable or special name', () => {
+    const Makefile =
+      'SHELL := /bin/bash\nX ::= a\n.DEFAULT_GOAL := dev\n.SUFFIXES: .c\ndev: export Y := 1\ndev:\n';
+    const [found] = auditIn({ ...memory('make deploy'), Makefile });
+    expect(found?.fix).toBe('correct the name, or add the target; the file has dev.');
   });
 
   it('only notes a target when another Makefile may have it, or in a document', () => {
@@ -81,6 +88,18 @@ describe('MEM-29, an install with another package manager', () => {
     ],
   ])('says nothing of %s', (_name, files) => {
     expect(audited(files)).toEqual([]);
+  });
+});
+
+describe('MEM-29 in a sentence', () => {
+  it.each([
+    ['`npm install` breaks the workspace.', 'info'],
+    ['`npm install` is slow here.', 'info'],
+    ['`npm install` installs what the tests need.', 'warn'],
+    ['Run `npm install` first.', 'warn'],
+  ])('reads %s as %s', (text, severity) => {
+    const files = { 'package.json': '{}', 'pnpm-lock.yaml': '', 'CLAUDE.md': `${text}\n` };
+    expect(audited(files)).toEqual([`MEM-29 ${severity} CLAUDE.md:1`]);
   });
 });
 
