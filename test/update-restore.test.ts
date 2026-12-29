@@ -124,6 +124,19 @@ describe('update --restore <path> (#40, ADR-0014)', () => {
     expect(projectText(dir)).toBe(before);
   });
 
+  it('speaks of a yes to the stop check only where something is left to restore, since it asks for none', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    expect((await runInit(dir, ['--yes', '--preset', 'full', '--stop-check'])).code).toBe(0);
+    edit(dir, 'package.json', (text) => text.replace('"test": "vitest run"', '"test": "vitest run --bail"'));
+    const nothing = await runUpdate(dir, ['--restore', WHY], { interactive: true });
+    expect(nothing.asked).toEqual([]);
+    expect(nothing.stderr).toContain('the stop check does not run "npm run test"');
+    expect(nothing.stderr).not.toContain('with your yes');
+    unlinkSync(path.join(dir, WHY));
+    const something = await runUpdate(dir, ['--restore', WHY], { interactive: true, answers: [false] });
+    expect(something.stderr).toContain('with your yes, the stop check runs "npm run test"');
+  });
+
   it('asks only for the yes, since a restore removes nothing, and reports the path in --json', async () => {
     const dir = await initialised();
     unlinkSync(path.join(dir, WHY));

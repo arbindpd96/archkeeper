@@ -169,7 +169,7 @@ describe('session-start and a stale memory', () => {
     ]);
     writeFiles(dir, { [LOGIN]: memoryText({ next: 'Something newer.' }) });
     expect(alerts(dir)).toEqual([]);
-  }, 30_000);
+  });
 
   it('counts a merge as one commit, and still sees what it deleted', () => {
     // git log sorts by date, so the memory's commit is given an older one than the commits merged after it.
@@ -189,14 +189,14 @@ describe('session-start and a stale memory', () => {
     expect(alerts(dir)).toEqual([
       'the Next step names `src/token.ts`, now deleted; check it against the code.',
     ]);
-  }, 30_000);
+  });
 
   it('never counts commits for a memory git does not track', () => {
     const dir = tempRepo({ '.gitignore': 'docs/features/\n', 'src/auth.ts': '' });
     writeFiles(dir, { [LOGIN]: memoryText() });
     commitTimes(dir, 21);
     expect(alerts(dir)).toEqual([]);
-  }, 30_000);
+  });
 });
 
 describe('the stale line', () => {
