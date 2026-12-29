@@ -59,8 +59,14 @@ The default is no. Only a yes on a terminal installs Spec Kit: no flag does, so 
 
 Spec Kit stops in a folder that is not empty, and a git repository never is. `init` then asks whether to run it again with `--force`, which replaces files of the same name in `.specify/` and `.claude/skills/speckit-*`. The default is no again.
 
+After a no, or Ctrl+C, the `specify` program stays installed. To remove it, run `uv tool uninstall specify-cli`.
+
+### When a link is in the way
+
+`init` starts nothing if `.specify`, `.claude`, `.claude/skills` or anything in a `.claude/skills/speckit-*` folder is a link, because Spec Kit would write to where it leads. It names the link and looks again right before each `specify init`. Look at where the link leads before you run the commands yourself.
+
 ### What happens to its files
 
 They are yours. `init` treats them like any file that was there before, and `update` and `uninstall` never touch them. A project that already has a `.specify` is left alone: `init` says so and starts nothing.
 
-If a step fails, `init` goes on with its usual exit code, and prints the reason and the commands. If you say no to `init`'s own plan afterwards, what Spec Kit wrote stays.
+If a step fails, `init` goes on with its usual exit code, and prints the reason and the commands that are left to run. It also tells you when Spec Kit may have left files behind. If you say no to `init`'s own plan afterwards, what Spec Kit wrote stays.
