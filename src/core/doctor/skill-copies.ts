@@ -64,7 +64,11 @@ export function missingPluginFinding(file: string): Found {
 }
 
 /** INS-16: the plugin that brings the skills is older than the running kit; none where its version is unknown. */
-export function olderPluginFindings(file: string, version: string | undefined, running: string): Found[] {
+export function olderPluginFindings(
+  file: string,
+  { scope, version }: { readonly scope: string; readonly version: string | undefined },
+  running: string,
+): Found[] {
   if (version === undefined || compareVersions(version, running) >= 0) return [];
   return [
     {
@@ -74,7 +78,7 @@ export function olderPluginFindings(file: string, version: string | undefined, r
       line: null,
       problem: `the plugin with the skills is version ${version}, older than this kit (${running}).`,
       why: "the project's texts can name a skill that it does not have yet.",
-      fix: `run ${pluginUpdateCommands().join(', then ')}, and restart Claude Code.`,
+      fix: `run ${pluginUpdateCommands(scope).join(', then ')}, and restart Claude Code.`,
     },
   ];
 }

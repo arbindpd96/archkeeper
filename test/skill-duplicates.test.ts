@@ -105,9 +105,13 @@ describe('INS-16: the plugin that brings the skills', () => {
     const [older] = duplicates(dir, pluginAt('0.9.0'));
     expect(older).toMatchObject({ file: CONFIG, local: true });
     expect(older?.problem).toContain('version 0.9.0, older than this kit (1.0.0)');
-    expect(older?.fix).toContain(`claude plugin update ${ID}`);
     const fine = ['1.0.0', '1.1.0', undefined].flatMap((version) => duplicates(dir, pluginAt(version)));
     expect(fine).toEqual([]);
+  });
+
+  it.each(['user', 'project', 'local', 'managed'])('is updated in the scope it has: %s', async (scope) => {
+    const [older] = duplicates(await switched(), () => ({ scope, version: '0.9.0' }));
+    expect(older?.fix).toContain(`, then claude plugin update ${ID} --scope ${scope}, and restart`);
   });
 });
 

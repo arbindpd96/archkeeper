@@ -61,11 +61,17 @@ export function pluginCommands(brand: Brand = BRAND): readonly [add: string, ins
   ];
 }
 
-/** The two commands that bring an installed plugin to the newest version, which the user runs. */
-export function pluginUpdateCommands(brand: Brand = BRAND): readonly [fetch: string, update: string] {
+/**
+ * The two commands that bring an installed plugin to the newest version, which the user runs. They name the scope, since
+ * Claude Code before 2.1.281 looks only at `user` without it.
+ */
+export function pluginUpdateCommands(
+  scope: string,
+  brand: Brand = BRAND,
+): readonly [fetch: string, update: string] {
   return [
     `claude plugin marketplace update ${brand.marketplaceName}`,
-    `claude plugin update ${skillsPluginId(brand)}`,
+    `claude plugin update ${skillsPluginId(brand)} --scope ${scope}`,
   ];
 }
 

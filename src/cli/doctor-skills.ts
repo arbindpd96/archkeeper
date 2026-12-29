@@ -42,6 +42,6 @@ export function skillSourceFindings(
   if (plugin === undefined) {
     return source === 'plugin' && hasClaude(place) ? [missingPluginFinding(config)] : [];
   }
-  const older = source === 'plugin' ? olderPluginFindings(config, plugin.version, install.running) : [];
+  const older = source === 'plugin' ? olderPluginFindings(config, plugin, install.running) : [];
   return [...duplicateSkillFindings(skills, source, plugin.scope), ...older];
 }
