@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { devNull } from 'node:os';
 import path from 'node:path';
 
 const REVISION = /^(?!-)[\w./^~@{}-]+$/;
@@ -24,11 +23,14 @@ export function git(args, { cwd = process.cwd(), env, action, nextStep }) {
   }
 }
 
+// Never created, so git reads no global config. Git for Windows cannot open os.devNull, whose name there is \\.\nul.
+const NO_GIT_CONFIG = path.join(import.meta.dirname, 'no-gitconfig');
+
 /**
  * This process's environment for a git isolated from the caller's setup: no `GIT_*` variable, which could point it
  * at another repository, no system config, and only `globalConfig` as global config.
  */
-export function isolatedGitEnv(globalConfig = devNull) {
+export function isolatedGitEnv(globalConfig = NO_GIT_CONFIG) {
   const kept = Object.entries(process.env).filter(([name]) => !/^GIT_/i.test(name));
   return { ...Object.fromEntries(kept), GIT_CONFIG_GLOBAL: globalConfig, GIT_CONFIG_NOSYSTEM: '1' };
 }
