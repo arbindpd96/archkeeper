@@ -90,6 +90,19 @@ describe('fix propose', () => {
     expect(refusal(change, { 'docs/other.md': MEMORY })).toContain(reason);
   });
 
+  it('refuses the second of two drafts that make a secret together, or change the same lines', () => {
+    const dir = realTemp({ 'CLAUDE.md': '@docs/a.md\n@docs/b.md\n' });
+    const half = { ...GOOD, old: '@docs/a.md\n', new: `npm_${'a'.repeat(20)}` };
+    const rest = { ...GOOD, old: '@docs/b.md', new: 'a'.repeat(16) };
+    const ran = proposed(dir, [half, rest, { ...half, new: '' }]);
+    expect(lines(ran)).toEqual([
+      'stored   "CLAUDE.md" MEM-01',
+      'refused  "CLAUDE.md" MEM-01: after the drafts above, the draft holds a likely secret (npm token)',
+      'refused  "CLAUDE.md" MEM-01: after the drafts above, the draft has an "old" that is not in the file',
+    ]);
+    expect(lines(proposed(dir, [rest]))).toEqual(['stored   "CLAUDE.md" MEM-01']);
+  });
+
   it('takes a document that a memory file imports, and prints a hostile file name escaped', () => {
     const files = { 'CLAUDE.md': '@docs/a.md\n', 'docs/a.md': 'See:\n\n@./gone.md\n' };
     const dir = realTemp(files);
