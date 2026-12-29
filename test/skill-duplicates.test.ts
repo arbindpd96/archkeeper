@@ -4,10 +4,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { claudePlugins } from '../src/cli/compose-install.js';
 import { BRAND } from '../src/core/brand.js';
 import type { DoctorFinding } from '../src/core/doctor/finding.js';
+import { contentHash } from '../src/core/hash.js';
 import { pluginCommands, pluginRepository, skillsPluginId } from '../src/core/skill-delivery.js';
 import { memoryStop } from '../src/hooks/runtime/memory/memory-stop.js';
 import { sessionStart } from '../src/hooks/runtime/memory/session-start.js';
-import { CONFIG, installAt, installed, type InstallSetup, vouch, WHY } from './doctor-install-helpers.js';
+import { CONFIG, editLock, installAt, installed, type InstallSetup, WHY } from './doctor-install-helpers.js';
 import { canSymlink, realTemp, stubEnv, tempDir, tempRepo, writeFiles } from './helpers.js';
 import { blockReason, memoryText, setModified } from './hook-helpers.js';
 import { runInit } from './init-helpers.js';
@@ -46,8 +47,11 @@ describe('INS-16: a skill that Claude Code has twice (ADR-0016)', () => {
   it('counts no skill the kit could not have written, whatever the lock claims', async () => {
     const dir = await installed();
     const mine = '.claude/skills/mine/SKILL.md';
-    vouch(dir, mine, 'Mine.\n');
-    expect(duplicates(dir).map(({ file }) => file)).not.toContain(mine);
+    writeFiles(dir, { [mine]: 'Mine.\n' });
+    const claimed = { module: 'knowledge', strategy: 'owned', base: contentHash('Mine.\n') };
+    editLock(dir, (lock) => ({ ...lock, files: { ...lock.files, [mine]: claimed } }));
+    const files = duplicates(dir).map(({ file }) => file);
+    expect(files.sort()).toEqual(SKILL_FILES);
   });
 
   it.runIf(canSymlink)('counts a skill the user made a link', async () => {
