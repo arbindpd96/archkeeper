@@ -21,6 +21,7 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 - The kit's own record, its files and its hooks are there and in order, and each hook passes its self-test.
 - The safety guards and deny rules are on.
 - No sidecar waits for your review, and `update` has nothing to bring in.
+- A stop check in the config has [your yes](format-and-tests.md#tests-before-done) in this folder. Until then it runs nothing, and a note says so.
 - `.claude/settings.json` sets nothing that Claude Code ignores there, and each MCP server in `.mcp.json` has its `type`.
 
 **Your memory files**

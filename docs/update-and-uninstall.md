@@ -31,6 +31,10 @@ To finish with a sidecar:
 
 Until you have done that, commit the sidecar together with `.archkeeper/lock.json`, so a teammate gets both.
 
+### When the file is your own
+
+You may have a skill of your own with the name of one of the kit's, such as `why`. `update` never merges into it: it writes each new kit version to a sidecar, once, and leaves your file as it is. A file counts as yours when no line of the kit's version is left in it. Headings, the lines between the `---` at the top and lines of fewer than four words don't count.
+
 ### When settings.json is a symlink
 
 Where `.claude/settings.json` is a symlink or not a UTF-8 text file, the kit's entries wait in a sidecar. Either replace it with a regular UTF-8 file, delete the sidecar and run `update`, or keep the sidecar.
@@ -41,16 +45,17 @@ Where `.claude/settings.json` is a symlink or not a UTF-8 text file, the kit's e
 
 ## Uninstall
 
-`npx archkeeper uninstall` removes everything the kit added that you left as it wrote it. A file it only added blocks or settings to comes back with just your own content and comments, as before `init`, with two small differences:
+`npx archkeeper uninstall` removes everything the kit added that you left as it wrote it. A file it only added blocks or settings to comes back with just your own content and comments, as before `init`, with three small differences:
 
 - A file that ended without a newline keeps the one the kit added.
 - An empty file, list or object the kit added to goes with its entries.
+- A list you wrote on one line in `settings.json` may come back over several lines.
 
-What you changed stays, and `uninstall` lists it. `--force` removes that too, after a yes from you. Use it on the first run: `uninstall` also deletes the kit's own record, so a later run can't tell what the kit wrote.
+What you changed stays, and `uninstall` lists it. `--force` removes that too, after a yes from you, but never [a file of your own](#when-the-file-is-your-own). Use it on the first run: `uninstall` also deletes the kit's own record, so a later run can't tell what the kit wrote.
 
 The kit's `.gitignore` block stays, even with `--force`, while a file it ignores is there, such as `CLAUDE.local.md` or `.claude/settings.local.json`, so that file never shows in `git status`. Delete the block once you ignore the file elsewhere.
 
-A backup of every file it touched stays in `.archkeeper/local/backup/`.
+A backup of every file it touched stays in `.archkeeper/local/backup/`. That folder holds the three newest backups of `init`, `update` and `uninstall`; each new one removes the oldest. Copy one elsewhere if you want to keep it.
 
 ## Exit codes and CI
 
