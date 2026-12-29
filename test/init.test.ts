@@ -96,7 +96,9 @@ describe('init, scripted', () => {
     expect(result.stdout).not.toContain('.claude/settings.json');
     const hint =
       "Your ESLint setup stays as it is. Add --verbose to list every file and see the kit's settings.";
-    expect(result.stdout).toContain(`  and ${CONFIG}, the lock and the base blobs\n  ${hint}\n`);
+    expect(result.stdout).toContain(
+      `  and ${CONFIG}, and its own records in ${TEST_BRAND.stateDir}/\n  ${hint}\n`,
+    );
   });
 
   it('lists every path of the plan on its own line with --verbose, without the hint', async () => {
@@ -167,6 +169,26 @@ describe('init, scripted', () => {
       expect(result.stdout).toContain('run /new-feature <name>');
     },
   );
+
+  it.each(['clean', 'dirty', 'filters'] as const)('ends with the commit where git is %s', async (git) => {
+    const result = await runInit(fixtureCopy('ts-app').dir, ['--json', '--yes'], { git });
+    const { nextSteps } = JSON.parse(result.stdout) as { nextSteps: string[] };
+    expect(nextSteps.at(-1)).toBe('Commit the new files, so that everyone on the project has them.');
+  });
+
+  it.each(['not-a-repo', 'ignored', 'unknown'] as const)('names no commit where git is %s', async (git) => {
+    const result = await runInit(fixtureCopy('ts-app').dir, ['--yes'], { git });
+    expect(result.stdout).toContain('Next steps:');
+    expect(result.stdout).not.toContain('Commit the new files');
+  });
+
+  it('names no commit when a later run creates no file', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    await runInit(dir, ['--yes']);
+    const newer = await runInit(dir, ['--yes'], { version: '1.0.1' });
+    expect(newer.stdout).toContain('Next steps:');
+    expect(newer.stdout).not.toContain('Commit the new files');
+  });
 
   it('suggests no /new-feature when the feature-memory module is left out', async () => {
     const result = await runInit(fixtureCopy('ts-app').dir, ['--yes', '--modules', '-feature-memory']);

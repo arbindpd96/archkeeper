@@ -4,7 +4,7 @@ import { CONFLICT_STYLES, type ConflictStyle } from '../core/merge3/merge-step.j
 import { rejectPath } from '../core/merge3/reject-text.js';
 import { pendingSidecars } from '../core/plan-summary.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
-import { sidecarLines, stepLines } from './init-report.js';
+import { SIDECAR_MEANING, sidecarLines, stepLines } from './init-report.js';
 import type { UpdatePlanned } from './update-run.js';
 
 /** What waits for the user once a plan is applied, from this run or an earlier one; any of it makes update exit 2. */
@@ -91,7 +91,7 @@ export function waitingLines(waiting: Waiting, brand: Brand, lead: string): stri
     ...(sidecars.length === 0
       ? []
       : [
-          `${lead} ${count(sidecars, 'sidecar waits', 'sidecars wait')} for review:`,
+          `${lead} ${count(sidecars, 'sidecar waits', 'sidecars wait')} for review (${SIDECAR_MEANING}):`,
           ...sidecarLines(sidecars, brand),
         ]),
     ...(conflicts.length === 0

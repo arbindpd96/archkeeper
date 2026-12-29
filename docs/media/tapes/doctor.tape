@@ -13,7 +13,7 @@ Set TypingSpeed 20ms
 Type "{{brand.binName}} init --yes --preset small"
 Sleep 400ms
 Enter
-Wait+Screen /start your first feature/
+Wait+Screen /Commit the new files/
 Sleep 1500ms
 Type "echo '@docs/style-guide.md' >> CLAUDE.md"
 Sleep 400ms

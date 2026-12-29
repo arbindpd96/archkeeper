@@ -72,7 +72,7 @@ describe('update takes a kit change (#40)', () => {
     expect(read(dir, WHY)).toContain('Ask Ada first.');
     expect(read(dir, `${WHY}${SIDECAR}`)).toContain('Cite the newest decision first.');
     expect(result.stdout).toContain(
-      `  conflict  ${WHY}: kept as it is; the kit version goes to ${WHY}${SIDECAR}\n`,
+      `  yours stays  ${WHY}: kept as it is; the kit's version goes to ${WHY}${SIDECAR}\n`,
     );
     expect(result.stdout).toContain(`\n  ${WHY}${SIDECAR}\n  Take what you want from each into its file`);
   });
@@ -118,7 +118,7 @@ describe('update takes a kit change (#40)', () => {
     const { stdout } = await runUpdate(dir, ['--yes'], NEXT);
     const plan = stdout.slice(stdout.indexOf('\nPlan:\n'), stdout.indexOf('\n\nDone.'));
     expect(plan.split('\n').slice(-3)).toEqual([
-      `  and ${CONFIG}, the lock and the base blobs`,
+      `  and ${CONFIG}, and its own records in ${TEST_BRAND.stateDir}/`,
       `  kept      ${SETTINGS} hooks.PreToolUse ${GUARD}: diverged: the user changed it, so it is kept as it is`,
       '  Add --verbose to list every file.',
     ]);

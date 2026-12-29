@@ -122,8 +122,11 @@ function detail(summary: PathSummary): string {
 
 const NOTHING_PLANNED = '  nothing to plan';
 
-function planLine(group: PlanGroup, text: string, paint: Reporter['paint']): string {
-  return `  ${paint(GROUP_STYLE[group], group.padEnd(8))}  ${escapeUnprintable(text)}`;
+/** The label of a file of the user's that stays, with the kit's version beside it: only a merge is a `conflict`. */
+export const STAYS_LABEL = 'yours stays';
+
+function planLine(group: PlanGroup, text: string, paint: Reporter['paint'], label: string = group): string {
+  return `  ${paint(GROUP_STYLE[group], label.padEnd(8))}  ${escapeUnprintable(text)}`;
 }
 
 function pathLine(summary: PathSummary, paint: Reporter['paint']): string {
@@ -131,7 +134,9 @@ function pathLine(summary: PathSummary, paint: Reporter['paint']): string {
   if (summary.group === 'modify' && goes) {
     return `  ${paint('red', 'removes'.padEnd(8))}  ${escapeUnprintable(summary.path)}`;
   }
-  return planLine(summary.group, `${summary.path}${detail(summary)}`, paint);
+  const stays = summary.group === 'conflict' && !summary.ops.some((op) => op.kind === 'conflict');
+  const label = stays ? STAYS_LABEL : summary.group;
+  return planLine(summary.group, `${summary.path}${detail(summary)}`, paint, label);
 }
 
 /** The plan init prints with --verbose: every path on its own line, grouped as create, modify, conflict and skip (#27), escaped. */
@@ -169,18 +174,15 @@ export function formatLines(
     );
 }
 
-/** The line after the plan naming the kit's own files in `written`, the apply's writes: config, lock, base blobs. */
+/** The line after the plan naming the kit's own files in `written`: the config, and its records, the lock and blobs. */
 export function stateLines(written: readonly string[], brand: Brand): string[] {
   const blobs = `${baseFolder(brand)}/`;
+  const records = written.some((file) => file === lockFilePath(brand) || file.startsWith(blobs));
   const names = [
     ...(written.includes(configPath(brand)) ? [configPath(brand)] : []),
-    ...(written.includes(lockFilePath(brand)) ? ['the lock'] : []),
-    ...(written.some((file) => file.startsWith(blobs)) ? ['the base blobs'] : []),
+    ...(records ? [`its own records in ${brand.stateDir}/`] : []),
   ];
-  if (names.length === 0) return [];
-  const listed =
-    names.length === 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
-  return [`  and ${escapeUnprintable(listed)}`];
+  return names.length === 0 ? [] : [`  and ${escapeUnprintable(names.join(', and '))}`];
 }
 
 /** The line after a short plan whose folder rows hide files, which `--verbose` lists one by one. */
@@ -226,6 +228,9 @@ export function sayDiffs(
   }
 }
 
+/** What a sidecar is, said where a person first meets the word. */
+export const SIDECAR_MEANING = "the kit's version, saved beside yours";
+
 function listed(sidecars: readonly string[], advice: readonly string[]): string[] {
   if (sidecars.length === 0) return [];
   return [...sidecars.map((sidecar) => `  ${escapeUnprintable(sidecar)}`), ...advice];
@@ -262,7 +267,7 @@ export function sidecarLines(sidecars: readonly string[], brand: Brand): string[
 const NEW_FEATURE_SKILL = '.claude/skills/new-feature/SKILL.md';
 
 /** The step after an apply that changed what Claude Code loads when it starts. */
-export const RESTART_STEP = 'Restart Claude Code so it loads the new instructions, settings and hooks.';
+export const RESTART_STEP = 'Restart Claude Code so it reads the new instructions.';
 
 /**
  * The steps to take once init has applied its plan (#27): restart Claude Code, start a feature when one of the
@@ -285,6 +290,6 @@ export function numberedSteps(steps: readonly string[]): string[] {
 
 /** Next steps as init and update print them: any sidecars to review, then `steps`, numbered. */
 export function stepLines(sidecars: readonly string[], steps: readonly string[], brand: Brand): string[] {
-  const review = sidecars.length === 0 ? [] : ['  Review the sidecars the kit wrote beside your files:'];
+  const review = sidecars.length === 0 ? [] : [`  Review each sidecar, ${SIDECAR_MEANING}:`];
   return ['Next steps:', ...review, ...sidecarLines(sidecars, brand), ...numberedSteps(steps)];
 }
