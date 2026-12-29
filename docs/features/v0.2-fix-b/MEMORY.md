@@ -14,21 +14,35 @@ Status: in progress | Branch: feat/v0.2-fix-b, on feat/v0.2-integration with #13
 - 2026-12-29: Hidden characters also cover Unicode's default-ignorable ones, such as variation selectors, and half surrogate pairs. Why: `UNPRINTABLE` alone lets a draft add text no one sees, and half a pair is not written as it was shown. The style mark after an emoji is allowed.
 - 2026-12-29: Lines that mix CRLF and LF are not changed. Why: the diff compares as LF, so the person would not see a line end change.
 - 2026-12-29: A finding is answered when its file has fewer findings of that ID. Why: a file may have several, with one draft for each.
+- 2026-12-29: `fix propose` takes the file's hash, not the agent, as ADR-0019's text says. Why: an agent cannot hash; that `old` occurs exactly once covers the seconds in between. The ADR needs a dated note.
+- 2026-12-29: A proposal that cannot be read stays where it is; one that was read is deleted, whatever was refused. Why: the message names a place in the file, which has to be there to look at.
+- 2026-12-29: The run record (`last-run.json`) is not in `fix-store.ts`. Why: only `fix` and `fix --undo` write and read it, so its form is theirs to set.
+- 2026-12-29: `doctor` passes over a state folder that holds only `local/`, but not one that also holds anything else. Why: a project without the kit has just that after `fix propose`, and an install that lost its config and lock usually still has `base/` or its hooks.
 
 ## Done
 
 - [x] Slice B: `src/core/fix-plan.ts` with `test/fix-plan.test.ts` and `test/fix-plan-format.test.ts`
+- [x] Slice C: `fix propose` (`fix-audit.ts`, `fix-store.ts`, `fix-propose.ts`), `modeFor` and `hasTraces` in `doctor.ts`, with `test/fix-propose.test.ts`. It is not in the command registry yet; the tests call `runFixPropose`.
 
 ## Next step
 
-Slice C: `fix propose` (`fix-audit.ts`, `fix-store.ts`, `fix-propose.ts`, and `hasTraces` in `doctor.ts`).
+Slice G, once D, E and F are pushed: the registry, the shared files and the note in ADR-0019.
 
 ## Gotchas / don't try again
 
 - MEM-32 and MEM-37 report one finding for many lines. A draft that repairs only some of them is refused, since the finding is still there.
 - A file whose imports the kit cannot tell, such as one past the lexer's limits, takes no draft at all.
 - `PROPOSAL_BYTES` is only the number: whoever reads the file has to enforce it.
+- `judgedDraft` judges a draft alone on the file as it is on disk. `fix` also has to call `draftProblem` on the text that the earlier yeses left, and compare `baseHash`.
+- A stored draft is dated by its name. `storeDrafts` gives each the next millisecond, since names made in one millisecond sort at random.
 
 ## Shared-file edits
 
 For `docs/architecture.md`, a row in the table of `src/core`: `src/core/fix-plan.ts` | The rules for a guided fix (ADR-0019): the format of a proposal and of a stored draft, which files a fix may change, why a draft is refused, the text it leaves, and which findings a change answers or causes | `readProposal`, `readStoredDraft`, `editable`, `draftProblem`, `applied`, `goneFindings`.
+
+For the same file, rows in the table of `src/cli`:
+
+- `src/cli/fix-audit.ts` | doctor's memory checks for guided fixes: the findings now and with one file's text replaced, and the full verdict on a draft | `fixAudit`, `judgedDraft`.
+- `src/cli/fix-store.ts` | The files in `<state dir>/local/fix/`: the proposal an agent writes and the drafts that wait for `fix`, of which only those stored on this machine count | `proposedDrafts`, `storeDrafts`, `keptDrafts`, `removeDraft`.
+- `src/cli/fix-propose.ts` | `fix propose`: checks the proposal's drafts, stores the good ones and names each refusal | `runFixPropose`, `refuseGlobalAnswers`.
+- `src/cli/doctor.ts`: add the exports `modeFor` and `todayInUtc`. `src/cli/backup.ts`: add `fixFolder`.
