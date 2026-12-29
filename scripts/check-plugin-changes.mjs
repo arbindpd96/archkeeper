@@ -16,11 +16,13 @@ function versionAt(commit) {
 }
 
 /**
- * Whether the pull request is a release: it changes the version, and one of its commits is that version's
- * `chore(release): vX.Y.Z` (ADR-0013).
+ * Whether the pull request is a final release: it changes the version, and one of its commits is that version's
+ * `chore(release): vX.Y.Z` (ADR-0013). A prerelease is none: main is the plugin's only channel, so a candidate there
+ * would reach every user.
  */
-function isRelease(base, head) {
+function isFinalRelease(base, head) {
   const version = versionAt(head);
+  if (version.includes('-')) return false;
   if (version === versionAt(ask(['merge-base', base, head], `find where ${head} left ${base}`).trim())) {
     return false;
   }
@@ -29,7 +31,7 @@ function isRelease(base, head) {
 }
 
 const [base, head] = [process.argv[2], process.argv[3]].map((value) => gitRevision(value, USAGE));
-const release = isRelease(base, head);
+const release = isFinalRelease(base, head);
 const range = `${base}...${head}`;
 const changed = ask(
   ['diff', '--name-only', '--no-renames', '-z', range, '--', 'plugin', '.claude-plugin'],
@@ -39,15 +41,16 @@ const changed = ask(
   .filter(Boolean);
 if (!release && changed.length > 0) {
   exitWith(
-    `check-plugin-changes: only a release pull request may change the plugin (ADR-0016), and this one changes ` +
-      `${changed.join(', ')}.\nmain serves the plugin to its users, so it changes with the version. Leave these ` +
-      'files as they are on main: the release commit, chore(release): vX.Y.Z, builds them again.',
+    'check-plugin-changes: only the pull request of a final release may change the plugin (ADR-0016), and this one ' +
+      `changes ${changed.join(', ')}.\nmain serves the plugin to its users, so it changes with the version, and a ` +
+      'prerelease leaves it alone. Leave these files as they are on main: the final release commit, ' +
+      'chore(release): vX.Y.Z, builds them again.',
     1,
   );
 }
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `release=${String(release)}\n`);
 process.stdout.write(
   release
-    ? 'check-plugin-changes: a release, so the plugin must match its build.\n'
-    : 'check-plugin-changes: no release, and the plugin is unchanged.\n',
+    ? 'check-plugin-changes: a final release, so the plugin must match its build.\n'
+    : 'check-plugin-changes: no final release, and the plugin is unchanged.\n',
 );

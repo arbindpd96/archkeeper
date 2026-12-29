@@ -1,6 +1,6 @@
 # Default owner for everything until more maintainers join.
 * @arbindpd96
 
-# The plugin main serves to its users: generated, and changed only in release pull requests (ADR-0016).
+# The plugin main serves to its users: generated, and changed only by a final release (ADR-0016).
 /plugin/ @arbindpd96
 /.claude-plugin/ @arbindpd96

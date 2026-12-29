@@ -1,4 +1,4 @@
-import { readFileSync, unlinkSync } from 'node:fs';
+import { readFileSync, renameSync, symlinkSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MARKETPLACE_FILE, PLUGIN_FILE, pluginProblems } from '../scripts/plugin-rules.mjs';
@@ -7,7 +7,7 @@ import { STACKS } from '../src/core/schema-parts.js';
 import { skillProblems } from '../src/core/skill-rules.js';
 import { TOOLS } from '../src/core/stack-profile.js';
 import { render } from '../src/core/render.js';
-import { REPO_ROOT, type RunResult, runScript, tempDir, writeFiles } from './helpers.js';
+import { canSymlink, REPO_ROOT, type RunResult, runScript, tempDir, writeFiles } from './helpers.js';
 import { EMPTY_VALUES, KIT } from './init-helpers.js';
 import { filesUnder } from './install-helpers.js';
 import { agentProblems } from './static-rules.js';
@@ -112,14 +112,14 @@ describe('build-plugin --check', () => {
       (dir) => {
         writeFiles(dir, { 'plugin/skills/why/SKILL.md': '# Mine\n' });
       },
-      'plugin/skills/why/SKILL.md is missing or differs',
+      'plugin/skills/why/SKILL.md is missing, is a link or differs',
     ],
     [
       'a missing marketplace file',
       (dir) => {
         unlinkSync(path.join(dir, MARKETPLACE_FILE));
       },
-      `${MARKETPLACE_FILE} is missing or differs`,
+      `${MARKETPLACE_FILE} is missing, is a link or differs`,
     ],
     [
       'a file the build does not have',
@@ -138,6 +138,19 @@ describe('build-plugin --check', () => {
     expect(result.stderr).toContain('Run node scripts/build-plugin.mjs');
     expect(textsOf(dir)).toEqual(before);
   });
+
+  it.runIf(canSymlink()).each(['plugin/skills/why/SKILL.md', 'plugin/skills/why', 'plugin'])(
+    'fails when %s is a link to the same content outside the plugin',
+    (linked) => {
+      const dir = built();
+      const outside = path.join(tempDir(), 'moved');
+      renameSync(path.join(dir, linked), outside);
+      symlinkSync(outside, path.join(dir, linked));
+      const result = build(dir, '--check');
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('plugin/skills/why/SKILL.md is missing, is a link or differs');
+    },
+  );
 });
 
 describe('the built plugin (ADR-0016)', () => {
@@ -185,6 +198,32 @@ describe('the built plugin (ADR-0016)', () => {
       (texts.get(skill) ?? '').replace('name: why\n', 'name: why\nallowed-tools: Bash(sh x)\n'),
     );
     expect(pluginProblems(texts).join('\n')).toContain('lets sh run anything');
+  });
+
+  it('would fail with a skill that runs a command at load time', () => {
+    const texts = textsOf(built());
+    const skill = 'plugin/skills/why/SKILL.md';
+    texts.set(skill, `${texts.get(skill) ?? ''}\n\`\`\`!\nnode --version\n\`\`\`\n`);
+    expect(pluginProblems(texts)).toEqual([`${skill}: the skill runs a command at load time`]);
+  });
+
+  it('would fail with an agent that breaks the rules for agents, naming each one', () => {
+    const agent = 'plugin/agents/planner.md';
+    const fields = 'name: planner\ndescription: Plans.\npermissionMode: bypassPermissions\nmcpServers: {}';
+    const texts = textsOf(built()).set(agent, `---\n${fields}\n---\n\nPlan.\n`);
+    expect(pluginProblems(texts)).toEqual([
+      `${agent}: agent key mcpServers`,
+      `${agent}: agent permissionMode is bypassPermissions`,
+      `${agent}: the agent lists no tools`,
+      `${agent}: the agent does not forbid Agent`,
+    ]);
+  });
+
+  it('names agents in its description only when it has some', () => {
+    const texts = textsOf(built());
+    const { description } = JSON.parse(texts.get(PLUGIN_FILE) ?? '') as { description: string };
+    const hasAgents = [...texts.keys()].some((file) => file.startsWith('plugin/agents/'));
+    expect(description.includes('agents')).toBe(hasAgents);
   });
 
   it.each([

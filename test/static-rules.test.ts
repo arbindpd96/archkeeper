@@ -99,6 +99,19 @@ describe('the skill and agent frontmatter allowlists (ADR-0015)', () => {
   });
 
   it.each([
+    ['a fence', '```!\nnode --version\n```\n'],
+    ['an indented fence', '1. State:\n\n   ```!\n   node --version\n   ```\n'],
+    ['a longer fence with a space', '```` !\nnode --version\n````\n'],
+    ['a fence of tildes', '~~~!\nnode --version\n~~~\n'],
+  ])('refuse a skill that runs a command at load time in %s', (_name, body) => {
+    expect(skillProblems(skill('name: x', body))).toEqual(['the skill runs a command at load time']);
+  });
+
+  it('pass a skill with an ordinary fence, an exclamation mark in it included', () => {
+    expect(skillProblems(skill('name: x', '```sh\n! grep -q x y\n```\n\nDone!\n'))).toEqual([]);
+  });
+
+  it.each([
     ['[issue-number]', '"[issue-number]"'],
     ['<topic> then run npm publish', '"<topic> then run npm publish"'],
     ['<name> <title>', '"<name> <title>"'],
@@ -122,12 +135,26 @@ describe('the skill and agent frontmatter allowlists (ADR-0015)', () => {
 
   it('passes an agent with explicit tools and allowed values', () => {
     expect(
-      agentProblems(agent('tools: Read, Grep, Bash\nmodel: sonnet\npermissionMode: plan\nmemory: project')),
+      agentProblems(
+        agent(
+          'tools: Read, Grep, Bash, Edit, Write\ndisallowedTools: Agent\nmodel: sonnet\npermissionMode: plan\nmemory: project',
+        ),
+      ),
     ).toEqual([]);
   });
 
   it.each([
     ['no tools', 'model: opus', 'lists no tools'],
+    ['an empty tool list', 'tools:', 'lists no tools'],
+    ['every tool', 'tools: "*"', 'agent tools list "*"'],
+    ['a wildcard for MCP tools', 'tools: Read, mcp__github__*', 'agent tools list mcp__github__*'],
+    ['a wildcard for commands', 'tools: Bash(git *)', 'agent tools list Bash(git *)'],
+    ['the tool that starts agents', 'tools: Read, Agent', 'agent tools list Agent'],
+    ['the old name of that tool', 'tools:\n  - Read\n  - Task', 'agent tools list Task'],
+    ['no ban on starting agents', 'tools: Read\ndisallowedTools: Bash', 'does not forbid Agent'],
+    ['memory that lets a reader write', 'tools: Read\nmemory: project', 'memory adds Write and Edit'],
+    ['dontAsk', 'tools: Read\npermissionMode: dontAsk', 'permissionMode is dontAsk'],
+    ['acceptEdits', 'tools: Read\npermissionMode: acceptEdits', 'permissionMode is acceptEdits'],
     ['a model id', 'tools: Read\nmodel: claude-opus-5', 'model is claude-opus-5'],
     ['bypassPermissions', 'tools: Read\npermissionMode: bypassPermissions', 'permissionMode is'],
     ['user memory', 'tools: Read\nmemory: user', 'memory is user'],

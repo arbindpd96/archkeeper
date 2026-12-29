@@ -81,6 +81,29 @@ claude
 2. Run `/context`, then `/memory`. Both show `docs/live/index.md`, `hop2.md`, `hop3.md` and `hop4.md` as loaded, where they list imported files at all.
 3. Neither shows `docs/live/gone.md`, `docs/live/quoted.md`, `docs/live/hop5.md` or `.claude/AGENTS.md`. If one does, `doctor` is wrong about this Claude Code version: that blocks the release.
 
+## Check the plugin
+
+Only for a final release that commits `plugin/`. Push the release branch first, then, in the terminal where `$live` is set, with that branch's name for `<branch>`:
+
+```sh
+cd "$live"
+claude plugin marketplace add arbindpd96/archkeeper@<branch>
+claude plugin install archkeeper@archkeeper --scope local
+claude plugin details archkeeper
+claude
+```
+
+1. `details` lists the plugin's skills and agents, and no hook or MCP server.
+2. Run `/archkeeper:why vitest`. It answers as `/why vitest` did.
+3. Take both out again, since the marketplace is added for all your projects:
+
+   ```sh
+   claude plugin uninstall archkeeper@archkeeper --scope local
+   claude plugin marketplace remove archkeeper
+   ```
+
+If you use the plugin yourself, `marketplace add` meets the one you have: remove it first, and add `arbindpd96/archkeeper` without a branch again at the end.
+
 ## When you are done
 
 Exit Claude Code. Both copies are in the temporary folder that `echo "$live"` names; the kit wrote nothing outside them.

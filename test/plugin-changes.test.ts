@@ -41,7 +41,15 @@ describe('check-plugin-changes (ADR-0016)', () => {
     expect(result.output).toBe('release=false\n');
   });
 
+  it('passes a prerelease that leaves the plugin alone, and asks for no comparison', () => {
+    const result = check(packageAt('0.4.0-rc.0'), 'chore(release): v0.4.0-rc.0');
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+    expect(result.output).toBe('release=false\n');
+  });
+
   it.each<[string, Record<string, string>, string]>([
+    ['a prerelease', { ...packageAt('0.4.0-rc.0'), ...SKILL }, 'chore(release): v0.4.0-rc.0'],
     ['a feature', SKILL, 'feat: change a skill'],
     ['the marketplace file alone', { '.claude-plugin/marketplace.json': '[]\n' }, 'fix: marketplace'],
     ['a release title without a new version', SKILL, 'chore(release): v0.3.0'],
@@ -50,7 +58,7 @@ describe('check-plugin-changes (ADR-0016)', () => {
   ])('fails %s that changes the plugin, naming the file', (_name, files, message) => {
     const result = check(files, message);
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain('only a release pull request may change the plugin');
+    expect(result.stderr).toContain('only the pull request of a final release may change the plugin');
     expect(result.stderr).toContain(Object.keys(files).at(-1) ?? 'no file');
     expect(result.output).toBe('');
   });
@@ -72,7 +80,7 @@ describe('check-plugin-changes (ADR-0016)', () => {
     commitFiles(repo, release, { message: 'chore(release): v0.4.0' });
     const result = runScript('scripts/check-plugin-changes.mjs', { args: ['main', 'feat'], cwd: repo });
     expect(result.stderr).toBe('');
-    expect(result.stdout).toContain('no release');
+    expect(result.stdout).toContain('no final release');
   });
 
   it('refuses an option in place of a commit', () => {

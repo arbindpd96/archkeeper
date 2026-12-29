@@ -19,6 +19,10 @@ All of 2026-12-29:
 - CI installs `@anthropic-ai/claude-code-linux-x64` at a fixed version. Why: it holds only the program, so `--ignore-scripts` works; the main package needs its `postinstall`. If the install fails, the job warns and our own check stands; if the validator refuses the plugin, the job fails.
 - The workflow has no `paths` filter. Why: a check that a filter leaves out never reports, so `main` could not require it.
 - A release is a pull request that changes the version and has the commit `chore(release): vX.Y.Z` of that version. Why: a title can be edited without a new run, and a version change alone is no release.
+- A prerelease leaves `plugin/` and `.claude-plugin/` unchanged, and the job accepts that and refuses a prerelease that changes them (decided by the manager). Why: `main` is the plugin's only channel, so a candidate there would reach every user; npm's `next` tag has no counterpart.
+- `agentProblems` is in `src/core/agent-rules.ts`, next to `skillProblems`, and our own check runs both on the build. Why: Claude Code's strict validator accepts an agent without `tools`, which gets every tool, and `bypassPermissions`. The rules are those of #163 at 8ce62c8.
+- A skill with any code fence opened with `!` is refused, not only the one form the docs give. Why: a load-time command is forbidden (ADR-0016), the validator accepts it, and no skill of the kit needs such a fence.
+- `--check` accepts only regular files, with no link on the way. Why: Claude Code refuses a path that leaves the plugin through a link.
 - `build:plugin` removes `plugin/` only when its manifest has our name. Why: the script takes a folder, and one that holds somebody else's `plugin/` must keep it.
 
 ## Facts from the live docs (read 2026-12-29)
@@ -28,23 +32,33 @@ All of 2026-12-29:
 - Only `name` is required in `plugin.json`, and `name`, `owner.name` and `plugins` in `marketplace.json`; a missing `description` is a warning ([manifest](https://code.claude.com/docs/en/plugins-reference), [marketplaces](https://code.claude.com/docs/en/plugin-marketplaces)).
 - In a plugin's agent, `permissionMode`, `hooks`, `mcpServers` and `initialPrompt` are ignored ([components](https://code.claude.com/docs/en/plugins/components)).
 - A marketplace's validation does not open the skills of a plugin in another folder, so CI validates `plugin/` as well ([CLI reference](https://code.claude.com/docs/en/plugins/cli-reference)).
+- Auto-update is off by default for most marketplaces that are not Anthropic's ([loading](https://code.claude.com/docs/en/plugins/loading)).
+- A skill runs commands when it loads through the inline form `` !`cmd` `` and through a fence opened with three backticks and `!` ([skills](https://code.claude.com/docs/en/skills)).
 - Tried with Claude Code 2.1.358, an empty config folder and no network: `claude plugin validate --strict` passes both, and fails a name with "claude" or "anthropic" as a whole word. For Anthropic's plugin directory it wants a README, where the one at the repository root counts, and suggests an icon.
 
 ## Shared-file edits (for whoever merges)
 
 - ADR-0016 and reference §4.1 say that relative-path plugins are not version-pinned. The docs now say the opposite. ADR-0016 can stay as decided: `main` still serves the plugin, and a release still changes both. Proposed note: "2026-12-29: `version` pins relative-path plugins too, so users get a change only with a new version."
-- ADR-0016's list of ignored agent fields lacks `initialPrompt`.
-- `docs/architecture.md`: `plugin/` is built by `scripts/build-plugin.mjs` and checked by `scripts/plugin-rules.mjs`; `.github/workflows/plugin.yml` and `scripts/check-plugin-changes.mjs` keep it to release pull requests.
+- ADR-0016's list of ignored agent fields lacks `initialPrompt`, and its rule on load-time commands names only the inline form. Proposed note: "2026-12-29: the rule covers the fenced form too, and a prerelease leaves `plugin/` as it is."
+- `docs/architecture.md`: `plugin/` is built by `scripts/build-plugin.mjs` and checked by `scripts/plugin-rules.mjs`; `.github/workflows/plugin.yml` and `scripts/check-plugin-changes.mjs` keep it to final releases; `src/core/agent-rules.ts` holds the frontmatter rules for agents.
+- Merging with #163: `test/static-rules.ts` conflicts, since both change `agentProblems`. Take this branch's file; it re-exports `agentProblems` and `agentTools`, so the tests of #163 stay as they are.
 - `docs/ROADMAP.md`: tick the first two items of v0.3 M1.
 - The ruleset of `main`: require the check `Claude Code plugin` (the owner's step, after the merge).
 
 ## Done
 
 - [x] 2026-12-29: The build, our own check, the release guard, the workflow, CODEOWNERS and the release step, with tests.
+- [x] 2026-12-29: The review's points 1 to 5 and its small ones; point 6 is step 1 of PLUG-2 below.
 
 ## Next step
 
-Review and merge after 0.2.0. The first release after that commits `plugin/` and `.claude-plugin/`. Then `--skills local|plugin` (PLUG-2).
+Merge after 0.2.0. The first final release after that commits `plugin/` and `.claude-plugin/`. Then PLUG-2, which starts with step 1, before that release:
+
+1. Make the skills work for a user who has only the plugin. The plugin's bytes equal the project's, so the fix belongs in the skills' own texts under `modules/`:
+   - `adr` copies `docs/adr/0000-template.md` and adds a row to `docs/decisions.md`, and has no way on when they are missing. `new-feature` has such a fallback for its template.
+   - `new-feature` writes `.archkeeper/local/active-feature`, which only `init` puts in `.gitignore`, so without it the file can be committed.
+   - `why` offers `/adr` and `handoff` offers `/new-feature`; in the plugin they are `/archkeeper:adr` and `/archkeeper:new-feature`.
+2. `--skills local|plugin`, with the `doctor` check for duplicate copies.
 
 ## Gotchas / don't try again
 
@@ -52,4 +66,5 @@ Review and merge after 0.2.0. The first release after that commits `plugin/` and
 
 ## Open questions
 
-- Nobody has installed the plugin in a live session yet; the roadmap's exit criterion asks for it.
+- One plugin or two? ADR-0016 leaves it to v0.3 M1 whether the skills move into a plugin of their own, so that the agents can be installed alone. The owner decides before the first release with a plugin: a published plugin is hard to rename or split.
+- Nobody has installed the plugin in a live session yet; the roadmap's exit criterion asks for it, and `docs/testing/live-acceptance.md` now has the steps.

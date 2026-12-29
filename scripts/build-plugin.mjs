@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { exitWith } from './lib.mjs';
 import { MARKETPLACE_FILE, PLUGIN_FILE, PLUGIN_FOLDER, pluginProblems } from './plugin-rules.mjs';
@@ -44,16 +44,23 @@ function componentFiles() {
   ]);
 }
 
+/** What users read before they install, naming agents only when the build has some. */
+function describePlugin(components) {
+  const hasAgents = components.some(([file]) => file.startsWith(`${PLUGIN_FOLDER}/agents/`));
+  const agents = hasAgents ? ', and agents that plan, review, test and write docs' : '';
+  return (
+    `Skills for feature memory, recorded decisions and the architecture map${agents}. The plugin has no hooks, ` +
+    `rules or settings: run npx ${BRAND.npmName} init in a project for those.`
+  );
+}
+
 /** The two manifests, from the brand and package.json. No version in the marketplace: plugin.json's would win. */
-function manifestFiles() {
+function manifestFiles(description) {
   const { version, license, repository } = JSON.parse(
     readFileSync(path.join(SOURCE, 'package.json'), 'utf8'),
   );
   const url = repository.url.replace(/^git\+/, '').replace(/\.git$/, '');
   const owner = { name: new URL(url).pathname.split('/')[1] };
-  const description =
-    'Skills for feature memory, recorded decisions and the architecture map. The plugin has no hooks, rules or ' +
-    `settings: run npx ${BRAND.npmName} init in a project for those.`;
   const plugin = {
     name: BRAND.pluginName,
     version,
@@ -87,15 +94,24 @@ function filesOnDisk(root) {
   });
 }
 
-/** Exits 1 naming each file under `root` that is missing, extra or not byte for byte as built. */
+/** Whether a file is there with no link on the way: Claude Code refuses a path that leaves the plugin through one. */
+function isRegularFile(root, file) {
+  const parts = file.split('/');
+  return parts.every((_part, index) => {
+    const found = lstatSync(path.join(root, ...parts.slice(0, index + 1)), { throwIfNoEntry: false });
+    return index === parts.length - 1 ? found?.isFile() : found?.isDirectory();
+  });
+}
+
+/** Exits 1 naming each file under `root` that is missing, a link, extra or not byte for byte as built. */
 function check(root, files) {
   const extra = filesOnDisk(root).filter((file) => !files.has(file));
-  const differs = [...files].filter(([file, content]) => {
-    const target = path.join(root, file);
-    return !existsSync(target) || !readFileSync(target).equals(Buffer.from(content));
-  });
+  const differs = [...files].filter(
+    ([file, content]) =>
+      !isRegularFile(root, file) || !readFileSync(path.join(root, file)).equals(Buffer.from(content)),
+  );
   const wrong = [
-    ...differs.map(([file]) => `${file} is missing or differs from the build`),
+    ...differs.map(([file]) => `${file} is missing, is a link or differs from the build`),
     ...extra.map((file) => `${file} is not in the build`),
   ];
   if (wrong.length === 0) return;
@@ -136,7 +152,8 @@ const args = process.argv.slice(2);
 const folders = args.filter((arg) => arg !== '--check');
 if (folders.length > 1 || folders.some((folder) => folder.startsWith('-'))) exitWith(USAGE, 2);
 const root = path.resolve(folders[0] ?? SOURCE);
-const files = new Map([...manifestFiles(), ...componentFiles()]);
+const components = componentFiles();
+const files = new Map([...manifestFiles(describePlugin(components)), ...components]);
 const problems = pluginProblems(files);
 if (problems.length > 0) exitWith(`build-plugin: the build breaks its rules.\n${problems.join('\n')}`, 1);
 if (args.includes('--check')) check(root, files);

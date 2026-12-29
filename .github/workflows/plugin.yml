@@ -1,8 +1,9 @@
 name: Plugin
 
-# Builds the Claude Code plugin from modules/ and validates it. plugin/ and .claude-plugin/ change only in release
-# pull requests, where they must match the build (ADR-0016). It runs on every pull request, with no paths filter, so
-# that the ruleset of main can require it: a check that a filter leaves out never reports.
+# Builds the Claude Code plugin from modules/ and validates it. plugin/ and .claude-plugin/ change only in the pull
+# request of a final release, where they must match the build (ADR-0016); a prerelease leaves them alone. It runs on
+# every pull request, with no paths filter, so that the ruleset of main can require it: a check that a filter leaves
+# out never reports.
 on:
   pull_request:
 
@@ -33,7 +34,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Only a release changes the plugin
+      - name: Only a final release changes the plugin
         id: changes
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

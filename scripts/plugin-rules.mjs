@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 import './ts-resolve.mjs';
 
+const { agentProblems } = await import('../src/core/agent-rules.ts');
 const { skillProblems } = await import('../src/core/skill-rules.ts');
 
 /** The plugin's folder in the repository, which the marketplace file points at (ADR-0016). */
@@ -75,10 +76,11 @@ function checkedJson(files, file, schema) {
   }
 }
 
-/** Lists what a file may not be: anything but the two manifests, a skill or an agent. */
+/** Lists the rules a file breaks: it is one of the two manifests, or a skill or an agent within ADR-0015's rules. */
 function fileProblems([file, content]) {
-  if (file === PLUGIN_FILE || file === MARKETPLACE_FILE || AGENT.test(file)) return [];
+  if (file === PLUGIN_FILE || file === MARKETPLACE_FILE) return [];
   if (SKILL.test(file)) return skillProblems(content).map((problem) => `${file}: ${problem}`);
+  if (AGENT.test(file)) return agentProblems(content).map((problem) => `${file}: ${problem}`);
   return [`${file} is no skill, agent or manifest, the only files the plugin carries (ADR-0016)`];
 }
 
