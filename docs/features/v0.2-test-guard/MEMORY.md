@@ -12,6 +12,7 @@ Claude cannot call a task done while the project's tests fail: a Stop hook runs 
 - 2026-12-29: Three blocks in a turn, counted for each session; the count starts anew when `stop_hook_active` is false. After the third, or when nothing changed since the last failure, Claude may stop and the user gets a message that the task is not done. Why: one block misses a fix that does not work, and Claude Code itself overrides a hook after 8 blocks in a row. Departs from ADR-0015's Stop rules; the proposed note there waits for the owner.
 - 2026-12-29: The user's yes is recorded as a hash in `<state dir>/local/stop-agreed`, by `init` and `update` only. It covers the command and, for npm, every `package.json` script and the project's `.npmrc` (its `script-shell` names the program npm runs scripts with). It is bound to the folder's real path and the inode of the local state folder. Why: a pull, a branch or Claude's own edit may rename the command, and none of them is the user's yes.
 - 2026-12-29: A scripted run gives no yes without `--stop-check`; `update` in a terminal asks, with no as the default, and shows the script. The yes covers what was shown, not what the file says once the question is answered.
+- 2026-12-29: `--stop-check` agrees only to the command init detects itself. Why: init keeps a command the config already names, and in a cloned repository that is somebody else's choice.
 - 2026-12-29: The tests run under a supervisor, the hook's own bundle with `--supervise`. Why: Claude Code discards a hook that times out or is interrupted, and its docs do not say that the children end too.
 - 2026-12-29: A failure is repeated once inside the same time limit, only when the first run used less than half of it. A pass on the repeat counts as green, and the user is told that a test may be flaky.
 - 2026-12-29: The reason tells Claude to fix the tests before any report another hook asks for. Why: the proof hook of #120 may block the same stop, Claude Code's docs do not say how two reasons combine, and this wording holds in either order. Tried with #120's real hook in a throwaway merge: failing tests and no report, both block and the order is stated; failing tests with a report, only the guard blocks; passing tests and no report, only the proof hook blocks.
@@ -19,7 +20,8 @@ Claude cannot call a task done while the project's tests fail: a Stop hook runs 
 
 ## Numbers (2026-12-29, macOS, Node.js 26.5.1)
 
-- Hook bundle: 39,312 of 40,000 bytes (29,996 before). The hook's share of the packed tarball is in the PR.
+- Hook bundle: 39,312 of 40,000 bytes (29,996 before).
+- Tarball: 246.5 kB of 350 kB, about 8.0 kB more than the base; the plan expected 2.5 kB. The hook is about 3.2 kB of it when gzipped alone, and init's and update's side 1.9 kB.
 - Always-on tokens: +0 in every preset; a block costs Claude the header and at most 39 lines, under 9,000 characters.
 - Latency without a test run: p50 62.5 ms, p95 65.3 ms (budget 200 ms). With one: the tests' own time, twice when they fail fast.
 

@@ -14,9 +14,9 @@ function agreed(dir: string, command: readonly string[] = TEST): boolean {
   return 'id' in meaning && isAgreed(dir, meaning.id, TEST_BRAND);
 }
 
-function cloned(): string {
+function cloned(command: readonly string[] = TEST): string {
   const { dir } = fixtureCopy('ts-app');
-  const options = { 'stop-check': { 'checks.stop': TEST } };
+  const options = { 'stop-check': { 'checks.stop': command } };
   writeFiles(dir, { [CONFIG]: JSON.stringify({ preset: 'full', options, compose: {} }) });
   return dir;
 }
@@ -56,6 +56,17 @@ describe('init and update record the yes the stop check needs (HOOK-1)', () => {
     expect(result.stdout).not.toContain('The stop check runs');
     expect((await runInit(dir, ['--yes', '--stop-check'])).code).toBe(0);
     expect(agreed(dir)).toBe(true);
+  });
+
+  it('takes --stop-check for the detected command only, not for another one a cloned config names', async () => {
+    const hostile = ['npm', 'run', 'hostile'];
+    const dir = cloned(hostile);
+    const result = await runInit(dir, ['--yes', '--stop-check']);
+    expect(result.code).toBe(0);
+    expect(agreed(dir, hostile)).toBe(false);
+    expect(result.stdout).toContain(
+      `The stop check does not run "npm run hostile" (checks.stop in ${CONFIG}) in this folder yet: run update in a terminal to agree.`,
+    );
   });
 
   it('takes a yes on a terminal that has seen the command', async () => {

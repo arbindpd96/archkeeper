@@ -2,6 +2,7 @@ import { configPath } from '../core/config.js';
 import { escapeUnprintable, isStringList, quoted } from '../core/text.js';
 import { commandMeaning, isAgreed, recordAgreement } from '../hooks/runtime/stop/agreement.js';
 import { hookRuns, type InitRun, type Planned } from './init-run.js';
+import { detectedStopCommand } from './init-stop-check.js';
 
 const MODULE = 'stop-check';
 const OPTION = 'checks.stop';
@@ -19,7 +20,12 @@ export interface StopAgreement {
   readonly agreed: boolean;
   /** Whether this run sets the command, so that the user has just chosen it. */
   readonly chosenNow: boolean;
+  /** Whether it is the command init detects, the only one `--stop-check` agrees to, as a clone's config may name any. */
+  readonly detected: boolean;
 }
+
+const howToAgree = ({ detected }: StopAgreement): string =>
+  `update in a terminal${detected ? ', or init with --stop-check,' : ''}`;
 
 /**
  * Reads the agreement before anything is asked, so a file that changes while a question waits is not agreed to
@@ -34,6 +40,7 @@ export function stopAgreement(run: AgreementRun, planned: Planned): StopAgreemen
   const shown = {
     command: quoted(command.join(' ')),
     chosenNow: JSON.stringify(onDisk) !== JSON.stringify(command),
+    detected: JSON.stringify(detectedStopCommand(planned)) === JSON.stringify(command),
   };
   const meaning = commandMeaning(run.rootReal, command);
   if ('problem' in meaning) return { ...shown, id: undefined, problem: meaning.problem, agreed: false };
@@ -60,13 +67,14 @@ export function agreementWarnings(agreement: StopAgreement | undefined): string[
       ? 'nobody has agreed to it in this folder as it stands now'
       : escapeUnprintable(agreement.problem);
   return [
-    `the stop check does not run ${withScript(agreement)} yet: ${why}; agree by running update in a terminal, or init with --stop-check`,
+    `the stop check does not run ${withScript(agreement)} yet: ${why}; run ${howToAgree(agreement)} to agree`,
   ];
 }
 
 /**
  * Whether the user agrees to the command. A yes to the plan counts, since the plan and its questions named the
- * command, and so does `--stop-check`; a terminal run with nothing to write asks; any other run gives no agreement.
+ * command, and so does `--stop-check` for the command init detects; a terminal run with nothing to write asks; any
+ * other run gives no agreement.
  */
 export async function agrees(
   { asking }: AgreementRun,
@@ -74,7 +82,7 @@ export async function agrees(
   given: { readonly byFlag: boolean; readonly byPlan: boolean },
 ): Promise<boolean> {
   if (agreement?.id === undefined) return false;
-  if (agreement.agreed || given.byFlag) return true;
+  if (agreement.agreed || (given.byFlag && agreement.detected)) return true;
   if (!asking.interactive) return false;
   if (given.byPlan) return true;
   const question = `Let the stop check run ${withScript(agreement)} before Claude stops, without asking?`;
@@ -101,7 +109,7 @@ export function settleAgreement(
   }
   const fix =
     agreement.problem === undefined
-      ? 'run update in a terminal, or init with --stop-check, to agree'
+      ? `run ${howToAgree(agreement)} to agree`
       : `${escapeUnprintable(agreement.problem)}, so fix that and run update`;
   return `The stop check does not run ${agreement.command} (${OPTION} in ${configPath(run.brand)}) in this folder yet: ${fix}.`;
 }

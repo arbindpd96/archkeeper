@@ -152,11 +152,14 @@ export async function stopCheckOptions(
   return { [MODULE]: { [OPTION]: proposed } };
 }
 
+/** The test command detection finds for a plan's stack, which is the one `--stop-check` stands for. */
+export function detectedStopCommand({ profile, stack }: Planned): string[] | undefined {
+  return proposedStopCommand(profile, { stack, tools: detectedTools(profile, stack) });
+}
+
 // The step for a check with no command offers --stop-check only where init finds one for the flag to set.
 function offStep(planned: Planned, where: string): string {
-  const tools = detectedTools(planned.profile, planned.stack);
-  const proposed = proposedStopCommand(planned.profile, { stack: planned.stack, tools });
-  const flag = proposed === undefined ? '' : ', or run init with --stop-check';
+  const flag = detectedStopCommand(planned) === undefined ? '' : ', or run init with --stop-check';
   return `The stop check is off: set ${where}${flag}.`;
 }
 
