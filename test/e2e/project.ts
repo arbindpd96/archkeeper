@@ -12,7 +12,7 @@ export type DoctorReport = Extract<CommandReport, { command: 'doctor' }>;
 
 const FAKE_TOKEN = `ghp_${'a'.repeat(36)}`;
 // The git commands that read the local repository; a git that could fetch fails the test.
-const LOCAL_GIT = ['check-ignore', 'config', 'ls-files', 'rev-parse', 'status'];
+const LOCAL_GIT = ['check-ignore', 'config', 'log', 'ls-files', 'ls-tree', 'rev-parse', 'status'];
 
 /** A committed copy of an example under a path with a space and an accent, whose every run is logged. */
 export class Project {
