@@ -113,9 +113,15 @@ function checkRequestedIds({ request, catalog, configFile }: Context): void {
   });
 }
 
+// A pack for a language the project lacks is not selected, so init does not list every such pack as left out.
+function isOtherStackPack({ pack, manifest }: KitModule, stack: readonly Stack[]): boolean {
+  return pack === true && whenMismatch(manifest.when, stack, {}, []) !== undefined;
+}
+
 function seed(context: Context, preset: Preset): void {
   const removed = new Set(context.request.remove ?? []);
   for (const [id, kit] of context.catalog.modules) {
+    if (isOtherStackPack(kit, context.request.stack)) continue;
     if (kit.manifest.presets.includes(preset.name) && !removed.has(id)) {
       context.origins.set(id, { label: `preset ${preset.name}` });
     }

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { build } from 'tsdown';
 import { describe, expect, it } from 'vitest';
@@ -33,5 +33,17 @@ describe('the builds', () => {
     expect(program.split('\n').length).toBeLessThan(1_000);
     expect(program).toContain('CommanderError=class extends Error');
     expect(program).not.toContain('function printError(');
+  });
+
+  it('refuse a package the CLI does not list, such as a YAML parser', async () => {
+    const outDir = tempDir();
+    const entry = path.join(outDir, 'entry.mjs');
+    const parser = path.join(REPO_ROOT, 'node_modules/yaml/dist/index.js');
+    writeFileSync(entry, `import { parse } from ${JSON.stringify(parser)};\nconsole.log(parse('a: 1'));\n`);
+    expect(cliBuilds).toHaveLength(1);
+    for (const config of cliBuilds) {
+      const options = { ...config, entry, cwd: REPO_ROOT, outDir, clean: false, config: false } as const;
+      await expect(build({ ...options, logLevel: 'silent' })).rejects.toThrow(/yaml[\s\S]*onlyBundle/);
+    }
   });
 });

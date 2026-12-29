@@ -23,6 +23,8 @@ export interface KitModule {
   readonly file: string;
   /** Template and hook-script text by package-relative path. */
   readonly sources: ReadonlyMap<string, string>;
+  /** Set on a standards pack, which a preset selects only for a stack the project has. */
+  readonly pack?: true;
 }
 
 /** A preset from `modules/presets.json`. */
@@ -53,11 +55,13 @@ export function templatePath(id: string, template: string): string {
   return `modules/${id}/files/${template}`;
 }
 
-function fail(file: string, finding: Finding): never {
+/** Throws the ManifestError for a problem in a kit file. */
+export function fail(file: string, finding: Finding): never {
   throw new ManifestError({ file, ...finding });
 }
 
-function readJson(file: string, read: ReadKitFile): unknown {
+/** The parsed JSON of a kit file; one that is missing or malformed throws ManifestError. */
+export function readJson(file: string, read: ReadKitFile): unknown {
   const text = read(file);
   if (text === undefined) fail(file, { location: '', problem: 'does not exist', hint: 'restore the file' });
   const parsed = parseJson(text);
@@ -65,7 +69,8 @@ function readJson(file: string, read: ReadKitFile): unknown {
   return parsed.value;
 }
 
-function validate<Schema extends z.ZodMiniType>(
+/** A kit file's `value` checked against `schema`, which messages call `schemaName`; a mismatch throws ManifestError. */
+export function validate<Schema extends z.ZodMiniType>(
   schema: Schema,
   value: unknown,
   file: string,
@@ -183,16 +188,26 @@ function checkConflicts(modules: ReadonlyMap<string, KitModule>): void {
 /**
  * Loads every module in `moduleIds`, `modules/presets.json` and `modules/compose.json`, checking each module's
  * presets against the chain, its conflicts against the modules, and its retired files and entries against what they
- * write.
+ * write. The loaded `packs` join them as modules.
  */
-export function loadCatalog(moduleIds: readonly string[], read: ReadKitFile): Catalog {
+export function loadCatalog(
+  moduleIds: readonly string[],
+  read: ReadKitFile,
+  packs: readonly KitModule[] = [],
+): Catalog {
   const presets = loadPresets(read);
   const chain = presets.presets.map((preset) => preset.name);
   const modules = new Map<string, KitModule>();
-  for (const id of [...moduleIds].sort(compareText)) {
-    const kit = loadModule(id, read);
+  const kits = [...moduleIds.map((id) => loadModule(id, read)), ...packs];
+  for (const kit of kits.sort((left, right) => compareText(left.manifest.id, right.manifest.id))) {
+    const { id } = kit.manifest;
     const broken = presetFinding(kit.manifest, chain);
     if (broken !== undefined) fail(kit.file, broken);
+    const other = modules.get(id);
+    if (other !== undefined) {
+      const problem = `gives the id "${id}", which ${other.file} has`;
+      fail(kit.file, { location: '', problem, hint: 'rename one of the two folders' });
+    }
     modules.set(id, kit);
   }
   checkConflicts(modules);

@@ -1,0 +1,6 @@
+{
+  "description": "Standards for Python, loaded only with matching files.",
+  "stack": ["python"],
+  "presets": ["medium", "full"],
+  "rules": [{ "file": "python.md", "paths": ["**/*.{py,pyi}"] }]
+}

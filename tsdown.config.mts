@@ -67,12 +67,29 @@ export const hookBuilds: UserConfig[] = hookFiles().map((file): UserConfig => ({
 // Class names survive minifying because commander takes an error's `name` from its class.
 const KEEP_CLASS_NAMES = { class: true, function: false };
 
+// A package missing here fails the build, so none, such as a YAML parser, enters the bundle unnoticed.
+const CLI_PACKAGES = [
+  '@clack/core',
+  '@clack/prompts',
+  'commander',
+  'fast-string-truncated-width',
+  'fast-string-width',
+  'fast-wrap-ansi',
+  'jsonc-parser',
+  'marked',
+  'node-diff3',
+  'package-manager-detector',
+  'sisteransi',
+  'smol-toml',
+  'zod',
+];
+
 // Node.js links static imports before code runs, so the program is a chunk behind the bin's version check.
 const cliBuild = {
   ...shared,
   minify: { compress: { keepNames: KEEP_CLASS_NAMES }, mangle: { keepNames: KEEP_CLASS_NAMES } },
   entry: { cli: 'src/cli/bin.ts' },
-  deps: { onlyImport: [] },
+  deps: { onlyBundle: CLI_PACKAGES, onlyImport: [] },
   outputOptions: { ...shared.outputOptions, codeSplitting: true, chunkFileNames: '[name].mjs' },
 } satisfies UserConfig;
 

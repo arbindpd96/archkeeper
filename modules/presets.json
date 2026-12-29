@@ -8,7 +8,7 @@
     },
     {
       "name": "medium",
-      "description": "Small plus decision records, the architecture map and format-on-edit.",
+      "description": "Small plus decision records, the architecture map, format-on-edit and coding standards.",
       "defaults": { "sessionStartCap": 3000 }
     },
     {

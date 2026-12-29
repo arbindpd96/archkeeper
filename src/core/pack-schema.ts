@@ -1,0 +1,36 @@
+import * as z from 'zod/mini';
+import { kebabId, oneLine, STACKS } from './schema-parts.js';
+
+const RULE_FILE = /^[a-z][a-z0-9-]*\.md$/;
+const FOLDERS = /^(?:(?:\*\*|[\w.-]+)\/)*$/;
+const FILE_NAMES = /^(?:\*\.)?(?:[\w.-]+|[\w.-]*\{[\w.-]+(?:,[\w.-]+)+\})$/;
+
+function namesItsFiles(glob: string): boolean {
+  const nameStart = glob.lastIndexOf('/') + 1;
+  return FOLDERS.test(glob.slice(0, nameStart)) && FILE_NAMES.test(glob.slice(nameStart));
+}
+
+// A looser glob, such as **/* or **/*{,.py}, can match every file, so its rule would load in almost every session.
+const pathGlob = z.string().check(
+  z.refine(namesItsFiles, {
+    error: 'end in a file name or an extension, as **/*.{ts,tsx} or **/Makefile do',
+  }),
+);
+
+const rule = z.strictObject({
+  file: z
+    .string()
+    .check(z.regex(RULE_FILE, { error: "name a file in the pack's rules/ folder, such as python.md" })),
+  paths: z.array(pathGlob).check(z.minLength(1)),
+});
+
+/**
+ * The contract of `packs/<group>/<name>/pack.json`: rule texts and the files each is for, and nothing else, so a
+ * pack cannot name a hook, a command, a permission or a file outside the kit's rules folder.
+ */
+export const packSchema = z.strictObject({
+  description: oneLine,
+  stack: z.array(z.enum(STACKS)).check(z.minLength(1)),
+  presets: z.array(kebabId),
+  rules: z.array(rule).check(z.minLength(1)),
+});

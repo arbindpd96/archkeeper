@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { CliContext, PackageInfo } from '../src/cli/context.js';
 import type { Programs } from '../src/cli/doctor-programs.js';
 import type { GitState } from '../src/cli/git-state.js';
-import { kitReader } from '../src/cli/kit.js';
+import { kitReader, readPacks } from '../src/cli/kit.js';
 import { main } from '../src/cli/main.js';
 import type { Prompter } from '../src/cli/prompts.js';
 import type { Brand } from '../src/core/brand.js';
@@ -51,8 +51,13 @@ const MODULE_IDS = readdirSync(path.join(REPO_ROOT, 'modules'), { withFileTypes:
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
 
+/** This repository's modules and packs, with every file read through `read`. */
+export function kitFrom(read: ReadKitFile): Catalog {
+  return loadCatalog(MODULE_IDS, read, readPacks(REPO_ROOT, read));
+}
+
 /** The kit as this repository ships it, loaded once, with stand-ins for its hook bundles. */
-export const KIT = loadCatalog(MODULE_IDS, standInReader(REPO_ROOT));
+export const KIT = kitFrom(standInReader(REPO_ROOT));
 
 /**
  * init's exit code on `fixture` with `preset`: 2, done with a sidecar to review, on existing-claude-setup wherever

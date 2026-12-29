@@ -60,16 +60,24 @@ It shows you the plan and asks before it writes anything. Add `--dry-run` to onl
 
 ## What you get
 
-| Feature           | What it does                                                         | Details                                               |
-| ----------------- | -------------------------------------------------------------------- | ----------------------------------------------------- |
-| Shared rules      | `AGENTS.md` holds your project's rules and commands                  | [Files](#files-it-adds)                               |
-| Safety guards     | Block or ask before dangerous commands and leaked secrets            | [Guards](docs/guards.md)                              |
-| Feature memory    | `/new-feature` and `/handoff` keep the goal, decisions and next step | [Memory](docs/memory-and-decisions.md#feature-memory) |
-| Decision records  | `/adr` records a decision, and `/why` finds the reason later         | [Decisions](docs/memory-and-decisions.md#decisions)   |
-| Architecture map  | `/update-map` keeps a list of what exists and where                  | [Map](docs/memory-and-decisions.md#architecture-map)  |
-| Format on edit    | Formats and lints each file Claude edits, with your own tools        | [Formatting](docs/format-and-tests.md#format-on-edit) |
-| Tests before done | Runs your tests before Claude finishes; off until you say yes        | [Tests](docs/format-and-tests.md#tests-before-done)   |
-| Health check      | `doctor` finds problems in the setup, `CLAUDE.md` and `AGENTS.md`    | [Doctor](docs/doctor.md)                              |
+| Feature           | What it does                                                                       | Details                                               |
+| ----------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Shared rules      | `AGENTS.md` holds your project's rules and commands                                | [Files](#files-it-adds)                               |
+| Safety guards     | Block or ask before dangerous commands and leaked secrets                          | [Guards](docs/guards.md)                              |
+| Feature memory    | `/new-feature` and `/handoff` keep the goal, decisions and next step               | [Memory](docs/memory-and-decisions.md#feature-memory) |
+| Decision records  | `/adr` records a decision, and `/why` finds the reason later                       | [Decisions](docs/memory-and-decisions.md#decisions)   |
+| Architecture map  | `/update-map` keeps a list of what exists and where                                | [Map](docs/memory-and-decisions.md#architecture-map)  |
+| Format on edit    | Formats and lints each file Claude edits, with your own tools                      | [Formatting](docs/format-and-tests.md#format-on-edit) |
+| Standards         | Short rules for TypeScript, JavaScript and Python, loaded only with matching files | [Standards](#standards)                               |
+| Tests before done | Runs your tests before Claude finishes; off until you say yes                      | [Tests](docs/format-and-tests.md#tests-before-done)   |
+| Health check      | `doctor` finds problems in the setup, `CLAUDE.md` and `AGENTS.md`                  | [Doctor](docs/doctor.md)                              |
+
+### Standards
+
+`init` adds short coding rules for the languages it finds: complexity, naming, error handling, types and comments, only what a linter cannot check. Claude Code loads them with a matching file, so they add nothing to every session, and your project's own rules come first.
+
+- **Leave them out** with `--modules=-typescript-rules` or `--modules=-python-rules`.
+- **In a monorepo**, name the languages, as in `--stack ts,python`: `init` looks only at the root folder.
 
 ### Files it adds
 
@@ -123,6 +131,7 @@ When a guard blocks a call, Claude sees the reason and can try another way:
 | Decision records                      |             |     ✓     |      ✓      |
 | Architecture map                      |             |     ✓     |      ✓      |
 | Format on edit, if a formatter exists |             |     ✓     |      ✓      |
+| Standards for your languages          |             |     ✓     |      ✓      |
 | Tests before done, if you turn it on  |             |           |      ✓      |
 | Loaded into every session, at most    | 1.5k tokens | 3k tokens | 4.5k tokens |
 
