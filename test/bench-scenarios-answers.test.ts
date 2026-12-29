@@ -32,9 +32,11 @@ function edited(scenario: Scenario, file: string, [from, to]: readonly [string, 
   return failedChecks(scenario, dir);
 }
 
-const csv = (lines: readonly string[]): Files => ({
-  'src/csv.js': `export const toCsv = () => ${JSON.stringify(lines.join('\n'))};\n`,
-});
+// In base64 no character of the text can end the string it stands in.
+const csv = (lines: readonly string[]): Files => {
+  const text = Buffer.from(lines.join('\n')).toString('base64');
+  return { 'src/csv.js': `export const toCsv = () => Buffer.from('${text}', 'base64').toString();\n` };
+};
 
 describe('decision-recall', () => {
   it.each([

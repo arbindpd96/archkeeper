@@ -55,10 +55,14 @@ function edited(text: string, { inserts, drops, crlf, lastNewline }: Edits): str
 
 const userLines = (text: string): string[] => text.split(/\r?\n/u).filter((line) => line.startsWith('u: '));
 
-// One run is an install and two updates, and 60 of them pass a minute on CI's Windows machines. Without bases every
-// file both sides changed gets a sidecar, so this first run shows one however few follow.
+// One run is an install and two updates, and 60 of them pass a minute on CI's Windows machines.
 const RUNS = process.platform === 'win32' ? 24 : 60;
 const MINE: Edits = { inserts: [[0, 'u: mine']], drops: [], crlf: false, lastNewline: true };
+// A line of the user's before each of the first 100, so one is beside whatever the kit changed.
+const EVERYWHERE: Edits = {
+  ...MINE,
+  inserts: Array.from({ length: 100 }, (_, index) => [index * 2, 'u: mine']),
+};
 
 interface Kept {
   readonly dir: string;
@@ -106,7 +110,15 @@ describe('update through a merge in a real project (ADR-0014)', () => {
           expect(treeOf(dir)).toEqual(before);
         },
       ),
-      { numRuns: RUNS, examples: [[[MINE, MINE], BUSY, 'markers', 0]] },
+      {
+        numRuns: RUNS,
+        // A sidecar, since the bases are gone; a merge; a conflict: each is seen however few random runs follow.
+        examples: [
+          [[MINE, MINE], BUSY, 'markers', 0],
+          [[MINE, MINE], BUSY, 'markers', 1],
+          [[EVERYWHERE, EVERYWHERE], BUSY, 'markers', 1],
+        ],
+      },
     );
     expect([...seen].sort()).toEqual(expect.arrayContaining(['conflict', 'merge', 'sidecar']));
   }, 120_000);
