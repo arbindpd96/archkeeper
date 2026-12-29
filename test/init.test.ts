@@ -76,10 +76,10 @@ describe('init, scripted', () => {
     expect(result.stderr).toContain('has uncommitted changes');
   });
 
-  it('prints a unified diff with --dry-run and writes nothing', async () => {
+  it('prints a unified diff of every file with --dry-run --verbose and writes nothing', async () => {
     const { dir } = fixtureCopy('py-app');
     const before = projectText(dir);
-    const result = await runInit(dir, ['--dry-run']);
+    const result = await runInit(dir, ['--dry-run', '--verbose']);
     expect(result.code).toBe(0);
     expect(result.stdout).toContain('--- /dev/null\n+++ b/CLAUDE.md\n@@ -0,0 +1,');
     expect(result.stdout).toMatch(/^\+\| `pytest` +\| Run the tests +\|$/m);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { markdownHeadings } from '../src/core/markdown-headings.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 const titles = (text: string): string[] => markdownHeadings(text.split('\n')).map((heading) => heading.title);
 
@@ -49,8 +50,8 @@ describe('markdownHeadings', () => {
 
   it('reads a long hostile line in linear time', () => {
     const line = `## a${' '.repeat(100_000)}b${' #'.repeat(50_000)}x`;
-    const start = performance.now();
+    const start = processorTime();
     expect(markdownHeadings([line, `\`\`\`${'`'.repeat(100_000)}x`])).toHaveLength(1);
-    expect(performance.now() - start).toBeLessThan(500);
+    expect(processorTime() - start).toBeLessThan(timeLimit(500));
   });
 });

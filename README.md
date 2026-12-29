@@ -42,7 +42,7 @@ You need Claude Code 2.1.277 or later and Node.js 22.17.1+, 24.4.1+ or 26+ on yo
 npx archkeeper init
 ```
 
-It shows the plan and asks before it writes anything. `--dry-run` writes nothing and prints the plan with a long diff.
+It shows the plan and asks before it writes anything. Add `--dry-run` to only look: it prints the plan and what would change in the files you have.
 
 <p align="center"><img src="docs/media/init.gif" alt="archkeeper init --yes detects a TypeScript project, shows the plan and writes the setup, then the AGENTS.md it wrote" width="100%"></p>
 

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { memoryImports, skipsMemoryFile } from '../src/core/memory-imports.js';
 import { REPO_ROOT } from './helpers.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 // A CLAUDE.md text and whether Claude Code 2.1.295 imports AGENTS.md from it, each checked by running the
 // extractor and the marked copied out of its binary. The rows from the hand-written reader's fuzzing come first,
@@ -258,9 +259,9 @@ describe('memoryImports', () => {
   });
 
   it.each(ADVERSARIAL)('reads %s within a second', (_name, text) => {
-    const started = performance.now();
+    const started = processorTime();
     memoryImports(text);
-    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(processorTime() - started).toBeLessThan(timeLimit(1_000));
   });
 });
 

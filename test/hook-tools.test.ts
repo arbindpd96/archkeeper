@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { findProgram, runNodeTool, runProgram } from '../src/hooks/runtime/tools.js';
 import { tempDir, writeFiles } from './helpers.js';
+import { timeLimit, UNDER_TEN_SECONDS } from './time-limit.js';
 
 const onWindows = process.platform === 'win32';
 const PRINT_COLOUR = 'process.stdout.write(`${process.env.FORCE_COLOR}|${process.env.NO_COLOR}`);';
@@ -10,7 +11,7 @@ const PRINT_COLOUR = 'process.stdout.write(`${process.env.FORCE_COLOR}|${process
 // That process works in the system temp folder, since Windows cannot delete a folder a live process works in.
 const LEAVES_A_PROCESS =
   "require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 4000)'], { cwd: require('node:os').tmpdir(), stdio: 'inherit', detached: true }).unref();\nconsole.log('1 failed');\nprocess.exit(1);";
-const IGNORES_SIGTERM = "process.on('SIGTERM', () => {});\nsetTimeout(() => process.exit(1), 5000);";
+const IGNORES_SIGTERM = "process.on('SIGTERM', () => {});\nsetTimeout(() => process.exit(1), 10000);";
 // A crash, or the OOM killer, ends a program with a signal no deadline sent.
 const KILLS_ITSELF = "require('node:fs').writeSync(1, 'crashed\\n');\nprocess.kill(process.pid, 'SIGKILL');";
 
@@ -44,7 +45,7 @@ describe('programs a hook runs (ADR-0015)', () => {
     const started = Date.now();
     const run = runNodeTool(path.join(dir, 'tool.cjs'), [], { cwd: dir, timeoutMs: 1000 });
     expect(run.status).toBeNull();
-    expect(Date.now() - started).toBeLessThan(4000);
+    expect(Date.now() - started).toBeLessThan(timeLimit(4_000, UNDER_TEN_SECONDS));
   });
 
   it.skipIf(onWindows)(

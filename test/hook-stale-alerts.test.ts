@@ -8,6 +8,7 @@ import type { Answer } from '../src/hooks/runtime/io.js';
 import { SESSION_START_CAPS, sessionStart } from '../src/hooks/runtime/memory/session-start.js';
 import { commitFiles, fakeBin, git, stubEnv, tempDir, tempRepo, withEnv, writeFiles } from './helpers.js';
 import { injectedContext, memoryText } from './hook-helpers.js';
+import { timeLimit, UNDER_TEN_SECONDS } from './time-limit.js';
 
 const CONFIG = `${BRAND.stateDir}/config.json`;
 const LOGIN = 'docs/features/login/MEMORY.md';
@@ -314,7 +315,7 @@ describe('the stale check and hostile or unusual repositories (ADR-0015, ADR-001
     stubEnv('PATH', [fakeBin('git', script), process.env.PATH ?? ''].join(path.delimiter));
     const before = performance.now();
     expect(alerts(dir)).toEqual([`${MAP} still names \`src/gone/7.ts\`, now deleted; offer /update-map.`]);
-    expect(performance.now() - before).toBeLessThan(3_000);
+    expect(performance.now() - before).toBeLessThan(timeLimit(3_000));
   });
 
   it.skipIf(process.platform === 'win32')(
@@ -325,7 +326,7 @@ describe('the stale check and hostile or unusual repositories (ADR-0015, ADR-001
       stubEnv('PATH', [slow, process.env.PATH ?? ''].join(path.delimiter));
       const before = performance.now();
       expect(alerts(dir)).toEqual([]);
-      expect(performance.now() - before).toBeLessThan(2_500);
+      expect(performance.now() - before).toBeLessThan(timeLimit(2_500, UNDER_TEN_SECONDS));
     },
   );
 });

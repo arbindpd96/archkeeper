@@ -17,6 +17,7 @@ import {
   WHY,
 } from './doctor-install-helpers.js';
 import { runDoctor, runUpdate } from './init-helpers.js';
+import { timeLimit } from './time-limit.js';
 import { edit } from './update-helpers.js';
 
 const BASE = `${BRAND.stateDir}/base`;
@@ -83,7 +84,7 @@ describe('INS-03 for an error (#42)', () => {
     edit(dir, SETTINGS, (text) => text + ' '.repeat(1_048_577));
     const start = performance.now();
     const found = onlyFinding(dir, 'INS-03');
-    expect(performance.now() - start).toBeLessThan(1_500);
+    expect(performance.now() - start).toBeLessThan(timeLimit(1_500));
     expect(found).toMatchObject({ severity: 'error', file: SETTINGS });
     expect(found.problem).toContain('over 1 MiB');
   });

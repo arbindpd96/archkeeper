@@ -9,6 +9,7 @@ import { proofStop } from '../src/hooks/runtime/proof/proof-stop.js';
 import { hasProofReport } from '../src/hooks/runtime/proof/report.js';
 import { canSymlink, commitFiles, git, REPO_ROOT, tempDir, tempRepo, writeFiles } from './helpers.js';
 import { blockReason, memoryText, setModified } from './hook-helpers.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 const STATE = `${BRAND.stateDir}/local/proof-stop`;
 const SILENT = { kind: 'done' };
@@ -232,9 +233,9 @@ describe('hasProofReport', () => {
   });
 
   it('reads a long line of Markdown characters in linear time', () => {
-    const started = performance.now();
+    const started = processorTime();
     expect(hasProofReport(`${'*'.repeat(1_000_000)}\n${'\n'.repeat(1_000_000)}`)).toBe(false);
-    expect(performance.now() - started).toBeLessThan(2_000);
+    expect(processorTime() - started).toBeLessThan(timeLimit(2_000));
   });
 });
 

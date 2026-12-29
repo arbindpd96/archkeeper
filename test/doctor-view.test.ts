@@ -12,6 +12,7 @@ import path from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { doctorView } from '../src/cli/doctor-view.js';
 import { canSymlink, foldsCase, realTemp, writeFiles } from './helpers.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 const linksWork = canSymlink();
 const POSIX = process.platform !== 'win32';
@@ -146,9 +147,9 @@ describe('doctorView paths no system can look up', () => {
     symlinkSync('.', path.join(root, 'dot'));
     const view = doctorView(root, realTemp());
     expect(view.read(`${'dot/'.repeat(1_000)}a.md`)).toBe('a\n');
-    const start = performance.now();
+    const start = processorTime();
     expect(view.real(`${'dot/'.repeat(100_000)}a.md`)).toEqual({ kind: 'missing' });
-    expect(performance.now() - start).toBeLessThan(100);
+    expect(processorTime() - start).toBeLessThan(timeLimit(100));
   });
 
   it.skipIf(!POSIX || !linksWork)('takes a backslash for a letter where the system does', () => {

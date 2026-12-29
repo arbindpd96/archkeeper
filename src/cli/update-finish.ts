@@ -11,10 +11,6 @@ import { settleAgreement, type StopAnswer } from './stop-agreement.js';
 import { printUpdateJson } from './update-report.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
-function sayPlanDiffs(run: UpdateRun, planned: UpdatePlanned): void {
-  sayDiffs(run.asking.report, run.rootReal, planned.plan.writes);
-}
-
 function waits({ sidecars, conflicts }: Waiting): boolean {
   return sidecars.length + conflicts.length > 0;
 }
@@ -27,7 +23,7 @@ function waits({ sidecars, conflicts }: Waiting): boolean {
 export function finishCheck(run: UpdateRun, planned: UpdatePlanned): number {
   const { say } = run.asking.report;
   const waiting = waitingAfter(planned, run.brand);
-  if (run.flags.dryRun === true) sayPlanDiffs(run, planned);
+  if (run.flags.dryRun === true) sayDiffs(run, planned.plan.writes);
   const changes = planned.written.length;
   const exitCode = changes > 0 ? 1 : waits(waiting) ? 2 : 0;
   say();
@@ -56,9 +52,9 @@ export function finishNoRestore(run: UpdateRun, planned: UpdatePlanned): number 
   return 0;
 }
 
-/** `--dry-run` (#40): a unified diff of every file the plan writes, the config included, and nothing written. */
+/** `--dry-run` (#40): the diffs {@link sayDiffs} prints of the files the plan writes, and nothing written. */
 export function finishUpdateDryRun(run: UpdateRun, planned: UpdatePlanned): number {
-  sayPlanDiffs(run, planned);
+  sayDiffs(run, planned.plan.writes);
   run.asking.report.say();
   run.asking.report.say('Dry run: nothing was written.');
   printUpdateJson(run, planned, null, { exitCode: 0, nextSteps: [] });

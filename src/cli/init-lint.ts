@@ -191,7 +191,7 @@ function leftLines({ linter, file, setup, content }: LintLeft, paint: Reporter['
   ];
 }
 
-/** What `--verbose` and `--dry-run` print for the linter configs left out: why, and the kit's settings as a diff. */
+/** What `--verbose` prints for the linter configs left out: why, and the kit's settings as a diff. */
 export function lintLines(run: InitRun, left: readonly LintLeft[]): string[] {
   const { paint } = run.asking.report;
   return left.flatMap((one) => ['', ...leftLines({ ...one, file: escapeUnprintable(one.file) }, paint)]);

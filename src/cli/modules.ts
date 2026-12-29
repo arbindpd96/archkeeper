@@ -175,8 +175,8 @@ export const setupModules: CommandSetup = (command, session) => {
   command
     .argument('[action]', 'enable or disable')
     .argument('[id]', 'The module, such as knowledge')
-    .option('--dry-run', 'Print the plan and a unified diff, and write nothing')
-    .option('--verbose', 'List every file in the plan instead of a summary by folder')
+    .option('--dry-run', 'Print the plan and a diff of the files you have, and write nothing')
+    .option('--verbose', 'List every file in the plan, and print every diff with --dry-run')
     .addHelpText('after', HELP)
     .action(async (action: string | undefined, id: string | undefined, flags: UpdateFlags) => {
       const words = [action, id].filter((word) => word !== undefined);

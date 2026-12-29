@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { auditAt, audited, auditIn } from './doctor-audit-helpers.js';
 import { line, watchedView } from './doctor-projects.js';
 import { canSymlink, realTemp } from './helpers.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 describe('MEM-28, a make or just target that is not there', () => {
   const memory = (command: string): Record<string, string> => ({
@@ -174,8 +175,6 @@ function excluding(patterns: readonly string[]): Record<string, string> {
 
 describe('a project made to break the audit', () => {
   const gap = ' '.repeat(300_000);
-  // A slow Windows machine in CI took 3,031 ms for the folders; the other systems hold the tight limit.
-  const budgetMs = process.platform === 'win32' ? 10_000 : 3_000;
 
   it.each<[string, Record<string, string>]>([
     ['joiners on one line', { 'CLAUDE.md': `a${'\u200d'.repeat(300_000)}\n` }],
@@ -206,9 +205,9 @@ describe('a project made to break the audit', () => {
     ['patterns', excluding(Array.from({ length: 2_000 }, () => '**/*'.repeat(50)))],
   ])('stays quick on many %s', (_name, files) => {
     const dir = realTemp({ 'docs/a.md': '', ...files });
-    const start = performance.now();
+    const start = processorTime();
     auditAt(dir);
-    expect(performance.now() - start).toBeLessThan(budgetMs);
+    expect(processorTime() - start).toBeLessThan(timeLimit(3_000));
   });
 
   it.skipIf(!canSymlink())('ends on links that lead to each other', () => {

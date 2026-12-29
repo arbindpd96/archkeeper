@@ -104,13 +104,14 @@ describe('a project that has linting set up', () => {
     expect(created(dir)).toEqual([]);
   });
 
-  it('gets the diff with --dry-run too, a hint without it, and nothing from update', async () => {
+  it('gets a hint instead of the diff without --verbose, in a dry run too, and nothing from update', async () => {
     const { dir } = fixtureCopy('ts-app');
-    expect((await runInit(dir, ['--dry-run'])).stdout).toContain(`+++ b/${ESLINT}`);
-    const short = (await runInit(dir, ['--yes'])).stdout;
-    expect(short).not.toContain(ESLINT);
     const more = 'Add --verbose to list every file and see';
-    expect(short).toContain(`  Your ESLint setup stays as it is. ${more} the kit's settings.\n`);
+    for (const args of [['--dry-run'], ['--yes']]) {
+      const short = (await runInit(dir, args)).stdout;
+      expect(short).not.toContain(ESLINT);
+      expect(short).toContain(`  Your ESLint setup stays as it is. ${more} the kit's settings.\n`);
+    }
     expect((await runUpdate(dir, ['--check', '--verbose'])).stdout).not.toContain(ESLINT);
     const biome = await runInit(project({ ...TS, 'biome.json': '{}\n' }), ['--yes']);
     expect(biome.stdout).toContain(`  Your linter setup stays as it is. ${more} why.\n`);

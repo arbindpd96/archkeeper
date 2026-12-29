@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mergeOwnedText } from '../src/core/merge3/merge-text.js';
 import { written } from './merge3-helpers.js';
+import { processorTime } from './time-limit.js';
 
 const LINES = 100_000;
 const MEGABYTE = 1_000_000;
@@ -13,9 +14,9 @@ const text = (lines: readonly string[]): string => `${lines.join('\n')}\n`;
 const merged = (base: string, yours: string, kit: string) => written(mergeOwnedText({ base, yours, kit }));
 
 function timed<T>(run: () => T): T {
-  const start = performance.now();
+  const start = processorTime();
   const result = run();
-  expect(performance.now() - start).toBeLessThan(LIMIT_MS);
+  expect(processorTime() - start).toBeLessThan(LIMIT_MS);
   return result;
 }
 
