@@ -23,6 +23,10 @@ When the kit and the user both changed an owned Markdown file or a managed block
 - 2026-12-29: A sidecar that waits stops merging of that file or block until it is resolved. Why: two offers for one place would contradict each other.
 - 2026-12-29: `--conflict rej` never writes over a `.rej` file that is there, whoever wrote it, and leaves a sidecar instead. Uninstall keeps and lists the kit's `.rej` files. Why: `patch` and `git apply` write the same names, and no lock vouches for the content.
 - 2026-12-29: `doctor` reports a conflict in a file with blocks as MEM-18 only, and one in a skill, or a `.rej` file, as INS-06. Why: MEM-18 covers the memory files Claude Code loads, with lines, and a skill is none.
+- 2026-12-29: A conflict that a code block shows whole is an example, for `update` and `doctor` by one function (`exampleTest`), unless its last line is `>>>>>>> archkeeper@…`, which only update writes. Why: `update --check` failed on every run for a user who documents git conflicts (review of PR #140).
+- 2026-12-29: What is left of a half-resolved conflict still waits: any line with one of update's own labels, in a code block too. A bare `=======` does not count. Why: `--check` passed with marker lines still in the file, and `=======` can underline a heading (review of PR #140).
+- 2026-12-29: `update --restore <path>` that puts something back also lists the conflicts that wait elsewhere and exits 2. Broken block markers in another file don't stop it. Why: it exited 0, against its own help text (review of PR #140).
+- 2026-12-29: `update` and `doctor` read only the base copies the lock names. Only the rebuild of a conflicted lock looks at the others, one at a time. Why: 300 planted copies took 310 MB (review of PR #140).
 
 ## Done
 
@@ -30,14 +34,17 @@ When the kit and the user both changed an owned Markdown file or a managed block
 - [x] The five fixes from the review of PR #128, each with a test that fails without it
 - [x] Step b: `update`, `--conflict markers|rej`, the report field `conflicts`, uninstall and doctor, with table tests of each path, a property test through a real update and the end-to-end test
 - [x] `update-merge.tape`, played by its test and not recorded
+- [x] The findings of the review of PR #140, each fix with a test that fails without it, and a short form of the reviewer's random test (`test/update-random.test.ts`)
 
 ## Next step
 
-The independent review of the step b PR. It merges after 0.1.0, #129 and #128. Then, in the merge slot, make the shared-file edits below; the maintainer records the GIFs.
+PR #140 merges after 0.1.0, #129 and #128. Then, in the merge slot, make the shared-file edits below; the maintainer records the GIFs.
 
 ## Gotchas / don't try again
 
 - diff3 can match repeated lines differently when a clean result is merged again from the old base, and then writes a conflict. No user line is lost, and a normal second run has the kit version as its base, which changes nothing. Only a run that dies between writing the file and the lock gets there.
+- A run that dies between writing a file and the lock offers the same change once more: the next run finds its own markers, or its own `.rej` file, and leaves a sidecar beside them. Nothing is lost, and it settles after that. Left as it is.
+- Someone who can commit can point the lock at a forged base copy that holds a user's line, and a clean merge then drops that line as one the kit dropped. The backup still has it, and such a person could edit the file directly, so this is no new power.
 - Don't end a block body after the merge: a blank last line the kit added is lost when the user's last line has no newline. End the user's side before it.
 - Edits of adjacent lines conflict; diff3 needs an unchanged line between them.
 - A section the user moved and the kit changed gives a conflict at the old place. The moved copy keeps the old kit text.
@@ -51,8 +58,9 @@ Each is built as proposed, and each choice is in one place.
 - For the owner: the conflict text, in `src/core/merge3/conflict-text.ts`. Proposed, as ADR-0014 words it: `<<<<<<< yours`, `||||||| base`, `=======`, `>>>>>>> archkeeper@<version>`.
 - For the owner: the `.rej` format, in `src/core/merge3/reject-text.ts`. Proposed: a unified diff of the kit's change at each conflict, with the line of the user's text and the block id. It is for reading; `patch` was not tested on it.
 - For the owner: node-diff3 or our own code? A prototype of the part we need is 870 bytes gzipped against 2,441 (minified 621 against 1,572), and the library's licence text adds more. ADR-0014 names node-diff3, so it stays unless the owner changes that. Our own would refuse texts of more than about 2,000 changed lines.
-- For the owner: a conflict in `.gitignore` or `.gitattributes` leaves a sidecar, since git reads each line and both sides would be active. A clean merge is written there. The choice is in `src/core/merge3/merge-step.ts`.
+- For the owner: a conflict in `.gitignore` or `.gitattributes` leaves a sidecar, since git reads each line and both sides would be active. With `--conflict rej` it goes to a `.rej` file, as elsewhere. A clean merge is written there. The choice is in `src/core/merge3/merge-step.ts`.
 - For the owner: the report has two new operation kinds, `merge` and `conflict`, and a list `conflicts`, in `src/core/report-schema.ts`.
+- For the manager: the owner decided on 2026-12-29 that any change to the `--json` format raises `reportVersion`. This change to the report needs that, and it is still 1. One raise can cover every report change of v0.2, so it is not done here.
 
 ## Shared-file edits
 
@@ -60,7 +68,10 @@ For `docs/architecture.md`, in the merge slot's last commit:
 
 - `src/core/merge3/merge-text.ts`: `mergeOwnedText` and `mergeBlockBody`, the pure 3-way merge of an owned Markdown file and of a managed block's body: clean, conflict, or a typed reason it cannot merge
 - `src/core/merge3/merged-text.ts`: the merged regions of a conflict, written with markers (`textWithMarkers`) or as the user's side (`textWithYours`), and the line of each conflict (`placedConflicts`)
-- `src/core/merge3/conflict-text.ts`: the conflict markers and labels users see, which lines read as markers, and whether a text holds a conflict the kit did not write
+- `src/core/merge3/conflict-text.ts`: the conflict markers and labels users see, which lines read as markers, and which only update writes (`isUpdateMarker`)
+- `src/core/merge3/conflict-example.ts`: `exampleTest`, which tells an example of a conflict in a code block from one that waits, for `update` and MEM-18
+- `src/core/merge3/unresolved.ts`: whether a text holds a conflict the kit did not write, or a marker line left of one (`holdsUnresolvedConflict`, `leftMarkers`)
+- `src/core/token-places.ts` now also exports `extentOf`, which moved there from `doctor/line-map.ts`; `baseTexts` in `src/cli/install.ts` takes the lock and reads only the copies it names
 - `src/core/merge3/merge-step.ts`: what update does with one piece both sides changed: `merge`, `adopt`, `conflict` or a sidecar with its reason, by conflict style
 - `src/core/merge3/reject-text.ts` and `reject-blocks.ts`: the `.rej` file, its format, whether the kit wrote one, and its line numbers in a file with blocks
 - `src/core/merge3/open-conflicts.ts`: the files that hold an unresolved conflict once a plan is applied, and the kit's `.rej` files
