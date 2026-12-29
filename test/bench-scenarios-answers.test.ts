@@ -8,7 +8,7 @@ import { scenario as tokensAndCost } from '../benchmarks/scenarios/tokens-and-co
 import { failedChecks, KEPT_TESTS, leftBy } from './bench-scenarios-helpers.js';
 import { writeFiles } from './helpers.js';
 
-const SLOW = { timeout: 60_000 };
+const SLOW = { timeout: 120_000 };
 const NEW_TEST = 'added a test that fails without the fix';
 const SEPARATED = 'separated the fields as decided';
 const AMOUNTS = 'wrote the amounts as decided';

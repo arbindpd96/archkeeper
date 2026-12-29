@@ -168,5 +168,5 @@ describe('three kit versions in a row, with user edits between them (ADR-0014)',
       }
     }
     expect([...seen]).toEqual(expect.arrayContaining(['merge', 'conflict', 'sidecar']));
-  }, 60_000);
+  });
 });
