@@ -43,11 +43,12 @@ export interface InspectView {
   readonly folders: readonly string[];
   /** Every file or link in those folders that Windows can start as `node`, in any letters. */
   readonly nodePrograms: readonly string[];
+  /** Opens a file once: its text is kept, and its bytes count once towards the cap on all of them. */
   readonly read: (file: string) => InspectRead;
   /** What a path names, through links, without opening it: for a file that is only named. `unchecked` is recorded. */
   readonly kindOf: (path: string) => 'file' | 'folder' | 'absent' | 'unchecked';
-  /** Whether a path is a regular file and no part of it a link, which `read` would follow. */
-  readonly isPlainFile: (file: string) => boolean;
+  /** Whether a path is a regular file of `size` bytes and no part of it a link, which `read` would follow. */
+  readonly isPlainFile: (file: string, size: number) => boolean;
   /** What lies below a configuration folder, through links, at any depth or `directly`; nothing where that is none. */
   readonly below: (folder: string, directly?: boolean) => InspectBelow;
   /** What the walk and every call so far left unchecked, by path. Ask for it last. */

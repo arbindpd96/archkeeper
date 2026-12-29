@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BRAND } from '../src/core/brand.js';
 import type { InspectFinding, NotChecked } from '../src/core/inspect/finding.js';
 import { findingTally, MAX_LISTED } from '../src/core/inspect/listing.js';
 import { shownText } from '../src/core/inspect/shown.js';
@@ -113,6 +114,24 @@ describe('the listing of what was found', () => {
       tally.add(hook(1, { file }));
       expect(tally.listing().findings[0]?.file).toBe(file);
     }
+  });
+
+  it.each(['.mcp.json', 'CLAUDE.md', 'AGENTS.md', 'node.exe', `${BRAND.stateDir}/config.json`])(
+    'lists the root’s files beside many %s in folders below its configuration folders',
+    (below) => {
+      for (const config of ['.github', '.claude', '.claude/skills']) {
+        const tally = findingTally(1);
+        for (const name of ['!0', '!1']) tally.add(hook(1, { file: `${config}/${name}/${below}` }));
+        tally.add(hook(1, { file: '.claude/skills/a/SKILL.md' }));
+        expect(tally.listing().findings[0]?.file).toBe('.claude/skills/a/SKILL.md');
+      }
+    },
+  );
+
+  it('ranks .claude/CLAUDE.md with the root’s files', () => {
+    const tally = findingTally(1);
+    for (const file of ['a/.mcp.json', '.claude/CLAUDE.md']) tally.add(hook(1, { file }));
+    expect(tally.listing().findings[0]?.file).toBe('.claude/CLAUDE.md');
   });
 
   it('is not complete as soon as one place was not checked, and caps and counts those too', () => {

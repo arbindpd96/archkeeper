@@ -2,6 +2,7 @@ import { realpathSync } from 'node:fs';
 import { UsageError } from '../core/errors.js';
 import { DOCS_DATE, inspectFolder } from '../core/inspect/inspect.js';
 import { kitHooksOf } from '../core/inspect/kit-hooks.js';
+import { folderSandbox } from '../core/inspect/settings-findings.js';
 import { REPORT_VERSION } from '../core/report-version.js';
 import { quoted } from '../core/text.js';
 import type { CliContext, CommandSetup, Session } from './context.js';
@@ -44,7 +45,8 @@ function isStartedInside({ cwd }: CliContext, rootReal: string): boolean {
 function runInspect(session: Session, folder: string): number {
   const { context, info, catalog } = session;
   const [root, rootReal] = folderOf(session, folder);
-  const listing = inspectFolder(inspectView(rootReal), kitHooksOf(catalog.modules.values(), context.brand));
+  const view = inspectView(rootReal);
+  const listing = inspectFolder(view, kitHooksOf(catalog.modules.values(), context.brand));
   const isClean = Object.values(listing.counts).every((count) => count === 0);
   const report: InspectReport = {
     reportVersion: REPORT_VERSION,
@@ -54,7 +56,7 @@ function runInspect(session: Session, folder: string): number {
     docs: DOCS_DATE,
     startedInside: isStartedInside(context, rootReal),
     complete: listing.complete,
-    sandbox: { user: userSandbox(context.home) },
+    sandbox: { user: userSandbox(context.home), folder: folderSandbox(view) },
     counts: listing.counts,
     findings: [...listing.findings],
     notChecked: [...listing.notChecked],

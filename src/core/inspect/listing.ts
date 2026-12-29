@@ -1,3 +1,4 @@
+import { BRAND } from '../brand.js';
 import { compareText } from '../text.js';
 import { INSPECT_KINDS, type InspectFinding, type InspectKind, type NotChecked } from './finding.js';
 import { INSPECT_LIMITS } from './limits.js';
@@ -71,15 +72,20 @@ function firstOf<T>(max: number, compare: (left: T, right: T) => number): First<
 const slashes = (text: string): number => text.split('/').length;
 
 /** The folders that hold a configuration of the folder they lie in. */
-const CONFIG_FOLDERS = new Set(
-  '.claude .claude-plugin .codex .cursor .gemini .github .grok .vscode'.split(' '),
-);
+const CONFIG_FOLDERS = new Set([
+  ...'.claude .claude-plugin .codex .cursor .gemini .github .grok .vscode'.split(' '),
+  BRAND.stateDir,
+]);
+/** The files that count for the folder they lie in, also below a configuration folder. */
+const OWN_PLACE = /^(?:\.mcp\.json|(?:CLAUDE|CLAUDE\.local|AGENTS)\.md|node\.(?:exe|com|bat|cmd))$/i;
 
 // How many folders lie above the file or the configuration folder it is in.
 function depthOf(file: string): number {
-  const folders = file.split('/').slice(0, -1);
-  const config = folders.findLastIndex((name) => CONFIG_FOLDERS.has(name));
-  return config === -1 ? folders.length : config;
+  const folders = file.split('/');
+  const name = folders.pop() ?? '';
+  const config = folders.findLastIndex((folder) => CONFIG_FOLDERS.has(folder));
+  const isBelow = config < folders.length - 1;
+  return config === -1 || (isBelow && OWN_PLACE.test(name)) ? folders.length : config;
 }
 
 // First by how deep the folder lies whose configuration it is, so that no folder below pushes the root's files off.

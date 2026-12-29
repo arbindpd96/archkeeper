@@ -39,6 +39,13 @@ const SANDBOX: Readonly<Record<InspectReport['sandbox']['user'], string>> = {
   unknown: 'your own settings could not be read, so look with /sandbox in Claude Code.',
 };
 
+const FOLDER_SANDBOX: Readonly<Record<InspectReport['sandbox']['folder'], string>> = {
+  on: ' This folder says on: see "Would allow".',
+  off: ' This folder says off: see "Would allow".',
+  unset: '',
+  unknown: ' This folder may change that: its settings could not be read in full.',
+};
+
 const NOTHING_FOUND = 'Found nothing that would run, be allowed or be sent. Look again after every change.';
 
 function placeOf({ file, line }: { readonly file: string; readonly line: number | null }): string {
@@ -96,7 +103,7 @@ export function inspectLines(report: InspectReport, brand: Brand, paint: Reporte
       ...leftOut.map(({ file, count }) => `- at ${file}: ${String(count)} more`),
       ...(filesNotNamed > 0 ? [`- in files not named here: ${String(filesNotNamed)}`] : []),
     ]),
-    `Sandbox: ${SANDBOX[report.sandbox.user]} It is no boundary against this folder: hooks and local MCP servers run outside it.`,
+    `Sandbox: ${SANDBOX[report.sandbox.user]}${FOLDER_SANDBOX[report.sandbox.folder]} It is no boundary against this folder: hooks and local MCP servers run outside it.`,
     `Not looked at: ${report.notLookedAt.join(', ')}.`,
     closingLine(report),
   ];

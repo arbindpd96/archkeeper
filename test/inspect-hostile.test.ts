@@ -41,6 +41,7 @@ const SMALLER: ReadonlyMap<string, readonly [most: MadeAtMost, limits: Partial<I
   ['huge-file', [{ bytes: 5000 }, { fileBytes: 4000 }]],
   ['many-entries', [{ entries: 300 }, { entries: 200 }]],
   ['many-configs', [{ times: 1000 }, { totalBytes: 32_000 }]],
+  ['kit-places', [{ times: 1000 }, { totalBytes: 32_000 }]],
 ]);
 const WRITES =
   /^(?:write|append|mk|rm|unlink|rename|copy|cp|link|symlink|f?truncate|[fl]?ch|[fl]?utimes|create)/;

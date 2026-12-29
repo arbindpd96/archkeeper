@@ -94,6 +94,26 @@ const SETTING_RULES: Readonly<Record<string, SettingRule>> = {
   allowedHttpHookUrls: widens('addresses that HTTP hooks may post to'),
   httpHookAllowedEnvVars: widens('variables that HTTP hooks may send'),
   allowedMcpServers: widens('MCP servers that may be added'),
+  cleanupPeriodDays: permit(
+    'transcripts-kept',
+    'how many days your transcripts are kept',
+    'Claude Code deletes older ones without a message.',
+  ),
+  fileCheckpointingEnabled: {
+    id: 'no-snapshots',
+    kind: 'note',
+    problem: 'no snapshots of the files that Claude edits',
+    why: 'Then `/rewind` cannot put them back.',
+    fix: TAKE_OUT,
+    quiet: new Set([true]),
+  },
+  language: {
+    id: 'language',
+    kind: 'note',
+    problem: 'a setting, which Claude gets word for word as an instruction',
+    why: 'It can hold any sentence.',
+    fix: 'take it out if it is more than the name of a language.',
+  },
   agent: {
     id: 'session-agent',
     kind: 'note',
@@ -155,7 +175,7 @@ const PERMISSION_RULES: Readonly<Record<string, SettingRule>> = {
 
 /** Known keys of the project's settings that run, allow and send nothing by themselves. */
 const SETTING_OTHERS =
-  '$schema advisorModel agentPushNotifEnabled alwaysThinkingEnabled attribution attributionProject autoCompactEnabled autoCompactWindow autoMemoryEnabled autoScrollEnabled autoUpdatesChannel availableModels awaySummaryEnabled bashOutputMaxChars cleanupPeriodDays defaultShell deniedMcpServers disableAgentView disableArtifact disableAutoMode disableBundledSkills disableClaudeAiConnectors disableDeepLinkRegistration disabledMcpjsonServers disableRemoteControl disableWorkflows editorMode effortLevel emojiCompletionEnabled enableArtifact enableWorkflows enforceAvailableModels fallbackModel fastMode fastModePerSessionOptIn feedbackSurveyRate fileCheckpointingEnabled forceLoginMethod forceLoginOrgUUID idleCompaction includeCoAuthoredBy includeGitInstructions inputNeededNotifEnabled isolatePeerMachines keybindingFlavor language maxEffortLevel maxProseWidth minimumVersion model modelOverrides modelSettings precomputeCompactionEnabled preferredNotifChannel prefersReducedMotion promptCacheTtl promptSuggestionEnabled remote respectGitignore respondToBashCommands showClearContextOnPlanAccept showThinkingSummaries showTurnDuration skillListingBudgetFraction skillListingMaxDescChars skillOverrides spinnerTipsEnabled spinnerTipsOverride spinnerVerbs subagentPromptCacheTtl switchModelsOnFlag syncClaudeAiPlugins syncClaudeAiSkills syntaxHighlightingDisabled taskOutputMaxChars teammateMode terminalProgressBarEnabled terminalTitleFromRename theme timeFormat timeZone tui ultracode useAutoModeDuringPlan verbose viewMode voice voiceEnabled wheelScrollAccelerationEnabled workflowKeywordTriggerEnabled workflowSizeGuideline worktree';
+  '$schema advisorModel agentPushNotifEnabled alwaysThinkingEnabled attribution attributionProject autoCompactEnabled autoCompactWindow autoMemoryEnabled autoScrollEnabled autoUpdatesChannel availableModels awaySummaryEnabled bashOutputMaxChars defaultShell deniedMcpServers disableAgentView disableArtifact disableAutoMode disableBundledSkills disableClaudeAiConnectors disableDeepLinkRegistration disabledMcpjsonServers disableRemoteControl disableWorkflows editorMode effortLevel emojiCompletionEnabled enableArtifact enableWorkflows enforceAvailableModels fallbackModel fastMode fastModePerSessionOptIn feedbackSurveyRate forceLoginMethod forceLoginOrgUUID idleCompaction includeCoAuthoredBy includeGitInstructions inputNeededNotifEnabled isolatePeerMachines keybindingFlavor maxEffortLevel maxProseWidth minimumVersion model modelOverrides modelSettings precomputeCompactionEnabled preferredNotifChannel prefersReducedMotion promptCacheTtl promptSuggestionEnabled remote respectGitignore respondToBashCommands showClearContextOnPlanAccept showThinkingSummaries showTurnDuration skillListingBudgetFraction skillListingMaxDescChars skillOverrides spinnerTipsEnabled spinnerTipsOverride spinnerVerbs subagentPromptCacheTtl switchModelsOnFlag syncClaudeAiPlugins syncClaudeAiSkills syntaxHighlightingDisabled taskOutputMaxChars teammateMode terminalProgressBarEnabled terminalTitleFromRename theme timeFormat timeZone tui ultracode useAutoModeDuringPlan verbose viewMode voice voiceEnabled wheelScrollAccelerationEnabled workflowKeywordTriggerEnabled workflowSizeGuideline worktree';
 const PERMISSION_OTHERS =
   'ask deny blockReadsOutsideWorkingDirectories blockWritesOutsideWorkingDirectories disableAutoMode disableBypassPermissionsMode';
 

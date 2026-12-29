@@ -51,16 +51,16 @@ INS-2 owns the loader and may add to this vocabulary. A recipe stays data. Where
 
 ## Rule by rule
 
-| Rule | Recipes                                                                        |
-| ---- | ------------------------------------------------------------------------------ |
-| R1   | `planted-programs`                                                             |
-| R3   | `link-out`, `link-inside`, `folded-git`, `pipe`                                |
-| R4   | `deep-json`, `huge-file`, `deep-tree`, `many-entries`, `many-configs`          |
-| R5   | `two-readers`, `unknown-keys`, `not-text`, `dangling-link`, `with-comments`    |
-| R6   | `seeded`, `nested-config`, `other-agents`, `folded-names`, `skill-corners`     |
-| R7   | `kit-lookalike`, `kit-below`, `kit-config`                                     |
-| R8   | `escapes`, `forged-lines`, `flood`, `many-below`, `secrets`, `speaks-to-agent` |
-| R10  | `nothing-found`, `hidden-text`                                                 |
+| Rule | Recipes                                                                                          |
+| ---- | ------------------------------------------------------------------------------------------------ |
+| R1   | `planted-programs`                                                                               |
+| R3   | `link-out`, `link-inside`, `folded-git`, `pipe`                                                  |
+| R4   | `deep-json`, `huge-file`, `deep-tree`, `many-entries`, `many-configs`, `kit-places`              |
+| R5   | `two-readers`, `unknown-keys`, `not-text`, `dangling-link`, `with-comments`                      |
+| R6   | `seeded`, `nested-config`, `other-agents`, `folded-names`, `skill-corners`                       |
+| R7   | `kit-lookalike`, `kit-below`, `kit-config`, `kit-program`, `kit-unread`                          |
+| R8   | `escapes`, `forged-lines`, `flood`, `many-below`, `many-in-config`, `secrets`, `speaks-to-agent` |
+| R10  | `nothing-found`, `hidden-text`                                                                   |
 
 The suite itself holds the rest, for every recipe:
 

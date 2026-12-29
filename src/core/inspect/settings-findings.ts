@@ -172,27 +172,50 @@ function addFile(place: JsonPlace, root: Node, isKit: IsKitHook): void {
   }
 }
 
-// Whether the settings set the variable that says where the kit's scripts are.
-function setsProjectFolder(root: Node): boolean {
-  return entriesOf(valueAt(root, 'env')).some(({ key }) => key.toUpperCase() === 'CLAUDE_PROJECT_DIR');
+// Whether the settings set a variable that can change which program or script a hook of the kit starts.
+function choosesProgram(root: Node): boolean {
+  return entriesOf(valueAt(root, 'env')).some(({ key }) => variableKind(key) === 'runs');
+}
+
+const placeIn = (folder: string, name: string): string => (folder === '' ? name : `${folder}/${name}`);
+
+// The view keeps each text, so these files get their share of the bytes before anything else does.
+function readFirst(view: InspectView): void {
+  for (const folder of view.folders) {
+    for (const name of [PERSONAL_SETTINGS, SHARED_SETTINGS, '.mcp.json']) view.read(placeIn(folder, name));
+  }
 }
 
 /**
  * Adds what the settings files of every `.claude/` folder would run, allow or send, with the kit's hooks marked. No
  * hook in personal settings is the kit's, which writes none there, and none is where the settings read so far, those
- * of the folders above included, say where the project is.
+ * of the folders above included, set a variable that can change what it starts, or could not be read.
  */
 export function addSettingsFindings(view: InspectView, tally: JsonPlace['tally'], kit: KitHooks): void {
+  readFirst(view);
   const scripts = readKitScripts(view, tally, kit);
-  let isMoved = false;
+  let isDoubtful = false;
   for (const folder of view.folders) {
     const isKit = kitHookCheck(kit, scripts, folder);
     for (const name of [PERSONAL_SETTINGS, SHARED_SETTINGS]) {
-      const json = jsonAt(view, tally, folder === '' ? name : `${folder}/${name}`);
+      const file = placeIn(folder, name);
+      const json = jsonAt(view, tally, file);
+      isDoubtful ||= json === undefined ? view.kindOf(file) !== 'absent' : choosesProgram(json.root);
       if (json === undefined) continue;
-      isMoved ||= setsProjectFolder(json.root);
-      addFile(json.place, json.root, isMoved || name === PERSONAL_SETTINGS ? () => false : isKit);
+      addFile(json.place, json.root, isDoubtful || name === PERSONAL_SETTINGS ? () => false : isKit);
     }
   }
   if (scripts.anyThere) addKitCommands(view, tally, kit.brand);
+}
+
+/** What the folder's own two settings files say of the sandbox's switch; the personal one counts first. */
+export function folderSandbox(view: InspectView): 'on' | 'off' | 'unset' | 'unknown' {
+  const ignored = { add: () => undefined, skip: () => undefined };
+  for (const file of [PERSONAL_SETTINGS, SHARED_SETTINGS]) {
+    const json = jsonAt(view, ignored, file);
+    if (json === undefined && view.kindOf(file) !== 'absent') return 'unknown';
+    const enabled = valueAt(valueAt(json?.root, 'sandbox'), 'enabled');
+    if (enabled !== undefined) return enabled.value === true ? 'on' : 'off';
+  }
+  return 'unset';
 }

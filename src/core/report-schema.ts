@@ -180,6 +180,10 @@ const inspect = z.strictObject({
   complete: described(z.boolean(), 'False when something in the folder was not checked.'),
   sandbox: z.strictObject({
     user: described(z.enum(['on', 'off', 'unknown']), "What the user's own settings say of the sandbox."),
+    folder: described(
+      z.enum(['on', 'off', 'unset', 'unknown']),
+      "What the folder's own two settings files say of it; unknown when one could not be read.",
+    ),
   }),
   counts: described(
     z.strictObject({

@@ -44,14 +44,14 @@ describe('the caps of inspectView (ADR-0020, R4)', () => {
     expect(view.notChecked()).toEqual([{ file: 'b/.mcp.json', reason: 'file-too-large' }]);
   });
 
-  it('adds up the bytes of every read, so many links to one file do not pass the cap', () => {
+  it('adds up the bytes of every path, and keeps what it has read', () => {
     const root = realTemp({ 'a/.mcp.json': '1234', 'b/.mcp.json': '1234', 'c/.mcp.json': '12' });
     const view = inspectView(root, lowered({ totalBytes: 6 }));
     expect(view.read('a/.mcp.json').kind).toBe('text');
-    expect(view.read('a/.mcp.json').kind).toBe('unchecked');
     expect(view.read('b/.mcp.json').kind).toBe('unchecked');
+    expect(view.read('a/.mcp.json').kind).toBe('text');
     expect(view.read('c/.mcp.json').kind).toBe('text');
-    expect(view.notChecked().map(({ reason }) => reason)).toEqual(['too-many-bytes', 'too-many-bytes']);
+    expect(view.notChecked()).toEqual([{ file: 'b/.mcp.json', reason: 'too-many-bytes' }]);
   });
 
   it('walks exactly the capped number of entries as a complete walk', () => {
@@ -267,14 +267,16 @@ describe.skipIf(!canSymlink())('links in inspectView (ADR-0020, R3)', () => {
   });
 
   it('gives no text through a folder swapped for a link between two reads', () => {
-    const outside = realTemp({ 'settings.json': '[]' });
-    const root = realTemp({ [SETTINGS]: '{}' });
+    const local = '.claude/settings.local.json';
+    const outside = realTemp({ 'settings.json': '[]', 'settings.local.json': '[]' });
+    const root = realTemp({ [SETTINGS]: '{}', [local]: '{}' });
     const view = inspectView(root);
     expect(view.read(SETTINGS).kind).toBe('text');
     fs.renameSync(path.join(root, '.claude'), path.join(root, 'aside'));
     fs.symlinkSync(outside, path.join(root, '.claude'));
-    expect(view.read(SETTINGS)).toEqual({ kind: 'unchecked' });
-    expect(view.notChecked()).toEqual([{ file: SETTINGS, reason: 'changed' }]);
+    expect(view.read(SETTINGS)).toEqual({ kind: 'text', text: '{}' });
+    expect(view.read(local)).toEqual({ kind: 'unchecked' });
+    expect(view.notChecked()).toEqual([{ file: local, reason: 'changed' }]);
   });
 
   it('gives no text through a folder swapped for a link after the lookup', () => {

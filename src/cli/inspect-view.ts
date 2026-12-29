@@ -7,7 +7,7 @@ import { isInside, realOrUndefined } from '../hooks/runtime/project.js';
 import { stillAt } from './doctor-view.js';
 import { inspectLookup } from './inspect-lookup.js';
 import { entriesBelow, type EntryBudget, skipped, type WalkContext, walkFolders } from './inspect-walk.js';
-import { readFileBytes, STRICT_UTF8 } from './project-files.js';
+import { lstatOrUndefined, readFileBytes, STRICT_UTF8 } from './project-files.js';
 
 /** A file that Windows can start as `node`. */
 const NODE_PROGRAM = /(?:^|\/)node\.(?:exe|com|bat|cmd)$/i;
@@ -43,6 +43,16 @@ function cappedReader({ root, limits }: WalkContext): (found: string) => FileTex
   };
 }
 
+// By the path asked for, not by the file it leads to: each of many links to one file counts towards the cap.
+function readOnce(open: InspectView['read']): InspectView['read'] {
+  const kept = new Map<string, InspectRead>();
+  return (file) => {
+    const answer = kept.get(file) ?? open(file);
+    if (answer.kind !== 'absent') kept.set(file, answer);
+    return answer;
+  };
+}
+
 /**
  * The folder at the real path `root` as `inspect` reads it (ADR-0020, R1 to R6): it starts no program, opens no
  * connection, writes nothing and opens only regular files inside `root`, each of them and all together up to a cap.
@@ -62,7 +72,7 @@ export function inspectView(root: string, limits: InspectLimits = INSPECT_LIMITS
   const folders = walkFolders(context, (file) => {
     if (NODE_PROGRAM.test(file)) nodePrograms.push(file);
   });
-  const read = (file: string): InspectRead => {
+  const open = (file: string): InspectRead => {
     const found = context.locate(file);
     if (found.kind === 'missing') return { kind: 'absent' };
     if (skipped(context, file, found)) return { kind: 'unchecked' };
@@ -74,16 +84,17 @@ export function inspectView(root: string, limits: InspectLimits = INSPECT_LIMITS
   return {
     folders,
     nodePrograms,
-    read,
+    read: readOnce(open),
     kindOf: (file) => {
       const found = context.locate(file);
       if (found.kind === 'missing') return 'absent';
       if (skipped(context, file, found)) return 'unchecked';
       return found.kind === 'folder' ? 'folder' : 'file';
     },
-    isPlainFile: (file) => {
+    isPlainFile: (file, size) => {
       const found = context.locate(file);
-      return found.kind === 'file' && found.real === path.join(root, file);
+      if (found.kind !== 'file' || found.real !== path.join(root, file)) return false;
+      return lstatOrUndefined(found.real)?.size === size;
     },
     below: (folder, directly) => entriesBelow(context, folder, budget, directly),
     notChecked: () =>

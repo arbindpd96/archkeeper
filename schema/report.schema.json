@@ -657,10 +657,21 @@
                 "unknown"
               ],
               "description": "What the user's own settings say of the sandbox."
+            },
+            "folder": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off",
+                "unset",
+                "unknown"
+              ],
+              "description": "What the folder's own two settings files say of it; unknown when one could not be read."
             }
           },
           "required": [
-            "user"
+            "user",
+            "folder"
           ],
           "additionalProperties": false
         },

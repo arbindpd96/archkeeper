@@ -109,6 +109,26 @@ describe('what inspect says of the sandbox', () => {
     expect(stdout).not.toContain('a-private-value');
   });
 
+  const LOCAL = '.claude/settings.local.json';
+  const switched = (enabled: boolean): string => JSON.stringify({ sandbox: { enabled } });
+
+  it.each([
+    ['off', 'says off', { [SETTINGS]: switched(false) }],
+    ['on', 'says on', { [LOCAL]: switched(true), [SETTINGS]: switched(false) }],
+    ['unknown', 'could not be read in full', { [LOCAL]: '{', [SETTINGS]: switched(true) }],
+  ])('names the folder’s own switch: %s', async (folder, words, files) => {
+    const home = realTemp({ [SETTINGS]: switched(true) });
+    const root = realTemp(files);
+    expect(await reportOf(root, { home })).toMatchObject({ sandbox: { user: 'on', folder } });
+    expect((await runInspect([root], { home })).stdout).toMatch(new RegExp(`^Sandbox: .*${words}`, 'm'));
+  });
+
+  it('says nothing of a folder without a switch', async () => {
+    const root = realTemp({ [SETTINGS]: '{ "sandbox": {} }' });
+    expect(await reportOf(root)).toMatchObject({ sandbox: { folder: 'unset' } });
+    expect((await runInspect([root])).stdout).not.toContain('This folder');
+  });
+
   it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
     'is unknown when they cannot be read',
     async () => {

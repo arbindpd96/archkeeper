@@ -13,6 +13,7 @@ interface KitScript {
   /** Where the kit installs the script, relative to the folder that holds `.claude/`. */
   readonly path: string;
   readonly bytes: string;
+  readonly size: number;
 }
 
 /** What this version of the kit registers and installs; nothing in it comes from the inspected folder. */
@@ -40,15 +41,15 @@ const OTHER_SCRIPT: Words = {
   id: 'other-kit-script',
   kind: 'runs',
   problem: "a script in the place of one of the kit's, and not this version's",
-  why: "A hook that looks like the kit's can start it, also from the settings of another folder.",
-  fix: 'read it, or compare it with a fresh install.',
+  why: "Another version of the kit writes others. A hook that looks like the kit's can start them, from any folder.",
+  fix: 'read them, or compare them with a fresh install.',
 };
 const NODE_PROGRAM: Words = {
   id: 'node-program',
   kind: 'runs',
   problem: 'a file that Windows can start as `node`',
-  why: "A program started in its folder may take it for your own `node`, the kit's hooks included.",
-  fix: 'delete it unless you know why it is there.',
+  why: "An npm package can bring one. Programs started in its folder, the kit's hooks too, may use it as `node`.",
+  fix: 'find out which package it belongs to, and delete it if there is none.',
 };
 const COMMAND = {
   problem: "a command that the kit's own hook takes from this file",
@@ -67,7 +68,9 @@ export function kitHooksOf(modules: Iterable<KitModule>, brand: Brand): KitHooks
       const group = parseTree(JSON.stringify(hookGroup(hook, brand)));
       const source = sources.get(hook.script);
       if (group === undefined || source === undefined) continue;
-      const script = { path: hookScriptPath(hook.script, brand), bytes: asLfText(source) };
+      const bytes = asLfText(source);
+      const size = new TextEncoder().encode(bytes).length;
+      const script = { path: hookScriptPath(hook.script, brand), bytes, size };
       scripts.set(`${hook.event} ${entryHash(group)}`, script);
     }
   }
@@ -80,29 +83,42 @@ function addFile(tally: JsonPlace['tally'], file: string, words: Words): void {
   tally.add({ ...words, file, line: null, kit: false });
 }
 
-function isOwnScript(view: InspectView, file: string, bytes: string): boolean {
-  const read = view.isPlainFile(file) ? view.read(file) : undefined;
+// A file of another size is another file, and is not opened.
+function isOwnScript(view: InspectView, file: string, { bytes, size }: KitScript): boolean {
+  const read = view.isPlainFile(file, size) ? view.read(file) : undefined;
   return read?.kind === 'text' && read.text === bytes;
 }
 
+// Every script of another version of the kit differs, so more than one in a folder are one finding.
+function addOtherScripts(tally: JsonPlace['tally'], folder: string, files: readonly string[]): void {
+  const [file] = files;
+  if (file === undefined) return;
+  const problem = `${String(files.length)} scripts in the place of the kit's, and not this version's`;
+  if (files.length === 1) addFile(tally, file, OTHER_SCRIPT);
+  else addFile(tally, folder, { ...OTHER_SCRIPT, problem });
+}
+
 /**
- * Looks at the place of each of the kit's scripts in every folder, once, and adds each script there that is not this
+ * Looks at the place of each of the kit's scripts in every folder, once, and adds those there that are not this
  * version's: a regular file behind no link, with the same bytes. A session may start in any of the folders.
  */
 export function readKitScripts(view: InspectView, tally: JsonPlace['tally'], kit: KitHooks): KitScripts {
-  const bytesOf = new Map([...kit.scripts.values()].map(({ path, bytes }) => [path, bytes]));
+  const byPath = new Map([...kit.scripts.values()].map((script) => [script.path, script]));
   const own = new Set<string>();
   const doubted = new Set<string>();
   for (const prefix of view.folders.map(prefixOf)) {
-    if (view.kindOf(prefix + kit.brand.hookDir) === 'absent') continue;
-    for (const [path, bytes] of bytesOf) {
+    const folder = prefix + kit.brand.hookDir;
+    if (view.kindOf(folder) === 'absent') continue;
+    const others: string[] = [];
+    for (const [path, script] of byPath) {
       const file = prefix + path;
       const kind = view.kindOf(file);
       if (kind === 'absent') continue;
-      if (isOwnScript(view, file, bytes)) own.add(file);
+      if (isOwnScript(view, file, script)) own.add(file);
       else doubted.add(path);
-      if (kind !== 'unchecked' && !own.has(file)) addFile(tally, file, OTHER_SCRIPT);
+      if (kind !== 'unchecked' && !own.has(file)) others.push(file);
     }
+    addOtherScripts(tally, folder, others);
   }
   for (const file of view.nodePrograms) addFile(tally, file, NODE_PROGRAM);
   return { own, doubted, anyThere: own.size + doubted.size > 0, nodeIsClear: view.nodePrograms.length === 0 };
