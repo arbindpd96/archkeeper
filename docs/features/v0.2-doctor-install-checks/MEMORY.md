@@ -1,0 +1,41 @@
+# Feature: v0.2-doctor-install-checks
+
+Status: in progress | Branch: feat/v0.2-doctor-install-checks (stacked on feat/v0.2-doctor-score, #152)
+
+## Goal
+
+A project with the kit gets the same checks of its memory files as one without it, so that installing the kit never raises a score by checking less. The owner still has to agree, so this is a draft of its own that can be left out.
+
+## Decisions (never undo without asking)
+
+- 2026-12-29: `auditFindings` checks the memory files of both kinds of project, and `memoryFindings` is gone from `src/`. Why: one list of checks cannot drift apart. An install only adds the fix for text the kit wrote.
+- 2026-12-29: the tests of MEM-01 to MEM-19 keep a `memoryFindings` of their own in `test/doctor-projects.ts`, made of the same parts. Why: a test of one check should not list the findings of the others.
+- 2026-12-29: no exception for the kit's files. A fresh install of each preset on each example gives only the estimate MEM-13, so no text of the kit had to change.
+- 2026-12-29: one check changed. MEM-37 took the marker of a kit block for more text, so installing the kit hid the note on a user's line right above a block, and the kit's last words could hide one right below. A kit block now ends what stands around it (`sectionsOf` in `heuristics/paragraphs.ts`).
+
+## Done
+
+- [x] The wiring, the change to MEM-37, `docs/doctor.md` and the changeset.
+- [x] `test/doctor-install-memory.test.ts`: four projects by three presets, each fresh, and each with six problems and five files before init, after it, and with the kit's folders taken away again. All three give the same score and the same findings.
+- [x] Size: 251.2 to 251.4 kB, of 1 kB allowed. `doctor` takes 1.0 s on an installed example and 0.23 s on this repository.
+
+## Next step
+
+Read the CI of the draft PR and wait for the owner's answer. After #152 is on `main`: point the PR at `main`, merge `main`, make the shared-file edits below and run the full check.
+
+## Shared-file edits
+
+For the merge slot's last commit:
+
+- `docs/architecture.md`: the row of `memory-checks.ts` names `memoryDrafts` and `settledFindings`, not `memoryFindings`. The row of `audit-checks.ts`: `auditFindings(view, project)`, every check of the memory files, with and without the kit.
+- `docs/decisions.md`: both kinds of project get the same checks of their memory files.
+
+## Gotchas / don't try again
+
+- In an install, an import of a private file was the note MEM-19 and is now the warning MEM-21, and MEM-25 replaces the MEM-19 on `claudeMdExcludes`, as in the audit. A project with such a line can now fail `doctor --strict`.
+- init puts text above the user's in CLAUDE.md, so the same finding has another line after it.
+- `test/doctor-hostile.test.ts` writes 3,000 files in one test. On a busy machine that took 33 s and once ran past its time limit; alone it takes about 6 s.
+
+## Open questions
+
+- For the owner: should installs get these checks? Recommended: yes, together with the score.
