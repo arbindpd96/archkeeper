@@ -102,10 +102,44 @@ describe('the CI passed gate', () => {
 
   it.each([
     ['push', 'when-available'],
+    ['push', 'draft'],
     ['pull_request', ''],
     ['pull_request', 'unheard-of'],
   ])('fails without macOS on the event %s with the mode "%s"', (event, mode) => {
     expect(gate(event, mode, skipped(['macos'])).stdout).toContain('FAIL macos: skipped\n');
+  });
+
+  it('never passes a draft, and says in one line what to do', () => {
+    for (const results of [skipped(['macos', 'macos-wait']), {}]) {
+      const { status, stdout } = gate('pull_request', 'draft', results);
+      expect(status).toBe(1);
+      expect(stdout).not.toContain('FAIL');
+      expect(stdout.match(/^::error .*$/gm)).toEqual([
+        '::error title=This is a draft::This pull request is a draft, so no macOS tests ran. Mark it as ready for review to run them.',
+      ]);
+    }
+  });
+
+  it('still names the job that failed on a draft', () => {
+    const { status, stdout } = gate('pull_request', 'draft', {
+      ...skipped(['macos', 'macos-wait']),
+      quality: 'failure',
+    });
+    expect(status).toBe(1);
+    expect(stdout).toContain('FAIL quality: failure\n');
+    expect(stdout.match(/^::error /gm)).toHaveLength(2);
+  });
+
+  it.each(RUNS)('says nothing of a draft on $run', ({ event, mode, skips }) => {
+    expect(gate(event, mode, skipped(skips)).stdout).not.toContain('draft');
+  });
+});
+
+describe('a draft marked as ready for review', () => {
+  it('starts a new run, as a new, changed or reopened pull request does', () => {
+    expect(readWorkflow('ci.yml')).toContain(
+      '\n  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n',
+    );
   });
 });
 
@@ -119,6 +153,7 @@ describe('the macOS mode', () => {
         id: mode
         env:
           HEAD_SHA: \${{ github.event.pull_request.head.sha }}
+          PR_DRAFT: \${{ github.event.pull_request.draft }}
         run: node scripts/macos-mode.mjs origin/main "$HEAD_SHA"
 `);
     expect(job.match(/\brun:/g)).toHaveLength(1);
@@ -144,6 +179,15 @@ describe('the macOS jobs', () => {
     expect(JOBS.get('macos-when-available')).toContain(MACOS_CALL);
     expect(jobsOf(NIGHTLY).get('macos')).toContain(MACOS_CALL);
     expect(jobsOf(readWorkflow('release.yml')).get('macos')).toContain(MACOS_CALL);
+  });
+
+  it.each([
+    ['macos', 'required'],
+    ['macos-when-available', 'when-available'],
+    ['macos-wait', 'when-available'],
+  ])('run in one mode only, so none does on a draft: %s', (job, mode) => {
+    const conditions = JOBS.get(job)?.match(/^ {4}if: .*$/gm);
+    expect(conditions).toEqual([`    if: needs.macos-mode.outputs.mode == '${mode}'`]);
   });
 
   it('are the jobs of platforms.yml that macos-rules.mjs names', () => {
