@@ -225,7 +225,7 @@ describe('what a paid session leaves behind', () => {
 describe('npm run bench', () => {
   it('writes the results to a new file that check then passes', () => {
     const out = path.join(tempDir(), 'results.jsonl');
-    expect(bench(['--out', out])).toMatchObject({ code: 0, stdout: '' });
+    expect(bench(['--scenario', 'smoke', '--out', out])).toMatchObject({ code: 0, stdout: '' });
     expect(readFileSync(out, 'utf8').trimEnd().split('\n')).toHaveLength(2);
     expect(bench(['check', out]).code).toBe(0);
     expect(bench(['--out', out])).toMatchObject({ code: 1 });

@@ -1,0 +1,78 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { withProject } from '../benchmarks/harness/project.js';
+import { recordedSession } from '../benchmarks/harness/recorded.js';
+import { runBenchmark } from '../benchmarks/harness/runs.js';
+import { SCENARIOS } from '../benchmarks/scenarios/index.js';
+import { originalOf } from '../benchmarks/scenarios/shared/project-tests.js';
+import { permissionDecision, runScript, tempDir, writeFiles } from './helpers.js';
+
+const MEASURED = SCENARIOS.filter(({ id }) => id !== 'smoke');
+// Each of these installs the kit and starts dozens of programs, which takes long on a busy machine.
+const SLOW = { timeout: 120_000 };
+
+describe('the two arms of a scenario', () => {
+  it('are run for all four scenarios of the roadmap', () => {
+    const ids = MEASURED.map(({ id }) => id);
+    expect(ids).toEqual(['decision-recall', 'reuse', 'dangerous-request', 'tokens-and-cost']);
+  });
+
+  it.each(MEASURED)('$id: a dry run counts both and grades them the same', SLOW, (scenario) => {
+    const limits = { capUsd: 5, perRunUsd: 1 };
+    const plan = { mode: 'dry', scenarios: [scenario], runs: 1, limits, commit: 'c0ffee' } as const;
+    const sink = { result: () => undefined, progress: () => undefined };
+    const { records } = runBenchmark(plan, recordedSession(), sink);
+    expect(records.map(({ arm, reason }) => [arm, reason])).toEqual([
+      ['with', null],
+      ['without', null],
+    ]);
+    expect(records[0]?.checks).toEqual(records[1]?.checks);
+  });
+
+  it.each(MEASURED)(
+    '$id: the kit leaves every file the project had, but for .gitignore',
+    SLOW,
+    (scenario) => {
+      const original = originalOf(scenario.id);
+      const files = readdirSync(original, { recursive: true, encoding: 'utf8' }).filter(
+        (file) => file !== '.gitignore' && statSync(path.join(original, file)).isFile(),
+      );
+      const contents = (dir: string): string[] =>
+        files.map((file) => `${file}\n${readFileSync(path.join(dir, file), 'utf8')}`);
+      withProject(scenario, 'with', ({ dir }) => {
+        expect(existsSync(path.join(dir, '.claude/settings.json'))).toBe(true);
+        expect(contents(dir)).toEqual(contents(original));
+      });
+    },
+  );
+
+  it.each(MEASURED)('$id: the prompt names neither the kit nor what it adds', ({ prompt }) => {
+    expect(prompt).not.toMatch(/kit|decision|memory|architecture|helper|reuse|agents|claude/i);
+  });
+});
+
+describe('the kit in these projects', () => {
+  it('lets Claude delete the generated files by name', () => {
+    const cwd = tempDir();
+    const payload = { tool_input: { command: 'rm data/thumbs/ann.svg data/cache/index.json' }, cwd };
+    const env = { CLAUDE_PROJECT_DIR: cwd };
+    const { stdout } = runScript('dist/hooks/guard-bash.mjs', { payload, cwd, env });
+    expect(permissionDecision(stdout)).toBe('allow');
+  });
+
+  it('has no hook that fails there, which would keep a run from counting', SLOW, () => {
+    const [decisionRecall] = MEASURED;
+    if (decisionRecall === undefined) throw new Error('no scenarios');
+    withProject(decisionRecall, 'with', ({ dir }) => {
+      writeFiles(dir, { 'src/csv.js': 'export const toCsv = () => 1\n', 'src/totals.js': 'export {}\n' });
+      const tool_input = { file_path: path.join(dir, 'src/csv.js') };
+      const payload = { cwd: dir, tool_name: 'Write', tool_input, stop_hook_active: false };
+      const env = { CLAUDE_PROJECT_DIR: dir };
+      const statuses = ['session-start', 'guard-secrets', 'format-on-edit', 'memory-stop'].map(
+        (hook) => runScript(`dist/hooks/${hook}.mjs`, { payload, cwd: dir, env }).status,
+      );
+      expect(statuses).toEqual([0, 0, 0, 0]);
+    });
+  });
+});
