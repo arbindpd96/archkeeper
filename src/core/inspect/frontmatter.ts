@@ -6,7 +6,10 @@ export interface FrontmatterField {
   readonly key: string;
   /** Counted from 1 in the whole file. */
   readonly line: number;
-  /** The value on the key's own line, without its quotes; empty when there is none or a block of text follows. */
+  /**
+   * The value on the key's own line, without its quotes; a list on that line as it is written. Empty when there is
+   * none or a block of text follows.
+   */
   readonly value: string;
   /** The indented lines below the key as they are; they belong to its value, and nothing here has read them. */
   readonly nested: readonly string[];
@@ -23,7 +26,7 @@ export interface Frontmatter {
   readonly bodyLine: number;
 }
 
-type Style = 'empty' | 'block' | 'quoted' | 'plain';
+type Style = 'empty' | 'block' | 'quoted' | 'list' | 'plain';
 
 interface OpenField extends FrontmatterField {
   readonly style: Style;
@@ -37,6 +40,10 @@ const TAB_INDENT = /^ *\t/;
 /** What gives an unquoted value another meaning in YAML: an indicator at its start, a comment or a key inside. */
 const NOT_PLAIN = /^[{}[\],&*!%@`|>#"']|^[-?](?:\s|$)|:(?:\s|$)|\s#/;
 const KEY_INSIDE = /:(?:\s|$)/;
+const BLOCK = /^[|>][-+]?$/;
+/** A list on one line, of plain words and of quoted ones without an escape: nothing in it can be a key or a comment. */
+const SIMPLE_LIST =
+  /^\[ *(?:(?:"[^"\\]*"|\w(?:[^\s,[\]{}"'#:]|:(?![\s,\]])| (?=[^\s,\]]))*)(?:, *(?=["\w])| *(?=\]$)))*\]$/;
 
 function unread(line: number, problem: string): Unread {
   return {
@@ -49,7 +56,8 @@ function unread(line: number, problem: string): Unread {
 
 function styleOf(raw: string): Style {
   if (raw === '') return 'empty';
-  if (raw === '|' || raw === '>') return 'block';
+  if (BLOCK.test(raw)) return 'block';
+  if (raw.startsWith('[')) return 'list';
   return raw.startsWith('"') || raw.startsWith("'") ? 'quoted' : 'plain';
 }
 
@@ -71,6 +79,7 @@ function singleQuoted(raw: string): string | undefined {
 
 function valueOf(raw: string, style: Style): string | undefined {
   if (style === 'quoted') return raw.startsWith('"') ? doubleQuoted(raw) : singleQuoted(raw);
+  if (style === 'list') return SIMPLE_LIST.test(raw) ? raw : undefined;
   if (style === 'plain') return NOT_PLAIN.test(raw) ? undefined : raw;
   return '';
 }
@@ -78,7 +87,7 @@ function valueOf(raw: string, style: Style): string | undefined {
 function addNested(field: OpenField | undefined, line: string): string | undefined {
   if (TAB_INDENT.test(line)) return 'a line is indented with a tab';
   if (field === undefined) return 'an indented line stands under no key';
-  if (field.style === 'quoted') return 'a line follows a closed quote';
+  if (field.style === 'quoted' || field.style === 'list') return 'a line follows a closed quote or list';
   const isKey = field.style === 'plain' && KEY_INSIDE.test(line);
   if (isKey) return 'a line that looks like a key continues a value';
   field.nested.push(line);

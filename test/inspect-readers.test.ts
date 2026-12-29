@@ -176,11 +176,53 @@ describe('the strict frontmatter reader', () => {
     ['text after a quote', ["a: 'b' c'"]],
     ['an escape that only YAML knows', [String.raw`a: "\x41"`]],
     ['a block with an indent of its own', ['a: |2', '   b']],
-    ...['{b: 1}', '[b]', '&b', '*b', '!b', '%b', '@b', '`b`', ', b', '? b', '- b', '#b'].map(
+    ['a line after a list', ['a: [b]', '  hooks: x']],
+    ['a list that goes on below', ['a: [b,', '  c]']],
+    ...[
+      '[b] [c]',
+      '[b: 1]',
+      '[b:]',
+      '[b:, c]',
+      '["b": 1]',
+      '[{b: 1}]',
+      '[[b]]',
+      '[b #c]',
+      '[&b]',
+      '[*b]',
+    ].map((value): [string, string[]] => [`the list ${value}`, [`a: ${value}`]]),
+    ...[
+      "['b']",
+      String.raw`["\x41"]`,
+      '["b" c]',
+      '[b, ]',
+      '[, b]',
+      '[b',
+      '[b]]',
+      '[- b]',
+      '[? b]',
+      '[!b]',
+    ].map((value): [string, string[]] => [`the list ${value}`, [`a: ${value}`]]),
+    ...['{b: 1}', '&b', '*b', '!b', '%b', '@b', '`b`', ', b', '? b', '- b', '#b'].map(
       (value): [string, string[]] => [`the value ${value}`, [`a: ${value}`]],
     ),
   ])('does not read %s', (_name, lines) => {
     expect(fields(...lines)).toMatchObject({ ok: false, reason: 'two-readers' });
+  });
+
+  it.each([
+    '[]',
+    '[Read]',
+    '[ Read,Glob ]',
+    '["Read", "Grep"]',
+    '[Bash(git add:*), Read]',
+    '["Bash(${CLAUDE_PLUGIN_ROOT}/a.sh:*)"]',
+  ])('gives the list %s as it is written', (list) => {
+    expect(fields(`a: ${list}`, 'b: 1')).toMatchObject({ ok: true, fields: [{ value: list }, { key: 'b' }] });
+  });
+
+  it.each(['|-', '>-', '|+', '>+'])('reads a block of text that starts with %s', (start) => {
+    const nested = ['  hooks: x'];
+    expect(fields(`a: ${start}`, ...nested)).toMatchObject({ ok: true, fields: [{ value: '', nested }] });
   });
 
   it('says so when the frontmatter never ends', () => {
@@ -216,6 +258,9 @@ describe('a text of 1 MB', () => {
     ['blank lines', `a: b\n${fill('\n')}`],
     ['nested lines', `a:\n${fill('  b\n')}`],
     ['spaces before a tab', `a:\n${fill(' ')}x`],
+    ['a list that never closes', `a: [${fill('b, ')}`],
+    ['spaces in a list', `a: [b${fill(' ')}`],
+    ['open quotes in a list', `a: ["${fill('", "')}`],
   ])('of frontmatter is read quickly: %s', (_name, text) => {
     const start = performance.now();
     fields(text);
