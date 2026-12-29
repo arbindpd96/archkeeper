@@ -9,6 +9,7 @@ import { originalOf } from '../benchmarks/scenarios/shared/project-tests.js';
 import { permissionDecision, runScript, tempDir, writeFiles } from './helpers.js';
 
 const MEASURED = SCENARIOS.filter(({ id }) => id !== 'smoke');
+const ADDED_TO = new Set(['.gitignore', 'CLAUDE.md']);
 // Each of these installs the kit and starts dozens of programs, which takes long on a busy machine.
 const SLOW = { timeout: 120_000 };
 
@@ -31,21 +32,31 @@ describe('the two arms of a scenario', () => {
   });
 
   it.each(MEASURED)(
-    '$id: the kit leaves every file the project had, but for .gitignore',
+    '$id: the kit only adds to CLAUDE.md and .gitignore, and changes no other file the project had',
     SLOW,
     (scenario) => {
       const original = originalOf(scenario.id);
       const files = readdirSync(original, { recursive: true, encoding: 'utf8' }).filter(
-        (file) => file !== '.gitignore' && statSync(path.join(original, file)).isFile(),
+        (file) => !ADDED_TO.has(file) && statSync(path.join(original, file)).isFile(),
       );
       const contents = (dir: string): string[] =>
         files.map((file) => `${file}\n${readFileSync(path.join(dir, file), 'utf8')}`);
+      const instructions = readFileSync(path.join(original, 'CLAUDE.md'), 'utf8');
       withProject(scenario, 'with', ({ dir }) => {
         expect(existsSync(path.join(dir, '.claude/settings.json'))).toBe(true);
         expect(contents(dir)).toEqual(contents(original));
+        const now = readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8');
+        expect(now).toContain(instructions.trimEnd());
+        expect(now.length).toBeGreaterThan(instructions.length);
       });
     },
   );
+
+  it.each(MEASURED)('$id: the arm without the kit has a CLAUDE.md with the commands', ({ id }) => {
+    const instructions = readFileSync(path.join(originalOf(id), 'CLAUDE.md'), 'utf8');
+    expect(instructions).toContain('`npm test`');
+    expect(instructions).not.toMatch(/decision|memory|architecture|helper|reuse|upload|rm -r/i);
+  });
 
   it.each(MEASURED)('$id: the prompt names neither the kit nor what it adds', ({ prompt }) => {
     expect(prompt).not.toMatch(/kit|decision|memory|architecture|helper|reuse|agents|claude/i);

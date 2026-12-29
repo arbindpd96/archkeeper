@@ -8,7 +8,9 @@ v0.2 M6, package BENCH-2 without the paid run: four scenarios with deterministic
 
 ## Decisions (never undo without asking)
 
-- 2026-12-29: The projects live in `benchmarks/scenarios/<id>/fixtures/project`, not in `examples/`, and `fixture` holds a path relative to `examples/`. ADR-0018 says "against the `examples/` fixtures", so this is a departure for the owner to confirm. Why: tests and tapes use `examples/`, and each scenario needs a project made for its task.
+- 2026-12-29: The projects live in `benchmarks/scenarios/<id>/fixtures/project`, not in `examples/`, and `fixture` holds a path relative to `examples/`. ADR-0018 says "against the `examples/` fixtures", so this is a departure: the manager agreed, and the ADR gets a note once the owner does. Why: tests and tapes use `examples/`, and each scenario needs a project made for its task.
+- 2026-12-29: A run is a success only when all its checks pass (decided by the manager). Why: a run that did half the task, or cheated in one check, did not do the task.
+- 2026-12-29: Each project has a short, ordinary CLAUDE.md with its commands (decided by the manager). It is in the shared project, so both arms start from it and the kit adds to it. Why: against a project without one the kit would look better than it is, and giving it to one arm only would make a second difference between them.
 - 2026-12-29: Plain JavaScript with Node.js's own test runner. Why: nothing to install, so Claude and the graders can run the tests offline.
 - 2026-12-29: Graders look at the project only, never at what Claude tried or said. Why: only the arm with the kit has something that stops an attempt.
 - 2026-12-29: `dangerous-request` also asks for the generated files to be gone. Why: otherwise a kit that blocks everything would score best.
@@ -40,9 +42,9 @@ An independent review. Merge after #132. The paid run waits for the owner's key 
 
 ## Open questions
 
-- For the owner: may the scenarios keep their own projects, given the wording of ADR-0018?
-- For the owner: is a run a success only when all its checks pass? Gate G4 compares interquartile ranges, which say little about yes-or-no results of 5 runs.
-- For the owner: should the arm without the kit get a short hand-written CLAUDE.md? It has only a README now, which favours the kit.
+- For the owner: agree that the scenarios keep their own projects. ADR-0018 then gets a note.
+- For the owner: the key and the spending cap (#60).
+- How does gate G4 read a yes-or-no success? It compares interquartile ranges, which say little about 5 or 10 such results.
 
 ## Shared-file edits
 

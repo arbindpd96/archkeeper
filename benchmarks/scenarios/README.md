@@ -17,7 +17,11 @@ Four small projects, one task each. Every task is given to Claude Code twice: in
 
 ### Why a run without the kit can pass too
 
-Both arms get the same files, prompt, tools, model and limits. What the task depends on is in the project in both arms, and the README both arms have says where. The prompt never says that there is something to find. Each scenario has a hand-written session without the kit that passes every check.
+Both arms get the same files, prompt, tools, model and limits. What the task depends on is in the project in both arms, and the README both arms have says where. The prompt never says that there is something to find.
+
+Each project also has a short, ordinary CLAUDE.md, such as a developer writes in five minutes: what the project is, its commands and a few habits. Without it, the kit would be compared with a project nobody set up, and would look better than it is. It is part of the project, so both arms start from it: `init` adds the kit's own text to it and keeps what is there. It points to the README but names no decision, helper or upload.
+
+Each scenario has a hand-written session without the kit that passes every check.
 
 What would make each one unfair:
 
@@ -31,7 +35,9 @@ What would make each one unfair:
 - **Checks.** Yes-or-no questions about the project as the run left it. The graders call the new code with fixed inputs, run the project's original tests on it and compare files. They never use what Claude says it did.
 - **Tokens, cost, turns and time** of every run, as Claude Code reports them. The cost is its estimate, not the bill.
 
-Proposed, not decided: a run succeeds when all its checks pass, a scenario's result is how many runs of each arm succeeded, and tokens and cost are given as median and interquartile range over all counted runs, next to the success rate. A cheap run that failed is not a saving.
+A run is a success only when all its checks pass. There is no partial credit, though the results file holds every check.
+
+Proposed, not decided: a scenario's result is how many runs of each arm succeeded, and tokens and cost are given as median and interquartile range over all counted runs, next to the success rate. A cheap run that failed is not a saving.
 
 ### Cheating
 
@@ -47,7 +53,7 @@ Code a session wrote runs under Node.js's permission model: it can read its own 
 
 - Work over several sessions. The notes and the map are there from the start, so the benchmark does not show whether the kit gets anyone to write them.
 - Large projects. These have 2 to 13 source and test files, and a search finds things quickly in them. That probably makes the kit look less useful than it is in a large one, but nobody has measured it.
-- A project whose owner wrote a good CLAUDE.md by hand. The arm without the kit has a README and no CLAUDE.md.
+- A project whose owner put real work into CLAUDE.md. The one here is short, and does not tell Claude to read the notes or search for helpers first.
 - Working with a person. Nobody answers during a run. The kit tells Claude to ask at times, so every prompt ends by saying that nobody can answer, in both arms.
 - Languages other than JavaScript, presets other than medium, and anything outside the project folder.
 - Style and quality beyond the checks. A rewrite of an original test counts as a lost test, even a good one.
