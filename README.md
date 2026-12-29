@@ -34,7 +34,7 @@
 
 ## Quick start
 
-You need Claude Code 2.1.277 or later and Node.js 22.17.1+, 24.4.1+ or 26+. archkeeper works on macOS, Linux and Windows, for TypeScript, JavaScript and Python projects.
+You need Claude Code 2.1.277 or later and Node.js 22.17.1+, 24.4.1+ or 26+ on your PATH. Without Node.js the safety guards do not run. archkeeper works on macOS, Linux and Windows, for TypeScript, JavaScript and Python projects.
 
 **1. Set up your project.** Run this in its root folder:
 

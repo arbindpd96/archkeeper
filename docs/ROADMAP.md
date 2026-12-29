@@ -263,19 +263,19 @@ The first contact with existing user files loses nothing.
 
 - [x] feat(cli): `update` with a never-overwrite policy, --check and --restore
 - [x] feat(cli): `uninstall` that restores the pre-init state
-- [ ] feat(cli): `doctor` v0 install and memory-file checks (read-only, offline)
+- [x] feat(cli): `doctor` v0 install and memory-file checks (read-only, offline)
   - The memory-file checks read CLAUDE.md, `.claude/CLAUDE.md`, `CLAUDE.local.md`, AGENTS.md, `.claude/AGENTS.md`, `.claude/rules/**/*.md` and the files they import, through the kit's port of Claude Code's import reader.
   - They report imports that are broken or that Claude Code silently ignores (imports of folders, binary files and private files wait for v0.2 M2), AGENTS.md not reaching Claude, files that are too large to load or miss the target of fewer than 200 lines, paths that no longer exist, and commands or scripts that do not exist (looked up, never run).
   - Each finding gives file:line, what is wrong, why it matters and the exact fix. Only definite defects in memory files are errors (exit 1): what Claude Code certainly loads wrongly, and unresolved git conflicts. The rest are warnings or info. A file `doctor` cannot fully read is reported as not checked.
   - `doctor` writes nothing. A kit block's fix names `update` or `update --restore` (ADR-0014). Neither command undoes the user's edit to a kit block or kit-owned file, such as a kit rule, so a fix there gives the kit's text to put back by hand, or says to delete the block or file and run `update --restore <path>`.
   - A fix to the user's own text is printed for them to apply. Later, the guided-fix skill (v0.2 M2, question F) can apply it once they approve its diff.
-- [ ] test(e2e): packed-tarball lifecycle with a two-version upgrade
+- [x] test(e2e): packed-tarball lifecycle with a two-version upgrade
 - [ ] docs(testing): live acceptance checklist for a real Claude Code session
 
 **M8: Dogfood.** This repo is developed on its own output, and CI keeps it there.
 
 - [ ] chore(dogfood): migrate this repo to the kit-generated setup
-- [ ] ci(dogfood): self-check job keeps this repo on the kit
+- [x] ci(dogfood): self-check job keeps this repo on the kit
 
 **M9: Release 0.1.0 and soft launch.** The first npm release goes out through staged publishing, and early users get a feedback channel.
 
