@@ -12,7 +12,10 @@ The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never c
    npm run version-packages
    unset GITHUB_TOKEN
    npm run dogfood             # this repo's own setup moves to the new version, in the same commit
+   npm run build:plugin        # plugin/ and .claude-plugin/ as well (ADR-0016)
    ```
+
+   Run `build:plugin` after `version-packages`, since the plugin's manifest holds the version. Users who installed the plugin get the new one when that version reaches `main`. The `Claude Code plugin` job fails a release whose plugin differs from the build, and any other pull request that changes these two folders. The plugin's first commit is the first release after v0.3 M1.
 
    `version-packages` applies the changesets to `package.json`, `package-lock.json` and `CHANGELOG.md`. `dogfood` (from v0.1 M8) builds the CLI and runs its `update` here, since the kit's lock and config name its version; the `Dogfood` CI job fails without it. Run it in a normal terminal: it writes in `.claude/`, which Claude Code's sandbox protects. The GitHub changelog looks up each changeset's PR and author, so it needs a token: use a fine-grained personal access token with read-only access to public repositories and no other permission, not your full `gh auth token`. Review `CHANGELOG.md`, commit `chore(release): vX.Y.Z`, and open the PR with the [release template](../.github/PULL_REQUEST_TEMPLATE/release.md) (add `?template=release.md` to the compare URL). Run the [live acceptance](testing/live-acceptance.md) on that commit and tick its list, then merge the PR like any other.
 
