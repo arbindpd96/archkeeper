@@ -9,7 +9,8 @@ const LISTING_BYTES = 64 * BYTES_PER_MB;
 
 /**
  * No config but these lines reaches git, so no hook, filter program, credential helper or submodule can run. Only
- * the one protocol is allowed, and an address that redirects is refused, since the list then names another place.
+ * the one protocol is allowed, and a redirect is refused. GitHub serves a renamed repository under its old address
+ * without one; that is accepted, since the full commit pins the content.
  */
 const settingsFor = (protocol) =>
   [
@@ -28,13 +29,17 @@ const settingsFor = (protocol) =>
     'advice.detachedHead=false',
   ].flatMap((setting) => ['-c', setting]);
 
-/** The environment for a git that never asks for a password, reads no home folder and fetches nothing later. */
+/**
+ * The environment for a git that never asks for a password, reads no home folder and fetches nothing later. The empty
+ * GIT_ASKPASS keeps git from the helper that the user's SSH_ASKPASS names.
+ */
 const gitEnv = (home) => ({
   ...isolatedGitEnv(),
   HOME: home,
   USERPROFILE: home,
   XDG_CONFIG_HOME: home,
   GIT_TERMINAL_PROMPT: '0',
+  GIT_ASKPASS: '',
   GIT_NO_LAZY_FETCH: '1',
   GIT_ATTR_NOSYSTEM: '1',
 });
