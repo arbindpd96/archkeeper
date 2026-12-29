@@ -34,7 +34,7 @@ The `Commit authors` CI job checks every commit in a PR. It fails on a bot autho
 | Brand          | `npm run brand`              | The product slug appears only in `src/core/brand.ts`; `package.json` `name` and `bin` match it                       |
 | Schemas        | `npm run schema:check`       | `schema/*.json` match the zod schemas in `src/core`; `npm run schema` rewrites them                                  |
 | Demo GIFs      | `npm run demos`              | GIFs come from tapes within 2 MB and 20 s (30 s hero or live); each module and command declares a demo or internal   |
-| Tests          | `npm test`                   | Vitest: Linux on Node 22/24/26, macOS + Windows on 24                                                                |
+| Tests          | `npm test`                   | Vitest: Linux on Node 22/24/26, macOS (Intel) + Windows on 24                                                        |
 | Build          | `npm run build`              | tsdown bundle in `dist/`, licenses of inlined code; CI checks that two builds are identical                          |
 | Context budget | `npm run context`            | Each preset's always-on context and the warm `init` time, from the built CLI, stay within `budgets.json`             |
 | Hook latency   | `npm run latency`            | Each built hook's p95 time on its sample payloads, against `budgets.json`; gated on ubuntu CI, reported on every OS  |
@@ -42,7 +42,7 @@ The `Commit authors` CI job checks every commit in a PR. It fails on a bot autho
 | End-to-end     | `npm run e2e`                | The packed tarball from init to uninstall, offline, updating to a synthetic next kit; not in `npm run check`         |
 | Dogfood        | `npm run dogfood`            | CI fails on a pending kit change, a `doctor` error or a kit file edited by hand; the command applies what is pending |
 | Release        | CI only                      | Dry run: release guards (reported), prepare strip, release package checks, `npm stage publish`                       |
-| Install smoke  | CI only                      | The packed tarball installs under a path with a space and runs on ubuntu, macOS and Windows                          |
+| Install smoke  | CI only                      | The packed tarball installs under a path with a space and runs on ubuntu, macOS (Intel) and Windows                  |
 | Node.js gate   | CI only                      | The built bin rejects Node.js 18, 20, 22.17.0 and 23 and runs on 22.17.1                                             |
 | Commits        | commitlint                   | Conventional Commits, no AI attribution trailers                                                                     |
 | Commit authors | CI only                      | No bot or AI-tool authors or co-authors (Dependabot only on its own PRs), no AI attribution                          |

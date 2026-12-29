@@ -116,7 +116,8 @@ describe('the release workflow', () => {
   it('smoke-tests with the registry script on every OS', () => {
     const smoke = WORKFLOW.slice(WORKFLOW.indexOf('\n  smoke:\n'), WORKFLOW.indexOf('\n  github-release:\n'));
     expect(smoke).toContain('run: node scripts/registry-smoke.mjs "$VERSION"\n');
-    for (const os of ['ubuntu', 'macos', 'windows']) expect(smoke).toContain(`os: ${os}-latest`);
+    const systems = [...smoke.matchAll(/^ +- \{ os: ([a-z]+)-[\w.-]+, node: \d+ \}$/gm)].map(([, os]) => os);
+    expect(new Set(systems)).toEqual(new Set(['ubuntu', 'macos', 'windows']));
   });
 
   it('puts no expression inside a run script, where its value would be read as code', () => {
