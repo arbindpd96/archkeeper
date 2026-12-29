@@ -78,7 +78,7 @@ describe('init installs Spec Kit only after a clear yes (ADR-0008, ADR-0018)', (
     ['--with in a script', ['--yes', '--with', 'speckit'], {}],
     ['--json', ['--json', '--yes', '--with', 'speckit'], { interactive: true }],
     ['--yes on a terminal', ['--yes', '--with', 'speckit'], { interactive: true }],
-    ['--dry-run', ['--dry-run', '--install-spec-kit'], {}],
+    ['--dry-run', ['--yes', '--dry-run', '--install-spec-kit'], {}],
     ['--install-spec-kit in a script without --yes', ['--install-spec-kit'], {}],
     ['--install-superpowers', ['--dry-run', '--install-superpowers'], {}],
     ['Ctrl+C at the question', [], { interactive: true, answers: [...CHOSEN, undefined] }],
@@ -261,5 +261,16 @@ describe('the files of Spec Kit are the user’s', () => {
     expect((await runUninstall(dir, ['--yes'], { ...NEXT })).code).toBe(0);
     expect(existsSync(path.join(dir, LOCK))).toBe(false);
     expect(textsOf(dir, FILES)).toEqual(Object.values(FILES));
+  });
+
+  it('leave a second init nothing to do, not even a question', async () => {
+    const dir = app();
+    const { setUp, setup } = fake();
+    await runInit(dir, ['--yes', '--install-spec-kit'], setup);
+    const again = await runInit(dir, [], { ...setup, interactive: true });
+    expect([again.code, again.asked]).toEqual([0, []]);
+    expect(again.stdout).toContain('Nothing to change: the project already matches the plan.');
+    expect(again.stdout).not.toContain('Spec Kit');
+    expect(setUp).toHaveBeenCalledTimes(1);
   });
 });

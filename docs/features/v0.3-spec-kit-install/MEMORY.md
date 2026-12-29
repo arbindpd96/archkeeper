@@ -32,6 +32,8 @@ v0.3 milestone M3, COMPOSE-2: `init` offers to install Spec Kit and does it only
 
 - [x] The question, the flag, the install, the second question, INS-15, tests, the live tape, the docs pages and the changeset.
 
+- [x] 11 guards switched off in two copies, six and five at a time, each caught by a test of its own. Tarball 289.3 kB, up 2.2 kB.
+
 ## Next step
 
 The independent security review. Then the maintainer records `compose.gif` in a throwaway VM.
