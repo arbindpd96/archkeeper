@@ -4,6 +4,7 @@ import { withoutImportedBlocks } from '../src/core/import-blocks.js';
 import { locatedImports } from '../src/core/memory-imports.js';
 import type { RenderTree } from '../src/core/render.js';
 import { blockEntry, TEST_BRAND } from './kit-fixtures.js';
+import { timeLimit } from './time-limit.js';
 
 // The kit's reader and the context budget's each port Claude Code 2.1.295's extractor on marked 15.0.6 without
 // GFM, the budget's as a script (docs/decisions.md says why it may import marked); one table keeps them equal.
@@ -111,7 +112,7 @@ describe('the @ import readers of the kit and of the context budget', () => {
     const started = performance.now();
     importsOf(text);
     kitLeavesOutItsImport(text);
-    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(performance.now() - started).toBeLessThan(timeLimit(1_000));
   });
 
   it('read a paragraph of about 100,000 imports without throwing', () => {

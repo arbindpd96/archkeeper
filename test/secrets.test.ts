@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { findSecret } from '../src/core/secrets.js';
 import { LOOKALIKE_SAMPLES, SECRET_SAMPLES } from './secret-samples.js';
+import { timeLimit } from './time-limit.js';
 
 describe('findSecret', () => {
   it.each(SECRET_SAMPLES)('finds a %s, which the guard-secrets hook denies', (name, secret) => {
@@ -19,7 +20,7 @@ describe('findSecret', () => {
     const line = `${'API_KEY'.repeat(50_000)}${' a_KEY= b_TOKEN:'.repeat(50_000)}`;
     const started = performance.now();
     expect(findSecret(line)).toBeUndefined();
-    expect(performance.now() - started).toBeLessThan(1000);
+    expect(performance.now() - started).toBeLessThan(timeLimit(1_000));
   });
 
   it.each(LOOKALIKE_SAMPLES)('finds nothing in a %s, which the guard-secrets hook allows', (_name, text) => {

@@ -8,6 +8,7 @@ import { detectStack } from '../src/core/detect.js';
 import { type ProjectView, type StackProfile, stackSummary } from '../src/core/stack-profile.js';
 import { unsafeValue } from '../src/core/template.js';
 import { canSymlink, git, REPO_ROOT, tempDir, tempRepo, writeFiles } from './helpers.js';
+import { timeLimit } from './time-limit.js';
 
 const FIXTURES = path.join(REPO_ROOT, 'test/fixtures/detect');
 const NAMES = readdirSync(FIXTURES).sort();
@@ -70,7 +71,7 @@ describe('detectStack', () => {
     detectStack(view);
     const start = performance.now();
     detectStack(view);
-    expect(performance.now() - start).toBeLessThan(100);
+    expect(performance.now() - start).toBeLessThan(timeLimit(100));
   });
 
   it.each(NAMES)('gives %s commands that are safe template values', (name) => {

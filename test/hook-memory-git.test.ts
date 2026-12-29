@@ -9,6 +9,7 @@ import { preCompact } from '../src/hooks/runtime/memory/pre-compact.js';
 import { SNAPSHOT_FILE } from '../src/hooks/runtime/memory/snapshot.js';
 import { fakeBin, git, stubEnv, tempDir, tempRepo, writeFiles } from './helpers.js';
 import { blockReason, memoryText, setModified } from './hook-helpers.js';
+import { timeLimit, UNDER_TEN_SECONDS } from './time-limit.js';
 
 const LOCAL = `${BRAND.stateDir}/local`;
 const LOGIN = 'docs/features/login/MEMORY.md';
@@ -84,6 +85,6 @@ describe.skipIf(process.platform === 'win32')("the hooks' git runner", () => {
     expect(projectStatus(tempDir(), false)).toBeUndefined();
     const elapsed = performance.now() - start;
     expect(elapsed).toBeGreaterThan(2_900);
-    expect(elapsed).toBeLessThan(4_500);
+    expect(elapsed).toBeLessThan(timeLimit(4_500, UNDER_TEN_SECONDS));
   }, 15_000);
 });

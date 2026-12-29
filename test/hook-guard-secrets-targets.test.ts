@@ -6,6 +6,7 @@ import { BRAND } from '../src/core/brand.js';
 import { guardSecrets } from '../src/hooks/runtime/secrets/guard.js';
 import { canSymlink, tempDir, writeFiles } from './helpers.js';
 import { hookAnswer } from './hook-helpers.js';
+import { timeLimit, UNDER_TEN_SECONDS } from './time-limit.js';
 
 const harmlessEdit = { old_string: 'x = 1', new_string: 'x = 2' };
 const tokenStart = "const token = 'ghp_' + suffix;\n";
@@ -145,7 +146,7 @@ describe('guard-secrets edit replay', () => {
     const rescans = Array.from({ length: 2_000 }, () => rescan);
     const started = performance.now();
     const verdict = verdictFor(path.join(dir, 'a.ts'), { edits: [grow, ...rescans] }, dir);
-    expect(performance.now() - started).toBeLessThan(3_000);
+    expect(performance.now() - started).toBeLessThan(timeLimit(3_000, UNDER_TEN_SECONDS));
     expect(verdict.reason).toContain('too many to replay in time');
   });
 
@@ -155,7 +156,7 @@ describe('guard-secrets edit replay', () => {
 });
 
 describe('guard-secrets scan cost', () => {
-  const budgetMs = 3_000;
+  const budgetMs = timeLimit(3_000, UNDER_TEN_SECONDS);
 
   it('scans close to 1 MB of adversarial text well within the hook timeout', () => {
     const lines = ['eyJ-', 'a-', 'a.', 'a://b:', 'eyJa.'].map((unit) => unit.repeat(150_000 / unit.length));
