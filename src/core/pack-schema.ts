@@ -21,9 +21,7 @@ const pathGlob = z.string().check(
 // Detection compares names in this form, so a pack that wrote `Django` would never be picked.
 const packageName = z
   .string()
-  .check(
-    z.regex(PACKAGE_NAME, { error: 'write the name in lower case, as react, @angular/core or django do' }),
-  );
+  .check(z.regex(PACKAGE_NAME, { error: 'write it in lower case, as react or django' }));
 
 const rule = z.strictObject({
   file: z

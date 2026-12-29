@@ -1,5 +1,5 @@
 {
-  "description": "Rules for React, loaded only with component files.",
+  "description": "Rules for React, loaded with component files.",
   "stack": ["ts"],
   "packages": ["react"],
   "presets": ["medium", "full"],

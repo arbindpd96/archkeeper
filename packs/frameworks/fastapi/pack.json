@@ -1,5 +1,5 @@
 {
-  "description": "Rules for FastAPI, loaded only with Python files.",
+  "description": "Rules for FastAPI, loaded with Python files.",
   "stack": ["python"],
   "packages": ["fastapi"],
   "presets": ["medium", "full"],

@@ -1,5 +1,5 @@
 {
-  "description": "Rules for Django, loaded only with Python files.",
+  "description": "Rules for Django, loaded with Python files.",
   "stack": ["python"],
   "packages": ["django"],
   "presets": ["medium", "full"],

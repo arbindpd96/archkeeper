@@ -1,5 +1,5 @@
 {
-  "description": "Rules for the Next.js App Router, loaded only with its files.",
+  "description": "Rules for the Next.js App Router, loaded with its files.",
   "stack": ["ts"],
   "packages": ["next"],
   "presets": ["medium", "full"],
