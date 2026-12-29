@@ -9,7 +9,7 @@ Why: an import is looked up from the folder of the file that holds it, and a mis
 Try: correct the path, or delete the line.
 ```
 
-The project must be set up with `init` first. "The kit" is what archkeeper installs.
+"The kit" is what archkeeper installs. Not using it? doctor works in any project: it then checks only the memory files, and more of what is in them.
 
 ## What it checks
 
@@ -30,6 +30,15 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 - No file is so long that it wastes context, and none holds an unresolved git conflict.
 - The paths, package scripts and script files they name exist.
 
+**Your memory files, in a project without the kit**
+
+- No `@import` leads to a folder, a binary file or a private file.
+- Claude Code reads the frontmatter of each rule and loads each file in `.claude/rules/`.
+- No `claudeMdExcludes` pattern leaves out the project's own `CLAUDE.md`.
+- They hold no likely secret and no hidden character. doctor never prints what it found.
+- The `make` and `just` targets they name exist, and an install command fits the project's package manager.
+- No instruction file loads late or never.
+
 ## Errors, warnings and notes
 
 | Group    | Meaning                                                 | Exit code           |
@@ -48,7 +57,7 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 npx archkeeper doctor --strict
 ```
 
-`--strict` makes warnings exit 1 too. `--json` prints the result as one line of JSON, which `schema/report.schema.json` in the package describes. doctor also exits 1 when it cannot run, such as in a project that was never set up; the message then goes to stderr.
+`--strict` makes warnings exit 1 too. `--json` prints the result as one line of JSON, which `schema/report.schema.json` in the package describes. doctor also exits 1 when it cannot run, such as in a project that lost its config and lock but still has a folder of the kit; the message then goes to stderr.
 
 ## What it reads and runs
 

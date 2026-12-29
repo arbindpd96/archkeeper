@@ -1,5 +1,6 @@
 import { PACKAGE_JSON } from '../detect-node.js';
 import { folderOf } from '../import-blocks.js';
+import type { Span } from '../token-places.js';
 import {
   type CheckContext,
   type Draft,
@@ -17,11 +18,13 @@ import { packageScripts, type PackageScripts, type Scripts } from './package-scr
 import type { Piece } from './pieces.js';
 
 /** One command of a memory file: its words, without a prompt or variables set before it. */
-interface Command {
+export interface Command {
   readonly file: string;
   readonly line: number;
   readonly words: readonly string[];
   readonly exemption?: Exemption;
+  /** Where the code span that holds it stands, for one in a sentence. */
+  readonly place?: Span | undefined;
 }
 
 /** A command that runs a package script, with the folder of the package.json nearest its file. */
@@ -78,8 +81,14 @@ function commandsIn(file: string, piece: Piece, isExempt: ReturnType<typeof exem
   const away = commands.findIndex(({ words }) => words[0] === 'cd' || words[0] === 'pushd');
   return (away === -1 ? commands : commands.slice(0, away))
     .filter((one) => kind !== 'prose' || isBare(one))
-    .map((one) => ({ ...one, exemption: isExempt(one.line, place) }))
+    .map((one) => ({ ...one, place, exemption: isExempt(one.line, place) }))
     .filter(({ exemption }) => exemption !== 'silent');
+}
+
+/** The commands a memory file holds, without those its own words say not to run. */
+export function commandsOf(context: CheckContext, file: string): Command[] {
+  const isExempt = exemptIn(context.graph.file(file).lfText);
+  return context.pieces(file).flatMap((piece) => commandsIn(file, piece, isExempt));
 }
 
 function scriptRun(context: CheckContext, { file, words }: Command): ScriptRun | undefined {
@@ -159,8 +168,7 @@ function runPath({ words }: Command): string | undefined {
 export function commandFindings(checks: CheckContext): Draft[] {
   const context = { ...checks, ...packageScripts(checks) };
   return filesWithin(context, MAX_HOPS).flatMap(({ path: file }) => {
-    const isExempt = exemptIn(context.graph.file(file).lfText);
-    const commands = context.pieces(file).flatMap((piece) => commandsIn(file, piece, isExempt));
+    const commands = commandsOf(context, file);
     // What a compiler is told to write with -o is there only once it has run.
     const built = new Set(
       commands.flatMap(({ words }) =>

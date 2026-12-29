@@ -159,6 +159,8 @@ CI fails when a limit is passed. Tokens are an estimate, characters divided by 4
 
 <p align="center"><img src="docs/media/doctor.gif" alt="archkeeper doctor reports that CLAUDE.md imports a style guide that does not exist, with the line and a fix; once the file is there, it finds no errors" width="100%"></p>
 
+Not using the kit? Run `npx archkeeper doctor` in any project. It checks the memory files Claude Code loads there, changes nothing and stays offline.
+
 ## Questions
 
 <details>

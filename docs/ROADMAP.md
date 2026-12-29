@@ -404,9 +404,9 @@ M9 adds three more things:
 
 - [ ] feat(cli): doctor health score (weighted 0–100, `--json`, top fixes)
   - It weighs the memory-file findings, the always-on context and the content heuristics that need no judgement, never the judgement calls.
-- [ ] feat(cli): doctor audit mode for any Claude Code repo (read-only, no lock needed)
+- [x] feat(cli): doctor audit mode for any Claude Code repo (read-only, no lock needed)
   - It runs the v0.1 memory-file checks unchanged, since they need no lock, config or `.archkeeper/`.
-- [ ] feat(cli): doctor memory-file audit checks (deterministic and offline, like the v0.1 checks)
+- [x] feat(cli): doctor memory-file audit checks (deterministic and offline, like the v0.1 checks)
   - They cover imports of folders, binary files or private files; rule frontmatter and file names Claude Code ignores; `paths:` frontmatter outside `.claude/rules`, which scopes nothing; `claudeMdExcludes` that drops a project file; secrets and hidden Unicode in loaded text; make and just targets; package-manager mismatches; and instruction files Claude Code loads late or never.
 - [ ] feat(cli): doctor content heuristics for memory files (advisory, never an error)
   - Those that need no judgement flag hand-drawn file trees with missing entries, dates that have passed, missing build, test or lint commands, lines repeated across files, and must-hold rules that nothing enforces.
