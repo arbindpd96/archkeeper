@@ -409,7 +409,7 @@ With the option `sharedSkills` on, `feature-memory`, `knowledge` and `architectu
 | `.archkeeper/lock.json`, `.archkeeper/base/` | What the kit wrote, for the next `update` (ADR-0014); the hooks keep their state in the git-ignored `.archkeeper/local/`           |
 | `.claude/hooks/archkeeper/*.mjs`             | The kit's seven hooks, generated from `src/hooks/`; `npm run dogfood` refreshes them and CI's `dogfood` job fails when they differ |
 | `.claude/rules/*.md`                         | Path-scoped rules: TypeScript, generated files, hooks, tests                                                                       |
-| `.claude/skills/*`                           | `/new-feature`, `/handoff`, `/update-map`, `/adr` and `/why` from the kit; `/demo-gif` is this repo's own                          |
+| `.claude/skills/*`                           | `/new-feature`, `/handoff`, `/update-map`, `/resolve`, `/adr` and `/why` from the kit; `/demo-gif` is this repo's own              |
 | `.claude/agents/*`                           | `reviewer`, `security-reviewer`                                                                                                    |
 
 ## Build
