@@ -13,7 +13,7 @@
     },
     {
       "name": "full",
-      "description": "Medium plus an opt-in test check before Claude stops.",
+      "description": "Medium plus a duplicate check and an opt-in test check before Claude stops.",
       "defaults": { "sessionStartCap": 4000 }
     }
   ]

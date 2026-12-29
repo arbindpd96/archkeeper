@@ -2,6 +2,7 @@ LICENSE
 README.md
 dist/THIRD_PARTY_LICENSES.md
 dist/cli.mjs
+dist/hooks/duplicates.mjs
 dist/hooks/format-on-edit.mjs
 dist/hooks/guard-bash.mjs
 dist/hooks/guard-secrets.mjs
@@ -22,6 +23,7 @@ modules/base/files/claude-import.md
 modules/base/files/gemini-import.md
 modules/base/module.json
 modules/compose.json
+modules/duplicate-check/module.json
 modules/feature-memory/files/agents-feature-memory.md
 modules/feature-memory/files/memory-template.md
 modules/feature-memory/files/mistakes.md
