@@ -18,10 +18,17 @@ export function inspectFolder(
   limits: InspectLimits = INSPECT_LIMITS,
 ): Listing {
   const tally = findingTally(limits.listed);
-  addSettingsFindings(view, tally, kit);
+  // Asking once for `.claude` saves some twenty questions in each of up to 50,000 folders without one.
+  const configured = {
+    ...view,
+    folders: view.folders.filter(
+      (folder) => view.kindOf(folder === '' ? '.claude' : `${folder}/.claude`) !== 'absent',
+    ),
+  };
+  addSettingsFindings(configured, tally, kit);
   addMcpFindings(view, tally);
-  addSkillFindings(view, tally);
-  addClaudeFolders(view, tally);
+  addSkillFindings(configured, tally);
+  addClaudeFolders(configured, tally);
   addOtherAgents(view, tally);
   for (const { file, reason } of view.notChecked()) {
     tally.skip({ file, line: null, reason, problem: notCheckedProblem(reason, limits) });
