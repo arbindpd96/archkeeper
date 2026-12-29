@@ -112,7 +112,7 @@ Format on edit needs a formatter in your project. In a script, choose with `--pr
 
 |                                     | Now                | Limit        |
 | ----------------------------------- | ------------------ | ------------ |
-| npm package                         | about 342 kB       | 350 kB       |
+| npm package                         | about 341 kB       | 350 kB       |
 | Runtime dependencies                | 0                  | 0            |
 | Loaded into every session, `small`  | about 1,281 tokens | 1,500 tokens |
 | Loaded into every session, `medium` | about 2,028 tokens | 3,000 tokens |
