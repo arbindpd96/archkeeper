@@ -12,7 +12,7 @@ Status: pre-release, v0.1 in progress. Plan: `docs/ROADMAP.md`. Decisions: `docs
 - "Done" usually means that `npm run check` passes.
 - After adding a package, module or shared util, update `docs/architecture.md` in the same commit, its hand-kept Index tables included; `/update-map` does not know them.
 - Promote a project-wide decision from a feature's memory to an ADR, and commit it alone: `docs(adr): record ADR-NNNN <short title>`.
-- This repo runs on its own kit. The kit writes the marked blocks in this file, `CLAUDE.md`, `.gitignore` and `.gitattributes`, `.claude/hooks/archkeeper/`, its entries in `.claude/settings.json`, and the skills adr, handoff, new-feature, update-map and why. Never edit those by hand: change `modules/` or `src/hooks/`, run `npm run dogfood` and commit the result with the change. CI fails when they differ.
+- This repo runs on its own kit. The kit writes the marked blocks in this file, `CLAUDE.md`, `.gitignore` and `.gitattributes`, `.claude/hooks/archkeeper/`, `.claude/rules/archkeeper/`, its entries in `.claude/settings.json`, and the skills adr, handoff, new-feature, resolve, update-map and why. Never edit those by hand: change `modules/` or `src/hooks/`, run `npm run dogfood` and commit the result with the change. CI fails when they differ.
 
 ## Code style (enforced in CI)
 
@@ -93,7 +93,7 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 `docs/architecture.md` maps what exists and where: the stack, the folders and the entry points.
 
 - Before creating anything new, check the map for code that already does the job.
-- After adding or removing a module, package, command or shared util, update the map with `/update-map`.
+- After adding or removing a module, package, command or shared util, update the map to match (in Claude Code, `/update-map`).
 
 <!-- archkeeper:end architecture-map -->
 
@@ -103,9 +103,9 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: the goal, decisions, progress and next step, so any session can resume it. The active feature is the one named in `.archkeeper/local/active-feature`, else the only MEMORY.md that says `Status: in progress`.
 
-- Before changing code, read the active feature's MEMORY.md fully. If you do not know which feature is active, ask, and offer `/new-feature <name>` to start one.
+- When a session starts, and before changing code, read the active feature's MEMORY.md fully. If you do not know which feature is active, ask, and offer to start one from `docs/features/_template/MEMORY.md` (in Claude Code, `/new-feature <name>`).
 - After an important decision, append it to **Decisions** with the date and the reason.
-- Before ending a session, or when the context grows large, update **Done** and **Next step** (`/handoff` does both).
+- Before ending a session, or when the context grows large, update **Done** and **Next step** (in Claude Code, `/handoff`).
 - Never contradict a recorded decision without asking the user first.
 - Record approaches that failed in `docs/mistakes.md`, so nobody tries them again.
 
@@ -117,8 +117,8 @@ Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: th
 
 `docs/decisions.md` lists the project's long-term decisions, each recorded as an ADR in `docs/adr/`. `docs/glossary.md` defines the project's terms.
 
-- Before changing an established pattern, find out why it is so (`/why <topic>`).
-- Never contradict an accepted ADR without asking the user first. To change one, record a new ADR that supersedes it (`/adr <title>`).
+- Before changing an established pattern, look up why it is so in these records (in Claude Code, `/why <topic>`).
+- Never contradict an accepted ADR without asking the user first. To change one, record a new ADR that supersedes it from `docs/adr/0000-template.md` (in Claude Code, `/adr <title>`).
 - Use the glossary's terms, and add one when a new term starts to matter.
 
 <!-- archkeeper:end knowledge -->
@@ -127,11 +127,25 @@ Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: th
 
 ## Safety guards
 
-Hooks guard this repository unless its config opts one out. guard-bash denies destructive shell commands and asks before irreversible ones. guard-secrets denies likely secrets in written files and asks before edits to `.env` files. When a guard blocks a call, change the approach; never work around it.
+Ask the user before any destructive or irreversible shell command, and before reading or editing a `.env` file. In Claude Code, hooks guard this repository unless its config opts one out: guard-bash denies destructive shell commands and asks before irreversible ones, and guard-secrets denies likely secrets in written files and asks before edits to `.env` files. When a guard blocks a call, change the approach; never work around it.
 
-- Native deny rules back the guards and still apply when a hook cannot run, such as when Node.js is missing.
-- Deny rules match on the command prefix only, so the guards are the fine-grained layer. Unless opted out, `Bash(rm -rf:*)` denies every command that starts with `rm -rf`, safe ones such as `rm -rf dist` included: ask the user to run those.
-- Unless opted out, `Read(**/.env.*)` also blocks reading templates such as `.env.example` with the Read tool.
-- Keep secrets in environment variables. A test fixture that needs a token-like value takes `archkeeper:allow-secret` on its line, and the user confirms each new one.
+- Claude Code's deny rules back the guards and still apply when a hook cannot run, such as when Node.js is missing.
+- Claude Code's deny rules match on the command prefix only, so the guards are the fine-grained layer. Unless opted out, `Bash(rm -rf:*)` denies every command that starts with `rm -rf`, safe ones such as `rm -rf dist` included: ask the user to run those.
+- Unless opted out, Claude Code's `Read(**/.env.*)` rule also blocks reading templates such as `.env.example`.
+- Never write a secret into a file git tracks: keep it in an environment variable. A test fixture that needs a token-like value takes `archkeeper:allow-secret` on its line, and the user confirms each new one.
 
 <!-- archkeeper:end safety -->
+
+<!-- archkeeper:begin proof -->
+
+## Prove it works
+
+Before you say a task is done, end your message with:
+
+- **What changed:** the files and the behaviour, in a line or two.
+- **What I ran:** each command and what it showed, or "not run" and why.
+- **Check it yourself:** one thing the person can do to see it work.
+
+Never say that something works unless you ran it in this session.
+
+<!-- archkeeper:end proof -->

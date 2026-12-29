@@ -191,6 +191,7 @@ init_io();
 init_text();
 init_project();
 const FAILURE_POLICY = {
+	duplicates: "open",
 	"format-on-edit": "open",
 	"guard-bash": "ask",
 	"guard-secrets": "ask",
@@ -306,8 +307,9 @@ function isProgram(file) {
 }
 function runProgram(file, args, options) {
 	if (!path.isAbsolute(file) || SHIM.test(file)) throw new Error(`${path.basename(file)} is not an absolute path to a real program`);
-	const run = spawnSync(file, args, {
+	const spawned = {
 		cwd: options.cwd,
+		detached: options.detached,
 		encoding: "utf8",
 		stdio: ["ignore"],
 		timeout: options.timeoutMs ?? 1e4,
@@ -319,7 +321,8 @@ function runProgram(file, args, options) {
 			NO_COLOR: "1"
 		},
 		maxBuffer: options.maxBuffer ?? 1048576
-	});
+	};
+	const run = spawnSync(file, args, spawned);
 	return {
 		status: run.error?.code === "ENOBUFS" ? null : !run.error && run.signal ? 128 + constants$1.signals[run.signal] : run.status,
 		stdout: run.stdout,

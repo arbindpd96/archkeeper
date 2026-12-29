@@ -161,6 +161,7 @@ init_io();
 init_text();
 init_project();
 const FAILURE_POLICY = {
+	duplicates: "open",
 	"format-on-edit": "open",
 	"guard-bash": "ask",
 	"guard-secrets": "ask",
