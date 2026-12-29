@@ -18,10 +18,14 @@ Status: in progress | Branch: feat/v0.2-fix-b, on feat/v0.2-integration with #13
 - 2026-12-29: A proposal that cannot be read stays where it is; one that was read is deleted, whatever was refused. Why: the message names a place in the file, which has to be there to look at.
 - 2026-12-29: The run record (`last-run.json`) is not in `fix-store.ts`. Why: only `fix` and `fix --undo` write and read it, so its form is theirs to set.
 - 2026-12-29: `doctor` passes over a state folder that holds only `local/`, but not one that also holds anything else. Why: a project without the kit has just that after `fix propose`, and an install that lost its config and lock usually still has `base/` or its hooks.
+- 2026-12-29: `fix propose` judges each draft on the file as it is, and then again on the text that the earlier good drafts of that file leave. Why: two harmless halves can make a harmful whole. `fix` still has to judge again, since a person may say no to some.
+- 2026-12-29 (review of #171): Of the imported documents only `.md` files take a fix, and nothing in `node_modules` does. Why: `requirements.txt` and `CMakeLists.txt` are run or installed, `.mdx` can hold code, and a package's files are not the user's.
+- 2026-12-29 (review of #171): A draft may not stop an import in a kit block from being read. Why: an open code fence above the block switches it off with every byte of the block kept. The rule compares what Claude Code reads before and after, not the ways to do it.
+- 2026-12-29 (review of #171): doctor's list of private files now has the `config` of git, ssh, aws and kube, docker's `config.json` and Terraform's state, so MEM-21 reports them too. A draft may import nothing at all from such a folder. Why two rules: doctor should still check a guide that a project keeps in `.docker/`.
 
 ## Done
 
-- [x] Slice B: `src/core/fix-plan.ts` with `test/fix-plan.test.ts` and `test/fix-plan-format.test.ts`
+- [x] Slice B: `src/core/fix-plan.ts` and `src/core/fix-blocks.ts`, with `test/fix-plan.test.ts`, `test/fix-blocks.test.ts` and `test/fix-plan-format.test.ts`
 - [x] Slice C: `fix propose` (`fix-audit.ts`, `fix-store.ts`, `fix-propose.ts`), `modeFor` and `hasTraces` in `doctor.ts`, with `test/fix-propose.test.ts`. It is not in the command registry yet; the tests call `runFixPropose`.
 
 ## Next step
@@ -46,3 +50,7 @@ For the same file, rows in the table of `src/cli`:
 - `src/cli/fix-store.ts` | The files in `<state dir>/local/fix/`: the proposal an agent writes and the drafts that wait for `fix`, of which only those stored on this machine count | `proposedDrafts`, `storeDrafts`, `keptDrafts`, `removeDraft`.
 - `src/cli/fix-propose.ts` | `fix propose`: checks the proposal's drafts, stores the good ones and names each refusal | `runFixPropose`, `refuseGlobalAnswers`.
 - `src/cli/doctor.ts`: add the exports `modeFor` and `todayInUtc`. `src/cli/backup.ts`: add `fixFolder`.
+
+And in the table of `src/core`, below `fix-plan.ts`: `src/core/fix-blocks.ts` | What a guided fix may not do to the kit blocks of its file: change or break one, or switch off an import in one | `blockProblem`, `kitImports`.
+
+For the changeset: doctor's MEM-21 also reports imports of `.git/config`, `.ssh/config`, `.aws/config`, `.kube/config`, `.docker/config.json` and `*.tfstate`.
