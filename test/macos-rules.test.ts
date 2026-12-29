@@ -12,14 +12,27 @@ const NO_MACHINE = { status: 'completed', conclusion: 'cancelled', runner_id: 0,
 const QUEUED = { status: 'queued', conclusion: null, runner_id: 0, steps: [] };
 const RUNNING = { status: 'in_progress', conclusion: null, runner_id: 7, steps: [{}] };
 
-/** Judges a run whose first macOS job is `first` and whose others passed. */
-function stateWith(first: Omit<ListedJob, 'name'>, timeUp: boolean): string {
-  const jobs = MACOS_JOBS.map((name, index) => ({
-    ...(index === 0 ? first : PASSED),
-    name: `${CALLER} / ${name}`,
-  }));
-  return judgeMacosJobs(jobs, { caller: CALLER, timeUp }).state;
+const FAILED = { ...PASSED, conclusion: 'failure' };
+
+type Ending = Omit<ListedJob, 'name' | 'run_attempt'>;
+
+/** The macOS jobs of a run, attempt by attempt: the first job ends as given and the others passed. */
+function jobsOf(attempts: readonly Ending[]): ListedJob[] {
+  return attempts.flatMap((first, attempt) =>
+    MACOS_JOBS.map((name, index) => ({
+      ...(index === 0 ? first : PASSED),
+      name: `${CALLER} / ${name}`,
+      run_attempt: attempt + 1,
+    })),
+  );
 }
+
+/** Judges the newest of a run's attempts. */
+function stateAfter(attempts: readonly Ending[], timeUp: boolean): string {
+  return judgeMacosJobs(jobsOf(attempts), { caller: CALLER, attempt: attempts.length, timeUp }).state;
+}
+
+const stateWith = (first: Ending, timeUp: boolean): string => stateAfter([first], timeUp);
 
 function modeOf(files: Record<string, string>, env: NodeJS.ProcessEnv = {}): string {
   const repo = tempRepo({ 'package.json': PACKAGE('0.1.0'), 'src/a.ts': 'export const a = 1;\n' });
@@ -69,19 +82,21 @@ describe('macos-mode', () => {
   });
 });
 
-/** Runs macos-wait with no minutes to wait and GitHub's answer replaced by `first` and two passed jobs. */
-function waitWith(first: Omit<ListedJob, 'name'>): RunResult & { summary: string } {
-  const jobs = MACOS_JOBS.map((name, index) => ({
-    ...(index === 0 ? first : PASSED),
-    name: `${CALLER} / ${name}`,
-  }));
+/** Runs macos-wait in the newest attempt, with no minutes to wait and `jobs` as GitHub's answer, 100 to a page. */
+function waitFor(jobs: readonly ListedJob[], attempt: number): RunResult & { summary: string } {
   const dir = tempDir();
-  const wanted = 'https://api.example.test/repos/owner/kit/actions/runs/42/jobs?per_page=100';
+  const wanted = 'https://api.example.test/repos/owner/kit/actions/runs/42/jobs';
   writeFiles(dir, {
     'summary.md': '',
-    'fetch.mjs': `globalThis.fetch = async (url, { headers }) => {
-  const known = url === '${wanted}' && headers.authorization === 'Bearer fixture';
-  return new Response(JSON.stringify({ jobs: known ? ${JSON.stringify(jobs)} : [] }));
+    'fetch.mjs': `const all = ${JSON.stringify(jobs)};
+globalThis.fetch = async (address, { headers }) => {
+  const url = new URL(address);
+  const known = url.origin + url.pathname === '${wanted}' && headers.authorization === 'Bearer fixture';
+  const newest = Math.max(...all.map((job) => job.run_attempt));
+  const listed = url.searchParams.get('filter') === 'all' ? all : all.filter((job) => job.run_attempt === newest);
+  const start = (Number(url.searchParams.get('page') ?? 1) - 1) * 100;
+  const answer = known ? { total_count: listed.length, jobs: listed.slice(start, start + 100) } : { total_count: 0, jobs: [] };
+  return new Response(JSON.stringify(answer));
 };\n`,
   });
   const result = runScript('scripts/macos-wait.mjs', {
@@ -92,11 +107,14 @@ function waitWith(first: Omit<ListedJob, 'name'>): RunResult & { summary: string
       GITHUB_API_URL: 'https://api.example.test',
       GITHUB_REPOSITORY: 'owner/kit',
       GITHUB_RUN_ID: '42',
+      GITHUB_RUN_ATTEMPT: String(attempt),
       GITHUB_STEP_SUMMARY: path.join(dir, 'summary.md'),
     },
   });
   return { ...result, summary: readFileSync(path.join(dir, 'summary.md'), 'utf8') };
 }
+
+const waitWith = (first: Ending): RunResult & { summary: string } => waitFor(jobsOf([first]), 1);
 
 describe('macos-wait', () => {
   it('passes without a warning when every macOS job passed', () => {
@@ -114,6 +132,17 @@ describe('macos-wait', () => {
     const result = waitWith({ ...PASSED, conclusion: 'failure' });
     expect(result.status).toBe(1);
     expect(result.stdout).toContain(`fail ${MACOS_JOBS[0] ?? ''}: failure\n`);
+  });
+
+  it('fails a re-run without a machine when the job failed in an earlier attempt', () => {
+    const result = waitFor(jobsOf([FAILED, NO_MACHINE]), 2);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(`fail ${MACOS_JOBS[0] ?? ''}: failure in attempt 1, no machine since\n`);
+  });
+
+  it('reads every page of the list, which holds 100 jobs', () => {
+    const others = Array.from({ length: 100 }, () => ({ ...PASSED, name: 'Quality gates', run_attempt: 1 }));
+    expect(waitFor([...others, ...jobsOf([PASSED])], 1)).toMatchObject({ status: 0, stderr: '' });
   });
 
   it('refuses to start without its arguments and token', () => {
@@ -153,14 +182,30 @@ describe('judgeMacosJobs', () => {
 
   it('fails at once on a failure while another job waits', () => {
     const jobs = MACOS_JOBS.map((name, index) => ({
-      ...(index === 0 ? { ...PASSED, conclusion: 'failure' } : QUEUED),
+      ...(index === 0 ? FAILED : QUEUED),
       name: `${CALLER} / ${name}`,
+      run_attempt: 1,
     }));
-    expect(judgeMacosJobs(jobs, { caller: CALLER, timeUp: false }).state).toBe('fail');
+    expect(judgeMacosJobs(jobs, { caller: CALLER, attempt: 1, timeUp: false }).state).toBe('fail');
   });
 
-  it('waits for a job missing from the run, then fails, so a renamed job is not excused', () => {
-    expect(judgeMacosJobs([], { caller: CALLER, timeUp: false }).state).toBe('wait');
-    expect(judgeMacosJobs([], { caller: CALLER, timeUp: true }).state).toBe('fail');
+  it('waits for a job missing from this attempt, then fails, so a renamed job is not excused', () => {
+    for (const jobs of [[], jobsOf([PASSED])]) {
+      expect(judgeMacosJobs(jobs, { caller: CALLER, attempt: 2, timeUp: false }).state).toBe('wait');
+      expect(judgeMacosJobs(jobs, { caller: CALLER, attempt: 2, timeUp: true }).state).toBe('fail');
+    }
+  });
+
+  it('keeps an earlier failure until the job passes on a machine', () => {
+    expect(stateAfter([FAILED, NO_MACHINE], false)).toBe('fail');
+    expect(stateAfter([FAILED, NO_MACHINE, NO_MACHINE], false)).toBe('fail');
+    expect(stateAfter([FAILED, QUEUED], false)).toBe('wait');
+    expect(stateAfter([FAILED, QUEUED], true)).toBe('fail');
+    expect(stateAfter([FAILED, PASSED], false)).toBe('pass');
+    expect(stateAfter([FAILED, PASSED, NO_MACHINE], false)).toBe('pass');
+  });
+
+  it('still excuses a job that no attempt found a machine for', () => {
+    expect(stateAfter([NO_MACHINE, NO_MACHINE], false)).toBe('pass');
   });
 });

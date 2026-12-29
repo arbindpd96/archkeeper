@@ -13,16 +13,28 @@ const FAILED_READS_ALLOWED = 5;
 
 const { GH_TOKEN, GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_STEP_SUMMARY } = process.env;
 const [caller, minutes] = [process.argv[2], Number(process.argv[3])];
-if (!caller || !(minutes >= 0) || !GH_TOKEN || !GITHUB_RUN_ID) exitWith(USAGE, 2);
+const attempt = Number(process.env.GITHUB_RUN_ATTEMPT);
+if (!caller || !(minutes >= 0) || !GH_TOKEN || !GITHUB_RUN_ID || !(attempt >= 1)) exitWith(USAGE, 2);
 
-async function listJobs() {
-  const url = `${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?per_page=100`;
+async function readPage(page) {
+  const url = `${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?filter=all&per_page=100&page=${String(page)}`;
   const response = await fetch(url, {
     headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${GH_TOKEN}` },
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`GitHub answered ${String(response.status)} to ${url}`);
-  return (await response.json()).jobs;
+  return response.json();
+}
+
+/** Lists the jobs of every attempt, since by default GitHub leaves out a failure that a re-run replaced. */
+async function listJobs() {
+  const listed = [];
+  for (let page = 1; ; page += 1) {
+    const { total_count: total, jobs } = await readPage(page);
+    listed.push(...jobs);
+    if (listed.length >= total) return listed;
+    if (jobs.length === 0) throw new Error(`GitHub listed ${String(listed.length)} of ${String(total)} jobs`);
+  }
 }
 
 /** Polls until the jobs are decided. One failed read is retried; too many in a row fail the job. */
@@ -31,7 +43,7 @@ async function waitForVerdict() {
   let failedReads = 0;
   for (;;) {
     try {
-      const verdict = judgeMacosJobs(await listJobs(), { caller, timeUp: Date.now() >= deadline });
+      const verdict = judgeMacosJobs(await listJobs(), { caller, attempt, timeUp: Date.now() >= deadline });
       failedReads = 0;
       if (verdict.state !== 'wait') return verdict;
       process.stdout.write(`${verdict.results.map(({ name, detail }) => `${name}: ${detail}`).join('; ')}\n`);

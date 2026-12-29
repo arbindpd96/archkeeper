@@ -51,7 +51,7 @@ The `Commit authors` CI job checks every commit in a PR. It fails on a bot autho
 
 **macOS.** GitHub sometimes has no macOS machine for hours, so on a normal PR `CI passed` does not depend on getting one ([ADR-0009's note](docs/adr/0009-toolchain-and-quality-gates.md#notes)):
 
-- `macOS result` starts once Linux and Windows have passed. A macOS job that ran must have passed. One without a machine after 15 more minutes is excused, and a warning on the run names it.
+- `macOS result` starts once Linux and Windows have passed. A macOS job that ran must have passed. One without a machine after 15 more minutes is excused, and a warning on the run names it, unless it failed in an earlier attempt of the same run and has not passed since.
 - An excused job can still get its machine later. Before you merge, look at the `macOS when available` jobs too: a red one is a real failure, even beside a green `CI passed`.
 - macOS stays required on a push to `main`, before a release is staged, and on a PR that changes the `version` in `package.json`, the CI or release workflows, or `scripts/macos-*.mjs`. Title, labels and branch name play no part. If such a PR got no machine, re-run the failed jobs later.
 - `macOS nightly` tests `main` every night. It is red when a job failed or got no machine.

@@ -4,6 +4,7 @@ export declare const MACOS_JOBS: readonly string[];
 /** A job as GitHub's REST API lists it, with the fields the verdict reads. */
 export interface ListedJob {
   readonly name: string;
+  readonly run_attempt: number;
   readonly status: string;
   readonly conclusion: string | null;
   readonly runner_id: number | null;
@@ -25,10 +26,11 @@ export declare function whyMacosIsRequired(change: {
 }): string | undefined;
 
 /**
- * Judges the macOS jobs called by `caller` in GitHub's list of a run's jobs. Only a job that never got a machine is
- * excused, and once `timeUp` is true one still waiting for it; a job that has started is always waited for.
+ * Judges the macOS jobs called by `caller` in this `attempt` of a run, from GitHub's list of the jobs of every attempt.
+ * Only a job without a machine is excused, once `timeUp` is true also one still waiting for it, and never when it
+ * failed the last time it had one; a job that has started is always waited for.
  */
 export declare function judgeMacosJobs(
   jobs: readonly ListedJob[],
-  options: { readonly caller: string; readonly timeUp: boolean },
+  options: { readonly caller: string; readonly attempt: number; readonly timeUp: boolean },
 ): { readonly results: readonly MacosJobResult[]; readonly state: 'pass' | 'fail' | 'wait' };

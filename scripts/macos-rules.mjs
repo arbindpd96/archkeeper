@@ -41,14 +41,37 @@ function judgeJob(job, timeUp) {
   return timeUp ? ['no-machine', 'still waiting for a machine'] : ['wait', 'waiting for a machine'];
 }
 
+/** A re-run must not lose a failure: the job's last result before `attempt`, no-machine ones aside, if it failed. */
+function earlierFailure(executions, attempt) {
+  const last = executions
+    .filter((job) => job.run_attempt < attempt && job.status === 'completed')
+    .toSorted((a, b) => b.run_attempt - a.run_attempt)
+    .map((job) => ({ job, verdict: judgeCompleted(job)[0] }))
+    .find(({ verdict }) => verdict !== 'no-machine');
+  if (last?.verdict !== 'fail') return undefined;
+  return [
+    'fail',
+    `${String(last.job.conclusion)} in attempt ${String(last.job.run_attempt)}, no machine since`,
+  ];
+}
+
+function judgeExecutions(executions, { attempt, timeUp }) {
+  const current = judgeJob(
+    executions.find((job) => job.run_attempt === attempt),
+    timeUp,
+  );
+  return current[0] === 'no-machine' ? (earlierFailure(executions, attempt) ?? current) : current;
+}
+
 /**
- * Judges the macOS jobs called by `caller` in GitHub's list of a run's jobs. Only a job that never got a machine is
- * excused, and once `timeUp` is true one still waiting for it; a job that has started is always waited for.
+ * Judges the macOS jobs called by `caller` in this `attempt` of a run, from GitHub's list of the jobs of every attempt.
+ * Only a job without a machine is excused, once `timeUp` is true also one still waiting for it, and never when it
+ * failed the last time it had one; a job that has started is always waited for.
  */
-export function judgeMacosJobs(jobs, { caller, timeUp }) {
+export function judgeMacosJobs(jobs, { caller, attempt, timeUp }) {
   const results = MACOS_JOBS.map((name) => {
-    const job = jobs.find((candidate) => candidate.name === `${caller} / ${name}`);
-    const [verdict, detail] = judgeJob(job, timeUp);
+    const executions = jobs.filter((job) => job.name === `${caller} / ${name}`);
+    const [verdict, detail] = judgeExecutions(executions, { attempt, timeUp });
     return { name, verdict, detail };
   });
   const has = (verdict) => results.some((result) => result.verdict === verdict);
