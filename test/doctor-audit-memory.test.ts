@@ -2,6 +2,7 @@ import { symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { doctorView } from '../src/cli/doctor-view.js';
+import { BRAND } from '../src/core/brand.js';
 import { matchesGlob } from '../src/core/doctor/audit/glob.js';
 import { auditAt, audited, auditIn } from './doctor-audit-helpers.js';
 import { line, seen, watchedView } from './doctor-projects.js';
@@ -38,7 +39,7 @@ describe('MEM-20, an import of a folder or a binary file', () => {
 
   it('leaves an import that is read as another path to MEM-02', () => {
     expect(audited({ 'CLAUDE.md': '@docs/a.md.\n', 'docs/a.md': '' })).toEqual(['MEM-02 error CLAUDE.md:1']);
-    const spaced = { 'My/b.md': '', 'My Docs/a.md': '', 'CLAUDE.md': '@My Docs/a.md\n' };
+    const spaced = { 'docs/My/b.md': '', 'docs/My Notes/a.md': '', 'CLAUDE.md': '@docs/My Notes/a.md\n' };
     expect(audited(spaced)).toEqual(['MEM-02 error CLAUDE.md:1']);
   });
 });
@@ -244,7 +245,8 @@ describe('the audit beside the checks of an installed project', () => {
   });
 
   it('names no command of the kit in any fix', () => {
-    const block = '<!-- archkeeper:begin a -->\n@gone.md\n<!-- archkeeper:end a -->\n';
+    const { markerPrefix } = BRAND;
+    const block = `<!-- ${markerPrefix}:begin a -->\n@gone.md\n<!-- ${markerPrefix}:end a -->\n`;
     const findings = auditIn({ 'CLAUDE.md': block, 'AGENTS.md': 'Rules.\n' });
     expect(findings.map(({ id }) => id)).toContain('MEM-01');
     expect(JSON.stringify(findings)).not.toMatch(/npx|--restore/);
