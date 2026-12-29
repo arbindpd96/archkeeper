@@ -11,3 +11,13 @@ export const UNDER_TEN_SECONDS = 9_000;
 export function timeLimit(ms: number, cap = Infinity, platform: string = process.platform): number {
   return Math.min(platform === 'linux' ? ms : ms * SLOW_SYSTEM_FACTOR, cap);
 }
+
+/**
+ * The milliseconds of processor time this process has used, for timing a step that only computes: unlike the clock,
+ * it leaves out the wait while other test workers use the processors. It misses the programs a step starts, so a step
+ * that waits for one is timed by the clock.
+ */
+export function processorTime(): number {
+  const { user, system } = process.cpuUsage();
+  return (user + system) / 1_000;
+}

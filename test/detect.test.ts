@@ -1,6 +1,5 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
-import { performance } from 'node:perf_hooks';
 import { describe, expect, it } from 'vitest';
 import { projectView } from '../src/cli/project-view.js';
 import { BRAND } from '../src/core/brand.js';
@@ -8,7 +7,7 @@ import { detectStack } from '../src/core/detect.js';
 import { type ProjectView, type StackProfile, stackSummary } from '../src/core/stack-profile.js';
 import { unsafeValue } from '../src/core/template.js';
 import { canSymlink, git, REPO_ROOT, tempDir, tempRepo, writeFiles } from './helpers.js';
-import { timeLimit } from './time-limit.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 const FIXTURES = path.join(REPO_ROOT, 'test/fixtures/detect');
 const NAMES = readdirSync(FIXTURES).sort();
@@ -69,9 +68,9 @@ describe('detectStack', () => {
   it.each(NAMES)('detects %s in under 100 ms', (name) => {
     const view = memoryView(projectOf(name));
     detectStack(view);
-    const start = performance.now();
+    const start = processorTime();
     detectStack(view);
-    expect(performance.now() - start).toBeLessThan(timeLimit(100));
+    expect(processorTime() - start).toBeLessThan(timeLimit(100));
   });
 
   it.each(NAMES)('gives %s commands that are safe template values', (name) => {

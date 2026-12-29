@@ -5,7 +5,7 @@ import { BRAND } from '../src/core/brand.js';
 import { activeFeature } from '../src/hooks/runtime/memory/active-feature.js';
 import { canSymlink, tempDir, writeFiles } from './helpers.js';
 import { memoryText } from './hook-helpers.js';
-import { timeLimit } from './time-limit.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 const POINTER = `${BRAND.stateDir}/local/active-feature`;
 const IGNORE_ALL = `${BRAND.stateDir}/local/.gitignore`;
@@ -105,9 +105,9 @@ describe('the feature names the memory hooks take (#45)', () => {
   it('refuses a long hostile pointer at once', () => {
     for (const part of ['a', 'a.', 'a-', 'a.a-', 'con.']) {
       const dir = pointingAt(`${part.repeat(20_000)}!`);
-      const start = performance.now();
+      const start = processorTime();
       expect(found(dir)).toEqual(['login', 'other']);
-      expect(performance.now() - start).toBeLessThan(timeLimit(1_000));
+      expect(processorTime() - start).toBeLessThan(timeLimit(1_000));
     }
   });
 
