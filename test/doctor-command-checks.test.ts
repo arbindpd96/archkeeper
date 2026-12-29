@@ -49,14 +49,32 @@ describe('MEM-16, a package script that does not exist', () => {
     ['what must not be run', 'Never use `npm run lint`.'],
     ['code that is no shell', '```json\nnpm run lint\n```'],
     ['a comment', '```sh\n# npm run lint\n```'],
-    ['what must not be run, in other words', 'Do not use `npm run lint`.\n\nThere is no `npm start` here.'],
-    ['a negation on the line above', 'Please don’t\nrun `npm run lint`.'],
     ...['go', 'dockerfile', 'text', 'makefile', 'shellcheck'].map((lang) => [
       `a ${lang} block`,
       `\`\`\`${lang}\nnpm run lint\n\`\`\``,
     ]),
   ])('says nothing of %s', (_name, text) => {
     expect(about(`${text}\n`)).toEqual([]);
+  });
+
+  it.each([
+    'Do not use `npm run lint`.',
+    'There is no `npm start` here.',
+    'Please don’t\nrun `npm run lint`.',
+    'Use `npm run lint`, not yarn.',
+    'Run `npm run lint` with no arguments.',
+  ])('is only information in a sentence with a negation: %s', (text) => {
+    expect(about(`${text}\n`)).toEqual([expect.stringMatching(/^MEM-16 info /)]);
+  });
+
+  it.each([
+    'Do not commit before `npm run lint` passes.',
+    'You cannot merge until `npm run lint` passes.',
+    'Do not forget to run `npm run lint`.',
+    'Do not skip `npm run lint`.',
+    'Don’t push without running `npm run lint`.',
+  ])('is a warning in a sentence that asks for it with a negation: %s', (text) => {
+    expect(about(`${text}\n`)).toEqual(['MEM-16 warn CLAUDE.md:1']);
   });
 
   it('says nothing without a package.json, or of npm start where there is a server.js', () => {

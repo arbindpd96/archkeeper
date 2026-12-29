@@ -139,7 +139,8 @@ describe('MEM-02, an import path the grammar changes', () => {
   ])('reports %s', (text, file, written) => {
     const findings = findingsIn({ 'CLAUDE.md': `${text}\n`, [file]: '' });
     expect(findings.map(line)).toEqual(['MEM-02 error CLAUDE.md:1']);
-    expect(findings[0]?.fix).toBe(`end the import with a space or a line break: ${written}`);
+    const start = file.includes(' ') ? 'write' : 'end the import with a space or a line break:';
+    expect(findings[0]?.fix).toBe(`${start} ${written}`);
   });
 
   it('is only information when another import loads the file', () => {
@@ -202,6 +203,10 @@ describe('MEM-07, an import from outside the project', () => {
     expect(seen({ 'CLAUDE.md': 'Import from @/lib/utils and @/components\n' })).toEqual([]);
     expect(fixOf({ 'CLAUDE.md': 'See @/lib/utils.ts\n' })).toContain('path alias in code');
     expect(fixOf({ 'CLAUDE.md': 'See @~/notes.md\n' })).not.toContain('path alias');
+  });
+
+  it('says to import the copy, not only to make it', () => {
+    expect(fixOf({ 'CLAUDE.md': '@../notes.md\n' })).toContain('into the project and import it from there');
   });
 
   it('never looks the file up', () => {

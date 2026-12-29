@@ -8,7 +8,7 @@ import {
   lastName,
   withFoldersAbove,
 } from './check-context.js';
-import { exemptIn } from './exempt.js';
+import { type Exemption, exemptIn } from './exempt.js';
 import { shown } from './fix-text.js';
 import { MAX_HOPS } from './load-graph.js';
 import { memo } from './memo.js';
@@ -21,6 +21,7 @@ interface Command {
   readonly file: string;
   readonly line: number;
   readonly words: readonly string[];
+  readonly exemption?: Exemption;
 }
 
 /** A command that runs a package script, with the folder of the package.json nearest its file. */
@@ -75,9 +76,10 @@ function commandsIn(file: string, piece: Piece, isExempt: ReturnType<typeof exem
       }),
   );
   const away = commands.findIndex(({ words }) => words[0] === 'cd' || words[0] === 'pushd');
-  return (away === -1 ? commands : commands.slice(0, away)).filter(
-    (one) => !isExempt(one.line, place) && (kind !== 'prose' || isBare(one)),
-  );
+  return (away === -1 ? commands : commands.slice(0, away))
+    .filter((one) => kind !== 'prose' || isBare(one))
+    .map((one) => ({ ...one, exemption: isExempt(one.line, place) }))
+    .filter(({ exemption }) => exemption !== 'silent');
 }
 
 function scriptRun(context: CheckContext, { file, words }: Command): ScriptRun | undefined {
@@ -114,7 +116,7 @@ function missingScript(
     id: 'MEM-16',
     severity: mayBeElsewhere || !isMemoryFile(context, file) ? 'info' : 'warn',
     problem: `\`${written}\` names a script that ${manifest} does not have.`,
-    why: `when Claude runs it, ${program} stops with a missing-script error, and the step is skipped or improvised.`,
+    why: 'Claude is told to run a script that is gone, so it fails or improvises a replacement.',
     fix:
       holder === undefined
         ? change
@@ -171,9 +173,10 @@ export function commandFindings(checks: CheckContext): Draft[] {
       if (path === undefined) return scriptFinding(context, command);
       return built.has(lastName(path)) ? undefined : pathFinding(context, { file, path }, GONE);
     });
-    return commands.flatMap(({ line, words }): Draft[] => {
+    return commands.flatMap(({ line, words, exemption }): Draft[] => {
       const finding = findingOf(words.join(' '));
-      return finding === undefined ? [] : [{ ...finding, file, line }];
+      if (finding === undefined) return [];
+      return [{ ...finding, severity: exemption === 'note' ? 'info' : finding.severity, file, line }];
     });
   });
 }

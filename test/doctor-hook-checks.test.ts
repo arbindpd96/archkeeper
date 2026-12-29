@@ -2,7 +2,6 @@ import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
-import { contentHash } from '../src/core/hash.js';
 import { HELD_REASONS } from '../src/core/ownable.js';
 import { writeFiles } from './helpers.js';
 import {
@@ -13,25 +12,15 @@ import {
   installed,
   installRows,
   type InstallSetup,
-  LOCK,
   onlyFinding,
   SETTINGS,
+  vouch,
   WHY,
 } from './doctor-install-helpers.js';
 import { edit, NEXT } from './update-helpers.js';
 
 const WEAK = '// allows everything\n';
 const FORMAT = `${BRAND.hookDir}/format-on-edit.mjs`;
-
-/** Records text as what the kit last wrote at a path, as a change that moves the lock along with a file does. */
-function vouch(dir: string, file: string, text: string): void {
-  writeFiles(dir, { [file]: text });
-  edit(dir, LOCK, (lock) => {
-    const parsed = JSON.parse(lock) as { files: Record<string, object> };
-    parsed.files[file] = { ...parsed.files[file], base: contentHash(text) };
-    return JSON.stringify(parsed);
-  });
-}
 
 function hookRows(dir: string, setup?: InstallSetup): string[] {
   return installRows(dir, setup).filter((row) => row.startsWith('INS-08'));
@@ -74,7 +63,7 @@ describe('INS-08: kit hooks (#42, ADR-0014)', () => {
     const programs = calmPrograms();
     const found = onlyFinding(dir, 'INS-08', { programs });
     expect(found.severity).toBe('error');
-    expect(found.problem).toContain('the lock says the kit wrote this hook');
+    expect(found.fix).toContain('the lock says the kit wrote it: see in git who changed both');
     expect(programs.tested).not.toContain(GUARD);
   });
 
@@ -83,6 +72,7 @@ describe('INS-08: kit hooks (#42, ADR-0014)', () => {
     const programs = calmPrograms();
     const found = onlyFinding(dir, 'INS-08', { ...NEXT, programs });
     expect(found).toMatchObject({ severity: 'warn', file: GUARD });
+    expect(found.why).toContain('or someone changed both');
     expect(programs.tested).not.toContain(GUARD);
   });
 

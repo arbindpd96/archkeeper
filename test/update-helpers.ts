@@ -49,9 +49,11 @@ export function edit(dir: string, file: string, change: (text: string) => string
   writeFileSync(path.join(dir, file), change(read(dir, file)));
 }
 
-/** Makes guard-bash match nothing in the settings and moves the lock's hash of its registration along. */
-export function disarmGuardBash(dir: string, brand: Brand): void {
-  edit(dir, SETTINGS, (text) => text.replace('"matcher": "Bash"', '"matcher": "Nothing"'));
+const neverMatching = (text: string): string => text.replace('"matcher": "Bash"', '"matcher": "Nothing"');
+
+/** Changes the settings, by default so that guard-bash matches nothing, and moves the lock's hash of it along. */
+export function disarmGuardBash(dir: string, brand: Brand, change = neverMatching): void {
+  edit(dir, SETTINGS, change);
   const key = `hooks.PreToolUse ${brand.hookDir}/guard-bash.mjs`;
   const found = findEntry(parseDocument(SETTINGS, read(dir, SETTINGS)), entryKey(key));
   if (found === undefined) throw new Error('the settings lack guard-bash');

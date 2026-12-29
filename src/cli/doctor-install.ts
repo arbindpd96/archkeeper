@@ -2,30 +2,39 @@ import path from 'node:path';
 import { configPath } from '../core/config.js';
 import { driftFindings, skillFindings } from '../core/doctor/drift-checks.js';
 import type { DoctorFinding } from '../core/doctor/finding.js';
-import { shown } from '../core/doctor/fix-text.js';
+import { named } from '../core/doctor/fix-text.js';
 import { hookFindings, registeredHooks } from '../core/doctor/hook-checks.js';
 import { isPrivatePath } from '../core/doctor/import-target.js';
 import type { Found, Install } from '../core/doctor/install.js';
 import { UPDATE } from '../core/doctor/kit-fix.js';
-import { textOf } from '../core/doctor/project-settings.js';
+import { isUnread, textOf } from '../core/doctor/project-settings.js';
 import { lengthFindings, mcpFindings, settingsFindings } from '../core/doctor/settings-checks.js';
+import { updateFindings } from '../core/doctor/update-check.js';
 import type { MemoryView } from '../core/doctor/view.js';
-import { ArchkeeperError } from '../core/errors.js';
 import { blobHashes, emptyLock, type Lock, lockFilePath } from '../core/lock.js';
-import { SETTINGS_FILE } from '../core/manifest-schema.js';
+import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
+import { optedOutEntries } from '../core/opt-out.js';
+import { moduleOptions } from '../core/options.js';
 import { catalogOwnable } from '../core/ownable.js';
 import { pendingSidecars } from '../core/plan-summary.js';
 import { withStateBlock } from '../core/plan.js';
+import { projectValues } from '../core/project-values.js';
+import { renderTemplate } from '../core/template.js';
 import { repositoryRoot } from '../hooks/runtime/git.js';
 import { baseFolder } from './blob-store.js';
 import type { Session } from './context.js';
+import { failure, lockFinding } from './doctor-failure.js';
 import { claudeFindings, nodeFindings, type Programs } from './doctor-programs.js';
+import { isOuterGit } from './doctor-repository.js';
 import { blobNames, readProjectLock } from './install.js';
 import { lstatOrUndefined, readConfined } from './project-files.js';
 import { stateFolder } from './update-legacy.js';
 import { planUpdateRun } from './update-project.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 import { gapsIn, gapWords, SAFETY } from './update-warnings.js';
+
+/** Planning parses a JSON file about ten times, so a far larger one than any real one would take many seconds. */
+const MOST_JSON_BYTES = 1_048_576;
 
 /** What the install checks give: their findings, and the lock, which the memory checks choose their fixes by. */
 export interface InstallReport {
@@ -62,53 +71,6 @@ function quietRun(session: Session, { root, rootReal }: InstallPlace): UpdateRun
   };
 }
 
-function lockFinding(file: string, severity: Found['severity'], problem: string, fix: string): Found {
-  const why = 'until then doctor cannot compare the install with the kit, its hooks included.';
-  return { id: 'INS-03', severity, file, line: null, problem, why, fix };
-}
-
-function failure(error: unknown): Found {
-  if (!(error instanceof ArchkeeperError)) throw error;
-  const { file, location, hint, message } = error;
-  const start = `${file}: ${location === '' ? '' : `${location}: `}`.length;
-  const problem = shown(message.slice(start, message.indexOf('\nTry: ')));
-  const line = /^line (\d+)/.exec(location)?.[1];
-  const where = location === '' || line !== undefined ? '' : `${shown(location)} `;
-  const found = lockFinding(file, 'error', `${where}${problem}.`, `${shown(hint)}.`);
-  return { ...found, line: line === undefined ? null : Number(line) };
-}
-
-function stateAt(rootReal: string): Install['state'] {
-  return (file) => {
-    try {
-      return readConfined(rootReal, file, 'read by doctor');
-    } catch (error) {
-      if (error instanceof ArchkeeperError) return { kind: 'other' };
-      throw error;
-    }
-  };
-}
-
-// INS-04: what update would do, one line for all of it, since a project may change what the kit writes every day.
-function updateFindings(lock: Lock, planned: UpdatePlanned, { kit, brand }: UpdateRun): Found[] {
-  const { version } = lock.kit;
-  const running = kit.version;
-  const count = planned.written.length;
-  if (count === 0 && version === running) return [];
-  const older = version === running ? '' : `version ${version} wrote this install, and this is ${running}; `;
-  return [
-    {
-      id: 'INS-04',
-      severity: 'info',
-      file: lockFilePath(brand),
-      line: null,
-      problem: `${older}update would change ${String(count)} ${count === 1 ? 'path' : 'paths'}.`,
-      why: 'the kit, its config or what it found in the project changed since the last update.',
-      fix: `run ${UPDATE} --dry-run to see the changes, then ${UPDATE}.`,
-    },
-  ];
-}
-
 function sidecarFindings(planned: UpdatePlanned, { state }: Install, run: UpdateRun): Found[] {
   return pendingSidecars(planned.plan, run.brand)
     .filter((file) => state(file) !== undefined)
@@ -117,8 +79,8 @@ function sidecarFindings(planned: UpdatePlanned, { state }: Install, run: Update
       severity: 'warn',
       file,
       line: null,
-      problem: 'this sidecar holds a newer kit version of the file beside it, and waits for your review.',
-      why: 'until then you have neither merged the kit’s change nor turned it down.',
+      problem: 'this sidecar holds the kit’s version of the file beside it.',
+      why: 'it waits for your review.',
       fix: 'merge what you want into the file beside it, then delete this one.',
     }));
 }
@@ -138,8 +100,8 @@ function blobFindings(rootReal: string, lock: Lock, run: UpdateRun): Found[] {
       file: broken === undefined ? folder : `${folder}/${broken}`,
       line: null,
       problem: `${count} ${bad.length === 1 ? 'is' : 'are'} missing or not what the name says.`,
-      why: 'the kit compares your files with these copies to tell your changes from its own.',
-      fix: `restore ${folder}/ from git, and commit it if it was never committed.`,
+      why: 'the kit tells your changes from its own by these copies.',
+      fix: `restore it from git, or ${broken === undefined ? '' : 'delete it and '}run ${UPDATE}.`,
     },
   ];
 }
@@ -153,23 +115,37 @@ function safetyFindings(planned: UpdatePlanned, { gaps }: Install, run: UpdateRu
     const fix = 'nothing is required if that is on purpose; else take safety out of modules.remove.';
     return [{ id: 'INS-10', severity: 'info', file, line: null, problem, why, fix }];
   }
-  return gaps.map((gap) => {
+  const found = gaps.map((gap): Found => {
     const [problem, fix] = gapWords(gap, run.brand);
-    const words = { problem: `${problem}.`, why, fix: `${fix}.` };
+    const words = {
+      problem: `${problem.replace(`${SETTINGS_FILE} `, 'this file ')}.`,
+      why,
+      fix: `${fix.replaceAll('run update', `run ${UPDATE}`)}.`,
+    };
     return { id: 'INS-10', severity: 'warn', file: SETTINGS_FILE, line: null, ...words };
   });
+  return [...found, ...optOutFindings(planned, run, why)];
+}
+
+/** What optOut leaves out is off for the whole team too, by a line of the config that a commit can add. */
+function optOutFindings(planned: UpdatePlanned, run: UpdateRun, why: string): Found[] {
+  const safety = run.session.catalog.modules.get(SAFETY)?.manifest;
+  if (safety === undefined) return [];
+  const out = optedOutEntries(safety, moduleOptions(planned.options, safety), run.brand);
+  if (out.length === 0) return [];
+  const problem = `options.safety.optOut leaves out ${named(out.map(({ name }) => name))}.`;
+  const fix = `nothing is required if that is on purpose; else take it out of optOut and run ${UPDATE}.`;
+  return [{ id: 'INS-10', severity: 'info', file: configPath(run.brand), line: null, problem, why, fix }];
 }
 
 function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Found[] {
   const { rootReal, view, programs } = place;
   const { brand, kit } = run;
   const planned = planUpdateRun(run);
-  const state = stateAt(rootReal);
   const settings = textOf(view, SETTINGS_FILE);
-  const unread = settings === undefined && view.real(SETTINGS_FILE).kind !== 'missing';
   const install: Install = {
     view,
-    state,
+    state: (file) => readConfined(rootReal, file, ''),
     lock,
     running: kit.version,
     hookDir: brand.hookDir,
@@ -180,14 +156,23 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
     ),
     held: planned.plan.held ?? new Map(),
     // Settings that are there and cannot be read lack nothing for sure; INS-11 says they are not checked.
-    gaps: unread ? [] : gapsIn(run, planned, settings, lock),
+    gaps: isUnread(view, SETTINGS_FILE) ? [] : gapsIn(run, planned, settings, lock),
     selfTest: programs.selfTest,
   };
   const hooks = registeredHooks(install);
   const skills = skillFindings(install);
   const reported = new Set([...hooks, ...skills.map(({ file }) => file)]);
+  const pending = {
+    written: planned.written,
+    fromProject: renderTemplate(
+      '{{project.reference}}',
+      projectValues(planned.profile, planned.stack),
+      SETTINGS_FILE,
+    ),
+    lacksHook: hooks.some((file) => install.state(file) === undefined),
+  };
   return [
-    ...updateFindings(lock, planned, run),
+    ...updateFindings(install, pending, brand),
     ...driftFindings(install, reported, lockFilePath(brand)),
     ...sidecarFindings(planned, install, run),
     ...blobFindings(rootReal, lock, run),
@@ -197,28 +182,39 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
   ];
 }
 
+/** What doctor compares nothing for: a lock that names a private file, or a JSON file too large to plan with. */
+function refusal(view: MemoryView, lock: Lock | undefined, lockFile: string): Found | undefined {
+  const paths = lock && [...lock.files.keys(), ...lock.blocks.keys(), ...lock.json.keys()];
+  if (paths?.some(isPrivatePath) === true) {
+    const problem = 'the lock lists a file whose name says it holds secrets.';
+    return lockFinding(lockFile, 'error', problem, 'restore lock.json from git.');
+  }
+  const large = [SETTINGS_FILE, MCP_FILE].find((file) => (view.size(file) ?? 0) > MOST_JSON_BYTES);
+  if (large === undefined) return undefined;
+  const fix = 'see in git what made it grow, and take that out.';
+  return lockFinding(large, 'error', 'this file is over 1 MiB.', fix);
+}
+
 function kitFindings(run: UpdateRun, place: InstallPlace): { found: Found[]; lock: Lock | undefined } {
+  const { rootReal } = place;
   let lock: Lock | undefined;
   try {
-    const { reading } = stateFolder(place.rootReal, run.brand);
+    const { reading } = stateFolder(rootReal, run.brand);
     const file = lockFilePath(reading);
-    const { read } = readProjectLock(place.rootReal, run.kit, reading);
+    const { read } = readProjectLock(rootReal, run.kit, reading);
     if (read?.conflicted === true) {
       const problem = 'git left conflict markers in the lock.';
       const fix = `run ${UPDATE}, which rebuilds the lock from both sides, and commit it.`;
       return { found: [lockFinding(file, 'error', problem, fix)], lock };
     }
     lock = read?.lock;
-    const paths = lock && [...lock.files.keys(), ...lock.blocks.keys(), ...lock.json.keys()];
-    if (paths?.some(isPrivatePath) === true) {
-      const problem = 'the lock lists a file whose name says it holds secrets, which the kit never writes.';
-      return { found: [lockFinding(file, 'error', problem, 'restore lock.json from git.')], lock };
-    }
+    const refused = refusal(place.view, lock, file);
+    if (refused !== undefined) return { found: [refused], lock };
     const none = lockFinding(file, 'warn', 'the project has no lock.', `run ${UPDATE}, which writes it.`);
     const found = comparedFindings(run, place, lock ?? emptyLock(run.kit));
     return { found: lock === undefined ? [none, ...found] : found, lock };
   } catch (error) {
-    return { found: [failure(error)], lock };
+    return { found: [failure(error, rootReal, lockFilePath(run.brand))], lock };
   }
 }
 
@@ -226,7 +222,7 @@ function kitFindings(run: UpdateRun, place: InstallPlace): { found: Found[]; loc
 function localFindings({ context }: Session, rootReal: string): Found[] {
   if (repositoryRoot(rootReal) === undefined) return [];
   const file = `${context.brand.stateDir}/local`;
-  const tracked = context.trackedFolders(rootReal, [file]);
+  const tracked = isOuterGit(rootReal) ? undefined : context.trackedFolders(rootReal, [file]);
   if (tracked?.length === 0) return [];
   const unknown = tracked === undefined;
   return [
@@ -236,9 +232,9 @@ function localFindings({ context }: Session, rootReal: string): Found[] {
       file,
       line: null,
       problem: unknown
-        ? 'git gave no answer, so doctor cannot tell whether this folder is committed.'
+        ? 'git did not say whether this folder is committed.'
         : 'git tracks files in this folder, which is for this machine only.',
-      why: 'it holds backups of your files, which may have tokens in them.',
+      why: 'its backups of your files may hold tokens.',
       fix: unknown ? `run git ls-files ${file}.` : `run git rm -r --cached ${file} and commit.`,
     },
   ];

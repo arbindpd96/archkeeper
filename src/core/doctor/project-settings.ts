@@ -23,6 +23,11 @@ export function textOf(view: MemoryView, file: string): string | undefined {
   return text === undefined ? undefined : toLf(text).replace(/^\ufeff/, '');
 }
 
+/** Whether a settings file is there and doctor may not or cannot read it, so nobody knows what it sets. */
+export function isUnread(view: MemoryView, file: string): boolean {
+  return view.real(file).kind !== 'missing' && textOf(view, file) === undefined;
+}
+
 /** A JSON text as Claude Code reads its settings, comments allowed, or undefined when it nests too deep to parse. */
 export function treeOf(text: string): Node | undefined {
   return tooDeepAt(text) === undefined ? parseTree(text, [], { allowTrailingComma: true }) : undefined;

@@ -4,7 +4,7 @@ import { entryKey } from '../json-keys.js';
 import { lenientRoot } from '../json.js';
 import type { BlockEntry } from '../lock.js';
 import { skillProblems } from '../skill-rules.js';
-import { shown } from './fix-text.js';
+import { named, shown } from './fix-text.js';
 import type { Found, Install } from './install.js';
 import { kitBlocks, UPDATE } from './kit-fix.js';
 
@@ -15,13 +15,11 @@ interface Drift {
   readonly edited: readonly string[];
 }
 
-const NAMED = 3;
-
 function driftOf(path: string, entries: Iterable<readonly [string, boolean | undefined]>): Drift {
   const all = [...entries];
-  const named = (state: boolean | undefined): string[] =>
+  const those = (state: boolean | undefined): string[] =>
     all.filter(([, same]) => same === state).map(([name]) => name);
-  return { path, gone: named(undefined), edited: named(false) };
+  return { path, gone: those(undefined), edited: those(false) };
 }
 
 /** Whether text is what the kit wrote or offered, or undefined when it is gone. */
@@ -30,8 +28,9 @@ function isKits({ base, pending }: BlockEntry, hash: string | undefined): boolea
   return hash === undefined ? undefined : hash === base || hash === pending;
 }
 
-function fileDrift({ lock, state }: Install): Drift[] {
-  return [...lock.files].map(([path, entry]) => {
+function fileDrift({ lock, state, tree }: Install): Drift[] {
+  const written = [...lock.files].filter(([path]) => tree.has(path));
+  return written.map(([path, entry]) => {
     const found = state(path);
     if (found === undefined) return driftOf(path, [['', isKits(entry, undefined)]]);
     if (entry.strategy === 'create-only') return driftOf(path, []);
@@ -74,11 +73,6 @@ function jsonDrift({ lock, state, gaps, tree }: Install): Drift[] {
   });
 }
 
-function names(entries: readonly string[]): string {
-  const more = entries.length > NAMED ? ` and ${String(entries.length - NAMED)} more` : '';
-  return entries.slice(0, NAMED).map(shown).join(', ') + more;
-}
-
 function gone(file: string, entries: readonly string[]): Found {
   const whole = entries[0] === '';
   return {
@@ -88,22 +82,36 @@ function gone(file: string, entries: readonly string[]): Found {
     line: null,
     problem: whole
       ? 'the lock lists this file, but it is gone.'
-      : `the lock lists ${names(entries)}, but this file no longer holds that.`,
-    why: 'the lock and the project disagree until update has recorded the removal.',
-    fix: `run ${UPDATE} to record that you removed it, or ${UPDATE} --restore ${shown(file)} to put it back.`,
+      : `the lock lists ${named(entries)}, but this file no longer holds that.`,
+    why: 'until update records the removal, the lock is wrong.',
+    fix: `run ${UPDATE} to record the removal, or ${UPDATE} --restore ${shown(file)} to put it back.`,
   };
 }
 
-function edited(file: string, entries: readonly string[]): Found {
-  const what = entries[0] === '' ? 'this file' : names(entries);
+/**
+ * Only a file that is the kit's alone may be deleted: a shared one holds the user's own text too. The render says which
+ * it is, since the lock is untrusted (ADR-0014).
+ */
+function kitVersionFix({ tree }: Install, file: string, entries: readonly string[]): string {
+  const restore = `run ${UPDATE} --restore ${shown(file)}`;
+  const [kit] = tree.get(file) ?? [];
+  const isBlock = kit?.blockId !== undefined;
+  if (!isBlock && kit?.keys === undefined) return `to take the kit's version, delete yours and ${restore}`;
+  if (entries[0] === '') return `for the kit's part, make it a regular text file again and ${restore}`;
+  const what = `${isBlock ? 'block' : 'entry'} ${named(entries)}${isBlock ? ', markers included,' : ''}`;
+  return `to take the kit's version, delete only the ${what} and ${restore}`;
+}
+
+function edited(install: Install, file: string, entries: readonly string[]): Found {
+  const what = entries[0] === '' ? 'this file' : named(entries);
   return {
     id: 'INS-05',
     severity: 'info',
     file,
     line: null,
     problem: `${what} is not as the kit wrote it.`,
-    why: 'update keeps your version, so you do not get the kit’s later changes to it by themselves.',
-    fix: `nothing is required; to take the kit's version, delete yours and run ${UPDATE} --restore ${shown(file)}.`,
+    why: 'update keeps your version, without the kit’s later changes.',
+    fix: `nothing is required; ${kitVersionFix(install, file, entries)}.`,
   };
 }
 
@@ -123,8 +131,8 @@ function unowned({ lock, ownable }: Install, lockFile: string): Found[] {
       severity: 'info',
       file: lockFile,
       line: null,
-      problem: `the lock lists ${names(strange)}, which no module of this kit writes, so doctor did not check it.`,
-      why: 'another version of the kit may have written it, or someone changed the lock by hand.',
+      problem: `the lock lists ${named(strange)}, which no module of this kit writes, so doctor did not check it.`,
+      why: 'another version of the kit wrote it, or someone changed the lock.',
       fix: 'compare lock.json with its history in git.',
     },
   ];
@@ -141,7 +149,7 @@ export function driftFindings(install: Install, reported: ReadonlySet<string>, l
     .filter(({ path }) => tree.has(path) && !reported.has(path))
     .flatMap(({ path, gone: missing, edited: other }) => [
       ...(missing.length > 0 ? [gone(path, missing)] : []),
-      ...(other.length > 0 ? [edited(path, other)] : []),
+      ...(other.length > 0 ? [edited(install, path, other)] : []),
     ]);
   return [...found, ...unowned(install, lockFile)];
 }
@@ -154,8 +162,8 @@ function skillFinding(file: string, isBase: boolean, isBroken: boolean): Found {
     file,
     line: null,
     problem: isBroken
-      ? 'this kit skill was changed, and now has frontmatter or a command that the kit allows in no skill.'
-      : 'the lock says the kit wrote this skill, but this version of the kit writes another text.',
+      ? 'this kit skill was changed, and has frontmatter or a command that the kit allows in no skill.'
+      : 'the lock says the kit wrote this skill, but it writes another text.',
     why: 'Claude follows this text, and its frontmatter can let commands run without asking.',
     fix: `see in git who changed it, then ${fix}.`,
   };

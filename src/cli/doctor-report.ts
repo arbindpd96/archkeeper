@@ -10,13 +10,37 @@ const HEADINGS: Record<Severity, readonly [title: string, style: StyleFormat, on
   info: ['Notes:', 'cyan', 'note', 'notes'],
 };
 
+/** The most findings of one check and severity a report holds. */
+const MOST = 100;
+
+function capped(findings: readonly DoctorFinding[], severity: Severity): DoctorFinding[] {
+  const counts = new Map<string, number>();
+  const kept = findings.filter((finding) => {
+    if (finding.severity !== severity) return false;
+    const count = (counts.get(finding.id) ?? 0) + 1;
+    counts.set(finding.id, count);
+    return count <= MOST;
+  });
+  const cut = [...counts].filter(([, count]) => count > MOST);
+  return [
+    ...kept,
+    ...cut.map(([id, count]) => ({
+      ...{ id, severity, file: null, line: null, local: false },
+      problem: `this check found ${String(count - MOST)} more, which are not listed.`,
+      why: 'a longer report hides what matters.',
+      fix: 'fix those above, then run doctor again.',
+    })),
+  ];
+}
+
 /**
- * The findings as doctor gives them, on the terminal and in `--json` (#42): the most serious first, each file name
- * escaped, cut when long and hidden when it looks like a secret, since a hostile repository can name its files anything.
+ * The findings as doctor gives them, on the terminal and in `--json` (#42): the most serious first, at most
+ * {@link MOST} of one check and severity, each file name escaped, cut when long and hidden when it looks like a
+ * secret, since a hostile repository can name its files anything and hold any number of them.
  */
 export function reportedFindings(findings: readonly DoctorFinding[]): DoctorFinding[] {
-  return SEVERITIES.flatMap((severity) => findings.filter((finding) => finding.severity === severity)).map(
-    (finding) => (finding.file === null ? finding : { ...finding, file: shown(finding.file) }),
+  return SEVERITIES.flatMap((severity) => capped(findings, severity)).map((finding) =>
+    finding.file === null ? finding : { ...finding, file: shown(finding.file) },
   );
 }
 

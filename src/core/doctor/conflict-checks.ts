@@ -54,7 +54,7 @@ export function conflictFindings(context: CheckContext): Draft[] {
           file: path,
           line: ours,
           problem: `a git conflict is left in ${where} (yours: ${between(ours, base ?? theirs)}, theirs: ${between(theirs, end)}), so Claude reads both sides' instructions and the marker lines.`,
-          why: 'memory files load as written, and the two sides may contradict each other.',
+          why: 'the two sides may contradict each other.',
           fix: 'keep one side, delete the <<<<<<<, ======= and >>>>>>> lines, and commit.',
         };
       });

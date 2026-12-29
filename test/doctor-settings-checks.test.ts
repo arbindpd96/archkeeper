@@ -48,6 +48,19 @@ describe('INS-11: project settings', () => {
     ]);
   });
 
+  it('says nothing of a once that is false', () => {
+    expect(ofSettings(settingsWith('Stop', { command: 'make', once: false }))).toEqual([]);
+  });
+
+  it('gives each of 40,000 hooks its line in one pass over the file', () => {
+    const handlers = Array.from({ length: 40_000 }, () => '{"command":"x","once":true}');
+    const start = performance.now();
+    const found = ofSettings(`{"hooks":{"Stop":[{"hooks":[\n${handlers.join(',\n')}\n]}]}}`);
+    expect(performance.now() - start).toBeLessThan(2_000);
+    expect(found).toHaveLength(40_000);
+    expect(found.at(-1)).toMatch(/^INS-11 warn 40001 /);
+  });
+
   it('reports a kit hook run through a shell, and no hook of the user’s', () => {
     const shell = { command: `node "$CLAUDE_PROJECT_DIR/${SCRIPT}"` };
     expect(ofSettings(settingsWith('PreToolUse', shell))).toEqual([
@@ -67,7 +80,7 @@ describe('INS-11: project settings', () => {
 
   it('says that it could not check settings that hold no object', () => {
     for (const text of ['', '[]', 'hunter2', '['.repeat(100_000)]) {
-      expect(ofSettings(text)).toEqual([expect.stringMatching(/^INS-11 info null doctor could not read/)]);
+      expect(ofSettings(text)).toEqual([expect.stringMatching(/^INS-11 warn null doctor could not read/)]);
     }
     expect(rows(settingsFindings(doctorView(realTemp(), realTemp()), BRAND.hookDir))).toEqual([]);
   });

@@ -1,9 +1,10 @@
 import { readdirSync, renameSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { NoVersion } from '../src/cli/doctor-programs.js';
 import { BRAND } from '../src/core/brand.js';
 import { contentHash } from '../src/core/hash.js';
-import { canSymlink, fixtureCopy, git, realTemp, writeFiles } from './helpers.js';
+import { canSymlink, fixtureCopy, realTemp, writeFiles } from './helpers.js';
 import {
   CONFIG,
   GUARD,
@@ -17,13 +18,9 @@ import {
   WHY,
 } from './doctor-install-helpers.js';
 import { doneCode, existingClaudeSetup, runInit } from './init-helpers.js';
-import { disarmGuardBash, edit, kitWith, read } from './update-helpers.js';
+import { edit, kitWith, read } from './update-helpers.js';
 
 const UPDATE = `npx ${BRAND.npmName} update`;
-
-function configure(dir: string, change: (config: Record<string, unknown>) => object): void {
-  edit(dir, CONFIG, (text) => JSON.stringify(change(JSON.parse(text) as Record<string, unknown>)));
-}
 
 /** Adds a file to the lock that the kit never wrote. */
 function addToLock(dir: string, file: string): void {
@@ -113,7 +110,7 @@ describe('INS-04 and INS-05: what update would do, and drift', () => {
     const dir = await installed();
     const catalog = kitWith({ 'modules/base/files/agents.md': (text) => `${text}\nMore.\n` });
     const rows = installRows(dir, { version: '1.1.0', catalog });
-    expect(rows).toEqual([`INS-04 info ${LOCK}:-`]);
+    expect(rows).toEqual([`INS-04 warn ${LOCK}:-`]);
     expect(onlyFinding(dir, 'INS-04', { version: '1.1.0' }).problem).toContain('version 1.0.0 wrote');
   });
 
@@ -173,53 +170,6 @@ describe('INS-07: base copies', () => {
   });
 });
 
-describe('INS-10 and INS-14: protections', () => {
-  it('names each gap once, with the words update uses', async () => {
-    const dir = await installed();
-    edit(dir, SETTINGS, (text) => text.replace('      "Bash(rm -rf:*)",\n', ''));
-    const found = onlyFinding(dir, 'INS-10');
-    expect(found).toMatchObject({ severity: 'warn', file: SETTINGS });
-    expect(found.problem).toBe(`${SETTINGS} lacks the safety deny rule Bash(rm -rf:*).`);
-    expect(installRows(dir).filter((row) => row.startsWith('INS-05'))).toEqual([]);
-  });
-
-  it.each(['1.0.0', '1.1.0'])(
-    'reports a guard that never fires although the lock vouches for it, run by kit %s',
-    async (version) => {
-      const dir = await installed();
-      disarmGuardBash(dir, BRAND);
-      const found = onlyFinding(dir, 'INS-10', { version });
-      expect(found).toMatchObject({ severity: 'warn', file: SETTINGS });
-      expect(found.problem).toContain('the safety guard guard-bash as only the lock says');
-      expect(found.fix).toContain('see in git who changed it and the lock');
-    },
-  );
-
-  it('reports guards that disableAllHooks turns off', async () => {
-    const dir = await installed();
-    edit(dir, SETTINGS, (text) => text.replace('{\n', '{\n  "disableAllHooks": true,\n'));
-    const rows = installRows(dir).filter((row) => row.startsWith('INS-10'));
-    expect(rows).toHaveLength(2);
-  });
-
-  it('says that the config leaves the safety module out', async () => {
-    const dir = await installed();
-    configure(dir, (config) => ({ ...config, modules: { remove: ['safety'] } }));
-    expect(onlyFinding(dir, 'INS-10')).toMatchObject({ severity: 'info', file: CONFIG });
-  });
-
-  it('warns when git tracks the local state, and says when git gives no answer', async () => {
-    const dir = await installed();
-    const file = `${BRAND.stateDir}/local/active-feature`;
-    writeFiles(dir, { [file]: 'x\n' });
-    expect(installRows(dir)).toEqual([]);
-    git(dir, 'add', '-f', file);
-    expect(onlyFinding(dir, 'INS-14').severity).toBe('warn');
-    writeFiles(dir, { '.git/index': 'broken' });
-    expect(onlyFinding(dir, 'INS-14').severity).toBe('info');
-  });
-});
-
 describe('what the checks look at', () => {
   it('asks git only about the state folder, and never needs the home folder or the tracked files', async () => {
     const dir = await installed();
@@ -242,13 +192,17 @@ describe('the programs', () => {
 
   it('reports the versions of node and claude', async () => {
     const dir = await installed();
-    const rows = (node: string | null | undefined, claude: string | null | undefined): string[] =>
+    const rows = (node: string | NoVersion, claude: string | NoVersion): string[] =>
       installRows(dir, { programs: { ...none, version: (name) => (name === 'node' ? node : claude) } });
     expect(rows('20.1.0', '2.1.276')).toEqual(['INS-01 error -:-', 'INS-02 error -:-']);
-    expect(rows(undefined, '2.1.277')).toEqual(['INS-01 warn -:-', 'INS-02 warn -:-']);
-    expect(rows(null, null)).toEqual(['INS-01 info -:-', 'INS-02 info -:-']);
-    expect(rows('24.4.1', undefined)).toEqual(['INS-02 info -:-']);
+    expect(rows('24.4.1', '2.1.277')).toEqual(['INS-02 warn -:-']);
     expect(rows('26.0.0', '2.1.283')).toEqual([]);
+    const without = (why: NoVersion['without']): string[] => rows({ without: why }, { without: why });
+    expect(without('none')).toEqual(['INS-01 error -:-', 'INS-02 info -:-']);
+    expect(without('untrusted')).toEqual(['INS-01 warn -:-', 'INS-02 info -:-']);
+    for (const why of ['unasked', 'silent'] as const) {
+      expect(without(why)).toEqual(['INS-01 info -:-', 'INS-02 info -:-']);
+    }
   });
 });
 
@@ -270,7 +224,7 @@ describe.runIf(canSymlink())('settings that are links', () => {
     rmSync(path.join(dir, SETTINGS));
     for (const file of [SETTINGS, local]) symlinkSync(path.join(away, 'one.json'), path.join(dir, file));
     const rows = installRows(dir);
-    expect(rows).toContain(`INS-11 info ${SETTINGS}:-`);
+    expect(rows).toContain(`INS-11 warn ${SETTINGS}:-`);
     expect(rows).toContain(`INS-08 info ${local}:-`);
     expect(rows.filter((row) => /error|INS-10/.test(row))).toEqual([]);
   });

@@ -4,6 +4,7 @@ import { findSecret } from '../secrets.js';
 import { escapeUnprintable } from '../text.js';
 
 const MAX_SHOWN = 200;
+const MAX_NAMED = 3;
 
 function safe(text: string): string {
   return findSecret(text) === undefined ? escapeUnprintable(text) : '(a name that looks like a secret)';
@@ -16,6 +17,12 @@ function safe(text: string): string {
 export function shown(text: string): string {
   const plain = safe(text);
   return plain.length > MAX_SHOWN ? `${plain.slice(0, MAX_SHOWN)}…` : plain;
+}
+
+/** The first names of a list as a finding prints them, each {@link shown}, with the number of the rest. */
+export function named(entries: readonly string[]): string {
+  const more = entries.length > MAX_NAMED ? ` and ${String(entries.length - MAX_NAMED)} more` : '';
+  return entries.slice(0, MAX_NAMED).map(shown).join(', ') + more;
 }
 
 /** The path of a project file as seen from a folder of the project. */

@@ -27,14 +27,14 @@ function lock(absolute: string): void {
 
 // Every path below a folder with its kind, times, mode and content, to show that nothing was written.
 function stateOf(dir: string): string[] {
-  return readdirSync(dir, { recursive: true, encoding: 'utf8' })
-    .sort()
-    .map((name) => {
-      const file = path.join(dir, name);
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .map((entry) => {
+      const file = path.join(entry.parentPath, entry.name);
+      const content = entry.isFile() ? readFileSync(file, 'base64') : '';
       const stats = lstatSync(file);
-      const content = stats.isFile() ? readFileSync(file, 'base64') : '';
-      return [name, stats.mode, stats.mtimeMs, stats.ctimeMs, stats.size, content].join(' ');
-    });
+      return [file, stats.mode, stats.mtimeMs, stats.ctimeMs, stats.size, content].join(' ');
+    })
+    .sort();
 }
 
 describe('doctorView links', () => {

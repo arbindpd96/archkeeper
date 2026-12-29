@@ -5,6 +5,7 @@ import {
   errorIf,
   filesWithin,
   lastName,
+  LOCAL_MEMORY,
   type ReadFile,
   surelyLoads,
 } from './check-context.js';
@@ -17,7 +18,6 @@ import type { FoundImport } from './memory-file.js';
 const PLACEHOLDER = /[<>{}$]/;
 const MARKDOWN_ESCAPE = /\\([!-/:-@[-`{-~])/g;
 const GUARDED = /^\/(?:\/|\?\?\/|(?:net|network|\.vol|\.file|\.nofollow|\.resolve)(?:\/|$)|home\/?$)/;
-const LOCAL_MEMORY = 'CLAUDE.local.md';
 // How far past a word the next words of its line are looked at, and how many of them.
 const NEAR = 400;
 const MAX_WORDS = 8;
@@ -40,17 +40,17 @@ function outsideFinding({ import: { path }, file }: Checked): Finding | undefine
     id: 'MEM-07',
     severity: 'info',
     problem: `@${shown(path)} is outside the project, so doctor did not check it.`,
-    why: `Claude Code loads it only on machines that have this file, after each person approves its one-time dialog for outside imports.${dropped}`,
+    why: `Claude Code loads it only on machines that have this file, once the person approves outside imports.${dropped}`,
     fix: personal
       ? 'nothing is required; delete the line if you no longer need the file.'
-      : `${mayBeAlias ? 'if it is a path alias in code, put it in backticks; ' : ''}if teammates need it, copy it into the project and import it by a relative path; if it is personal, move the import to ${LOCAL_MEMORY}.`,
+      : `${mayBeAlias ? 'if it is a path alias in code, put it in backticks; ' : ''}if teammates need it, copy it into the project and import it from there; if it is personal, move the import to ${LOCAL_MEMORY}.`,
   };
 }
 
 const UNCHECKED: Partial<Record<Target['kind'], readonly [reason: string, fix: string]>> = {
   private: [
     'its name is one that holds secrets or personal settings, which doctor never reads',
-    'remove the import if the file holds secrets, since Claude Code may load them into every session.',
+    'remove the import if the file holds secrets.',
   ],
   'linked-out': [
     'it goes through a link that leaves the project',
@@ -104,6 +104,7 @@ function rewrittenFinding(checked: Checked): Finding | undefined {
   if (meant === undefined) return undefined;
   const loaded = surelyLoads(context, meant.path);
   const name = shown(meant.named);
+  const advice = meant.named.includes(' ') ? 'write ' : 'end the import with a space or a line break: ';
   // A word that only lacks an extension, such as a person's name, may not mean the file.
   const isGuess = lastName(meant.named) === `${lastName(found.path)}.md`;
   return {
@@ -113,7 +114,7 @@ function rewrittenFinding(checked: Checked): Finding | undefined {
     why: loaded
       ? 'another import loads that file, so only this line does nothing.'
       : 'an import path ends only at white space or at a backslash, so punctuation after it counts and a space cuts it.',
-    fix: importAdvice(file.path, meant.named, 'end the import with a space or a line break: '),
+    fix: importAdvice(file.path, meant.named, advice),
   };
 }
 
@@ -122,7 +123,7 @@ function spelledFinding({ file, import: { path }, target }: Checked): Finding {
     id: 'MEM-06',
     severity: 'warn',
     problem: `@${shown(path)} names ${shown(target.named)} only on a file system that takes other letter cases and Unicode forms for the same name.`,
-    why: 'it loads there, such as on macOS by default, but on a stricter one, as in Linux CI, Claude Code finds no such file and loads nothing.',
+    why: 'it loads there, such as on macOS by default, but not on a stricter one, as in Linux CI.',
     fix: importAdvice(file.path, target.named, 'write '),
   };
 }

@@ -1,10 +1,11 @@
 import { appendFileSync, existsSync, renameSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { findingReport } from '../src/cli/doctor-report.js';
+import { describe, expect, it, vi } from 'vitest';
+import { findingReport, reportedFindings } from '../src/cli/doctor-report.js';
 import { readKit } from '../src/cli/kit.js';
 import { readPackageInfo } from '../src/cli/main.js';
 import { BRAND } from '../src/core/brand.js';
+import type { DoctorFinding } from '../src/core/doctor/finding.js';
 import { IMPORT_GRAMMAR_VERSION } from '../src/core/memory-imports.js';
 import { type CommandReport, reportSchema } from '../src/core/report-schema.js';
 import {
@@ -22,6 +23,7 @@ import { findingsAt } from './doctor-projects.js';
 import {
   canSymlink,
   fixtureCopy,
+  git,
   realTemp,
   REPO_ROOT,
   runCliProcess,
@@ -156,6 +158,23 @@ describe('what doctor prints', () => {
   });
 });
 
+describe('the number of findings', () => {
+  const finding = (severity: DoctorFinding['severity'], id = 'MEM-14'): DoctorFinding => ({
+    ...{ id, severity, file: 'a.md', line: 1, local: false },
+    ...{ problem: 'p', why: 'w', fix: 'f' },
+  });
+
+  it('is capped for each check and severity, with the number of the rest, so no warning hides an error', () => {
+    const many = [...Array<null>(40_000)].map(() => finding('warn'));
+    const found = reportedFindings([...many, finding('error'), finding('warn', 'MEM-16')]);
+    expect(found.map(({ severity }) => severity).slice(0, 2)).toEqual(['error', 'warn']);
+    expect(found).toHaveLength(103);
+    expect(found.at(-1)).toMatchObject({ id: 'MEM-14', severity: 'warn', file: null });
+    expect(found.at(-1)?.problem).toContain('found 39900 more');
+    expect(reportedFindings(many.slice(0, 100))).toHaveLength(100);
+  });
+});
+
 describe('the exit code', () => {
   async function codes(dir: string): Promise<number[]> {
     const plain = await doctor(dir);
@@ -203,13 +222,43 @@ describe('what the checks are given', () => {
   });
 });
 
+describe('a claude that is slow to answer', () => {
+  it('takes no time from git, so a broken import stays an error', async () => {
+    const dir = await installed();
+    appendFileSync(path.join(dir, 'CLAUDE.md'), '\n@docs/gone.md\n');
+    const now = Date.now.bind(Date);
+    let waited = 0;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now() + waited);
+    const calm = calmPrograms();
+    const version = (name: 'node' | 'claude'): ReturnType<typeof calm.version> => {
+      waited += 5_000;
+      return calm.version(name);
+    };
+    const ran = await runDoctor(dir, ['--json'], { brand: BRAND, programs: { ...calm, version } });
+    clock.mockRestore();
+    expect(waited).toBe(10_000);
+    expect(serious(reportOf(ran.stdout))).toEqual([expect.stringMatching(/^MEM-01 error CLAUDE\.md:/)]);
+    expect(ran.code).toBe(1);
+  });
+});
+
 describe('a project without an install', () => {
   it('is refused, and init is named', async () => {
     const dir = realTemp({ 'CLAUDE.md': '@gone.md\n' });
     const { code, stdout, stderr } = await doctor(dir, '--json');
     expect([code, stdout]).toEqual([1, '']);
     expect(stderr).toContain(`Error: ${CONFIG}: is missing`);
-    expect(stderr).toContain(`Try: run ${BRAND.binName} init`);
+    expect(stderr).toContain(`Try: run npx ${BRAND.npmName} init`);
+  });
+
+  it('is refused with the folder above that is set up, within the repository', async () => {
+    const dir = await installed();
+    writeFiles(dir, { 'packages/app/a.md': 'a\n' });
+    const { code, stderr } = await doctor(path.join(dir, 'packages/app'));
+    expect(code).toBe(1);
+    expect(stderr).toContain(`Try: run doctor in ${path.join('..', '..')}, which is set up`);
+    git(path.join(dir, 'packages'), 'init', '-q');
+    expect((await doctor(path.join(dir, 'packages/app'))).stderr).toContain('Try: run npx ');
   });
 
   it('is checked while the config or the lock is there', async () => {
@@ -248,12 +297,12 @@ describe('the bin, with the real hooks and stdin closed', () => {
     const { HOME: home = '' } = env;
     const quiet = withEnv({ HOME: home, USERPROFILE: home, PATH: realTemp() });
     const ran = runCliProcess(['doctor', '--json', '--cwd', dir], { env: quiet });
-    expect([ran.status, ran.stderr]).toEqual([0, '']);
-    expect(serious(reportOf(ran.stdout))).toEqual(['INS-01 warn -:-']);
+    expect([ran.status, ran.stderr]).toEqual([1, '']);
+    expect(serious(reportOf(ran.stdout))).toEqual(['INS-01 error -:-']);
     expect(treeOf(dir)).toEqual(before);
     expect(existsSync(local)).toBe(false);
     edit(dir, GUARD, (text) => `${text}\n// changed\n`);
     const changed = runCliProcess(['doctor', '--json', '--cwd', dir], { env: quiet });
-    expect(changed.status).toBe(1);
+    expect(serious(reportOf(changed.stdout))).toEqual(['INS-01 error -:-', `INS-08 error ${GUARD}:-`]);
   });
 });

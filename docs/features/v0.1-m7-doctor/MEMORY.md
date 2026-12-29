@@ -59,7 +59,7 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
   - A package.json that cannot be read or is over 4 MiB makes a script check MEM-19, never "no package.json". Any unread one in the project makes MEM-16 information.
   - MEM-18 is an error in a memory file, a rule and what surely loads, and a warning in what only an unverified import reaches.
 - 2026-12-28 (S5, the install checks, INS-01 to INS-14, where #42 leaves room or the plan differs):
-  - INS-01 `node`: an unsupported version is an error, none on PATH a warning, since one inside the repository is never looked at. It is asked in the project's folder, where a version manager picks it. INS-02 `claude`: an error below 2.1.277, a warning below 2.1.283, information when there is none. It is asked in its own folder with updates and telemetry off.
+  - INS-01 `node`: see the S5 fixes below, which changed it. INS-02 `claude`: an error below 2.1.277, a warning below 2.1.283, information when there is none. It is asked in its own folder with updates and telemetry off.
   - INS-03: a lock or config that is missing, broken, newer or conflicted, or a lock that lists a file with a secret name, which is then never opened. Only the missing lock is a warning. The kit's files cannot be compared then, hooks included, and the finding says so.
   - Planning runs with the project as its home folder and no git, so doctor never reads `~/.claude/settings.json` for update's warnings, and a drift is compared straight with the lock and the running render, not through `plannedWrites`.
   - INS-04 is one information line for all that `update` would change. INS-05: gone is a warning, edited is information. Retired files and entries, create-only docs, personal settings and what another check reports are no drift.
@@ -74,6 +74,13 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
   - A path without an extension or an end slash is information, since it may be a branch or a route. `a.js` counts as there when `a.ts` is.
   - Only blocks in a shell language or in none hold commands. #42 lists the exceptions instead (json, yaml, js).
   - A link's fix is written from the folder of its file.
+- 2026-12-28 (S8 and the documents of S7, where #43 leaves room):
+  - The kits are installed once each beside the example copies, not into them: an offline `npm install` in ts-app would need its devDependencies.
+  - kit-next is described by `overlay.json` (text to append, files to add and retire), not by whole copies of kit files, which would go stale. It retires a hook in every preset and a skill in medium and full.
+  - The stub also logs each program started, and only local git commands pass, since a `git fetch` would not show in a Node.js stub.
+  - The job summary reports the tarball size and the warm init time; `npm run context` in Package checks still gates the time.
+  - `npm run e2e` is not part of `npm run check`.
+  - doctor's findings are compared by ID and file, not by severity or wording, which may still change. A stand-in `claude` comes first on PATH, so the real one never starts, and doctor's own self-tests run under the network stub too.
 - 2026-12-28 (S6, the command, where #42 leaves room):
   - A finding prints as #42 says, with its check's ID and `(local)` after the problem, under Errors, Warnings or Notes; `--json` has the same order. The report also names the Claude Code version whose import grammar doctor models.
   - A finding's `file` goes through `shown` in one place, `reportedFindings`, for the terminal and `--json` alike, so a tool that reads the JSON gets an escaped or hidden name for a hostile file, not one it can open.
@@ -81,6 +88,26 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
   - `programsFor` is part of `CliContext`. The tests' `runDoctor` throws where a test gives no programs, and the one test of the real bin has an empty folder as PATH, so none starts `claude`.
   - After init on a project that had its own `why` skill, the sidecar init left is a warning (INS-06): init exits 2 for the same reason.
 - 2026-12-28 (S5's security check): INS-10 also reports a guard registration that only the lock vouches for (`vouched`), whatever version the lock names. Why: the lock is committed, so a matcher that never fires, with its hash moved along, passed as the kit's. After an upgrade that changes a registration it warns until `update` runs, as INS-08 does. update itself gives no such warning, since it writes that registration anew.
+- 2026-12-28 (the S5 check's fixes, where they change a decision above or leave the report's advice):
+  - Every program doctor starts gets only the PATH folders git gets (`trustedPath`), 5 seconds each and 10 in all, and none starts in the project. A `node` that is a version manager's script or link is not started (information): in the project a file there could name the program it runs, and in any other folder it answers for another Node.js.
+  - INS-01 is an error where PATH holds no `node`, and a warning where the only one is in the repository, a `node_modules` or a relative folder.
+  - A path is exempt from "is missing" only by the words of #42 and by words that say it is gone. `not`, `no`, `cannot` and `n't` make the finding information. `before`, `until`, `without`, `unless`, `forget` and `skip` end the exemption, but beside a word of #42 ("Create X before Y") the finding is information, not a warning.
+  - INS-05's fix names only the kit's block or entry to delete in a shared file, and the whole file only where it is the kit's alone. The render says which, never the lock.
+  - INS-04 is a warning when the lock names the running version and `update` would still rewrite text the lock lists: someone may have changed both. It names three paths.
+  - Settings that cannot be read count as running each kit hook that is there. `disableAllHooks` in the personal settings is a local warning (INS-08).
+  - A path no one may read is INS-03 at that path. `stateAt` no longer turns a refused path into "other": planning reads each such path first, so nothing reached that guard.
+  - A report lists at most 100 findings of one check and severity, then one line with the number of the rest.
+  - Many findings have shorter words, to keep the tarball under 295 kB.
+
+- 2026-12-29 (the S9 reviews' fixes, where they change a decision above or leave the reviews' advice):
+  - INS-04 replaces the S5 decision. It is a warning only where the lock vouches for text that this kit writes otherwise and that no project file explains: a kit block, skill, hook or registration, whatever version the lock names. Why: a new package script changed the command table of AGENTS.md, so `--strict` failed on an everyday change; and an older version in the lock must not soften a changed text. In the command table and the list of docs, lines of the kit's own shape count as the project's, so a changed row there stays information. All of it has the hint that someone may have changed text and lock. It costs about 0.6 kB, under the 1 kB the manager allowed.
+  - So after an upgrade of the kit, INS-04 warns until `update` runs, as INS-08 and INS-10 already do.
+  - A guard comes back in the order script, then registration, since the kit registers only its own script. While a hook's file is gone, INS-04 says to put it back first, as `update` would remove its registration. The advice depends on whether the lock still lists the entry (`unlisted` where it does not), and a test runs it word for word for each guard and each way to lose it.
+  - INS-11 warns when the shared settings cannot be read. A settings or MCP file over 1 MiB is an INS-03 error and nothing is compared: planning parses it about ten times, and 3.9 MB of spaces took 4.7 s here.
+  - git's 5 seconds count only its own time. Before, a slow `claude` used them up and a broken import became a note.
+  - No program comes from any repository around the project, git's included, but for one that holds the home folder, which is the user's own: else a dotfiles repository would hide `~/.local/bin`. The hooks still leave out only the nearest repository, since their bundles must not change here.
+  - What `optOut` leaves out of the safety module is INS-10 information.
+  - A sentence that asks for a path ("Run X; it will check the types") gets a note where the words of #42 made it silent. `like`, `such as`, `copy`, `name` and `rename` make a finding a note.
 
 ## Done
 
@@ -108,11 +135,21 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 
 - [x] S4 fixes: findings 1 to 10 of the S4 check and its nit (e1a3ce3). 27 of the new tests fail on the code before. The slow cases take under 0.4 s, from 5 to 20 s, and the 10 false warnings on real packages of a larger repository are gone.
 
+- [x] S8 (#43): `npm run e2e` with its CI job, and a gate test that fails when a push skips any other job. doctor runs after init, after the edits and after the update, and must find exactly the listed IDs. Eight ways to break the kit and five to break doctor were tried, and the e2e fails for each. It has not run on Linux or Windows yet.
+
+- [x] S7 (#44): `docs/testing/live-acceptance.md` and the release pull request template. The live run is still to do.
+
 - [x] S6: the `doctor` command, `src/cli/doctor.ts` and `src/cli/doctor-report.ts`, with `--json` and `--strict`, `internal: true` until its demo is there. No error or warning on a fresh init of the three example projects in each preset. 10 guards and connections were switched off, and a test fails for each. Times without `claude --version`: 0.3 s for a small install, 0.5 s on 100,000 files; the memory checks take 0.1 s on this repository.
+
+- [x] S5 fixes: the 14 findings of the S5 check and its nits, on `fix/v0.1-m7-doctor-s5` (7bb9311 to d3cde15). 5 of the 6 guards that no test caught have one now, and the sixth is gone.
+
+- [x] S7, the tape: `docs/media/tapes/doctor.tape` shows a missing import found and fixed. `test/doctor-tape.test.ts` plays it, and shares `test/tape-player.ts` with the lifecycle tape's test. A tape broken in four ways fails all four tests.
+
+- [x] S9 fixes: both final reviews' findings, on PR #127. Left: `docs/ROADMAP.md` still says that doctor "warns" without a `node`, where it gives an error, since another branch owns that file.
 
 ## Next step
 
-S7 of #42 and #44, as `m7b-plan.md` says: `docs/media/tapes/doctor.tape` with its test, the README Doctor section, `docs/testing/live-acceptance.md` and the release PR template. Then S8 (#43, the two-version e2e) and S9 (the final reviews). `doctor` changes from `internal: true` to a `demo` once `doctor.gif` is committed. Watch the tarball: it is 293.4 kB with the whole command in it, S7 adds an estimated 0.5 to 1 kB (the README), and CI measures about 1.4 kB more than this machine, so it must stay at 297.5 kB or less here.
+Merge PR #127, which holds S1 to S9, once CI is green; the recheck of the S9 fixes passed. The README text for doctor is a follow-up PR of its own, once PR #130 (the README rewrite) is on `main`. The maintainer pulls and commits `doctor.gif` from a `demo-gifs` run, and `doctor` changes from `internal: true` to a `demo` with it. Watch the tarball: it is 297.0 kB, the README section adds an estimated 0.5 to 1 kB, and CI measures about 1.4 kB more than this machine, so it must stay at 297 kB or less here.
 
 For later changes to the checks, from the reviews:
 
@@ -120,6 +157,8 @@ For later changes to the checks, from the reviews:
 - `ignored` starts git at each call (20 calls took 249 ms, one call with 20 paths 12 ms), so gather the paths and ask once.
 - `read` serves any file of the project. A rule must not read a `.env`-style or secret-like name (`src/core/targets.ts`, `src/core/imports.ts`), and no finding may quote a file's contents.
 - For S8, which the S4 check could not cover: a run on Windows, and hostile files on a real disk with git (odd encodings, thousands of rules).
+- From the S9 recheck, minor: where a guard's script was changed without the lock and its registration is gone too, the first command INS-10 names exits 1. Its error says to delete the file first, which works, and the warning stays until then. `gapWords` (`src/cli/update-warnings.ts`) could say to delete a changed script first.
+- From the S9 recheck, minor: with the lock's hash moved along, any sentence after "No build, test or lint commands" in AGENTS.md is only a note, as a changed table row is. Matching that one line exactly in `FROM_PROJECT` (`src/core/doctor/update-check.ts`) would close it.
 
 ## Gotchas / don't try again
 
@@ -129,7 +168,7 @@ For later changes to the checks, from the reviews:
 - For S6: 8,000 link definitions (166 KB) take marked about 1.9 s to lex, as they did before part B, so one such file breaks the 1 s target for the memory checks.
 - Limits of the view: git still reads the files a repository's config includes (`include.path`), as config only; git before 2.32 follows a linked `.gitignore`; the root of the macOS data volume, `/System/Volumes/Data`, is not known as a folder above home when the project itself is there.
 - Limits of where git may come from:
-  - Only the nearest repository is left out, so a PATH folder of an outer one still counts: the repository around a linked worktree, a nested clone or a submodule, or around a project that holds a stray `.git`. A `node_modules` is left out everywhere.
+  - For the hooks only the nearest repository is left out, so a PATH folder of an outer one still counts (doctor leaves out all of them since S9): the repository around a linked worktree, a nested clone or a submodule, or around a project that holds a stray `.git`. A `node_modules` is left out everywhere.
   - A repository is known by its real path as text, so a PATH folder of it spelled `/System/Volumes/Data/...` still counts, unless it is in a `node_modules`. Comparing inodes does not fit: `stop-check` is at 29,996 of its 30,000 bytes and `format-on-edit` at 29,999.
   - `findProgram` for npm and ruff leaves out every `node_modules` by its written path, but not the rest of the repository.
   - Where the home folder is itself a repository, a git installed inside it, such as in `~/.local/bin`, is no longer found for a project that has no repository of its own.

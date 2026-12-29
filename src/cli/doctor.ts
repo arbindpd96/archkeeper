@@ -1,13 +1,17 @@
 import path from 'node:path';
+import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { doctorExitCode } from '../core/doctor/finding.js';
+import { shown } from '../core/doctor/fix-text.js';
 import { memoryFindings } from '../core/doctor/memory-checks.js';
 import { UsageError } from '../core/errors.js';
 import { lockFilePath } from '../core/lock.js';
 import { IMPORT_GRAMMAR_VERSION } from '../core/memory-imports.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { escapeUnprintable } from '../core/text.js';
+import { repositoryRoot } from '../hooks/runtime/git.js';
 import type { CommandSetup, Session } from './context.js';
+import { isSystemError } from './doctor-failure.js';
 import { doctorInstall } from './doctor-install.js';
 import { findingReport, reportedFindings } from './doctor-report.js';
 import { doctorView } from './doctor-view.js';
@@ -26,16 +30,35 @@ interface DoctorFlags {
   readonly strict?: boolean;
 }
 
-// State behind a link counts as there: the install checks refuse to read it and say so.
+/** State behind a link, or in a folder no one may read, counts as there: the install checks say what is wrong. */
+function hasState(brand: Brand, rootReal: string): boolean {
+  try {
+    const { reading } = stateFolder(rootReal, brand);
+    const files = [configPath(reading), lockFilePath(reading)];
+    return files.some((file) => lstatOrUndefined(path.join(rootReal, file)) !== undefined);
+  } catch (error) {
+    if (isSystemError(error)) return true;
+    throw error;
+  }
+}
+
+/** The nearest folder above that is set up, looked for up to the root of the project's repository. */
+function setUpAbove(brand: Brand, folder: string): string | undefined {
+  const root = repositoryRoot(folder);
+  if (root === undefined || root === folder) return undefined;
+  const above = path.dirname(folder);
+  return hasState(brand, above) ? above : setUpAbove(brand, above);
+}
+
 function refuseWithoutState({ context: { brand } }: Session, rootReal: string): void {
-  const { reading } = stateFolder(rootReal, brand);
-  const files = [configPath(reading), lockFilePath(reading)];
-  if (files.some((file) => lstatOrUndefined(path.join(rootReal, file)) !== undefined)) return;
+  if (hasState(brand, rootReal)) return;
+  const above = setUpAbove(brand, rootReal);
+  const init = `run npx ${brand.npmName} init to set the project up, or restore ${brand.stateDir}/ from git`;
   throw new UsageError({
     file: configPath(brand),
     location: '',
     problem: 'is missing, and so is the lock, so there is no install to check',
-    hint: `run ${brand.binName} init to set the project up, or restore ${brand.stateDir}/ from git`,
+    hint: above === undefined ? init : `run doctor in ${path.relative(rootReal, above)}, which is set up`,
   });
 }
 
@@ -54,7 +77,7 @@ function runDoctor(session: Session, strict: boolean): number {
     command: 'doctor',
     root,
     strict,
-    kit: { lock: lock?.kit.version ?? null, running: info.version },
+    kit: { lock: lock === undefined ? null : shown(lock.kit.version), running: info.version },
     grammar: IMPORT_GRAMMAR_VERSION,
     findings,
     exitCode: doctorExitCode(findings, strict),

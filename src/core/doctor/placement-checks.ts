@@ -82,7 +82,7 @@ function unclosedFindings(context: CheckContext, file: string): Draft[] {
       file,
       line,
       problem: `this ${fence} fence is never closed, so Claude Code reads the rest of the file as code and ${hidden}.`,
-      why: 'an unclosed fence runs to the end of the file, and Claude Code skips imports inside code.',
+      why: 'Claude Code reads no import in code.',
       fix: `add a closing ${fence} line where the example ends.`,
     },
   ];
