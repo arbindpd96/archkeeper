@@ -35,8 +35,7 @@ function warnOfGit(run: InitRun, { name }: ComposeTool): GitState {
   return state;
 }
 
-// Undefined when Spec Kit is set up, null when the user cancels, else the reason it is not. Only a terminal is asked
-// about `--force`: no flag stands for that yes.
+// Undefined when Spec Kit is set up, null when the user cancels, else the reason it is not.
 async function install(
   run: InitRun,
   tool: ComposeTool,
@@ -45,37 +44,29 @@ async function install(
   const problem = specKit.installCli(tool.knownGood.version);
   if (problem !== undefined) return problem;
   const first = specKit.setUp(false);
-  if (first === undefined || !first.refused || !run.asking.interactive) return first?.reason;
+  if (first?.refused !== true) return first?.reason;
   const answer = await run.asking.prompter.confirm(forceQuestion(tool), false);
   if (answer === undefined) return null;
   return answer ? specKit.setUp(true)?.reason : first.reason;
 }
 
-// The flag is a yes of its own, though only in a run that may write. Otherwise only a terminal asks, and only in the
-// run that chose Spec Kit: a choice someone committed in the config never leads to the question. A yes gives what git
-// says of the project as it is now.
+// Only a terminal asks, and only in the run that chose Spec Kit: no flag stands for the yes, and a choice someone
+// committed in the config never leads to the question. A yes gives what git says of the project as it is now.
 async function consent(
   run: InitRun,
   tool: ComposeTool,
   offer: { readonly specKit: SpecKit; readonly chosenNow: boolean },
 ): Promise<GitState | 'no' | 'cancelled'> {
-  const { asking, flags } = run;
-  const flagged = flags.installSpecKit === true;
-  const mayStart = asking.interactive ? flagged || offer.chosenNow : flagged && asking.yes;
-  if (!mayStart) return 'no';
+  const { asking } = run;
+  if (!asking.interactive || !offer.chosenNow) return 'no';
   if (!offer.specKit.hasUv()) {
     asking.report.warn(`${tool.name} needs uv, and there is no uv on PATH outside this project.`);
     return 'no';
   }
   const git = warnOfGit(run, tool);
-  const answer = flagged || (await asking.prompter.confirm(question(tool), false));
+  const answer = await asking.prompter.confirm(question(tool), false);
   if (answer === undefined) return 'cancelled';
   return answer ? git : 'no';
-}
-
-function sayIfThere({ asking, flags }: InitRun, { name }: ComposeTool, chosenNow: boolean): void {
-  if (!chosenNow && flags.installSpecKit !== true) return;
-  asking.report.say(`${name} is already set up here: the project has a .specify.`);
 }
 
 async function installAndReport(
@@ -99,8 +90,8 @@ async function installAndReport(
 
 /**
  * Offers to install Spec Kit before init plans its own files (ADR-0008, ADR-0018), so that what Spec Kit writes is
- * there first and counts as the user's. It does so only after a yes or `--install-spec-kit`. A failure is one warning
- * with the commands to run by hand, never an error. Null when the user cancels a question.
+ * there first and counts as the user's. It does so only after a yes on a terminal. A failure is one warning with the
+ * commands to run by hand, never an error. Null when the user cancels a question.
  */
 export async function offerSpecKit(
   run: InitRun,
@@ -113,7 +104,7 @@ export async function offerSpecKit(
   const tool = session.catalog.compose.specKit;
   const specKit = session.context.specKitFor(run.rootReal, session.context.home);
   if (specKit.isSetUp()) {
-    sayIfThere(run, tool, chosenNow);
+    if (chosenNow) run.asking.report.say(`${tool.name} is already set up here: the project has a .specify.`);
     return { specKit: 'already-installed' };
   }
   const gitBefore = await consent(run, tool, { specKit, chosenNow });

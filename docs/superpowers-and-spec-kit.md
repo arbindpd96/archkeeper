@@ -53,16 +53,14 @@ specify init --here --integration claude
 - The first downloads the `specify` program, in the version we checked, from PyPI or the index your uv is set to. It is installed for you, not only for this project, and replaces another version that uv installed. uv may download Python too.
 - The second writes `.specify/` and the `speckit-*` skills in `.claude/skills/`. It needs `claude` on your PATH.
 
-The default is no. `--yes`, `--with`, `--json` and CI never install anything.
+The default is no. Only a yes on a terminal installs Spec Kit: no flag does, so a script gets the commands to run by hand.
 
 ### The second question, about --force
 
-Spec Kit stops in a folder that is not empty, and a git repository never is. `init` then asks whether to run it again with `--force`, which replaces files of the same name in `.specify/` and `.claude/skills/speckit-*`. The default is no again, and no flag answers this question for you.
-
-So `init --yes --install-spec-kit` in a script installs `specify`, but sets up Spec Kit only in an empty folder. Elsewhere, run the second command yourself on a terminal, where Spec Kit asks you directly.
+Spec Kit stops in a folder that is not empty, and a git repository never is. `init` then asks whether to run it again with `--force`, which replaces files of the same name in `.specify/` and `.claude/skills/speckit-*`. The default is no again.
 
 ### What happens to its files
 
 They are yours. `init` treats them like any file that was there before, and `update` and `uninstall` never touch them. A project that already has a `.specify` is left alone: `init` says so and starts nothing.
 
-If a step fails, `init` goes on with its usual exit code, and prints the reason and the commands. With `--json`, read the `specKit` field: `installed`, `already-installed`, `failed`, `printed`, or null when Spec Kit was not chosen. If you say no to `init`'s own plan afterwards, what Spec Kit wrote stays.
+If a step fails, `init` goes on with its usual exit code, and prints the reason and the commands. If you say no to `init`'s own plan afterwards, what Spec Kit wrote stays.

@@ -62,8 +62,6 @@ init.reportVersion: number
 init.root: string
 init.sidecars: array
 init.sidecars[]: string
-init.specKit: null
-init.specKit: string
 init.stack: array
 init.stack[]: string
 init.superpowers: null

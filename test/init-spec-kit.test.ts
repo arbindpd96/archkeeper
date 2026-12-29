@@ -20,6 +20,8 @@ const FILES = {
 };
 /** The answers up to the offer: the preset, then Spec Kit in the select. */
 const CHOSEN = ['medium', 'speckit'] as const;
+/** A terminal where the user chooses Spec Kit, says yes to its install and yes to the plan. */
+const YES: InitSetup = { interactive: true, answers: [...CHOSEN, true, true] };
 
 interface Fake {
   readonly installCli: ReturnType<typeof vi.fn<SpecKit['installCli']>>;
@@ -78,8 +80,7 @@ describe('init installs Spec Kit only after a clear yes (ADR-0008, ADR-0018)', (
     ['--with in a script', ['--yes', '--with', 'speckit'], {}],
     ['--json', ['--json', '--yes', '--with', 'speckit'], { interactive: true }],
     ['--yes on a terminal', ['--yes', '--with', 'speckit'], { interactive: true }],
-    ['--dry-run', ['--yes', '--dry-run', '--install-spec-kit'], {}],
-    ['--install-spec-kit in a script without --yes', ['--install-spec-kit'], {}],
+    ['--dry-run on a terminal', ['--dry-run'], YES],
     ['--install-superpowers', ['--dry-run', '--install-superpowers'], {}],
     ['Ctrl+C at the question', [], { interactive: true, answers: [...CHOSEN, undefined] }],
   ] satisfies [string, string[], InitSetup][])('starts nothing with %s', async (_name, args, how) => {
@@ -100,7 +101,7 @@ describe('init installs Spec Kit only after a clear yes (ADR-0008, ADR-0018)', (
 
   it('installs the pinned version after a yes, and leaves the commands out of the next steps', async () => {
     const { installCli, setUp, setup } = fake();
-    const ran = await runInit(app(), [], { ...setup, interactive: true, answers: [...CHOSEN, true, true] });
+    const ran = await runInit(app(), [], { ...setup, ...YES });
     expect(ran.code).toBe(0);
     expect(installCli.mock.calls).toEqual([[knownGood.version]]);
     expect(setUp.mock.calls).toEqual([[false]]);
@@ -108,24 +109,11 @@ describe('init installs Spec Kit only after a clear yes (ADR-0008, ADR-0018)', (
     expect(ran.stdout).not.toContain('Add Spec Kit:');
   });
 
-  it('takes --install-spec-kit with --yes as the yes, and keeps the Superpowers choice', async () => {
-    const dir = app();
-    const { setUp, setup } = fake();
-    await runInit(dir, ['--yes', '--with', 'superpowers'], setup);
-    const ran = await runInit(dir, ['--json', '--yes', '--install-spec-kit'], setup);
-    expect(ran.code).toBe(0);
-    expect(setUp.mock.calls).toEqual([[false]]);
-    expect(JSON.parse(ran.stdout)).toMatchObject({
-      compose: { superpowers: true, specKit: true },
-      specKit: 'installed',
-    });
-  });
-
   it('says so and starts nothing when the project has a .specify', async () => {
     const dir = app();
     writeFiles(dir, FILES);
     const { installCli, setup } = fake();
-    const ran = await runInit(dir, ['--yes', '--install-spec-kit'], setup);
+    const ran = await runInit(dir, [], { ...setup, ...YES });
     expect(ran.stdout).toContain('Spec Kit is already set up here');
     expect(ran.stdout).not.toContain('Add Spec Kit:');
     expect(installCli).not.toHaveBeenCalled();
@@ -142,7 +130,7 @@ describe('init installs Spec Kit only after a clear yes (ADR-0008, ADR-0018)', (
 
   it('ends well after a failure, with one line that has the commands to run by hand', async () => {
     const { setUp, setup } = fake({ installCli: () => 'error: no network' });
-    const ran = await runInit(app(), ['--yes', '--install-spec-kit'], setup);
+    const ran = await runInit(app(), [], { ...setup, ...YES });
     expect(ran.code).toBe(0);
     const lines = ran.stderr.split('\n').filter((line) => line.includes('Spec Kit'));
     expect(lines).toEqual([`Warning: Installing Spec Kit failed (error: no network). ${BY_HAND}`]);
@@ -172,33 +160,12 @@ describe('init and --force', () => {
     expect(ran.stdout).toContain('Spec Kit is installed.');
   });
 
-  it('asks it on a terminal even with --install-spec-kit, and not after another failure', async () => {
-    const refusing = fake({ problems: [REFUSED] });
-    const how = { interactive: true, answers: ['medium', false, true] };
-    const ran = await runInit(app(), ['--install-spec-kit'], { ...refusing.setup, ...how });
-    expect(ran.asked[1]).toMatch(/^Spec Kit stopped/);
-    const failing = fake({ problems: [{ reason: 'claude not found', refused: false }] });
-    const args = ['--install-spec-kit'];
-    const other = await runInit(app(), args, {
-      ...failing.setup,
-      interactive: true,
-      answers: ['medium', true],
-    });
-    expect(other.asked.at(-1)).toBe('Apply this plan?');
-    expect(failing.setUp.mock.calls).toEqual([[false]]);
+  it('does not ask it after another failure', async () => {
+    const { setUp, setup } = fake({ problems: [{ reason: 'claude not found', refused: false }] });
+    const ran = await runInit(app(), [], { ...setup, ...YES });
+    expect(ran.asked.slice(3)).toEqual(['Apply this plan?']);
+    expect(setUp.mock.calls).toEqual([[false]]);
   });
-
-  it.each([[['--yes', '--install-spec-kit']], [['--json', '--yes', '--install-spec-kit']]])(
-    'never passes it with %j, on a terminal or without one',
-    async (args) => {
-      for (const interactive of [true, false]) {
-        const { setUp, setup } = fake({ problems: [REFUSED] });
-        const ran = await runInit(app(), args, { ...setup, interactive });
-        expect([ran.code, ran.asked]).toEqual([0, []]);
-        expect(setUp.mock.calls).toEqual([[false]]);
-      }
-    },
-  );
 });
 
 describe('init, git and Spec Kit', () => {
@@ -246,7 +213,7 @@ describe('the files of Spec Kit are the user’s', () => {
     const dir = app();
     const why = '.claude/skills/why/SKILL.md';
     const files = { ...FILES, [why]: '---\nname: why\ndescription: Theirs.\n---\n\nTheirs.\n' };
-    const ran = await runInit(dir, ['--yes', '--install-spec-kit'], fake({ files }).setup);
+    const ran = await runInit(dir, [], { ...fake({ files }).setup, ...YES });
     expect(ran.code).toBe(2);
     expect(textsOf(dir, files)).toEqual(Object.values(files));
     expect(existsSync(path.join(dir, `${why}${TEST_BRAND.sidecarSuffix}`))).toBe(true);
@@ -254,7 +221,7 @@ describe('the files of Spec Kit are the user’s', () => {
 
   it('are never in the lock, and update and uninstall leave them byte for byte', async () => {
     const dir = app();
-    await runInit(dir, ['--yes', '--install-spec-kit'], fake().setup);
+    await runInit(dir, [], { ...fake().setup, ...YES });
     expect(readFileSync(path.join(dir, LOCK), 'utf8')).not.toMatch(/specify|speckit/);
     expect((await runUpdate(dir, ['--yes'], { ...NEXT })).code).toBe(0);
     expect(textsOf(dir, FILES)).toEqual(Object.values(FILES));
@@ -266,7 +233,7 @@ describe('the files of Spec Kit are the user’s', () => {
   it('leave a second init nothing to do, not even a question', async () => {
     const dir = app();
     const { setUp, setup } = fake();
-    await runInit(dir, ['--yes', '--install-spec-kit'], setup);
+    await runInit(dir, [], { ...setup, ...YES });
     const again = await runInit(dir, [], { ...setup, interactive: true });
     expect([again.code, again.asked]).toEqual([0, []]);
     expect(again.stdout).toContain('Nothing to change: the project already matches the plan.');

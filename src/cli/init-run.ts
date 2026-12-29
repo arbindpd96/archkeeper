@@ -27,8 +27,6 @@ export interface InitFlags {
   readonly with?: string;
   /** Install Superpowers without a question: the yes a scripted run gives, which `--yes` alone never is. */
   readonly installSuperpowers?: boolean;
-  /** Install Spec Kit without the first question. It never stands for the second one, about `--force`. */
-  readonly installSpecKit?: boolean;
   /** The other coding agents to set up for, read from `--agents` as the flags are parsed. */
   readonly agents?: readonly Agent[];
   /** Ask a newcomer's plain questions instead of the usual ones, and add a guided first task. */
