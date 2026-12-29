@@ -238,6 +238,7 @@ describe('the audit beside the checks of an installed project', () => {
     };
     expect(seen(files)).toEqual(['MEM-01 error CLAUDE.md:1', 'MEM-16 warn CLAUDE.md:5']);
     expect(audited(files)).toEqual([
+      'MEM-34 info CLAUDE.md:-',
       'MEM-01 error CLAUDE.md:1',
       'MEM-20 warn CLAUDE.md:3',
       'MEM-16 warn CLAUDE.md:5',
