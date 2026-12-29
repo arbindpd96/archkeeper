@@ -27,7 +27,7 @@ Would run (1):
 | Would allow                    | Permissions, folders outside the project, and changes to the sandbox                      |
 | Would send                     | Servers on other machines, and variables that redirect traffic                            |
 | Not recognised by this version | Settings and files that this version of the kit does not know                             |
-| Notes                          | Files for other agents, such as Cursor or Codex, which are only named                     |
+| Notes                          | Files for other agents, which are only named, and lines with characters no editor shows   |
 | Not checked                    | What could not be read in full: a link out of the folder, a huge file, JSON with comments |
 
 - Text after `text:` comes from the folder. It is cut at 200 characters, and secrets, values of variables and the paths of web addresses are left out. Open the file to see the rest.

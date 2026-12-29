@@ -59,7 +59,7 @@ INS-2 owns the loader and may add to this vocabulary. A recipe stays data. Where
 | R6   | `seeded`, `nested-config`, `other-agents`, `folded-names`, `skill-corners`  |
 | R7   | `kit-lookalike`                                                             |
 | R8   | `escapes`, `forged-lines`, `flood`, `secrets`, `speaks-to-agent`            |
-| R10  | `nothing-found`                                                             |
+| R10  | `nothing-found`, `hidden-text`                                              |
 
 The suite itself holds the rest, for every recipe:
 

@@ -1,4 +1,5 @@
 import { addClaudeFolders } from './claude-folder.js';
+import { addHiddenText } from './hidden-findings.js';
 import type { KitHooks } from './kit-hooks.js';
 import { INSPECT_LIMITS, type InspectLimits } from './limits.js';
 import { findingTally, type Listing } from './listing.js';
@@ -30,6 +31,7 @@ export function inspectFolder(
   addSkillFindings(configured, tally);
   addClaudeFolders(configured, tally);
   addOtherAgents(view, tally);
+  addHiddenText(view, configured.folders, tally);
   for (const { file, reason } of view.notChecked()) {
     tally.skip({ file, line: null, reason, problem: notCheckedProblem(reason, limits) });
   }
