@@ -91,6 +91,40 @@ describe('the test guard keeps Claude working on failing tests, a limited number
     expect(stop(dir, true)).toEqual({ kind: 'done' });
   });
 
+  it('tells the user once when Claude commits the work it was sent back over, and runs nothing', () => {
+    const dir = guarded('broken');
+    expect(blockReason(stop(dir))).toBeDefined();
+    const before = runs(dir);
+    commitFiles(dir, {}, { message: 'broken work' });
+    const answer = stop(dir, true);
+    expect(blockReason(answer)).toBeUndefined();
+    expect(messageOf(answer)).toBe(
+      `${BRAND.displayName} stop check: "checker" failed, then its changes were committed or undone with no new run.`,
+    );
+    expect(stop(dir, true)).toEqual({ kind: 'done' });
+    expect(runs(dir)).toBe(before);
+  });
+
+  it.each([
+    ['a fix that passed', ['broken', 'fixed']],
+    ['going back to work that had passed', ['fine', 'broken', 'fine']],
+  ])('says nothing of a commit after %s', (_name, sources) => {
+    const dir = guarded('start');
+    for (const source of sources) {
+      writeFiles(dir, { 'a.js': source });
+      stop(dir, true);
+    }
+    commitFiles(dir, {}, { message: 'good work' });
+    expect(stop(dir, true)).toEqual({ kind: 'done' });
+  });
+
+  it('says nothing of a failure of an earlier turn once its changes are committed', () => {
+    const dir = guarded('broken');
+    stop(dir);
+    commitFiles(dir, {}, { message: 'by the user' });
+    expect(stop(dir)).toEqual({ kind: 'done' });
+  });
+
   it('starts the count anew with the next turn, and counts each session apart', () => {
     const dir = guarded('broken 1');
     stop(dir);
@@ -249,6 +283,27 @@ describe('what Claude gets of the output (HOOK-1)', () => {
     const env = { DB_PASSWORD: 'correct horse', SHORT_KEY: 'abc', EDITOR: 'some-editor' };
     expect(quotedOutput('login correct horse abc some-editor', env)).toEqual([
       '> login [hidden] abc some-editor',
+    ]);
+  });
+
+  it.each(['GITHUB_PAT', 'SMTP_PASS', 'DB_PWD', 'MY_AUTH'])('hides the value of %s', (name) => {
+    expect(quotedOutput('login correct horse', { [name]: 'correct horse' })).toEqual(['> login [hidden]']);
+  });
+
+  it('keeps the working folder, which PWD and OLDPWD hold, readable', () => {
+    const env = { PWD: '/work/project', OLDPWD: '/work/project' };
+    expect(quotedOutput('at /work/project/a.js', env)).toEqual(['> at /work/project/a.js']);
+  });
+
+  it.each([
+    ['a colour code', '\u001b[31m'],
+    ['a link', '\u001b]8;;https://example.com\u0007'],
+  ])('finds a secret %s splits', (_name, sequence) => {
+    const split = (text: string): string => `${text.slice(0, 6)}${sequence}${text.slice(6)}`;
+    const env = { DB_PASSWORD: 'correct horse' };
+    expect(quotedOutput(`${split(TOKEN)}\nlogin ${split('correct horse')}`, env)).toEqual([
+      '> [line left out: it may hold a secret (GitHub token)]',
+      '> login [hidden]',
     ]);
   });
 

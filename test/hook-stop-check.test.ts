@@ -147,8 +147,8 @@ describe('stop-check runs once per change set (#38)', () => {
     const lines = (blockReason(stop(dir)) ?? '').split('\n');
     expect(lines).toHaveLength(40);
     expect(lines[0]).toBe(HEADER);
-    expect(lines[1]).toBe('> \\u001b[31mline 22\\u001b[0m');
-    expect(lines.at(-1)).toBe('> \\u001b[31mline 60\\u001b[0m');
+    expect(lines[1]).toBe('> line 22');
+    expect(lines.at(-1)).toBe('> line 60');
     expect(lines.join('\n')).not.toContain('\u001b');
     expect(stop(dir)).toEqual({ kind: 'done' });
     expect(runs(dir)).toHaveLength(2);
