@@ -1,10 +1,11 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { enqueue } from '../src/cli/init-lint.js';
 import { LINTERS } from '../src/core/lint-configs.js';
 import { fixtureCopy, realTemp, writeFiles } from './helpers.js';
 import { runInit, runUpdate } from './init-helpers.js';
-import { ALL, created, ESLINT, leftAlone, packageWith, project, RUFF, TARGETS } from './lint-helpers.js';
+import { ALL, created, ESLINT, leftAlone, packageWith, project, RUFF, TARGETS, TS } from './lint-helpers.js';
 import { read } from './update-helpers.js';
 
 const OWN = LINTERS.flatMap(({ target, configs }) => configs.map((file) => [file, target] as const));
@@ -40,14 +41,27 @@ describe('a project that has linting set up', () => {
   });
 
   it.each([
-    ['package.json', packageWith({ eslintConfig: {} }), ESLINT, 'move it to an eslint.config file'],
-    ['package.json', packageWith({ scripts: { lint: 'eslint -c conf/lint.js .' } }), ESLINT, 'move it to'],
+    ['package.json', packageWith({ eslintConfig: {} }), ESLINT, 'into an eslint.config file'],
+    ['package.json', packageWith({ scripts: { lint: 'eslint -c conf/lint.js .' } }), ESLINT, 'into an'],
     ['package.json', packageWith({ devDependencies: { xo: '1' } }), ESLINT, 'another linter'],
     ['package.json', packageWith({ standard: {} }), ESLINT, 'another linter'],
     ['pyproject.toml', '[tool.ruff.lint]\nselect = ["E"]\n', RUFF, 'with [lint] as [tool.ruff.lint]'],
     ['pyproject.toml', '[tool.pylint.main]\njobs = 1\n', RUFF, 'another linter'],
     ['setup.cfg', '[metadata]\nname = a\n\n[flake8]\n', RUFF, 'another linter'],
     ['tox.ini', '[pylint.main]\n', RUFF, 'another linter'],
+    [
+      'pyproject.toml',
+      '[dependency-groups]\ndev = ["ruff>=0.15"]\n',
+      RUFF,
+      'with [lint] as [tool.ruff.lint]',
+    ],
+    ['pyproject.toml', '[dependency-groups]\ndev = ["pylint"]\n', RUFF, 'another linter'],
+    ['requirements-dev.txt', 'ruff==0.15.0\n', RUFF, 'into a ruff.toml'],
+    ['requirements-dev.txt', 'pytest\nflake8\n', RUFF, 'another linter'],
+    ['Pipfile', '[dev-packages]\nruff = "*"\n', RUFF, 'into a ruff.toml'],
+    ['pylock.dev.toml', '[[packages]]\nname = "flake8"\n', RUFF, 'another linter'],
+    ['.pre-commit-config.yaml', 'repos:\n  - hooks:\n      - id: ruff-check\n', RUFF, 'into a ruff.toml'],
+    ['.pre-commit-config.yaml', 'repos:\n  - hooks:\n      - id: flake8\n', RUFF, 'another linter'],
   ])('in %s (%s) keeps it', async (file, text, target, says) => {
     const dir = project({ ...ALL, [file]: text });
     const stdout = await leftAlone(dir, target);
@@ -94,7 +108,19 @@ describe('a project that has linting set up', () => {
     expect((await runInit(dir, ['--dry-run'])).stdout).toContain(`+++ b/${ESLINT}`);
     const short = (await runInit(dir, ['--yes'])).stdout;
     expect(short).not.toContain(ESLINT);
-    expect(short).toContain('  Add --verbose to list every file and the linter settings the kit suggests.\n');
+    const more = 'Add --verbose to list every file and see';
+    expect(short).toContain(`  Your ESLint setup stays as it is. ${more} the kit's settings.\n`);
     expect((await runUpdate(dir, ['--check', '--verbose'])).stdout).not.toContain(ESLINT);
+    const biome = await runInit(project({ ...TS, 'biome.json': '{}\n' }), ['--yes']);
+    expect(biome.stdout).toContain(`  Your linter setup stays as it is. ${more} why.\n`);
+    const both = await runInit(project({ ...ALL, '.eslintrc': '{}', 'ruff.toml': '' }), ['--yes']);
+    expect(both.stdout).toContain(`  Your linter setup stays as it is. ${more} the kit's settings.\n`);
+  });
+
+  it('is searched without overflowing the stack where one folder holds very many', () => {
+    const queue: string[] = [];
+    enqueue(queue, Array<string>(1_000_000).fill('data'));
+    expect(queue.length).toBeGreaterThan(2000);
+    expect(queue.length).toBeLessThan(5000);
   });
 });

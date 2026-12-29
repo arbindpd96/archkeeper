@@ -93,7 +93,8 @@ describe('init, scripted', () => {
     expect(result.stdout).toContain('Plan:\n  create    .gitattributes, .gitignore, AGENTS.md, CLAUDE.md\n');
     expect(result.stdout).toMatch(/^ {2}create {4}\d+ files in \.claude\/$/m);
     expect(result.stdout).not.toContain('.claude/settings.json');
-    const hint = 'Add --verbose to list every file and the linter settings the kit suggests.';
+    const hint =
+      "Your ESLint setup stays as it is. Add --verbose to list every file and see the kit's settings.";
     expect(result.stdout).toContain(`  and ${CONFIG}, the lock and the base blobs\n  ${hint}\n`);
   });
 

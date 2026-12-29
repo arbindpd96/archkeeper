@@ -4,6 +4,7 @@ import { ESLint } from 'eslint';
 import formatterRules from 'eslint-config-prettier';
 import * as prettier from 'prettier';
 import { parse } from 'smol-toml';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { canSymlink, fixtureCopy, REPO_ROOT, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
@@ -83,8 +84,8 @@ describe('the linter configs init creates', () => {
   it('are ESLint settings that load, report what the rules say and leave layout to a formatter', async () => {
     const dir = await initialised(TS);
     const eslint = eslintIn(dir);
-    const typed = 'export const a: any = 1;\nexport function g() {\n  try {\n    g();\n  } catch {}\n}\n';
-    expect(await reported(eslint, 'a.ts', typed)).toEqual(['@typescript-eslint/no-explicit-any', 'no-empty']);
+    const typed = 'const b = 1;\nexport function g(a: any) {\n  try {\n    g(a);\n  } catch {}\n}\n';
+    expect(await reported(eslint, 'a.ts', typed)).toEqual(['@typescript-eslint/no-unused-vars', 'no-empty']);
     expect(await reported(eslint, 'a.js', `console.log(process.argv);\n${TANGLED}`)).toEqual(['complexity']);
     expect(await reported(eslint, 'a.jsx', 'export const a = <p>x</p>;\n')).toEqual([]);
     expect(await eslint.isPathIgnored(`${TEST_BRAND.hookDir}/guard-bash.mjs`)).toBe(true);
@@ -97,9 +98,28 @@ describe('the linter configs init creates', () => {
     }
   });
 
+  // The repository has ESLint 10, which counts <Card /> as a use; to ESLint 9 it looks as if Card were unused, as here.
+  it.each([TS, JS])(
+    'accept a React component and an Express handler, not a forgotten variable',
+    async (files) => {
+      const eslint = eslintIn(await initialised(files));
+      const component =
+        'import Card from "./card";\nimport left from "./left";\nexport const App = () => <p />;\n';
+      expect(await reported(eslint, 'app.jsx', component)).toEqual(['no-unused-vars']);
+      const handler = 'export function handle(err, req, res, next) {\n  res.send("x");\n}\n';
+      expect(await reported(eslint, 'app.js', handler)).toEqual([]);
+    },
+  );
+
+  it('are ESLint settings that tsc skips with checkJs, where their packages are not installed', async () => {
+    const file = path.join(await initialised(TS), ESLINT);
+    const options = { allowJs: true, checkJs: true, noEmit: true, types: [], module: ts.ModuleKind.NodeNext };
+    expect(ts.getPreEmitDiagnostics(ts.createProgram([file], options))).toEqual([]);
+  });
+
   it('need no TypeScript package in a JavaScript project', async () => {
     const dir = await initialised(JS);
-    expect(read(dir, ESLINT)).not.toContain('typescript');
+    expect(read(dir, ESLINT)).not.toMatch(/typescript|tsFiles/);
     expect(await reported(eslintIn(dir), 'a.js', TANGLED)).toEqual(['complexity']);
   });
 
@@ -139,12 +159,9 @@ describe('the packages a created config needs', () => {
 
   it('are not named once they are there', async () => {
     const devDependencies = { eslint: '^10.0.0', '@eslint/js': '^10.0.0' };
-    const dir = project({
-      'package.json': packageWith({ devDependencies }),
-      'requirements-dev.txt': 'ruff==0.15.0\n',
-    });
+    const dir = project({ 'package.json': packageWith({ devDependencies }) });
     expect(step((await runInit(dir, ['--yes'])).stdout)).toEqual([]);
-    expect(created(dir)).toEqual(TARGETS);
+    expect(created(dir)).toEqual([ESLINT]);
   });
 });
 

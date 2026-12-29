@@ -58,10 +58,12 @@ function textOf(absolute: string): string | undefined {
   }
 }
 
-function setupIn(folder: string, linter: Linter, has: (name: string) => boolean): Found | undefined {
+function setupIn(folder: string, linter: Linter, names: ReadonlySet<string>): Found | undefined {
+  const has = (name: string): boolean => names.has(name);
   const config = linter.configs.find(has);
   if (config !== undefined) return { file: config, setup: 'own' };
-  for (const file of linter.shared.filter(has)) {
+  const more = [...names].filter((name) => linter.sharedNames?.test(name));
+  for (const file of [...linter.shared.filter(has), ...more]) {
     const text = textOf(path.join(folder, file));
     const setup = text === undefined ? 'unread' : linter.setupIn(file, text);
     if (setup !== undefined) return { file, setup };
@@ -92,6 +94,14 @@ function entriesOf(folder: string): { readonly names: Set<string>; readonly belo
   }
 }
 
+/**
+ * Adds folders to the ones to search, no more than it takes to pass the limit: a call with 130,000 arguments, one for
+ * each folder of a data set, overflows the stack.
+ */
+export function enqueue(queue: string[], below: readonly string[]): void {
+  queue.push(...below.slice(0, MOST_FOLDERS + 1));
+}
+
 // A config at the root can change how a package below it is linted: ESLint 8 then ignores the package's .eslintrc.
 function setupBelow(rootReal: string, linter: Linter): Found | undefined {
   const queue = entriesOf(rootReal).below;
@@ -99,16 +109,19 @@ function setupBelow(rootReal: string, linter: Linter): Found | undefined {
     const folder = queue[read] ?? '';
     if (read === MOST_FOLDERS) return { file: folder, setup: 'unread' };
     const { names, below } = entriesOf(folder);
-    const found = setupIn(folder, linter, (name) => names.has(name));
+    const found = setupIn(folder, linter, names);
     if (found !== undefined) return { ...found, file: path.join(folder, found.file) };
-    queue.push(...below);
+    enqueue(queue, below);
   }
   return undefined;
 }
 
 function existingSetup(rootReal: string, linter: Linter): Found | undefined {
+  const known = [...linter.configs, ...linter.shared, ...linter.otherConfigs];
   for (const folder of foldersUp(rootReal)) {
-    const found = setupIn(folder, linter, (name) => isThere(path.join(folder, name)));
+    const there = known.filter((name) => isThere(path.join(folder, name)));
+    const listed = folder === rootReal ? entriesOf(folder).names : [];
+    const found = setupIn(folder, linter, new Set([...there, ...listed]));
     if (found !== undefined) return { ...found, file: path.join(folder, found.file) };
   }
   return setupBelow(rootReal, linter);
@@ -184,10 +197,15 @@ export function lintLines(run: InitRun, left: readonly LintLeft[]): string[] {
   return left.flatMap((one) => ['', ...leftLines({ ...one, file: escapeUnprintable(one.file) }, paint)]);
 }
 
-/** The short plan's `--verbose` hint, which also names the linter settings that only `--verbose` prints. */
+/** The short plan's `--verbose` hint, which also says that a linter setup was found and stays as it is. */
 export function lintHint(hint: readonly string[], left: readonly LintLeft[]): readonly string[] {
-  if (!left.some(({ setup }) => setup === 'own')) return hint;
-  return ['  Add --verbose to list every file and the linter settings the kit suggests.'];
+  if (left.length === 0) return hint;
+  const own = left.filter(({ setup }) => setup === 'own');
+  const name = left.length === 1 && own.length === 1 ? left[0]?.linter.name : 'linter';
+  const see = own.length > 0 ? "the kit's settings" : 'why';
+  return [
+    `  Your ${name ?? 'linter'} setup stays as it is. Add --verbose to list every file and see ${see}.`,
+  ];
 }
 
 function neededBy(linter: Linter, planned: Planned, rootReal: string): string[] {

@@ -20,6 +20,8 @@ export interface Linter {
   readonly otherConfigs: readonly string[];
   /** The files that can hold a config next to other things. */
   readonly shared: readonly string[];
+  /** More such files, by the form of their names, looked for at the project's root and below. */
+  readonly sharedNames?: RegExp;
   readonly setupIn: (file: string, text: string) => LintSetup | undefined;
   /** How a user takes the kit's settings over into `file`, which configures the linter. */
   readonly takeOver: (file: string) => string;
@@ -28,7 +30,7 @@ export interface Linter {
 const PYPROJECT = 'pyproject.toml';
 const OTHER_JS_LINTERS = ['@biomejs/biome', 'oxlint', 'semistandard', 'standard', 'ts-standard', 'xo'];
 const CONFIG_FLAG = /\beslint\b[^&|;]*\s(?:-c|--config)\b/;
-const OTHER_PYTHON_SECTION = /^\[(?:flake8|pylint\b[^\]]*)\]/im;
+const COPY = 'copy the lines you want into it';
 
 /** The packages a package.json lists in any of its dependency fields. */
 export function packageNames(manifest: Readonly<Record<string, unknown>>): string[] {
@@ -51,23 +53,27 @@ function packageSetup(_file: string, text: string): LintSetup | undefined {
   return OTHER_JS_LINTERS.some((linter) => known.includes(linter)) ? 'other' : undefined;
 }
 
-function tomlTools(text: string): Readonly<Record<string, unknown>> | undefined {
+function isToml(text: string): boolean {
   try {
-    return recordOf(parse(text).tool) ?? {};
+    parse(text);
+    return true;
   } catch {
-    return undefined;
+    return false;
   }
 }
 
+// A name anywhere counts, as a section, a dependency, a tox command or a pre-commit hook: a project that runs a linter
+// without a config would get new findings from one.
 function pythonSetup(file: string, text: string): LintSetup | undefined {
-  if (file !== PYPROJECT) return OTHER_PYTHON_SECTION.test(text) ? 'other' : undefined;
-  const tools = tomlTools(text);
-  if (tools === undefined) return 'unread';
-  if (tools.ruff !== undefined) return 'own';
-  return tools.flake8 === undefined && tools.pylint === undefined ? undefined : 'other';
+  if (file === PYPROJECT && !isToml(text)) return 'unread';
+  if (/\bruff\b/i.test(text)) return 'own';
+  return /\b(?:flake8|pylint)\b/i.test(text) ? 'other' : undefined;
 }
 
-const COPY = 'copy the lines you want into it';
+function ruffTakeOver(file: string): string {
+  if (file.endsWith(PYPROJECT)) return `${COPY}, with [lint] as [tool.ruff.lint]`;
+  return file.endsWith('ruff.toml') ? COPY : 'copy the lines you want into a ruff.toml';
+}
 
 /** The linters whose configs the language packs ship, each with the names its documentation lists. */
 export const LINTERS: readonly Linter[] = [
@@ -87,16 +93,17 @@ export const LINTERS: readonly Linter[] = [
     takeOver: (file) =>
       /eslint\.config\.\w+$/.test(file)
         ? COPY
-        : 'move it to an eslint.config file, then copy the lines you want',
+        : 'copy the lines you want into an eslint.config file (an older setup moves there first)',
   },
   {
     name: 'Ruff',
     target: 'ruff.toml',
     configs: ['ruff.toml', '.ruff.toml'],
     otherConfigs: ['.flake8', '.pylintrc', '.pylintrc.toml', 'pylintrc', 'pylintrc.toml'],
-    shared: [PYPROJECT, 'setup.cfg', 'tox.ini'],
+    shared: [PYPROJECT, 'setup.cfg', 'tox.ini', '.pre-commit-config.yaml', 'Pipfile'],
+    sharedNames: /^(?:[\w.-]*requirements[\w.-]*\.txt|pylock[\w.-]*\.toml)$/i,
     setupIn: pythonSetup,
-    takeOver: (file) => (file.endsWith(PYPROJECT) ? `${COPY}, with [lint] as [tool.ruff.lint]` : COPY),
+    takeOver: ruffTakeOver,
   },
 ];
 
@@ -104,6 +111,6 @@ export const LINTERS: readonly Linter[] = [
 export function javaScriptOnly(config: string): string {
   return config
     .split('\n')
-    .filter((line) => !line.includes('tseslint'))
+    .filter((line) => !/tseslint|tsFiles/.test(line))
     .join('\n');
 }
