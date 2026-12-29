@@ -88,7 +88,7 @@ describe('session-start finds the active feature (#35)', () => {
   });
 
   it.each(['../login', 'docs/features/login', 'login\nother', 'Login', 'login/', '-login', ''])(
-    'never follows a pointer that is not one kebab-case name: %j',
+    'never follows a pointer that is not one feature name: %j',
     (pointer) => {
       const dir = tempDir();
       writeFiles(dir, {

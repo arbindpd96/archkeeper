@@ -5,6 +5,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -29,6 +30,9 @@ const TEST_GIT_CONFIG = [
   'user.email=test@example.com',
   '-c',
   'commit.gpgsign=false',
+  // A commit starts maintenance in the background, whose lock file comes and goes under a test that lists files.
+  '-c',
+  'maintenance.auto=false',
 ];
 
 /** Result of running a script the way Claude Code or a developer would. */
@@ -241,6 +245,25 @@ export function writeFiles(dir: string, files: Record<string, string>): void {
     mkdirSync(path.dirname(absolute), { recursive: true });
     writeFileSync(absolute, content);
   }
+}
+
+/** Makes `folder` of a repository a submodule with these files, committed in it and staged in the repository. */
+export function addSubmodule(repo: string, folder: string, files: Record<string, string>): string {
+  const sub = path.join(repo, folder);
+  mkdirSync(sub, { recursive: true });
+  writeFiles(sub, files);
+  git(sub, 'init', '-q', '-b', 'main');
+  git(sub, 'add', '-A');
+  git(sub, 'commit', '-q', '-m', 'sub');
+  git(repo, 'add', folder);
+  return sub;
+}
+
+/** A temp folder with these files, by its real path. */
+export function realTemp(files: Record<string, string> = {}): string {
+  const dir = realpathSync.native(tempDir());
+  writeFiles(dir, files);
+  return dir;
 }
 
 /** A fixture project copied out of `examples/`, with the environment to run tools in it. */

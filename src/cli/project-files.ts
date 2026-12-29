@@ -12,7 +12,9 @@ import {
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { ApplyError, PathSafetyError } from '../core/errors.js';
+import { MAX_NESTING, tooDeepAt } from '../core/json.js';
 import type { Lock } from '../core/lock.js';
+import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { assertSafePath, pathSafetyProblem } from '../core/path-safety.js';
 import { foldedPath } from '../core/paths.js';
 import type { PathState, Snapshot } from '../core/plan-types.js';
@@ -21,7 +23,9 @@ import { quoted } from '../core/text.js';
 import { type Ignored, ignoreTargets } from '../core/uninstall-ignore.js';
 import { SAFE_READ } from '../hooks/runtime/project.js';
 
-const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+/** Decodes UTF-8 text, keeping a byte-order mark, and throws where the bytes are not valid. */
+export const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+const SETTINGS: ReadonlySet<string> = new Set([SETTINGS_FILE, LOCAL_SETTINGS_FILE]);
 
 /** The status of a path without following a symlink, or undefined when nothing is there. */
 export function lstatOrUndefined(absolute: string): Stats | undefined {
@@ -58,6 +62,16 @@ function refused(relative: string, source: string, problem: string, hint = UNLIN
 
 function codeOf(error: unknown): string {
   return (error as NodeJS.ErrnoException).code ?? String(error);
+}
+
+/** Where a symlink leads, or undefined when that is nothing or a loop; throws when it cannot be looked up. */
+export function linkTarget(absolute: string): string | undefined {
+  try {
+    return realpathSync.native(absolute);
+  } catch (error) {
+    if (BROKEN_LINK.has(codeOf(error))) return undefined;
+    throw error;
+  }
 }
 
 // realpath fails on a symlink to a missing target or a loop, as in a dotfiles setup whose target is gone.
@@ -106,14 +120,33 @@ export function confinedPath(rootReal: string, relative: string, source: string)
 
 /**
  * Reads the bytes of a regular file without following a symlink or waiting on a FIFO, or returns undefined when
- * what it opens is not a regular file, such as a FIFO swapped in after an lstat.
+ * what it opens is not a regular file, such as a FIFO swapped in after an lstat, holds over `maxBytes`,
+ * or is not one the caller `accepts` by the status of the opened file.
  */
-export function readFileBytes(absolute: string): Buffer | undefined {
+export function readFileBytes(
+  absolute: string,
+  maxBytes = Infinity,
+  accepts: (opened: Stats) => boolean = () => true,
+): Buffer | undefined {
   const descriptor = openSync(absolute, SAFE_READ);
   try {
-    return fstatSync(descriptor).isFile() ? readFileSync(descriptor) : undefined;
+    const stats = fstatSync(descriptor);
+    return stats.isFile() && stats.size <= maxBytes && accepts(stats) ? readFileSync(descriptor) : undefined;
   } finally {
     closeSync(descriptor);
+  }
+}
+
+/**
+ * A settings file's text as Claude Code reads it, through any symlink, or undefined when it cannot be read or nests
+ * too deep to parse. Only for a warning: what the kit writes is planned from {@link readConfined}, which follows none.
+ */
+export function settingsTextThroughLinks(absolute: string): string | undefined {
+  try {
+    const text = readFileBytes(realpathSync.native(absolute))?.toString('utf8');
+    return text === undefined || tooDeepAt(text) !== undefined ? undefined : text;
+  } catch {
+    return undefined;
   }
 }
 
@@ -137,23 +170,34 @@ function readState(absolute: string): PathState | undefined {
   return stats.isFile() ? readText(absolute) : { kind: 'other' };
 }
 
+function unreadable(file: string, location: string, why: string, fix: string): ApplyError {
+  return new ApplyError({
+    file,
+    location,
+    problem: `could not be read (${why}), so the kit wrote nothing`,
+    hint: `${fix}, or move it out of the way, and run again`,
+  });
+}
+
 /**
  * Reads what is at a project path, after confining it (#23), without following a symlink: a UTF-8 text file with
  * its content, a symlink, anything else (a folder, a FIFO or a file that is not UTF-8 text), or undefined when
- * nothing is there. A path the kit cannot read, such as one without read permission, throws ApplyError.
+ * nothing is there. A path the kit cannot read, such as one without read permission or a settings file nested too
+ * deep to parse, throws ApplyError.
  */
 export function readConfined(rootReal: string, relative: string, source: string): PathState | undefined {
   const absolute = confinedPath(rootReal, relative, source);
+  let state: PathState | undefined;
   try {
-    return readState(absolute);
+    state = readState(absolute);
   } catch (error) {
-    throw new ApplyError({
-      file: relative,
-      location: source,
-      problem: `could not be read (${codeOf(error)}), so the kit wrote nothing`,
-      hint: 'make it readable to you, or move it out of the way, and run again',
-    });
+    throw unreadable(relative, source, codeOf(error), 'make it readable to you');
   }
+  if (state?.kind === 'file' && SETTINGS.has(relative) && tooDeepAt(state.content) !== undefined) {
+    const why = `its JSON nests more than ${String(MAX_NESTING)} levels deep`;
+    throw unreadable(relative, source, why, 'fix its JSON');
+  }
+  return state;
 }
 
 // The kit never writes the local settings, but a hook registered there may run a kit bundle; where they cannot be

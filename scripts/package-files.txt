@@ -1,7 +1,6 @@
 LICENSE
 README.md
 dist/THIRD_PARTY_LICENSES.md
-dist/brand.mjs
 dist/cli.mjs
 dist/hooks/format-on-edit.mjs
 dist/hooks/guard-bash.mjs
@@ -12,6 +11,7 @@ dist/hooks/proof-stop.mjs
 dist/hooks/session-start.mjs
 dist/hooks/stop-check.mjs
 dist/main.mjs
+dist/node-version.mjs
 modules/architecture-map/files/agents-architecture-map.md
 modules/architecture-map/files/architecture.md
 modules/architecture-map/files/skill-update-map.md

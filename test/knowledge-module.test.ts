@@ -1,10 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { frontmatterOf } from '../src/core/skill-rules.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
 import { moduleContent, moduleEntries, renderedKit, runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { frontmatterOf } from './static-rules.js';
 
 const DECISIONS = 'docs/decisions.md';
 const ADR_TEMPLATE = 'docs/adr/0000-template.md';
