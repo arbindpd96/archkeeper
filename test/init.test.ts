@@ -121,7 +121,7 @@ describe('init, scripted', () => {
     'starts the --json report of %s with its format version',
     async (flag) => {
       const { stdout } = await runInit(fixtureCopy('ts-app').dir, ['--json', flag]);
-      expect(Object.entries(jsonOf(stdout))[0]).toEqual(['reportVersion', 1]);
+      expect(Object.entries(jsonOf(stdout))[0]).toEqual(['reportVersion', 2]);
     },
   );
 

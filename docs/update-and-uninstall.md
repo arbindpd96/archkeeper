@@ -4,13 +4,23 @@ This page says what `init`, `update` and `uninstall` do with files you changed, 
 
 ## Files you already have
 
-archkeeper writes only its own marked blocks and settings entries, and leaves every line you wrote as it is. When it would have to replace a file you changed, it writes its version beside yours instead. That second file is called a sidecar, and its name ends in `.archkeeper-new`.
+archkeeper writes only its own marked blocks and settings entries, and leaves every line you wrote as it is. Where `init` would have to replace a file of yours, it writes its version beside yours instead. That second file is called a sidecar, and its name ends in `.archkeeper-new`.
 
 If your project already has hooks of its own, they stay and run beside archkeeper's. `init` warns you, naming each event both use and the settings file.
 
 ## Update
 
-`npx archkeeper update` brings in a newer kit's fixes and your changes to `.archkeeper/config.json`. It never overwrites an edit: where you changed a kit file or block, it keeps yours, writes the kit's version to a sidecar and exits 2.
+`npx archkeeper update` brings in a newer kit's fixes and your changes to `.archkeeper/config.json`. It never overwrites an edit. Where you and the kit both changed a skill or a block, such as one in `AGENTS.md`, it merges the two after a backup.
+
+### When both changed the same lines
+
+`update` then marks a conflict in the file, with your lines, the old ones and the kit's, and exits 2. To finish, keep what you want of each conflict, delete its `<<<<<<<`, `|||||||`, `=======` and `>>>>>>>` lines, and commit the file together with `.archkeeper/lock.json`. You don't need to run `update` again.
+
+With `--conflict rej`, your lines stay as they are and the kit's go to a `.rej` file beside yours. Take what you want from it, then delete it.
+
+### When it cannot merge
+
+`update` keeps yours, writes the kit's version to a sidecar and exits 2. It does so for hook scripts and JSON files, when the base copy it needs is missing or damaged, when a line in your text already reads as a conflict marker, and for a conflict in `.gitignore` or `.gitattributes`.
 
 To finish with a sidecar:
 
@@ -46,11 +56,12 @@ A backup of every file it touched stays in `.archkeeper/local/backup/`.
 
 With `--yes`, `init`, `update` and `uninstall` ask no questions. Without a terminal, none of them waits for input.
 
-| Command          | 0                                | 1                                         | 2                                      |
-| ---------------- | -------------------------------- | ----------------------------------------- | -------------------------------------- |
-| `init`, `update` | Done, or nothing to change       | An error, or you cancelled                | A sidecar waits for your review        |
-| `update --check` | The project is current           | There is something to update, or an error | Nothing to update, but a sidecar waits |
-| `uninstall`      | Everything the kit added is gone | An error, or you cancelled                | It kept something, which it lists      |
+| Command          | 0                                | 1                                         | 2                                                    |
+| ---------------- | -------------------------------- | ----------------------------------------- | ---------------------------------------------------- |
+| `init`           | Done, or nothing to change       | An error, or you cancelled                | A sidecar waits for your review                      |
+| `update`         | Done, or nothing to change       | An error, or you cancelled                | A sidecar, a conflict or a `.rej` file waits for you |
+| `update --check` | The project is current           | There is something to update, or an error | Nothing to update, but one of these waits            |
+| `uninstall`      | Everything the kit added is gone | An error, or you cancelled                | It kept something, which it lists                    |
 
 With `--dry-run`, each command writes nothing and exits 0 unless there is an error; `update --check --dry-run` keeps the codes of `--check`.
 
@@ -60,4 +71,4 @@ With `--dry-run`, each command writes nothing and exits 0 unless there is an err
 npx archkeeper update --check
 ```
 
-Add `--json` to get the result as one line of JSON. It starts with `reportVersion`, now 1, which goes up when the format changes.
+Add `--json` to get the result as one line of JSON. It starts with `reportVersion`, now 2, which goes up when the format changes.

@@ -1,5 +1,6 @@
 import { configPath } from '../core/config.js';
 import { pendingSidecars, summarizePlan } from '../core/plan-summary.js';
+import { REPORT_VERSION } from '../core/report-version.js';
 import { escapeUnprintable } from '../core/text.js';
 import { jsonLine } from './output.js';
 import type { ApplyResult } from './apply.js';
@@ -36,7 +37,7 @@ function printedSteps(run: InitRun, planned: Planned, applied: ApplyResult | nul
 function printJson(run: InitRun, planned: Planned, applied: ApplyResult | null, exitCode: number): void {
   if (!run.json) return;
   const value = {
-    reportVersion: 1,
+    reportVersion: REPORT_VERSION,
     command: 'init',
     root: run.root,
     dryRun: run.flags.dryRun === true,

@@ -1,14 +1,17 @@
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
-import { condensePlan, pendingSidecars, type PlanRow, summarizePlan } from '../core/plan-summary.js';
+import { rejectPath } from '../core/merge3/reject-text.js';
+import { condensePlan, type PlanRow, summarizePlan } from '../core/plan-summary.js';
 import { type Move, type PlanOp, UNOWNABLE } from '../core/plan-types.js';
 import type { CommandReport } from '../core/report-schema.js';
+import { REPORT_VERSION } from '../core/report-version.js';
 import { sidecarPath } from '../core/sidecar.js';
 import { escapeUnprintable } from '../core/text.js';
 import type { ApplyResult } from './apply.js';
 import { condensedPlanLines, planLines, type Reporter, stateLines, verboseHintLines } from './init-report.js';
 import { jsonLine, type StyleFormat } from './output.js';
+import { isReject, waitingAfter } from './update-conflicts.js';
 import { LEFT_REASONS } from './update-legacy.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
@@ -83,9 +86,18 @@ function waitingNotices(planned: UpdatePlanned, brand: Brand): Notice[] {
   const shown = new Set(
     ops.filter((op) => op.kind === 'sidecar' || withheld(op)).map((op) => sidecarPath(op.path, brand)),
   );
-  return pendingSidecars(planned.plan, brand)
-    .filter((sidecar) => !shown.has(sidecar))
-    .map((sidecar): Notice => ['waits', 'red', `${sidecar}: the kit version from an earlier run, to review`]);
+  const { sidecars, conflicts } = waitingAfter(planned.plan, brand);
+  const now = new Set(
+    ops.filter((op) => op.kind === 'conflict').flatMap(({ path }) => [path, rejectPath(path)]),
+  );
+  return [
+    ...sidecars
+      .filter((sidecar) => !shown.has(sidecar))
+      .map((sidecar) => `${sidecar}: the kit version from an earlier run, to review`),
+    ...conflicts
+      .filter((file) => !now.has(file))
+      .map((file) => `${file}: ${isReject(file) ? 'kit changes' : 'a conflict'} from before, to resolve`),
+  ].map((text): Notice => ['waits', 'red', text]);
 }
 
 // A conflict row says what happens in a few words, so it fits a terminal; --verbose gives each reason in full. A
@@ -97,15 +109,24 @@ function rowLines(
   written: ReadonlyMap<string, unknown>,
 ): string[] {
   if (row.kind !== 'path' || row.summary.group !== 'conflict') return condensedPlanLines([row], paint);
-  const { path } = row.summary;
+  const { path, ops } = row.summary;
   const done = written.has(path) ? 'updated but for your edits' : 'kept as it is';
-  const text = `${path}: ${done}; the kit version goes to ${sidecarPath(path, brand)}`;
-  return [noticeLine(['conflict', 'red', text], paint)];
+  const reject = rejectPath(path);
+  const merged = written.has(reject)
+    ? `merged but for the lines you changed too; the kit's go to ${reject}`
+    : 'merged, with a conflict marked in it for each place you changed too';
+  const texts = [
+    ...(ops.some((op) => op.kind === 'conflict') ? [merged] : []),
+    ...(ops.some((op) => op.kind === 'sidecar')
+      ? [`${done}; the kit version goes to ${sidecarPath(path, brand)}`]
+      : []),
+  ];
+  return texts.map((text) => noticeLine(['conflict', 'red', `${path}: ${text}`], paint));
 }
 
 /**
  * The plan update prints (#40): init's short plan by folder, or every path with `--verbose`, then the kit's own files
- * it writes, then a row for the files a legacy install moves, each sidecar still waiting from an earlier run, each
+ * it writes, then a row for the files a legacy install moves, each sidecar or conflict waiting from before, each
  * kit entry it keeps because the user changed it, each lock entry no manifest could own, each file a legacy install
  * leaves, and each deny or ask rule it removes; last, as in init's and uninstall's plans, the `--verbose` hint.
  */
@@ -137,8 +158,9 @@ export function printUpdateJson(
   ending: { readonly exitCode: 0 | 1 | 2; readonly nextSteps: readonly string[] },
 ): void {
   if (!run.json) return;
+  const waiting = waitingAfter(planned.plan, run.brand);
   const report: CommandReport = {
-    reportVersion: 1,
+    reportVersion: REPORT_VERSION,
     command: 'update',
     root: run.root,
     dryRun: run.flags.dryRun === true,
@@ -151,7 +173,8 @@ export function printUpdateJson(
     dropped: planned.dropped.map(({ id, reason }) => ({ id, reason })),
     plan: summarizePlan(planned.plan).map(({ path, group, ops }) => ({ path, group, ops: [...ops] })),
     config: { path: configPath(run.brand), changed: planned.written.includes(configPath(run.brand)) },
-    sidecars: pendingSidecars(planned.plan, run.brand),
+    sidecars: [...waiting.sidecars],
+    conflicts: [...waiting.conflicts],
     warnings: [...run.warnings],
     applied: applied === null ? null : { ...applied, warnings: [...applied.warnings] },
     nextSteps: [...ending.nextSteps],

@@ -18,7 +18,6 @@
 .acmekit/base/<blob>
 .acmekit/base/<blob>
 .acmekit/base/<blob>
-.acmekit/base/<blob>
 .acmekit/config.json
 .acmekit/local/.gitignore
 .acmekit/lock.json

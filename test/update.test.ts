@@ -11,6 +11,7 @@ import {
   CONFIG,
   changesIn,
   configure,
+  dropBases,
   edit,
   LOCK,
   NEXT,
@@ -61,9 +62,10 @@ describe('update takes a kit change (#40)', () => {
     expect(readLock(read(dir, LOCK), KIT_ID, TEST_BRAND)).toMatchObject({ lock: { kit: KIT_ID } });
   });
 
-  it('keeps an owned file the user changed, writes the kit version to its sidecar and lists it', async () => {
+  it('keeps an owned file the user changed, and without its base copy writes the kit version to a sidecar', async () => {
     const dir = await initialised();
     edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);
+    dropBases(dir);
     const result = await runUpdate(dir, ['--yes'], NEXT);
     expect(result.code).toBe(2);
     expect(read(dir, WHY)).toContain('Ask Ada first.');
@@ -74,8 +76,9 @@ describe('update takes a kit change (#40)', () => {
     expect(result.stdout).toContain(`\n  ${WHY}${SIDECAR}\n  Take what you want from each into its file`);
   });
 
-  it('writes a blocks sidecar, exits 2, and exits 2 again on a second run that writes nothing', async () => {
+  it('writes a blocks sidecar without a base copy, exits 2, and exits 2 again on a second run that writes nothing', async () => {
     const dir = await initialised();
+    dropBases(dir);
     edit(dir, 'AGENTS.md', (text) => text.replace('Think before coding.', 'Think hard before coding.'));
     const edited = read(dir, 'AGENTS.md');
     expect((await runUpdate(dir, ['--yes'], NEXT)).code).toBe(2);

@@ -645,7 +645,7 @@ Sources: [src](https://code.claude.com/docs/en/mcp), [src](https://help.figma.co
 **Library quirks:**
 - **jsonc-parser 3.3.1.** Its UMD main breaks bundling (`Cannot find module './impl/format'`), and its ESM build uses extensionless imports, so plain Node can't load it. Alias `'jsonc-parser': 'jsonc-parser/lib/esm/main.js'` in the bundler, and use the default CJS import in unbundled tests [src](https://www.npmjs.com/package/jsonc-parser).
 - **jsonc-parser `modify` + `applyEdits`** keeps comments and unrelated formatting, but reformats the array it inserts into into multi-line form [src](https://github.com/microsoft/node-jsonc-parser).
-- **node-diff3 3.2.1.** `mergeDiff3(a, o, b, {label:{a,o,b}, excludeFalseConflicts:true})` returns git-style markers including `||||||| base`. Its default separator is `/\s+/` (word-level), so **pass `text.split('\n')`**. Edits on adjacent lines count as a conflict [src](https://github.com/bhousel/node-diff3).
+- **node-diff3 4.0.0** (3.2.1 until 2026-12-28; it took 8 s on 2,000 blank lines). `mergeDiff3(a, o, b, {label:{a,o,b}, excludeFalseConflicts:true})` returns git-style markers including `||||||| base`. Its default separator is `/\s+/` (word-level), so **pass `text.split('\n')`**. Edits on adjacent lines count as a conflict [src](https://github.com/bhousel/node-diff3).
 
 **CLI libraries:**
 - commander 15.0.0 is ESM-only, needs Node ≥22.12, has zero deps and bundles to 39 kB min / 11 kB gz. Commander 14 gets security fixes until May 2027 [src](https://github.com/tj/commander.js/releases/tag/v15.0.0).

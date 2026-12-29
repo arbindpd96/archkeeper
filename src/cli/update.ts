@@ -6,6 +6,7 @@ import type { CommandSetup, Session } from './context.js';
 import { presetLine } from './init-answers.js';
 import { droppedLines, type Reporter, reporterFor } from './init-report.js';
 import { projectRoot } from './project-root.js';
+import { conflictStyle } from './update-conflicts.js';
 import { applyUpdate, finishCheck, finishNoRestore, finishUpdateDryRun } from './update-finish.js';
 import { planUpdateRun } from './update-project.js';
 import { updatePlanLines } from './update-report.js';
@@ -13,10 +14,13 @@ import type { UpdateFlags, UpdatePlanned, UpdateRun } from './update-run.js';
 import { goAheadUpdate, updateWarnings } from './update-warnings.js';
 
 const EXIT_HELP = `
-update exits 0 when done or with nothing to change, 1 on an error or a cancel, and 2 while a sidecar waits for
-review, written now or by an earlier run. With --check it writes nothing, and exits 1 when it would change anything,
-else 2 while a sidecar waits, else 0. With --dry-run, or a --restore with nothing to put back, it writes nothing and
-exits 0. With --json it prints one line, and none on an error, whose message goes to stderr.`;
+Where you and the kit both changed a Markdown file or block, update merges the two. A conflict is marked in the
+file, or with --conflict rej goes to a .rej file beside it; what cannot be merged goes to a sidecar.
+
+update exits 0 when done or with nothing to change, 1 on an error or a cancel, and 2 while a sidecar or a conflict
+waits for you, from this run or before. With --check it writes nothing, and exits 1 when it would change anything,
+else 2 while a sidecar or a conflict waits, else 0. With --dry-run, or a --restore with nothing to put back, it
+writes nothing and exits 0. With --json it prints one line, and none on an error, whose message goes to stderr.`;
 
 // Every warning goes to stderr as it is printed, and into the run's list, which --json reports.
 function recording(report: Reporter, warnings: string[]): Reporter {
@@ -113,7 +117,7 @@ async function runUpdate(run: UpdateRun): Promise<number> {
 }
 
 /**
- * `update` (#40): re-renders from the config with the running kit, never overwriting a user edit, or with
+ * `update` (#40): re-renders from the config with the running kit, merging a user edit and never losing one, or with
  * `--restore <path>` puts the kit content back at that one path; shows the plan and its warnings, then `--check`, the
  * `--dry-run` diff, or, after a yes, the apply; scripted with --yes, --json or no terminal.
  */
@@ -122,7 +126,11 @@ export const setupUpdate: CommandSetup = (command, session) => {
     .option('--dry-run', 'Print the plan and a unified diff, and write nothing')
     .option(
       '--check',
-      'Write nothing; exit 1 when update would change anything, else 2 while a sidecar waits',
+      'Write nothing; exit 1 when update would change anything, else 2 while a sidecar or conflict waits',
+    )
+    .option(
+      '--conflict <style>',
+      'Where a merge conflict goes: markers, in the file (default), or rej, in a .rej file beside it',
     )
     .option(
       '--restore <path>',
@@ -130,7 +138,9 @@ export const setupUpdate: CommandSetup = (command, session) => {
     )
     .option('--verbose', 'List every file in the plan instead of a summary by folder')
     .addHelpText('after', EXIT_HELP)
-    .action(async (flags: UpdateFlags) => {
-      session.finish(await runUpdate(startUpdate(session, flags)));
+    .action(async (given: Omit<UpdateFlags, 'conflict'> & { conflict?: string }) => {
+      const { conflict, ...flags } = given;
+      const style = conflict === undefined ? {} : { conflict: conflictStyle(conflict) };
+      session.finish(await runUpdate(startUpdate(session, { ...flags, ...style })));
     });
 };

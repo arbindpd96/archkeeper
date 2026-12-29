@@ -393,7 +393,7 @@ M9 adds three more things:
 
 **M1: 3-way updates and upgrade safety.**
 
-- [ ] feat(core): node-diff3 3-way merge for owned Markdown and managed blocks
+- [x] feat(core): node-diff3 3-way merge for owned Markdown and managed blocks
   - Conflicts are written diff3-style with the base section inline (labels: yours / base / `archkeeper@<ver>`), or as `.rej` files with `--conflict rej`.
   - JSON never gets markers, and `.mjs` files keep sidecars.
 - [ ] feat(modules): resolve skill for guided conflict resolution. It works from the inline base and never reads `.archkeeper/base/`.

@@ -33,6 +33,7 @@ export const UNINSTALL_REASONS = {
   ambiguous: 'several groups run its bundle and none is as the kit wrote it, so it stays even with --force',
   kitSidecar: 'the kit version it offered, which goes with the kit',
   sidecar: 'edited, or not the version the lock records; review it, then delete it',
+  reject: 'kit changes an update could not merge into your edits; delete it once you need none of them',
   added: 'the user added it to a kit folder, so it and the folder stay',
   state: "the kit's own state, which goes even when edited",
   emptied: 'nothing but kit content was in it, so nothing is left of it',

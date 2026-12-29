@@ -142,16 +142,16 @@ CI fails when a limit is passed. Tokens are an estimate, characters divided by 4
 
 ## Update and uninstall
 
-| Command                         | What it does                                                               |
-| ------------------------------- | -------------------------------------------------------------------------- |
-| `npx archkeeper update`         | Brings in fixes. Where you changed something, yours stays.                 |
-| `npx archkeeper update --check` | Changes nothing. Tells you, or your CI, if there is something to update.   |
-| `npx archkeeper doctor`         | Changes nothing. Finds problems in your setup and suggests a fix for each. |
-| `npx archkeeper uninstall`      | Removes what archkeeper added, but keeps what you changed. Saves a backup. |
+| Command                         | What it does                                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `npx archkeeper update`         | Brings in fixes and merges them with your changes. Where both changed the same lines, you choose. |
+| `npx archkeeper update --check` | Changes nothing. Tells you, or your CI, if there is something to update.                          |
+| `npx archkeeper doctor`         | Changes nothing. Finds problems in your setup and suggests a fix for each.                        |
+| `npx archkeeper uninstall`      | Removes what archkeeper added, but keeps what you changed. Saves a backup.                        |
 
 <p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init sets up a TypeScript project; after an edit to a kit block in AGENTS.md, update keeps the block and writes the kit's version to a sidecar, and uninstall removes the rest of what the kit added, so git status lists only AGENTS.md and README.md" width="100%"></p>
 
-[Update and uninstall](docs/update-and-uninstall.md) explains how to review a kept change, exit codes and special cases.
+[Update and uninstall](docs/update-and-uninstall.md) explains how to resolve a conflict or review a kept change, exit codes and special cases.
 
 ## Doctor
 

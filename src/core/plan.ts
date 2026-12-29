@@ -15,6 +15,9 @@ import {
   type Removal,
   serializeLock,
 } from './lock.js';
+import type { MergeContext, PathMerge } from './merge3/merge-step.js';
+import { openConflicts } from './merge3/open-conflicts.js';
+import { rejectPath } from './merge3/reject-text.js';
 import { assertSafePath } from './path-safety.js';
 import { foldedPath } from './paths.js';
 import type { Move, Ownable, PathOutcome, PathState, PlanOp, ScriptState, Snapshot } from './plan-types.js';
@@ -44,6 +47,8 @@ export interface PlanContext {
    * the untrusted lock records for it (ADR-0014).
    */
   readonly createOnly?: (path: string) => boolean;
+  /** What `update` merges with where the user and the kit both changed a file or block (ADR-0014). */
+  readonly merge?: MergeContext;
 }
 
 /** A reviewable install plan (#21): the operations, the bytes they write, and the lock to write last. */
@@ -65,6 +70,8 @@ export interface Plan {
   readonly expected: ReadonlyMap<string, string | null>;
   /** Each hook script the plan keeps, though the kit no longer writes it, with the `HELD_REASONS` text of why. */
   readonly held?: ReadonlyMap<string, string>;
+  /** The files that wait for the user to resolve a conflict, as `openConflicts` lists them; only where it merges. */
+  readonly conflicts?: readonly string[];
 }
 
 /** What a path held as planned, for a plan's `expected`: the sha256 of a file's exact bytes, its kind, or null. */
@@ -103,10 +110,10 @@ function lockPaths(lock: Lock): string[] {
   return [...lock.files.keys(), ...lock.blocks.keys(), ...lock.json.keys()];
 }
 
-/** Every path a plan reads: the tree's paths and the locks' paths, each with its sidecar, in sorted order. */
+/** Every path a plan reads: the tree's and the locks' paths, each with its sidecar and `.rej` file, in sorted order. */
 export function snapshotPaths(tree: RenderTree, locks: readonly Lock[], brand: Brand = BRAND): string[] {
   const paths = new Set([...withStateBlock(tree, brand).keys(), ...locks.flatMap(lockPaths)]);
-  return [...paths].sort(compareText).flatMap((path) => [path, sidecarPath(path, brand)]);
+  return [...paths].sort(compareText).flatMap((path) => [path, sidecarPath(path, brand), rejectPath(path)]);
 }
 
 function removalKey(path: string, blockId = '', key = ''): string {
@@ -123,6 +130,7 @@ interface Planning {
   readonly ignored: Ignored;
   readonly createOnly: (path: string) => boolean;
   readonly removed: ReadonlySet<string>;
+  readonly merge: (path: string) => PathMerge | undefined;
   /** What a hook script holds once the plan is applied, known once the owned files are planned. */
   readonly script: (path: string) => ScriptState;
   /** Each rendered path by its folded form, to find lock paths that name the same file on macOS and Windows. */
@@ -174,6 +182,7 @@ function planPath(input: Planning, path: string): PathOutcome {
       isRemoved,
       ownable,
       ignored: input.ignored,
+      merge: input.merge(path),
       brand,
     });
   }
@@ -183,7 +192,7 @@ function planPath(input: Planning, path: string): PathOutcome {
     return planJson({ ...json, script: input.script });
   }
   const job = { path, entry: entries[0], state, sidecar, lock: lock.files.get(path), brand };
-  const kept = { held: input.held.get(path), createOnly: input.createOnly(path) };
+  const kept = { held: input.held.get(path), createOnly: input.createOnly(path), merge: input.merge(path) };
   return planFile({ ...job, removed: removed.has(removalKey(path)), ownable: ownable(path), ...kept });
 }
 
@@ -245,6 +254,7 @@ function assemble(
   for (const [path, outcome] of outcomes) {
     if (outcome.content !== undefined) writes.set(path, outcome.content);
     if (outcome.sidecar !== undefined) writes.set(sidecarPath(path, brand), outcome.sidecar);
+    if (outcome.reject !== undefined) writes.set(rejectPath(path), outcome.reject);
     if (outcome.file !== undefined) files.set(path, outcome.file);
     if (outcome.blocks !== undefined && outcome.blocks.size > 0) blocks.set(path, outcome.blocks);
     if (outcome.json !== undefined && outcome.json.size > 0) json.set(path, outcome.json);
@@ -260,6 +270,11 @@ function assemble(
     removed: uniqueRemovals(removed),
   };
   return { ops: outcomes.flatMap(([, outcome]) => outcome.ops), writes, lock, lockText: serializeLock(lock) };
+}
+
+function pathMerge({ merge, kit }: PlanContext, snapshot: Snapshot): Planning['merge'] {
+  if (merge === undefined) return () => undefined;
+  return (path) => ({ ...merge, path, kitVersion: kit.version, reject: snapshot.get(rejectPath(path)) });
 }
 
 /**
@@ -289,6 +304,7 @@ export function planInstall(
     held: context.held ?? new Map(),
     ignored: context.ignored ?? new Map(),
     createOnly: context.createOnly ?? (() => false),
+    merge: pathMerge(context, snapshot),
     script: () => 'other',
     removed,
     folded: foldedPaths(full.keys()),
@@ -297,5 +313,8 @@ export function planInstall(
   const plan = assemble(planPaths(input, paths), previous, context, brand);
   const expected = new Map([...plan.writes.keys()].map((path) => [path, stateHash(snapshot.get(path))]));
   const held = context.held === undefined ? {} : { held: context.held };
-  return { ...plan, moves: [], blobs: blobContents(full, plan.lock), expected, ...held };
+  const after = { tree: full, snapshot, writes: plan.writes, lock: plan.lock, brand };
+  const { merge } = context;
+  const open = merge === undefined ? {} : { conflicts: openConflicts({ ...after, bases: merge.bases }) };
+  return { ...plan, moves: [], blobs: blobContents(full, plan.lock), expected, ...held, ...open };
 }

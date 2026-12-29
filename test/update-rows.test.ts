@@ -6,7 +6,7 @@ import { LOCAL_SETTINGS_FILE } from '../src/core/targets.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
 import { runInit, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { CONFIG, configure, edit, kitWith, NEXT, read, SETTINGS } from './update-helpers.js';
+import { CONFIG, configure, dropBases, edit, kitWith, NEXT, read, SETTINGS } from './update-helpers.js';
 
 const WHY = '.claude/skills/why/SKILL.md';
 const SIDECAR = TEST_BRAND.sidecarSuffix;
@@ -31,6 +31,7 @@ describe("update's plan rows say what the apply does (#40, ADR-0014)", () => {
     const dir = await initialised();
     edit(dir, 'AGENTS.md', (text) => text.replace('Think before coding.', 'Think hard before coding.'));
     configure(dir, { modules: { remove: ['knowledge'] } });
+    dropBases(dir);
     const result = await runUpdate(dir, ['--yes'], NEXT);
     expect(result.code).toBe(2);
     expect(read(dir, 'AGENTS.md')).toContain('Think hard before coding.');
@@ -44,6 +45,7 @@ describe("update's plan rows say what the apply does (#40, ADR-0014)", () => {
   it('lists the kit version a sidecar the user edited holds back, in place of the waiting sidecar', async () => {
     const dir = await initialised();
     edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);
+    dropBases(dir);
     expect((await runUpdate(dir, ['--yes'], NEXT)).code).toBe(2);
     edit(dir, `${WHY}${SIDECAR}`, (text) => `${text}\nMy review notes.\n`);
     const result = await runUpdate(dir, ['--dry-run', '--verbose'], LATER);

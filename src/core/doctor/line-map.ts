@@ -2,7 +2,7 @@ import { type LexedText, lexedTokens } from '../bounded-lexer.js';
 import { uncommentedSegments } from '../imports.js';
 import { type LocatedImport, locatedImports, splitFrontmatter } from '../memory-imports.js';
 import { toLf } from '../text.js';
-import { linesAt, type Offsets, type Span, visitPlaced } from '../token-places.js';
+import { extentOf, linesAt, type Span, visitPlaced } from '../token-places.js';
 import { looksLikeFile } from './import-target.js';
 
 /** Where an `@path` sits that Claude Code does not read as an import (#42). */
@@ -62,13 +62,6 @@ function candidatesIn(source: string, imports: readonly LocatedImport[]): Candid
     if (offsets.has(offset) || unplaced.has(path) || !looksLikeFile(path)) return [];
     return [{ path, offset, end: match.index + whole.length }];
   });
-}
-
-/** From the first to the last character of a token that was found, or the span it is in. */
-export function extentOf(offsets: Offsets, span: Span): Span {
-  const from = offsets.find((offset) => offset !== undefined);
-  const to = offsets.findLast((offset) => offset !== undefined);
-  return from === undefined || to === undefined ? span : { from, to: to + 1 };
 }
 
 function htmlRegions(source: string, { from, to }: Span): Region[] {

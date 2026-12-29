@@ -26,8 +26,9 @@ import type { Session } from './context.js';
 import { failure, lockFinding } from './doctor-failure.js';
 import { claudeFindings, nodeFindings, type Programs } from './doctor-programs.js';
 import { isOuterGit } from './doctor-repository.js';
-import { blobNames, readProjectLock } from './install.js';
+import { baseTexts, readProjectLock } from './install.js';
 import { lstatOrUndefined, readConfined } from './project-files.js';
+import { isReject } from './update-conflicts.js';
 import { stateFolder } from './update-legacy.js';
 import { planUpdateRun } from './update-project.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
@@ -85,10 +86,37 @@ function sidecarFindings(planned: UpdatePlanned, { state }: Install, run: Update
     }));
 }
 
+// What an update left to resolve and the next one would not write itself. A file with blocks is memory, which MEM-18
+// covers with the lines of each conflict.
+function mergeFindings({ plan }: UpdatePlanned, { tree }: Install): Found[] {
+  return (plan.conflicts ?? [])
+    .filter((file) => !plan.writes.has(file) && tree.get(file)?.[0]?.blockId === undefined)
+    .map((file) => {
+      const [problem, fix] = isReject(file)
+        ? [
+            'this file holds kit changes that update could not merge into your edits.',
+            'take what you want into the file beside it, then delete this one.',
+          ]
+        : [
+            'an update left a conflict in this file.',
+            'keep what you want of each conflict and delete its marker lines.',
+          ];
+      return {
+        id: 'INS-06',
+        severity: 'warn',
+        file,
+        line: null,
+        problem,
+        why: 'you and the kit changed the same lines.',
+        fix,
+      };
+    });
+}
+
 function blobFindings(rootReal: string, lock: Lock, run: UpdateRun): Found[] {
   const { reading } = stateFolder(rootReal, run.brand);
   const folder = baseFolder(reading);
-  const valid = blobNames(rootReal, reading);
+  const valid = baseTexts(rootReal, reading, lock);
   const bad = [...blobHashes(lock)].filter((hash) => !valid.has(hash));
   const broken = bad.find((hash) => lstatOrUndefined(path.join(rootReal, folder, hash)) !== undefined);
   if (bad.length === 0) return [];
@@ -175,6 +203,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
     ...updateFindings(install, pending, brand),
     ...driftFindings(install, reported, lockFilePath(brand)),
     ...sidecarFindings(planned, install, run),
+    ...mergeFindings(planned, install),
     ...blobFindings(rootReal, lock, run),
     ...hookFindings(install, hooks),
     ...skills,

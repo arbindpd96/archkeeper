@@ -104,6 +104,11 @@ describe('MEM-18, a git conflict left in a memory file', () => {
     ]);
   });
 
+  it('finds one that update wrote inside a code block', () => {
+    const written = conflict('a\n', 'b\n').replace('>>>>>>> branch', `>>>>>>> ${BRAND.displayName}@1.0.0`);
+    expect(seen({ 'CLAUDE.md': `\`\`\`\n${written}\`\`\`\n` })).toEqual(['MEM-18 error CLAUDE.md:2']);
+  });
+
   it('says when it is in a kit block, and quotes none of its text', () => {
     const [found] = findingsIn({ 'CLAUDE.md': `${OPEN}\n${conflict('private a\n', 'b\n')}\n${CLOSE}` });
     expect(found?.problem).toContain('the kit\'s block "commands"');

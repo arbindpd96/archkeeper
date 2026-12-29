@@ -12,6 +12,8 @@ export interface NewBlock {
 /** Changes to the blocks of one file: bodies to replace (LF), blocks to remove, and blocks to add in order. */
 export interface BlockEdits {
   readonly replace: ReadonlyMap<string, string>;
+  /** Merged bodies, written byte for byte, since they have the line endings of the file already. */
+  readonly merged?: ReadonlyMap<string, string>;
   readonly remove: ReadonlySet<string>;
   readonly insert: readonly NewBlock[];
 }
@@ -45,11 +47,9 @@ function keptParts(file: BlocksFile, edits: BlockEdits): KeptPart[] {
   return file.parts.map((part) => {
     if (part.kind === 'text') return { text: part.text, block: false };
     if (edits.remove.has(part.id)) return { text: '', block: true };
-    const body = edits.replace.get(part.id);
-    return {
-      text: `${part.begin}${body === undefined ? part.body : withEol(body, file.eol)}${part.end}`,
-      block: true,
-    };
+    const kit = edits.replace.get(part.id);
+    const body = kit === undefined ? (edits.merged?.get(part.id) ?? part.body) : withEol(kit, file.eol);
+    return { text: `${part.begin}${body}${part.end}`, block: true };
   });
 }
 
