@@ -87,6 +87,7 @@ describe('gitState hardening', () => {
   it.each([
     ['extensions.partialClone', 'origin'],
     ['remote.origin.promisor', 'true'],
+    ['remote.origin.partialCloneFilter', 'blob:none'],
   ])(
     'does not run git status where the repository config sets %s, which status could fetch from',
     (key, value) => {

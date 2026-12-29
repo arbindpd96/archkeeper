@@ -206,6 +206,7 @@ describe('the stale check and hostile or unusual repositories (ADR-0015, ADR-001
   it.each([
     ['filter.evil.clean', 'cat'],
     ['remote.origin.promisor', 'true'],
+    ['remote.origin.partialCloneFilter', 'blob:none'],
   ])('says nothing where the repository config sets %s', (key, value) => {
     const dir = project();
     commitWithout(dir, 'src/auth/login.ts');

@@ -230,6 +230,7 @@ describe('git started by the view', () => {
     ['filter.evil.process', 'cat'],
     ['extensions.partialClone', 'origin'],
     ['remote.origin.promisor', 'true'],
+    ['remote.origin.partialCloneFilter', 'blob:none'],
   ])('is never asked what is ignored where the repository sets %s', (key, value) => {
     const repo = tempRepo({ '.gitignore': 'tmp/\n', 'a.md': '' });
     writeFiles(repo, { 'tmp/b.md': '' });
