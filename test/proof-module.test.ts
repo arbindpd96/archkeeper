@@ -6,7 +6,10 @@ import { describe, expect, it } from 'vitest';
 import budgets from '../budgets.json' with { type: 'json' };
 import { readKit } from '../src/cli/kit.js';
 import { BRAND } from '../src/core/brand.js';
-import { commitFiles, fixtureCopy, git, REPO_ROOT, withEnv, writeFiles } from './helpers.js';
+import type { Answer } from '../src/hooks/runtime/io.js';
+import { proofStop } from '../src/hooks/runtime/proof/proof-stop.js';
+import { commitFiles, fixtureCopy, git, REPO_ROOT, tempDir, withEnv, writeFiles } from './helpers.js';
+import { blockReason } from './hook-helpers.js';
 import {
   moduleContent,
   moduleEntries,
@@ -103,6 +106,26 @@ describe('the proof module through init, update and uninstall', () => {
   });
 });
 
+describe('the first stop after init', () => {
+  const question = { stop_hook_active: false, last_assistant_message: 'What do you want to change?' };
+  const firstStop = (dir: string): Answer =>
+    proofStop.answer({ payload: question }, { projectDir: dir, home: tempDir() });
+
+  it.each(['small', 'medium', 'full'])(
+    'is silent while the files the %s preset wrote are not committed, and asks once work changed',
+    async (preset) => {
+      const { dir } = fixtureCopy('ts-app');
+      git(dir, 'init', '-q', '-b', 'main');
+      commitFiles(dir, {}, { message: 'start' });
+      expect((await runInit(dir, ['--yes', '--preset', preset], { brand: BRAND })).code).toBe(0);
+      expect(git(dir, 'status', '--short')).toContain('?? .claude/');
+      expect(firstStop(dir)).toEqual({ kind: 'done' });
+      writeFiles(dir, { 'src/new.ts': 'export {};\n' });
+      expect(blockReason(firstStop(dir))).toContain('add the report');
+    },
+  );
+});
+
 interface Settings {
   readonly hooks: { readonly Stop: readonly { hooks: readonly { args: readonly string[] }[] }[] };
 }
@@ -136,8 +159,9 @@ describe('the installed proof-stop hook, run as Claude Code runs it', () => {
       reason: expect.stringMatching(new RegExp(`^${BRAND.displayName} proof: `)) as string,
     });
     expect(stop('Done.')).toBe('');
-    writeFiles(dir, { 'src/py_app/new.py': 'x = 2\n' });
+    writeFiles(dir, { 'src/py_app/other.py': 'x = 2\n' });
     expect(stop('What I ran: nothing yet.')).toBe('');
+    expect(stop('Done.')).toBe('');
     // The fastest run, since the suite's other workers slow the rest; `npm run latency` gates the p95 in CI.
     expect(Math.min(...times)).toBeLessThan(budgets.hookLatency.p95Ms);
   });

@@ -67,10 +67,19 @@ describe('proof-stop asks for the report once', () => {
     expect(stop(dir)).toEqual(SILENT);
   });
 
-  it('asks again once the same file changes further, or a commit starts a new change set', () => {
+  it('asks once while the user edits the same file by hand between plain questions', () => {
+    const dir = repo();
+    expect(blockReason(stop(dir))).toBe(REASON);
+    for (const total of ['20', '300', '4000']) {
+      writeFiles(dir, { 'src/total.ts': `export const total = ${total};\n` });
+      expect(stop(dir, payload('A cart holds lines.'))).toEqual(SILENT);
+    }
+  });
+
+  it('asks again once another file changes, or a commit starts a new change set', () => {
     const dir = repo();
     stop(dir);
-    writeFiles(dir, { 'src/total.ts': 'export const total = 2;\n' });
+    writeFiles(dir, { 'src/cart.ts': 'export {};\n' });
     expect(blockReason(stop(dir))).toBe(REASON);
     commitFiles(dir, {}, { message: 'total' });
     expect(stop(dir)).toEqual(SILENT);
@@ -108,6 +117,27 @@ describe('proof-stop lets Claude stop', () => {
     });
     expect(stop(dir)).toEqual(SILENT);
   });
+
+  it('when only files the kit writes changed, sidecars and the skills folder of other agents included', () => {
+    const dir = repo(false);
+    writeFiles(dir, {
+      '.claude/settings.json': '{}\n',
+      '.agents/skills/why/run.mjs': 'x\n',
+      '.gitignore': 'dist\n',
+      '.gitattributes': '* text=auto\n',
+      [`AGENTS.md${BRAND.sidecarSuffix}`]: '# Kit\n',
+    });
+    expect(stop(dir)).toEqual(SILENT);
+  });
+
+  it.each(['.claude-tools/run.mjs', 'src/.gitignore', 'src/.claude/run.mjs'])(
+    'but not when %s changed, which the kit never writes',
+    (file) => {
+      const dir = tempRepo({ [file]: 'x\n' });
+      writeFiles(dir, { [file]: 'y\n' });
+      expect(blockReason(stop(dir))).toBe(REASON);
+    },
+  );
 
   it.each([[true], ['true'], [1], [null]])(
     'when stop_hook_active is %j, recording nothing without a report',
