@@ -8,7 +8,14 @@ import type { CommandReport } from '../core/report-schema.js';
 import { sidecarPath } from '../core/sidecar.js';
 import { escapeUnprintable } from '../core/text.js';
 import type { ApplyResult } from './apply.js';
-import { condensedPlanLines, planLines, type Reporter, stateLines, verboseHintLines } from './init-report.js';
+import {
+  condensedPlanLines,
+  formatLines,
+  planLines,
+  type Reporter,
+  stateLines,
+  verboseHintLines,
+} from './init-report.js';
 import { jsonLine, type StyleFormat } from './output.js';
 import { isReject, waitingAfter } from './update-conflicts.js';
 import { LEFT_REASONS } from './update-legacy.js';
@@ -144,7 +151,7 @@ export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[
     ...waitingNotices(planned, run.brand),
     ...planned.plan.ops.flatMap(opNotice),
   ];
-  const state = stateLines(planned.written, run.brand);
+  const state = [...stateLines(planned.written, run.brand), ...formatLines(planned, run.brand)];
   const hint = verbose ? [] : verboseHintLines(rows);
   return [...listed, ...state, ...notices.map((notice) => noticeLine(notice, paint)), ...hint];
 }

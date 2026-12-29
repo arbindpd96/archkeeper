@@ -17,14 +17,22 @@ A project set up by 0.1.0 opens with any later kit. An older `.archkeeper/config
 - 2026-12-29: `Lock.lockfileVersion` holds the version on disk, and `serializeLock` always writes the current one. Why: `doctor` can tell that a lock is due without another field.
 - 2026-12-29: `test/fixtures/formats/` is exempt from the brand check and from Prettier. Why: it holds what released kits wrote, byte for byte.
 
+- 2026-12-29 (review of #154): While a step is due, a file with a key written twice in one object is refused. Why: a step edits the first of the two, every reader uses the last, so a setting would change silently.
+- 2026-12-29 (review of #154): The hint on a wrong version names no version. Why: a user who sets the newest one by hand skips every step.
+- 2026-12-29 (review of #154): The plan names each file whose format moves, and never prints the lock's diff. Why: the diff is long and only for the kit, but the user has to know that an older kit refuses the project afterwards.
+- 2026-12-29: `nextConfig` edits the config in place instead of printing it anew. Why: recording the format tools turned `1E+400` into `null` and rounded long numbers.
+
 ## To add a step
 
 1. Append it to `CONFIG_STEPS` or `LOCK_STEPS` in `src/core/migrate/steps.ts`, change the schema, and run `npm run schema`.
 2. Add what the last release wrote under `test/fixtures/formats/<release>/`. A test fails while a version has no such file.
 3. If a hook reads the changed field, remember that a hook script the user edited keeps its old code after the update.
+4. Leave a file that already has the new shape alone: one without `version` counts as version 1. Where both the old and the new key are there, a rename would write the new one twice, so the step has to choose.
+5. Compare the fixtures with what the tagged 0.1.0 writes: they come from a build of 891c3ec.
 
 ## Limits to know
 
+- `update --restore` refuses the config and the lock, so after a migration the way back is git, or the compressed copies in the backup. The release notes of the first step must say so.
 - `--dry-run` shows the config's diff, but not the lock's: update never showed the lock there.
 - `update --restore <path>` writes the lock in the current format, and leaves the config as it is.
 - `init` on a project that is set up migrates too, since it writes the same plan.

@@ -153,8 +153,9 @@ function refuseNewer(raw: Record<string, unknown>, kit: KitId, file: string, bra
 // The lock `raw`, parsed from `text`, holds, its format migrated in memory first; or why the schema refuses it.
 function checkedLock(raw: Record<string, unknown>, text: string, file: string): Lock | Finding {
   const { lockfileVersion: version } = raw;
-  const current = migrateText(text, version, { versionKey: 'lockfileVersion', steps: LOCK_STEPS });
-  const json = current === text ? raw : rawLock(current, file);
+  const migrated = migrateText(text, version, { versionKey: 'lockfileVersion', steps: LOCK_STEPS });
+  if (!migrated.ok) return { ...migrated.finding, hint: '' };
+  const json = migrated.text === text ? raw : rawLock(migrated.text, file);
   const checked = checkSchema(lockSchema, json, LOCK_SCHEMA);
   return checked.ok ? toLock(json as LockJson, version as number) : checked.finding;
 }

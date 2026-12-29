@@ -103,12 +103,12 @@ describe('parseConfig', () => {
       'compose.superpowers',
       'a boolean',
     ],
-    ['an older or unknown version', { preset: 'small', version: 0 }, 'version', 'set version to 1'],
+    ['an unknown version', { preset: 'small', version: 0 }, 'version', 'put back the version the file had'],
     [
       'a version that is not a whole number',
       { preset: 'small', version: 1.5 },
       'version',
-      'set version to 1',
+      'put back the version the file had',
     ],
     ['a config that is not an object', ['small'], '', 'schema/config.schema.json'],
   ])('rejects %s with a hint', (_name, value, location, fix) => {

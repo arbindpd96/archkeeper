@@ -101,7 +101,11 @@ describe('update on files in an older format', () => {
     const [config, lock] = [read(dir, CONFIG), read(dir, LOCK)];
     const ran = await runUpdate(dir, ['--yes'], SETUP);
     expect(ran.code).toBe(0);
-    expect(ran.stdout).toContain(`and ${CONFIG} and the lock\n`);
+    const after = `an older ${BRAND.displayName} can't read it afterwards\n`;
+    expect(ran.stdout).toContain(
+      `  and ${CONFIG} and the lock\n` +
+        `  ${CONFIG} moves from format 1 to 3; ${after}  ${LOCK} moves from format 1 to 3; ${after}`,
+    );
     const migrated = read(dir, CONFIG);
     expect(migrated).toContain('"version": 3,\n  "notes": { "b": 1.50, "a": [ "ours" ] },\n\n  "preset"');
     expect(Object.keys(JSON.parse(migrated) as object)).toEqual([
@@ -117,6 +121,7 @@ describe('update on files in an older format', () => {
     }
     const again = await runUpdate(dir, ['--check'], SETUP);
     expect(again.code).toBe(0);
+    expect(again.stdout).not.toContain('moves from format');
   });
 
   it('is named by doctor, and nothing that only reads migrates', async () => {
@@ -138,6 +143,9 @@ describe('update on files in an older format', () => {
       () => runUninstall(dir, ['--dry-run'], SETUP),
     ];
     for (const run of readers) expect((await run()).code).toBe(0);
+    for (const text of [dry.stdout, (await runInit(dir, ['--yes', '--dry-run'], SETUP)).stdout]) {
+      expect(text.match(/ moves from format 1 to 3; /gu)).toHaveLength(2);
+    }
     expect(treeOf(dir)).toEqual(before);
   });
 
@@ -146,6 +154,7 @@ describe('update on files in an older format', () => {
     ['a value no version allows', '{ "version": 1, "profile": 7 }'],
     ['a version that is none', '{ "version": "1", "profile": "medium" }'],
     ['the version twice', '{ "version": 1, "profile": "medium", "version": 1 }'],
+    ['a key a step renames twice', '{ "version": 1, "profile": "small", "profile": "medium" }'],
   ])('writes nothing over a config with %s', async (_what, text) => {
     const dir = await oldInstall();
     writeFiles(dir, { [CONFIG]: text });
@@ -153,6 +162,18 @@ describe('update on files in an older format', () => {
     const ran = await runUpdate(dir, ['--yes'], SETUP);
     expect(ran.code).toBe(1);
     expect(ran.stderr).toContain(CONFIG);
+    expect(ran.stderr).not.toContain('version to 3');
+    expect(treeOf(dir)).toEqual(before);
+  });
+
+  it('writes nothing over a lock with a key written twice', async () => {
+    const dir = await oldInstall();
+    edit(dir, LOCK, (text) => text.replace('"modules"', '"deleted": [],\n  "modules"'));
+    const before = treeOf(dir);
+    const ran = await runUpdate(dir, ['--yes'], SETUP);
+    expect(ran.code).toBe(1);
+    expect(ran.stderr).toContain(`${LOCK}: line`);
+    expect(ran.stderr).toContain('the key "deleted" twice');
     expect(treeOf(dir)).toEqual(before);
   });
 
