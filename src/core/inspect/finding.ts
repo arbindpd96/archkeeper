@@ -11,6 +11,8 @@ export interface ShownText {
   readonly text: string;
   /** How many characters of the folder's text are left out, behind the end or inside a URL. */
   readonly cut: number;
+  /** Set when the part left out of a URL in a command could start another command. */
+  readonly hidesCommand?: true;
 }
 
 /**

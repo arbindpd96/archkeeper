@@ -11,34 +11,52 @@ const NO_URL = '(not shown: it is no plain URL)';
 const URL_IN_TEXT = /((?<=\b(?:https?|wss?|ftp)):[/\\]*|:\/\/[/\\]*)([^ \t\r\n]*)/gi;
 const URL_START = /^[a-z][a-z0-9+.-]*:[/\\]*/i;
 const HOST = /^(?:\[[^\]]*\]|[^:\\]*)(?::\d+)?/;
+/** What a shell reads as the start of another command, or as a file to read or write. */
+const STARTS_COMMAND = /[;|&`<>]|\$[({]/;
+const PLAIN_PATH = /^[A-Za-z0-9._/-]+$/;
+
+interface Part {
+  readonly text: string;
+  /** A person judges a host by its letters, and other scripts have letters that look the same. */
+  readonly host?: true;
+}
 
 interface Masked {
-  readonly text: string;
+  readonly parts: readonly Part[];
   readonly left: number;
 }
 
-function escaped(character: string): string {
-  if (character === ' ' || !/[\p{Z}\p{Cf}\p{DI}]/u.test(character)) return quoted(character).slice(1, -1);
-  const units = Array.from({ length: character.length }, (_, index) => character.charCodeAt(index));
-  return units.map((unit) => `\\u${unit.toString(16).padStart(4, '0')}`).join('');
+function units(character: string): string {
+  const codes = Array.from({ length: character.length }, (_, index) => character.charCodeAt(index));
+  return codes.map((code) => `\\u${code.toString(16).padStart(4, '0')}`).join('');
+}
+
+// A mark at the start of a text would be drawn onto the quote before it.
+function escaped(character: string, first: boolean, host: boolean): string {
+  const unseen = character !== ' ' && /[\p{Z}\p{Cf}\p{DI}\u2800]/u.test(character);
+  if (unseen || (host && character > '~') || (first && /\p{M}/u.test(character))) return units(character);
+  return quoted(character).slice(1, -1);
 }
 
 // A hidden character or a line break inside a token keeps its shape from showing, and a person can still put it together.
 function looksSecret(text: string): boolean {
-  return [text, text.replace(/[\p{C}\p{DI}]/gu, '')].some((one) => findSecret(one) !== undefined);
+  return [text, text.replace(/[\p{C}\p{DI}\u2800]/gu, '')].some((one) => findSecret(one) !== undefined);
 }
 
-function finished({ text, left }: Masked, length: number, max: number): ShownText {
+function finished({ parts, left }: Masked, length: number, max: number): ShownText {
+  const text = parts.map((part) => part.text).join('');
   if (looksSecret(text)) return { text: SECRET, cut: length };
   let shown = '';
   let used = 0;
-  for (const character of text) {
-    const next = escaped(character);
-    if (shown.length + next.length > max) break;
-    shown += next;
-    used += character.length;
+  for (const part of parts) {
+    for (const character of part.text) {
+      const next = escaped(character, used === 0, part.host === true);
+      if (shown.length + next.length > max) return { text: shown, cut: left + text.length - used };
+      shown += next;
+      used += character.length;
+    }
   }
-  return { text: shown, cut: left + text.length - used };
+  return { text: shown, cut: left };
 }
 
 // Programs disagree on where the host ends when a backslash and an `@` are both there, so neither reading is shown.
@@ -51,17 +69,24 @@ function hostOf(address: string): string {
 function maskedAddress(address: string): Masked {
   const host = hostOf(address);
   const left = address.length - host.length;
-  return { text: left === 0 ? host : `${host === '' ? '' : `${host}/`}…`, left };
+  const end = left === 0 ? '' : `${host === '' ? '' : '/'}…`;
+  return { parts: [{ text: host, host: true }, { text: end }], left };
 }
 
-function withoutAddresses(text: string): Masked {
+function withoutAddresses(text: string): Masked & { readonly hidesCommand: boolean } {
+  const parts: Part[] = [];
   let left = 0;
-  const masked = text.replace(URL_IN_TEXT, (_whole, start: string, address: string) => {
+  let from = 0;
+  let hidesCommand = false;
+  for (const match of text.matchAll(URL_IN_TEXT)) {
+    const [whole, start = '', address = ''] = match;
     const one = maskedAddress(address);
+    parts.push({ text: text.slice(from, match.index) + start }, ...one.parts);
     left += one.left;
-    return `${start}${one.text}`;
-  });
-  return { text: masked, left };
+    hidesCommand ||= one.left > 0 && STARTS_COMMAND.test(address);
+    from = match.index + whole.length;
+  }
+  return { parts: [...parts, { text: text.slice(from) }], left, hidesCommand };
 }
 
 /**
@@ -69,7 +94,9 @@ function withoutAddresses(text: string): Masked {
  * its scheme and host, cut when long, and nothing of a text that looks like it holds a secret.
  */
 export function shownText(text: string, max = MAX_SHOWN): ShownText {
-  return finished(withoutAddresses(text), text.length, max);
+  const { hidesCommand, ...masked } = withoutAddresses(text);
+  const shown = finished(masked, text.length, max);
+  return hidesCommand ? { ...shown, hidesCommand } : shown;
 }
 
 /** The value of a key that holds a URL, down to its scheme and host; {@link shownText} is for a URL among other text. */
@@ -78,22 +105,23 @@ export function shownUrl(url: string, max = MAX_SHOWN): ShownText {
   const plain = url.replace(/[\t\r\n]/g, '').trim();
   const start = URL_START.exec(plain)?.[0];
   if (start === undefined) return { text: NO_URL, cut: url.length };
-  const { text, left } = maskedAddress(plain.slice(start.length));
-  return finished({ text: start + text, left }, url.length, max);
+  const { parts, left } = maskedAddress(plain.slice(start.length));
+  return finished({ parts: [{ text: start }, ...parts], left }, url.length, max);
 }
 
-/** The number of characters left out, as a report says it. */
-function leftOut(cut: number): string {
-  return `(+${String(cut)} ${cut === 1 ? 'character' : 'characters'} not shown)`;
-}
-
-/** A path of the folder as the report and `--json` show it, escaped and cut like any other text of the folder. */
+/**
+ * A path of the folder as the report and `--json` show it, escaped and cut like any other text of the folder. It is in
+ * quotes unless it is a plain one, so that no name can hold words that pass for the kit's.
+ */
 export function shownPath(path: string, max = MAX_SHOWN): string {
-  const { text, cut } = finished({ text: path, left: 0 }, path.length, max);
-  return cut === 0 || text === SECRET ? text : `${text}… ${leftOut(cut)}`;
+  const shown = finished({ parts: [{ text: path }], left: 0 }, path.length, max);
+  const bare = shown.text === SECRET || (shown.cut === 0 && PLAIN_PATH.test(path));
+  return bare ? shown.text : inQuotes(shown);
 }
 
 /** A shown text in quotes it cannot close, with the number of characters left out, to print after a label. */
-export function inQuotes({ text, cut }: ShownText): string {
-  return cut === 0 ? `"${text}"` : `"${text}" ${leftOut(cut)}`;
+export function inQuotes({ text, cut, hidesCommand }: ShownText): string {
+  if (cut === 0) return `"${text}"`;
+  const more = hidesCommand === true ? '; they may hold another command: open the file' : '';
+  return `"${text}" (+${String(cut)} ${cut === 1 ? 'character' : 'characters'} not shown${more})`;
 }
