@@ -24,9 +24,11 @@ const MEMBERSHIP: Record<string, readonly string[]> = {
 };
 
 describe('the kit modules', () => {
-  it('are exactly the modules of the table, and every manifest loads', () => {
+  it('are the modules of the table and the agents of the plugin, and every manifest loads', () => {
     const modules = [...catalog.modules.values()].filter((kit) => kit.pack === undefined);
-    expect(modules.map((kit) => kit.manifest.id).sort()).toEqual(Object.keys(MEMBERSHIP).sort());
+    expect(modules.map((kit) => kit.manifest.id).sort()).toEqual(
+      [...Object.keys(MEMBERSHIP), 'agents'].sort(),
+    );
   });
 
   it.each(Object.entries(MEMBERSHIP))('%s lists the presets of the table', (id, presets) => {

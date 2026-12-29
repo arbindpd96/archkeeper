@@ -55,7 +55,8 @@ function addJsonKeys(owned: Owned, rules: Rules, servers: readonly string[]): vo
 function addModule(owned: Owned, manifest: ModuleManifest, brand: Brand): void {
   const scope = { brand: brandScope(brand) };
   const target = (path: string): string => renderTemplate(path, scope, manifestPath(manifest.id));
-  for (const entry of manifest.files) {
+  // A project file where the plugin has one, such as .claude/agents/reviewer.md, is the user's.
+  for (const entry of manifest.files.filter((file) => file.target === 'project')) {
     if (entry.strategy === 'owned' || entry.strategy === 'create-only') owned.files.add(target(entry.to));
     if (entry.strategy === 'create-only') owned.createOnly.add(target(entry.to));
   }

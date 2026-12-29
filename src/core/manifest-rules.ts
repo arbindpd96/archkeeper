@@ -94,6 +94,17 @@ const pluginTargets: Rule = ({ files }) => {
   );
 };
 
+// init leaves out whole modules, so it would write the plugin file of a mixed one into the project.
+const oneTarget: Rule = ({ files }) => {
+  const index = files.findIndex((entry) => entry.target === 'plugin');
+  if (index === -1 || files.every((entry) => entry.target === 'plugin')) return undefined;
+  return finding(
+    ['files', index, 'target'],
+    'is plugin in a module that also has files for the project',
+    'move the files for the plugin to a module of their own',
+  );
+};
+
 function spaced(target: string): string {
   return target.replaceAll(/\{\{\s*([^{}]*?)\s*\}\}/g, '{{$1}}');
 }
@@ -304,6 +315,7 @@ const RULES: readonly Rule[] = [
   uniqueLists,
   noSelfReference,
   pluginTargets,
+  oneTarget,
   blocksDeclared,
   jsonDeclared,
   gitignoreDeclared,

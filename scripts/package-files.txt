@@ -12,6 +12,12 @@ dist/hooks/session-start.mjs
 dist/hooks/stop-check.mjs
 dist/main.mjs
 dist/node-version.mjs
+modules/agents/files/docs.md
+modules/agents/files/planner.md
+modules/agents/files/reviewer.md
+modules/agents/files/security-reviewer.md
+modules/agents/files/tester.md
+modules/agents/module.json
 modules/architecture-map/files/agents-architecture-map.md
 modules/architecture-map/files/architecture.md
 modules/architecture-map/files/skill-update-map.md
