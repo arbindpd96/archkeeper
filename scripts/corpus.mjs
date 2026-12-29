@@ -89,7 +89,7 @@ function readList({ list, only }) {
 /** Runs doctor on a project under Node.js's permission model, which refuses it every write, with a home of its own. */
 function runDoctor(cli, { project, home, limits }) {
   const kept = Object.entries(process.env).filter(([name]) => PASSED_ON.test(name));
-  const readOnly = ['--permission', '--allow-fs-read=*', '--allow-child-process'];
+  const readOnly = ['--no-warnings', '--permission', '--allow-fs-read=*', '--allow-child-process'];
   const started = performance.now();
   const run = spawnSync(process.execPath, [...readOnly, cli, 'doctor', '--json', '--cwd', project], {
     cwd: home,
@@ -132,29 +132,34 @@ function judged(run, limits) {
   return { result: 'ok', detail: '', seconds, findings };
 }
 
-/** Whether a project holds the kit, whose hooks doctor would start; an audit starts nothing but git. */
+/** Whether a project has the kit's state, so that doctor would check an install and start more than git for it. */
 const isSetUp = (project) =>
-  [BRAND.stateDir, BRAND.hookDir].some(
-    (folder) => lstatSync(path.join(project, folder), { throwIfNoEntry: false }) !== undefined,
-  );
+  lstatSync(path.join(project, BRAND.stateDir), { throwIfNoEntry: false }) !== undefined;
 
-/** Fetches one repository, runs doctor on it and deletes it again. */
-async function checkRepository(repository, { limits, cli, mirror, reports, work }) {
+const unchecked = (detail) => ({ result: 'not checked', detail, findings: [] });
+
+async function checkIn(project, repository, { limits, cli, mirror, reports, home }) {
   const { name } = repository;
-  const project = path.join(work, name);
-  const home = path.join(work, 'home');
   const address = mirror === undefined ? repository.address : pathToFileURL(path.resolve(mirror, name)).href;
+  const problem = await fetchRepository({ ...repository, address }, { project, home, limits });
+  if (problem !== undefined) return unchecked(problem);
+  if (isSetUp(project)) return unchecked('it is set up with the kit, so doctor would run hooks');
+  const run = runDoctor(cli, { project, home, limits });
+  if (reports !== undefined) {
+    writeFileSync(path.join(reports, `${name}.json`), run.stdout ?? '');
+    writeFileSync(path.join(reports, `${name}.stderr.txt`), run.stderr ?? '');
+  }
+  return judged(run, limits);
+}
+
+/** Fetches one repository, runs doctor on it and deletes it again; an error in one never stops the others. */
+async function checkRepository(repository, setup) {
+  const { name } = repository;
+  const project = path.join(setup.work, name);
   try {
-    const problem = await fetchRepository({ ...repository, address }, { project, home, limits });
-    const unchecked =
-      problem ?? (isSetUp(project) ? 'it is set up with the kit, so doctor would run hooks' : '');
-    if (unchecked !== '') return { name, result: 'not checked', detail: unchecked, findings: [] };
-    const run = runDoctor(cli, { project, home, limits });
-    if (reports !== undefined) {
-      writeFileSync(path.join(reports, `${name}.json`), run.stdout ?? '');
-      writeFileSync(path.join(reports, `${name}.stderr.txt`), run.stderr ?? '');
-    }
-    return { name, ...judged(run, limits) };
+    return { name, ...(await checkIn(project, repository, setup)) };
+  } catch (error) {
+    return { name, ...unchecked(`this script failed on it (${error.code ?? error.name})`) };
   } finally {
     rmSync(project, { recursive: true, force: true, maxRetries: 5 });
   }
@@ -200,11 +205,13 @@ if (!existsSync(cli)) exitWith(`corpus: ${cli} is not there. Run npm run build f
 if (options.reports !== undefined) mkdirSync(options.reports, { recursive: true });
 const work = mkdtempSync(path.join(tmpdir(), 'corpus-'));
 process.on('exit', () => rmSync(work, { recursive: true, force: true, maxRetries: 5 }));
-mkdirSync(path.join(work, 'home'));
+// No repository can take this name, since none in the list starts with a dot.
+const home = path.join(work, '.home');
+mkdirSync(home);
 
 const outcomes = [];
 for (const repository of repositories) {
-  const outcome = await checkRepository(repository, { ...options, limits, cli, work });
+  const outcome = await checkRepository(repository, { ...options, limits, cli, work, home });
   process.stderr.write(`corpus: ${outcome.name}: ${outcome.result}\n`);
   outcomes.push(outcome);
 }
