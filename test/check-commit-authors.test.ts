@@ -1,5 +1,5 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { REPO_ROOT, commitFiles, runScript, tempRepo, type RunResult } from './helpers.js';
 
@@ -112,17 +112,15 @@ describe('check-commit-authors', () => {
 });
 
 describe('AI_ATTRIBUTION', () => {
-  const patternIn = async (file: string): Promise<RegExp> => {
-    const module = (await import(pathToFileURL(path.join(REPO_ROOT, file)).href)) as {
-      AI_ATTRIBUTION: RegExp;
-    };
-    return module.AI_ATTRIBUTION;
+  const patternText = (file: string): string | undefined => {
+    const text = readFileSync(path.join(REPO_ROOT, file), 'utf8');
+    return /AI_ATTRIBUTION =\s*(\/.+\/[a-z]*);/.exec(text)?.[1];
   };
 
-  // guard-bash keeps its own copy until #45 removes the hand-written hooks; until then the two must not drift.
-  it('is the same pattern as the guard-bash hook uses', async () => {
-    const shared = await patternIn('scripts/attribution.mjs');
-    expect(shared).toBeInstanceOf(RegExp);
-    expect(await patternIn('.claude/hooks/attribution.mjs')).toEqual(shared);
+  // The shipped guard cannot import from scripts/, so it keeps its own copy; the two must not drift.
+  it('is the same pattern as the guard-bash hook uses', () => {
+    const shared = patternText('scripts/attribution.mjs');
+    expect(shared).toBeDefined();
+    expect(patternText('src/hooks/runtime/bash/guard.ts')).toBe(shared);
   });
 });
