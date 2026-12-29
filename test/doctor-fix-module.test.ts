@@ -1,9 +1,11 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { alwaysOnContext } from '../scripts/context-rules.mjs';
 import type { KitModule } from '../src/core/loader.js';
 import { render } from '../src/core/render.js';
 import { frontmatterOf, skillProblems } from '../src/core/skill-rules.js';
-import { fixtureCopy } from './helpers.js';
+import { fixtureCopy, REPO_ROOT } from './helpers.js';
 import { EMPTY_VALUES, KIT, moduleContent, moduleEntries, runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { read } from './update-helpers.js';
@@ -26,9 +28,9 @@ function places(phrases: readonly string[]): number[] {
 }
 
 describe('the doctor-fix module', () => {
-  it('owns one skill, in no preset until the fix command ships', () => {
+  it('owns one skill, in every preset', () => {
     expect(moduleEntries(tree, 'doctor-fix')).toEqual([[SKILL, 'owned', '']]);
-    expect(KIT.modules.get('doctor-fix')?.manifest.presets).toEqual([]);
+    expect(KIT.modules.get('doctor-fix')?.manifest.presets).toEqual(KIT.presets.map(({ name }) => name));
   });
 
   it('is for the user to start, allows itself no tool and adds nothing to the always-on context', async () => {
@@ -39,8 +41,9 @@ describe('the doctor-fix module', () => {
     expect(String(fields?.get('description')).split(' ').length).toBeLessThanOrEqual(20);
     const withSkill = fixtureCopy('ts-app').dir;
     const without = fixtureCopy('ts-app').dir;
-    expect((await runInit(withSkill, ['--yes', '--modules', '+doctor-fix'])).code).toBe(0);
-    expect((await runInit(without, ['--yes'])).code).toBe(0);
+    expect((await runInit(withSkill, ['--yes'])).code).toBe(0);
+    expect((await runInit(without, ['--yes', '--modules=-doctor-fix'])).code).toBe(0);
+    expect(existsSync(path.join(without, SKILL))).toBe(false);
     expect(read(withSkill, SKILL)).toBe(written);
     expect(alwaysOnContext(withSkill, 0)).toEqual(alwaysOnContext(without, 0));
   });
@@ -102,5 +105,21 @@ describe('the rules of the doctor-fix skill', () => {
     expect(Object.keys(example)).toEqual(['draftVersion', 'drafts']);
     expect(example).toMatchObject({ draftVersion: 1 });
     expect(example.drafts.map((draft) => Object.keys(draft))).toEqual([['file', 'finding', 'old', 'new']]);
+  });
+});
+
+describe('doctor-fix.tape', () => {
+  it('is live, and goes from the skill over /exit to fix in the terminal', () => {
+    const tape = readFileSync(path.join(REPO_ROOT, 'docs/media/tapes/doctor-fix.tape'), 'utf8');
+    expect(tape).toMatch(/^# live$/mu);
+    const order = [
+      'Type "/doctor-fix"',
+      'Type "/exit"',
+      'Type "clear && {{brand.binName}} fix"',
+      '/Write this change/',
+      '/takes this back/',
+    ].map((line) => tape.indexOf(line));
+    expect(Math.min(...order)).toBeGreaterThanOrEqual(0);
+    expect(order).toEqual([...order].sort((left, right) => left - right));
   });
 });

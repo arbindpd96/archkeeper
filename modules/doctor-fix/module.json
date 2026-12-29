@@ -3,6 +3,7 @@
   "schemaVersion": 1,
   "id": "doctor-fix",
   "description": "The /doctor-fix skill, which drafts fixes for doctor's findings; you approve each diff in a terminal.",
+  "presets": ["small", "medium", "full"],
   "requires": ["base"],
   "files": [
     {

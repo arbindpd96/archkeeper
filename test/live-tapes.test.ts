@@ -14,8 +14,8 @@ const live = readdirSync(path.join(REPO_ROOT, TAPES)).flatMap((file) => {
   const text = readFileSync(path.join(REPO_ROOT, TAPES, file), 'utf8');
   return name !== undefined && !ASKS.has(name) && /^# live$/mu.test(text) ? [name] : [];
 });
-// Everything a live tape types but clear and the kit's own commands goes to Claude Code, or prints nothing.
-const SILENT = new RegExp(`^(?!clear$|${BRAND.binName} ).*$`, 'u');
+// All but clear and the kit's own commands goes to Claude Code or prints nothing; fix asks about drafts not stored here.
+const SILENT = new RegExp(`^(?!clear$|${BRAND.binName} (?!fix$)).*$`, 'u');
 
 describe('live tapes, recorded in the maintainer’s own home folder', () => {
   it.each(live)('%s holds init’s screen, with the warning about a sandbox that is on', async (tape) => {

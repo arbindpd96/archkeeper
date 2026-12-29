@@ -292,7 +292,7 @@ describe("init's report on other agents", () => {
       '--preset',
       'small',
       '--modules',
-      '-feature-memory,-resolve',
+      '-feature-memory,-resolve,-doctor-fix',
       '--agents',
       'cursor',
     ];
