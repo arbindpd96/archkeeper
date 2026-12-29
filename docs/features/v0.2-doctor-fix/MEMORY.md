@@ -13,6 +13,7 @@ Status: in progress | Branch: feat/v0.2-fix-f, against feat/v0.2-integration
 - 2026-12-29: The skill names the state folder once, as the path of the proposal, "the only file you write". Why: a test can then hold that it names nothing else there.
 - 2026-12-29: The two hints of the owner's item 6b are skill text only: wording tied to a phase, and instructions that contradict each other. The skill shows them and asks, and drafts nothing.
 - 2026-12-29: Not in `.agents/skills/`, like `/resolve` (decided by the manager).
+- 2026-12-29: No draft for MEM-26 and MEM-27, nor where doctor's fix changes another file, such as MEM-36 (review of #170). Why: a draft for a secret copies it into the proposal, and a draft in the memory file for MEM-36 would weaken the user's own rule.
 
 ## Done
 
@@ -31,11 +32,11 @@ Slice G sets the presets in `module.json`, in `test/modules.test.ts` and in the 
 
 ## Open questions
 
-- For slice C: may `new` be empty? The skill tells the agent to delete lines that way, with their line break at the end of `old`.
+None. Slice B's format takes an empty `new`, which the skill uses to delete lines.
 
 ## The tape, for slice G
 
-`docs/media/tapes/doctor-fix.tape`, never played. It types `init --yes` as if the module were in the default preset, and waits for texts of `fix` that slice D writes: "Write this change", with yes one step above the preselected no, and "takes this back". Add a test that it is live and goes from `/doctor-fix` over `/exit` to `fix`.
+`docs/media/tapes/doctor-fix.tape`, never played. It types `init --yes` as if the module were in the default preset, and waits for texts of `fix` that slice D writes: "Write this change", with yes one step above the preselected no, and "takes this back". It waits for `fix --undo`, which only the skill's closing message names: the words "own terminal" are also in the description, which the menu may show. Add a test that the tape is live and goes from `/doctor-fix` over `/exit` to `fix`.
 
 ```text
 # live
@@ -62,7 +63,7 @@ Enter
 Wait+Screen /for shortcuts/
 Type "/doctor-fix"
 Enter
-Wait+Screen@180s /own terminal/
+Wait+Screen@180s /fix --undo/
 Sleep 3s
 Type "/exit"
 Enter
