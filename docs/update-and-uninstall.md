@@ -33,7 +33,7 @@ Until you have done that, commit the sidecar together with `.archkeeper/lock.jso
 
 ### When the file is your own
 
-You may have a skill of your own with the name of one of the kit's, such as `why`. `update` never merges into it: it writes each new kit version to a sidecar, once, and leaves your file as it is. A file counts as yours when no line of the kit's version is left in it. Headings, the lines between the `---` at the top and lines of fewer than four words don't count.
+You may have a skill of your own with the name of one of the kit's, such as `why`. `update` never merges into it: it writes each new kit version to a sidecar, once, and leaves your file as it is. A file counts as yours while fewer than half of the lines of the kit's version are left in it, so you can take over a step or two. Headings, the lines between the `---` at the top and lines of fewer than four words don't count.
 
 ### When settings.json is a symlink
 

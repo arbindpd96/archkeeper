@@ -38,7 +38,7 @@ interface KitFile {
   readonly pending: string | undefined;
 }
 
-const OWN = "no line of the kit version is left in it, so it counts as the user's own";
+const OWN = "less than half of the kit's text is left in it, so it counts as the user's own";
 
 type Change = Omit<PathOutcome, 'ops' | 'removed'>;
 
