@@ -23,6 +23,8 @@ Slices E and F of `inspect` (v0.3 M5, INS-3 and INS-4, ADR-0020): the check of a
 ## Done
 
 - [x] `inspect.ts`, the command, its report, the schema, `docs/inspect.md`, the README section, the tape, the map rows and the changeset.
+- [x] Recipes `kit-below`, `kit-config` and `many-below`, from the reviews of slices B and C.
+- [x] `test/e2e/inspect.e2e.ts`: the packed kit calls each hook of a fresh install the kit's, with the real bundles.
 - [x] Each part switched off once: its test file failed every time.
 
 ## Next step
