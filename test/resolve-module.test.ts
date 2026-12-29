@@ -84,19 +84,32 @@ describe('the resolve module', () => {
     expect(stateProblems(`${written}\n${line}\n`, TEST_BRAND)).toContain(problem);
   });
 
-  it('asks for each file, writes only after a yes and lists each line of the user it leaves out', () => {
-    for (const rule of [
-      'take them one at a time',
-      'Under "Left out", list every line of the user\'s that would go or change',
-      'Ask "Write this to `<file>`?" and wait. Only a clear yes to that file counts.',
-      'After the yes, read the file again; if it changed, go back to step 2.',
-      'delete the `.rej`, which the question must name too',
-    ]) {
-      expect(written).toContain(rule);
-    }
+  it.each([
+    'Search git-ignored files too.',
+    'Take only Markdown files, `.gitignore` and `.gitattributes`: update leaves conflicts nowhere else.',
+    'If `<file>` is gone or is a link, change nothing and tell the user.',
+    "sidecars and git's own conflicts are not handled here",
+    'take them one at a time',
+    'a conflict is a place both the user and the kit changed, and that a no changes nothing',
+    "Where they contradict each other, keep the user's lines.",
+    "If you can't see all four markers of a conflict, in order and once each, don't guess where it ends: show the lines and ask.",
+    'Show the exact lines you would write for every conflict in the file.',
+    'Under "Left out", list every line of the user\'s that would go or change, or write "none of yours", then the kit\'s changes you left out.',
+    'Ask "Write this to `<file>`?", or for a `.rej` "Write this to `<file>` and delete `<file>.rej`?", and wait.',
+    'Only a clear yes to that file counts.',
+    'On anything else, change the proposal or leave the file as it is.',
+    'After the yes, read the file again; if it changed, go back to step 2.',
+    'Replace only the conflict, its marker lines included, and nothing around it.',
+    'delete the `.rej` once every change in it is settled',
+  ])('says: %s', (rule) => {
+    expect(written).toContain(rule);
+  });
+
+  it('shows the lines, then asks, then writes', () => {
     const order = ['Show the exact lines', 'Ask "Write this', 'After the yes'].map((step) =>
       written.indexOf(step),
     );
+    expect(Math.min(...order)).toBeGreaterThan(0);
     expect(order).toEqual([...order].sort((left, right) => left - right));
   });
 });
@@ -138,6 +151,6 @@ describe('resolve.tape', () => {
     expect(tape).toMatch(/^# live$/mu);
     expect(tape).toContain('Type "/resolve"');
     expect(tape).toContain('/Write this to/');
-    expect(written).toContain('"Write this to `<file>`?"');
+    expect(written).toContain('Ask "Write this to `<file>`?"');
   });
 });
