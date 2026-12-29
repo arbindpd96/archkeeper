@@ -5,9 +5,8 @@ import { doctorView } from '../src/cli/doctor-view.js';
 import { lexedTokens } from '../src/core/bounded-lexer.js';
 import { importText, shown } from '../src/core/doctor/fix-text.js';
 import { unclosedBlock, unreadWords } from '../src/core/doctor/line-map.js';
-import { memoryFindings } from '../src/core/doctor/memory-checks.js';
 import type { RealPath } from '../src/core/doctor/view.js';
-import { findingsAt, findingsIn, line, seen } from './doctor-projects.js';
+import { memoryFindings, findingsAt, findingsIn, line, seen } from './doctor-projects.js';
 import { canSymlink, realTemp } from './helpers.js';
 
 const LONG = 400_000;

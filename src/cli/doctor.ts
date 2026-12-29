@@ -4,7 +4,6 @@ import { configPath } from '../core/config.js';
 import { auditFindings } from '../core/doctor/audit/audit-checks.js';
 import { doctorExitCode } from '../core/doctor/finding.js';
 import { shown } from '../core/doctor/fix-text.js';
-import { memoryFindings } from '../core/doctor/memory-checks.js';
 import { memoryScore, type MemoryScore, SCORE_VERSION, scoreBadge } from '../core/doctor/score.js';
 import { type MemoryReport, memoryReport } from '../core/doctor/shared-memory.js';
 import { UsageError } from '../core/errors.js';
@@ -107,11 +106,13 @@ function modeFor({ context: { brand, home } }: Session, rootReal: string): Check
   });
 }
 
+function todayInUtc(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 function audited(home: string, rootReal: string): InstallReport & MemoryReport {
-  const today = new Date().toISOString().slice(0, 10);
-  const report = memoryReport(doctorView(rootReal, home), (context) =>
-    auditFindings(context, rootReal, today),
-  );
+  const project = { root: rootReal, today: todayInUtc() };
+  const report = memoryReport(doctorView(rootReal, home), (memory) => auditFindings(memory, project));
   return { ...report, lock: undefined };
 }
 
@@ -120,7 +121,8 @@ function installChecked(session: Session, root: string, rootReal: string): Insta
   const view = doctorView(rootReal, context.home);
   const programs = context.programsFor(rootReal);
   const { findings, lock } = doctorInstall(session, { root, rootReal, view, programs });
-  const inMemory = memoryReport(view, (memory) => memoryFindings(view, lock, memory));
+  const project = { root: rootReal, today: todayInUtc(), install: { lock } };
+  const inMemory = memoryReport(view, (memory) => auditFindings(memory, project));
   return { findings: [...findings, ...inMemory.findings], scored: inMemory.scored, lock };
 }
 

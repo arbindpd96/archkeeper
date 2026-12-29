@@ -9,7 +9,7 @@ Why: an import is looked up from the folder of the file that holds it, and a mis
 Try: correct the path, or delete the line.
 ```
 
-"The kit" is what archkeeper installs. Not using it? doctor works in any project: it then checks only the memory files, and more of what is in them.
+It works in any project, set up with `init` or not. The memory files get the same checks and the same score in both. The checks of the install run only where there is one. "The kit" is what archkeeper installs.
 
 ## What it checks
 
@@ -25,19 +25,13 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 
 **Your memory files**
 
-- Every `@import` leads to a file, and Claude Code loads it.
-- `AGENTS.md` reaches Claude.
+- Every `@import` leads to a file, and Claude Code loads it. None leads to a folder, a binary file or a private file.
+- `AGENTS.md` reaches Claude, and no instruction file loads late or never.
 - No file is so long that it wastes context, and none holds an unresolved git conflict.
-- The paths, package scripts and script files they name exist.
-
-**Your memory files, in a project without the kit**
-
-- No `@import` leads to a folder, a binary file or a private file.
-- Claude Code reads the frontmatter of each rule and loads each file in `.claude/rules/`.
+- The paths, package scripts, script files and `make` or `just` targets they name exist, and an install command fits the project's package manager.
+- Claude Code reads the frontmatter of each rule in `.claude/rules/` and loads the rule, and only for the files its `paths:` names.
 - No `claudeMdExcludes` pattern leaves out the project's own `CLAUDE.md`.
-- They hold no likely secret and no hidden character. doctor never prints what it found.
-- The `make` and `just` targets they name exist, and an install command fits the project's package manager.
-- No instruction file loads late or never.
+- No line seems to hold a secret, or characters that no editor shows. doctor never prints what it found.
 - Notes on what they say, `MEM-32` to `MEM-37`: a drawn file tree with missing entries, a date that has passed, check scripts no file names, long lines two files share, a "never" rule that no project setting enforces, and a line that is only a platitude. These are hints and can be wrong, so they never change the exit code.
 
 ## Errors, warnings and notes
@@ -103,5 +97,5 @@ npx archkeeper doctor --strict
 ## Known limits
 
 - It reads imports the way one version of Claude Code does, and prints that version. Another version may read them differently.
-- It does not apply the patterns of `claudeMdExcludes`, so a finding may be about a file you left out.
+- It checks the patterns of `claudeMdExcludes` only against your own `CLAUDE.md` files, so a finding may be about another file you left out.
 - It understands phrases such as "this file was deleted" only in English. In other languages it may warn about a path that you say is gone.

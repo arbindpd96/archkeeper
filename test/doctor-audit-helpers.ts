@@ -14,7 +14,7 @@ const TODAY = '2026-12-29';
 export function auditAt(dir: string, view?: MemoryView): DoctorFinding[] {
   const real = realpathSync.native(dir);
   const context = checkContext(view ?? doctorView(real, realTemp()));
-  return withoutEstimate(auditFindings(context, real, TODAY));
+  return withoutEstimate(auditFindings(context, { root: real, today: TODAY }));
 }
 
 /** What the audit finds in a temp folder with these files. */

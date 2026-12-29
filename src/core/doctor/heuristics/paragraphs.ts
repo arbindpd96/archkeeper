@@ -72,20 +72,42 @@ function introReader(): (block: Block, text: string) => string {
   };
 }
 
-function goesOn(written: readonly string[], block: Block, next: Block | undefined): boolean {
+/** A part of a file that one writer wrote: a kit block, or the user's text up to the next one. */
+interface Section {
+  readonly lines: PlainLine[];
+  /** The line after its last. */
+  readonly end: number;
+}
+
+// The user's text and the kit's stand under one another by chance, so neither introduces or goes on in the other.
+function sectionsOf(context: CheckContext, path: string, end: number): Section[] {
+  const markers = context.blocks(path).flatMap(({ from, to }) => [from, to]);
+  const sections = [...markers, end].map((one): Section => ({ lines: [], end: one }));
+  let at = 0;
+  for (const one of plainLines(context, path)) {
+    while (at < sections.length - 1 && one.line >= (sections[at]?.end ?? end)) at += 1;
+    sections[at]?.lines.push(one);
+  }
+  return sections;
+}
+
+function goesOn(written: readonly string[], block: Block, next: Block | undefined, end: number): boolean {
   if (next !== undefined && (next.indent > block.indent || (next.isItem && !block.isItem))) return true;
-  const between = written.slice(block.first + block.lines.length - 1, next && next.first - 1);
+  const between = written.slice(block.first + block.lines.length - 1, (next?.first ?? end) - 1);
   // A line between the two that is not empty is of a code block or a comment.
   return between.some((line) => line.trim() !== '');
 }
 
 function paragraphsOf(context: CheckContext, path: string): Paragraph[] {
   const written = context.graph.file(path).lfText.split('\n');
-  const blocks = blocksOf(plainLines(context, path));
-  const introOf = introReader();
-  return blocks.map((block, index) => {
-    const own = joined(block);
-    return { ...own, intro: introOf(block, own.text), goesOn: goesOn(written, block, blocks[index + 1]) };
+  return sectionsOf(context, path, written.length + 1).flatMap(({ lines, end }) => {
+    const blocks = blocksOf(lines);
+    const introOf = introReader();
+    return blocks.map((block, index) => {
+      const own = joined(block);
+      const next = blocks[index + 1];
+      return { ...own, intro: introOf(block, own.text), goesOn: goesOn(written, block, next, end) };
+    });
   });
 }
 

@@ -1,8 +1,15 @@
 import { symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { memoryFindings } from '../src/core/doctor/memory-checks.js';
-import { findingsAt, findingsIn, line, seen, watchedView, withoutEstimate } from './doctor-projects.js';
+import {
+  memoryFindings,
+  findingsAt,
+  findingsIn,
+  line,
+  seen,
+  watchedView,
+  withoutEstimate,
+} from './doctor-projects.js';
 import { canSymlink, foldsCase, realTemp, tempRepo, writeFiles } from './helpers.js';
 
 function fixOf(files: Record<string, string>): string | undefined {

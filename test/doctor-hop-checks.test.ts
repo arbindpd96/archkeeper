@@ -2,8 +2,7 @@ import { realpathSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs'
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { doctorView } from '../src/cli/doctor-view.js';
-import { memoryFindings } from '../src/core/doctor/memory-checks.js';
-import { findingsAt, findingsIn, line, seen, withoutEstimate } from './doctor-projects.js';
+import { memoryFindings, findingsAt, findingsIn, line, seen, withoutEstimate } from './doctor-projects.js';
 import { canSymlink, realTemp, tempRepo } from './helpers.js';
 
 /** CLAUDE.md > 1.md > 2.md > 3.md > 4.md > 5.md, a fifth hop. */

@@ -2,8 +2,11 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
+import { checkContext } from '../src/core/doctor/check-context.js';
+import { withKitFix } from '../src/core/doctor/kit-fix.js';
 import { contentHash } from '../src/core/hash.js';
 import { emptyLock, type Lock, readLock } from '../src/core/lock.js';
+import { doctorView } from '../src/cli/doctor-view.js';
 import { findingsAt, findingsIn, line, seen } from './doctor-projects.js';
 import { fixtureCopy, realTemp } from './helpers.js';
 import { runInit } from './init-helpers.js';
@@ -52,6 +55,17 @@ describe('the fix for text the kit wrote (#42, rule 5)', () => {
     expect(findingsAt(dir, entry('owned', contentHash(BODY)))[0]?.fix).toMatch(/run npx \S+ update, /);
     expect(findingsAt(dir, entry('owned', contentHash('x')))[0]?.fix).toContain('delete this file and run');
     expect(findingsAt(dir, entry('create-only', contentHash('x')))[0]?.fix).not.toContain('update');
+  });
+
+  it.each(['MEM-21', 'MEM-26', 'MEM-27'])('keeps the advice of %s first, whatever the lock says', (id) => {
+    const context = checkContext(doctorView(root(), realTemp()));
+    const words = { problem: 'p', why: 'w', fix: 'take it out.' };
+    const draft = { id, severity: 'warn', file: 'CLAUDE.md', line: 5, ...words } as const;
+    for (const lock of [undefined, blockLock(BODY), blockLock('other')]) {
+      expect(withKitFix(context, draft, lock).fix).toMatch(
+        /^take it out; .*for the kit's own text, .*run npx /u,
+      );
+    }
   });
 
   it('is the plain one where the markers do not pair up', () => {

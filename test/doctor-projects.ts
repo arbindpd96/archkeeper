@@ -2,8 +2,10 @@ import { appendFileSync, readFileSync, realpathSync, symlinkSync, writeFileSync 
 import path from 'node:path';
 import { doctorView } from '../src/cli/doctor-view.js';
 import { BRAND } from '../src/core/brand.js';
+import { checkContext } from '../src/core/doctor/check-context.js';
 import type { DoctorFinding } from '../src/core/doctor/finding.js';
-import { memoryFindings } from '../src/core/doctor/memory-checks.js';
+import { withKitFix } from '../src/core/doctor/kit-fix.js';
+import { memoryDrafts, settledFindings } from '../src/core/doctor/memory-checks.js';
 import type { MemoryView } from '../src/core/doctor/view.js';
 import type { Lock } from '../src/core/lock.js';
 import { canSymlink, fixtureCopy, git, realTemp, writeFiles } from './helpers.js';
@@ -20,6 +22,16 @@ export interface DoctorProject {
 
 export function rowsOf(findings: readonly DoctorFinding[]): FindingRow[] {
   return findings.map(({ id, severity, file, line }) => ({ id, severity, file, line }));
+}
+
+/** What MEM-01 to MEM-19 alone find, so that a test of one of them is not about the audit's checks too. */
+export function memoryFindings(view: MemoryView, lock?: Lock): DoctorFinding[] {
+  const context = checkContext(view);
+  const drafts = memoryDrafts(context, { lock });
+  return settledFindings(
+    context,
+    drafts.map((draft) => withKitFix(context, draft, lock)),
+  );
 }
 
 /** What the memory checks find in a project folder, with an empty home folder elsewhere, and the estimate they end on. */

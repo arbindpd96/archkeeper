@@ -9,7 +9,7 @@ const HEAVY = 0.8;
 const LIGHT = 0.95;
 
 /** The warnings that weigh as much as an error: a private file imported, a likely secret and hidden characters. */
-const UNSAFE: ReadonlySet<string> = new Set(['MEM-21', 'MEM-26', 'MEM-27']);
+export const UNSAFE: ReadonlySet<string> = new Set(['MEM-21', 'MEM-26', 'MEM-27']);
 
 const NOT_CHECKED = 'MEM-19';
 /** An AGENTS.md that nothing imports, and a CLAUDE.md that the settings leave out: doctor may have read them. */
