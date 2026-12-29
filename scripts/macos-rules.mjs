@@ -10,11 +10,11 @@ const GATE_FILES = new Set([
   'scripts/macos-wait.mjs',
 ]);
 
-/** The macOS jobs of platforms.yml, as GitHub names them after the calling job's own name. */
+/** The macOS jobs of platforms.yml that ci.yml calls, as GitHub names them after the calling job's own name. */
 export const MACOS_JOBS = [
-  'Test (macos-latest, Node 24)',
-  'Install smoke (macos-latest)',
-  'End-to-end (macos-latest, Node 24)',
+  'Test (macos-26-intel, Node 24)',
+  'Install smoke (macos-26-intel)',
+  'End-to-end (macos-26-intel, Node 24)',
 ];
 
 /** Says why a pull request must pass on macOS, from what it changes and never from its title or labels, or undefined. */

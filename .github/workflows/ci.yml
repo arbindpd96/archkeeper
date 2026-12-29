@@ -87,14 +87,16 @@ jobs:
           PR_DRAFT: ${{ github.event.pull_request.draft }}
         run: node scripts/macos-mode.mjs origin/main "$HEAD_SHA"
 
+  # The macOS jobs here and in release.yml run on Intel: GitHub is short of Macs with Apple chips, and the package
+  # holds no machine code. Only macos-nightly.yml tests on Apple chips.
   macos:
     name: macOS
     needs: macos-mode
     if: needs.macos-mode.outputs.mode == 'required'
     uses: ./.github/workflows/platforms.yml
     with:
-      targets: '[{ "os": "macos-latest", "node": 24 }]'
-      smoke-os: '["macos-latest"]'
+      targets: '[{ "os": "macos-26-intel", "node": 24 }]'
+      smoke-os: '["macos-26-intel"]'
 
   # Not in the needs of ci-ok, which would wait hours for a machine: macos-wait judges these jobs instead.
   macos-when-available:
@@ -103,8 +105,8 @@ jobs:
     if: needs.macos-mode.outputs.mode == 'when-available'
     uses: ./.github/workflows/platforms.yml
     with:
-      targets: '[{ "os": "macos-latest", "node": 24 }]'
-      smoke-os: '["macos-latest"]'
+      targets: '[{ "os": "macos-26-intel", "node": 24 }]'
+      smoke-os: '["macos-26-intel"]'
 
   macos-wait:
     name: macOS result
