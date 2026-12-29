@@ -111,7 +111,7 @@ describe('the architecture-map module (#36)', () => {
     expect(block).toContain('`docs/architecture.md`');
     expect(block).toContain('Before creating anything new, check the map');
     expect(block).toContain(
-      'After adding or removing a module, package, command or shared util, update the map with `/update-map`.',
+      'After adding or removing a module, package, command or shared util, update the map to match (in Claude Code, `/update-map`).',
     );
   });
 });

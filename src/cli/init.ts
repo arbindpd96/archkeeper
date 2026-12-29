@@ -6,6 +6,7 @@ import { render } from '../core/render.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
 import type { CommandSetup, Session } from './context.js';
+import { agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
 import {
   checkInitFlags,
   choosePreset,
@@ -71,7 +72,10 @@ async function planInit(
 ): Promise<Planned | undefined> {
   const stackGiven = stackFlag(run.flags.stack);
   const changes = moduleChanges(run.flags.modules, existing?.config, run.session.catalog);
-  const answers = { preset, ...changes, ...(stackGiven === undefined ? {} : { stack: stackGiven }) };
+  const agents = await chooseAgents(run, existing);
+  if (agents === null) return undefined;
+  const stackAnswer = stackGiven === undefined ? {} : { stack: stackGiven };
+  const answers = { preset, ...changes, ...stackAnswer, ...agentOptions(agents, existing) };
   const settled = await settleModules(run, profile, existing, answers);
   if (settled === undefined) return undefined;
   const { next, stack, tools, options, resolution } = settled;
@@ -92,7 +96,7 @@ async function planInit(
   const risks = toolRisks(run, { modules, hooksKept, next });
   const { dropped } = resolution;
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
-  return { ...planned, hooksKept, ...risks };
+  return { ...planned, agents: agents ?? [], hooksKept, ...risks };
 }
 
 function planListing(run: InitRun, planned: Planned): string[] {
@@ -183,6 +187,7 @@ export const setupInit: CommandSetup = (command, session) => {
     .option('--verbose', 'List every file in the plan instead of a summary by folder')
     .option('--stop-check', 'Turn on the stop check (full preset) with the detected test command')
     .option('--with <list>', 'Print how to add superpowers, speckit or both, and record it; installs nothing')
+    .option('--agents <list>', 'Other coding agents you use: codex, cursor, copilot, gemini', agentsFlag)
     .action(async (flags: InitFlags) => {
       session.finish(await runInit(startRun(session, flags)));
     });

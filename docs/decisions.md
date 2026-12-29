@@ -121,6 +121,7 @@ Smaller decisions made while planning or building a milestone. Each refines the 
 | From v0.2 the CLI build is minified with class names kept, the tarball cap is 350 kB and each hook bundle's is 40,000 bytes, guard-bash's own 120 kB aside; hook bundles stay unminified, and 0.1.0 keeps the old limits. It replaces "stays unminified" in the row of 2026-12-28 on the CLI's JSDoc. Approved by the owner                                                           | ADR-0017           | [v0.2-smaller-cli][smaller]                         | 2026-12-29 |
 | `doctor` audits a project with neither config nor lock, with the memory-file checks of an install and MEM-20 to MEM-29 and MEM-31; it still refuses one that lost both but keeps a folder of the kit, or that lies in a project that is set up; an installed project gets none of the new checks yet                                                                                  | ADR-0014, ADR-0018 | [v0.2-doctor-audit][audit]                          | 2026-12-29 |
 | A standards pack is data that loads as the module `<name>-rules`: `pack.json` names no hook, command, permission or file outside the kit's rules folder, and core writes each rule's `paths:`, so none loads in every session                                                                                                                                                         | ADR-0003, ADR-0006 | [v0.2-language-packs][packs]                        | 2026-12-29 |
+| v0.2 raises `reportVersion` once, from 1 to 2, for all its format changes to the `--json` reports together; a test records the formats of each version. It updates "now 1" in the row of 2026-12-29 on `reportVersion`                                                                                                                                                                | ADR-0014           | [v0.2-every-agent][agents]                          | 2026-12-29 |
 
 [m7]: features/v0.1-m7-lifecycle/MEMORY.md
 [m7d]: features/v0.1-m7-doctor/MEMORY.md
@@ -128,3 +129,4 @@ Smaller decisions made while planning or building a milestone. Each refines the 
 [smaller]: features/v0.2-smaller-cli/MEMORY.md
 [audit]: features/v0.2-doctor-audit/MEMORY.md
 [packs]: features/v0.2-language-packs/MEMORY.md
+[agents]: features/v0.2-every-agent/MEMORY.md

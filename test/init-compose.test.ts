@@ -60,7 +60,7 @@ function changesOf(stdout: string): readonly { readonly kind: string }[] {
 }
 
 describe('init offers Superpowers and Spec Kit after the preset (#39, ADR-0008)', () => {
-  it('asks one select right after the preset, defaulting to no, and records a no with no command', async () => {
+  it('asks one select after the preset, defaulting to no, and records a no with no command', async () => {
     const { dir } = fixtureCopy('ts-app');
     const result = await runInit(dir, [], { interactive: true, answers: ['medium', 'no', true] });
     expect(result.code).toBe(0);

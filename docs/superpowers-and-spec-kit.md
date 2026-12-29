@@ -7,7 +7,7 @@ archkeeper works alongside both tools and replaces neither. None of its skills s
 
 <p align="center"><img src="media/compose.gif" alt="archkeeper init --yes --with superpowers,speckit records the choice and prints the Superpowers and Spec Kit install commands, then the warning to commit first; nothing is installed" width="100%"></p>
 
-Right after the preset, `init` asks whether you want either or both. The default is no. In a script, answer with a flag:
+After the preset, `init` asks whether you want either or both. The default is no. In a script, answer with a flag:
 
 ```bash
 npx archkeeper init --yes --with superpowers,speckit
