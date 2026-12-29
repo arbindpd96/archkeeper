@@ -14,9 +14,12 @@ guard-bash runs before every Bash call. It parses the command line the way a she
 | `chmod 777` and other world-writable modes                               | Any command that names a `.env`, `.env.*` or `.envrc` file, templates aside |
 | `gh repo delete`, `gh release delete` and API `DELETE` calls             | git config or `GIT_*` variables through which git runs a program            |
 |                                                                          | Text a program such as `base64 -d`, `xxd -r`, `tr` or `rev` feeds a shell   |
+|                                                                          | A command whose program an array or `"$@"` supplies, quoted or not          |
 |                                                                          | Anything it cannot read, and any command over 8,000 characters              |
 
 A relative delete target is judged from the session's folder and from every folder a `cd`, `chdir` or `pushd` earlier in the same command line may move to, so `rm -r ../my-project` and `cd .. && rm -r my-project` are denied. Home and the project are protected under their real paths too, such as `/private/tmp/…` for `/tmp/…` on macOS. After a `cd` to a folder a variable decides, a relative recursive delete asks.
+
+When a command line assigns an array and then runs it, the array's words are judged like a command typed out, so forbidden ones are denied and any other array asks. An array that only supplies arguments, as in `git add "${files[@]}"`, passes.
 
 guard-bash also asks before a command writes, moves or deletes the guards themselves: anything under `.claude/hooks`, `.claude/settings.json`, `.claude/settings.local.json` or `.archkeeper/config.json`, or a folder that holds one, through `rm`, `mv`, `tee`, `truncate`, `dd`, `sed -i`, the destination of `cp`, `ln`, `install` or `rsync`, an output redirect, `find … -delete` or `find … -exec rm`, `git rm`, `git mv`, `git stash -u` or `-a`, and similar. It asks too before `mv` or `git rm` takes away, or `rsync` writes into, your home or the project folder or a folder above one, such as `cd .. && mv my-project old`. Reading a guard file, as in `jq . < .claude/settings.json` or `cp .claude/settings.json /tmp/`, passes. A missing or emptied bundle makes `node` fail, and Claude Code goes on after a hook that fails, so this keeps one plain `rm` from turning a guard off. guard-secrets asks before a Write or Edit to the same files.
 
