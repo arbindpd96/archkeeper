@@ -1,0 +1,9 @@
+{
+  "description": "Standards for TypeScript and JavaScript, loaded only with matching files.",
+  "stack": ["ts"],
+  "presets": ["medium", "full"],
+  "rules": [
+    { "file": "javascript.md", "paths": ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"] },
+    { "file": "typescript.md", "paths": ["**/*.{ts,tsx,mts,cts}"] }
+  ]
+}

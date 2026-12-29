@@ -19,6 +19,8 @@
 .acmekit/base/<blob>
 .acmekit/base/<blob>
 .acmekit/base/<blob>
+.acmekit/base/<blob>
+.acmekit/base/<blob>
 .acmekit/config.json
 .acmekit/local/.gitignore
 .acmekit/lock.json
@@ -28,6 +30,8 @@
 .claude/hooks/acmekit/memory-stop.mjs
 .claude/hooks/acmekit/pre-compact.mjs
 .claude/hooks/acmekit/session-start.mjs
+.claude/rules/acmekit/javascript.md
+.claude/rules/acmekit/typescript.md
 .claude/settings.json
 .claude/skills/adr/SKILL.md
 .claude/skills/handoff/SKILL.md

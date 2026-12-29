@@ -11,6 +11,7 @@
 78aa3291b646c9377145ceeffa2db3e32dd432c8d1b69ba7ec8d5b95083270d7  state        .acmekit/base/78aa3291b646c9377145ceeffa2db3e32dd432c8d1b69ba7ec8d5b95083270d7
 863aa344b1d719be44b9cd1b056ad390825da91cb77f8de1f652bfacd66fc7f3  state        .acmekit/base/863aa344b1d719be44b9cd1b056ad390825da91cb77f8de1f652bfacd66fc7f3
 86a04404b65e2118b5761b0faa92c54dfa99dd7b654e263dda73fe5b6287d4cc  state        .acmekit/base/86a04404b65e2118b5761b0faa92c54dfa99dd7b654e263dda73fe5b6287d4cc
+8be448f35640822e70de0303fb11bb63e075f32e917ded57c2369d5e6ec4f4d4  state        .acmekit/base/8be448f35640822e70de0303fb11bb63e075f32e917ded57c2369d5e6ec4f4d4
 943ab638c867a7d998b0a0c8b2ce6b27f1ead4c80f4480af3ac72b6aedc41e17  state        .acmekit/base/943ab638c867a7d998b0a0c8b2ce6b27f1ead4c80f4480af3ac72b6aedc41e17
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  state        .acmekit/base/96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1
 99a2860f65dd86438d3ec5647da4cd9bc0ad57102da1fc0b51bbe223c1208190  state        .acmekit/base/99a2860f65dd86438d3ec5647da4cd9bc0ad57102da1fc0b51bbe223c1208190
@@ -18,15 +19,18 @@
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  state        .acmekit/base/afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e
 c944e92b180540fb17cba84d53e653983b215285df0e7595607fdd9ccc1bc694  state        .acmekit/base/c944e92b180540fb17cba84d53e653983b215285df0e7595607fdd9ccc1bc694
 d4ca2cccfc7036bac2b912cc876c3066aea4f8e890638aabfc01cdb99ae8ac97  state        .acmekit/base/d4ca2cccfc7036bac2b912cc876c3066aea4f8e890638aabfc01cdb99ae8ac97
+e0ad15de82616d0e3950297d56d2a9e017f6fbb2d49b89ba23eee3af1bcb4ea1  state        .acmekit/base/e0ad15de82616d0e3950297d56d2a9e017f6fbb2d49b89ba23eee3af1bcb4ea1
 3a54c2f8ba3064f20de7ea095cfa1bf8354258b5999d81ec6091b3e811d67e98  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-b6e3b4533e26c2d19f7430308b96ec90e9ea02f9a387471e78229ffa72a92b75  state        .acmekit/lock.json
+a18e2e7294774c15e94dd1138872c90a49e25ce752b8dad1e2f0ddc8f8d8652a  state        .acmekit/lock.json
 9f26d35d9f3f9fb8eb08f2aca9d13eda706c0376bcad2fc62cb4b82cdff63d56  owned        .claude/hooks/acmekit/format-on-edit.mjs
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  owned        .claude/hooks/acmekit/guard-secrets.mjs
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  owned        .claude/hooks/acmekit/memory-stop.mjs
 1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21  owned        .claude/hooks/acmekit/pre-compact.mjs
 3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428  owned        .claude/hooks/acmekit/session-start.mjs
+e0ad15de82616d0e3950297d56d2a9e017f6fbb2d49b89ba23eee3af1bcb4ea1  owned        .claude/rules/acmekit/javascript.md
+8be448f35640822e70de0303fb11bb63e075f32e917ded57c2369d5e6ec4f4d4  owned        .claude/rules/acmekit/typescript.md
 0c8330442f9603d749d032efe1001d1895e7a2f546d9b8a80c950772969c1ad3  json         .claude/settings.json
 00c9f709e7abb10a8407b03b3f0ee00a06c669e92c08d92745837deb9acd847c  owned        .claude/skills/adr/SKILL.md
 99a2860f65dd86438d3ec5647da4cd9bc0ad57102da1fc0b51bbe223c1208190  owned        .claude/skills/handoff/SKILL.md

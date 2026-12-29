@@ -211,7 +211,7 @@ describe('readKit', () => {
     writeFiles(root, {
       'modules/presets.json': readFileSync(path.join(REPO_ROOT, 'modules/presets.json'), 'utf8'),
     });
-    writeFiles(root, { 'modules/base/module.json': '{"id": "base"}' });
+    writeFiles(root, { 'modules/base/module.json': '{"id": "base"}', 'packs/README.md': 'No pack.\n' });
     expect(() => readKit(root)).toThrow(ManifestError);
   });
 

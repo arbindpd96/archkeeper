@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { type Catalog, loadCatalog, type ReadKitFile } from '../core/loader.js';
+import { type Catalog, type KitModule, loadCatalog, type ReadKitFile } from '../core/loader.js';
+import { loadPack } from '../core/pack.js';
 
 /** The nearest folder above `fromUrl` that holds a package.json: the package root, both in src/ and in dist/. */
 export function packageRoot(fromUrl: string = import.meta.url): string {
@@ -26,10 +27,18 @@ export function kitReader(root: string): ReadKitFile {
   };
 }
 
-/** Loads and validates the modules and presets the package ships under `<root>/modules`. */
+/** Loads every folder under `<root>/packs` that holds a pack.json, such as `packs/languages/python`. */
+export function readPacks(root: string, read: ReadKitFile): KitModule[] {
+  return readdirSync(path.join(root, 'packs'), { recursive: true, encoding: 'utf8' })
+    .filter((file) => path.basename(file) === 'pack.json')
+    .map((file) => loadPack(`packs/${path.dirname(file).replaceAll('\\', '/')}`, read));
+}
+
+/** Loads and validates the modules, presets and packs the package ships under `<root>/modules` and `<root>/packs`. */
 export function readKit(root: string = packageRoot()): Catalog {
   const ids = readdirSync(path.join(root, 'modules'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name);
-  return loadCatalog(ids, kitReader(root));
+  const read = kitReader(root);
+  return loadCatalog(ids, read, readPacks(root, read));
 }
