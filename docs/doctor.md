@@ -83,9 +83,9 @@ It prints one line of Markdown and writes no file. doctor makes no network call 
 
 ## Fix what it finds
 
-doctor itself never changes a file. In a project set up with `init`, Claude Code can draft the fixes, and you decide on each one:
+doctor itself never changes a file. Claude Code can draft the fixes, and you decide on each one. The skill for it comes with `init` or with archkeeper's plugin:
 
-1. Type `/doctor-fix` in Claude Code. It explains each finding in your memory files, asks you where it is a matter of judgement, and drafts the smallest change.
+1. Type `/doctor-fix` in Claude Code, or `/archkeeper:doctor-fix` if you have it from the plugin. It explains each finding in your memory files, asks you where it is a matter of judgement, and drafts the smallest change.
 2. Run `npx archkeeper fix` in your own terminal. It shows each draft as a diff and asks. "No" is preselected.
 
 After your last answer, everything you said yes to is written in one go, after a backup. To take that back:

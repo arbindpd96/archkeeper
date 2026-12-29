@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { configPath } from '../core/config.js';
 import type { StoredDraft } from '../core/fix-plan.js';
 import { exactHash } from '../core/hash.js';
 import { quoted } from '../core/text.js';
@@ -23,10 +24,12 @@ import {
 import { keptDrafts, removeDraft } from './fix-store.js';
 import { runFixUndo } from './fix-undo.js';
 import { reporterFor, type Reporter } from './init-report.js';
+import { lstatOrUndefined } from './project-files.js';
 import { projectRoot } from './project-root.js';
 import { uninterrupted } from './uninterrupted.js';
 
 const COMMAND = 'fix';
+const SKILL = 'doctor-fix';
 
 interface Waiting {
   readonly path: string;
@@ -54,6 +57,12 @@ function waitingDrafts({ brand }: CliContext, rootReal: string, report: Reporter
     report.warn(`${quoted(kept.path)} ${kept.problem}, so it is left alone.`);
     return [];
   });
+}
+
+// Without a config nothing says whether the skill comes from the project or from the plugin, which names it differently.
+function skillWords(rootReal: string, { brand }: CliContext): string {
+  const config = lstatOrUndefined(path.join(rootReal, configPath(brand)));
+  return config === undefined ? `the ${SKILL} skill` : skillCommand(rootReal, SKILL, brand);
 }
 
 /** Judges and shows one draft; gives undefined, once it said why, for one that cannot be offered. */
@@ -174,8 +183,9 @@ export async function runFix(session: Session): Promise<number> {
   const report = reporterFor(context.output, false);
   const drafts = waitingDrafts(context, rootReal, report);
   if (drafts.length === 0) {
-    const skill = skillCommand(rootReal, 'doctor-fix', context.brand);
-    report.say(`No draft waits. In Claude Code, ${skill} drafts fixes for what doctor finds.`);
+    report.say(
+      `No draft waits. In Claude Code, ${skillWords(rootReal, context)} drafts fixes for what doctor finds.`,
+    );
     return 0;
   }
   const run: FixRun = { context, rootReal, report, drafts };

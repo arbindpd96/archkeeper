@@ -87,7 +87,7 @@ describe('fix', () => {
     const dir = realTemp({ 'CLAUDE.md': MEMORY });
     const ran = await decide(dir, {});
     expect(ran.code).toBe(0);
-    expect(ran.stdout).toContain('No draft waits');
+    expect(ran.stdout).toContain('No draft waits. In Claude Code, the doctor-fix skill drafts fixes');
     expect(treeAt(dir)).toEqual(treeAt(realTemp({ 'CLAUDE.md': MEMORY })));
   });
 

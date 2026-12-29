@@ -6,7 +6,7 @@
 
 `doctor` warns about each kit skill that is there twice, from the project and from the installed plugin, and, in a project that uses the plugin, when this machine does not have it or has one older than archkeeper (INS-16). For that it reads Claude Code's own list of installed plugins. `init` prints the two commands again where the plugin is missing, and `uninstall` says how to remove it.
 
-The skills now also work for someone who has only the plugin: `/adr` goes on without the template or `docs/decisions.md`, and `/new-feature` does not write the active-feature file where git would pick it up.
+The skills now also work for someone who has only the plugin: `/adr` goes on without the template or `docs/decisions.md`, and `/new-feature` does not write the active-feature file where git would pick it up. The skill that drafts fixes for `fix` comes with the plugin too, as `/archkeeper:doctor-fix`.
 
 Only a project that uses the plugin gets a new format of `.archkeeper/config.json`, version 2 with the key `skills`, and an older archkeeper refuses that project. Every other project keeps version 1. `init --skills local` takes the key out and goes back to version 1.
 
