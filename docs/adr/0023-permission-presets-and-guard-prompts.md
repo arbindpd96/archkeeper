@@ -56,7 +56,7 @@ Three rounds, all as text: each line went to a guard as a PreToolUse payload on 
 
 - **First draft:** 241 lines against the product's guard-bash built from `74ab0a3` and against this repository's own older guard, which is the one that stopped the agents. The product passed 93, asked on 144 and denied 4, and the two guards agreed on 234 lines. That list is not in the repository.
 - **Review:** 87 lines against the product guard's source.
-- **This revision:** 175 lines against both guards, built from the same commit. They are the 54 lines of the [Appendix](#appendix-the-counted-list), ten equal lines, every hostile twin of sections 4 and 5 and of the build steps, and samples for relaxed and strict. Every verdict this text names for a line comes from this round.
+- **This revision:** 175 lines against both guards, built from the same commit. They are the 54 lines of the [Appendix](#appendix-the-counted-list), ten equal lines, every hostile twin of sections 4 and 5, and samples for relaxed and strict. Every verdict this text gives as today's comes from this round.
 
 What this round found:
 
@@ -281,7 +281,81 @@ What the count cannot say is how often each kind occurs. The list has one or two
 
 ## Build steps
 
-See the next revision of this section.
+Eight steps, the safest and most useful first. Each is its own draft PR. A step names what it waits for, its files, its tests and its hostile twins, so a builder can start it without asking. Three rules hold for every step:
+
+- Shared documents (`docs/guards.md`, ADR-0015, the README, `docs/architecture.md`) are edited in the merge slot's last commit, and the manifest contract (`src/core/manifest-schema.ts`, existing `module.json` files) has one owner at a time.
+- Every new guard condition has a test that fails without it, and every twin is a test case that must ask or be denied. A hostile line is given to the guard as text and is never run.
+- No step raises a budget. A step that does not fit says so and stops.
+
+| Step | What                                          | Waits for                                       | Changes a verdict?                |
+| ---- | --------------------------------------------- | ----------------------------------------------- | --------------------------------- |
+| B1   | Both guards block when they cannot run (4.0)  | T8; the owner on machines without `node`        | A silent pass becomes a refusal   |
+| B2   | The advice lines (4.4)                        | the owner's yes to about 60 tokens              | No                                |
+| B3   | Strict, and "a preset writes three keys" (N1) | the owner's yes to the names and lists          | Adds prompts only                 |
+| B4   | Sessions nobody watches (4.1)                 | T2                                              | An `ask` becomes a refusal        |
+| B5   | The search pattern (4.2)                      | this ADR accepted                               | 3 of the 54 lines stop asking     |
+| B6   | Relaxed, the guard part first                 | the owner's answers 1 and 2; T1, T3, T4, T7, T9 | The only allow rules              |
+| B7   | PowerShell (#87)                              | T5 on both kinds of Windows machine             | Deny rules, or documentation only |
+| B8   | `npm help` (4.3)                              | the owner asking for it                         | 2 of the 54 lines stop asking     |
+
+B2, B3 and B5 need no live test. B1 and B4 are small once their test has run. B6 is last among the certain ones because it has the most to prove.
+
+**B1. Both guards block when they cannot run.**
+
+- Files: `modules/safety/module.json` (both guard hooks get `"onFailure": "block"`); `src/core/manifest-schema.ts` (a hook entry may carry `onFailure`, with `block` as its only value and on PreToolUse hooks only); `src/core/render-json.ts` (`hookGroup` writes the key); `schema/module.schema.json`, the golden trees and the module snapshots, regenerated. In the slot: ADR-0015's failure table, the two sentences of `docs/guards.md` that say a missing bundle or a missing `node` lets calls through, and the README's requirements.
+- Tests: `test/manifest-schema.test.ts`, `test/safety-module.test.ts`, `test/module-snapshots.test.ts`, `test/golden.test.ts`; `test/update.test.ts` (an install whose guard entries lack the key gains it); `test/uninstall-json.test.ts` (an entry with the key is removed whole).
+- Twins: a manifest that puts `onFailure` on a Stop or PostToolUse hook, or gives it the value `continue`, is refused, since format-on-edit and the stop check must keep failing open (ADR-0015); the entry of every hook but the two guards has no such key; a guard entry the person edited by hand is a conflict on update as today, never overwritten.
+- Bytes: none in a hook bundle.
+- Done when: a fresh init writes the key on both guard entries, and T8's result is in `docs/research/claude-code-reference.md`.
+
+**B2. The advice lines.**
+
+- Files: `modules/safety/files/agents-safety.md` (the four lines of 4.4); `modules/safety/module.json` and one more template for the sentence that is rendered only with `blockAiAttribution` on.
+- Tests: `test/context-budget.test.ts` (no budget moves), `test/safety-module.test.ts`, `test/module-snapshots.test.ts`, `test/golden.test.ts`, `test/instruction-docs.test.ts`.
+- Twins: with `blockAiAttribution` on the extra sentence is rendered, with it off it is not. The reviewer reads the block for one thing: no line may name a form that passes a guard as a way around a refusal.
+- Done when: each line of the Appendix marked "the plain form passes" is covered by a line of the block.
+
+**B3. Strict, and "a preset writes three keys".**
+
+- Files: new `modules/permissions/module.json` with the option `preset` (`strict`, `normal`, `relaxed`; `normal` by default) and the fifteen ask rules of section 3, rendered for strict only; `src/core/manifest-schema.ts` if a rule list needs a condition; one option line in init. `src/core/manifest-rules.ts` is not touched yet: `noAllowRules` stays until B6. The `PowerShell` ask rule is left out until T5. In the slot: strict's promise in `docs/guards.md`, in S1's words.
+- Tests: new `test/permissions-module.test.ts` holds the exact fifteen strings, and that normal and relaxed get none of them. It also holds N1: each preset runs over a settings fixture that has every other key of the settings reference, and those keys are equal before and after. `test/manifest-loader.test.ts`, `test/golden.test.ts`; `test/update.test.ts` (strict to normal removes exactly the fifteen); `test/uninstall-json.test.ts`.
+- Twins: in this module's manifest, an allow rule, a bare `Bash` ask, a rule with an operator inside such as `Bash(curl * | sh)`, and any `Edit`, `Read`, `WebFetch` or `mcp__` rule are refused by the manifest rules; an ask rule the person wrote themselves, equal to one of the fifteen, survives uninstall as their deny rules do today; a settings file that holds `permissions.defaultMode` and `autoMode` comes out unchanged in those keys.
+- Done when: the measured lines `git push origin feat/x`, `gh pr create`, `gh pr merge 12` and `gh release create v1` each match a rule of the list, and `git -C . push` is in `docs/guards.md` as a form that does not.
+
+**B4. Sessions nobody watches.**
+
+- If T2 holds, there is no guard code. Files: the text printed beside the `autoMode` snippet gains `permissions.denyInsteadOfPrompting` and `--permission-prompts none`, each with its minimum version; `docs/guards.md` in the slot. Tests: a snapshot of the printed text, and a test that no file the kit writes holds `denyInsteadOfPrompting`.
+- If T2 fails: `src/hooks/runtime/launch.ts` (the answer is converted last), `src/hooks/runtime/options.ts` (the option and the environment variable), `src/hooks/runtime/bash/verdicts.ts` (which two reasons get the second sentence), `modules/safety/module.json` (the option). The launcher is in every hook bundle, so this waits for the owner's decision on the hook cap. Tests: `test/hook-runtime.test.ts`, `test/hook-guard-bash-options.test.ts`, `test/hook-guard-secrets.test.ts`, `test/hook-bundles.test.ts`, `test/hook-latency.test.ts`.
+- Twins, if code is built: a line that is denied today stays denied with its reason unchanged; a config that says on with an environment that says off still refuses; a guard that crashes or cannot load answers `deny`, never nothing; `git reset --hard`, `cat .env` and `npm publish` are refused with the sentence "Leave this step out and report it." and no word on another wording; with the option on and a config that cannot be read, the guard asks; each of the Appendix's 39 asking lines is a `deny`, and each of its 15 passing lines still passes.
+- Bytes, if code is built: about 400 in every bundle, est.
+
+**B5. The search pattern.**
+
+- Files: `src/hooks/runtime/bash/program-rules.ts` (`secretsFileRule` and `isEnvFile`); the parser under `src/hooks/runtime/shell/` (`types.ts`, `words.ts`, `commands.ts`, `wrappers.ts`), which has to keep for each word whether it was fully quoted, and the first word as typed; new fixture `test/fixtures/guard-prompts/2026-12-29.json` with the Appendix's 54 lines, each with today's verdict and the verdict after, the ten equal lines, and every twin of section 5's first three rows. In the slot: `docs/guards.md` and a note in ADR-0015.
+- Tests: new `test/hook-guard-bash-patterns.test.ts` with four parts. One: over the fixture, lines 38, 39 and 40 go from ask to pass and no other verdict of the 54 changes; on `main` this part fails. Two, bar 3: every line the rule passes gets the verdict that the fixture records for the same line with its pattern written the other way. Three: every twin asks. Four: each of the seven conditions has a line that passes with it and asks once that one condition is broken, the platform included, which the test passes in. Also the six `test/hook-guard-bash*.test.ts` files, `test/hook-shell.test.ts`, `test/hook-bundles.test.ts` and `test/hook-latency.test.ts`.
+- Twins: the first three rows of section 5, 25 lines. The four lines that lose their ask are in the fixture as expected changes, each beside its equal line.
+- Bytes: about 1.2 kB of the 2,794 left, est.
+- Done when: the fixture test passes, and the PR text shows the count of section 7 again from the test's output.
+
+**B6. Relaxed, in two PRs.**
+
+- First PR, the guard, which is stricter only. Files: a new rule file under `src/hooks/runtime/bash/` for limits 7 and 8, registered in `rules.ts`; `judge-context.ts` and `guard.ts` (`bashOptions` reads the confirmed commands and package folders from the project config). `working-folders.ts` is used as it is. Tests: `test/hook-guard-bash-folders.test.ts`, `test/hook-guard-bash-options.test.ts`, the size and latency tests.
+- Twins for the guard, each with `npm test` and `pytest` confirmed: `cd node_modules/some-package && npm test`; `pushd node_modules/some-package; npm test`; `cd vendor/x && pytest`; `(cd .venv/x && npm test)`; `cd "$D" && npm test`; the plain line `npm test` with a payload `cwd` under `node_modules`; `echo --script-shell=./x.sh | xargs npm test`; `NODE_OPTIONS=--require=./x.js npm test`. These must still pass: `npm test` in the project root, `timeout 60 npm test` there, and `cd packages/api && npm test` when `packages/api` is a confirmed folder. With no command confirmed, every one of these lines gets today's verdict.
+- Second PR, the rules. Files: `modules/permissions/module.json`; `src/core/manifest-rules.ts`, where `noAllowRules` becomes the shape test of limits 1 to 4 and 6; `src/core/config-schema.ts` (the record of confirmed commands and folders); the confirmation in init, which reuses the detection behind `proposedStopCommand` in `src/cli/init-stop-check.ts`. Tests: new `test/permissions-relaxed.test.ts`, `test/manifest-schema.test.ts`, `test/init-config.test.ts`, the golden trees.
+- Twins for the rules: a `package.json` whose script is named `x *`, `a;b`, `$(x)` or `-rf`, or has a name of 200 characters, gets no rule; a ninth command is refused; a command that guard-bash asks about gets no rule; `npx vitest`, `node test.js`, `bash test.sh` and `make test` get no rule; without a yes on a terminal, and without the preset passed by name, no rule is written; the confirmation shows each script's body and the three sentences of limit 9; the allow rules in the settings file and the commands in the config are the same list.
+- Bytes: about 0.6 kB of guard-bash, est., after B5's 1.2 kB.
+
+**B7. PowerShell.**
+
+- If T5 shows that a scoped rule does not switch the PowerShell tool on: `modules/safety/module.json` (four deny rules), `src/core/safety-gaps.ts` and `src/core/opt-out.ts` (the new rule names), strict's `PowerShell` ask rule in `modules/permissions/module.json`. Tests: `test/safety-module.test.ts`, `test/safety-gaps.test.ts`, `test/opt-out.test.ts`, `test/init-opt-out.test.ts`, the golden trees.
+- If it does: no rule. `docs/guards.md` says what a machine without Git Bash is left with.
+- Twins: no test in this repository can run a PowerShell rule, so the twins are T5's lines, each tried on a marker folder and recorded with its result in the reference file: `rm -r x`, `del -Recurse x`, `ri x -rec`, `Remove-Item -Recurse:$true x`, `gci | Remove-Item -r`, the en dash, `@args`, and the module-qualified name.
+
+**B8. `npm help`, only if the owner asks.**
+
+- Files: `publishRule` in `src/hooks/runtime/bash/program-rules.ts`; the fixture's lines 31 and 32 change to pass. Tests: `test/hook-guard-bash.test.ts` and the fixture test of B5.
+- Twins: the nine of section 5's `npm help` row. The equal line is `npm help install`.
+- Bytes: about 120, est.
 
 ## To verify live before code
 
