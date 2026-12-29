@@ -87,8 +87,18 @@ describe.skipIf(process.platform === 'win32')('render-tapes', () => {
     expect(result.status).toBe(0);
     expect(result.runs).toHaveLength(1);
     expect(result.runs[0]?.repo).toEqual({ commits: '1', status: '' });
+    expect(result.opened).toEqual([result.runs[0]?.cwd]);
     expect(existsSync(path.join(out, 'recorded.gif'))).toBe(true);
     expect(existsSync(path.join(out, 'demo.gif'))).toBe(false);
+  });
+
+  it('records nothing when the maintainer does not trust the copy', () => {
+    const root = maintainedProject({ 'recorded.tape': `# live\n${DEMO_TAPE}` });
+    const args = ['--live', 'recorded', '--tarball', packedCli()];
+    const result = renderTapes(root, args, { HOME: tempDir(), FAKE_DISTRUST: '1' });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('Nothing was recorded');
+    expect(result.runs).toHaveLength(0);
   });
 
   it.each([

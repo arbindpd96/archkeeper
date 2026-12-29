@@ -33,6 +33,8 @@ The owner settled all of these on 2026-12-29:
 - [x] 2026-12-29: `doctor.gif` from demo-gifs run 52494547415, the run on the content `main` got with #150, with its README section and registry entry.
 - [x] 2026-12-29: `npm run live-acceptance` prepares the live acceptance, and Claude does six of its checks from `docs/testing/live-checks.md`. Not yet tried in a signed-in session.
 - [x] 2026-12-29: The changelog comes from the generator built into changesets, with a commit hash per entry and no links to PRs and authors. Why: the GitHub one needs a token, and the text of 0.1.0 is written by hand anyway. Rehearsed after M8, `dogfood` included, for `0.1.0-rc.0` and `0.1.0`, up to local tags in a throwaway clone.
+- [x] 2026-12-29: `render-tapes --live` opens Claude Code in the example folder before it records, so the maintainer answers the trust question there. Why: Claude Code asks in every new repository, trusting a parent folder does not cover it, and its docs name neither the key nor the preselected answer, so a tape cannot answer safely. Not yet tried in a signed-in session.
+- [x] 2026-12-29: The VHS pin stays at 0.12.1, though Homebrew installs 2.0.1. Why: 2.0.0, from 2026-12-04, draws every frame with a new renderer, and CI rendered our GIFs with 0.12.1. Moving on is a change of its own, for CI and all tapes together.
 
 ## Next step
 
