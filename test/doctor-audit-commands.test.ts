@@ -33,13 +33,20 @@ describe('MEM-28, a make or just target that is not there', () => {
     ['another folder by a long flag', 'make --directory=web deploy', { Makefile: 'build:\n' }],
     ['another file', 'make -fother.mk deploy', { Makefile: 'build:\n' }],
     ['no Makefile', 'make deploy', {}],
+    ['a file make builds it from', 'make hello', { Makefile: 'build:\n', 'hello.c': '' }],
     ['prose', 'make sure', { Makefile: 'build:\n' }],
+    ['prose about just', 'just works', { justfile: 'build:\n' }],
     ['a variable', 'make $TARGET', { Makefile: 'build:\n' }],
     ['an alias', 'just d', { justfile: 'alias d := deploy\ndeploy:\n  true\n' }],
     ['a recipe with arguments', 'just deploy', { justfile: "deploy env='x':\n  true\n" }],
     ['a justfile module', 'just deploy', { justfile: 'mod web\nbuild:\n' }],
   ])('says nothing of %s', (_name, command, files) => {
     expect(audited({ ...memory(command), ...files })).toEqual([]);
+  });
+
+  it('reports a just recipe beside a file of its name, which just never builds', () => {
+    const files = { justfile: 'build:\n', 'hello.c': '' };
+    expect(audited({ ...memory('just hello'), ...files })).toEqual(['MEM-28 warn CLAUDE.md:1']);
   });
 
   it('names the targets there are, and no variable or special name', () => {
@@ -103,6 +110,48 @@ describe('MEM-29, an install with another package manager', () => {
   });
 });
 
+describe('the fix of MEM-29', () => {
+  const fixIn = (lockfile: string, command: string): string | undefined =>
+    auditIn({ 'package.json': '{}', [lockfile]: '', 'CLAUDE.md': `\`${command}\`\n` })[0]?.fix;
+
+  it.each([
+    ['pnpm-lock.yaml', 'npm install', 'change it to `pnpm install`.'],
+    ['pnpm-lock.yaml', 'npm ci', 'change it to `pnpm install --frozen-lockfile`.'],
+    ['bun.lock', 'npm ci', 'change it to `bun install --frozen-lockfile`.'],
+    [
+      'yarn.lock',
+      'npm ci',
+      'change it to `yarn install --frozen-lockfile`, or from Yarn 2 on to `yarn install --immutable`.',
+    ],
+    ['package-lock.json', 'pnpm install --frozen-lockfile', 'change it to `npm ci`.'],
+    ['package-lock.json', 'yarn install --immutable', 'change it to `npm ci`.'],
+  ])('with %s for %s keeps the lockfile as strict', (lockfile, command, fix) => {
+    expect(fixIn(lockfile, command)).toBe(fix);
+  });
+});
+
+describe('MEM-29 after a "not"', () => {
+  const found = (text: string): string[] =>
+    audited({ 'package.json': '{}', 'pnpm-lock.yaml': '', 'CLAUDE.md': `${text}\n` });
+
+  it.each([
+    'Do not use `npm install`.',
+    "Don't run `npm install` here.",
+    'You cannot use `npm ci`.',
+    'In this repository you must not\nrun `npm install`.',
+  ])('says nothing of %s', (text) => {
+    expect(found(text)).toEqual([]);
+  });
+
+  it.each([
+    ['If it does not work, run `npm install`.', 'info'],
+    ['Do not forget `npm install`.', 'warn'],
+    ['Do not commit. Run `npm install`.', 'warn'],
+  ])('still reports %s', (text, severity) => {
+    expect(found(text)).toEqual([`MEM-29 ${severity} CLAUDE.md:1`]);
+  });
+});
+
 describe('MEM-29 in a sentence', () => {
   it.each([
     ['`npm install` breaks the workspace.', 'info'],
@@ -143,6 +192,8 @@ describe('a project made to break the audit', () => {
       { 'CLAUDE.md': many(5_000, () => '`npm install` '), 'package.json': '{}', 'yarn.lock': '' },
     ],
     ['spaces in a Makefile', { 'CLAUDE.md': '`make x`\n', Makefile: `${gap}a%${gap}:\n` }],
+    ['percent signs in a Makefile', { 'CLAUDE.md': '`make x`\n', Makefile: `${'%'.repeat(200_000)}.o:\n` }],
+    ['spaces after paths:', { '.claude/rules/a.md': `---\npaths:${' '.repeat(200_000)}x\n---\n` }],
     ['dashes in a rule', { '.claude/rules/a.md': `---\n${'- '.repeat(200_000)}\npaths:\n${gap}x\n---\n` }],
     ['stars in one pattern', excluding(['*a'.repeat(100_000)])],
     ['patterns', excluding(Array.from({ length: 2_000 }, () => '**/*'.repeat(50)))],

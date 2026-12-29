@@ -59,6 +59,12 @@ function isPersonal(root: string, file: string, { user }: PrivateFolders): boole
   return folders.slice(0, folders.indexOf(root)).some((folder) => isOneOf(folder, user));
 }
 
+/** Whether a folder, by its real path, is `~/.claude` or below it, where the files are the user's own. */
+export function isInUserFolder(rootReal: string, home: string): boolean {
+  const { user } = privateFolders(home);
+  return withFoldersAbove(rootReal).some((folder) => isOneOf(folder, user));
+}
+
 function attempt<T>(read: () => T | undefined): T | undefined {
   try {
     return read();

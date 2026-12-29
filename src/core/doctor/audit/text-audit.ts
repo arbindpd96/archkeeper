@@ -7,6 +7,8 @@ const ALLOWED = `${BRAND.markerPrefix}:allow-secret`;
 // Words of examples: published sample keys, placeholders, this machine's own addresses, and a user that is its password.
 const SAMPLE =
   /example|sample|placeholder|dummy|fake|redacted|changeme|your[-_]|x{4}|\*{3}|\.{3}|<[\w -]+>|\$[{(A-Z]|\{\{|localhost|127\.0\.0\.1|\/\/([^:/@\s]+):\1@|eyJzdWIiOiIxMjM0NTY3ODkw/i;
+/** What may stand around a secret in one word: first without cutting a URL or a `KEY=value`, then all but a token. */
+const AROUND_SECRET = [/[,;|&?"'`()]+/, /[^\w.-]+/];
 const PRIVATE_KEY = 'private key';
 const KEY_BODY = /[A-Za-z0-9+/=]{40}/;
 
@@ -14,10 +16,22 @@ const KEY_BODY = /[A-Za-z0-9+/=]{40}/;
 const HIDDEN: readonly (readonly [name: string, pattern: RegExp])[] = [
   ['tag characters', /[\u{E0000}-\u{E007F}]/gu],
   ['bidirectional controls', /[\u202A-\u202E\u2066-\u2069]/gu],
-  ['zero-width characters', /[\u200B\u2060\u180E\uFEFF]/gu],
-  // Emoji, and scripts such as Persian and Hindi, join letters with these; after ASCII text they do nothing.
-  ['zero-width joiners', /(?<!\P{ASCII})(?:\u200C|\u200D)/gu],
-  ['variation selectors', /[\u{E0100}-\u{E01EF}]|[\uFE00-\uFE0F]{2}/gu],
+  ['zero-width characters', /[\u2060-\u2064\u00AD\u180E\u3164\uFEFF]/gu],
+  // Thai and the scripts near it put no space between words, and mark where a line may break with this one.
+  [
+    'zero-width spaces',
+    /(?<![\p{sc=Thai}\p{sc=Khmer}\p{sc=Lao}\p{sc=Myanmar}])\u200B|\u200B(?![\p{sc=Thai}\p{sc=Khmer}\p{sc=Lao}\p{sc=Myanmar}])/gu,
+  ],
+  // Emoji, and scripts such as Persian and Hindi, join letters with one of these; elsewhere they do nothing.
+  [
+    'zero-width joiners',
+    /(?<![^\p{ASCII}\p{sc=Latin}\p{sc=Greek}\p{sc=Cyrillic}])[\u200C\u200D]|[\u200C\u200D]{2,}/gu,
+  ],
+  // One belongs after an emoji, or after a digit, # or * for a keycap.
+  [
+    'variation selectors',
+    /[\u{E0100}-\u{E01EF}]|(?<=[^\P{ASCII}\d#*]|[\p{sc=Latin}\p{sc=Greek}\p{sc=Cyrillic}])[\uFE00-\uFE0F]|[\uFE00-\uFE0F]{2,}/gu,
+  ],
 ];
 /** A flag such as Scotland's, which spells its region in five tag characters and an end. */
 const REGION_FLAG = /\u{1F3F4}[\u{E0030}-\u{E007A}]{5}\u{E007F}/gu;
@@ -25,12 +39,22 @@ const MARKS = /[\u200E\u200F]/gu;
 const RIGHT_TO_LEFT = /[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}]/u;
 const NOT_ASCII = /\P{ASCII}/u;
 
+// A word such as `token=<a real one>,example` holds a sample word and a secret beside it.
+function besideSample(word: string): string[] {
+  return AROUND_SECRET.flatMap((around) => word.split(around))
+    .filter((part) => !SAMPLE.test(part))
+    .flatMap(secretKinds);
+}
+
 function secretsIn(line: string, next: string): string[] {
   if (secretKinds(line).length === 0 || line.includes(ALLOWED)) return [];
-  const words = line.split(/\s+/).filter((word) => !SAMPLE.test(word));
+  const words = line.split(/\s+/);
+  const samples = words.filter((word) => SAMPLE.test(word));
+  const others = words.filter((word) => !SAMPLE.test(word));
+  const kinds = new Set([...secretKinds(others.join(' ')), ...samples.flatMap(besideSample)]);
   // A guide may name the header of a key; the key itself has a body.
   const hasBody = KEY_BODY.test(line) || KEY_BODY.test(next);
-  return secretKinds(words.join(' ')).filter((kind) => kind !== PRIVATE_KEY || hasBody);
+  return [...kinds].filter((kind) => kind !== PRIVATE_KEY || hasBody);
 }
 
 function hiddenIn(line: string): string[] {
@@ -38,7 +62,7 @@ function hiddenIn(line: string): string[] {
   const text = line.replace(REGION_FLAG, '');
   const marks = RIGHT_TO_LEFT.test(text) ? [] : [['direction marks', MARKS] as const];
   return [...HIDDEN, ...marks].flatMap(([name, pattern]) => {
-    const count = text.match(pattern)?.length ?? 0;
+    const count = Array.from(text.match(pattern)?.join('') ?? '').length;
     return count === 0 ? [] : [`${name} (${String(count)})`];
   });
 }

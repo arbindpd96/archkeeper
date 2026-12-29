@@ -1,9 +1,9 @@
-import { appendFileSync, renameSync } from 'node:fs';
+import { appendFileSync, renameSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import { calmPrograms, installed, reportOf, serious, treeOf } from './doctor-install-helpers.js';
-import { fixtureCopy, realTemp, writeFiles } from './helpers.js';
+import { canSymlink, fixtureCopy, realTemp, writeFiles } from './helpers.js';
 import { type InitRan, runDoctor, runInit } from './init-helpers.js';
 
 // No programs are given, so any that the audit started would throw.
@@ -49,6 +49,26 @@ describe('doctor in a project that was never set up', () => {
     writeFiles(dir, files);
     appendFileSync(path.join(dir, 'CLAUDE.md'), text);
     expect(ids(await checked(dir, '--json'))).toEqual(before);
+  });
+
+  it('refuses a folder below ~/.claude, where only an install is checked', async () => {
+    const home = realTemp({ '.claude/projects/p/CLAUDE.md': '@gone.md\n', 'code/.claude/p/CLAUDE.md': '' });
+    const at = (dir: string): Promise<InitRan> =>
+      runDoctor(dir, ['--json'], { brand: BRAND, programs: calmPrograms(), home });
+    const { code, stdout, stderr } = await at(path.join(home, '.claude/projects/p'));
+    expect([code, stdout]).toEqual([1, '']);
+    expect(stderr).toContain('is in your Claude Code user folder');
+    expect((await at(path.join(home, 'code/.claude/p'))).code).toBe(0);
+    const dir = path.join(home, '.claude/projects/app');
+    renameSync(await installed(), dir);
+    expect(serious(reportOf((await at(dir)).stdout))).toEqual([]);
+  });
+
+  it.skipIf(!canSymlink())('refuses one below the folder that ~/.claude links to', async () => {
+    const home = realTemp({ 'dot/claude/p/CLAUDE.md': '' });
+    symlinkSync('dot/claude', path.join(home, '.claude'));
+    const ran = await runDoctor(path.join(home, 'dot/claude/p'), [], { brand: BRAND, home });
+    expect([ran.code, ran.stdout]).toEqual([1, '']);
   });
 
   it.each(['small', 'full'])('gives no error and no warning on the text of the %s preset', async (preset) => {

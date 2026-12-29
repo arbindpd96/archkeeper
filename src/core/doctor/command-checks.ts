@@ -1,5 +1,6 @@
 import { PACKAGE_JSON } from '../detect-node.js';
 import { folderOf } from '../import-blocks.js';
+import type { Span } from '../token-places.js';
 import {
   type CheckContext,
   type Draft,
@@ -22,6 +23,8 @@ export interface Command {
   readonly line: number;
   readonly words: readonly string[];
   readonly exemption?: Exemption;
+  /** Where the code span that holds it stands, for one in a sentence. */
+  readonly place?: Span | undefined;
 }
 
 /** A command that runs a package script, with the folder of the package.json nearest its file. */
@@ -78,7 +81,7 @@ function commandsIn(file: string, piece: Piece, isExempt: ReturnType<typeof exem
   const away = commands.findIndex(({ words }) => words[0] === 'cd' || words[0] === 'pushd');
   return (away === -1 ? commands : commands.slice(0, away))
     .filter((one) => kind !== 'prose' || isBare(one))
-    .map((one) => ({ ...one, exemption: isExempt(one.line, place) }))
+    .map((one) => ({ ...one, place, exemption: isExempt(one.line, place) }))
     .filter(({ exemption }) => exemption !== 'silent');
 }
 

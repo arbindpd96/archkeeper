@@ -9,13 +9,13 @@ import { UsageError } from '../core/errors.js';
 import { lockFilePath } from '../core/lock.js';
 import { IMPORT_GRAMMAR_VERSION } from '../core/memory-imports.js';
 import type { CommandReport } from '../core/report-schema.js';
-import { escapeUnprintable } from '../core/text.js';
+import { escapeUnprintable, quoted } from '../core/text.js';
 import { repositoryRoot } from '../hooks/runtime/git.js';
 import type { CommandSetup, Session } from './context.js';
 import { isSystemError } from './doctor-failure.js';
 import { doctorInstall, type InstallReport } from './doctor-install.js';
 import { findingReport, reportedFindings } from './doctor-report.js';
-import { doctorView } from './doctor-view.js';
+import { doctorView, isInUserFolder } from './doctor-view.js';
 import { reporterFor } from './init-report.js';
 import { jsonLine } from './output.js';
 import { lstatOrUndefined } from './project-files.js';
@@ -66,11 +66,23 @@ function hasTraces({ stateDir, hookDir }: Brand, rootReal: string): boolean {
   });
 }
 
+function refuseUserFolder(rootReal: string): never {
+  throw new UsageError({
+    file: quoted(rootReal),
+    location: '',
+    problem: 'is in your Claude Code user folder, whose files are your own and no project',
+    hint: 'pass --cwd an existing project folder, or run doctor inside one',
+  });
+}
+
 /** Whether doctor checks an install, or audits a project that never had one; it refuses what is neither. */
-function modeFor({ context: { brand } }: Session, rootReal: string): 'install' | 'audit' {
+function modeFor({ context: { brand, home } }: Session, rootReal: string): 'install' | 'audit' {
   if (hasState(brand, rootReal)) return 'install';
   const above = setUpAbove(brand, rootReal);
-  if (above === undefined && !hasTraces(brand, rootReal)) return 'audit';
+  if (above === undefined && !hasTraces(brand, rootReal)) {
+    if (isInUserFolder(rootReal, home)) refuseUserFolder(rootReal);
+    return 'audit';
+  }
   const init = `run npx ${brand.npmName} init to set the project up, or restore ${brand.stateDir}/ from git`;
   throw new UsageError({
     file: configPath(brand),

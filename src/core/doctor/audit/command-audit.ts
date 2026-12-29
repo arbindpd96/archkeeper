@@ -9,6 +9,7 @@ import {
   withFoldersAbove,
 } from '../check-context.js';
 import { type Command, commandsOf } from '../command-checks.js';
+import { followsNot } from '../exempt.js';
 import { named, shown } from '../fix-text.js';
 import { isPrivatePath } from '../import-target.js';
 import { MAX_HOPS } from '../load-graph.js';
@@ -26,7 +27,11 @@ type Finding = Pick<Draft, 'id' | 'severity' | 'problem' | 'why' | 'fix'>;
 
 const TARGET = /^[A-Za-z_][\w-]*$/;
 /** English after `make` or `just` in a text that is in a code block but is no command. */
-const PROSE = new Set(['sure', 'it', 'the', 'a', 'an', 'use', 'run', 'this', 'that', 'them', 'one', 'and']);
+const PROSE = new Set(
+  'sure it the a an use run this that them one and works work like for to in so as is does because with when your'.split(
+    ' ',
+  ),
+);
 const INSTALL = /^(npm|pnpm|yarn|bun) (?:install|ci|i)(?= |$)/;
 const MANAGERS = /\b(?:npm|pnpm|yarn|bun)\b/g;
 /** A sentence about what an install does, as in "`npm install` breaks the workspace", which may tell no one to run it. */
@@ -87,8 +92,10 @@ function missingTarget(
   if (tasks === undefined || tasks.names === 'unknown') return undefined;
   if (tasks.names === 'unread') return uncheckedTarget(`${program} ${shown(target)}`, shown(tasks.path));
   if (tasks.names.has(target)) return undefined;
-  // make is content with a file or a folder of that name.
-  if (context.view.real(pathIn(folderOf(tasks.path), target)).kind !== 'missing') return undefined;
+  // make is content with a file or a folder of that name, and builds `hello` from `hello.c` by a rule of its own.
+  const folder = folderOf(tasks.path);
+  if (context.view.real(pathIn(folder, target)).kind !== 'missing') return undefined;
+  if (program === 'make' && context.shortNames(folder).has(target)) return undefined;
   const others = TASK_FILES[program].flatMap((name) => context.filesNamed(name));
   const has = tasks.names.size === 0 ? 'nothing' : named([...tasks.names]);
   return {
@@ -137,6 +144,15 @@ function installerOf({ words }: Command): string | undefined {
   return isPlain ? match?.[1] : undefined;
 }
 
+/** The manager's command for an install, as strict about the lockfile as the one it replaces. */
+function installWith(manager: string, { words }: Command): string {
+  const isFrozen = words.some((word) => /^(?:ci|--frozen-lockfile|--immutable)$/.test(word));
+  if (!isFrozen) return `\`${manager} install\``;
+  if (manager === 'npm') return '`npm ci`';
+  const frozen = `\`${manager} install --frozen-lockfile\``;
+  return manager === 'yarn' ? `${frozen}, or from Yarn 2 on to \`yarn install --immutable\`` : frozen;
+}
+
 function installFindings(context: CheckContext, commands: readonly Command[], manager: string): Draft[] {
   const installs = commands.flatMap((command) => {
     const installer = installerOf(command);
@@ -144,13 +160,16 @@ function installFindings(context: CheckContext, commands: readonly Command[], ma
   });
   // A guide that gives the command for each manager gives the right one too.
   if (installs.some(({ installer }) => installer === manager)) return [];
-  const lines = context.graph.file(commands[0]?.file ?? '').lfText.split('\n');
+  const { lfText } = context.graph.file(commands[0]?.file ?? '');
+  const lines = lfText.split('\n');
   const namesTwo = memo((line) => new Set(lines[Number(line) - 1]?.match(MANAGERS)).size > 1);
   const isDescribed = memo((line) => DESCRIBED.test(lines[Number(line) - 1] ?? ''));
   return installs.flatMap(({ command, installer }): Draft[] => {
     const { file, line } = command;
     const nearest = withFoldersAbove(folderOf(file)).find((one) => context.manifest(one) !== 'absent');
     if (nearest !== '' || namesTwo(String(line))) return [];
+    // The fix would turn "do not use `npm install`" against the right command.
+    if (command.place !== undefined && followsNot(lfText, command.place)) return [];
     return [
       {
         id: 'MEM-29',
@@ -159,7 +178,7 @@ function installFindings(context: CheckContext, commands: readonly Command[], ma
         line,
         problem: `this installs with ${installer}, and the project uses ${manager}.`,
         why: `Claude would write a second lockfile, and may get other versions than ${manager} would.`,
-        fix: `change it to \`${manager} install\`.`,
+        fix: `change it to ${installWith(manager, command)}.`,
       },
     ];
   });
