@@ -73,7 +73,7 @@ describe.runIf(CAN_CLOSE)('a path no one may read (#42)', () => {
 describe('INS-03 for an error (#42)', () => {
   it('says of broken JSON only what to do, since doctor never writes', async () => {
     const dir = await installed();
-    edit(dir, SETTINGS, (text) => text.replace('{', '{ nope'));
+    edit(dir, SETTINGS, (text) => `{ nope${text.slice(1)}`);
     const { fix } = onlyFinding(dir, 'INS-03');
     expect(fix).toBe('fix the JSON at that spot and run again.');
   });
