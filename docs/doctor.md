@@ -22,6 +22,7 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 - The safety guards and deny rules are on.
 - No sidecar waits for your review, and `update` has nothing to bring in.
 - `.claude/settings.json` sets nothing that Claude Code ignores there, and each MCP server in `.mcp.json` has its `type`.
+- No kit skill is there twice, from the project as `/why` and from the plugin as `/archkeeper:why`.
 
 **Your memory files**
 
@@ -91,6 +92,7 @@ npx archkeeper doctor --strict
 
 - It makes no network calls.
 - It looks for memory files in your project and in the folders above it, up to the root of the git repository. It never reads your own settings and memory files in `~/.claude`, nor memory files directly in your home folder or above it.
+- Where the project has kit skills, it reads Claude Code's own list of installed plugins, `~/.claude/plugins/installed_plugins.json`, only to see whether archkeeper's plugin is in it. A list it cannot read counts as "not installed".
 - It never opens a file whose name suggests secrets, such as `.env` or `id_rsa`.
 - It may run `git`, `node --version`, `claude --version` and the self-test of each kit hook. It does not run a hook that differs from the kit's.
 

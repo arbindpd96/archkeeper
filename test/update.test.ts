@@ -1,6 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { CONFIG_VERSION } from '../src/core/config-schema.js';
 import { contentHash } from '../src/core/hash.js';
 import { blobHashes, readLock } from '../src/core/lock.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
@@ -218,11 +219,14 @@ describe('update refuses what it cannot do safely (#40, ADR-0014)', () => {
 
   it('refuses a config of a newer format, or one whose $schema a newer kit wrote', async () => {
     const dir = await initialised();
-    edit(dir, CONFIG, (text) => text.replace('"version": 1', '"version": 2'));
-    expect((await runUpdate(dir, ['--yes'])).stderr).toContain(
-      'version: 2 is newer than this Acme Kit understands',
+    const [current, next] = [CONFIG_VERSION, CONFIG_VERSION + 1].map(
+      (version) => `"version": ${String(version)}`,
     );
-    edit(dir, CONFIG, (text) => text.replace('"version": 2', '"version": 1').replace('@1.0.0/', '@2.0.0/'));
+    edit(dir, CONFIG, (text) => text.replace(String(current), String(next)));
+    expect((await runUpdate(dir, ['--yes'])).stderr).toContain(
+      `version: ${String(CONFIG_VERSION + 1)} is newer than this Acme Kit understands`,
+    );
+    edit(dir, CONFIG, (text) => text.replace(String(next), String(current)).replace('@1.0.0/', '@2.0.0/'));
     const newer = await runUpdate(dir, ['--yes']);
     expect(newer.code).toBe(1);
     expect(newer.stderr).toContain(

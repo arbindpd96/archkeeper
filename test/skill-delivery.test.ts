@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, symlinkSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CONFIG_VERSION } from '../src/core/config-schema.js';
@@ -8,7 +8,7 @@ import { canSymlink, fixtureCopy, realTemp, REPO_ROOT, writeFiles } from './help
 import { existingClaudeSetup, KIT, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { filesUnder } from './install-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { CONFIG, edit, LOCK, read } from './update-helpers.js';
+import { CONFIG, dropBases, edit, LOCK, NEXT, read } from './update-helpers.js';
 
 const WHY = '.claude/skills/why/SKILL.md';
 const SHARED_WHY = '.agents/skills/why/SKILL.md';
@@ -141,6 +141,18 @@ describe('switching the skills to the plugin', () => {
     expect(ran.stderr).toContain(`as /why and /${TEST_BRAND.pluginName}:why`);
     await runUpdate(dir, ['--yes']);
     expect(read(dir, WHY)).toBe(mine);
+  });
+
+  it('takes out a copy the user settled from its sidecar', async () => {
+    const dir = await localProject();
+    edit(dir, WHY, (text) => `${text}\nMine.\n`);
+    dropBases(dir);
+    await runUpdate(dir, ['--yes'], NEXT);
+    const sidecar = `${WHY}${TEST_BRAND.sidecarSuffix}`;
+    edit(dir, WHY, () => read(dir, sidecar));
+    unlinkSync(path.join(dir, sidecar));
+    await runInit(dir, TO_PLUGIN, NEXT);
+    expect(skillsIn(dir)).toEqual([]);
   });
 
   it('leaves a skill of the user alone, also where the lock claims the kit wrote it', async () => {
