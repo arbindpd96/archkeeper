@@ -7,28 +7,12 @@ Instructions for AI coding agents (Claude Code, Codex, Cursor, Gemini CLI, Copil
 archkeeper is an npx CLI plus a Claude Code plugin. It scaffolds a modular, merge-safe Claude Code setup into any project.
 Status: pre-release, v0.1 in progress. Plan: `docs/ROADMAP.md`. Decisions: `docs/decisions.md`.
 
-## Principles
+## Working here
 
-1. **Think before coding.** State assumptions. If a request is ambiguous, offer options or ask.
-2. **Simplicity first.** Write the least code that solves the problem. No speculative features or abstractions.
-3. **Surgical changes.** Touch only what the task needs. Never refactor unrelated working code.
-4. **Goal-driven.** Define "done" (usually `npm run check` passes) and verify it yourself before reporting.
-
-## Before creating anything new
-
-1. Read `docs/architecture.md`.
-2. Search the codebase for similar code.
-3. Reuse or extend it. Never duplicate.
-
-After adding a package, module or shared util, update `docs/architecture.md` in the same commit.
-
-## Feature memory
-
-- Work happens under a feature in `docs/features/<feature>/MEMORY.md`. Read it fully before changing code.
-- After an important decision, append it to **Decisions** with the date and the reason.
-- Before ending a session, or when context is large, update **Done** and **Next step**.
-- Never contradict a recorded decision or ADR without asking the maintainer.
-- Record failed approaches in `docs/mistakes.md` so nobody retries them.
+- "Done" usually means that `npm run check` passes.
+- After adding a package, module or shared util, update `docs/architecture.md` in the same commit, its hand-kept Index tables included; `/update-map` does not know them.
+- Promote a project-wide decision from a feature's memory to an ADR, and commit it alone: `docs(adr): record ADR-NNNN <short title>`.
+- This repo runs on its own kit. The kit writes the marked blocks in this file, `CLAUDE.md`, `.gitignore` and `.gitattributes`, `.claude/hooks/archkeeper/`, its entries in `.claude/settings.json`, and the skills adr, handoff, new-feature, update-map and why. Never edit those by hand: change `modules/` or `src/hooks/`, run `npm run dogfood` and commit the result with the change. CI fails when they differ.
 
 ## Code style (enforced in CI)
 
@@ -51,6 +35,7 @@ The full guide is in `CONTRIBUTING.md`.
 | `npm run check`       | Everything CI runs: format, lint, types, comments, brand, schemas, demos, tests, build, context, latency, package |
 | `npm run check:quick` | Types and tests (fast loop)                                                                                       |
 | `npm test`            | Tests only                                                                                                        |
+| `npm run dogfood`     | Build the kit and update this repo to it                                                                          |
 
 ## Git
 
@@ -67,3 +52,86 @@ The full guide is in `CONTRIBUTING.md`.
   - Tapes use `{{brand.*}}` placeholders, never the product name, and always run through `scripts/render-tapes.mjs`, never `vhs` directly.
   - CI renders tapes and uploads the GIFs as artifacts; it never commits. Tapes marked `# live` are recorded by the maintainer. See CONTRIBUTING, "Demo GIFs".
   - Pushing a new workflow file needs `gh auth refresh -h github.com -s workflow`.
+
+<!-- archkeeper:begin agent-rules -->
+
+Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and Copilot, in this repository.
+
+## Principles
+
+1. **Think before coding.** State your assumptions. When a request is ambiguous, offer options or ask.
+2. **Simplicity first.** Write the least code that solves the problem. No speculative features or abstractions.
+3. **Surgical changes.** Touch only what the task needs. Never refactor unrelated working code.
+4. **Goal-driven.** Define what "done" means, such as the tests passing, and verify it yourself before you report.
+
+## Before creating anything new
+
+1. Search the codebase for code that already does the job.
+2. Reuse or extend it. Never duplicate it.
+
+## Commands
+
+| Command             | What it does  |
+| ------------------- | ------------- |
+| `npm run build`     | Build         |
+| `npm run test`      | Run the tests |
+| `npm run lint`      | Lint          |
+| `npm run format`    | Format        |
+| `npm run typecheck` | Check types   |
+
+## Project docs
+
+- `README.md`
+- `CONTRIBUTING.md`
+
+<!-- archkeeper:end agent-rules -->
+
+<!-- archkeeper:begin architecture-map -->
+
+## Architecture map
+
+`docs/architecture.md` maps what exists and where: the stack, the folders and the entry points.
+
+- Before creating anything new, check the map for code that already does the job.
+- After adding or removing a module, package, command or shared util, update the map with `/update-map`.
+
+<!-- archkeeper:end architecture-map -->
+
+<!-- archkeeper:begin feature-memory -->
+
+## Feature memory
+
+Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: the goal, decisions, progress and next step, so any session can resume it. The active feature is the one named in `.archkeeper/local/active-feature`, else the only MEMORY.md that says `Status: in progress`.
+
+- Before changing code, read the active feature's MEMORY.md fully. If you do not know which feature is active, ask, and offer `/new-feature <name>` to start one.
+- After an important decision, append it to **Decisions** with the date and the reason.
+- Before ending a session, or when the context grows large, update **Done** and **Next step** (`/handoff` does both).
+- Never contradict a recorded decision without asking the user first.
+- Record approaches that failed in `docs/mistakes.md`, so nobody tries them again.
+
+<!-- archkeeper:end feature-memory -->
+
+<!-- archkeeper:begin knowledge -->
+
+## Decisions
+
+`docs/decisions.md` lists the project's long-term decisions, each recorded as an ADR in `docs/adr/`. `docs/glossary.md` defines the project's terms.
+
+- Before changing an established pattern, find out why it is so (`/why <topic>`).
+- Never contradict an accepted ADR without asking the user first. To change one, record a new ADR that supersedes it (`/adr <title>`).
+- Use the glossary's terms, and add one when a new term starts to matter.
+
+<!-- archkeeper:end knowledge -->
+
+<!-- archkeeper:begin safety -->
+
+## Safety guards
+
+Hooks guard this repository unless its config opts one out. guard-bash denies destructive shell commands and asks before irreversible ones. guard-secrets denies likely secrets in written files and asks before edits to `.env` files. When a guard blocks a call, change the approach; never work around it.
+
+- Native deny rules back the guards and still apply when a hook cannot run, such as when Node.js is missing.
+- Deny rules match on the command prefix only, so the guards are the fine-grained layer. Unless opted out, `Bash(rm -rf:*)` denies every command that starts with `rm -rf`, safe ones such as `rm -rf dist` included: ask the user to run those.
+- Unless opted out, `Read(**/.env.*)` also blocks reading templates such as `.env.example` with the Read tool.
+- Keep secrets in environment variables. A test fixture that needs a token-like value takes `archkeeper:allow-secret` on its line, and the user confirms each new one.
+
+<!-- archkeeper:end safety -->

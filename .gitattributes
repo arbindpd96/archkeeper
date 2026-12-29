@@ -5,3 +5,7 @@
 modules/**/files/** text eol=lf
 test/fixtures/render/** text eol=lf
 test/__snapshots__/** text eol=lf
+
+# archkeeper:begin base-blobs
+.archkeeper/base/** binary linguist-generated
+# archkeeper:end base-blobs

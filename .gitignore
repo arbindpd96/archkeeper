@@ -10,11 +10,6 @@ coverage/
 .env.*
 !.env.example
 
-# personal Claude Code files (never committed)
-CLAUDE.local.md
-.claude/settings.local.json
-.claude/state/
-
 # OS / editor
 .DS_Store
 .idea/
@@ -30,3 +25,10 @@ docs/media/_*.gif
 
 # Claude Code agent worktrees
 .claude/worktrees/
+
+# archkeeper:begin base
+CLAUDE.local.md
+.claude/settings.local.json
+.archkeeper/local/
+.*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
+# archkeeper:end base
