@@ -59,11 +59,16 @@ function findingLines({ id, file, line, local, ...words }: DoctorFinding): strin
 export function whyNoScore({ partial }: MemoryScore): string {
   return partial
     ? 'doctor could read no shared memory file that loads at launch'
-    : 'no shared memory file loads at launch';
+    : 'this folder has no shared memory file that loads at launch';
 }
 
-function hasLocal(findings: readonly DoctorFinding[]): boolean {
-  return findings.some(({ id, severity, local }) => local && severity !== 'info' && id.startsWith('MEM-'));
+/** Whether the report lists a problem in a memory file that the score is not made of. */
+function hasUncounted({ findings }: ScoredMemory, found: readonly DoctorFinding[]): boolean {
+  const keyOf = ({ id, file, line }: DoctorFinding): string => JSON.stringify([id, file, line]);
+  const counted = new Set(findings.filter(({ local }) => !local).map(keyOf));
+  return found.some(
+    (one) => one.severity !== 'info' && one.id.startsWith('MEM-') && !counted.has(keyOf(one)),
+  );
 }
 
 /**
@@ -73,7 +78,9 @@ function hasLocal(findings: readonly DoctorFinding[]): boolean {
 export function scoreText(scored: ScoredMemory, found: readonly DoctorFinding[]): string {
   const score = memoryScore(scored);
   const { value, partial } = score;
-  const local = hasLocal(found) ? ' Findings marked (local) do not count.' : '';
+  const local = hasUncounted(scored, found)
+    ? ' Problems that come from files only you have do not count.'
+    : '';
   if (value === null) return `No score, since ${whyNoScore(score)}.${local}`;
   const next = nextFix(scored.findings);
   const caveat = `${partial ? ' It may be too high, since a part was not checked.' : ''}${local}`;

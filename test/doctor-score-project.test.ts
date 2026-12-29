@@ -52,7 +52,7 @@ describe('one more problem beside three broken imports', () => {
       (dir) => {
         writeFiles(dir, { '.claude/settings.json': '{"claudeMdExcludes":["**/CLAUDE.md"]}' });
       },
-      whole(49),
+      whole(41),
     ],
     [
       'a name in the wrong letter case',
@@ -106,6 +106,14 @@ describe('one more problem beside three broken imports', () => {
     },
   );
 
+  it.each(['mdc', 'txt'])(
+    'takes a fifth for a rule named .%s, and calls the score partial',
+    async (extension) => {
+      const dir = realTemp({ 'CLAUDE.md': 'Use tabs.\n', [`.claude/rules/a.${extension}`]: BROKEN });
+      expect(await scoreAt(dir)).toEqual(part(80));
+    },
+  );
+
   it('takes a fifth for an AGENTS.md that nothing imports', async () => {
     const dir = realTemp({ 'CLAUDE.md': 'Use tabs.\n', 'AGENTS.md': 'Use spaces.\n' });
     expect(await scoreAt(dir)).toEqual(whole(80));
@@ -144,6 +152,24 @@ describe('the files that git ignores', () => {
       { '.claude/rules/mine.md': '@docs/a.md\n' },
       100,
     ],
+    [
+      'a document that imports a broken one',
+      { 'CLAUDE.md': '@notes.md\n', 'docs/a.md': '@gone.md\n', '.gitignore': 'notes.md\n' },
+      { 'notes.md': '@docs/a.md\n' },
+      100,
+    ],
+    [
+      'a document that imports the AGENTS.md',
+      { 'CLAUDE.md': '@notes.md\n', 'AGENTS.md': 'Use tabs.\n', '.gitignore': 'notes.md\n' },
+      { 'notes.md': '@AGENTS.md\n' },
+      80,
+    ],
+    [
+      'a CLAUDE.md that keeps an AGENTS.md with an ignored import from loading',
+      { 'AGENTS.md': '@notes.md\n', 'docs/a.md': '@gone.md\n', '.gitignore': 'notes.md\n' },
+      { 'CLAUDE.md': 'Use tabs.\n', 'notes.md': '@docs/a.md\n' },
+      100,
+    ],
   ])('do not change the score: %s', async (_name, shared, own, value) => {
     const dir = realTemp(shared);
     git(dir, 'init', '-q');
@@ -157,9 +183,26 @@ describe('the files that git ignores', () => {
     git(dir, 'init', '-q');
     const alone = await run(dir);
     expect(alone).toContain('(MEM-01) (local)');
-    expect(alone).toContain('No score, since no shared memory file loads at launch. Findings marked (local)');
+    expect(alone).toContain(
+      'No score, since this folder has no shared memory file that loads at launch. Problems that come',
+    );
     writeFiles(dir, { '.claude/rules/a.md': 'Use tabs.\n' });
-    expect(await run(dir)).toContain('score 100 of 100. Findings marked (local) do not count.');
+    expect(await run(dir)).toContain(
+      'score 100 of 100. Problems that come from files only you have do not count.',
+    );
+  });
+});
+
+describe('a problem in a shared file that only an own file imports', () => {
+  it('is listed, and the last line says why it does not count', async () => {
+    const dir = realTemp({
+      'CLAUDE.md': 'Use tabs.\n',
+      'CLAUDE.local.md': '@docs/a.md\n',
+      'docs/a.md': '@gone.md\n',
+    });
+    const text = await run(dir);
+    expect(text).toMatch(/docs\/a\.md:1: .+ \(MEM-01\)\n/u);
+    expect(text).toContain('score 100 of 100. Problems that come from files only you have do not count.');
   });
 });
 
