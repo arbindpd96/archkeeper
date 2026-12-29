@@ -15,10 +15,10 @@ on:
         description: Runs per scenario and arm
         default: '1'
       cap_usd:
-        description: Live only. No run starts that might take the total past this many US dollars
+        description: Live only. No run starts that might take the total past this many US dollars, at most 50
         default: '5'
       per_run_usd:
-        description: Live only. The most one run may spend, at most half of the cap
+        description: Live only. The most one run may spend, at most a quarter of the cap
         default: '1'
       model:
         description: Live only. The full model name
@@ -62,7 +62,7 @@ jobs:
     if: inputs.mode == 'live'
     runs-on: ubuntu-latest
     environment: benchmark
-    timeout-minutes: 350
+    timeout-minutes: 355
     env:
       CLAUDE_VERSION: 2.1.358
     steps:
@@ -79,7 +79,10 @@ jobs:
         run: |
           npm install --global "@anthropic-ai/claude-code@$CLAUDE_VERSION"
           claude --version
+      # The harness starts nothing it cannot finish within LIVE_MINUTES (benchmarks/harness/claude.ts). This step's
+      # limit is above that and ends the step before the job's own limit would end the job, uploads included.
       - name: Run the benchmark
+        timeout-minutes: 330
         env:
           ANTHROPIC_API_KEY: ${{ secrets.BENCH_ANTHROPIC_API_KEY }}
           RUNS: ${{ inputs.runs }}
@@ -89,13 +92,13 @@ jobs:
         run: >-
           npm run bench -- --live --runs "$RUNS" --cap-usd "$CAP_USD" --per-run-usd "$PER_RUN_USD"
           --model "$MODEL" --claude-version "$CLAUDE_VERSION" --out "$RUNNER_TEMP/results.jsonl"
-      # A run that failed or was cut short still cost money, so its results are kept once the scan passes.
+      # A benchmark that failed, ran out of time or was cancelled still cost money, so what it saved is kept.
       - name: Scan the results for secrets
         id: scan
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}
         run: npm run bench -- check "$RUNNER_TEMP/results.jsonl"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() && steps.scan.outcome == 'success' }}
+        if: ${{ always() && steps.scan.outcome == 'success' }}
         with:
           name: benchmark-results
           path: ${{ runner.temp }}/results.jsonl

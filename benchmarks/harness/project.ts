@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { packageRoot } from '../../src/cli/kit.js';
@@ -23,6 +23,12 @@ const GIT_IDENTITY = [
 export function cleanEnv(home: string, from: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
   const kept = Object.entries(from).filter(([name]) => PASSED_ON.has(name.toUpperCase()));
   return { ...Object.fromEntries(kept), HOME: home, USERPROFILE: home, GIT_CONFIG_NOSYSTEM: '1' };
+}
+
+/** The commit the benchmark runs from. Git gets no key, only the user's home, whose config may mark the folder safe. */
+export function headCommit(): string {
+  const options = { cwd: REPO, env: cleanEnv(homedir()), encoding: 'utf8' } as const;
+  return execFileSync('git', ['rev-parse', 'HEAD'], options).trim();
 }
 
 // The CLI runs from its sources, as the tests run it; the hooks it installs are the built bundles in dist/hooks/.

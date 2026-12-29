@@ -90,8 +90,18 @@ export interface SessionRequest {
   readonly project: Project;
 }
 
-/** Holds a session and returns its stream-json output, and in `problem` what else the program had to say. */
-export type Session = (request: SessionRequest) => { readonly stream: string; readonly problem?: string };
+/** A session's stream-json output, and how the program that held it ended. */
+export interface SessionEnd {
+  readonly stream: string;
+  /** What else the program had to say. */
+  readonly problem?: string | undefined;
+  /** What ended the program before it was done, such as a timeout or a signal. */
+  readonly killed?: string | undefined;
+  readonly exitCode?: number | undefined;
+}
+
+/** Holds a session and returns how it ended. */
+export type Session = (request: SessionRequest) => SessionEnd;
 
 /** One line of the results file. It holds no transcript text (ROADMAP question B). */
 export interface RunRecord {
@@ -110,6 +120,8 @@ export interface RunRecord {
   readonly tokens: Tokens | null;
   readonly turns: number | null;
   readonly durationMs: number | null;
+  /** What the budget took for the run: `costUsd`, or the most a run may take when the session failed. */
+  readonly chargedUsd: number;
   readonly model: string | null;
   readonly claudeVersion: string | null;
   readonly commit: string;

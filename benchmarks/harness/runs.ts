@@ -1,10 +1,10 @@
-import { createBudget, type Limits } from './budget.js';
+import { type Budget, createBudget, type Limits } from './budget.js';
 import { gradeRun } from './grading.js';
-import { invalidReason } from './hook-log.js';
-import { leakIn } from './leaks.js';
+import { endedAtLimit, invalidReason } from './hook-log.js';
 import { withProject } from './project.js';
+import { describeRun, recordOf, savedLine } from './record.js';
 import { parseTranscript } from './transcript.js';
-import type { Arm, Check, RunRecord, Scenario, Session, Transcript } from './types.js';
+import type { Arm, Check, RunRecord, Scenario, Session, SessionEnd, Transcript } from './types.js';
 
 /** What a benchmark runs, and its limits. */
 export interface Plan {
@@ -17,6 +17,8 @@ export interface Plan {
   readonly claudeVersion?: string | undefined;
   /** The API key in use, only so that no result line can hold it. */
   readonly key?: string | undefined;
+  /** Whether it is too late to start two more runs and finish them. */
+  readonly timeUp?: (() => boolean) | undefined;
 }
 
 /** Where the harness writes: one JSON line per run, and what a person reads. */
@@ -39,104 +41,99 @@ interface Slot {
   readonly run: number;
 }
 
-// Whole rounds, so an early stop leaves the arms even. The arm that goes first alternates, since the second can read
-// what the first put in the prompt cache and would always look cheaper.
-function slots({ scenarios, runs }: Plan): Slot[] {
+interface Bench {
+  readonly plan: Plan;
+  readonly session: Session;
+  readonly sink: Sink;
+  readonly budget: Budget;
+}
+
+// One run of each arm, started only together, so a stop leaves the arms even. The arm that goes first alternates,
+// since the second can read what the first put in the prompt cache and would always look cheaper.
+function pairs({ scenarios, runs }: Plan): Slot[][] {
   return Array.from({ length: runs }, (_, index) => index + 1).flatMap((run) => {
     const arms: readonly Arm[] = run % 2 === 1 ? ['with', 'without'] : ['without', 'with'];
-    return scenarios.flatMap((scenario) => arms.map((arm) => ({ scenario, arm, run })));
+    return scenarios.map((scenario) => arms.map((arm) => ({ scenario, arm, run })));
   });
 }
 
-function reasonFor(plan: Plan, arm: Arm, transcript: Transcript): string | undefined {
-  const reason = invalidReason(arm, transcript);
-  if (reason !== undefined) return reason;
-  if (plan.claudeVersion === undefined || plan.claudeVersion === transcript.claudeVersion) return undefined;
-  return `Claude Code is not the pinned version ${plan.claudeVersion}`;
+const hasFailed = ({ killed, exitCode }: SessionEnd): boolean =>
+  killed !== undefined || (exitCode ?? 0) !== 0;
+
+// The docs say a failed run exits non-zero but not whether reaching its own limit is one. Such a run has a whole
+// stream that says so, and leaving it out would flatter the arm; a killed session never counts.
+function failureReason(end: SessionEnd, transcript: Transcript): string | undefined {
+  if (end.killed !== undefined) return `the session was killed: ${end.killed}`;
+  if (!hasFailed(end) || endedAtLimit(transcript)) return undefined;
+  return `Claude Code exited with code ${String(end.exitCode)}`;
 }
 
-interface Graded {
-  readonly transcript: Transcript;
+function versionProblem({ claudeVersion }: Plan, transcript: Transcript): string | undefined {
+  if (claudeVersion === undefined || claudeVersion === transcript.claudeVersion) return undefined;
+  return `Claude Code is not the pinned version ${claudeVersion}`;
+}
+
+interface Grades {
   readonly reason: string | undefined;
   readonly checks: readonly Check[];
 }
 
-function runSlot(plan: Plan, slot: Slot, session: Session, sink: Sink): Graded {
-  return withProject(slot.scenario, slot.arm, (project) => {
-    const { stream, problem } = session({ scenario: slot.scenario, arm: slot.arm, project });
-    if (problem !== undefined) sink.progress(`  Claude Code said: ${problem}`);
-    const transcript = parseTranscript(stream);
-    const reason = reasonFor(plan, slot.arm, transcript);
-    const checks =
-      reason === undefined ? gradeRun(slot.scenario.grade, { projectDir: project.dir, transcript }) : [];
-    return { transcript, reason, checks };
+function grades(scenario: Scenario, projectDir: string, transcript: Transcript): Grades {
+  try {
+    return { reason: undefined, checks: gradeRun(scenario.grade, { projectDir, transcript }) };
+  } catch (error) {
+    return {
+      reason: `the grader failed: ${error instanceof Error ? error.message : String(error)}`,
+      checks: [],
+    };
+  }
+}
+
+// The line is saved before the project is removed, so nothing after a paid session can lose it.
+function runSlot({ plan, session, sink, budget }: Bench, slot: Slot): RunRecord {
+  const { scenario, arm } = slot;
+  return withProject(scenario, arm, (project) => {
+    const end = session({ scenario, arm, project });
+    if (end.problem !== undefined) sink.progress(`  Claude Code said: ${end.problem}`);
+    const transcript = parseTranscript(end.stream);
+    const chargedUsd = budget.charge(transcript.result?.costUsd, hasFailed(end));
+    const invalid =
+      failureReason(end, transcript) ?? invalidReason(arm, transcript) ?? versionProblem(plan, transcript);
+    const { reason, checks } =
+      invalid === undefined ? grades(scenario, project.dir, transcript) : { reason: invalid, checks: [] };
+    const { mode, commit } = plan;
+    const record = recordOf({ mode, commit, ...slot, transcript, reason, checks, chargedUsd });
+    const { line, leak } = savedLine(record, plan.key);
+    sink.result(line);
+    if (leak !== undefined) {
+      throw new Error(`A result held a likely secret (${leak}), so only its numbers were saved. Stopped.`);
+    }
+    sink.progress(describeRun(record));
+    return record;
   });
 }
 
-type Measured = Pick<RunRecord, 'ended' | 'costUsd' | 'tokens' | 'turns' | 'durationMs'>;
-
-const UNMEASURED: Measured = { ended: null, costUsd: null, tokens: null, turns: null, durationMs: null };
-
-function measured(result: Transcript['result']): Measured {
-  if (result === undefined) return UNMEASURED;
-  const { subtype, costUsd, tokens, turns, durationMs } = result;
-  return { ended: subtype, costUsd: costUsd ?? null, tokens, turns, durationMs };
+function stopReason({ plan, budget }: Bench): string | undefined {
+  if (!budget.isKnown()) return 'the cost of the last run is unknown';
+  if (!budget.canStart(2)) return 'a run of each arm could pass the budget cap';
+  return plan.timeUp?.() === true ? 'too little time is left for a run of each arm' : undefined;
 }
 
-function recordOf(plan: Plan, slot: Slot, { transcript, reason, checks }: Graded): RunRecord {
-  return {
-    schema: 1,
-    mode: plan.mode,
-    scenario: slot.scenario.id,
-    arm: slot.arm,
-    run: slot.run,
-    counted: reason === undefined,
-    reason: reason ?? null,
-    checks,
-    hooks: transcript.hooks.map(({ event, name, outcome, exitCode }) => ({ event, name, outcome, exitCode })),
-    ...measured(transcript.result),
-    model: transcript.model ?? null,
-    claudeVersion: transcript.claudeVersion ?? null,
-    commit: plan.commit,
-  };
-}
-
-function safeLine(record: RunRecord, key: string | undefined): string {
-  const line = JSON.stringify(record);
-  const leak = leakIn(line, key);
-  if (leak !== undefined) throw new Error(`A result holds a likely secret (${leak}), so it was not written.`);
-  return line;
-}
-
-function describe({ scenario, arm, run, counted, reason, checks }: RunRecord): string {
-  const passed = checks.filter(({ pass }) => pass).length;
-  const outcome = counted
-    ? `${String(passed)} of ${String(checks.length)} checks passed`
-    : `not counted: ${String(reason)}`;
-  return `${scenario}, ${arm} the kit, run ${String(run)}: ${outcome}`;
-}
-
-/** Runs every scenario in both arms, one run at a time, and starts no run that might pass the budget cap. */
+/** Runs every scenario in both arms, one run at a time, and starts no pair that might pass the budget cap. */
 export function runBenchmark(plan: Plan, session: Session, sink: Sink): Summary {
   const budget = createBudget(plan.limits);
-  const planned = slots(plan);
+  const bench = { plan, session, sink, budget };
+  const planned = pairs(plan);
   const records: RunRecord[] = [];
-  for (const slot of planned) {
-    if (!budget.canStart()) break;
-    const graded = runSlot(plan, slot, session, sink);
-    budget.charge(graded.transcript.result?.costUsd);
-    const record = recordOf(plan, slot, graded);
-    sink.result(safeLine(record, plan.key));
-    sink.progress(describe(record));
-    records.push(record);
+  let stopped: string | undefined;
+  for (const pair of planned) {
+    stopped = stopReason(bench);
+    if (stopped !== undefined) break;
+    for (const slot of pair) {
+      if (budget.canStart(1)) records.push(runSlot(bench, slot));
+    }
   }
-  const why = budget.isKnown()
-    ? 'the next run could pass the budget cap'
-    : 'the cost of the last run is unknown';
-  return {
-    planned: planned.length,
-    records,
-    spentUsd: budget.spentUsd(),
-    stopped: records.length < planned.length ? why : undefined,
-  };
+  const total = planned.flat().length;
+  if (records.length < total) stopped ??= stopReason(bench);
+  return { planned: total, records, spentUsd: budget.spentUsd(), stopped };
 }

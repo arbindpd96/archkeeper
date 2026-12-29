@@ -1,10 +1,14 @@
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { leakIn } from './leaks.js';
 import type { Scenario, Session } from './types.js';
 
-const TIMEOUT_MS = 20 * 60_000;
+const MINUTE_MS = 60_000;
+const SESSION_MINUTES = 20;
 const MAX_OUTPUT_BYTES = 256 * 1024 * 1024;
 const MAX_TURNS = 40;
+
+/** How long a live benchmark may take. The workflow's step and job limits must leave room above it. */
+export const LIVE_MINUTES = 320;
 
 /** What every live run of a benchmark shares. */
 export interface LiveSettings {
@@ -13,6 +17,7 @@ export interface LiveSettings {
   readonly perRunUsd: number;
   /** The program and its first arguments; tests put a stand-in here. */
   readonly command?: readonly [string, ...string[]];
+  readonly timeoutMs?: number;
 }
 
 /** Takes the API key from the environment of a manually started workflow run, and throws anywhere else (ADR-0018). */
@@ -25,6 +30,12 @@ export function liveKey(env: NodeJS.ProcessEnv): string {
   const key = env.ANTHROPIC_API_KEY ?? '';
   if (key === '') throw new Error('ANTHROPIC_API_KEY is empty. Add the benchmark key as a workflow secret.');
   return key;
+}
+
+/** Starts the clock of a live benchmark: the answer turns true once two full sessions no longer fit. */
+export function liveClock(now: () => number = Date.now): () => boolean {
+  const lastStart = now() + (LIVE_MINUTES - 2 * SESSION_MINUTES) * MINUTE_MS;
+  return () => now() > lastStart;
 }
 
 /** The arguments of one headless run, the same in both arms; the prompt goes in on stdin. */
@@ -40,6 +51,21 @@ export function claudeArgs(scenario: Scenario, { model, perRunUsd }: LiveSetting
   ];
 }
 
+// A program that could not start, ran out of time or printed too much has an error; one killed from outside a signal.
+function killedBy({ error, signal }: SpawnSyncReturns<string>): string | undefined {
+  if (error !== undefined) return (error as NodeJS.ErrnoException).code ?? 'unknown error';
+  return signal ?? undefined;
+}
+
+// Node.js types a program's output as a string, but it is null when the program could not start.
+const printed = (output: string | null): string => output ?? '';
+
+function safeText(text: string, key: string): string | undefined {
+  if (text === '') return undefined;
+  const leak = leakIn(JSON.stringify(text), key);
+  return leak === undefined ? text : `hidden, since it holds ${leak}`;
+}
+
 /** Runs the scenario's prompt in Claude Code. The key reaches only that program's environment. */
 export function claudeSession(settings: LiveSettings): Session {
   const [program, ...first] = settings.command ?? ['claude'];
@@ -48,7 +74,8 @@ export function claudeSession(settings: LiveSettings): Session {
       cwd: project.dir,
       input: scenario.prompt,
       encoding: 'utf8',
-      timeout: TIMEOUT_MS,
+      timeout: settings.timeoutMs ?? SESSION_MINUTES * MINUTE_MS,
+      killSignal: 'SIGKILL',
       maxBuffer: MAX_OUTPUT_BYTES,
       env: {
         ...project.env,
@@ -57,9 +84,11 @@ export function claudeSession(settings: LiveSettings): Session {
         CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
       },
     });
-    const said = [run.error?.message ?? '', run.stderr].join('\n').trim();
-    if (said === '') return { stream: run.stdout };
-    const leak = leakIn(JSON.stringify(said), settings.key);
-    return { stream: run.stdout, problem: leak === undefined ? said : `hidden, since it holds ${leak}` };
+    return {
+      stream: printed(run.stdout),
+      problem: safeText(printed(run.stderr).trim(), settings.key),
+      killed: killedBy(run),
+      exitCode: run.status ?? undefined,
+    };
   };
 }

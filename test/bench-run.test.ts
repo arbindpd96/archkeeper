@@ -2,15 +2,13 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { claudeSession, liveKey } from '../benchmarks/harness/claude.js';
 import { main } from '../benchmarks/harness/cli.js';
 import { isKitSessionStart } from '../benchmarks/harness/hook-log.js';
-import { cleanEnv } from '../benchmarks/harness/project.js';
 import { recordedSession } from '../benchmarks/harness/recorded.js';
 import { type Plan, runBenchmark, type Summary } from '../benchmarks/harness/runs.js';
 import type { RunRecord, Session } from '../benchmarks/harness/types.js';
 import { scenario as smoke } from '../benchmarks/scenarios/smoke/scenario.js';
-import { runScript, stubEnv, tempDir, writeFiles } from './helpers.js';
+import { runScript, tempDir, writeFiles } from './helpers.js';
 
 const PLAN: Plan = {
   mode: 'dry',
@@ -72,7 +70,7 @@ describe('a dry run', () => {
 
   it('recognises what the kit’s real session-start hook prints in the project it made', () => {
     let stdout = '';
-    run({ ...PLAN, limits: { capUsd: 2, perRunUsd: 1 } }, (request) => {
+    run(PLAN, (request) => {
       if (request.arm === 'with') {
         const cwd = request.project.dir;
         const env = { CLAUDE_PROJECT_DIR: cwd };
@@ -126,11 +124,82 @@ describe('the limits of a benchmark', () => {
     expect(stopped).toContain('unknown');
   });
 
+  it('leaves the arms even when the cap stops it, though one more run would fit', () => {
+    const { records } = run({ ...PLAN, runs: 9, limits: { capUsd: 6, perRunUsd: 1 } }, costing(1));
+    expect(records.map(({ arm }) => arm)).toEqual(['with', 'without', 'without', 'with']);
+  });
+
+  it('starts no run of either arm once the time is up', () => {
+    const answers = [false, true];
+    const { records, stopped } = run({ ...PLAN, runs: 9, timeUp: () => answers.shift() ?? true }, BARE);
+    expect(records).toHaveLength(2);
+    expect(stopped).toContain('too little time');
+  });
+
   it('writes a run that does not count, ungraded and with its reason', () => {
-    const { records } = run({ ...PLAN, limits: { capUsd: 2, perRunUsd: 1 } }, costing(1));
-    expect(records).toHaveLength(1);
-    expect(records[0]).toMatchObject({ arm: 'with', counted: false, checks: [], costUsd: 1 });
+    const { records } = run(PLAN, costing(1));
+    expect(records[0]).toMatchObject({ arm: 'with', counted: false, checks: [], costUsd: 1, chargedUsd: 1 });
     expect(records[0]?.reason).toContain('does not prove');
+  });
+
+  it.each([
+    ['was killed', { killed: 'ETIMEDOUT' }, 'killed: ETIMEDOUT'],
+    ['exited with an error', { exitCode: 1 }, 'exited with code 1'],
+  ])('never counts a session that %s, though it printed a good result', (_, ended, reason) => {
+    const { records } = run(PLAN, (request) => ({ ...BARE(request), ...ended }));
+    expect(records.map(({ counted }) => counted)).toEqual([false, false]);
+    expect(records[0]).toMatchObject({ costUsd: 0.03, chargedUsd: 2, checks: [] });
+    expect(records[0]?.reason).toContain(reason);
+  });
+
+  it('counts a run that reached its own limit even if that is an error exit, but not one that was killed', () => {
+    const atLimit =
+      (ended: object): Session =>
+      (request) => ({
+        stream: BARE(request).stream.replace('"subtype":"success"', '"subtype":"error_max_turns"'),
+        ...ended,
+      });
+    expect(run(PLAN, atLimit({ exitCode: 1 })).records.every(({ counted }) => counted)).toBe(true);
+    expect(run(PLAN, atLimit({ killed: 'SIGKILL' })).records.some(({ counted }) => counted)).toBe(false);
+  });
+});
+
+describe('what a paid session leaves behind', () => {
+  it('is saved before the next session starts', () => {
+    const lines: string[] = [];
+    const savedBefore: number[] = [];
+    const session: Session = (request) => {
+      savedBefore.push(lines.length);
+      return BARE(request);
+    };
+    const sink = { result: (line: string) => lines.push(line), progress: () => undefined };
+    runBenchmark(PLAN, session, sink);
+    expect(savedBefore).toEqual([0, 1]);
+  });
+
+  it('is saved while the project still exists, so a failing clean-up cannot lose it', () => {
+    let dir = '';
+    const existed: boolean[] = [];
+    const session: Session = (request) => {
+      dir = request.project.dir;
+      return BARE(request);
+    };
+    const sink = { result: () => existed.push(existsSync(dir)), progress: () => undefined };
+    runBenchmark(PLAN, session, sink);
+    expect(existed).toEqual([true, true]);
+  });
+
+  it('is saved as not counted when the grader throws, and the benchmark goes on', () => {
+    const broken = {
+      ...smoke,
+      grade: () => {
+        throw new Error('no such file');
+      },
+    };
+    const { records, lines } = run({ ...PLAN, scenarios: [broken] }, BARE);
+    expect(lines).toHaveLength(2);
+    expect(records[0]).toMatchObject({ counted: false, costUsd: 0.03, checks: [] });
+    expect(records[0]?.reason).toBe('the grader failed: no such file');
   });
 
   it('does not count a run on another version than the pinned one', () => {
@@ -140,60 +209,16 @@ describe('the limits of a benchmark', () => {
     );
   });
 
-  it('writes no line that holds the key', () => {
+  it('keeps only the numbers of a run whose result holds the key, and stops', () => {
     const lines: string[] = [];
     const leaking: Session = (request) => ({
       stream: BARE(request).stream.replaceAll('"model":"recorded"', `"model":"${FAKE_KEY}"`),
     });
     const sink = { result: (line: string) => lines.push(line), progress: () => undefined };
     expect(() => runBenchmark({ ...PLAN, key: FAKE_KEY }, leaking, sink)).toThrow('likely secret');
-    expect(lines).toEqual([]);
-  });
-});
-
-describe('a live session', () => {
-  const STAND_IN = [
-    "const prompt = require('node:fs').readFileSync(0, 'utf8');",
-    "if (process.argv.includes('noisy')) process.stderr.write('key ' + process.env.ANTHROPIC_API_KEY);",
-    'process.stdout.write(JSON.stringify({ args: process.argv.slice(2), prompt, env: process.env }));',
-  ].join('\n');
-
-  function standIn(model: string): ReturnType<Session> {
-    const dir = tempDir();
-    writeFiles(dir, { 'claude.cjs': STAND_IN });
-    const command = [process.execPath, path.join(dir, 'claude.cjs')] as const;
-    const session = claudeSession({ key: FAKE_KEY, model, perRunUsd: 0.5, command });
-    return session({ scenario: smoke, arm: 'without', project: { dir, env: cleanEnv(dir) } });
-  }
-
-  it('gets the key only in its environment, the prompt on stdin and its cost limit', () => {
-    stubEnv('OTHER_SECRET', 'must stay here');
-    const got = JSON.parse(standIn('some-model').stream) as {
-      args: string[];
-      prompt: string;
-      env: Record<string, string>;
-    };
-    expect(got.env.ANTHROPIC_API_KEY).toBe(FAKE_KEY);
-    expect(got.env.CLAUDE_CODE_SUBPROCESS_ENV_SCRUB).toBe('1');
-    expect(got.env).not.toHaveProperty('OTHER_SECRET');
-    expect(got.args.join(' ')).not.toContain(FAKE_KEY);
-    expect(got.args.join(' ')).toContain('--max-budget-usd 0.5');
-    expect(got.args).toContain('--include-hook-events');
-    expect(got.prompt).toBe(smoke.prompt);
-  });
-
-  it('hides what the program says when it holds the key', () => {
-    const { problem } = standIn('noisy');
-    expect(problem).toContain('the API key in use');
-    expect(problem).not.toContain(FAKE_KEY);
-  });
-
-  it('takes the key only in a workflow run a person started', () => {
-    expect(liveKey({ ...MANUAL_RUN, ANTHROPIC_API_KEY: FAKE_KEY })).toBe(FAKE_KEY);
-    expect(() => liveKey({ ANTHROPIC_API_KEY: FAKE_KEY })).toThrow('by hand');
-    const onPush = { ...MANUAL_RUN, GITHUB_EVENT_NAME: 'push', ANTHROPIC_API_KEY: FAKE_KEY };
-    expect(() => liveKey(onPush)).toThrow('by hand');
-    expect(() => liveKey(MANUAL_RUN)).toThrow('empty');
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).not.toContain(FAKE_KEY);
+    expect(JSON.parse(lines[0] ?? '')).toMatchObject({ counted: false, costUsd: 0.03, model: null });
   });
 });
 
@@ -241,6 +266,7 @@ describe('npm run bench', () => {
   it.each([
     [['--runs', '0'], 'whole number'],
     [['--cap-usd', '1e9'], 'plain number'],
+    [['--cap-usd', '1000000', '--runs', '99'], 'at most US$50'],
     [['--scenario', 'nope'], 'no scenario nope'],
     [['publish'], 'Unknown command'],
   ])('refuses %j', (args, message) => {

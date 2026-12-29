@@ -1,10 +1,9 @@
-import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { SCENARIOS } from '../scenarios/index.js';
-import { claudeSession, liveKey } from './claude.js';
+import { claudeSession, liveClock, liveKey } from './claude.js';
 import { publishProblems } from './leaks.js';
-import { REPO } from './project.js';
+import { headCommit } from './project.js';
 import { recordedSession } from './recorded.js';
 import { type Plan, runBenchmark, type Sink, type Summary } from './runs.js';
 import type { Scenario, Session } from './types.js';
@@ -98,7 +97,7 @@ function liveRun(
   required(values, 'out');
   const claudeVersion = required(values, 'claude-version');
   const session = claudeSession({ key, model: required(values, 'model'), perRunUsd: limits.perRunUsd });
-  return { plan: { ...base, mode: 'live', limits, claudeVersion, key }, session };
+  return { plan: { ...base, mode: 'live', limits, claudeVersion, key, timeUp: liveClock() }, session };
 }
 
 function sinkFor(out: string | undefined, io: Io): Sink {
@@ -124,14 +123,20 @@ function sinkFor(out: string | undefined, io: Io): Sink {
 
 function report({ planned, records, spentUsd, stopped }: Summary, mode: Plan['mode']): string {
   const counted = records.filter((record) => record.counted).length;
-  const money = mode === 'dry' ? 'nothing spent (recorded sessions)' : `US$${spentUsd.toFixed(2)} spent`;
+  const money =
+    mode === 'dry'
+      ? 'nothing spent (recorded sessions)'
+      : `US$${spentUsd.toFixed(2)} counted against the cap`;
   const totals = `${String(records.length)} of ${String(planned)} runs done, ${String(counted)} counted, ${money}.`;
   return stopped === undefined ? totals : `${totals} Stopped early: ${stopped}.`;
 }
 
 function bench(values: Values, io: Io): number {
-  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).trim();
-  const base = { scenarios: chosenScenarios(values.scenario), runs: runCount(values.runs), commit };
+  const base = {
+    scenarios: chosenScenarios(values.scenario),
+    runs: runCount(values.runs),
+    commit: headCommit(),
+  };
   const { plan, session } = values.live ? liveRun(values, base, io.env) : dryRun(values, base);
   const summary = runBenchmark(plan, session, sinkFor(values.out, io));
   io.stderr(`${report(summary, plan.mode)}\n`);

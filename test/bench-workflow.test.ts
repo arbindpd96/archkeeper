@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { LIVE_MINUTES } from '../benchmarks/harness/claude.js';
 import { REPO_ROOT } from './helpers.js';
 
 const FOLDER = path.join(REPO_ROOT, '.github/workflows');
@@ -34,6 +35,22 @@ describe('the benchmark workflow', () => {
     const commands = STEPS.map((step) => /^(?: {8})?run: [\s\S]*/m.exec(step)?.[0] ?? '').filter(Boolean);
     expect(commands.length).toBeGreaterThan(5);
     expect(commands.filter((command) => command.includes('${{'))).toEqual([]);
+  });
+
+  it('ends the benchmark step after the harness’s own time and before the job’s', () => {
+    const step = STEPS.find((text) => text.startsWith('name: Run the benchmark')) ?? '';
+    const stepLimit = Number(/^ {8}timeout-minutes: (\d+)$/m.exec(step)?.[1]);
+    const [, live = ''] = WORKFLOW.split('\n  live:\n');
+    const jobLimit = Number(/^ {4}timeout-minutes: (\d+)$/m.exec(live)?.[1]);
+    expect(stepLimit).toBeGreaterThanOrEqual(LIVE_MINUTES + 10);
+    expect(jobLimit).toBeGreaterThanOrEqual(stepLimit + 20);
+    expect(jobLimit).toBeLessThanOrEqual(360);
+  });
+
+  it('scans and uploads what was saved even when the benchmark failed or was cancelled', () => {
+    const after = STEPS.filter((step) => step.includes('id: scan') || step.includes('upload-artifact@'));
+    expect(after).toHaveLength(2);
+    expect(after.filter((step) => !step.includes('if: ${{ always()'))).toEqual([]);
   });
 
   it('gives the key to one step, and uploads only what passed the scan', () => {

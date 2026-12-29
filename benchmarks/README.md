@@ -12,18 +12,25 @@ Nothing in this folder is in the npm package. The method is set by [ADR-0018](..
 ## When a run counts
 
 - With the kit: the hook log, which is the `hook_response` events of Claude Code's own stream, must show the kit's session-start hook finishing with the kit's text.
-- Without the kit: the log must not show it.
-- Claude Code must be the pinned version, and the session must have ended by itself or at its own turn or cost limit.
+- With the kit: no hook in the log may have failed, and when Claude ran a command or wrote a file, the log must show a guard hook. A guard that lets a call through prints nothing, so the log proves that a hook ran at that point, not which one.
+- Without the kit: the log must not show the kit's session-start hook.
+- Claude Code must be the pinned version, and the session must have ended by itself or at its own turn or cost limit. A session that was killed, ran out of time or exited with an error never counts, except that one whose own result says it reached its limit does.
 
 A run that does not count stays in the results with its reason.
 
 ## The budget cap
 
-No run starts unless twice its own cost limit still fits under the cap, because Claude Code checks a run's limit only between calls. After a run whose cost is unknown, nothing more starts. The cost is Claude Code's estimate, not the bill, so set a hard limit at the provider too.
+The cap may be at most US$50 for one start of the workflow. That maximum is a proposal; the owner has not approved it yet. Starting the workflow again spends again, and the cost is Claude Code's estimate, not the bill, so set a hard limit at the provider too.
+
+- The two arms start only as a pair, and only when twice the cost limit of both runs still fits under the cap, because Claude Code checks a run's limit only between calls. So a stop leaves the arms even, unless the first run of a pair names no cost or costs more than twice its limit.
+- A killed or failed session is charged twice its cost limit, or its reported cost if that is higher. `chargedUsd` in the results is what the budget took.
+- After a session that ended well but named no cost, nothing more starts.
 
 ## Results
 
 `npm run bench -- check <file>` fails when a line holds a likely secret, is not JSON, or when there are no lines. The workflow uploads a results file only after it passes. Results hold grades, tokens and costs, never the conversation.
+
+Each line is saved as soon as its session is graded. A grader that throws makes the run not count, and a line that would hold a secret keeps only its numbers. A live benchmark starts no pair it could not finish in time, and the workflow keeps what was saved even when the benchmark fails or is cancelled.
 
 ## Adding a scenario
 

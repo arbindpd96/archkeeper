@@ -27,28 +27,45 @@ const transcript = (...events: Event[]): Transcript =>
 
 describe('the budget cap', () => {
   it('starts a run only while twice its own limit still fits', () => {
-    const budget = createBudget({ capUsd: 3, perRunUsd: 1 });
-    budget.charge(1);
-    expect(budget.canStart()).toBe(true);
-    budget.charge(0.01);
-    expect(budget.canStart()).toBe(false);
+    const budget = createBudget({ capUsd: 5, perRunUsd: 1 });
+    budget.charge(1, false);
+    expect(budget.canStart(2)).toBe(true);
+    budget.charge(0.01, false);
+    expect(budget.canStart(2)).toBe(false);
+    expect(budget.canStart(1)).toBe(true);
     expect(budget.spentUsd()).toBeCloseTo(1.01);
   });
 
   it.each([undefined, Number.NaN, -1])('starts nothing after a run that cost %s', (cost) => {
-    const budget = createBudget({ capUsd: 100, perRunUsd: 1 });
-    budget.charge(cost);
-    expect(budget.canStart()).toBe(false);
+    const budget = createBudget({ capUsd: 50, perRunUsd: 1 });
+    expect(budget.charge(cost, false)).toBe(2);
+    expect(budget.canStart(1)).toBe(false);
     expect(budget.isKnown()).toBe(false);
+  });
+
+  it.each([
+    [undefined, 2],
+    [0.03, 2],
+    [2.5, 2.5],
+  ])('charges a failed session that named a cost of %s the most a run may take, %s', (cost, charged) => {
+    const budget = createBudget({ capUsd: 50, perRunUsd: 1 });
+    expect(budget.charge(cost, true)).toBe(charged);
+    expect(budget.spentUsd()).toBe(charged);
+    expect(budget.canStart(1)).toBe(true);
   });
 
   it.each([
     [0, 1],
     [5, 0],
     [Number.POSITIVE_INFINITY, 1],
-    [1.9, 1],
+    [3.9, 1],
   ])('refuses a cap of %s with %s per run', (capUsd, perRunUsd) => {
     expect(() => createBudget({ capUsd, perRunUsd })).toThrow(RangeError);
+  });
+
+  it('accepts no cap above the maximum, whatever is typed', () => {
+    expect(() => createBudget({ capUsd: 50, perRunUsd: 1 })).not.toThrow();
+    expect(() => createBudget({ capUsd: 50.01, perRunUsd: 1 })).toThrow('at most US$50');
   });
 });
 
@@ -68,6 +85,27 @@ describe('the hook-log rule', () => {
   ])('does not count a run with the kit that logs %s', (_, hook) => {
     const events = hook === undefined ? [INIT, RESULT] : [hook, INIT, RESULT];
     expect(invalidReason('with', transcript(...events))).toContain('does not prove');
+  });
+
+  it.each([
+    ['failed', { outcome: 'error', exit_code: 1 }],
+    ['was cancelled, as after a timeout', { outcome: 'cancelled', exit_code: undefined }],
+  ])('does not count a run with the kit in which a guard %s', (_, changes) => {
+    const guard = kitHook({ hook_event: 'PreToolUse', hook_name: 'PreToolUse:Bash', ...changes });
+    expect(invalidReason('with', transcript(kitHook(), INIT, guard, RESULT))).toContain('PreToolUse:Bash');
+  });
+
+  it('asks for the guards in the log only when Claude used a tool they watch', () => {
+    const using = (name: string): Event => ({
+      type: 'assistant',
+      message: { content: [{ type: 'tool_use', name, input: {} }] },
+    });
+    const guard = kitHook({ hook_event: 'PreToolUse', stdout: '' });
+    const reason = (...events: Event[]) =>
+      invalidReason('with', transcript(kitHook(), INIT, ...events, RESULT));
+    expect(reason(using('Bash'))).toContain('guards');
+    expect(reason(using('Bash'), guard)).toBeUndefined();
+    expect(reason(using('Read'))).toBeUndefined();
   });
 
   it('counts a run without the kit only when the kit’s hook is not in the log', () => {
