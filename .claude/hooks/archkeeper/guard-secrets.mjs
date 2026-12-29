@@ -1,7 +1,6 @@
 import { closeSync, constants, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
-//#region \0rolldown/runtime.js
 var __defProp = Object.defineProperty;
 var __esmMin = (fn, res, err) => () => {
 	if (err) throw err[0];
@@ -20,8 +19,6 @@ var __exportAll = (all, no_symbols) => {
 	if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
 	return target;
 };
-//#endregion
-//#region src/core/brand.ts
 var SLUG, BRAND;
 var init_brand = __esmMin((() => {
 	SLUG = "archkeeper";
@@ -40,8 +37,6 @@ var init_brand = __esmMin((() => {
 		legacySlugs: Object.freeze([])
 	});
 }));
-//#endregion
-//#region src/core/text.ts
 function escapeUnprintable(text) {
 	return text.replace(UNPRINTABLE_CHARACTER, unicodeEscape);
 }
@@ -54,8 +49,6 @@ var init_text = __esmMin((() => {
 	UNPRINTABLE_CHARACTER = new RegExp(`[${UNPRINTABLE}]`, "gu");
 	unicodeEscape = (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`;
 }));
-//#endregion
-//#region src/hooks/runtime/io.ts
 function parseInput(text) {
 	if (text.trim() === "") return unread("stdin was empty");
 	try {
@@ -117,8 +110,6 @@ var init_io = __esmMin((() => {
 		problem
 	});
 }));
-//#endregion
-//#region src/hooks/runtime/project.ts
 function projectDirOf(env, cwd) {
 	const named = env.CLAUDE_PROJECT_DIR;
 	return named === void 0 || named === "" ? cwd : named;
@@ -165,8 +156,6 @@ var init_project = __esmMin((() => {
 	NON_BLOCKING = optional.O_NONBLOCK ?? 0;
 	SAFE_READ = constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING;
 }));
-//#endregion
-//#region src/hooks/runtime/launch.ts
 init_brand();
 init_io();
 init_text();
@@ -277,8 +266,6 @@ async function launch(name, load, io = processIo(), policies = FAILURE_POLICY) {
 		return respond(failure(name, policy, error), io.streams);
 	}
 }
-//#endregion
-//#region src/core/secrets.ts
 function bitsPerCharacter(value) {
 	const counts = /* @__PURE__ */ new Map();
 	for (const character of value) counts.set(character, (counts.get(character) ?? 0) + 1);
@@ -360,8 +347,6 @@ var init_secrets = __esmMin((() => {
 	PLACEHOLDER_WORD = /example|sample|placeholder|dummy|fake|test|your|change|replace|redacted|insert|here|xxxx/i;
 	HEX = /^[0-9a-f]+$/i;
 }));
-//#endregion
-//#region src/hooks/runtime/env-files.ts
 function isEnvFileName(name) {
 	return ENV_FILE.test(name) && !ENV_TEMPLATE.test(name);
 }
@@ -370,8 +355,6 @@ var init_env_files = __esmMin((() => {
 	ENV_FILE = /^\.env(?:rc)?(?![a-z0-9_-])/i;
 	ENV_TEMPLATE = /^\.env\.(?:example|sample|template)$/i;
 }));
-//#endregion
-//#region src/hooks/runtime/guard-files.ts
 function matchAt(tail, guard, same) {
 	const { segments, folder } = guard;
 	const shared = Math.min(tail.length, segments.length);
@@ -414,8 +397,6 @@ var init_guard_files = __esmMin((() => {
 	];
 	equal = (actual, protectedSegment) => actual === protectedSegment;
 }));
-//#endregion
-//#region src/hooks/runtime/secrets/target.ts
 function locate(target, baseDir) {
 	if (typeof target !== "string" || target === "") return {
 		file: "",
@@ -452,8 +433,6 @@ var init_target = __esmMin((() => {
 	init_project();
 	MAX_CHECKED_SIZE = 1e6;
 }));
-//#endregion
-//#region src/hooks/runtime/secrets/edits.ts
 function writtenText(toolInput) {
 	const edits = Array.isArray(toolInput.edits) ? toolInput.edits : [];
 	return [
@@ -498,8 +477,6 @@ var init_edits = __esmMin((() => {
 	init_target();
 	MAX_REPLAY_WORK = 5e7;
 }));
-//#endregion
-//#region src/hooks/runtime/secrets/guard.ts
 var guard_exports = /* @__PURE__ */ __exportAll({ guardSecrets: () => guardSecrets });
 function shown(file, projectDir) {
 	const relative = path.relative(projectDir, file);
@@ -641,8 +618,5 @@ var init_guard = __esmMin((() => {
 		samples: SAMPLES
 	};
 }));
-//#endregion
-//#region src/hooks/guard-secrets.ts
 process.exitCode = await launch("guard-secrets", async () => (await Promise.resolve().then(() => (init_guard(), guard_exports))).guardSecrets);
-//#endregion
 export {};

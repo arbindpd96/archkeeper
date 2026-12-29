@@ -1,20 +1,14 @@
-import { hasExpansion } from '../shell/syntax.js';
+import { hasExpansion, wordList, wordSet } from '../shell/syntax.js';
 import { globMatches } from './glob-match.js';
 
-const HOME_ANCHORS: ReadonlySet<string> = new Set([
-  '~',
-  '$HOME',
-  '$PWD',
-  '$CLAUDE_PROJECT_DIR',
-  '$(pwd)',
-  '`pwd`',
-]);
+const HOME_ANCHORS: ReadonlySet<string> = wordSet('~ $HOME $PWD $CLAUDE_PROJECT_DIR $(pwd) `pwd`');
 const HOME_PARENTS: readonly string[] = ['home', 'users'];
 const SYSTEM_DIRS: ReadonlySet<string> = new Set([
-  ...['bin', 'boot', 'dev', 'etc', 'home', 'lib', 'lib32', 'lib64', 'media', 'mnt', 'nix', 'opt', 'proc'],
-  ...['root', 'run', 'sbin', 'snap', 'srv', 'sys', 'tmp', 'usr', 'var'],
-  ...['applications', 'cores', 'library', 'private', 'system', 'users', 'volumes'],
-  ...['windows', 'program files', 'program files (x86)', 'programdata'],
+  ...wordList(`
+  bin boot dev etc home lib lib32 lib64 media mnt nix opt proc root run sbin snap srv sys tmp usr var
+  applications cores library private system users volumes windows programdata
+`),
+  ...['program files', 'program files (x86)'],
 ]);
 const GLOB = /[*?[]/;
 const HOME_PREFIX = /^(?:~|\$HOME|\$\{HOME(?::?[-=?+][^}]*)?\})(?=\/|$)/;
@@ -52,6 +46,10 @@ export function portablePath(file: string): string {
   return slashed.replace(DRIVE, drive).replace(CYGDRIVE, drive);
 }
 
+function lowered(segments: readonly string[]): string[] {
+  return segments.map((segment) => segment.toLowerCase());
+}
+
 function climb(segments: string[], absolute: boolean): void {
   const last = segments.at(-1);
   if (last !== undefined && last !== '..' && !isHomeAnchor(last)) segments.pop();
@@ -83,7 +81,7 @@ export function pathContext(
   // The real paths of home and the project are protected too: `/tmp` is `/private/tmp` on macOS.
   const protectedDirs = [portableHome, project, ...realDirs.map(portablePath)]
     .filter((dir) => dir.startsWith('/'))
-    .map((dir) => resolveSegments(dir).map((segment) => segment.toLowerCase()));
+    .map((dir) => lowered(resolveSegments(dir)));
   const start = [portablePath(cwd), project].find((dir) => dir.startsWith('/'));
   return { home: portableHome, project, protectedDirs, cwds: start === undefined ? null : [start] };
 }
@@ -104,7 +102,7 @@ const holdsProtected = (lower: readonly string[], context: PathContext): boolean
 
 // A path on a drive (`/c/Users/me`) is also judged as if the drive were the root.
 function isProtectedAbsolute(segments: readonly string[], context: PathContext): boolean {
-  const lower = segments.map((segment) => segment.toLowerCase());
+  const lower = lowered(segments);
   const onDrive = /^[a-z]$/.test(lower[0] ?? '') ? [lower.slice(1)] : [];
   return holdsProtected(lower, context) || [lower, ...onDrive].some(isRootLevel);
 }
@@ -142,7 +140,7 @@ export function absoluteTargets(word: string, context: PathContext): string[][] 
   const file = anchored(word, context);
   if (hasExpansion(file) || file.startsWith('~')) return [];
   const forms = file.startsWith('/') ? [file] : (context.cwds ?? []).map((cwd) => `${cwd}/${file}`);
-  return forms.map((form) => resolveSegments(form).map((segment) => segment.toLowerCase()));
+  return forms.map((form) => lowered(resolveSegments(form)));
 }
 
 /** Tells whether deleting `word` recursively would remove a root, system, home or project folder or a parent of one. */

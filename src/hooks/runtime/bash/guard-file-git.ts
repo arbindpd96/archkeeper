@@ -1,11 +1,12 @@
-import { hasLong, type OptionSpec, parseOptions, type ParsedOptions } from './cli-options.js';
+import { takes, type ValueOptions } from '../shell/syntax.js';
+import { allOperands, hasLong, parseOptions, type ParsedOptions } from './cli-options.js';
 import { globalOptions } from './git-rules.js';
 import type { PathContext } from './dangerous-paths.js';
 
-const GIT_WRITERS: ReadonlyMap<string, OptionSpec> = new Map([
+const GIT_WRITERS: ReadonlyMap<string, ValueOptions> = new Map([
   ['rm', { long: ['--pathspec-from-file'] }],
   ['mv', {}],
-  ['stash', { short: 'm', long: ['--message', '--pathspec-from-file'] }],
+  ['stash', takes('m', '--message --pathspec-from-file')],
 ]);
 const TOP = ':/';
 
@@ -26,7 +27,7 @@ function stashedPaths(options: ParsedOptions): string[] {
 function changedPaths(subcommand: string, options: ParsedOptions): string[] {
   if (subcommand === 'stash') return stashedPaths(options);
   if (subcommand === 'rm' && hasLong(options, '--cached', 4)) return [];
-  return [...options.operands, ...options.afterDashes];
+  return allOperands(options);
 }
 
 // A path starting `:/` is git's pathspec from the top of the tree, which here is taken to be the project.

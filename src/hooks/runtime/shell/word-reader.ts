@@ -1,16 +1,16 @@
 import { readAnsiCQuote } from './ansi-c-quote.js';
 import { isAssignment, ShellSyntaxError } from './syntax.js';
-import type { RawCommand } from './types.js';
+import type { RawCommand, Word } from './types.js';
 
-const METACHARACTERS: ReadonlySet<string> = new Set([' ', '\t', '\n', ';', '&', '|', '(', ')', '<', '>']);
-const QUOTING_CHARACTERS: ReadonlySet<string> = new Set(['\\', "'", '"']);
-const DOUBLE_QUOTE_ESCAPES: ReadonlySet<string> = new Set(['$', '`', '"', '\\', '\n']);
-const BACKTICK_ESCAPES: ReadonlySet<string> = new Set(['`', '\\', '$']);
+const METACHARACTERS: ReadonlySet<string> = new Set(' \t\n;&|()<>');
+const QUOTING_CHARACTERS: ReadonlySet<string> = new Set('\\\'"');
+const DOUBLE_QUOTE_ESCAPES: ReadonlySet<string> = new Set('$`"\\\n');
+const BACKTICK_ESCAPES: ReadonlySet<string> = new Set('`\\$');
 const BRACE_DEPTH: ReadonlyMap<string, number> = new Map([
   ['{', 1],
   ['}', -1],
 ]);
-const BRACE_SYNTAX: ReadonlySet<string> = new Set(['{', ',', '}']);
+const BRACE_SYNTAX: ReadonlySet<string> = new Set('{,}');
 const UNQUOTED_IFS = /^\$\{?IFS\b/;
 const EXPANSION_START = /^[\w({@*#?$!-]/;
 
@@ -25,17 +25,10 @@ export interface Sequence {
   cmd: RawCommand;
   pipe: Pipe;
   skipName: boolean;
+  /** The function defined last, while its body is still to come, or ''. */
+  functionName: string;
   closed: boolean;
   readonly terminator: string | null;
-}
-
-/** One shell word being read: its text without quotes and what the shell does with it at run time. */
-export interface Word {
-  text: string;
-  quoted: boolean;
-  braces: number[];
-  splits: boolean;
-  expands: boolean;
 }
 
 /** An enclosing group or substitution: its pipeline position and the list that collects the commands it runs. */
@@ -111,6 +104,11 @@ export abstract class WordReader {
     this.context = context;
   }
 
+  /** The character at the cursor, or '' at the end. */
+  protected get char(): string {
+    return this.src[this.pos] ?? '';
+  }
+
   /** Runs `parse` inside a new frame, whose commands also go to `subs` when it is given. */
   abstract nested(seq: Sequence, subs: RawCommand[] | null, parse: () => void): void;
 
@@ -127,7 +125,7 @@ export abstract class WordReader {
 
   /** Tells whether the cursor is past the last word character: at the end or on a metacharacter. */
   atWordEnd(): boolean {
-    const char = this.src[this.pos] ?? '';
+    const { char } = this;
     const processSubstitution = (char === '<' || char === '>') && this.src[this.pos + 1] === '(';
     return this.pos >= this.src.length || (METACHARACTERS.has(char) && !processSubstitution);
   }
@@ -142,7 +140,7 @@ export abstract class WordReader {
   }
 
   private readWordPart(seq: Sequence, word: Word): string {
-    const char = this.src[this.pos] ?? '';
+    const { char } = this;
     const reader = WORD_PARTS.get(char);
     if (QUOTING_CHARACTERS.has(char)) word.quoted = true;
     if (reader) return reader(this, seq, word);
@@ -171,7 +169,7 @@ export abstract class WordReader {
   readDoubleQuoted(seq: Sequence): string {
     let text = '';
     this.pos += 1;
-    while (this.src[this.pos] !== '"') {
+    while (this.char !== '"') {
       if (this.pos >= this.src.length) this.fail('an unterminated double quote');
       text += this.readDoubleQuotedPart(seq);
     }
@@ -180,7 +178,7 @@ export abstract class WordReader {
   }
 
   private readDoubleQuotedPart(seq: Sequence): string {
-    const char = this.src[this.pos] ?? '';
+    const { char } = this;
     if (char === '`') return this.readBackticks(seq, null);
     if (char === '$') return this.readDollar(seq, null);
     const next = this.src[this.pos + 1] ?? '';
@@ -236,7 +234,7 @@ export abstract class WordReader {
   }
 
   private readArithmeticPart(seq: Sequence): void {
-    const char = this.src[this.pos];
+    const { char } = this;
     if (char === '$') this.readDollar(seq, null);
     else if (char === '`') this.readBackticks(seq, null);
     else if (char === '"') this.readDoubleQuoted(seq);
@@ -262,10 +260,10 @@ export abstract class WordReader {
     if (word) word.splits = true;
     let body = '';
     this.pos += 1;
-    while (this.src[this.pos] !== '`') {
+    while (this.char !== '`') {
       if (this.pos >= this.src.length) this.fail('an unterminated backtick');
-      if (this.src[this.pos] === '\\' && BACKTICK_ESCAPES.has(this.src[this.pos + 1] ?? '')) this.pos += 1;
-      body += this.src[this.pos] ?? '';
+      if (this.char === '\\' && BACKTICK_ESCAPES.has(this.src[this.pos + 1] ?? '')) this.pos += 1;
+      body += this.char;
       this.pos += 1;
     }
     this.pos += 1;
@@ -289,7 +287,7 @@ export abstract class WordReader {
   }
 
   private readBracedPart(seq: Sequence, word: Word | null): number {
-    const char = this.src[this.pos] ?? '';
+    const { char } = this;
     // Inside "${...}" bash honours single quotes but zsh and dash do not, so the closing brace is ambiguous.
     if (char === "'" && !word) this.fail('a single quote inside a double-quoted ${...}');
     if (char === "'") this.readSingleQuoted();

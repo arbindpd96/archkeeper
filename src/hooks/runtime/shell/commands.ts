@@ -1,9 +1,10 @@
-import { arrayNamesProgram, arrayValues, wholeArray } from './arrays.js';
+import { arrayNamesProgram } from './arrays.js';
 import { expandBraces } from './braces.js';
+import { expandCommands } from './expansions.js';
 import { readFindExpression } from './find-expression.js';
 import { hasExpansion, isShell, SHELL_VALUE_OPTIONS, ShellSyntaxError } from './syntax.js';
-import { newCommand, type PipePosition, type RawCommand } from './types.js';
-import { tokenize } from './words.js';
+import type { PipePosition, RawCommand, Word } from './types.js';
+import { newCommand, tokenize } from './words.js';
 import { commandName, unwrap } from './wrappers.js';
 
 const MAX_SCRIPT_DEPTH = 8;
@@ -26,7 +27,7 @@ export interface Command {
   /** The program word comes from an unquoted expansion. */
   readonly splitProgram: boolean;
   /** An array or the positional parameters may supply the program, quoted or not. */
-  readonly arrayProgram: boolean;
+  arrayProgram: boolean;
   /** An argument comes from an unquoted expansion, which may add words at run time. */
   readonly splitArgs: boolean;
   /** For each argument, whether it holds an expansion. */
@@ -39,9 +40,16 @@ export interface Command {
   readonly pipes: PipePosition[];
   /** Commands that substitutions in its words run. */
   subs: Command[];
+  /** The commands it may run once its arrays and arguments are filled in. */
+  readonly before: Command[];
+  /** Its words with braces expanded, and where the program stands among them. */
+  readonly raw: RawCommand;
+  readonly programIndex: number;
+  readonly outer: Outer;
 }
 
-type Outer = Pick<Command, 'assignments' | 'wrappers' | 'pipes'>;
+/** What a command inherits from the one that runs it. */
+export type Outer = Pick<Command, 'assignments' | 'wrappers' | 'pipes'>;
 type Charge = (kind: 'text' | 'braces', amount: number) => void;
 
 const TOP_LEVEL: Outer = { assignments: [], wrappers: [], pipes: [] };
@@ -86,42 +94,41 @@ function workBudget(): Charge {
   };
 }
 
-function expandArgv(
-  raw: RawCommand,
-  charge: Charge,
-): { argv: string[]; splits: boolean[]; expands: boolean[] } {
-  const expanded = { argv: [] as string[], splits: [] as boolean[], expands: [] as boolean[] };
-  for (const [index, word] of raw.argv.entries()) {
-    for (const alternative of expandBraces(word, raw.braces[index] ?? [], (amount) => {
-      charge('braces', amount);
-    })) {
-      expanded.argv.push(alternative);
-      expanded.splits.push(raw.splits[index] ?? false);
-      expanded.expands.push(raw.expands[index] ?? false);
-    }
-    if (expanded.argv.length > MAX_ARGV) throw new ShellSyntaxError('a brace expansion too large to inspect');
-  }
+function expandWords(words: readonly Word[], charge: Charge): Word[] {
+  const cost = (amount: number): void => {
+    charge('braces', amount);
+  };
+  const expanded = words.flatMap((word) =>
+    expandBraces(word.text, word.braces, cost).map((text) => ({ ...word, text, braces: [] })),
+  );
+  if (expanded.length > MAX_ARGV) throw new ShellSyntaxError('a brace expansion too large to inspect');
   return expanded;
 }
 
 function normalize(raw: RawCommand, outer: Outer, charge: Charge): Command {
-  const { argv, splits, expands } = expandArgv(raw, charge);
+  const words = expandWords(raw.words, charge);
+  const argv = words.map(({ text }) => text);
   const { programIndex, argsIndex, ...command } = unwrap(argv);
+  const args = words.slice(argsIndex);
   return {
     ...command,
     assignments: [...outer.assignments, ...command.assignments],
     wrappers: [...outer.wrappers, ...command.wrappers],
     dynamicProgram: hasExpansion(argv[programIndex] ?? ''),
-    splitProgram: splits[programIndex] ?? false,
+    splitProgram: words[programIndex]?.splits ?? false,
     arrayProgram: !raw.caseSubject && arrayNamesProgram(argv, programIndex),
-    splitArgs: splits.slice(argsIndex).some(Boolean),
-    expands: expands.slice(argsIndex),
+    splitArgs: args.some(({ splits }) => splits),
+    expands: args.map(({ expands }) => expands),
     definesFunction: raw.definesFunction,
     redirects: raw.redirects,
     outputs: raw.outputs,
     heredocs: raw.heredocs,
     pipes: [...raw.pipes, ...outer.pipes],
     subs: [],
+    before: [],
+    raw: { ...raw, words },
+    programIndex,
+    outer,
   };
 }
 
@@ -129,9 +136,9 @@ function findExecs(command: Command, depth: number, charge: Charge): Command[] {
   const outer = { ...command, wrappers: [...command.wrappers, 'find'] };
   return readFindExpression(command.args).tokens.flatMap((token) => {
     if (typeof token === 'string') return [];
-    const expands = command.expands.slice(token.start, token.start + token.exec.length);
-    const raw: RawCommand = { ...newCommand(), argv: token.exec, expands };
-    const exec = normalize(raw, outer, charge);
+    const start = command.raw.words.length - command.args.length + token.start;
+    const words = command.raw.words.slice(start, start + token.exec.length);
+    const exec = normalize({ ...newCommand(), words }, outer, charge);
     return [exec, ...nestedCommands(exec, depth + 1, charge)];
   });
 }
@@ -190,25 +197,24 @@ function aliasExpansions(commands: readonly Command[], charge: Charge): Command[
   return expanded;
 }
 
-// A command that runs a whole array assigned in the same line is also judged as each list of words it may hold.
-function arrayExpansions(commands: readonly Command[], charge: Charge): Command[] {
-  const values = arrayValues(commands.flatMap(({ assignments, args }) => [...assignments, ...args]));
-  return commands.flatMap((use) =>
-    (values.get(wholeArray(use.program) ?? '') ?? []).flatMap((words) =>
-      parseScript(withArguments(words, use), use, 1, charge),
-    ),
-  );
-}
-
 /**
  * Parses shell source into the simple commands the guard judges. Braces are expanded, and code run by `sh -c`,
  * `eval`, `env -S`, `trap`, `alias`, `watch`, `su -c`, `find -exec` or a here-document fed to a shell is parsed
- * too, inheriting the outer assignments, wrappers and pipes; so is each use of an alias, and each run of a
- * whole array the line assigns. Throws ShellSyntaxError when it cannot.
+ * too, inheriting the outer assignments, wrappers and pipes; so is each use of an alias, and what an
+ * array of the line or the arguments of its functions run. Throws ShellSyntaxError when it cannot.
  */
 export function parseCommands(source: string): Command[] {
   const charge = workBudget();
   const written = parseScript(source, TOP_LEVEL, 0, charge);
   const commands = [...written, ...aliasExpansions(written, charge)];
-  return [...commands, ...arrayExpansions(commands, charge)];
+  return expandCommands(commands, {
+    build: (raw, outer) => {
+      const command = normalize(raw, outer, charge);
+      return [command, ...nestedCommands(command, 1, charge)];
+    },
+    words: (items) => {
+      const command = tokenize(`: ${items}`).find(({ words }) => words[0]?.text === ':');
+      return expandWords(command?.words ?? [], charge);
+    },
+  });
 }

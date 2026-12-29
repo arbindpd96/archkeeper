@@ -1,7 +1,7 @@
 import type { Command } from '../shell/commands.js';
 import { resolveSegments } from './dangerous-paths.js';
 import { classifyCode, classifyModule, type CodeKind } from './inline-code.js';
-import { INTERPRETERS, type InterpreterSpec } from './interpreter-specs.js';
+import { type InterpreterSpec, interpreterSpec } from './interpreter-specs.js';
 
 /** What an interpreter runs, as its arguments say. */
 export interface InterpreterRun {
@@ -27,9 +27,9 @@ interface Located {
 }
 
 interface Found {
-  readonly codes: Located[];
-  readonly modules: Located[];
-  readonly scripts: Located[];
+  readonly code: Located[];
+  readonly module: Located[];
+  readonly script: Located[];
   stdin: boolean;
   wantsCode: boolean;
   stopped: boolean;
@@ -44,11 +44,6 @@ const WORD_ROLES: readonly (readonly [LetterRole, WordList])[] = [
   ['script', 'longScript'],
   ['value', 'longValue'],
 ];
-const LIST_OF_ROLE: Partial<Record<LetterRole, 'codes' | 'modules' | 'scripts'>> = {
-  code: 'codes',
-  module: 'modules',
-  script: 'scripts',
-};
 const LEADING_DIGITS = /^(?:x[\da-fA-F]*|[0-7]*)/;
 const UNKNOWN_PROGRAM: InterpreterRun = {
   language: 'shell',
@@ -66,7 +61,7 @@ interface Value {
 }
 
 const isOption = (arg: string, spec: InterpreterSpec): boolean =>
-  arg.length > 1 && (arg.startsWith('-') || (spec.plusOptions && arg.startsWith('+')));
+  arg.length > 1 && (arg.startsWith('-') || (spec.plusOptions === true && arg.startsWith('+')));
 const attachedValue = (text: string, at: number): Value => ({ value: { text, at }, width: 1 });
 const nextValue = (args: readonly string[], index: number): Value => ({
   value: { text: args[index + 1], at: index + 1 },
@@ -74,10 +69,9 @@ const nextValue = (args: readonly string[], index: number): Value => ({
 });
 
 function record(found: Found, role: LetterRole, { value }: Value, spec: InterpreterSpec): void {
-  const list = LIST_OF_ROLE[role];
-  if (value.text === undefined || list === undefined) return;
-  found[list].push({ text: value.text, at: value.at });
-  if (spec.stops && role !== 'script') found.stopped = true;
+  if (value.text === undefined || role === 'value') return;
+  found[role].push({ text: value.text, at: value.at });
+  if (spec.stops === true && role !== 'script') found.stopped = true;
 }
 
 function readWordOption(args: readonly string[], index: number, spec: InterpreterSpec, found: Found): number {
@@ -134,7 +128,7 @@ function optionsEnd(
     found.stdin = true;
     return args.length;
   }
-  if (arg === '--') return spec.dashesEnd ? args.length : index + 1;
+  if (arg === '--') return spec.dashesEnd === true ? args.length : index + 1;
   return isOption(arg, spec) ? undefined : index;
 }
 
@@ -144,7 +138,8 @@ function readOptions(args: readonly string[], spec: InterpreterSpec, found: Foun
   while (index < args.length && !found.stopped) {
     const end = optionsEnd(args, index, spec, found);
     if (end !== undefined) return end;
-    const read = spec.wholeWords || args[index]?.startsWith('--') === true ? readWordOption : readCluster;
+    const read =
+      spec.wholeWords === true || args[index]?.startsWith('--') === true ? readWordOption : readCluster;
     index += read(args, index, spec, found);
   }
   return found.stopped ? args.length : index;
@@ -153,25 +148,25 @@ function readOptions(args: readonly string[], spec: InterpreterSpec, found: Foun
 function takeOperand(args: readonly string[], index: number, spec: InterpreterSpec, found: Found): void {
   const text = args[index];
   const operand = text === undefined ? null : { text, at: index };
-  const hasProgram = found.codes.length + found.modules.length + found.scripts.length > 0;
-  if (found.wantsCode || (spec.programOperand && !hasProgram)) {
-    if (operand) found.codes.push(operand);
+  const hasProgram = found.code.length + found.module.length + found.script.length > 0;
+  if (found.wantsCode || (spec.programOperand === true && !hasProgram)) {
+    if (operand) found.code.push(operand);
   } else if (!hasProgram) {
-    if (operand) found.scripts.push(operand);
-    else found.stdin ||= !spec.noStdin;
+    if (operand) found.script.push(operand);
+    else found.stdin ||= spec.noStdin !== true;
   }
 }
 
 function readArguments(args: readonly string[], spec: InterpreterSpec): Found {
   const found: Found = {
-    codes: [],
-    modules: [],
-    scripts: [],
+    code: [],
+    module: [],
+    script: [],
     stdin: false,
     wantsCode: false,
     stopped: false,
   };
-  if (spec.allCode) return { ...found, codes: args.map((text, at) => ({ text, at })) };
+  if (spec.allCode === true) return { ...found, code: args.map((text, at) => ({ text, at })) };
   takeOperand(args, readOptions(args, spec, found), spec, found);
   return found;
 }
@@ -189,25 +184,25 @@ function isStdinPath(file: string): boolean {
 // the input fills in the replace string, which makes it code when the string sits inside the program.
 function programFromXargs(found: Found, { wrappers, xargsReplace }: Command): boolean {
   if (!wrappers.includes('xargs')) return false;
-  const program = [...found.codes, ...found.modules, ...found.scripts];
+  const program = [...found.code, ...found.module, ...found.script];
   if (program.length === 0) return true;
   return xargsReplace !== null && program.some(({ text }) => text.includes(xargsReplace));
 }
 
 function summarize(found: Found, spec: InterpreterSpec, command: Command): InterpreterRun {
   const expanding = ({ at }: Located): boolean => command.expands[at] ?? true;
-  const literalScripts = found.scripts.filter((script) => !expanding(script));
+  const literalScripts = found.script.filter((script) => !expanding(script));
   const kinds = [
-    ...found.codes.map((code) => classifyCode(spec.language, code.text, expanding(code))),
-    ...found.modules.map((module) => classifyModule(module.text, expanding(module))),
+    ...found.code.map((code) => classifyCode(spec.language, code.text, expanding(code))),
+    ...found.module.map((module) => classifyModule(module.text, expanding(module))),
   ];
   return {
     language: spec.language,
     stdin:
       found.stdin || programFromXargs(found, command) || literalScripts.some(({ text }) => isStdinPath(text)),
-    substitutedScript: found.scripts.some(({ text }) => text.startsWith('<(')),
-    unknownScript: found.scripts.some((script) => expanding(script) || !/[./]/.test(script.text)),
-    expandedScript: found.scripts.some(expanding),
+    substitutedScript: found.script.some(({ text }) => text.startsWith('<(')),
+    unknownScript: found.script.some((script) => expanding(script) || !/[./]/.test(script.text)),
+    expandedScript: found.script.some(expanding),
     scripts: literalScripts.map((script) => script.text),
     kinds,
   };
@@ -219,6 +214,6 @@ function summarize(found: Found, spec: InterpreterSpec, command: Command): Inter
  */
 export function readInterpreter(command: Command): InterpreterRun | null {
   if (command.dynamicProgram) return UNKNOWN_PROGRAM;
-  const spec = INTERPRETERS.find(([pattern]) => pattern.test(command.program))?.[1];
-  return spec === undefined ? null : summarize(readArguments(command.args, spec), spec, command);
+  const spec = interpreterSpec(command.program);
+  return spec === null ? null : summarize(readArguments(command.args, spec), spec, command);
 }
