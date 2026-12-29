@@ -44,8 +44,8 @@ export interface PathOutcome {
   readonly ops: readonly PlanOp[];
   /** The new content of the path, or null to delete it; absent leaves it as it is. */
   readonly content?: string | null;
-  /** The content of the path's sidecar to write; absent leaves the sidecar as it is. */
-  readonly sidecar?: string;
+  /** The content of the path's sidecar to write, or null to delete it; absent leaves the sidecar as it is. */
+  readonly sidecar?: string | null;
   /** The content of the path's `.rej` file to write; absent leaves it as it is. */
   readonly reject?: string;
   readonly file?: FileEntry;
