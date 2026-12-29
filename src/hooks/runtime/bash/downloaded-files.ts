@@ -1,26 +1,27 @@
+import { takes, type ValueOptions } from '../shell/syntax.js';
 import type { Command } from '../shell/commands.js';
-import { hasLong, type OptionSpec, parseOptions, type ParsedOptions } from './cli-options.js';
+import { hasLong, parseOptions, type ParsedOptions } from './cli-options.js';
 
 interface Downloader {
-  readonly values: OptionSpec;
+  readonly values: ValueOptions;
   readonly output: readonly string[];
   readonly savesUnderUrlName: (options: ParsedOptions, named: readonly string[]) => boolean;
 }
 
 const CURL: Downloader = {
-  values: {
-    short: 'AbcCdDeEFHKmoPQrtTuUwxXyYz',
-    long: ['--output', '--header', '--data', '--user', '--request', '--user-agent', '--referer', '--cookie'],
-  },
+  values: takes(
+    'AbcCdDeEFHKmoPQrtTuUwxXyYz',
+    '--output --header --data --user --request --user-agent --referer --cookie',
+  ),
   output: ['-o', '--output'],
   savesUnderUrlName: (options) =>
     options.short.has('O') || hasLong(options, '--remote-name', 10) || hasLong(options, '--remote-name-all'),
 };
 const WGET: Downloader = {
-  values: {
-    short: 'OoaPUtTweiBlARDIXQ',
-    long: ['--output-document', '--output-file', '--directory-prefix', '--user-agent', '--header', '--tries'],
-  },
+  values: takes(
+    'OoaPUtTweiBlARDIXQ',
+    '--output-document --output-file --directory-prefix --user-agent --header --tries',
+  ),
   output: ['-O', '--output-document'],
   savesUnderUrlName: (_options, named) => named.length === 0,
 };

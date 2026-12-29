@@ -1,11 +1,13 @@
+import { wordList, wordSet } from '../shell/syntax.js';
+
 /** What inline code may do: built by an expansion, an allowlisted idiom, able to run its input, or anything else. */
 export type CodeKind = 'unknown' | 'safe' | 'runs' | 'opaque';
 
-const RUNNERS: readonly string[] = [
-  ...['exec\\w*', 'eval', 'system', 'popen\\w*', 'spawn\\w*', 'child_process', 'Function', 'compile'],
-  ...['__import__', 'subprocess', 'runpy', 'instance_eval', 'class_eval', 'module_eval'],
-];
-const STDIN_SOURCES: readonly string[] = ['/dev/', '/proc/', 'php://'];
+const RUNNERS: readonly string[] = wordList(String.raw`
+  exec\w* eval system popen\w* spawn\w* child_process Function compile
+  __import__ subprocess runpy instance_eval class_eval module_eval
+`);
+const STDIN_SOURCES: readonly string[] = wordList('/dev/ /proc/ php://');
 // Inline code that names one of these can run what it reads, as in `exec(input())` or `require('/dev/stdin')`.
 const RUNS_INPUT = new RegExp([`\\b(?:${RUNNERS.join('|')})\\b`, ...STDIN_SOURCES].join('|'));
 
@@ -43,8 +45,8 @@ const SAFE_CODE: ReadonlyMap<string, RegExp> = new Map([
   ],
   ['ruby', whole(String.raw`(?:puts|print)(?:\s+\$_)?(?:\s+(?:if|unless)\s+/${RUBY_REGEX}/[imx]*)?`)],
 ]);
-const SAFE_MODULES: ReadonlySet<string> = new Set(['json.tool']);
-const STDIN_MODULES: ReadonlySet<string> = new Set(['code']);
+const SAFE_MODULES: ReadonlySet<string> = wordSet('json.tool');
+const STDIN_MODULES: ReadonlySet<string> = wordSet('code');
 
 // awk runs commands only through system(), getline from a command, or print into a pipe.
 function awkKind(text: string): CodeKind {

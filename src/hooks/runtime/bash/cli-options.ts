@@ -1,8 +1,4 @@
-/** The options of a program that take a value: short letters and long names. */
-export interface OptionSpec {
-  readonly short?: string;
-  readonly long?: readonly string[];
-}
+import { type ValueOptions } from '../shell/syntax.js';
 
 /** Arguments split GNU-style. */
 export interface ParsedOptions {
@@ -17,7 +13,7 @@ export interface ParsedOptions {
 function readLongOption(
   arg: string,
   next: string | undefined,
-  spec: OptionSpec,
+  spec: ValueOptions,
   parsed: ParsedOptions,
 ): number {
   const equals = arg.indexOf('=');
@@ -29,7 +25,12 @@ function readLongOption(
   return 1;
 }
 
-function readOption(arg: string, next: string | undefined, spec: OptionSpec, parsed: ParsedOptions): number {
+function readOption(
+  arg: string,
+  next: string | undefined,
+  spec: ValueOptions,
+  parsed: ParsedOptions,
+): number {
   if (arg.startsWith('--')) return readLongOption(arg, next, spec, parsed);
   for (let at = 1; at < arg.length; at += 1) {
     const letter = arg[at] ?? '';
@@ -46,7 +47,7 @@ function readOption(arg: string, next: string | undefined, spec: OptionSpec, par
  * Splits arguments GNU-style into `short` flags, `long` option names, `values`, `operands` and `afterDashes`.
  * `spec` lists the options that take a value.
  */
-export function parseOptions(args: readonly string[], spec: OptionSpec = {}): ParsedOptions {
+export function parseOptions(args: readonly string[], spec: ValueOptions = {}): ParsedOptions {
   const parsed: ParsedOptions = {
     short: new Set(),
     long: new Set(),
@@ -64,6 +65,16 @@ export function parseOptions(args: readonly string[], spec: OptionSpec = {}): Pa
     else parsed.operands.push(arg);
   }
   return parsed;
+}
+
+/** Tells whether `-f` or `--force` is set. */
+export function forces({ short, long }: ParsedOptions): boolean {
+  return short.has('f') || long.has('--force');
+}
+
+/** Every operand, before and after `--`. */
+export function allOperands({ operands, afterDashes }: ParsedOptions): string[] {
+  return [...operands, ...afterDashes];
 }
 
 /** Tells whether a long option was given in full or as an abbreviation at least `shortest` characters long. */

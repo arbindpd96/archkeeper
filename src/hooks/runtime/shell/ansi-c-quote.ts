@@ -1,15 +1,7 @@
-const NAMED_ESCAPES: ReadonlyMap<string, string> = new Map([
-  ['n', '\n'],
-  ['t', '\t'],
-  ['r', '\r'],
-  ['a', '\x07'],
-  ['b', '\b'],
-  ['e', '\x1b'],
-  ['E', '\x1b'],
-  ['f', '\f'],
-  ['v', '\v'],
-]);
-const LITERAL_ESCAPES: ReadonlySet<string> = new Set(['\\', '"', '?']);
+// The letters of the named escapes, and in the same order what each prints.
+const ESCAPE_LETTERS = 'ntrabeEfv';
+const ESCAPED = '\n\t\r\x07\b\x1b\x1b\f\v';
+const LITERAL_ESCAPES: ReadonlySet<string> = new Set('\\"?');
 const NUMERIC_ESCAPE =
   /^(?:x([0-9a-fA-F]{1,2})|u([0-9a-fA-F]{1,4})|U([0-9a-fA-F]{1,8})|([0-7]{1,3})|c([\s\S]))/;
 
@@ -32,7 +24,7 @@ function decodeEscape(tail: string): Decoded {
   const numeric = NUMERIC_ESCAPE.exec(tail);
   if (numeric) return { decoded: decodeNumeric(numeric), length: numeric[0].length };
   const name = tail.slice(0, 1);
-  const decoded = LITERAL_ESCAPES.has(name) ? name : (NAMED_ESCAPES.get(name) ?? `\\${name}`);
+  const decoded = LITERAL_ESCAPES.has(name) ? name : (ESCAPED[ESCAPE_LETTERS.indexOf(name)] ?? `\\${name}`);
   return { decoded, length: 1 };
 }
 

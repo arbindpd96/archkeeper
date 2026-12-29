@@ -1,25 +1,32 @@
-const SHELLS: ReadonlySet<string> = new Set([
-  'sh',
-  'bash',
-  'zsh',
-  'dash',
-  'ksh',
-  'mksh',
-  'pdksh',
-  'oksh',
-  'ash',
-  'yash',
-  'posh',
-  'rbash',
-  'fish',
-  'csh',
-  'tcsh',
-]);
+/** Splits a list of words written as text; the bundler would print an array literal with one word per line. */
+export function wordList(text: string): string[] {
+  return text.trim().split(/\s+/);
+}
+
+/** The words of a list written as text, as a set. */
+export function wordSet(text: string): ReadonlySet<string> {
+  return new Set(wordList(text));
+}
+
+/** The options of a program that take a value: short letters and long names. */
+export interface ValueOptions {
+  readonly short?: string;
+  readonly long?: readonly string[];
+}
+
+/** Builds ValueOptions from the letters and the long names, written as text. */
+export function takes(short: string, long = ''): ValueOptions {
+  return { short, long: wordList(long) };
+}
+
+const SHELLS: ReadonlySet<string> = wordSet(
+  'sh bash zsh dash ksh mksh pdksh oksh ash yash posh rbash fish csh tcsh',
+);
 
 const ASSIGNMENT = /^[A-Za-z_]\w*\+?=/;
 
 /** Shell options that take the next word as their value, shared by the parser and the interpreter reader. */
-export const SHELL_VALUE_OPTIONS: readonly string[] = ['-o', '+o', '-O', '+O', '--rcfile', '--init-file'];
+export const SHELL_VALUE_OPTIONS: readonly string[] = wordList('-o +o -O +O --rcfile --init-file');
 
 /** Raised when a command is malformed or parses differently across shells, so it cannot be judged. */
 export class ShellSyntaxError extends Error {

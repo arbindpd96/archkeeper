@@ -7,16 +7,11 @@ const PIPE_TO_SHELL = deny('Piping a download into a shell is blocked. Download,
 const RUN_DOWNLOADED = deny(
   'Running a file downloaded in the same command is blocked. Download, review, then run.',
 );
-const DOWNLOAD_INTO_CODE = ask(
-  'Downloaded data is piped into inline code that might run it. Confirm with the user.',
-);
+const DOWNLOAD_INTO_CODE = ask('Downloaded data is piped into inline code that might run it.');
 const MAYBE_DOWNLOAD = ask(
-  'A program named by a variable or a function feeds code to an interpreter, and it may download that code. ' +
-    'Confirm with the user.',
+  'A program named by a variable or a function feeds code to an interpreter, and it may download that code.',
 );
-const UNCHECKED_CODE = ask(
-  'A variable or command output supplies the code an interpreter runs. Confirm with the user.',
-);
+const UNCHECKED_CODE = ask('A variable or command output supplies the code an interpreter runs.');
 
 /** How a download can reach an interpreter: its stdin pipe, a variable the line captured it in, or its own words. */
 interface Source {
