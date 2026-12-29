@@ -5,6 +5,7 @@ const RULE_FILE = /^[a-z][a-z0-9-]*\.md$/;
 const FOLDERS = /^(?:(?:\*\*|[\w.-]+)\/)*$/;
 const FILE_NAMES = /^(?:\*\.)?(?:[\w.-]+|[\w.-]*\{[\w.-]+(?:,[\w.-]+)+\})$/;
 const PACKAGE_NAME = /^(?:@[a-z0-9][\w.-]*\/)?[a-z0-9][a-z0-9._-]*$/;
+const PYTHON_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function namesItsFiles(glob: string): boolean {
   const nameStart = glob.lastIndexOf('/') + 1;
@@ -35,10 +36,27 @@ const rule = z.strictObject({
  * them, and nothing else, so a pack cannot name a hook, a command, a permission or a file outside the kit's rules
  * folder. With `packages`, a preset gives the pack only to a project that depends on one of them.
  */
-export const packSchema = z.strictObject({
-  description: oneLine,
-  stack: z.array(z.enum(STACKS)).check(z.minLength(1)),
-  packages: z.optional(z.array(packageName).check(z.minLength(1))),
-  presets: z.array(kebabId),
-  rules: z.array(rule).check(z.minLength(1)),
-});
+export const packSchema = z
+  .strictObject({
+    description: oneLine,
+    stack: z.array(z.enum(STACKS)).check(z.minLength(1)),
+    packages: z.optional(z.array(packageName).check(z.minLength(1))),
+    presets: z.array(kebabId),
+    rules: z.array(rule).check(z.minLength(1)),
+  })
+  .check(
+    z.superRefine(({ stack, packages = [] }, context) => {
+      if (stack.some((name) => name !== 'python')) return;
+      const index = packages.findIndex((name) => !PYTHON_NAME.test(name));
+      if (index === -1) return;
+      const params = { problem: 'is not a Python package name as detection compares it' };
+      const message = 'write it with single hyphens, as django-ninja';
+      context.addIssue({
+        code: 'custom',
+        input: packages[index],
+        path: ['packages', index],
+        message,
+        params,
+      });
+    }),
+  );

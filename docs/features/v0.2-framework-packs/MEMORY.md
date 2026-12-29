@@ -9,10 +9,10 @@ Projects that use React, Next.js, Django or FastAPI get a few rules for it that 
 ## Decisions (never undo without asking)
 
 - 2026-12-29: `pack.json` has one new key, `packages`: a preset gives the pack only to a project that depends on one of them. Why: naming packages rather than a framework from a list in `src` lets a new framework be added with no change in `src`.
-- 2026-12-29: Only what the project needs to run counts: npm `dependencies` and non-optional `peerDependencies`, `[project] dependencies`, Poetry's non-optional `dependencies`, and requirements files. Development groups, extras, npm aliases, lockfiles and requirements compiled by pip-compile or uv do not. Why: a wrong pack misleads Claude, while a missing one costs nothing and can be named.
+- 2026-12-29: Only what the project needs to run counts: npm `dependencies` and non-optional `peerDependencies`, `[project] dependencies`, Poetry's non-optional `dependencies`, and `requirements.txt` or `.in` by exactly that name. Development groups, extras, npm aliases, lockfiles, `requirements-dev.txt` and its like, and requirements that pip-compile, uv or PDM wrote do not. Why: a wrong pack misleads Claude, while a missing one costs nothing and can be named.
 - 2026-12-29: `modules.add` gives a pack without its package being detected; only the language has to match. Why: it is the way out for a monorepo or a development dependency.
 - 2026-12-29: `src/core/direct-dependencies.ts` reads the names apart from `detectStack`. Why: `init --json` prints the whole profile, so a field there would put the user's dependency names in the report and change its format.
-- 2026-12-29: The Next.js rules are for the App Router and load under `app/` and for `actions` files only. Why: most of them are wrong for the Pages Router.
+- 2026-12-29: The Next.js rules are for the App Router and load under `app/` and for `actions`, `proxy` and `middleware` files only. Why: most of them are wrong for the Pages Router.
 - 2026-12-29: The test builds its extra pack from the two blocks in `docs/packs.md`. Why: the guide then cannot go stale.
 
 ## Sources of the rules (read 2026-12-29)
@@ -20,8 +20,7 @@ Projects that use React, Next.js, Django or FastAPI get a few rules for it that 
 React (react.dev):
 
 - State, Effects, stale requests: /learn/you-might-not-need-an-effect
-- Dependencies: /reference/react/useEffect
-- Memoization: /learn/react-compiler/introduction
+- Dependencies: /reference/react/useEffect and /reference/react/useEffectEvent
 
 Next.js, version 16 docs (nextjs.org/docs/app):
 
@@ -45,13 +44,12 @@ FastAPI 0.170 docs (fastapi.tiangolo.com):
 - `async def`: /async/
 - Responses: /tutorial/response-model/
 - Partial updates: /tutorial/body-updates/
-- Route order: /tutorial/path-params/
 - Dependencies with `yield`: /tutorial/dependencies/dependencies-with-yield/
 - Tests: /advanced/testing-dependencies/ and /advanced/testing-lifespan/
 
-The wording on `bulk_update()` was seen only in a summary of its section, not in the page's own text.
+The review of #158 checked every rule against these pages and corrected eight; /topics/security/ was not read again. PDM's export header comes from its source, src/pdm/formats/requirements.py on main, since its docs do not show it.
 
-Left out for size, and because a linter or a deprecation warning already says it: React keys, Django's `timezone.now()`, and FastAPI's `on_event`.
+Left out for size, and because a linter or a deprecation warning already says it: React keys, Django's `timezone.now()`, and FastAPI's `on_event`. The review also dropped React memoization, which matters only with the compiler on, and FastAPI's route order, which agents know.
 
 ## Done
 
@@ -62,7 +60,7 @@ Left out for size, and because a linter or a deprecation warning already says it
 
 ## Next step
 
-An independent review, above all of the rule texts. Then the slot's last commit makes the edits below.
+The same reviewer checks the fixes to #158. Then the slot's last commit makes the edits below.
 
 ## Shared-file edits
 
@@ -75,8 +73,9 @@ An independent review, above all of the rule texts. Then the slot's last commit 
 ## Gotchas / don't try again
 
 - `pip freeze` output has no mark, so a requirements.txt made that way counts every package in it, also one that only a dependency needs.
-- A project that compiles requirements but keeps no `requirements*.in` or `pyproject.toml` at the root gets no pack.
-- An update removes an unedited rule once its package is gone, and also while package.json does not parse; the next update writes it again.
+- A project that compiles requirements but keeps no `requirements.in` or `pyproject.toml` at the root gets no pack.
+- An update removes an unedited rule once its package is gone, and also while package.json or pyproject.toml does not parse, as in a merge conflict; the next good update writes it again. Keeping it is more than a few lines: `directDependencies` has to say which language it could not read, and `isOtherProjectsPack` needs the modules in the lock, passed through `updateSettled` and `settle`. Left for a change of its own.
+- Quiet misses, for which `--modules=+` is the way: Django in `requirements/base.txt` or a Pipfile.
 
 ## Open questions
 

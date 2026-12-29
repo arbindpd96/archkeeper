@@ -35,7 +35,7 @@ Languages go in `packs/languages/`, frameworks in `packs/frameworks/`. The folde
 
 There are no other keys. A pack cannot add a hook, a command or a permission.
 
-**When a package counts.** The kit reads `package.json`, `pyproject.toml` and the requirements files in the project's root as text. It counts what the project needs to run. It does not count development groups, optional extras, lockfiles or compiled requirements, because a package there may only be a tool. When it is unsure, the project gets no pack, and `--modules=+vue-rules` adds it by hand.
+**When a package counts.** The kit reads `package.json`, `pyproject.toml` and `requirements.txt` or `requirements.in` in the project's root as text. It counts what the project needs to run. It does not count development groups, optional extras, lockfiles, compiled requirements or other files such as `requirements-dev.txt`, because a package there may only be a tool. The output of `pip freeze` carries no mark, so every package in it counts. When it is unsure, the project gets no pack, and `--modules=+vue-rules` adds it by hand.
 
 ## 3. Write the rules
 
@@ -60,9 +60,10 @@ Every line costs tokens each time a matching file is opened, so each has to earn
 
 ## 4. Check it
 
-1. Run `npx vitest run test/packs.test.ts test/framework-packs.test.ts -u`. It writes a snapshot of your rules as a project gets them; read it. The first test in `test/packs.test.ts` lists the shipped packs, so add yours there.
-2. Add the two new files to `scripts/package-files.txt`, which lists everything the package ships.
-3. Try it on a project that uses the framework: `npm run build`, then `node dist/cli.mjs init --dry-run --cwd <project>`. The plan should show your rule file.
-4. Run `npx changeset`, choose a minor change, and open a pull request.
+1. Set the repository up as [CONTRIBUTING](../CONTRIBUTING.md) says under "Setup".
+2. Run `npx vitest run test/packs.test.ts test/framework-packs.test.ts -u`. It writes a snapshot of your rules as a project gets them; read it. The first test in `test/packs.test.ts` lists the shipped packs, so add yours there.
+3. Add the two new files to `scripts/package-files.txt`, which lists everything the package ships.
+4. Try it on a project that uses the framework: `npm run build`, then `node dist/cli.mjs init --dry-run --cwd <project>`. The `Modules` line should list your pack, here `vue-rules`.
+5. Run `npx changeset`, choose a minor change, and open a pull request.
 
 Nothing in `src/` changes. `init`, `update`, `uninstall` and `doctor` treat the new rules like the kit's other files.

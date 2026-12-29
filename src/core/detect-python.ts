@@ -16,8 +16,7 @@ type Table = Readonly<Record<string, unknown>>;
 
 /** The manifest of a Python project. */
 export const PYPROJECT = 'pyproject.toml';
-/** The name of a requirements file at the root. */
-export const REQUIREMENTS = /^requirements[\w.-]*\.txt$/i;
+const REQUIREMENTS = /^requirements[\w.-]*\.txt$/i;
 const PYLOCK = /^pylock(?:\.[\w-]+)?\.toml$/;
 const PROJECT_FILES = [PYPROJECT, 'setup.py', 'setup.cfg', 'Pipfile', 'uv.lock', 'poetry.lock'];
 /** A tool and the config file names that give it away besides its `[tool.<name>]` table. */
