@@ -16,8 +16,8 @@ export type NotCheckedReason =
   | 'too-deep'
   | 'path-too-long';
 
-/** A place that was not checked. `file` is the folder's own text, not escaped yet, and `.` for the folder itself. */
-export interface NotChecked {
+/** A place the reader passed over. `file` is the folder's own text, not escaped yet, and `.` for the folder itself. */
+export interface SkippedPlace {
   readonly file: string;
   readonly reason: NotCheckedReason;
 }
@@ -44,10 +44,12 @@ export interface InspectView {
   readonly read: (file: string) => InspectRead;
   /** What a path names, through links, without opening it: for a file that is only named. `unchecked` is recorded. */
   readonly kindOf: (path: string) => 'file' | 'folder' | 'absent' | 'unchecked';
+  /** Whether a path is a regular file and no part of it a link, which `read` would follow. */
+  readonly isPlainFile: (file: string) => boolean;
   /** What lies below a configuration folder, through links, at any depth or `directly`; nothing where that is none. */
   readonly below: (folder: string, directly?: boolean) => InspectBelow;
   /** What the walk and every call so far left unchecked, by path. Ask for it last. */
-  readonly notChecked: () => readonly NotChecked[];
+  readonly notChecked: () => readonly SkippedPlace[];
 }
 
 /** Says in the kit's own words, with nothing from the folder, why a place was not checked. */

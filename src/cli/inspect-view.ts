@@ -1,6 +1,7 @@
 import { lstatSync } from 'node:fs';
+import path from 'node:path';
 import { INSPECT_LIMITS, type InspectLimits } from '../core/inspect/limits.js';
-import type { InspectRead, InspectView, NotChecked, NotCheckedReason } from '../core/inspect/view.js';
+import type { InspectRead, InspectView, NotCheckedReason, SkippedPlace } from '../core/inspect/view.js';
 import { compareText } from '../core/text.js';
 import { isInside, realOrUndefined } from '../hooks/runtime/project.js';
 import { stillAt } from './doctor-view.js';
@@ -45,7 +46,7 @@ function cappedReader({ root, limits }: WalkContext): (found: string) => FileTex
  * The walk is done once, here.
  */
 export function inspectView(root: string, limits: InspectLimits = INSPECT_LIMITS): InspectView {
-  const unchecked = new Map<string, NotChecked>();
+  const unchecked = new Map<string, SkippedPlace>();
   const skip = (file: string, reason: NotCheckedReason): void => {
     unchecked.set(`${reason} ${file}`, { file, reason });
   };
@@ -70,6 +71,10 @@ export function inspectView(root: string, limits: InspectLimits = INSPECT_LIMITS
       if (found.kind === 'missing') return 'absent';
       if (skipped(context, file, found)) return 'unchecked';
       return found.kind === 'folder' ? 'folder' : 'file';
+    },
+    isPlainFile: (file) => {
+      const found = context.locate(file);
+      return found.kind === 'file' && found.real === path.join(root, file);
     },
     below: (folder, directly) => entriesBelow(context, folder, budget, directly),
     notChecked: () =>

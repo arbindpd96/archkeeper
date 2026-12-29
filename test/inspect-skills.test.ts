@@ -151,6 +151,7 @@ describe('a skill file whose name has other letters', () => {
       folders: [''],
       read: () => ({ kind: 'absent' }),
       kindOf: () => 'absent',
+      isPlainFile: () => false,
       below: (folder) =>
         folder === '.claude/skills'
           ? { files: [`${folder}/a/skill.md`, `${folder}/a/notes.md`], folders: [`${folder}/a`] }

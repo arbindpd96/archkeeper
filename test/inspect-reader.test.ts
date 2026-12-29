@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { inspectView } from '../src/cli/inspect-view.js';
 import { INSPECT_LIMITS, type InspectLimits } from '../src/core/inspect/limits.js';
-import { type NotChecked, notCheckedProblem } from '../src/core/inspect/view.js';
+import { notCheckedProblem, type SkippedPlace } from '../src/core/inspect/view.js';
 import { canSymlink, realTemp, writeFiles } from './helpers.js';
 
 vi.mock('node:fs', async (importOriginal) => {
@@ -31,7 +31,7 @@ function link(root: string, file: string, target: string): void {
   fs.symlinkSync(target, absolute, isFolder?.isDirectory() === true ? 'dir' : 'file');
 }
 
-function notCheckedAt(root: string, limits: Partial<InspectLimits> = {}): readonly NotChecked[] {
+function notCheckedAt(root: string, limits: Partial<InspectLimits> = {}): readonly SkippedPlace[] {
   return inspectView(root, lowered(limits)).notChecked();
 }
 
