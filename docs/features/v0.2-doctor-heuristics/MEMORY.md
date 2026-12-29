@@ -23,7 +23,7 @@ Left out, of those the roadmap lists:
 
 - Wording tied to a phase ("currently", "for now"): most uses are fine, and no pattern tells them apart.
 - Contradicting instructions: needs a reader. Claude Code's own `/doctor prompt-audit` does it.
-- Instructions in HTML comments: Claude never gets them, and the docs recommend such comments for notes to maintainers.
+- Instructions in HTML comments: Claude Code strips block comments before loading a file, and the docs recommend them for notes to maintainers.
 - Memory files with no security rules: it would nag every small project, and MEM-36 covers the rules that matter.
 
 ## Decisions (never undo without asking)
@@ -35,16 +35,39 @@ Left out, of those the roadmap lists:
 
 ## Done
 
-- [ ] The six checks, their tests, the speed test, the changeset.
+- [x] The six checks in `src/core/doctor/heuristics/`, wired into `auditFindings`, their tests, the speed test and the changeset.
+- [x] Tried read-only as text. This repository's CLAUDE.md, AGENTS.md and rules give nothing. 50 of its documents, put in the rules folder of a temp project, give one note: MEM-36, on a real "Never run `rm -rf`".
+- [x] With nearly all limits taken out at once, on a throwaway branch, 27 of the 63 tests failed.
+- [x] Size: the tarball went from 245.0 to 248.4 kB, of 6 kB allowed for this package.
 
 ## Next step
 
-Build the checks in `src/core/doctor/heuristics/`, one commit each step, then open the draft PR against `feat/v0.2-doctor-audit`.
+Read the CI of the draft PR, then an independent review. After #139 is on `main`: point the PR at `main`, merge `main`, make the shared-file edits below in one last commit and run the full check. Then DOC-3, the health score.
 
 ## Shared-file edits
 
-For the merge slot's last commit, see the end of the work.
+For the merge slot's last commit:
+
+- `docs/architecture.md`, a row for each file in `src/core/doctor/heuristics/`:
+  - `heuristics.ts`: `heuristicDrafts(context, today)`: MEM-32 to MEM-37, notes on what the memory files say.
+  - `tree-heuristic.ts`: MEM-32, an entry of a hand-drawn file tree that is not there.
+  - `wording-heuristics.ts`: MEM-33, MEM-36 and MEM-37, a term that has ended, a rule nothing enforces and a platitude.
+  - `check-command-heuristic.ts`: MEM-34, scripts that check a change and that no memory file names.
+  - `repeat-heuristic.ts`: MEM-35, long lines that two loaded files share.
+  - `plain-lines.ts`: `plainLines(context, path)`: the lines outside frontmatter, code and comments.
+- `docs/architecture.md`, the row of `audit-checks.ts`: `auditFindings(view, root, today)` gives the heuristics too.
+- `docs/decisions.md`: the content heuristics are always notes, so that `--strict` never fails on one; four of the roadmap's are left out, with the reasons above.
+- `docs/ROADMAP.md`, for the manager: tick "doctor content heuristics", and move its left-out items out of the milestone.
+
+## Gotchas / don't try again
+
+- The Markdown reader refuses a text of more than about 250 to 500 kB (`MAX_WORK` in `bounded-lexer.ts`), and the heuristics then look at none of it. A speed test through `auditAt` on 1 MB therefore passes without running one pattern. `test/doctor-heuristics-speed.test.ts` hands them the text directly, and plants a finding after it to show that they read to the end.
+- Limits: English only. A term counts only after "until", "till", "expires", "due" or "deadline". MEM-36 does not see a rule enforced in the user's own settings.
 
 ## Open questions
 
-For the owner: the IDs MEM-32 to MEM-37 (launch plan, owner item 11), and whether an installed project should get them too.
+For the owner, each built as recommended:
+
+- The IDs MEM-32 to MEM-37 (launch plan, owner item 11). Recommended: as in the table.
+- Are the four heuristics left out dropped for good? Recommended: yes; a pattern cannot judge them.
+- Should an installed project get these notes too? Recommended: yes, together with MEM-20 to MEM-31, as #139 asks.
