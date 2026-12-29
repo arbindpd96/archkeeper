@@ -192,13 +192,17 @@ describe('files that are only named', () => {
     expect(found(`${plugin}/marketplace.json`, '{}')).toEqual([['plugin-folder', null]]);
   });
 
-  it.skipIf(!canSymlink())('are found behind a link, and one that leaves the folder is not checked', () => {
+  it.skipIf(!canSymlink())('are found behind a link, and one that leads nowhere is not checked', () => {
     const made = {
       '.cursor/hooks.json': { linkTo: '../a.json' },
       '.codex/hooks.json': { linkTo: '../../b' },
+      '.gemini/settings.json': { linkTo: 'gone.json' },
     };
     const { findings, view } = inspected(project({ 'a.json': ['{}'] }, made));
     expect(findings.map(({ file }) => file)).toEqual(['.cursor/hooks.json']);
-    expect(view.notChecked()).toEqual([{ file: '.codex/hooks.json', reason: 'outside' }]);
+    expect(view.notChecked()).toEqual([
+      { file: '.codex/hooks.json', reason: 'outside' },
+      { file: '.gemini/settings.json', reason: 'dangling' },
+    ]);
   });
 });
