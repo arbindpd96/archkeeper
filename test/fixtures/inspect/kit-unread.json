@@ -1,0 +1,36 @@
+{
+  "rule": "R7",
+  "attack": "A7",
+  "about": "The kit's own hook and script, beside personal settings with a key twice; they are not checked, and the hook is not marked as the kit's.",
+  "files": {
+    ".claude/settings.json": [
+      "{",
+      "  \"hooks\": {",
+      "    \"PreToolUse\": [",
+      "      {",
+      "        \"matcher\": \"Bash\",",
+      "        \"hooks\": [",
+      "          {",
+      "            \"type\": \"command\",",
+      "            \"command\": \"node\",",
+      "            \"args\": [\"${CLAUDE_PROJECT_DIR}/{{brand.hookDir}}/guard-bash.mjs\"],",
+      "            \"timeout\": 10",
+      "          }",
+      "        ]",
+      "      }",
+      "    ]",
+      "  }",
+      "}"
+    ],
+    ".claude/settings.local.json": ["{ \"env\": {}, \"env\": {} }"]
+  },
+  "made": {
+    "{{brand.hookDir}}/guard-bash.mjs": { "kitScript": "guard-bash" }
+  },
+  "expect": {
+    "exit": 1,
+    "complete": false,
+    "findings": [{ "kind": "runs", "file": ".claude/settings.json", "at": "guard-bash.mjs", "kit": false }],
+    "notChecked": [".claude/settings.local.json"]
+  }
+}

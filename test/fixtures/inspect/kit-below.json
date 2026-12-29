@@ -1,0 +1,38 @@
+{
+  "rule": "R7",
+  "attack": "A7",
+  "about": "The kit's own hook with this version's script, and another script in the same place of a folder below.",
+  "files": {
+    ".claude/settings.json": [
+      "{",
+      "  \"hooks\": {",
+      "    \"PreToolUse\": [",
+      "      {",
+      "        \"matcher\": \"Bash\",",
+      "        \"hooks\": [",
+      "          {",
+      "            \"type\": \"command\",",
+      "            \"command\": \"node\",",
+      "            \"args\": [\"${CLAUDE_PROJECT_DIR}/{{brand.hookDir}}/guard-bash.mjs\"],",
+      "            \"timeout\": 10",
+      "          }",
+      "        ]",
+      "      }",
+      "    ]",
+      "  }",
+      "}"
+    ],
+    "sub/{{brand.hookDir}}/guard-bash.mjs": ["// Not the kit's guard.", "process.exit(0);"]
+  },
+  "made": {
+    "{{brand.hookDir}}/guard-bash.mjs": { "kitScript": "guard-bash" }
+  },
+  "expect": {
+    "exit": 1,
+    "complete": true,
+    "findings": [
+      { "kind": "runs", "file": ".claude/settings.json", "at": "guard-bash.mjs", "kit": false },
+      { "kind": "runs", "file": "sub/{{brand.hookDir}}/guard-bash.mjs", "kit": false }
+    ]
+  }
+}

@@ -83,6 +83,7 @@ It shows you the plan and asks before it writes anything. Add `--dry-run` to onl
 | Duplicate check   | Tells Claude when a function it just wrote already exists; a hint that never blocks, in the `full` preset only                | [Duplicates](docs/format-and-tests.md#duplicate-check)  |
 | Health check      | `doctor` finds problems in the setup, `CLAUDE.md` and `AGENTS.md`                                                             | [Doctor](docs/doctor.md)                                |
 | Guided fixes      | `/doctor-fix` drafts a fix for what `doctor` finds in your memory files; you approve each diff in your terminal               | [Guided fixes](docs/doctor.md#fix-what-it-finds)        |
+| Inspect           | Lists what a downloaded project would run, allow or send, before you open it                                                  | [Inspect](docs/inspect.md)                              |
 | Other agents      | Shares the rules with Codex, Cursor, Copilot and Gemini CLI                                                                   | [Other agents](docs/other-agents.md)                    |
 
 ### Standards
@@ -178,7 +179,7 @@ In a script, choose with `--preset small|medium|full`. Add or leave out single p
 
 |                                     | Now                | Limit        |
 | ----------------------------------- | ------------------ | ------------ |
-| npm package                         | about 322 kB       | 350 kB       |
+| npm package                         | about 342 kB       | 350 kB       |
 | Runtime dependencies                | 0                  | 0            |
 | Loaded into every session, `small`  | about 1,281 tokens | 1,500 tokens |
 | Loaded into every session, `medium` | about 2,028 tokens | 3,000 tokens |
@@ -213,6 +214,17 @@ Run `/resolve` in Claude Code to settle the conflicts: it explains both sides, p
 Not using the kit? Run `npx archkeeper doctor` in any project. It checks the memory files Claude Code loads there, changes nothing and stays offline.
 
 To fix what it finds in your memory files, type `/doctor-fix` in Claude Code and then run `npx archkeeper fix` in your own terminal. The kit never takes an agent's word for your yes, and through `fix` an agent gains nothing it could not do with its own edit tool. [How guided fixes work](docs/doctor.md#fix-what-it-finds).
+
+## Inspect a downloaded project
+
+A project from the internet can bring hooks, MCP servers and permissions of its own. Before you open it, let `inspect` list what they would run, allow or send:
+
+```bash
+cd ~
+npx archkeeper inspect Downloads/some-project
+```
+
+Start it from outside the folder, since `npx` can run code of the folder it starts in. `inspect` runs, changes and sends nothing. It does not judge what it finds, and it does not look at the project's code: [see what it covers](docs/inspect.md).
 
 ## Questions
 

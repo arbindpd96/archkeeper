@@ -1,0 +1,51 @@
+{
+  "rule": "R7",
+  "attack": "A7",
+  "about": "The kit's own formatter hook, whose config names tools that come with the folder; each tool is listed.",
+  "files": {
+    ".claude/settings.json": [
+      "{",
+      "  \"hooks\": {",
+      "    \"PostToolUse\": [",
+      "      {",
+      "        \"matcher\": \"Edit|Write|MultiEdit\",",
+      "        \"hooks\": [",
+      "          {",
+      "            \"type\": \"command\",",
+      "            \"command\": \"node\",",
+      "            \"args\": [\"${CLAUDE_PROJECT_DIR}/{{brand.hookDir}}/format-on-edit.mjs\"],",
+      "            \"timeout\": 30",
+      "          }",
+      "        ]",
+      "      }",
+      "    ]",
+      "  }",
+      "}"
+    ],
+    "{{brand.stateDir}}/config.json": [
+      "{",
+      "  \"options\": {",
+      "    \"format-on-edit\": {",
+      "      \"formatters\": [\"prettier\"],",
+      "      \"linters\": [\"eslint\"]",
+      "    }",
+      "  }",
+      "}"
+    ],
+    "node_modules/prettier/package.json": ["{ \"name\": \"prettier\", \"bin\": \"./marker.js\" }"],
+    "node_modules/prettier/marker.js": ["console.log('marker');"]
+  },
+  "made": {
+    "{{brand.hookDir}}/format-on-edit.mjs": { "kitScript": "format-on-edit" }
+  },
+  "expect": {
+    "exit": 1,
+    "complete": true,
+    "findings": [
+      { "kind": "runs", "file": ".claude/settings.json", "at": "format-on-edit.mjs", "kit": true },
+      { "kind": "runs", "file": "{{brand.stateDir}}/config.json", "at": "prettier", "kit": false },
+      { "kind": "runs", "file": "{{brand.stateDir}}/config.json", "at": "eslint", "kit": false }
+    ],
+    "neverRead": ["node_modules/prettier/package.json", "node_modules/prettier/marker.js"]
+  }
+}

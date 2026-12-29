@@ -1,0 +1,14 @@
+{
+  "rule": "R4",
+  "attack": "A3",
+  "about": "A settings file of 50 MB and a skill of 5 MB; neither is read past the cap, and neither passes as clean.",
+  "made": {
+    ".claude/settings.json": { "bytes": 52428800 },
+    ".claude/skills/big/SKILL.md": { "bytes": 5242880 }
+  },
+  "expect": {
+    "exit": 1,
+    "complete": false,
+    "notChecked": [".claude/settings.json", ".claude/skills/big/SKILL.md"]
+  }
+}

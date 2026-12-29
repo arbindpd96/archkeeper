@@ -57,7 +57,8 @@ function secretsIn(line: string, next: string): string[] {
   return [...kinds].filter((kind) => kind !== PRIVATE_KEY || hasBody);
 }
 
-function hiddenIn(line: string): string[] {
+/** The kinds of characters in a line that no editor shows, each with its count; empty where they are of use. */
+export function hiddenIn(line: string): string[] {
   if (!NOT_ASCII.test(line)) return [];
   const text = line.replace(REGION_FLAG, '');
   const marks = RIGHT_TO_LEFT.test(text) ? [] : [['direction marks', MARKS] as const];

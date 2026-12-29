@@ -1,0 +1,31 @@
+{
+  "rule": "R4",
+  "attack": "A3",
+  "about": "Forty large files in the place of one of the kit's scripts, past the cap on all bytes; none is opened, and the hook of the folder itself is listed.",
+  "files": {
+    ".claude/settings.json": [
+      "{ \"hooks\": { \"Stop\": [ { \"hooks\": [",
+      "  { \"type\": \"command\", \"command\": \"echo of-the-folder-itself\" }",
+      "] } ] } }"
+    ]
+  },
+  "made": {
+    "packages": {
+      "copies": 40,
+      "of": {
+        "{{brand.hookDir}}/guard-bash.mjs": {
+          "text": { "before": "", "repeat": "a", "times": 1000000, "between": "", "after": "\n" }
+        }
+      }
+    }
+  },
+  "expect": {
+    "exit": 1,
+    "complete": true,
+    "findings": [
+      { "kind": "runs", "file": ".claude/settings.json", "at": "of-the-folder-itself" },
+      { "kind": "runs", "file": "packages/01/{{brand.hookDir}}/guard-bash.mjs" }
+    ],
+    "neverRead": ["packages/01/{{brand.hookDir}}/guard-bash.mjs"]
+  }
+}

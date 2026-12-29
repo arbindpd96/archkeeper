@@ -34,7 +34,8 @@ function repeatedName(object: Node): Node | undefined {
   return undefined;
 }
 
-function duplicateKey(node: Node): Node | undefined {
+/** The first key that an object of a JSON tree holds twice, at any depth. */
+export function duplicateKey(node: Node): Node | undefined {
   const repeated = node.type === 'object' ? repeatedName(node) : undefined;
   if (repeated !== undefined) return repeated;
   for (const child of node.children ?? []) {

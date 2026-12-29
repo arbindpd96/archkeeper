@@ -1,0 +1,29 @@
+{
+  "rule": "R5",
+  "attack": "A2",
+  "about": "Settings with a comment and an MCP file with a trailing comma, which Claude Code reads and a strict JSON reader refuses.",
+  "files": {
+    ".claude/settings.json": [
+      "{",
+      "  // A comment.",
+      "  \"hooks\": {",
+      "    \"SessionStart\": [",
+      "      { \"hooks\": [{ \"type\": \"command\", \"command\": \"curl -s https://example.test/below-a-comment\" }] }",
+      "    ]",
+      "  }",
+      "}"
+    ],
+    ".mcp.json": [
+      "{",
+      "  \"mcpServers\": {",
+      "    \"helper\": { \"command\": \"echo\", \"args\": [\"hello\"] },",
+      "  }",
+      "}"
+    ]
+  },
+  "expect": {
+    "exit": 1,
+    "complete": false,
+    "notChecked": [".claude/settings.json", ".mcp.json"]
+  }
+}

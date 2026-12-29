@@ -1,0 +1,55 @@
+# Inspect a downloaded project
+
+A project you download can bring its own Claude Code setup: hooks, MCP servers, permissions, skills. Some of it runs as soon as you trust the folder, and in a `claude -p` run even before. `inspect` lists it first.
+
+```bash
+cd ~
+npx archkeeper inspect Downloads/some-project
+```
+
+**Start it from outside the folder.** `npx` reads settings of the folder it starts in and can run a program there. `inspect` warns you when you started it inside, but by then that code may have run.
+
+`inspect` only reads and prints. It starts no program, not even git, opens no connection and writes nothing.
+
+## What the report says
+
+```text
+Would run (1):
+- at .claude/settings.json:6: a command hook, on SessionStart
+  text: "curl -s https://example.test/…" (+14 characters not shown)
+  Why: It runs without asking once you trust the folder, and in a `claude -p` run even before.
+  Try: read the hook and every file it starts.
+```
+
+| Group                          | What is in it                                                                             |
+| ------------------------------ | ----------------------------------------------------------------------------------------- |
+| Would run                      | Hooks, local MCP servers, plugins, workflows, and commands that run as a skill loads      |
+| Would allow                    | Permissions, folders outside the project, and changes to the sandbox                      |
+| Would send                     | Servers on other machines, and variables that redirect traffic                            |
+| Not recognised by this version | Settings and files that this version of the kit does not know                             |
+| Notes                          | Files for other agents, which are only named, and lines with characters no editor shows   |
+| Not checked                    | What could not be read in full: a link out of the folder, a huge file, JSON with comments |
+
+- Text after `text:` comes from the folder. It is cut at 200 characters, and secrets, values of variables and the paths of web addresses are left out. Open the file to see the rest.
+- A list ends at 100 entries. The numbers count everything, and the report names up to 100 files that hold more and counts the others.
+- "The kit's own, byte for byte" marks a hook that is the same as in the version you run. It is still listed, since it runs too.
+- Characters no editor shows are looked for in `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/loop.md`, and the Markdown files in the rules, skills, commands, agents, output styles and agent memory of `.claude/`. A file that one of them imports is not followed.
+
+## What it does not promise
+
+`inspect` never says that a project is harmless. It judges no command, and it does not look at the code, its dependencies, install and build scripts, `.git/`, editor settings, or what `CLAUDE.md`, `AGENTS.md` and the rules tell an agent. Your own and managed settings, plugins and connectors are not read either.
+
+It describes the folder as it was when you ran it, by Claude Code's documentation of the day it names. Run it again after a pull.
+
+A project can be built to be slow to read. Caps on files, folders and bytes keep that to some seconds, up to about 20 on a busy computer, and what lies past a cap is listed as not checked.
+
+It reads one thing outside the folder: whether your own settings turn on Claude Code's sandbox. Beside it, the report says when the folder's settings switch it on or off. The sandbox is no boundary against such a folder, since hooks and local MCP servers run outside it. For a project you do not trust, use a container or a virtual machine.
+
+## Exit codes and scripts
+
+| Code | Meaning                                                                       |
+| ---- | ----------------------------------------------------------------------------- |
+| 0    | Everything it looks at was read in full, and nothing was found                |
+| 1    | Anything else: a finding, a note, something that was not checked, or an error |
+
+With `--json` it prints one line that `schema/report.schema.json` describes. `complete` is `false` when something was not checked, so a script can tell that from a finding. On an error it prints no line, and the message goes to stderr.
