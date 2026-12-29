@@ -72,6 +72,14 @@ describe('what skills, agents, commands and other agents would do (ADR-0020, R6)
     ]);
   });
 
+  it('names the keys it saw in frontmatter it does not read, and still lists the commands', () => {
+    const lines = ['---', 'description: {a: 1}', 'hooks:', '  Stop: x', '---', '', 'Now !`echo a`.'];
+    const { findings, notChecked } = inspected(project({ [SKILL]: lines }));
+    expect(findings.map(({ kind, line, text }) => [kind, line, text])).toEqual([['runs', 7, 'echo a']]);
+    expect(notChecked).toMatchObject([{ file: SKILL, line: 2 }]);
+    expect(notChecked[0]?.problem).toContain('Seen there, not read: hooks.');
+  });
+
   it('finds nothing in a project without configuration', () => {
     expect(inspected(recipe('nothing-found'))).toMatchObject({ findings: [], complete: true });
   });
