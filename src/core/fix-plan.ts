@@ -202,9 +202,21 @@ function hiddenProblem({ old, new: added }: Draft): string | undefined {
   return `adds a character that nobody can see (U+${code})`;
 }
 
+// The kit keeps a draft's `old` on disk. Whole lines count, since an `old` that cuts a secret in half holds that half.
+function secretTouched(text: string, { start, end }: Placed): string | undefined {
+  const from = text.slice(0, start).lastIndexOf('\n') + 1;
+  const to = text.indexOf('\n', Math.max(start, end - 1));
+  return findSecret(text.slice(from, to === -1 ? text.length : to))?.name;
+}
+
 // A secret may also come together from the new text and what stands beside it on the line. The mark that lets a test
 // fixture hold one counts for nothing here: an agent could write it.
-function secretProblem(text: string, { after }: Placed, { new: added }: Draft): string | undefined {
+function secretProblem(text: string, placed: Placed, { new: added }: Draft): string | undefined {
+  const touched = secretTouched(text, placed);
+  if (touched !== undefined) {
+    return `changes a line with a likely secret (${touched}), so a person has to take that out by hand first`;
+  }
+  const { after } = placed;
   const before = new Set(text.split('\n'));
   const joined = after.split('\n').flatMap((line) => (before.has(line) ? [] : secretKinds(line)));
   const kind = findSecret(added)?.name ?? joined[0];

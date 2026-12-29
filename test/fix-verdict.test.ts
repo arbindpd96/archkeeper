@@ -32,6 +32,15 @@ describe('a finding that only a person can answer', () => {
     expect(waiting(dir)).toEqual([]);
     expect(Object.keys(treeAt(dir)).sort()).toEqual([`${LOCAL}/.gitignore`, 'CLAUDE.md'].sort());
   });
+
+  it('keeps nothing of a draft for another finding whose lines hold a secret', () => {
+    const line = `Use ${secret}, see @./gone.md`;
+    const dir = realTemp({ 'CLAUDE.md': `# Project\n\n${line}\n` });
+    const ran = proposed(dir, [{ file: 'CLAUDE.md', finding: 'MEM-01', old: line, new: 'Gone.' }]);
+    expect(verdicts(ran)[0]).toContain('changes a line with a likely secret (npm token)');
+    expect(ran.stdout).not.toContain(secret);
+    expect(Object.keys(treeAt(dir)).sort()).toEqual([`${LOCAL}/.gitignore`, 'CLAUDE.md'].sort());
+  });
 });
 
 describe('a finding for lines that stand far apart', () => {
