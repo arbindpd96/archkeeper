@@ -2,7 +2,13 @@ import * as z from 'zod/mini';
 import { SEVERITIES } from './doctor/finding.js';
 import { PLAN_GROUPS } from './plan-summary.js';
 import { OP_KINDS } from './plan-types.js';
+import { REPORT_VERSION } from './report-version.js';
 import { described, STACKS } from './schema-parts.js';
+
+const reportVersion = described(
+  z.literal(REPORT_VERSION),
+  'The format of the --json reports. It goes up in a release that changes any of them, the one init prints included.',
+);
 
 const op = z.strictObject({
   kind: z.enum(OP_KINDS),
@@ -33,6 +39,7 @@ const exitCode = described(
 );
 
 const update = z.strictObject({
+  reportVersion,
   command: z.literal('update'),
   root: z.string(),
   dryRun: z.boolean(),
@@ -62,6 +69,7 @@ const update = z.strictObject({
 });
 
 const uninstall = z.strictObject({
+  reportVersion,
   command: z.literal('uninstall'),
   root: z.string(),
   dryRun: z.boolean(),
@@ -93,6 +101,7 @@ const finding = z.strictObject({
 });
 
 const doctor = z.strictObject({
+  reportVersion,
   command: z.literal('doctor'),
   root: z.string(),
   strict: z.boolean(),
