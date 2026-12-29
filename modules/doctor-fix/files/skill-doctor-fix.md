@@ -19,7 +19,14 @@ Never edit a memory file. Never run `npx {{brand.npmName}} fix` or `npx {{brand.
    ```json
    {
      "draftVersion": 1,
-     "drafts": [{ "file": "AGENTS.md", "finding": "MEM-01", "old": "...", "new": "..." }]
+     "drafts": [
+       {
+         "file": "AGENTS.md",
+         "finding": "MEM-01",
+         "old": "...",
+         "new": "..."
+       }
+     ]
    }
    ```
 

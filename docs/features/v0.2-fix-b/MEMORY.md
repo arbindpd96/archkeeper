@@ -42,7 +42,8 @@ Slice G is written, with the registry, the shared files and the note in ADR-0019
 - A file whose imports the kit cannot tell, such as one past the lexer's limits, takes no draft at all.
 - `PROPOSAL_BYTES` is only the number: whoever reads the file has to enforce it.
 - `judgedDraft` judges a draft alone on the file as it is on disk. `fix` also has to call `draftProblem` on the text that the earlier yeses left, and compare `baseHash`.
-- A stored draft is dated by its name. `storeDrafts` gives each the next millisecond, since names made in one millisecond sort at random.
+- A stored draft is dated by its name. `storeDrafts` gives each the next millisecond, since names made in one millisecond sort at random. A run therefore starts after the newest draft that waits: on CI's fast Linux machines, a run right after one of 99 drafts sorted into its middle (#181). A name more than a second ahead is not followed, since `madeHere` refuses names over a minute off.
+- The JSON in the skill keeps one key per line: Prettier folds a shorter form at 80 columns and joins it at 110.
 
 ## Shared-file edits
 
