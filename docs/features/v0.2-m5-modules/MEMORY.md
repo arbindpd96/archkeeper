@@ -25,6 +25,7 @@ A user turns one part of the setup on or off by its name, without running `init`
 
 - `src/cli/modules.ts`, the `modules` report in the schema, the registry entry, the tape and its test.
 - Table tests over 7 modules and 3 presets, for `enable` and for `disable`, each with a second run that changes nothing.
+- Size: the tarball grows by 1.1 kB (246.1 to 247.2 kB), of 1.6 allowed.
 
 ## Next step
 
