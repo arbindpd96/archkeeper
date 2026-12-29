@@ -4,7 +4,6 @@ import { configPath } from '../core/config.js';
 import { auditFindings } from '../core/doctor/audit/audit-checks.js';
 import { doctorExitCode } from '../core/doctor/finding.js';
 import { shown } from '../core/doctor/fix-text.js';
-import { memoryFindings } from '../core/doctor/memory-checks.js';
 import { memoryScore, type MemoryScore, SCORE_VERSION, scoreBadge } from '../core/doctor/score.js';
 import { UsageError } from '../core/errors.js';
 import { lockFilePath } from '../core/lock.js';
@@ -104,9 +103,13 @@ function modeFor({ context: { brand, home } }: Session, rootReal: string): Check
   });
 }
 
+function todayInUtc(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 function audited(home: string, rootReal: string): InstallReport {
-  const today = new Date().toISOString().slice(0, 10);
-  return { findings: auditFindings(doctorView(rootReal, home), rootReal, today), lock: undefined };
+  const findings = auditFindings(doctorView(rootReal, home), { root: rootReal, today: todayInUtc() });
+  return { findings, lock: undefined };
 }
 
 function installChecked(session: Session, root: string, rootReal: string): InstallReport {
@@ -114,7 +117,8 @@ function installChecked(session: Session, root: string, rootReal: string): Insta
   const view = doctorView(rootReal, context.home);
   const programs = context.programsFor(rootReal);
   const { findings, lock } = doctorInstall(session, { root, rootReal, view, programs });
-  return { findings: [...findings, ...memoryFindings(view, lock)], lock };
+  const inMemory = auditFindings(view, { root: rootReal, today: todayInUtc(), install: { lock } });
+  return { findings: [...findings, ...inMemory], lock };
 }
 
 function refuseBadgeWithJson(): never {

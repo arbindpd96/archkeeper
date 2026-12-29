@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BRAND } from '../src/core/brand.js';
 import { audited, auditIn } from './doctor-audit-helpers.js';
 
 describe('MEM-33, a term that has ended', () => {
@@ -135,6 +136,25 @@ describe('MEM-37, a line that is only a platitude', () => {
     '## Vague rules\n\n- Write clean code.',
   ])('says nothing of %s', (text) => {
     expect(audited({ 'CLAUDE.md': `${text}\n` })).toEqual([]);
+  });
+
+  describe('beside a kit block', () => {
+    const block = (body: string): string =>
+      `<!-- ${BRAND.markerPrefix}:begin x -->\n${body}\n<!-- ${BRAND.markerPrefix}:end x -->`;
+    const rows = (text: string): string[] => audited({ 'CLAUDE.md': `${text}\n` });
+
+    it('neither goes on in the block nor stands under its last words', () => {
+      expect(rows(`Write clean code.\n\n${block('- Use tabs.')}`)).toEqual(['MEM-37 info CLAUDE.md:1']);
+      expect(rows(`${block('Never use tabs. Examples:')}\n\n- Write clean code.`)).toEqual([
+        'MEM-37 info CLAUDE.md:5',
+      ]);
+    });
+
+    it('still goes on in the user’s own text before the block', () => {
+      const text = 'Write clean code.\n\n```sh\nnpm run lint\n```';
+      expect(rows(`${text}\n\n${block('Use tabs.')}`)).toEqual([]);
+      expect(rows(`Write clean code.\n\n- Use tabs.\n\n${block('Use tabs.')}`)).toEqual([]);
+    });
   });
 
   it('gives one note for a file, with the number of the other lines', () => {

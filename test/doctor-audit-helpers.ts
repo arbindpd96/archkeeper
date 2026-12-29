@@ -12,7 +12,7 @@ const TODAY = '2026-12-29';
 /** What the audit finds in a project folder, with an empty home folder elsewhere, but for the estimate of MEM-13. */
 export function auditAt(dir: string, view?: MemoryView): DoctorFinding[] {
   const real = realpathSync.native(dir);
-  return withoutEstimate(auditFindings(view ?? doctorView(real, realTemp()), real, TODAY));
+  return withoutEstimate(auditFindings(view ?? doctorView(real, realTemp()), { root: real, today: TODAY }));
 }
 
 /** What the audit finds in a temp folder with these files. */

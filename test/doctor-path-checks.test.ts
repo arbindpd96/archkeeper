@@ -2,8 +2,7 @@ import { chmodSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { doctorView } from '../src/cli/doctor-view.js';
-import { memoryFindings } from '../src/core/doctor/memory-checks.js';
-import { findingsAt, findingsIn, line, seen } from './doctor-projects.js';
+import { memoryFindings, findingsAt, findingsIn, line, seen } from './doctor-projects.js';
 import { canSymlink, git, realTemp, tempRepo } from './helpers.js';
 
 const TREE = { 'docs/guides/setup.md': '', 'src/lib/utils.ts': '', 'src/cli.ts': '', 'my docs/a b.md': '' };

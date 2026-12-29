@@ -1,9 +1,9 @@
-import { appendFileSync, renameSync, symlinkSync } from 'node:fs';
+import { renameSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import { calmPrograms, installed, reportOf, serious, treeOf } from './doctor-install-helpers.js';
-import { canSymlink, fixtureCopy, realTemp, writeFiles } from './helpers.js';
+import { canSymlink, fixtureCopy, realTemp } from './helpers.js';
 import { type InitRan, runDoctor, runInit } from './init-helpers.js';
 
 // No programs are given, so any that the audit started would throw.
@@ -36,19 +36,6 @@ describe('doctor in a project that was never set up', () => {
     const note = 'No install here, so doctor checks only the memory files.';
     expect((await audit(realTemp({ 'CLAUDE.md': '' }))).stdout).toContain(note);
     expect((await checked(await installed())).stdout).not.toContain(note);
-  });
-
-  it('gives the findings of the audit, of which an install gets none', async () => {
-    const files = { 'docs/a.md': '', Makefile: 'build:\n', '.cursorrules': 'Use tabs.\n' };
-    const text = '\n@docs\n\nRun `make deploy`.\n';
-    const ids = ({ stdout }: InitRan): string[] => reportOf(stdout).findings.map(({ id }) => id);
-    const plain = await audit(realTemp({ ...files, 'CLAUDE.md': text }), '--json');
-    expect(ids(plain)).toEqual(expect.arrayContaining(['MEM-20', 'MEM-28', 'MEM-31']));
-    const dir = await installed();
-    const before = ids(await checked(dir, '--json'));
-    writeFiles(dir, files);
-    appendFileSync(path.join(dir, 'CLAUDE.md'), text);
-    expect(ids(await checked(dir, '--json'))).toEqual(before);
   });
 
   it('refuses a folder below ~/.claude, where only an install is checked', async () => {

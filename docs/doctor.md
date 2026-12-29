@@ -9,7 +9,7 @@ Why: an import is looked up from the folder of the file that holds it, and a mis
 Try: correct the path, or delete the line.
 ```
 
-The project must be set up with `init` first. "The kit" is what archkeeper installs.
+It works in any project, set up with `init` or not. The memory files get the same checks and the same score in both. The checks of the install run only where there is one. "The kit" is what archkeeper installs.
 
 ## What it checks
 
@@ -28,7 +28,10 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 - Every `@import` leads to a file, and Claude Code loads it.
 - `AGENTS.md` reaches Claude.
 - No file is so long that it wastes context, and none holds an unresolved git conflict.
-- The paths, package scripts and script files they name exist.
+- The paths, package scripts, script files and `make` or `just` targets they name exist, and an install command fits the project's package manager.
+- Each rule in `.claude/rules/` loads, and only for the files its `paths:` names.
+- No line seems to hold a secret, or characters that no editor shows.
+- Notes on the text itself, such as a file tree that is out of date, a term that has ended, or a "never" rule that no setting enforces.
 
 ## Errors, warnings and notes
 
@@ -78,7 +81,7 @@ It prints one line of Markdown and writes no file. doctor makes no network call 
 npx archkeeper doctor --strict
 ```
 
-`--strict` makes warnings exit 1 too. `--json` prints the result as one line of JSON, which `schema/report.schema.json` in the package describes. doctor also exits 1 when it cannot run, such as in a project that was never set up; the message then goes to stderr.
+`--strict` makes warnings exit 1 too. `--json` prints the result as one line of JSON, which `schema/report.schema.json` in the package describes. doctor also exits 1 when it cannot run, such as where an install lost both its config and its lock; the message then goes to stderr.
 
 ## What it reads and runs
 
@@ -90,5 +93,5 @@ npx archkeeper doctor --strict
 ## Known limits
 
 - It reads imports the way one version of Claude Code does, and prints that version. Another version may read them differently.
-- It does not apply the patterns of `claudeMdExcludes`, so a finding may be about a file you left out.
+- It checks the patterns of `claudeMdExcludes` only against your own `CLAUDE.md` files, so a finding may be about another file you left out.
 - It understands phrases such as "this file was deleted" only in English. In other languages it may warn about a path that you say is gone.

@@ -2,18 +2,17 @@ import type { Lock } from '../lock.js';
 import { LEFT_OUT_FOLDERS } from '../map-seed.js';
 import { compareText } from '../text.js';
 import { agentsFindings } from './agents-checks.js';
-import { type CheckContext, checkContext, type Draft, lastName, LOCAL_MEMORY } from './check-context.js';
+import { type CheckContext, type Draft, lastName, LOCAL_MEMORY } from './check-context.js';
 import { commandFindings } from './command-checks.js';
 import { conflictFindings } from './conflict-checks.js';
 import { fileFindings } from './file-checks.js';
 import type { DoctorFinding } from './finding.js';
 import { hopFindings } from './hop-checks.js';
 import { type ImportCheck, importFindings } from './import-checks.js';
-import { withKitFix } from './kit-fix.js';
 import { pathFindings } from './path-checks.js';
 import { placementFindings } from './placement-checks.js';
 import { sizeFindings } from './size-checks.js';
-import type { IgnoreAnswer, MemoryView } from './view.js';
+import type { IgnoreAnswer } from './view.js';
 
 /** Why a file that is missing here may exist on another machine, or undefined when it surely belongs in the project. */
 function missingElsewhere(path: string, answer: IgnoreAnswer): string | undefined {
@@ -125,17 +124,4 @@ export function settledFindings({ view, graph }: CheckContext, found: readonly D
   const missing = drafts.flatMap((draft) => (draft.missing === undefined ? [] : [draft.missing]));
   const answer = view.ignored([...new Set([...files, ...missing])]);
   return [...gathered(drafts, answer), ...unanswered(files, answer)].sort(inOrder);
-}
-
-/**
- * Checks the memory files Claude Code loads in a project and the files they import (#42): MEM-01 to MEM-18, and MEM-19
- * for what could not be checked. The findings come by file, line and check. The lock only chooses the fix for text the
- * kit wrote.
- */
-export function memoryFindings(view: MemoryView, lock?: Lock): DoctorFinding[] {
-  const context = checkContext(view);
-  return settledFindings(
-    context,
-    memoryDrafts(context, { lock }).map((draft) => withKitFix(context, draft, lock)),
-  );
 }
