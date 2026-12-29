@@ -24,7 +24,7 @@ Rules that already bind: the kit is offline unless the user opts in ([ADR-0018](
 - **Format:** DTCG Format Module 2025.10, the whole module and not a part of it.
 - **Path:** `docs/design/design.tokens.json`, one file per project.
 - The name ends in `.tokens.json`, which the format recommends and which editors and formatters still treat as JSON. The folder is beside the project's other knowledge, `docs/architecture.md` and `docs/decisions.md`. The file is committed and reviewed like them.
-- The file is the user's. The design-system module creates it once, when it is absent, and the kit never replaces it (`create-only`, [ADR-0014](0014-on-disk-contract.md)). After that, only the user and `tokens import` change it.
+- The file is the user's. The design-system module creates it once, when it is absent, and the kit never replaces it (`create-only`, [ADR-0014](0014-on-disk-contract.md)). `init` and `update` never touch it again. `tokens import` is the one kit command that changes it, and no other `create-only` file has such a command.
 - The kit checks it with a schema of its own, written like the config and lock schemas. Which version of the format a release checks is that release's decision, since the file cannot say. A later version of the format needs a new ADR.
 - The Resolver Module (themes, `design.resolver.json`) is not read in v0.3. It is v0.4's.
 
@@ -37,7 +37,7 @@ Rules that already bind: the kit is offline unless the user opts in ([ADR-0018](
 
 - Values flow one way in v0.3: from the design tool's export into the project. The kit writes nothing back to a design tool and has no export profile. Both are v0.4's.
 - The import takes one file that holds one set of values: one mode of one collection. A second mode needs the Resolver Module and waits for v0.4.
-- Before it writes, the import shows what would change: tokens added, changed and kept, and every token it could not understand. It writes through the transactional apply of [ADR-0014](0014-on-disk-contract.md): a backup first, and nothing at all when the token file changed since the plan was shown.
+- Before it writes, the import shows what would change: tokens added, changed and kept, and every token it could not understand. Then it asks, as `init` does. It writes through the transactional apply of [ADR-0014](0014-on-disk-contract.md): a backup first, and nothing at all when the token file changed since the plan was shown.
 - Tokens are matched by path. A token the export holds is added or replaced. A token the export does not hold stays, and is listed. The import never removes a token; a person may have written it by hand.
 - The export is untrusted input. It may come from anyone. It is read with a size cap and the kit's bounded JSON reader, nothing in it is run, and text from it is printed escaped.
 
@@ -102,3 +102,4 @@ Neither command opens a connection, and neither reads a design tool's API.
 4. **Tokens gone from the design tool.** Proposed: kept and listed, never removed by the import.
 5. **One mode in v0.3.** Proposed: yes; themes come with the Resolver Module in v0.4.
 6. **Names.** Proposed: `tokens validate` and `tokens import <file>`.
+7. **A command that writes a `create-only` file.** [ADR-0014](0014-on-disk-contract.md) says such a file is written once and then never touched. `tokens import` would be the first exception. Proposed: allowed, because it runs only on the user's command, shows the change first, asks, and backs up.
