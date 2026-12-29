@@ -24,6 +24,7 @@ Status: in progress | Branch: feat/v0.2-fix-a, against feat/v0.2-integration
 - 2026-12-29 (review of #177): Ctrl+C is held while the files and the record are written. Why: it would end the program between two files, with nothing rolled back. `init` and `update` still have that gap.
 - 2026-12-29 (review of #178): `fix --undo` leaves a file alone when its line ends would change, the diff is empty, a kit block would change or the backup is not UTF-8. It allows imports and hidden characters, and prints what doctor would also report. Why: a yes covers only what was shown, and undo has to be able to put back what the person had.
 - 2026-12-29 (review of #178): A run of `fix` deletes the older record before it writes. Why: when the new run cannot be recorded, `fix --undo` must not take back the older one. After an apply that failed there is then no run to take back, but its backup stays.
+- 2026-12-29 (review of #181): `fix` checks every file with `checkWrites` before it deletes the older record, and a write that still fails says that the fix before it can no longer be taken back. Why: a file saved during a question is the common failure, and it cost the undo of the run before.
 - 2026-12-29: No tape that CI renders shows the questions of `fix`. Why: `docs/mistakes.md` (2026-10-10) records that a tape answering prompts with keypresses stalled on the CI renderer.
 
 ## Done
