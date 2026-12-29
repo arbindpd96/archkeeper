@@ -34,7 +34,7 @@
 
 ## Quick start
 
-You need Claude Code and Node.js 22.17.1+, 24.4.1+ or 26+. archkeeper works on macOS, Linux and Windows, for TypeScript, JavaScript and Python projects.
+You need Claude Code 2.1.277 or later and Node.js 22.17.1+, 24.4.1+ or 26+. archkeeper works on macOS, Linux and Windows, for TypeScript, JavaScript and Python projects.
 
 **1. Set up your project.** Run this in its root folder:
 
@@ -126,6 +126,18 @@ When a guard blocks a call, Claude sees the reason and can try another way:
 | Loaded into every session, at most    | 1.5k tokens | 3k tokens | 4.5k tokens |
 
 In a script, choose with `--preset small|medium|full`. Add or leave out single parts with `--modules +knowledge,-format-on-edit`.
+
+## Lightness
+
+|                                     | Now                | Limit        |
+| ----------------------------------- | ------------------ | ------------ |
+| npm package                         | about 296 kB       | 300 kB       |
+| Runtime dependencies                | 0                  | 0            |
+| Loaded into every session, `small`  | about 1,100 tokens | 1,500 tokens |
+| Loaded into every session, `medium` | about 1,850 tokens | 3,000 tokens |
+| Loaded into every session, `full`   | about 2,100 tokens | 4,500 tokens |
+
+CI fails when a limit is passed. Tokens are an estimate, characters divided by 4; your own rules come on top.
 
 ## Update and uninstall
 

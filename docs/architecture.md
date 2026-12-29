@@ -305,6 +305,7 @@ Add a row whenever something is created. Keep one line per item.
 | `scripts/markdown-imports-worker.mjs`    | Runs that extractor for `importsOf` on a worker thread with an 8 MB stack, deeper than Claude Code's Bun, so the budget never reads fewer imports                                                              |
 | `scripts/hook-latency.mjs`               | `npm run latency`: each built hook's p50 and p95 on its samples in a temp git repo, as Claude Code runs it, against `budgets.json` `hookLatency`, gated with `--gate`                                          |
 | `scripts/context-budget.mjs`             | `npm run context`: the built CLI's `init --yes` per preset on ts-app, py-app and mixed against `budgets.json` `alwaysOnContext` and `warmInit`                                                                 |
+| `scripts/readme-numbers.mjs`             | The Lightness table in `README.md`: reads its rows, and names a number over 5% from the measured one, for context-budget and check-package                                                                     |
 | `scripts/render-tapes.mjs`               | Fills `{{brand.*}}` in `docs/media/tapes/*.tape`, installs the packed CLI, runs pinned VHS in a fixture copy                                                                                                   |
 | `scripts/tape-rules.mjs`                 | Tape checks with a VHS-faithful tokenizer: refused commands anywhere on a line, Set-only settings, brand placeholders; `LIVE`, shared by render-tapes and check-demos                                          |
 | `scripts/pull-gifs.mjs`                  | `npm run gifs:pull -- <run-id>`: copies a demo-gifs run's feature GIFs into `docs/media/` for the maintainer to commit                                                                                         |
@@ -372,6 +373,7 @@ Every bundle may import only `node:` built-ins (tsdown `deps.onlyImport`), so th
 - The built bin answers `--version` with the package version, and `--help`.
 - The bin, and every chunk it imports statically, imports no `node:` built-in, so Node.js reaches its version check before it links one.
 - `budgets.json` itself defines every budget as a non-negative number.
+- The README's Lightness table names a package size and dependency count within 5% of the measured ones; `npm run context` holds its token rows to the same rule (`scripts/readme-numbers.mjs`), and `test/readme-numbers.test.ts` its limits to `budgets.json`.
 
 CI also runs `npm publish --dry-run` and installs the packed tarball under a path with a space on ubuntu, macOS and Windows. Its `e2e` job runs `npm run e2e` on ubuntu (Node.js 22, 24 and 26), macOS and Windows and writes the tarball size and the warm init time to the job summary.
 
