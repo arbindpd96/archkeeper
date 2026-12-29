@@ -80,7 +80,7 @@ describe('INS-11: project settings', () => {
 
   it('says that it could not check settings that hold no object', () => {
     for (const text of ['', '[]', 'hunter2', '['.repeat(100_000)]) {
-      expect(ofSettings(text)).toEqual([expect.stringMatching(/^INS-11 info null doctor could not read/)]);
+      expect(ofSettings(text)).toEqual([expect.stringMatching(/^INS-11 warn null doctor could not read/)]);
     }
     expect(rows(settingsFindings(doctorView(realTemp(), realTemp()), BRAND.hookDir))).toEqual([]);
   });

@@ -109,5 +109,6 @@ describe('INS-06: a sidecar', () => {
     expect(waits()).toEqual([]);
     writeFiles(dir, { [sidecar]: SKILL_TEXT });
     expect(waits()).toEqual([`INS-06 warn ${sidecar}:-`]);
+    expect(onlyFinding(dir, 'INS-06').problem).toContain('holds the kit’s version');
   });
 });

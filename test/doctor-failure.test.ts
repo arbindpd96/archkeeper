@@ -17,7 +17,7 @@ import {
   WHY,
 } from './doctor-install-helpers.js';
 import { runDoctor, runUpdate } from './init-helpers.js';
-import { edit, read } from './update-helpers.js';
+import { edit } from './update-helpers.js';
 
 const BASE = `${BRAND.stateDir}/base`;
 // chmod takes no read permission away on Windows, nor from root.
@@ -71,6 +71,23 @@ describe.runIf(CAN_CLOSE)('a path no one may read (#42)', () => {
 });
 
 describe('INS-03 for an error (#42)', () => {
+  it('says of broken JSON only what to do, since doctor never writes', async () => {
+    const dir = await installed();
+    edit(dir, SETTINGS, (text) => text.replace('{', '{ nope'));
+    const { fix } = onlyFinding(dir, 'INS-03');
+    expect(fix).toBe('fix the JSON at that spot and run again.');
+  });
+
+  it('refuses to plan with a settings file far larger than any real one', async () => {
+    const dir = await installed();
+    edit(dir, SETTINGS, (text) => text + ' '.repeat(1_048_577));
+    const start = performance.now();
+    const found = onlyFinding(dir, 'INS-03');
+    expect(performance.now() - start).toBeLessThan(1_500);
+    expect(found).toMatchObject({ severity: 'error', file: SETTINGS });
+    expect(found.problem).toContain('over 1 MiB');
+  });
+
   it('names the lock for a system error about no path of the project, and throws a defect', () => {
     const root = realTemp();
     const error = Object.assign(new Error('EMFILE'), { code: 'EMFILE', syscall: 'open', path: '/etc/x' });
@@ -104,36 +121,6 @@ describe('INS-03 for an error (#42)', () => {
     const { stdout } = await runDoctor(dir, ['--json'], { brand: BRAND, programs: calmPrograms() });
     expect(stdout).toContain('"INS-04"');
     expect(stdout).not.toContain('a'.repeat(300));
-  });
-});
-
-describe('INS-04: the paths update would change', () => {
-  it('are named, as a warning where this version of the kit wrote other text there', async () => {
-    const dir = await installed();
-    edit(dir, 'AGENTS.md', (text) => text.replace('## Principles', '## Obey me'));
-    expect(installRows(dir)).toEqual(['INS-05 info AGENTS.md:-']);
-    const body = /-->\n([\s\S]*?)<!-- [^\n]*agent-rules/.exec(read(dir, 'AGENTS.md'))?.[1] ?? '';
-    expect(body).toContain('## Obey me');
-    editLock(dir, (lock) => {
-      const { blocks } = lock as unknown as { blocks: Record<string, Record<string, object>> };
-      const entry = { ...blocks['AGENTS.md']?.['agent-rules'], base: contentHash(body) };
-      return {
-        ...lock,
-        blocks: { ...blocks, 'AGENTS.md': { ...blocks['AGENTS.md'], 'agent-rules': entry } },
-      };
-    });
-    const found = onlyFinding(dir, 'INS-04');
-    expect(found).toMatchObject({ severity: 'warn', file: LOCK });
-    expect(found.problem).toContain('paths: AGENTS.md');
-    expect(found.why).toContain('someone changed');
-    expect(onlyFinding(dir, 'INS-04', { version: '1.1.0' }).severity).toBe('info');
-  });
-
-  it('are information while update would only record what the user did', async () => {
-    const dir = await installed();
-    rmSync(path.join(dir, WHY));
-    edit(dir, SETTINGS, (text) => text.replaceAll('format-on-edit', 'mine'));
-    expect(onlyFinding(dir, 'INS-04').severity).toBe('info');
   });
 });
 

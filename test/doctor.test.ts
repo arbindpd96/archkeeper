@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, renameSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { findingReport, reportedFindings } from '../src/cli/doctor-report.js';
 import { readKit } from '../src/cli/kit.js';
 import { readPackageInfo } from '../src/cli/main.js';
@@ -23,6 +23,7 @@ import { findingsAt } from './doctor-projects.js';
 import {
   canSymlink,
   fixtureCopy,
+  git,
   realTemp,
   REPO_ROOT,
   runCliProcess,
@@ -221,13 +222,43 @@ describe('what the checks are given', () => {
   });
 });
 
+describe('a claude that is slow to answer', () => {
+  it('takes no time from git, so a broken import stays an error', async () => {
+    const dir = await installed();
+    appendFileSync(path.join(dir, 'CLAUDE.md'), '\n@docs/gone.md\n');
+    const now = Date.now.bind(Date);
+    let waited = 0;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now() + waited);
+    const calm = calmPrograms();
+    const version = (name: 'node' | 'claude'): ReturnType<typeof calm.version> => {
+      waited += 5_000;
+      return calm.version(name);
+    };
+    const ran = await runDoctor(dir, ['--json'], { brand: BRAND, programs: { ...calm, version } });
+    clock.mockRestore();
+    expect(waited).toBe(10_000);
+    expect(serious(reportOf(ran.stdout))).toEqual([expect.stringMatching(/^MEM-01 error CLAUDE\.md:/)]);
+    expect(ran.code).toBe(1);
+  });
+});
+
 describe('a project without an install', () => {
   it('is refused, and init is named', async () => {
     const dir = realTemp({ 'CLAUDE.md': '@gone.md\n' });
     const { code, stdout, stderr } = await doctor(dir, '--json');
     expect([code, stdout]).toEqual([1, '']);
     expect(stderr).toContain(`Error: ${CONFIG}: is missing`);
-    expect(stderr).toContain(`Try: run ${BRAND.binName} init`);
+    expect(stderr).toContain(`Try: run npx ${BRAND.npmName} init`);
+  });
+
+  it('is refused with the folder above that is set up, within the repository', async () => {
+    const dir = await installed();
+    writeFiles(dir, { 'packages/app/a.md': 'a\n' });
+    const { code, stderr } = await doctor(path.join(dir, 'packages/app'));
+    expect(code).toBe(1);
+    expect(stderr).toContain(`Try: run doctor in ${path.join('..', '..')}, which is set up`);
+    git(path.join(dir, 'packages'), 'init', '-q');
+    expect((await doctor(path.join(dir, 'packages/app'))).stderr).toContain('Try: run npx ');
   });
 
   it('is checked while the config or the lock is there', async () => {

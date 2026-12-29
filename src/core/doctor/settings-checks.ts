@@ -40,11 +40,19 @@ function unread(id: string, file: string): Found {
   };
 }
 
+/** The shared settings register the guards, so nobody may take a report without them for a clean one. */
+const UNREAD_SETTINGS = {
+  severity: 'warn',
+  why: 'they register the kit’s guards, so doctor cannot tell whether those run.',
+} as const;
+
 function checkedJson(view: MemoryView, file: string, id: string, check: (root: Node) => Mark[]): Found[] {
   if (view.real(file).kind === 'missing') return [];
   const text = textOf(view, file);
   const root = text === undefined ? undefined : treeOf(text);
-  if (text === undefined || root?.type !== 'object') return [unread(id, file)];
+  if (text === undefined || root?.type !== 'object') {
+    return [file === SETTINGS_FILE ? { ...unread(id, file), ...UNREAD_SETTINGS } : unread(id, file)];
+  }
   const marks = check(root);
   // One pass over the text for all of them: a hostile file can hold tens of thousands.
   const offsets = marks.map(([{ offset }]) => offset).sort((left, right) => left - right);

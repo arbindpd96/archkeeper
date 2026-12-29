@@ -13,6 +13,7 @@ import {
   onlyFinding,
   SETTINGS,
 } from './doctor-install-helpers.js';
+import { runUpdate } from './init-helpers.js';
 import { disarmGuardBash, edit } from './update-helpers.js';
 
 describe('INS-10 and INS-14: protections', () => {
@@ -21,7 +22,7 @@ describe('INS-10 and INS-14: protections', () => {
     edit(dir, SETTINGS, (text) => text.replace('      "Bash(rm -rf:*)",\n', ''));
     const found = onlyFinding(dir, 'INS-10');
     expect(found).toMatchObject({ severity: 'warn', file: SETTINGS });
-    expect(found.problem).toBe(`${SETTINGS} lacks the safety deny rule Bash(rm -rf:*).`);
+    expect(found.problem).toBe('this file lacks the safety deny rule Bash(rm -rf:*).');
     expect(installRows(dir).filter((row) => row.startsWith('INS-05'))).toEqual([]);
   });
 
@@ -89,6 +90,18 @@ describe('INS-10 and INS-14: protections', () => {
       JSON.stringify({ ...(JSON.parse(text) as object), modules: { remove: ['safety'] } }),
     );
     expect(onlyFinding(dir, 'INS-10')).toMatchObject({ severity: 'info', file: CONFIG });
+  });
+
+  it('names what optOut leaves out, which update stays silent about', async () => {
+    const dir = await installed();
+    edit(dir, CONFIG, (text) => {
+      const options = { safety: { optOut: ['guard-bash', 'Bash(rm -rf:*)', 'no-such-rule'] } };
+      return JSON.stringify({ ...(JSON.parse(text) as object), options });
+    });
+    expect((await runUpdate(dir, ['--yes'], { brand: BRAND })).code).toBe(0);
+    const found = onlyFinding(dir, 'INS-10');
+    expect(found).toMatchObject({ severity: 'info', file: CONFIG });
+    expect(found.problem).toBe('options.safety.optOut leaves out guard-bash, Bash(rm -rf:*).');
   });
 
   it('warns when git tracks the local state, and says when git gives no answer', async () => {

@@ -9,6 +9,7 @@ import { lockFilePath } from '../core/lock.js';
 import { IMPORT_GRAMMAR_VERSION } from '../core/memory-imports.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { escapeUnprintable } from '../core/text.js';
+import { repositoryRoot } from '../hooks/runtime/git.js';
 import type { CommandSetup, Session } from './context.js';
 import { isSystemError } from './doctor-failure.js';
 import { doctorInstall } from './doctor-install.js';
@@ -41,13 +42,23 @@ function hasState(brand: Brand, rootReal: string): boolean {
   }
 }
 
+/** The nearest folder above that is set up, looked for up to the root of the project's repository. */
+function setUpAbove(brand: Brand, folder: string): string | undefined {
+  const root = repositoryRoot(folder);
+  if (root === undefined || root === folder) return undefined;
+  const above = path.dirname(folder);
+  return hasState(brand, above) ? above : setUpAbove(brand, above);
+}
+
 function refuseWithoutState({ context: { brand } }: Session, rootReal: string): void {
   if (hasState(brand, rootReal)) return;
+  const above = setUpAbove(brand, rootReal);
+  const init = `run npx ${brand.npmName} init to set the project up, or restore ${brand.stateDir}/ from git`;
   throw new UsageError({
     file: configPath(brand),
     location: '',
     problem: 'is missing, and so is the lock, so there is no install to check',
-    hint: `run ${brand.binName} init to set the project up, or restore ${brand.stateDir}/ from git`,
+    hint: above === undefined ? init : `run doctor in ${path.relative(rootReal, above)}, which is set up`,
   });
 }
 

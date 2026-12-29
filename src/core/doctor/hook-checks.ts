@@ -60,7 +60,7 @@ function changed({ lock, running }: Install, path: string, hash: string | undefi
   const isBase = hash !== undefined && lock.files.get(path)?.base === hash;
   const problem = `this hook is not as this kit (${running}) writes it, so doctor did not run it.`;
   if (isBase && lock.kit.version !== running) {
-    const why = `version ${shown(lock.kit.version)} may have written it, as the lock says.`;
+    const why = `version ${shown(lock.kit.version)} may have written it, as the lock says, or someone changed both.`;
     return { severity: 'warn', problem, why, fix: `run ${UPDATE}, then doctor again.` };
   }
   const why = 'Claude Code runs it on every matching call, and a changed guard may let anything through.';

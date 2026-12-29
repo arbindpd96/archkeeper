@@ -16,6 +16,8 @@ export interface KitBlock {
   readonly from: number;
   readonly to: number;
   readonly hash: string;
+  /** The text between its markers. */
+  readonly body: string;
 }
 
 function partsOf(file: string, text: string): BlocksFile['parts'] {
@@ -35,7 +37,9 @@ export function kitBlocks(file: string, text: string): KitBlock[] {
     const own = part.kind === 'text' ? part.text : part.begin + part.body + part.end;
     next += toLf(own).split('\n').length - 1;
     if (part.kind === 'text') return [];
-    return [{ id: part.id, from, to: Math.max(from, next - 1), hash: contentHash(part.body) }];
+    return [
+      { id: part.id, from, to: Math.max(from, next - 1), hash: contentHash(part.body), body: part.body },
+    ];
   });
 }
 

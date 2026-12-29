@@ -2,30 +2,39 @@ import path from 'node:path';
 import { configPath } from '../core/config.js';
 import { driftFindings, skillFindings } from '../core/doctor/drift-checks.js';
 import type { DoctorFinding } from '../core/doctor/finding.js';
-import { named, shown } from '../core/doctor/fix-text.js';
+import { named } from '../core/doctor/fix-text.js';
 import { hookFindings, registeredHooks } from '../core/doctor/hook-checks.js';
 import { isPrivatePath } from '../core/doctor/import-target.js';
 import type { Found, Install } from '../core/doctor/install.js';
 import { UPDATE } from '../core/doctor/kit-fix.js';
 import { isUnread, textOf } from '../core/doctor/project-settings.js';
 import { lengthFindings, mcpFindings, settingsFindings } from '../core/doctor/settings-checks.js';
+import { updateFindings } from '../core/doctor/update-check.js';
 import type { MemoryView } from '../core/doctor/view.js';
 import { blobHashes, emptyLock, type Lock, lockFilePath } from '../core/lock.js';
-import { SETTINGS_FILE } from '../core/manifest-schema.js';
+import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
+import { optedOutEntries } from '../core/opt-out.js';
+import { moduleOptions } from '../core/options.js';
 import { catalogOwnable } from '../core/ownable.js';
 import { pendingSidecars } from '../core/plan-summary.js';
 import { withStateBlock } from '../core/plan.js';
+import { projectValues } from '../core/project-values.js';
+import { renderTemplate } from '../core/template.js';
 import { repositoryRoot } from '../hooks/runtime/git.js';
 import { baseFolder } from './blob-store.js';
 import type { Session } from './context.js';
 import { failure, lockFinding } from './doctor-failure.js';
 import { claudeFindings, nodeFindings, type Programs } from './doctor-programs.js';
+import { isOuterGit } from './doctor-repository.js';
 import { blobNames, readProjectLock } from './install.js';
 import { lstatOrUndefined, readConfined } from './project-files.js';
 import { stateFolder } from './update-legacy.js';
 import { planUpdateRun } from './update-project.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 import { gapsIn, gapWords, SAFETY } from './update-warnings.js';
+
+/** Planning parses a JSON file about ten times, so a far larger one than any real one would take many seconds. */
+const MOST_JSON_BYTES = 1_048_576;
 
 /** What the install checks give: their findings, and the lock, which the memory checks choose their fixes by. */
 export interface InstallReport {
@@ -62,35 +71,6 @@ function quietRun(session: Session, { root, rootReal }: InstallPlace): UpdateRun
   };
 }
 
-/**
- * INS-04: what update would do, one line for all of it. Update rewrites only text that is as the lock says the kit
- * wrote it; where the lock names this very version, someone may have changed that text and the lock (ADR-0014).
- */
-function updateFindings(lock: Lock, planned: UpdatePlanned, { kit, brand }: UpdateRun): Found[] {
-  const { version } = lock.kit;
-  const running = kit.version;
-  const count = planned.written.length;
-  if (count === 0 && version === running) return [];
-  const inLock = (file: string): boolean =>
-    [lock.files, lock.blocks, lock.json].some((kind) => kind.has(file));
-  const isSame = version === running;
-  const older = isSame ? '' : `version ${shown(version)} wrote this install, and this is ${running}; `;
-  const listed = [...planned.written].sort((left, right) => Number(inLock(right)) - Number(inLock(left)));
-  const paths = count === 0 ? '' : `: ${named(listed)}`;
-  const why = 'the kit, its config or the project changed since the last update';
-  return [
-    {
-      id: 'INS-04',
-      severity: isSame && planned.written.some(inLock) ? 'warn' : 'info',
-      file: lockFilePath(brand),
-      line: null,
-      problem: `${older}update would change ${String(count)} ${count === 1 ? 'path' : 'paths'}${paths}.`,
-      why: `${why}${isSame ? ', or someone changed the kit’s text and the lock' : ''}.`,
-      fix: `run ${UPDATE} --dry-run to see the changes, then ${UPDATE}.`,
-    },
-  ];
-}
-
 function sidecarFindings(planned: UpdatePlanned, { state }: Install, run: UpdateRun): Found[] {
   return pendingSidecars(planned.plan, run.brand)
     .filter((file) => state(file) !== undefined)
@@ -99,7 +79,7 @@ function sidecarFindings(planned: UpdatePlanned, { state }: Install, run: Update
       severity: 'warn',
       file,
       line: null,
-      problem: 'this sidecar holds a newer kit version of the file beside it.',
+      problem: 'this sidecar holds the kit’s version of the file beside it.',
       why: 'it waits for your review.',
       fix: 'merge what you want into the file beside it, then delete this one.',
     }));
@@ -135,11 +115,27 @@ function safetyFindings(planned: UpdatePlanned, { gaps }: Install, run: UpdateRu
     const fix = 'nothing is required if that is on purpose; else take safety out of modules.remove.';
     return [{ id: 'INS-10', severity: 'info', file, line: null, problem, why, fix }];
   }
-  return gaps.map((gap) => {
+  const found = gaps.map((gap): Found => {
     const [problem, fix] = gapWords(gap, run.brand);
-    const words = { problem: `${problem}.`, why, fix: `${fix.replaceAll('run update', `run ${UPDATE}`)}.` };
+    const words = {
+      problem: `${problem.replace(`${SETTINGS_FILE} `, 'this file ')}.`,
+      why,
+      fix: `${fix.replaceAll('run update', `run ${UPDATE}`)}.`,
+    };
     return { id: 'INS-10', severity: 'warn', file: SETTINGS_FILE, line: null, ...words };
   });
+  return [...found, ...optOutFindings(planned, run, why)];
+}
+
+/** What optOut leaves out is off for the whole team too, by a line of the config that a commit can add. */
+function optOutFindings(planned: UpdatePlanned, run: UpdateRun, why: string): Found[] {
+  const safety = run.session.catalog.modules.get(SAFETY)?.manifest;
+  if (safety === undefined) return [];
+  const out = optedOutEntries(safety, moduleOptions(planned.options, safety), run.brand);
+  if (out.length === 0) return [];
+  const problem = `options.safety.optOut leaves out ${named(out.map(({ name }) => name))}.`;
+  const fix = `nothing is required if that is on purpose; else take it out of optOut and run ${UPDATE}.`;
+  return [{ id: 'INS-10', severity: 'info', file: configPath(run.brand), line: null, problem, why, fix }];
 }
 
 function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Found[] {
@@ -166,8 +162,17 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
   const hooks = registeredHooks(install);
   const skills = skillFindings(install);
   const reported = new Set([...hooks, ...skills.map(({ file }) => file)]);
+  const pending = {
+    written: planned.written,
+    fromProject: renderTemplate(
+      '{{project.reference}}',
+      projectValues(planned.profile, planned.stack),
+      SETTINGS_FILE,
+    ),
+    lacksHook: hooks.some((file) => install.state(file) === undefined),
+  };
   return [
-    ...updateFindings(lock, planned, run),
+    ...updateFindings(install, pending, brand),
     ...driftFindings(install, reported, lockFilePath(brand)),
     ...sidecarFindings(planned, install, run),
     ...blobFindings(rootReal, lock, run),
@@ -175,6 +180,19 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
     ...skills,
     ...safetyFindings(planned, install, run),
   ];
+}
+
+/** What doctor compares nothing for: a lock that names a private file, or a JSON file too large to plan with. */
+function refusal(view: MemoryView, lock: Lock | undefined, lockFile: string): Found | undefined {
+  const paths = lock && [...lock.files.keys(), ...lock.blocks.keys(), ...lock.json.keys()];
+  if (paths?.some(isPrivatePath) === true) {
+    const problem = 'the lock lists a file whose name says it holds secrets.';
+    return lockFinding(lockFile, 'error', problem, 'restore lock.json from git.');
+  }
+  const large = [SETTINGS_FILE, MCP_FILE].find((file) => (view.size(file) ?? 0) > MOST_JSON_BYTES);
+  if (large === undefined) return undefined;
+  const fix = 'see in git what made it grow, and take that out.';
+  return lockFinding(large, 'error', 'this file is over 1 MiB.', fix);
 }
 
 function kitFindings(run: UpdateRun, place: InstallPlace): { found: Found[]; lock: Lock | undefined } {
@@ -190,11 +208,8 @@ function kitFindings(run: UpdateRun, place: InstallPlace): { found: Found[]; loc
       return { found: [lockFinding(file, 'error', problem, fix)], lock };
     }
     lock = read?.lock;
-    const paths = lock && [...lock.files.keys(), ...lock.blocks.keys(), ...lock.json.keys()];
-    if (paths?.some(isPrivatePath) === true) {
-      const problem = 'the lock lists a file whose name says it holds secrets.';
-      return { found: [lockFinding(file, 'error', problem, 'restore lock.json from git.')], lock };
-    }
+    const refused = refusal(place.view, lock, file);
+    if (refused !== undefined) return { found: [refused], lock };
     const none = lockFinding(file, 'warn', 'the project has no lock.', `run ${UPDATE}, which writes it.`);
     const found = comparedFindings(run, place, lock ?? emptyLock(run.kit));
     return { found: lock === undefined ? [none, ...found] : found, lock };
@@ -207,7 +222,7 @@ function kitFindings(run: UpdateRun, place: InstallPlace): { found: Found[]; loc
 function localFindings({ context }: Session, rootReal: string): Found[] {
   if (repositoryRoot(rootReal) === undefined) return [];
   const file = `${context.brand.stateDir}/local`;
-  const tracked = context.trackedFolders(rootReal, [file]);
+  const tracked = isOuterGit(rootReal) ? undefined : context.trackedFolders(rootReal, [file]);
   if (tracked?.length === 0) return [];
   const unknown = tracked === undefined;
   return [

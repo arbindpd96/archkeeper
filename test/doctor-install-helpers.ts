@@ -9,7 +9,9 @@ import { doctorView } from '../src/cli/doctor-view.js';
 import { trackedFolders } from '../src/cli/git-state.js';
 import { BRAND } from '../src/core/brand.js';
 import type { DoctorFinding } from '../src/core/doctor/finding.js';
-import { fixtureCopy, git, realTemp, tempDir } from './helpers.js';
+import { kitBlocks } from '../src/core/doctor/kit-fix.js';
+import { contentHash } from '../src/core/hash.js';
+import { fixtureCopy, git, realTemp, tempDir, writeFiles } from './helpers.js';
 import { INFO, KIT, runInit } from './init-helpers.js';
 import { edit } from './update-helpers.js';
 
@@ -27,6 +29,27 @@ interface LockText {
 /** Changes the lock, as a commit could, since it is untrusted. */
 export function editLock(dir: string, change: (lock: LockText) => object): void {
   edit(dir, LOCK, (text) => JSON.stringify(change(JSON.parse(text) as LockText)));
+}
+
+/** Records text as what the kit last wrote at a path, as a change that moves the lock along with a file does. */
+export function vouch(dir: string, file: string, text: string): void {
+  writeFiles(dir, { [file]: text });
+  const base = contentHash(text);
+  editLock(dir, (lock) => ({ ...lock, files: { ...lock.files, [file]: { ...lock.files[file], base } } }));
+}
+
+/** Changes the kit's block of AGENTS.md, and moves the lock's hash of it along. */
+export function vouchRules(dir: string, change: (text: string) => string): void {
+  edit(dir, 'AGENTS.md', change);
+  const text = readFileSync(path.join(dir, 'AGENTS.md'), 'utf8');
+  const [block] = kitBlocks('AGENTS.md', text).filter(({ id }) => id === 'agent-rules');
+  if (block === undefined) throw new Error('AGENTS.md lacks agent-rules');
+  editLock(dir, (lock) => {
+    const { blocks } = lock as unknown as { blocks: Record<string, Record<string, object>> };
+    const own = blocks['AGENTS.md'];
+    const entry = { ...own?.['agent-rules'], base: block.hash };
+    return { ...lock, blocks: { ...blocks, 'AGENTS.md': { ...own, 'agent-rules': entry } } };
+  });
 }
 
 /** Every path in a folder with its time and bytes, but for git's own. */

@@ -19,7 +19,7 @@ export function lockFinding(file: string, severity: Found['severity'], problem: 
 function readingWords(problem: string): string {
   return problem
     .replace('is refused as a write or delete target: it', 'this path')
-    .replace(', so the kit wrote nothing', '');
+    .replace(/[,;] (?:so )?the kit wrote nothing/, '');
 }
 
 function systemFailure(error: NodeJS.ErrnoException, rootReal: string, lockFile: string): Found {
@@ -48,6 +48,6 @@ function kitFailure(error: ArchkeeperError): Found {
   const isPlace = !(error instanceof PathSafetyError || error instanceof ApplyError);
   const where = location === '' || line !== undefined || !isPlace ? '' : `${shown(location)} `;
   const plain = file.startsWith('"') ? (JSON.parse(file) as string) : file;
-  const found = lockFinding(plain, 'error', `${where}${problem}.`, `${shown(hint)}.`);
+  const found = lockFinding(plain, 'error', `${where}${problem}.`, `${shown(readingWords(hint))}.`);
   return { ...found, line: line === undefined ? null : Number(line) };
 }

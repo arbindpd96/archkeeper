@@ -110,7 +110,7 @@ describe('INS-04 and INS-05: what update would do, and drift', () => {
     const dir = await installed();
     const catalog = kitWith({ 'modules/base/files/agents.md': (text) => `${text}\nMore.\n` });
     const rows = installRows(dir, { version: '1.1.0', catalog });
-    expect(rows).toEqual([`INS-04 info ${LOCK}:-`]);
+    expect(rows).toEqual([`INS-04 warn ${LOCK}:-`]);
     expect(onlyFinding(dir, 'INS-04', { version: '1.1.0' }).problem).toContain('version 1.0.0 wrote');
   });
 
@@ -224,7 +224,7 @@ describe.runIf(canSymlink())('settings that are links', () => {
     rmSync(path.join(dir, SETTINGS));
     for (const file of [SETTINGS, local]) symlinkSync(path.join(away, 'one.json'), path.join(dir, file));
     const rows = installRows(dir);
-    expect(rows).toContain(`INS-11 info ${SETTINGS}:-`);
+    expect(rows).toContain(`INS-11 warn ${SETTINGS}:-`);
     expect(rows).toContain(`INS-08 info ${local}:-`);
     expect(rows.filter((row) => /error|INS-10/.test(row))).toEqual([]);
   });
