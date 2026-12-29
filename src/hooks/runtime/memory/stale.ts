@@ -48,16 +48,29 @@ function pathsWith(status: string, { commits }: Since): string[] {
   return changes.filter((line) => line.startsWith(status)).map((line) => line.slice(2));
 }
 
+// Each deleted file and the folders above it, but no top-level folder, whose name may be just a word. A path over 300
+// characters is left out, so a hostile history cannot make this slow.
+function deletedPaths(since: Since): Set<string> {
+  const paths = new Set<string>();
+  for (const file of pathsWith('D', since).filter(({ length }) => length <= 300)) {
+    paths.add(file);
+    let folder = path.posix.dirname(file);
+    while (folder.includes('/')) {
+      paths.add(folder);
+      folder = path.posix.dirname(folder);
+    }
+  }
+  return paths;
+}
+
 // Only a path git saw deleted counts: a missing one may be planned, as a Next step's often is.
 function goneNames(markdown: string, since: Since): string[] {
-  const deleted = pathsWith('D', since);
+  const deleted = deletedPaths(since);
   const spans = [...markdown.matchAll(/`([^`\n]+)`/g)].map(([, span = '']) =>
     span.replace(/^\.\/|:\d+$|\/$/g, ''),
   );
-  const wasDeleted = (name: string): boolean =>
-    deleted.some((file) => file === name || (name.includes('/') && file.startsWith(`${name}/`)));
   return [...new Set(spans)].filter(
-    (name) => wasDeleted(name) && !existsSync(path.join(since.projectDir, name)),
+    (name) => deleted.has(name) && !existsSync(path.join(since.projectDir, name)),
   );
 }
 
@@ -74,12 +87,14 @@ function newFolders(markdown: string, since: Since): string[] {
   const folders = added.flatMap((file) =>
     [/^[^/]+(?=\/)/, /^[^/]+\/[^/]+(?=\/)/].flatMap((folder) => folder.exec(file)?.[0] ?? []),
   );
-  const unnamed = [...new Set(folders)].filter(
-    (folder) =>
-      !/(?:^|\/)[."]/.test(folder) &&
-      !markdown.includes(path.posix.basename(folder)) &&
-      existsSync(path.join(since.projectDir, folder)),
-  );
+  const unnamed = [...new Set(folders)]
+    .slice(0, 1000)
+    .filter(
+      (folder) =>
+        !/(?:^|\/)[."]/.test(folder) &&
+        !markdown.includes(path.posix.basename(folder)) &&
+        existsSync(path.join(since.projectDir, folder)),
+    );
   const asked = unnamed.slice(0, 50);
   if (asked.length === 0) return [];
   const before = since.git(['ls-tree', '-d', '--name-only', since.base, '--', ...asked]);

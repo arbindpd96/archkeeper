@@ -286,6 +286,20 @@ describe('the stale check and hostile or unusual repositories (ADR-0015, ADR-001
     ]);
   });
 
+  it.skipIf(process.platform === 'win32')('matches 30,000 code spans and 30,000 deletions in moments', () => {
+    const numbers = Array.from({ length: 30_000 }, (_, index) => String(index));
+    const spans = numbers.map((number) => `\`src/planned/${number}.ts\``).join('\n');
+    const dir = project({ [MAP]: `${MAP_TEXT}\n${spans}\n\`src/gone/7.ts\`\n` });
+    const log = path.join(tempDir(), 'log');
+    const deletions = numbers.map((number) => `D\tsrc/gone/${number}.ts\n`).join('');
+    writeFileSync(log, `@b\n\n${deletions}@a\n\nA\t${MAP}\n`);
+    const script = `#!/bin/sh\ncase "$*" in\n*' config '*) exit 1 ;;\n*' log '*) cat '${log}' ;;\nesac\n`;
+    stubEnv('PATH', [fakeBin('git', script), process.env.PATH ?? ''].join(path.delimiter));
+    const before = performance.now();
+    expect(alerts(dir)).toEqual([`${MAP} still names \`src/gone/7.ts\`, now deleted; offer /update-map.`]);
+    expect(performance.now() - before).toBeLessThan(3_000);
+  });
+
   it.skipIf(process.platform === 'win32')(
     'starts the session within about a second of a git that hangs',
     () => {
