@@ -617,7 +617,7 @@ var init_git = __esmMin((() => {
 	init_project();
 	init_tools();
 	SAFE = "--no-optional-locks -c core.fsmonitor=false".split(" ");
-	STATUS_HAZARDS = String.raw`^(filter\..*\.(clean|process)|extensions\.partialclone|remote\..*\.promisor)$`;
+	STATUS_HAZARDS = String.raw`^(filter\..*\.(clean|process)|extensions\.partialclone|remote\..*\.(promisor|partialclonefilter))$`;
 	CALLER_VARIABLES = /^(?:GIT_(?!CEILING_DIRECTORIES$)|PATH$)/i;
 }));
 //#endregion
