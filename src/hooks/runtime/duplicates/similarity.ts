@@ -1,3 +1,4 @@
+import { hashOf, hashOfNameWord } from './hash.js';
 import type { Profile } from './profile.js';
 
 /** How much sharing one key says, from 0 to 1. */
@@ -9,6 +10,17 @@ export interface Keys {
   readonly useKeys: readonly number[];
 }
 
+const GENERIC_NAME_WORDS =
+  'get make remove is to format parse calc str num arr max min avg sum err uniq truncate merge run send setup save update walk copy by of in for with the a and or on at from all data value item object obj array key name result fn func function helper util handle handler process';
+const GENERIC_USES =
+  '0 1 2 length len map filter push append join split get set has add value name id key data index items keys values entries then String Number Object Array Math Error ValueError forEach slice includes concat trim format replace test Boolean Promise isinstance list dict set range';
+// Words of any project, which say little even where the project is too small to show how common they are.
+const GENERIC = new Set([
+  ...GENERIC_NAME_WORDS.split(' ').map(hashOfNameWord),
+  ...GENERIC_USES.split(' ').map(hashOf),
+]);
+const GENERIC_WEIGHT = 0.4;
+
 /** Weighs a key by how few of the project's functions have it, so a project's own everyday words count for little. */
 export function rarity(functions: readonly Keys[]): Weight {
   const counts = new Map<number, number>();
@@ -17,7 +29,8 @@ export function rarity(functions: readonly Keys[]): Weight {
     for (const key of useKeys) counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   const scale = Math.log(functions.length + 20);
-  return (key) => Math.max(0.05, 1 - Math.log(counts.get(key) ?? 1) / scale);
+  return (key) =>
+    Math.max(0.05, 1 - Math.log(counts.get(key) ?? 1) / scale) * (GENERIC.has(key) ? GENERIC_WEIGHT : 1);
 }
 
 const sum = (keys: readonly number[], weight: Weight): number =>
@@ -67,9 +80,9 @@ export function likeness(left: Profile, right: Profile, weight: Weight): Likenes
 
 const MIN_SIZE = 5;
 const SMALL_SIZE = 12;
-const THRESHOLD = 0.64;
-const SMALL_THRESHOLD = 0.7;
-const COPY = 0.85;
+const THRESHOLD = 0.57;
+const SMALL_THRESHOLD = 0.62;
+const COPY = 0.76;
 const SUBJECT_COST = 0.2;
 
 /** Whether a function says enough to be compared: a one-line wrapper or getter looks like every other. */
@@ -86,35 +99,25 @@ export function scoreOf({ name, shape, uses, otherSubject }: Likeness): number {
 export function isDuplicate(alike: Likeness): boolean {
   const small = alike.size < SMALL_SIZE;
   if (scoreOf(alike) >= (small ? SMALL_THRESHOLD : THRESHOLD)) return true;
-  return !small && !alike.otherSubject && alike.shape >= COPY && alike.uses >= COPY;
+  return !small && !alike.otherSubject && 0.4 * alike.shape + 0.6 * alike.uses >= COPY;
 }
 
-/** The functions worth comparing in full, best first: those that share the most telling keys with the written one. */
+/** The functions worth comparing in full, best first: those whose keys overlap most with the written one's. */
 export function candidates<T extends Keys>(
   written: Keys,
   functions: readonly T[],
   weight: Weight,
   limit: number,
 ): T[] {
-  const names = new Set(written.nameKeys);
-  const uses = new Set(written.useKeys);
-  const rank = (other: T): number =>
-    (2 *
-      sum(
-        other.nameKeys.filter((key) => names.has(key)),
-        weight,
-      )) /
-      (names.size + other.nameKeys.length) +
-    (2 *
-      sum(
-        other.useKeys.filter((key) => uses.has(key)),
-        weight,
-      )) /
-      (uses.size + other.useKeys.length);
   return functions
-    .map((other) => ({ other, rank: rank(other) }))
-    .filter((entry) => entry.rank > 0.1)
+    .map((other) => ({
+      other,
+      rank:
+        overlap(written.nameKeys, other.nameKeys, weight) +
+        2 * overlap(written.useKeys, other.useKeys, weight),
+    }))
+    .filter(({ rank }) => rank > 0.5)
     .sort((a, b) => b.rank - a.rank)
     .slice(0, limit)
-    .map((entry) => entry.other);
+    .map(({ other }) => other);
 }

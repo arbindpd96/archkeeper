@@ -52,6 +52,15 @@ export function seedMarkers(file: string): Map<string, string | undefined> {
   );
 }
 
+const PROTOCOL_FILES = 3;
+const PROTOCOL_NAMES = new Set(['main', '_main', 'test', '_test', 'setup', 'teardown', 'handler', 'run']);
+
+// A name that many files share is one something calls by name, such as main, not a function written twice.
+function isProtocolName(name: string, functions: readonly CorpusFunction[]): boolean {
+  const files = new Set(functions.filter((other) => other.code.name === name).map((other) => other.file));
+  return PROTOCOL_NAMES.has(name) || files.size >= PROTOCOL_FILES;
+}
+
 /** Finds the best match of a function among others of its language, as the checker judges a pair. */
 export function bestMatch(
   written: CorpusFunction,
@@ -65,7 +74,11 @@ export function bestMatch(
     .map((match) => ({ match, alike: likeness(written.profile, match.profile, weight) }))
     .sort((a, b) => scoreOf(b.alike) - scoreOf(a.alike));
   const best = ranked.find(({ alike }) => isDuplicate(alike)) ?? ranked[0];
-  const reported = best !== undefined && isComparable(written.profile) && isDuplicate(best.alike);
+  const reported =
+    best !== undefined &&
+    isComparable(written.profile) &&
+    isDuplicate(best.alike) &&
+    !isProtocolName(written.code.name, others);
   return { written, match: best?.match, alike: best?.alike, reported };
 }
 
@@ -78,6 +91,29 @@ export function replay(functions: readonly CorpusFunction[]): Best[] {
       return bestMatch(written, functions.slice(0, earlier), weight);
     })
     .filter((best) => best.reported);
+}
+
+/** A written function of a seeded file: what it repeats, if anything, and what the checker made of it. */
+export interface SeedResult {
+  readonly wanted: string | undefined;
+  readonly best: Best;
+  readonly right: boolean;
+}
+
+/** Judges every written function of a seed folder against its existing ones, inside a real project's functions. */
+export function seedResults(folder: string, project: readonly CorpusFunction[]): SeedResult[] {
+  return ['ts', 'py'].flatMap((extension) => {
+    const existing = [...project, ...corpusFunctions(path.join(folder, `existing.${extension}`))];
+    const written = path.join(folder, `written.${extension}`);
+    const markers = seedMarkers(written);
+    const weight = rarity(existing);
+    return corpusFunctions(written).map((code) => {
+      const best = bestMatch(code, existing, weight);
+      const wanted = markers.get(code.code.name);
+      const right = wanted === undefined ? !best.reported : best.reported && best.match?.code.name === wanted;
+      return { wanted, best, right };
+    });
+  });
 }
 
 /** Every source file under a folder that `wanted` takes, in path order. */
