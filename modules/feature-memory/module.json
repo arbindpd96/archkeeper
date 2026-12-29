@@ -39,5 +39,12 @@
     { "event": "PreCompact", "script": "dist/hooks/pre-compact.mjs", "timeout": 10 },
     { "event": "Stop", "script": "dist/hooks/memory-stop.mjs", "timeout": 10 }
   ],
+  "options": {
+    "staleAlerts": {
+      "type": "boolean",
+      "default": true,
+      "description": "session-start says in one line when docs/architecture.md or the active feature's MEMORY.md no longer matches the code, going by what git says changed since."
+    }
+  },
   "internal": true
 }

@@ -2,12 +2,13 @@ import { BRAND } from '../../../core/brand.js';
 import { escapeUnprintable, escapeUnprintableKeepingLines } from '../../../core/text.js';
 import { additionalContext, type Answer, type HookInput, stringField, withNote } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
-import { configPreset } from '../options.js';
+import { booleanOption, configFile, configPreset, readModuleOptions } from '../options.js';
 import { readProjectFile, slashed } from '../project.js';
 import { prepareLocalState } from '../state.js';
 import { activeFeature, confirmFirst, type FeatureMemory, POINTER_FILE } from './active-feature.js';
 import { lastItems, readableMarkdown, sectionText } from './markdown.js';
 import { readSnapshot, type Snapshot, SNAPSHOT_FILE } from './snapshot.js';
+import { type JudgedFile, staleLine } from './stale.js';
 
 /**
  * Each preset's SessionStart cap in characters, as `modules/presets.json` sets it (ADR-0015, ADR-0017). A hook
@@ -87,21 +88,38 @@ function snapshotSection(snapshot: Snapshot | undefined): string[] {
   return [`## Before compaction (${SNAPSHOT_FILE})\n${snapshotLines(snapshot).join('\n')}`];
 }
 
-function overviewSection(projectDir: string): string[] {
+function architectureMap(projectDir: string, preset: Preset): JudgedFile | undefined {
+  if (!OVERVIEW_PRESETS.includes(preset)) return undefined;
   const read = readProjectFile(projectDir, ARCHITECTURE, MAX_DOC_BYTES);
-  const overview = 'text' in read ? sectionText(readableMarkdown(read.text), 'Overview') : undefined;
+  return 'text' in read ? { file: ARCHITECTURE, text: read.text } : undefined;
+}
+
+function overviewSection(map: JudgedFile | undefined): string[] {
+  const overview = map === undefined ? undefined : sectionText(readableMarkdown(map.text), 'Overview');
   return overview === undefined || overview === ''
     ? []
     : [`## Architecture overview (${ARCHITECTURE})\n${overview}`];
 }
 
-// In priority order, so the cut at the cap drops the least important content first (ADR-0015).
-function contextText(projectDir: string, compact: boolean, preset: Preset): string {
+/** What a session's context is made from, besides the project's files. */
+interface Session {
+  readonly compact: boolean;
+  readonly preset: Preset;
+  readonly alerts: boolean;
+}
+
+// In priority order, so the cut at the cap drops the least important content first (ADR-0015). The stale alert comes
+// before the Next step it may question, and not after compaction, since the session has had it.
+function contextText(projectDir: string, { compact, preset, alerts }: Session): string {
   const found = activeFeature(projectDir);
+  const memory = 'memory' in found ? found.memory : undefined;
+  const map = architectureMap(projectDir, preset);
+  const stale = alerts && !compact ? staleLine(projectDir, map, memory) : undefined;
+  const alert = stale === undefined ? [] : [stale];
   const snapshot = compact ? snapshotSection(readSnapshot(projectDir, Date.now())) : [];
-  if (!('memory' in found)) return [askLine(found.inProgress), ...snapshot].join('\n\n');
-  const overview = OVERVIEW_PRESETS.includes(preset) ? overviewSection(projectDir) : [];
-  return [memoryHeader(found.memory), ...memorySections(found.memory), ...snapshot, ...overview].join('\n\n');
+  if (!('memory' in found)) return [askLine(found.inProgress), ...alert, ...snapshot].join('\n\n');
+  const sections = [...memorySections(found.memory), ...snapshot, ...overviewSection(map)];
+  return [memoryHeader(found.memory), ...alert, ...sections].join('\n\n');
 }
 
 const isPreset = (name: string | undefined): name is Preset =>
@@ -112,14 +130,25 @@ function presetOf(projectDir: string): Preset {
   return isPreset(preset) ? preset : FALLBACK_PRESET;
 }
 
+// On unless the config says false; a value that cannot be read gives no alert, and the reason why.
+function staleAlerts(projectDir: string): { readonly alerts: boolean; readonly problem?: string } {
+  const read = readModuleOptions(projectDir, 'feature-memory');
+  const alerts = 'values' in read ? booleanOption(read.values, 'staleAlerts', true) : undefined;
+  if (alerts !== undefined) return { alerts };
+  const why = 'problem' in read ? read.problem : 'options.feature-memory.staleAlerts is not true or false';
+  return { alerts: false, problem: `no stale check, since in ${configFile()} ${why}` };
+}
+
 // The source field is unverified (reference §12): anything but `compact` starts a session as `startup` does.
-function answer(input: HookInput, context: HookContext): Answer {
-  const preset = presetOf(context.projectDir);
+function answer(input: HookInput, { projectDir }: HookContext): Answer {
+  const preset = presetOf(projectDir);
   const compact = stringField(input.payload, 'source') === 'compact';
-  const prepared = prepareLocalState(context.projectDir);
-  const text = escapeUnprintableKeepingLines(contextText(context.projectDir, compact, preset));
+  const prepared = prepareLocalState(projectDir);
+  const { alerts, problem } = staleAlerts(projectDir);
+  const text = escapeUnprintableKeepingLines(contextText(projectDir, { compact, preset, alerts }));
   const answered = additionalContext('SessionStart', text, SESSION_START_CAPS[preset]);
-  return prepared.written ? answered : withNote(answered, `session-start: ${slashed(prepared.problem)}`);
+  const problems = [...(prepared.written ? [] : [slashed(prepared.problem)]), ...(problem ? [problem] : [])];
+  return problems.length === 0 ? answered : withNote(answered, `session-start: ${problems.join('; ')}`);
 }
 
 const SAMPLE_MEMORY = [
@@ -164,7 +193,8 @@ const SAMPLES: readonly Sample[] = [
 /**
  * session-start (#35): injects the active feature's Next step, Goal and last five Decisions, after compaction
  * the pre-compact snapshot, and in medium and full the architecture Overview, in that priority order and cut at
- * the preset's cap; with no active feature, one line that tells Claude to ask and offer /new-feature. It also
+ * the preset's cap; before them, one line when the map or the memory no longer matches the code, unless the
+ * `staleAlerts` option is false. With no active feature, one line that tells Claude to ask and offer /new-feature. It also
  * creates `<state dir>/local/` with its `.gitignore`.
  */
 export const sessionStart: HookModule = { answer, samples: SAMPLES };
