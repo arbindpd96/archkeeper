@@ -26,11 +26,12 @@ const NEEDED = [...GATE.matchAll(/^ {6}- ([\w-]+)$/gm)].map(([, job = '']) => jo
 const PULL_REQUEST_JOBS = NEEDED.filter((job) =>
   JOBS.get(job)?.includes("\n    if: github.event_name == 'pull_request'\n"),
 );
-const MACOS_CALL = `
+const INTEL = 'macos-26-intel';
+const macosCall = (machine: string): string => `
     uses: ./.github/workflows/platforms.yml
     with:
-      targets: '[{ "os": "macos-latest", "node": 24 }]'
-      smoke-os: '["macos-latest"]'
+      targets: '[{ "os": "${machine}", "node": 24 }]'
+      smoke-os: '["${machine}"]'
 `;
 
 /** Runs the gate's own script, as `shell: node {0}` does, on each needed job's result: success unless given. */
@@ -174,11 +175,14 @@ describe('the macOS mode', () => {
 });
 
 describe('the macOS jobs', () => {
-  it('run the full set in CI, the nightly run and a release', () => {
-    expect(JOBS.get('macos')).toContain(MACOS_CALL);
-    expect(JOBS.get('macos-when-available')).toContain(MACOS_CALL);
-    expect(jobsOf(NIGHTLY).get('macos')).toContain(MACOS_CALL);
-    expect(jobsOf(readWorkflow('release.yml')).get('macos')).toContain(MACOS_CALL);
+  it('run the full set on Intel in CI and a release', () => {
+    expect(JOBS.get('macos')).toContain(macosCall(INTEL));
+    expect(JOBS.get('macos-when-available')).toContain(macosCall(INTEL));
+    expect(jobsOf(readWorkflow('release.yml')).get('macos')).toContain(macosCall(INTEL));
+  });
+
+  it('run the full set on Apple chips in the nightly run, the only one that does', () => {
+    expect(jobsOf(NIGHTLY).get('macos')).toContain(macosCall('macos-latest'));
   });
 
   it.each([
@@ -193,7 +197,7 @@ describe('the macOS jobs', () => {
   it('are the jobs of platforms.yml that macos-rules.mjs names', () => {
     const names = [...jobsOf(readWorkflow('platforms.yml')).values()].map((job) =>
       (/^ {4}name: (.+)$/m.exec(job)?.[1] ?? '')
-        .replace('${{ matrix.os }}', 'macos-latest')
+        .replace('${{ matrix.os }}', INTEL)
         .replace('${{ matrix.node }}', '24'),
     );
     expect(names.toSorted()).toEqual([...MACOS_JOBS].toSorted());

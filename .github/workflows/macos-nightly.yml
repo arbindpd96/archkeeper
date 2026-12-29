@@ -1,7 +1,8 @@
 name: macOS nightly
 
 # A pull request can merge without macOS when GitHub has no machine for it (ADR-0009's note of 2026-12-29), so this
-# runs the full macOS set on main every night. It is red when a test fails and also when no machine came.
+# runs the full macOS set on main every night. It is red when a test fails and also when no machine came. It is the one
+# run on Apple chips: ci.yml and release.yml use Intel machines, which GitHub has enough of.
 on:
   schedule:
     - cron: '23 1 * * *'
