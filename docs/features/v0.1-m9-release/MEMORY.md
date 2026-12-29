@@ -35,7 +35,6 @@ Merge M8 and `feat/v0.1-report-version`, which also corrects the `description` i
 
 - The README does not name Claude Code 2.1.277 or later, and #48's generated presets and Lightness tables are missing. The Doctor section follows PR #130.
 - About 2 kB of the tarball budget is left (297.8 kB of 300 kB in CI at 74ab0a3).
-- The comment above the registry check in `release.yml` still says that the first publish is made from the laptop.
 
 ## Gotchas / don't try again
 
