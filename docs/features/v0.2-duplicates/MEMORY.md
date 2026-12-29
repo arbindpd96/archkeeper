@@ -23,7 +23,7 @@ A PostToolUse hook that tells Claude when a function it just wrote already exist
 - The two rounds before, each held out when first run: 18 of 34, then about 22 of 36. Both were tuned on since.
 - False alarms on real code nobody tuned on, each new function compared with the files before it, judged by hand: Python 3.9's standard library about 10 of 2,325 (0.4%), eslint about 24 of 659 (3.6%, mostly small `isXToken` predicates), typescript-estree 0 of 141. Together about 1.1 per 100 new functions. Per edit it is not measured; many edits add no function.
 - Hook bundle 39,808 of 40,000 bytes. Tokens: none until a match, then about 80 to 170.
-- Latency on this Mac: `npm run latency` p95 61 ms; at load 30 and more, p95 194 to 206 ms on projects of 389, 1,945 and 5,057 files.
+- Latency on this Mac: `npm run latency` p95 65 ms; on projects of 389, 1,945 and 5,057 files (the index holds 3,000) p95 81, 122 and 123 ms at load 6, and 194 to 206 ms at load 30.
 
 ## Done
 

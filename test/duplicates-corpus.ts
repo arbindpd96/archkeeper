@@ -6,9 +6,9 @@ import { findMatches, type Match } from '../src/hooks/runtime/duplicates/matches
 import { isComparable, profileOf } from '../src/hooks/runtime/duplicates/profile.js';
 import { REPO_ROOT } from './helpers.js';
 
-/** Where the seeded files are: one folder per round, each with existing and written functions in both languages. */
-export const SEEDS = path.join(REPO_ROOT, 'test/fixtures/duplicates');
-/** The most matches the hook names, so one past them would not reach Claude. */
+// Where the seeded files are: one folder per round, each with existing and written functions in both languages.
+const SEEDS = path.join(REPO_ROOT, 'test/fixtures/duplicates');
+// The most matches the hook names, so one past them would not reach Claude.
 const SHOWN = 3;
 
 const languageOf = (file: string): Language => (file.endsWith('.py') ? 'py' : 'js');
@@ -21,8 +21,8 @@ function plainPath(file: string): string {
   corpusFiles.set(plain, file);
   return plain;
 }
-/** The real path of a corpus file that a match names. */
-export const realPath = (plain: string): string => corpusFiles.get(plain) ?? plain;
+// The real path of a corpus file that a match names.
+const realPath = (plain: string): string => corpusFiles.get(plain) ?? plain;
 
 /** A file's functions as the hook's index holds them. */
 export function indexed(file: string): IndexedFunction[] {
