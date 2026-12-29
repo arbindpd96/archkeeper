@@ -8,7 +8,7 @@ import {
   type ParseError,
   parseTree,
 } from 'jsonc-parser';
-import { MergeError } from './errors.js';
+import { type Finding, MergeError } from './errors.js';
 import { contentHash } from './hash.js';
 import { type Comments, commentsOf, holdsComment, LENIENT, type Range } from './json-comments.js';
 import { lineAndColumn, nestingFinding, parseErrorWords } from './json.js';
@@ -44,17 +44,19 @@ function duplicateKey(node: Node): Node | undefined {
   return undefined;
 }
 
-// JSON.parse, and so Claude Code, keeps the last of two equal keys, but jsonc-parser finds the first: the kit
-// would edit an object nobody reads, such as a dead `permissions`, and report its rules as in place.
-function refuseDuplicateKeys(path: string, text: string, root: Node): void {
-  const repeated = duplicateKey(root);
-  if (repeated === undefined) return;
-  throw new MergeError({
-    file: path,
+/**
+ * The first key a JSON text repeats in one object. JSON.parse, and so Claude Code, keeps the last of two equal keys,
+ * but jsonc-parser finds the first: the kit would edit an object nobody reads, such as a dead `permissions`, and
+ * report its rules as in place.
+ */
+export function repeatedKeyFinding(text: string, root: Node | undefined): Finding | undefined {
+  const repeated = root === undefined ? undefined : duplicateKey(root);
+  if (repeated === undefined) return undefined;
+  return {
     location: lineAndColumn(text, repeated.offset),
     problem: `holds the key ${quoted(String(repeated.value))} twice in one object, and JSON readers use only the last one`,
     hint: 'merge the two into one key and run again; the kit wrote nothing',
-  });
+  };
 }
 
 /**
@@ -71,7 +73,8 @@ export function parseDocument(path: string, text: string): Node {
   const root = parseTree(text, errors, LENIENT);
   const [first] = errors;
   if (first === undefined && root?.type === 'object') {
-    refuseDuplicateKeys(path, text, root);
+    const repeated = repeatedKeyFinding(text, root);
+    if (repeated !== undefined) throw new MergeError({ file: path, ...repeated });
     return root;
   }
   const problem =

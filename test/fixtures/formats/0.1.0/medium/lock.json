@@ -1,0 +1,157 @@
+{
+  "lockfileVersion": 1,
+  "kit": {
+    "name": "archkeeper",
+    "version": "0.0.0"
+  },
+  "modules": [
+    "base",
+    "architecture-map",
+    "feature-memory",
+    "format-on-edit",
+    "knowledge",
+    "safety"
+  ],
+  "files": {
+    ".claude/hooks/archkeeper/format-on-edit.mjs": {
+      "module": "format-on-edit",
+      "strategy": "owned",
+      "base": "63f77d245770d99a50bd4acd4c96533f8fc744c91bd8c2ebd4091de46e26a745"
+    },
+    ".claude/hooks/archkeeper/guard-bash.mjs": {
+      "module": "safety",
+      "strategy": "owned",
+      "base": "c7f73b7e94ce26250230fb66e8abb7a714e2f70750976b2facb1209cfbf81af8"
+    },
+    ".claude/hooks/archkeeper/guard-secrets.mjs": {
+      "module": "safety",
+      "strategy": "owned",
+      "base": "5f93550f33242dbd7eaa973df1019e1d4dbb16e66c5f04a9d43a7f63710cbd41"
+    },
+    ".claude/hooks/archkeeper/memory-stop.mjs": {
+      "module": "feature-memory",
+      "strategy": "owned",
+      "base": "a64553b13724fbb0522eed153a6728f42d1d14d8ad12d62f35d55a3036040f6a"
+    },
+    ".claude/hooks/archkeeper/pre-compact.mjs": {
+      "module": "feature-memory",
+      "strategy": "owned",
+      "base": "90d9c12f7b460f2f673d6a2bbd1dd8b781861006cb6934d0c472263f66c14e7f"
+    },
+    ".claude/hooks/archkeeper/session-start.mjs": {
+      "module": "feature-memory",
+      "strategy": "owned",
+      "base": "57c1c52f5958677d154602382ac00f7882d2fc10b3d344985b041964a7cba785"
+    },
+    ".claude/skills/adr/SKILL.md": {
+      "module": "knowledge",
+      "strategy": "owned",
+      "base": "00c9f709e7abb10a8407b03b3f0ee00a06c669e92c08d92745837deb9acd847c"
+    },
+    ".claude/skills/handoff/SKILL.md": {
+      "module": "feature-memory",
+      "strategy": "owned",
+      "base": "184d00a65408277ec7e91665c107133b41dda22984e816730667461dda9cff22"
+    },
+    ".claude/skills/new-feature/SKILL.md": {
+      "module": "feature-memory",
+      "strategy": "owned",
+      "base": "5a6ef5542377a5236010bf613167f0755e444d7a998cf9c674a46db586c6ad89"
+    },
+    ".claude/skills/update-map/SKILL.md": {
+      "module": "architecture-map",
+      "strategy": "owned",
+      "base": "ebee325e677921f5885e457f3a70b02a628ec061f0d10f9c625fcb1b858cc4fb"
+    },
+    ".claude/skills/why/SKILL.md": {
+      "module": "knowledge",
+      "strategy": "owned",
+      "base": "86a04404b65e2118b5761b0faa92c54dfa99dd7b654e263dda73fe5b6287d4cc"
+    },
+    "docs/adr/0000-template.md": {
+      "module": "knowledge",
+      "strategy": "create-only",
+      "base": "352c829f9f658f90eef7a90183872c4f83e48f080bb6265fd34d0dd09a347d73"
+    },
+    "docs/architecture.md": {
+      "module": "architecture-map",
+      "strategy": "create-only",
+      "base": "01dd9b61894245fd31adc013be46fcf4aa9c4380a99b60fb1ebe58c9bc725288"
+    },
+    "docs/decisions.md": {
+      "module": "knowledge",
+      "strategy": "create-only",
+      "base": "7ca81795dcb726ba36742d50abdb88a74a63808bfad6885cfccf4d8bf0b464f2"
+    },
+    "docs/features/_template/MEMORY.md": {
+      "module": "feature-memory",
+      "strategy": "create-only",
+      "base": "4e63c485c075be179b03e75f99367ef85473980862ed524c8ddc8afc1d7b2d24"
+    },
+    "docs/glossary.md": {
+      "module": "knowledge",
+      "strategy": "create-only",
+      "base": "b5c4383fbf153ea0d527315f74f02741cb70721db40c0edf85d6721855f3aee0"
+    },
+    "docs/mistakes.md": {
+      "module": "feature-memory",
+      "strategy": "create-only",
+      "base": "8416aa35e62721c8e76855f76596ce13a6fbaa5adc15dade6135c94c55632045"
+    }
+  },
+  "blocks": {
+    ".gitattributes": {
+      "base-blobs": {
+        "base": "3adefa382b4e68cb754ce2ea10318409234d0326822c4ebd2928b7ea9b3fefd1"
+      }
+    },
+    ".gitignore": {
+      "base": {
+        "base": "4bc91018d6f6954dd68d56bd7b05bd0a25be60e6e6bcf1c8b396efccf5595042"
+      }
+    },
+    "AGENTS.md": {
+      "agent-rules": {
+        "base": "168241a4128e105b1a816fb67e72b8209468a2bb79afb48cfb3aa0f7f55312b3"
+      },
+      "architecture-map": {
+        "base": "4e55340e0a33f551b06da40a9697ad48bdd21d016f9e4c7418555ec235d77fc8"
+      },
+      "feature-memory": {
+        "base": "51998e7580a4c12ffe51ccda545fb2c6614b8f7076f48fb20ef0d5d93f1165e8"
+      },
+      "knowledge": {
+        "base": "6ebb4a424dfad2bfab4d61d5efd9cc28227bfda568923634b21c733eac809509"
+      },
+      "safety": {
+        "base": "9afe38c2c533491d81c35190693f22382c7dc7ef6e4922c32fa6eabe8dc24a44"
+      }
+    },
+    "CLAUDE.md": {
+      "agents-import": {
+        "base": "7137d2717d93d624268b7666b9229ef1e76c86d0a2592651138fe62c781c3b33"
+      },
+      "claude-code": {
+        "base": "d4ca2cccfc7036bac2b912cc876c3066aea4f8e890638aabfc01cdb99ae8ac97"
+      }
+    }
+  },
+  "json": {
+    ".claude/settings.json": {
+      "$schema": "b8d9909f535bc167265410f5fcef3e8213e14f268fec9f633616070c14979141",
+      "hooks.PostToolUse .claude/hooks/archkeeper/format-on-edit.mjs": "159b21c9d1b93fd1f943712742d68bc28dccec2ba25c9900b0b67c38a078008f",
+      "hooks.PreCompact .claude/hooks/archkeeper/pre-compact.mjs": "ac41ad2bb293aaaf5a6fd2cd4bbccb2c1ab86a58ca5623232dda99e4d2f95aa6",
+      "hooks.PreToolUse .claude/hooks/archkeeper/guard-bash.mjs": "b21b71115bad0f6c656ce084911ae93b56aa3d0691f5027e8ab3d22138b3066e",
+      "hooks.PreToolUse .claude/hooks/archkeeper/guard-secrets.mjs": "6b7ce2ff3f9722e6d3af2b966a2c3f23483b104fe2ad6170edf11c4ca06b6648",
+      "hooks.SessionStart .claude/hooks/archkeeper/session-start.mjs": "11df86ce66055b59bca484b5b2f3079e865c56c6030ad6554abe11ed40b445a2",
+      "hooks.Stop .claude/hooks/archkeeper/memory-stop.mjs": "bfa532d1ad5450f8f541a089cd861d434ea5183a80b00a60e6972f3ff27f4087",
+      "permissions.deny Bash(git push --force:*)": "16d0bdb489da12c0dddedd42b30f5f98ff0280a5976c1534bf1dc8bf3b690762",
+      "permissions.deny Bash(git push -f:*)": "d88442ae36c0123bf32f50ec1a070cf0490fcb5fb9c77bc672ec7b9a65ed2403",
+      "permissions.deny Bash(rm -rf:*)": "8dd3b1a58515b0c193982a408b39ffa017372a95e8a2d4a4c44636f35c6eedf6",
+      "permissions.deny Read(**/.env)": "faa65e889d1039367ab48c8d3a7e1e036bce64129a0b964fc982e35018e57726",
+      "permissions.deny Read(**/.env.*)": "9b0c22caa6d97279df1f2764008812ccbfddd11dadd509eb1b99f4bab0249d30",
+      "permissions.deny Read(**/.envrc)": "3eee9287bc8bd1bfd7146ef60007b6acd712e753fba896d74ee7a53d477a902f"
+    }
+  },
+  "removed": []
+}

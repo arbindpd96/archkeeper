@@ -1,7 +1,9 @@
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
+import { CONFIG_VERSION } from '../core/config-schema.js';
 import type { ProblemReport } from '../core/errors.js';
 import { lockFilePath } from '../core/lock.js';
+import { LOCKFILE_VERSION } from '../core/lock-schema.js';
 import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
 import type { OpKind } from '../core/plan-types.js';
 import type { PathSummary, PlanGroup, PlanRow } from '../core/plan-summary.js';
@@ -11,7 +13,7 @@ import { type StackProfile, stackSummary } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
 import { baseFolder } from './blob-store.js';
-import { textAt } from './init-run.js';
+import { type Planned, textAt } from './init-run.js';
 import { type CliOutput, type StyleFormat, styled } from './output.js';
 
 /** What init prints: lines on stdout unless --json is set, warnings on stderr always. */
@@ -144,6 +146,23 @@ function rowLine(row: PlanRow, paint: Reporter['paint']): string {
 export function condensedPlanLines(rows: readonly PlanRow[], paint: Reporter['paint']): string[] {
   if (rows.length === 0) return [NOTHING_PLANNED];
   return rows.map((row) => rowLine(row, paint));
+}
+
+/** A line under the plan for the config and the lock when the plan moves its format, which an older kit refuses. */
+export function formatLines(
+  { written, existing, lockFormat }: Pick<Planned, 'written' | 'existing' | 'lockFormat'>,
+  brand: Brand,
+): string[] {
+  const formats: [file: string, from: number | undefined, to: number][] = [
+    [configPath(brand), existing?.format, CONFIG_VERSION],
+    [lockFilePath(brand), lockFormat, LOCKFILE_VERSION],
+  ];
+  return formats
+    .filter(([file, from, to]) => from !== undefined && from < to && written.includes(file))
+    .map(
+      ([file, from, to]) =>
+        `  ${file} moves from format ${String(from)} to ${String(to)}; an older ${brand.displayName} can't read it afterwards`,
+    );
 }
 
 /** The line after the plan naming the kit's own files in `written`, the apply's writes: config, lock, base blobs. */

@@ -1,8 +1,9 @@
 import * as z from 'zod/mini';
+import { CONFIG_STEPS } from './migrate/steps.js';
 import { described, KEBAB_ID, kebabId, listOf, optionName, STACKS } from './schema-parts.js';
 
-/** The config format this kit writes and reads (ADR-0014); a config without `version` is version 1. */
-export const CONFIG_VERSION = 1;
+/** The config format this kit writes (ADR-0014), and reads after its migration; a config without `version` is version 1. */
+export const CONFIG_VERSION = CONFIG_STEPS.length + 1;
 
 /** The keys of `modules`, which adjust the preset. */
 export const modulesShape = {
@@ -26,6 +27,8 @@ const optionValue = z.union(
       "set it to true or false, a number, a string, a list of strings or a list of commands, as the module's option declares",
   },
 );
+// It names no version: set to the current one by hand, a file in an older format would skip its migration.
+const VERSION_HINT = 'put back the version the file had, as git shows it; only the kit raises it';
 const PRESET_HINT = 'set preset to the preset to install, such as small, medium or full';
 
 /**
@@ -36,7 +39,7 @@ export const configSchema = z
   .object({
     $schema: described(z.optional(z.string()), 'The JSON Schema for this file, for editors.'),
     version: described(
-      z.optional(z.literal(CONFIG_VERSION, { error: `set version to ${String(CONFIG_VERSION)}` })),
+      z.optional(z.literal(CONFIG_VERSION, { error: VERSION_HINT })),
       'The config format version.',
     ),
     preset: described(

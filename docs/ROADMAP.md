@@ -398,7 +398,7 @@ M9 adds three more things:
   - JSON never gets markers, and `.mjs` files keep sidecars.
 - [ ] feat(modules): resolve skill for guided conflict resolution. It works from the inline base and never reads `.archkeeper/base/`.
 - [ ] test(e2e): N-1 upgrade from the npm `latest` release, required by `release.yml`
-- [ ] feat(core): config and lock migration chain
+- [x] feat(core): config and lock migration chain
 
 **M2: Doctor score, audit mode, badge, content heuristics, guided fixes and stale alerts.**
 

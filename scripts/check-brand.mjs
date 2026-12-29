@@ -9,7 +9,8 @@ const BRAND_SOURCE = 'src/core/brand.ts';
 // The slug may appear only in the brand itself, package and release metadata (.changeset/ names the
 // package), generated output and docs, plus this repo's own dogfood setup: .claude/, the guard tests,
 // the two tools that recognise its pragma, and what init writes here (#45): its state folder, its blocks in
-// the root .gitignore and .gitattributes, and the hook folder .prettierignore names.
+// the root .gitignore and .gitattributes, and the hook folder .prettierignore names. test/fixtures/formats/
+// holds the files released kits wrote, byte for byte.
 const ALLOWED_FILES = new Set([
   BRAND_SOURCE,
   'package.json',
@@ -28,6 +29,7 @@ const ALLOWED_DIRECTORIES = [
   /^\.claude\//,
   /^\.changeset\//,
   /^\.github\/ISSUE_TEMPLATE\//,
+  /^test\/fixtures\/formats\//,
 ];
 const ROOT_MARKDOWN = /^[^/]+\.md$/;
 

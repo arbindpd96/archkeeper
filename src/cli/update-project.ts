@@ -110,6 +110,8 @@ export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const written = writtenBy(run, plan);
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
   const from = project.lock?.kit.version ?? null;
+  const lockFormat = project.lock?.lockfileVersion;
   const risks = toolRisks(run, { modules, hooksKept, next });
-  return { ...planned, hooksKept, options, from, settings: settingsAfter(plan, project), ...risks };
+  const settings = settingsAfter(plan, project);
+  return { ...planned, lockFormat, hooksKept, options, from, settings, ...risks };
 }

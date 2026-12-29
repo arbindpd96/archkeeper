@@ -31,6 +31,7 @@ import {
   droppedLines,
   planLines,
   reporterFor,
+  formatLines,
   stateLines,
   verboseHintLines,
   warnProblems,
@@ -109,13 +110,13 @@ async function planInit(
   const risks = toolRisks(run, { modules, hooksKept, next });
   const { dropped } = resolution;
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
-  return { ...planned, agents: agents ?? [], hooksKept, ...risks };
+  return { ...planned, agents: agents ?? [], lockFormat: lock?.lockfileVersion, hooksKept, ...risks };
 }
 
 function planListing(run: InitRun, planned: Planned): string[] {
   const { paint } = run.asking.report;
   const summaries = summarizePlan(planned.plan);
-  const state = stateLines(planned.written, run.brand);
+  const state = [...stateLines(planned.written, run.brand), ...formatLines(planned, run.brand)];
   if (run.flags.verbose === true) return [...planLines(summaries, paint), ...state];
   const rows = condensePlan(summaries);
   return [...condensedPlanLines(rows, paint), ...state, ...verboseHintLines(rows)];
