@@ -10,8 +10,8 @@
         "**/app/**/*.{js,jsx,ts,tsx}",
         "**/actions/**/*.{js,ts}",
         "**/actions.{js,ts}",
-        "**/{proxy,middleware}.js",
-        "**/{proxy,middleware}.ts"
+        "**/proxy.{js,ts}",
+        "**/middleware.{js,ts}"
       ]
     }
   ]
