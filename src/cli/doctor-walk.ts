@@ -6,6 +6,7 @@ import { LEFT_OUT_FOLDERS } from '../core/map-seed.js';
 import { compareText } from '../core/text.js';
 import { type Git, gitRunner, repositoryRoot, unsafeForStatus } from '../hooks/runtime/git.js';
 import { realOrUndefined } from '../hooks/runtime/project.js';
+import { isOuterGit } from './doctor-repository.js';
 import { lstatOrUndefined } from './project-files.js';
 
 /** Asks git about some paths of the project, none of which may run through a symlink. */
@@ -121,8 +122,20 @@ function readsOnlyRepository(git: Git, rootReal: string, repository: string): bo
   return real === path.join(gitFolder, 'info/exclude') && lstatOrUndefined(real)?.isFile() === true;
 }
 
+// Only the time git itself takes counts, since doctor runs hooks and programs between two questions.
+function timedGit(rootReal: string): Git | undefined {
+  if (isOuterGit(rootReal) || gitRunner(rootReal) === undefined) return undefined;
+  let left = GIT_BUDGET_MS;
+  return (args) => {
+    const start = Date.now();
+    const ran = gitRunner(rootReal, left, GIT_MAX_BYTES)?.(args);
+    left -= Date.now() - start;
+    return ran ?? { status: null, stdout: '', stderr: '' };
+  };
+}
+
 function safeGit(rootReal: string, repository: string): Git | undefined {
-  const git = gitRunner(rootReal, GIT_BUDGET_MS, GIT_MAX_BYTES);
+  const git = timedGit(rootReal);
   if (git === undefined || unsafeForStatus(git) !== false) return undefined;
   return readsOnlyRepository(git, rootReal, repository) ? git : undefined;
 }
@@ -130,8 +143,8 @@ function safeGit(rootReal: string, repository: string): Git | undefined {
 /**
  * Asks git which paths of the project the repository's own ignore files ignore (#42): `check-ignore` with no global
  * ignore file, through the hardened runner, and never in a repository whose config sets a filter program, a promisor
- * remote or another work tree, or whose `info/exclude` is a link. All calls share a 5-second budget, which starts with
- * the asker; past it every path is unanswered. Outside a repository nothing is ignored, and no git runs.
+ * remote or another work tree, or whose `info/exclude` is a link. All calls share 5 seconds of git's own time; past
+ * them every path is unanswered. Outside a repository nothing is ignored, and no git runs.
  */
 export function ignoreAsker(rootReal: string): AskIgnored {
   const repository = repositoryRoot(rootReal);

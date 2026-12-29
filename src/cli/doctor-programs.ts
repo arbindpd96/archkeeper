@@ -3,9 +3,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { DoctorFinding } from '../core/doctor/finding.js';
 import { compareVersions, SEMVER } from '../core/version.js';
-import { repositoryRoot, trustedPath } from '../hooks/runtime/git.js';
+import { trustedPath } from '../hooks/runtime/git.js';
 import { realOrUndefined } from '../hooks/runtime/project.js';
 import { findProgram, runNodeTool, runProgram, type ToolRun } from '../hooks/runtime/tools.js';
+import { outerRepository } from './doctor-repository.js';
 import { nodeVersionProblem } from './node-version.js';
 import { readFileBytes } from './project-files.js';
 
@@ -69,12 +70,12 @@ function whyNone(name: string, rootReal: string, folders: string): NoVersion {
 }
 
 /**
- * The real programs for a project: found only on PATH, in no `node_modules` and not in the project's repository,
+ * The real programs for a project: found only on PATH, in no `node_modules` and in no repository around it,
  * started outside the project through the hooks' runner with a PATH of such folders only, with 5 seconds each and
  * `budgetMs` in all from the first. A version manager's `node` is not started.
  */
 export function programsFor(rootReal: string, budgetMs = BUDGET_MS): Programs {
-  const repository = repositoryRoot(rootReal) ?? rootReal;
+  const repository = outerRepository(rootReal) ?? rootReal;
   const folders = trustedPath(repository);
   const env = envWith(folders);
   let deadline: number | undefined;
@@ -117,8 +118,8 @@ function machine(
 const WITHOUT: Record<NoVersion['without'], string> = {
   none: 'is not on PATH',
   untrusted:
-    'is on PATH only in this repository, a node_modules or a relative folder, so doctor did not start it',
-  unasked: 'on PATH is a script, so doctor did not start it',
+    'is on PATH only in a repository around the project, a node_modules or a relative folder, so doctor did not start it',
+  unasked: 'on PATH is a script or a link to another program, so doctor did not start it',
   silent: 'on PATH gave no version',
 };
 
@@ -126,14 +127,16 @@ const WITHOUT: Record<NoVersion['without'], string> = {
 export function nodeFindings(version: string | NoVersion): DoctorFinding[] {
   const why =
     'Claude Code starts each kit hook with the node on PATH, and goes on without a hook that fails.';
-  const fix = 'install a supported LTS release from https://nodejs.org.';
+  const install = 'install a supported LTS release from https://nodejs.org.';
   if (typeof version !== 'string') {
     const { without } = version;
+    const fix =
+      without === 'unasked' ? `run node --version in the project; if it is too old, ${install}` : install;
     const severity = without === 'none' ? 'error' : without === 'untrusted' ? 'warn' : 'info';
     return machine('INS-01', severity, { problem: `node ${WITHOUT[without]}.`, why, fix });
   }
   const [problem] = nodeVersionProblem(version)?.split('\n') ?? [];
-  return problem === undefined ? [] : machine('INS-01', 'error', { problem, why, fix });
+  return problem === undefined ? [] : machine('INS-01', 'error', { problem, why, fix: install });
 }
 
 /** INS-02: the Claude Code version, where `claude` is on PATH. */

@@ -106,6 +106,10 @@ describe.runIf(POSIX)('the version of claude (#42)', () => {
     for (const file of planted) chmodSync(path.join(repo, file), 0o755);
     stubEnv('PATH', planted.map((file) => path.dirname(path.join(repo, file))).join(path.delimiter));
     expect(programsFor(project).version('claude')).toEqual({ without: 'untrusted' });
+    mkdirSync(path.join(project, '.git'));
+    expect(programsFor(project).version('claude')).toEqual({ without: 'untrusted' });
+    stubEnv('HOME', repo);
+    expect(programsFor(project).version('claude')).toBe('2.1.290');
     expect(programsFor(realTemp()).version('claude')).toBe('2.1.290');
   });
 });
@@ -117,7 +121,7 @@ describe('a claude.cmd on Windows, as npm installs it', () => {
     const answer = programsFor(realTemp()).version('claude');
     platform.mockRestore();
     expect(answer).toEqual({ without: 'unasked' });
-    expect(claudeFindings(answer)[0]?.problem).toContain('a script, so doctor did not start it');
+    expect(claudeFindings(answer)[0]?.problem).toContain('a script or a link to another program');
   });
 });
 
@@ -134,7 +138,9 @@ describe.runIf(POSIX)('the version of node (#42)', () => {
     symlinkSync('volta-shim', path.join(manager.folder, 'node'));
     expect(programsFor(realTemp()).version('node')).toEqual({ without: 'unasked' });
     expect([script.log, manager.log].map((log) => existsSync(log))).toEqual([false, false]);
-    expect(nodeFindings({ without: 'unasked' })[0]?.severity).toBe('info');
+    const [found] = nodeFindings({ without: 'unasked' });
+    expect(found?.severity).toBe('info');
+    expect(found?.fix).toMatch(/^run node --version in the project; if it is too old, install /);
   });
 
   it('is not asked of the only one on PATH when a relative folder holds it', () => {
