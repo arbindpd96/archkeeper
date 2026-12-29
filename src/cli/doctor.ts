@@ -103,6 +103,7 @@ function runDoctor(session: Session, strict: boolean): number {
     mode === 'audit' ? audited(context.home, rootReal) : installChecked(session, root, rootReal);
   const findings = reportedFindings(found);
   const report: CommandReport = {
+    reportVersion: 1,
     command: 'doctor',
     root,
     strict,

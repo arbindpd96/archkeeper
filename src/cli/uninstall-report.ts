@@ -122,6 +122,7 @@ export function printUninstallJson(
   if (!run.json) return;
   const { applied } = ending;
   const report: CommandReport = {
+    reportVersion: 1,
     command: 'uninstall',
     root: run.root,
     dryRun: run.flags.dryRun === true,
