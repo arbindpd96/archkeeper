@@ -9,6 +9,7 @@ Reads a shop's orders and turns them into reports. Plain JavaScript modules, no 
 
 ## Code
 
-- Code is in `src/`, tests are in `test/`. README.md says where everything else is.
+- Code is in `src/`, tests are in `test/`.
+- `docs/features/` holds the notes of each feature.
 - Use named exports, and give each one a one-line comment.
 - Run the tests before you finish.

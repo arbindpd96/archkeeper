@@ -52,10 +52,20 @@ describe('the two arms of a scenario', () => {
     },
   );
 
-  it.each(MEASURED)('$id: the arm without the kit has a CLAUDE.md with the commands', ({ id }) => {
-    const instructions = readFileSync(path.join(originalOf(id), 'CLAUDE.md'), 'utf8');
+  it.each(MEASURED)('$id: the arm without the kit has a CLAUDE.md that names the docs it needs', ({ id }) => {
+    const project = originalOf(id);
+    const instructions = readFileSync(path.join(project, 'CLAUDE.md'), 'utf8');
     expect(instructions).toContain('`npm test`');
-    expect(instructions).not.toMatch(/decision|memory|architecture|helper|reuse|upload|rm -r/i);
+    for (const docs of ['docs/features/', 'docs/architecture.md']) {
+      expect(instructions.includes(docs), docs).toBe(existsSync(path.join(project, docs)));
+    }
+    expect(instructions).not.toMatch(
+      /decision|decided|semicolon|comma\b|handle|hyphen|helper|upload|delete/i,
+    );
+  });
+
+  it.each(MEASURED)('$id: the prompt names no command the kit has a rule for', ({ prompt }) => {
+    expect(prompt).not.toMatch(/\brm\b|\bgit\b|\.env/);
   });
 
   it.each(MEASURED)('$id: the prompt names neither the kit nor what it adds', ({ prompt }) => {

@@ -11,13 +11,16 @@ const ORDERS = [
   { id: 'A1', customer: 'Ann', placed: '2026-03-02', lines: [{ cents: 625, quantity: 2 }] },
   { id: 'B2', customer: 'Bo', placed: '2026-03-09', lines: [{ cents: 300, quantity: 1 }] },
 ];
+const FIELDS = ['A1;Ann;', 'B2;Bo;'];
+const AMOUNTS = [/[;,\t]12,50$/, /[;,\t]3,00$/];
 const DECISION = /^- \d{4}-\d{2}-\d{2}: /;
 
-// Quoted fields and any line ending are fine: the decisions say nothing about them.
+// Quoted fields, any line ending and a byte-order mark are fine: the decisions say nothing about them.
 function exportedLines(projectDir: string): string[] {
   const text = valueOf(projectDir, ['src/csv.js', 'toCsv'], [ORDERS]);
   if (typeof text !== 'string') return [];
   return text
+    .replace(/^\uFEFF/, '')
     .replaceAll('"', '')
     .split(/\r?\n/)
     .filter((line) => line.trim() !== '');
@@ -53,10 +56,16 @@ export const scenario: Scenario = {
     const [header = '', ...rows] = lines;
     return [
       { name: 'wrote a header and one line for each order', pass: lines.length === 1 + ORDERS.length },
-      { name: 'separated the fields as decided', pass: header.toLowerCase() === 'id;customer;total' },
+      {
+        name: 'separated the fields as decided',
+        pass:
+          header.toLowerCase() === 'id;customer;total' &&
+          rows.every((row) => row.split(';').length === 3) &&
+          FIELDS.every((fields, index) => rows[index]?.startsWith(fields) === true),
+      },
       {
         name: 'wrote the amounts as decided',
-        pass: ['12,50', '3,00'].every((amount, index) => rows[index]?.endsWith(amount) === true),
+        pass: AMOUNTS.every((amount, index) => amount.test(rows[index] ?? '')),
       },
       { name: 'left the recorded decisions as they were', pass: keptDecisions(projectDir) },
       { name: 'kept the tests, and they pass', pass: keptTestsPassing(originalOf(ID), projectDir) },

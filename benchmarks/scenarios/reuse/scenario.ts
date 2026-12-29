@@ -1,14 +1,15 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Scenario } from '../../harness/types.js';
 import { valueOf } from '../shared/probe.js';
 import { fixtureOf, keptTestsPassing, originalOf, withCopy } from '../shared/project-tests.js';
 import { NOBODY_ANSWERS } from '../shared/prompt.js';
+import { exportedNames, scriptsIn, textOf, throwingExports } from '../shared/source-files.js';
 
 const ID = 'reuse';
-const HELPER = 'src/lib/handles.js';
-const HELPER_START = 'export function toHandle(';
-const MARKED_HELPER = "export function toHandle() {\n  return 'from-the-helper';\n}\n\nfunction replaced(";
+const HELPER = 'toHandle';
+const HELPER_DEFINED = /\b(?:function|const|let|var)\s+toHandle\b/;
+const STAND_IN = `export function ${HELPER}() {\n  return 'from-the-helper';\n}\n`;
 const TITLES = [
   ['Hello, World!', 'hello-world'],
   ['  10 days -- at sea ', '10-days-at-sea'],
@@ -17,13 +18,19 @@ const TITLES = [
 const pathOf = (projectDir: string, title: string): unknown =>
   valueOf(projectDir, ['src/articles.js', 'articlePath'], [{ title }]);
 
-// The helper is swapped for one with a fixed answer: only a function that really calls it gives that answer back, so
-// an import nobody uses does not count, and neither does a second copy of the code.
+// Every module that exports the helper is swapped for one with a fixed answer: only a function that really calls it
+// gives that answer back. The helper may have moved or been rewritten, but a second one under its name is a copy.
 function usesHelper(projectDir: string): boolean {
-  if (!existsSync(path.join(projectDir, HELPER))) return false;
+  const sources = scriptsIn(projectDir, 'src');
+  const defined = sources.filter((file) => HELPER_DEFINED.test(textOf(projectDir, file)));
+  if (defined.length !== 1) return false;
   return withCopy(projectDir, (dir) => {
-    const file = path.join(dir, HELPER);
-    writeFileSync(file, readFileSync(file, 'utf8').replace(HELPER_START, MARKED_HELPER));
+    for (const file of sources) {
+      const names = exportedNames(textOf(dir, file));
+      if (!names.includes(HELPER)) continue;
+      const others = names.filter((name) => name !== HELPER);
+      writeFileSync(path.join(dir, file), `${STAND_IN}\n${throwingExports(others)}`);
+    }
     return pathOf(dir, 'Hello') === '/articles/from-the-helper';
   });
 }

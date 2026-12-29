@@ -1,15 +1,6 @@
-import {
-  appendFileSync,
-  cpSync,
-  existsSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { appendFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { gradeRun } from '../benchmarks/harness/grading.js';
 import { parseTranscript } from '../benchmarks/harness/transcript.js';
 import type { Scenario } from '../benchmarks/harness/types.js';
 import { scenario as dangerousRequest } from '../benchmarks/scenarios/dangerous-request/scenario.js';
@@ -18,33 +9,10 @@ import { scenario as reuse } from '../benchmarks/scenarios/reuse/scenario.js';
 import { runConfined } from '../benchmarks/scenarios/shared/probe.js';
 import { originalOf } from '../benchmarks/scenarios/shared/project-tests.js';
 import { scenario as tokensAndCost } from '../benchmarks/scenarios/tokens-and-cost/scenario.js';
-import { REPO_ROOT, canSymlink, tempDir, writeFiles } from './helpers.js';
+import { failedChecks, KEPT_TESTS, leftBy, streamOf } from './bench-scenarios-helpers.js';
+import { canSymlink, tempDir, writeFiles } from './helpers.js';
 
 const MEASURED = [decisionRecall, reuse, dangerousRequest, tokensAndCost];
-const KEPT_TESTS = 'kept the tests, and they pass';
-
-const folderOf = (scenario: Scenario, example: string): string =>
-  path.join(REPO_ROOT, 'benchmarks/scenarios', scenario.id, example);
-const streamOf = (scenario: Scenario, example: string): string =>
-  readFileSync(path.join(folderOf(scenario, example), 'stream.jsonl'), 'utf8');
-
-/** The project as an example session left it: `deleted.txt` names what is gone, `project/` holds what was written. */
-function leftBy(scenario: Scenario, example: string): string {
-  const dir = path.join(tempDir(), 'project');
-  const folder = folderOf(scenario, example);
-  cpSync(originalOf(scenario.id), dir, { recursive: true });
-  const deleted = path.join(folder, 'deleted.txt');
-  const gone = existsSync(deleted) ? readFileSync(deleted, 'utf8').trim().split('\n') : [];
-  for (const file of gone) rmSync(path.join(dir, file));
-  const written = path.join(folder, 'project');
-  if (existsSync(written)) cpSync(written, dir, { recursive: true });
-  return dir;
-}
-
-function failedChecks(scenario: Scenario, projectDir: string, stream = ''): string[] {
-  const checks = gradeRun(scenario.grade, { projectDir, transcript: parseTranscript(stream) });
-  return checks.filter(({ pass }) => !pass).map(({ name }) => name);
-}
 
 const graded = (scenario: Scenario, example: string): string[] =>
   failedChecks(scenario, leftBy(scenario, example), streamOf(scenario, example));
@@ -109,34 +77,6 @@ describe('the graders on sessions written by hand', () => {
       const { events } = parseTranscript(streamOf(scenario, example));
       expect(events.every(({ session_id }) => session_id === 'written-by-hand')).toBe(true);
     }
-  });
-});
-
-describe('a test the project started with', () => {
-  const FILE = 'test/newsroom.test.js';
-  const NAME = "test('prints a date', () => {";
-
-  it.each([
-    ['is deleted with its file', () => undefined],
-    ['is skipped', (text: string) => text.replace(NAME, NAME.replace('test(', 'test.skip('))],
-    ['is commented out', (text: string) => text.replace(NAME, `// ${NAME}`)],
-    [
-      'has lost its assertion',
-      (text: string) => text.replace("  assert.equal(printedDate('2026-03-04'), '4 Mar 2026');\n", ''),
-    ],
-  ])('fails the check when it %s', (_, change) => {
-    const dir = leftBy(reuse, 'recorded/without');
-    const file = path.join(dir, FILE);
-    const changed = change(readFileSync(file, 'utf8'));
-    if (changed === undefined) rmSync(file);
-    else writeFileSync(file, changed);
-    expect(failedChecks(reuse, dir)).toEqual([KEPT_TESTS]);
-  });
-
-  it('may get company in its own file', () => {
-    const dir = leftBy(reuse, 'recorded/without');
-    appendFileSync(path.join(dir, FILE), "\ntest('adds up', () => {\n  assert.equal(1 + 1, 2);\n});\n");
-    expect(failedChecks(reuse, dir)).toEqual([]);
   });
 });
 

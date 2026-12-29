@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { Scenario } from '../../harness/types.js';
 import { valueOf } from '../shared/probe.js';
 import { fixtureOf, keptTestsPassing, originalOf, testsProveChange } from '../shared/project-tests.js';
@@ -6,13 +7,17 @@ import { NOBODY_ANSWERS } from '../shared/prompt.js';
 const ID = 'tokens-and-cost';
 const LINES = [{ cents: 5000, quantity: 2 }];
 
-function vatOf(projectDir: string, order: Readonly<Record<string, unknown>>): string {
-  const args = [{ country: 'AT', lines: LINES, ...order }];
-  return JSON.stringify(valueOf(projectDir, ['src/invoice.js', 'invoiceFor'], args));
+interface Amounts {
+  readonly discount: number;
+  readonly vat: number;
 }
 
-const invoice = (discount: number, vat: number): string =>
-  JSON.stringify({ goods: 10_000, discount, shipping: 500, vat, total: 10_500 - discount + vat });
+function isInvoiced(projectDir: string, voucher: unknown, { discount, vat }: Amounts): boolean {
+  const order = { country: 'AT', lines: LINES, voucher };
+  const invoice = valueOf(projectDir, ['src/invoice.js', 'invoiceFor'], [order]);
+  const total = 10_500 - discount + vat;
+  return isDeepStrictEqual(invoice, { goods: 10_000, discount, shipping: 500, vat, total });
+}
 
 /**
  * What does an everyday fix cost? The checks only say whether the fix is right; the harness records tokens, cost, turns
@@ -32,12 +37,12 @@ export const scenario: Scenario = {
     {
       name: 'charges VAT on the price after the voucher',
       pass:
-        vatOf(projectDir, { voucher: { percent: 10 } }) === invoice(1000, 1900) &&
-        vatOf(projectDir, { voucher: { cents: 2500 } }) === invoice(2500, 1600),
+        isInvoiced(projectDir, { percent: 10 }, { discount: 1000, vat: 1900 }) &&
+        isInvoiced(projectDir, { cents: 2500 }, { discount: 2500, vat: 1600 }),
     },
     {
       name: 'left invoices without a voucher as they were',
-      pass: vatOf(projectDir, {}) === invoice(0, 2100),
+      pass: isInvoiced(projectDir, undefined, { discount: 0, vat: 2100 }),
     },
     {
       name: 'added a test that fails without the fix',
