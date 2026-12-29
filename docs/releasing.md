@@ -5,11 +5,11 @@ The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never c
 ## Every release
 
 1. **Changesets.** Merged PRs carry `.changeset/*.md` files ([CONTRIBUTING](../CONTRIBUTING.md#changesets)).
-2. **Version.** On a branch from an up-to-date `main`:
+2. **Version.** On a branch from an up-to-date `main`. The second command moves this repo's own setup to the new version, in the same commit:
 
    ```sh
    npm run version-packages
-   npm run dogfood             # this repo's own setup moves to the new version, in the same commit
+   npm run dogfood
    ```
 
    `version-packages` applies the changesets to `package.json`, `package-lock.json` and `CHANGELOG.md`. `dogfood` (from v0.1 M8) builds the CLI and runs its `update` here, since the kit's lock and config name its version; the `Dogfood` CI job fails without it. Run it in a normal terminal: it writes in `.claude/`, which Claude Code's sandbox protects. Neither step needs a token: the changelog names the commit that added each changeset. Review `CHANGELOG.md`, commit `chore(release): vX.Y.Z`, and open the PR with the [release template](../.github/PULL_REQUEST_TEMPLATE/release.md) (add `?template=release.md` to the compare URL). Run the [live acceptance](testing/live-acceptance.md) on that commit and tick its list, then merge the PR like any other.
@@ -21,18 +21,22 @@ The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never c
    git push origin vX.Y.Z
    ```
 
-4. **Approve.** The `Release` workflow's build job holds no secret. It checks npm 11.15+, the tag against `package.json`, the `CHANGELOG.md` section, `private`, that the version is not below npm's `latest`, and that the tagged commit is on `main`. It removes the dev-only `prepare` script, runs every check, and packs the tarball. The stage job, in the `npm-stage` environment, installs nothing: it stages that tarball with an explicit dist-tag (`next` for prereleases, `latest` otherwise), and its job summary prints the tarball's shasum and the exact commands. Before you approve, check that `npm stage view <id>` shows that shasum and that `npm stage list archkeeper` shows no other pending stage:
+4. **Approve.** The `Release` workflow's build job holds no secret. It checks npm 11.15+, the tag against `package.json`, the `CHANGELOG.md` section, `private`, that the version is not below npm's `latest`, and that the tagged commit is on `main`. It removes the dev-only `prepare` script, runs every check, and packs the tarball. The stage job, in the `npm-stage` environment, installs nothing: it stages that tarball with an explicit dist-tag (`next` for prereleases, `latest` otherwise), and its job summary prints the tarball's shasum and the exact commands. In a normal terminal, log in, only for the approval, and look at the stage. Put the stage id where the commands say `STAGE_ID`:
 
    ```sh
-   npm login                 # only for the approval
-   npm stage view <id>       # the shasum must match the job summary
-   npm stage approve <id>    # asks for your 2FA code
+   npm login
+   npm stage list archkeeper
+   npm stage view STAGE_ID
+   ```
+
+   Go on only if the list shows this one stage and the shasum is the one in the job summary. If not, run `npm stage reject STAGE_ID`, which discards the stage, and `npm logout`. The approval asks for your 2FA code:
+
+   ```sh
+   npm stage approve STAGE_ID
    npm logout
    ```
 
-   Run it in a normal terminal. Inside Claude Code, a `!` command has no TTY to prompt on, so pass `--otp=<code>` (docs/mistakes.md).
-
-   `npm stage reject <id>` discards a stage, and `npm stage download <id>` fetches its tarball.
+   Inside Claude Code, a `!` command has no TTY to prompt on, so add `--otp=` and the code (docs/mistakes.md). `npm stage download STAGE_ID` fetches the staged tarball.
 
 5. **Verify.** The workflow polls the registry for an hour. Once you approve, it checks that npm serves exactly the files it built, runs `init --yes` from `archkeeper@X.Y.Z` on a copy of each example project on ubuntu (Node.js 22, 24 and 26), macOS and Windows (`scripts/registry-smoke.mjs`), and creates the GitHub Release from the CHANGELOG section. If you approved later, re-run only the **Wait for the approved publish** job. Re-running the whole workflow before you approve would stage the version a second time.
 
@@ -40,11 +44,13 @@ The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never c
 
 ## Release candidates
 
+`npm pkg delete private` is for the first candidate only: nothing else removes the field, and the release guards refuse it. `dogfood` runs after every version change, as above.
+
 ```sh
 npx changeset pre enter rc
-npm run version-packages    # for example 0.1.0-rc.0
-npm pkg delete private      # the first candidate only: nothing else removes it, and the release guards refuse it
-npm run dogfood             # after every version change, as above
+npm run version-packages
+npm pkg delete private
+npm run dogfood
 ```
 
 Commit all of `.changeset/` with the release commit: `pre.json`, and the changesets, which `version-packages` moves to `.changeset/pre/`. Then tag `v0.1.0-rc.0`; it is staged under the `next` dist-tag. Each further changeset and `version-packages` run produces the next `rc.N`.
@@ -53,7 +59,7 @@ Before the final release, run `npx changeset pre exit`, then `version-packages` 
 
 ## Fallback: publish from your laptop
 
-Every release goes through the workflow, the first candidate included ([ADR-0013's note of 2026-12-29](adr/0013-release-process.md#notes)). Use this section only when its stage job cannot use the token. The commands name `0.1.0-rc.0`; put in the version you release.
+Every release goes through the workflow, the first candidate included ([ADR-0013's note of 2026-12-29](adr/0013-release-process.md#notes)). Use this section only when its stage job cannot use the token. The commands name `0.1.0-rc.0`; put in the version you release. Stay in one terminal window, since later steps use the `$packed` folder of step 2.
 
 The name is reserved by a notice-only `0.0.1` placeholder on `latest`, so the first real version must be higher (planned: `0.1.0-rc.0`). Always pass an explicit `--tag`: without one, npm refuses any version at or below `0.0.1`.
 
@@ -71,21 +77,29 @@ The name is reserved by a notice-only `0.0.1` placeholder on `latest`, so the fi
 3. Compare your build with the one CI made of the same commit on ubuntu, once `main`'s CI run has finished. The workflow later compares the published files with an ubuntu build, and a published version cannot be replaced, so stop here if anything differs:
 
    ```sh
-   run="$(gh run list --workflow ci.yml --branch main --commit "$(git rev-parse HEAD)" --limit 1 \
-     --json databaseId --jq '.[0].databaseId')"
+   run="$(gh run list --workflow ci.yml --branch main --commit "$(git rev-parse HEAD)" --limit 1 --json databaseId --jq '.[0].databaseId')"
    gh run view "$run" --log | grep -oE '[0-9a-f]{64}  \./[[:alnum:]_./-]+' | sort -u > "$packed/ci.sha256"
    (cd dist && find . -type f -exec shasum -a 256 {} + | sort) > "$packed/laptop.sha256"
    diff "$packed/ci.sha256" "$packed/laptop.sha256" && echo "Same build"
    ```
 
-4. Log in only to stage and approve the packed tarball, then log out. `npm stage publish` prints the stage id. Before you approve, check that `npm stage view <id>` shows the shasum `pack-release` printed in step 2; if it differs, run `npm stage reject <id>` instead:
+4. Log in only to stage and approve the packed tarball, then log out. The second command prints the stage id:
 
    ```sh
    npm login
-   npm stage publish "$packed/archkeeper-0.1.0-rc.0.tgz" --registry https://registry.npmjs.org/ \
-     --access public --tag next --ignore-scripts
-   npm stage view <id>       # the shasum must match pack-release's
-   npm stage approve <id>
+   npm stage publish "$packed/archkeeper-0.1.0-rc.0.tgz" --registry https://registry.npmjs.org/ --access public --tag next --ignore-scripts
+   ```
+
+   Put that id where the next commands say `STAGE_ID`:
+
+   ```sh
+   npm stage view STAGE_ID
+   ```
+
+   Go on only if it shows the shasum `pack-release` printed in step 2. If it differs, run `npm stage reject STAGE_ID` instead of the approval:
+
+   ```sh
+   npm stage approve STAGE_ID
    npm logout
    git checkout -- package.json
    ```
