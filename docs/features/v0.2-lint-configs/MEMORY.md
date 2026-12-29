@@ -17,6 +17,7 @@ A project without a linter gets a small ESLint or Ruff config; one with a linter
 - 2026-12-29: The diff shows with `--verbose` and `--dry-run`; a plain init names `--verbose`. Why: the plain plan fills the demo frames of `compose` and `lifecycle`.
 - 2026-12-29: Detection does not count a config the kit wrote as a sign that the linter is installed. Why: the update right after init would otherwise add `ruff check` to AGENTS.md and turn on format-on-edit for a tool nobody installed.
 - 2026-12-29: The rules are the linters' recommended sets plus few: `complexity` at 15 as a warning; Ruff's defaults plus B904 and C901. No layout rule. Why: they match the rule texts of #141, and a stranger's project should not light up.
+- 2026-12-29: A project with only JavaScript gets the ESLint config without its TypeScript lines; where the root shows no language, as with `--stack ts` over subfolders, the lines stay. Why: a JavaScript project should not need the TypeScript packages, and ESLint skips `.ts` files that no entry names.
 - 2026-12-29: The ESLint source ends in `.txt`. Why: this repository's own ESLint and Prettier would read it as theirs.
 
 ## Done
