@@ -9,7 +9,7 @@ Why: an import is looked up from the folder of the file that holds it, and a mis
 Try: correct the path, or delete the line.
 ```
 
-The project must be set up with `init` first. "The kit" is what archkeeper installs.
+It works in any project. Without an install it checks only the memory files. "The kit" is what archkeeper installs.
 
 ## What it checks
 
@@ -50,19 +50,22 @@ The last line gives your memory files a score from 0 to 100, and says what to fi
 Found 1 error, 0 warnings, 2 notes. Memory files score 80 of 100; fix CLAUDE.md:16 first for 100.
 ```
 
-The score starts at 100. Each problem takes a share of the points that are left:
+The score starts at 100. Each problem doctor finds lowers it, by a share of the points that are left:
 
 | Problem                                                                         | Takes       |
 | ------------------------------------------------------------------------------- | ----------- |
 | An error                                                                        | a fifth     |
 | A likely secret, an import of a private file, or hidden characters              | a fifth     |
+| A file Claude never gets, or one whose imports are cut off                      | a fifth     |
 | Any other warning about a memory file                                           | a twentieth |
 | A note, a finding marked `(local)`, or anything about what archkeeper installed | nothing     |
 
 - You don't need archkeeper's own files for a score of 100.
-- Teammates get the same score for the same files.
+- Files that git ignores do not count, so teammates get the same score.
+- There is no score where no shared memory file loads at launch, such as with only a nested `CLAUDE.md` or rules for some paths.
+- Fixing a problem can lower the score, when it lets doctor read text it could not check before.
 - The score never changes the exit code.
-- If doctor could not check a part, it says that the score may be too high.
+- If doctor could not check a part, it says that the score may be too high, and the badge says "(partial)" and is never green.
 
 To show the score in a README, copy what this prints:
 
@@ -78,7 +81,7 @@ It prints one line of Markdown and writes no file. doctor makes no network call 
 npx archkeeper doctor --strict
 ```
 
-`--strict` makes warnings exit 1 too. `--json` prints the result as one line of JSON, which `schema/report.schema.json` in the package describes. doctor also exits 1 when it cannot run, such as in a project that was never set up; the message then goes to stderr.
+`--strict` makes warnings exit 1 too. `--json` prints the result as one line of JSON, which `schema/report.schema.json` in the package describes. doctor also exits 1 when it cannot run, such as where an install lost its records; the message then goes to stderr.
 
 ## What it reads and runs
 

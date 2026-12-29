@@ -12,10 +12,20 @@ const LIGHT = 0.95;
 const UNSAFE: ReadonlySet<string> = new Set(['MEM-21', 'MEM-26', 'MEM-27']);
 
 const NOT_CHECKED = 'MEM-19';
+const UNUSED_AGENTS = 'MEM-09';
+/** Imports after an open fence, UTF-16 or a NUL byte, an AGENTS.md that nothing imports, and a file over 4 MiB. */
+const LOST: ReadonlySet<string> = new Set(['MEM-04', 'MEM-08', UNUSED_AGENTS, 'MEM-11']);
+
+/** What the score is made of: the findings in the memory files that git shares. */
+export interface ScoredMemory {
+  readonly findings: readonly DoctorFinding[];
+  /** Whether doctor read a memory file that loads at launch. */
+  readonly isRead: boolean;
+}
 
 /** How healthy the memory files of a project are, as `--json` gives it. */
 export interface MemoryScore {
-  /** From 0 to 100, or null where no memory file loads. */
+  /** From 0 to 100, or null where no memory file that git shares loads at launch and can be read. */
   readonly value: number | null;
   /** Whether a part could not be checked, so that the score may be too high. */
   readonly partial: boolean;
@@ -31,11 +41,22 @@ function isMemoryFinding({ id }: DoctorFinding): boolean {
   return id.startsWith('MEM-');
 }
 
+/** Whether Claude does not get a file, or the imports in it. MEM-01 without a line is a memory file that is a dead link. */
+function isLost({ id, severity, line }: DoctorFinding): boolean {
+  return severity !== 'info' && (LOST.has(id) || (id === 'MEM-01' && line === null));
+}
+
+/** Whether a finding means that doctor did not check a text, which may hold more problems. */
+function hidesText(finding: DoctorFinding): boolean {
+  const { id, local } = finding;
+  return !local && (id === NOT_CHECKED || (id !== UNUSED_AGENTS && isLost(finding)));
+}
+
 /** The share of the points a finding leaves: all of them for a note, a local finding and a check of the install. */
 function shareLeft(finding: DoctorFinding): number {
   const { id, severity, local } = finding;
   if (local || severity === 'info' || !isMemoryFinding(finding)) return 1;
-  return severity === 'error' || UNSAFE.has(id) ? HEAVY : LIGHT;
+  return severity === 'error' || UNSAFE.has(id) || isLost(finding) ? HEAVY : LIGHT;
 }
 
 // Sorted, since a product of fractions can differ in its last digit with their order, and rounding could show it.
@@ -45,14 +66,11 @@ function valueOf(findings: readonly DoctorFinding[]): number {
 }
 
 /** The score of a project's memory files: 100, of which each problem takes a share of what is left. */
-export function memoryScore(findings: readonly DoctorFinding[]): MemoryScore {
-  return {
-    value: findings.some(isMemoryFinding) ? valueOf(findings) : null,
-    partial: findings.some(({ id, local }) => id === NOT_CHECKED && !local),
-  };
+export function memoryScore({ findings, isRead }: ScoredMemory): MemoryScore {
+  return { value: isRead ? valueOf(findings) : null, partial: findings.some(hidesText) };
 }
 
-/** What to fix first to raise the score: an error, else an unsafe text, else another warning. */
+/** What to fix first to raise the score: an error, else what weighs as much, else another warning. */
 export function nextFix(findings: readonly DoctorFinding[]): NextFix | undefined {
   const counted = findings.filter((finding) => shareLeft(finding) < 1);
   const finding =
@@ -63,8 +81,8 @@ export function nextFix(findings: readonly DoctorFinding[]): NextFix | undefined
   return { finding, value: valueOf(findings.filter((one) => one !== finding)) };
 }
 
-function badgeColour(value: number): string {
-  if (value >= 90) return 'brightgreen';
+function badgeColour(value: number, partial: boolean): string {
+  if (value >= 90 && !partial) return 'brightgreen';
   return value >= 60 ? 'yellow' : 'red';
 }
 
@@ -81,7 +99,7 @@ export function scoreBadge({ value, partial }: MemoryScore, { displayName }: Bra
   if (value === null) return undefined;
   const label = `${displayName} doctor`;
   const message = `memory files ${String(value)}/100${partial ? ' (partial)' : ''}`;
-  const address = [label, message, badgeColour(value)].map(badgePart).join('-');
+  const address = [label, message, badgeColour(value, partial)].map(badgePart).join('-');
   // encodeURIComponent keeps parentheses, and one would end a Markdown link early.
   const safe = address.replaceAll('(', '%28').replaceAll(')', '%29');
   return `![${label}: ${message}](https://img.shields.io/badge/${safe})`;

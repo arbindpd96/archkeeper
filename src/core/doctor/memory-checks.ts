@@ -132,8 +132,7 @@ export function settledFindings({ view, graph }: CheckContext, found: readonly D
  * for what could not be checked. The findings come by file, line and check. The lock only chooses the fix for text the
  * kit wrote.
  */
-export function memoryFindings(view: MemoryView, lock?: Lock): DoctorFinding[] {
-  const context = checkContext(view);
+export function memoryFindings(view: MemoryView, lock?: Lock, context = checkContext(view)): DoctorFinding[] {
   return settledFindings(
     context,
     memoryDrafts(context, { lock }).map((draft) => withKitFix(context, draft, lock)),
