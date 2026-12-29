@@ -16,7 +16,7 @@ v0.1 milestone M8: this repo runs on the setup its own kit generates (#45), and 
 
 ## Done
 
-- [x] Three rehearsals in throwaway clones, the first before `doctor` merged
+- [x] Four rehearsals in throwaway clones, the first before `doctor` merged, the last with `chore/v0.1-pre-rc` merged in
 - [x] The old hooks' tests removed, the attribution test pointed at `src/hooks/runtime/bash/guard.ts`
 - [x] Config, agent rules, map and ignore files; the `dogfood` job, `npm run dogfood`, CONTRIBUTING
 
@@ -29,6 +29,8 @@ The maintainer runs the steps for `.claude/` in Terminal, opens the PR and does 
 - Undo with git, never with `uninstall`: it would also remove the skills and leave no hooks.
 - Close every Claude Code session of this checkout before the old hooks go: a running session keeps them registered, and a hook whose file is gone blocks nothing.
 - A change to a build tool that alters the hook bundles also needs `npm run dogfood`, so a Dependabot PR for one stays red until the maintainer adds that.
+
+- In the map's Layout table `.archkeeper/` has a row of its own. A path that widens the column changes every row, which conflicts with any other change to that table.
 
 ## Open questions
 
