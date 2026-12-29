@@ -1,8 +1,9 @@
 import * as z from 'zod/mini';
+import { CONFIG_STEPS } from './migrate/steps.js';
 import { described, KEBAB_ID, kebabId, listOf, optionName, STACKS } from './schema-parts.js';
 
-/** The config format this kit writes and reads (ADR-0014); a config without `version` is version 1. */
-export const CONFIG_VERSION = 1;
+/** The config format this kit writes (ADR-0014), and reads after its migration; a config without `version` is version 1. */
+export const CONFIG_VERSION = CONFIG_STEPS.length + 1;
 
 /** The keys of `modules`, which adjust the preset. */
 export const modulesShape = {

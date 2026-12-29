@@ -1,21 +1,18 @@
 import type { Brand } from '../core/brand.js';
 import { CONFIG_VERSION, type OptionValue, type ProjectConfig } from '../core/config-schema.js';
-import { configPath, configSchemaUrl, parseConfig } from '../core/config.js';
+import { configPath, configSchemaUrl, type ParsedConfig, parseConfig } from '../core/config.js';
 import { ConfigError, type ProblemReport } from '../core/errors.js';
 import { exactHash } from '../core/hash.js';
-import { isRecord, parseJson } from '../core/json.js';
+import { isRecord } from '../core/json.js';
 import type { Plan } from '../core/plan.js';
 import type { Stack } from '../core/schema-parts.js';
 import { readConfined } from './project-files.js';
 
 const SOURCE = 'the project config';
 
-/** A project config already on disk: its exact text, its object as written, its parsed value and warnings. */
-export interface ExistingConfig {
+/** A project config already on disk: its exact text, and what that parses to in the current format. */
+export interface ExistingConfig extends ParsedConfig {
   readonly text: string;
-  readonly raw: Readonly<Record<string, unknown>>;
-  readonly config: ProjectConfig;
-  readonly warnings: readonly ProblemReport[];
 }
 
 /**
@@ -53,9 +50,7 @@ export function readExistingConfig(rootReal: string, brand: Brand): ExistingConf
       hint: 'replace it with a regular file, or delete it to start from the defaults',
     });
   }
-  const parsed = parseJson(state.content);
-  const raw = parsed.ok && isRecord(parsed.value) ? parsed.value : {};
-  return { text: state.content, raw, ...parseConfig(state.content, brand) };
+  return { text: state.content, ...parseConfig(state.content, brand) };
 }
 
 function sameList(left: readonly string[] | undefined, right: readonly string[] | undefined): boolean {
@@ -116,8 +111,9 @@ function composeField(raw: Readonly<Record<string, unknown>>, answers: ConfigAns
 }
 
 /**
- * The config init writes (#27, ADR-0014): the existing file untouched when the answers match it, or its keys,
- * unknown ones included, with the preset, modules, named stack, recorded options and compose choice changed. A new
+ * The config init writes (#27, ADR-0014): the existing file when the answers match it, changed only by a migration
+ * that is due, or its keys, unknown ones included, with the preset, modules, named stack, recorded options and
+ * compose choice changed. A new
  * config starts with `$schema` (see `configSchemaUrl`) and `version`. `stack` is written only when the user named
  * one, so detection decides otherwise, and `compose` only when the user answered in this run.
  */
@@ -128,7 +124,8 @@ export function nextConfig(
   brand: Brand,
 ): NextConfig {
   if (existing !== undefined && sameAnswers(existing, answers)) {
-    return { text: existing.text, changed: false, config: existing.config, warnings: existing.warnings };
+    const { text, current, config, warnings } = existing;
+    return { text: current, changed: current !== text, config, warnings };
   }
   const raw = existing?.raw ?? { $schema: configSchemaUrl(version, brand), version: CONFIG_VERSION };
   const stack = answers.stack === undefined ? {} : { stack: answers.stack };

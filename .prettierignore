@@ -13,3 +13,4 @@ CHANGELOG.md
 .claude/hooks/archkeeper/
 schema/
 test/fixtures/detect/
+test/fixtures/formats/

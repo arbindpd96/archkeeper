@@ -198,6 +198,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
       SETTINGS_FILE,
     ),
     lacksHook: hooks.some((file) => install.state(file) === undefined),
+    oldConfig: planned.existing.current !== planned.existing.text,
   };
   return [
     ...updateFindings(install, pending, brand),
