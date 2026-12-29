@@ -1,4 +1,5 @@
 import {
+  type BigIntStats,
   closeSync,
   type Dirent,
   fstatSync,
@@ -126,11 +127,11 @@ export function confinedPath(rootReal: string, relative: string, source: string)
 export function readFileBytes(
   absolute: string,
   maxBytes = Infinity,
-  accepts: (opened: Stats) => boolean = () => true,
+  accepts: (opened: BigIntStats) => boolean = () => true,
 ): Buffer | undefined {
   const descriptor = openSync(absolute, SAFE_READ);
   try {
-    const stats = fstatSync(descriptor);
+    const stats = fstatSync(descriptor, { bigint: true });
     return stats.isFile() && stats.size <= maxBytes && accepts(stats) ? readFileSync(descriptor) : undefined;
   } finally {
     closeSync(descriptor);
