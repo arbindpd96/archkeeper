@@ -3,7 +3,7 @@ import path from 'node:path';
 import { BRAND, type Brand } from '../core/brand.js';
 import { LockError } from '../core/errors.js';
 import { exactHash, HASH } from '../core/hash.js';
-import { type KitId, type Lock, lockFilePath, type LockRead, readLock } from '../core/lock.js';
+import { blobHashes, type KitId, type Lock, lockFilePath, type LockRead, readLock } from '../core/lock.js';
 import { rebuildLock } from '../core/lock-rebuild.js';
 import { planKeepingRegistered } from '../core/ownable.js';
 import { type Plan, snapshotPaths } from '../core/plan.js';
@@ -71,22 +71,35 @@ function validBlob(folder: string, name: string, brand: Brand): string | undefin
   }
 }
 
-/** The content, by name, of each blob in `<state dir>/base/` that decompresses to content hashing to its name. */
-export function baseTexts(rootReal: string, brand: Brand): Map<string, string> {
+function blobFolder(rootReal: string, brand: Brand): string | undefined {
   const folder = confinedPath(rootReal, baseFolder(brand), 'the kit base folder');
-  if (lstatOrUndefined(folder)?.isDirectory() !== true) return new Map();
-  const names = readdirSync(folder).filter((name) => HASH.test(name));
+  return lstatOrUndefined(folder)?.isDirectory() === true ? folder : undefined;
+}
+
+/**
+ * The content, by name, of each blob the lock names that decompresses to content hashing to its name. A commit can
+ * plant any number of others in `<state dir>/base/`, and none of those is read.
+ */
+export function baseTexts(rootReal: string, brand: Brand, lock: Lock | undefined): Map<string, string> {
+  const folder = blobFolder(rootReal, brand);
+  if (folder === undefined || lock === undefined) return new Map();
   return new Map(
-    names.flatMap((name) => {
+    [...blobHashes(lock)].flatMap((name) => {
       const text = validBlob(folder, name, brand);
       return text === undefined ? [] : [[name, text] as const];
     }),
   );
 }
 
-/** The names of {@link baseTexts}, the blobs that vouch for kit content. */
+/**
+ * The name of every blob that vouches for kit content, named by a lock or not, which only the rebuild of a conflicted
+ * lock needs. It reads one blob at a time and keeps none.
+ */
 export function blobNames(rootReal: string, brand: Brand): Set<string> {
-  return new Set(baseTexts(rootReal, brand).keys());
+  const folder = blobFolder(rootReal, brand);
+  if (folder === undefined) return new Set();
+  const names = readdirSync(folder).filter((name) => HASH.test(name));
+  return new Set(names.filter((name) => validBlob(folder, name, brand) !== undefined));
 }
 
 /**

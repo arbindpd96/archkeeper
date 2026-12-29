@@ -1,8 +1,9 @@
 import { detectStack } from '../core/detect.js';
 import { emptyLock, lockFilePath } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
+import { openConflicts } from '../core/merge3/open-conflicts.js';
 import { catalogCreateOnly, catalogOwnable } from '../core/ownable.js';
-import type { Plan } from '../core/plan.js';
+import { type Plan, withStateBlock } from '../core/plan.js';
 import { render, type RenderTree } from '../core/render.js';
 import { planRestore } from '../core/restore-plan.js';
 import { planUpdate } from '../core/update-plan.js';
@@ -48,16 +49,19 @@ function updatePlan(run: UpdateRun, { tree, project, modules, state, next }: Pla
   const context = { kit: run.kit, modules, brand: run.brand };
   const { restore } = run.flags;
   const { snapshot, legacyFiles } = project;
+  const bases = baseTexts(run.rootReal, state.folder.reading, project.lock);
   if (restore !== undefined) {
     const lock = project.lock ?? emptyLock(run.kit, modules);
-    return withLockRead(planRestore(restore, { tree, snapshot, lock }, context), run, state);
+    const plan = planRestore(restore, { tree, snapshot, lock }, context);
+    const after = { snapshot, writes: plan.writes, lock: plan.lock, bases, brand: run.brand };
+    const conflicts = openConflicts({ ...after, tree: withStateBlock(tree, run.brand) });
+    return withLockRead({ ...plan, conflicts }, run, state);
   }
   const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
   const ownable = catalogOwnable(manifests, run.brand);
   const ignored = presentIgnoreTargets(run.rootReal, project.lock, snapshot, state.folder.reading);
   const createOnly = catalogCreateOnly(manifests, run.brand);
   const input = { tree, snapshot, lock: project.lock, ownable, legacyFiles, ignored };
-  const bases = baseTexts(run.rootReal, state.folder.reading);
   const merge = { bases, conflicts: run.flags.conflict ?? 'markers' };
   const plan = planUpdate(input, { ...context, createOnly, merge });
   const configured = withLockRead(withConfig(plan, next, state.existing, run.brand), run, state);

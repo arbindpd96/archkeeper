@@ -26,7 +26,7 @@ import type { Session } from './context.js';
 import { failure, lockFinding } from './doctor-failure.js';
 import { claudeFindings, nodeFindings, type Programs } from './doctor-programs.js';
 import { isOuterGit } from './doctor-repository.js';
-import { blobNames, readProjectLock } from './install.js';
+import { baseTexts, readProjectLock } from './install.js';
 import { lstatOrUndefined, readConfined } from './project-files.js';
 import { isReject } from './update-conflicts.js';
 import { stateFolder } from './update-legacy.js';
@@ -116,7 +116,7 @@ function mergeFindings({ plan }: UpdatePlanned, { tree }: Install): Found[] {
 function blobFindings(rootReal: string, lock: Lock, run: UpdateRun): Found[] {
   const { reading } = stateFolder(rootReal, run.brand);
   const folder = baseFolder(reading);
-  const valid = blobNames(rootReal, reading);
+  const valid = baseTexts(rootReal, reading, lock);
   const bad = [...blobHashes(lock)].filter((hash) => !valid.has(hash));
   const broken = bad.find((hash) => lstatOrUndefined(path.join(rootReal, folder, hash)) !== undefined);
   if (bad.length === 0) return [];
