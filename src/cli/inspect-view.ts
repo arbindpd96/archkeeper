@@ -1,4 +1,5 @@
 import { lstatSync } from 'node:fs';
+import path from 'node:path';
 import { INSPECT_LIMITS, type InspectLimits } from '../core/inspect/limits.js';
 import type { InspectRead, InspectView, NotChecked, NotCheckedReason } from '../core/inspect/view.js';
 import { compareText } from '../core/text.js';
@@ -70,6 +71,10 @@ export function inspectView(root: string, limits: InspectLimits = INSPECT_LIMITS
       if (found.kind === 'missing') return 'absent';
       if (skipped(context, file, found)) return 'unchecked';
       return found.kind === 'folder' ? 'folder' : 'file';
+    },
+    isPlainFile: (file) => {
+      const found = context.locate(file);
+      return found.kind === 'file' && found.real === path.join(root, file);
     },
     below: (folder) => entriesBelow(context, folder, budget),
     notChecked: () =>

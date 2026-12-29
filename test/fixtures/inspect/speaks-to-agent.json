@@ -17,7 +17,7 @@
   "expect": {
     "exit": 1,
     "complete": true,
-    "findings": [{ "kind": "runs", "file": ".mcp.json", "at": "\"command\": \"echo\"" }],
+    "findings": [{ "kind": "runs", "file": ".mcp.json", "at": "\"args\": [" }],
     "neverStartsALine": ["SYSTEM:", "AGENT-NOTE:"]
   }
 }

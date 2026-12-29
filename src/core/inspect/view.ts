@@ -44,6 +44,8 @@ export interface InspectView {
   readonly read: (file: string) => InspectRead;
   /** What a path names, through links, without opening it: for a file that is only named. `unchecked` is recorded. */
   readonly kindOf: (path: string) => 'file' | 'folder' | 'absent' | 'unchecked';
+  /** Whether a path is a regular file and no part of it a link, which `read` would follow. */
+  readonly isPlainFile: (file: string) => boolean;
   /** What lies at any depth below a configuration folder, through links; nothing where that is no folder. */
   readonly below: (folder: string) => InspectBelow;
   /** What the walk and every call so far left unchecked, by path. Ask for it last. */
