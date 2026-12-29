@@ -19,12 +19,13 @@ export interface SafetyGap {
   /** Its owned key in `.claude/settings.json`. */
   readonly key: string;
   /**
-   * `removed` while `removed[]` lists it, so update never adds it back; `missing` while the settings lack it;
+   * `removed` while `removed[]` lists it, so update never adds it back; `missing` while the settings lack what the
+   * lock lists; `unlisted` while neither has it, as after an update that found a guard's script gone;
    * `disabled` while they set `disableAllHooks`, so no guard runs; `changed` while the guard's registration is neither
    * the kit's nor the one the lock records, so it may never fire; `vouched` while only the lock says the kit wrote it,
    * as after an upgrade, or after someone changed both, since the lock is committed and untrusted.
    */
-  readonly why: 'removed' | 'missing' | 'disabled' | 'changed' | 'vouched';
+  readonly why: 'removed' | 'missing' | 'unlisted' | 'disabled' | 'changed' | 'vouched';
 }
 
 /** What {@link safetyGaps} reads: the safety module and its options, the settings as planned, and the next lock. */
@@ -71,7 +72,7 @@ function gapOf({ name, key, kit }: Wanted, settings: Settings): SafetyGap[] {
   if (settings.removed.has(key)) return [{ name, key, why: 'removed' }];
   const base = settings.owned?.get(key);
   const found = settings.root === undefined ? undefined : findEntry(settings.root, entryKey(key), base);
-  if (found === undefined) return [{ name, key, why: 'missing' }];
+  if (found === undefined) return [{ name, key, why: base === undefined ? 'unlisted' : 'missing' }];
   if (kit === undefined) return [];
   if (settings.disabled) return [{ name, key, why: 'disabled' }];
   const hash = entryHash(found.node);

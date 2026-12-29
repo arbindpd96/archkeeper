@@ -13,13 +13,18 @@ export const SAFETY = 'safety';
 
 /** What is wrong with a safety gap, and what to do about it, as update and doctor word it. */
 export function gapWords(gap: SafetyGap, brand: Brand): readonly [problem: string, fix: string] {
-  const what = `the safety ${gap.key.startsWith('permissions.deny ') ? 'deny rule' : 'guard'} ${gap.name}`;
+  const isGuard = !gap.key.startsWith('permissions.deny ');
+  const what = `the safety ${isGuard ? 'guard' : 'deny rule'} ${gap.name}`;
   const optOut = `options.${SAFETY}.optOut in ${configPath(brand)}`;
+  // The kit registers a guard only while its script is there and the kit's own, so that comes back first.
+  const script = gap.key.slice(gap.key.indexOf(' ') + 1);
+  const first = isGuard ? `run update --restore ${script}, then ` : '';
+  const orOut = `to put it back, or name it in ${optOut} to leave it out on purpose`;
   switch (gap.why) {
     case 'removed':
       return [
         `${what} is in removed[] of ${lockFilePath(brand)}, so update never adds it back`,
-        `run update --restore ${SETTINGS_FILE} to put it back, or name it in ${optOut} to leave it out on purpose`,
+        `${first}run update --restore ${SETTINGS_FILE} ${orOut}`,
       ];
     case 'disabled':
       return [
@@ -37,10 +42,9 @@ export function gapWords(gap: SafetyGap, brand: Brand): readonly [problem: strin
         `see in git who changed it and the lock, then run update, which writes it anew`,
       ];
     case 'missing':
-      return [
-        `${SETTINGS_FILE} lacks ${what}`,
-        `put it back, or name it in ${optOut} to leave it out on purpose`,
-      ];
+      return [`${SETTINGS_FILE} lacks ${what}`, `${first}run update --restore ${SETTINGS_FILE} ${orOut}`];
+    case 'unlisted':
+      return [`${SETTINGS_FILE} lacks ${what}`, `${first}run update ${orOut}`];
   }
 }
 
