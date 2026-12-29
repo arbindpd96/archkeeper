@@ -26,7 +26,7 @@ function refuse(problem: string, hint: string): never {
   throw new UsageError({ file: COMMAND, location: '', problem, hint });
 }
 
-/** The edits, each a letter added, taken out or changed, that turn one word into the other. */
+// The fewest letters to add, take out or change to turn one word into the other.
 function editsBetween(from: string, to: string): number {
   let row = Array.from({ length: to.length + 1 }, (_, index) => index);
   for (let at = 0; at < from.length; at += 1) {
@@ -50,7 +50,7 @@ function checkId(id: string, catalog: Catalog): void {
   refuse(`${quoted(id)} is not a module`, `the closest are ${names}; run ${COMMAND} to list them all`);
 }
 
-/** Every module `id` needs, through others too. */
+// Every module `id` needs, through others too.
 function needsOf(id: string, catalog: Catalog, found = new Set<string>()): Set<string> {
   for (const need of catalog.modules.get(id)?.manifest.requires ?? []) {
     if (found.has(need)) continue;
