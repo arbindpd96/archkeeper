@@ -31,7 +31,7 @@ function refuse(brand: Brand, problem: string, hint: string, location = ''): nev
 }
 
 /** The text of a regular UTF-8 file of at most `maxBytes`, or undefined for anything else. */
-function textOf(absolute: string, maxBytes: number): string | undefined {
+export function textOf(absolute: string, maxBytes: number): string | undefined {
   if (lstatOrUndefined(absolute)?.isFile() !== true) return undefined;
   const bytes = readFileBytes(absolute, maxBytes);
   try {

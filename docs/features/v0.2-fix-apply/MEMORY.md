@@ -17,6 +17,10 @@ Status: in progress | Branch: feat/v0.2-fix-a, against feat/v0.2-integration
 - 2026-12-29: `fix` takes no draft for a file with a lone CR, and shows long runs of blanks as a count. Why: the diff reads a lone CR as a line end, so such a change would not show, and blanks can push a line out of sight.
 - 2026-12-29: No draft goes before the apply is through; quitting or a failed apply leaves all of them. A draft the kit did not store here is named and left, and does not change the exit code. Why: it would otherwise be 2 on every run.
 
+- 2026-12-29: The record of a run holds each file's hash before and after it, and `fix --undo` does not read the backup's manifest. Why: that leaves one untrusted file to check, and each blob has to match its name anyway.
+- 2026-12-29: `fix --undo` judges each file on the project as it was before the run. Why: the run may have taken out the import that let the file be edited.
+- 2026-12-29: A record that cannot be read, or that this machine's kit did not write, ends `fix --undo` with 1, not with "nothing to undo". Why: the person asked for an undo and did not get one.
+
 ## Done
 
 - [x] `applyWrites`, `runId`, `madeHere`, `readBackupBlob`, with `test/apply-writes.test.ts`
@@ -24,10 +28,11 @@ Status: in progress | Branch: feat/v0.2-fix-a, against feat/v0.2-integration
 - [x] The review of #169 (A1 to A4), with `test/apply-race.test.ts`; the shared middle is now `src/cli/apply-transaction.ts`
 
 - [x] Slice D: `fix` (`fix.ts`, `fix-review.ts`, `fix-record.ts`), with `test/fix.test.ts` and `test/fix-hostile.test.ts`; 12 guards switched off once, each noticed. Not in the command registry yet.
+- [x] Slice E: `fix --undo` (`fix-undo.ts`) and `setupFix`, with `test/fix-undo.test.ts`; 10 guards switched off once, each noticed.
 
 ## Next step
 
-Slice E, `fix --undo` (`fix-undo.ts`): it reads the record that `recordRun` writes, and brings `setupFix` with the one option. Nothing merges before the owner's answer to ADR-0019.
+Slice G puts `setupFix` in `SETUPS` of `src/cli/main.ts` and `fix` in `src/cli/commands.ts`; it brings `fix propose` along as a subcommand. Nothing merges before the owner's answer to ADR-0019.
 
 ## Gotchas / don't try again
 
@@ -44,9 +49,10 @@ For the Index table of `docs/architecture.md`:
 - `src/cli/apply.ts`: add "or rewrites existing files without a lock, for `fix`"; export `applyWrites`.
 - `src/cli/backup.ts`: add "reading one backed-up blob, checked against its name"; exports `runId`, `held`, `readBackupBlob`.
 - `src/cli/backup-prune.ts`: export `madeHere`.
-- `src/cli/fix.ts`, new: "`fix`: shows each stored draft, asks a person, and writes what they approved in one apply"; exports `runFix`.
-- `src/cli/fix-review.ts`, new: "What `fix` asks and shows: whether a person can be asked, a draft judged on the text so far, and its diff with nothing hidden"; exports `canAskPerson`, `refuseToAsk`, `judgedNow`, `sayDraft`, `askAbout`.
-- `src/cli/fix-record.ts`, new: "The record of the last `fix` run, for `fix --undo`"; exports `recordRun`, `runRecordPath`.
+- `src/cli/fix.ts`, new: "`fix`: shows each stored draft, asks a person, and writes what they approved in one apply"; exports `setupFix`, `runFix`.
+- `src/cli/fix-undo.ts`, new: "`fix --undo`: puts back each file that is still as the last `fix` left it"; exports `runFixUndo`.
+- `src/cli/fix-review.ts`, new: "What `fix` asks and shows: whether a person can be asked, a draft judged on the text so far, and its diff with nothing hidden"; exports `canAskPerson`, `refuseToAsk`, `judgedNow`, `sayDraft`, `sayChange`, `sayApplied`, `askAbout`.
+- `src/cli/fix-record.ts`, new: "The record of the last `fix` run, for `fix --undo`"; exports `recordRun`, `lastRun`, `forgetRun`. `src/cli/backup-prune.ts` also exports `RUN_ID`, and `src/cli/fix-store.ts` exports `textOf`.
 - `src/cli/doctor-report.ts`: export `findingLines`. `src/core/fix-plan.ts`: export `escapeHidden`.
 
 The changeset comes with the wiring slice. It should also say that `init`, `update`, `uninstall` and `modules` now stop at a file someone saves during the run, and keep it.

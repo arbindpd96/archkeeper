@@ -53,8 +53,8 @@ describe('fix', () => {
     expect(readBackupBlob(dir, backup, exactHash(MEMORY)).toString()).toBe(MEMORY);
     expect(waiting(dir)).toEqual([]);
     expect(JSON.parse(readFileSync(path.join(dir, RECORD), 'utf8'))).toEqual({
-      ...{ runVersion: 1, backup },
-      files: { 'CLAUDE.md': exactHash(after) },
+      ...{ runVersion: 1, run: runs[0] },
+      files: { 'CLAUDE.md': { before: exactHash(MEMORY), after: exactHash(after) } },
     });
     for (const said of ['Changed: "CLAUDE.md"', backup, 'fix --undo takes this back', RESTART_STEP]) {
       expect(ran.stdout).toContain(said);

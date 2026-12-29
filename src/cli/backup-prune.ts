@@ -6,7 +6,8 @@ import { backupsFolder, PRIVATE_FILE } from './backup.js';
 import { confinedPath, lstatOrUndefined } from './project-files.js';
 
 const KEPT_BACKUPS = 3;
-const RUN_ID = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(\d{3})Z-[0-9a-f]{8}$/;
+/** The form of a run's ID, as `runId` makes it. */
+export const RUN_ID = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(\d{3})Z-[0-9a-f]{8}$/;
 const MADE_WITHIN_MS = 60_000;
 
 // The time a run's name gives, `<yyyymmdd>T<hhmmssmmm>Z-<hex>` in UTC, or NaN for another name.

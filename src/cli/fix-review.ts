@@ -2,16 +2,18 @@ import type { DoctorFinding } from '../core/doctor/finding.js';
 import { UsageError } from '../core/errors.js';
 import { editable, escapeHidden, type StoredDraft } from '../core/fix-plan.js';
 import { exactHash } from '../core/hash.js';
-import { quoted } from '../core/text.js';
+import { escapeUnprintable, quoted } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
+import type { ApplyResult } from './apply.js';
 import type { CliContext } from './context.js';
 import { findingLines, reportedFindings } from './doctor-report.js';
 import { type FixAudit, type GoodDraft, judgedDraft } from './fix-audit.js';
-import { diffLines, type Reporter } from './init-report.js';
+import { diffLines, type Reporter, RESTART_STEP } from './init-report.js';
 
 const LONG_BLANKS = /[\p{Zs}\t]{41,}/gu;
 const BLANK_LINES = /^([+-])[\p{Zs}\t]*(?:\n\1[\p{Zs}\t]*){5,}$/gmu;
-const LONE_CR = /\r(?!\n)/;
+/** A line end that a diff reads as any other, so a person would not see it change. */
+export const LONE_CR = /\r(?!\n)/;
 
 /** What a person decides about one draft; quitting decides nothing about any. */
 export type Answer = 'yes' | 'no' | 'quit';
@@ -55,7 +57,6 @@ export function judgedNow(
   if ('text' in found) {
     const base = bases.get(draft.file) ?? exactHash(found.text);
     if (base !== draft.baseHash) return { problem: 'the file changed after this was drafted' };
-    // The diff reads one as a line end, so a person would not see it change.
     if (LONE_CR.test(found.text)) return { problem: 'the file has a line end (CR) that a diff cannot show' };
   }
   return judgedDraft(audit, draft);
@@ -82,17 +83,35 @@ function sayFinding(say: Reporter['say'], finding: DoctorFinding): void {
   for (const line of reportedFindings([finding]).flatMap(findingLines).slice(0, 2)) say(`  ${line}`);
 }
 
+/** Prints the size and the diff of a change, with hidden characters escaped and long runs of blanks counted. */
+export function sayChange({ say, paint }: Reporter, file: string, text: string, after: string): void {
+  const diff = unifiedDiff(file, text, after);
+  say(changedLines(diff));
+  const printable = countedBlanks(diff).split('\n').map(escapeHidden).join('\n');
+  for (const line of diffLines(printable, paint)) say(line);
+}
+
+/** Prints what an apply changed, where the files as they were are, and the step after it. */
+export function sayApplied(
+  report: Reporter,
+  files: Iterable<string>,
+  { backup = '', warnings }: ApplyResult,
+): void {
+  report.say(`Changed: ${[...files].map(quoted).join(', ')}`);
+  report.say(`The files as they were are in ${escapeUnprintable(backup)}.`);
+  report.say(RESTART_STEP);
+  for (const warning of warnings) report.warn(warning);
+}
+
 /** Prints what a person needs to decide: the finding, what else the change would cause, its size and its diff. */
-export function sayDraft({ say, paint }: Reporter, file: string, good: GoodDraft): void {
+export function sayDraft(report: Reporter, file: string, good: GoodDraft): void {
+  const { say, paint } = report;
   sayFinding(say, good.answers);
   if (good.causes.length > 0) {
     say(paint('yellow', 'With this change, doctor would also report:'));
     for (const finding of good.causes) sayFinding(say, finding);
   }
-  const diff = unifiedDiff(file, good.text, good.after);
-  say(changedLines(diff));
-  const printable = countedBlanks(diff).split('\n').map(escapeHidden).join('\n');
-  for (const line of diffLines(printable, paint)) say(line);
+  sayChange(report, file, good.text, good.after);
 }
 
 /** Asks about the draft just shown, with no preselected; Ctrl+C quits. */

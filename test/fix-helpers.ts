@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
+import { Command } from 'commander';
 import type { GlobalFlags, Session } from '../src/cli/context.js';
-import { runFix } from '../src/cli/fix.js';
+import { setupFix } from '../src/cli/fix.js';
 import { runFixPropose } from '../src/cli/fix-propose.js';
 import { type KeptDraft, keptDrafts, storeDrafts } from '../src/cli/fix-store.js';
 import { printError } from '../src/cli/output.js';
@@ -72,8 +73,10 @@ export function propose(dir: string, flags: GlobalFlags = {}): FixRan {
 export interface FixSetup {
   readonly flags?: GlobalFlags;
   /** Undefined among them is Ctrl+C. */
-  readonly answers?: readonly (string | undefined)[];
+  readonly answers?: readonly (string | boolean | undefined)[];
   readonly whileAsking?: () => void;
+  /** Runs `fix --undo` instead. */
+  readonly undo?: boolean;
 }
 
 /** A run of `fix`, with the answer that each question offered first. */
@@ -82,24 +85,45 @@ export interface Decided extends FixRan {
 }
 
 /** Runs `fix` in a project as a person at a terminal does, or without one. */
-export async function decide(dir: string, { flags = {}, answers, whileAsking }: FixSetup): Promise<Decided> {
+export async function decide(
+  dir: string,
+  { flags = {}, answers, whileAsking, undo = false }: FixSetup,
+): Promise<Decided> {
   const left = [...(answers ?? [])];
   const offered: unknown[] = [];
+  const answer = (message: string, initial: unknown): string | boolean | undefined => {
+    offered.push(initial);
+    whileAsking?.();
+    if (left.length === 0) throw new Error(`fix asked "${message}" with no answer left`);
+    return left.shift();
+  };
+  const refuse = (message: string, given: unknown): never => {
+    throw new Error(`"${message}" cannot take the answer ${JSON.stringify(given)}`);
+  };
   const terminal: Prompter = {
     ...NOBODY,
     select: (message, choices, initial) => {
-      offered.push(initial);
-      whileAsking?.();
-      if (left.length === 0) throw new Error(`fix asked "${message}" with no answer left`);
-      const given = left.shift();
+      const given = answer(message, initial);
       const choice = choices.find(({ value }) => value === given);
-      if (given !== undefined && choice === undefined) throw new Error(`"${message}" cannot take "${given}"`);
-      return Promise.resolve(choice?.value);
+      return given !== undefined && choice === undefined
+        ? refuse(message, given)
+        : Promise.resolve(choice?.value);
+    },
+    confirm: (message, initial) => {
+      const given = answer(message, initial);
+      return typeof given === 'string' ? refuse(message, given) : Promise.resolve(given);
     },
   };
   const [session, written] = sessionIn(dir, flags, answers === undefined ? undefined : terminal);
+  const command = new Command('fix').exitOverride();
+  let code = Number.NaN;
+  const finish = (finished: number): void => {
+    code = finished;
+  };
+  setupFix(command, { ...session, finish });
   try {
-    return { code: await runFix(session), ...written, offered };
+    await command.parseAsync(undo ? ['--undo'] : [], { from: 'user' });
+    return { code, ...written, offered };
   } catch (error) {
     printError(session.context.output, error, false);
     return { code: 1, ...written, offered };

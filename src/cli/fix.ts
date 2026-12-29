@@ -1,16 +1,19 @@
+import path from 'node:path';
 import type { StoredDraft } from '../core/fix-plan.js';
-import { escapeUnprintable, quoted } from '../core/text.js';
+import { exactHash } from '../core/hash.js';
+import { quoted } from '../core/text.js';
 import { applyWrites } from './apply.js';
 import { reasonOf } from './apply-transaction.js';
 import { assertRealStateFolders } from './backup.js';
-import type { CliContext, Session } from './context.js';
+import type { CliContext, CommandSetup, Session } from './context.js';
 import { modeFor } from './doctor.js';
 import { type FixAudit, fixAudit, type GoodDraft } from './fix-audit.js';
-import { refuseGlobalAnswers } from './fix-propose.js';
+import { refuseGlobalAnswers, runFixPropose } from './fix-propose.js';
 import { recordRun } from './fix-record.js';
-import { askAbout, canAskPerson, judgedNow, refuseToAsk, sayDraft } from './fix-review.js';
+import { askAbout, canAskPerson, judgedNow, refuseToAsk, sayApplied, sayDraft } from './fix-review.js';
 import { keptDrafts, removeDraft } from './fix-store.js';
-import { reporterFor, type Reporter, RESTART_STEP } from './init-report.js';
+import { runFixUndo } from './fix-undo.js';
+import { reporterFor, type Reporter } from './init-report.js';
 import { projectRoot } from './project-root.js';
 
 const COMMAND = 'fix';
@@ -83,33 +86,28 @@ async function review(run: FixRun, start: FixAudit): Promise<Approved | undefine
   return { writes, bases, dropped };
 }
 
-function recorded(
-  { context, rootReal, report }: FixRun,
-  backup: string,
-  writes: Approved['writes'],
-): boolean {
+function record({ context, rootReal, report }: FixRun, backup: string, { writes, bases }: Approved): void {
+  const files = [...writes].map(([file, text]) => {
+    return [file, { before: bases.get(file) ?? '', after: exactHash(text) }] as const;
+  });
   try {
-    recordRun(rootReal, context.brand, backup, writes);
-    return true;
+    const run = path.posix.basename(backup);
+    recordRun(rootReal, context.brand, { run, files: Object.fromEntries(files) });
+    report.say(`npx ${context.brand.npmName} fix --undo takes this back.`);
   } catch (error) {
     report.warn(`This run could not be recorded, so fix --undo cannot take it back: ${reasonOf(error)}`);
-    return false;
   }
 }
 
-function writeApproved(run: FixRun, { writes, bases }: Approved): void {
-  const { context, rootReal, report } = run;
-  const { backup, warnings } = applyWrites(rootReal, writes, bases, context.brand);
-  if (backup === undefined) {
-    report.say('No change was approved, so nothing was written.');
+function writeApproved(run: FixRun, approved: Approved): void {
+  const { writes, bases } = approved;
+  const result = applyWrites(run.rootReal, writes, bases, run.context.brand);
+  if (result.backup === undefined) {
+    run.report.say('No change was approved, so nothing was written.');
     return;
   }
-  const canUndo = recorded(run, backup, writes);
-  report.say(`Changed: ${[...writes.keys()].map(quoted).join(', ')}`);
-  report.say(`The files as they were are in ${escapeUnprintable(backup)}.`);
-  if (canUndo) report.say(`npx ${context.brand.npmName} fix --undo takes this back.`);
-  report.say(RESTART_STEP);
-  for (const warning of warnings) report.warn(warning);
+  sayApplied(run.report, writes.keys(), result);
+  record(run, result.backup, approved);
 }
 
 /**
@@ -140,6 +138,30 @@ export async function runFix(session: Session): Promise<number> {
     return 1;
   }
   writeApproved(run, approved);
-  for (const { path } of drafts) removeDraft(rootReal, context.brand, path);
+  for (const draft of drafts) removeDraft(rootReal, context.brand, draft.path);
   return approved.dropped ? 2 : 0;
 }
+
+const HELP = `
+fix shows each change that /doctor-fix drafted in Claude Code and asks you about it, in your own terminal. Nothing is
+written before the last answer, and then after a backup.
+
+Exit codes: 0 done, or nothing waits; 2 done, but a draft was dropped or a file left alone; 1 you quit, or nobody could
+be asked.`;
+
+/** `fix`, with `--undo` for its last run, and `fix propose`, which an agent runs to hand in its drafts (ADR-0019). */
+export const setupFix: CommandSetup = (command, session) => {
+  command
+    .helpCommand(false)
+    .option('--undo', 'Put back what the last fix changed')
+    .addHelpText('after', HELP)
+    .action(async ({ undo = false }: { undo?: boolean }) => {
+      session.finish(await (undo ? runFixUndo(session) : runFix(session)));
+    });
+  command
+    .command('propose')
+    .description('Check the drafts an agent wrote and keep the good ones for fix')
+    .action(() => {
+      session.finish(runFixPropose(session));
+    });
+};
