@@ -12,9 +12,10 @@ const LIGHT = 0.95;
 const UNSAFE: ReadonlySet<string> = new Set(['MEM-21', 'MEM-26', 'MEM-27']);
 
 const NOT_CHECKED = 'MEM-19';
-const UNUSED_AGENTS = 'MEM-09';
-/** Imports after an open fence, UTF-16 or a NUL byte, an AGENTS.md that nothing imports, and a file over 4 MiB. */
-const LOST: ReadonlySet<string> = new Set(['MEM-04', 'MEM-08', UNUSED_AGENTS, 'MEM-11']);
+/** An AGENTS.md that nothing imports, and a CLAUDE.md that the settings leave out: doctor may have read them. */
+const NOT_LOADED = ['MEM-09', 'MEM-25'];
+/** Those, imports after an open fence, UTF-16 or a NUL byte, a file over 4 MiB, and a rule whose name is not `.md`. */
+const LOST: ReadonlySet<string> = new Set([...NOT_LOADED, 'MEM-04', 'MEM-08', 'MEM-11', 'MEM-23']);
 
 /** What the score is made of: the findings in the memory files that git shares. */
 export interface ScoredMemory {
@@ -49,7 +50,7 @@ function isLost({ id, severity, line }: DoctorFinding): boolean {
 /** Whether a finding means that doctor did not check a text, which may hold more problems. */
 function hidesText(finding: DoctorFinding): boolean {
   const { id, local } = finding;
-  return !local && (id === NOT_CHECKED || (id !== UNUSED_AGENTS && isLost(finding)));
+  return !local && (id === NOT_CHECKED || (!NOT_LOADED.includes(id) && isLost(finding)));
 }
 
 /** The share of the points a finding leaves: all of them for a note, a local finding and a check of the install. */

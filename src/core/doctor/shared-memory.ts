@@ -11,9 +11,10 @@ export interface MemoryReport {
   readonly scored: ScoredMemory;
 }
 
-/** The memory and settings files that are there and that a teammate does not get from git. */
+/** The settings and the files reached, imports included, that are there and that a teammate does not get from git. */
 function onlyHere({ view, graph }: CheckContext): Set<string> {
-  const files = [...MEMORY_FILES, ...AGENTS_FILES, ...PROJECT_SETTINGS, ...graph.roots.rules.paths];
+  const reached = [...graph.certain.keys(), ...graph.uncertain.keys()];
+  const files = [...new Set([...MEMORY_FILES, ...AGENTS_FILES, ...PROJECT_SETTINGS, ...reached])];
   const there = files.filter((file) => view.real(file).kind !== 'missing');
   const { ignored } = view.ignored(there);
   return new Set(there.filter((file) => file === LOCAL_MEMORY || ignored.has(file)));
@@ -40,6 +41,12 @@ function without(view: MemoryView, hidden: ReadonlySet<string>): MemoryView {
   };
 }
 
+// Without an ignored CLAUDE.md an AGENTS.md may load, whose imports git has not been asked about yet.
+function sharedContext(context: CheckContext): CheckContext {
+  const hidden = onlyHere(context);
+  return hidden.size === 0 ? context : sharedContext(checkContext(without(context.view, hidden), true));
+}
+
 function isRead({ graph }: CheckContext): boolean {
   const atLaunch = [...graph.certain.keys()].filter((path) => loads(graph.certain, path));
   return [...atLaunch, ...graph.roots.atLaunch].some((path) => graph.file(path).reading?.kind === 'read');
@@ -56,11 +63,12 @@ export function memoryReport(
 ): MemoryReport {
   const context = checkContext(view);
   const findings = check(context);
-  const hidden = onlyHere(context);
   const { excluding, roots } = context.graph;
-  if (hidden.size === 0 && !excluding && roots.misspelled.length === 0) {
+  const isSoftened = excluding || roots.misspelled.length > 0;
+  const shared = sharedContext(context);
+  if (shared === context && !isSoftened) {
     return { findings, scored: { findings, isRead: isRead(context) } };
   }
-  const shared = checkContext(without(view, hidden), true);
-  return { findings, scored: { findings: check(shared), isRead: isRead(shared) } };
+  const weighed = shared === context ? checkContext(view, true) : shared;
+  return { findings, scored: { findings: check(weighed), isRead: isRead(weighed) } };
 }

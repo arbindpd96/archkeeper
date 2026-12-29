@@ -100,7 +100,7 @@ describe('doctor --badge', () => {
   it('prints nothing on stdout where there is no score, and says so on stderr', async () => {
     const { code, stdout, stderr } = await doctor(realTemp({ 'a.txt': '' }), '--badge');
     expect([code, stdout]).toEqual([0, '']);
-    expect(stderr).toBe('No badge, since no shared memory file loads at launch.\n');
+    expect(stderr).toBe('No badge, since this folder has no shared memory file that loads at launch.\n');
   });
 
   it('is refused with --json, which holds the score', async () => {

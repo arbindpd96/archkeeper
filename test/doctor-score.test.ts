@@ -167,10 +167,10 @@ describe('what to fix first', () => {
     );
     const local = [found(['MEM-01', 'error', { local: true }])];
     expect(scoreText(read([]), local)).toBe(
-      'Memory files score 100 of 100. Findings marked (local) do not count.',
+      'Memory files score 100 of 100. Problems that come from files only you have do not count.',
     );
     const none = (...rows: Row[]): string => scoreText({ findings: rows.map(found), isRead: false }, []);
-    expect(none()).toBe('No score, since no shared memory file loads at launch.');
+    expect(none()).toBe('No score, since this folder has no shared memory file that loads at launch.');
     expect(none(['MEM-19', 'info'])).toBe(
       'No score, since doctor could read no shared memory file that loads at launch.',
     );
