@@ -24,11 +24,12 @@ The first time, the script refuses. It lists the files that will run or be shown
 node scripts/render-tapes.mjs --live guard --reviewed <hash>
 ```
 
-It remembers the review and records. From then on `--live guard` is enough, whoever committed the files, until one of them is added, changed or removed. Then it refuses again and lists only what is different.
+It remembers the review of each file and records. From then on `--live guard` is enough, whoever committed the files, until one of them is added, changed or removed. Then it refuses again and lists only what is different. A second tape asks only for the files you have not read yet.
 
 Good to know:
 
+- **The review does not cover the code of the checkout, which also runs:** the scripts in `scripts/`, the build in `dist/`, the instructions and hooks in `modules/`, and `src/core/brand.ts`, whose values end up in the lines the tape types. So record only from `main` or from a commit whose code was reviewed.
+- Use only a hash that your own clone printed. It accepts no other.
 - The review is kept in the clone's `.git` folder, so no pull request can bring its own approval. A new clone starts without one.
 - The files on disk count, not only what is committed. A stray file in an example project therefore asks for a new review.
-- The review does not cover the kit itself. The tape runs the build in `dist/`, so record from `main` or from a commit whose code was reviewed.
 - Copy the GIF from `docs/media/` to your computer, watch it once for anything private, and commit it from there.
