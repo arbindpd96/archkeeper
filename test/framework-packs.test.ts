@@ -160,7 +160,7 @@ describe('the framework packs', () => {
     const packs = readPacks(REPO_ROOT, kitReader(REPO_ROOT)).filter(
       (kit) => kit.pack?.packages !== undefined,
     );
-    expect(packs).toHaveLength(4);
+    expect(packs).not.toEqual([]);
     for (const { sources } of packs) {
       for (const text of sources.values()) {
         expect(text).toContain("The project's own rules, and code that differs");

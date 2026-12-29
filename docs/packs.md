@@ -60,7 +60,7 @@ Every line costs tokens each time a matching file is opened, so each has to earn
 
 ## 4. Check it
 
-1. Run `npx vitest run test/packs.test.ts test/framework-packs.test.ts -u`. It writes a snapshot of your rules as a project gets them; read it. The first test in each file lists the shipped packs, so add yours there.
+1. Run `npx vitest run test/packs.test.ts test/framework-packs.test.ts -u`. It writes a snapshot of your rules as a project gets them; read it. The first test in `test/packs.test.ts` lists the shipped packs, so add yours there.
 2. Add the two new files to `scripts/package-files.txt`, which lists everything the package ships.
 3. Try it on a project that uses the framework: `npm run build`, then `node dist/cli.mjs init --dry-run --cwd <project>`. The plan should show your rule file.
 4. Run `npx changeset`, choose a minor change, and open a pull request.
