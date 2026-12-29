@@ -7,7 +7,7 @@ import { readState, writeState } from '../state.js';
 import { functionsIn, type Language } from './functions.js';
 import { hashOf, isComparable, type Keys, profileOf } from './profile.js';
 
-// The most source files the index holds; past it, the ones in the edited file's top folder come first.
+// The most source files the index holds; past it, the edited file comes first, then the ones in its top folder.
 const MAX_FILES = 3000;
 const MAX_FILE_BYTES = 200_000;
 // No one writes a line this long; a bundler or generator does.
@@ -15,7 +15,7 @@ const MAX_LINE = 1000;
 
 // Folders of generated or outside code and of tests, and every hidden folder, the kit's own state among them.
 const SKIPPED_FOLDER =
-  /(?:^|\/)(?:\.[^/]*|node_modules|bower_components|vendor|third_party|dist|build|out|target|coverage|(?:__)?generated(?:__)?|__pycache__|venv|env|site-packages|migrations|(?:__)?tests?(?:__)?|__mocks__|spec|e2e|fixtures|examples)\//i;
+  /(?:^|\/)(?:\.[^/]*|node_modules|bower_components|vendor|third_party|dist|build|out|target|coverage|_*generated_*|__pycache__|venv|env|site-packages|migrations|_*tests?_*|__mocks__|spec|e2e|fixtures|examples)\//i;
 // Declarations, bundles, generated files, tests, and files named for the secrets they hold.
 const SKIPPED_FILE =
   /(?:\.d\.[cm]?ts|\.min\.[cm]?js|[._-](?:generated|gen|test|spec|stories)\.\w+|_pb2(?:_grpc)?\.py|(?:^|\/)(?:test_[^/]*|conftest|secrets?|credentials?)\.\w+)$/i;
@@ -38,7 +38,7 @@ export function sourceFilesOf(projectDir: string, edited: string): string[] {
   if (listed?.status !== 0) return [];
   const files = [...new Set(listed.stdout.split('\0'))].filter((file) => languageOf(file) !== undefined);
   const top = edited.slice(0, edited.indexOf('/') + 1);
-  const isNear = (file: string): number => Number(file.startsWith(top));
+  const isNear = (file: string): number => Number(file === edited) + Number(file.startsWith(top));
   return files.sort((a, b) => isNear(b) - isNear(a)).slice(0, MAX_FILES);
 }
 
@@ -99,15 +99,18 @@ function readEntry(projectDir: string, file: string, version: string): Entry {
     version,
     functionsIn(readSource(projectDir, file), language).map((code) => {
       const profile = profileOf(code, language);
-      return isComparable(profile) ? [code.name, profile.nameKeys, profile.useKeys] : [code.name, [], []];
+      const keys = isComparable(profile)
+        ? ([profile.nameKeys, profile.useKeys] as const)
+        : ([[], []] as const);
+      return [code.name, ...keys];
     }),
   ];
 }
 
-/** The project's functions, and the names the edited file held before this edit where the index knew it. */
+/** The project's functions, and the names the edited file held before this edit, undefined where the index has no entry. */
 export interface ProjectIndex {
   readonly functions: readonly IndexedFunction[];
-  readonly namesBefore: ReadonlySet<string>;
+  readonly namesBefore: readonly string[] | undefined;
 }
 
 /**
@@ -139,6 +142,5 @@ export function projectIndex(
     const text = JSON.stringify({ format: FORMAT, files: next[shard] });
     if (text.length < MAX_SHARD_LENGTH) writeState(projectDir, shardName(shard), text);
   }
-  const before = shards[shardOf(edited)]?.[edited]?.[1] ?? [];
-  return { functions, namesBefore: new Set(before.map(([name]) => name)) };
+  return { functions, namesBefore: shards[shardOf(edited)]?.[edited]?.[1].map(([name]) => name) };
 }

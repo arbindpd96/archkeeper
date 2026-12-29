@@ -37,14 +37,22 @@ function gitProject(files: Record<string, string>): string {
   return dir;
 }
 
-function check(dir: string, input: Record<string, unknown>, budgetMs = NO_HURRY): Answer {
-  return checkEdit({ payload: { cwd: dir, tool_input: input } }, { projectDir: dir, home: HOME }, budgetMs);
+function check(dir: string, input: object, budgetMs = NO_HURRY, response: object = {}): Answer {
+  const payload = { cwd: dir, tool_input: input, tool_response: response };
+  return checkEdit({ payload }, { projectDir: dir, home: HOME }, budgetMs);
 }
 
-/** Writes a file as Claude's Write tool does, then runs the hook on it. */
+/** Writes a file as Claude's Write tool does, whose answer says when the file is new, then runs the hook on it. */
 function write(dir: string, file: string, content: string, budgetMs?: number): Answer {
+  const response = existsSync(path.join(dir, file)) ? {} : { type: 'create' };
   writeFiles(dir, { [file]: content });
-  return check(dir, { file_path: file, content }, budgetMs);
+  return check(dir, { file_path: file, content }, budgetMs, response);
+}
+
+function secondsFor(run: () => unknown): number {
+  const start = performance.now();
+  run();
+  return (performance.now() - start) / 1000;
 }
 
 const isQuiet = (answer: Answer): boolean => answer.kind === 'done' && answer.output === undefined;
@@ -72,6 +80,9 @@ describe('the duplicate checker (v0.2 M4)', () => {
       'a.py': 'def slugify(text):\n    return text.lower().strip().replace(" ", "-")\n',
     });
     expect(isQuiet(write(dir, 'b.ts', SLUGIFY))).toBe(true);
+    // Read as TypeScript, this Python file would hold the very same function.
+    const both = `def slugify(text):\n    return text.lower().strip().replace(" ", "-")\n\n'''\n${SLUGIFY}'''\n`;
+    expect(isQuiet(write(gitProject({ 'a.py': both }), 'b.ts', SLUGIFY))).toBe(true);
   });
 
   it('checks only the functions an Edit adds, not one whose header it keeps or whose body it changes', () => {
@@ -99,6 +110,15 @@ describe('the duplicate checker (v0.2 M4)', () => {
     write(dir, 'c.ts', 'export const c = 1;\n');
     writeFiles(dir, { 'a.ts': SLUGIFY });
     expect(isQuiet(write(dir, 'b.ts', `${CREATE_SLUG}export const y = 2;\n`))).toBe(true);
+  });
+
+  it('says nothing about a rewritten file the index does not know yet, since its functions may be old', () => {
+    const dir = gitProject({ 'a.ts': SLUGIFY, 'b.ts': CREATE_SLUG });
+    expect(isQuiet(write(dir, 'b.ts', `${CREATE_SLUG}export const y = 2;\n`))).toBe(true);
+    const more = `${CREATE_SLUG}${CREATE_SLUG.replace('createSlug', 'urlSlug')}`;
+    const context = injectedContext(write(dir, 'b.ts', more));
+    expect(context).toContain('urlSlug ("b.ts", line 5) looks like slugify');
+    expect(context).not.toContain('createSlug');
   });
 
   it('names at most three functions', () => {
@@ -229,7 +249,29 @@ describe("the duplicate checker's index", () => {
   it('reads nothing new once its time is up, and catches up on a later edit', () => {
     const dir = gitProject({ 'a.ts': SLUGIFY });
     expect(isQuiet(write(dir, 'b.ts', CREATE_SLUG, 0))).toBe(true);
-    expect(isQuiet(write(dir, 'b.ts', CREATE_SLUG))).toBe(false);
+    expect(isQuiet(write(dir, 'c.ts', CREATE_SLUG))).toBe(false);
+  });
+
+  it('always holds the edited file, also in a project of more files than it can hold', () => {
+    const dir = gitProject({ 'src/a.ts': SLUGIFY, 'src/z.ts': CREATE_SLUG });
+    expect(spawnSync('git', ['add', '-A'], { cwd: dir, env: withEnv({}) }).status).toBe(0);
+    // Entries of git's index alone, since writing 3,000 files is slow.
+    const entry = (index: number): string => `100644 ${'1'.repeat(40)} 0\tsrc/m${String(index)}.ts\n`;
+    const input = Array.from({ length: 3000 }, (_, index) => entry(index)).join('');
+    const run = spawnSync('git', ['update-index', '--index-info'], { cwd: dir, env: withEnv({}), input });
+    expect(run.status).toBe(0);
+    const edit = { file_path: 'src/z.ts', old_string: '', new_string: CREATE_SLUG };
+    expect(injectedContext(check(dir, edit))).toContain('looks like slugify');
+  });
+
+  it.each([
+    ['of many lines', `'${`${"\\'".repeat(400)}\\\n`.repeat(235)}`],
+    ['of one line', `'${"\\'".repeat(95_000)}`],
+  ])('is not held up by an unclosed string of escaped quotes %s', (_name, content) => {
+    const dir = gitProject({});
+    for (const file of ['a.js', 'a.py']) {
+      expect(secondsFor(() => write(dir, file, content))).toBeLessThan(3);
+    }
   });
 
   it('still answers when it cannot keep its index', () => {

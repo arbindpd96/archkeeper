@@ -4,7 +4,7 @@ import { quoted } from '../../../core/text.js';
 import { additionalContext, type Answer, type HookInput, noAnswer, stringField } from '../io.js';
 import type { HookContext, HookModule } from '../launch.js';
 import { realOrUndefined, slashed } from '../project.js';
-import { functionsIn, type Language } from './functions.js';
+import { type FunctionCode, functionsIn, type Language } from './functions.js';
 import { languageOf, projectIndex, readSource, sourceFilesOf } from './index-store.js';
 import { findMatches, type Match } from './matches.js';
 
@@ -14,18 +14,27 @@ const MAX_MATCHES = 3;
 const MAX_NAMES = 300;
 const MAX_CONTEXT = 1500;
 
-// The names of the functions an edit adds: declared in its new text, and neither in the text it replaces nor, for a
-// Write of a file the index knows, in the file before.
-function addedNames(input: unknown, language: Language, before: ReadonlySet<string>): ReadonlySet<string> {
+// The functions of the edited file's `source` that the edit adds: declared in its new text, and neither in the text it
+// replaces nor, for a Write, in the file before; none for a Write over a file whose earlier names are not known.
+function addedFunctions(
+  { tool_input: input, tool_response: response }: HookInput['payload'],
+  source: string,
+  language: Language,
+  known: readonly string[] | undefined,
+): FunctionCode[] {
+  // A file left out for its size or its long lines, which would make the edit's own text slow to read too.
+  if (source === '') return [];
+  const before = stringField(response, 'type') === 'create' ? [] : known;
   const several = (input as { edits?: unknown } | undefined)?.edits;
   const edits: readonly unknown[] = Array.isArray(several) ? several : [input];
   const declared = (field: string): string[] =>
     edits.flatMap((edit) => functionsIn(stringField(edit, field) ?? '', language).map(({ name }) => name));
   const old = new Set(declared('old_string'));
-  return new Set([
+  const added = new Set([
     ...declared('new_string').filter((name) => !old.has(name)),
-    ...declared('content').filter((name) => !before.has(name)),
+    ...declared('content').filter((name) => before?.includes(name) === false),
   ]);
+  return added.size === 0 ? [] : functionsIn(source, language).filter(({ name }) => added.has(name));
 }
 
 // Facts, not orders, since Claude Code's hook reference asks for that; names, files and lines, and never any code.
@@ -57,15 +66,14 @@ export function checkEdit(
   const files = language === undefined ? [] : sourceFilesOf(projectDir, edited);
   if (language === undefined || !files.includes(edited)) return noAnswer();
   const { functions, namesBefore } = projectIndex(projectDir, files, edited, budgetMs);
-  const names = addedNames(payload.tool_input, language, namesBefore);
-  if (names.size === 0) return noAnswer();
   const read = (file: string): string => readSource(projectDir, file);
-  const written = functionsIn(read(edited), language).filter(({ name }) => names.has(name));
+  const written = addedFunctions(payload, read(edited), language, namesBefore);
+  if (written.length === 0) return noAnswer();
   const others = functions.filter(({ file }) => file !== edited);
   return report(edited, findMatches(written, language, others, read));
 }
 
-const SAMPLE = 'export const add = (a: number, b: number) => a + b;\n';
+const SAMPLE = 'const add = (a, b) => a + b;';
 
 /**
  * duplicates (v0.2 M4): after an Edit, Write or MultiEdit that adds a module-level function in TypeScript, JavaScript

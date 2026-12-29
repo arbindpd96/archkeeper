@@ -63,7 +63,11 @@ const SAMPLES = {
   ],
   // A second copy of a function, an edit that adds no function, and a file that is not source code (v0.2 M4).
   duplicates: [
-    { tool_name: 'Write', tool_input: { file_path: 'src/post.ts', content: slug('createSlug') } },
+    {
+      tool_name: 'Write',
+      tool_input: { file_path: 'src/post.ts', content: slug('createSlug') },
+      tool_response: { type: 'create' },
+    },
     { tool_name: 'Edit', tool_input: { file_path: EDITED_FILE, old_string: 'line 1', new_string: 'line 2' } },
     { tool_name: 'Edit', tool_input: { file_path: MEMORY_FILE, old_string: 'a', new_string: 'b' } },
   ],

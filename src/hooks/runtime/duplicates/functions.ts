@@ -32,7 +32,8 @@ export function isOneOf(token: Token | undefined, texts: ReadonlySet<string>): b
 
 // The kind of token each group of a pattern reads, the first group being whitespace and comments.
 const KINDS = ' skip string word number op'.split(' ');
-const QUOTED = String.raw`'(?:[^'\\\n]|\\[\s\S])*'|"(?:[^"\\\n]|\\[\s\S])*"`;
+// A string ends on its line: were one read on past a backslash there, each quote of an unclosed one would scan the file.
+const QUOTED = String.raw`'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"`;
 const REST = String.raw`([\p{L}_$][\p{L}\p{N}_$]*)|(\d[\w.]*|\.\d\w*)|(=>|->|:=|\?\.|\?\?|&&|\|\||[=!]==?|<=|>=|\*\*|\/\/|\+\+|--|[-+*/%&|^]=|\S)`;
 // An unclosed comment or triple-quoted string runs to the end, so no text makes the scan start over at each opener.
 const PATTERNS = {
@@ -61,7 +62,7 @@ function kindOf(match: RegExpExecArray | null): string {
   return KINDS[match?.findIndex((group, index) => index > 0 && group) ?? 1] ?? '';
 }
 
-/** Splits source code into tokens without comments, in linear time; code it cannot read gives odd tokens, no error. */
+/** Splits source code into tokens without comments, in linear time while its lines are short; code it cannot read gives odd tokens, no error. */
 export function tokenize(source: string, language: Language): Token[] {
   const common = new RegExp(PATTERNS[language], 'uy');
   const tokens: Token[] = [];
