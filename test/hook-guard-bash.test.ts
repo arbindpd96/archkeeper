@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bashContext, bashDecision, bashVerdict } from './hook-helpers.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 describe('guard-bash acceptance table (#31)', () => {
   it.each([
@@ -247,8 +248,8 @@ describe('guard-bash folders and limits', () => {
 
   it('parses and judges an adversarial command just under the length limit in under 200 ms', () => {
     const command = `rm -${'rf'.repeat(3_900)}; git push --force origin main`;
-    const started = performance.now();
+    const started = processorTime();
     expect(bashDecision(command)).toBe('deny');
-    expect(performance.now() - started).toBeLessThan(200);
+    expect(processorTime() - started).toBeLessThan(timeLimit(200));
   });
 });

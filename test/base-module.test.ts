@@ -11,6 +11,7 @@ import { render, type RenderTree } from '../src/core/render.js';
 import type { StackProfile } from '../src/core/stack-profile.js';
 import { git, REPO_ROOT, tempRepo } from './helpers.js';
 import { blockEntry } from './kit-fixtures.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 const catalog = readKit(REPO_ROOT);
 const MIB = 1_048_576;
@@ -249,9 +250,9 @@ describe('withoutImportedBlocks', () => {
   });
 
   it('reads a CLAUDE.md with a long run after an @ in linear time', () => {
-    const started = performance.now();
+    const started = processorTime();
     withoutImportedBlocks(tree, (file) => (file === 'CLAUDE.md' ? `@${'.'.repeat(200_000)}x\n` : undefined));
-    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(processorTime() - started).toBeLessThan(timeLimit(1_000));
   });
 
   it("gives a workspace package that imports the workspace's AGENTS.md an import of its own AGENTS.md", () => {

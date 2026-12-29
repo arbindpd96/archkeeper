@@ -77,7 +77,7 @@ function forcible({ plain, forced }: Planned): number {
 function finishDryRun(run: UninstallRun, plan: UninstallPlan, force: boolean): number {
   const { say } = run.asking.report;
   const kept = [...plan.writes].flatMap(([file, text]) => (text === null ? [] : [[file, text] as const]));
-  sayDiffs(run.asking.report, run.rootReal, new Map(kept));
+  sayDiffs(run, new Map(kept));
   say();
   say('Dry run: nothing was written.');
   printUninstallJson(run, plan, { applied: null, exitCode: 0, force });

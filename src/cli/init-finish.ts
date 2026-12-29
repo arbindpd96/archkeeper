@@ -82,10 +82,10 @@ function sayAgents(run: InitRun, planned: Planned): void {
   if (lines.length > 0) run.asking.report.say();
 }
 
-/** `--dry-run` (#27): a unified diff of every file the plan writes, the config included, and nothing written. */
+/** `--dry-run` (#27): the diffs {@link sayDiffs} prints of the files the plan writes, and nothing written. */
 export function finishDryRun(run: InitRun, planned: Planned): number {
   const { say } = run.asking.report;
-  sayDiffs(run.asking.report, run.rootReal, planned.plan.writes);
+  sayDiffs(run, planned.plan.writes);
   say();
   sayAgents(run, planned);
   say('Dry run: nothing was written.');

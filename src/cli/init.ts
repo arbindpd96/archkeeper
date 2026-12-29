@@ -127,7 +127,6 @@ function planListing(run: InitRun, planned: InitPlanned): string[] {
   }
   const rows = condensePlan(summaries);
   const short = [...condensedPlanLines(rows, paint), ...state];
-  if (run.flags.dryRun === true) return [...short, ...verboseHintLines(rows), ...lintLines(run, lintLeft)];
   return [...short, ...lintHint(verboseHintLines(rows), lintLeft)];
 }
 
@@ -218,8 +217,8 @@ export const setupInit: CommandSetup = (command, session) => {
     .option('--preset <name>', `The preset: ${presets} (default ${catalog.defaultPreset})`)
     .option('--modules <list>', 'Modules to add or leave out, such as +knowledge,-format-on-edit')
     .option('--stack <list>', 'The stack, kept in the config: ts, python, ts,python or none')
-    .option('--dry-run', 'Print the plan and a unified diff, and write nothing')
-    .option('--verbose', 'List every file in the plan instead of a summary by folder')
+    .option('--dry-run', 'Print the plan and a diff of the files you have, and write nothing')
+    .option('--verbose', 'List every file in the plan, and print every diff with --dry-run')
     .option('--stop-check', 'Turn on the stop check (full preset) with the detected test command')
     .option('--with <list>', 'Print how to add superpowers, speckit or both, and record it')
     .option('--install-superpowers', 'Also install the Superpowers plugin, without asking; needs the network')

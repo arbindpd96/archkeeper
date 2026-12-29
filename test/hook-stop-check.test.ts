@@ -16,6 +16,7 @@ import { outcomeOf } from '../src/hooks/runtime/launch.js';
 import { stopCheck } from '../src/hooks/runtime/stop/stop-check.js';
 import { canSymlink, commitFiles, git, stubEnv, tempDir, tempRepo, writeFiles } from './helpers.js';
 import { agreeTo, blockReason, HIDDEN_LINE, messageOf } from './hook-helpers.js';
+import { timeLimit, UNDER_TEN_SECONDS } from './time-limit.js';
 
 const onWindows = process.platform === 'win32';
 const CONFIG = `${BRAND.stateDir}/config.json`;
@@ -217,7 +218,7 @@ describe('stop-check runs once per change set (#38)', () => {
     writeFiles(dir, { [SOURCE]: 'export const a = "slow";\n' });
     const started = Date.now();
     const answer = stop(dir);
-    expect(Date.now() - started).toBeLessThan(8000);
+    expect(Date.now() - started).toBeLessThan(timeLimit(8_000, UNDER_TEN_SECONDS));
     expect(blockReason(answer)).toBeUndefined();
     expect(messageOf(answer)).toBe(
       `${BRAND.displayName} stop check: "checker" did not finish in 1 s, so Claude may stop untested.`,

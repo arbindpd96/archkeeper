@@ -7,7 +7,7 @@
 # the GIF within its 20 s.
 # fixture: ts-app
 Set TypingSpeed 20ms
-Type "{{brand.binName}} init --dry-run | grep -A 16 'sets up ESLint'"
+Type "{{brand.binName}} init --dry-run --verbose | grep -A 16 'sets up ESLint'"
 Sleep 400ms
 Enter
 Wait+Screen /To take these settings over/

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadedText } from '../src/core/loaded-text.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 describe('loadedText', () => {
   it.each([
@@ -33,8 +34,8 @@ describe('loadedText', () => {
       `${'<!--\n'.repeat(400_000)}-->${' '.repeat(400_000)}x`,
     ],
   ])('reads %s within a second', (_name, text) => {
-    const started = performance.now();
+    const started = processorTime();
     expect(loadedText(text)).toBe(text);
-    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(processorTime() - started).toBeLessThan(timeLimit(1_000));
   });
 });

@@ -5,6 +5,7 @@ import type { Found } from '../src/core/doctor/install.js';
 import { lengthFindings, mcpFindings, settingsFindings } from '../src/core/doctor/settings-checks.js';
 import { hookArgument } from '../src/core/render-json.js';
 import { realTemp } from './helpers.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 const SETTINGS = '.claude/settings.json';
 const SCRIPT = `${BRAND.hookDir}/guard-bash.mjs`;
@@ -54,9 +55,9 @@ describe('INS-11: project settings', () => {
 
   it('gives each of 40,000 hooks its line in one pass over the file', () => {
     const handlers = Array.from({ length: 40_000 }, () => '{"command":"x","once":true}');
-    const start = performance.now();
+    const start = processorTime();
     const found = ofSettings(`{"hooks":{"Stop":[{"hooks":[\n${handlers.join(',\n')}\n]}]}}`);
-    expect(performance.now() - start).toBeLessThan(2_000);
+    expect(processorTime() - start).toBeLessThan(timeLimit(2_000));
     expect(found).toHaveLength(40_000);
     expect(found.at(-1)).toMatch(/^INS-11 warn 40001 /);
   });

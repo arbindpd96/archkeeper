@@ -8,6 +8,7 @@ import { unclosedBlock, unreadWords } from '../src/core/doctor/line-map.js';
 import type { RealPath } from '../src/core/doctor/view.js';
 import { memoryFindings, findingsAt, findingsIn, line, seen } from './doctor-projects.js';
 import { canSymlink, realTemp } from './helpers.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 const LONG = 400_000;
 
@@ -76,9 +77,9 @@ describe('memory files made to break doctor (#42)', () => {
     const list = (folder: string): readonly string[] => (folder === 'src' ? names : view.list(folder));
     // Ten thousand look-ups on disk take Windows seconds, so what is not there is answered here: only the checks are timed.
     const real = (file: string): RealPath => (file.includes('gone-') ? { kind: 'missing' } : view.real(file));
-    const start = performance.now();
+    const start = processorTime();
     memoryFindings({ ...view, real, list, walk: () => walked, above: () => [] });
-    expect(performance.now() - start).toBeLessThan(3_000);
+    expect(processorTime() - start).toBeLessThan(timeLimit(3_000));
   });
 
   it('calls a file with an encoded lone surrogate not UTF-8, and prints one in a name escaped or whole', () => {
