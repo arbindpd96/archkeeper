@@ -77,7 +77,7 @@ function toSidecar(file: KitFile, why: string): PathOutcome {
   if (action === 'same') {
     return outcome(job, 'skip', `${why}; ${sidecar} already holds the kit version`, { file: next });
   }
-  const reason = `${why}, so it is left alone and the kit version goes to ${sidecar}`;
+  const reason = `${why}; it stays, and the kit's version goes to ${sidecar}`;
   return outcome(job, 'sidecar', reason, { file: next, sidecar: entry.content });
 }
 
@@ -104,7 +104,7 @@ function planExisting(file: KitFile, content: string): PathOutcome {
     const reason = 'the user changed it and the kit has nothing new';
     return outcome(job, 'skip', reason, { file: entryOf(file, kitHash, file.pending) });
   }
-  if (base === null) return toSidecar(file, 'differs from the kit version, which never wrote it');
+  if (base === null) return toSidecar(file, 'you already have this file');
   return bothChanged(file, base, content);
 }
 

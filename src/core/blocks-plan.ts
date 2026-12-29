@@ -120,7 +120,7 @@ function presentBlock(job: BlocksJob, block: KitBlock, found: FoundBlock): Decis
     return { id, op: 'skip', reason, entry: entryOf(base, block.pending) };
   }
   if (base !== null) return bothChanged(job, block, base, found);
-  const reason = 'differs from the kit version, which never wrote it';
+  const reason = 'you already have this block';
   return { id, op: 'sidecar', reason, entry: entryOf(base, kitHash), body };
 }
 
@@ -273,7 +273,7 @@ function withSidecar(
   const sidecar = sidecarPath(job.path, job.brand);
   if (action === 'write') {
     const reason = (why: string): string =>
-      `${why}, so it is kept and the file with the kit version goes to ${sidecar}`;
+      `${why}; it stays, and the file with the kit's version goes to ${sidecar}`;
     return {
       decisions: decisions.map((d) => (d.op === 'sidecar' ? { ...d, reason: reason(d.reason) } : d)),
       sidecar: text,

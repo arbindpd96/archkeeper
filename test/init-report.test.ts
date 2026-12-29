@@ -38,7 +38,7 @@ describe('planLines', () => {
       group: 'conflict',
       ops: [{ kind: 'sidecar', path: `docs/${RLO}evil.md`, reason: 'kept\u0007' }],
     };
-    expect(planLines([summary], paint)).toEqual(['  <red>conflict  docs/\\u202eevil.md: kept\\u0007']);
+    expect(planLines([summary], paint)).toEqual(['  <red>yours stays  docs/\\u202eevil.md: kept\\u0007']);
   });
 });
 
@@ -92,14 +92,16 @@ describe('stateLines', () => {
   const blob = `${TEST_BRAND.stateDir}/base/${'a'.repeat(64)}`;
 
   it('names only the kit files the apply writes', () => {
-    expect(stateLines(['CLAUDE.md', lock], TEST_BRAND)).toEqual(['  and the lock']);
-    expect(stateLines([blob], TEST_BRAND)).toEqual(['  and the base blobs']);
+    expect(stateLines(['CLAUDE.md', lock], TEST_BRAND)).toEqual([
+      `  and its own records in ${TEST_BRAND.stateDir}/`,
+    ]);
+    expect(stateLines([blob], TEST_BRAND)).toEqual([`  and its own records in ${TEST_BRAND.stateDir}/`]);
     expect(stateLines([config, 'CLAUDE.md'], TEST_BRAND)).toEqual([`  and ${config}`]);
   });
 
-  it('lists several with commas and a final and', () => {
+  it('names the config, then the records once', () => {
     expect(stateLines([blob, config, lock], TEST_BRAND)).toEqual([
-      `  and ${config}, the lock and the base blobs`,
+      `  and ${config}, and its own records in ${TEST_BRAND.stateDir}/`,
     ]);
   });
 

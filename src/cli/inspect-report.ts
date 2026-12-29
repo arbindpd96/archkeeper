@@ -46,7 +46,8 @@ const FOLDER_SANDBOX: Readonly<Record<InspectReport['sandbox']['folder'], string
   unknown: ' This folder may change that: its settings could not be read in full.',
 };
 
-const NOTHING_FOUND = 'Found nothing that would run, be allowed or be sent. Look again after every change.';
+const NOTHING_FOUND =
+  'Found nothing in its Claude Code setup that would run, be allowed or be sent. Look again after every change.';
 
 function placeOf({ file, line }: { readonly file: string; readonly line: number | null }): string {
   return `- at ${file}${line === null ? '' : `:${String(line)}`}:`;

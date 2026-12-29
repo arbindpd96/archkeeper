@@ -14,6 +14,7 @@ import {
   formatLines,
   planLines,
   type Reporter,
+  STAYS_LABEL,
   stateLines,
   verboseHintLines,
 } from './init-report.js';
@@ -160,12 +161,12 @@ function rowLines(
     ? `merged but for the lines you changed too; the kit's go to ${reject}`
     : 'merged, with a conflict marked in it for each place you changed too';
   const texts = [
-    ...(ops.some((op) => op.kind === 'conflict') ? [merged] : []),
+    ...(ops.some((op) => op.kind === 'conflict') ? [['conflict', merged] as const] : []),
     ...(ops.some((op) => op.kind === 'sidecar')
-      ? [`${done}; the kit version goes to ${sidecarPath(path, brand)}`]
+      ? [[STAYS_LABEL, `${done}; the kit's version goes to ${sidecarPath(path, brand)}`] as const]
       : []),
   ];
-  return texts.map((text) => noticeLine(['conflict', 'red', `${path}: ${text}`], paint));
+  return texts.map(([label, text]) => noticeLine([label, 'red', `${path}: ${text}`], paint));
 }
 
 /**

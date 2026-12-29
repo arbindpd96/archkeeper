@@ -41,7 +41,7 @@ describe('update --check (#40)', () => {
     edit(dir, CONFIG, (text) => text.replace(/"\$schema": "[^"]+"/, '"$schema": "./config.schema.json"'));
     const result = await checked(dir, { version: '1.0.1' });
     expect(result.code).toBe(1);
-    expect(result.stdout).toContain('\n  and the lock\n');
+    expect(result.stdout).toContain(`\n  and its own records in ${TEST_BRAND.stateDir}/\n`);
     expect(result.stdout).toContain('Check: update would change 1 path.');
   });
 
@@ -61,7 +61,7 @@ describe('update --check (#40)', () => {
     const waiting = await checked(dir, NEXT);
     expect(waiting.code).toBe(2);
     expect(waiting.stdout).toContain(
-      `Check: nothing to change, but 1 sidecar waits for review:\n  AGENTS.md${TEST_BRAND.sidecarSuffix}\n`,
+      `Check: nothing to change, but 1 sidecar waits for review (the kit's version, saved beside yours):\n  AGENTS.md${TEST_BRAND.sidecarSuffix}\n`,
     );
     unlinkSync(path.join(dir, `AGENTS.md${TEST_BRAND.sidecarSuffix}`));
     expect((await checked(dir, NEXT)).code).toBe(1);
@@ -104,9 +104,7 @@ describe('update --dry-run and --json (#40)', () => {
     expect(run.applied?.changed).toBe(true);
     expect(changesIn(run)).toContain('replaceBlock AGENTS.md agent-rules');
     expect(run.config).toEqual({ path: CONFIG, changed: true });
-    expect(run.nextSteps).toEqual([
-      'Restart Claude Code so it loads the new instructions, settings and hooks.',
-    ]);
+    expect(run.nextSteps).toEqual(['Restart Claude Code so it reads the new instructions.']);
   });
 });
 

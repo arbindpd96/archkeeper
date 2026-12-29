@@ -82,7 +82,7 @@ function sidecarFindings(planned: UpdatePlanned, { state }: Install, run: Update
       severity: 'warn',
       file,
       line: null,
-      problem: 'this sidecar holds the kit’s version of the file beside it.',
+      problem: 'this sidecar is the kit’s version, saved beside yours.',
       why: 'it waits for your review.',
       fix: 'merge what you want into the file beside it, then delete this one.',
     }));

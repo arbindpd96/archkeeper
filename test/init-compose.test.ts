@@ -169,7 +169,7 @@ describe('init offers Superpowers and Spec Kit after the preset (#39, ADR-0008)'
   it('lists the exact commands and the warning a yes prints under nextSteps in --json', async () => {
     const result = await runInit(fixtureCopy('ts-app').dir, ['--json', '--yes', '--with', 'speckit']);
     expect(result.code).toBe(0);
-    expect((JSON.parse(result.stdout) as Json).nextSteps.slice(-2)).toEqual([SPEC_KIT, WARNING]);
+    expect((JSON.parse(result.stdout) as Json).nextSteps.slice(-3, -1)).toEqual([SPEC_KIT, WARNING]);
   });
 
   it('writes nothing when the select is cancelled', async () => {

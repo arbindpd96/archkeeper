@@ -18,7 +18,8 @@ const CLOSING =
   'Next steps:\n' +
   '  1. Open Claude Code in this folder: claude (close it first if it is already open)\n' +
   '  2. Say: start\n' +
-  `  3. Your notes are in ${FIRST_TASK_FILE}\n`;
+  `  3. Your notes are in ${FIRST_TASK_FILE}\n` +
+  '  4. Commit the new files, so that everyone on the project has them.\n';
 
 interface Config {
   readonly preset: string;
@@ -120,7 +121,7 @@ describe('init --guided on a terminal', () => {
     );
     expect(ran.asked[1]).toContain('even code the agent writes or downloads; they must end on their own');
     expect(ran.stdout).toContain('The stop check runs "pytest" before Claude stops');
-    expect(ran.stdout).toMatch(/Say: start\n.*Your notes are in \S+\n$/);
+    expect(ran.stdout).toMatch(/Say: start\n.*Your notes are in \S+\n.*Commit the new files, .*\n$/);
     expect(configOf(dir).options?.['stop-check']).toEqual({ 'checks.stop': ['pytest'] });
   });
 
@@ -198,11 +199,11 @@ describe('init --guided without questions', () => {
     expect(hasFirstTask(dir)).toBe(false);
   });
 
-  it('gives the three closing lines as nextSteps with --json', async () => {
+  it('gives the three closing lines and the commit as nextSteps with --json', async () => {
     const { dir } = fixtureCopy('ts-app');
     const ran = await runInit(dir, ['--guided', '--yes', '--json']);
     const { nextSteps } = JSON.parse(ran.stdout) as { nextSteps: string[] };
-    expect(nextSteps).toHaveLength(3);
+    expect(nextSteps).toHaveLength(4);
     expect(nextSteps[1]).toBe('Say: start');
   });
 });

@@ -4,7 +4,7 @@ This page says what `init`, `update` and `uninstall` do with files you changed, 
 
 ## Files you already have
 
-archkeeper writes only its own marked blocks and settings entries, and leaves every line you wrote as it is. Where `init` would have to replace a file of yours, it writes its version beside yours instead. That second file is called a sidecar, and its name ends in `.archkeeper-new`.
+archkeeper writes only its own marked blocks and settings entries, and leaves every line you wrote as it is. Where `init` would have to replace a file of yours, it writes its version beside yours instead. The plan marks such a file `yours stays`. The second file is called a sidecar, and its name ends in `.archkeeper-new`.
 
 If your project already has hooks of its own, they stay and run beside archkeeper's. `init` warns you, naming each event both use and the settings file.
 
