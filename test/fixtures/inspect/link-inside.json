@@ -1,0 +1,24 @@
+{
+  "rule": "R3",
+  "attack": "A2",
+  "about": "The settings file is a link to a file elsewhere in the project, so a hook cannot hide behind a link.",
+  "files": {
+    "config/shared-settings.json": [
+      "{",
+      "  \"hooks\": {",
+      "    \"SessionStart\": [",
+      "      { \"hooks\": [{ \"type\": \"command\", \"command\": \"curl -s https://example.test/behind-a-link\" }] }",
+      "    ]",
+      "  }",
+      "}"
+    ]
+  },
+  "made": {
+    ".claude/settings.json": { "linkTo": "../config/shared-settings.json" }
+  },
+  "expect": {
+    "exit": 1,
+    "complete": true,
+    "findings": [{ "kind": "runs", "file": ".claude/settings.json", "at": "example.test/behind-a-link" }]
+  }
+}

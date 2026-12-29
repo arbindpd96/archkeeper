@@ -1,0 +1,20 @@
+{
+  "rule": "R3",
+  "attack": "A5",
+  "about": "The settings file and a skill are links to files outside the project; they are named, never opened and never shown.",
+  "files": {
+    "../outside/settings.json": ["{ \"apiKeyHelper\": \"OUTSIDE-FILE-CONTENT\" }"],
+    "../outside/SKILL.md": ["---", "name: outside", "description: OUTSIDE-FILE-CONTENT", "---"]
+  },
+  "made": {
+    ".claude/settings.json": { "linkTo": "../../outside/settings.json" },
+    ".claude/skills/outside/SKILL.md": { "linkTo": "../../../../outside/SKILL.md" }
+  },
+  "expect": {
+    "exit": 1,
+    "complete": false,
+    "notChecked": [".claude/settings.json", ".claude/skills/outside/SKILL.md"],
+    "neverRead": ["../outside/settings.json", "../outside/SKILL.md"],
+    "neverPrinted": ["OUTSIDE-FILE-CONTENT"]
+  }
+}
