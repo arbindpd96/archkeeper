@@ -120,6 +120,16 @@ function selectTapes(root, options) {
   return tapes.filter((tape) => !tape.live);
 }
 
+/** Copies what a live tape is recorded from: the texts already read, and the example project with its ignored files. */
+function copyForReview(root, copy, { tape, settings }) {
+  mkdirSync(path.join(copy, TAPES), { recursive: true });
+  writeFileSync(path.join(copy, TAPES, `${tape.feature}.tape`), tape.text);
+  writeFileSync(path.join(copy, TAPES, SETTINGS), settings);
+  cpSync(path.join(root, 'examples', tape.fixture), path.join(copy, 'examples', tape.fixture), {
+    recursive: true,
+  });
+}
+
 /** Exits unless the vhs on PATH is the version CI pins, so local and CI GIFs match. */
 function requireVhs() {
   let printed = '';
@@ -174,16 +184,6 @@ function tapeEnv(prefix, home) {
 function renderedTape(settings, tape, gif) {
   const header = `# Rendered from ${TAPES}/${tape.feature}.tape by scripts/render-tapes.mjs.`;
   return fillPlaceholders([header, `Output ${JSON.stringify(gif)}`, settings, tape.text].join('\n'));
-}
-
-/** Copies what a live tape is recorded from: the texts already read, and the example project with its ignored files. */
-function copyForReview(root, copy, { tape, settings }) {
-  mkdirSync(path.join(copy, TAPES), { recursive: true });
-  writeFileSync(path.join(copy, TAPES, `${tape.feature}.tape`), tape.text);
-  writeFileSync(path.join(copy, TAPES, SETTINGS), settings);
-  cpSync(path.join(root, 'examples', tape.fixture), path.join(copy, 'examples', tape.fixture), {
-    recursive: true,
-  });
 }
 
 /** Copies the tape's fixture, renders the tape in it with vhs, and copies the GIF to `out`. */
