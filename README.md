@@ -118,7 +118,7 @@ Format on edit needs a formatter in your project. In a script, choose with `--pr
 | Loaded into every session, `medium` | about 2,028 tokens | 3,000 tokens |
 | Loaded into every session, `full`   | about 2,278 tokens | 4,500 tokens |
 
-CI fails when a limit is passed. Tokens are an estimate for the largest example project: characters divided by 4, with the session-start text at its cap. Your own CLAUDE.md and rules come on top.
+CI fails when a limit is passed. Tokens are an estimate, not a measurement: characters divided by 4, on the example project where the preset is largest, with the session-start text counted at its cap. Your own CLAUDE.md and rules come on top.
 
 ## Update and uninstall
 

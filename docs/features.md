@@ -25,12 +25,13 @@ Most parts are modules you can leave out: `npx archkeeper modules` lists them. T
 
 ## Commands and other tools
 
-| Part         | What it does                                                                                                    | Details                                     |
-| ------------ | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Health check | `doctor` finds problems in the setup, `CLAUDE.md` and `AGENTS.md`                                               | [Doctor](doctor.md)                         |
-| Guided fixes | `/doctor-fix` drafts a fix for what `doctor` finds in your memory files; you approve each diff in your terminal | [Guided fixes](doctor.md#fix-what-it-finds) |
-| Inspect      | Lists what a downloaded project would run, allow or send, before you open it                                    | [Inspect](inspect.md)                       |
-| Other agents | Shares the rules with Codex, Cursor, Copilot and Gemini CLI                                                     | [Other agents](other-agents.md)             |
+| Part         | What it does                                                                                                    | Details                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Health check | `doctor` finds problems in the setup, `CLAUDE.md` and `AGENTS.md`                                               | [Doctor](doctor.md)                                                 |
+| Guided fixes | `/doctor-fix` drafts a fix for what `doctor` finds in your memory files; you approve each diff in your terminal | [Guided fixes](doctor.md#fix-what-it-finds)                         |
+| Conflicts    | `/resolve` settles the conflicts an update left, one file at a time, and writes only after your yes             | [Updates](update-and-uninstall.md#when-both-changed-the-same-lines) |
+| Inspect      | Lists what a downloaded project would run, allow or send, before you open it                                    | [Inspect](inspect.md)                                               |
+| Other agents | Shares the rules with Codex, Cursor, Copilot and Gemini CLI                                                     | [Other agents](other-agents.md)                                     |
 
 ## The guided start
 
@@ -61,4 +62,4 @@ your-project/
 └── .archkeeper/                     your choices, and a record of what was installed
 ```
 
-Commit them all, so that your team gets the same setup. Git ignores the parts that are only for your computer.
+Commit them all, so that your team gets the same setup. Git ignores the parts that are only for your computer. With `--agents`, Codex and Gemini CLI get [files of their own](other-agents.md) too.
