@@ -1,16 +1,22 @@
 import { stripVTControlCharacters } from 'node:util';
+import { quoted } from '../core/text.js';
 import { trustedPath } from '../hooks/runtime/git.js';
 import { findProgram, runProgram } from '../hooks/runtime/tools.js';
 import { outerRepository } from './doctor-repository.js';
 
 const MAX_REASON = 200;
+/** Bytes of output, past which a program is stopped; an install that lists each file prints a few MB. */
+const MAX_OUTPUT = 64 * 1024 * 1024;
 const LINE_BREAK = /[\r\n]+/;
 /** The borders of the boxes some tools print their errors in. */
 const BOX_EDGES = /^[\s\u2500-\u257F]+|[\s\u2500-\u257F]+$/g;
 const HAS_TEXT = /[\p{L}\p{N}]/u;
 
-/** How the offer to install a tool ended: `printed` leaves the commands to the user, after a no or unasked. */
-export type InstallOutcome = 'installed' | 'already-installed' | 'failed' | 'printed';
+/**
+ * How the offer to install a tool ended: `printed` leaves the commands to the user, after a no or unasked, and
+ * `declined` is a no to a later step, once an earlier one had run.
+ */
+export type InstallOutcome = 'installed' | 'already-installed' | 'failed' | 'declined' | 'printed';
 
 /** Where a program runs, for how long, and what its environment gets besides the user's own. */
 export interface ProgramRun {
@@ -65,12 +71,16 @@ export function startProgram(name: string, args: readonly string[], run: Program
   });
   const program = trustedProgram(name, run.rootReal, run.from);
   if (program === undefined) {
-    return failure('missing', `no ${name} program was found ${run.from ?? 'on PATH'} outside this project`);
+    const place = run.from === undefined ? 'on PATH' : `in ${quoted(run.from)}`;
+    return failure(
+      'missing',
+      `no ${name} program outside this project was found ${place}`.slice(0, MAX_REASON),
+    );
   }
   const PATH = trustedPath(outerRepository(run.rootReal) ?? run.rootReal);
   const env = { ...process.env, PATH, NO_COLOR: '1', ...run.env };
   const { cwd, timeoutMs } = run;
-  const ran = runProgram(program, args, { cwd, env, timeoutMs });
+  const ran = runProgram(program, args, { cwd, env, timeoutMs, maxBuffer: MAX_OUTPUT });
   // Only a program that never started has no output at all; one stopped at the limit may leave a download running.
   if (typeof (ran.stdout as unknown) !== 'string') return failure('unstarted', `${name} could not start`);
   if (ran.status === 0) return { stdout: ran.stdout };

@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { specKitFor } from '../src/cli/spec-kit.js';
@@ -140,17 +140,104 @@ describe.runIf(process.platform !== 'win32')('Spec Kit, with stand-ins for uv an
     stubEnv('PATH', path.join(outer, 'bin'));
     const only = specKitFor(app, here.home);
     expect(only.hasUv()).toBe(false);
-    expect(only.installCli('1.2.1')).toMatch(/^no uv program was found/);
+    expect(only.installCli('1.2.1')).toBe('no uv program outside this project was found on PATH');
     const uv = fakeBin('uv', `#!/bin/sh\necho '${outer}/bin'\n`);
     stubEnv('PATH', `${uv}${path.delimiter}/bin`);
-    expect(specKitFor(app, here.home).setUp(false)?.reason).toMatch(/^no specify program was found/);
+    const reason = specKitFor(app, here.home).setUp(false)?.reason;
+    expect(reason).toBe(`no specify program outside this project was found in "${outer}/bin"`.slice(0, 200));
     expect(existsSync(log)).toBe(false);
   });
 
-  it('keeps Python from loading modules out of the project', () => {
-    stubEnv('PYTHONPATH', '.');
+  it('says when uv does not name its folder, and keeps the reason short when it names a long one', () => {
     const here = machine();
-    specKitFor(here.root, here.home).setUp(false);
-    expect(setUps(here)).toEqual([expect.stringMatching(/\|$/)]);
+    const reasonFor = (folder: string): string | undefined => {
+      stubEnv('PATH', `${fakeBin('uv', `#!/bin/sh\necho '${folder}'\n`)}${path.delimiter}/bin`);
+      return specKitFor(here.root, here.home).setUp(false)?.reason;
+    };
+    expect(reasonFor('')).toBe('uv did not say where it puts programs');
+    expect(reasonFor(`/${'long/'.repeat(100)}`)).toHaveLength(200);
+  });
+
+  it('takes a program that prints a few MB for one that worked', () => {
+    const here = machine('exit 0', { uv: 'head -c 3000000 /dev/zero; exit 0' });
+    expect(specKitFor(here.root, here.home).installCli('1.2.1')).toBeUndefined();
+  });
+
+  it.each(['PYTHONPATH', 'PYTHONHOME', 'PYTHONSTARTUP'])('keeps %s from specify', (name) => {
+    stubEnv(name, '.');
+    const here = machine(`echo "Error: [$${name}]"; exit 1`);
+    expect(specKitFor(here.root, here.home).setUp(false)?.reason).toBe('[]');
+  });
+
+  it.each(['UV_PYTHON', 'UV_CONFIG_FILE', 'UV_WORKING_DIR', 'UV_PROJECT', 'VIRTUAL_ENV'])(
+    'keeps %s from uv only when it leads into the project or the repository around it',
+    (name) => {
+      const here = machine('exit 0', { uv: `echo "[$${name}]"; exit 1` });
+      const outer = realTemp({ 'packages/app/a.txt': '' });
+      mkdirSync(path.join(outer, '.git'));
+      const link = path.join(here.home, 'link');
+      symlinkSync(outer, link);
+      const given = (value: string): string | undefined => {
+        stubEnv(name, value);
+        return specKitFor(path.join(outer, 'packages/app'), here.home).installCli('1.2.1');
+      };
+      const ended = 'uv ended with exit code 1';
+      expect([outer, path.join(outer, 'x'), link].map(given)).toEqual([ended, ended, ended]);
+      expect(given('/opt/mine')).toBe('[/opt/mine]');
+    },
+  );
+});
+
+describe.runIf(process.platform !== 'win32')('Spec Kit and links in the project', () => {
+  const SKILL = '.claude/skills/speckit-plan';
+
+  it.each([
+    '.specify',
+    '.claude',
+    '.claude/skills',
+    SKILL,
+    '.claude/skills/SpecKit-plan',
+    `${SKILL}/SKILL.md`,
+    `${SKILL}/deep/er/file`,
+  ])('starts no specify init, with or without --force, where %s is a link', (place) => {
+    const here = machine();
+    const target = realTemp({ 'file.txt': 'mine' });
+    mkdirSync(path.dirname(path.join(here.root, place)), { recursive: true });
+    symlinkSync(target, path.join(here.root, place));
+    const specKit = specKitFor(here.root, here.home);
+    const reason = `"${place}" is a link, and Spec Kit would write to where it leads`;
+    expect(specKit.unsafe()).toBe(reason);
+    expect([false, true].map((force) => specKit.setUp(force)?.reason)).toEqual([reason, reason]);
+    expect(setUps(here)).toEqual([]);
+  });
+
+  it('takes a link that leads nowhere for one too', () => {
+    const here = machine();
+    writeFiles(here.root, { [`${SKILL}/a.md`]: '' });
+    symlinkSync('/no/such/place', path.join(here.root, SKILL, 'SKILL.md'));
+    expect(specKitFor(here.root, here.home).unsafe()).toMatch(/SKILL\.md" is a link/);
+  });
+
+  it('finds a link that came after the first try, before --force', () => {
+    const here = machine(REFUSAL);
+    const specKit = specKitFor(here.root, here.home);
+    expect(specKit.setUp(false)?.refused).toBe(true);
+    symlinkSync(realTemp(), path.join(here.root, '.claude'));
+    expect(specKit.setUp(true)?.reason).toMatch(/^"\.claude" is a link/);
+    expect(setUps(here)).toHaveLength(1);
+  });
+
+  it('starts nothing when it cannot look', () => {
+    const here = machine();
+    writeFiles(here.root, { '.claude/skills': 'a file' });
+    expect(specKitFor(here.root, here.home).unsafe()).toBe('.claude/skills could not be checked for links');
+  });
+
+  it('minds no link of another skill, and no project without links', () => {
+    const here = machine();
+    writeFiles(here.root, { [`${SKILL}/SKILL.md`]: '' });
+    symlinkSync(realTemp(), path.join(here.root, '.claude/skills/mine'));
+    const specKit = specKitFor(here.root, here.home);
+    expect([specKit.unsafe(), specKit.setUp(false)]).toEqual([undefined, undefined]);
   });
 });

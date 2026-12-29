@@ -156,7 +156,7 @@ describe.runIf(POSIX)('the install, with a stand-in for claude', () => {
       [root, COMMAND.replace(/^claude /, ''), trusted],
     ]);
     stubEnv('PATH', path.join(root, 'bin'));
-    expect(claudePlugins(root, realTemp()).installSuperpowers()).toMatch(/^no claude program was found/);
+    expect(claudePlugins(root, realTemp()).installSuperpowers()).toMatch(/^no claude program outside/);
     expect(runsOf(log)).toHaveLength(1);
   });
 
@@ -194,7 +194,7 @@ describe.runIf(POSIX)('the install, with a stand-in for claude', () => {
     mkdirSync(path.join(outer, '.git'));
     stubEnv('PATH', path.join(outer, 'bin'));
     const problem = claudePlugins(path.join(outer, 'packages/app'), realTemp()).installSuperpowers();
-    expect(problem).toMatch(/^no claude program was found/);
+    expect(problem).toMatch(/^no claude program outside/);
     expect(runsOf(log)).toEqual([]);
   });
 
@@ -256,6 +256,7 @@ describe('compose.tape', () => {
     const args = ['--preset', 'medium', '--with', 'superpowers,speckit'];
     const specKit = (): SpecKit => ({
       isSetUp: () => false,
+      unsafe: () => undefined,
       hasUv: () => true,
       installCli: () => undefined,
       setUp: (force) => (force ? undefined : { reason: 'not empty', refused: true }),

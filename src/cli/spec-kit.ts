@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { isInside, realOrUndefined } from '../hooks/runtime/project.js';
 import {
   type ProgramFailure,
   type ProgramResult,
@@ -6,7 +7,9 @@ import {
   textLines,
   trustedProgram,
 } from './compose-program.js';
+import { outerRepository } from './doctor-repository.js';
 import { lstatOrUndefined } from './project-files.js';
+import { unsafeForSpecKit } from './spec-kit-links.js';
 
 /** What `specify init` runs with, fixed here: test/spec-kit.test.ts holds it equal to the command init shows. */
 const SET_UP = ['init', '--here', '--integration', 'claude'] as const;
@@ -17,6 +20,8 @@ const OPTION_ROW = /^\*?\s*(--[a-z][a-z-]*)/;
 const ERROR_LINE = /\berror:|not found|failed/i;
 /** Variables that make Python import modules from a folder they name, such as the project's own with `PYTHONPATH=.`. */
 const PYTHON_FOLDERS = ['PYTHONPATH', 'PYTHONHOME', 'PYTHONSTARTUP'];
+/** Variables that name a file or folder uv takes its settings or its Python from. */
+const UV_PLACES = ['UV_PYTHON', 'UV_CONFIG_FILE', 'UV_WORKING_DIR', 'UV_PROJECT', 'VIRTUAL_ENV'];
 
 /** How long each step may take, in milliseconds. */
 export interface SpecKitLimits {
@@ -40,6 +45,8 @@ export interface SetUpProblem {
 export interface SpecKit {
   /** Whether the project has a `.specify`, of any kind; starts nothing. */
   readonly isSetUp: () => boolean;
+  /** Why Spec Kit may not write in the project, such as a link it would write through; starts nothing. */
+  readonly unsafe: () => string | undefined;
   /** Whether PATH holds a `uv` outside the project; starts nothing. */
   readonly hasUv: () => boolean;
   /** Installs the pinned `specify` for the user: undefined when it worked, else why it did not, as one line. */
@@ -54,6 +61,15 @@ function isFailure(result: ProgramResult): result is ProgramFailure {
 
 function flagsIn(help: string): Set<string> {
   return new Set(textLines(help).flatMap((line) => OPTION_ROW.exec(line)?.[1] ?? []));
+}
+
+function missingFlag(args: readonly string[], known: ReadonlySet<string>): string | undefined {
+  const missing = args.find((arg) => arg.startsWith('--') && !known.has(arg));
+  return missing === undefined ? undefined : `this version of specify init has no ${missing}`;
+}
+
+function asksForForce({ kind, output }: ProgramFailure): boolean {
+  return kind === 'failed' && output.includes(FORCE);
 }
 
 function setUpReason({ kind, reason, output }: ProgramFailure): string {
@@ -73,6 +89,18 @@ function pythonEnv(): NodeJS.ProcessEnv {
   };
 }
 
+// A tool such as direnv can set these from the project's own files. One that leads into the project would let it choose
+// uv's settings or the Python that uv starts; any other is the user's own choice and stays.
+function uvEnv(rootReal: string, home: string): NodeJS.ProcessEnv {
+  const repository = outerRepository(rootReal) ?? rootReal;
+  const leadsIn = (name: string): boolean => {
+    const value = process.env[name] ?? '';
+    const named = path.resolve(home, value);
+    return value !== '' && [named, realOrUndefined(named) ?? named].some((one) => isInside(repository, one));
+  };
+  return Object.fromEntries(UV_PLACES.filter(leadsIn).map((name) => [name, undefined]));
+}
+
 /**
  * Spec Kit for one project. `uv` runs in the home folder, since it needs nothing of the project. `specify` is taken
  * from the folder where `uv` says it puts programs, not from PATH, where another version may come first. Only
@@ -80,27 +108,30 @@ function pythonEnv(): NodeJS.ProcessEnv {
  */
 export function specKitFor(rootReal: string, home: string, limits: SpecKitLimits = LIMITS): SpecKit {
   const uv = (args: readonly string[], timeoutMs: number): ProgramResult =>
-    startProgram('uv', args, { rootReal, cwd: home, timeoutMs });
+    startProgram('uv', args, { rootReal, cwd: home, timeoutMs, env: uvEnv(rootReal, home) });
 
   const setUp = (force: boolean): SetUpProblem | undefined => {
     const problem = (reason: string, refused = false): SetUpProblem => ({ reason, refused });
     const folder = uv(['tool', 'dir', '--bin'], limits.ask);
     if (isFailure(folder)) return problem(folder.reason);
-    const place = { rootReal, from: folder.stdout.trim(), env: pythonEnv() };
+    const from = folder.stdout.trim();
+    if (from === '') return problem('uv did not say where it puts programs');
+    const place = { rootReal, from, env: pythonEnv() };
     const help = startProgram('specify', ['init', '--help'], { ...place, cwd: home, timeoutMs: limits.ask });
     if (isFailure(help)) return problem(help.reason);
     const args = force ? [...SET_UP, FORCE] : SET_UP;
     const known = flagsIn(help.stdout);
-    const unknown = args.find((arg) => arg.startsWith('--') && !known.has(arg));
-    if (unknown !== undefined) return problem(`this version of specify init has no ${unknown}`);
+    // Looked at again right before each start, since minutes may have passed since the first question.
+    const obstacle = missingFlag(args, known) ?? unsafeForSpecKit(rootReal);
+    if (obstacle !== undefined) return problem(obstacle);
     const ran = startProgram('specify', args, { ...place, cwd: rootReal, timeoutMs: limits.setUp });
     if (!isFailure(ran)) return undefined;
-    const refused = !force && ran.kind === 'failed' && known.has(FORCE) && ran.output.includes(FORCE);
-    return problem(setUpReason(ran), refused);
+    return problem(setUpReason(ran), !force && known.has(FORCE) && asksForForce(ran));
   };
 
   return {
     isSetUp: () => lstatOrUndefined(path.join(rootReal, '.specify')) !== undefined,
+    unsafe: () => unsafeForSpecKit(rootReal),
     hasUv: () => trustedProgram('uv', rootReal) !== undefined,
     installCli: (version) => {
       const ran = uv(['tool', 'install', `specify-cli==${version}`], limits.install);

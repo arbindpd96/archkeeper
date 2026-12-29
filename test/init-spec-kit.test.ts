@@ -9,6 +9,7 @@ import { NEXT } from './update-helpers.js';
 
 const { commands, knownGood } = KIT.compose.specKit;
 const BY_HAND = `To add it, run: ${commands.join(' && ')}`;
+const STAYS = 'The specify program stays installed. To remove it, run: uv tool uninstall specify-cli';
 const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
 const LOCK = `${TEST_BRAND.stateDir}/lock.json`;
 const REFUSED: SetUpProblem = { reason: 'the folder is not empty', refused: true };
@@ -39,6 +40,7 @@ function fake(
   const setUp = vi.fn<SpecKit['setUp']>();
   const specKit = (rootReal: string): SpecKit => ({
     isSetUp: () => existsSync(path.join(rootReal, '.specify')),
+    unsafe: () => undefined,
     hasUv: () => true,
     ...rest,
     installCli,
@@ -114,7 +116,7 @@ describe('init installs Spec Kit only after a clear yes (ADR-0008, ADR-0018)', (
     writeFiles(dir, FILES);
     const { installCli, setup } = fake();
     const ran = await runInit(dir, [], { ...setup, ...YES });
-    expect(ran.stdout).toContain('Spec Kit is already set up here');
+    expect(ran.stdout).toContain('This project already has a .specify, so nothing was started for Spec Kit.');
     expect(ran.stdout).not.toContain('Add Spec Kit:');
     expect(installCli).not.toHaveBeenCalled();
   });
@@ -126,6 +128,29 @@ describe('init installs Spec Kit only after a clear yes (ADR-0008, ADR-0018)', (
     expect(ran.asked.at(-1)).toBe('Apply this plan?');
     expect(ran.stdout).toContain('Add Spec Kit:');
     expect(installCli).not.toHaveBeenCalled();
+  });
+
+  it('says why it starts nothing where Spec Kit would write through a link, asks nothing and prints the commands', async () => {
+    const { installCli, setup } = fake({ unsafe: () => '".claude" is a link' });
+    const ran = await runInit(app(), [], { ...setup, interactive: true, answers: [...CHOSEN, true] });
+    expect(ran.stderr).toContain('Spec Kit was not started: ".claude" is a link.');
+    expect(ran.asked.at(-1)).toBe('Apply this plan?');
+    expect(ran.stdout).toContain('Add Spec Kit:');
+    expect(installCli).not.toHaveBeenCalled();
+  });
+
+  it('says that a failed set-up may have left files, and prints only the command that is left', async () => {
+    const dir = app();
+    const { setup } = fake({
+      installCli: () => {
+        writeFiles(dir, { '.specify/half': '' });
+        return undefined;
+      },
+      problems: [{ reason: 'disk full', refused: false }],
+    });
+    const ran = await runInit(dir, [], { ...setup, ...YES });
+    expect(ran.stderr).toContain('failed (disk full). It may have left files in .specify/ and');
+    expect(ran.stderr).toContain(`To add it, run: ${commands.at(-1) ?? ''}\n`);
   });
 
   it('ends well after a failure, with one line that has the commands to run by hand', async () => {
@@ -148,8 +173,21 @@ describe('init and --force', () => {
     expect(ran.asked[3]).toMatch(/^Spec Kit stopped, .* --force\. It replaces files .* without asking$/);
     expect(ran.defaults[3]).toBe(false);
     expect(setUp.mock.calls).toEqual([[false]]);
-    expect(ran.stderr).toContain(`failed (${REFUSED.reason}). ${BY_HAND}`);
+    expect(ran.stderr).not.toContain('failed');
+    expect(ran.stdout).toContain(`To do it later, run: ${commands.at(-1) ?? ''}\n${STAYS}\n`);
+    expect(ran.stdout).not.toContain('Add Spec Kit:');
     expect([ran.code, ran.asked.at(-1)]).toEqual([0, 'Apply this plan?']);
+  });
+
+  it.each([
+    ['Ctrl+C at it', [undefined]],
+    ['a no to it and to the plan', [false, false]],
+  ])('says after %s that specify stays, and how to remove it', async (_name, last) => {
+    const { setup } = fake({ problems: [REFUSED] });
+    const answers = [...CHOSEN, true, ...last];
+    const ran = await runInit(app(), [], { ...setup, interactive: true, answers });
+    expect(ran.code).toBe(1);
+    expect(ran.stdout).toContain(`Cancelled. ${TEST_BRAND.displayName} wrote nothing. ${STAYS}`);
   });
 
   it('passes it after that yes', async () => {

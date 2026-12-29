@@ -244,7 +244,13 @@ async function runCommand(
     pluginsFor: setup.plugins ?? (() => ({ hasSuperpowers: () => false, installSuperpowers: noPrograms })),
     specKitFor:
       setup.specKit ??
-      (() => ({ isSetUp: () => false, hasUv: () => false, installCli: noPrograms, setUp: noPrograms })),
+      (() => ({
+        isSetUp: () => false,
+        unsafe: () => undefined,
+        hasUv: () => false,
+        installCli: noPrograms,
+        setUp: noPrograms,
+      })),
   };
   const code = await main([command, '--cwd', dir, ...args], context);
   return { code, ...written, asked, defaults };

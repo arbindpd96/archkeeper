@@ -4,10 +4,27 @@ import type { GitState } from './git-state.js';
 import { gitProblem } from './init-answers.js';
 import type { ExistingConfig, NextConfig } from './init-config.js';
 import type { InitRun, Planned } from './init-run.js';
-import type { SpecKit } from './spec-kit.js';
+import type { SetUpProblem, SpecKit } from './spec-kit.js';
 
 /** How the offer ended, and what git said before Spec Kit wrote anything, once a program was started. */
 export type SpecKitOffer = Pick<Planned, 'specKit' | 'gitBefore'>;
+
+/** The user cancelled init at a question before the plan; `cancelled-late` once `specify` was installed. */
+export type SpecKitCancelled = 'cancelled' | 'cancelled-late';
+
+/** How the two commands went, or why they failed and which of them are left to run. */
+type Attempt =
+  'set-up' | 'declined' | 'cancelled-late' | { readonly reason: string; readonly left: readonly string[] };
+
+const SPECIFY_STAYS = 'The specify program stays installed. To remove it, run: uv tool uninstall specify-cli';
+const LEFT_FILES =
+  ' It may have left files in .specify/ and .claude/skills/speckit-*: look at them before you try again.';
+
+/** What the offer leaves on the machine when the user cancels init; undefined when it started nothing. */
+export function leftBySpecKit(outcome: Planned['specKit'] | SpecKitCancelled): string | undefined {
+  if (outcome === 'installed' || outcome === 'failed') return 'What Spec Kit wrote stays.';
+  return outcome === 'declined' || outcome === 'cancelled-late' ? SPECIFY_STAYS : undefined;
+}
 
 function question({ name, commands }: ComposeTool): string {
   return (
@@ -35,19 +52,17 @@ function warnOfGit(run: InitRun, { name }: ComposeTool): GitState {
   return state;
 }
 
-// Undefined when Spec Kit is set up, null when the user cancels, else the reason it is not.
-async function install(
-  run: InitRun,
-  tool: ComposeTool,
-  specKit: SpecKit,
-): Promise<string | undefined | null> {
-  const problem = specKit.installCli(tool.knownGood.version);
-  if (problem !== undefined) return problem;
+async function install(run: InitRun, tool: ComposeTool, specKit: SpecKit): Promise<Attempt> {
+  const { commands, knownGood } = tool;
+  const noProgram = specKit.installCli(knownGood.version);
+  if (noProgram !== undefined) return { reason: noProgram, left: commands };
+  const ended = (problem: SetUpProblem | undefined): Attempt =>
+    problem === undefined ? 'set-up' : { reason: problem.reason, left: commands.slice(-1) };
   const first = specKit.setUp(false);
-  if (first?.refused !== true) return first?.reason;
+  if (first?.refused !== true) return ended(first);
   const answer = await run.asking.prompter.confirm(forceQuestion(tool), false);
-  if (answer === undefined) return null;
-  return answer ? specKit.setUp(true)?.reason : first.reason;
+  if (answer === undefined) return 'cancelled-late';
+  return answer ? ended(specKit.setUp(true)) : 'declined';
 }
 
 // Only a terminal asks, and only in the run that chose Spec Kit: no flag stands for the yes, and a choice someone
@@ -59,6 +74,11 @@ async function consent(
 ): Promise<GitState | 'no' | 'cancelled'> {
   const { asking } = run;
   if (!asking.interactive || !offer.chosenNow) return 'no';
+  const unsafe = offer.specKit.unsafe();
+  if (unsafe !== undefined) {
+    asking.report.warn(`${tool.name} was not started: ${unsafe}. Look at it before you run the commands.`);
+    return 'no';
+  }
   if (!offer.specKit.hasUv()) {
     asking.report.warn(`${tool.name} needs uv, and there is no uv on PATH outside this project.`);
     return 'no';
@@ -73,43 +93,50 @@ async function installAndReport(
   run: InitRun,
   tool: ComposeTool,
   specKit: SpecKit,
-): Promise<InstallOutcome | null> {
-  const { asking } = run;
-  asking.report.say(`Installing ${tool.name}; this may take a few minutes.`);
-  const problem = await install(run, tool, specKit);
-  if (problem === null) return null;
-  if (problem === undefined) {
-    asking.report.say(`${tool.name} is installed. Its files are yours: commit them with the rest.`);
+): Promise<InstallOutcome | 'cancelled-late'> {
+  const { say, warn } = run.asking.report;
+  const { name, commands } = tool;
+  say(`Installing ${name}; this may take a few minutes.`);
+  const attempt = await install(run, tool, specKit);
+  if (attempt === 'cancelled-late') return attempt;
+  if (attempt === 'set-up') {
+    say(`${name} is installed. Its files are yours: commit them with the rest.`);
     return 'installed';
   }
-  asking.report.warn(
-    `Installing ${tool.name} failed (${problem}). To add it, run: ${tool.commands.join(' && ')}`,
-  );
+  if (attempt === 'declined') {
+    say(`${name} is not set up here. To do it later, run: ${commands.at(-1) ?? ''}`);
+    say(SPECIFY_STAYS);
+    return 'declined';
+  }
+  const files = specKit.isSetUp() ? LEFT_FILES : '';
+  warn(`Installing ${name} failed (${attempt.reason}).${files} To add it, run: ${attempt.left.join(' && ')}`);
   return 'failed';
 }
 
 /**
  * Offers to install Spec Kit before init plans its own files (ADR-0008, ADR-0018), so that what Spec Kit writes is
  * there first and counts as the user's. It does so only after a yes on a terminal. A failure is one warning with the
- * commands to run by hand, never an error. Null when the user cancels a question.
+ * commands to run by hand, never an error.
  */
 export async function offerSpecKit(
   run: InitRun,
   existing: ExistingConfig | undefined,
   next: NextConfig,
-): Promise<SpecKitOffer | null> {
+): Promise<SpecKitOffer | SpecKitCancelled> {
   const { flags, session } = run;
   if (!next.config.compose.specKit || flags.dryRun === true) return {};
   const chosenNow = flags.with !== undefined || existing?.raw.compose === undefined;
   const tool = session.catalog.compose.specKit;
   const specKit = session.context.specKitFor(run.rootReal, session.context.home);
   if (specKit.isSetUp()) {
-    if (chosenNow) run.asking.report.say(`${tool.name} is already set up here: the project has a .specify.`);
+    if (chosenNow) {
+      run.asking.report.say(`This project already has a .specify, so nothing was started for ${tool.name}.`);
+    }
     return { specKit: 'already-installed' };
   }
   const gitBefore = await consent(run, tool, { specKit, chosenNow });
-  if (gitBefore === 'cancelled') return null;
+  if (gitBefore === 'cancelled') return gitBefore;
   if (gitBefore === 'no') return { specKit: 'printed' };
   const outcome = await installAndReport(run, tool, specKit);
-  return outcome === null ? null : { specKit: outcome, gitBefore };
+  return outcome === 'cancelled-late' ? outcome : { specKit: outcome, gitBefore };
 }

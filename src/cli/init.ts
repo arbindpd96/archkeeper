@@ -5,7 +5,6 @@ import { condensePlan, summarizePlan } from '../core/plan-summary.js';
 import { render } from '../core/render.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
-import type { InstallOutcome } from './compose-program.js';
 import type { CommandSetup, Session } from './context.js';
 import { type Agent, agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
 import {
@@ -39,7 +38,7 @@ import {
 } from './init-report.js';
 import { ownHooksWarnings } from './init-own-hooks.js';
 import type { InitFlags, InitRun, Planned } from './init-run.js';
-import { offerSpecKit } from './init-spec-kit.js';
+import { leftBySpecKit, offerSpecKit, type SpecKitCancelled } from './init-spec-kit.js';
 import { settleModules } from './init-tools.js';
 import { initValues } from './init-values.js';
 import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';
@@ -85,19 +84,19 @@ async function planInit(
   profile: StackProfile,
   existing: ExistingConfig | undefined,
   preset: string,
-): Promise<Planned | undefined> {
+): Promise<Planned | SpecKitCancelled> {
   const stackGiven = stackFlag(run.flags.stack);
   const changes = moduleChanges(run.flags.modules, existing?.config, run.session.catalog);
   const agents = await chooseAgents(run, existing);
-  if (agents === null) return undefined;
+  if (agents === null) return 'cancelled';
   const stackAnswer = stackGiven === undefined ? {} : { stack: stackGiven };
   const answers = { preset, ...changes, ...stackAnswer, ...optionAnswers(run, agents, existing) };
   const settled = await settleModules(run, profile, existing, answers);
-  if (settled === undefined) return undefined;
+  if (settled === undefined) return 'cancelled';
   const { next, stack, tools, options, resolution } = settled;
   // Before the plan reads the project, so that Spec Kit's files are there first and count as the user's.
   const composed = await offerSpecKit(run, existing, next);
-  if (composed === null) return undefined;
+  if (typeof composed === 'string') return composed;
   warnProblems(run.asking.report, settled.warnings);
   const kits = resolution.modules;
   warnProblems(run.asking.report, unknownOptOutReports(kits, options, run.brand));
@@ -150,10 +149,11 @@ function showPlan(run: InitRun, planned: Planned): void {
   for (const warning of warnings) run.asking.report.warn(warning);
 }
 
-function cancelled(run: InitRun, specKit?: InstallOutcome): number {
-  const kept = `${run.brand.displayName} wrote nothing. What Spec Kit wrote stays.`;
-  const specKitRan = specKit === 'installed' || specKit === 'failed';
-  run.asking.report.say(`Cancelled. ${specKitRan ? kept : 'Nothing was written.'}`);
+function cancelled(run: InitRun, specKit?: Planned['specKit'] | SpecKitCancelled): number {
+  const left = leftBySpecKit(specKit);
+  const wrote =
+    left === undefined ? 'Nothing was written.' : `${run.brand.displayName} wrote nothing. ${left}`;
+  run.asking.report.say(`Cancelled. ${wrote}`);
   return 1;
 }
 
@@ -198,7 +198,7 @@ async function runInit(started: InitRun): Promise<number> {
   });
   if (preset === undefined) return cancelled(run);
   const planned = await planInit(run, profile, existing, preset);
-  if (planned === undefined) return cancelled(run);
+  if (typeof planned === 'string') return cancelled(run, planned);
   showPlan(run, planned);
   const agreement = showAgreement(run, planned);
   if (run.flags.dryRun === true) return finishDryRun(run, planned);
