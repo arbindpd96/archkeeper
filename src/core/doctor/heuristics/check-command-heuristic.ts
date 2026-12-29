@@ -1,5 +1,5 @@
 import { scriptNames } from '../../detect-node.js';
-import { type CheckContext, type Draft, filesWithin, isMemoryFile } from '../check-context.js';
+import { type CheckContext, type Draft, filesWithin } from '../check-context.js';
 import { MAX_HOPS } from '../load-graph.js';
 
 /** The names of package scripts that check a change. */
@@ -7,6 +7,7 @@ const CHECKS = ['test', 'check', 'lint', 'typecheck', 'type-check', 'verify'];
 /** A word of a command that checks a change, and not a part of a path. */
 const IN_CODE =
   /(?<![\w./-])(?:tests?|check|lint|type-?check|verify|vitest|jest|mocha|playwright|cypress|eslint|biome|tsc|pytest|turbo|nx|make|just)(?![\w/-]|\.\w)/i;
+const MAIN = /(?:^|\/)(?:CLAUDE|AGENTS)\.md$/;
 const IN_TEXT =
   /\b(?:npm|pnpm|yarn|bun|npx|make|just|turbo|nx)(?: run)? [\w:-]{0,40}(?:test|check|lint|verify)/i;
 
@@ -18,7 +19,7 @@ export function checkCommandHeuristic(context: CheckContext): Draft[] {
   const scripts = scriptNames(found.scripts);
   const checks = CHECKS.filter((name) => scripts.has(name));
   const files = filesWithin(context, MAX_HOPS);
-  const main = files.find(({ path }) => isMemoryFile(context, path) && graph.file(path).lfText.trim() !== '');
+  const main = files.find(({ path }) => MAIN.test(path) && graph.file(path).lfText.trim() !== '');
   if (checks.length === 0 || main === undefined) return [];
   const isNamed = files.some(({ path }) => {
     const { lfText, reading } = graph.file(path);

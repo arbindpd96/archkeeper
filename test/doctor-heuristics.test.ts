@@ -97,7 +97,11 @@ describe('MEM-33, a term that has ended', () => {
 
 describe('MEM-34, no command that checks a change', () => {
   it('names the scripts that no memory file mentions', () => {
-    const [finding] = auditIn({ ...SCRIPTS, 'CLAUDE.md': 'Tests live in `src/test/`.\n' });
+    const [finding] = auditIn({
+      ...SCRIPTS,
+      'CLAUDE.md': 'Tests live in `src/test/`.\n',
+      '.claude/rules/a.md': 'Use tabs.\n',
+    });
     expect(finding).toMatchObject({ id: 'MEM-34', severity: 'info', file: 'CLAUDE.md', line: null });
     expect(finding?.problem).toContain('test, lint');
   });
@@ -132,6 +136,10 @@ describe('MEM-35, lines that two files share', () => {
     ['a heading, a table row and a link', { 'CLAUDE.md': `@a.md\n\n${COMMON}`, 'a.md': COMMON }],
     ['two lines', { 'CLAUDE.md': `@a.md\n\n${SHARED}`, 'a.md': LINES.slice(1).join('\n') }],
     ['a file that no session starts with', { 'CLAUDE.md': SHARED, 'a.md': SHARED }],
+    [
+      'a rule that loads with its files only',
+      { 'CLAUDE.md': SHARED, '.claude/rules/r.md': `---\npaths: '**'\n---\n${SHARED}` },
+    ],
     ['lines repeated in one file', { 'CLAUDE.md': SHARED + SHARED }],
     [
       'the same code',
