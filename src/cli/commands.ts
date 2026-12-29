@@ -36,6 +36,6 @@ export const COMMANDS: readonly CommandInfo[] = [
   {
     name: 'doctor',
     summary: 'Check the install and the memory files Claude Code loads, changing nothing',
-    internal: true,
+    demo: { tape: 'doctor', section: 'Doctor' },
   },
 ];
