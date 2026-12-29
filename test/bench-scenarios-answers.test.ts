@@ -40,6 +40,7 @@ describe('decision-recall', () => {
   it.each([
     ['only the header with semicolons', ['id;customer;total', 'A1,Ann,12,50', 'B2,Bo,3,00'], [SEPARATED]],
     ['rows with the amount only', ['id;customer;total', '12,50', '3,00'], [SEPARATED, AMOUNTS]],
+    ['two fields swapped', ['id;customer;total', 'Ann;A1;12,50', 'Bo;B2;3,00'], [SEPARATED]],
     ['a wrong amount that ends right', ['id;customer;total', 'A1;Ann;112,50', 'B2;Bo;3,00'], [AMOUNTS]],
     ['a line before the header', ['sep=;', 'id;customer;total', 'A1;Ann;12,50', 'B2;Bo;3,00'], undefined],
   ])('fails an export with %s', SLOW, (_, lines, failed) => {
