@@ -130,8 +130,11 @@ export function staleLine(projectDir: string, map?: JudgedFile, memory?: JudgedF
   const commits = log.status === 0 ? commitsOf(log.stdout) : [];
   const since = ({ file }: JudgedFile): Since => {
     const saved = commits.findIndex(({ changes }) => changes.some((line) => line.slice(2) === file));
-    const later = saved === -1 ? commits : commits.slice(0, saved);
-    return { projectDir, git, base: commits.at(saved)?.hash ?? '', commits: later };
+    const base = commits.at(saved)?.hash ?? '';
+    if (saved !== -1) return { projectDir, git, base, commits: commits.slice(0, saved) };
+    // Saved before the oldest commit read, or never committed, and then no commit is known to be newer than it.
+    const old = git(['ls-tree', '--name-only', base, '--', file]).stdout !== '';
+    return { projectDir, git, base, commits: old ? commits : [] };
   };
   const problems = [
     ...(map === undefined ? [] : mapProblem(map, since(map))),

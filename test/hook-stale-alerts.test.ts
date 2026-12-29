@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -5,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import type { Answer } from '../src/hooks/runtime/io.js';
 import { SESSION_START_CAPS, sessionStart } from '../src/hooks/runtime/memory/session-start.js';
-import { commitFiles, fakeBin, git, stubEnv, tempDir, tempRepo, writeFiles } from './helpers.js';
+import { commitFiles, fakeBin, git, stubEnv, tempDir, tempRepo, withEnv, writeFiles } from './helpers.js';
 import { injectedContext, memoryText } from './hook-helpers.js';
 
 const CONFIG = `${BRAND.stateDir}/config.json`;
@@ -93,6 +94,28 @@ describe('session-start and a stale map (ROADMAP v0.2 M2)', () => {
     const files = { 'vendor/lib/a.go': '', 'app/build/a.js': '', 'dist/a.js': '', 'web/out/a.js': '' };
     commitFiles(dir, files, { message: 'built' });
     expect(alerts(dir)).toEqual([]);
+  });
+
+  it('says nothing of a map that was never committed: untracked, staged or ignored', () => {
+    const dir = tempRepo({ [CONFIG]: '{"preset":"full"}', 'src/auth/login.ts': '' });
+    commitFiles(dir, { 'src/billing/total.ts': '' }, { message: 'billing' });
+    commitWithout(dir, 'src/auth/login.ts');
+    writeFiles(dir, { [MAP]: MAP_TEXT });
+    expect(alerts(dir)).toEqual([]);
+    git(dir, 'add', MAP);
+    expect(alerts(dir)).toEqual([]);
+    git(dir, 'rm', '-q', '--cached', MAP);
+    commitFiles(dir, { '.gitignore': 'docs/\n', 'src/cart/a.ts': '' }, { message: 'ignore' });
+    expect(alerts(dir)).toEqual([]);
+  });
+
+  it('still judges a map committed before the 300 commits it reads', () => {
+    const dir = project();
+    const commit = 'commit refs/heads/main\ncommitter test <test@example.com> 1800000000 +0000\ndata 0\n';
+    const input = `${commit}from refs/heads/main^0\n${commit.repeat(300)}`;
+    execFileSync('git', ['fast-import', '--quiet'], { cwd: dir, input, env: withEnv() });
+    commitFiles(dir, { 'src/billing/total.ts': '' }, { message: 'billing' });
+    expect(alerts(dir)).toEqual([`${MAP} lacks the new folder \`src/billing\`; offer /update-map.`]);
   });
 
   it('judges the map with no active feature too, and never in the small preset', () => {
