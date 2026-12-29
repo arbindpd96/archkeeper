@@ -163,12 +163,12 @@ function failure(
   });
 }
 
-// Pruning runs after the lock is written, so the apply has succeeded; a failure here is a warning, never thrown.
-function cleanup(folder: string, prune: () => string[]): string[] {
+// Pruning runs after the last write, so the apply has succeeded; a failure here is a warning, never thrown.
+function cleanup(folder: string, prune: () => string[], after = 'the lock was written'): string[] {
   try {
     return prune();
   } catch (error) {
-    return [`${folder} could not be cleaned up after the lock was written: ${reasonOf(error)}`];
+    return [`${folder} could not be cleaned up after ${after}: ${reasonOf(error)}`];
   }
 }
 
@@ -194,24 +194,21 @@ function prunedAlone(rootReal: string, plan: Applicable, brand: Brand): ApplyRes
   };
 }
 
-/**
- * Applies a plan all-or-nothing (#24). Every path it touches is backed up first under
- * `<state dir>/local/backup/<runId>/`; each write goes to a temp sibling renamed into place, and each move writes
- * its source's bytes and mode at its target before it deletes the source (ADR-0012); any failure restores each path
- * the run reached to its earlier content and type and removes the folders the run created; the lock is written
- * last, or deleted last when the plan's is null.
- * Base blobs are written only when absent; once the lock is written, unreferenced blobs, all but the last 3 backups
- * this machine's kit made (`pruneBackups`) and the folders the run's deletes or the plan's `vacated` paths left empty
- * are removed; a plan that changes nothing else still removes the blobs the lock no longer references.
- */
-export function applyPlan(root: string, plan: Applicable, brand: Brand = BRAND): ApplyResult {
-  const rootReal = realpathSync.native(root);
-  assertRealStateFolders(rootReal, brand);
-  const listed = changes(rootReal, plan, brand);
-  if (listed.length === 0) return prunedAlone(rootReal, plan, brand);
+interface Written {
+  readonly backup: string;
+  readonly changes: readonly Change[];
+}
+
+// What every apply shares: refuse what changed since `expected`, back up, then write all of it or roll all of it back.
+function writeChanges(
+  rootReal: string,
+  listed: readonly Change[],
+  expected: ReadonlyMap<string, string | null>,
+  brand: Brand,
+): Written {
   const current = currentPaths(listed);
   refuseUnwritable(current);
-  refuseChanged(current, plan.expected);
+  refuseChanged(current, expected);
   const planned = movedChanges(listed, current);
   const backup = beforeChanges(brand, () => backUp(rootReal, current, brand));
   const created: string[] = [];
@@ -228,12 +225,60 @@ export function applyPlan(root: string, plan: Applicable, brand: Brand = BRAND):
     const unrestored = rollBack(rootReal, backup.paths.slice(0, reached), planned, created);
     throw failure(error, planned[failing], backup, unrestored);
   }
-  const run = path.posix.basename(backup.folder);
-  const deleted = planned.filter((change) => change.data === null).map((change) => change.relative);
+  return { backup: backup.folder, changes: planned };
+}
+
+function prunedBackups(rootReal: string, backup: string, brand: Brand): string[] {
+  const run = path.posix.basename(backup);
+  return cleanup(backupsFolder(brand), () => pruneBackups(rootReal, brand, run), 'the last write');
+}
+
+/**
+ * Applies a plan all-or-nothing (#24). Every path it touches is backed up first under
+ * `<state dir>/local/backup/<runId>/`; each write goes to a temp sibling renamed into place, and each move writes
+ * its source's bytes and mode at its target before it deletes the source (ADR-0012); any failure restores each path
+ * the run reached to its earlier content and type and removes the folders the run created; the lock is written
+ * last, or deleted last when the plan's is null.
+ * Base blobs are written only when absent; once the lock is written, unreferenced blobs, all but the last 3 backups
+ * this machine's kit made (`pruneBackups`) and the folders the run's deletes or the plan's `vacated` paths left empty
+ * are removed; a plan that changes nothing else still removes the blobs the lock no longer references.
+ */
+export function applyPlan(root: string, plan: Applicable, brand: Brand = BRAND): ApplyResult {
+  const rootReal = realpathSync.native(root);
+  assertRealStateFolders(rootReal, brand);
+  const listed = changes(rootReal, plan, brand);
+  if (listed.length === 0) return prunedAlone(rootReal, plan, brand);
+  const { backup, changes: written } = writeChanges(rootReal, listed, plan.expected, brand);
+  const deleted = written.filter((change) => change.data === null).map((change) => change.relative);
   const warnings = [
     ...cleanup(baseFolder(brand), () => pruneBlobs(rootReal, plan.lock, brand)),
-    ...cleanup(backupsFolder(brand), () => pruneBackups(rootReal, brand, run)),
+    ...prunedBackups(rootReal, backup, brand),
     ...removeEmptiedFolders(rootReal, [...deleted, ...(plan.vacated ?? [])], brand),
   ];
-  return { changed: true, backup: backup.folder, warnings };
+  return { changed: true, backup, warnings };
+}
+
+/**
+ * Rewrites existing files all-or-nothing, as {@link applyPlan} does, but without a lock: it leaves the lock and the
+ * base blobs alone, so it also works in a project never set up. `expected` gives the sha256 of the exact bytes each
+ * file held when its new content was made; a file that holds others, is gone or has no such hash refuses the whole run.
+ */
+export function applyWrites(
+  root: string,
+  writes: ReadonlyMap<string, Buffer | string>,
+  expected: ReadonlyMap<string, string>,
+  brand: Brand = BRAND,
+): ApplyResult {
+  if (writes.size === 0) return { changed: false, warnings: [] };
+  const rootReal = realpathSync.native(root);
+  assertRealStateFolders(rootReal, brand);
+  const listed = [...writes].map(([relative, data]) => ({
+    relative,
+    absolute: confinedPath(rootReal, relative, 'written by the plan'),
+    data,
+  }));
+  // No file hashes to '', so a path without an expected hash is refused instead of written unchecked.
+  const hashes = new Map(listed.map(({ relative }) => [relative, expected.get(relative) ?? '']));
+  const { backup } = writeChanges(rootReal, listed, hashes, brand);
+  return { changed: true, backup, warnings: prunedBackups(rootReal, backup, brand) };
 }

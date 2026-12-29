@@ -17,15 +17,18 @@ function namedTime(name: string): number {
   return Date.UTC(year, month - 1, day, hours, minutes, seconds, millis);
 }
 
-// A run folder this machine's kit made holds a manifest written within a minute of the time its name gives, with
-// the private mode the kit sets. Git stamps a file it checks out with the checkout time and a mode from the umask,
-// so a run folder a repository brings fails this check, unless it is named within a minute of the checkout and the
-// mode cannot tell: on Windows, which has no such modes, or under a umask of 077, where git's files are private too.
-function madeHere(folder: string, name: string): boolean {
-  const manifest = lstatOrUndefined(path.join(folder, name, 'manifest.json'));
-  if (manifest?.isFile() !== true) return false;
-  if (process.platform !== 'win32' && (manifest.mode & 0o777) !== PRIVATE_FILE) return false;
-  return Math.abs(manifest.mtimeMs - namedTime(name)) <= MADE_WITHIN_MS;
+/**
+ * Whether this machine's kit wrote the file at `absolute` for the run `id` (see `runId`), such as a backup's
+ * manifest: a regular file with the private mode the kit sets, written within a minute of the time the ID gives.
+ * Git stamps a file it checks out with the checkout time and a mode from the umask, so one a repository brings fails,
+ * unless its ID is within a minute of the checkout and the mode cannot tell: on Windows, which has no such modes, or
+ * under a umask of 077, where git's files are private too.
+ */
+export function madeHere(absolute: string, id: string): boolean {
+  const stats = lstatOrUndefined(absolute);
+  if (stats?.isFile() !== true) return false;
+  if (process.platform !== 'win32' && (stats.mode & 0o777) !== PRIVATE_FILE) return false;
+  return Math.abs(stats.mtimeMs - namedTime(id)) <= MADE_WITHIN_MS;
 }
 
 function folderEntries(absolute: string): string[] {
@@ -41,7 +44,9 @@ function folderEntries(absolute: string): string[] {
 export function pruneBackups(rootReal: string, brand: Brand, current: string): string[] {
   const folder = confinedPath(rootReal, backupsFolder(brand), 'the kit backup folder');
   const older = folderEntries(folder)
-    .filter((name) => compareText(name, current) < 0 && madeHere(folder, name))
+    .filter(
+      (name) => compareText(name, current) < 0 && madeHere(path.join(folder, name, 'manifest.json'), name),
+    )
     .sort(compareText);
   return older.slice(0, Math.max(0, older.length - (KEPT_BACKUPS - 1))).flatMap((name) => {
     const run = path.join(folder, name);
