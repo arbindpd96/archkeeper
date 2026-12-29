@@ -1,6 +1,7 @@
 import {
   chmodSync,
   existsSync,
+  mkdirSync,
   readdirSync,
   readFileSync,
   realpathSync,
@@ -290,9 +291,10 @@ describe('stop-check runners (#38, ADR-0015)', () => {
 });
 
 describe.skipIf(!canSymlink())('stop-check state safety (ADR-0015)', () => {
-  // A backslash in a folder name stands in for a Windows path's separators on every OS.
+  // The path has a backslash on every OS: in the folder's name, or on Windows between two folders, the first made here.
   function moved(command: readonly string[]): string {
     const dir = path.join(tempDir(), 'back\\slash');
+    mkdirSync(path.dirname(dir), { recursive: true });
     renameSync(project({ 'checks.stop': command }), dir);
     return realpathSync.native(dir);
   }

@@ -28,8 +28,9 @@ function shownLine(line: string, secrets: readonly string[]): string {
 
 /**
  * The last 39 lines a test command printed, without colour codes and blank lines, each escaped, cut to 200 characters
- * and quoted with `> `, so no output can pass for the hook's own words, and the reason stays under the 10,000 characters Claude Code
- * injects. A line with a likely secret is left out, and the value of an environment variable named like one is hidden.
+ * and quoted with `> `, so no output can pass for the hook's own words, and the reason stays under the 10,000
+ * characters Claude Code injects. A line with a likely secret is left out, and the value of an environment variable
+ * named like one is hidden.
  */
 export function quotedOutput(output: string, env: NodeJS.ProcessEnv = process.env): string[] {
   const secrets = secretValues(env);
