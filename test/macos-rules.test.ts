@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { judgeMacosJobs, MACOS_JOBS, type ListedJob } from '../scripts/macos-rules.mjs';
-import { commitFiles, runScript, tempDir, tempRepo } from './helpers.js';
+import { commitFiles, runScript, tempDir, tempRepo, writeFiles, type RunResult } from './helpers.js';
 
 const CALLER = 'macOS when available';
 const PACKAGE = (version: string): string => `${JSON.stringify({ name: 'fixture-kit', version })}\n`;
@@ -65,6 +66,58 @@ describe('macos-mode', () => {
     });
     expect(result.status).toBe(2);
     expect(() => readFileSync(output)).toThrow('ENOENT');
+  });
+});
+
+/** Runs macos-wait with no minutes to wait and GitHub's answer replaced by `first` and two passed jobs. */
+function waitWith(first: Omit<ListedJob, 'name'>): RunResult & { summary: string } {
+  const jobs = MACOS_JOBS.map((name, index) => ({
+    ...(index === 0 ? first : PASSED),
+    name: `${CALLER} / ${name}`,
+  }));
+  const dir = tempDir();
+  const wanted = 'https://api.example.test/repos/owner/kit/actions/runs/42/jobs?per_page=100';
+  writeFiles(dir, {
+    'summary.md': '',
+    'fetch.mjs': `globalThis.fetch = async (url, { headers }) => {
+  const known = url === '${wanted}' && headers.authorization === 'Bearer fixture';
+  return new Response(JSON.stringify({ jobs: known ? ${JSON.stringify(jobs)} : [] }));
+};\n`,
+  });
+  const result = runScript('scripts/macos-wait.mjs', {
+    args: [CALLER, '0'],
+    env: {
+      NODE_OPTIONS: `--import=${pathToFileURL(path.join(dir, 'fetch.mjs')).href}`,
+      GH_TOKEN: 'fixture',
+      GITHUB_API_URL: 'https://api.example.test',
+      GITHUB_REPOSITORY: 'owner/kit',
+      GITHUB_RUN_ID: '42',
+      GITHUB_STEP_SUMMARY: path.join(dir, 'summary.md'),
+    },
+  });
+  return { ...result, summary: readFileSync(path.join(dir, 'summary.md'), 'utf8') };
+}
+
+describe('macos-wait', () => {
+  it('passes without a warning when every macOS job passed', () => {
+    expect(waitWith(PASSED)).toMatchObject({ status: 0, stderr: '', summary: '' });
+  });
+
+  it.each([NO_MACHINE, QUEUED])('passes a job without a machine and names it in a warning', (job) => {
+    const result = waitWith(job);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('::warning title=Not tested on macOS::');
+    expect(result.summary).toContain(`GitHub had no machine: ${MACOS_JOBS[0] ?? ''}.`);
+  });
+
+  it('fails when a macOS job ran and failed', () => {
+    const result = waitWith({ ...PASSED, conclusion: 'failure' });
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(`fail ${MACOS_JOBS[0] ?? ''}: failure\n`);
+  });
+
+  it('refuses to start without its arguments and token', () => {
+    expect(runScript('scripts/macos-wait.mjs', { env: { GH_TOKEN: '' } }).status).toBe(2);
   });
 });
 
