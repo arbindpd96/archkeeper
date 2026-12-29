@@ -193,6 +193,11 @@ describe('a project made to break the audit', () => {
     ],
     ['spaces in a Makefile', { 'CLAUDE.md': '`make x`\n', Makefile: `${gap}a%${gap}:\n` }],
     ['percent signs in a Makefile', { 'CLAUDE.md': '`make x`\n', Makefile: `${'%'.repeat(200_000)}.o:\n` }],
+    ['targets on one line', { 'CLAUDE.md': '`make x`\n', Makefile: `${'a '.repeat(500_000)}:\n` }],
+    [
+      'parts beside a sample word',
+      { 'CLAUDE.md': `ghp_${'a1B2'.repeat(9)} example${',a'.repeat(500_000)}\n` },
+    ],
     ['spaces after paths:', { '.claude/rules/a.md': `---\npaths:${' '.repeat(200_000)}x\n---\n` }],
     ['dashes in a rule', { '.claude/rules/a.md': `---\n${'- '.repeat(200_000)}\npaths:\n${gap}x\n---\n` }],
     ['stars in one pattern', excluding(['*a'.repeat(100_000)])],

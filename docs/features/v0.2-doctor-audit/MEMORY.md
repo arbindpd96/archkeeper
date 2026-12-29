@@ -67,6 +67,7 @@ For the merge slot's last commit:
 ## Gotchas / don't try again
 
 - No two runs in a pattern may match the same character side by side, as in `[ \t]*\[?[ \t]*`, and none may start at every character of a long word: two such patterns made a 100 kB file take 5 to 15 s. The speed test holds both files.
+- No `push(...names)` with names from a file: a Makefile with 1 MB of names on one line overflowed the stack. Every pattern of the audit was timed on 1 MB of its worst text, and the slowest took 0.4 s.
 - A finding may not quote a pattern, a secret or a hidden character. `named` and `shown` escape and cut every name.
 - `isAlone` reads only 40 characters around an import. Splitting the whole text for each import grows with the square of a line full of them.
 - Limits: the words that mark a sentence about an install are English only. `.mdc` files in `.cursor/rules` are noted as one folder. MEM-28 does not follow `cd`. A nested CLAUDE.md in a fixture folder is noted by MEM-31 like any other.

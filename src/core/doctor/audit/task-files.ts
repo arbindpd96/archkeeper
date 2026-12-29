@@ -36,7 +36,8 @@ function makeTargets(lines: readonly string[]): string[] | undefined {
     if (before.includes('$') || mayMakeMany(before)) return undefined;
     // A phony target needs no rule of its own.
     const named = before === '.PHONY' ? line.slice(colon + 1) : before.replace(/&$/, '');
-    targets.push(...named.split(/\s+/).filter((name) => name !== '' && !name.startsWith('.')));
+    // One by one, since a call takes only so many arguments and a line may hold more names.
+    for (const name of named.split(/\s+/)) if (name !== '' && !name.startsWith('.')) targets.push(name);
   }
   return targets;
 }

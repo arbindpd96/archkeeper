@@ -47,7 +47,7 @@ export function followsNot(text: string, place: Span): boolean {
   return !TURNED.test(before) && NOT.test(before.split(/[,:]\s/).at(-1) ?? '');
 }
 
-/** What to say of something missing that a text names:nothing, a note at most, or what the check found. */
+/** What to say of something missing that a text names: nothing, a note at most, or what the check found. */
 export type Exemption = 'silent' | 'note' | undefined;
 
 /** Whether a line of a text, or the sentence around a place in it, is about what must not be there or is not there. */
