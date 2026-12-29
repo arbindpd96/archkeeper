@@ -41,6 +41,18 @@ With main at 191edad merged the tarball is over the 300.0 kB cap: 302.2 kB on th
 
 - An unreadable folder under `docs/features/` ends a guided run with an unexpected EACCES error and nothing written, as every other use of `regularFiles` does. Left as is (security review, low).
 
+## Shared-file edits
+
+For `README.md`, once PR #130 is on main. In Quick start, after step 1:
+
+> **New to coding agents?** Run this instead:
+>
+> ```bash
+> npx archkeeper init --guided
+> ```
+>
+> It asks up to three plain questions: what you are building, how much the agent should keep track of and, only where it finds files of another coding agent, whether you use that one too. It uses the usual defaults for the rest, still shows the plan and asks before writing. Then open Claude Code in the folder and say `start`: Claude walks you through one small change, tells you what it changed and checked, and saves your notes in `docs/features/first-task/MEMORY.md`. Steps 2 and 3 are for the features you build after that.
+
 ## Open questions
 
 - The session-start hook asks Claude to confirm any memory it finds by its status alone, so a newcomer who says "start" may first be asked whether this is the right feature. Keep it, as the 2026-10-19 decision in v0.1-m5-memory says, or not for a memory init wrote?
