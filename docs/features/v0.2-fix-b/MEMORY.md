@@ -17,7 +17,10 @@ Status: in progress | Branch: feat/v0.2-fix-b, on feat/v0.2-integration with #13
 - 2026-12-29: `fix propose` takes the file's hash, not the agent, as ADR-0019's text says. Why: an agent cannot hash; that `old` occurs exactly once covers the seconds in between. The ADR needs a dated note.
 - 2026-12-29: A proposal that cannot be read stays where it is; one that was read is deleted, whatever was refused. Why: the message names a place in the file, which has to be there to look at.
 - 2026-12-29: The run record (`last-run.json`) is not in `fix-store.ts`. Why: only `fix` and `fix --undo` write and read it, so its form is theirs to set.
-- 2026-12-29: `doctor` passes over a state folder that holds only `local/`, but not one that also holds anything else. Why: a project without the kit has just that after `fix propose`, and an install that lost its config and lock usually still has `base/` or its hooks.
+- 2026-12-29 (review of #174): Of a state folder without a config and a lock only `base/` tells `doctor` of a lost install, as the hook folder does. Why: `fix propose` makes `local/` in a project without the kit, and a desktop adds files such as `.DS_Store`.
+- 2026-12-29 (review of #174): A draft for the same `old` of the same file replaces the one that waits, and at most 100 wait in all. Why: a person who is asked the same thing again and again says yes unread.
+- 2026-12-29 (review of #174): MEM-26 and MEM-27 take no draft. Why: the draft would copy the secret or the hidden text, and only a person can replace a secret where it was issued.
+- 2026-12-29 (decided by the manager): For MEM-32 and MEM-37, which group lines, a draft answers when fewer lines are left and none of them is new. Why: the lines stand far apart and a draft changes one place. The audit for drafts gives each line its own finding (`ungrouped`).
 - 2026-12-29: `fix propose` judges each draft on the file as it is, and then again on the text that the earlier good drafts of that file leave. Why: two harmless halves can make a harmful whole. `fix` still has to judge again, since a person may say no to some.
 - 2026-12-29 (review of #171): Of the imported documents only `.md` files take a fix, and nothing in `node_modules` does. Why: `requirements.txt` and `CMakeLists.txt` are run or installed, `.mdx` can hold code, and a package's files are not the user's.
 - 2026-12-29 (review of #171): A draft may not stop an import in a kit block from being read. Why: an open code fence above the block switches it off with every byte of the block kept. The rule compares what Claude Code reads before and after, not the ways to do it.
@@ -26,7 +29,7 @@ Status: in progress | Branch: feat/v0.2-fix-b, on feat/v0.2-integration with #13
 ## Done
 
 - [x] Slice B: `src/core/fix-plan.ts` and `src/core/fix-blocks.ts`, with `test/fix-plan.test.ts`, `test/fix-blocks.test.ts` and `test/fix-plan-format.test.ts`
-- [x] Slice C: `fix propose` (`fix-audit.ts`, `fix-store.ts`, `fix-propose.ts`), `modeFor` and `hasTraces` in `doctor.ts`, with `test/fix-propose.test.ts`. It is not in the command registry yet; the tests call `runFixPropose`.
+- [x] Slice C: `fix propose` (`fix-audit.ts`, `fix-store.ts`, `fix-propose.ts`), `modeFor` and `hasTraces` in `doctor.ts`, with `test/fix-propose.test.ts`, `test/fix-verdict.test.ts` and `test/fix-waiting.test.ts`. It is not in the command registry yet; the tests call `runFixPropose`.
 
 ## Next step
 
@@ -34,7 +37,7 @@ Slice G, once D, E and F are pushed: the registry, the shared files and the note
 
 ## Gotchas / don't try again
 
-- MEM-32 and MEM-37 report one finding for many lines. A draft that repairs only some of them is refused, since the finding is still there.
+- A test for `withText` through a link needs a check that reads by the link's own path, as MEM-31 does for another tool's file. The load graph resolves links first, so a linked rule proves nothing.
 - A file whose imports the kit cannot tell, such as one past the lexer's limits, takes no draft at all.
 - `PROPOSAL_BYTES` is only the number: whoever reads the file has to enforce it.
 - `judgedDraft` judges a draft alone on the file as it is on disk. `fix` also has to call `draftProblem` on the text that the earlier yeses left, and compare `baseHash`.

@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import type { Stats } from 'node:fs';
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
@@ -14,6 +14,7 @@ import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
 import { repositoryRoot } from '../hooks/runtime/git.js';
+import { baseFolder } from './blob-store.js';
 import type { CommandSetup, Session } from './context.js';
 import { isSystemError } from './doctor-failure.js';
 import { doctorInstall, type InstallReport } from './doctor-install.js';
@@ -72,18 +73,14 @@ function setUpAbove(brand: Brand, folder: string): string | undefined {
   return hasState(brand, above) ? above : setUpAbove(brand, above);
 }
 
-// Guided fixes keep their drafts and backups in `local/` of a project without the kit too (ADR-0019).
-function holdsOnlyLocal(folder: string): boolean {
-  if (lstatOrUndefined(folder)?.isDirectory() !== true) return false;
-  const names = readdirSync(folder);
-  return names.length === 1 && names[0] === 'local';
-}
-
 /** Whether a project was set up once, so that one that lost its config and its lock never passes for a plain one. */
-function hasTraces({ stateDir, hookDir }: Brand, rootReal: string): boolean {
-  const isThere = (folder: string): boolean => lstatOrUndefined(path.join(rootReal, folder)) !== undefined;
+function hasTraces(brand: Brand, rootReal: string): boolean {
+  const at = (folder: string): Stats | undefined => lstatOrUndefined(path.join(rootReal, folder));
   try {
-    return isThere(hookDir) || (isThere(stateDir) && !holdsOnlyLocal(path.join(rootReal, stateDir)));
+    // Only what the kit commits there counts: guided fixes make `local/` in a project without the kit too (ADR-0019),
+    // and a desktop adds files of its own, such as .DS_Store.
+    const isNoFolder = at(brand.stateDir)?.isDirectory() === false;
+    return isNoFolder || [brand.hookDir, baseFolder(brand)].some((folder) => at(folder) !== undefined);
   } catch (error) {
     if (isSystemError(error)) return true;
     throw error;

@@ -24,18 +24,13 @@ function unused(): never {
   throw new Error('fix propose must not use this');
 }
 
-/** Runs `fix propose` in a project, as an agent's shell does: with no terminal and nobody to ask. */
-export function propose(dir: string, flags: GlobalFlags = {}): FixRan {
-  const written = { stdout: '', stderr: '' };
-  const output: Session['context']['output'] = {
-    stdout: (text) => {
-      written.stdout += text;
-    },
-    stderr: (text) => {
-      written.stderr += text;
-    },
-  };
-  const session: Session = {
+/** A session as an agent's shell gives one: with no terminal and nobody to ask. */
+export function sessionIn(
+  dir: string,
+  output: Session['context']['output'],
+  flags: GlobalFlags = {},
+): Session {
+  return {
     context: {
       output,
       readInfo: unused,
@@ -56,8 +51,21 @@ export function propose(dir: string, flags: GlobalFlags = {}): FixRan {
     flags: () => flags,
     finish: unused,
   };
+}
+
+/** Runs `fix propose` in a project. */
+export function propose(dir: string, flags: GlobalFlags = {}): FixRan {
+  const written = { stdout: '', stderr: '' };
+  const output: Session['context']['output'] = {
+    stdout: (text) => {
+      written.stdout += text;
+    },
+    stderr: (text) => {
+      written.stderr += text;
+    },
+  };
   try {
-    return { code: runFixPropose(session), ...written };
+    return { code: runFixPropose(sessionIn(dir, output, flags)), ...written };
   } catch (error) {
     printError(output, error, false);
     return { code: 1, ...written };
@@ -73,6 +81,11 @@ export function writeProposal(dir: string, drafts: readonly Partial<Draft>[]): v
 export function proposed(dir: string, drafts: readonly Partial<Draft>[]): FixRan {
   writeProposal(dir, drafts);
   return propose(dir);
+}
+
+/** The lines that say what became of each draft. */
+export function verdicts({ stdout }: FixRan): string[] {
+  return stdout.split('\n').filter((line) => /^(?:stored|refused)/.test(line));
 }
 
 /** What waits for `fix` in a project. */

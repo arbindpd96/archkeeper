@@ -4,6 +4,7 @@ import type { DoctorFinding } from '../core/doctor/finding.js';
 import { targetFinder } from '../core/doctor/import-target.js';
 import { loads } from '../core/doctor/load-graph.js';
 import type { MemoryView } from '../core/doctor/view.js';
+import { withLf } from '../core/fix-blocks.js';
 import {
   applied,
   type Draft,
@@ -57,7 +58,7 @@ export function fixAudit(session: Session, rootReal: string, mode: DoctorMode): 
   const { brand, home } = session.context;
   const locks = locksOf(session, rootReal, mode);
   const install = mode === 'install' ? { install: { lock: locks.length === 1 ? locks[0] : undefined } } : {};
-  const checked = { root: rootReal, today: todayInUtc(), ...install };
+  const checked = { root: rootReal, today: todayInUtc(), ungrouped: true, ...install };
   const view = doctorView(rootReal, home);
   const context = checkContext(view);
   const { certain, uncertain } = context.graph;
@@ -84,6 +85,46 @@ export interface GoodDraft {
   readonly causes: readonly DoctorFinding[];
 }
 
+// A draft would copy the secret, or the hidden text, into the kit's folder, and answers neither finding in full.
+const BY_HAND: ReadonlyMap<string, string> = new Map([
+  ['MEM-26', 'take the secret out by hand, and replace it where it was issued'],
+  ['MEM-27', 'type the line again by hand, and see in git who added it'],
+]);
+
+// Checks whose lines stand far apart, so that a draft, which changes one place, may answer some of them.
+const BY_LINE: ReadonlySet<string> = new Set(['MEM-32', 'MEM-37']);
+
+/** The findings with the text of their lines, by which a line that only moved is known again. */
+function linesFound(findings: readonly DoctorFinding[], text: string): string[] {
+  const lines = withLf(text).split('\n');
+  return findings.map(({ problem, line }) => `${problem}\n${lines[(line ?? 0) - 1] ?? ''}`);
+}
+
+function hasNewLine(before: readonly string[], after: readonly string[]): boolean {
+  const known = [...before];
+  return after.some((one) => {
+    const at = known.indexOf(one);
+    if (at !== -1) known.splice(at, 1);
+    return at === -1;
+  });
+}
+
+/** Why the findings a draft leaves of its check in its file do not answer it, or undefined when they do. */
+function unanswered(
+  { finding }: Draft,
+  [text, before]: readonly [string, readonly DoctorFinding[]],
+  [after, left]: readonly [string, readonly DoctorFinding[]],
+): string | undefined {
+  const isByLine = BY_LINE.has(finding);
+  if (left.length >= before.length) {
+    const lines = `, for ${String(left.length)} ${left.length === 1 ? 'line' : 'lines'}`;
+    return `doctor would still report ${finding} there${isByLine ? lines : ''}`;
+  }
+  return isByLine && hasNewLine(linesFound(before, text), linesFound(left, after))
+    ? `doctor would report ${finding} there for a new line`
+    : undefined;
+}
+
 /**
  * Checks a draft in full against the project as the audit met it (ADR-0019): its file, its text, and that it alone
  * answers its finding. The reason for a refusal is a whole clause, such as "the draft changes nothing".
@@ -91,16 +132,22 @@ export interface GoodDraft {
 export function judgedDraft(audit: FixAudit, draft: Draft): GoodDraft | { readonly problem: string } {
   const { project, findings, findingsWith } = audit;
   const { file, finding } = draft;
+  const byHand = BY_HAND.get(finding);
+  if (byHand !== undefined) return { problem: `${finding} takes no draft: ${byHand}` };
   const isIt = (one: DoctorFinding): boolean => one.id === finding && one.file === file;
   const found = editable(project, file);
   if ('problem' in found) return { problem: `the file ${found.problem}` };
   const { text } = found;
   const refused = draftProblem(project, draft, text);
   if (refused !== undefined) return { problem: `the draft ${refused}` };
-  if (!findings.some(isIt)) return { problem: `doctor does not report ${finding} in that file` };
+  const before = findings.filter(isIt);
+  if (before.length === 0) return { problem: `doctor does not report ${finding} in that file` };
   const after = applied(text, draft) ?? text;
   const left = findingsWith(file, after);
+  const problem = unanswered(draft, [text, before], [after, left.filter(isIt)]);
   const answers = goneFindings(findings, left).find(isIt);
-  if (answers === undefined) return { problem: `doctor would still report ${finding} there` };
+  if (problem !== undefined || answers === undefined) {
+    return { problem: problem ?? `doctor would still report ${finding} there` };
+  }
   return { text, after, answers, causes: goneFindings(left, findings) };
 }

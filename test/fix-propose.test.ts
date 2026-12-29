@@ -16,12 +16,12 @@ import { exactHash } from '../src/core/hash.js';
 import { calmPrograms, editLock, installed } from './doctor-install-helpers.js';
 import {
   FIX,
-  type FixRan,
   LOCAL,
   propose,
   proposed,
   PROPOSAL,
   treeAt,
+  verdicts as lines,
   waiting,
   writeProposal,
 } from './fix-helpers.js';
@@ -33,10 +33,6 @@ const char = (code: number): string => String.fromCodePoint(code);
 
 const MEMORY = '# Project\n\n@docs/gone.md\n\nRun the tests.\n';
 const GOOD: Draft = { file: 'CLAUDE.md', finding: 'MEM-01', old: '@docs/gone.md\n\n', new: '' };
-
-function lines({ stdout }: FixRan): string[] {
-  return stdout.split('\n').filter((line) => /^(?:stored|refused)/.test(line));
-}
 
 /** The reason the one draft is refused for, in a project with one broken import. */
 function refusal(change: Partial<Draft>, files: Record<string, string> = {}): string {
@@ -98,7 +94,7 @@ describe('fix propose', () => {
     expect(lines(ran)).toEqual([
       'stored   "CLAUDE.md" MEM-01',
       'refused  "CLAUDE.md" MEM-01: after the drafts above, the draft holds a likely secret (npm token)',
-      'refused  "CLAUDE.md" MEM-01: after the drafts above, the draft has an "old" that is not in the file',
+      'refused  "CLAUDE.md" MEM-01: a draft above changes the same lines',
     ]);
     expect(lines(proposed(dir, [rest]))).toEqual(['stored   "CLAUDE.md" MEM-01']);
   });
