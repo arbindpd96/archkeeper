@@ -15,7 +15,7 @@ import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-o
 import { warnProblems } from './init-report.js';
 import { initValues } from './init-values.js';
 import { baseTexts } from './install.js';
-import { treeToWrite } from './kit-tree.js';
+import { treeToWrite, withoutLinkedCopies } from './kit-tree.js';
 import { presentIgnoreTargets } from './project-files.js';
 import { projectView } from './project-view.js';
 import { updateSettled } from './update-config.js';
@@ -61,8 +61,9 @@ function updatePlan(run: UpdateRun, { tree, project, modules, state, next }: Pla
   const ownable = catalogOwnable(manifests, run.brand);
   const ignored = presentIgnoreTargets(run.rootReal, project.lock, snapshot, state.folder.reading);
   const createOnly = catalogCreateOnly(manifests, run.brand);
-  const input = { tree, snapshot, lock: project.lock, ownable, legacyFiles, ignored };
   const merge = { bases, conflicts: run.flags.conflict ?? 'markers' };
+  const lock = withoutLinkedCopies(run.rootReal, tree, project.lock);
+  const input = { tree, snapshot, lock, ownable, legacyFiles, ignored };
   const plan = planUpdate(input, { ...context, createOnly, merge });
   const configured = withLockRead(withConfig(plan, next, state.existing, run.brand), run, state);
   return withLegacyState(configured, plan.left, state, run.brand);

@@ -32,10 +32,14 @@ const FOOTPRINTS: Readonly<Record<Agent, readonly string[]>> = {
   copilot: ['.github/copilot-instructions.md'],
   gemini: ['.gemini', 'GEMINI.md'],
 };
-const BASE = 'base';
-const GEMINI_OPTION = 'geminiCli';
+// The module options `--agents` sets, each with the agents that need it.
+const SWITCHES: Readonly<Record<string, readonly Agent[]>> = {
+  geminiCli: ['gemini'],
+  sharedSkills: ['codex', 'gemini'],
+};
 const GEMINI_FILE = 'GEMINI.md';
 const SKILLS = '.claude/skills/';
+const SHARED_SKILLS = '.agents/skills/';
 const NONE = 'none';
 const COPILOT_WARNING = "The hooks may block GitHub Copilot's commands and edits: this is not tested.";
 const UNREADABLE = new Set(['EACCES', 'EPERM']);
@@ -119,22 +123,36 @@ export async function chooseAgents(
 }
 
 /**
- * The options the config records for the chosen agents: Gemini CLI turns on base's GEMINI.md. A choice without it
- * turns that off only where the config has it on, so no other config gains an option.
+ * The options the config records for the chosen agents, in each module that has one of `SWITCHES`. A choice without
+ * an option's agents turns it off only where the config has it on, so no other config gains an option.
  */
 export function agentOptions(
+  run: InitRun,
   agents: readonly Agent[] | undefined,
   existing: ExistingConfig | undefined,
 ): Pick<ConfigAnswers, 'options'> {
-  const gemini = agents?.includes('gemini') === true;
-  const wasOn = existing?.config.options[BASE]?.[GEMINI_OPTION] === true;
-  if (agents === undefined || gemini === wasOn) return {};
-  return { options: { [BASE]: { [GEMINI_OPTION]: gemini } } };
+  if (agents === undefined) return {};
+  const changed = [...run.session.catalog.modules].flatMap(([id, { manifest }]) =>
+    Object.entries(SWITCHES).flatMap(([name, users]) => {
+      const on = users.some((agent) => agents.includes(agent));
+      const wasOn = existing?.config.options[id]?.[name] === true;
+      return Object.hasOwn(manifest.options, name) && on !== wasOn ? [[id, { [name]: on }] as const] : [];
+    }),
+  );
+  return changed.length === 0 ? {} : { options: Object.fromEntries(changed) };
 }
 
-// GEMINI.md as the run leaves it: what the plan writes, else the text on disk.
-function geminiText(run: InitRun, { plan }: Planned): string | undefined {
-  return plan.writes.get(GEMINI_FILE) ?? textAt(run.rootReal, GEMINI_FILE);
+// A file as the run leaves it: what the plan writes, else the text on disk.
+function textAfter(run: InitRun, { plan }: Planned, file: string): string | undefined {
+  return plan.writes.get(file) ?? textAt(run.rootReal, file);
+}
+
+// The kit's skills in a folder that are there once the run is done, the user's own version of one included.
+function skillsNote(run: InitRun, planned: Planned, folder: string): string {
+  const there = [...planned.tree.keys()].some(
+    (file) => file.startsWith(folder) && textAfter(run, planned, file) !== undefined,
+  );
+  return there ? ` and the skills in ${folder}` : '';
 }
 
 function importsAgents(text: string | undefined): boolean {
@@ -151,10 +169,11 @@ function geminiFix(run: InitRun, { plan }: Planned): string {
 }
 
 function geminiNote(run: InitRun, planned: Planned): string {
-  const text = geminiText(run, planned);
+  const text = textAfter(run, planned, GEMINI_FILE);
   if (importsAgents(text)) {
-    const verb = planned.plan.writes.has(GEMINI_FILE) ? 'gets an import of' : 'imports';
-    return `reads ${GEMINI_FILE}, which ${verb} AGENTS.md`;
+    const verb = planned.plan.writes.has(GEMINI_FILE) ? 'now imports' : 'imports';
+    const skills = skillsNote(run, planned, SHARED_SKILLS);
+    return `reads ${GEMINI_FILE}, which ${verb} AGENTS.md${skills === '' ? '' : `,${skills}`}`;
   }
   return text === undefined
     ? `reads ${GEMINI_FILE}, which init did not write, so it does not see AGENTS.md; ${geminiFix(run, planned)}`
@@ -163,8 +182,8 @@ function geminiNote(run: InitRun, planned: Planned): string {
 
 function noteOf(agent: Agent, run: InitRun, planned: Planned): string {
   if (agent === 'gemini') return geminiNote(run, planned);
-  const skills = agent !== 'codex' && [...planned.tree.keys()].some((file) => file.startsWith(SKILLS));
-  return `reads AGENTS.md as it is${skills ? ` and the skills in ${SKILLS}` : ''}; no file of its own`;
+  if (agent === 'codex') return `reads AGENTS.md as it is${skillsNote(run, planned, SHARED_SKILLS)}`;
+  return `reads AGENTS.md as it is${skillsNote(run, planned, SKILLS)}; no file of its own`;
 }
 
 /** What each agent named in this run reads, by its own documentation (docs/research/other-agents.md), and gets. */
@@ -172,12 +191,21 @@ export function agentNotes(run: InitRun, planned: Planned): AgentNote[] {
   return (planned.agents ?? []).map((agent) => ({ agent, note: noteOf(agent, run, planned) }));
 }
 
-// Init removes nothing, so a GEMINI.md block it no longer wants stays until update.
+// Init removes nothing, so what it wrote for an agent the run no longer names stays until update.
 function leftoverLines(run: InitRun, planned: Planned): string[] {
-  const off = planned.next.config.options[BASE]?.[GEMINI_OPTION] === false;
-  const text = off ? geminiText(run, planned) : undefined;
-  if (text?.includes(`${run.brand.markerPrefix}:begin agents-import`) !== true) return [];
-  return [`  ${GEMINI_FILE} keeps the kit's block until ${run.brand.binName} update takes it out.`];
+  const { plan, tree } = planned;
+  const block = `${run.brand.markerPrefix}:begin agents-import`;
+  const skills = plan.ops.some(
+    ({ path }) =>
+      path.startsWith(SHARED_SKILLS) && !tree.has(path) && textAfter(run, planned, path) !== undefined,
+  );
+  const left = [
+    ...(!tree.has(GEMINI_FILE) && textAfter(run, planned, GEMINI_FILE)?.includes(block) === true
+      ? [`${GEMINI_FILE} keeps the kit's block`]
+      : []),
+    ...(skills ? [`${SHARED_SKILLS} keeps the kit's skills`] : []),
+  ];
+  return left.map((what) => `  ${what} until ${run.brand.binName} update takes out what you did not change.`);
 }
 
 /**

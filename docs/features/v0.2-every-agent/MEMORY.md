@@ -21,6 +21,9 @@ v0.2 M7: the kit's rules, feature memory and skills are useful in Codex, Cursor,
 - 2026-12-28: Init says the guards and memory hooks are "built for Claude Code: do not count on them in another agent". Why: Cursor, Copilot CLI and VS Code document that they read the hooks in `.claude/settings.json`, so "run only in Claude Code" could be wrong there, and nobody has checked.
 - 2026-12-28 (review): Init judges GEMINI.md by its text once the run is done, not by the plan's operation. Why: the plan also skips a block the user edited or deleted, so init said the import was there when it was not.
 - 2026-12-28 (review): The possible failure of the kit's hooks in Copilot is written down, not fixed here. Why: hooks are outside this task, and the hook form is older than it.
+- 2026-12-28 (PR 2): The option is `sharedSkills`, one in each module with skills, all set together when Codex or Gemini CLI is named. Why: a `when` compares only its own module's options with fixed values, so "Codex or Gemini CLI" must be decided by init.
+- 2026-12-28 (PR 2): Each copy is a second target of the same template, with Claude Code's own keys and `$ARGUMENTS` left in. Why: the task asks for byte-identical files; whether the tools accept them is a live check.
+- 2026-12-28 (PR 2): Init and update forget the lock entry of a file they no longer write when a link makes it the same file as one they do write (`withoutLinkedCopies`). Why: with `.agents/skills` linked to `.claude/skills`, removing the copies deleted Claude Code's skills; keeping the entry instead left it an old base, and uninstall then misjudged the file.
 - 2026-12-29 (second look): When Copilot is named, init and the changeset say that the hooks may block its commands and edits, not tested. Why: "do not count on them" reads as "no protection", not as "may stop your work". The line comes after the guards line, which `adapters.tape` waits for.
 - 2026-12-29 (third review): `reportVersion` is 2 here, for every format change of v0.2 together, since init's report gains `agents`. The four reports share `REPORT_VERSION`, and `test/report-format.test.ts` fails when a format changes and the version does not. Until 0.2.0 is out, another v0.2 change updates `v2.txt`; after it, the version goes up. Why: git merged the new field and version 1 without a conflict, and no test noticed.
 - 2026-12-29 (third review): The table of agents is a page of its own, `docs/other-agents.md`, and the README only answers the question and links to it. Why: the new README keeps details in `docs/`.
@@ -31,15 +34,16 @@ v0.2 M7: the kit's rules, feature memory and skills are useful in Codex, Cursor,
 - [x] AGENTS.md blocks that hold for any agent, with the test
 - [x] GEMINI.md, `init --agents`, the question, detection and report
 - [x] `adapters.tape`, architecture map, changeset, README and `docs/other-agents.md`
-- [ ] Second PR: skills in `.agents/skills/`
+- [x] Second PR: skills in `.agents/skills/`, with `test/agent-skills.test.ts`
 
 ## Next step
 
-Build the second PR on `feat/v0.2-agent-skills`: a boolean option on `feature-memory`, `knowledge` and `architecture-map`, set when Codex or Gemini CLI is named, that writes each skill to `.agents/skills/<name>/SKILL.md` too, from the one template.
+After 0.1.0 is tagged, the maintainer runs the live checks in `docs/research/other-agents.md`, Copilot's first two before anything else. Merge #122, then the skills PR (`feat/v0.2-agent-skills`), which stays a draft until the Codex and Gemini CLI checks pass; then render `adapters.gif` again, since init's lines for those two changed.
 
 ## Gotchas / don't try again
 
 - With `geminiCli` off, `update` empties a GEMINI.md that held only the kit's block but leaves the empty file, as it does for every blocks file; `uninstall` with the block in place deletes it.
+- After uninstall, a user's link from `.agents/skills` to the removed `.claude/skills` dangles, and the next `init --agents codex` stops and names it. A regular file where a kit folder must go is found only while writing, then rolled back, as for every kit folder.
 - Codex CLI from 0.176.0 lists skills to the model by name only, so a skill's description no longer helps Codex pick it.
 
 ## Shared-file edits

@@ -12,6 +12,7 @@ import type { RenderTree } from '../core/render-tree.js';
 import { type ApplyResult, applyPlan } from './apply.js';
 import { assertRealStateFolders } from './backup.js';
 import { baseFolder, readBlob } from './blob-store.js';
+import { withoutLinkedCopies } from './kit-tree.js';
 import {
   confinedPath,
   lstatOrUndefined,
@@ -130,7 +131,7 @@ export function planProject(root: string, tree: RenderTree, options: InstallOpti
     read?.conflicted === true
       ? rebuildLock(read.sides, snapshot, blobNames(rootReal, brand), brand)
       : read?.lock;
-  const plan = planKeepingRegistered(tree, snapshot, lock, {
+  const plan = planKeepingRegistered(tree, snapshot, withoutLinkedCopies(rootReal, tree, lock), {
     kit: options.kit,
     modules: options.modules,
     brand,

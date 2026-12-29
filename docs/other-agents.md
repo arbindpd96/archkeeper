@@ -10,17 +10,22 @@ On a first run, `init` asks whether you use one of them and suggests those your 
 npx archkeeper init --yes --agents codex,cursor,copilot,gemini
 ```
 
-Name only the ones you use. Only Gemini CLI needs a file of its own: a `GEMINI.md` that imports `AGENTS.md`. Text you already have in it stays.
+Name only the ones you use. Two of them get files of their own:
+
+- **Gemini CLI** gets a `GEMINI.md` that imports `AGENTS.md`. Text you already have in it stays.
+- **Codex and Gemini CLI** get each skill in `.agents/skills/` too, the same file as in `.claude/skills/`. A skill of yours with the same name stays as it is.
+
+`update` and `uninstall` treat these files like every other kit file.
 
 ## What works where
 
-| Agent          | Rules in `AGENTS.md`                             | Skills in `.claude/skills/`       | Guards and memory hooks | Checked               |
-| -------------- | ------------------------------------------------ | --------------------------------- | ----------------------- | --------------------- |
-| Claude Code    | Yes, through `CLAUDE.md`                         | Yes                               | Yes                     | Tested                |
-| Codex          | Yes                                              | No, it looks in `.agents/skills/` | No                      | Per its documentation |
-| Cursor         | Yes                                              | Yes                               | Do not count on them    | Per its documentation |
-| GitHub Copilot | Yes, in its cloud agent, its CLI and VS Code     | Yes                               | Do not count on them    | Per its documentation |
-| Gemini CLI     | Yes, through `GEMINI.md`, with `--agents gemini` | No, it looks in `.agents/skills/` | No                      | Per its documentation |
+| Agent          | Rules in `AGENTS.md`                             | The kit's skills                                  | Guards and memory hooks | Checked               |
+| -------------- | ------------------------------------------------ | ------------------------------------------------- | ----------------------- | --------------------- |
+| Claude Code    | Yes, through `CLAUDE.md`                         | Yes                                               | Yes                     | Tested                |
+| Codex          | Yes                                              | Yes, in `.agents/skills/`, with `--agents codex`  | No                      | Per its documentation |
+| Cursor         | Yes                                              | Yes                                               | Do not count on them    | Per its documentation |
+| GitHub Copilot | Yes, in its cloud agent, its CLI and VS Code     | Yes                                               | Do not count on them    | Per its documentation |
+| Gemini CLI     | Yes, through `GEMINI.md`, with `--agents gemini` | Yes, in `.agents/skills/`, with `--agents gemini` | No                      | Per its documentation |
 
 "Per its documentation" means that we read it in the tool's own documentation on 2026-12-28 and have not run it ourselves. [What other coding agents read](research/other-agents.md) has the sources and the open questions.
 

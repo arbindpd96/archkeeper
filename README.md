@@ -182,7 +182,7 @@ No. It adds its own marked blocks and settings entries, and leaves your lines as
 <details>
 <summary><b>Does it work with Codex, Cursor, Gemini CLI or Copilot?</b></summary>
 <br>
-Yes for the rules, the feature memory and the decisions, by the documentation of each tool; we have not tested it in them. For Gemini CLI, run <code>npx archkeeper init --agents gemini</code>. The guards and other hooks are made for Claude Code, and <a href="#known-limits">may block Copilot</a>. See <a href="docs/other-agents.md">what works where</a>.
+Yes for the rules, the skills, the feature memory and the decisions, by the documentation of each tool; we have not tested it in them. Codex and Gemini CLI need files of their own: run <code>npx archkeeper init --agents codex,gemini</code>. The guards and other hooks are made for Claude Code, and <a href="#known-limits">may block Copilot</a>. See <a href="docs/other-agents.md">what works where</a>.
 </details>
 
 <details>
