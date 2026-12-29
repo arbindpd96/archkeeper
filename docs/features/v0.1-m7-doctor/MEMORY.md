@@ -99,6 +99,16 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
   - A report lists at most 100 findings of one check and severity, then one line with the number of the rest.
   - Many findings have shorter words, to keep the tarball under 295 kB.
 
+- 2026-12-29 (the S9 reviews' fixes, where they change a decision above or leave the reviews' advice):
+  - INS-04 replaces the S5 decision. It is a warning only where the lock vouches for text that this kit writes otherwise and that no project file explains: a kit block, skill, hook or registration, whatever version the lock names. Why: a new package script changed the command table of AGENTS.md, so `--strict` failed on an everyday change; and an older version in the lock must not soften a changed text. In the command table and the list of docs, lines of the kit's own shape count as the project's, so a changed row there stays information. All of it has the hint that someone may have changed text and lock. It costs about 0.6 kB, under the 1 kB the manager allowed.
+  - So after an upgrade of the kit, INS-04 warns until `update` runs, as INS-08 and INS-10 already do.
+  - A guard comes back in the order script, then registration, since the kit registers only its own script. While a hook's file is gone, INS-04 says to put it back first, as `update` would remove its registration. The advice depends on whether the lock still lists the entry (`unlisted` where it does not), and a test runs it word for word for each guard and each way to lose it.
+  - INS-11 warns when the shared settings cannot be read. A settings or MCP file over 1 MiB is an INS-03 error and nothing is compared: planning parses it about ten times, and 3.9 MB of spaces took 4.7 s here.
+  - git's 5 seconds count only its own time. Before, a slow `claude` used them up and a broken import became a note.
+  - No program comes from any repository around the project, git's included, but for one that holds the home folder, which is the user's own: else a dotfiles repository would hide `~/.local/bin`. The hooks still leave out only the nearest repository, since their bundles must not change here.
+  - What `optOut` leaves out of the safety module is INS-10 information.
+  - A sentence that asks for a path ("Run X; it will check the types") gets a note where the words of #42 made it silent. `like`, `such as`, `copy`, `name` and `rename` make a finding a note.
+
 ## Done
 
 - [x] S0: this memory, and question D's answers in `docs/ROADMAP.md` and `docs/decisions.md`.
@@ -135,9 +145,11 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 
 - [x] S7, the tape: `docs/media/tapes/doctor.tape` shows a missing import found and fixed. `test/doctor-tape.test.ts` plays it, and shares `test/tape-player.ts` with the lifecycle tape's test. A tape broken in four ways fails all four tests.
 
+- [x] S9 fixes: both final reviews' findings, on PR #127. Left: `docs/ROADMAP.md` still says that doctor "warns" without a `node`, where it gives an error, since another branch owns that file.
+
 ## Next step
 
-S9, the final reviews of PR #127, which holds S1 to S8. Then a short README Doctor section, once PR #130 (the README rewrite) is on `main`. The maintainer pulls and commits `doctor.gif` from a `demo-gifs` run, and `doctor` changes from `internal: true` to a `demo` with it. Watch the tarball: it is 295.0 kB, the README section adds an estimated 0.5 to 1 kB, and CI measures about 1.4 kB more than this machine, so it must stay at 297 kB or less here.
+The manager's check of the S9 fixes on PR #127, which holds S1 to S9. Then a short README Doctor section, once PR #130 (the README rewrite) is on `main`. The maintainer pulls and commits `doctor.gif` from a `demo-gifs` run, and `doctor` changes from `internal: true` to a `demo` with it. Watch the tarball: it is 297.0 kB, the README section adds an estimated 0.5 to 1 kB, and CI measures about 1.4 kB more than this machine, so it must stay at 297 kB or less here.
 
 For later changes to the checks, from the reviews:
 
@@ -154,7 +166,7 @@ For later changes to the checks, from the reviews:
 - For S6: 8,000 link definitions (166 KB) take marked about 1.9 s to lex, as they did before part B, so one such file breaks the 1 s target for the memory checks.
 - Limits of the view: git still reads the files a repository's config includes (`include.path`), as config only; git before 2.32 follows a linked `.gitignore`; the root of the macOS data volume, `/System/Volumes/Data`, is not known as a folder above home when the project itself is there.
 - Limits of where git may come from:
-  - Only the nearest repository is left out, so a PATH folder of an outer one still counts: the repository around a linked worktree, a nested clone or a submodule, or around a project that holds a stray `.git`. A `node_modules` is left out everywhere.
+  - For the hooks only the nearest repository is left out, so a PATH folder of an outer one still counts (doctor leaves out all of them since S9): the repository around a linked worktree, a nested clone or a submodule, or around a project that holds a stray `.git`. A `node_modules` is left out everywhere.
   - A repository is known by its real path as text, so a PATH folder of it spelled `/System/Volumes/Data/...` still counts, unless it is in a `node_modules`. Comparing inodes does not fit: `stop-check` is at 29,996 of its 30,000 bytes and `format-on-edit` at 29,999.
   - `findProgram` for npm and ruff leaves out every `node_modules` by its written path, but not the rest of the repository.
   - Where the home folder is itself a repository, a git installed inside it, such as in `~/.local/bin`, is no longer found for a project that has no repository of its own.
