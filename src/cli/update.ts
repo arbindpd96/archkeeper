@@ -7,6 +7,7 @@ import { presetLine } from './init-answers.js';
 import { droppedLines, type Reporter, reporterFor } from './init-report.js';
 import { projectRoot } from './project-root.js';
 import { conflictStyle } from './update-conflicts.js';
+import { agreementWarnings, agrees, stopAgreement } from './stop-agreement.js';
 import { applyUpdate, finishCheck, finishNoRestore, finishUpdateDryRun } from './update-finish.js';
 import { planUpdateRun } from './update-project.js';
 import { updatePlanLines } from './update-report.js';
@@ -105,15 +106,19 @@ async function runUpdate(run: UpdateRun): Promise<number> {
   say(paint('bold', `${run.brand.displayName} update in ${escapeUnprintable(run.root)}`));
   const planned = planUpdateRun(run);
   showPlan(run, planned);
+  const agreement = stopAgreement(run, planned);
+  for (const warning of agreementWarnings(agreement)) run.asking.report.warn(warning);
   if (run.flags.check === true) return finishCheck(run, planned);
   const { restore } = run.flags;
   if (restore !== undefined && !planned.plan.writes.has(restore)) return finishNoRestore(run, planned);
   if (run.flags.dryRun === true) return finishUpdateDryRun(run, planned);
-  if (planned.written.length > 0 && !(await goAheadUpdate(run, planned))) {
+  const writes = planned.written.length > 0;
+  if (writes && !(await goAheadUpdate(run, planned))) {
     say('Cancelled. Nothing was written.');
     return 1;
   }
-  return applyUpdate(run, planned);
+  const yes = await agrees(run, agreement, { byFlag: false, byPlan: writes });
+  return applyUpdate(run, planned, { agreement, yes });
 }
 
 /**

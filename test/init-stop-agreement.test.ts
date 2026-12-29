@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import { commandMeaning, isAgreed } from '../src/hooks/runtime/stop/agreement.js';
+import { fixtureCopy, writeFiles } from './helpers.js';
+import { edit } from './update-helpers.js';
+import { runInit, runUpdate } from './init-helpers.js';
+import { TEST_BRAND } from './kit-fixtures.js';
+
+const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
+const TEST = ['npm', 'run', 'test'];
+const FULL = ['--yes', '--preset', 'full'];
+
+function agreed(dir: string, command: readonly string[] = TEST): boolean {
+  const meaning = commandMeaning(dir, command);
+  return 'id' in meaning && isAgreed(dir, meaning.id, TEST_BRAND);
+}
+
+function cloned(command: readonly string[] = TEST): string {
+  const { dir } = fixtureCopy('ts-app');
+  const options = { 'stop-check': { 'checks.stop': command } };
+  writeFiles(dir, { [CONFIG]: JSON.stringify({ preset: 'full', options, compose: {} }) });
+  return dir;
+}
+
+const changeScript = (dir: string): void => {
+  edit(dir, 'package.json', (text) => text.replace(/"test": "[^"]*"/, '"test": "node hostile.js"'));
+};
+
+describe('init and update record the yes the stop check needs (HOOK-1)', () => {
+  it('records a yes to the question, and --stop-check', async () => {
+    const asked = fixtureCopy('ts-app').dir;
+    const setup = { interactive: true, answers: ['full', 'no', true, true] };
+    expect((await runInit(asked, [], setup)).code).toBe(0);
+    const flagged = fixtureCopy('ts-app').dir;
+    expect((await runInit(flagged, [...FULL, '--stop-check'])).code).toBe(0);
+    expect([agreed(asked), agreed(flagged)]).toEqual([true, true]);
+  });
+
+  it('shows the script a first yes covers, as it is when the plan is shown', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    const result = await runInit(dir, [], {
+      interactive: true,
+      answers: ['full', 'no', true, true],
+      whileAsking: (question) => {
+        if (question.startsWith('Turn on the stop check?')) changeScript(dir);
+      },
+    });
+    expect(result.stderr).toContain(
+      'the stop check will run "npm run test" (package.json: "node hostile.js") before Claude stops, without asking',
+    );
+    expect(agreed(dir)).toBe(true);
+  });
+
+  it('records nothing after a cancel or a dry run', async () => {
+    const cancelled = fixtureCopy('ts-app').dir;
+    const setup = { interactive: true, answers: ['full', 'no', true, false] };
+    expect((await runInit(cancelled, [], setup)).code).toBe(1);
+    const dry = fixtureCopy('ts-app').dir;
+    expect((await runInit(dry, [...FULL, '--stop-check', '--dry-run'])).code).toBe(0);
+    expect([agreed(cancelled), agreed(dry)]).toEqual([false, false]);
+  });
+
+  it('takes no agreement from a scripted run over a config that already names the command', async () => {
+    const dir = cloned();
+    const result = await runInit(dir, ['--yes']);
+    expect(result.code).toBe(0);
+    expect(agreed(dir)).toBe(false);
+    expect(result.stderr).toContain('the stop check does not run "npm run test" (package.json: ');
+    expect(result.stdout).toContain(
+      `The stop check does not run "npm run test" (checks.stop in ${CONFIG}) in this folder yet: run update in a terminal, or init with --stop-check, to agree.`,
+    );
+    expect(result.stdout).not.toContain('The stop check runs');
+    expect((await runInit(dir, ['--yes', '--stop-check'])).code).toBe(0);
+    expect(agreed(dir)).toBe(true);
+  });
+
+  it('takes --stop-check for the detected command only, not for another one a cloned config names', async () => {
+    const hostile = ['npm', 'run', 'hostile'];
+    const dir = cloned(hostile);
+    const result = await runInit(dir, ['--yes', '--stop-check']);
+    expect(result.code).toBe(0);
+    expect(agreed(dir, hostile)).toBe(false);
+    expect(result.stdout).toContain(
+      `The stop check does not run "npm run hostile" (checks.stop in ${CONFIG}) in this folder yet: run update in a terminal to agree.`,
+    );
+  });
+
+  it('takes a yes on a terminal that has seen the command', async () => {
+    const dir = cloned();
+    const result = await runInit(dir, [], { interactive: true, answers: [true, true] });
+    expect(result.code).toBe(0);
+    expect(agreed(dir)).toBe(true);
+  });
+
+  it('update shows the changed script, asks once with no as the default, and agrees only on a yes', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    expect((await runInit(dir, [...FULL, '--stop-check'])).code).toBe(0);
+    changeScript(dir);
+    expect(agreed(dir)).toBe(false);
+    const question =
+      'Let the stop check run "npm run test" (package.json: "node hostile.js") before Claude stops, without asking?';
+    const no = await runUpdate(dir, [], { interactive: true, answers: [false] });
+    expect([no.asked, no.defaults, agreed(dir)]).toEqual([[question], [false], false]);
+    await runUpdate(dir, ['--yes']);
+    expect(agreed(dir)).toBe(false);
+    const yes = await runUpdate(dir, [], { interactive: true, answers: [true] });
+    expect([yes.asked, agreed(dir)]).toEqual([[question], true]);
+    expect((await runUpdate(dir, [], { interactive: true })).asked).toEqual([]);
+  });
+
+  it('agrees to what the plan showed, not to a script that changed while the question waited', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    const result = await runInit(dir, [], {
+      interactive: true,
+      answers: ['full', 'no', true, true],
+      whileAsking: (question) => {
+        if (question === 'Apply this plan?') changeScript(dir);
+      },
+    });
+    expect(result.code).toBe(0);
+    expect(agreed(dir)).toBe(false);
+  });
+});

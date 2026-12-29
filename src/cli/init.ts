@@ -44,6 +44,7 @@ import { planProject, previousLock } from './install.js';
 import { treeToWrite } from './kit-tree.js';
 import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
+import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 
 function startRun(session: Session, flags: InitFlags): InitRun {
   const { context, info, catalog } = session;
@@ -167,6 +168,12 @@ async function goAhead(run: InitRun, planned: Planned): Promise<boolean> {
   return (await goOnWithoutGit(run.asking, git, run.root)) && confirmApply(run.asking);
 }
 
+function showAgreement(run: InitRun, planned: Planned): StopAgreement | undefined {
+  const agreement = stopAgreement(run, planned);
+  for (const warning of agreementWarnings(agreement)) run.asking.report.warn(warning);
+  return agreement;
+}
+
 async function runInit(started: InitRun): Promise<number> {
   const { asking, session } = started;
   const profile = detect(started);
@@ -184,9 +191,12 @@ async function runInit(started: InitRun): Promise<number> {
   const planned = await planInit(run, profile, existing, preset);
   if (planned === undefined) return cancelled(run);
   showPlan(run, planned);
+  const agreement = showAgreement(run, planned);
   if (run.flags.dryRun === true) return finishDryRun(run, planned);
-  if (planned.written.length > 0 && !(await goAhead(run, planned))) return cancelled(run);
-  return applyPlanned(run, planned);
+  const writes = planned.written.length > 0;
+  if (writes && !(await goAhead(run, planned))) return cancelled(run);
+  const given = { byFlag: run.flags.stopCheck === true, byPlan: writes };
+  return applyPlanned(run, planned, { agreement, yes: await agrees(run, agreement, given) });
 }
 
 /** `init` (#27): detect the stack, show the plan, ask, then write it; scripted with flags, --yes or no terminal. */

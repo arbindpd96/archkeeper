@@ -430,7 +430,7 @@ M9 adds three more things:
 
 **M4: Quality hooks and the "prove it works" report.**
 
-- [ ] feat(hooks): full test guard Stop hook (stack-derived default, diff fingerprint, block cap)
+- [x] feat(hooks): full test guard Stop hook (stack-derived default, diff fingerprint, block cap)
 - [ ] feat(hooks): advisory duplicate checker PostToolUse hook (zero-dep index that skips `.archkeeper/`, never blocks)
 - [ ] feat(modules): proof module, in every preset: an AGENTS.md block that every agent reads
   - Before it calls a task done, the agent ends with three short parts: what changed, what it ran and what it saw, and one thing the person can check.

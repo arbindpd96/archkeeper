@@ -9,6 +9,7 @@ import {
 } from '../src/hooks/runtime/bash/judge-context.js';
 import type { Answer, Payload } from '../src/hooks/runtime/io.js';
 import { type HookModule, outcomeOf } from '../src/hooks/runtime/launch.js';
+import { commandMeaning, recordAgreement } from '../src/hooks/runtime/stop/agreement.js';
 
 /** The home folder and project the guard-bash tables judge commands in. */
 export const HOME = '/home/u';
@@ -120,6 +121,19 @@ export const HIDDEN_LINE = {
 export function blockReason(answer: Answer): string | undefined {
   const output = answer.kind === 'done' ? answer.output : undefined;
   return output?.decision === 'block' ? String(output.reason) : undefined;
+}
+
+/** The message for the user an answer carries, or undefined when it has none. */
+export function messageOf(answer: Answer): unknown {
+  return answer.kind === 'done' ? answer.output?.systemMessage : undefined;
+}
+
+/** Records the user's yes to a stop-check command as the project's files define it now, as init does. */
+export function agreeTo(dir: string, command: readonly string[]): void {
+  const meaning = commandMeaning(dir, command);
+  if ('problem' in meaning) throw new Error(meaning.problem);
+  const saved = recordAgreement(dir, meaning.id);
+  if (!saved.written) throw new Error(saved.problem);
 }
 
 /** Sets a file's access and modification times to `offsetMs` from now, such as an hour ago. */

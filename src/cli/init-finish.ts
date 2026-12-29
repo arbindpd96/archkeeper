@@ -12,6 +12,7 @@ import { nextSteps, numberedSteps, sayDiffs, sidecarLines, stepLines } from './i
 import type { InitRun, Planned } from './init-run.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
+import { settleAgreement, type StopAnswer } from './stop-agreement.js';
 
 // The steps after the usual ones: the stop check's, then each chosen tool's install commands and warning.
 function moreSteps(run: InitRun, planned: Planned): string[] {
@@ -106,10 +107,15 @@ function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[
  * since (#27), offers to install Superpowers where the run chose it, then reports: exit 2 while any sidecar waits for
  * review, from this run or an earlier one, whatever became of that install.
  */
-export async function applyPlanned(run: InitRun, plannedBefore: Planned): Promise<number> {
+export async function applyPlanned(
+  run: InitRun,
+  plannedBefore: Planned,
+  answer: StopAnswer,
+): Promise<number> {
   const { say, warn } = run.asking.report;
   const options = { kit: run.kit, modules: plannedBefore.modules, brand: run.brand };
   const { applied } = install(run.rootReal, plannedBefore.tree, options, plannedBefore.plan);
+  const off = settleAgreement(run, answer.agreement, answer.yes);
   for (const warning of applied.warnings) warn(warning);
   const sidecars = pendingSidecars(plannedBefore.plan, run.brand);
   say();
@@ -118,7 +124,7 @@ export async function applyPlanned(run: InitRun, plannedBefore: Planned): Promis
     say(escapeUnprintable(`Done.${backup}`));
   }
   const superpowers = await offerSuperpowers(run, plannedBefore, applied.changed);
-  const planned = { ...plannedBefore, superpowers };
+  const planned: Planned = { ...plannedBefore, stopCheckOff: off, superpowers };
   if (applied.changed) {
     say();
     sayAgents(run, planned);

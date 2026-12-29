@@ -91,6 +91,8 @@ export interface Planned {
    * project tools, which hooks run outside the sandbox with the user's full access; undefined otherwise.
    */
   readonly sandboxOnIn: string | undefined;
+  /** The Next step of a stop check that stays off because the user did not agree to its command (ADR-0015). */
+  readonly stopCheckOff?: string | undefined;
 }
 
 /** Whether the resolver keeps a module, so this init installs it. */

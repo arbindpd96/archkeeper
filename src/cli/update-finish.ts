@@ -4,6 +4,7 @@ import type { ApplyResult } from './apply.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
 import { isReject, updateStepLines, type Waiting, waitingAfter, waitingLines } from './update-conflicts.js';
+import { settleAgreement, type StopAnswer } from './stop-agreement.js';
 import { printUpdateJson } from './update-report.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
@@ -86,10 +87,12 @@ function sayDone(run: UpdateRun, applied: ApplyResult, waiting: Waiting, steps: 
  * restart Claude Code when it changed what Claude Code loads, then the stop check's. Exit 2 while any conflict or
  * sidecar waits, else 0.
  */
-export function applyUpdate(run: UpdateRun, planned: UpdatePlanned): number {
+export function applyUpdate(run: UpdateRun, plannedBefore: UpdatePlanned, answer: StopAnswer): number {
   const { say, warn } = run.asking.report;
-  const options = { kit: run.kit, modules: planned.modules, brand: run.brand };
-  const { applied } = install(run.rootReal, planned.tree, options, planned.plan);
+  const options = { kit: run.kit, modules: plannedBefore.modules, brand: run.brand };
+  const { applied } = install(run.rootReal, plannedBefore.tree, options, plannedBefore.plan);
+  const off = settleAgreement(run, answer.agreement, answer.yes);
+  const planned: UpdatePlanned = { ...plannedBefore, stopCheckOff: off };
   for (const warning of applied.warnings) warn(warning);
   const waiting = waitingAfter(planned.plan, run.brand);
   const steps = updateSteps(run, planned, waiting);
