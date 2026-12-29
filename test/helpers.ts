@@ -127,36 +127,6 @@ export function runCliProcess(
   return { status: run.status, stdout: run.stdout, stderr: run.stderr };
 }
 
-/** Reads the permission decision a PreToolUse hook printed; no output means the tool call is allowed. */
-export function permissionDecision(stdout: string): string {
-  if (!stdout) return 'allow';
-  const output = JSON.parse(stdout) as { hookSpecificOutput?: { permissionDecision?: string } };
-  return output.hookSpecificOutput?.permissionDecision ?? 'allow';
-}
-
-/** A PreToolUse hook's permission decision and its reason (empty when it allowed without output). */
-export interface HookVerdict {
-  decision: string;
-  reason: string;
-}
-
-/** Runs a `.claude/hooks/` PreToolUse hook on a tool input and returns its decision and reason. */
-export function hookVerdict(hook: string, toolInput: unknown, env: NodeJS.ProcessEnv = {}): HookVerdict {
-  const { stdout } = runScript(`.claude/hooks/${hook}`, { payload: { tool_input: toolInput }, env });
-  if (!stdout) return { decision: 'allow', reason: '' };
-  const output = JSON.parse(stdout) as {
-    hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string };
-  };
-  const { permissionDecision: decision = 'allow', permissionDecisionReason: reason = '' } =
-    output.hookSpecificOutput ?? {};
-  return { decision, reason };
-}
-
-/** Runs a `.claude/hooks/` PreToolUse hook on a tool input and returns its permission decision. */
-export function hookDecision(hook: string, toolInput: unknown, env: NodeJS.ProcessEnv = {}): string {
-  return hookVerdict(hook, toolInput, env).decision;
-}
-
 /** Creates an empty temporary directory that is deleted when the current test finishes. */
 export function tempDir(): string {
   const dir = mkdtempSync(path.join(tmpdir(), `${BRAND.npmName}-test-`));

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/archkeeper@0.0.0/schema/config.schema.json",
+  "version": 1,
+  "preset": "full",
+  "options": {
+    "safety": {
+      "blockAiAttribution": true,
+      "blockNoVerify": true
+    },
+    "format-on-edit": {
+      "commands": [["node", "scripts/check-comments.mjs"]],
+      "formatters": ["prettier"],
+      "linters": ["eslint"]
+    },
+    "stop-check": {
+      "checks.stop": ["npm", "run", "check:quick"]
+    }
+  }
+}

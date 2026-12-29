@@ -165,7 +165,6 @@ export default defineConfig(
       'plugin/',
       '**/fixtures/',
       'examples/',
-      '.claude/state/',
       '.claude/worktrees/',
       '.claude/hooks/archkeeper/',
     ],
