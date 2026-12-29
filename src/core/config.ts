@@ -18,6 +18,8 @@ const SCHEMA_CDN = 'https://cdn.jsdelivr.net/npm/';
 
 /** A project config together with the warnings about keys the kit does not know. */
 export interface ParsedConfig {
+  /** The format of the text as read, older than `CONFIG_VERSION` while a migration is due. */
+  readonly format: number;
   /** The text in the current format, which is the text as read unless a migration is due. */
   readonly current: string;
   /** The object `current` holds, every key the user wrote included. */
@@ -107,9 +109,12 @@ export function parseConfig(text: string, brand: Brand = BRAND): ParsedConfig {
   const written = rawConfig(text, file);
   refuseNewerVersion(written, file, brand);
   const { version = 1 } = written;
-  const current = migrateText(text, version, { versionKey: 'version', steps: CONFIG_STEPS });
+  const migrated = migrateText(text, version, { versionKey: 'version', steps: CONFIG_STEPS });
+  if (!migrated.ok) throw new ConfigError({ file, ...migrated.finding });
+  const current = migrated.text;
   const raw = current === text ? written : rawConfig(current, file);
   const checked = checkSchema(configSchema, raw, CONFIG_SCHEMA);
   if (!checked.ok) throw new ConfigError({ file, ...checked.finding });
-  return { current, raw, config: checked.data, warnings: unknownKeyWarnings(raw, file) };
+  const format = version as number;
+  return { format, current, raw, config: checked.data, warnings: unknownKeyWarnings(raw, file) };
 }

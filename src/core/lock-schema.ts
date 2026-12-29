@@ -47,7 +47,7 @@ const removal = z.union([
 export const lockSchema = z
   .strictObject({
     lockfileVersion: z.literal(LOCKFILE_VERSION, {
-      error: `set lockfileVersion to ${String(LOCKFILE_VERSION)}`,
+      error: 'only the kit raises lockfileVersion',
     }),
     kit: z.strictObject({
       name: z.string().check(
