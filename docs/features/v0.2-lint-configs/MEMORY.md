@@ -18,6 +18,11 @@ A project without a linter gets a small ESLint or Ruff config; one with a linter
 - 2026-12-29: Detection does not count a config the kit wrote as a sign that the linter is installed. Why: the update right after init would otherwise add `ruff check` to AGENTS.md and turn on format-on-edit for a tool nobody installed.
 - 2026-12-29: The rules are the linters' recommended sets plus few: `complexity` at 15 as a warning; Ruff's defaults plus B904 and C901. No layout rule. Why: they match the rule texts of #141, and a stranger's project should not light up.
 - 2026-12-29: A project with only JavaScript gets the ESLint config without its TypeScript lines; where the root shows no language, as with `--stack ts` over subfolders, the lines stay. Why: a JavaScript project should not need the TypeScript packages, and ESLint skips `.ts` files that no entry names.
+- 2026-12-29: The words `ruff`, `flake8` and `pylint` anywhere in `pyproject.toml`, `setup.cfg`, `tox.ini`, `Pipfile`, a requirements or pylock file or `.pre-commit-config.yaml` count as linting set up. Why: a project that runs a linter without a config would get new findings from ours (the review: 31 on `requests`). A word in a comment counts too, which only leaves a config out.
+- 2026-12-29: The ESLint config is a plain array, without `defineConfig`. Why: it then loads from ESLint 8.57 on, tried on 8.57.1 and 9.22.0.
+- 2026-12-29: `no-explicit-any` is off, and in JavaScript files `no-unused-vars` skips arguments and capitalized names. Why: the review counted 37 of 39 errors from the first in a well-kept React app; ESLint 9 does not count `<Card />` as a use, and Express handlers name arguments they do not need.
+- 2026-12-29: The config opens with `// @ts-nocheck`. Why: with `checkJs` and no `include`, `tsc` would fail on the packages that are not installed yet.
+- 2026-12-29: A plain init says that the linter setup stays as it is and points to `--verbose` (the manager, after the review).
 - 2026-12-29: The ESLint source ends in `.txt`. Why: this repository's own ESLint and Prettier would read it as theirs.
 
 ## Done
@@ -27,24 +32,24 @@ A project without a linter gets a small ESLint or Ruff config; one with a linter
 
 ## Next step
 
-An independent review of the draft PR. Then the maintainer records the GIF, and the slot's last commit makes the edits below.
+The review of 0561d64 said pass after fixes; its points 1 to 7 and 9 are in, 8 stays (double quotes, as in the kit's hook files). The maintainer records the GIF, and the slot's last commit makes the edits below.
 
 ## Shared-file edits
 
-- `README.md`: under "Standards", a paragraph with `lint-configs.gif`: a config only where no linter is set up, else a diff with `--verbose`; nothing is installed; `lint: false` turns it off.
+- `README.md`: under "Standards", a paragraph with `lint-configs.gif`: a config only where no linter is set up, else a diff with `--verbose`; nothing is installed; `lint: false` turns it off. Two sentences more: "Next.js 15 runs ESLint in `next build`, so with `eslint` installed the new config can make a build report errors." and "Ruff settings in your own user folder no longer apply in a project that has a `ruff.toml`."
 - `docs/architecture.md`: `src/core/lint-configs.ts` (the linters, their config names, what counts as set up), `src/cli/init-lint.ts` (the search, the lines, the Next step), `packs/languages/<lang>/lint/`, `test/lint-helpers.ts`.
 - `docs/decisions.md`: a linter config is created only where no sign of linting exists, and is the user's from then on.
 - `docs/ROADMAP.md` (the manager): tick the linter configs in v0.2 M3.
 
 ## Gotchas / don't try again
 
-- ESLint's `defineConfig` and `globalIgnores` need 9.22; a project on an older version sees an import error, so the file's first line says so.
+- ESLint's `defineConfig` and `globalIgnores` need 9.22, and an older version stops with an import error. Don't bring them back.
+- The repository has ESLint 10 only, which counts `<Card />` as a use. The test of the JavaScript rules therefore imports a component it does not use, which is what ESLint 9 sees.
+- `queue.push(...folders)` overflows the stack at about 130,000 folders; `enqueue` cuts the list first.
 - `no-unexpected-multiline` is in ESLint's recommended set and in eslint-config-prettier's list. It finds a forgotten semicolon and cannot fire on formatted code, so it stays on.
 - `readFileBytes` follows a link on Windows, which has no flag against it. Check with `lstat` first, as `textOf` in `src/cli/init-lint.ts` does; only the Windows job shows the difference.
-- `javaScriptOnly` drops each line that names `tseslint`: keep the TypeScript entry of the config on one line.
+- `javaScriptOnly` drops each line that names `tseslint` or `tsFiles`: keep each TypeScript entry of the config on one line.
 
 ## Open questions
 
-- For the owner: is the diff behind `--verbose` and `--dry-run` enough, or should a plain init print it, which needs longer demo frames?
-- A project that runs Ruff on its defaults, with no config, gets two more rules in CI once the file is committed. Keep them, or ship an empty selection?
-- Ruff also reads a config in the user's own config folder when a project has none; the kit does not look there, so a project's `ruff.toml` would replace it.
+- None.
