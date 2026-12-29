@@ -42,6 +42,36 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 - After you upgrade archkeeper, you may see warnings until you run `npx archkeeper update`.
 - You can't silence a single finding yet.
 
+## The score
+
+The last line gives your memory files a score from 0 to 100, and says what to fix first:
+
+```text
+Found 1 error, 0 warnings, 2 notes. Memory files score 80 of 100; fix CLAUDE.md:16 first for 100.
+```
+
+The score starts at 100. Each problem takes a share of the points that are left:
+
+| Problem                                                                         | Takes       |
+| ------------------------------------------------------------------------------- | ----------- |
+| An error                                                                        | a fifth     |
+| A likely secret, an import of a private file, or hidden characters              | a fifth     |
+| Any other warning about a memory file                                           | a twentieth |
+| A note, a finding marked `(local)`, or anything about what archkeeper installed | nothing     |
+
+- You don't need archkeeper's own files for a score of 100.
+- Teammates get the same score for the same files.
+- The score never changes the exit code.
+- If doctor could not check a part, it says that the score may be too high.
+
+To show the score in a README, copy what this prints:
+
+```bash
+npx archkeeper doctor --badge
+```
+
+It prints one line of Markdown and writes no file. doctor makes no network call for it. The image comes from shields.io when someone opens your README, and it does not update itself: run the command again after a change.
+
 ## In CI
 
 ```bash
