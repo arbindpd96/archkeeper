@@ -10,7 +10,7 @@ Version: `vX.Y.Z`. The steps are in `docs/releasing.md`.
 
 ## Live acceptance
 
-Run by hand as `docs/testing/live-acceptance.md` says, on this commit. A step that fails blocks the release.
+Run as `docs/testing/live-acceptance.md` says, on this commit: `npm run live-acceptance` prepares it. A step that fails blocks the release.
 
 Claude Code version (`claude --version`): `…`
 Operating system: `…`

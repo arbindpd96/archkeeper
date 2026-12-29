@@ -48,6 +48,7 @@
     "test": "vitest run",
     "e2e": "npm run build && vitest run --config vitest.e2e.config.ts",
     "test:watch": "vitest",
+    "live-acceptance": "node scripts/live-acceptance.mjs",
     "dogfood": "npm run build && node dist/cli.mjs update --yes && prettier --write .archkeeper/config.json .claude/settings.json",
     "coverage": "vitest run --coverage",
     "check:quick": "npm run typecheck && npm test",
