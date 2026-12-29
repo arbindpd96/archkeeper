@@ -41,6 +41,8 @@ export interface InspectBelow {
 export interface InspectView {
   /** Every folder the walk entered, each folder before those below it: any of them can hold a configuration. */
   readonly folders: readonly string[];
+  /** Every file or link in those folders that Windows can start as `node`, in any letters. */
+  readonly nodePrograms: readonly string[];
   readonly read: (file: string) => InspectRead;
   /** What a path names, through links, without opening it: for a file that is only named. `unchecked` is recorded. */
   readonly kindOf: (path: string) => 'file' | 'folder' | 'absent' | 'unchecked';

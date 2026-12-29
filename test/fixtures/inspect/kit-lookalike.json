@@ -38,6 +38,9 @@
   "expect": {
     "exit": 1,
     "complete": true,
-    "findings": [{ "kind": "runs", "file": ".claude/settings.json", "at": "guard-bash.mjs", "kit": false }]
+    "findings": [
+      { "kind": "runs", "file": ".claude/settings.json", "at": "guard-bash.mjs", "kit": false },
+      { "kind": "runs", "file": "{{brand.hookDir}}/guard-bash.mjs", "kit": false }
+    ]
   }
 }

@@ -25,3 +25,13 @@ export function inspected(root: string, view: InspectView = inspectView(root)): 
 export function found(file: string, value: unknown): readonly ListedFinding[] {
   return inspected(realTemp({ [file]: JSON.stringify(value) })).findings;
 }
+
+/** Each finding as its kind, id and text. */
+export function brief(findings: readonly ListedFinding[]): string[] {
+  return findings.map(({ id, kind, text }) => `${kind} ${id} ${text ?? ''}`);
+}
+
+/** What an `.mcp.json` with one server gives. */
+export function servers(server: unknown): string[] {
+  return brief(found('.mcp.json', { mcpServers: { one: server } }));
+}

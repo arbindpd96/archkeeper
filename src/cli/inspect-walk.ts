@@ -126,9 +126,9 @@ function checkEntry(context: WalkContext, file: string, isInGit: (real: string) 
 /**
  * Walks the folder level by level and gives every folder it entered, `''` first. It enters every one but `.git/`,
  * dependencies included, follows no link, and records each link that leaves the folder, each entry that is no file,
- * folder or link, and where a cap stopped it.
+ * folder or link, and where a cap stopped it. `meet` gets the path of every entry that is no folder.
  */
-export function walkFolders(context: WalkContext): string[] {
+export function walkFolders(context: WalkContext, meet: (file: string) => void): string[] {
   const budget: EntryBudget = { left: context.limits.entries, over: false };
   const isInGit = gitCheck(context.root);
   const folders = [''];
@@ -141,7 +141,10 @@ export function walkFolders(context: WalkContext): string[] {
       for (const { name } of below) folders.push(childOf(folder, name));
     } else if (below.length > 0) context.skip(folder, 'too-deep');
     for (const entry of children) {
-      if (!entry.isFile() && !entry.isDirectory()) checkEntry(context, childOf(folder, entry.name), isInGit);
+      if (entry.isDirectory()) continue;
+      const file = childOf(folder, entry.name);
+      meet(file);
+      if (!entry.isFile()) checkEntry(context, file, isInGit);
     }
   }
   return folders;

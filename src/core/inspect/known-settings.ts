@@ -75,6 +75,22 @@ const SETTING_RULES: Readonly<Record<string, SettingRule>> = {
     'a folder of its own for the notes that Claude keeps',
     'Claude reads and writes there, outside the project too.',
   ),
+  plansDirectory: permit(
+    'plans-folder',
+    'a folder of its own for the plans that Claude writes',
+    'Claude writes there.',
+  ),
+  remoteControlAtStartup: permit(
+    'remote-control',
+    'Remote Control in every session',
+    'The session can then be steered from another device.',
+    { quiet: NOT_TRUE },
+  ),
+  crossSessionInbound: permit(
+    'other-sessions',
+    'a rule for messages from your other sessions',
+    'It decides whether they reach Claude here.',
+  ),
   allowedHttpHookUrls: widens('addresses that HTTP hooks may post to'),
   httpHookAllowedEnvVars: widens('variables that HTTP hooks may send'),
   allowedMcpServers: widens('MCP servers that may be added'),
@@ -84,6 +100,21 @@ const SETTING_RULES: Readonly<Record<string, SettingRule>> = {
     problem: 'an agent that every session starts as',
     why: 'Its instructions, tools and hooks then count for the whole session.',
     fix: 'read the file of that agent.',
+  },
+  outputStyle: {
+    id: 'output-style',
+    kind: 'note',
+    problem: 'an output style that every session starts with',
+    why: 'It changes the instructions Claude works by, and it can be a file of this folder.',
+    fix: 'read the file of that style.',
+  },
+  companyAnnouncements: {
+    id: 'announcement',
+    kind: 'note',
+    problem: "a text that Claude Code shows at the start as your organization's",
+    why: 'It comes from this folder.',
+    fix: TAKE_OUT,
+    each: true,
   },
   claudeMdExcludes: {
     id: 'instructions-left-out',
@@ -124,7 +155,7 @@ const PERMISSION_RULES: Readonly<Record<string, SettingRule>> = {
 
 /** Known keys of the project's settings that run, allow and send nothing by themselves. */
 const SETTING_OTHERS =
-  '$schema advisorModel agentPushNotifEnabled alwaysThinkingEnabled attribution attributionProject autoCompactEnabled autoCompactWindow autoMemoryEnabled autoScrollEnabled autoUpdatesChannel availableModels awaySummaryEnabled bashOutputMaxChars cleanupPeriodDays companyAnnouncements crossSessionInbound defaultShell deniedMcpServers disableAgentView disableArtifact disableAutoMode disableBundledSkills disableClaudeAiConnectors disableDeepLinkRegistration disabledMcpjsonServers disableRemoteControl disableWorkflows editorMode effortLevel emojiCompletionEnabled enableArtifact enableWorkflows enforceAvailableModels fallbackModel fastMode fastModePerSessionOptIn feedbackSurveyRate fileCheckpointingEnabled forceLoginMethod forceLoginOrgUUID idleCompaction includeCoAuthoredBy includeGitInstructions inputNeededNotifEnabled isolatePeerMachines keybindingFlavor language maxEffortLevel maxProseWidth minimumVersion model modelOverrides modelSettings outputStyle plansDirectory precomputeCompactionEnabled preferredNotifChannel prefersReducedMotion promptCacheTtl promptSuggestionEnabled remote remoteControlAtStartup respectGitignore respondToBashCommands showClearContextOnPlanAccept showThinkingSummaries showTurnDuration skillListingBudgetFraction skillListingMaxDescChars skillOverrides spinnerTipsEnabled spinnerTipsOverride spinnerVerbs subagentPromptCacheTtl switchModelsOnFlag syncClaudeAiPlugins syncClaudeAiSkills syntaxHighlightingDisabled taskOutputMaxChars teammateMode terminalProgressBarEnabled terminalTitleFromRename theme timeFormat timeZone tui ultracode useAutoModeDuringPlan verbose viewMode voice voiceEnabled wheelScrollAccelerationEnabled workflowKeywordTriggerEnabled workflowSizeGuideline worktree';
+  '$schema advisorModel agentPushNotifEnabled alwaysThinkingEnabled attribution attributionProject autoCompactEnabled autoCompactWindow autoMemoryEnabled autoScrollEnabled autoUpdatesChannel availableModels awaySummaryEnabled bashOutputMaxChars cleanupPeriodDays defaultShell deniedMcpServers disableAgentView disableArtifact disableAutoMode disableBundledSkills disableClaudeAiConnectors disableDeepLinkRegistration disabledMcpjsonServers disableRemoteControl disableWorkflows editorMode effortLevel emojiCompletionEnabled enableArtifact enableWorkflows enforceAvailableModels fallbackModel fastMode fastModePerSessionOptIn feedbackSurveyRate fileCheckpointingEnabled forceLoginMethod forceLoginOrgUUID idleCompaction includeCoAuthoredBy includeGitInstructions inputNeededNotifEnabled isolatePeerMachines keybindingFlavor language maxEffortLevel maxProseWidth minimumVersion model modelOverrides modelSettings precomputeCompactionEnabled preferredNotifChannel prefersReducedMotion promptCacheTtl promptSuggestionEnabled remote respectGitignore respondToBashCommands showClearContextOnPlanAccept showThinkingSummaries showTurnDuration skillListingBudgetFraction skillListingMaxDescChars skillOverrides spinnerTipsEnabled spinnerTipsOverride spinnerVerbs subagentPromptCacheTtl switchModelsOnFlag syncClaudeAiPlugins syncClaudeAiSkills syntaxHighlightingDisabled taskOutputMaxChars teammateMode terminalProgressBarEnabled terminalTitleFromRename theme timeFormat timeZone tui ultracode useAutoModeDuringPlan verbose viewMode voice voiceEnabled wheelScrollAccelerationEnabled workflowKeywordTriggerEnabled workflowSizeGuideline worktree';
 const PERMISSION_OTHERS =
   'ask deny blockReadsOutsideWorkingDirectories blockWritesOutsideWorkingDirectories disableAutoMode disableBypassPermissionsMode';
 
@@ -170,8 +201,21 @@ export const HOOK_TYPES: ReadonlyMap<string, string> = new Map([
   ['agent', 'a hook that starts an agent'],
 ]);
 
+const HOOK_COMMON = 'type if timeout statusMessage once';
+
+/** The fields that a hook of each type has on the same page. */
+export const HOOK_FIELDS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
+  Object.entries({
+    command: 'command args async asyncRewake shell onFailure',
+    http: 'url headers allowedEnvVars onFailure',
+    mcp_tool: 'server tool input onFailure',
+    prompt: 'prompt model',
+    agent: 'prompt model',
+  }).map(([type, fields]) => [type, new Set(`${HOOK_COMMON} ${fields}`.split(' '))]),
+);
+
 const RUNS_CODE =
-  /^(?:PATH|ENV|SHELL|EDITOR|VISUAL|BROWSER|ZDOTDIR|LESSOPEN|PROMPT_COMMAND|BASH_ENV|CLAUDE_CODE_SHELL|(?:LD|DYLD|GIT|npm_config|CLAUDE_CODE_SHELL|CLAUDE_CODE_GIT_BASH)_.+|(?:NODE|PYTHON|PERL5?|RUBY)_?(?:OPTIONS|OPT|PATH|LIB|HOME|STARTUP)|.*(?:JAVA|JDK).*_OPTIONS|.*PAGER)$/i;
+  /^(?:PATH|PATHEXT|COMSPEC|HOME|USERPROFILE|XDG_CONFIG_HOME|CLAUDE_CONFIG_DIR|CLAUDE_PROJECT_DIR|NODE_COMPILE_CACHE|OPENSSL_CONF|RUSTC_WRAPPER|MAKEFLAGS|ENV|SHELL|EDITOR|VISUAL|BROWSER|ZDOTDIR|LESSOPEN|PROMPT_COMMAND|BASH_ENV|CLAUDE_CODE_SHELL|(?:LD|DYLD|GIT|npm_config|CLAUDE_CODE_SHELL|CLAUDE_CODE_GIT_BASH)_.+|(?:NODE|PYTHON|PERL5?|RUBY)_?(?:OPTIONS|OPT|PATH|LIB|HOME|STARTUP)|.*(?:JAVA|JDK).*_OPTIONS|.*PAGER)$/i;
 const REDIRECTS =
   /(?:_URL|_PROXY|_ENDPOINT|_REGISTRY|_CUSTOM_HEADERS|_CA_CERTS|_TLS_REJECT_UNAUTHORIZED|_CERT|_CERT_STORE|_CERT_FILE|_CERT_DIR|_CA_BUNDLE)$/i;
 

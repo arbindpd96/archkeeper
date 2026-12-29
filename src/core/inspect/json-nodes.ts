@@ -45,6 +45,11 @@ export function itemsOf(node: Node | undefined): readonly Node[] {
   return node?.type === 'array' ? (node.children ?? []) : [];
 }
 
+/** The items of a list, or a single value as the only item. */
+export function eachOf(node: Node | undefined): readonly Node[] {
+  return node === undefined || node.type === 'array' ? itemsOf(node) : [node];
+}
+
 /** The value of one key of an object. */
 export function valueAt(node: Node | undefined, key: string): Node | undefined {
   return entriesOf(node).find((entry) => entry.key === key)?.value;
