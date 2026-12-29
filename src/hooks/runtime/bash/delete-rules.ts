@@ -1,22 +1,22 @@
 import type { Command } from '../shell/commands.js';
 import { readFindExpression, type FindToken } from '../shell/find-expression.js';
-import { hasExpansion } from '../shell/syntax.js';
+import { hasExpansion, wordSet } from '../shell/syntax.js';
 import { unwrap } from '../shell/wrappers.js';
-import { hasLong, parseOptions, type ParsedOptions } from './cli-options.js';
+import { allOperands, hasLong, parseOptions, type ParsedOptions } from './cli-options.js';
 import { isDangerousPath, isUncheckedTarget, type PathContext } from './dangerous-paths.js';
 import type { JudgeContext } from './judge-context.js';
 import { ask, deny, strictest, type Verdict } from './verdicts.js';
 
 const DANGEROUS_DELETE = deny('Recursive delete of a root, home or whole-directory path is blocked.');
 const UNSEEN_DELETE = ask(
-  'Recursive delete of paths from a variable, command output, xargs or find cannot be checked. Confirm with the user.',
+  'Recursive delete of paths from a variable, command output, xargs or find cannot be checked.',
 );
 
 // -regex and -iregex are left out on purpose: a regex such as `.*` matches everything, so it never narrows.
-const NAME_FILTERS: ReadonlySet<string> = new Set(['-name', '-iname', '-lname', '-ilname']);
-const PATH_FILTERS: ReadonlySet<string> = new Set(['-path', '-ipath', '-wholename', '-iwholename']);
-const LOGIC: ReadonlySet<string> = new Set(['-o', '-or', '!', '-not', ',']);
-const DELETING_PROGRAMS: ReadonlySet<string> = new Set(['rm', 'unlink']);
+const NAME_FILTERS: ReadonlySet<string> = wordSet('-name -iname -lname -ilname');
+const PATH_FILTERS: ReadonlySet<string> = wordSet('-path -ipath -wholename -iwholename');
+const LOGIC: ReadonlySet<string> = wordSet('-o -or ! -not ,');
+const DELETING_PROGRAMS: ReadonlySet<string> = wordSet('rm unlink');
 const FILTER_STRENGTH = ['none', 'unknown', 'narrowed'] as const;
 
 type Filter = (typeof FILTER_STRENGTH)[number];
@@ -28,7 +28,7 @@ const isRecursive = (options: ParsedOptions): boolean =>
 export function rmRule({ args, wrappers, splitArgs }: Command, { paths }: JudgeContext): Verdict | null {
   const options = parseOptions(args);
   const recursive = isRecursive(options);
-  const targets = [...options.operands, ...options.afterDashes];
+  const targets = allOperands(options);
   // An unquoted expansion such as `rm $FLAGS /` may supply -r at run time, so a dangerous target is enough.
   if ((recursive || splitArgs) && targets.some((target) => isDangerousPath(target, paths))) {
     return DANGEROUS_DELETE;

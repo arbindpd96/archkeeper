@@ -5,9 +5,7 @@ import { type InterpreterRun, readInterpreter } from './interpreters.js';
 import { ask, strictest, type Verdict } from './verdicts.js';
 
 /** Verdict for text piped into a shell that the guard cannot read in full. */
-export const PIPED_SCRIPT = ask(
-  'This pipes generated text into a shell, so it cannot be checked. Confirm with the user.',
-);
+export const PIPED_SCRIPT = ask('This pipes generated text into a shell, so it cannot be checked.');
 
 const ECHO_OPTION = /^-[neE]+$/;
 const HIDDEN: Printed = { texts: [], escaped: true };

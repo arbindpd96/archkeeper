@@ -1,7 +1,7 @@
 import { type Command, parseCommands } from '../shell/commands.js';
-import { ShellSyntaxError } from '../shell/syntax.js';
+import { ShellSyntaxError, wordList } from '../shell/syntax.js';
 import { findPipedToRm, findRule, rmRule } from './delete-rules.js';
-import { gitEnvironmentRule } from './git-config.js';
+import { EXPORTERS, gitEnvironmentRule } from './git-config.js';
 import { guardFilesRule } from './guard-file-rules.js';
 import { gitRule } from './git-rules.js';
 import { interpreterVerdict } from './interpreter-rules.js';
@@ -28,11 +28,8 @@ const PROGRAM_RULES: ReadonlyMap<string, Rule> = new Map<string, Rule>([
   ['git', gitRule],
   ['chmod', chmodRule],
   ['gh', ghRule],
-  ...['npm', 'pnpm', 'yarn', 'bun'].map((program): [string, Rule] => [program, publishRule]),
-  ...['', 'export', 'declare', 'typeset', 'readonly', 'local'].map((program): [string, Rule] => [
-    program,
-    environmentRule,
-  ]),
+  ...wordList('npm pnpm yarn bun').map((program): [string, Rule] => [program, publishRule]),
+  ...EXPORTERS.map((program): [string, Rule] => [program, environmentRule]),
 ]);
 const ANY_PROGRAM_RULES: readonly Rule[] = [...new Set(PROGRAM_RULES.values())];
 const COMMAND_RULES: readonly Rule[] = [

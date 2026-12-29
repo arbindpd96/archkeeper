@@ -3,7 +3,6 @@ import { constants as constants$1, homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-//#region \0rolldown/runtime.js
 var __defProp = Object.defineProperty;
 var __esmMin = (fn, res, err) => () => {
 	if (err) throw err[0];
@@ -22,8 +21,6 @@ var __exportAll = (all, no_symbols) => {
 	if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
 	return target;
 };
-//#endregion
-//#region src/core/brand.ts
 var SLUG, BRAND;
 var init_brand = __esmMin((() => {
 	SLUG = "archkeeper";
@@ -42,8 +39,6 @@ var init_brand = __esmMin((() => {
 		legacySlugs: Object.freeze([])
 	});
 }));
-//#endregion
-//#region src/core/text.ts
 function isRecord(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -52,8 +47,6 @@ var init_text = __esmMin((() => {
 	UNPRINTABLE = String.raw`\p{Cc}\p{Cf}\u2028\u2029`;
 	new RegExp(`[${UNPRINTABLE}]`, "gu");
 }));
-//#endregion
-//#region src/hooks/runtime/io.ts
 function parseInput(text) {
 	if (text.trim() === "") return unread("stdin was empty");
 	try {
@@ -110,8 +103,6 @@ var init_io = __esmMin((() => {
 		problem
 	});
 }));
-//#endregion
-//#region src/hooks/runtime/project.ts
 function projectDirOf(env, cwd) {
 	const named = env.CLAUDE_PROJECT_DIR;
 	return named === void 0 || named === "" ? cwd : named;
@@ -158,8 +149,6 @@ var init_project = __esmMin((() => {
 	NON_BLOCKING = optional.O_NONBLOCK ?? 0;
 	SAFE_READ = constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING;
 }));
-//#endregion
-//#region src/hooks/runtime/launch.ts
 init_brand();
 init_io();
 init_text();
@@ -270,8 +259,6 @@ async function launch(name, load, io = processIo(), policies = FAILURE_POLICY) {
 		return respond(failure(name, policy, error), io.streams);
 	}
 }
-//#endregion
-//#region src/hooks/runtime/tools.ts
 function isProgram(file) {
 	try {
 		accessSync(file, constants.X_OK);
@@ -282,9 +269,8 @@ function isProgram(file) {
 }
 function runProgram(file, args, options) {
 	if (!path.isAbsolute(file) || SHIM.test(file)) throw new Error(`${path.basename(file)} is not an absolute path to a real program`);
-	const spawned = {
+	const run = spawnSync(file, args, {
 		cwd: options.cwd,
-		detached: options.detached,
 		encoding: "utf8",
 		stdio: ["ignore"],
 		timeout: options.timeoutMs ?? 1e4,
@@ -296,8 +282,7 @@ function runProgram(file, args, options) {
 			NO_COLOR: "1"
 		},
 		maxBuffer: options.maxBuffer ?? 1048576
-	};
-	const run = spawnSync(file, args, spawned);
+	});
 	return {
 		status: run.error?.code === "ENOBUFS" ? null : !run.error && run.signal ? 128 + constants$1.signals[run.signal] : run.status,
 		stdout: run.stdout,
@@ -320,8 +305,6 @@ var init_tools = __esmMin((() => {
 	init_project();
 	SHIM = /\.(?:cmd|bat)$/i;
 }));
-//#endregion
-//#region src/hooks/runtime/git.ts
 function repositoryRoot(folder) {
 	if (existsSync(path.join(folder, ".git"))) return folder;
 	const parent = path.dirname(folder);
@@ -374,8 +357,6 @@ var init_git = __esmMin((() => {
 	STATUS_HAZARDS = String.raw`^(filter\..*\.(clean|process)|remote\..*\.promisor|.*\.partialclone(filter)?)$`;
 	CALLER_VARIABLES = /^(?:GIT_(?!CEILING_DIRECTORIES$)|PATH$)/i;
 }));
-//#endregion
-//#region src/hooks/runtime/git-status.ts
 function headerValue(records, header, none) {
 	const value = records.find((record) => record.startsWith(header))?.slice(header.length);
 	return value === none ? void 0 : value;
@@ -440,8 +421,6 @@ var init_git_status = __esmMin((() => {
 		"!": 1
 	};
 }));
-//#endregion
-//#region src/hooks/runtime/state.ts
 function refused(folder, problem) {
 	throw new Error(`${folder} ${problem}`);
 }
@@ -532,8 +511,6 @@ var init_state = __esmMin((() => {
 	STATE_NAME = /^(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/;
 	CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
 }));
-//#endregion
-//#region src/hooks/runtime/memory/snapshot.ts
 function shortLine(entry) {
 	const name = entry.from === void 0 ? entry.path : `${entry.from} -> ${entry.path}`;
 	return `${entry.code} ${name}`;
@@ -561,8 +538,6 @@ var init_snapshot = __esmMin((() => {
 	`${BRAND.stateDir}${SNAPSHOT_STATE}`;
 	MAX_STATUS_LINES = 50;
 }));
-//#endregion
-//#region src/hooks/runtime/memory/pre-compact.ts
 var pre_compact_exports = /* @__PURE__ */ __exportAll({ preCompact: () => preCompact });
 function answer(_input, context) {
 	const saved = saveSnapshot(context.projectDir, takeSnapshot(context.projectDir, /* @__PURE__ */ new Date()));
@@ -595,8 +570,5 @@ var init_pre_compact = __esmMin((() => {
 		samples: SAMPLES
 	};
 }));
-//#endregion
-//#region src/hooks/pre-compact.ts
 process.exitCode = await launch("pre-compact", async () => (await Promise.resolve().then(() => (init_pre_compact(), pre_compact_exports))).preCompact);
-//#endregion
 export {};
