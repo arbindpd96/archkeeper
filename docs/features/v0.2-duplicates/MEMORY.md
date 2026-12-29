@@ -13,24 +13,42 @@ A PostToolUse hook that tells Claude when a function it just wrote already exist
 - 2026-12-29: The file list comes from `git ls-files` with the ignore rules, through the runtime's hardened runner; without git the hook does nothing. Why: ignored files may be private or generated.
 - 2026-12-29: The cache only picks candidates. Each match is checked against the source on disk before it is reported. Why: a stale, damaged or planted cache can then never put wrong text in front of Claude.
 - 2026-12-29: Test files and the edited file itself are never matched. Why: near-copies there are usual and wanted.
+- 2026-12-29: No record of what was told. Why: an edit reports only functions it adds, so a repeat is rare, and the record cost bytes the cap does not have.
+- 2026-12-29: At most 500 module-level declarations of a file, 100 tokens for one declaration's names and 20 written functions are read. Why: without them one crafted file under 200 kB held up every edit for 7 s.
+- 2026-12-29: The 80% target is missed and stays as it is; the threshold keeps false alarms low instead. Why: fitted weights over the same signals gave the same trade-off, about 79% found at about 4 false alarms per 100 new functions.
+
+## Numbers (2026-12-29)
+
+- Held-out seeds, written after the detector was frozen (9fe38ad): 20 of 34 found (59%); 19 of the 28 that keep the same steps (68%), 1 of the 6 that do the job another way; 0 of 18 new functions named. With this repository's `src/` around them: 21 of 34.
+- The two rounds before, each held out when first run: 18 of 34, then about 22 of 36. Both were tuned on since.
+- False alarms on real code nobody tuned on, each new function compared with the files before it, judged by hand: Python 3.9's standard library about 10 of 2,325 (0.4%), eslint about 24 of 659 (3.6%, mostly small `isXToken` predicates), typescript-estree 0 of 141. Together about 1.1 per 100 new functions. Per edit it is not measured; many edits add no function.
+- Hook bundle 39,808 of 40,000 bytes. Tokens: none until a match, then about 80 to 170.
+- Latency on this Mac: `npm run latency` p95 61 ms; at load 30 and more, p95 194 to 206 ms on projects of 389, 1,945 and 5,057 files.
 
 ## Done
 
-- [ ] The detector, the index, the hook, the module, the corpus test, the tape.
+- [x] The detector, the index, the hook, the module, `duplicates.tape` (not recorded).
+- [x] The seeded corpus with its numbers pinned in `test/duplicates-corpus.test.ts`; tests that fail without each guard.
 
 ## Next step
 
-Write `src/hooks/runtime/duplicates/` (tokenizer, function finder, comparison), then tune on this repository's `src/` and a small tuning set. Commit the frozen detector before writing the held-out corpus.
+1. An independent review of the draft PR, the security reviewer included: the hook reads every source file git lists.
+2. The owner answers the open questions and records `duplicates.gif`; then the module's `internal` becomes its `demo`, with the README section.
 
 ## Shared-file edits
 
-- `src/hooks/runtime/launch.ts`: `duplicates: 'open'` in `FAILURE_POLICY`. `test/hook-bundles.test.ts` fails without it.
-- `modules/presets.json`: the full preset's description names the duplicate check.
+- Made: `src/hooks/runtime/launch.ts`, `duplicates: 'open'` in `FAILURE_POLICY` (approved); `scripts/hook-latency.mjs`, `scripts/package-files.txt`, `docs/architecture.md`, the golden snapshots of the full preset.
+- To make: `modules/presets.json`, the full preset's description: "Medium plus a duplicate check and an opt-in test check before Claude stops."
+- To make: `docs/ROADMAP.md`, tick the M4 duplicate checker with the numbers above.
 
 ## Gotchas / don't try again
 
 - `readState` refuses a file over 1 MB, so a large index needs more than one state file.
+- Fitted weights, shared-weight totals, containment and longer synonym lists each moved the held-out share by at most one or two seeds. More recall needs another signal, not other weights.
+- Corpus files need paths outside `fixtures/` and `node_modules/`, which the checker leaves out; `test/duplicates-corpus.ts` gives them such paths.
+- Never tune on `heldout`. Whoever does moves it to a new round and writes another.
 
 ## Open questions
 
-- For the owner: the duplicate checker is in the full preset only, as the plan recommends.
+- For the owner: ship it at 59% found, as an advisory hint, or hold it until another signal reaches 80%? Recommended: ship it in the full preset only, as the plan says, and state the share in the README.
+- For the owner: 192 bytes are left under the hook cap, so a larger fix in the shared runtime would fail the build for this hook.

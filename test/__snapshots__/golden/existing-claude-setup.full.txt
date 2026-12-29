@@ -8,6 +8,7 @@
 6352225b7d22bb3ea7e041c10d45996bacde776b315c46fe3481f441e3dbc08d  state        .acmekit/base/6352225b7d22bb3ea7e041c10d45996bacde776b315c46fe3481f441e3dbc08d
 6ebb4a424dfad2bfab4d61d5efd9cc28227bfda568923634b21c733eac809509  state        .acmekit/base/6ebb4a424dfad2bfab4d61d5efd9cc28227bfda568923634b21c733eac809509
 78aa3291b646c9377145ceeffa2db3e32dd432c8d1b69ba7ec8d5b95083270d7  state        .acmekit/base/78aa3291b646c9377145ceeffa2db3e32dd432c8d1b69ba7ec8d5b95083270d7
+848c2c2068b114f710134e4e76d7fc6b7ed0c997b8aadfa5f560d6620959c493  state        .acmekit/base/848c2c2068b114f710134e4e76d7fc6b7ed0c997b8aadfa5f560d6620959c493
 863aa344b1d719be44b9cd1b056ad390825da91cb77f8de1f652bfacd66fc7f3  state        .acmekit/base/863aa344b1d719be44b9cd1b056ad390825da91cb77f8de1f652bfacd66fc7f3
 86a04404b65e2118b5761b0faa92c54dfa99dd7b654e263dda73fe5b6287d4cc  state        .acmekit/base/86a04404b65e2118b5761b0faa92c54dfa99dd7b654e263dda73fe5b6287d4cc
 943ab638c867a7d998b0a0c8b2ce6b27f1ead4c80f4480af3ac72b6aedc41e17  state        .acmekit/base/943ab638c867a7d998b0a0c8b2ce6b27f1ead4c80f4480af3ac72b6aedc41e17
@@ -20,7 +21,8 @@ c944e92b180540fb17cba84d53e653983b215285df0e7595607fdd9ccc1bc694  state        .
 d4ca2cccfc7036bac2b912cc876c3066aea4f8e890638aabfc01cdb99ae8ac97  state        .acmekit/base/d4ca2cccfc7036bac2b912cc876c3066aea4f8e890638aabfc01cdb99ae8ac97
 c5a45e3bddab6288d77098a0d61b68b37eabf8f16971cafe5d3530f51ae3222a  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-1f83c8f87e001b3fc16a5609ef0507efffe15398a9cfd91bc599807e56a11a4a  state        .acmekit/lock.json
+0e2d90a88c584b515d8a7c38aacf4168e38115801b0301112139e0cd622da3bd  state        .acmekit/lock.json
+848c2c2068b114f710134e4e76d7fc6b7ed0c997b8aadfa5f560d6620959c493  owned        .claude/hooks/acmekit/duplicates.mjs
 9f26d35d9f3f9fb8eb08f2aca9d13eda706c0376bcad2fc62cb4b82cdff63d56  owned        .claude/hooks/acmekit/format-on-edit.mjs
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  owned        .claude/hooks/acmekit/guard-secrets.mjs
@@ -28,7 +30,7 @@ afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  owned        .
 1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21  owned        .claude/hooks/acmekit/pre-compact.mjs
 3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428  owned        .claude/hooks/acmekit/session-start.mjs
 c6211ecb979f1bbd9de13b11dafc190def4d055ad47d7ffaff4df5086100a059  owned        .claude/hooks/acmekit/stop-check.mjs
-fb636b261b5f188a78957d440f86357b8099c0638468101ef4c99a95ca9b850b  json         .claude/settings.json
+e3535c7069adbbaab7947417c408179e01465605b73df6eba6391f071ac4cccb  json         .claude/settings.json
 00c9f709e7abb10a8407b03b3f0ee00a06c669e92c08d92745837deb9acd847c  owned        .claude/skills/adr/SKILL.md
 99a2860f65dd86438d3ec5647da4cd9bc0ad57102da1fc0b51bbe223c1208190  owned        .claude/skills/handoff/SKILL.md
 4449a6c01441f338b6788177fc2f8f96514b40cce422e468cd129efd850f7887  owned        .claude/skills/new-feature/SKILL.md
@@ -167,6 +169,34 @@ Hooks guard this repository unless its config opts one out. guard-bash denies de
     ]
   },
   "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/duplicates.mjs"
+            ],
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/format-on-edit.mjs"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
+    ],
     "SessionStart": [
       {
         "matcher": "startup|resume|clear|compact",
@@ -218,21 +248,6 @@ Hooks guard this repository unless its config opts one out. guard-bash denies de
               "${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/stop-check.mjs"
             ],
             "timeout": 600
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write|MultiEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/format-on-edit.mjs"
-            ],
-            "timeout": 30
           }
         ]
       }
