@@ -7,12 +7,12 @@ import { REPO_ROOT, tempDir, withEnv, writeFiles } from './helpers.js';
 const WORKFLOW = readFileSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'), 'utf8');
 const [, BODY = ''] = WORKFLOW.split('\njobs:\n');
 const JOBS = new Map(
-  BODY.split(/^ {2}(?=[a-z-]+:$)/m)
+  BODY.split(/^ {2}(?=[\w-]+:$)/m)
     .slice(1)
     .map((text): [string, string] => [text.slice(0, text.indexOf(':')), text]),
 );
 const GATE = JOBS.get('ci-ok') ?? '';
-const NEEDED = [...GATE.matchAll(/^ {6}- ([a-z-]+)$/gm)].map(([, job = '']) => job);
+const NEEDED = [...GATE.matchAll(/^ {6}- ([\w-]+)$/gm)].map(([, job = '']) => job);
 const PULL_REQUEST_JOBS = NEEDED.filter((job) =>
   JOBS.get(job)?.includes("\n    if: github.event_name == 'pull_request'\n"),
 );
@@ -43,6 +43,11 @@ describe('the CI passed gate', () => {
     expect(GATE).toContain('\n    if: always()\n');
   });
 
+  it('sees a job whose name holds a digit, so one left out of the needs cannot go unnoticed', () => {
+    expect([...JOBS.keys()]).toContain('e2e');
+    expect(NEEDED).toContain('e2e');
+  });
+
   it('passes when every job succeeds, or when a push skips exactly the pull request jobs', () => {
     expect(PULL_REQUEST_JOBS).toHaveLength(4);
     expect(gate('pull_request').status).toBe(0);
@@ -62,5 +67,11 @@ describe('the CI passed gate', () => {
 
   it.each(PULL_REQUEST_JOBS)('fails when a pull request skips %s', (job) => {
     expect(gate('pull_request', skipped([job])).status).toBe(1);
+  });
+
+  it.each(NEEDED.filter((job) => !PULL_REQUEST_JOBS.includes(job)))('fails when a push skips %s', (job) => {
+    const ran = gate('push', skipped([job]));
+    expect(ran.status).toBe(1);
+    expect(ran.stdout).toContain(`FAIL ${job}: skipped\n`);
   });
 });

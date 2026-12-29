@@ -23,8 +23,9 @@ export interface ProjectStatus {
   readonly entries: readonly StatusEntry[];
 }
 
-function headerValue(records: readonly string[], header: string): string | undefined {
-  return records.find((record) => record.startsWith(header))?.slice(header.length);
+function headerValue(records: readonly string[], header: string, none: string): string | undefined {
+  const value = records.find((record) => record.startsWith(header))?.slice(header.length);
+  return value === none ? undefined : value;
 }
 
 function pathAfter(record: string, fields: number): string | undefined {
@@ -62,11 +63,9 @@ function entriesOf(records: readonly string[], prefix: string): StatusEntry[] {
 /** Reads `git status --porcelain=v2 -z --branch` output, with paths made relative to the project by `prefix`. */
 export function parseStatus(stdout: string, prefix: string): ProjectStatus {
   const records = stdout.split('\0');
-  const branch = headerValue(records, '# branch.head ');
-  const head = headerValue(records, '# branch.oid ');
   return {
-    branch: branch === '(detached)' ? undefined : branch,
-    head: head === '(initial)' ? undefined : head,
+    branch: headerValue(records, '# branch.head ', '(detached)'),
+    head: headerValue(records, '# branch.oid ', '(initial)'),
     entries: entriesOf(records, prefix),
   };
 }

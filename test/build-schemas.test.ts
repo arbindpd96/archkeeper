@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod/mini';
+import type { DoctorFinding } from '../src/core/doctor/finding.js';
 import { reportSchema } from '../src/core/report-schema.js';
 import { REPO_ROOT, runScript, tempDir } from './helpers.js';
 
@@ -55,7 +56,7 @@ describe('build-schemas', () => {
   });
 });
 
-describe('the command report schema (#40, #41)', () => {
+describe('the command report schema (#40, #41, #42)', () => {
   const update = {
     command: 'update',
     root: '/work/app',
@@ -99,6 +100,31 @@ describe('the command report schema (#40, #41)', () => {
     exitCode: 0,
   };
 
+  const finding: DoctorFinding = {
+    id: 'MEM-01',
+    severity: 'error',
+    file: 'CLAUDE.md',
+    line: 12,
+    problem: '@docs/style.md names a file that does not exist',
+    why: 'every session runs without it',
+    fix: 'delete the line',
+    local: false,
+  };
+  const doctor = {
+    command: 'doctor',
+    root: '/work/app',
+    strict: false,
+    kit: { lock: null, running: '1.1.0' },
+    grammar: '2.1.295',
+    findings: [finding, { ...finding, id: 'node', file: null, line: null }],
+    exitCode: 1,
+  };
+
+  it('accepts a doctor report, with findings in a file and about the machine', () => {
+    expect(z.safeParse(reportSchema, doctor).success).toBe(true);
+    expect(z.safeParse(reportSchema, { ...doctor, findings: [], exitCode: 0 }).success).toBe(true);
+  });
+
   it('accepts an update and an uninstall report', () => {
     expect(z.safeParse(reportSchema, update).success).toBe(true);
     expect(z.safeParse(reportSchema, uninstall).success).toBe(true);
@@ -113,6 +139,9 @@ describe('the command report schema (#40, #41)', () => {
     ],
     ['an exit code no command gives', { ...update, exitCode: 3 }],
     ['a missing field', { ...update, warnings: undefined }],
+    ['an exit code doctor never gives', { ...doctor, exitCode: 2 }],
+    ['a severity doctor has not', { ...doctor, findings: [{ ...finding, severity: 'fatal' }] }],
+    ['a line before the first', { ...doctor, findings: [{ ...finding, line: 0 }] }],
   ])('refuses %s', (_name, report) => {
     expect(z.safeParse(reportSchema, report).success).toBe(false);
   });

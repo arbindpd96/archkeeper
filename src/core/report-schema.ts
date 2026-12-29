@@ -1,4 +1,5 @@
 import * as z from 'zod/mini';
+import { SEVERITIES } from './doctor/finding.js';
 import { PLAN_GROUPS } from './plan-summary.js';
 import { OP_KINDS } from './plan-types.js';
 import { described, STACKS } from './schema-parts.js';
@@ -77,14 +78,49 @@ const uninstall = z.strictObject({
   exitCode,
 });
 
+const finding = z.strictObject({
+  id: described(z.string(), 'The check that found it, such as MEM-01.'),
+  severity: z.enum(SEVERITIES),
+  file: described(z.nullable(z.string()), 'The project path it is in, or null when it is about the machine.'),
+  line: described(
+    z.nullable(z.int().check(z.positive())),
+    'The line it is on, from 1, or null when it is about no one line.',
+  ),
+  problem: z.string(),
+  why: z.string(),
+  fix: described(z.string(), 'One exact fix for the user to apply; doctor changes nothing.'),
+  local: described(z.boolean(), 'Whether it is in a file only this machine has, such as a gitignored one.'),
+});
+
+const doctor = z.strictObject({
+  command: z.literal('doctor'),
+  root: z.string(),
+  strict: z.boolean(),
+  kit: described(
+    z.strictObject({ lock: z.nullable(z.string()), running: z.string() }),
+    'The kit version that wrote the lock, null when no lock says so, and the running one.',
+  ),
+  grammar: described(
+    z.string(),
+    'The Claude Code version whose import grammar the memory-file checks model.',
+  ),
+  findings: z.array(finding),
+  exitCode: described(
+    z.union([z.literal(0), z.literal(1)]),
+    '1 when a finding is an error, or a warning under --strict; else 0. When doctor itself fails, --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1.',
+  ),
+});
+
 /**
- * The one JSON line `update --json` and `uninstall --json` print (#40, #41), discriminated by `command`, exported
+ * The one JSON line `update --json`, `uninstall --json` and `doctor --json` print (#40, #41, #42), discriminated by `command`, exported
  * to `schema/report.schema.json`, which ships; #43's end-to-end test reads both.
  */
-export const reportSchema = z.discriminatedUnion('command', [update, uninstall]).register(z.globalRegistry, {
-  title: 'Command report',
-  description: 'What update or uninstall did, as the one JSON line --json prints.',
-});
+export const reportSchema = z
+  .discriminatedUnion('command', [update, uninstall, doctor])
+  .register(z.globalRegistry, {
+    title: 'Command report',
+    description: 'What update or uninstall did, or what doctor found, as the one JSON line --json prints.',
+  });
 
 /** One command report. */
 export type CommandReport = z.output<typeof reportSchema>;

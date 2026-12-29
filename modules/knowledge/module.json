@@ -16,8 +16,29 @@
     { "from": "glossary.md", "to": "docs/glossary.md", "strategy": "create-only", "target": "project" },
     { "from": "skill-why.md", "to": ".claude/skills/why/SKILL.md", "strategy": "owned", "target": "project" },
     { "from": "skill-adr.md", "to": ".claude/skills/adr/SKILL.md", "strategy": "owned", "target": "project" },
+    {
+      "from": "skill-why.md",
+      "to": ".agents/skills/why/SKILL.md",
+      "strategy": "owned",
+      "target": "project",
+      "when": { "options": { "sharedSkills": true } }
+    },
+    {
+      "from": "skill-adr.md",
+      "to": ".agents/skills/adr/SKILL.md",
+      "strategy": "owned",
+      "target": "project",
+      "when": { "options": { "sharedSkills": true } }
+    },
     { "to": "AGENTS.md", "strategy": "blocks", "target": "project" }
   ],
   "blocks": [{ "file": "AGENTS.md", "id": "knowledge", "template": "agents-knowledge.md" }],
+  "options": {
+    "sharedSkills": {
+      "type": "boolean",
+      "default": false,
+      "description": "Also write the skills to .agents/skills/, where Codex and Gemini CLI look for them. init --agents sets it."
+    }
+  },
   "internal": true
 }

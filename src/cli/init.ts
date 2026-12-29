@@ -6,6 +6,7 @@ import { render } from '../core/render.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
 import type { CommandSetup, Session } from './context.js';
+import { type Agent, agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
 import {
   checkInitFlags,
   choosePreset,
@@ -19,7 +20,7 @@ import {
   presetLine,
   stackFlag,
 } from './init-answers.js';
-import { type ExistingConfig, readExistingConfig, withConfig } from './init-config.js';
+import { type ConfigAnswers, type ExistingConfig, readExistingConfig, withConfig } from './init-config.js';
 import { configCommandWarnings, goOnWithCommands, toolRisks } from './init-config-commands.js';
 import { plannedWrites } from './apply-changes.js';
 import { applyPlanned, finishDryRun } from './init-finish.js';
@@ -64,6 +65,17 @@ function startRun(session: Session, flags: InitFlags): InitRun {
   };
 }
 
+// One object for all that is recorded as module options: a second spread of `options` would drop the first. The guided
+// answers and the agents never set the same module.
+function optionAnswers(
+  run: InitRun,
+  agents: readonly Agent[] | undefined,
+  existing: ExistingConfig | undefined,
+): Pick<ConfigAnswers, 'options'> {
+  const options = { ...run.options, ...agentOptions(run, agents, existing).options };
+  return Object.keys(options).length === 0 ? {} : { options };
+}
+
 async function planInit(
   run: InitRun,
   profile: StackProfile,
@@ -72,9 +84,10 @@ async function planInit(
 ): Promise<Planned | undefined> {
   const stackGiven = stackFlag(run.flags.stack);
   const changes = moduleChanges(run.flags.modules, existing?.config, run.session.catalog);
-  const recorded = run.options === undefined ? {} : { options: run.options };
+  const agents = await chooseAgents(run, existing);
+  if (agents === null) return undefined;
   const stackAnswer = stackGiven === undefined ? {} : { stack: stackGiven };
-  const answers = { preset, ...changes, ...stackAnswer, ...recorded };
+  const answers = { preset, ...changes, ...stackAnswer, ...optionAnswers(run, agents, existing) };
   const settled = await settleModules(run, profile, existing, answers);
   if (settled === undefined) return undefined;
   const { next, stack, tools, options, resolution } = settled;
@@ -95,7 +108,7 @@ async function planInit(
   const risks = toolRisks(run, { modules, hooksKept, next });
   const { dropped } = resolution;
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
-  return { ...planned, hooksKept, ...risks };
+  return { ...planned, agents: agents ?? [], hooksKept, ...risks };
 }
 
 function planListing(run: InitRun, planned: Planned): string[] {
@@ -188,6 +201,7 @@ export const setupInit: CommandSetup = (command, session) => {
     .option('--verbose', 'List every file in the plan instead of a summary by folder')
     .option('--stop-check', 'Turn on the stop check (full preset) with the detected test command')
     .option('--with <list>', 'Print how to add superpowers, speckit or both, and record it; installs nothing')
+    .option('--agents <list>', 'Other coding agents you use: codex, cursor, copilot, gemini', agentsFlag)
     .option('--guided', 'New to this? Answer plain questions, then start with a small guided task')
     .action(async (flags: InitFlags) => {
       session.finish(await runInit(startRun(session, flags)));

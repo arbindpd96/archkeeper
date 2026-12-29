@@ -1,0 +1,161 @@
+import { cpSync } from 'node:fs';
+import path from 'node:path';
+import { expect } from 'vitest';
+import { BRAND } from '../../src/core/brand.js';
+import { type CommandReport, reportSchema } from '../../src/core/report-schema.js';
+import { git, REPO_ROOT } from '../helpers.js';
+import { claudeStandIn, type InstalledKit, logged, type Ran, type Runner, type RunOptions } from './kit.js';
+import { changesBetween, readSettings, snapshot } from './user-edits.js';
+
+/** The report `doctor --json` prints. */
+export type DoctorReport = Extract<CommandReport, { command: 'doctor' }>;
+
+const FAKE_TOKEN = `ghp_${'a'.repeat(36)}`;
+// The git commands that read the local repository; a git that could fetch fails the test.
+const LOCAL_GIT = ['check-ignore', 'config', 'ls-files', 'rev-parse', 'status'];
+
+/** A committed copy of an example under a path with a space and an accent, whose every run is logged. */
+export class Project {
+  readonly dir: string;
+  readonly log: string;
+  readonly scripts: string[] = [];
+  private readonly runner: Runner;
+  private readonly stdin: string | undefined;
+
+  constructor(runner: Runner, name: string, fixture: string, stdin?: string) {
+    this.runner = runner;
+    this.dir = path.join(runner.work, 'my project é', name, fixture);
+    this.log = path.join(runner.work, `${name}-${fixture}.log`);
+    this.stdin = stdin;
+    cpSync(path.join(REPO_ROOT, 'examples', fixture), this.dir, { recursive: true });
+    git(this.dir, 'init', '-q', '-b', 'main');
+    git(this.dir, 'add', '-A');
+    git(this.dir, 'commit', '-q', '-m', 'Start');
+  }
+
+  get work(): string {
+    return this.runner.work;
+  }
+
+  kit(kit: InstalledKit, ...args: string[]): Promise<Ran> {
+    this.scripts.push(kit.bin);
+    return this.runner.node(kit.bin, args, this.options(this.stdin));
+  }
+
+  hook(script: string, args: readonly string[], payload?: object): Promise<Ran> {
+    this.scripts.push(script);
+    const stdin = payload === undefined ? '' : JSON.stringify(payload);
+    return this.runner.node(script, args, this.options(stdin));
+  }
+
+  private options(stdin: string | undefined): RunOptions {
+    const env = { CLAUDE_PROJECT_DIR: this.dir };
+    return { cwd: this.dir, log: this.log, env, ...(stdin === undefined ? {} : { stdin }) };
+  }
+}
+
+interface Registration {
+  readonly event: string;
+  readonly script: string;
+}
+
+interface Group {
+  readonly hooks: readonly { readonly command: string; readonly args?: readonly string[] }[];
+}
+
+/** The kit's hooks as settings.json registers them, each script where Claude Code would find it. */
+function registrations(dir: string): Registration[] {
+  const hooks = readSettings(dir).hooks as Record<string, readonly Group[]>;
+  return Object.entries(hooks).flatMap(([event, groups]) =>
+    groups
+      .flatMap((group) => group.hooks)
+      .filter((hook) => hook.command === 'node' && hook.args?.[0]?.includes(BRAND.hookDir))
+      .map((hook) => ({
+        event,
+        script: path.resolve(hook.args?.[0]?.replace('${CLAUDE_PROJECT_DIR}', dir) ?? ''),
+      })),
+  );
+}
+
+// A payload for each hook as Claude Code sends it, and what its answer must say, if anything.
+const PAYLOADS: Readonly<Record<string, readonly [payload: object, says: string]>> = {
+  'format-on-edit': [{ tool_name: 'Edit', tool_input: { file_path: 'docs/notes.txt' } }, ''],
+  'guard-bash': [{ tool_name: 'Bash', tool_input: { command: 'git push --force origin main' } }, '"deny"'],
+  'guard-secrets': [
+    { tool_name: 'Write', tool_input: { file_path: 'src/a.ts', content: `const t = '${FAKE_TOKEN}';\n` } },
+    '"deny"',
+  ],
+  'memory-stop': [{ stop_hook_active: false }, ''],
+  'pre-compact': [{ trigger: 'manual' }, ''],
+  'session-start': [{ source: 'startup' }, 'additionalContext'],
+  'stop-check': [{ stop_hook_active: false }, ''],
+};
+
+/**
+ * Runs an installed kit's doctor, which must write nothing, self-test every registered hook and find exactly
+ * `expected`, each as its ID and file. Severities and wording are the unit tests' business; only the exit code
+ * is held to them here.
+ */
+export async function checkDoctor(
+  project: Project,
+  kit: InstalledKit,
+  expected: readonly string[],
+): Promise<DoctorReport> {
+  const before = snapshot(project.dir);
+  const ran = await project.kit(kit, 'doctor', '--json');
+  project.scripts.push(...registrations(project.dir).map(({ script }) => script));
+  expect(ran.stderr).toBe('');
+  const report = reportSchema.parse(JSON.parse(ran.stdout));
+  if (report.command !== 'doctor') throw new Error(`expected a doctor report, got ${report.command}`);
+  const found = report.findings.map(({ id, file }) => (file === null ? id : `${id} ${file}`));
+  expect(found.toSorted(), ran.stdout).toEqual(expected.toSorted());
+  expect([ran.code, report.exitCode]).toEqual(errorsIn(report).length > 0 ? [1, 1] : [0, 0]);
+  expect(changesBetween(before, snapshot(project.dir))).toEqual({ added: [], changed: [], removed: [] });
+  return report;
+}
+
+/** The IDs of the errors doctor found. */
+export function errorsIn(report: DoctorReport): string[] {
+  return report.findings.filter(({ severity }) => severity === 'error').map(({ id }) => id);
+}
+
+/** Checks an install where Claude Code would use it: each registered hook passes its self-test and answers a payload. */
+export async function checkHooks(project: Project, hooks: readonly string[]): Promise<void> {
+  const registered = registrations(project.dir);
+  const names = registered.map(({ script }) => path.basename(script, '.mjs'));
+  expect(names.toSorted()).toEqual([...hooks]);
+  for (const [index, { event, script }] of registered.entries()) {
+    const name = names[index] ?? '';
+    const tested = await project.hook(script, ['--self-test']);
+    expect(tested, `${name} --self-test`).toMatchObject({ code: 0, stderr: '' });
+    const [payload, says] = PAYLOADS[name] ?? [{}, ''];
+    const answered = await project.hook(script, [], { hook_event_name: event, ...payload });
+    expect(answered.code, `${name}: ${answered.stderr}`).toBe(0);
+    expect(answered.stdout, name).toContain(says);
+  }
+}
+
+function isLocalGit([program = '', ...args]: readonly string[]): boolean {
+  const command = args.find((arg, index) => !arg.startsWith('-') && args[index - 1] !== '-c');
+  return /^git(?:\.exe)?$/i.test(path.basename(program)) && LOCAL_GIT.includes(command ?? '');
+}
+
+/**
+ * Checks that the stub was loaded into every run and every self-test doctor starts, that none reached for the
+ * network, and that no program ran but local git, those self-tests and `claude --version`, which has a stand-in.
+ */
+export function checkOffline(project: Project): void {
+  const entries = logged(project.log);
+  const starts = entries.filter((entry) => entry.kind === 'start').map((entry) => entry.what);
+  expect(starts.toSorted()).toEqual(project.scripts.toSorted());
+  expect(entries.filter((entry) => entry.kind === 'network')).toEqual([]);
+  const allowed = (program: readonly string[]): boolean => {
+    const [file, script = '', ...rest] = program;
+    const isSelfTest =
+      file === process.execPath && project.scripts.includes(script) && rest.join(' ') === '--self-test';
+    const asksVersion = file === claudeStandIn(project.work) && script === '--version' && rest.length === 0;
+    return isLocalGit(program) || isSelfTest || asksVersion;
+  };
+  const programs = entries.flatMap((entry) => (entry.kind === 'program' ? [entry.what] : []));
+  expect(programs.filter((program) => !allowed(program))).toEqual([]);
+}

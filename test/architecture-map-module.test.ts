@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { parseBlocks } from '../src/core/blocks-file.js';
 import { LEFT_OUT_FOLDERS } from '../src/core/map-seed.js';
 import { markdownTable } from '../src/core/markdown-table.js';
+import { frontmatterOf, skillProblems } from '../src/core/skill-rules.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
 import { type InitSetup, moduleContent, moduleEntries, renderedKit, runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { frontmatterOf, skillProblems } from './static-rules.js';
 
 const MAP = 'docs/architecture.md';
 const SKILL = '.claude/skills/update-map/SKILL.md';
@@ -111,7 +111,7 @@ describe('the architecture-map module (#36)', () => {
     expect(block).toContain('`docs/architecture.md`');
     expect(block).toContain('Before creating anything new, check the map');
     expect(block).toContain(
-      'After adding or removing a module, package, command or shared util, update the map with `/update-map`.',
+      'After adding or removing a module, package, command or shared util, update the map to match (in Claude Code, `/update-map`).',
     );
   });
 });

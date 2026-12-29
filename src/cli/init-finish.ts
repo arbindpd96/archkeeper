@@ -3,6 +3,7 @@ import { pendingSidecars, summarizePlan } from '../core/plan-summary.js';
 import { escapeUnprintable } from '../core/text.js';
 import { jsonLine } from './output.js';
 import type { ApplyResult } from './apply.js';
+import { agentLines, agentNotes } from './init-agents.js';
 import { composeSteps } from './init-compose.js';
 import { guidedSteps } from './init-guided.js';
 import { nextSteps, numberedSteps, sayDiffs, sidecarLines, stepLines } from './init-report.js';
@@ -36,9 +37,9 @@ function printedSteps(run: InitRun, planned: Planned, applied: ApplyResult | nul
 }
 
 /**
- * Prints the run as one JSON line for --json: the answers, the modules and those left out with why, the detected
- * stack, the plan, what applying did and the steps it printed: the Next steps, or, when it changed nothing, only the
- * commands `--with` asked for.
+ * Prints the run as one JSON line for --json: the answers, the modules and those left out with why, a note for each
+ * other agent it names, the detected stack, the plan, what applying did and the steps it printed: the Next steps,
+ * or, when it changed nothing, only the commands `--with` asked for.
  */
 function printJson(run: InitRun, planned: Planned, applied: ApplyResult | null, exitCode: number): void {
   if (!run.json) return;
@@ -51,6 +52,7 @@ function printJson(run: InitRun, planned: Planned, applied: ApplyResult | null, 
     modules: planned.modules,
     dropped: planned.dropped,
     compose: planned.next.config.compose,
+    agents: agentNotes(run, planned),
     detected: planned.profile,
     plan: summarizePlan(planned.plan),
     config: { path: configPath(run.brand), changed: planned.next.changed },
@@ -62,11 +64,19 @@ function printJson(run: InitRun, planned: Planned, applied: ApplyResult | null, 
   run.session.context.output.stdout(jsonLine(value));
 }
 
+// What each other agent named in this run reads and gets, with a blank line after; nothing without one.
+function sayAgents(run: InitRun, planned: Planned): void {
+  const lines = agentLines(run, planned);
+  for (const line of lines) run.asking.report.say(line);
+  if (lines.length > 0) run.asking.report.say();
+}
+
 /** `--dry-run` (#27): a unified diff of every file the plan writes, the config included, and nothing written. */
 export function finishDryRun(run: InitRun, planned: Planned): number {
   const { say } = run.asking.report;
   sayDiffs(run.asking.report, run.rootReal, planned.plan.writes);
   say();
+  sayAgents(run, planned);
   say('Dry run: nothing was written.');
   printJson(run, planned, null, 0);
   return 0;
@@ -102,8 +112,10 @@ export function applyPlanned(run: InitRun, planned: Planned): number {
     const backup = applied.backup === undefined ? '' : ` A backup of what changed is in ${applied.backup}.`;
     say(escapeUnprintable(`Done.${backup}`));
     say();
+    sayAgents(run, planned);
     for (const line of stepLines(sidecars, doneSteps(run, planned), run.brand)) say(line);
   } else {
+    sayAgents(run, planned);
     sayUnchanged(run, planned, sidecars);
   }
   const exitCode = sidecars.length > 0 ? 2 : 0;

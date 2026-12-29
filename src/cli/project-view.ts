@@ -30,9 +30,11 @@ function isRepositoryRoot(folder: string): boolean | undefined {
   }
 }
 
-// The folders from the project's parent up to the root of the git repository that holds it, so a workspace
-// package uses its workspace's manager; none when the project is that root or in no repository at all.
-function foldersAbove(rootReal: string): string[] {
+/**
+ * The folders from the project's parent up to the root of the git repository that holds it, so a workspace package
+ * uses its workspace's manager; none when the project is that root or in no repository at all.
+ */
+export function foldersAbove(rootReal: string): string[] {
   const folders: string[] = [];
   let folder = rootReal;
   for (let root = isRepositoryRoot(folder); root !== true; root = isRepositoryRoot(folder)) {
