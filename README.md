@@ -46,6 +46,14 @@ It shows you the plan and asks before it writes anything. Add `--dry-run` to onl
 
 <p align="center"><img src="docs/media/init.gif" alt="archkeeper init --yes detects a TypeScript project and its tools, shows the plan and writes the setup; then the AGENTS.md it wrote, with the project's own npm commands" width="100%"></p>
 
+> **New to coding agents?** Run this instead:
+>
+> ```bash
+> npx archkeeper init --guided
+> ```
+>
+> It asks up to three plain questions: what you are building, how much the agent should keep track of and, only where it finds files of another coding agent, whether you use that one too. It uses the usual defaults for the rest, still shows the plan and asks before writing. Then open Claude Code in the folder and say `start`: Claude walks you through one small change, tells you what it changed and checked, and saves your notes in `docs/features/first-task/MEMORY.md`. Steps 2 and 3 are for the features you build after that.
+
 **2. Start a feature.** Restart Claude Code, then type:
 
 ```text

@@ -175,6 +175,46 @@ describe('render', () => {
     expect(render([optionalFile()], { stack: [] }).has('docs/extra.md')).toBe(false);
   });
 
+  describe("a template that reads its own module's string option", () => {
+    const manifest = plainManifest('note', {
+      options: { topic: { type: 'string', default: 'nothing yet', description: 'What the note says.' } },
+      files: [{ from: 'note.md', to: 'docs/note.md', strategy: 'owned', target: 'project' }],
+    });
+    const read = memoryReader({
+      'modules/note/module.json': JSON.stringify(manifest),
+      'modules/note/files/note.md': 'About {{options.topic}}.\n',
+    });
+    const renderedWith = (options?: Record<string, string>): string => {
+      const given = options === undefined ? {} : { options: new Map([['note', options]]) };
+      return entry(render([loadModule('note', read)], { stack: [], ...given }), 'docs/note.md');
+    };
+
+    it('gets the default, or the value the context gives', () => {
+      expect(renderedWith()).toBe('About nothing yet.\n');
+      expect(renderedWith({ topic: 'a $& site' })).toBe('About a $& site.\n');
+    });
+
+    it.each([
+      ['a bidirectional override', `a${String.fromCodePoint(0x202e)}b`, 'holds a character no one can see'],
+      [
+        'a filler that shows as nothing',
+        `a${String.fromCodePoint(0x3164)}b`,
+        'holds a character no one can see',
+      ],
+      ['an open HTML comment', 'a <!-- b', 'opens an HTML comment'],
+      ['more than 200 characters', 'a'.repeat(201), 'is longer than 200 characters'],
+      ['a line break', 'a\n## Next step', 'holds a control character'],
+      ['a block marker', `${BRAND.markerPrefix}:end base`, 'which marks a managed block'],
+      ['an import of a secrets file', '@.env', 'holds an @ import'],
+    ])('refuses a value with %s', (_name, topic, problem) => {
+      expect(() => renderedWith({ topic })).toThrow(RenderError);
+      expect(() => renderedWith({ topic })).toThrow(
+        `options.topic: ${problem.startsWith('which') ? '' : problem}`,
+      );
+      expect(() => renderedWith({ topic })).toThrow(problem);
+    });
+  });
+
   it('renders a file whose when names a tool only when the context gives that tool', () => {
     const manifest = plainManifest('lint', {
       files: [

@@ -122,8 +122,9 @@ function warnWithoutGit(run: InitRun): void {
 /**
  * The stop check's command init records in the config (#38, ADR-0015), while the stop-check module is selected:
  * `--stop-check` sets the detected one; else, while the config has no `checks.stop`, an interactive run asks with the
- * exact command, defaulting to no, and records a no as `[]`, so it never asks again, and a scripted run records
- * nothing. Turning it on where git cannot list the folder's changes warns. Null when the user cancels the question.
+ * exact command, defaulting to no, and records a no as `[]`, so it never asks again, and a scripted run, or a guided
+ * one, whose own question sets the flag, records nothing. Turning it on where git cannot list the folder's changes
+ * warns. Null when the user cancels the question.
  */
 export async function stopCheckOptions(
   run: InitRun,
@@ -139,6 +140,7 @@ export async function stopCheckOptions(
   const proposed = proposedStopCommand(profile, settled);
   if (
     !run.asking.interactive ||
+    run.flags.guided === true ||
     !isSelected(settled, MODULE) ||
     Object.hasOwn(own, OPTION) ||
     proposed === undefined

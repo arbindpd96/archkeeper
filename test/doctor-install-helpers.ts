@@ -102,7 +102,7 @@ function sessionOf({ version, catalog, onTracked }: InstallSetup): Session {
       cwd: '/',
       home: undefined as unknown as string,
       interactive: false,
-      prompter: { select: unused, confirm: unused },
+      prompter: { select: unused, confirm: unused, text: unused },
       gitState: unused,
       trackedFiles: unused,
       trackedFolders: (root, folders) => {
