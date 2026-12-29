@@ -5,6 +5,7 @@ import {
   errorIf,
   filesWithin,
   lastName,
+  LOCAL_MEMORY,
   type ReadFile,
   surelyLoads,
 } from './check-context.js';
@@ -17,7 +18,6 @@ import type { FoundImport } from './memory-file.js';
 const PLACEHOLDER = /[<>{}$]/;
 const MARKDOWN_ESCAPE = /\\([!-/:-@[-`{-~])/g;
 const GUARDED = /^\/(?:\/|\?\?\/|(?:net|network|\.vol|\.file|\.nofollow|\.resolve)(?:\/|$)|home\/?$)/;
-const LOCAL_MEMORY = 'CLAUDE.local.md';
 // How far past a word the next words of its line are looked at, and how many of them.
 const NEAR = 400;
 const MAX_WORDS = 8;
@@ -43,7 +43,7 @@ function outsideFinding({ import: { path }, file }: Checked): Finding | undefine
     why: `Claude Code loads it only on machines that have this file, once the person approves outside imports.${dropped}`,
     fix: personal
       ? 'nothing is required; delete the line if you no longer need the file.'
-      : `${mayBeAlias ? 'if it is a path alias in code, put it in backticks; ' : ''}if teammates need it, copy it into the project; if it is personal, move the import to ${LOCAL_MEMORY}.`,
+      : `${mayBeAlias ? 'if it is a path alias in code, put it in backticks; ' : ''}if teammates need it, copy it into the project and import it from there; if it is personal, move the import to ${LOCAL_MEMORY}.`,
   };
 }
 
@@ -104,6 +104,7 @@ function rewrittenFinding(checked: Checked): Finding | undefined {
   if (meant === undefined) return undefined;
   const loaded = surelyLoads(context, meant.path);
   const name = shown(meant.named);
+  const advice = meant.named.includes(' ') ? 'write ' : 'end the import with a space or a line break: ';
   // A word that only lacks an extension, such as a person's name, may not mean the file.
   const isGuess = lastName(meant.named) === `${lastName(found.path)}.md`;
   return {
@@ -113,7 +114,7 @@ function rewrittenFinding(checked: Checked): Finding | undefined {
     why: loaded
       ? 'another import loads that file, so only this line does nothing.'
       : 'an import path ends only at white space or at a backslash, so punctuation after it counts and a space cuts it.',
-    fix: importAdvice(file.path, meant.named, 'end the import with a space or a line break: '),
+    fix: importAdvice(file.path, meant.named, advice),
   };
 }
 

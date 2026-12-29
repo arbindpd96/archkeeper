@@ -139,7 +139,8 @@ describe('MEM-02, an import path the grammar changes', () => {
   ])('reports %s', (text, file, written) => {
     const findings = findingsIn({ 'CLAUDE.md': `${text}\n`, [file]: '' });
     expect(findings.map(line)).toEqual(['MEM-02 error CLAUDE.md:1']);
-    expect(findings[0]?.fix).toBe(`end the import with a space or a line break: ${written}`);
+    const start = file.includes(' ') ? 'write' : 'end the import with a space or a line break:';
+    expect(findings[0]?.fix).toBe(`${start} ${written}`);
   });
 
   it('is only information when another import loads the file', () => {

@@ -12,7 +12,8 @@ type Unanalysed = Extract<LocatedImports, { kind: 'unanalysed' }>['reason'];
 
 const MAY_LOAD = 'its imports, paths and commands are not checked, and Claude Code may still load it.';
 const OVER_LIMIT = `${MAY_LOAD.slice(0, -1)}, since its own limit is higher.`;
-const UNMATCHED = 'doctor does not match its patterns, so a finding may be about a file that never loads.';
+const UNMATCHED =
+  'doctor does not match its patterns, so a finding may be about a file that never loads, and no memory finding is an error.';
 
 function unchecked(reason: string, why: string, fix: string): Finding {
   return {

@@ -50,6 +50,7 @@ describe('MEM-14, a path that no longer exists', () => {
     ['what is gone, as the sentence says', '`src/old.ts` was deleted.\n\n`src/old.ts` moved to `src/lib/`.'],
     ['a word of the plan on the line above', 'You must never\nadd `src/gone.ts` by hand.'],
     ['examples and what is optional', 'A file, e.g. `src/foo.ts`.\n\nRead `src/x.ts` if it exists.'],
+    ['what must never be read', 'You must never read `src/gone.ts`.\n\nNever read `src/x.ts`.'],
   ])('says nothing of %s', (_name, text) => {
     expect(about(`${text}\n`, { 'dist/a.js': '' })).toEqual([]);
   });
@@ -61,6 +62,18 @@ describe('MEM-14, a path that no longer exists', () => {
     'Read `src/gone.ts`, do not guess.',
     'Never change a type before you read `src/gone.ts`.',
   ])('is only information in a sentence that may be about its absence: %s', (text) => {
+    expect(about(`${text}\n`)).toEqual([expect.stringMatching(/^MEM-14 info /)]);
+  });
+
+  it.each([
+    'Read `src/gone.ts`; it will explain the types.',
+    'Read `src/gone.ts` after you remove a file.',
+    'Avoid mistakes: read `src/gone.ts`.',
+    'After you delete a file, always read [the notes](src/gone.ts).',
+    'Copy `docs/adr/0000-template.md` for a decision.',
+    'Name migrations like `src/20240101_init.sql`.',
+    'Rename `src/old.ts` to `src/cli.ts`.',
+  ])('is only information in a sentence that asks for it, or names an example: %s', (text) => {
     expect(about(`${text}\n`)).toEqual([expect.stringMatching(/^MEM-14 info /)]);
   });
 
