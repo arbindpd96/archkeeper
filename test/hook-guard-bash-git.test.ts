@@ -213,6 +213,28 @@ describe('guard-bash hook answers', () => {
     expect(reason).toContain(`${BRAND.stateDir}/config.json`);
   });
 
+  it.each([
+    ['git checkout --ours src/a.ts', 'ask'],
+    ['git checkout --theirs src/a.ts', 'ask'],
+    ['git checkout --ours src', 'ask'],
+    ['git checkout --ours src/gone.ts', 'ask'],
+    ['git checkout --theirs src/gone.ts', 'ask'],
+    ['git checkout -2 src/gone.ts', 'ask'],
+    ['git checkout -3 src/gone.ts', 'ask'],
+    ['git checkout --ours -- src/a.ts', 'ask'],
+    ['git checkout --theirs -- src/a.ts', 'ask'],
+    ['git checkout --ours .', 'ask'],
+    ['git checkout main src/a.ts', 'ask'],
+    ['git checkout HEAD src/a.ts', 'ask'],
+    ['git checkout -- src/a.ts', 'ask'],
+    ['git checkout .', 'ask'],
+    ['git checkout src/a.ts', 'ask'],
+    ['git checkout src/gone.ts', 'allow'],
+    ['git checkout --track origin/feat', 'allow'],
+  ])('%s: %s', (command, decision) => {
+    expect(bashDecision(command)).toBe(decision);
+  });
+
   it("finds a file named by git checkout in the session's working folder", () => {
     const dir = project();
     writeFiles(dir, { 'sub/notes.md': 'x' });
