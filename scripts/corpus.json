@@ -5,7 +5,8 @@
     "files": 100000,
     "checkoutMb": 1500,
     "doctorSeconds": 60,
-    "slowSeconds": 10
+    "slowSeconds": 10,
+    "unchecked": 5
   },
   "repositories": [
     {

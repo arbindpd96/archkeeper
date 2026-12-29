@@ -4,126 +4,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
-import { addSubmodule, git, REPO_ROOT, runScript, tempDir, writeFiles, type RunResult } from './helpers.js';
-
-const LIMITS = {
-  fetchMb: 5,
-  fetchSeconds: 60,
-  files: 100,
-  checkoutMb: 5,
-  doctorSeconds: 60,
-  slowSeconds: 60,
-};
-
-// Stands in for the built CLI: it acts as the project's `mode` file says, and reports what it could see and do.
-const DOCTOR = `
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
-const project = process.argv[process.argv.indexOf('--cwd') + 1];
-const [mode, ...findings] = readFileSync(path.join(project, 'mode'), 'utf8').trim().split(' ');
-if (mode === 'hang') setInterval(() => {}, 1000);
-else if (mode === 'crash') throw new Error('text of the repository');
-else {
-  const attempt = (file) => {
-    try {
-      writeFileSync(file, '');
-      return 'written';
-    } catch (error) {
-      return error.code;
-    }
-  };
-  console.log(JSON.stringify({
-    command: 'doctor',
-    exitCode: mode === 'misreport' ? 1 : 0,
-    findings: findings.map((found) => {
-      const [id, severity] = found.split('=');
-      return { id, severity, file: 'CLAUDE.md', problem: 'text of the repository' };
-    }),
-    seen: {
-      variables: Object.keys(process.env),
-      home: process.env.HOME,
-      files: readdirSync(project, { recursive: true }).filter((file) => !file.startsWith('.git' + path.sep)),
-      filtered: readFileSync(path.join(project, 'mode'), 'utf8'),
-      write: attempt(path.join(project, 'planted')),
-      writeHome: attempt(path.join(process.env.HOME, 'planted')),
-    },
-  }));
-}
-`;
-
-interface Seen {
-  readonly variables: string[];
-  readonly home: string;
-  readonly files: string[];
-  readonly filtered: string;
-  readonly write: string;
-  readonly writeHome: string;
-}
-
-interface Entry {
-  readonly name: string;
-  readonly address: string;
-  readonly commit: string;
-  readonly licence: string;
-  readonly why: string;
-}
-
-const entry = (name: string, commit: string): Entry => ({
-  name,
-  address: `https://github.com/example/${name}`,
-  commit,
-  licence: 'MIT',
-  why: 'a stand-in',
-});
-
-/** A folder of stand-in repositories, which the script fetches from instead of from GitHub. */
-class Corpus {
-  readonly dir = tempDir();
-  readonly entries: Entry[] = [];
-
-  /** Adds a repository with these files as its only commit; `extend` may change it before the commit. */
-  add(name: string, files: Record<string, string>, extend?: (repo: string) => void): this {
-    const repo = path.join(this.dir, 'mirror', name);
-    writeFiles(repo, files);
-    git(repo, 'init', '-q', '-b', 'main');
-    extend?.(repo);
-    git(repo, 'add', '-A');
-    git(repo, 'commit', '-q', '-m', 'init');
-    this.entries.push(entry(name, git(repo, 'rev-parse', 'HEAD').trim()));
-    return this;
-  }
-
-  run({ limits = {}, args = [], env = {}, doctor = DOCTOR }: RunOptions = {}): RunResult {
-    writeFiles(this.dir, {
-      'doctor.mjs': doctor,
-      'list.json': JSON.stringify({ limits: { ...LIMITS, ...limits }, repositories: this.entries }),
-      'temp/.keep': '',
-    });
-    const at = (name: string): string => path.join(this.dir, name);
-    const places = ['--list', at('list.json'), '--mirror', at('mirror'), '--cli', at('doctor.mjs')];
-    const temp = { TMPDIR: at('temp'), TMP: at('temp'), TEMP: at('temp') };
-    return runScript('scripts/corpus.mjs', {
-      args: [...places, '--reports', at('reports'), ...args],
-      env: { GITHUB_STEP_SUMMARY: at('summary.md'), ...temp, ...env },
-      timeoutMs: 60_000,
-    });
-  }
-
-  read(file: string): string {
-    return readFileSync(path.join(this.dir, file), 'utf8');
-  }
-
-  seen(name: string): Seen {
-    return (JSON.parse(this.read(`reports/${name}.json`)) as { seen: Seen }).seen;
-  }
-}
-
-interface RunOptions {
-  readonly limits?: Partial<typeof LIMITS>;
-  readonly args?: string[];
-  readonly env?: NodeJS.ProcessEnv;
-  readonly doctor?: string;
-}
+import { Corpus, entry, type Entry } from './corpus-helpers.js';
+import { addSubmodule, git, REPO_ROOT, runScript, writeFiles } from './helpers.js';
 
 describe('the corpus run', () => {
   it('counts the findings of each check and of each repository, in the job summary too', () => {
@@ -171,7 +53,7 @@ describe('the corpus run', () => {
     expect(stdout).toContain('| MEM-13 | 0 | 0 | 1 | 1 |');
   });
 
-  it('passes when one repository cannot be fetched, and fails when none can', () => {
+  it('passes when one repository cannot be fetched, and fails when too many or all cannot', () => {
     const corpus = new Corpus().add('fine', { mode: 'ok' });
     corpus.entries.push(entry('gone', 'a'.repeat(40)));
     const some = corpus.run();
@@ -179,7 +61,11 @@ describe('the corpus run', () => {
     expect(some.stdout).toContain('| gone | not checked: git could not fetch the commit from the address |');
     const none = corpus.run({ args: ['--only', 'gone'] });
     expect(none.status).toBe(1);
-    expect(none.stderr).toContain('no repository could be checked');
+    expect(none.stderr).toContain('1 of 1 not checked');
+    corpus.entries.push(entry('gone-too', 'b'.repeat(40)));
+    const many = corpus.run();
+    expect(many.status).toBe(1);
+    expect(many.stderr).toContain('2 of 3 not checked');
   });
 
   it('goes on with the rest when the script itself fails on one', () => {
@@ -216,6 +102,23 @@ describe('the corpus run', () => {
     const corpus = new Corpus().add('fine', { mode: 'ok' }).add('broken', { mode: 'crash' });
     corpus.run();
     expect(readdirSync(path.join(corpus.dir, 'temp'))).toEqual(['.keep']);
+  });
+});
+
+describe('a corpus run that is stopped halfway', () => {
+  it('has the finished repositories in the job summary', () => {
+    const corpus = new Corpus().add('first', { mode: 'ok' }).add('second', { mode: 'ok' });
+    const summary = path.join(corpus.dir, 'summary.md');
+    const doctor = `
+import { existsSync, readFileSync } from 'node:fs';
+const summary = ${JSON.stringify(summary)};
+const soFar = existsSync(summary) ? readFileSync(summary, 'utf8') : '';
+console.log(JSON.stringify({ command: 'doctor', exitCode: 0, findings: [], soFar }));
+`;
+    corpus.run({ doctor });
+    const { soFar } = JSON.parse(corpus.read('reports/second.json')) as { soFar: string };
+    expect(soFar).toContain('| first | ok |');
+    expect(soFar).not.toContain('| second |');
   });
 });
 
@@ -261,11 +164,14 @@ describe('a hostile repository in the corpus', () => {
     expect(corpus.seen('nested').files.toSorted()).toEqual(['.git', '.gitmodules', 'mode', 'sub']);
   });
 
-  it('is left out when it is set up with the kit, whose hooks doctor would start', () => {
-    const corpus = new Corpus().add('set-up', { mode: 'ok', [`${BRAND.stateDir}/config.json`]: '{}' });
-    expect(corpus.run().stdout).toContain('| set-up | not checked: it is set up with the kit');
-    expect(existsSync(path.join(corpus.dir, 'reports', 'set-up.json'))).toBe(false);
-  });
+  it.each([`${BRAND.stateDir}/config.json`, `${BRAND.hookDir}/guard.mjs`])(
+    'is left out when it is set up with the kit: %s',
+    (file) => {
+      const corpus = new Corpus().add('set-up', { mode: 'ok', [file]: '{}' });
+      expect(corpus.run().stdout).toContain('| set-up | not checked: it is set up with the kit');
+      expect(existsSync(path.join(corpus.dir, 'reports', 'set-up.json'))).toBe(false);
+    },
+  );
 });
 
 describe('the corpus run with the real doctor', () => {

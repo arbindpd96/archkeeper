@@ -21,7 +21,15 @@ import { exitWith } from './lib.mjs';
 const USAGE =
   'Usage: node scripts/corpus.mjs [--only <name>]... [--reports <folder>] [--list <file>] [--mirror <folder>] [--cli <file>]';
 const ROOT = path.resolve(import.meta.dirname, '..');
-const LIMITS = ['fetchMb', 'fetchSeconds', 'files', 'checkoutMb', 'doctorSeconds', 'slowSeconds'];
+const LIMITS = [
+  'fetchMb',
+  'fetchSeconds',
+  'files',
+  'checkoutMb',
+  'doctorSeconds',
+  'slowSeconds',
+  'unchecked',
+];
 const PATTERNS = {
   name: /^[a-z\d][a-z\d-]*$/,
   address: /^https:\/\/github\.com\/[\w-]+\/[\w-][\w.-]*$/,
@@ -132,9 +140,11 @@ function judged(run, limits) {
   return { result: 'ok', detail: '', seconds, findings };
 }
 
-/** Whether a project has the kit's state, so that doctor would check an install and start more than git for it. */
+/** Whether a project has the kit's state or hooks, so that doctor would check an install, or refuse a broken one. */
 const isSetUp = (project) =>
-  lstatSync(path.join(project, BRAND.stateDir), { throwIfNoEntry: false }) !== undefined;
+  [BRAND.stateDir, BRAND.hookDir].some(
+    (folder) => lstatSync(path.join(project, folder), { throwIfNoEntry: false }) !== undefined,
+  );
 
 const unchecked = (detail) => ({ result: 'not checked', detail, findings: [] });
 
@@ -168,8 +178,21 @@ async function checkRepository(repository, setup) {
 const row = (cells) => `| ${cells.join(' | ')} |`;
 const countOf = (findings, severity) => findings.filter((found) => found.severity === severity).length;
 
-/** The summary: how each repository ended, then how often each check spoke and in how many of them. */
-function summary(outcomes) {
+const HEADER = [
+  '### doctor on public repositories',
+  '',
+  row(['Repository', 'Result', 'Seconds', 'Errors', 'Warnings', 'Notes']),
+  row(['---', '---', '---:', '---:', '---:', '---:']),
+];
+
+/** How one repository ended. */
+function outcomeRow({ name, result, detail, seconds, findings }) {
+  const counts = SEVERITIES.map((severity) => countOf(findings, severity));
+  return row([name, detail === '' ? result : `${result}: ${detail}`, seconds?.toFixed(1) ?? '', ...counts]);
+}
+
+/** How often each check spoke and in how many repositories. */
+function checkLines(outcomes) {
   const all = outcomes.flatMap(({ name, findings }) => findings.map((found) => ({ ...found, name })));
   const ids = [...new Set(all.map(({ id }) => id))].sort();
   const checks = ids.map((id) => {
@@ -177,16 +200,7 @@ function summary(outcomes) {
     const counts = SEVERITIES.map((severity) => countOf(found, severity));
     return row([id, ...counts, new Set(found.map(({ name }) => name)).size]);
   });
-  const repositories = outcomes.map(({ name, result, detail, seconds, findings }) => {
-    const counts = SEVERITIES.map((severity) => countOf(findings, severity));
-    return row([name, detail === '' ? result : `${result}: ${detail}`, seconds?.toFixed(1) ?? '', ...counts]);
-  });
   return [
-    '### doctor on public repositories',
-    '',
-    row(['Repository', 'Result', 'Seconds', 'Errors', 'Warnings', 'Notes']),
-    row(['---', '---', '---:', '---:', '---:', '---:']),
-    ...repositories,
     '',
     row(['Check', 'Errors', 'Warnings', 'Notes', 'Repositories']),
     row(['---', '---:', '---:', '---:', '---:']),
@@ -194,8 +208,14 @@ function summary(outcomes) {
     '',
     'To read the findings of one: `npm run build`, then ' +
       '`node scripts/corpus.mjs --only <name> --reports <folder>`. Never report them to the project.',
-    '',
-  ].join('\n');
+  ];
+}
+
+/** Prints lines, to the job's summary too, at once: a job that is stopped halfway keeps what it has found. */
+function print(lines) {
+  const text = `${lines.join('\n')}\n`;
+  process.stdout.write(text);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
 }
 
 const options = readOptions();
@@ -210,17 +230,21 @@ const home = path.join(work, '.home');
 mkdirSync(home);
 
 const outcomes = [];
+print(HEADER);
 for (const repository of repositories) {
   const outcome = await checkRepository(repository, { ...options, limits, cli, work, home });
   process.stderr.write(`corpus: ${outcome.name}: ${outcome.result}\n`);
+  print([outcomeRow(outcome)]);
   outcomes.push(outcome);
 }
-const text = summary(outcomes);
-process.stdout.write(text);
-if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+print(checkLines(outcomes));
 
 const failed = outcomes.filter(({ result }) => result === 'crash' || result === 'slow');
 if (failed.length > 0) exitWith(`corpus: doctor failed on ${failed.map(({ name }) => name).join(', ')}.`, 1);
-if (outcomes.every(({ result }) => result === 'not checked')) {
-  exitWith('corpus: no repository could be checked. Look at the network and the pinned commits.', 1);
+const left = outcomes.filter(({ result }) => result === 'not checked').length;
+if (left === outcomes.length || left > limits.unchecked) {
+  exitWith(
+    `corpus: ${left} of ${outcomes.length} not checked. Look at the network and the pinned commits.`,
+    1,
+  );
 }
