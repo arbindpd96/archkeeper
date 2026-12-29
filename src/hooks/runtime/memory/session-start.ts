@@ -2,7 +2,7 @@ import { BRAND } from '../../../core/brand.js';
 import { escapeUnprintable, escapeUnprintableKeepingLines } from '../../../core/text.js';
 import { additionalContext, type Answer, type HookInput, stringField, withNote } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
-import { booleanOption, configFile, configPreset, readModuleOptions } from '../options.js';
+import { configFile, configPreset, readModuleOptions } from '../options.js';
 import { readProjectFile, slashed } from '../project.js';
 import { prepareLocalState } from '../state.js';
 import { activeFeature, confirmFirst, type FeatureMemory, POINTER_FILE } from './active-feature.js';
@@ -101,20 +101,13 @@ function overviewSection(map: JudgedFile | undefined): string[] {
     : [`## Architecture overview (${ARCHITECTURE})\n${overview}`];
 }
 
-/** What a session's context is made from, besides the project's files. */
-interface Session {
-  readonly compact: boolean;
-  readonly preset: Preset;
-  readonly alerts: boolean;
-}
-
 // In priority order, so the cut at the cap drops the least important content first (ADR-0015). The stale alert comes
 // before the Next step it may question, and not after compaction, since the session has had it.
-function contextText(projectDir: string, { compact, preset, alerts }: Session): string {
+function contextText(projectDir: string, compact: boolean, preset: Preset): string {
   const found = activeFeature(projectDir);
   const memory = 'memory' in found ? found.memory : undefined;
   const map = architectureMap(projectDir, preset);
-  const stale = alerts && !compact ? staleLine(projectDir, map, memory) : undefined;
+  const stale = !compact && wantsAlerts(projectDir) ? staleLine(projectDir, map, memory) : undefined;
   const alert = stale === undefined ? [] : [stale];
   const snapshot = compact ? snapshotSection(readSnapshot(projectDir, Date.now())) : [];
   if (!('memory' in found)) return [askLine(found.inProgress), ...alert, ...snapshot].join('\n\n');
@@ -130,25 +123,20 @@ function presetOf(projectDir: string): Preset {
   return isPreset(preset) ? preset : FALLBACK_PRESET;
 }
 
-// On unless the config says false; a value that cannot be read gives no alert, and the reason why.
-function staleAlerts(projectDir: string): { readonly alerts: boolean; readonly problem?: string } {
+// On unless the config says false; update and doctor report a value of the wrong type.
+function wantsAlerts(projectDir: string): boolean {
   const read = readModuleOptions(projectDir, 'feature-memory');
-  const alerts = 'values' in read ? booleanOption(read.values, 'staleAlerts', true) : undefined;
-  if (alerts !== undefined) return { alerts };
-  const why = 'problem' in read ? read.problem : 'options.feature-memory.staleAlerts is not true or false';
-  return { alerts: false, problem: `no stale check, since in ${configFile()} ${why}` };
+  return !('values' in read) || read.values.staleAlerts !== false;
 }
 
 // The source field is unverified (reference §12): anything but `compact` starts a session as `startup` does.
-function answer(input: HookInput, { projectDir }: HookContext): Answer {
-  const preset = presetOf(projectDir);
+function answer(input: HookInput, context: HookContext): Answer {
+  const preset = presetOf(context.projectDir);
   const compact = stringField(input.payload, 'source') === 'compact';
-  const prepared = prepareLocalState(projectDir);
-  const { alerts, problem } = staleAlerts(projectDir);
-  const text = escapeUnprintableKeepingLines(contextText(projectDir, { compact, preset, alerts }));
+  const prepared = prepareLocalState(context.projectDir);
+  const text = escapeUnprintableKeepingLines(contextText(context.projectDir, compact, preset));
   const answered = additionalContext('SessionStart', text, SESSION_START_CAPS[preset]);
-  const problems = [...(prepared.written ? [] : [slashed(prepared.problem)]), ...(problem ? [problem] : [])];
-  return problems.length === 0 ? answered : withNote(answered, `session-start: ${problems.join('; ')}`);
+  return prepared.written ? answered : withNote(answered, `session-start: ${slashed(prepared.problem)}`);
 }
 
 const SAMPLE_MEMORY = [

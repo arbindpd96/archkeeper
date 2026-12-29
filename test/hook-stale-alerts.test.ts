@@ -158,15 +158,12 @@ describe('the stale line', () => {
     expect(start(dir)).not.toHaveProperty('note');
   });
 
-  it('is left out, with a note on stderr, when the option is not true or false', () => {
+  it('stays on for any other value of the option, which update and doctor report', () => {
     const dir = project();
     commitWithout(dir, 'src/auth/login.ts');
     const odd = { preset: 'full', options: { 'feature-memory': { staleAlerts: 'no' } } };
     writeFiles(dir, { [CONFIG]: JSON.stringify(odd) });
-    expect(alerts(dir)).toEqual([]);
-    expect(start(dir)).toMatchObject({
-      note: `session-start: no stale check, since in ${CONFIG} options.feature-memory.staleAlerts is not true or false`,
-    });
+    expect(alerts(dir)).toHaveLength(1);
   });
 });
 
