@@ -9,17 +9,20 @@ v0.2 milestone M2, the weekly corpus job (package DOC-4). Done means `doctor`'s 
 ## Decisions (never undo without asking)
 
 - 2026-12-29: `scripts/corpus.json` holds the list and the limits. Each entry has a name, a github.com address, a full commit, the licence and why it was chosen. A new pin is an edit there. Why: one file for the owner to approve.
-- 2026-12-29: git gets no config but the script's own, an empty template and a throwaway home. So no hook, filter program, credential helper or submodule can run, and no lazy fetch happens. Redirects are refused, so a renamed repository shows up as "not checked".
+- 2026-12-29: git gets no config but the script's own, an empty template and a throwaway home. So no hook, filter program, credential helper or submodule can run, and no lazy fetch happens. No password helper starts, not even the one the user's `SSH_ASKPASS` names. Redirects are refused.
+- 2026-12-29 (review): a renamed repository is accepted. Why: GitHub serves it under the old address without a redirect, as it does `react/react` for `facebook/react`, and the full commit pins the content.
 - 2026-12-29: the number and size of the files are read from the commit before any file is written.
 - 2026-12-29: `doctor` runs under Node.js's permission model with no write allowed, a throwaway home, and only PATH and the temp and system folders as environment. The model does not cover git, the one program an audit starts.
-- 2026-12-29: a repository that has the kit's state folder is left out. Why: `doctor` would check an install there and run its hooks' self-tests.
-- 2026-12-29: the run fails on a crash, on a slow run (over 10 s, stopped at 60 s), and when nothing could be checked. A finding never fails it, nor does a single repository that could not be fetched; the summary names it.
+- 2026-12-29: a repository that has the kit's state folder or hook folder is left out. Why: `doctor` would check an install there and run its hooks' self-tests, or refuse a broken one, which looked like a crash.
+- 2026-12-29: the run fails on a crash, on a slow run (over 10 s, stopped at 60 s), when more than 5 repositories were not checked (`limits.unchecked`), and when none was. A finding never fails it, nor do a few repositories that could not be fetched; the summary names them.
+- 2026-12-29 (review): each row is written when its repository is done, so a job that hits its 60 minutes keeps what it found.
 - 2026-12-29: the summary holds names from the list, results, times and counts per check ID. No text of a repository gets in; an ID that does not look like one counts as a crash. `--reports <folder>` writes the findings to files, for reading on one's own machine. Nothing is ever posted to a project.
 
 ## Done
 
 - [x] `scripts/corpus.mjs`, `scripts/corpus-fetch.mjs`, `scripts/corpus.json`, `.github/workflows/corpus.yml` and their tests.
-- [x] With the guards taken out at once in a copy, 7 of 27 tests failed, at least one for each guard.
+- [x] With the guards taken out at once in a copy, 7 of 27 tests failed. After the review: tests for both fetch time limits, the password helper and the redirect setting, each shown to fail without its guard.
+- Without a test of their own: `protocol.allow=never` and `GIT_NO_LAZY_FETCH`. They are a second line: the list allows only github.com over https, and a fetch without a filter has nothing to fetch later. The redirect test asks git for the setting; it does not follow a real redirect.
 - [x] Run on five on macOS: claude-code-action, pydantic-ai, biome, react and prometheus. No crash, no error, no warning, 8 notes, 0.2 to 1.4 s each.
 
 ## What the five showed
@@ -44,6 +47,7 @@ For the merge slot's last commit:
 
 ## Gotchas / don't try again
 
+- After a rename of the product, `isSetUp` must also look for the folders of the earlier names, as `doctor` will.
 - With all inherited git config dropped, a fetch behind a proxy that asks for a password failed ("Proxy CONNECT aborted"), as in Claude Code's sandbox. `http.proxyAuthMethod=basic` fixes it and changes nothing without such a proxy.
 - git has no size limit for a fetch, so the script watches the pack grow and stops git. It may overshoot by what arrives in 200 ms.
 
