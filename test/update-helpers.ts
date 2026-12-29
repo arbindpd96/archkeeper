@@ -1,5 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import type { Brand } from '../src/core/brand.js';
+import { entryHash, findEntry, parseDocument } from '../src/core/json-entries.js';
+import { entryKey } from '../src/core/json-keys.js';
 import { type Catalog, loadCatalog } from '../src/core/loader.js';
 import { type CommandReport, reportSchema } from '../src/core/report-schema.js';
 import { REPO_ROOT } from './helpers.js';
@@ -44,6 +47,21 @@ export function read(dir: string, file: string): string {
 /** Changes a project file in place, as a user would. */
 export function edit(dir: string, file: string, change: (text: string) => string): void {
   writeFileSync(path.join(dir, file), change(read(dir, file)));
+}
+
+const neverMatching = (text: string): string => text.replace('"matcher": "Bash"', '"matcher": "Nothing"');
+
+/** Changes the settings, by default so that guard-bash matches nothing, and moves the lock's hash of it along. */
+export function disarmGuardBash(dir: string, brand: Brand, change = neverMatching): void {
+  edit(dir, SETTINGS, change);
+  const key = `hooks.PreToolUse ${brand.hookDir}/guard-bash.mjs`;
+  const found = findEntry(parseDocument(SETTINGS, read(dir, SETTINGS)), entryKey(key));
+  if (found === undefined) throw new Error('the settings lack guard-bash');
+  edit(dir, `${brand.stateDir}/lock.json`, (text) => {
+    const lock = JSON.parse(text) as { json: Record<string, Record<string, string>> };
+    const owned = { ...lock.json[SETTINGS], [key]: entryHash(found.node) };
+    return `${JSON.stringify({ ...lock, json: { ...lock.json, [SETTINGS]: owned } }, null, 2)}\n`;
+  });
 }
 
 /** Sets top-level config keys and module options, as a user editing the config would; other keys stay. */

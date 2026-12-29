@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { skillProblems } from '../src/core/skill-rules.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { agentProblems, claudeMdProblems, settingsProblems, skillProblems } from './static-rules.js';
+import { agentProblems, claudeMdProblems, settingsProblems } from './static-rules.js';
 
 const SCHEMA = 'https://json.schemastore.org/claude-code-settings.json';
 const GUARD = `\${CLAUDE_PROJECT_DIR}/${TEST_BRAND.hookDir}/guard-bash.mjs`;

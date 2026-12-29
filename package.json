@@ -46,6 +46,7 @@
     "latency": "node scripts/hook-latency.mjs",
     "package": "node scripts/check-package.mjs",
     "test": "vitest run",
+    "e2e": "npm run build && vitest run --config vitest.e2e.config.ts",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
     "check:quick": "npm run typecheck && npm test",

@@ -33,4 +33,9 @@ export const COMMANDS: readonly CommandInfo[] = [
     summary: 'Remove what the kit added and you left unchanged, keeping a backup',
     demo: { tape: 'lifecycle', section: 'Update and uninstall' },
   },
+  {
+    name: 'doctor',
+    summary: 'Check the install and the memory files Claude Code loads, changing nothing',
+    internal: true,
+  },
 ];

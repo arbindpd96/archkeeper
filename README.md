@@ -147,25 +147,7 @@ The full preset can run your tests before Claude says a task is done. The check 
 
 <p align="center"><img src="docs/media/compose.gif" alt="archkeeper init --yes --with superpowers,speckit records the choice and prints the Superpowers and Spec Kit install commands, then the warning to commit first; nothing is installed" width="100%"></p>
 
-`init` offers [Superpowers](https://github.com/obra/superpowers), a Claude Code plugin of planning, TDD and code review skills, and [Spec Kit](https://github.com/github/spec-kit), for spec-driven development. After the preset it asks whether you want either or both, defaulting to no; `--with superpowers,speckit` answers in a scripted run. A yes is recorded in `.archkeeper/config.json`, and `init` prints the exact install commands, Spec Kit's pinned to the version we checked, with a warning to commit first, since `specify init` may replace files. Nothing is installed or downloaded, and none of archkeeper's skills shares a name with theirs.
-
-## Works with other coding agents
-
-<p align="center"><img src="docs/media/adapters.gif" alt="archkeeper init --yes --agents codex,cursor,copilot,gemini lists what each agent reads by its own documentation and says not to count on the guards there; then the GEMINI.md it wrote, which imports AGENTS.md" width="100%"></p>
-
-archkeeper is built for Claude Code, and Codex, Cursor, GitHub Copilot and Gemini CLI can share the same rules, feature memory and decisions, which are plain Markdown. `init` asks whether you use one of them and suggests those your project has files of; `--agents codex,cursor,copilot,gemini` answers in a scripted run. Gemini CLI gets a `GEMINI.md` that imports `AGENTS.md`; text you already have there stays. For Codex and Gemini CLI, `init` also writes each skill to `.agents/skills/`, the same file as in `.claude/skills/`; a skill of yours with the same name stays as it is. `update` and `uninstall` treat these files like every other kit file.
-
-| Agent          | Your rules in `AGENTS.md`                        | The kit's skills                                  | Guards and memory hooks                                      | Checked               |
-| -------------- | ------------------------------------------------ | ------------------------------------------------- | ------------------------------------------------------------ | --------------------- |
-| Claude Code    | Yes, through `CLAUDE.md`                         | Yes                                               | Yes                                                          | Tested                |
-| Codex          | Yes                                              | Yes, in `.agents/skills/`, with `--agents codex`  | No                                                           | Per its documentation |
-| Cursor         | Yes                                              | Yes                                               | Do not count on them: it says it loads them, nobody tried it | Per its documentation |
-| GitHub Copilot | Yes, in its cloud agent, its CLI and VS Code     | Yes                                               | Do not count on them: see the note below                     | Per its documentation |
-| Gemini CLI     | Yes, through `GEMINI.md`, with `--agents gemini` | Yes, in `.agents/skills/`, with `--agents gemini` | No                                                           | Per its documentation |
-
-"Per its documentation" means we read it in the tool's own documentation on 2026-12-28 and have not run it ourselves; the sources and what is still open are in [docs/research/other-agents.md](docs/research/other-agents.md). Without the hooks, an agent is only asked to be careful and to keep the memory up to date: nothing from archkeeper stops a dangerous command or reminds it, only the tool's own approvals do.
-
-Copilot's CLI and VS Code say they read `.claude/settings.json`, where the hooks are registered, and its cloud agent does not. The hooks are written for Claude Code, and by Copilot's documentation a hook that fails there denies the tool call, so they may block Copilot's commands and edits. Nobody has tried it yet.
+`init` offers [Superpowers](https://github.com/obra/superpowers), a Claude Code plugin of planning, TDD and code review skills, and [Spec Kit](https://github.com/github/spec-kit), for spec-driven development. Right after the preset it asks whether you want either or both, defaulting to no; `--with superpowers,speckit` answers in a scripted run. A yes is recorded in `.archkeeper/config.json`, and `init` prints the exact install commands, Spec Kit's pinned to the version we checked, with a warning to commit first, since `specify init` may replace files. Nothing is installed or downloaded, and none of archkeeper's skills shares a name with theirs.
 
 ## Update and uninstall
 
@@ -207,7 +189,7 @@ Run <code>npx archkeeper uninstall</code>. It removes everything it added that y
 <details>
 <summary><b>Does it work with Codex, Cursor, Gemini CLI or Copilot?</b></summary>
 <br>
-Yes, for the rules, the feature memory and the decisions, which they read from <code>AGENTS.md</code> and <code>docs/</code>; for Gemini CLI, run <code>npx archkeeper init --agents gemini</code>. The guards and the other hooks are for Claude Code. <a href="#works-with-other-coding-agents">What works where</a> has the details.
+Yes. They read the same rules from <code>AGENTS.md</code>. Claude Code also gets the hooks, skills and session memory.
 </details>
 
 <details>

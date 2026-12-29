@@ -100,19 +100,24 @@ describe('uninstall keeps the .gitignore block while a CLAUDE.local.md sits belo
     expect(stillIgnoring(BODY, present)).toBe(UNSEARCHED);
   });
 
-  it.runIf(process.platform !== 'win32' && process.getuid?.() !== 0)(
-    'keeps it while a folder the search cannot read may hold one',
-    async () => {
-      const dir = await committedInit();
-      const locked = path.join(dir, 'locked');
-      fs.mkdirSync(locked);
-      fs.chmodSync(locked, 0);
-      try {
-        const result = await runUninstall(dir, ['--yes']);
-        expect(result.stdout).toContain(`  kept      .gitignore base: ${UNSEARCHED}\n`);
-      } finally {
-        fs.chmodSync(locked, 0o700);
-      }
-    },
-  );
+  it.runIf(process.platform !== 'win32' && process.getuid?.() !== 0).each([
+    ['keeps it while a folder the search cannot read may hold one', {}, UNSEARCHED],
+    [
+      'names both a file it found and a name it could not search every folder for',
+      { '.claude/settings.local.json': '{}\n' },
+      'it ignores .claude/settings.local.json, and may ignore CLAUDE.local.md in a folder the kit could not search, which would show in git status without it; delete the block once you ignore them elsewhere',
+    ],
+  ] as [string, Record<string, string>, string][])('%s', async (_name, files, reason) => {
+    const dir = await committedInit();
+    const locked = path.join(dir, 'locked');
+    writeFiles(dir, files);
+    fs.mkdirSync(locked);
+    fs.chmodSync(locked, 0);
+    try {
+      const result = await runUninstall(dir, ['--yes']);
+      expect(result.stdout).toContain(`  kept      .gitignore base: ${reason}\n`);
+    } finally {
+      fs.chmodSync(locked, 0o700);
+    }
+  });
 });

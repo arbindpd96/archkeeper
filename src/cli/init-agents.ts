@@ -3,6 +3,7 @@ import { memoryImports } from '../core/memory-imports.js';
 import { quoted } from '../core/text.js';
 import type { ConfigAnswers, ExistingConfig } from './init-config.js';
 import { type InitRun, type Planned, textAt } from './init-run.js';
+import { readConfined } from './project-files.js';
 import type { Choice } from './prompts.js';
 import { projectView } from './project-view.js';
 
@@ -40,6 +41,7 @@ const GEMINI_FILE = 'GEMINI.md';
 const SKILLS = '.claude/skills/';
 const SHARED_SKILLS = '.agents/skills/';
 const NONE = 'none';
+const COPILOT_WARNING = "The hooks may block GitHub Copilot's commands and edits: this is not tested.";
 const UNREADABLE = new Set(['EACCES', 'EPERM']);
 const QUESTION = 'Do you use another coding agent here? (for several, pass --agents, such as codex,gemini)';
 
@@ -157,6 +159,15 @@ function importsAgents(text: string | undefined): boolean {
   return memoryImports(text ?? '').some((target) => target.replace(/^\.\//, '') === 'AGENTS.md');
 }
 
+// Why init wrote no GEMINI.md: the user deleted it, which only they can say, or one of the two files is no plain file.
+function geminiFix(run: InitRun, { plan }: Planned): string {
+  const isText = plan.writes.has('AGENTS.md') || textAt(run.rootReal, 'AGENTS.md') !== undefined;
+  const isGone = readConfined(run.rootReal, GEMINI_FILE, 'read for the report') === undefined;
+  return isText && isGone
+    ? `if you deleted the file, run ${run.brand.binName} update --restore ${GEMINI_FILE}`
+    : `make ${GEMINI_FILE} and AGENTS.md regular files in this project, then run init again`;
+}
+
 function geminiNote(run: InitRun, planned: Planned): string {
   const text = textAfter(run, planned, GEMINI_FILE);
   if (importsAgents(text)) {
@@ -165,7 +176,7 @@ function geminiNote(run: InitRun, planned: Planned): string {
     return `reads ${GEMINI_FILE}, which ${verb} AGENTS.md${skills === '' ? '' : `,${skills}`}`;
   }
   return text === undefined
-    ? `reads ${GEMINI_FILE}, which init did not write, so it does not see AGENTS.md; if you deleted the file, run ${run.brand.binName} update --restore ${GEMINI_FILE}`
+    ? `reads ${GEMINI_FILE}, which init did not write, so it does not see AGENTS.md; ${geminiFix(run, planned)}`
     : `reads ${GEMINI_FILE}, left as it is: check that it imports AGENTS.md`;
 }
 
@@ -197,14 +208,19 @@ function leftoverLines(run: InitRun, planned: Planned): string[] {
   return left.map((what) => `  ${what} until ${run.brand.binName} update takes out what you did not change.`);
 }
 
-/** init's "Other agents" lines: a note per agent the run names and where the guards stop, or none without agents. */
+/**
+ * init's "Other agents" lines: a note per agent the run names, where the guards stop and that the hooks may block
+ * Copilot, or none without agents.
+ */
 export function agentLines(run: InitRun, planned: Planned): string[] {
   const notes = agentNotes(run, planned);
   if (notes.length === 0) return [];
+  const namesCopilot = notes.some(({ agent }) => agent === 'copilot');
   return [
     'Other agents, by their own documentation:',
     ...notes.map(({ agent, note }) => `  ${NAMES[agent].padEnd(NAME_WIDTH)}  ${note}`),
     ...leftoverLines(run, planned),
     '  The guards and memory hooks are built for Claude Code: do not count on them in another agent.',
+    ...(namesCopilot ? [`  ${COPILOT_WARNING}`] : []),
   ];
 }

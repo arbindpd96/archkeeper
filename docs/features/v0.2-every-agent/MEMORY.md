@@ -24,13 +24,14 @@ v0.2 M7: the kit's rules, feature memory and skills are useful in Codex, Cursor,
 - 2026-12-28 (PR 2): The option is `sharedSkills`, one in each module with skills, all set together when Codex or Gemini CLI is named. Why: a `when` compares only its own module's options with fixed values, so "Codex or Gemini CLI" must be decided by init.
 - 2026-12-28 (PR 2): Each copy is a second target of the same template, with Claude Code's own keys and `$ARGUMENTS` left in. Why: the task asks for byte-identical files; whether the tools accept them is a live check.
 - 2026-12-28 (PR 2): Init and update forget the lock entry of a file they no longer write when a link makes it the same file as one they do write (`withoutLinkedCopies`). Why: with `.agents/skills` linked to `.claude/skills`, removing the copies deleted Claude Code's skills; keeping the entry instead left it an old base, and uninstall then misjudged the file.
+- 2026-12-29 (second look): When Copilot is named, init and the changeset say that the hooks may block its commands and edits, not tested. Why: "do not count on them" reads as "no protection", not as "may stop your work". The line comes after the guards line, which `adapters.tape` waits for.
 
 ## Done
 
 - [x] Research note with sources, open points and live checks
 - [x] AGENTS.md blocks that hold for any agent, with the test
 - [x] GEMINI.md, `init --agents`, the question, detection and report
-- [x] README section, `adapters.tape`, architecture map, changeset
+- [x] `adapters.tape`, architecture map, changeset; the README text is below, since PR #130 rewrites the README
 - [x] Second PR: skills in `.agents/skills/`, with `test/agent-skills.test.ts`
 
 ## Next step
@@ -42,6 +43,30 @@ After 0.1.0 is tagged, the maintainer runs the live checks in `docs/research/oth
 - With `geminiCli` off, `update` empties a GEMINI.md that held only the kit's block but leaves the empty file, as it does for every blocks file; `uninstall` with the block in place deletes it.
 - After uninstall, a user's link from `.agents/skills` to the removed `.claude/skills` dangles, and the next `init --agents codex` stops and names it. A regular file where a kit folder must go is found only while writing, then rolled back, as for every kit folder.
 - Codex CLI from 0.176.0 lists skills to the model by name only, so a skill's description no longer helps Codex pick it.
+
+## Shared-file edits
+
+For `README.md`, once PR #130 is on main. A section "Works with other coding agents" after "Works with Superpowers and Spec Kit", with `docs/media/adapters.gif` (alt text: "archkeeper init --yes --agents codex,cursor,copilot,gemini lists what each agent reads by its own documentation and says not to count on the guards there; then the GEMINI.md it wrote, which imports AGENTS.md"):
+
+> archkeeper is built for Claude Code, and Codex, Cursor, GitHub Copilot and Gemini CLI can share the same rules, feature memory and decisions, which are plain Markdown. `init` asks whether you use one of them and suggests those your project has files of; `--agents codex,cursor,copilot,gemini` answers in a scripted run. Gemini CLI gets a `GEMINI.md` that imports `AGENTS.md`; text you already have there stays. For Codex and Gemini CLI, `init` also writes each skill to `.agents/skills/`, the same file as in `.claude/skills/`; a skill of yours with the same name stays as it is. `update` and `uninstall` treat these files like every other kit file.
+>
+> | Agent          | Your rules in `AGENTS.md`                        | The kit's skills                                  | Guards and memory hooks                                      | Checked               |
+> | -------------- | ------------------------------------------------ | ------------------------------------------------- | ------------------------------------------------------------ | --------------------- |
+> | Claude Code    | Yes, through `CLAUDE.md`                         | Yes                                               | Yes                                                          | Tested                |
+> | Codex          | Yes                                              | Yes, in `.agents/skills/`, with `--agents codex`  | No                                                           | Per its documentation |
+> | Cursor         | Yes                                              | Yes                                               | Do not count on them: it says it loads them, nobody tried it | Per its documentation |
+> | GitHub Copilot | Yes, in its cloud agent, its CLI and VS Code     | Yes                                               | Do not count on them: see the note below                     | Per its documentation |
+> | Gemini CLI     | Yes, through `GEMINI.md`, with `--agents gemini` | Yes, in `.agents/skills/`, with `--agents gemini` | No                                                           | Per its documentation |
+>
+> "Per its documentation" means we read it in the tool's own documentation on 2026-12-28 and have not run it ourselves; the sources and what is still open are in [docs/research/other-agents.md](docs/research/other-agents.md). Without the hooks, an agent is only asked to be careful and to keep the memory up to date: nothing from archkeeper stops a dangerous command or reminds it, only the tool's own approvals do.
+>
+> Copilot's CLI and VS Code say they read `.claude/settings.json`, where the hooks are registered, and its cloud agent does not. The hooks are written for Claude Code, and by Copilot's documentation a hook that fails there denies the tool call, so they may block Copilot's commands and edits. Nobody has tried it yet.
+
+The FAQ answer to "Does it work with Codex, Cursor, Gemini CLI or Copilot?":
+
+> Yes, per their own documentation, for the rules, the feature memory and the decisions, which they read from `AGENTS.md` and `docs/`; we have not tested it in those tools. For Gemini CLI, run `npx archkeeper init --agents gemini`. The guards and the other hooks are for Claude Code, and may block Copilot's commands and edits. What works where has the details (a link to the section).
+
+In "Works with Superpowers and Spec Kit", "Right after the preset it asks" becomes "After the preset it asks", since the agents question comes between.
 
 ## Open questions
 
