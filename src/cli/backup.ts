@@ -1,9 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { readdirSync, readlinkSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import type { Brand } from '../core/brand.js';
 import { ApplyError, PathSafetyError } from '../core/errors.js';
 import { exactHash } from '../core/hash.js';
+import { MEMORY_FILE_BYTES } from '../core/memory-imports.js';
 import { foldedPath } from '../core/paths.js';
 import type { PathState } from '../core/plan-types.js';
 import { compareText, quoted, toLf } from '../core/text.js';
@@ -35,6 +37,8 @@ export interface Backup {
 export const PRIVATE_FILE = 0o600;
 const PRIVATE_FOLDER = 0o700;
 const STATE_SOURCE = 'the kit state folder';
+// Gzip adds a few bytes per block to data it cannot shrink.
+const GZIP_SLACK_BYTES = 65_536;
 
 /** The project folder that holds every backup run. */
 export function backupsFolder(brand: Brand): string {
@@ -128,7 +132,8 @@ export function ensureLocalFolder(rootReal: string, brand: Brand): void {
   }
 }
 
-function runId(): string {
+/** A new run ID, `<yyyymmdd>T<hhmmssmmm>Z-<8 hex>` in UTC, so IDs sort by age. */
+export function runId(): string {
   const stamp = new Date().toISOString().replace(/[-:.]/g, '');
   return `${stamp}-${randomBytes(4).toString('hex')}`;
 }
@@ -210,4 +215,35 @@ export function restore({ absolute, saved }: SavedPath): void {
   const current = lstatOrUndefined(absolute);
   if (current !== undefined && !current.isDirectory()) unlinkSync(absolute);
   if (saved.type === 'symlink') symlinkSync(saved.target, absolute);
+}
+
+function badBackup(relative: string, why: string): ApplyError {
+  return new ApplyError({
+    file: quoted(relative),
+    location: '',
+    problem: `cannot be restored from: ${why}`,
+    hint: 'restore the file from git or a backup of your own instead',
+  });
+}
+
+function unzippedBlob(absolute: string, relative: string): Buffer {
+  try {
+    const gzip = readFileBytes(absolute, MEMORY_FILE_BYTES + GZIP_SLACK_BYTES);
+    if (gzip !== undefined) return gunzipSync(gzip, { maxOutputLength: MEMORY_FILE_BYTES });
+  } catch (error) {
+    throw badBackup(relative, (error as NodeJS.ErrnoException).code ?? String(error));
+  }
+  throw badBackup(relative, 'it is not a regular file of at most 4 MiB');
+}
+
+/**
+ * The exact bytes of one blob in the backup folder `backup`. A repository can bring a backup folder, so output is
+ * capped at doctor's limit for a memory file, and a blob that is missing, not gzip, larger or not the bytes
+ * its name is the sha256 of throws ApplyError.
+ */
+export function readBackupBlob(rootReal: string, backup: string, blob: string): Buffer {
+  const relative = `${backup}/${blob}`;
+  const bytes = unzippedBlob(confinedPath(rootReal, relative, 'the kit backup folder'), relative);
+  if (exactHash(bytes) !== blob) throw badBackup(relative, 'it does not hash to its name');
+  return bytes;
 }
