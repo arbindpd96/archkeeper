@@ -415,23 +415,24 @@ With the option `sharedSkills` on, `feature-memory`, `knowledge` and `architectu
 | `test/e2e/network-stub.mjs`                              | Loaded into every Node.js the e2e starts: refuses and logs network calls, and logs each program started                                                                                                        |
 | `test/static-rules.ts`                                   | The static rules of generated output (ADR-0015, roadmap): settings keys and exec-form hooks, CLAUDE.md, agent frontmatter; skills by `src/core/skill-rules.ts`                                                 |
 | `test/fixtures/detect/<case>/`                           | 17 detection fixtures: `project/` (absent for an empty project) and the `expected.json` profile                                                                                                                |
+| `test/packs.test.ts`                                     | The standards packs: which projects get their rule files, the size and frontmatter of each rule, and what update, uninstall and `doctor` do with them                                                          |
 | `test/framework-packs.test.ts`                           | Which projects get a framework pack, hostile twins included, and the pack that `docs/packs.md` builds, taken from the guide's own blocks                                                                       |
 | `test/secret-samples.ts`                                 | Likely secrets by kind, built at run time, shared by the core secret scan and guard-secrets tests                                                                                                              |
 | `test/fixtures/render/`                                  | Three fixture modules for the renderer's snapshot, property and brand tests; hook bundles live in `hook-bundles/`                                                                                              |
 
 ## This repo's Claude Code setup
 
-| File                                         | Role                                                                                                                               |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `AGENTS.md`                                  | Shared rules for every AI tool                                                                                                     |
-| `CLAUDE.md`                                  | Imports `AGENTS.md`, adds Claude-specific notes                                                                                    |
-| `.claude/settings.json`                      | Permissions, attribution off, hook registration (exec form)                                                                        |
-| `.archkeeper/config.json`                    | The kit options of this repo: the full preset, the comment check after each edit, `check:quick` before Claude stops                |
-| `.archkeeper/lock.json`, `.archkeeper/base/` | What the kit wrote, for the next `update` (ADR-0014); the hooks keep their state in the git-ignored `.archkeeper/local/`           |
-| `.claude/hooks/archkeeper/*.mjs`             | The kit's seven hooks, generated from `src/hooks/`; `npm run dogfood` refreshes them and CI's `dogfood` job fails when they differ |
-| `.claude/rules/*.md`                         | Path-scoped rules: TypeScript, generated files, hooks, tests                                                                       |
-| `.claude/skills/*`                           | `/new-feature`, `/handoff`, `/update-map`, `/resolve`, `/adr` and `/why` from the kit; `/demo-gif` is this repo's own              |
-| `.claude/agents/*`                           | `reviewer`, `security-reviewer`                                                                                                    |
+| File                                         | Role                                                                                                                              |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `AGENTS.md`                                  | Shared rules for every AI tool                                                                                                    |
+| `CLAUDE.md`                                  | Imports `AGENTS.md`, adds Claude-specific notes                                                                                   |
+| `.claude/settings.json`                      | Permissions, attribution off, hook registration (exec form)                                                                       |
+| `.archkeeper/config.json`                    | The kit options of this repo: the full preset, the comment check after each edit, `check:quick` before Claude stops               |
+| `.archkeeper/lock.json`, `.archkeeper/base/` | What the kit wrote, for the next `update` (ADR-0014); the hooks keep their state in the git-ignored `.archkeeper/local/`          |
+| `.claude/hooks/archkeeper/*.mjs`             | The kit's nine hooks, generated from `src/hooks/`; `npm run dogfood` refreshes them and CI's `dogfood` job fails when they differ |
+| `.claude/rules/*.md`                         | Path-scoped rules: TypeScript, generated files, hooks, tests                                                                      |
+| `.claude/skills/*`                           | `/new-feature`, `/handoff`, `/update-map`, `/resolve`, `/adr` and `/why` from the kit; `/demo-gif` is this repo's own             |
+| `.claude/agents/*`                           | `reviewer`, `security-reviewer`                                                                                                   |
 
 ## Build
 

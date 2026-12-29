@@ -391,6 +391,8 @@ M9 adds three more things:
 
 ### Milestones
 
+A tick means that the feature is built. The GIFs that are still missing are listed below this phase's table of demos.
+
 **M1: 3-way updates and upgrade safety.**
 
 - [x] feat(core): node-diff3 3-way merge for owned Markdown and managed blocks
@@ -420,7 +422,7 @@ M9 adds three more things:
 - [ ] feat(cli): apply step for an approved guided fix, separate from `doctor`, which stays read-only
 - [x] feat(cli): `doctor --badge` (prints static shields markdown, writes no file, no network)
 - [x] ci: a weekly corpus job over about 25 pinned public repos (the owner still has to approve the list)
-- [ ] feat(hooks): stale-file alerts for the map and feature memories
+- [x] feat(hooks): stale-file alerts for the map and feature memories
 
 **M3: Standards packs for TS/JS and Python.**
 
@@ -433,10 +435,10 @@ M9 adds three more things:
 
 - [x] feat(hooks): full test guard Stop hook (stack-derived default, diff fingerprint, block cap)
 - [x] feat(hooks): advisory duplicate checker PostToolUse hook (zero-dep index that skips `.archkeeper/`, never blocks); it finds 20 of 34 held-out duplicates (59%), short of the 80% below, which the owner still has to accept
-- [ ] feat(modules): proof module, in every preset: an AGENTS.md block that every agent reads
+- [x] feat(modules): proof module, in every preset: an AGENTS.md block that every agent reads
   - Before it calls a task done, the agent ends with three short parts: what changed, what it ran and what it saw, and one thing the person can check.
   - It writes "not run" where it ran nothing, and never says that something works unless it ran it in that session.
-- [ ] feat(hooks): proof Stop hook for Claude Code
+- [x] feat(hooks): proof Stop hook for Claude Code
   - It asks for the report once per change set, when code changed and Claude's last message has none.
   - It returns at once while `stop_hook_active` is set, lets Claude stop whenever it cannot tell, and never judges whether the report is true.
 
@@ -447,7 +449,8 @@ M9 adds three more things:
   - Not by judging a command from its text: that attempt was closed unmerged ([mistakes](mistakes.md)).
   - A different way, such as Claude Code's own allow rules for named read-only commands, with a security review first.
 - [x] feat(cli): `modules enable|disable <id>`
-- [ ] feat(cli): consented Superpowers install via `claude plugin install superpowers@claude-plugins-official --scope project`, with doctor overlap checks (ADR-0008)
+- [x] feat(cli): consented Superpowers install via `claude plugin install superpowers@claude-plugins-official --scope project` (ADR-0008)
+- [ ] feat(cli): doctor overlap checks with Superpowers and Spec Kit (ADR-0008): INS-15, which comes with the Spec Kit install of v0.3 (#175)
 
 **M6: Benchmark harness.**
 
@@ -457,19 +460,19 @@ M9 adds three more things:
 
 **M7: Every coding agent** (moved from v0.8 M4 on 2026-12-28).
 
-- [ ] docs(research): what Codex, Cursor, Copilot and Gemini CLI read, from each tool's own documentation with the date checked: AGENTS.md, the folders they load a SKILL.md from, hooks and permission rules
-- [ ] feat(modules): AGENTS.md blocks that hold for every agent, and a Gemini CLI pointer file
+- [x] docs(research): what Codex, Cursor, Copilot and Gemini CLI read, from each tool's own documentation with the date checked: AGENTS.md, the folders they load a SKILL.md from, hooks and permission rules
+- [x] feat(modules): AGENTS.md blocks that hold for every agent, and a Gemini CLI pointer file
   - Codex, Cursor and Copilot read AGENTS.md as it is. Gemini CLI reads `GEMINI.md` unless its settings name another file, so the kit writes a `GEMINI.md` block that imports AGENTS.md.
   - The blocks say in plain words what a Claude Code hook or slash command does, such as reading the active feature's memory when a session starts.
-- [ ] feat(modules): the kit's skills also in `.agents/skills/`, where Codex and Gemini CLI look for them
-  - One template per skill, never a second copy in the package. It ships only once a live check shows both tools load the files unchanged.
-- [ ] feat(cli): `init --agents <list>` and its question, with detection of the agents a project already uses
+- [x] feat(modules): the kit's skills also in `.agents/skills/`, where Codex and Gemini CLI look for them
+  - One template per skill, never a second copy in the package. It ships only once a live check shows both tools load the files unchanged. That check is still open.
+- [x] feat(cli): `init --agents <list>` and its question, with detection of the agents a project already uses
 - Hooks stay with Claude Code in v0.2: the guards, the memory hooks and format-on-edit. Hooks for other agents wait for v0.8 M4.
 
 **M8: Beginner start.**
 
-- [ ] feat(cli): `init --guided`: at most three plain questions, none with a kit term, that choose the preset and the agents
-- [ ] feat(modules): a guided first task
+- [x] feat(cli): `init --guided`: at most three plain questions, none with a kit term, that choose the preset and the agents
+- [x] feat(modules): a guided first task
   - It is a first feature memory whose next step walks the person through one small change, its proof report and `/handoff`.
   - The session-start hook already puts that next step in front of Claude, so no new hook, skill or always-on text is needed.
 - v1.0 M3's generated onboarding guide, for a teammate who joins a project, reuses this first task.
@@ -533,6 +536,11 @@ M9 adds three more things:
 | Works with Superpowers (refreshed: consented install) | `compose.gif`      | live | M5        |
 | Works with other coding agents                        | `adapters.gif`     | CI   | M7        |
 | Guided start (refreshed Quick start)                  | `guided.gif`       | CI   | M8        |
+
+State on 2026-12-29:
+
+- **Built, but not recorded yet:** `update-merge.gif`, `resolve.gif`, `stale.gif`, `standards.gif`, `lint-configs.gif`, `test-guard.gif`, `duplicates.gif`, `proof.gif`, `modules.gif` and `guided.gif`, and `doctor-audit.gif` for the audit.
+- **To record again, since the tape or the output has changed:** `lifecycle.gif`, together with its text in the README, `doctor.gif` and `compose.gif`.
 
 ### Risks and mitigations
 
