@@ -1,11 +1,11 @@
 import { UsageError } from '../core/errors.js';
-import type { Draft, StoredDraft } from '../core/fix-plan.js';
+import { applied, type Draft, draftProblem, type StoredDraft } from '../core/fix-plan.js';
 import { exactHash } from '../core/hash.js';
 import { quoted } from '../core/text.js';
 import { assertRealStateFolders, ensureLocalFolder } from './backup.js';
 import type { Session } from './context.js';
 import { modeFor } from './doctor.js';
-import { fixAudit, type GoodDraft, judgedDraft } from './fix-audit.js';
+import { type FixAudit, fixAudit, type GoodDraft, judgedDraft } from './fix-audit.js';
 import { assertProposal, proposedDrafts, removeProposal, storeDrafts } from './fix-store.js';
 import { reporterFor } from './init-report.js';
 import { projectRoot } from './project-root.js';
@@ -24,6 +24,23 @@ export function refuseGlobalAnswers(session: Session, command: string): void {
 interface Judged {
   readonly draft: Draft;
   readonly verdict: GoodDraft | { readonly problem: string };
+}
+
+// Two drafts of one file that pass alone may make a secret, a marker or an import together, so each has to pass again on
+// the text that the good ones before it leave.
+function judgedInTurn(audit: FixAudit, drafts: readonly Draft[]): Judged[] {
+  const texts = new Map<string, string>();
+  return drafts.map((draft) => {
+    const verdict = judgedDraft(audit, draft);
+    if ('problem' in verdict) return { draft, verdict };
+    const text = texts.get(draft.file) ?? verdict.text;
+    const problem = draftProblem(audit.project, draft, text);
+    if (problem !== undefined) {
+      return { draft, verdict: { problem: `after the drafts above, the draft ${problem}` } };
+    }
+    texts.set(draft.file, applied(text, draft) ?? text);
+    return { draft, verdict };
+  });
 }
 
 function storable({ draft, verdict }: Judged): Omit<StoredDraft, 'draftVersion'>[] {
@@ -64,7 +81,7 @@ export function runFixPropose(session: Session): number {
   const mode = modeFor(session, rootReal, COMMAND);
   const drafts = proposedDrafts(rootReal, brand);
   const audit = fixAudit(session, rootReal, mode);
-  const judged = drafts.map((draft): Judged => ({ draft, verdict: judgedDraft(audit, draft) }));
+  const judged = judgedInTurn(audit, drafts);
   const good = judged.flatMap(storable);
   if (good.length > 0) storeDrafts(rootReal, brand, good);
   removeProposal(rootReal, brand);
