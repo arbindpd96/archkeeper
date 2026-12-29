@@ -13,12 +13,14 @@ const URL_START = /^[a-z][a-z0-9+.-]*:[/\\]*/i;
 const HOST = /^(?:\[[^\]]*\]|[^:\\]*)(?::\d+)?/;
 /** What a shell reads as the start of another command, or as a file to read or write. */
 const STARTS_COMMAND = /[;|&`<>]|\$[({]/;
+/** The dots between the names of a host, those that programs read as one included. */
+const DOT = /[.\u3002\uff0e\uff61]/;
 const PLAIN_PATH = /^[A-Za-z0-9._/-]+$/;
 
 interface Part {
   readonly text: string;
-  /** A person judges a host by its letters, and other scripts have letters that look the same. */
-  readonly host?: true;
+  /** For a host or what may be one: a person judges it by its letters, and other scripts have some that look the same. */
+  readonly ascii?: boolean;
 }
 
 interface Masked {
@@ -32,9 +34,9 @@ function units(character: string): string {
 }
 
 // A mark at the start of a text would be drawn onto the quote before it.
-function escaped(character: string, first: boolean, host: boolean): string {
+function escaped(character: string, first: boolean, ascii: boolean): string {
   const unseen = character !== ' ' && /[\p{Z}\p{Cf}\p{DI}\u2800]/u.test(character);
-  if (unseen || (host && character > '~') || (first && /\p{M}/u.test(character))) return units(character);
+  if (unseen || (ascii && character > '~') || (first && /\p{M}/u.test(character))) return units(character);
   return quoted(character).slice(1, -1);
 }
 
@@ -50,7 +52,7 @@ function finished({ parts, left }: Masked, length: number, max: number): ShownTe
   let used = 0;
   for (const part of parts) {
     for (const character of part.text) {
-      const next = escaped(character, used === 0, part.host === true);
+      const next = escaped(character, used === 0, part.ascii === true);
       if (shown.length + next.length > max) return { text: shown, cut: left + text.length - used };
       shown += next;
       used += character.length;
@@ -70,7 +72,13 @@ function maskedAddress(address: string): Masked {
   const host = hostOf(address);
   const left = address.length - host.length;
   const end = left === 0 ? '' : `${host === '' ? '' : '/'}…`;
-  return { parts: [{ text: host, host: true }, { text: end }], left };
+  return { parts: [{ text: host, ascii: true }, { text: end }], left };
+}
+
+// A word with a dot may be a host without a scheme, which programs such as `curl` take too.
+function wordsOf(text: string): Part[] {
+  if (!DOT.test(text)) return [{ text }];
+  return text.split(/([ \t\r\n]+)/).map((word) => ({ text: word, ascii: DOT.test(word) }));
 }
 
 function withoutAddresses(text: string): Masked & { readonly hidesCommand: boolean } {
@@ -81,12 +89,13 @@ function withoutAddresses(text: string): Masked & { readonly hidesCommand: boole
   for (const match of text.matchAll(URL_IN_TEXT)) {
     const [whole, start = '', address = ''] = match;
     const one = maskedAddress(address);
-    parts.push({ text: text.slice(from, match.index) + start }, ...one.parts);
+    for (const word of wordsOf(text.slice(from, match.index))) parts.push(word);
+    parts.push({ text: start }, ...one.parts);
     left += one.left;
     hidesCommand ||= one.left > 0 && STARTS_COMMAND.test(address);
     from = match.index + whole.length;
   }
-  return { parts: [...parts, { text: text.slice(from) }], left, hidesCommand };
+  return { parts: parts.concat(wordsOf(text.slice(from))), left, hidesCommand };
 }
 
 /**

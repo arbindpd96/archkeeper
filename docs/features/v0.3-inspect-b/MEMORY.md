@@ -17,6 +17,8 @@ Slice B of `inspect` (v0.3 M5, INS-2, ADR-0020): text of a hostile folder is sho
 - 2026-12-29: After the review, the files of the root are listed first, then those of each folder by its depth, and `leftOut` counts per file what is not listed. Why: the root's own files matter most.
 - 2026-12-29: After the review, a host is shown in ASCII alone, a path is in quotes unless it is plain ASCII, and `hidesCommand` says that the part left out of a URL may hold another command. Why: a person judges by these three, so each has one clear form.
 - 2026-12-29: Frontmatter that is not read says that nothing in it was read, and names the known keys it saw. `Unread` carries no body. Why: slice D searches the whole file for commands anyway, so a body would be a second way to the same text.
+- 2026-12-29: After the recheck, the folders of the other agents count for the depth as `.claude/` does, by their whole name, and `filesNotNamed` counts the files that `leftOut` has no room for. Why: the root's files come first, whichever agent they are for.
+- 2026-12-29: After the recheck, a word of a text that holds a dot is shown in ASCII alone. Why: programs take a host without a scheme. A path is not: it is no host.
 
 ## Done
 
@@ -25,7 +27,7 @@ Slice B of `inspect` (v0.3 M5, INS-2, ADR-0020): text of a hostile folder is sho
 
 ## Next step
 
-A short recheck of the review fixes. Slice E prints a finding's text with `inQuotes`, passes `hidesCommand` on, and prints `leftOut`.
+A short recheck of the review fixes. Slice E prints a finding's text with `inQuotes`, passes `hidesCommand` on, and prints `leftOut` and `filesNotNamed`.
 
 ## Shared-file edits
 
