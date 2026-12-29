@@ -58,6 +58,7 @@ describe('build-schemas', () => {
 
 describe('the command report schema (#40, #41, #42)', () => {
   const update = {
+    reportVersion: 1,
     command: 'update',
     root: '/work/app',
     dryRun: false,
@@ -90,6 +91,7 @@ describe('the command report schema (#40, #41, #42)', () => {
     exitCode: 2,
   };
   const uninstall = {
+    reportVersion: 1,
     command: 'uninstall',
     root: '/work/app',
     dryRun: true,
@@ -111,6 +113,7 @@ describe('the command report schema (#40, #41, #42)', () => {
     local: false,
   };
   const doctor = {
+    reportVersion: 1,
     command: 'doctor',
     root: '/work/app',
     strict: false,
@@ -129,6 +132,14 @@ describe('the command report schema (#40, #41, #42)', () => {
     expect(z.safeParse(reportSchema, update).success).toBe(true);
     expect(z.safeParse(reportSchema, uninstall).success).toBe(true);
   });
+
+  it.each([update, uninstall, doctor])(
+    'refuses a $command report without its version or of another',
+    (report) => {
+      expect(z.safeParse(reportSchema, { ...report, reportVersion: undefined }).success).toBe(false);
+      expect(z.safeParse(reportSchema, { ...report, reportVersion: 2 }).success).toBe(false);
+    },
+  );
 
   it.each([
     ['another command', { ...uninstall, command: 'remove' }],

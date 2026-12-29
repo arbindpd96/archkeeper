@@ -138,6 +138,7 @@ export function printUpdateJson(
 ): void {
   if (!run.json) return;
   const report: CommandReport = {
+    reportVersion: 1,
     command: 'update',
     root: run.root,
     dryRun: run.flags.dryRun === true,

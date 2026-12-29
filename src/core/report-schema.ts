@@ -4,6 +4,11 @@ import { PLAN_GROUPS } from './plan-summary.js';
 import { OP_KINDS } from './plan-types.js';
 import { described, STACKS } from './schema-parts.js';
 
+const reportVersion = described(
+  z.literal(1),
+  'The format of this report. It goes up when a field is added, removed or changes its meaning.',
+);
+
 const op = z.strictObject({
   kind: z.enum(OP_KINDS),
   path: z.string(),
@@ -33,6 +38,7 @@ const exitCode = described(
 );
 
 const update = z.strictObject({
+  reportVersion,
   command: z.literal('update'),
   root: z.string(),
   dryRun: z.boolean(),
@@ -62,6 +68,7 @@ const update = z.strictObject({
 });
 
 const uninstall = z.strictObject({
+  reportVersion,
   command: z.literal('uninstall'),
   root: z.string(),
   dryRun: z.boolean(),
@@ -93,6 +100,7 @@ const finding = z.strictObject({
 });
 
 const doctor = z.strictObject({
+  reportVersion,
   command: z.literal('doctor'),
   root: z.string(),
   strict: z.boolean(),
