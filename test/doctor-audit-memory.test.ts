@@ -38,6 +38,8 @@ describe('MEM-20, an import of a folder or a binary file', () => {
 
   it('leaves an import that is read as another path to MEM-02', () => {
     expect(audited({ 'CLAUDE.md': '@docs/a.md.\n', 'docs/a.md': '' })).toEqual(['MEM-02 error CLAUDE.md:1']);
+    const spaced = { 'My/b.md': '', 'My Docs/a.md': '', 'CLAUDE.md': '@My Docs/a.md\n' };
+    expect(audited(spaced)).toEqual(['MEM-02 error CLAUDE.md:1']);
   });
 });
 
@@ -91,6 +93,8 @@ describe('MEM-22, rule frontmatter that Claude Code ignores', () => {
   it.each([
     ['a scope', '---\npaths:\n  - "src/**"\n---\nBody.\n'],
     ['a scope with an anchor', '---\npaths: &all ["src/**"]\n---\nBody.\n'],
+    ['an alias with its anchor', '---\nall: &all "src/**"\npaths: *all\n---\nBody.\n'],
+    ['a list in a key after it', '---\npaths: "src/**"\nnotes: |\n  - *Short* words\n---\nBody.\n'],
     ['a scope beside the key of another tool', '---\nglobs: src/**\npaths: "src/**"\n---\nBody.\n'],
     ['a glob of every file', '---\nglobs: "**/*"\n---\nBody.\n'],
     ['alwaysApply', '---\nglobs: src/**\nalwaysApply: true\n---\nBody.\n'],
@@ -135,6 +139,7 @@ describe('MEM-24, paths: outside .claude/rules', () => {
   it('says nothing of a rule, other frontmatter or a file that never loads', () => {
     expect(audited({ [RULE]: text, 'src/a.ts': '' })).toEqual([]);
     expect(audited({ 'CLAUDE.md': '---\nname: x\n---\nBody.\n', 'a.md': text })).toEqual([]);
+    expect(audited({ [RULE]: '@../../a.md\n', 'a.md': text })).toEqual([]);
   });
 });
 
@@ -179,6 +184,14 @@ describe('MEM-25, claudeMdExcludes that leaves out a memory file of the project'
     expect(audited({ ...memory, [SETTINGS]: deep })).toEqual([`MEM-19 info ${SETTINGS}:-`]);
   });
 
+  it('keeps the other MEM-19 of a settings file, here one imported as Markdown that nests too deep', () => {
+    const text = `/*\n${'> '.repeat(80)}x\n*/\n{ "claudeMdExcludes": ["**/CLAUDE.md"] }\n`;
+    expect(audited({ 'CLAUDE.md': `@${SETTINGS}\n`, [SETTINGS]: text })).toEqual([
+      `MEM-19 info ${SETTINGS}:-`,
+      `MEM-25 warn ${SETTINGS}:4`,
+    ]);
+  });
+
   it.each([
     ['**/CLAUDE.md', '/a/b/CLAUDE.md', true],
     ['/a/*/CLAUDE.md', '/a/b/CLAUDE.md', true],
@@ -195,8 +208,8 @@ describe('MEM-25, claudeMdExcludes that leaves out a memory file of the project'
 
 describe('MEM-31, instructions that Claude Code loads late or never', () => {
   it('notes the nested memory files once, and none that a memory file imports', () => {
-    const files = { 'CLAUDE.md': '@web/CLAUDE.md\n', 'web/CLAUDE.md': '', 'api/CLAUDE.md': '' };
-    expect(audited(files)).toEqual(['MEM-31 info api/CLAUDE.md:-']);
+    const files = { 'CLAUDE.md': '@api/CLAUDE.md\n', 'web/CLAUDE.md': '', 'api/CLAUDE.md': '' };
+    expect(audited(files)).toEqual(['MEM-31 info web/CLAUDE.md:-']);
     expect(audited({ 'a/CLAUDE.md': '', 'b/CLAUDE.md': '' })).toEqual(['MEM-31 info a/CLAUDE.md:-']);
   });
 
@@ -211,6 +224,7 @@ describe('MEM-31, instructions that Claude Code loads late or never', () => {
     expect(audited({ [file]: 'Use tabs.\n' })).toEqual([`MEM-31 info ${noted}:-`]);
     if (noted !== file) return;
     expect(audited({ [file]: 'Read AGENTS.md first.\n', 'AGENTS.md': '' })).toEqual([]);
+    expect(audited({ [file]: 'Use tabs.\n', 'CLAUDE.md': `@${file}\n` })).toEqual([]);
   });
 });
 

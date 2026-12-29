@@ -15,10 +15,10 @@ import { MAX_HOPS } from '../load-graph.js';
 import { memo, once } from '../memo.js';
 import { TASK_FILES, taskNames, type TaskProgram } from './task-files.js';
 
-/** A Makefile or justfile with what it defines; `names` is undefined where doctor cannot tell. */
+/** A Makefile or justfile with what it defines: `unknown` where that takes running it, `unread` without its text. */
 interface TaskFile {
   readonly path: string;
-  readonly names: ReadonlySet<string> | undefined;
+  readonly names: ReadonlySet<string> | 'unknown' | 'unread';
 }
 
 type FindTasks = (program: TaskProgram, folder: string) => TaskFile | undefined;
@@ -33,7 +33,7 @@ const MANAGERS = /\b(?:npm|pnpm|yarn|bun)\b/g;
 const DESCRIBED = /(?:install|ci|i)`[ \t]{1,8}(?:breaks?|fails?|is|does|would|will|can|may)\b/;
 /** Flags that name another folder or file, or that install for the whole machine. */
 const ELSEWHERE =
-  /^(?:-C|-f|-g|--(?:prefix|dir|cwd|global|directory|file|makefile|justfile|working-directory))(?:=|$)/;
+  /^(?:-[Cf]|(?:-g|--(?:prefix|dir|cwd|global|directory|file|makefile|justfile|working-directory))(?:=|$))/;
 
 function pathIn(folder: string, name: string): string {
   return folder === '' ? name : `${folder}/${name}`;
@@ -52,7 +52,7 @@ function taskFinder({ view }: CheckContext): FindTasks {
       if (path === undefined) return undefined;
       const real = view.real(path);
       const text = 'path' in real && !isPrivatePath(real.path) ? view.read(path) : undefined;
-      return { path, names: text === undefined ? undefined : taskNames(program, text) };
+      return { path, names: text === undefined ? 'unread' : (taskNames(program, text) ?? 'unknown') };
     });
   const finders = { make: finderOf('make'), just: finderOf('just') };
   return (program, folder) =>
@@ -69,12 +69,24 @@ function targetOf([program, ...rest]: readonly string[]): readonly [TaskProgram,
   return PROSE.has(target) || rest.some((word) => ELSEWHERE.test(word)) ? undefined : [program, target];
 }
 
+function uncheckedTarget(command: string, file: string): Finding {
+  return {
+    id: 'MEM-19',
+    severity: 'info',
+    problem: `doctor could not check \`${command}\`: it cannot read ${file}, or never reads what that links to.`,
+    why: 'the target may be gone, and Claude would then fail or improvise a replacement.',
+    fix: `nothing is required; make ${file} a readable file of at most 4 MiB if you want doctor to check it.`,
+  };
+}
+
 function missingTarget(
   context: CheckContext,
   tasks: TaskFile | undefined,
   [program, target]: readonly [TaskProgram, string],
 ): Finding | undefined {
-  if (tasks?.names === undefined || tasks.names.has(target)) return undefined;
+  if (tasks === undefined || tasks.names === 'unknown') return undefined;
+  if (tasks.names === 'unread') return uncheckedTarget(`${program} ${shown(target)}`, shown(tasks.path));
+  if (tasks.names.has(target)) return undefined;
   // make is content with a file or a folder of that name.
   if (context.view.real(pathIn(folderOf(tasks.path), target)).kind !== 'missing') return undefined;
   const others = TASK_FILES[program].flatMap((name) => context.filesNamed(name));

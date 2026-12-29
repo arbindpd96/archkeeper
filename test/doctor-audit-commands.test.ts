@@ -2,6 +2,7 @@ import { symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { auditAt, audited, auditIn } from './doctor-audit-helpers.js';
+import { line, watchedView } from './doctor-projects.js';
 import { canSymlink, realTemp } from './helpers.js';
 
 describe('MEM-28, a make or just target that is not there', () => {
@@ -21,13 +22,16 @@ describe('MEM-28, a make or just target that is not there', () => {
 
   it.each<[string, string, Record<string, string>]>([
     ['a phony target', 'make deploy', { Makefile: '.PHONY: build deploy\n' }],
-    ['a target on a continued line', 'make deploy', { Makefile: 'build \\\n  deploy:\n\ttrue\n' }],
+    ['a target on a continued line', 'make deploy', { Makefile: 'deploy \\\n  build:\n\ttrue\n' }],
     ['an include', 'make deploy', { Makefile: 'include x.mk\nbuild:\n' }],
     ['a pattern', 'make build-web', { Makefile: 'build-%:\n\ttrue\n' }],
     ['a target from a variable', 'make deploy', { Makefile: '$(ALL):\n\ttrue\n' }],
     ['a rule for all else', 'make deploy', { Makefile: '.DEFAULT:\n\ttrue\n' }],
     ['a file of that name', 'make deploy', { Makefile: 'build:\n', deploy: '' }],
     ['another folder', 'make -C web deploy', { Makefile: 'build:\n' }],
+    ['another folder in one word', 'make -Cweb deploy', { Makefile: 'build:\n' }],
+    ['another folder by a long flag', 'make --directory=web deploy', { Makefile: 'build:\n' }],
+    ['another file', 'make -fother.mk deploy', { Makefile: 'build:\n' }],
     ['no Makefile', 'make deploy', {}],
     ['prose', 'make sure', { Makefile: 'build:\n' }],
     ['a variable', 'make $TARGET', { Makefile: 'build:\n' }],
@@ -40,7 +44,7 @@ describe('MEM-28, a make or just target that is not there', () => {
 
   it('names the targets there are, and no variable or special name', () => {
     const Makefile =
-      'SHELL := /bin/bash\nX ::= a\n.DEFAULT_GOAL := dev\n.SUFFIXES: .c\ndev: export Y := 1\ndev:\n';
+      'SHELL := /bin/bash\nX ::= a\nIMAGE = local:5000\n.DEFAULT_GOAL := dev\n.SUFFIXES: .c\ndev: export Y := 1\ndev:\n';
     const [found] = auditIn({ ...memory('make deploy'), Makefile });
     expect(found?.fix).toBe('correct the name, or add the target; the file has dev.');
   });
@@ -58,7 +62,15 @@ describe('MEM-28, a make or just target that is not there', () => {
   it.skipIf(!canSymlink())('does not read a Makefile that links to a private file', () => {
     const dir = realTemp({ ...memory('make deploy'), id_rsa: 'build:\n' });
     symlinkSync('id_rsa', path.join(dir, 'Makefile'));
-    expect(auditAt(dir)).toEqual([]);
+    const { view, opened } = watchedView(dir);
+    expect(auditAt(dir, view).map(line)).toEqual(['MEM-19 info CLAUDE.md:1']);
+    expect(opened).toEqual(['CLAUDE.md']);
+  });
+
+  it('says that it could not check one that is a folder or too large to read', () => {
+    for (const files of [{ 'Makefile/a.txt': '' }, { Makefile: `build:\n${'#'.repeat(4_194_304)}` }]) {
+      expect(audited({ ...memory('make deploy'), ...files })).toEqual(['MEM-19 info CLAUDE.md:1']);
+    }
   });
 });
 
@@ -79,7 +91,7 @@ describe('MEM-29, an install with another package manager', () => {
     ['one line that names both', { ...pnpm, 'CLAUDE.md': 'Use pnpm, as `npm install` is slow.\n' }],
     ['a global tool', { ...pnpm, 'CLAUDE.md': '`npm install -g`\n' }],
     ['one package', { ...pnpm, 'CLAUDE.md': '`npm install zod`\n' }],
-    ['no lockfile', { ...memory, 'package.json': '{}' }],
+    ['no lockfile', { 'CLAUDE.md': '`pnpm install`\n', 'package.json': '{}' }],
     ['two lockfiles', { ...memory, ...pnpm, 'yarn.lock': '' }],
     ['no package.json', { ...memory, 'pnpm-lock.yaml': '' }],
     [
