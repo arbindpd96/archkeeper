@@ -11,6 +11,7 @@ import { claudePlugins } from './compose-install.js';
 import type { CliContext, CommandSetup, GlobalFlags, PackageInfo, Session } from './context.js';
 import { setupDoctor } from './doctor.js';
 import { programsFor } from './doctor-programs.js';
+import { setupFix } from './fix.js';
 import { gitState, trackedFiles, trackedFolders } from './git-state.js';
 import { setupInit } from './init.js';
 import { packageRoot, readKit } from './kit.js';
@@ -30,6 +31,7 @@ const SETUPS: ReadonlyMap<string, CommandSetup> = new Map([
   ['update', setupUpdate],
   ['uninstall', setupUninstall],
   ['doctor', setupDoctor],
+  ['fix', setupFix],
   ['modules', setupModules],
 ]);
 

@@ -12,7 +12,7 @@ import { runInit } from './init-helpers.js';
 import { edit } from './update-helpers.js';
 
 const ID = skillsPluginId(BRAND);
-const SKILL_FILES = ['adr', 'handoff', 'new-feature', 'resolve', 'update-map', 'why'].map(
+const SKILL_FILES = ['adr', 'doctor-fix', 'handoff', 'new-feature', 'resolve', 'update-map', 'why'].map(
   (skill) => `.claude/skills/${skill}/SKILL.md`,
 );
 const hasPlugin = (id: string): boolean => id === ID;

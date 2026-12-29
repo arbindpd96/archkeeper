@@ -143,7 +143,7 @@ describe('init, scripted', () => {
     });
     expect(read(dir, 'AGENTS.md')).not.toContain('npm run');
     expect(result.stdout).toContain(
-      'Modules: base, architecture-map, feature-memory, format-on-edit, proof, python-rules, resolve, safety, stop-check',
+      'Modules: base, architecture-map, doctor-fix, feature-memory, format-on-edit, proof, python-rules, resolve, safety, stop-check',
     );
   });
 
