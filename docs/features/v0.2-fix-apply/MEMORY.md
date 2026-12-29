@@ -17,13 +17,17 @@ Status: in progress | Branch: feat/v0.2-fix-a, against feat/v0.2-integration
 - 2026-12-29: `fix` takes no draft for a file with a lone CR, and shows long runs of blanks as a count. Why: the diff reads a lone CR as a line end, so such a change would not show, and blanks can push a line out of sight.
 - 2026-12-29: No draft goes before the apply is through; quitting or a failed apply leaves all of them. A draft the kit did not store here is named and left, and does not change the exit code. Why: it would otherwise be 2 on every run.
 
+- 2026-12-29 (review of #177): `fix` reads the file of a draft once, and the hash is checked on that text. Why: with two reads, a file that changed in between and back could get text the person was not shown.
+- 2026-12-29 (review of #177): Only `yes` writes; any answer but yes and no ends the run. The question repeats the size, and says to scroll up past 40 changed lines. Why: a long diff pushes its own first lines off the screen.
+- 2026-12-29 (review of #177): Ctrl+C is held while the files and the record are written. Why: it would end the program between two files, with nothing rolled back. `init` and `update` still have that gap.
+
 ## Done
 
 - [x] `applyWrites`, `runId`, `madeHere`, `readBackupBlob`, with `test/apply-writes.test.ts`
 - [x] Each guard switched off once; the test file failed each time
 - [x] The review of #169 (A1 to A4), with `test/apply-race.test.ts`; the shared middle is now `src/cli/apply-transaction.ts`
 
-- [x] Slice D: `fix` (`fix.ts`, `fix-review.ts`, `fix-record.ts`), with `test/fix.test.ts` and `test/fix-hostile.test.ts`; 12 guards switched off once, each noticed. Not in the command registry yet.
+- [x] Slice D: `fix` (`fix.ts`, `fix-review.ts`, `fix-record.ts`), with `test/fix.test.ts`, `test/fix-hostile.test.ts` and, for the review (D1 to D5), `test/fix-decide.test.ts`; 17 guards switched off once, each noticed. Not in the command registry yet.
 
 ## Next step
 
@@ -45,7 +49,8 @@ For the Index table of `docs/architecture.md`:
 - `src/cli/backup.ts`: add "reading one backed-up blob, checked against its name"; exports `runId`, `held`, `readBackupBlob`.
 - `src/cli/backup-prune.ts`: export `madeHere`.
 - `src/cli/fix.ts`, new: "`fix`: shows each stored draft, asks a person, and writes what they approved in one apply"; exports `runFix`.
-- `src/cli/fix-review.ts`, new: "What `fix` asks and shows: whether a person can be asked, a draft judged on the text so far, and its diff with nothing hidden"; exports `canAskPerson`, `refuseToAsk`, `judgedNow`, `sayDraft`, `askAbout`.
+- `src/cli/fix-review.ts`, new: "What `fix` asks and shows: whether a person can be asked, a draft judged on the text so far, and its diff with nothing hidden"; exports `canAskPerson`, `refuseToAsk`, `judgedNow`, `sayDraft`, `sayChange`, `askAbout`.
+- `src/cli/uninterrupted.ts`, new: "Runs a step to its end, also when the person presses Ctrl+C while it writes files"; exports `uninterrupted`.
 - `src/cli/fix-record.ts`, new: "The record of the last `fix` run, for `fix --undo`"; exports `recordRun`, `runRecordPath`.
 - `src/cli/doctor-report.ts`: export `findingLines`. `src/core/fix-plan.ts`: export `escapeHidden`.
 
