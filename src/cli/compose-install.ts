@@ -16,6 +16,8 @@ const INSTALL = ['plugin', 'install', PLUGIN, '--scope', 'project'] as const;
 const TIMEOUT_MS = 240_000;
 const RECORD_BYTES = 5_000_000;
 const MAX_REASON = 200;
+const UNFINISHED =
+  'claude did not finish in time, and what it started may still be running: check `claude plugin list` first';
 
 /** How the offer to install Superpowers ended: `printed` leaves the command to the user, after a no or unasked. */
 export type InstallOutcome = 'installed' | 'already-installed' | 'failed' | 'printed';
@@ -70,7 +72,9 @@ function install(rootReal: string, timeoutMs: number): string | undefined {
   const env = { ...process.env, PATH: folders, NO_COLOR: '1', DISABLE_AUTOUPDATER: '1' };
   const ran = runProgram(claude, INSTALL, { cwd: rootReal, env, timeoutMs });
   if (ran.status === 0) return undefined;
-  if (ran.status === null) return 'claude could not start or did not finish in time';
+  // Only a program that never started has no output at all; one stopped at the limit may leave a git clone running.
+  if (typeof (ran.stdout as unknown) !== 'string') return 'claude could not start';
+  if (ran.status === null) return UNFINISHED;
   return lastLine(ran.stderr) || lastLine(ran.stdout) || `claude ended with exit code ${String(ran.status)}`;
 }
 
@@ -130,7 +134,7 @@ export async function offerSuperpowers(
     return 'installed';
   }
   asking.report.warn(
-    `${tool.name} was not installed (${problem}). To add it, run: ${tool.commands.join(' && ')}`,
+    `Installing ${tool.name} failed (${problem}). To add it, run: ${tool.commands.join(' && ')}`,
   );
   return 'failed';
 }

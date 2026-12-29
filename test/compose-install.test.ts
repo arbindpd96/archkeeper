@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, readFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { claudePlugins } from '../src/cli/compose-install.js';
@@ -127,7 +127,7 @@ describe('init installs Superpowers only after a clear yes (ADR-0008, ADR-0018)'
     expect(ran.code).toBe(0);
     const lines = ran.stderr.split('\n').filter((line) => line.includes('Superpowers'));
     expect(lines).toEqual([
-      `Warning: Superpowers was not installed (error: unknown option '--scope'). ${BY_HAND}`,
+      `Warning: Installing Superpowers failed (error: unknown option '--scope'). ${BY_HAND}`,
     ]);
     expect(ran.stdout).toContain('Next steps:');
     expect(ran.stdout).not.toContain('Add Superpowers:');
@@ -170,10 +170,31 @@ describe.runIf(POSIX)('the install, with a stand-in for claude', () => {
     expect(reason(`printf '%0500d' 0 >&2; exit 1`)).toHaveLength(200);
   });
 
-  it('stops waiting at the time limit', () => {
+  it('stops waiting at the time limit, and says that the install may still be running', () => {
     standIn('while :; do :; done');
     const problem = claudePlugins(realTemp(), realTemp(), 300).installSuperpowers();
-    expect(problem).toBe('claude could not start or did not finish in time');
+    expect(problem).toMatch(
+      /^claude did not finish in time, .* may still be running: check `claude plugin list`/,
+    );
+  });
+
+  it('says so when claude could not start, where nothing can still be running', () => {
+    stubEnv('PATH', fakeBin('claude', `#!${path.join(realTemp(), 'missing')}\n`));
+    expect(claudePlugins(realTemp(), realTemp()).installSuperpowers()).toBe('claude could not start');
+  });
+
+  it('never starts a claude from the repository around the project', () => {
+    const log = path.join(realTemp(), 'log');
+    const outer = realTemp({
+      'bin/claude': `#!/bin/sh\necho planted >> '${log}'\n`,
+      'packages/app/a.txt': '',
+    });
+    chmodSync(path.join(outer, 'bin/claude'), 0o755);
+    mkdirSync(path.join(outer, '.git'));
+    stubEnv('PATH', path.join(outer, 'bin'));
+    const problem = claudePlugins(path.join(outer, 'packages/app'), realTemp()).installSuperpowers();
+    expect(problem).toMatch(/^no claude program was found/);
+    expect(runsOf(log)).toEqual([]);
   });
 
   it('leaves a project that a second init finds nothing to change in', async () => {
