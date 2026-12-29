@@ -74,6 +74,7 @@ function runDoctor(session: Session, strict: boolean): number {
   const { findings: installed, lock } = doctorInstall(session, { root, rootReal, view, programs });
   const findings = reportedFindings([...installed, ...memoryFindings(view, lock)]);
   const report: CommandReport = {
+    reportVersion: 1,
     command: 'doctor',
     root,
     strict,

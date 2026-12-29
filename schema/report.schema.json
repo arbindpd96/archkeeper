@@ -4,6 +4,11 @@
     {
       "type": "object",
       "properties": {
+        "reportVersion": {
+          "type": "number",
+          "const": 1,
+          "description": "The format of this report. It goes up with every change to this schema."
+        },
         "command": {
           "type": "string",
           "const": "update"
@@ -240,6 +245,7 @@
         }
       },
       "required": [
+        "reportVersion",
         "command",
         "root",
         "dryRun",
@@ -264,6 +270,11 @@
     {
       "type": "object",
       "properties": {
+        "reportVersion": {
+          "type": "number",
+          "const": 1,
+          "description": "The format of this report. It goes up with every change to this schema."
+        },
         "command": {
           "type": "string",
           "const": "uninstall"
@@ -416,6 +427,7 @@
         }
       },
       "required": [
+        "reportVersion",
         "command",
         "root",
         "dryRun",
@@ -430,6 +442,11 @@
     {
       "type": "object",
       "properties": {
+        "reportVersion": {
+          "type": "number",
+          "const": 1,
+          "description": "The format of this report. It goes up with every change to this schema."
+        },
         "command": {
           "type": "string",
           "const": "doctor"
@@ -544,6 +561,7 @@
         }
       },
       "required": [
+        "reportVersion",
         "command",
         "root",
         "strict",
