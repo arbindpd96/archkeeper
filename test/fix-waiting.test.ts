@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { storeDrafts } from '../src/cli/fix-store.js';
 import { BRAND } from '../src/core/brand.js';
 import { type Draft, MAX_DRAFTS } from '../src/core/fix-plan.js';
@@ -66,6 +66,29 @@ describe('the drafts that wait in all', () => {
     expect(proposed(dir, [{ ...GOOD, new: 'New.\n' }]).code).toBe(0);
     expect(waiting(dir)).toHaveLength(MAX_DRAFTS);
     expect(changes(dir).at(-1)).toBe('@docs/a.md -> New.\n');
+  });
+});
+
+describe('the order of the drafts that wait', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('is the order they came in, also when many come within one millisecond', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+    const dir = realTemp({ 'CLAUDE.md': MEMORY });
+    fill(dir, 50);
+    proposed(dir, [GOOD]);
+    proposed(dir, [OTHER]);
+    expect(changes(dir).slice(-3)).toEqual(['line 49 -> ', '@docs/a.md -> ', '@docs/b.md -> ']);
+  });
+
+  it('does not follow a name far ahead of a clock that was set back', () => {
+    const now = Date.now();
+    vi.useFakeTimers({ toFake: ['Date'], now: now + 30_000 });
+    const dir = realTemp({ 'CLAUDE.md': MEMORY });
+    proposed(dir, [GOOD]);
+    vi.setSystemTime(now);
+    proposed(dir, [OTHER]);
+    expect(changes(dir)).toEqual(['@docs/b.md -> ', '@docs/a.md -> ']);
   });
 });
 

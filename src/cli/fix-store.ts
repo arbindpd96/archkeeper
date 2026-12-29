@@ -14,13 +14,14 @@ import {
 import { compareText, quoted } from '../core/text.js';
 import { ensureFolder, removeFile, writeAtomically } from './atomic-files.js';
 import { fixFolder, PRIVATE_FILE, PRIVATE_FOLDER, runId } from './backup.js';
-import { madeHere } from './backup-prune.js';
+import { madeHere, namedTime } from './backup-prune.js';
 import { confinedPath, lstatOrUndefined, readFileBytes, STRICT_UTF8 } from './project-files.js';
 
 const SOURCE = 'the kit folder for drafts';
 const DRAFT_FILE = /^(\d{8}T\d{9}Z-[0-9a-f]{8})\.json$/;
 // A stored draft holds one draft of a proposal, in JSON that escapes no more than the proposal had to.
 const STORED_BYTES = 2 * PROPOSAL_BYTES;
+const AHEAD_MS = 1000;
 
 /** The project path of the proposal, the one file an agent writes for `fix propose`. */
 export function proposalPath(brand: Brand): string {
@@ -78,9 +79,17 @@ export function placeOf({ file, old }: Draft): string {
   return JSON.stringify([file, withLf(old)]);
 }
 
+// Each draft of a run takes the next millisecond, so the last run's names may be a little ahead of the clock. A name
+// further ahead means the clock was set back; following it could give a name that `madeHere` refuses.
+function timeAfter(newest: KeptDraft | undefined): number {
+  const now = Date.now();
+  const last = namedTime(path.posix.basename(newest?.path ?? '', '.json'));
+  return last >= now && last - now < AHEAD_MS ? last + 1 : now;
+}
+
 /**
- * Keeps drafts for `fix`, one private file each, named so that they sort in the order given. Each replaces those that
- * wait for the same place, which go last, so that a full disk loses none.
+ * Keeps drafts for `fix`, one private file each, named so that they sort in the order given, after those that wait.
+ * Each replaces those that wait for the same place, which go last, so that a full disk loses none.
  */
 export function storeDrafts(
   rootReal: string,
@@ -88,13 +97,12 @@ export function storeDrafts(
   drafts: readonly Omit<StoredDraft, 'draftVersion'>[],
 ): void {
   const places = new Set(drafts.map(placeOf));
-  const replaced = keptDrafts(rootReal, brand).filter(
-    (kept) => 'draft' in kept && places.has(placeOf(kept.draft)),
-  );
+  const waiting = keptDrafts(rootReal, brand).filter((kept) => 'draft' in kept);
+  const replaced = waiting.filter((kept) => places.has(placeOf(kept.draft)));
   ensureFolder(confinedPath(rootReal, fixFolder(brand), SOURCE), [], PRIVATE_FOLDER);
-  const now = Date.now();
+  const first = timeAfter(waiting.at(-1));
   for (const [index, draft] of drafts.entries()) {
-    const name = `${fixFolder(brand)}/${runId(new Date(now + index))}.json`;
+    const name = `${fixFolder(brand)}/${runId(new Date(first + index))}.json`;
     const text = `${JSON.stringify({ draftVersion: DRAFT_VERSION, ...draft }, null, 2)}\n`;
     writeAtomically(confinedPath(rootReal, name, SOURCE), text, PRIVATE_FILE);
   }

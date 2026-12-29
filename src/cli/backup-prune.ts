@@ -10,8 +10,8 @@ const KEPT_BACKUPS = 3;
 export const RUN_ID = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(\d{3})Z-[0-9a-f]{8}$/;
 const MADE_WITHIN_MS = 60_000;
 
-// The time a run's name gives, `<yyyymmdd>T<hhmmssmmm>Z-<hex>` in UTC, or NaN for another name.
-function namedTime(name: string): number {
+/** The time a run's name gives, `<yyyymmdd>T<hhmmssmmm>Z-<hex>` in UTC, or NaN for another name. */
+export function namedTime(name: string): number {
   const parts = RUN_ID.exec(name)?.slice(1).map(Number);
   if (parts === undefined) return Number.NaN;
   const [year = 0, month = 1, day = 0, hours = 0, minutes = 0, seconds = 0, millis = 0] = parts;
