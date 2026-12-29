@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { findNodeAtLocation } from 'jsonc-parser';
 import { describe, expect, it } from 'vitest';
 import { type Frontmatter, readFrontmatter } from '../src/core/inspect/frontmatter.js';
@@ -60,6 +61,18 @@ describe('the strict JSON reader', () => {
     ['one level too many', `${'{"a":'.repeat(MAX_NESTING + 1)}1${'}'.repeat(MAX_NESTING + 1)}`, 'too-deep'],
   ])('does not read %s', (_name, text, reason) => {
     expect(readStrictJson(text)).toMatchObject({ ok: false, reason });
+  });
+
+  it('takes no text that JSON.parse refuses', () => {
+    const parts = ['{', '}', '[', ']', ',', ':', '"a"', '"', '1', '-', '.', 'e', 'null', ' ', '\r', '\v'];
+    const odd = ['\\', '\\u12', '\\x', '/', '/*', '*/', '//', '\n', '\u00a0', '\u2028', '\ufeff', '\u0001'];
+    const text = fc.array(fc.constantFrom(...parts, ...odd), { maxLength: 6 }).map((some) => some.join(''));
+    const around = fc.constantFrom(['', ''], ['{"k":', '}'], ['{"k":"', '"}']);
+    const property = fc.property(text, around, (inner, [before = '', after = '']) => {
+      const whole = before + inner + after;
+      if (readStrictJson(whole).ok) JSON.parse(whole.replace(/^\ufeff/, ''));
+    });
+    fc.assert(property, { numRuns: 5_000 });
   });
 
   it('never quotes the file in what it says about it', () => {
@@ -154,6 +167,9 @@ describe('the strict frontmatter reader', () => {
     ['a line of one no-break space', ['a: 1', '\u00a0']],
     ['a lone carriage return', ['a: 1\rhooks: x']],
     ['a line separator', ['a: 1\u2028hooks: x']],
+    ['a lone carriage return in a plain value', ['a: 1\rhooks']],
+    ['a next-line character below a key', ['a:', '  b\u0085hooks']],
+    ['an escape code', ['a: \u001b[2K']],
     ['an open double quote', ['a: "b']],
     ['an open single quote', ["a: 'b"]],
     ['one quote', ["a: '"]],
@@ -167,8 +183,12 @@ describe('the strict frontmatter reader', () => {
     expect(fields(...lines)).toMatchObject({ ok: false, reason: 'two-readers' });
   });
 
+  it('says so when the frontmatter never ends', () => {
+    const problem = expect.stringContaining('never ends') as string;
+    expect(readFrontmatter('---\nhooks: x\n')).toMatchObject({ ok: false, line: 1, problem });
+  });
+
   it.each([
-    ['never ends', '---\nhooks: x\n'],
     ['ends inside a line', '---\na: b---\nhooks: x\n---\n'],
     ['ends in a longer line', '---\na: b\n----\nhooks: x\n---\n'],
     ['starts after a blank line', '\n---\nhooks: x\n---\n'],

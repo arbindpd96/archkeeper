@@ -1,6 +1,6 @@
 import { type Node, type ParseError, parseTree } from 'jsonc-parser';
 import { duplicateKey } from '../json-entries.js';
-import { MAX_NESTING, parseErrorWords, parseJson, tooDeepAt } from '../json.js';
+import { MAX_NESTING, parseErrorWords, tooDeepAt } from '../json.js';
 import { withoutBom } from '../text.js';
 import { linesAt } from '../token-places.js';
 import type { Unread } from './finding.js';
@@ -16,8 +16,8 @@ export interface StrictJson {
 
 const STRICT = { disallowComments: true, allowTrailingComma: false, allowEmptyContent: false };
 
-function unread(text: string, offset: number | undefined, reason: string, problem: string): Unread {
-  const line = offset === undefined ? null : (linesAt(text, [offset])[0] ?? null);
+function unread(text: string, offset: number, reason: string, problem: string): Unread {
+  const line = linesAt(text, [offset])[0] ?? null;
   return { ok: false, line, reason, problem };
 }
 
@@ -59,9 +59,9 @@ export function readStrictJson(text: string): StrictJson | Unread {
     const words = parseErrorWords(first.error);
     return unread(body, first.offset, 'not-json', `it is not strict JSON (${words}), so readers may differ.`);
   }
-  // Its own message may quote the file, so it stays out of the report.
-  if (!parseJson(body).ok) return unread(body, undefined, 'not-json', 'one of two JSON readers refuses it.');
-  if (root?.type !== 'object') return unread(body, root?.offset, 'not-an-object', 'it holds no JSON object.');
+  if (root?.type !== 'object') {
+    return unread(body, root?.offset ?? 0, 'not-an-object', 'it holds no JSON object.');
+  }
   const repeated = duplicateKey(root);
   if (repeated !== undefined) {
     const problem = 'an object in it holds one key twice, and readers differ on which one counts.';
