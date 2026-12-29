@@ -15,6 +15,7 @@ describe('live-acceptance (#44)', () => {
     expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
     const live = /cd "(.+)" && claude --permission-mode/.exec(result.stdout)?.[1] ?? '';
+    expect(result.stdout).toContain('\n  /new-feature greeting\n');
     expect(readFileSync(path.join(live, 'live-checks.md'), 'utf8')).toContain('# Live checks');
     expect(readFileSync(path.join(`${live} broken`, 'CLAUDE.md'), 'utf8')).toContain('@docs/live/index.md');
   });
