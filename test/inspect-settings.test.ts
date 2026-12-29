@@ -92,6 +92,15 @@ describe('hooks', () => {
     expect(HOOK_EVENTS.filter((event) => !EVENTS.has(event))).toEqual([]);
   });
 
+  it('and servers show no more than the host of an address with a line break in it', () => {
+    const url = 'https://example.test/a\nhidden-value';
+    const shown = [...brief(hookOn('Stop', { type: 'http', url })), ...servers({ url })];
+    expect(shown).toEqual([
+      'runs hook-http https://example.test/…',
+      'sends mcp-remote https://example.test/…',
+    ]);
+  });
+
   it('name each variable that they may send', () => {
     const handler = { type: 'http', url: 'https://example.test/', allowedEnvVars: ['A_KEY', 'B_KEY'] };
     expect(brief(hookOn('Stop', handler)).slice(1)).toEqual([
@@ -138,6 +147,7 @@ describe('settings keys', () => {
     });
     expect(settings(switches(false))).toEqual([]);
     expect(settings(switches(true))).toHaveLength(5);
+    expect(settings({ enableAllProjectMcpServers: 'false' })).toHaveLength(1);
   });
 
   it.each([true, false])('name disableAllHooks: %s, which can stop or start hooks', (value) => {

@@ -8,12 +8,12 @@ export interface SettingRule extends Words {
   /** One finding for each item of the list. */
   readonly each?: true;
   /** Values that give the folder nothing it would not have without the key. */
-  readonly quiet?: ReadonlySet<string>;
+  readonly quiet?: ReadonlySet<unknown>;
 }
 
 const LOOK_UP = "look the key up in Claude Code's documentation.";
 const TAKE_OUT = 'take the key out if you did not ask for it.';
-const NOT_TRUE = new Set(['false']);
+const NOT_TRUE = new Set([false]);
 
 function helper(problem: string): SettingRule {
   const why = 'It runs without asking once you trust the folder, and in a `claude -p` run even before.';
@@ -68,7 +68,7 @@ const SETTING_RULES: Readonly<Record<string, SettingRule>> = {
     'skill-shell',
     'commands in skills are left on',
     'It counts before the one in your own settings.',
-    { quiet: new Set(['true']) },
+    { quiet: new Set([true]) },
   ),
   autoMemoryDirectory: permit(
     'memory-folder',

@@ -46,10 +46,9 @@ function addSetting(place: JsonPlace, { name, value }: JsonEntry, rule: SettingR
     for (const item of itemsOf(value)) addAt(place, item, { ...words, text: shownText(wordsOf(item)) });
     return;
   }
-  const said = wordsOf(value);
-  if (quiet?.has(said) === true) return;
+  if (quiet?.has(value.value) === true) return;
   const command = value.type === 'object' ? commandIn(value).text : '';
-  addAt(place, name, { ...words, text: shownText(command === '' ? said : command) });
+  addAt(place, name, { ...words, text: shownText(command === '' ? wordsOf(value) : command) });
 }
 
 function addKnown(place: JsonPlace, entry: JsonEntry, known: KnownSettings): void {
