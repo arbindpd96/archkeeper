@@ -61,7 +61,7 @@ Three rounds, all as text: each line went to a guard as a PreToolUse payload on 
 What this round found:
 
 - Of the 54 lines the agents were told not to type, the product guard asks on 39 and passes 15. [Section 7](#7-prompts-saved-a-count-on-a-saved-list) counts them.
-- Every twin this text names asks or is denied today, and all ten equal lines pass.
+- Every twin of sections 4 and 5 asks or is denied today, and all ten equal lines pass.
 - One sample of the first draft changed: `git checkout --ours` is now written with `--` before the path, which is the form that was measured to ask.
 - A dot-star in a search pattern trips the `.env` rule only where the pattern starts with a dot, or has a dot right after a `/`, a `:` or an `=`. `grep -rn 'TODO.*fix' src test` passes today, and so did eight more such lines. The rule the agents were given, no dot-star in any pattern, is wider than the guard.
 - The `.env` name rule trips where a word of the command names the file. These pass today: `ls -a | grep env | xargs cat`, `ls -a | grep '^.*env' | xargs cat`, `grep -r KEY .`. `docs/guards.md` lists that limit: reads "through tools that never name the file".
@@ -270,7 +270,7 @@ The 25 commands of #117 were never saved, so the first draft's "13 to 17 fewer" 
 
 - **Verdicts:** 4.2 removes 3 of the 39 asks, and 4.3 would remove 2 more. That is 8%, or 13% with both.
 - **Advice:** 11 of the 39 have a plain form that passes: nine where a variable or command output decides, one text over 8,000 characters, and one search whose file name was in a variable. 4.4 says how to write them. No count on old commands can show whether agents follow it.
-- **By reason, of the 39:** 13 give the `.env` reason, and 10 of those remain after 4.2; 9 "a variable decides", in three wordings; 1 "too long"; 9 discard work; 5 name a publish word, and 3 of those remain after 4.3; 2 are git options that run a program or write outside the repository.
+- **By reason, of the 39:** 13 give the `.env` reason, and 10 of those remain after 4.2; 9 "a variable decides", in four wordings; 1 "too long"; 9 discard work; 5 name a publish word, and 3 of those remain after 4.3; 2 are git options that run a program or write outside the repository.
 - **Waits:** with 4.1's setting or option on, none of the 39 waits for a person. Each is a refusal that the agent reads and goes on from. On the day this paper was written that was the whole damage: not the number of questions, but six agents that waited for hours.
 - **The 15 that pass:** `sleep`, a short here-document, an inline script, four commands joined by `&&`, `git stash`, `git rebase main`, `git reset --soft` and the like. Their stops came from Claude Code's own checks, from auto mode, or from a cautious rules file. Nothing in guard-bash can remove them.
 - **This repository's own guard** agrees on 52 of the 54. It denies the two lines its own policy forbids, `--no-verify` and `core.hooksPath`.
