@@ -74,7 +74,9 @@ describe('what doctor prints', () => {
     expect(stdout).toContain(`Claude Code ${IMPORT_GRAMMAR_VERSION}`);
     expect(stdout).toMatch(/\nErrors:\nCLAUDE\.md:\d+: .+ \(MEM-01\)\nWhy: .+\nTry: .+\n\nWarnings:\n/);
     expect(stdout).toMatch(/\nCLAUDE\.local\.md:1: .+ \(MEM-14\) \(local\)\nWhy: .+\nTry: .+\n\nNotes:\n/);
-    expect(stdout).toMatch(/\nFound 1 error, 1 warning, 1 note\.\n$/);
+    expect(stdout).toMatch(
+      /\nFound 1 error, 1 warning, 1 note\. Memory files score 80 of 100; fix CLAUDE\.md:\d+ first for 100\.\n$/,
+    );
   });
 
   it('prints one valid report and nothing else with --json', async () => {
@@ -133,13 +135,13 @@ describe('what doctor prints', () => {
       local: false,
       ...words,
     } as const;
-    expect(findingReport([finding], (_style, text) => text)).toEqual([
+    expect(findingReport([finding], (_style, text) => text, 'Score.')).toEqual([
       'Notes:',
       String.raw`a\u001bb (MEM-00)`,
       String.raw`Why: c\u000ad`,
       String.raw`Try: e\u202ef`,
       '',
-      'Found 0 errors, 0 warnings, 1 note.',
+      'Found 0 errors, 0 warnings, 1 note. Score.',
     ]);
   });
 });

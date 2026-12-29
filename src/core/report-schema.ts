@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 import { SEVERITIES } from './doctor/finding.js';
+import { SCORE_VERSION } from './doctor/score.js';
 import { PLAN_GROUPS } from './plan-summary.js';
 import { OP_KINDS } from './plan-types.js';
 import { described, STACKS } from './schema-parts.js';
@@ -111,6 +112,20 @@ const doctor = z.strictObject({
   grammar: described(
     z.string(),
     'The Claude Code version whose import grammar the memory-file checks model.',
+  ),
+  score: described(
+    z.strictObject({
+      version: described(
+        z.literal(SCORE_VERSION),
+        'The version of the weights. Scores of two versions do not compare.',
+      ),
+      value: described(
+        z.nullable(z.int().check(z.minimum(0), z.maximum(100))),
+        'From 0 to 100, or null where no memory file loads.',
+      ),
+      partial: described(z.boolean(), 'Whether a part could not be checked, so the score may be too high.'),
+    }),
+    'How healthy the memory files are. Notes, local findings and the checks of the install never lower it.',
   ),
   findings: z.array(finding),
   exitCode: described(

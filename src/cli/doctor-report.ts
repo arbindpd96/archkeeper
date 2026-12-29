@@ -1,5 +1,6 @@
 import { type DoctorFinding, SEVERITIES, type Severity } from '../core/doctor/finding.js';
 import { shown } from '../core/doctor/fix-text.js';
+import { memoryScore, nextFix } from '../core/doctor/score.js';
 import { escapeUnprintable } from '../core/text.js';
 import type { Reporter } from './init-report.js';
 import type { StyleFormat } from './output.js';
@@ -54,8 +55,28 @@ function findingLines({ id, file, line, local, ...words }: DoctorFinding): strin
   ].map(escapeUnprintable);
 }
 
-/** The report doctor prints (#42): each finding under its severity as its place, `Why:` and `Try:`, then the counts. */
-export function findingReport(findings: readonly DoctorFinding[], paint: Reporter['paint']): string[] {
+/** The score in words, with what to fix first and the score that gives; it takes every finding, not the capped list. */
+export function scoreText(findings: readonly DoctorFinding[]): string {
+  const { value, partial } = memoryScore(findings);
+  if (value === null) return 'No score, since no memory file loads at launch.';
+  const next = nextFix(findings);
+  const caveat = partial ? ' It may be too high, since a part was not checked.' : '';
+  if (next === undefined) return `Memory files score ${String(value)} of 100.${caveat}`;
+  const { id, file, line } = next.finding;
+  const place = file === null ? id : `${shown(file)}${line === null ? '' : `:${String(line)}`}`;
+  const gain = next.value > value ? ` for ${String(next.value)}` : '';
+  return escapeUnprintable(`Memory files score ${String(value)} of 100; fix ${place} first${gain}.${caveat}`);
+}
+
+/**
+ * The report doctor prints (#42): each finding under its severity as its place, `Why:` and `Try:`, then the counts and
+ * the score.
+ */
+export function findingReport(
+  findings: readonly DoctorFinding[],
+  paint: Reporter['paint'],
+  score: string,
+): string[] {
   const groups = SEVERITIES.map((severity) => ({
     heading: HEADINGS[severity],
     found: findings.filter((finding) => finding.severity === severity),
@@ -68,5 +89,5 @@ export function findingReport(findings: readonly DoctorFinding[], paint: Reporte
   const counts = groups.map(
     ({ heading: [, , one, many], found }) => `${String(found.length)} ${found.length === 1 ? one : many}`,
   );
-  return [...listed, `Found ${counts.join(', ')}.`];
+  return [...listed, `Found ${counts.join(', ')}. ${score}`];
 }

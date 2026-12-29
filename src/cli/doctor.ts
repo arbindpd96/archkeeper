@@ -5,6 +5,7 @@ import { auditFindings } from '../core/doctor/audit/audit-checks.js';
 import { doctorExitCode } from '../core/doctor/finding.js';
 import { shown } from '../core/doctor/fix-text.js';
 import { memoryFindings } from '../core/doctor/memory-checks.js';
+import { memoryScore, type MemoryScore, SCORE_VERSION, scoreBadge } from '../core/doctor/score.js';
 import { UsageError } from '../core/errors.js';
 import { lockFilePath } from '../core/lock.js';
 import { IMPORT_GRAMMAR_VERSION } from '../core/memory-imports.js';
@@ -14,7 +15,7 @@ import { repositoryRoot } from '../hooks/runtime/git.js';
 import type { CommandSetup, Session } from './context.js';
 import { isSystemError } from './doctor-failure.js';
 import { doctorInstall, type InstallReport } from './doctor-install.js';
-import { findingReport, reportedFindings } from './doctor-report.js';
+import { findingReport, reportedFindings, scoreText } from './doctor-report.js';
 import { doctorView, isInUserFolder } from './doctor-view.js';
 import { reporterFor } from './init-report.js';
 import { jsonLine } from './output.js';
@@ -28,10 +29,21 @@ rules and what they import.
 
 doctor changes nothing. It exits 0 when it finds no error, and 1 on an error it finds, on a warning with --strict, or
 when it cannot run, as where an install lost its config and its lock. With --json it prints one line, and none when it
-cannot run, whose message goes to stderr.`;
+cannot run, whose message goes to stderr.
+
+The score is about the memory files alone. It starts at 100. Each error takes a fifth of the points left, and so does a
+likely secret, a private file or hidden text. Each other warning takes a twentieth. Notes, findings marked (local) and
+the checks of the install take nothing. --badge prints the score as Markdown for a README and nothing else.`;
 
 interface DoctorFlags {
   readonly strict?: boolean;
+  readonly badge?: boolean;
+}
+
+/** The project doctor looked at, and whether it checked an install or audited a project that never had one. */
+interface Checked {
+  readonly root: string;
+  readonly mode: 'install' | 'audit';
 }
 
 /** State behind a link, or in a folder no one may read, counts as there: the install checks say what is wrong. */
@@ -76,7 +88,7 @@ function refuseUserFolder(rootReal: string): never {
 }
 
 /** Whether doctor checks an install, or audits a project that never had one; it refuses what is neither. */
-function modeFor({ context: { brand, home } }: Session, rootReal: string): 'install' | 'audit' {
+function modeFor({ context: { brand, home } }: Session, rootReal: string): Checked['mode'] {
   if (hasState(brand, rootReal)) return 'install';
   const above = setUpAbove(brand, rootReal);
   if (above === undefined && !hasTraces(brand, rootReal)) {
@@ -105,15 +117,43 @@ function installChecked(session: Session, root: string, rootReal: string): Insta
   return { findings: [...findings, ...memoryFindings(view, lock)], lock };
 }
 
+function refuseBadgeWithJson(): never {
+  throw new UsageError({
+    file: '--badge',
+    location: '',
+    problem: 'cannot be used with --json',
+    hint: 'leave one out; the JSON report has the score too',
+  });
+}
+
+/** Prints the badge alone, so that stdout can go straight into a README, and says on stderr why there is none. */
+function printBadge({ output, brand }: Session['context'], score: MemoryScore): void {
+  const badge = scoreBadge(score, brand);
+  if (badge === undefined) output.stderr('No badge, since no memory file loads at launch.\n');
+  else output.stdout(`${badge}\n`);
+}
+
+/** What doctor finds in the project the flags name, and how it looked at it. */
+function checkedProject(session: Session): InstallReport & Checked {
+  const { context } = session;
+  const [root, rootReal] = projectRoot(context, session.flags().cwd, 'doctor');
+  const mode = modeFor(session, rootReal);
+  const report = mode === 'audit' ? audited(context.home, rootReal) : installChecked(session, root, rootReal);
+  return { ...report, root, mode };
+}
+
+function runBadge(session: Session, strict: boolean): number {
+  if (session.flags().json === true) refuseBadgeWithJson();
+  const { findings } = checkedProject(session);
+  printBadge(session.context, memoryScore(findings));
+  return doctorExitCode(findings, strict);
+}
+
 function runDoctor(session: Session, strict: boolean): number {
   const { context, info } = session;
-  const globals = session.flags();
-  const json = globals.json === true;
+  const json = session.flags().json === true;
   const { say, paint } = reporterFor(context.output, json);
-  const [root, rootReal] = projectRoot(context, globals.cwd, 'doctor');
-  const mode = modeFor(session, rootReal);
-  const { findings: found, lock } =
-    mode === 'audit' ? audited(context.home, rootReal) : installChecked(session, root, rootReal);
+  const { findings: found, lock, root, mode } = checkedProject(session);
   const findings = reportedFindings(found);
   const report: CommandReport = {
     reportVersion: 1,
@@ -122,6 +162,7 @@ function runDoctor(session: Session, strict: boolean): number {
     strict,
     kit: { lock: lock === undefined ? null : shown(lock.kit.version), running: info.version },
     grammar: IMPORT_GRAMMAR_VERSION,
+    score: { version: SCORE_VERSION, ...memoryScore(found) },
     findings,
     exitCode: doctorExitCode(findings, strict),
   };
@@ -129,7 +170,7 @@ function runDoctor(session: Session, strict: boolean): number {
   if (mode === 'audit') say('No install here, so doctor checks only the memory files. Nothing is changed.');
   say(`Imports are read as Claude Code ${IMPORT_GRAMMAR_VERSION} reads them.`);
   say();
-  for (const line of findingReport(findings, paint)) say(line);
+  for (const line of findingReport(findings, paint, scoreText(found))) say(line);
   if (json) context.output.stdout(jsonLine(report));
   return report.exitCode;
 }
@@ -141,8 +182,9 @@ function runDoctor(session: Session, strict: boolean): number {
 export const setupDoctor: CommandSetup = (command, session) => {
   command
     .option('--strict', 'Exit 1 on a warning too, such as in CI')
+    .option('--badge', 'Print only the score, as a Markdown badge for a README')
     .addHelpText('after', EXIT_HELP)
-    .action(({ strict = false }: DoctorFlags) => {
-      session.finish(runDoctor(session, strict));
+    .action(({ strict = false, badge = false }: DoctorFlags) => {
+      session.finish(badge ? runBadge(session, strict) : runDoctor(session, strict));
     });
 };
