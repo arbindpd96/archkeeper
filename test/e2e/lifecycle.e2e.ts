@@ -6,7 +6,7 @@ import { BRAND } from '../../src/core/brand.js';
 import { git, REPO_ROOT } from '../helpers.js';
 import { reportOf, uninstallReportOf } from '../update-helpers.js';
 import { type InstalledKit, logged, makeKitNext, type Packed, Runner } from './kit.js';
-import { checkDoctor, checkHooks, checkOffline, errorsIn, Project } from './project.js';
+import { checkDoctor, checkHooks, checkOffline, errorsIn, PRESET_HOOKS, Project } from './project.js';
 import {
   applyUserEdits,
   AROUND,
@@ -29,19 +29,6 @@ const FIXTURES = ['ts-app', 'py-app', 'mixed'];
 const PRESETS = ['small', 'medium', 'full'] as const;
 type Preset = (typeof PRESETS)[number];
 
-const SMALL_HOOKS = [
-  'guard-bash',
-  'guard-secrets',
-  'memory-stop',
-  'pre-compact',
-  'proof-stop',
-  'session-start',
-];
-const HOOKS: Readonly<Record<Preset, readonly string[]>> = {
-  small: SMALL_HOOKS,
-  medium: ['format-on-edit', ...SMALL_HOOKS],
-  full: ['format-on-edit', ...SMALL_HOOKS, 'stop-check'],
-};
 // What the next kit retires: a hook in every preset, and a skill of a module that small leaves out.
 const RETIRED_HOOK = 'pre-compact';
 const RETIRED_SKILL = '.claude/skills/update-map/SKILL.md';
@@ -172,14 +159,14 @@ async function lifecycle(project: Project, preset: Preset): Promise<void> {
   const example = snapshot(project.dir);
   const ran = await project.kit(v1, 'init', '--yes', '--preset', preset);
   expect(ran, ran.stderr).toMatchObject({ code: 0, stderr: '' });
-  await checkHooks(project, HOOKS[preset]);
+  await checkHooks(project, PRESET_HOOKS[preset]);
   expect(errorsIn(await checkDoctor(project, v1, FOUND.afterInit))).toEqual([]);
   applyUserEdits(project.dir);
   await checkDoctor(project, v1, FOUND.afterEdits);
   await checkUpdate(project, preset);
   await checkHooks(
     project,
-    HOOKS[preset].filter((hook) => hook !== RETIRED_HOOK),
+    PRESET_HOOKS[preset].filter((hook) => hook !== RETIRED_HOOK),
   );
   await checkDoctor(project, next, FOUND.afterUpdate);
   await checkSecondUpdate(project);

@@ -22,7 +22,7 @@ export const UNINSTALL_REASONS = {
   forced: 'the user changed it; --force removes it',
   gone: 'already gone',
   changed: 'the user changed it',
-  changedDoc: 'the user changed it, and a doc the kit created stays even with --force',
+  changedDoc: 'the user changed it, and a file the kit writes only once stays even with --force',
   neverWritten: 'the kit never wrote it',
   left: UNOWNABLE,
   registered: HELD_REASONS.registered,

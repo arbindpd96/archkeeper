@@ -145,7 +145,7 @@ describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
     expect([exists(dir, WHY), exists(dir, 'docs/mistakes.md')]).toEqual([false, false]);
     expect(read(dir, 'docs/decisions.md')).toContain('We chose Postgres.');
     expect(result.stdout).toContain(
-      '  kept      docs/decisions.md: the user changed it, and a doc the kit created stays even with --force\n',
+      '  kept      docs/decisions.md: the user changed it, and a file the kit writes only once stays even with --force\n',
     );
     expect(result.stdout).not.toContain('or --force to remove');
   });

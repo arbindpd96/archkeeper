@@ -1,9 +1,9 @@
 import { guardFileMatch, type SegmentMatch } from '../guard-files.js';
 import type { Command } from '../shell/commands.js';
 import { readFindExpression } from '../shell/find-expression.js';
-import { hasExpansion } from '../shell/syntax.js';
+import { hasExpansion, takes, type ValueOptions, wordSet } from '../shell/syntax.js';
 import { unwrap } from '../shell/wrappers.js';
-import { type OptionSpec, parseOptions } from './cli-options.js';
+import { allOperands, parseOptions } from './cli-options.js';
 import { absoluteTargets, holdsProtectedDir, portablePath, resolveSegments } from './dangerous-paths.js';
 import { globMatches } from './glob-match.js';
 import { gitWrittenPaths } from './guard-file-git.js';
@@ -11,35 +11,33 @@ import type { JudgeContext } from './judge-context.js';
 import { ask, type Verdict } from './verdicts.js';
 
 const GUARD_FILES_CHANGED = ask(
-  'This command changes the guards themselves (.claude/hooks, Claude Code settings or the project config). Confirm with the user.',
+  'This command changes the guards themselves (.claude/hooks, Claude Code settings or the project config).',
 );
 const PROJECT_REPLACED = ask(
-  'This command moves, deletes or overwrites the home or project folder, or a folder above one, which holds the guards. Confirm with the user.',
+  'This command moves, deletes or overwrites the home or project folder, or a folder above one, which holds the guards.',
 );
-const CHANGERS: ReadonlySet<string> = new Set([
-  ...['rm', 'unlink', 'rmdir', 'shred', 'mv', 'tee', 'truncate'],
-  ...['touch', 'dd', 'chmod', 'chown', 'chgrp'],
-]);
-const RSYNC_VALUES: OptionSpec = {
-  short: 'efTBM',
-  long: [
-    ...['--rsh', '--exclude', '--include', '--filter', '--exclude-from', '--include-from', '--files-from'],
-    ...['--temp-dir', '--backup-dir', '--log-file', '--partial-dir', '--compare-dest', '--copy-dest'],
-    ...['--link-dest', '--suffix', '--rsync-path', '--remote-option', '--block-size', '--password-file'],
-    ...['--out-format', '--log-file-format', '--chmod', '--chown', '--usermap', '--groupmap'],
-    ...['--max-size', '--min-size', '--timeout', '--contimeout', '--bwlimit', '--port', '--sockopts'],
-  ],
-};
+const CHANGERS: ReadonlySet<string> = wordSet(
+  'rm unlink rmdir shred mv tee truncate touch dd chmod chown chgrp',
+);
+const RSYNC_VALUES: ValueOptions = takes(
+  'efTBM',
+  `
+  --rsh --exclude --include --filter --exclude-from --include-from --files-from --temp-dir
+  --backup-dir --log-file --partial-dir --compare-dest --copy-dest --link-dest --suffix --rsync-path
+  --remote-option --block-size --password-file --out-format --log-file-format --chmod --chown
+  --usermap --groupmap --max-size --min-size --timeout --contimeout --bwlimit --port --sockopts
+`,
+);
 // Copiers write only their destination: the last operand, or the folder -t names.
-const COPIERS: ReadonlyMap<string, OptionSpec> = new Map([
-  ['cp', { short: 'tS', long: ['--target-directory', '--suffix'] }],
-  ['ln', { short: 'tS', long: ['--target-directory', '--suffix'] }],
-  ['install', { short: 'tSmog', long: ['--target-directory', '--suffix', '--mode', '--owner', '--group'] }],
+const COPIERS: ReadonlyMap<string, ValueOptions> = new Map([
+  ['cp', takes('tS', '--target-directory --suffix')],
+  ['ln', takes('tS', '--target-directory --suffix')],
+  ['install', takes('tSmog', '--target-directory --suffix --mode --owner --group')],
   ['rsync', RSYNC_VALUES],
 ]);
-const IN_PLACE_EDITORS: ReadonlySet<string> = new Set(['sed', 'gsed', 'perl', 'ruby']);
+const IN_PLACE_EDITORS: ReadonlySet<string> = wordSet('sed gsed perl ruby');
 const IN_PLACE = /^(?:-[a-z]*i|--in-place(?:=|$))/i;
-const TARGET_DIRECTORY = new Set(['-t', '--target-directory']);
+const TARGET_DIRECTORY = wordSet('-t --target-directory');
 
 // A glob segment such as `*` does not match a dot file, as in every shell without dotglob.
 const segmentMatches: SegmentMatch = (actual, protectedSegment) =>
@@ -49,10 +47,10 @@ const segmentMatches: SegmentMatch = (actual, protectedSegment) =>
     globMatches(actual, protectedSegment));
 
 // `ln <target>` with no destination links into the current folder under the target's own name.
-function copyDestination(program: string, args: readonly string[], spec: OptionSpec): string[] {
+function copyDestination(program: string, args: readonly string[], spec: ValueOptions): string[] {
   const options = parseOptions(args, spec);
   const named = options.values.filter(([name]) => TARGET_DIRECTORY.has(name)).map(([, value]) => value);
-  const operands = [...options.operands, ...options.afterDashes];
+  const operands = allOperands(options);
   const [only] = operands;
   if (named.length > 0 || only === undefined) return named;
   const linksHere = program === 'ln' && operands.length === 1;
@@ -82,8 +80,8 @@ function writtenArgs({ program, args }: Command): string[] {
 function replacedFolders({ program, args }: Command): string[] {
   if (program === 'rsync') return copyDestination(program, args, COPIERS.get('rsync') ?? {});
   if (program !== 'mv') return [];
-  const options = parseOptions(args, { short: 'tS', long: ['--target-directory', '--suffix'] });
-  const operands = [...options.operands, ...options.afterDashes];
+  const options = parseOptions(args, takes('tS', '--target-directory --suffix'));
+  const operands = allOperands(options);
   return options.values.some(([name]) => TARGET_DIRECTORY.has(name)) ? operands : operands.slice(0, -1);
 }
 

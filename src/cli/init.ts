@@ -37,7 +37,8 @@ import {
   warnProblems,
 } from './init-report.js';
 import { ownHooksWarnings } from './init-own-hooks.js';
-import type { InitFlags, InitRun, Planned } from './init-run.js';
+import { lintHint, lintLines, settleLint, withoutKitLint } from './init-lint.js';
+import type { InitFlags, InitPlanned, InitRun, Planned } from './init-run.js';
 import { settleModules } from './init-tools.js';
 import { initValues } from './init-values.js';
 import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';
@@ -83,7 +84,7 @@ async function planInit(
   profile: StackProfile,
   existing: ExistingConfig | undefined,
   preset: string,
-): Promise<Planned | undefined> {
+): Promise<InitPlanned | undefined> {
   const stackGiven = stackFlag(run.flags.stack);
   const changes = moduleChanges(run.flags.modules, existing?.config, run.session.catalog);
   const agents = await chooseAgents(run, existing);
@@ -99,7 +100,9 @@ async function planInit(
   const modules = kits.map((kit) => kit.manifest.id);
   const lock = previousLock(run.rootReal, run.kit, run.brand);
   const values = initValues(run, profile, stack, { kits, lock });
-  const tree = treeToWrite(run, render(kits, { stack, options, tools, values }, run.brand));
+  const rendered = render(kits, { stack, options, tools, values }, run.brand);
+  const lint = settleLint(run.rootReal, profile, lock, rendered);
+  const tree = treeToWrite(run, lint.tree);
   const optOuts = optOutsOf(kits, options, run.brand);
   const ownable = optOutOwnable(optOuts);
   const installPlan = planProject(run.rootReal, tree, { kit: run.kit, modules, brand: run.brand, ownable });
@@ -110,19 +113,25 @@ async function planInit(
   const risks = toolRisks(run, { modules, hooksKept, next });
   const { dropped } = resolution;
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
-  return { ...planned, agents: agents ?? [], lockFormat: lock?.lockfileVersion, hooksKept, ...risks };
+  const lockFormat = lock?.lockfileVersion;
+  return { ...planned, agents: agents ?? [], lockFormat, hooksKept, ...risks, lintLeft: lint.left };
 }
 
-function planListing(run: InitRun, planned: Planned): string[] {
+function planListing(run: InitRun, planned: InitPlanned): string[] {
   const { paint } = run.asking.report;
   const summaries = summarizePlan(planned.plan);
   const state = [...stateLines(planned.written, run.brand), ...formatLines(planned, run.brand)];
-  if (run.flags.verbose === true) return [...planLines(summaries, paint), ...state];
+  const { lintLeft } = planned;
+  if (run.flags.verbose === true) {
+    return [...planLines(summaries, paint), ...state, ...lintLines(run, lintLeft)];
+  }
   const rows = condensePlan(summaries);
-  return [...condensedPlanLines(rows, paint), ...state, ...verboseHintLines(rows)];
+  const short = [...condensedPlanLines(rows, paint), ...state];
+  if (run.flags.dryRun === true) return [...short, ...verboseHintLines(rows), ...lintLines(run, lintLeft)];
+  return [...short, ...lintHint(verboseHintLines(rows), lintLeft)];
 }
 
-function showPlan(run: InitRun, planned: Planned): void {
+function showPlan(run: InitRun, planned: InitPlanned): void {
   const { say, paint } = run.asking.report;
   say(presetLine(planned.next.config.preset));
   say(`Stack: ${planned.stack.join(', ') || 'none'}`);
@@ -153,7 +162,8 @@ function cancelled(run: InitRun): number {
 function detect(run: InitRun): StackProfile {
   const { say, paint } = run.asking.report;
   say(paint('bold', `${run.brand.displayName} init in ${escapeUnprintable(run.root)}`));
-  const profile = detectStack(projectView(run.rootReal));
+  const lock = previousLock(run.rootReal, run.kit, run.brand);
+  const profile = detectStack(withoutKitLint(projectView(run.rootReal), lock));
   for (const line of detectedLines(profile)) say(escapeUnprintable(line));
   warnProblems(run.asking.report, profile.warnings);
   return profile;

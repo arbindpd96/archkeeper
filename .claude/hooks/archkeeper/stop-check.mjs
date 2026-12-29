@@ -4,7 +4,6 @@ import path from "node:path";
 import { createHash, randomBytes } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-//#region src/core/brand.ts
 const SLUG = "archkeeper";
 const BRAND = Object.freeze({
 	npmName: SLUG,
@@ -20,8 +19,6 @@ const BRAND = Object.freeze({
 	disclaimer: "Independent community project; not affiliated with, endorsed by, or sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.",
 	legacySlugs: Object.freeze([])
 });
-//#endregion
-//#region src/core/text.ts
 const UNPRINTABLE = String.raw`\p{Cc}\p{Cf}\u2028\u2029`;
 const UNPRINTABLE_CHARACTER = new RegExp(`[${UNPRINTABLE}]`, "gu");
 const unicodeEscape = (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`;
@@ -38,8 +35,6 @@ function isStringList(value) {
 	return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
 const BYTE_ORDER_MARK = String.fromCodePoint(65279);
-//#endregion
-//#region src/hooks/runtime/io.ts
 const unread = (problem) => ({
 	payload: {},
 	problem
@@ -115,8 +110,6 @@ function respond(answer, streams) {
 	if (answer.output !== void 0) streams.stdout(JSON.stringify(answer.output));
 	return 0;
 }
-//#endregion
-//#region src/hooks/runtime/project.ts
 const optional = constants;
 const NO_FOLLOW = optional.O_NOFOLLOW ?? 0;
 const NON_BLOCKING = optional.O_NONBLOCK ?? 0;
@@ -173,9 +166,8 @@ function readProjectFile(projectDir, relative, maxBytes, head = false) {
 		return { problem: "it could not be read" };
 	}
 }
-//#endregion
-//#region src/hooks/runtime/launch.ts
 const FAILURE_POLICY = {
+	duplicates: "open",
 	"format-on-edit": "open",
 	"guard-bash": "ask",
 	"guard-secrets": "ask",
@@ -281,8 +273,6 @@ async function launch(name, load, io = processIo(), policies = FAILURE_POLICY) {
 		return respond(failure$1(name, policy, error), io.streams);
 	}
 }
-//#endregion
-//#region src/hooks/runtime/options.ts
 const MAX_CONFIG_BYTES = 256e3;
 const withoutByteOrderMark = (text) => text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
 function configFile(brand = BRAND) {
@@ -315,8 +305,6 @@ function numberOption(values, name, fallback) {
 	if (value === void 0) return fallback;
 	return typeof value === "number" && Number.isFinite(value) ? value : void 0;
 }
-//#endregion
-//#region src/hooks/runtime/tools.ts
 const SHIM = /\.(?:cmd|bat)$/i;
 function isProgram(file) {
 	try {
@@ -364,8 +352,6 @@ function findProgram(name, projectDir, pathValue = process.env.PATH ?? "") {
 		return real !== void 0 && !isInside(rootReal, real) && isProgram(candidate);
 	});
 }
-//#endregion
-//#region src/hooks/runtime/git.ts
 const SAFE = "--no-optional-locks -c core.fsmonitor=false".split(" ");
 const STATUS_HAZARDS = String.raw`^(filter\..*\.(clean|process)|remote\..*\.promisor|.*\.partialclone(filter)?)$`;
 const CALLER_VARIABLES = /^(?:GIT_(?!CEILING_DIRECTORIES$)|PATH$)/i;
@@ -413,8 +399,6 @@ function unsafeForStatus(git) {
 	if (config.status === 1) return false;
 	return config.status === 0 ? /^(?:local|worktree)\t/m.test(config.stdout) : void 0;
 }
-//#endregion
-//#region src/hooks/runtime/git-status.ts
 const GIT_BUDGET_MS = 3e3;
 const FIELDS_BEFORE_PATH = {
 	"1": 8,
@@ -475,14 +459,10 @@ function projectStatus(projectDir, untracked) {
 	const status = git(`status --porcelain=v2 -z --branch --ignore-submodules=all --untracked-files=${untracked ? "normal" : "no"} -- .`.split(" "));
 	return status.status === 0 ? parseStatus(status.stdout, prefix.stdout.replace(/\r?\n$/, "")) : void 0;
 }
-//#endregion
-//#region src/hooks/runtime/work-files.ts
 const DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
 function isWorkFile(file) {
 	return !file.startsWith("docs/") && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
 }
-//#endregion
-//#region src/hooks/runtime/stop/fingerprint.ts
 function sha256(text) {
 	return createHash("sha256").update(text).digest("hex");
 }
@@ -504,8 +484,6 @@ function changeFingerprint(projectDir, command) {
 	const parts = files.sort().map((file) => `${file}\0${contentOf(projectDir, file)}`);
 	return sha256(`${status.head ?? ""}\0${JSON.stringify(command)}\0${parts.join("\0")}`);
 }
-//#endregion
-//#region src/hooks/runtime/state.ts
 const PRIVATE_FOLDER = 448;
 const PRIVATE_FILE = 384;
 const IGNORE_ALL = "*\n";
@@ -598,8 +576,6 @@ function readState(projectDir, name, brand = BRAND) {
 		return null;
 	}
 }
-//#endregion
-//#region src/hooks/runtime/stop/agreement.ts
 const STATE$1 = "stop-agreed";
 const MAX_BYTES = 1e6;
 function scriptsOf(text) {
@@ -641,8 +617,6 @@ function isAgreed(projectDir, meaning, brand = BRAND) {
 		return false;
 	}
 }
-//#endregion
-//#region src/hooks/runtime/stop/memory.ts
 const STATE = "stop-check.json";
 function readMemory(projectDir) {
 	try {
@@ -668,8 +642,6 @@ function withBlocks(memory, session, count) {
 		blocks: Object.fromEntries([...others.slice(-19), [session, count]])
 	};
 }
-//#endregion
-//#region src/core/secrets.ts
 const SECRET_PATTERNS = [
 	{
 		name: "AWS access key",
@@ -748,8 +720,6 @@ function secretKinds(line) {
 	const kinds = SECRET_PATTERNS.filter(({ pattern }) => pattern.test(line)).map(({ name }) => name);
 	return hasAssignedSecret(line) ? [...kinds, ASSIGNED_SECRET] : kinds;
 }
-//#endregion
-//#region src/hooks/runtime/stop/output.ts
 const WIDTH = 200;
 const SCANNED = 4e3;
 const PRIVATE_KEY = /-----BEGIN [A-Z ]{0,40}PRIVATE KEY(?: BLOCK)?-----[^]*?(?:-----END [A-Z ]{0,40}-----|$)/g;
@@ -767,8 +737,6 @@ function quotedOutput(output, env = process.env) {
 	const secrets = secretValues(env);
 	return output.replace(new RegExp(String.raw`\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\))`, "g"), "").replace(PRIVATE_KEY, "[private key left out]").split(/\r?\n|\r/).filter((line) => line.trim() !== "").slice(-39).map((line) => shownLine(line, secrets));
 }
-//#endregion
-//#region src/hooks/runtime/project-tools.ts
 const PROGRAM_NAME = /^[A-Za-z0-9][\w.+-]*$/;
 const PACKAGE_OF = /* @__PURE__ */ new Map([["biome", "@biomejs/biome"], ["tsc", "typescript"]]);
 const REFUSED = new Set(`bash sh zsh dash ksh fish csh tcsh cmd powershell pwsh env xargs sudo doas nohup timeout nice exec npm npx pnpm pnpx yarn yarnpkg bun bunx deno corepack uv uvx pip pip3 pipx poetry pipenv pdm hatch rye pixi conda mamba micromamba tox nox pre-commit make just`.split(" "));
@@ -821,8 +789,6 @@ function programTool(projectDir, name) {
 	const found = "tool" in node ? node : pythonTool(projectDir, bare);
 	return "tool" in found ? found : { missing: "node_modules, .venv or PATH" };
 }
-//#endregion
-//#region src/hooks/runtime/stop/supervise.ts
 const SUPERVISOR = [fileURLToPath(import.meta.url), "--supervise"];
 const WINDOWS = process.platform === "win32";
 const MAX_ANSWER = 16e5;
@@ -918,8 +884,6 @@ if (process.argv[2] === SUPERVISOR[1]) {
 	const [parent, timeoutMs, ...command] = process.argv.slice(3);
 	supervise(Number(parent), Number(timeoutMs), command);
 }
-//#endregion
-//#region src/hooks/runtime/stop/runner.ts
 const NPM_CLI = "node_modules/npm/bin/npm-cli.js";
 function npmCli(projectDir) {
 	const folder = path.dirname(process.execPath);
@@ -972,8 +936,6 @@ function runSupervised(command, cwd, timeoutMs) {
 		return NEVER_RAN;
 	}
 }
-//#endregion
-//#region src/hooks/runtime/stop/stop-check.ts
 const MAX_BLOCKS = 3;
 const NOT_DONE = "Claude may stop, but the task is not done";
 const say = (text) => systemMessage(`${BRAND.displayName} stop check: ${text}.`);
@@ -1112,8 +1074,5 @@ const stopCheck = {
 		files: { [configFile()]: "{\"options\":{\"stop-check\":{\"checks.stop\":[\"pytest\"]}}}" }
 	}]
 };
-//#endregion
-//#region src/hooks/stop-check.ts
 if (process.argv[2] !== "--supervise") process.exitCode = await launch("stop-check", () => Promise.resolve(stopCheck));
-//#endregion
 export {};

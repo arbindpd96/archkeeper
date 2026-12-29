@@ -24,7 +24,7 @@ f9fa98b3f6f17b53f3e9dc6eef925cc86f230e431016c05663586b5fff88cdd2  state        .
 fe1721800f3f4292278488098be54191fc15636dd7574389132107706faa09e0  state        .acmekit/base/fe1721800f3f4292278488098be54191fc15636dd7574389132107706faa09e0
 6d80fbac1f9cfb3d9063a6ee397772df29bf5900f29b6fce94791c4cfe564c19  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-1d14f99c69a4fadd514be73d3cc15c2ade0c67bd8e51180c584510ba73d8e8b6  state        .acmekit/lock.json
+efe6981dbb4f93fcc6211f7e3f418d08a60f003e5a867af09fa0be5357e2b440  state        .acmekit/lock.json
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  owned        .claude/hooks/acmekit/guard-secrets.mjs
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  owned        .claude/hooks/acmekit/memory-stop.mjs
@@ -52,6 +52,7 @@ b5c4383fbf153ea0d527315f74f02741cb70721db40c0edf85d6721855f3aee0  create-only  d
 8416aa35e62721c8e76855f76596ce13a6fbaa5adc15dade6135c94c55632045  create-only  docs/mistakes.md
 59d891bd3a5352aa45bbd95fa395805e488875a8d1299105a65282afbb75dbaf  user         manage.py
 5dd254278896d0d2b6503d200ff690424c5a9c9b9d65688bd26e4f05b5c9e3be  user         pyproject.toml
+3036c312f9f140fe1711166a1910fa92d44f79495411c7e9139690ad8bf50673  create-only  ruff.toml
 
 === CLAUDE.md
 <!-- acmekit:begin agents-import -->

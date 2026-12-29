@@ -4,16 +4,21 @@ export interface PipePosition {
   readonly stage: number;
 }
 
+/** One shell word: its text without quotes, substitutions kept as source, and what the shell does with it. */
+export interface Word {
+  text: string;
+  quoted: boolean;
+  /** The indexes of its unquoted brace syntax. */
+  braces: number[];
+  /** It holds an unquoted expansion, which the shell splits at run time. */
+  splits: boolean;
+  /** It holds any expansion or substitution, quoted or not. */
+  expands: boolean;
+}
+
 /** One simple command as the tokenizer reads it, before wrappers and braces are resolved. */
 export interface RawCommand {
-  /** Words with quotes removed; substitutions are kept as their source text. */
-  argv: string[];
-  /** For each word, the indexes of its unquoted brace syntax. */
-  braces: number[][];
-  /** For each word, whether it holds an unquoted expansion, which the shell splits at run time. */
-  splits: boolean[];
-  /** For each word, whether it holds any expansion or substitution, quoted or not. */
-  expands: boolean[];
+  words: Word[];
   /** Redirect targets. */
   redirects: string[];
   /** The targets of redirects that write: `>`, `>>`, `>|`, `>&`, `&>`, `&>>` and `<>`. */
@@ -28,21 +33,6 @@ export interface RawCommand {
   definesFunction: boolean;
   /** The word a `case` statement compares, which runs nothing. */
   caseSubject: boolean;
-}
-
-/** An empty raw command. */
-export function newCommand(): RawCommand {
-  return {
-    argv: [],
-    braces: [],
-    splits: [],
-    expands: [],
-    redirects: [],
-    outputs: [],
-    heredocs: [],
-    subs: [],
-    pipes: [],
-    definesFunction: false,
-    caseSubject: false,
-  };
+  /** The function whose body it is written in, or ''. */
+  owner: string;
 }

@@ -1,6 +1,7 @@
 import { escapeUnprintable } from '../core/text.js';
 import { RESTART_STEP, sayDiffs } from './init-report.js';
 import type { ApplyResult } from './apply.js';
+import { lintSteps } from './init-lint.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
 import { isReject, updateStepLines, type Waiting, waitingAfter, waitingLines } from './update-conflicts.js';
@@ -69,7 +70,11 @@ function updateSteps(run: UpdateRun, planned: UpdatePlanned, waiting: Waiting): 
   const loaded = planned.written.some(
     (path) => !path.startsWith(`${run.brand.stateDir}/`) && !beside.has(path),
   );
-  return [...(loaded ? [RESTART_STEP] : []), ...stopCheckSteps(planned, run.brand, true)];
+  return [
+    ...(loaded ? [RESTART_STEP] : []),
+    ...lintSteps(run.rootReal, planned),
+    ...stopCheckSteps(planned, run.brand, true),
+  ];
 }
 
 function sayDone(run: UpdateRun, applied: ApplyResult, waiting: Waiting, steps: readonly string[]): void {
