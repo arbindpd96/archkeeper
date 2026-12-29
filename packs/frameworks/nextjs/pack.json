@@ -6,7 +6,13 @@
   "rules": [
     {
       "file": "nextjs.md",
-      "paths": ["**/app/**/*.{js,jsx,ts,tsx}", "**/actions/**/*.{js,ts}", "**/actions.{js,ts}"]
+      "paths": [
+        "**/app/**/*.{js,jsx,ts,tsx}",
+        "**/actions/**/*.{js,ts}",
+        "**/actions.{js,ts}",
+        "**/{proxy,middleware}.js",
+        "**/{proxy,middleware}.ts"
+      ]
     }
   ]
 }
