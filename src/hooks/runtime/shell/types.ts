@@ -26,6 +26,8 @@ export interface RawCommand {
   pipes: PipePosition[];
   /** A function name (`f() …` or `function f …`) rather than a command that runs. */
   definesFunction: boolean;
+  /** The word a `case` statement compares, which runs nothing. */
+  caseSubject: boolean;
 }
 
 /** An empty raw command. */
@@ -41,5 +43,6 @@ export function newCommand(): RawCommand {
     subs: [],
     pipes: [],
     definesFunction: false,
+    caseSubject: false,
   };
 }

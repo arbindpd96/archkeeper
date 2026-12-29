@@ -606,7 +606,7 @@ var init_git = __esmMin((() => {
 	init_project();
 	init_tools();
 	"--no-optional-locks -c core.fsmonitor=false".split(" ");
-	String.raw`^(filter\..*\.(clean|process)|extensions\.partialclone|remote\..*\.promisor)$`;
+	String.raw`^(filter\..*\.(clean|process)|remote\..*\.promisor|.*\.partialclone(filter)?)$`;
 }));
 //#endregion
 //#region src/hooks/runtime/git-status.ts

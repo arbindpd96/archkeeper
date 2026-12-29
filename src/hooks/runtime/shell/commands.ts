@@ -1,3 +1,4 @@
+import { arrayNamesProgram, arrayValues, wholeArray } from './arrays.js';
 import { expandBraces } from './braces.js';
 import { readFindExpression } from './find-expression.js';
 import { hasExpansion, isShell, SHELL_VALUE_OPTIONS, ShellSyntaxError } from './syntax.js';
@@ -24,6 +25,8 @@ export interface Command {
   readonly dynamicProgram: boolean;
   /** The program word comes from an unquoted expansion. */
   readonly splitProgram: boolean;
+  /** An array or the positional parameters may supply the program, quoted or not. */
+  readonly arrayProgram: boolean;
   /** An argument comes from an unquoted expansion, which may add words at run time. */
   readonly splitArgs: boolean;
   /** For each argument, whether it holds an expansion. */
@@ -110,6 +113,7 @@ function normalize(raw: RawCommand, outer: Outer, charge: Charge): Command {
     wrappers: [...outer.wrappers, ...command.wrappers],
     dynamicProgram: hasExpansion(argv[programIndex] ?? ''),
     splitProgram: splits[programIndex] ?? false,
+    arrayProgram: !raw.caseSubject && arrayNamesProgram(argv, programIndex),
     splitArgs: splits.slice(argsIndex).some(Boolean),
     expands: expands.slice(argsIndex),
     definesFunction: raw.definesFunction,
@@ -162,7 +166,7 @@ function aliasDefinitions(commands: readonly Command[]): [name: string, value: s
 }
 
 // The use's literal words are quoted again; a word with an expansion keeps its source text, so it still expands.
-function aliasUse(value: string, { args, expands }: Command): string {
+function withArguments(value: string, { args, expands }: Command): string {
   const words = args.map((arg, index) =>
     expands[index] === true ? arg : `'${arg.replaceAll("'", `'\\''`)}'`,
   );
@@ -179,21 +183,32 @@ function aliasExpansions(commands: readonly Command[], charge: Charge): Command[
     uses = uses.flatMap((use) =>
       aliases
         .filter(([name]) => name === use.program && !use.dynamicProgram && !use.definesFunction)
-        .flatMap(([, value]) => parseScript(aliasUse(value, use), use, 1, charge)),
+        .flatMap(([, value]) => parseScript(withArguments(value, use), use, 1, charge)),
     );
     expanded.push(...uses);
   }
   return expanded;
 }
 
+// A command that runs a whole array assigned in the same line is also judged as each list of words it may hold.
+function arrayExpansions(commands: readonly Command[], charge: Charge): Command[] {
+  const values = arrayValues(commands.flatMap(({ assignments, args }) => [...assignments, ...args]));
+  return commands.flatMap((use) =>
+    (values.get(wholeArray(use.program) ?? '') ?? []).flatMap((words) =>
+      parseScript(withArguments(words, use), use, 1, charge),
+    ),
+  );
+}
+
 /**
  * Parses shell source into the simple commands the guard judges. Braces are expanded, and code run by `sh -c`,
  * `eval`, `env -S`, `trap`, `alias`, `watch`, `su -c`, `find -exec` or a here-document fed to a shell is parsed
- * too, inheriting the outer assignments, wrappers and pipes; so is each use of an alias. Throws ShellSyntaxError
- * when it cannot.
+ * too, inheriting the outer assignments, wrappers and pipes; so is each use of an alias, and each run of a
+ * whole array the line assigns. Throws ShellSyntaxError when it cannot.
  */
 export function parseCommands(source: string): Command[] {
   const charge = workBudget();
-  const commands = parseScript(source, TOP_LEVEL, 0, charge);
-  return [...commands, ...aliasExpansions(commands, charge)];
+  const written = parseScript(source, TOP_LEVEL, 0, charge);
+  const commands = [...written, ...aliasExpansions(written, charge)];
+  return [...commands, ...arrayExpansions(commands, charge)];
 }
