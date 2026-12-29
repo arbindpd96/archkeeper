@@ -18,6 +18,8 @@ If your project already has hooks of its own, they stay and run beside archkeepe
 
 With `--conflict rej`, your lines stay as they are and the kit's go to a `.rej` file beside yours. Take what you want from it, then delete it.
 
+`/resolve` in Claude Code does either with you: it explains both sides, proposes one result, lists each line of yours it would leave out, and writes only after your yes. It does not handle sidecars.
+
 ### When it cannot merge
 
 `update` keeps yours, writes the kit's version to a sidecar and exits 2. It does so for hook scripts and JSON files, when the base copy it needs is missing or damaged, when a line in your text already reads as a conflict marker, and for a conflict in `.gitignore` or `.gitattributes`.
@@ -38,6 +40,10 @@ Where `.claude/settings.json` is a symlink or not a UTF-8 text file, the kit's e
 ### Put something back
 
 `npx archkeeper update --restore <path>` puts the kit's content back at one path, such as a block you deleted. It makes a backup first and changes nothing else.
+
+## Turn parts on or off
+
+`npx archkeeper modules` lists the parts of your setup, and `modules enable <id>` or `modules disable <id>` turns one on or off. If your archkeeper is newer than the one that set up the project, this brings its other updates along too; the plan shows them before anything is written.
 
 ## Uninstall
 
