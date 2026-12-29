@@ -31,7 +31,13 @@ The default is no, and then `init` prints the command for later. If you say yes,
 npx archkeeper init --yes --install-superpowers
 ```
 
-If the plugin is already installed, `init` says so and starts nothing. If the install fails, `init` still finishes, and prints the reason and the command to run by hand. On a machine where Claude Code has never been opened, open `claude` once first, so that it knows Anthropic's plugin marketplace. `init` starts only a `claude` that is a real program on your PATH, outside the project; with an npm install on Windows, run the command yourself.
+You get the version that Anthropic's marketplace offers that day, which may differ from the one we checked.
+
+If the plugin is already installed, for this project or for you in every project, `init` says so and starts nothing. An install that is only yours adds nothing to `.claude/settings.json`; to share the plugin with your team, run the command above yourself.
+
+If the install fails, `init` still finishes with its usual exit code, and prints the reason and the command to run by hand. With `--json`, read the `superpowers` field: it says `failed`, and the reason and the command are on stderr. After 4 minutes `init` stops waiting; the download may still be running then, so check `claude plugin list` before you try again.
+
+On a machine where Claude Code has never been opened, open `claude` once first, so that it knows Anthropic's plugin marketplace. `init` starts only a `claude` that is a real program on your PATH, outside the project; with an npm install on Windows, run the command yourself.
 
 ## Before you run Spec Kit
 

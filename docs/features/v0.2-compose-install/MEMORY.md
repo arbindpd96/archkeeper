@@ -15,24 +15,29 @@ v0.2 milestone M5, COMPOSE-1: `init` offers to install Superpowers and does it o
 - 2026-12-29: `claude` is found as doctor finds it: on PATH, outside the project, the repositories around it and every `node_modules`. It runs in the project, since `--scope project` means the current folder.
 - 2026-12-29: "Already installed" is read from Claude Code's `plugins/installed_plugins.json`, not from `enabledPlugins`. Why: the project's setting says that the team wants the plugin, not that this machine has it, and asking `claude plugin list` would start a process without a yes. The docs name the file and its fields but promise no format, so anything unexpected counts as not installed; `claude` then says so itself and exits 0.
 - 2026-12-29: The time limit is 4 minutes. Why: Claude Code gives one clone 2 minutes, and an install may need the marketplace's and the plugin's.
+- 2026-12-29 (review): `CLAUDE_CODE_PLUGIN_CACHE_DIR`, then `CLAUDE_CONFIG_DIR`, says where the install record is, and an empty one counts as unset. Why: joined into a path, an empty value names the current folder, where a project could plant a record.
+- 2026-12-29 (review): "Could not start" and "did not finish in time" are two reasons, and the warning reads "Installing Superpowers failed", not "was not installed". Why: the time limit stops `claude` but not what it started, so a clone may still finish.
 
 ## Facts checked on 2026-12-29
 
 - `claude plugin install <plugin> --scope project`: writes `enabledPlugins` in `.claude/settings.json`; installs most plugins without a prompt; exits 0 when it is installed already. https://code.claude.com/docs/en/plugins/cli-reference
 - The official marketplace is registered the first time an interactive session starts, so a machine without one needs `claude plugin marketplace add anthropics/claude-plugins-official` first. Each teammate runs the install once per clone. https://code.claude.com/docs/en/discover-plugins
-- `installed_plugins.json` records each install with its `scope`, `installPath` and `version`; `CLAUDE_CONFIG_DIR` moves the plugins folder. https://code.claude.com/docs/en/plugins/loading and https://code.claude.com/docs/en/claude-directory
+- `installed_plugins.json` records each install with its `scope`, `installPath` and `version`; `CLAUDE_CONFIG_DIR` moves the plugins folder, and `CLAUDE_CODE_PLUGIN_CACHE_DIR` replaces it. https://code.claude.com/docs/en/plugins/loading, https://code.claude.com/docs/en/claude-directory and https://code.claude.com/docs/en/env-vars
 - Not documented: the record's `projectPath`, and what an install prints offline without a cached marketplace.
 
 ## Done
 
 - [x] The question, the flag, the install, the already-installed check, tests, the live tape, the docs page and the changeset.
+- [x] The findings of the independent review and security review.
 
 ## Next step
 
-An independent review and a security review. After 0.1.0 is tagged, #129, #122, #124 and #126 merge first; then merge `origin/main`, apply the shared-file edits below, and the maintainer records `compose.gif` in a throwaway VM.
+After 0.1.0 is tagged, #129, #122, #124 and #126 merge first; then merge `origin/main`, apply the shared-file edits below, and the maintainer records `compose.gif` in a throwaway VM.
 
 ## Shared-file edits
 
+- `README.md`, the answer to "Does it send my code anywhere?", which this feature makes untrue: "No. archkeeper itself makes no network calls. Only if you say yes does <code>init</code> have Claude Code download and install the Superpowers plugin. Its hooks can start your own tools and tests, which use the network only if they do so themselves."
+- `README.md`, the answer to "Can I use it with Superpowers or Spec Kit?", also untrue now: "Yes. <code>init</code> can install Superpowers, only after you say yes to that, and prints the commands that add Spec Kit. See <a href="docs/superpowers-and-spec-kit.md">Superpowers and Spec Kit</a>."
 - `docs/architecture.md`, a row for `src/cli/compose-install.ts`: "Offers to install Superpowers once init has written its files (ADR-0008, ADR-0018): after a yes on a terminal in the run that chose it, or `--install-superpowers`; reads Claude Code's install record first, then runs the one fixed `claude plugin install` with a time limit; a failure is one warning". Exports `claudePlugins`, `offerSuperpowers`, `ClaudePlugins`, `InstallOutcome`.
 - `docs/architecture.md`, the row of `init-compose.ts`: drop "print-only in v0.1" and "nothing runs". In the paragraph on processes, the last sentence becomes: "After a yes of its own, `init` also starts `claude plugin install` for Superpowers, which uses the network; Spec Kit's commands are only printed."
 - `docs/decisions.md`: "init installs Superpowers only after a second yes or `--install-superpowers`, after its own files are written; a failure is a warning | ADR-0008, ADR-0018 | v0.2-compose-install | 2026-12-29".
@@ -40,4 +45,4 @@ An independent review and a security review. After 0.1.0 is tagged, #129, #122, 
 
 ## Open questions
 
-- The install gets the version that Anthropic's marketplace pins that day, not the 7.0.0 that `modules/compose.json` records as known good: `claude plugin install` takes no version. ADR-0008 asks for pinned known-good versions. Accept this for Superpowers?
+- The install gets the version that Anthropic's marketplace pins that day, not the 7.0.0 that `modules/compose.json` records as known good: `claude plugin install` takes no version. ADR-0008 asks for pinned known-good versions. Accept this for Superpowers? The reviewer recommends yes: note in ADR-0008 that known-good means "last checked" for Superpowers, and check the marketplace's version (7.0.2 on 2026-12-29) and refresh `modules/compose.json` before the release.
