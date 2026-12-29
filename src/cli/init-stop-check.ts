@@ -208,6 +208,7 @@ export function stopCheckSteps(planned: Planned, brand: Brand, updating = false)
   if (!hookRuns(planned, MODULE, brand)) return [];
   if (selected && command === undefined) return [offStep(planned, where)];
   if (!isStringList(command) || command.length === 0) return [];
+  if (planned.stopCheckOff !== undefined) return [planned.stopCheckOff];
   const runs = quoted(command.join(' '));
   return selected
     ? [`The stop check runs ${runs} before Claude stops (${OPTION} in ${configPath(brand)}).`]

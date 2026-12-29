@@ -2,7 +2,7 @@
   "$schema": "../../schema/module.schema.json",
   "schemaVersion": 1,
   "id": "stop-check",
-  "description": "Runs the project's tests before Claude stops, once the user turns the check on.",
+  "description": "Runs the project's tests before Claude stops, and sends it back while they fail, once the user turns the check on.",
   "presets": ["full"],
   "requires": ["base"],
   "files": [{ "to": ".claude/settings.json", "strategy": "json", "target": "project" }],
@@ -16,7 +16,7 @@
     "checks.stopTimeout": {
       "type": "number",
       "default": 300,
-      "description": "The seconds the test command may run, at most 590, before the stop check lets Claude stop without it."
+      "description": "The seconds the test command may run, its one repeat after a failure included, at most 580, before the stop check lets Claude stop without it."
     }
   },
   "internal": true

@@ -42,6 +42,7 @@ import { planProject, previousLock } from './install.js';
 import { treeToWrite } from './kit-tree.js';
 import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
+import { agreementWarnings, agrees, stopAgreement } from './stop-agreement.js';
 
 function startRun(session: Session, flags: InitFlags): InitRun {
   const { context, info, catalog } = session;
@@ -166,9 +167,13 @@ async function runInit(run: InitRun): Promise<number> {
   const planned = await planInit(run, profile, existing, preset);
   if (planned === undefined) return cancelled(run);
   showPlan(run, planned);
+  const agreement = stopAgreement(run, planned);
+  for (const warning of agreementWarnings(agreement)) asking.report.warn(warning);
   if (run.flags.dryRun === true) return finishDryRun(run, planned);
-  if (planned.written.length > 0 && !(await goAhead(run, planned))) return cancelled(run);
-  return applyPlanned(run, planned);
+  const writes = planned.written.length > 0;
+  if (writes && !(await goAhead(run, planned))) return cancelled(run);
+  const given = { byFlag: run.flags.stopCheck === true, byPlan: writes };
+  return applyPlanned(run, planned, { agreement, yes: await agrees(run, agreement, given) });
 }
 
 /** `init` (#27): detect the stack, show the plan, ask, then write it; scripted with flags, --yes or no terminal. */

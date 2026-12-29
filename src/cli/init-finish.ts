@@ -8,6 +8,7 @@ import { nextStepLines, nextSteps, numberedSteps, sayDiffs, sidecarLines } from 
 import type { InitRun, Planned } from './init-run.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
+import { settleAgreement, type StopAnswer } from './stop-agreement.js';
 
 // The steps after the usual ones: the stop check's, then each chosen tool's install commands and warning.
 function moreSteps(run: InitRun, planned: Planned): string[] {
@@ -84,10 +85,12 @@ function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[
  * Applies the plan init showed through `install`, which refuses it when a file, the lock or the config changed
  * since (#27), then reports: exit 2 while any sidecar waits for review, from this run or an earlier one.
  */
-export function applyPlanned(run: InitRun, planned: Planned): number {
+export function applyPlanned(run: InitRun, plannedBefore: Planned, answer: StopAnswer): number {
   const { say, warn } = run.asking.report;
-  const options = { kit: run.kit, modules: planned.modules, brand: run.brand };
-  const { applied } = install(run.rootReal, planned.tree, options, planned.plan);
+  const options = { kit: run.kit, modules: plannedBefore.modules, brand: run.brand };
+  const { applied } = install(run.rootReal, plannedBefore.tree, options, plannedBefore.plan);
+  const off = settleAgreement(run, answer.agreement, answer.yes);
+  const planned: Planned = { ...plannedBefore, stopCheckOff: off };
   for (const warning of applied.warnings) warn(warning);
   const sidecars = pendingSidecars(planned.plan, run.brand);
   say();
