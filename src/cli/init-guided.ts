@@ -89,9 +89,12 @@ function trackingChoices(testCommand: readonly string[] | undefined): Choice<Tra
   return [...choices, { value: 'tests', label, hint }];
 }
 
-/** Whether a typed line looks like a password or key, even one that hidden characters split. */
+/** Whether a typed line looks like a password or key, even one that hidden characters or accents split. */
 export function looksSecret(typed: string, plain: string): boolean {
-  const joined = typed.replace(INVISIBLE, '').replace(/\p{Cc}/gu, '');
+  const joined = typed
+    .normalize('NFD')
+    .replace(INVISIBLE, '')
+    .replace(/[\p{C}\p{M}]/gu, '');
   return [typed, joined, plain].some((line) => secretKinds(line).length > 0);
 }
 
@@ -105,12 +108,13 @@ async function askBuilding(run: InitRun, skipped: string): Promise<string | unde
   return skipped;
 }
 
-// Null when the person cancels.
+// Null when the person cancels. `--stop-check` is the third choice already, and the other two would only refuse it.
 async function askTracking(
   run: InitRun,
   profile: StackProfile,
   removed: readonly string[],
 ): Promise<Tracking | null> {
+  if (run.flags.stopCheck === true) return 'tests';
   const stack = stackFlag(run.flags.stack) ?? profile.stack;
   const command = removed.includes('stop-check')
     ? undefined
@@ -121,8 +125,8 @@ async function askTracking(
 
 /**
  * The run `init --guided` goes on with: at most two plain questions on a terminal, none otherwise, turned into the
- * flags and options of a plain run. The second is skipped when a flag or the config names the preset, and the first
- * when no first task is added. Undefined when the person cancels.
+ * flags and options of a plain run; `chooseAgents` asks the third. The second is skipped when a flag or the config
+ * settles the preset, and the first when no first task is added. Undefined when the person cancels.
  */
 export async function guidedRun(
   run: InitRun,

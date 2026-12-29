@@ -159,6 +159,16 @@ describe('init --guided on a terminal', () => {
     expect(configOf(dir).preset).toBe('small');
   });
 
+  it('takes --stop-check as the answer to the tracking question, and does what it does with full', async () => {
+    const { dir } = fixtureCopy('py-app');
+    const ran = await guided(dir, ['', true], ['--stop-check']);
+    expect([ran.code, ran.asked]).toEqual([0, [BUILDING, 'Apply this plan?']]);
+    expect(configOf(dir)).toMatchObject({
+      preset: 'full',
+      options: { 'stop-check': { 'checks.stop': ['pytest'] } },
+    });
+  });
+
   it('prints what --with chose before its three closing lines', async () => {
     const { dir } = fixtureCopy('ts-app');
     const ran = await runInit(dir, ['--guided', '--yes', '--with', 'superpowers']);

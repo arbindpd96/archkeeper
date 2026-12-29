@@ -107,9 +107,10 @@ describe('init --guided writes hostile text as one harmless line', () => {
     expect(context).toContain('Ask what small thing they want to change.');
   });
 
-  // Every place a hidden character can split a key, a filler Unicode calls a letter included.
+  // Every place a hidden character or an accent can split a key: a filler Unicode calls a letter and a private-use
+  // character included.
   const splits = (secret: string): string[] =>
-    [ZERO_WIDTH, String.fromCodePoint(0x3164), '\u0001'].flatMap((hidden) =>
+    [ZERO_WIDTH, String.fromCodePoint(0x3164), '\u0001', '\ue000', '\u0301'].flatMap((hidden) =>
       Array.from(secret, (_character, at) => secret.slice(0, at) + hidden + secret.slice(at)),
     );
 
