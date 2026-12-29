@@ -4,11 +4,14 @@ import {
   copyFileSync,
   cpSync,
   existsSync,
+  ftruncateSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   readFileSync,
   realpathSync,
   writeFileSync,
+  writeSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -116,13 +119,18 @@ function checkDoctor(live, broken) {
 
 /** Puts a sentence Claude has not seen under Next step in the greeting feature's memory. */
 function writeNextStep() {
-  if (!existsSync(MEMORY)) {
+  let memory;
+  try {
+    memory = openSync(MEMORY, 'r+');
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
     exitWith(`live-acceptance: there is no ${MEMORY} here. Run /new-feature greeting first.`, 1);
   }
-  const text = readFileSync(MEMORY, 'utf8');
+  const text = readFileSync(memory, 'utf8');
   const changed = text.replace(/^(## Next step\n)[^]*?(?=^## |$(?![^]))/m, `$1\n${NEXT_STEP}\n\n`);
   if (!changed.includes(NEXT_STEP)) exitWith(`live-acceptance: ${MEMORY} has no Next step section.`, 1);
-  writeFileSync(MEMORY, changed);
+  ftruncateSync(memory);
+  writeSync(memory, changed, 0);
 }
 
 /** Prepares both projects and prints what the maintainer types next. */
@@ -140,10 +148,11 @@ function prepare() {
       '',
       'Session 1, in a normal terminal:',
       `  cd "${live}" && claude --permission-mode acceptEdits`,
-      'Type, one after the other:',
+      'Type, one after the other. To the question of /new-feature, answer that done means greet also says goodbye, and',
+      'stay on main:',
       '  /hooks',
       '  /context',
-      '  /new-feature greeting     (answer: done means greet also says goodbye; stay on main)',
+      '  /new-feature greeting',
       `  Do the checks in ${CHECKS}. The CLI path is ${BIN}`,
       `  ! node "${path.join(ROOT, 'scripts', 'live-acceptance.mjs')}" --next-step`,
       '  /compact',
