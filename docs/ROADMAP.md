@@ -450,7 +450,6 @@ A tick means that the feature is built. The GIFs that are still missing are list
   - A different way, such as Claude Code's own allow rules for named read-only commands, with a security review first.
 - [x] feat(cli): `modules enable|disable <id>`
 - [x] feat(cli): consented Superpowers install via `claude plugin install superpowers@claude-plugins-official --scope project` (ADR-0008)
-- [x] feat(cli): doctor overlap checks with Superpowers and Spec Kit (ADR-0008): INS-15, which comes with the Spec Kit install of v0.3 (#175)
 
 **M6: Benchmark harness.**
 
@@ -604,10 +603,11 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 **M3: Spec Kit composition (ADR-0008).**
 
-- [ ] feat(cli): consented Spec Kit install
+- [x] feat(cli): consented Spec Kit install
   - It runs before the kit writes skills, and its flags are probed with `specify init --help`.
   - `--force` is never passed without a second, warned confirmation.
-  - The files it creates are hashed as foreign.
+  - The files it creates count as the user's own.
+- [x] feat(cli): doctor overlap checks with Superpowers and Spec Kit: INS-15 (moved from v0.2 M5, #175)
 
 **M4: Design-tokens lite.**
 
