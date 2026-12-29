@@ -95,6 +95,12 @@ describe('the strict JSON reader', () => {
     expect(lineOf(root)).toBe(1);
   });
 
+  it('counts a carriage return alone as the end of a line', () => {
+    const { root, lineOf } = json('{\r  "a": 1,\r  "b": 2\r}');
+    expect(lineOf(findNodeAtLocation(root, ['b']) ?? root)).toBe(3);
+    expect(readStrictJson('{\r  "a": 1,\r}')).toMatchObject({ ok: false, line: 3 });
+  });
+
   it('finds the lines of 5,001 hooks', () => {
     const { root, lineOf } = json(recipeText('flood', SETTINGS));
     const hooks = findNodeAtLocation(root, ['hooks', 'SessionStart', 0, 'hooks'])?.children ?? [];
@@ -181,6 +187,17 @@ describe('the strict frontmatter reader', () => {
     ),
   ])('does not read %s', (_name, lines) => {
     expect(fields(...lines)).toMatchObject({ ok: false, reason: 'two-readers' });
+  });
+
+  it('names the keys that count and that it did not read, each once', () => {
+    const problemOf = (...lines: string[]): string => {
+      const read = fields(...lines);
+      return read.ok ? '' : read.problem;
+    };
+    const nothing = 'Nothing in the head of the file was read.';
+    const seen = problemOf('a: {b: 1}', '"hooks" :', '  permissionMode: x', 'allowed-tools: x', 'hooks: x');
+    expect(seen).toContain(`${nothing} Seen there, not read: allowed-tools, hooks.`);
+    expect(problemOf('a: {b: 1}', 'other: x', '---', 'hooks: x')).toMatch(/was read\.$/);
   });
 
   it('says so when the frontmatter never ends', () => {

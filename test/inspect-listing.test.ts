@@ -61,6 +61,41 @@ describe('the listing of what was found', () => {
     expect(tally.listing().counts.runs).toBe(2);
   });
 
+  it('puts the files of the root first, then those of each folder by its depth', () => {
+    const files = [
+      '.mcp.json',
+      SETTINGS,
+      '.claude/agents/a.md',
+      '.claude/skills/a/SKILL.md',
+      '.a/.mcp.json',
+      `.a/${SETTINGS}`,
+      `a/${SETTINGS}`,
+      `.a/b/${SETTINGS}`,
+    ];
+    const tally = findingTally();
+    for (const file of files.toReversed()) {
+      tally.add(hook(1, { file }));
+      tally.skip(gap(file));
+    }
+    const { findings, notChecked } = tally.listing();
+    expect(findings.map(({ file }) => file)).toEqual(files);
+    expect(notChecked.map(({ file }) => file)).toEqual(files);
+  });
+
+  it('says for each file how much of it is left out, the root first and capped', () => {
+    const tally = findingTally(2);
+    for (const file of ['c d', 'b', 'a/b', 'a']) {
+      tally.add(hook(1, { file }));
+      tally.add(hook(2, { file }));
+      tally.skip(gap(file));
+    }
+    expect(tally.listing().leftOut).toEqual([
+      { file: 'b', count: 2 },
+      { file: '"c d"', count: 3 },
+    ]);
+    expect(findingTally().listing().leftOut).toEqual([]);
+  });
+
   it('is not complete as soon as one place was not checked, and caps and counts those too', () => {
     const tally = findingTally(2);
     expect(tally.listing().complete).toBe(true);
@@ -79,7 +114,7 @@ describe('the listing of what was found', () => {
     tally.skip(gap(raw));
     const { findings, notChecked } = tally.listing();
     const paths = [...findings, ...notChecked].map(({ file }) => file);
-    const shown = String.raw`a\u001b[2K\u202e\nNothing found.`;
+    const shown = String.raw`"a\u001b[2K\u202e\nNothing found."`;
     expect(paths).toEqual([shown, '(not shown: it looks like a secret)', shown]);
   });
 
@@ -87,9 +122,11 @@ describe('the listing of what was found', () => {
     const tally = findingTally();
     tally.add(hook(1));
     tally.add(hook(2, { text: { text: 'abc', cut: 7 } }));
+    tally.add(hook(3, { text: shownText('curl https://example.test/a;b') }));
     expect(tally.listing().findings).toMatchObject([
-      { line: 1, text: null, cut: 0 },
-      { line: 2, text: 'abc', cut: 7 },
+      { line: 1, text: null, cut: 0, hidesCommand: false },
+      { line: 2, text: 'abc', cut: 7, hidesCommand: false },
+      { line: 3, cut: 4, hidesCommand: true },
     ]);
   });
 });
