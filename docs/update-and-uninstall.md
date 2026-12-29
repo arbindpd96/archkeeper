@@ -60,4 +60,4 @@ With `--dry-run`, each command writes nothing and exits 0 unless there is an err
 npx archkeeper update --check
 ```
 
-Add `--json` to get the result as one line of JSON.
+Add `--json` to get the result as one line of JSON. It starts with `reportVersion`, now 1, which goes up when the format changes.

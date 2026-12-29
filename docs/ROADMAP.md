@@ -1252,7 +1252,7 @@ Questions these additions raise, each with the plan's proposal:
 | 13  | Agent memory     | `.claude/agent-memory/` is gitignored unless the v0.3 ADR decides otherwise.                                                                                                                              |
 | 14  | Doctor scope     | `doctor` refuses in a project with neither config nor lock and names `init`. v0.2's audit mode lifts this.                                                                                                |
 | 15  | Claude version   | `doctor` runs `claude --version` with a timeout.                                                                                                                                                          |
-| 16  | Report format    | The `--json` reports of `update`, `uninstall` and `doctor` carry `reportVersion`, 1 in v0.1 (the owner, 2026-12-29).                                                                                      |
+| 16  | Report format    | The `--json` reports of `init`, `update`, `uninstall` and `doctor` carry `reportVersion`, 1 in v0.1 (the owner, 2026-12-29).                                                                              |
 
 ### Questions for the owner, asked when they become relevant
 
