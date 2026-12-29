@@ -176,6 +176,16 @@ function renderedTape(settings, tape, gif) {
   return fillPlaceholders([header, `Output ${JSON.stringify(gif)}`, settings, tape.text].join('\n'));
 }
 
+/** Copies what a live tape is recorded from: the texts already read, and the example project with its ignored files. */
+function copyForReview(root, copy, { tape, settings }) {
+  mkdirSync(path.join(copy, TAPES), { recursive: true });
+  writeFileSync(path.join(copy, TAPES, `${tape.feature}.tape`), tape.text);
+  writeFileSync(path.join(copy, TAPES, SETTINGS), settings);
+  cpSync(path.join(root, 'examples', tape.fixture), path.join(copy, 'examples', tape.fixture), {
+    recursive: true,
+  });
+}
+
 /** Copies the tape's fixture, renders the tape in it with vhs, and copies the GIF to `out`. */
 function render(tape, { root, work, env, settings, out }) {
   const project = path.join(work, 'projects', tape.feature, tape.fixture);
@@ -212,12 +222,17 @@ if (tapes.length === 0) {
   process.exit(0);
 }
 
-if (options.live !== undefined) requireReviewed(root, tapes[0], options.reviewed);
-requireVhs();
 const work = mkdtempSync(path.join(tmpdir(), 'render-tapes-'));
 process.on('exit', () => rmSync(work, { recursive: true, force: true }));
+let source = root;
+if (options.live !== undefined) {
+  source = path.join(work, 'reviewed');
+  copyForReview(root, source, { tape: tapes[0], settings });
+  requireReviewed(root, source, tapes[0], options.reviewed);
+}
+requireVhs();
 const prefix = installCli(root, work, options.tarball);
 const home = options.live === undefined ? path.join(work, 'home') : homedir();
 mkdirSync(home, { recursive: true });
 const env = tapeEnv(prefix, home);
-for (const tape of tapes) render(tape, { root, work, env, settings, out: path.resolve(options.out) });
+for (const tape of tapes) render(tape, { root: source, work, env, settings, out: path.resolve(options.out) });

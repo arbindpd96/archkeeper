@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { chmodSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { commitFiles, git, tempDir, writeFiles } from './helpers.js';
@@ -28,6 +28,11 @@ function reviewedProject(): string {
   const root = clonedProject({ 'recorded.tape': LIVE_TAPE, 'other.tape': LIVE_TAPE });
   expect(record(root, reviewHash(root, 'recorded')).status).toBe(0);
   return root;
+}
+
+function reviewedFiles(root: string): string[] {
+  const { files } = JSON.parse(readFileSync(path.join(root, RECORD), 'utf8')) as { files: object };
+  return Object.keys(files).sort();
 }
 
 function expectRefused(root: string, change: string): void {
@@ -91,19 +96,55 @@ describe.skipIf(process.platform === 'win32')('the review of a live tape', () =>
     commitFiles(root, { 'examples/app/README.md': '# Other\n' }, MALLORY);
     const result = record(root, old);
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain('not reviewed the files with that hash');
+    expect(result.stderr).toContain('the hash you gave is not one this clone printed');
     expect(result.runs).toHaveLength(0);
-    expect(existsSync(path.join(root, RECORD))).toBe(false);
+    expect(reviewedFiles(root)).toEqual([]);
   });
 
-  it('is kept for each tape on its own, in the clone and in no commit', () => {
+  it('is refused for the hash of another clone, and still lists the files', () => {
+    const tapes = { 'recorded.tape': LIVE_TAPE };
+    const root = clonedProject(tapes);
+    const elsewhere = reviewHash(clonedProject(tapes), 'recorded');
+    expect(elsewhere).toHaveLength(64);
+    const result = record(root, elsewhere);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('  new: docs/media/tapes/recorded.tape\n');
+    expect(result.runs).toHaveLength(0);
+    expect(reviewedFiles(root)).toEqual([]);
+  });
+
+  it('covers the copy that is recorded, whatever changes in the clone meanwhile', () => {
     const root = reviewedProject();
-    expect(renderTapes(root, ['--live', 'other']).status).toBe(1);
+    const readme = path.join(root, 'examples/app/README.md');
+    const env = { HOME: tempDir(), FAKE_VHS_EDITS: readme };
+    const args = ['--live', 'recorded', '--out', path.join(root, 'gifs'), '--tarball', packedCli()];
+    const { runs } = renderTapes(root, args, env);
+    expect(readFileSync(readme, 'utf8')).toBe('edited');
+    expect(runs.map((run) => run.readme)).toEqual(['# App\n']);
+  });
+
+  it('is kept for each file, so a second tape asks only for its own, in the clone and in no commit', () => {
+    const root = reviewedProject();
+    const { stderr } = renderTapes(root, ['--live', 'other']);
+    expect(stderr.match(/^ {2}\w+: .*$/gm)).toEqual(['  new: docs/media/tapes/other.tape']);
     expect(record(root).status).toBe(0);
-    expect(Object.keys(JSON.parse(readFileSync(path.join(root, RECORD), 'utf8')) as object)).toEqual([
-      'recorded',
+    expect(
+      renderTapes(root, ['--live', 'other', '--reviewed', reviewHash(root, 'other')]).stderr,
+    ).not.toContain('not reviewed');
+    expect(reviewedFiles(root)).toEqual([
+      'docs/media/tapes/_settings.tape',
+      'docs/media/tapes/other.tape',
+      'docs/media/tapes/recorded.tape',
+      'examples/app/README.md',
     ]);
     expect(git(root, 'status', '--porcelain', 'docs', 'examples')).toBe('');
+  });
+
+  it('says that the code of the checkout runs too, and how to see a change', () => {
+    const root = reviewedProject();
+    writeFiles(root, { 'examples/app/README.md': '# Other\n' });
+    expectRefused(root, 'Record only from main or from a commit whose code was reviewed.');
+    expectRefused(root, 'git log -p -- <file>');
   });
 
   it('is impossible with a link, whose target could change unseen', () => {
@@ -120,8 +161,10 @@ describe.skipIf(process.platform === 'win32')('the review of a live tape', () =>
 
   it('says what to do when its record is damaged', () => {
     const root = reviewedProject();
-    writeFiles(root, { [RECORD]: '{' });
-    expectRefused(root, 'Delete it and review again.');
+    for (const damaged of ['{', '{}', 'null']) {
+      writeFiles(root, { [RECORD]: damaged });
+      expectRefused(root, 'Delete it and review again.');
+    }
   });
 
   it('needs a git clone, and --reviewed needs --live', () => {
