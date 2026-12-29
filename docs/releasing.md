@@ -10,9 +10,12 @@ The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never c
    ```sh
    npm run version-packages
    npm run dogfood
+   npm run build:plugin
    ```
 
    `version-packages` applies the changesets to `package.json`, `package-lock.json` and `CHANGELOG.md`. `dogfood` (from v0.1 M8) builds the CLI and runs its `update` here, since the kit's lock and config name its version; the `Dogfood` CI job fails without it. Run it in a normal terminal: it writes in `.claude/`, which Claude Code's sandbox protects. Neither step needs a token: the changelog names the commit that added each changeset. Review `CHANGELOG.md`, commit `chore(release): vX.Y.Z`, and open the PR with the [release template](../.github/PULL_REQUEST_TEMPLATE/release.md) (add `?template=release.md` to the compare URL). Run the [live acceptance](testing/live-acceptance.md) on that commit and tick its list, then merge the PR like any other.
+
+   `build:plugin` writes `plugin/` and `.claude-plugin/` (ADR-0016). Run it after `version-packages`, since the plugin's manifest holds the version, and not at all for a prerelease. `main` is the plugin's only channel: once the release is merged, users get the new plugin when they run `claude plugin marketplace update archkeeper` and `claude plugin update archkeeper@archkeeper`, or by themselves if they turned on auto-update for this marketplace, which is off by default. The `Claude Code plugin` job fails a final release whose plugin differs from the build, and any other pull request that changes these two folders, a prerelease's included. The plugin's first commit is the first final release after v0.3 M1.
 
 3. **Tag and push.** On `main` at the release commit:
 
@@ -53,9 +56,11 @@ npm pkg delete private
 npm run dogfood
 ```
 
+Do not run `build:plugin` for a candidate. npm keeps candidates apart under `next`, but the plugin has no such channel: a candidate's plugin on `main` would go to every user. Leave `plugin/` and `.claude-plugin/` as the last final release committed them; CI fails a candidate that changes them.
+
 Commit all of `.changeset/` with the release commit: `pre.json`, and the changesets, which `version-packages` moves to `.changeset/pre/`. Then tag `v0.1.0-rc.0`; it is staged under the `next` dist-tag. Each further changeset and `version-packages` run produces the next `rc.N`.
 
-Before the final release, run `npx changeset pre exit`, then `version-packages` and `dogfood` again for `0.1.0`. This deletes `pre.json` and `.changeset/pre/`, and writes a `## 0.1.0` section that repeats every entry of the candidates. That section becomes the GitHub Release, so edit it into short notes for users; the full entries stay under the candidate's section.
+Before the final release, run `npx changeset pre exit`, then `version-packages`, `dogfood` and `build:plugin` for `0.1.0`. This deletes `pre.json` and `.changeset/pre/`, and writes a `## 0.1.0` section that repeats every entry of the candidates. That section becomes the GitHub Release, so edit it into short notes for users; the full entries stay under the candidate's section.
 
 ## Fallback: publish from your laptop
 
@@ -124,6 +129,7 @@ npm versions are immutable, so roll forward:
 
 - Deprecate the bad version: `npm deprecate archkeeper@X.Y.Z "Broken: <why>. Use X.Y.W."`
 - Point the dist-tag back at a good version: `npm dist-tag add archkeeper@<good> latest` (or `next`). Before a second stable release exists, the only versions to go back to are the last good candidate and the `0.0.1` notice.
+- The dist-tag does not reach the plugin, and its version pins it: users keep the bad copy until `main` has a new, higher version. So a bad plugin always needs a fixed patch release, with `build:plugin`; putting the old files back under the old version changes nothing for them.
 - Release a fixed patch. Unpublish only as a last resort, within npm's 72-hour window.
 
 ## Trusted publishing

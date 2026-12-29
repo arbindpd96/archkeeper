@@ -2,29 +2,14 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { importsOf } from '../scripts/context-rules.mjs';
 import type { Brand } from '../src/core/brand.js';
-import { frontmatterOf, skillProblems } from '../src/core/skill-rules.js';
+import { agentProblems } from '../src/core/agent-rules.js';
+import { skillProblems } from '../src/core/skill-rules.js';
+
+export { agentProblems, agentTools } from '../src/core/agent-rules.js';
 
 const SETTINGS_SCHEMA = 'https://json.schemastore.org/claude-code-settings.json';
 const TOOL_EVENTS = new Set(['PreToolUse', 'PostToolUse']);
 const FORBIDDEN_TOP = ['model', 'autoMode', 'enabledMcpServers'];
-
-// ADR-0015's allowlist of generated agent frontmatter; the skills' is in src/core/skill-rules.ts.
-const AGENT_KEYS = new Set([
-  'name',
-  'description',
-  'tools',
-  'disallowedTools',
-  'model',
-  'permissionMode',
-  'maxTurns',
-  'memory',
-  'skills',
-]);
-const AGENT_VALUES: Readonly<Record<string, readonly string[]>> = {
-  permissionMode: ['default', 'plan'],
-  model: ['inherit', 'sonnet', 'opus', 'haiku'],
-  memory: ['project', 'local'],
-};
 
 type Json = Record<string, unknown>;
 
@@ -77,19 +62,6 @@ export function claudeMdProblems(text: string): string[] {
     (target) => target.replace(/^\.\//, '') === 'AGENTS.md',
   );
   if (imports.length !== 1) problems.push(`CLAUDE.md imports AGENTS.md ${String(imports.length)} times`);
-  return problems;
-}
-
-/** Breaks of ADR-0015's agent frontmatter allowlist and its allowed values; `tools` must be explicit. */
-export function agentProblems(text: string): string[] {
-  const fields = frontmatterOf(text);
-  if (fields === undefined) return ['the agent has no frontmatter'];
-  const problems = [...fields.keys()].filter((key) => !AGENT_KEYS.has(key)).map((key) => `agent key ${key}`);
-  for (const [key, allowed] of Object.entries(AGENT_VALUES)) {
-    const value = fields.get(key);
-    if (typeof value === 'string' && !allowed.includes(value)) problems.push(`agent ${key} is ${value}`);
-  }
-  if (!fields.has('tools')) problems.push('the agent lists no tools');
   return problems;
 }
 

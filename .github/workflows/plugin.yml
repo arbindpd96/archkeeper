@@ -1,0 +1,64 @@
+name: Plugin
+
+# Builds the Claude Code plugin from modules/ and validates it. plugin/ and .claude-plugin/ change only in the pull
+# request of a final release, where they must match the build (ADR-0016); a prerelease leaves them alone. It runs on
+# every pull request, with no paths filter, so that the ruleset of main can require it: a check that a filter leaves
+# out never reports.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: 0
+
+jobs:
+  plugin:
+    name: Claude Code plugin
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # The stable release when this was written. The package holds only the program and has no install script.
+      CLAUDE_CODE: '@anthropic-ai/claude-code-linux-x64@2.1.352'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Only a final release changes the plugin
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/check-plugin-changes.mjs "$BASE_SHA" "$HEAD_SHA"
+      - run: npm ci --ignore-scripts
+      - name: Build the plugin and hold it to our own rules (scripts/plugin-rules.mjs)
+        run: node scripts/build-plugin.mjs "$RUNNER_TEMP/plugin-build"
+      - name: The committed plugin matches the build
+        if: steps.changes.outputs.release == 'true'
+        run: node scripts/build-plugin.mjs --check
+      - name: Install the pinned Claude Code
+        id: claude
+        continue-on-error: true
+        run: npm install --prefix "$RUNNER_TEMP/claude-code" --ignore-scripts --no-audit --no-fund "$CLAUDE_CODE"
+      # A marketplace's validation does not open the plugin's skills, so the plugin folder is validated as well.
+      - name: claude plugin validate --strict
+        if: steps.claude.outcome == 'success'
+        run: |
+          claude="$RUNNER_TEMP/claude-code/node_modules/@anthropic-ai/claude-code-linux-x64/claude"
+          export CLAUDE_CONFIG_DIR="$RUNNER_TEMP/claude-config"
+          "$claude" --version
+          "$claude" plugin validate --strict "$RUNNER_TEMP/plugin-build"
+          "$claude" plugin validate --strict "$RUNNER_TEMP/plugin-build/plugin"
+      - name: Say that only our own rules were checked
+        if: steps.claude.outcome != 'success'
+        run: echo "::warning title=Plugin not validated by Claude Code::Its pinned version could not be installed, so only scripts/plugin-rules.mjs checked the plugin."

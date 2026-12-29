@@ -42,6 +42,7 @@
     "demos": "node scripts/check-demos.mjs",
     "gifs:pull": "node scripts/pull-gifs.mjs",
     "build": "tsdown && node scripts/third-party-licenses.mjs",
+    "build:plugin": "node scripts/build-plugin.mjs",
     "context": "node scripts/context-budget.mjs",
     "latency": "node scripts/hook-latency.mjs",
     "package": "node scripts/check-package.mjs",

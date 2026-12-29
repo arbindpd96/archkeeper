@@ -26,5 +26,6 @@ Operating system: `…`
 - [ ] `/update-map` edits `docs/architecture.md`
 - [ ] `doctor` ends with `Found 0 errors` and exits 0
 - [ ] The memory files that `doctor` reports as not loading do not load
+- [ ] Final release with a plugin: it installs from this branch, its own `why` skill works, and it has no hook or MCP server
 
 GitHub Copilot CLI is not tested, and the release notes do not claim it is.
