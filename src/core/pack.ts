@@ -61,5 +61,5 @@ export function loadPack(folder: string, read: ReadKitFile): KitModule {
       return [templatePath(id, rule.file), `${frontmatter(rule.paths)}${body}`] as const;
     }),
   );
-  return { manifest, file, sources, pack: true };
+  return { manifest, file, sources, pack: { stack: pack.stack, packages: pack.packages } };
 }

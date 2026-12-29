@@ -19,6 +19,8 @@ npm run check      # everything CI runs
 4. Open a PR using the template. The PR title must also be a conventional commit (it becomes the squash-merge message).
 5. CI must be green. PRs merge by **rebase** (to keep atomic commits) or **squash** (for noisy histories). `main` has a linear history.
 
+To add coding rules for a framework or a language, follow [Write a standards pack](docs/packs.md): it needs no code.
+
 Commits are authored by people. Do not add AI co-author trailers or "generated with" lines. commitlint rejects them.
 
 The `Commit authors` CI job checks every commit in a PR. It fails on a bot author or co-author, an AI coding tool's address, or an AI attribution line. Human contributors keep their own authorship. Dependabot is the one bot exception: its dependency bumps keep `dependabot[bot]` authorship, but only on its own PRs, which merge by rebase once `CI passed` is green.

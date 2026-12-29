@@ -1,5 +1,6 @@
 import { BRAND, type Brand } from './brand.js';
 import { configPath } from './config.js';
+import type { DirectDependencies } from './direct-dependencies.js';
 import { ResolveError } from './errors.js';
 import { installOrder } from './install-order.js';
 import type { Catalog, KitModule, Preset } from './loader.js';
@@ -17,6 +18,8 @@ export interface ResolveRequest {
   readonly options?: ResolvedOptions;
   /** The detected tools of the stacks in effect, one of which a module's `when.tools` needs; none when not given. */
   readonly tools?: readonly string[];
+  /** What the project depends on, which decides the framework packs a preset selects; none when not given. */
+  readonly dependencies?: DirectDependencies;
 }
 
 /** A selected module left out because its `when` does not hold, with the reason for the CLI to show. */
@@ -113,15 +116,19 @@ function checkRequestedIds({ request, catalog, configFile }: Context): void {
   });
 }
 
-// A pack for a language the project lacks is not selected, so init does not list every such pack as left out.
-function isOtherStackPack({ pack, manifest }: KitModule, stack: readonly Stack[]): boolean {
-  return pack === true && whenMismatch(manifest.when, stack, {}, []) !== undefined;
+// A pack for a language or framework the project lacks is not selected, so init does not list every such pack as left
+// out. One that modules.add names needs only its language: the user knows of a framework detection cannot see.
+function isOtherProjectsPack({ pack }: KitModule, { stack, dependencies }: ResolveRequest): boolean {
+  if (pack === undefined) return false;
+  const shared = pack.stack.filter((name) => stack.includes(name));
+  if (pack.packages === undefined) return shared.length === 0;
+  return !pack.packages.some((name) => shared.some((language) => dependencies?.[language].has(name)));
 }
 
 function seed(context: Context, preset: Preset): void {
   const removed = new Set(context.request.remove ?? []);
   for (const [id, kit] of context.catalog.modules) {
-    if (isOtherStackPack(kit, context.request.stack)) continue;
+    if (isOtherProjectsPack(kit, context.request)) continue;
     if (kit.manifest.presets.includes(preset.name) && !removed.has(id)) {
       context.origins.set(id, { label: `preset ${preset.name}` });
     }

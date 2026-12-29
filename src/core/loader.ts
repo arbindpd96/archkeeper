@@ -11,6 +11,7 @@ import {
   type PresetCatalog,
   presetCatalogSchema,
 } from './manifest-schema.js';
+import type { Stack } from './schema-parts.js';
 import { compareText } from './text.js';
 
 /** Reads a kit file by its package-relative path with forward slashes; returns undefined when it does not exist. */
@@ -23,8 +24,14 @@ export interface KitModule {
   readonly file: string;
   /** Template and hook-script text by package-relative path. */
   readonly sources: ReadonlyMap<string, string>;
-  /** Set on a standards pack, which a preset selects only for a stack the project has. */
-  readonly pack?: true;
+  /** Set on a standards pack: the projects a preset selects it for. */
+  readonly pack?: PackAudience;
+}
+
+/** The projects a pack is for: those with one of its stacks that, if it names packages, depend on one of them. */
+export interface PackAudience {
+  readonly stack: readonly Stack[];
+  readonly packages: readonly string[] | undefined;
 }
 
 /** A preset from `modules/presets.json`. */

@@ -85,10 +85,12 @@ It shows you the plan and asks before it writes anything. Add `--dry-run` to onl
 
 ### Standards
 
-`init` adds short coding rules for the languages it finds: complexity, naming, error handling, types and comments, only what a linter cannot check. Claude Code loads them with a matching file, so they add nothing to every session, and your project's own rules come first.
+`init` adds short coding rules for the languages it finds: complexity, naming, error handling, types and comments, only what a linter cannot check. A project that depends on React, Next.js, Django or FastAPI gets a few rules for it too. Claude Code loads them with a matching file, so they add nothing to every session, and your project's own rules come first.
 
 - **Leave them out** with `--modules=-typescript-rules` or `--modules=-python-rules`.
 - **In a monorepo**, name the languages, as in `--stack ts,python`: `init` looks only at the root folder.
+- **A framework in a subfolder** is not found: name its rules, as in `--modules=+react-rules`.
+- **Another framework?** You can [write a pack](docs/packs.md) without code.
 
 ### Files it adds
 

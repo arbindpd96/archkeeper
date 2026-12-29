@@ -426,8 +426,8 @@ M9 adds three more things:
 
 - [x] feat(packs): TypeScript and Python path-scoped rules in `.claude/rules/archkeeper/` covering complexity, naming, error handling and "why, not what" comments
 - [ ] feat(packs): create-only linter configs when a project has none, and a printed suggested diff otherwise
-- [ ] feat(packs): React, Next.js, Django and FastAPI rule files (good first issues)
-- [ ] docs: pack authoring guide proving that adding a language is purely additive
+- [x] feat(packs): React, Next.js, Django and FastAPI rule files
+- [x] docs: pack authoring guide proving that adding a language is purely additive
 
 **M4: Quality hooks and the "prove it works" report.**
 
