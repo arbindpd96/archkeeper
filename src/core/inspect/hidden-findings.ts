@@ -2,8 +2,16 @@ import { hiddenIn } from '../doctor/audit/text-audit.js';
 import type { Tally } from './listing.js';
 import type { InspectView } from './view.js';
 
-const MEMORY_FILES = ['CLAUDE.md', 'CLAUDE.local.md', '.claude/CLAUDE.md', 'AGENTS.md'];
-const TEXT_FOLDERS = ['rules', 'skills', 'commands', 'agents'];
+const MEMORY_FILES = ['CLAUDE.md', 'CLAUDE.local.md', '.claude/CLAUDE.md', '.claude/loop.md', 'AGENTS.md'];
+const TEXT_FOLDERS = [
+  'rules',
+  'skills',
+  'commands',
+  'agents',
+  'output-styles',
+  'agent-memory',
+  'agent-memory-local',
+];
 
 function addHidden(view: InspectView, tally: Pick<Tally, 'add'>, file: string): void {
   const read = view.read(file);

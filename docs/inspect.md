@@ -33,6 +33,7 @@ Would run (1):
 - Text after `text:` comes from the folder. It is cut at 200 characters, and secrets, values of variables and the paths of web addresses are left out. Open the file to see the rest.
 - A list ends at 100 entries. The numbers count everything, and the report names up to 100 files that hold more and counts the others.
 - "The kit's own, byte for byte" marks a hook that is the same as in the version you run. It is still listed, since it runs too.
+- Characters no editor shows are looked for in `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/loop.md`, and the Markdown files in the rules, skills, commands, agents, output styles and agent memory of `.claude/`. A file that one of them imports is not followed.
 
 ## What it does not promise
 
