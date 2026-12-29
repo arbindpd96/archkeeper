@@ -143,20 +143,6 @@ Where `init` finds prettier, biome or ruff, the medium and full presets format a
 
 The full preset can run your tests before Claude says a task is done. The check is off until you turn it on: `init` shows the test command it found, such as `npm run test` or `pytest`, and sets it only if you say yes, or when you pass `--stop-check`. Once it is on, the check runs when your uncommitted work differs from the last commit, and a failure goes back to Claude once for each set of changes. Your tests then run with your full access, outside Claude Code's sandbox, which is why the check waits for your yes. Options and known limits are in [docs/format-and-tests.md](docs/format-and-tests.md).
 
-## Prove it works
-
-"Done, everything works" can come from an agent that ran nothing. Every preset adds a short rule to `AGENTS.md` that asks every AI tool that reads the file to end a task by saying what changed, what was run and what you can check yourself.
-
-```text
-What changed: src/cart/total.ts rounds each line before it sums; one new test.
-What I ran: npm test -- cart: 14 passed. npm run typecheck: no errors.
-Check it yourself: put items priced 0.10 and 0.20 in the cart; the total reads 0.30.
-```
-
-In Claude Code a hook also asks for the report when your uncommitted work, docs aside, has changed and Claude's last message has none of the three labels, once for each set of changes.
-
-**archkeeper asks for proof; it does not check it.** The hook looks only for the labels, so a report can still be incomplete or wrong: run the "Check it yourself" step. It needs a git repository, and stays quiet where git is set up to run a filter from the repository's own config. It does not see work Claude committed before it stopped, or most edits inside a folder git does not track yet, and it counts any other uncommitted change, such as your own edits. The labels are in English, so a report in another language gets one extra nudge for each set of changes. To leave it out, use `--modules -proof`.
-
 ## Works with Superpowers and Spec Kit
 
 <p align="center"><img src="docs/media/compose.gif" alt="archkeeper init --yes --with superpowers,speckit records the choice and prints the Superpowers and Spec Kit install commands, then the warning to commit first; nothing is installed" width="100%"></p>
@@ -178,7 +164,6 @@ In Claude Code a hook also asks for the report when your uncommitted work, docs 
 | Rules for every AI tool: `CLAUDE.md` and `AGENTS.md` |      ✓      |     ✓     |      ✓      |
 | Safety guards for commands and secrets               |      ✓      |     ✓     |      ✓      |
 | Feature memory: `/new-feature`, `/handoff`           |      ✓      |     ✓     |      ✓      |
-| A proof report before a task is called done          |      ✓      |     ✓     |      ✓      |
 | Decision records: `/why`, `/adr`                     |             |     ✓     |      ✓      |
 | Architecture map: `/update-map`                      |             |     ✓     |      ✓      |
 | Format and lint edits where a formatter is found     |             |     ✓     |      ✓      |
