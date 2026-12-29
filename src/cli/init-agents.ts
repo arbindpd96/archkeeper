@@ -44,6 +44,7 @@ const NONE = 'none';
 const COPILOT_WARNING = "The hooks may block GitHub Copilot's commands and edits: this is not tested.";
 const UNREADABLE = new Set(['EACCES', 'EPERM']);
 const QUESTION = 'Do you use another coding agent here? (for several, pass --agents, such as codex,gemini)';
+const GUIDED_QUESTION = 'Do you also use another coding agent in this project?';
 
 function isAgent(name: string): name is Agent {
   return (AGENTS as readonly string[]).includes(name);
@@ -91,8 +92,10 @@ function listed(agents: readonly Agent[]): string {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
 }
 
-function choices(detected: readonly Agent[]): Choice<string>[] {
-  const sets = [...AGENTS.map((agent) => [agent]), AGENTS];
+// A newcomer is offered only what the project has files of, all of it or one agent.
+function choices(detected: readonly Agent[], guided: boolean): Choice<string>[] {
+  const singles = (guided ? detected : AGENTS).map((agent) => [agent]);
+  const sets = guided ? singles : [...singles, AGENTS];
   const known = sets.some((set) => set.join(',') === detected.join(','));
   const offered = known || detected.length === 0 ? sets : [detected, ...sets];
   return [
@@ -107,8 +110,9 @@ function choices(detected: readonly Agent[]): Choice<string>[] {
 
 /**
  * The agents this run sets up besides Claude Code: `--agents`, else, on a terminal while the project has no config,
- * the answer to one select that suggests the agents it holds files of. Undefined leaves the config's choice as it
- * is, so a scripted run without the flag writes no agent file; null when the user cancels the question.
+ * the answer to one select that suggests the agents it holds files of; `--guided` asks it in a newcomer's words, and
+ * only where there are such files. Undefined leaves the config's choice as it is, so a scripted run without the flag
+ * writes no agent file; null when the user cancels the question.
  */
 export async function chooseAgents(
   run: InitRun,
@@ -117,7 +121,11 @@ export async function chooseAgents(
   if (run.flags.agents !== undefined) return run.flags.agents;
   if (!run.asking.interactive || existing !== undefined) return undefined;
   const detected = detectedAgents(run.rootReal);
-  const answer = await run.asking.prompter.select(QUESTION, choices(detected), detected.join(',') || NONE);
+  const guided = run.flags.guided === true;
+  if (guided && detected.length === 0) return undefined;
+  const question = guided ? GUIDED_QUESTION : QUESTION;
+  const suggested = detected.join(',') || NONE;
+  const answer = await run.asking.prompter.select(question, choices(detected, guided), suggested);
   if (answer === undefined) return null;
   return answer === NONE ? [] : agentsFlag(answer);
 }

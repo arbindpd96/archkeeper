@@ -9,7 +9,9 @@ v0.2 milestone M8: a newcomer runs `init --guided`, answers a few plain question
 ## Decisions (never undo without asking)
 
 - 2026-12-28: `--guided` turns its answers into init's own flags and module options (`guidedChoices`, a pure function), and the plain run goes on from there. Why: nothing below it can drift from plain init.
-- 2026-12-28: It asks two questions now, the typed line and the tracking. The third, which agents the person uses, waits for `init --agents` (M7) on main. Why: that work owns the question.
+- 2026-12-29: It asks at most three questions: the typed line, the tracking and, only where the project holds files of another coding agent, whether the person uses that one too, in plain words and with only the agents found. It replaces the two questions of 2026-12-28, which waited for `init --agents`. Why: a newcomer without such files has nothing to answer, and the plain question names a flag.
+- 2026-12-29: `optionAnswers` in `src/cli/init.ts` makes one object of the module options the guided answers and the agents record. Why: two spreads of `options` keep only the last, with no error.
+- 2026-12-29: `--stop-check` answers the tracking question with "tests". Why: the other two answers failed after both questions, since their presets lack the stop check.
 - 2026-12-28: The tracking question is skipped when `--preset` or the config names a preset, and the typed line when no first task is added. Why: plain init asks neither again, and an answer nobody uses should not be asked for.
 - 2026-12-28: "Also run your tests" names the exact command and says it runs without asking, code the agent writes or downloads included; picking it is the yes ADR-0015 wants for the stop check. It is never the default, and is not offered without a detected command. Why: plain words must not hide that consent.
 - 2026-12-28: A guided run skips the Superpowers and Spec Kit offer and the stop check's own question, and records no answer for them, so a later plain init may still ask. The git, guard and command questions and the yes stay. Why: those protect the person's files.
@@ -17,7 +19,7 @@ v0.2 milestone M8: a newcomer runs `init --guided`, answers a few plain question
 - 2026-12-28: init writes no active-feature pointer: the hook finds the memory as the only one in progress. So the module is added only where `docs/features/` holds no memory outside `_` folders. Why: a second one in progress would leave none active, and someone who has features is no newcomer.
 - 2026-12-28: The typed line is the module's `building` option, recorded in the config, and a template reads its own module's string options as `{{options.<name>}}`, each checked like every template value. Why: update renders the same module with no question to ask, and the renderer already took options.
 - 2026-12-28: The typed line is cleaned by an allowlist: letters of any script, digits, spaces and everyday punctuation, 120 characters. A line that looks like a secret is dropped with a warning. Why: without `:`, `<`, `{`, `@`, backticks and line breaks it can form no marker, comment, variable, import or frontmatter; a list of bad patterns would miss one.
-- 2026-12-28: The secret check also reads the typed line with hidden characters removed. Why: the security review typed a token split by a zero-width space; neither the raw nor the cleaned line looked like one, and it was written.
+- 2026-12-28: The secret check also reads the typed line with hidden characters removed, and since 2026-12-29 private-use characters and accents too. Why: the security review typed a token split by a zero-width space; neither the raw nor the cleaned line looked like one, and it was written. The second look did the same with U+E000 and a combining mark.
 - 2026-12-28: A string option a template reads may hold no hidden character, no `<!--` and at most 200 characters, and a skipped question in a project with a config records the default. Why: anyone who can commit the config can put text there, and a skip must not pass it off as the person's words.
 - 2026-12-28: The first task is not added where `docs` or `docs/features` is a symlink. Why: the memory hook follows no link, so "start" would find nothing.
 - 2026-12-28: The guided ending prints the stop check's line before its three. Why: whoever turned it on should read what runs and where the config sets it.
@@ -28,11 +30,12 @@ v0.2 milestone M8: a newcomer runs `init --guided`, answers a few plain question
 
 ## Done
 
-- [x] `init --guided`, the `first-task` module, the closing lines, tests, README, tape, changeset and architecture map.
+- [x] `init --guided`, the `first-task` module, the closing lines, tests, tape, changeset and architecture map; the README text is below, since PR #130 rewrites the README.
+- [x] 2026-12-29: on top of `feat/v0.2-agent-skills` (#124), with the agents question wired in. #122 and #124 merge first.
 
 ## Next step
 
-With main at 191edad merged the tarball is over the 300.0 kB cap: 302.2 kB on the Linux runners of CI and 301.0 kB on macOS, where main alone is 297.3 kB, so `npm run package` fails: the maintainer decides where the room comes from (ADR-0017). After 0.1.0 is tagged: merge `origin/main` into the branch, measure again, and wire in the agents question once `init --agents` is on main. Then the maintainer pulls `guided.gif` from a demo-gifs run, shows it in the README's Quick start and replaces `internal` with `"demo": { "tape": "guided", "section": "Quick start" }`.
+On top of #124 and main at 74ab0a3 the tarball is 302.7 kB on macOS, over the 300.0 kB cap, so `npm run package` fails: the maintainer decides where the room comes from (ADR-0017). After 0.1.0 is tagged and #122 and #124 are merged: merge `origin/main` into the branch and measure again. Then the maintainer pulls `guided.gif` from a demo-gifs run, shows it in the README's Quick start and replaces `internal` with `"demo": { "tape": "guided", "section": "Quick start" }`.
 
 ## Gotchas / don't try again
 

@@ -116,8 +116,9 @@ export interface InitSetup {
   /** Answers in the order the questions come; undefined cancels, as Ctrl+C does. */
   readonly answers?: readonly (string | boolean | undefined)[];
   /**
-   * The answer to the question about other coding agents, such as `codex,gemini`, or null to cancel it. Without one,
-   * the question gets a no and is left out of `asked`, since test/init-agents.test.ts covers it.
+   * The answer to plain init's question about other coding agents, such as `codex,gemini`, or null to cancel it.
+   * Without one, the question gets a no and is left out of `asked`, since test/init-agents.test.ts covers it. A
+   * `--guided` run hides nothing: there the question takes its answer from `answers`, like every other.
    */
   readonly agents?: string | null;
   readonly git?: GitState;
@@ -147,7 +148,11 @@ function noPrograms(): never {
 /** How init's question about other coding agents starts. */
 export const AGENTS_QUESTION = 'Do you use another coding agent here?';
 
-function scriptedPrompter(setup: InitSetup, log: (question: string, initial: unknown) => void): Prompter {
+function scriptedPrompter(
+  setup: InitSetup,
+  guided: boolean,
+  log: (question: string, initial: unknown) => void,
+): Prompter {
   const answers = [...(setup.answers ?? [])];
   const answer = (question: string, initial: unknown): unknown => {
     log(question, initial);
@@ -167,7 +172,7 @@ function scriptedPrompter(setup: InitSetup, log: (question: string, initial: unk
   return {
     select: (message, choices, initial) => {
       const question = `${message}: ${choices.map((choice) => `${choice.label} (${choice.hint ?? ''})`).join(' | ')}`;
-      const asksAgents = message.startsWith(AGENTS_QUESTION);
+      const asksAgents = !guided && message.startsWith(AGENTS_QUESTION);
       const given = asksAgents ? agentsAnswer(question, initial) : answer(question, initial);
       const choice = choices.find(({ value }) => value === given);
       if (given !== undefined && choice === undefined) refuse(question, given);
@@ -212,7 +217,7 @@ async function runCommand(
     cwd: dir,
     home: setup.home ?? tempDir(),
     interactive: setup.interactive ?? false,
-    prompter: scriptedPrompter(setup, (question, initial) => {
+    prompter: scriptedPrompter(setup, args.includes('--guided'), (question, initial) => {
       asked.push(question);
       defaults.push(initial);
       written.transcript += `[? ${question}]\n`;
