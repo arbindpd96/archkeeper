@@ -159,6 +159,33 @@ describe('check-package', () => {
     expect(result.stderr).toContain('dist/shared.mjs imports node:util before the Node.js version check');
   });
 
+  it.each([
+    'import{styleText as t}from"node:util";export{t as name};',
+    'const a=1;import*as t from"node:util";export{t as name};',
+    'import t,{styleText as u}from"node:util";export{t as name,u};',
+    'import"node:util";export const name=1;',
+  ])('reads the static imports of a minified chunk: %s', (chunk) => {
+    const files = {
+      'dist/cli.mjs': BIN.replace('\n', '\nimport{name as e}from"./shared.mjs";'),
+      'dist/shared.mjs': chunk,
+      'scripts/package-files.txt': 'dist/cli.mjs\ndist/shared.mjs\npackage.json\n',
+    };
+    const result = checkPackage(fixture({}, files));
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('dist/shared.mjs imports node:util before the Node.js version check');
+  });
+
+  it('passes a minified bin that reaches its built-ins only through a dynamic import', () => {
+    const files = {
+      'dist/cli.mjs': `${BIN}const n=1;if(process.argv.includes('--never'))await import("./main.mjs");`,
+      'dist/main.mjs': 'import{styleText as t}from"node:util";export{t as main};',
+      'scripts/package-files.txt': 'dist/cli.mjs\ndist/main.mjs\npackage.json\n',
+    };
+    const result = checkPackage(fixture({}, files));
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+  });
+
   it('passes a bin that reaches its built-ins only through a dynamic import', () => {
     const files = {
       'dist/cli.mjs': `${BIN}if (process.argv.includes('--never')) await import("./main.mjs");\n`,
