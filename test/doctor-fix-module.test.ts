@@ -1,11 +1,9 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { alwaysOnContext } from '../scripts/context-rules.mjs';
 import type { KitModule } from '../src/core/loader.js';
 import { render } from '../src/core/render.js';
 import { frontmatterOf, skillProblems } from '../src/core/skill-rules.js';
-import { fixtureCopy, REPO_ROOT } from './helpers.js';
+import { fixtureCopy } from './helpers.js';
 import { EMPTY_VALUES, KIT, moduleContent, moduleEntries, runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { read } from './update-helpers.js';
@@ -101,17 +99,5 @@ describe('the rules of the doctor-fix skill', () => {
     expect(Object.keys(example)).toEqual(['draftVersion', 'drafts']);
     expect(example).toMatchObject({ draftVersion: 1 });
     expect(example.drafts.map((draft) => Object.keys(draft))).toEqual([['file', 'finding', 'old', 'new']]);
-  });
-});
-
-describe('doctor-fix.tape', () => {
-  it('is marked live, starts the skill and approves in the terminal', () => {
-    const tape = readFileSync(path.join(REPO_ROOT, 'docs/media/tapes/doctor-fix.tape'), 'utf8');
-    expect(tape).toMatch(/^# live$/mu);
-    const order = ['Type "/doctor-fix"', '/own terminal/', 'Type "/exit"', '{{brand.binName}} fix"'].map(
-      (step) => tape.indexOf(step),
-    );
-    expect(Math.min(...order)).toBeGreaterThanOrEqual(0);
-    expect(order).toEqual([...order].sort((left, right) => left - right));
   });
 });

@@ -18,21 +18,67 @@ Status: in progress | Branch: feat/v0.2-fix-f, against feat/v0.2-integration
 
 - [x] The skill, its module, `test/doctor-fix-module.test.ts` and the module's snapshot
 - [x] Nine rules broken once each; the test file failed each time
-- [x] `doctor-fix.tape`, marked live, not recorded
 
 ## Next step
 
-Slice G sets the presets in `module.json`, in `test/modules.test.ts` and in the first test of `test/doctor-fix-module.test.ts`, updates the golden trees and makes the shared-file edits below.
+Slice G sets the presets in `module.json`, in `test/modules.test.ts` and in the first test of `test/doctor-fix-module.test.ts`, updates the golden trees, adds the tape below and makes the shared-file edits.
 
 ## Gotchas / don't try again
 
 - The skill says "an exclamation mark" in words: `skillProblems` refuses the character right before a code span.
 - The tests hold the skill's text, not what a model does with it. Nobody has run it in a live session.
-- `doctor-fix.tape` was never played. It types `init --yes` as if the module were in the default preset, and waits for three texts of `fix`, which slice D writes: "Write this change", "takes this back", and yes one step above the preselected no.
+- The tape cannot ship before `fix` exists: `test/live-tapes.test.ts` plays every live tape's own commands, so it failed on CI (#170). Nor can that test answer the questions `fix` asks; `compose` is left out there for the same reason.
 
 ## Open questions
 
 - For slice C: may `new` be empty? The skill tells the agent to delete lines that way, with their line break at the end of `old`.
+
+## The tape, for slice G
+
+`docs/media/tapes/doctor-fix.tape`, never played. It types `init --yes` as if the module were in the default preset, and waits for texts of `fix` that slice D writes: "Write this change", with yes one step above the preselected no, and "takes this back". Add a test that it is live and goes from `/doctor-fix` over `/exit` to `fix`.
+
+```text
+# live
+# repo
+# Guided fixes: init sets the project up; the user adds an import with a wrong path to CLAUDE.md, which Claude Code would
+# skip without a word. In Claude Code, /doctor-fix explains the finding, drafts the new line and hands it to fix propose.
+# Then, back in the terminal, fix shows the diff and asks; the user moves from no, which is preselected, up to yes, and
+# doctor finds no error.
+# The GIF may run 30 s, so the tape waits on the screen instead of sleeping. When recording, answer Claude Code's own
+# questions before the write and the two commands (none shows if the session allows them), answer the skill if it asks
+# which path was meant, and check two texts: Claude Code's prompt, and the question fix asks.
+# The frame is taller than the shared one, since init adds a 4-row warning where ~/.claude/settings.json turns the
+# sandbox on.
+# fixture: ts-app
+Set Height 700
+Set TypingSpeed 20ms
+Type "{{brand.binName}} init --yes"
+Enter
+Wait+Screen /start your first feature/
+Type "echo 'Use named exports.' > docs/style.md && echo '@docs/styel.md' >> CLAUDE.md"
+Enter
+Type "clear && claude"
+Enter
+Wait+Screen /for shortcuts/
+Type "/doctor-fix"
+Enter
+Wait+Screen@180s /own terminal/
+Sleep 3s
+Type "/exit"
+Enter
+Type "clear && {{brand.binName}} fix"
+Enter
+Wait+Screen /Write this change/
+Sleep 3s
+Up
+Enter
+Wait+Screen /takes this back/
+Sleep 2s
+Type "clear && {{brand.binName}} doctor"
+Enter
+Wait+Screen /score 100 of 100/
+Sleep 2s
+```
 
 ## Shared-file edits
 
