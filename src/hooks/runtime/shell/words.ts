@@ -37,6 +37,7 @@ const COMPOUND_ENDS: ReadonlyMap<string, string> = new Map([
   ['until', 'done'],
 ]);
 const EMPTY_PARENS_END = /[ \t]*\)/y;
+const ARRAY_INDEX = /^\[[^\]]*\]\+?=/;
 const ARRAY_BLANKS: ReadonlySet<string> = new Set([' ', '\t', '\n']);
 
 interface PendingHeredoc {
@@ -70,7 +71,7 @@ class Parser extends WordReader {
 
   parseSequence(terminator: string | null): void {
     const seq: Sequence = {
-      cmd: newCommand(),
+      cmd: { ...newCommand(), caseSubject: terminator === 'esac' },
       pipe: this.newPipe(),
       skipName: false,
       closed: false,
@@ -254,9 +255,10 @@ class Parser extends WordReader {
     this.lastWordEnd = this.pos;
   }
 
-  // `arr=(rm -rf ~)` assigns words, it runs nothing (#31); a substitution among them still runs.
+  // `arr=(rm -rf ~)` assigns words, it runs nothing (#31); a substitution among them still runs. The word keeps the
+  // items' source on one line, without comments and indexes, so a command that runs the array can be judged.
   private readArray(seq: Sequence, word: Word): void {
-    const start = this.pos;
+    const items: string[] = [];
     const before = this.expansions;
     this.pos += 1;
     for (;;) {
@@ -266,11 +268,17 @@ class Parser extends WordReader {
       if (char === ')') break;
       if (char === '#') this.pos = this.lineEnd();
       else if (this.atWordEnd()) this.fail('an operator inside an array assignment');
-      else this.readWord(seq);
+      else items.push(this.readArrayItem(seq));
     }
     this.pos += 1;
-    word.text += this.src.slice(start, this.pos);
+    word.text += `(${items.join(' ')})`;
     word.expands ||= this.expansions > before;
+  }
+
+  private readArrayItem(seq: Sequence): string {
+    const start = this.pos;
+    this.readWord(seq);
+    return this.src.slice(start, this.pos).replace(ARRAY_INDEX, '');
   }
 
   private skipArrayBlanks(): void {
