@@ -23,8 +23,10 @@ export interface EntryBudget {
 
 const GIT_FOLDER = '.git';
 const READ_AHEAD = 256;
-// Links in one folder share the folders above them, so older ones need not be kept.
-const KEPT_IDENTITIES = 1000;
+// Stands for the identity of `.git` in a folder that lies in one itself.
+const WITHIN_GIT = 'within';
+// What Node.js puts in a name for bytes that are not UTF-8.
+const REPLACED = '\uFFFD';
 
 function childOf(folder: string, name: string): string {
   return folder === '' ? name : `${folder}/${name}`;
@@ -61,12 +63,17 @@ function entriesIn(context: WalkContext, folder: string, real: string, budget: E
   return entries.sort((left, right) => compareText(left.name, right.name));
 }
 
-// The entries of a folder whose paths are short enough to look up.
+// The entries of a folder that can be looked up: their paths are short enough, and no other entry can have the same
+// name as text.
 function childrenIn(context: WalkContext, folder: string, real: string, budget: EntryBudget): Dirent[] {
   const entries = entriesIn(context, folder, real, budget);
-  const kept = entries.filter(({ name }) => childOf(folder, name).length <= context.limits.pathLength);
-  if (kept.length < entries.length) context.skip(folder === '' ? '.' : folder, 'path-too-long');
-  return kept;
+  const short = entries.filter(({ name }) => childOf(folder, name).length <= context.limits.pathLength);
+  if (short.length < entries.length) context.skip(folder === '' ? '.' : folder, 'path-too-long');
+  return short.filter(({ name }) => {
+    const isExact = !name.includes(REPLACED);
+    if (!isExact) context.skip(childOf(folder, name), 'unreadable');
+    return isExact;
+  });
 }
 
 /** Records why a path was not checked, where the lookup says so; false where it names a file or a folder. */
@@ -81,26 +88,25 @@ export function skipped(context: WalkContext, file: string, found: Found): boole
 // Tells whether a real path in `root` is or lies below a `.git` folder. The path may hold a name in the letters of a
 // link's text, so the file system is asked whether two names are one folder.
 function gitCheck(root: string): (real: string) => boolean {
+  // What `.git` is in each folder asked about. Never emptied: the caps on entries and on link names bound it, and
+  // asking about every folder above each link again would take a hostile project too long.
   const known = new Map<string, string | undefined>();
   const identityOf = (place: string): string | undefined => {
-    if (known.has(place)) return known.get(place);
-    const stats = lstatSync(place, { bigint: true, throwIfNoEntry: false });
-    const identity = stats && `${String(stats.dev)}:${String(stats.ino)}`;
-    if (known.size >= KEPT_IDENTITIES) known.clear();
-    known.set(place, identity);
-    return identity;
+    const stats = lstatSync(path.join(root, place), { bigint: true, throwIfNoEntry: false });
+    return stats && `${String(stats.dev)}:${String(stats.ino)}`;
   };
-  return (real) => {
-    let folder = root;
-    return path
-      .relative(root, real)
-      .split(path.sep)
-      .some((name) => {
-        const git = identityOf(path.join(folder, GIT_FOLDER));
-        folder = path.join(folder, name);
-        return git !== undefined && git === identityOf(folder);
-      });
+  const gitIn = (folder: string): string | undefined => {
+    if (known.has(folder)) return known.get(folder);
+    const git = isInGit(folder) ? WITHIN_GIT : identityOf(path.join(folder, GIT_FOLDER));
+    known.set(folder, git);
+    return git;
   };
+  const isInGit = (place: string): boolean => {
+    if (place === '') return false;
+    const git = gitIn(place.slice(0, Math.max(place.lastIndexOf(path.sep), 0)));
+    return git === WITHIN_GIT || (git !== undefined && git === identityOf(place));
+  };
+  return (real) => isInGit(path.relative(root, real));
 }
 
 // The walk enters a link's target under its own name, unless that lies in `.git/`, where the walk never goes.

@@ -53,6 +53,34 @@ describe.skipIf(!canSymlink())('a folder link and .git (ADR-0020, R3)', () => {
     expect(inspectView(root).notChecked()).toEqual([]);
   });
 
+  it('is named beside another link into the same place, however deep', () => {
+    const root = realTemp({ 'sub/.git/a/b/c/x': '', 'sub/.git/a/b/d/x': '' });
+    for (const name of ['c', 'd']) {
+      fs.symlinkSync(path.join('sub', '.git', 'a', 'b', name), path.join(root, name), 'dir');
+    }
+    expect(inspectView(root).notChecked()).toEqual([
+      { file: 'c', reason: 'in-git' },
+      { file: 'd', reason: 'in-git' },
+    ]);
+  });
+
+  it('costs about the same processor time far down as at the top', { timeout: 120_000 }, () => {
+    const cost = (depth: number): number => {
+      const folder = 'd/'.repeat(depth);
+      const root = realTemp({ [`${folder}to/x`]: '' });
+      for (let index = 0; index < 10_000; index += 1) {
+        fs.symlinkSync('to', path.join(root, folder, `l${String(index)}`), 'dir');
+      }
+      const before = process.cpuUsage();
+      expect(inspectView(root).notChecked()).toEqual([]);
+      const { user, system } = process.cpuUsage(before);
+      return (user + system) / 1000;
+    };
+    cost(1);
+    const [top, down] = [cost(1), cost(62)];
+    expect(down).toBeLessThan(top * 4);
+  });
+
   it('is named as unreadable where the file system does not say which folder it is', () => {
     const root = realTemp({ 'sub/x': '' });
     fs.symlinkSync('sub', path.join(root, 'app'), 'dir');
@@ -81,6 +109,29 @@ describe('an entry that is listed and then not found', () => {
     const root = realTemp({ 'sub/x': '' });
     fs.symlinkSync('sub', Buffer.concat([Buffer.from(`${root}/app`), Buffer.from([0xff])]), 'dir');
     expect(inspectView(root).notChecked()).toEqual([{ file: 'app\uFFFD', reason: 'unreadable' }]);
+  });
+});
+
+describe('a name that can stand for two entries', () => {
+  const APP = 'app\uFFFD';
+  const SKILL = '.claude/skills/one\uFFFD';
+
+  it('is named by the walk and below a configuration folder, and not entered', () => {
+    const view = inspectView(realTemp({ [`${APP}/x`]: '', [`${SKILL}/SKILL.md`]: '' }));
+    expect(view.below('.claude/skills')).toEqual({ files: [], folders: [] });
+    expect(view.folders).not.toContain(APP);
+    expect(view.notChecked()).toEqual([
+      { file: SKILL, reason: 'unreadable' },
+      { file: APP, reason: 'unreadable' },
+    ]);
+  });
+
+  it.runIf(process.platform === 'linux')('is named where a folder that is not UTF-8 lies beside it', () => {
+    const root = realTemp({ [`${APP}/x`]: '' });
+    const other = Buffer.concat([Buffer.from(`${root}/app`), Buffer.from([0xff])]);
+    fs.mkdirSync(other);
+    fs.writeFileSync(Buffer.concat([other, Buffer.from('/.mcp.json')]), '{}');
+    expect(inspectView(root).notChecked()).toEqual([{ file: APP, reason: 'unreadable' }]);
   });
 });
 
