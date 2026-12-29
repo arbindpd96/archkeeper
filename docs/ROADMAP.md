@@ -618,13 +618,13 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 **M5: Safety check for downloaded projects** (moved from v0.7 on 2026-12-28).
 
-- [ ] feat(cli): `inspect <folder>`: a read-only, offline list of what a project's agent configuration would run or allow once the user trusts it
+- [x] feat(cli): `inspect <folder>`: a read-only, offline list of what a project's agent configuration would run or allow once the user trusts it
   - It covers hooks, helper commands and the `env` block in every `.claude/` settings file, `.mcp.json` servers, skills and agents that register hooks, approve tools ahead of time or run a command when they load, and allow rules, permission modes and sandbox settings.
   - Each finding gives file:line, what it is, why it matters and what to do. A file it cannot read fully is reported as not checked, never as clean.
   - Files that let other agents run commands, such as `.cursor/hooks.json`, `.codex/hooks.json`, `.gemini/settings.json` and `.github/hooks/`, are listed by name for the user to read.
-- [ ] feat(cli): `inspect` says whether Claude Code's sandbox is on and prints how to turn it on
+- [x] feat(cli): `inspect` says whether Claude Code's sandbox is on and prints how to turn it on
   - It changes no setting. It says what the sandbox does not cover: hooks and local MCP servers run outside it, and Claude Code's documentation says it is not a security boundary, since a hostile repository can get around it.
-- [ ] test: hostile-project suite
+- [x] test: hostile-project suite
   - Nothing from the inspected folder runs or loads: no git, no project config, no project `node_modules`. Output is escaped, secrets are masked, and reads are capped and never follow a link out of the folder.
 
 **M6: Benchmark launch run.**
