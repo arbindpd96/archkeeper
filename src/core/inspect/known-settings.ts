@@ -56,13 +56,13 @@ const SETTING_RULES: Readonly<Record<string, SettingRule>> = {
   skipWebFetchPreflight: permit(
     'no-host-check',
     'no check of a host before Claude fetches a page from it',
-    'Claude Code would otherwise look each host up in a list of blocked ones.',
+    'Claude Code then fetches from blocked hosts too.',
     { quiet: NOT_TRUE },
   ),
   disableAllHooks: permit(
     'hooks-switch',
     'a switch for all hooks, your own included',
-    'It counts before the one in your own settings: `true` stops hooks that guard you, `false` starts them again.',
+    'It counts before the one in your own settings, and can stop hooks that guard you.',
   ),
   disableSkillShellExecution: permit(
     'skill-shell',
@@ -148,7 +148,7 @@ const PERMISSION_RULES: Readonly<Record<string, SettingRule>> = {
   defaultMode: permit(
     'permission-mode',
     'a permission mode that every session starts in',
-    'Claude can then act without asking you. Newer versions ignore the two widest modes here, older ones do not.',
+    'Claude can then act without asking you. Newer versions ignore the two widest modes here.',
     { quiet: new Set(['default', 'manual', 'plan', 'dontAsk']) },
   ),
 };

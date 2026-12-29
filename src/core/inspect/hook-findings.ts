@@ -29,8 +29,8 @@ const OWN_WORDS = {
   fix: 'read the hook and every file it starts.',
 };
 const KIT_WORDS = {
-  why: "It is the kit's own, byte for byte. It can still run the project's tools and the commands its config names.",
-  fix: "read the commands listed for the kit's config first, then keep it if you want the kit here.",
+  why: "It can still run the project's tools and the commands its config names.",
+  fix: "read the commands listed for the kit's config, then keep it if you want the kit here.",
 };
 
 function hookText(type: string, handler: Node): { readonly text: ShownText; readonly at: Node } {

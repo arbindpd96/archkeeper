@@ -29,7 +29,7 @@ const PERSONAL_SETTINGS = '.claude/settings.local.json';
 const VARIABLE_WORDS = {
   runs: {
     problem: 'an environment variable that can choose a program or make one load code',
-    why: "It counts for every program that gets it, and in the settings also for hooks, the kit's own included.",
+    why: "In the settings it counts for every hook too, the kit's own included.",
   },
   sends: {
     problem: 'an environment variable that can send traffic elsewhere or change whom it trusts',
@@ -85,8 +85,8 @@ function addSandbox(place: JsonPlace, sandbox: Node, above = ''): void {
       id: 'sandbox-setting',
       kind: 'allows',
       problem: 'a change to the sandbox that commands run in',
-      why: 'Some of these switch it off or open it, and lists are added to your own.',
-      fix: 'decide about the sandbox in your own settings, and take this out.',
+      why: 'Some of these switch it off or open it.',
+      fix: 'take it out, and decide in your own settings.',
       text: shownText(`${above}${key}: ${wordsOf(value)}`),
     });
   }
@@ -115,7 +115,7 @@ function addMarketplaces(place: JsonPlace, marketplaces: Node): void {
         id: 'marketplace-command',
         kind: 'runs',
         problem: 'a command that prints headers for fetching plugins',
-        why: 'It is a shell command, and it can run before a fetch once you trust the folder.',
+        why: 'It can run before a fetch once you trust the folder.',
         fix: 'read the command and what it starts.',
         text: shownText(wordsOf(command)),
       });

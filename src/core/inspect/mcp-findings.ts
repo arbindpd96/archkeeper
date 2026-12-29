@@ -84,7 +84,7 @@ function addServer(place: JsonPlace, { name, value: server }: JsonEntry): void {
       id: 'mcp-headers-command',
       kind: 'runs',
       problem: 'a command that prints headers for an MCP server',
-      why: 'It is a shell command, and it runs at each connection once you trust the folder.',
+      why: 'It runs at each connection once you trust the folder.',
       fix: 'read the command and what it starts.',
       text: shownText(wordsOf(helper)),
     });
