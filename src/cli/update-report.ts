@@ -94,7 +94,7 @@ function waitingNotices(planned: UpdatePlanned, brand: Brand): Notice[] {
   const shown = new Set(
     ops.filter((op) => op.kind === 'sidecar' || withheld(op)).map((op) => sidecarPath(op.path, brand)),
   );
-  const { sidecars, conflicts } = waitingAfter(planned.plan, brand);
+  const { sidecars, conflicts } = waitingAfter(planned, brand);
   const now = new Set(
     ops.filter((op) => op.kind === 'conflict').flatMap(({ path }) => [path, rejectPath(path)]),
   );
@@ -204,7 +204,7 @@ export function printUpdateJson(
   ending: { readonly exitCode: 0 | 1 | 2; readonly nextSteps: readonly string[] },
 ): void {
   if (!run.json) return;
-  const waiting = waitingAfter(planned.plan, run.brand);
+  const waiting = waitingAfter(planned, run.brand);
   const report: CommandReport = {
     reportVersion: REPORT_VERSION,
     command: 'update',

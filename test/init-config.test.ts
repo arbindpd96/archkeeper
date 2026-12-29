@@ -6,13 +6,14 @@ import {
   nextConfig,
   readExistingConfig,
 } from '../src/cli/init-config.js';
+import { CONFIG_VERSION } from '../src/core/config-schema.js';
 import { tempDir, writeFiles } from './helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
 const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
 const WRITTEN = {
   $schema: 'https://example.com/old.schema.json',
-  version: 1,
+  version: CONFIG_VERSION,
   preset: 'small',
   team: { owner: 'billing' },
   modules: { add: [], remove: [], note: 'kept on purpose' },
@@ -52,7 +53,8 @@ describe('nextConfig and the module options init records', () => {
 
   it('changes no other byte: numbers no double holds, layout, line ends and the byte-order mark', () => {
     const own = '"team": { "big": 1E+400, "id": 123456789012345678901234567890,   "rate": 1.10 }';
-    const text = `${String.fromCodePoint(0xfeff)}{\r\n    "preset": "small",\r\n    ${own}\r\n}\r\n`;
+    const first = `"version": ${String(CONFIG_VERSION)},\r\n    "preset": "small"`;
+    const text = `${String.fromCodePoint(0xfeff)}{\r\n    ${first},\r\n    ${own}\r\n}\r\n`;
     const next = nextConfig(existingConfig(text), { ...SAME, options: recorded }, '2.0.0', TEST_BRAND);
     expect(next.changed).toBe(true);
     expect(next.config.options).toEqual(recorded);
@@ -63,7 +65,8 @@ describe('nextConfig and the module options init records', () => {
   });
 
   it('refuses to edit a config with a key written twice, whose first one no reader uses', () => {
-    const twice = existingConfig('{ "preset": "small", "preset": "medium" }');
+    const version = `"version": ${String(CONFIG_VERSION)}`;
+    const twice = existingConfig(`{ ${version}, "preset": "small", "preset": "medium" }`);
     const answers = { ...SAME, preset: 'full' };
     expect(() => nextConfig(twice, answers, '2.0.0', TEST_BRAND)).toThrow('the key "preset" twice');
   });

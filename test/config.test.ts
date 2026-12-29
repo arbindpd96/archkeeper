@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BRAND, type Brand } from '../src/core/brand.js';
 import { configPath, configSchemaUrl, kitSchemaVersion, parseConfig } from '../src/core/config.js';
+import { CONFIG_VERSION } from '../src/core/config-schema.js';
 import { ConfigError } from '../src/core/errors.js';
 import { loadCatalog } from '../src/core/loader.js';
 import { resolveOptions } from '../src/core/options.js';
@@ -47,9 +48,11 @@ describe('parseConfig', () => {
       commands: [['node', 'scripts/check.mjs'], ['pytest']],
     });
     expect(parseConfig(json({ preset: 'medium' })).config).toEqual({
+      version: CONFIG_VERSION,
       preset: 'medium',
       modules: { add: [], remove: [] },
       options: {},
+      skills: 'local',
       compose: { superpowers: false, specKit: false },
     });
   });
@@ -103,6 +106,7 @@ describe('parseConfig', () => {
       'compose.superpowers',
       'a boolean',
     ],
+    ['an unknown place for the skills', { preset: 'small', skills: 'both' }, 'skills', 'local or plugin'],
     ['an unknown version', { preset: 'small', version: 0 }, 'version', 'put back the version the file had'],
     [
       'a version that is not a whole number',
@@ -124,9 +128,10 @@ describe('parseConfig', () => {
   });
 
   it('refuses a config written by a newer kit and says to upgrade', () => {
-    const error = configError(json({ preset: 'small', version: 2 }));
+    const [newer, current] = [String(CONFIG_VERSION + 1), String(CONFIG_VERSION)];
+    const error = configError(json({ preset: 'small', version: CONFIG_VERSION + 1 }));
     expect(error.message).toBe(
-      `${CONFIG}: version: 2 is newer than this ${BRAND.displayName} understands (1)\n` +
+      `${CONFIG}: version: ${newer} is newer than this ${BRAND.displayName} understands (${current})\n` +
         `Try: upgrade ${BRAND.displayName} (npx ${BRAND.npmName}@latest) and run it again`,
     );
   });

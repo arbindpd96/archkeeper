@@ -3,30 +3,40 @@ import { UsageError } from '../core/errors.js';
 import { CONFLICT_STYLES, type ConflictStyle } from '../core/merge3/merge-step.js';
 import { rejectPath } from '../core/merge3/reject-text.js';
 import { pendingSidecars } from '../core/plan-summary.js';
-import type { Plan } from '../core/plan.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
 import { sidecarLines, stepLines } from './init-report.js';
+import type { UpdatePlanned } from './update-run.js';
 
 /** What waits for the user once a plan is applied, from this run or an earlier one; any of it makes update exit 2. */
 export interface Waiting {
   readonly sidecars: readonly string[];
   /** The files with a conflict marked in them, and the `.rej` files with the kit's side of one. */
   readonly conflicts: readonly string[];
-  /** Whether the project has the kit's /resolve skill, which the advice on a conflict then names. */
-  readonly resolveSkill: boolean;
+  /** The command of the kit's resolve skill, which the advice on a conflict then names; none where it is missing. */
+  readonly resolveCommand: string | undefined;
 }
 
+type Settled = Pick<UpdatePlanned, 'modules' | 'next' | 'plan'>;
+
 const REJECT_SUFFIX = rejectPath('');
-const RESOLVE_SKILL = '.claude/skills/resolve/SKILL.md';
+const RESOLVE = 'resolve';
+const RESOLVE_SKILL = `.claude/skills/${RESOLVE}/SKILL.md`;
+
+function resolveCommand({ modules, next, plan }: Settled, brand: Brand): string | undefined {
+  if (next.config.skills === 'plugin') {
+    return modules.includes(RESOLVE) ? `/${brand.pluginName}:${RESOLVE}` : undefined;
+  }
+  // A skill the user deleted has no lock entry, and one of their own that the kit never wrote has no base.
+  return typeof plan.lock.files.get(RESOLVE_SKILL)?.base === 'string' ? `/${RESOLVE}` : undefined;
+}
 
 /** Everything a plan leaves waiting for the user. */
-export function waitingAfter(plan: Plan, brand: Brand): Waiting {
-  // A skill the user deleted has no lock entry, and one of their own that the kit never wrote has no base.
-  const base = plan.lock.files.get(RESOLVE_SKILL)?.base ?? null;
+export function waitingAfter(planned: Settled, brand: Brand): Waiting {
+  const { plan } = planned;
   return {
     sidecars: pendingSidecars(plan, brand),
     conflicts: plan.conflicts ?? [],
-    resolveSkill: base !== null,
+    resolveCommand: resolveCommand(planned, brand),
   };
 }
 
@@ -52,7 +62,7 @@ function listed(files: readonly string[], advice: readonly string[]): string[] {
   return [...files.map((file) => `  ${escapeUnprintable(file)}`), ...advice];
 }
 
-const WITH_SKILL = 'by hand or with /resolve in Claude Code';
+const withSkill = (command: string): string => `by hand or with ${command} in Claude Code`;
 
 function conflictLines(conflicts: readonly string[], brand: Brand): string[] {
   const lock = `${escapeUnprintable(brand.stateDir)}/lock.json`;
@@ -73,8 +83,8 @@ function conflictLines(conflicts: readonly string[], brand: Brand): string[] {
 
 /** What waits, as `--check` and a run with nothing to change list it: each heading with its files and how to go on. */
 export function waitingLines(waiting: Waiting, brand: Brand, lead: string): string[] {
-  const { sidecars, conflicts, resolveSkill } = waiting;
-  const how = resolveSkill ? `, ${WITH_SKILL}` : '';
+  const { sidecars, conflicts, resolveCommand: command } = waiting;
+  const how = command === undefined ? '' : `, ${withSkill(command)}`;
   const count = (files: readonly string[], one: string, many: string): string =>
     `${String(files.length)} ${files.length === 1 ? one : many}`;
   return [
@@ -95,11 +105,12 @@ export function waitingLines(waiting: Waiting, brand: Brand, lead: string): stri
 
 /** The Next steps of an update that wrote something: the conflicts first, then the sidecars and the numbered steps. */
 export function updateStepLines(waiting: Waiting, steps: readonly string[], brand: Brand): string[] {
-  const { sidecars, conflicts, resolveSkill } = waiting;
+  const { sidecars, conflicts, resolveCommand: command } = waiting;
   const [title = '', ...rest] = stepLines(sidecars, steps, brand);
   if (conflicts.length === 0) return [title, ...rest];
-  const heading = resolveSkill
-    ? `  Resolve the lines you and the kit both changed, ${WITH_SKILL}:`
-    : '  Resolve the conflicts, where you and the kit changed the same lines:';
+  const heading =
+    command === undefined
+      ? '  Resolve the conflicts, where you and the kit changed the same lines:'
+      : `  Resolve the lines you and the kit both changed, ${withSkill(command)}:`;
   return [title, heading, ...conflictLines(conflicts, brand), ...rest];
 }

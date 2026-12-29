@@ -26,7 +26,7 @@ function waits({ sidecars, conflicts }: Waiting): boolean {
  */
 export function finishCheck(run: UpdateRun, planned: UpdatePlanned): number {
   const { say } = run.asking.report;
-  const waiting = waitingAfter(planned.plan, run.brand);
+  const waiting = waitingAfter(planned, run.brand);
   if (run.flags.dryRun === true) sayPlanDiffs(run, planned);
   const changes = planned.written.length;
   const exitCode = changes > 0 ? 1 : waits(waiting) ? 2 : 0;
@@ -103,7 +103,7 @@ export function applyUpdate(run: UpdateRun, plannedBefore: UpdatePlanned, answer
   const off = settleAgreement(run, answer.agreement, answer.yes);
   const planned: UpdatePlanned = { ...plannedBefore, stopCheckOff: off };
   for (const warning of applied.warnings) warn(warning);
-  const waiting = waitingAfter(planned.plan, run.brand);
+  const waiting = waitingAfter(planned, run.brand);
   const steps = updateSteps(run, planned, waiting);
   say();
   if (applied.changed) {

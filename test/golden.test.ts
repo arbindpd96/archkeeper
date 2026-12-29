@@ -65,6 +65,24 @@ interface Summary {
   readonly plan: readonly { readonly ops: readonly { readonly kind: string }[] }[];
 }
 
+// With the skills from the plugin the why skill of existing-claude-setup meets no kit file, so nothing waits.
+describe.each(['ts-app', 'existing-claude-setup'] as const)('init --skills plugin on %s', (fixture) => {
+  it.each(PRESETS)(
+    'with the %s preset writes its golden tree, and nothing on a second run',
+    async (preset) => {
+      const dir = projectOf(fixture);
+      expect((await runInit(dir, ['--yes', '--preset', preset, '--skills', 'plugin'])).code).toBe(0);
+      await expect(goldenText(dir)).toMatchFileSnapshot(
+        `__snapshots__/golden/${fixture}.${preset}.plugin.txt`,
+      );
+      expect(generatedProblems(dir, TEST_BRAND, fixture !== 'existing-claude-setup')).toEqual([]);
+      const before = projectText(dir);
+      expect((await runInit(dir, ['--yes'])).code).toBe(0);
+      expect(projectText(dir)).toBe(before);
+    },
+  );
+});
+
 describe.each(FIXTURES)('init on %s (#29)', (fixture) => {
   it.each(PRESETS)(
     'with the %s preset writes its golden tree and passes the static rules',
