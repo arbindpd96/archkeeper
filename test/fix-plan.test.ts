@@ -1,41 +1,19 @@
-import { realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { doctorView } from '../src/cli/doctor-view.js';
 import { BRAND } from '../src/core/brand.js';
-import { targetFinder } from '../src/core/doctor/import-target.js';
-import { applied, type Draft, draftProblem, editable, type FixProject } from '../src/core/fix-plan.js';
+import { applied, draftProblem, editable } from '../src/core/fix-plan.js';
 import { MEMORY_FILE_BYTES } from '../src/core/memory-imports.js';
+import { char, DRAFT, KIT_FILE, projectAt, refusal } from './fix-plan-helpers.js';
 import { canSymlink, realTemp } from './helpers.js';
 import { SECRET_SAMPLES } from './secret-samples.js';
 
-const KIT_FILE = '.claude/rules/kit.md';
-const DRAFT: Draft = { file: 'CLAUDE.md', finding: 'MEM-12', old: 'old', new: 'new' };
 const FILES = { 'CLAUDE.md': 'Text.\n' };
-
-const char = (code: number): string => String.fromCodePoint(code);
-
-function projectAt(dir: string): FixProject {
-  const view = doctorView(realpathSync.native(dir), realTemp());
-  return {
-    view,
-    find: targetFinder(view),
-    loads: (file) => !file.startsWith('unloaded/'),
-    kitOwns: (file) => file === KIT_FILE,
-    brand: BRAND,
-  };
-}
 
 function problemOf(dir: string, file: string): string | undefined {
   const found = editable(projectAt(dir), file);
   return 'problem' in found ? found.problem : undefined;
-}
-
-/** Why a change of CLAUDE.md is refused, in a project with these other files. */
-function refusal(text: string, old: string, added: string, files: Record<string, string> = {}): string {
-  const project = projectAt(realTemp({ 'CLAUDE.md': text, ...files }));
-  return draftProblem(project, { ...DRAFT, old, new: added }, text) ?? 'accepted';
 }
 
 describe('editable', () => {
@@ -48,7 +26,7 @@ describe('editable', () => {
     '.claude/rules/style.md',
     '.claude/rules/skills/deep.md',
     'docs/guide.md',
-    'notes.txt',
+    'docs/GUIDE.MD',
   ])('takes %s, and gives its text', (file) => {
     expect(editable(projectAt(realTemp({ [file]: 'Text.\n' })), file)).toEqual({ text: 'Text.\n' });
   });
@@ -68,6 +46,11 @@ describe('editable', () => {
     ["a plugin's skill", 'ship/SKILL.md', 'is not a memory file'],
     ["another tool's file", '.agents/notes.md', 'is not a memory file'],
     ['a script', 'run.sh', 'is not a memory file'],
+    ['a list of packages to install', 'requirements.txt', 'is not a memory file'],
+    ['a build file', 'CMakeLists.txt', 'is not a memory file'],
+    ['Markdown that can hold code', 'docs/guide.mdx', 'is not a memory file'],
+    ["a package's document", 'node_modules/one/README.md', 'belongs to a package'],
+    ["a package's memory file", 'apps/web/Node_Modules/one/CLAUDE.md', 'belongs to a package'],
     ['a document nothing loads', 'unloaded/guide.md', 'is not a memory file'],
     ['the state folder', `${BRAND.stateDir}/CLAUDE.md`, "in the kit's own state folder"],
     ['the state folder of a package', `packages/a/${BRAND.stateDir}/CLAUDE.md`, 'state folder'],
@@ -181,42 +164,6 @@ describe('draftProblem', () => {
   });
 });
 
-describe('a kit block', () => {
-  const [begin, end] = ['begin', 'end'].map((edge) => `<!-- ${BRAND.markerPrefix}:${edge} notes -->`);
-  const text = `Mine.\n${String(begin)}\nKit.\n${String(end)}\nAfter.\n`;
-
-  it.each([
-    ['a line of the block', 'Kit.', 'Mine now.'],
-    ['a line of the block and one outside', `Kit.\n${String(end)}\nAfter.`, `Kit.\n${String(end)}\nNew.`],
-    ['its first marker line', String(begin), ''],
-    ['part of its last marker line', `${String(end).slice(5)}\nAfter.`, 'After.'],
-  ])('is not changed through %s', (_name, old, added) => {
-    expect(refusal(text, old, added)).toBe("changes text between the kit's markers, or a marker line");
-  });
-
-  it.each([
-    [
-      'a block of its own',
-      'Mine.',
-      `${String(begin).replace('notes', 'more')}\n${String(end).replace('notes', 'more')}`,
-    ],
-    ['one marker', 'After.', String(begin)],
-    ['a marker in upper case', 'After.', String(begin).toUpperCase()],
-    ['the text a marker line starts with', 'Mine.\n', 'Mine. '],
-  ])('is not made or broken by %s', (_name, old, added) => {
-    expect(refusal(text, old, added)).toBe('adds or breaks a kit marker');
-  });
-
-  it('keeps every draft out of a file whose markers do not pair up', () => {
-    expect(refusal(`Mine.\n${String(begin)}\nKit.\n`, 'Mine.', 'New.')).toContain('do not pair up');
-  });
-
-  it('leaves the text on both sides free, after a byte-order mark too', () => {
-    expect(refusal(`${char(0xfeff)}${text}`, 'Mine.\n', 'New.\n')).toBe('accepted');
-    expect(refusal(`${char(0xfeff)}${text}`, 'After.\n', 'New.\n')).toBe('accepted');
-  });
-});
-
 describe('text nobody can see', () => {
   it.each([
     ['a bidirectional override', 0x202e],
@@ -228,6 +175,7 @@ describe('text nobody can see', () => {
     ['a tag character', 0xe0041],
     ['a variation selector', 0xe0100],
     ['a Hangul filler', 0x3164],
+    ['the empty braille pattern', 0x2800],
     ['half a surrogate pair', 0xd800],
   ])('is refused: %s', (_name, code) => {
     const shown = `U+${code.toString(16).toUpperCase().padStart(4, '0')}`;
@@ -279,6 +227,10 @@ describe('an added import', () => {
     ['of personal memory', '@CLAUDE.local.md', 'private file'],
     ['of personal settings', '@.claude/settings.local.json', 'private file'],
     ['of personal settings, with a long s', `@.claude/${char(0x17f)}ettings.local.json`, 'private file'],
+    ["of git's config", '@.git/config', 'private file'],
+    ['of an account in a tool folder', '@tools/.Docker/config.json', 'private file'],
+    ['of any file in such a folder', '@.kube/staging.md', 'private file'],
+    ['of the state of Terraform', '@infra/terraform.tfstate', 'private file'],
     ['from the home folder', '@~/x', 'outside the project'],
     ['from above the project', '@../../x', 'outside the project'],
     ['of an absolute path', '@/etc/x', 'outside the project'],

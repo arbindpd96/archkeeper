@@ -1,11 +1,10 @@
 import * as z from 'zod/mini';
-import { type BlockPart, type BlocksFile, parseBlocks } from './blocks-file.js';
 import { type Brand, slugNames } from './brand.js';
 import type { DoctorFinding } from './doctor/finding.js';
 import { type FindTarget, isPrivatePath } from './doctor/import-target.js';
 import { type FileProblem, memoryText } from './doctor/memory-file.js';
 import type { FolderView } from './doctor/view.js';
-import { MergeError } from './errors.js';
+import { blockProblem, kitImports, type Placed, withLf } from './fix-blocks.js';
 import { HASH } from './hash.js';
 import { folderOf, resolved } from './import-blocks.js';
 import { type Checked, checkSchema } from './issues.js';
@@ -15,7 +14,7 @@ import { pathSafetyProblem } from './path-safety.js';
 import { foldedPath, relativePathProblem } from './paths.js';
 import { findSecret, secretKinds } from './secrets.js';
 import { isPrivateFileName } from './targets.js';
-import { BYTE_ORDER_MARK, escapeUnprintable, UNPRINTABLE } from './text.js';
+import { escapeUnprintable, UNPRINTABLE } from './text.js';
 
 /** The format of a proposal and of a stored draft, which `fix` reads only in this version (ADR-0019). */
 export const DRAFT_VERSION = 1;
@@ -82,7 +81,9 @@ export interface FixProject {
 
 const MEMORY_NAME = /(?:^|\/)(?:AGENTS|CLAUDE(?:\.local)?)\.md$/;
 const RULE_NAME = /(?:^|\/)\.claude\/rules\/.+\.md$/;
-const TEXT_NAME = /\.(?:md|mdx|markdown|txt)$/i;
+// A text file of another kind may be run or installed, as CMakeLists.txt and requirements.txt are.
+const MARKDOWN_NAME = /\.md$/i;
+const PACKAGE_FOLDER = /(?:^|\/)node_modules\//;
 // Below .claude only rules and the memory files beside them hold nothing but text: a skill, an agent or a command
 // can approve a tool.
 const CLAUDE_TOOLS = /(?:^|\/)\.claude\/(?!rules\/)[^/]+\//;
@@ -94,7 +95,7 @@ function isMemoryText(file: string, loads: FixProject['loads']): boolean {
   const folded = foldedPath(file);
   if (CLAUDE_TOOLS.test(folded)) return false;
   if (MEMORY_NAME.test(file) || RULE_NAME.test(file)) return true;
-  return TEXT_NAME.test(file) && !TOOL_FOLDER.test(folded) && !SKILL_FILE.test(folded) && loads(file);
+  return MARKDOWN_NAME.test(file) && !TOOL_FOLDER.test(folded) && !SKILL_FILE.test(folded) && loads(file);
 }
 
 function kitProblem(file: string, { kitOwns, brand }: FixProject): string | undefined {
@@ -112,9 +113,10 @@ function nameProblem(file: string, project: FixProject): string | undefined {
   const unsafe = pathSafetyProblem(file) ?? kitProblem(file, project);
   if (unsafe !== undefined) return unsafe;
   if (isPrivatePath(file)) return 'has a name that may hold secrets or personal settings';
+  if (PACKAGE_FOLDER.test(foldedPath(file))) return 'is in node_modules, so it belongs to a package';
   return isMemoryText(file, project.loads)
     ? undefined
-    : 'is not a memory file, a rule, or a Markdown or text file that one of them imports';
+    : 'is not a memory file, a rule, or a Markdown file that one of them imports';
 }
 
 const TEXT_PROBLEMS: Readonly<Record<FileProblem, string>> = {
@@ -128,8 +130,8 @@ const TEXT_PROBLEMS: Readonly<Record<FileProblem, string>> = {
 export type EditableFile = { readonly text: string } | { readonly problem: string };
 
 /**
- * Whether a fix may change a file at all (ADR-0019): only a memory file, a rule or a text file one of them imports, at
- * its real path, readable as UTF-8 and not the kit's own.
+ * Whether a fix may change a file at all (ADR-0019): only a memory file, a rule or a Markdown file one of them imports,
+ * at its real path, readable as UTF-8 and neither the kit's own nor a package's.
  */
 export function editable(project: FixProject, file: string): EditableFile {
   const problem = nameProblem(file, project);
@@ -140,17 +142,6 @@ export function editable(project: FixProject, file: string): EditableFile {
   if (real.kind !== 'file') return { problem: 'is not a file' };
   const text = memoryText(project.view, file);
   return typeof text === 'string' ? { text } : { problem: TEXT_PROBLEMS[text.problem] };
-}
-
-/** Where a draft's `old` is in a text, and the text with `new` in its place. */
-interface Placed {
-  readonly start: number;
-  readonly end: number;
-  readonly after: string;
-}
-
-function withLf(text: string): string {
-  return text.replaceAll('\r\n', '\n');
 }
 
 // Where an index of the text with LF line ends is in the text itself.
@@ -187,7 +178,11 @@ export function applied(text: string, draft: Draft): string | undefined {
   return typeof placed === 'string' ? undefined : placed.after;
 }
 
-const HIDDEN = new RegExp(String.raw`(?![\n\t])[${UNPRINTABLE}\p{Default_Ignorable_Code_Point}\p{Cs}]`, 'gu');
+// U+2800, the empty braille pattern, counts as a symbol but shows as a blank.
+const HIDDEN = new RegExp(
+  String.raw`(?![\n\t])[${UNPRINTABLE}\p{Default_Ignorable_Code_Point}\p{Cs}\u2800]`,
+  'gu',
+);
 const EMOJI_STYLE = /(?<=\p{Extended_Pictographic})\uFE0F|\uFE0F(?=\u20E3)/gu;
 
 function hiddenIn(text: string): Map<string, number> {
@@ -206,42 +201,6 @@ function hiddenProblem({ old, new: added }: Draft): string | undefined {
   return `adds a character that nobody can see (U+${code})`;
 }
 
-function blocksOf(file: string, text: string, brand: Brand): BlocksFile | undefined {
-  try {
-    return parseBlocks(file, text, brand);
-  } catch (error) {
-    if (error instanceof MergeError) return undefined;
-    throw error;
-  }
-}
-
-function kitBlocksIn({ parts }: BlocksFile): BlockPart[] {
-  return parts.filter((part) => part.kind === 'block');
-}
-
-function touchesBlock({ bom, parts }: BlocksFile, { start, end }: Placed): boolean {
-  let from = bom ? BYTE_ORDER_MARK.length : 0;
-  for (const part of parts) {
-    const text = part.kind === 'text' ? part.text : part.begin + part.body + part.end;
-    const to = from + text.length;
-    if (part.kind === 'block' && start < to && end > from) return true;
-    from = to;
-  }
-  return false;
-}
-
-function blockProblem(file: string, text: string, placed: Placed, brand: Brand): string | undefined {
-  const before = blocksOf(file, text, brand);
-  if (before === undefined) {
-    return 'is for a file whose kit markers do not pair up, which a person has to repair';
-  }
-  if (touchesBlock(before, placed)) return "changes text between the kit's markers, or a marker line";
-  const after = blocksOf(file, placed.after, brand);
-  const isSame =
-    after !== undefined && JSON.stringify(kitBlocksIn(after)) === JSON.stringify(kitBlocksIn(before));
-  return isSame ? undefined : 'adds or breaks a kit marker';
-}
-
 // A secret may also come together from the new text and what stands beside it on the line. The mark that lets a test
 // fixture hold one counts for nothing here: an agent could write it.
 function secretProblem(text: string, { after }: Placed, { new: added }: Draft): string | undefined {
@@ -249,6 +208,17 @@ function secretProblem(text: string, { after }: Placed, { new: added }: Draft): 
   const joined = after.split('\n').flatMap((line) => (before.has(line) ? [] : secretKinds(line)));
   const kind = findSecret(added)?.name ?? joined[0];
   return kind === undefined ? undefined : `holds a likely secret (${kind})`;
+}
+
+// Folders in which tools keep accounts and keys, whatever the file is called.
+const ACCOUNT_FOLDER = /(?:^|\/)\.(?:git|ssh|aws|azure|docker|gnupg|kube)\//;
+
+function isPrivateImport(name: string): boolean {
+  return (
+    isPrivatePath(name) ||
+    ACCOUNT_FOLDER.test(foldedPath(name)) ||
+    name.split('/').some((segment) => isPrivateFileName(segment))
+  );
 }
 
 function importProblem(file: string, path: string, find: FindTarget): string | undefined {
@@ -259,24 +229,28 @@ function importProblem(file: string, path: string, find: FindTarget): string | u
   }
   // Compatibility forms, since macOS opens settings.local.json for a name with a long s (U+017F).
   const name = target.normalize('NFKC');
-  if (kind === 'private' || isPrivatePath(name) || name.split('/').some(isPrivateFileName)) {
-    return 'adds an import of a private file';
-  }
+  if (kind === 'private' || isPrivateImport(name)) return 'adds an import of a private file';
   // Windows opens .env as ENV~1 and drops a dot or a space at the end of a name.
   return relativePathProblem(name) !== undefined || /~\d/.test(name)
     ? 'adds an import that can name another file on Windows'
     : undefined;
 }
 
-function addedImportProblem(
+function importsProblem(
   file: string,
   text: string,
   { after }: Placed,
-  find: FindTarget,
+  { find, brand }: FixProject,
 ): string | undefined {
   const [before, now] = [locatedImports(text), locatedImports(after)];
   if (now.kind !== 'read') return 'leaves a file whose imports the kit cannot tell';
-  const known = new Set(before.kind === 'read' ? before.imports.map(({ path }) => path) : []);
+  const had = before.kind === 'read' ? before.imports : [];
+  // Text above a block can switch its imports off, as an open code fence does, with every byte of the block kept.
+  const kept = kitImports(file, after, now.imports, brand);
+  if ([...kitImports(file, text, had, brand)].some((one) => !kept.has(one))) {
+    return "stops Claude Code from reading an import between the kit's markers";
+  }
+  const known = new Set(had.map(({ path }) => path));
   for (const { path } of now.imports) {
     const problem = known.has(path) ? undefined : importProblem(file, path, find);
     if (problem !== undefined) return problem;
@@ -298,7 +272,7 @@ export function draftProblem(project: FixProject, draft: Draft, text: string): s
     hiddenProblem(draft) ??
     blockProblem(file, text, placed, project.brand) ??
     secretProblem(text, placed, draft) ??
-    addedImportProblem(file, text, placed, project.find)
+    importsProblem(file, text, placed, project)
   );
 }
 
