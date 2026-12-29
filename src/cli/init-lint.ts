@@ -47,9 +47,11 @@ function isThere(absolute: string): boolean {
   }
 }
 
-// Undefined for a link, a folder, a very large file and one without read permission.
+// Undefined for a link, a folder, a very large file and one without read permission. The lstat is for Windows, which
+// has no flag to open a file without following a link.
 function textOf(absolute: string): string | undefined {
   try {
+    if (lstatOrUndefined(absolute)?.isFile() !== true) return undefined;
     return readFileBytes(absolute, MOST_BYTES)?.toString('utf8');
   } catch {
     return undefined;
