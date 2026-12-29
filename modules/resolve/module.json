@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "schemaVersion": 1,
+  "id": "resolve",
+  "description": "The /resolve skill, which settles the conflicts update leaves, one file at a time.",
+  "presets": ["small", "medium", "full"],
+  "requires": ["base"],
+  "files": [
+    {
+      "from": "skill-resolve.md",
+      "to": ".claude/skills/resolve/SKILL.md",
+      "strategy": "owned",
+      "target": "project"
+    }
+  ],
+  "internal": true
+}

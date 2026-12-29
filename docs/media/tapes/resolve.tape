@@ -1,0 +1,39 @@
+# live
+# repo
+# Resolving a conflict: init sets the project up; the user adds a line at the end of AGENTS.md's agent-rules block and
+# a README.md, which the kit lists at that same end, so update marks a conflict there, as in update-merge.tape. Then,
+# in Claude Code, /resolve explains the two sides, shows one result with what it leaves out, and asks before it writes;
+# the user says yes, allows the edit, and update --check finds nothing left to do.
+# The GIF may run 30 s, so the tape waits on the screen instead of sleeping. When recording, check three texts: Claude
+# Code's prompt, its question before an edit (none shows if the session accepts edits), and the skill's own question.
+# fixture: ts-app
+Set TypingSpeed 20ms
+Type "{{brand.binName}} init --yes"
+Enter
+Wait+Screen /start your first feature/
+Type "perl -pi -e 's/(Format .*)/$1\n\nAsk Ada first./' AGENTS.md && echo '# ts-app' > README.md"
+Enter
+Type "clear && {{brand.binName}} update --yes"
+Enter
+Wait+Screen /Restart Claude Code/
+Sleep 1500ms
+Type "clear && claude"
+Enter
+Wait+Screen /for shortcuts/
+Type "/resolve"
+Enter
+Wait+Screen@120s /Write this to/
+Sleep 4s
+Type "yes"
+Enter
+Wait+Screen@60s /Do you want to/
+Sleep 1s
+Enter
+Wait+Screen@60s /commit/
+Sleep 2s
+Type "/exit"
+Enter
+Type "clear && {{brand.binName}} update --check"
+Enter
+Wait+Screen /Check: nothing to change/
+Sleep 2s

@@ -14,13 +14,14 @@
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  state        .acmekit/base/96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1
 99a2860f65dd86438d3ec5647da4cd9bc0ad57102da1fc0b51bbe223c1208190  state        .acmekit/base/99a2860f65dd86438d3ec5647da4cd9bc0ad57102da1fc0b51bbe223c1208190
 9f26d35d9f3f9fb8eb08f2aca9d13eda706c0376bcad2fc62cb4b82cdff63d56  state        .acmekit/base/9f26d35d9f3f9fb8eb08f2aca9d13eda706c0376bcad2fc62cb4b82cdff63d56
+a533f45ea1702386a36b698c802082bcebf4c79b5e6f113f7ffc8e0b38d42d1b  state        .acmekit/base/a533f45ea1702386a36b698c802082bcebf4c79b5e6f113f7ffc8e0b38d42d1b
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  state        .acmekit/base/afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e
 c6211ecb979f1bbd9de13b11dafc190def4d055ad47d7ffaff4df5086100a059  state        .acmekit/base/c6211ecb979f1bbd9de13b11dafc190def4d055ad47d7ffaff4df5086100a059
 c944e92b180540fb17cba84d53e653983b215285df0e7595607fdd9ccc1bc694  state        .acmekit/base/c944e92b180540fb17cba84d53e653983b215285df0e7595607fdd9ccc1bc694
 d4ca2cccfc7036bac2b912cc876c3066aea4f8e890638aabfc01cdb99ae8ac97  state        .acmekit/base/d4ca2cccfc7036bac2b912cc876c3066aea4f8e890638aabfc01cdb99ae8ac97
 c5a45e3bddab6288d77098a0d61b68b37eabf8f16971cafe5d3530f51ae3222a  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-1f83c8f87e001b3fc16a5609ef0507efffe15398a9cfd91bc599807e56a11a4a  state        .acmekit/lock.json
+51c52b9c55669e338c584db258f511cbcc2e910b16ac71c6d3c2faca9ca078ab  state        .acmekit/lock.json
 9f26d35d9f3f9fb8eb08f2aca9d13eda706c0376bcad2fc62cb4b82cdff63d56  owned        .claude/hooks/acmekit/format-on-edit.mjs
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  owned        .claude/hooks/acmekit/guard-secrets.mjs
@@ -32,6 +33,7 @@ fb636b261b5f188a78957d440f86357b8099c0638468101ef4c99a95ca9b850b  json         .
 00c9f709e7abb10a8407b03b3f0ee00a06c669e92c08d92745837deb9acd847c  owned        .claude/skills/adr/SKILL.md
 99a2860f65dd86438d3ec5647da4cd9bc0ad57102da1fc0b51bbe223c1208190  owned        .claude/skills/handoff/SKILL.md
 4449a6c01441f338b6788177fc2f8f96514b40cce422e468cd129efd850f7887  owned        .claude/skills/new-feature/SKILL.md
+a533f45ea1702386a36b698c802082bcebf4c79b5e6f113f7ffc8e0b38d42d1b  owned        .claude/skills/resolve/SKILL.md
 943ab638c867a7d998b0a0c8b2ce6b27f1ead4c80f4480af3ac72b6aedc41e17  owned        .claude/skills/update-map/SKILL.md
 8244dc2a6667ee91324c707423aa3992578ac192d36e9b1535424931e56db87f  owned        .claude/skills/why/SKILL.md
 86a04404b65e2118b5761b0faa92c54dfa99dd7b654e263dda73fe5b6287d4cc  user         .claude/skills/why/SKILL.md.acmekit-new

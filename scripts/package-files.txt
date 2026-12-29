@@ -35,6 +35,8 @@ modules/knowledge/files/skill-adr.md
 modules/knowledge/files/skill-why.md
 modules/knowledge/module.json
 modules/presets.json
+modules/resolve/files/skill-resolve.md
+modules/resolve/module.json
 modules/safety/files/agents-safety.md
 modules/safety/module.json
 modules/stop-check/module.json
