@@ -8,13 +8,11 @@ The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never c
 2. **Version.** On a branch from an up-to-date `main`:
 
    ```sh
-   read -rs GITHUB_TOKEN && export GITHUB_TOKEN    # paste the read-only token; it stays out of history
    npm run version-packages
-   unset GITHUB_TOKEN
    npm run dogfood             # this repo's own setup moves to the new version, in the same commit
    ```
 
-   `version-packages` applies the changesets to `package.json`, `package-lock.json` and `CHANGELOG.md`. `dogfood` (from v0.1 M8) builds the CLI and runs its `update` here, since the kit's lock and config name its version; the `Dogfood` CI job fails without it. Run it in a normal terminal: it writes in `.claude/`, which Claude Code's sandbox protects. The GitHub changelog looks up each changeset's PR and author, so it needs a token: use a fine-grained personal access token with read-only access to public repositories and no other permission, not your full `gh auth token`. Review `CHANGELOG.md`, commit `chore(release): vX.Y.Z`, and open the PR with the [release template](../.github/PULL_REQUEST_TEMPLATE/release.md) (add `?template=release.md` to the compare URL). Run the [live acceptance](testing/live-acceptance.md) on that commit and tick its list, then merge the PR like any other.
+   `version-packages` applies the changesets to `package.json`, `package-lock.json` and `CHANGELOG.md`. `dogfood` (from v0.1 M8) builds the CLI and runs its `update` here, since the kit's lock and config name its version; the `Dogfood` CI job fails without it. Run it in a normal terminal: it writes in `.claude/`, which Claude Code's sandbox protects. Neither step needs a token: the changelog names the commit that added each changeset. Review `CHANGELOG.md`, commit `chore(release): vX.Y.Z`, and open the PR with the [release template](../.github/PULL_REQUEST_TEMPLATE/release.md) (add `?template=release.md` to the compare URL). Run the [live acceptance](testing/live-acceptance.md) on that commit and tick its list, then merge the PR like any other.
 
 3. **Tag and push.** On `main` at the release commit:
 
@@ -44,7 +42,7 @@ The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never c
 
 ```sh
 npx changeset pre enter rc
-npm run version-packages    # with the read-only GITHUB_TOKEN exported as above; for example 0.1.0-rc.0
+npm run version-packages    # for example 0.1.0-rc.0
 npm pkg delete private      # the first candidate only: nothing else removes it, and the release guards refuse it
 npm run dogfood             # after every version change, as above
 ```
