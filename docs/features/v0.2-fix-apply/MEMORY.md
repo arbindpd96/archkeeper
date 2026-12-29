@@ -13,6 +13,9 @@ Status: in progress | Branch: feat/v0.2-fix-a, against feat/v0.2-integration
 - 2026-12-29: `madeHere` takes the file and its run ID, not a backup folder. Why: a stored draft and the undo record need the same check as a backup's manifest.
 - 2026-12-29: `readBackupBlob` checks exact bytes up to 4 MiB. Why: `readBlob` is for base blobs, which hash their LF form and stop at 1 MiB.
 - 2026-12-29: Both applies read each file again just before its write and stop if it differs from the backup; a rollback leaves a file that no longer holds what the run wrote, and names it (decided by the manager after the review). Why: an editor's autosave during the run was lost, and the backup did not have it. A path that already holds the run's result passes, since two paths can name one file through a linked folder.
+- 2026-12-29: `fix` judges each draft in full on an audit of the text that the earlier yeses left, not only with `draftProblem`. Why: the finding, the import graph and the findings it causes then also match the diff the person sees.
+- 2026-12-29: `fix` takes no draft for a file with a lone CR, and shows long runs of blanks as a count. Why: the diff reads a lone CR as a line end, so such a change would not show, and blanks can push a line out of sight.
+- 2026-12-29: No draft goes before the apply is through; quitting or a failed apply leaves all of them. A draft the kit did not store here is named and left, and does not change the exit code. Why: it would otherwise be 2 on every run.
 
 ## Done
 
@@ -20,9 +23,11 @@ Status: in progress | Branch: feat/v0.2-fix-a, against feat/v0.2-integration
 - [x] Each guard switched off once; the test file failed each time
 - [x] The review of #169 (A1 to A4), with `test/apply-race.test.ts`; the shared middle is now `src/cli/apply-transaction.ts`
 
+- [x] Slice D: `fix` (`fix.ts`, `fix-review.ts`, `fix-record.ts`), with `test/fix.test.ts` and `test/fix-hostile.test.ts`; 12 guards switched off once, each noticed. Not in the command registry yet.
+
 ## Next step
 
-The owner's answer to ADR-0019. Then the slices that use this: `fix` and `fix --undo`.
+Slice E, `fix --undo` (`fix-undo.ts`): it reads the record that `recordRun` writes, and brings `setupFix` with the one option. Nothing merges before the owner's answer to ADR-0019.
 
 ## Gotchas / don't try again
 
@@ -39,5 +44,9 @@ For the Index table of `docs/architecture.md`:
 - `src/cli/apply.ts`: add "or rewrites existing files without a lock, for `fix`"; export `applyWrites`.
 - `src/cli/backup.ts`: add "reading one backed-up blob, checked against its name"; exports `runId`, `held`, `readBackupBlob`.
 - `src/cli/backup-prune.ts`: export `madeHere`.
+- `src/cli/fix.ts`, new: "`fix`: shows each stored draft, asks a person, and writes what they approved in one apply"; exports `runFix`.
+- `src/cli/fix-review.ts`, new: "What `fix` asks and shows: whether a person can be asked, a draft judged on the text so far, and its diff with nothing hidden"; exports `canAskPerson`, `refuseToAsk`, `judgedNow`, `sayDraft`, `askAbout`.
+- `src/cli/fix-record.ts`, new: "The record of the last `fix` run, for `fix --undo`"; exports `recordRun`, `runRecordPath`.
+- `src/cli/doctor-report.ts`: export `findingLines`. `src/core/fix-plan.ts`: export `escapeHidden`.
 
 The changeset comes with the wiring slice. It should also say that `init`, `update`, `uninstall` and `modules` now stop at a file someone saves during the run, and keep it.

@@ -23,8 +23,8 @@ import { stateFolder } from './update-legacy.js';
 export interface FixAudit {
   readonly project: FixProject;
   readonly findings: readonly DoctorFinding[];
-  /** The findings with another text in one file; nothing is written for it. */
-  readonly findingsWith: (file: string, text: string) => readonly DoctorFinding[];
+  /** The same project with another text in one file; nothing is written for it. */
+  readonly withText: (file: string, text: string) => FixAudit;
 }
 
 /** The project's lock, or both sides of one that git left in conflict; none where there is no install. */
@@ -58,28 +58,38 @@ export function fixAudit(session: Session, rootReal: string, mode: DoctorMode): 
   const locks = locksOf(session, rootReal, mode);
   const install = mode === 'install' ? { install: { lock: locks.length === 1 ? locks[0] : undefined } } : {};
   const checked = { root: rootReal, today: todayInUtc(), ...install };
-  const view = doctorView(rootReal, home);
-  const context = checkContext(view);
-  const { certain, uncertain } = context.graph;
-  return {
-    project: {
-      view,
-      find: targetFinder(view),
-      loads: (file) => loads(certain, file) || loads(uncertain, file),
-      kitOwns: (file) => locks.some((lock) => lock.files.get(file)?.strategy === 'owned'),
-      brand,
-    },
-    findings: auditFindings(context, checked),
-    // Git has 5 seconds in all for one view, so each pass takes a new one.
-    findingsWith: (file, text) =>
-      auditFindings(checkContext(withText(doctorView(rootReal, home), view.walk, file, text)), checked),
+  const auditOf = (view: MemoryView, texts: ReadonlyMap<string, string>): FixAudit => {
+    const context = checkContext(view);
+    const { certain, uncertain } = context.graph;
+    return {
+      project: {
+        view,
+        find: targetFinder(view),
+        loads: (file) => loads(certain, file) || loads(uncertain, file),
+        kitOwns: (file) => locks.some((lock) => lock.files.get(file)?.strategy === 'owned'),
+        brand,
+      },
+      findings: auditFindings(context, checked),
+      withText: (file, text) => {
+        const changed = new Map([...texts, [file, text]]);
+        // Git has 5 seconds in all for one view, so each pass takes a new one.
+        const fresh = doctorView(rootReal, home);
+        const next = [...changed].reduce(
+          (base, [path, content]) => withText(base, view.walk, path, content),
+          fresh,
+        );
+        return auditOf(next, changed);
+      },
+    };
   };
+  return auditOf(doctorView(rootReal, home), new Map());
 }
 
-/** A draft that may be offered: the file's text now and with the draft, and the findings that go and come with it. */
+/** A draft that may be offered: the file's text and the project's audit with it, and the findings that go and come. */
 export interface GoodDraft {
   readonly text: string;
   readonly after: string;
+  readonly next: FixAudit;
   readonly answers: DoctorFinding;
   readonly causes: readonly DoctorFinding[];
 }
@@ -89,7 +99,7 @@ export interface GoodDraft {
  * answers its finding. The reason for a refusal is a whole clause, such as "the draft changes nothing".
  */
 export function judgedDraft(audit: FixAudit, draft: Draft): GoodDraft | { readonly problem: string } {
-  const { project, findings, findingsWith } = audit;
+  const { project, findings } = audit;
   const { file, finding } = draft;
   const isIt = (one: DoctorFinding): boolean => one.id === finding && one.file === file;
   const found = editable(project, file);
@@ -99,8 +109,8 @@ export function judgedDraft(audit: FixAudit, draft: Draft): GoodDraft | { readon
   if (refused !== undefined) return { problem: `the draft ${refused}` };
   if (!findings.some(isIt)) return { problem: `doctor does not report ${finding} in that file` };
   const after = applied(text, draft) ?? text;
-  const left = findingsWith(file, after);
-  const answers = goneFindings(findings, left).find(isIt);
+  const next = audit.withText(file, after);
+  const answers = goneFindings(findings, next.findings).find(isIt);
   if (answers === undefined) return { problem: `doctor would still report ${finding} there` };
-  return { text, after, answers, causes: goneFindings(left, findings) };
+  return { text, after, next, answers, causes: goneFindings(next.findings, findings) };
 }

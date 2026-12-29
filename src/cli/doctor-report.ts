@@ -45,8 +45,8 @@ export function reportedFindings(findings: readonly DoctorFinding[]): DoctorFind
   );
 }
 
-// The place comes first and as `file:line:`, which a terminal or an editor makes clickable (#42).
-function findingLines({ id, file, line, local, ...words }: DoctorFinding): string[] {
+/** A finding of {@link reportedFindings} on three lines; its place is `file:line:`, which a terminal makes clickable. */
+export function findingLines({ id, file, line, local, ...words }: DoctorFinding): string[] {
   const place = file === null ? '' : `${file}:${line === null ? '' : `${String(line)}:`} `;
   return [
     `${place}${words.problem} (${id})${local ? ' (local)' : ''}`,

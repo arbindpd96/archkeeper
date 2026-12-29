@@ -198,6 +198,13 @@ function hiddenIn(text: string): Map<string, number> {
   return found;
 }
 
+/** Writes each hidden character of a line as its code point, such as `\u{200b}`, but not the mark of an emoji's style. */
+export function escapeHidden(line: string): string {
+  return line.replace(new RegExp(`(${EMOJI_STYLE.source})|${HIDDEN.source}`, 'gu'), (character, style) =>
+    style === undefined ? `\\u{${(character.codePointAt(0) ?? 0).toString(16)}}` : character,
+  );
+}
+
 function hiddenProblem({ old, new: added }: Draft): string | undefined {
   const before = hiddenIn(old);
   const more = [...hiddenIn(added)].find(([character, count]) => count > (before.get(character) ?? 0));
