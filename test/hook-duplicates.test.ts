@@ -7,6 +7,7 @@ import { checkEdit } from '../src/hooks/runtime/duplicates/duplicates.js';
 import type { Answer } from '../src/hooks/runtime/io.js';
 import { REPO_ROOT, tempDir, withEnv, writeFiles } from './helpers.js';
 import { HOME, injectedContext } from './hook-helpers.js';
+import { timeLimit } from './time-limit.js';
 
 const STATE = `${BRAND.stateDir}/local/duplicates`;
 // Far past any run, so a loaded machine cannot leave a file unread; the deadline has its own test.
@@ -49,10 +50,11 @@ function write(dir: string, file: string, content: string, budgetMs?: number): A
   return check(dir, { file_path: file, content }, budgetMs, response);
 }
 
-function secondsFor(run: () => unknown): number {
+// By the clock, since the hook starts git.
+function millisecondsFor(run: () => unknown): number {
   const start = performance.now();
   run();
-  return (performance.now() - start) / 1000;
+  return performance.now() - start;
 }
 
 const isQuiet = (answer: Answer): boolean => answer.kind === 'done' && answer.output === undefined;
@@ -270,7 +272,7 @@ describe("the duplicate checker's index", () => {
   ])('is not held up by an unclosed string of escaped quotes %s', (_name, content) => {
     const dir = gitProject({});
     for (const file of ['a.js', 'a.py']) {
-      expect(secondsFor(() => write(dir, file, content))).toBeLessThan(3);
+      expect(millisecondsFor(() => write(dir, file, content))).toBeLessThan(timeLimit(3_000));
     }
   });
 

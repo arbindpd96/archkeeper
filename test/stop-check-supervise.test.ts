@@ -7,6 +7,7 @@ import { runSupervised } from '../src/hooks/runtime/stop/runner.js';
 import { agreeTo } from './hook-helpers.js';
 import { BRAND } from '../src/core/brand.js';
 import { REPO_ROOT, realTemp, tempRepo, withEnv, writeFiles } from './helpers.js';
+import { timeLimit } from './time-limit.js';
 
 const onWindows = process.platform === 'win32';
 // Each stand-in writes its process id to a file and ends by itself after 20 seconds, so a failed test leaves nothing
@@ -77,7 +78,8 @@ describe('a supervised test run leaves no process behind (HOOK-1)', () => {
       const started = Date.now();
       const run = runSupervised(command(dir, 'no', 'inherit', 'ends'), dir, 15_000);
       expect(run).toEqual({ status: 0, timedOut: false, output: 'started\n' });
-      expect(Date.now() - started).toBeLessThan(10_000);
+      // Below the 15 seconds after which the run would end anyway.
+      expect(Date.now() - started).toBeLessThan(timeLimit(10_000, 14_000));
       expect(await endsSoon(childOf(dir))).toBe(true);
     },
   );

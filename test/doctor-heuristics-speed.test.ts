@@ -4,6 +4,7 @@ import { type CheckContext, checkContext } from '../src/core/doctor/check-contex
 import { heuristicDrafts } from '../src/core/doctor/heuristics/heuristics.js';
 import type { Piece } from '../src/core/doctor/pieces.js';
 import { realTemp } from './helpers.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 const SIZE = 1_000_000;
 const LAST = '-->\n\nBe careful.\n';
@@ -68,10 +69,10 @@ describe('a text of 1 MB made to slow the heuristics down', () => {
     ['long lines', 'span', lines(20_000, (at) => `${String(at)}${'long '.repeat(9)}`)],
   ])('stays quick on %s, and reads to the end', (_name, kind, text) => {
     const context = contextOf(text, kind);
-    const start = performance.now();
+    const start = processorTime();
     const drafts = heuristicDrafts(context, '2026-12-29');
-    const took = performance.now() - start;
+    const took = processorTime() - start;
     expect(drafts.map(({ id }) => id)).toContain('MEM-37');
-    expect(took).toBeLessThan(2_000);
+    expect(took).toBeLessThan(timeLimit(2_000));
   });
 });
