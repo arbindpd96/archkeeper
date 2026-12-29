@@ -261,9 +261,7 @@ function assemble(
     removed.push(...outcome.removed);
   }
   const lock: Lock = {
-    lockfileVersion: 1,
-    kit: context.kit,
-    modules: context.modules,
+    ...emptyLock(context.kit, context.modules),
     files,
     blocks,
     json,
