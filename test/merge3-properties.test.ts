@@ -85,12 +85,10 @@ describe('3-way merge properties', () => {
         expect(mergeOwnedText({ base, yours, kit: base })).toEqual({
           kind: 'clean',
           text: yours,
-          unresolved: false,
         });
         expect(mergeOwnedText({ base, yours: base, kit })).toEqual({
           kind: 'clean',
           text: kit,
-          unresolved: false,
         });
       }),
       RUNS,
@@ -103,7 +101,7 @@ describe('3-way merge properties', () => {
         const first = mergeOwnedText(input);
         const text = writtenText(first);
         const again = mergeOwnedText({ ...input, base: input.kit, yours: text });
-        expect(again).toEqual({ kind: 'clean', text, unresolved: first.kind === 'conflict' });
+        expect(again).toEqual({ kind: 'clean', text });
       }),
       RUNS,
     );

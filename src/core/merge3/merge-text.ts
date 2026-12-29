@@ -1,7 +1,6 @@
 import { diff3Merge } from 'node-diff3';
 import { type MarkerBrand, markerIn } from '../markers.js';
-import { asLfText, BYTE_ORDER_MARK, toLf } from '../text.js';
-import { countWrittenConflicts } from './conflict-text.js';
+import { asLfText, BYTE_ORDER_MARK, toLf, withoutBom } from '../text.js';
 import { type MergedText, type MergeRegion, textWithYours } from './merged-text.js';
 
 /** The three versions of one owned Markdown file or block body, and the line ending of the file. */
@@ -25,17 +24,15 @@ export interface MergeInput {
  */
 export type CannotMergeReason = 'mixed-line-endings' | 'frontmatter' | 'block-markers' | 'too-complex';
 
-type MergeResult =
+/**
+ * What a 3-way merge came to. A clean text, like a conflict once written, keeps the byte-order mark and the line
+ * endings of `yours`. It is clean even where `yours` still holds a written conflict from before, which
+ * `holdsUnresolvedConflict` finds.
+ */
+export type MergeOutcome =
   | { readonly kind: 'clean'; readonly text: string }
   | { readonly kind: 'conflict'; readonly merged: MergedText }
   | { readonly kind: 'cannot-merge'; readonly reason: CannotMergeReason };
-
-/**
- * What a 3-way merge came to. A clean text, like a conflict once written, keeps the byte-order mark and the line
- * endings of `yours`. `unresolved` is true when `yours` still holds a written conflict, from an earlier update or
- * from git, that the kit did not put there: the file needs the user even where this merge is clean.
- */
-export type MergeOutcome = MergeResult & { readonly unresolved: boolean };
 
 interface Lines {
   readonly frontmatter: readonly string[];
@@ -51,7 +48,7 @@ const STRAY_RETURN = /\r(?!\n)/;
 const BARE_FEED = /(?<!\r)\n/;
 const FRONTMATTER_FENCE = /^---[ \t]*$/;
 
-function cannot(reason: CannotMergeReason): MergeResult {
+function cannot(reason: CannotMergeReason): MergeOutcome {
   return { kind: 'cannot-merge', reason };
 }
 
@@ -83,10 +80,6 @@ function eolOf({ yours, eol = '\n' }: MergeInput): '\n' | '\r\n' {
   return yours.includes('\n') ? '\n' : eol;
 }
 
-function withoutBom(text: string): string {
-  return text.startsWith(BYTE_ORDER_MARK) ? text.slice(BYTE_ORDER_MARK.length) : text;
-}
-
 // The diff skips the common start, so only equal lines after it cost anything.
 function equalPairs(from: readonly string[], to: readonly string[]): number {
   let start = 0;
@@ -113,7 +106,7 @@ function mergeLines(
   yours: Lines,
   kit: Lines,
   spelling: Pick<MergedText, 'bom' | 'eol'>,
-): MergeResult {
+): MergeOutcome {
   const frontmatter = mergedFrontmatter(base, yours, kit);
   if (frontmatter === undefined) return cannot('frontmatter');
   const pairs = Math.max(equalPairs(base.body, yours.body), equalPairs(base.body, kit.body));
@@ -134,14 +127,7 @@ function mergeLines(
 
 const lfText = (text: string): string => toLf(withoutBom(text));
 
-// The kit's own text may show a conflict as an example, so only those beyond the base's count.
-function holdsUnresolved(input: MergeInput): boolean {
-  const yours = lfText(input.yours);
-  if (yours === lfText(input.kit)) return false;
-  return countWrittenConflicts(linesIn(yours)) > countWrittenConflicts(linesIn(lfText(input.base)));
-}
-
-function merge(input: MergeInput, hasFrontmatter: boolean): MergeResult {
+function merge(input: MergeInput, hasFrontmatter: boolean): MergeOutcome {
   const base = lfText(input.base);
   const yours = lfText(input.yours);
   const kit = lfText(input.kit);
@@ -162,7 +148,7 @@ function merge(input: MergeInput, hasFrontmatter: boolean): MergeResult {
  * merged and the reason says why. YAML frontmatter comes whole from the side that changed it.
  */
 export function mergeOwnedText(input: MergeInput): MergeOutcome {
-  return { ...merge(input, true), unresolved: holdsUnresolved(input) };
+  return merge(input, true);
 }
 
 function withLastLineEnded(text: string, eol: string): string {
@@ -175,10 +161,9 @@ function withLastLineEnded(text: string, eol: string): string {
  * result always ends its last line, so the block's end marker keeps a line of its own.
  */
 export function mergeBlockBody(input: MergeInput, brand: MarkerBrand): MergeOutcome {
-  const unresolved = holdsUnresolved(input);
   const sides = [input.base, input.yours, input.kit];
   if (sides.some((side) => markerIn(side, brand) !== undefined)) {
-    return { ...cannot('block-markers'), unresolved };
+    return cannot('block-markers');
   }
   const ended = {
     ...input,
@@ -186,5 +171,5 @@ export function mergeBlockBody(input: MergeInput, brand: MarkerBrand): MergeOutc
     yours: withLastLineEnded(input.yours, eolOf(input)),
     kit: asLfText(input.kit),
   };
-  return { ...merge(ended, false), unresolved };
+  return merge(ended, false);
 }

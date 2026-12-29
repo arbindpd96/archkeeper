@@ -57,6 +57,11 @@ export function isCommandList(value: unknown): value is string[][] {
 /** The text that starts a file with a byte-order mark. */
 export const BYTE_ORDER_MARK = String.fromCodePoint(0xfeff);
 
+/** The text without the byte-order mark it may start with. */
+export function withoutBom(text: string): string {
+  return text.startsWith(BYTE_ORDER_MARK) ? text.slice(BYTE_ORDER_MARK.length) : text;
+}
+
 /** Converts CRLF and CR line endings to LF and changes nothing else. */
 export function toLf(text: string): string {
   return text.replaceAll('\r\n', '\n').replaceAll('\r', '\n');

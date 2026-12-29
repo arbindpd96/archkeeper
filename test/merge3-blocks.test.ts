@@ -69,12 +69,6 @@ describe('mergeBlockBody', () => {
     expect(written(outcome)).toEqual({ kind: 'clean', text: body('mine', 'kit') });
   });
 
-  it('says when the body still holds a conflict, refused or not', () => {
-    const conflict = '<<<<<<< yours\nx\n>>>>>>> kit\n';
-    expect(mergeBlockBody(versions('a\n', `a\n${conflict}`, 'a\n'), BRAND).unresolved).toBe(true);
-    expect(mergeBlockBody(versions('a\n', `a\n${conflict}`, nested), BRAND).unresolved).toBe(true);
-  });
-
   it('leaves block markers in an owned file alone, where they mark nothing', () => {
     const outcome = mergeOwnedText(versions('a\nb\nc\n', `${nested}b\nc\n`, 'a\nb\nkit\n'));
     expect(written(outcome)).toEqual({ kind: 'clean', text: `${nested}b\nkit\n` });

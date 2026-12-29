@@ -1,4 +1,5 @@
 import { BRAND } from '../brand.js';
+import { toLf, withoutBom } from '../text.js';
 
 /** One place where the user and the kit changed the same lines: the lines of each side, without line endings. */
 export interface Conflict {
@@ -16,17 +17,31 @@ export function isConflictMarker(line: string): boolean {
   return MARKER_LINE.test(line);
 }
 
-/** Counts the whole conflicts a text holds, each from its opening to its closing marker, whoever wrote them. */
-export function countWrittenConflicts(lines: readonly string[]): number {
-  let open = false;
-  let count = 0;
-  for (const line of lines) {
-    if (OPENING_LINE.test(line)) open = true;
-    if (!open || !CLOSING_LINE.test(line)) continue;
-    open = false;
-    count += 1;
+// Each whole conflict a text holds, from its opening to its closing marker, with how often it is there.
+function writtenConflicts(text: string): Map<string, number> {
+  const found = new Map<string, number>();
+  let open: string[] | undefined;
+  for (const line of toLf(withoutBom(text)).split('\n')) {
+    if (OPENING_LINE.test(line)) open = [];
+    open?.push(line);
+    if (open === undefined || !CLOSING_LINE.test(line)) continue;
+    const conflict = open.join('\n');
+    found.set(conflict, (found.get(conflict) ?? 0) + 1);
+    open = undefined;
   }
-  return count;
+  return found;
+}
+
+/**
+ * Whether a text holds a written conflict, from an earlier update or from git, that the kit did not put there, so the
+ * file needs the user. The kit's own text may show one as an example: a conflict that one of `kitTexts` holds word
+ * for word, at least as often, does not count.
+ */
+export function holdsUnresolvedConflict(text: string, kitTexts: readonly string[]): boolean {
+  const examples = kitTexts.map(writtenConflicts);
+  return [...writtenConflicts(text)].some(([conflict, count]) =>
+    examples.every((example) => count > (example.get(conflict) ?? 0)),
+  );
 }
 
 /**

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { holdsUnresolvedConflict } from '../src/core/merge3/conflict-text.js';
 import { type MergeInput, mergeOwnedText } from '../src/core/merge3/merge-text.js';
 import { textWithYours } from '../src/core/merge3/merged-text.js';
 import { KIT_VERSION, written, writtenText } from './merge3-helpers.js';
@@ -17,40 +18,43 @@ describe('a text that still holds a conflict', () => {
     mergeOwnedText({ base: 'a\nb\nc\nd\n', yours: 'a\nmine\nc\nd\n', kit: 'a\nkit\nc\nd\n' }),
   );
 
-  it('merges a later kit change cleanly and says a conflict is unresolved', () => {
-    const outcome = mergeOwnedText({ base: 'a\nkit\nc\nd\n', yours: first, kit: 'a\nkit\nc\nnewer\n' });
-    expect(outcome).toEqual({ kind: 'clean', text: first.replace('d\n', 'newer\n'), unresolved: true });
+  it('merges a later kit change cleanly, and still holds the conflict', () => {
+    const kit = 'a\nkit\nc\nnewer\n';
+    const outcome = mergeOwnedText({ base: 'a\nkit\nc\nd\n', yours: first, kit });
+    const text = first.replace('d\n', 'newer\n');
+    expect(outcome).toEqual({ kind: 'clean', text });
+    expect(holdsUnresolvedConflict(text, [kit])).toBe(true);
   });
 
   it.each([
-    { name: 'the kit has nothing new', kit: 'a\nkit\nc\nd\n', yours: first },
-    {
-      name: 'the text has CRLF line endings',
-      kit: 'kit\nkit\nc\nd\n',
-      yours: first.replaceAll('\n', '\r\n'),
-    },
-    { name: 'the text cannot be merged', kit: 'kit\nkit\nc\nd\n', yours: `${first}x\ry\n` },
-    { name: 'the new merge conflicts too', kit: 'a\nnewer\nc\nd\n', yours: first },
-    { name: 'git wrote the conflict', kit: 'a\nkit\nc\nd\n', yours: `a\n${FULL_CONFLICT}c\nd\n` },
-  ])('says so when $name', ({ yours, kit }) => {
-    expect(mergeOwnedText({ base: 'a\nkit\nc\nd\n', yours, kit }).unresolved).toBe(true);
+    { name: 'an earlier update wrote it', text: first },
+    { name: 'the text has CRLF line endings', text: first.replaceAll('\n', '\r\n') },
+    { name: 'it starts on the first line, after a byte-order mark', text: `${BOM}${FULL_CONFLICT}` },
+    { name: 'git wrote the conflict', text: `a\n${FULL_CONFLICT}c\nd\n` },
+  ])('is found when $name', ({ text }) => {
+    expect(holdsUnresolvedConflict(text, ['a\nkit\nc\nd\n'])).toBe(true);
   });
 
   it.each([
-    { name: 'a heading underline', yours: 'Project\n=======\n' },
-    { name: 'an opening marker alone', yours: '<<<<<<< HEAD\nb\n' },
-    { name: 'a closing marker before an opening one', yours: '>>>>>>> main\n<<<<<<< HEAD\n' },
-    { name: 'indented markers', yours: '  <<<<<<< HEAD\n  >>>>>>> main\n' },
-  ])('does not take $name for one', ({ yours }) => {
-    expect(mergeOwnedText({ base: 'a\n', yours, kit: 'a\n' }).unresolved).toBe(false);
+    { name: 'a heading underline', text: 'Project\n=======\n' },
+    { name: 'an opening marker alone', text: '<<<<<<< HEAD\nb\n' },
+    { name: 'a closing marker before an opening one', text: '>>>>>>> main\n<<<<<<< HEAD\n' },
+    { name: 'indented markers', text: '  <<<<<<< HEAD\n  >>>>>>> main\n' },
+  ])('does not take $name for one', ({ text }) => {
+    expect(holdsUnresolvedConflict(text, ['a\n'])).toBe(false);
   });
 
-  it('does not take an example in the kit text for one, but finds one beside it', () => {
-    const base = `a\nb\n${FULL_CONFLICT}`;
-    const kit = `kit\nb\n${FULL_CONFLICT}`;
-    expect(mergeOwnedText({ base, yours: base, kit }).unresolved).toBe(false);
-    expect(mergeOwnedText({ base: 'a\n', yours: kit, kit }).unresolved).toBe(false);
-    expect(mergeOwnedText({ base, yours: `${base}${FULL_CONFLICT}`, kit }).unresolved).toBe(true);
+  it('does not take an example in a kit text for one, but finds one beside it', () => {
+    const kit = `a\nb\n${FULL_CONFLICT}`;
+    expect(holdsUnresolvedConflict(`mine\n${kit}`, [kit])).toBe(false);
+    expect(holdsUnresolvedConflict(`mine\n${kit}`, ['a\n', kit])).toBe(false);
+    expect(holdsUnresolvedConflict(`${kit}${FULL_CONFLICT}`, [kit])).toBe(true);
+  });
+
+  it('finds one in place of an example the user deleted, where the kit has as many', () => {
+    const kit = `a\nb\n${FULL_CONFLICT}`;
+    const other = FULL_CONFLICT.replace('x', 'y');
+    expect(holdsUnresolvedConflict(`a\nb\n${other}`, [kit])).toBe(true);
   });
 });
 
@@ -67,7 +71,7 @@ describe('YAML frontmatter', () => {
     },
   ])('is not merged when both sides changed $name', ({ yours, kit }) => {
     const outcome = mergeOwnedText({ base, yours: skill(yours), kit: skill(kit) });
-    expect(outcome).toEqual({ kind: 'cannot-merge', reason: 'frontmatter', unresolved: false });
+    expect(outcome).toEqual({ kind: 'cannot-merge', reason: 'frontmatter' });
   });
 
   it('is not merged when the user broke or removed it and the kit changed it', () => {
