@@ -14,15 +14,18 @@ Slice B of `inspect` (v0.3 M5, INS-2, ADR-0020): text of a hostile folder is sho
 - 2026-12-29: Frontmatter that YAML itself would refuse or cut is "not checked" too, beyond the plan's list: a comment, `: ` inside a plain value, a lone carriage return, `---` inside a line, a key that continues a value. Why: a lenient reader and a strict one differ there.
 - 2026-12-29: One JSON reader, not two in a row. Why: 1.5 million random texts found none that jsonc-parser takes in strict mode and JSON.parse refuses, so the second could not be tested; a property test holds the two together.
 - 2026-12-29: Within a kind, the kit's own hooks are listed last. Why: they must not push anything else off the list of 100.
+- 2026-12-29: After the review, the files of the root are listed first, then those of each folder by its depth, and `leftOut` counts per file what is not listed. Why: the root's own files matter most.
+- 2026-12-29: After the review, a host is shown in ASCII alone, a path is in quotes unless it is plain ASCII, and `hidesCommand` says that the part left out of a URL may hold another command. Why: a person judges by these three, so each has one clear form.
+- 2026-12-29: Frontmatter that is not read says that nothing in it was read, and names the known keys it saw. `Unread` carries no body. Why: slice D searches the whole file for commands anyway, so a body would be a second way to the same text.
 
 ## Done
 
 - [x] `finding.ts`, `shown.ts`, `strict-json.ts`, `frontmatter.ts` and `listing.ts` in `src/core/inspect/`, with three test files and the recipe `with-comments`.
-- [x] Each of the 35 guards switched off once: its test file failed every time.
+- [x] Each of the 35 guards switched off once: its test file failed every time. The same for the 20 of the review fixes.
 
 ## Next step
 
-The security review of the draft PR. Then slices C and D build on these five files.
+A short recheck of the review fixes. Slice E prints a finding's text with `inQuotes`, passes `hidesCommand` on, and prints `leftOut`.
 
 ## Shared-file edits
 
