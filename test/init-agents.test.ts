@@ -173,6 +173,22 @@ describe('GEMINI.md once init wrote it', () => {
     expect(readFileSync(outside, 'utf8')).toBe(OWN);
   });
 
+  it.skipIf(process.platform === 'win32').each([
+    ['GEMINI.md is a folder', GEMINI],
+    ['AGENTS.md is a link out of the project', 'AGENTS.md'],
+  ])('is not said to come back with a restore where %s', async (_where, file) => {
+    const { dir } = fixtureCopy('ts-app');
+    if (file === GEMINI) mkdirSync(path.join(dir, GEMINI));
+    else {
+      const outside = path.join(tempDir(), 'rules.md');
+      writeFileSync(outside, OWN);
+      symlinkSync(outside, path.join(dir, file));
+    }
+    const { stdout } = await runInit(dir, ['--yes', '--agents', 'gemini']);
+    expect(stdout).toContain('make GEMINI.md and AGENTS.md regular files in this project');
+    expect(stdout).not.toContain('--restore GEMINI.md');
+  });
+
   it('gets no second import where the user already makes it', async () => {
     const { dir } = fixtureCopy('ts-app');
     writeFiles(dir, { [GEMINI]: '# Mine\n\n@./AGENTS.md\n' });
@@ -255,10 +271,18 @@ describe("init's report on other agents", () => {
         `  GitHub Copilot  ${reads} and the skills in .claude/skills/; no file of its own`,
         '  Gemini CLI      reads GEMINI.md, which gets an import of AGENTS.md',
         '  The guards and memory hooks are built for Claude Code: do not count on them in another agent.',
+        "  The hooks may block GitHub Copilot's commands and edits: this is not tested.",
         '',
         'Next steps:',
       ].join('\n'),
     );
+  });
+
+  it('says that the hooks may block Copilot only when the run names it', async () => {
+    const warning = "may block GitHub Copilot's commands and edits";
+    const { dir } = fixtureCopy('ts-app');
+    expect((await runInit(dir, ['--dry-run', '--agents', 'copilot'])).stdout).toContain(warning);
+    expect((await runInit(dir, ['--yes', '--agents', 'codex,cursor,gemini'])).stdout).not.toContain(warning);
   });
 
   it('names no skills where the setup has none', async () => {

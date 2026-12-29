@@ -21,13 +21,14 @@ v0.2 M7: the kit's rules, feature memory and skills are useful in Codex, Cursor,
 - 2026-12-28: Init says the guards and memory hooks are "built for Claude Code: do not count on them in another agent". Why: Cursor, Copilot CLI and VS Code document that they read the hooks in `.claude/settings.json`, so "run only in Claude Code" could be wrong there, and nobody has checked.
 - 2026-12-28 (review): Init judges GEMINI.md by its text once the run is done, not by the plan's operation. Why: the plan also skips a block the user edited or deleted, so init said the import was there when it was not.
 - 2026-12-28 (review): The possible failure of the kit's hooks in Copilot is written down, not fixed here. Why: hooks are outside this task, and the hook form is older than it.
+- 2026-12-29 (second look): When Copilot is named, init and the changeset say that the hooks may block its commands and edits, not tested. Why: "do not count on them" reads as "no protection", not as "may stop your work". The line comes after the guards line, which `adapters.tape` waits for.
 
 ## Done
 
 - [x] Research note with sources, open points and live checks
 - [x] AGENTS.md blocks that hold for any agent, with the test
 - [x] GEMINI.md, `init --agents`, the question, detection and report
-- [x] README section, `adapters.tape`, architecture map, changeset
+- [x] `adapters.tape`, architecture map, changeset; the README text is below, since PR #130 rewrites the README
 - [ ] Second PR: skills in `.agents/skills/`
 
 ## Next step
