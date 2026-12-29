@@ -1,6 +1,6 @@
 # Architecture map
 
-What exists in this project and where: check it before creating anything, and run `/update-map` after adding or removing a module, package, command or shared util.
+What exists in this project and where: check it before creating anything, and run `/{{skills.prefix}}update-map` after adding or removing a module, package, command or shared util.
 
 ## Overview
 

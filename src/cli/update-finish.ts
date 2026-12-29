@@ -1,6 +1,8 @@
+import { removedCopies } from '../core/skill-delivery.js';
 import { escapeUnprintable } from '../core/text.js';
 import { RESTART_STEP, sayDiffs } from './init-report.js';
 import type { ApplyResult } from './apply.js';
+import { pluginSteps } from './init-skills.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
 import { isReject, updateStepLines, type Waiting, waitingAfter, waitingLines } from './update-conflicts.js';
@@ -69,7 +71,12 @@ function updateSteps(run: UpdateRun, planned: UpdatePlanned, waiting: Waiting): 
   const loaded = planned.written.some(
     (path) => !path.startsWith(`${run.brand.stateDir}/`) && !beside.has(path),
   );
-  return [...(loaded ? [RESTART_STEP] : []), ...stopCheckSteps(planned, run.brand, true)];
+  const moved = removedCopies(planned.plan.ops, planned.next.config.skills).length > 0;
+  return [
+    ...(loaded ? [RESTART_STEP] : []),
+    ...(moved ? pluginSteps(planned, run.brand) : []),
+    ...stopCheckSteps(planned, run.brand, true),
+  ];
 }
 
 function sayDone(run: UpdateRun, applied: ApplyResult, waiting: Waiting, steps: readonly string[]): void {
@@ -84,7 +91,7 @@ function sayDone(run: UpdateRun, applied: ApplyResult, waiting: Waiting, steps: 
 /**
  * Applies the plan update showed through `install`, which refuses it when a file, the lock or the config changed
  * since, then reports where the backup is, the conflicts to resolve and the sidecars to review, and the Next steps:
- * restart Claude Code when it changed what Claude Code loads, then the stop check's. Exit 2 while any conflict or
+ * restart Claude Code when it changed what Claude Code loads, the plugin's once the skills come from it, then the stop check's. Exit 2 while any conflict or
  * sidecar waits, else 0.
  */
 export function applyUpdate(run: UpdateRun, plannedBefore: UpdatePlanned, answer: StopAnswer): number {

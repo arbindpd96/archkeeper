@@ -10,19 +10,27 @@ import { composeSteps } from './init-compose.js';
 import { guidedSteps } from './init-guided.js';
 import { nextSteps, numberedSteps, sayDiffs, sidecarLines, stepLines } from './init-report.js';
 import type { InitRun, Planned } from './init-run.js';
+import { pluginSteps } from './init-skills.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
 import { settleAgreement, type StopAnswer } from './stop-agreement.js';
 
-// The steps after the usual ones: the stop check's, then each chosen tool's install commands and warning.
+// The steps after the usual ones: the stop check's, the plugin's that brings the skills, then each chosen tool's install commands and warning.
 function moreSteps(run: InitRun, planned: Planned): string[] {
-  return [...stopCheckSteps(planned, run.brand), ...composeSteps(planned, run.session.catalog.compose)];
+  return [
+    ...stopCheckSteps(planned, run.brand),
+    ...pluginSteps(planned, run.brand),
+    ...composeSteps(planned, run.session.catalog.compose),
+  ];
 }
 
-// The install commands and warning --with asked for in this run, which a run that changes nothing still prints,
+// The commands and warning --skills and --with asked for in this run, which a run that changes nothing still prints,
 // since nothing records whether the user ran them (#39).
 function chosenSteps(run: InitRun, planned: Planned): string[] {
-  return run.flags.with === undefined ? [] : composeSteps(planned, run.session.catalog.compose);
+  return [
+    ...(run.flags.skills === undefined ? [] : pluginSteps(planned, run.brand)),
+    ...(run.flags.with === undefined ? [] : composeSteps(planned, run.session.catalog.compose)),
+  ];
 }
 
 // The Next steps of an apply that changed something. A guided run ends with its own three lines, after the stop
@@ -33,7 +41,7 @@ function doneSteps(run: InitRun, planned: Planned): string[] {
   return nextSteps([...planned.tree.keys()], moreSteps(run, planned));
 }
 
-// The steps the run printed: the Next steps of an apply that changed something, else what --with chose.
+// The steps the run printed: the Next steps of an apply that changed something, else what --skills and --with chose.
 function printedSteps(run: InitRun, planned: Planned, applied: ApplyResult | null): string[] {
   if (applied === null) return [];
   return applied.changed ? doneSteps(run, planned) : chosenSteps(run, planned);
@@ -42,7 +50,7 @@ function printedSteps(run: InitRun, planned: Planned, applied: ApplyResult | nul
 /**
  * Prints the run as one JSON line for --json: the answers, the modules and those left out with why, a note for each
  * other agent it names, the detected stack, the plan, what applying did and the steps it printed: the Next steps,
- * or, when it changed nothing, only the commands `--with` asked for.
+ * or, when it changed nothing, only the commands `--skills` and `--with` asked for.
  */
 function printJson(run: InitRun, planned: Planned, applied: ApplyResult | null, exitCode: number): void {
   if (!run.json) return;
@@ -98,7 +106,7 @@ function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[
   }
   const chosen = chosenSteps(run, planned);
   if (chosen.length === 0) return;
-  say('To add what --with chose:');
+  say(run.flags.skills === undefined ? 'To add what --with chose:' : 'To add what you chose:');
   for (const line of numberedSteps(chosen)) say(line);
 }
 

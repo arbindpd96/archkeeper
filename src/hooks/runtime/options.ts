@@ -28,6 +28,13 @@ function readConfig(projectDir: string, brand: Brand): ConfigRead {
   }
 }
 
+/** The command that runs a kit skill in this project: the plugin puts its own name first (ADR-0016). */
+export function skillCommand(projectDir: string, skill: string, brand: Brand = BRAND): string {
+  const read = readConfig(projectDir, brand);
+  const isPlugin = 'config' in read && isRecord(read.config) && read.config.skills === 'plugin';
+  return isPlugin ? `/${brand.pluginName}:${skill}` : `/${skill}`;
+}
+
 /** The project config's `preset`, or undefined when the config is missing, unreadable or names no preset. */
 export function configPreset(projectDir: string, brand: Brand = BRAND): string | undefined {
   const read = readConfig(projectDir, brand);

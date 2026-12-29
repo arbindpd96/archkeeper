@@ -18,7 +18,7 @@ const MAX_NAME = 100;
 // comment there; Claude Code ends one only at `-->`, and withoutComments must keep to that.
 const BREAKS_MARKDOWN = /[`|]|<!--|--!?>/;
 const UNPRINTABLE_CHARACTER = new RegExp(`[${UNPRINTABLE}]`, 'u');
-const NO_LAYOUT = 'Run `/update-map` to list the project folders here.';
+const NO_LAYOUT = 'Run the `update-map` skill to list the project folders here.';
 const NO_ENTRY_POINTS = 'None found in `package.json` or `pyproject.toml`.';
 const PACKAGE_JSON = '`package.json`';
 const PYPROJECT = '`pyproject.toml`';
@@ -188,7 +188,7 @@ function entryPointLines(view: ProjectView, brand: Brand): string[] {
 /**
  * The template values that seed `docs/architecture.md` (#36), the same bytes for the same project: `map.stack`,
  * one line of the detected languages, package managers and frameworks; `map.layout`, a table of the folders in
- * `tracked`, the files git tracks, or a line asking for `/update-map` when git gave no list; and `map.entryPoints`,
+ * `tracked`, the files git tracks, or a line asking for the `update-map` skill when git gave no list; and `map.entryPoints`,
  * from package.json and pyproject.toml, none from a malformed one, each value in a code span. A name over 100
  * characters, one that could break the Markdown, or one that render refuses, is left out, so no file name can make
  * render throw.

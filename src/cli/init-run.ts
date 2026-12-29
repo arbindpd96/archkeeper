@@ -3,6 +3,7 @@ import type { KitId } from '../core/lock.js';
 import type { Plan } from '../core/plan.js';
 import type { RenderTree } from '../core/render.js';
 import type { DroppedModule } from '../core/resolve.js';
+import type { SkillSource } from '../core/config-schema.js';
 import type { Stack } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import type { InstallOutcome } from './compose-install.js';
@@ -28,6 +29,8 @@ export interface InitFlags {
   readonly installSuperpowers?: boolean;
   /** The other coding agents to set up for, read from `--agents` as the flags are parsed. */
   readonly agents?: readonly Agent[];
+  /** Where Claude Code gets the kit's skills, read from `--skills` as the flags are parsed. */
+  readonly skills?: SkillSource;
   /** Ask a newcomer's plain questions instead of the usual ones, and add a guided first task. */
   readonly guided?: boolean;
 }

@@ -120,7 +120,13 @@ function installChecked(session: Session, root: string, rootReal: string): Insta
   const { context } = session;
   const view = doctorView(rootReal, context.home);
   const programs = context.programsFor(rootReal);
-  const { findings, lock } = doctorInstall(session, { root, rootReal, view, programs });
+  const { findings, lock } = doctorInstall(session, {
+    root,
+    rootReal,
+    view,
+    programs,
+    hasPlugin: (id) => context.pluginsFor(rootReal, context.home).hasPlugin(id),
+  });
   const project = { root: rootReal, today: todayInUtc(), install: { lock } };
   const inMemory = memoryReport(view, (memory) => auditFindings(memory, project));
   return { findings: [...findings, ...inMemory.findings], scored: inMemory.scored, lock };

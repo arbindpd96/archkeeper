@@ -5,6 +5,12 @@ import { described, KEBAB_ID, kebabId, listOf, optionName, STACKS } from './sche
 /** The config format this kit writes (ADR-0014), and reads after its migration; a config without `version` is version 1. */
 export const CONFIG_VERSION = CONFIG_STEPS.length + 1;
 
+/** Where Claude Code gets the kit's skills: from files in the project, or from the kit's plugin (ADR-0016). */
+export const SKILL_SOURCES = ['local', 'plugin'] as const;
+
+/** One of {@link SKILL_SOURCES}. */
+export type SkillSource = (typeof SKILL_SOURCES)[number];
+
 /** The keys of `modules`, which adjust the preset. */
 export const modulesShape = {
   add: listOf(kebabId, 'Modules to enable on top of the preset.'),
@@ -30,6 +36,7 @@ const optionValue = z.union(
 // It names no version: set to the current one by hand, a file in an older format would skip its migration.
 const VERSION_HINT = 'put back the version the file had, as git shows it; only the kit raises it';
 const PRESET_HINT = 'set preset to the preset to install, such as small, medium or full';
+const SKILLS_HINT = 'set skills to local or plugin';
 
 /**
  * The contract of the project config (ADR-0014): user intent only, which `update` renders from. Objects are
@@ -57,6 +64,10 @@ export const configSchema = z
     options: described(
       z._default(z.record(kebabId, z.record(optionName, optionValue)), {}),
       'Module options by module id; each module declares its options and their defaults.',
+    ),
+    skills: described(
+      z._default(z.enum(SKILL_SOURCES, { error: SKILLS_HINT }), 'local'),
+      "Where the kit's skills come from: local, files in the project, or plugin, the kit's Claude Code plugin, which each person installs.",
     ),
     compose: described(
       z._default(z.object(composeShape), { superpowers: false, specKit: false }),

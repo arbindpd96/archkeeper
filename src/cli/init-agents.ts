@@ -199,10 +199,12 @@ export function agentNotes(run: InitRun, planned: Planned): AgentNote[] {
   return (planned.agents ?? []).map((agent) => ({ agent, note: noteOf(agent, run, planned) }));
 }
 
-// Init removes nothing, so what it wrote for an agent the run no longer names stays until update.
+// Init leaves a dropped agent's files, so what it wrote for an agent the run no longer names stays until update.
 function leftoverLines(run: InitRun, planned: Planned): string[] {
   const { plan, tree } = planned;
   const block = `${run.brand.markerPrefix}:begin agents-import`;
+  const isLocal = planned.next.config.skills === 'local';
+  // Once the plugin brings the skills, init takes the copies out itself and warns of each that stays.
   const skills = plan.ops.some(
     ({ path }) =>
       path.startsWith(SHARED_SKILLS) && !tree.has(path) && textAfter(run, planned, path) !== undefined,
@@ -211,7 +213,7 @@ function leftoverLines(run: InitRun, planned: Planned): string[] {
     ...(!tree.has(GEMINI_FILE) && textAfter(run, planned, GEMINI_FILE)?.includes(block) === true
       ? [`${GEMINI_FILE} keeps the kit's block`]
       : []),
-    ...(skills ? [`${SHARED_SKILLS} keeps the kit's skills`] : []),
+    ...(isLocal && skills ? [`${SHARED_SKILLS} keeps the kit's skills`] : []),
   ];
   return left.map((what) => `  ${what} until ${run.brand.binName} update takes out what you did not change.`);
 }
@@ -228,6 +230,9 @@ export function agentLines(run: InitRun, planned: Planned): string[] {
     'Other agents, by their own documentation:',
     ...notes.map(({ agent, note }) => `  ${NAMES[agent].padEnd(NAME_WIDTH)}  ${note}`),
     ...leftoverLines(run, planned),
+    ...(planned.next.config.skills === 'plugin'
+      ? ['  The skills come from the Claude Code plugin, which no other agent can load.']
+      : []),
     '  The guards and memory hooks are built for Claude Code: do not count on them in another agent.',
     ...(namesCopilot ? [`  ${COPILOT_WARNING}`] : []),
   ];

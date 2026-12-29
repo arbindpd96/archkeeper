@@ -2,7 +2,7 @@ import { BRAND } from '../../../core/brand.js';
 import { escapeUnprintable, escapeUnprintableKeepingLines } from '../../../core/text.js';
 import { additionalContext, type Answer, type HookInput, stringField, withNote } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
-import { configFile, configPreset, readModuleOptions } from '../options.js';
+import { configFile, configPreset, readModuleOptions, skillCommand } from '../options.js';
 import { readProjectFile, slashed } from '../project.js';
 import { prepareLocalState } from '../state.js';
 import { activeFeature, confirmFirst, type FeatureMemory, POINTER_FILE } from './active-feature.js';
@@ -38,8 +38,8 @@ function memoryHeader(memory: FeatureMemory): string {
   return `${LABEL} the active feature is ${escapeUnprintable(memory.name)} (${where}). ${read} ${confirmFirst('acting on its Next step')}`;
 }
 
-function askLine(inProgress: readonly string[]): string {
-  const ask = 'Ask the user which feature this session is for, and offer /new-feature <name>';
+function askLine(inProgress: readonly string[], newFeature: string): string {
+  const ask = `Ask the user which feature this session is for, and offer ${newFeature} <name>`;
   if (inProgress.length === 0) return `${LABEL} no feature is active. ${ask} to start one.`;
   const more = inProgress.length > NAMES_SHOWN ? ` and ${String(inProgress.length - NAMES_SHOWN)} more` : '';
   const names = `${inProgress.slice(0, NAMES_SHOWN).map(escapeUnprintable).join(', ')}${more}`;
@@ -110,7 +110,11 @@ function contextText(projectDir: string, compact: boolean, preset: Preset): stri
   const stale = !compact && wantsAlerts(projectDir) ? staleLine(projectDir, map, memory) : undefined;
   const alert = stale === undefined ? [] : [stale];
   const snapshot = compact ? snapshotSection(readSnapshot(projectDir, Date.now())) : [];
-  if (!('memory' in found)) return [askLine(found.inProgress), ...alert, ...snapshot].join('\n\n');
+  if (!('memory' in found)) {
+    return [askLine(found.inProgress, skillCommand(projectDir, 'new-feature')), ...alert, ...snapshot].join(
+      '\n\n',
+    );
+  }
   const sections = [...memorySections(found.memory), ...snapshot, ...overviewSection(map)];
   return [memoryHeader(found.memory), ...alert, ...sections].join('\n\n');
 }

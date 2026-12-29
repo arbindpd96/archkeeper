@@ -26,6 +26,8 @@ export type InstallOutcome = 'installed' | 'already-installed' | 'failed' | 'pri
 export interface ClaudePlugins {
   /** Whether Claude Code's own record has Superpowers for this project or for the user; starts nothing. */
   readonly hasSuperpowers: () => boolean;
+  /** Whether that record has the plugin `<plugin>@<marketplace>`; one that cannot be read has none. */
+  readonly hasPlugin: (id: string) => boolean;
   /** Runs the one install command: undefined when it worked, else why it did not, as one line. */
   readonly installSuperpowers: () => string | undefined;
 }
@@ -47,11 +49,11 @@ function pluginsFolder(home: string): string {
 
 // The record's shape is Claude Code's own and may change: whatever does not read as an install counts as none, and
 // `claude plugin install` itself then says that the plugin is there and exits 0.
-function isRecorded(rootReal: string, home: string): boolean {
+function isRecorded(plugin: string, rootReal: string, home: string): boolean {
   try {
     const bytes = readFileBytes(path.join(pluginsFolder(home), 'installed_plugins.json'), RECORD_BYTES);
     const record: unknown = JSON.parse(bytes?.toString('utf8') ?? 'null');
-    const installs = isRecord(record) && isRecord(record.plugins) ? record.plugins[PLUGIN] : undefined;
+    const installs = isRecord(record) && isRecord(record.plugins) ? record.plugins[plugin] : undefined;
     return Array.isArray(installs) && installs.some((install) => coversProject(install, rootReal));
   } catch {
     return false;
@@ -85,7 +87,8 @@ function install(rootReal: string, timeoutMs: number): string | undefined {
  */
 export function claudePlugins(rootReal: string, home: string, timeoutMs = TIMEOUT_MS): ClaudePlugins {
   return {
-    hasSuperpowers: () => isRecorded(rootReal, home),
+    hasSuperpowers: () => isRecorded(PLUGIN, rootReal, home),
+    hasPlugin: (id) => isRecorded(id, rootReal, home),
     installSuperpowers: () => install(rootReal, timeoutMs),
   };
 }

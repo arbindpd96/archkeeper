@@ -70,6 +70,8 @@ export interface InstallSetup {
   /** The running kit's version, that of init by default. */
   readonly version?: string;
   readonly catalog?: typeof KIT;
+  /** Whether Claude Code has a plugin installed; none by default. */
+  readonly hasPlugin?: (id: string) => boolean;
   /** Called with the folders git is asked about. */
   readonly onTracked?: (folders: readonly string[]) => void;
 }
@@ -124,7 +126,13 @@ export function installAt(dir: string, setup: InstallSetup = {}): InstallReport 
   const rootReal = realpathSync.native(dir);
   const programs = { ...calmPrograms(), ...setup.programs };
   const view = doctorView(rootReal, realTemp());
-  return doctorInstall(sessionOf(setup), { root: dir, rootReal, view, programs });
+  return doctorInstall(sessionOf(setup), {
+    root: dir,
+    rootReal,
+    view,
+    programs,
+    hasPlugin: setup.hasPlugin ?? (() => false),
+  });
 }
 
 /** `id severity file:line` of each finding of the install checks. */

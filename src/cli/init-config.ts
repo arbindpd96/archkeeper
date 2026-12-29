@@ -1,5 +1,10 @@
 import type { Brand } from '../core/brand.js';
-import { CONFIG_VERSION, type OptionValue, type ProjectConfig } from '../core/config-schema.js';
+import {
+  CONFIG_VERSION,
+  type OptionValue,
+  type ProjectConfig,
+  type SkillSource,
+} from '../core/config-schema.js';
 import { configPath, configSchemaUrl, type ParsedConfig, parseConfig } from '../core/config.js';
 import { ConfigError, type ProblemReport } from '../core/errors.js';
 import { exactHash } from '../core/hash.js';
@@ -30,6 +35,8 @@ export interface ConfigAnswers {
   readonly stack?: readonly Stack[];
   readonly options?: Readonly<Record<string, Readonly<Record<string, OptionValue>>>>;
   readonly compose?: ProjectConfig['compose'];
+  /** Where the skills come from, when `--skills` said so in this run. */
+  readonly skills?: SkillSource | undefined;
 }
 
 /** The config init leaves: its text, whether that differs from the file on disk, its parsed value and warnings. */
@@ -91,12 +98,13 @@ function composeChanges({ raw, config }: ExistingConfig, { compose }: ConfigAnsw
 // Each value the answers change in the config on disk; none when they match it.
 function changesTo(existing: ExistingConfig, answers: ConfigAnswers): Change[] {
   const { config } = existing;
-  const { preset, stack } = answers;
+  const { preset, stack, skills } = answers;
   return [
     ...(config.preset === preset ? [] : [[['preset'], preset] as const]),
     ...modulesChanges(existing, answers),
     ...(stack === undefined || sameList(config.stack, stack) ? [] : [[['stack'], stack] as const]),
     ...optionChanges(existing, answers),
+    ...(skills === undefined || config.skills === skills ? [] : [[['skills'], skills] as const]),
     ...composeChanges(existing, answers),
   ];
 }
@@ -112,13 +120,13 @@ function edited(text: string, changes: readonly Change[], file: string): string 
 }
 
 function newConfig(answers: ConfigAnswers, version: string, brand: Brand): string {
-  const { preset, add, remove, stack, options, compose } = answers;
+  const { preset, add, remove, stack, options, skills, compose } = answers;
   const value = {
     $schema: configSchemaUrl(version, brand),
     version: CONFIG_VERSION,
     preset,
     ...(add.length + remove.length === 0 ? {} : { modules: { add, remove } }),
-    ...{ stack, options, compose },
+    ...{ stack, options, skills, compose },
   };
   return `${JSON.stringify(value, null, 2)}\n`;
 }

@@ -72,6 +72,7 @@ export function doneCode(fixture: string, preset: string): number {
 export const EMPTY_VALUES = {
   project: { reference: [] },
   map: { stack: 'not detected', layout: [], entryPoints: [] },
+  skills: { prefix: '' },
 } as const;
 
 /** The kit's modules named by `ids` rendered for the test brand, on a TS stack with {@link EMPTY_VALUES}. */
@@ -239,7 +240,9 @@ async function runCommand(
       return shipped === null ? undefined : folders.filter((folder) => shipped?.includes(folder) === true);
     },
     programsFor: () => setup.programs ?? noPrograms(),
-    pluginsFor: setup.plugins ?? (() => ({ hasSuperpowers: () => false, installSuperpowers: noPrograms })),
+    pluginsFor:
+      setup.plugins ??
+      (() => ({ hasSuperpowers: () => false, hasPlugin: () => false, installSuperpowers: noPrograms })),
   };
   const code = await main([command, '--cwd', dir, ...args], context);
   return { code, ...written, asked, defaults };

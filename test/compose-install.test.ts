@@ -33,7 +33,11 @@ function runsOf(log: string): string[] {
 /** Plugins whose install is a spy, so a test sees whether init asked for it. */
 function spied(hasSuperpowers = false, problem?: string): { install: () => unknown; setup: InitSetup } {
   const install = vi.fn(() => problem);
-  const plugins = () => ({ hasSuperpowers: () => hasSuperpowers, installSuperpowers: install });
+  const plugins = () => ({
+    hasSuperpowers: () => hasSuperpowers,
+    hasPlugin: () => false,
+    installSuperpowers: install,
+  });
   return { install, setup: { plugins } };
 }
 

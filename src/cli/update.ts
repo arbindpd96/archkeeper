@@ -4,6 +4,7 @@ import { pathSafetyProblem } from '../core/path-safety.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
 import type { CommandSetup, Session } from './context.js';
 import { presetLine } from './init-answers.js';
+import { skillWarnings } from './init-skills.js';
 import { droppedLines, type Reporter, reporterFor } from './init-report.js';
 import { projectRoot } from './project-root.js';
 import { conflictStyle } from './update-conflicts.js';
@@ -101,6 +102,7 @@ function showPlan(run: UpdateRun, planned: UpdatePlanned): void {
   say(paint('bold', 'Plan:'));
   for (const line of updatePlanLines(run, planned)) say(line);
   for (const warning of updateWarnings(run, planned)) warn(warning);
+  for (const warning of skillWarnings(planned, run.brand)) warn(warning);
 }
 
 /** Ends a run the user cancelled, with its exit code. */

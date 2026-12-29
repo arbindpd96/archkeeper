@@ -2,7 +2,10 @@ import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { withoutImportedBlocks, withoutRefusedImports } from '../core/import-blocks.js';
 import type { Lock } from '../core/lock.js';
-import type { RenderTree } from '../core/render.js';
+import type { SkillSource } from '../core/config-schema.js';
+import type { KitModule } from '../core/loader.js';
+import { render, type RenderContext, type RenderTree } from '../core/render.js';
+import { deliveredTree, skillValues } from '../core/skill-delivery.js';
 import { type InitRun, textAt } from './init-run.js';
 import { lstatOrUndefined } from './project-files.js';
 
@@ -63,10 +66,7 @@ export function withoutLinkedCopies<T extends Lock | undefined>(
  * The rendered tree a command writes: the kit's import blocks left out where the user's own memory files already
  * make the import, or where the imported file is a link or resolves outside the project, with a warning for each.
  */
-export function treeToWrite(
-  run: Pick<InitRun, 'rootReal' | 'brand' | 'asking'>,
-  rendered: RenderTree,
-): RenderTree {
+function treeToWrite(run: Pick<InitRun, 'rootReal' | 'brand' | 'asking'>, rendered: RenderTree): RenderTree {
   const read = (file: string): string | undefined => memoryText(run.rootReal, file);
   const imported = withoutImportedBlocks(rendered, read, run.brand);
   const { tree, refused } = withoutRefusedImports(imported, (target, file) =>
@@ -76,4 +76,15 @@ export function treeToWrite(
     run.asking.report.warn(`${file}: the kit leaves out its @${target} import, since ${reason}`);
   }
   return tree;
+}
+
+/** What init and update write for a project: the modules rendered, without the skills where the plugin brings them. */
+export function projectTree(
+  run: Pick<InitRun, 'rootReal' | 'brand' | 'asking'>,
+  kits: readonly KitModule[],
+  context: RenderContext,
+  skills: SkillSource,
+): RenderTree {
+  const values = { ...context.values, ...skillValues(skills, run.brand) };
+  return treeToWrite(run, deliveredTree(render(kits, { ...context, values }, run.brand), skills));
 }

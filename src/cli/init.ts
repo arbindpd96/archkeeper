@@ -1,8 +1,10 @@
 import { configPath } from '../core/config.js';
 import { detectStack } from '../core/detect.js';
-import { optOutOwnable } from '../core/opt-out.js';
+import type { SkillSource } from '../core/config-schema.js';
+import { type OptedOut, optOutOwnable } from '../core/opt-out.js';
+import type { Ownable } from '../core/plan-types.js';
+import { skillsOwnable } from '../core/skill-delivery.js';
 import { condensePlan, summarizePlan } from '../core/plan-summary.js';
-import { render } from '../core/render.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
 import type { CommandSetup, Session } from './context.js';
@@ -38,11 +40,12 @@ import {
 } from './init-report.js';
 import { ownHooksWarnings } from './init-own-hooks.js';
 import type { InitFlags, InitRun, Planned } from './init-run.js';
+import { skillsFlag, skillWarnings } from './init-skills.js';
 import { settleModules } from './init-tools.js';
 import { initValues } from './init-values.js';
 import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';
 import { planProject, previousLock } from './install.js';
-import { treeToWrite } from './kit-tree.js';
+import { projectTree } from './kit-tree.js';
 import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
@@ -78,6 +81,14 @@ function optionAnswers(
   return Object.keys(options).length === 0 ? {} : { options };
 }
 
+// Init removes only what the config itself says: an optOut entry, or the skill copies once the plugin brings the skills.
+function ownableBy(run: InitRun, optOuts: readonly OptedOut[], source: SkillSource): Ownable {
+  const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
+  const optedOut = optOutOwnable(optOuts);
+  const skillCopy = skillsOwnable(manifests, source, run.brand);
+  return (path, entry) => optedOut(path, entry) || skillCopy(path, entry);
+}
+
 async function planInit(
   run: InitRun,
   profile: StackProfile,
@@ -89,7 +100,8 @@ async function planInit(
   const agents = await chooseAgents(run, existing);
   if (agents === null) return undefined;
   const stackAnswer = stackGiven === undefined ? {} : { stack: stackGiven };
-  const answers = { preset, ...changes, ...stackAnswer, ...optionAnswers(run, agents, existing) };
+  const { skills } = run.flags;
+  const answers = { preset, ...changes, ...stackAnswer, ...optionAnswers(run, agents, existing), skills };
   const settled = await settleModules(run, profile, existing, answers);
   if (settled === undefined) return undefined;
   const { next, stack, tools, options, resolution } = settled;
@@ -98,10 +110,11 @@ async function planInit(
   warnProblems(run.asking.report, unknownOptOutReports(kits, options, run.brand));
   const modules = kits.map((kit) => kit.manifest.id);
   const lock = previousLock(run.rootReal, run.kit, run.brand);
+  const source = next.config.skills;
   const values = initValues(run, profile, stack, { kits, lock });
-  const tree = treeToWrite(run, render(kits, { stack, options, tools, values }, run.brand));
+  const tree = projectTree(run, kits, { stack, options, tools, values }, source);
   const optOuts = optOutsOf(kits, options, run.brand);
-  const ownable = optOutOwnable(optOuts);
+  const ownable = ownableBy(run, optOuts, source);
   const installPlan = planProject(run.rootReal, tree, { kit: run.kit, modules, brand: run.brand, ownable });
   const optedOut = unrecordedOptOuts(optOuts, lock, installPlan.ops);
   const plan = withConfig(installPlan, next, existing, run.brand);
@@ -140,6 +153,7 @@ function showPlan(run: InitRun, planned: Planned): void {
         'off for everyone who runs init with this config',
     );
   }
+  for (const warning of skillWarnings(planned, run.brand)) run.asking.report.warn(warning);
   const warnings = [...ownHooksWarnings(run, planned), ...configCommandWarnings(planned, run.brand)];
   for (const warning of warnings) run.asking.report.warn(warning);
 }
@@ -214,6 +228,11 @@ export const setupInit: CommandSetup = (command, session) => {
     .option('--with <list>', 'Print how to add superpowers, speckit or both, and record it')
     .option('--install-superpowers', 'Also install the Superpowers plugin, without asking; needs the network')
     .option('--agents <list>', 'Other coding agents you use: codex, cursor, copilot, gemini', agentsFlag)
+    .option(
+      '--skills <from>',
+      'Where the skills come from: local (default) or plugin; kept in the config',
+      skillsFlag,
+    )
     .option('--guided', 'New to this? Answer plain questions, then start with a small guided task')
     .action(async (flags: InitFlags) => {
       session.finish(await runInit(startRun(session, flags)));

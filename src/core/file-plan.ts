@@ -160,12 +160,23 @@ function planCreateOnly(file: KitFile): PathOutcome {
   return outcome(job, 'skip', 'already exists; a create-only file is written only where none is');
 }
 
+// As for a file the kit still writes, a sidecar that is gone means its kit version was seen (ADR-0014).
+function settledEntry({ sidecar }: FileJob, lock: FileEntry): FileEntry {
+  const { module, strategy, pending } = lock;
+  return pending === undefined || sidecar !== undefined ? lock : { module, strategy, base: pending };
+}
+
+function isAsWritten(state: PathState, { base }: FileEntry): boolean {
+  return state.kind === 'file' && base !== null && contentHash(state.content) === base;
+}
+
 function planDropped(job: FileJob, lock: FileEntry): PathOutcome {
-  const keep = { file: lock };
   const { state } = job;
   if (!job.ownable) {
-    return outcome(job, 'skip', UNOWNABLE, keep);
+    return outcome(job, 'skip', UNOWNABLE, { file: lock });
   }
+  const settled = settledEntry(job, lock);
+  const keep = { file: settled };
   // The catalog says which files are docs, as the lock is untrusted; a doc the lock records as one stays a doc too.
   if (lock.strategy === 'create-only' || job.createOnly === true) {
     return outcome(job, 'skip', 'create-only files stay after the kit stops writing them', keep);
@@ -176,8 +187,7 @@ function planDropped(job: FileJob, lock: FileEntry): PathOutcome {
   if (state === undefined) {
     return outcome(job, 'delete', 'the kit no longer writes it, and it is already gone');
   }
-  const unchanged = state.kind === 'file' && lock.base !== null && contentHash(state.content) === lock.base;
-  if (!unchanged) {
+  if (!isAsWritten(state, settled)) {
     return outcome(job, 'skip', 'the kit no longer writes it, but it is not as the kit wrote it; kept', keep);
   }
   const reason = 'the kit no longer writes it, and it is unchanged since the kit wrote it';

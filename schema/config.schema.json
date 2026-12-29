@@ -9,7 +9,7 @@
     "version": {
       "description": "The config format version.",
       "type": "number",
-      "const": 1
+      "const": 2
     },
     "preset": {
       "type": "string",
@@ -98,6 +98,15 @@
           ]
         }
       }
+    },
+    "skills": {
+      "default": "local",
+      "description": "Where the kit's skills come from: local, files in the project, or plugin, the kit's Claude Code plugin, which each person installs.",
+      "type": "string",
+      "enum": [
+        "local",
+        "plugin"
+      ]
     },
     "compose": {
       "default": {
