@@ -1,9 +1,10 @@
 import { findSecret } from '../secrets.js';
 import { quoted } from '../text.js';
 import type { ShownText } from './finding.js';
+import { INSPECT_LIMITS } from './limits.js';
 
 /** The most characters of one piece of the folder's text that a report shows (ADR-0020, R8). */
-export const MAX_SHOWN = 200;
+export const MAX_SHOWN = INSPECT_LIMITS.shown;
 
 const SECRET = '(not shown: it looks like a secret)';
 const NO_URL = '(not shown: it is no plain URL)';

@@ -9,22 +9,11 @@ import { isInside } from '../src/hooks/runtime/project.js';
 import { buildProject, cannotBuild, type MadeAtMost, recipe, type Recipe } from './inspect-recipes.js';
 import { programsStarted, refusingNetwork } from './offline-spies.js';
 
-vi.mock('node:child_process', async (importOriginal) => {
-  const actual = await importOriginal<typeof childProcess>();
-  const spied = ['spawn', 'spawnSync', 'exec', 'execSync', 'execFile', 'execFileSync', 'fork'] as const;
-  return { ...actual, ...Object.fromEntries(spied.map((name) => [name, vi.fn(actual[name])])) };
-});
-
-vi.mock('node:fs', async (importOriginal) => {
-  const actual = await importOriginal<typeof fs>();
-  const spied = Object.entries(actual)
-    .filter(([name, member]) => typeof member === 'function' && /^[a-z]/.test(name) && name !== 'default')
-    .map(([name, member]) => [name, vi.fn(member as () => unknown)]);
-  const realpathSync = Object.assign(vi.fn(actual.realpathSync), {
-    native: vi.fn(actual.realpathSync.native),
-  });
-  return { ...actual, ...(Object.fromEntries(spied) as object), realpathSync };
-});
+const { spiedFiles, spiedPrograms } = await vi.hoisted(() => import('./spied-modules.js'));
+vi.mock('node:child_process', async (importOriginal) =>
+  spiedPrograms(await importOriginal<typeof childProcess>()),
+);
+vi.mock('node:fs', async (importOriginal) => spiedFiles(await importOriginal<typeof fs>()));
 
 afterEach(() => {
   vi.restoreAllMocks();

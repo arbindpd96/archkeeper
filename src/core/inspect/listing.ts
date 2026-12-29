@@ -1,9 +1,10 @@
 import { compareText } from '../text.js';
 import { INSPECT_KINDS, type InspectFinding, type InspectKind, type NotChecked } from './finding.js';
+import { INSPECT_LIMITS } from './limits.js';
 import { shownPath } from './shown.js';
 
 /** The most findings of one kind, and the most places not checked, that a report lists (ADR-0020, R4). */
-export const MAX_LISTED = 100;
+export const MAX_LISTED = INSPECT_LIMITS.listed;
 
 /** A finding as the report and `--json` hold it: no raw text of the folder is left in it. */
 export interface ListedFinding extends Omit<InspectFinding, 'text'> {
