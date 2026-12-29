@@ -289,11 +289,11 @@ The first contact with existing user files loses nothing.
   - from a path with a space and non-ASCII characters
   - proven by both the packed-tarball e2e and the post-publish registry smoke job
 - **Two-version e2e.** The run is: init with kit v1, scripted user edits, then `update` to a synthetic `kit-next`. It loses 0 user bytes, respects deleted files and applies the kit's changes. The fast-check property "no user byte lost" (at least 1,000 runs) is green.
-- **Idempotent.** A second `init` or `update` plans 0 operations. Met in M7 part A (#40, #41) as "a second update plans only skips and writes nothing", a reading that awaits the maintainer's sign-off (Open questions in the M7 memory).
+- **Idempotent.** A second `init` or `update` plans 0 operations. Met in M7 part A (#40, #41) as "a second update plans only skips and writes nothing", a reading the owner confirmed on 2026-12-29.
 - **Uninstall.**
   - Where the kit created every file, `git status --porcelain` is empty afterwards.
   - A pre-existing `settings.json` or `.mcp.json` comes back deep-equal to the original, with comments preserved.
-  - Met in M7 part A (#40, #41), except a pre-existing empty file or empty container (such as `{}` or `"deny": []`) the kit added to, which goes with the kit's content (Open questions in the M7 memory).
+  - Met in M7 part A (#40, #41), except a pre-existing empty file or empty container (such as `{}` or `"deny": []`) the kit added to, which goes with the kit's content (the owner kept it so on 2026-12-29).
 - **Hooks.**
   - Every hook passes `--self-test`, with p95 latency of 200 ms or less on ubuntu CI (formatter time excluded).
   - guard-bash passes at least 40 table cases, and guard-secrets passes its false-positive suite.
@@ -362,7 +362,7 @@ M9 adds three more things:
 | A later Claude Code release changes the import grammar that `doctor`'s errors model           | `doctor` names the Claude Code version its grammar models; live acceptance re-checks the grammar on every release                                                                                           |
 | Stop nudges or guard false positives annoy users                                              | At most one nudge per change set, and none without an active feature; ask rather than deny when ambiguous; false-positive suites; `--modules -safety` opt-out; repo-policy options off by default           |
 | Windows exec, path and CRLF issues                                                            | Exec-form node hooks; Node tools via `process.execPath`; no shell and no `.cmd`/`.bat`; LF-normalised hashing; EPERM/EBUSY rename retries; a space and non-ASCII path matrix; a regression test for 6d2d423 |
-| Python-only teammates have no node on PATH                                                    | Hook errors are non-blocking and the deny rules still apply; README Requirements; doctor v0 warns                                                                                                           |
+| Python-only teammates have no node on PATH                                                    | Hook errors are non-blocking and the deny rules still apply; README Requirements; doctor v0 gives an error                                                                                                  |
 | Scope creep delays the first release                                                          | Anything outside the v0.1 issue list goes to a later milestone at priority:p2                                                                                                                               |
 
 ---
@@ -475,6 +475,7 @@ M9 adds three more things:
 
 **M9: Release v0.2.0.**
 
+- [ ] ci(release): rebuild `dist/` in a clean job and compare its hashes with the tarball's before staging (#77, moved from v0.1 on 2026-12-29)
 - [ ] chore(release): v0.2.0 with the dogfood update
 
 ### Exit criteria (Definition of Done)
@@ -1050,8 +1051,8 @@ The README also gets a provenance badge if trusted publishing is live, and a lin
 - **Blocker.** This repo was created after 2026-07-15, so its GitHub OIDC subject is immutable, and npm's trusted-publishing token exchange fails with E404.
 - **Path (ADR-0013).**
   1. The maintainer versions locally with changesets. Release candidates use pre mode: `npx changeset pre enter rc`, then `npx changeset version`, which produces `0.1.0-rc.0`. Before the final release, `npx changeset pre exit` then `npx changeset version` produces `0.1.0`.
-  2. The first publish is from the maintainer's laptop: `npm stage publish --access public --tag next`, then `npm stage approve <id>` with 2FA.
-  3. After that, a tag push triggers `release.yml`, which runs `npm stage publish` with a stage-only `NPM_STAGE_TOKEN` (expiry of 90 days or less, with a rotation issue). The maintainer approves every release.
+  2. A tag push triggers `release.yml`, for `0.1.0-rc.0` too, which runs `npm stage publish` with a stage-only `NPM_STAGE_TOKEN` (expiry of 90 days or less, with a rotation issue). The maintainer approves every release with `npm stage approve <id>` and 2FA.
+  3. Staging from the maintainer's laptop is the fallback (ADR-0013's note of 2026-12-29).
   4. There is no `id-token: write` permission and no provenance claim until #9969 is fixed.
   5. `release.yml` asserts npm 11.15 or later, and checks that the tag matches the version and the CHANGELOG. A post-publish job smoke-tests the registry package on 3 OSes.
 - **Switch when fixed.**
@@ -1229,6 +1230,8 @@ Questions these additions raise, each with the plan's proposal:
   - `doctor` may read folders above the project up to the git root, never in the home folder or above it.
   - The private-file import, rule frontmatter and rule file-name checks (MEM-21 to MEM-23) stay in v0.2.
   - v0.1 has no way to silence a finding. Adding an ignore list after 0.1.0 will need a config migration.
+- **Release decisions.** The owner settled the questions open before `0.1.0-rc.0`, question A among them (2026-12-29). The [decision log](decisions.md) lists them.
+  - The soft launch asks 5 to 10 developers the owner knows directly. At least 5 external installs reporting back stays the bar for the public launch.
 
 ### Proposed defaults (we proceed with these unless the owner objects)
 
@@ -1249,13 +1252,12 @@ Questions these additions raise, each with the plan's proposal:
 | 13  | Agent memory     | `.claude/agent-memory/` is gitignored unless the v0.3 ADR decides otherwise.                                                                                                                              |
 | 14  | Doctor scope     | `doctor` refuses in a project with neither config nor lock and names `init`. v0.2's audit mode lifts this.                                                                                                |
 | 15  | Claude version   | `doctor` runs `claude --version` with a timeout.                                                                                                                                                          |
-| 16  | Report format    | The `--json` reports carry no format version in v0.1.                                                                                                                                                     |
+| 16  | Report format    | The `--json` reports of `update`, `uninstall` and `doctor` carry `reportVersion`, 1 in v0.1 (the owner, 2026-12-29).                                                                                      |
 
 ### Questions for the owner, asked when they become relevant
 
 | #   | Question                                                                                                                                                                      | Needed by |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| A   | Which soft-launch channel, and is "at least 5 external installs reporting back" the right bar for the public launch?                                                          | v0.1 M9   |
 | B   | Benchmark: which API key, what monthly cap, how many runs per arm, and may raw transcripts be published?                                                                      | v0.2 M6   |
 | C   | Launch publicly at v0.3 (plugin, benchmark, design-tokens lite), or wait for live design sync in v0.4?                                                                        | v0.3 M6   |
 | E   | Guided fixes: how is approval of the exact diff enforced, and where does the backup go once the v0.3 plugin brings the skill to a repo without the kit?                       | v0.2 M2   |
