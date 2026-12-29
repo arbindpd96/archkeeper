@@ -1,6 +1,6 @@
 # Update and uninstall
 
-This page says what `init`, `update` and `uninstall` do with files you changed, and what their exit codes mean. "The kit" is what archkeeper installs. Add `--dry-run` to any of the three commands to see what would change without writing anything, or `--verbose` to list every file.
+This page says what `init`, `update` and `uninstall` do with files you changed, and what their exit codes mean. "The kit" is what archkeeper installs. Add `--dry-run` to any of the three commands to see what would change in the files you have without writing anything, or `--verbose` to list every file. With both, it prints the new files and the kit's own too.
 
 ## Files you already have
 

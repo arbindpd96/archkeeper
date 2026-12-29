@@ -77,7 +77,7 @@ function forcible({ plain, forced }: Planned): number {
 function finishDryRun(run: UninstallRun, plan: UninstallPlan, force: boolean): number {
   const { say } = run.asking.report;
   const kept = [...plan.writes].flatMap(([file, text]) => (text === null ? [] : [[file, text] as const]));
-  sayDiffs(run.asking.report, run.rootReal, new Map(kept));
+  sayDiffs(run, new Map(kept));
   say();
   say('Dry run: nothing was written.');
   printUninstallJson(run, plan, { applied: null, exitCode: 0, force });
@@ -145,7 +145,7 @@ export const setupUninstall: CommandSetup = (command, session) => {
   command
     .option('--dry-run', 'Print the plan and a diff of each file it edits and keeps, and write nothing')
     .option('--force', 'Also remove the kit files, blocks and entries you changed, after a yes and a backup')
-    .option('--verbose', 'List every file in the plan instead of a summary by folder')
+    .option('--verbose', 'List every file in the plan, and print every diff with --dry-run')
     .addHelpText('after', EXIT_HELP)
     .action(async (flags: UninstallFlags) => {
       session.finish(await runUninstall(startUninstall(session, flags)));

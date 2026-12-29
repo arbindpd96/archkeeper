@@ -22,6 +22,10 @@ The owner settled all of these on 2026-12-29:
 - The six live GIFs are recorded before 0.1.0, not before the candidate.
 - The soft launch asks 5 to 10 developers the owner knows; 5 installs that report back stay the bar for the public launch.
 
+Settled later that day, while preparing the candidate:
+
+- 2026-12-29: Without `--verbose`, `--dry-run` shows only what changes in files that exist, and counts the new files and the kit's own bundled hooks and lock in one line. Why: the plan scrolled away under thousands of lines of bundled code.
+
 ## Done
 
 - [x] 2026-12-29: The version step rehearsed in a throwaway clone of 74ab0a3, for `0.1.0-rc.0` and then `0.1.0`: pre mode, version, guards, notes, local tag, package checks and pack. On the candidate the static checks, 4,822 tests (3 skipped), context and latency passed; on `0.1.0` the end-to-end test passed. Packing twice gave the same shasum, and a build of main on macOS with Node.js 26 had the same 21 file hashes as CI's on ubuntu.

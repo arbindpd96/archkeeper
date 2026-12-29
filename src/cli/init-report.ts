@@ -1,6 +1,7 @@
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import type { ProblemReport } from '../core/errors.js';
+import { currentName } from '../core/legacy.js';
 import { lockFilePath } from '../core/lock.js';
 import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
 import type { OpKind } from '../core/plan-types.js';
@@ -182,21 +183,46 @@ export function diffLines(diff: string, paint: Reporter['paint']): string[] {
     });
 }
 
+/** What {@link sayDiffs} reads of an init, update or uninstall run. */
+interface DiffRun {
+  readonly asking: { readonly report: Reporter };
+  readonly rootReal: string;
+  readonly brand: Brand;
+  readonly flags: { readonly verbose?: boolean };
+}
+
+// The kit's bundled hooks and lock, under its current or an earlier name; a plan's writes never hold the base blobs.
+function isMachineMade(file: string, brand: Brand): boolean {
+  const name = currentName(file, brand);
+  return name === lockFilePath(brand) || name.startsWith(`${brand.hookDir}/`);
+}
+
+function leftOutLines(created: number, kit: number): string[] {
+  if (created + kit === 0) return [];
+  const files = `${String(created)} new ${created === 1 ? 'file' : 'files'}`;
+  const own = `${String(kit)} of the kit's own`;
+  const what = kit === 0 ? files : created === 0 ? `${own} files` : `${files} and ${own}`;
+  const [are, them] = created + kit === 1 ? ['is', 'it'] : ['are', 'them'];
+  return ['', `${what} ${are} not shown. Add --verbose to read ${them}.`];
+}
+
 /**
  * Prints a unified diff of each file `writes` changes, against the file as it is in the project, as `--dry-run` shows
- * them: a delete as the file's lines taken out, and nothing for a file the write leaves as it is.
+ * them: a delete as the file's lines taken out, and nothing for a file the write leaves as it is. Without `--verbose`
+ * it only counts, in a last line, the new files, which the plan names, and the kit's machine-made ones.
  */
-export function sayDiffs(
-  report: Reporter,
-  rootReal: string,
-  writes: ReadonlyMap<string, string | null>,
-): void {
+export function sayDiffs(run: DiffRun, writes: ReadonlyMap<string, string | null>): void {
+  const { say, paint } = run.asking.report;
+  const leftOut = { created: 0, kit: 0 };
   for (const [file, text] of writes) {
-    const diff = unifiedDiff(file, textAt(rootReal, file), text ?? undefined);
+    const before = textAt(run.rootReal, file);
+    const diff = unifiedDiff(file, before, text ?? undefined);
     if (diff === '') continue;
-    report.say();
-    for (const line of diffLines(diff, report.paint)) report.say(line);
+    if (run.flags.verbose !== true && isMachineMade(file, run.brand)) leftOut.kit += 1;
+    else if (run.flags.verbose !== true && before === undefined) leftOut.created += 1;
+    else for (const line of ['', ...diffLines(diff, paint)]) say(line);
   }
+  for (const line of leftOutLines(leftOut.created, leftOut.kit)) say(line);
 }
 
 function listed(sidecars: readonly string[], advice: readonly string[]): string[] {

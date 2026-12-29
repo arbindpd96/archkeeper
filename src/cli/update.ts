@@ -119,7 +119,7 @@ async function runUpdate(run: UpdateRun): Promise<number> {
  */
 export const setupUpdate: CommandSetup = (command, session) => {
   command
-    .option('--dry-run', 'Print the plan and a unified diff, and write nothing')
+    .option('--dry-run', 'Print the plan and a diff of the files you have, and write nothing')
     .option(
       '--check',
       'Write nothing; exit 1 when update would change anything, else 2 while a sidecar waits',
@@ -128,7 +128,7 @@ export const setupUpdate: CommandSetup = (command, session) => {
       '--restore <path>',
       'Put the kit content back at one path, after a backup, and change nothing else',
     )
-    .option('--verbose', 'List every file in the plan instead of a summary by folder')
+    .option('--verbose', 'List every file in the plan, and print every diff with --dry-run')
     .addHelpText('after', EXIT_HELP)
     .action(async (flags: UpdateFlags) => {
       session.finish(await runUpdate(startUpdate(session, flags)));

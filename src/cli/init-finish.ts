@@ -56,10 +56,10 @@ function printJson(run: InitRun, planned: Planned, applied: ApplyResult | null, 
   run.session.context.output.stdout(jsonLine(value));
 }
 
-/** `--dry-run` (#27): a unified diff of every file the plan writes, the config included, and nothing written. */
+/** `--dry-run` (#27): the diffs {@link sayDiffs} prints of the files the plan writes, and nothing written. */
 export function finishDryRun(run: InitRun, planned: Planned): number {
   const { say } = run.asking.report;
-  sayDiffs(run.asking.report, run.rootReal, planned.plan.writes);
+  sayDiffs(run, planned.plan.writes);
   say();
   say('Dry run: nothing was written.');
   printJson(run, planned, null, 0);
