@@ -1,0 +1,31 @@
+# Other coding agents
+
+archkeeper is built for Claude Code. Codex, Cursor, GitHub Copilot and Gemini CLI can share the same rules, feature memory and decisions, because these are plain Markdown files.
+
+<p align="center"><img src="media/adapters.gif" alt="archkeeper init --yes --agents codex,cursor,copilot,gemini lists what each agent reads by its own documentation and says not to count on the guards there; then the GEMINI.md it wrote, which imports AGENTS.md" width="100%"></p>
+
+On a first run, `init` asks whether you use one of them and suggests those your project has files of. In a script, or in a project that is already set up, answer with a flag:
+
+```bash
+npx archkeeper init --yes --agents codex,cursor,copilot,gemini
+```
+
+Name only the ones you use. Only Gemini CLI needs a file of its own: a `GEMINI.md` that imports `AGENTS.md`. Text you already have in it stays.
+
+## What works where
+
+| Agent          | Rules in `AGENTS.md`                             | Skills in `.claude/skills/`       | Guards and memory hooks | Checked               |
+| -------------- | ------------------------------------------------ | --------------------------------- | ----------------------- | --------------------- |
+| Claude Code    | Yes, through `CLAUDE.md`                         | Yes                               | Yes                     | Tested                |
+| Codex          | Yes                                              | No, it looks in `.agents/skills/` | No                      | Per its documentation |
+| Cursor         | Yes                                              | Yes                               | Do not count on them    | Per its documentation |
+| GitHub Copilot | Yes, in its cloud agent, its CLI and VS Code     | Yes                               | Do not count on them    | Per its documentation |
+| Gemini CLI     | Yes, through `GEMINI.md`, with `--agents gemini` | No, it looks in `.agents/skills/` | No                      | Per its documentation |
+
+"Per its documentation" means that we read it in the tool's own documentation on 2026-12-28 and have not run it ourselves. [What other coding agents read](research/other-agents.md) has the sources and the open questions.
+
+## Known limits
+
+- **No guards.** Without the hooks, an agent is only asked to be careful and to keep the memory up to date. Nothing from archkeeper stops a dangerous command there; only the tool's own approvals do.
+- **Cursor** says that it loads Claude Code's hooks. Nobody has tried it with archkeeper's.
+- **GitHub Copilot may be blocked by the hooks.** Its CLI and VS Code say that they read `.claude/settings.json`, where the hooks are registered. By its documentation, a hook that fails there denies the action, so the hooks may block Copilot's commands and edits. Nobody has tried it yet. Its cloud agent does not read that file.

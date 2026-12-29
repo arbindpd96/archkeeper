@@ -70,6 +70,7 @@ It shows you the plan and asks before it writes anything. Add `--dry-run` to onl
 | Format on edit    | Formats and lints each file Claude edits, with your own tools        | [Formatting](docs/format-and-tests.md#format-on-edit) |
 | Tests before done | Runs your tests before Claude finishes; off until you say yes        | [Tests](docs/format-and-tests.md#tests-before-done)   |
 | Health check      | `doctor` finds problems in the setup, `CLAUDE.md` and `AGENTS.md`    | [Doctor](docs/doctor.md)                              |
+| Other agents      | Shares the rules with Codex, Cursor, Copilot and Gemini CLI          | [Other agents](docs/other-agents.md)                  |
 
 ### Files it adds
 
@@ -108,7 +109,7 @@ When a guard blocks a call, Claude sees the reason and can try another way:
 
 - **The guards are a safety net, not a sandbox.** They [miss some commands](docs/guards.md#known-limits).
 - **The format and test hooks run your project's tools with full access**, outside Claude Code's sandbox. [Read what to trust](docs/format-and-tests.md#trust-and-known-limits) first.
-- **Not tested with GitHub Copilot CLI.** It also reads `.claude/settings.json`, so the hooks may block its commands and edits.
+- **Not tested with GitHub Copilot.** Its CLI and VS Code also read `.claude/settings.json`, so the hooks may block its commands and edits. [More on other agents](docs/other-agents.md#known-limits).
 
 ## Pick a preset
 
@@ -151,7 +152,7 @@ No. It adds its own marked blocks and settings entries, and leaves your lines as
 <details>
 <summary><b>Does it work with Codex, Cursor, Gemini CLI or Copilot?</b></summary>
 <br>
-Only the shared rules do. Codex, Cursor and Copilot read <code>AGENTS.md</code>; Gemini CLI does so only if you name that file in its settings. The hooks, skills and session memory are made for Claude Code, and <a href="#known-limits">GitHub Copilot CLI is not tested</a>.
+Yes for the rules, the feature memory and the decisions, by the documentation of each tool; we have not tested it in them. For Gemini CLI, run <code>npx archkeeper init --agents gemini</code>. The guards and other hooks are made for Claude Code, and <a href="#known-limits">may block Copilot</a>. See <a href="docs/other-agents.md">what works where</a>.
 </details>
 
 <details>
