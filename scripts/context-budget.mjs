@@ -6,6 +6,7 @@ import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { alwaysOnContext } from './context-rules.mjs';
 import { exitWith } from './lib.mjs';
+import { staleNumber } from './readme-numbers.mjs';
 
 // The fixtures each preset is measured on; the largest result counts against the budget.
 const FIXTURES = ['ts-app', 'py-app', 'mixed'];
@@ -93,6 +94,7 @@ for (const preset of presets) {
       `${preset.name} loads ${worst.tokens} tokens in every session on examples/${worst.fixture}, over its ${budget}.`,
     );
   }
+  problems.push(...staleNumber(root, `Loaded into every session, \`${preset.name}\``, worst.tokens));
   const { instructions, rules, skills, sessionStart } = worst;
   const chars = [instructions, rules, skills, sessionStart].map((value) => `${value} chars`);
   rows.push([preset.name, String(worst.tokens), String(budget), worst.fixture, ...chars]);
@@ -100,7 +102,7 @@ for (const preset of presets) {
 report(rows, checkInitTime(allBudgets.warmInit?.maxMs, problems));
 if (problems.length > 0) {
   exitWith(
-    `Context or init budget exceeded (ADR-0017; raising a budget needs an ADR note):\n${problems.join('\n')}`,
+    `Context check failed (budgets.json, ADR-0017; raising a budget needs an ADR note):\n${problems.join('\n')}`,
     1,
   );
 }

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { publint } from 'publint';
 import { formatMessage } from 'publint/utils';
 import { exitWith, npm } from './lib.mjs';
+import { staleNumber } from './readme-numbers.mjs';
 
 const SNAPSHOT = 'scripts/package-files.txt';
 const RUNTIME_FIELDS = ['dependencies', 'optionalDependencies', 'peerDependencies'];
@@ -204,6 +205,8 @@ const problems = [
   ...(args.includes('--release') ? publishSettingsProblems(root, manifest) : []),
   ...snapshotProblems(root, files, args.includes('--update')),
   ...budgetProblems,
+  ...staleNumber(root, 'npm package', Math.round(pack.size / 1000)),
+  ...staleNumber(root, 'Runtime dependencies', runtime.length),
   ...binLinkProblems(root, manifest),
   ...binProblems(root, manifest),
   ...(await publintProblems(root)),

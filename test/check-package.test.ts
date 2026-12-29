@@ -205,6 +205,15 @@ describe('check-package', () => {
     expect(result.stderr).toContain('hookBundle.overrides.guard');
   });
 
+  it('fails when the README names a package size far from the measured one', () => {
+    const row = (size: string): string =>
+      `## Lightness\n\n|  | Now | Limit |\n| --- | --- | --- |\n| npm package | about ${size} kB | 300 kB |\n`;
+    const stale = checkPackage(fixture({}, { 'README.md': row('250') }), '--update');
+    expect(stale.status).toBe(1);
+    expect(stale.stderr).toContain('says 250 for npm package, but it is 0; correct the table');
+    expect(checkPackage(fixture({}, { 'README.md': row('0') }), '--update').stderr).toBe('');
+  });
+
   it('reports publint errors', () => {
     const result = checkPackage(fixture({ main: 'dist/missing.mjs' }));
     expect(result.status).toBe(1);
