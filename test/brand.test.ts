@@ -1,23 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { pluginNameProblems } from '../scripts/plugin-rules.mjs';
 import { BRAND, slugNames } from '../src/core/brand.js';
-
-const RESERVED_PREFIXES = ['claude-', 'anthropic-', 'anthropics-', 'cc-plugin-'];
-const RESERVED_NAMES = new Set(['claude', 'anthropic', 'anthropics', 'claude-code', 'claude-mods']);
-const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-// Mirrors the name checks of `claude plugin validate` (reference §4.1): case-insensitive, separator runs collapsed.
-function pluginNameProblems(name: string): string[] {
-  const normalized = name.toLowerCase().replace(/[\s._-]+/g, '-');
-  const problems: string[] = [];
-  if (!KEBAB_CASE.test(name)) problems.push('not kebab-case');
-  if (RESERVED_PREFIXES.some((prefix) => normalized.startsWith(prefix))) problems.push('reserved prefix');
-  if (RESERVED_NAMES.has(normalized)) problems.push('reserved name');
-  if (/(?:^|-)official-(?:claude|anthropic)|(?:claude|anthropic)-official(?:-|$)/.test(normalized)) {
-    problems.push('"official" next to claude or anthropic');
-  }
-  if (/(?:^|-)claude(?:-|$)/.test(normalized)) problems.push('"claude" as a whole word');
-  return problems;
-}
 
 describe('BRAND', () => {
   it('is frozen, including its legacy slugs', () => {
@@ -73,6 +56,7 @@ describe('plugin and marketplace names', () => {
     ['anthropic', 'reserved name'],
     ['official-claude-kit', '"official" next to claude or anthropic'],
     ['kit-for-claude', '"claude" as a whole word'],
+    ['kit-for-anthropic', '"anthropic" as a whole word'],
     ['my kit', 'not kebab-case'],
     ['kit:core', 'not kebab-case'],
     ['kit/core', 'not kebab-case'],

@@ -1,0 +1,206 @@
+import { readFileSync, unlinkSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { MARKETPLACE_FILE, PLUGIN_FILE, pluginProblems } from '../scripts/plugin-rules.mjs';
+import { BRAND } from '../src/core/brand.js';
+import { STACKS } from '../src/core/schema-parts.js';
+import { skillProblems } from '../src/core/skill-rules.js';
+import { TOOLS } from '../src/core/stack-profile.js';
+import { render } from '../src/core/render.js';
+import { REPO_ROOT, type RunResult, runScript, tempDir, writeFiles } from './helpers.js';
+import { EMPTY_VALUES, KIT } from './init-helpers.js';
+import { filesUnder } from './install-helpers.js';
+import { agentProblems } from './static-rules.js';
+
+const COMPONENT = /^\.claude\/(?:skills|agents)\//;
+
+function build(dir: string, ...args: string[]): RunResult {
+  return runScript('scripts/build-plugin.mjs', { args: [...args, dir] });
+}
+
+function built(): string {
+  const dir = tempDir();
+  const result = build(dir);
+  expect(result.stderr).toBe('');
+  expect(result.status).toBe(0);
+  return dir;
+}
+
+function textsOf(dir: string): Map<string, string> {
+  return new Map(filesUnder(dir).map((file) => [file, readFileSync(path.join(dir, file), 'utf8')]));
+}
+
+/** The skills and agents init writes with every module on, by their path in the plugin. */
+function projectComponents(): Map<string, string> {
+  const context = { stack: [...STACKS], tools: [...TOOLS], values: EMPTY_VALUES };
+  const tree = render([...KIT.modules.values()], context, BRAND);
+  return new Map(
+    [...tree]
+      .filter(([file]) => COMPONENT.test(file))
+      .map(([file, [entry]]) => [file.replace(/^\.claude/, 'plugin'), entry?.content ?? '']),
+  );
+}
+
+describe('build-plugin', () => {
+  it('writes the two manifests and each skill and agent of the modules, byte for byte as init does, and nothing else', () => {
+    const texts = textsOf(built());
+    const components = projectComponents();
+    expect(components.size).toBeGreaterThanOrEqual(5);
+    expect([...texts.keys()].sort()).toEqual([MARKETPLACE_FILE, PLUGIN_FILE, ...components.keys()].sort());
+    for (const [file, text] of components) expect(texts.get(file), file).toBe(text);
+  });
+
+  it('gives the same bytes on every run, with LF line ends, and a second run changes nothing', () => {
+    const [first, second] = [built(), built()];
+    const texts = textsOf(first);
+    expect(textsOf(second)).toEqual(texts);
+    expect(build(first).status).toBe(0);
+    expect(textsOf(first)).toEqual(texts);
+    expect([...texts.values()].filter((text) => text.includes('\r') || !text.endsWith('\n'))).toEqual([]);
+  });
+
+  it('names the plugin and the marketplace after the brand, with the version of the package', () => {
+    const texts = textsOf(built());
+    const { version } = JSON.parse(readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as {
+      version: string;
+    };
+    expect(JSON.parse(texts.get(PLUGIN_FILE) ?? '')).toMatchObject({ name: BRAND.pluginName, version });
+    const marketplace = JSON.parse(texts.get(MARKETPLACE_FILE) ?? '') as { plugins: object[] };
+    expect(marketplace).toMatchObject({ name: BRAND.marketplaceName });
+    expect(marketplace.plugins).toEqual([
+      { name: BRAND.pluginName, source: './plugin', description: expect.any(String) as string },
+    ]);
+  });
+
+  it('removes a file an earlier build wrote and this one does not', () => {
+    const dir = built();
+    writeFiles(dir, { 'plugin/skills/gone/SKILL.md': '# Gone\n' });
+    expect(build(dir).status).toBe(0);
+    expect(filesUnder(dir)).not.toContain('plugin/skills/gone/SKILL.md');
+  });
+
+  it.each([
+    ['no manifest', { 'plugin/index.js': 'mine\n' }],
+    ['the manifest of another plugin', { [PLUGIN_FILE]: '{ "name": "other-kit" }\n' }],
+  ])('leaves a plugin folder with %s as it is, and says so', (_name, files) => {
+    const dir = tempDir();
+    writeFiles(dir, files);
+    const before = textsOf(dir);
+    const result = build(dir);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('is no earlier build of this plugin');
+    expect(textsOf(dir)).toEqual(before);
+  });
+
+  it('refuses more than one folder and an option it does not know', () => {
+    for (const args of [['a', 'b'], ['--force']]) {
+      const result = runScript('scripts/build-plugin.mjs', { args });
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain('Usage: node scripts/build-plugin.mjs');
+    }
+  });
+});
+
+describe('build-plugin --check', () => {
+  it('passes the build itself', () => {
+    expect(build(built(), '--check').status).toBe(0);
+  });
+
+  it.each<[string, (dir: string) => void, string]>([
+    [
+      'an edited skill',
+      (dir) => {
+        writeFiles(dir, { 'plugin/skills/why/SKILL.md': '# Mine\n' });
+      },
+      'plugin/skills/why/SKILL.md is missing or differs',
+    ],
+    [
+      'a missing marketplace file',
+      (dir) => {
+        unlinkSync(path.join(dir, MARKETPLACE_FILE));
+      },
+      `${MARKETPLACE_FILE} is missing or differs`,
+    ],
+    [
+      'a file the build does not have',
+      (dir) => {
+        writeFiles(dir, { 'plugin/hooks/hooks.json': '{}\n' });
+      },
+      'plugin/hooks/hooks.json is not in the build',
+    ],
+  ])('fails on %s, names it and writes nothing', (_name, change, problem) => {
+    const dir = built();
+    change(dir);
+    const before = textsOf(dir);
+    const result = build(dir, '--check');
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(problem);
+    expect(result.stderr).toContain('Run node scripts/build-plugin.mjs');
+    expect(textsOf(dir)).toEqual(before);
+  });
+});
+
+describe('the built plugin (ADR-0016)', () => {
+  it('has no hook, MCP server or setting, and its skills and agents pass the static rules of the project ones', () => {
+    const texts = textsOf(built());
+    expect(pluginProblems(texts)).toEqual([]);
+    for (const [file, text] of texts) {
+      if (file.startsWith('plugin/skills/')) expect(skillProblems(text), file).toEqual([]);
+      if (file.startsWith('plugin/agents/')) expect(agentProblems(text), file).toEqual([]);
+    }
+  });
+
+  it.each([
+    'plugin/hooks/hooks.json',
+    'plugin/.mcp.json',
+    'plugin/.lsp.json',
+    'plugin/settings.json',
+    'plugin/bin/run',
+    'plugin/CLAUDE.md',
+    'plugin/skills/why/run.mjs',
+  ])('would fail with %s in it', (file) => {
+    const texts = textsOf(built()).set(file, '{}\n');
+    expect(pluginProblems(texts).join('\n')).toContain(`${file} is no skill, agent or manifest`);
+  });
+
+  it.each(['hooks', 'mcpServers', 'lspServers', 'settings', 'userConfig'])(
+    'would fail with %s in either manifest',
+    (field) => {
+      for (const file of [PLUGIN_FILE, MARKETPLACE_FILE]) {
+        const texts = textsOf(built());
+        const manifest = JSON.parse(texts.get(file) ?? '') as { plugins?: object[] };
+        const target = manifest.plugins?.[0] ?? manifest;
+        Object.assign(target, { [field]: {} });
+        texts.set(file, JSON.stringify(manifest));
+        expect(pluginProblems(texts).join('\n'), file).toContain(field);
+      }
+    },
+  );
+
+  it('would fail with a skill that allows itself more', () => {
+    const texts = textsOf(built());
+    const skill = 'plugin/skills/why/SKILL.md';
+    texts.set(
+      skill,
+      (texts.get(skill) ?? '').replace('name: why\n', 'name: why\nallowed-tools: Bash(sh x)\n'),
+    );
+    expect(pluginProblems(texts).join('\n')).toContain('lets sh run anything');
+  });
+
+  it.each([
+    ['a missing manifest', undefined, `${PLUGIN_FILE} is missing`],
+    ['a manifest that is no JSON', '{', 'is not valid JSON'],
+    ['a reserved name', '{"name":"claude-kit"}', PLUGIN_FILE],
+  ])('would fail with %s', (_name, text, problem) => {
+    const texts = textsOf(built());
+    if (text === undefined) texts.delete(PLUGIN_FILE);
+    else texts.set(PLUGIN_FILE, text);
+    expect(pluginProblems(texts).join('\n')).toContain(problem);
+  });
+
+  it('would fail when the marketplace lists another name than the plugin has', () => {
+    const texts = textsOf(built());
+    texts.set(PLUGIN_FILE, (texts.get(PLUGIN_FILE) ?? '').replace(`"${BRAND.pluginName}"`, '"other-kit"'));
+    expect(pluginProblems(texts).join('\n')).toContain('but the plugin is named "other-kit"');
+  });
+});
