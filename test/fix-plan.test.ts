@@ -214,9 +214,21 @@ describe('a likely secret', () => {
     expect(refusal(`npm_${'a'.repeat(20)}-\n`, '-', 'a'.repeat(16))).toContain('npm token');
   });
 
-  it('may be taken out', () => {
-    const secret = `npm_${'a'.repeat(36)}`;
-    expect(refusal(`One.\n${secret}\n`, secret, 'Two.')).toBe('accepted');
+  it('is left to a person where the lines of "old" hold one, in full or in part', () => {
+    const secret = `npm_${'a1B2'.repeat(9)}`;
+    const text = `One.\nUse ${secret} here.\nTwo.\n`;
+    for (const old of [secret, secret.slice(0, 20), ' here.', 'One.\nUse', `One.\nUse ${secret} here.\n`]) {
+      const problem = refusal(text, old, 'Three.');
+      expect(problem).toMatch(/^changes a line with a likely secret \(npm token\)/);
+      expect(problem).not.toContain(secret);
+    }
+  });
+
+  it('does not stop a change to the lines above and below one', () => {
+    const text = `One.\nnpm_${'a1B2'.repeat(9)}\nTwo.\n`;
+    for (const old of ['One.', 'One.\n', 'Two.', 'Two.\n']) {
+      expect(refusal(text, old, old.replace(/\w+/, 'Three'))).toBe('accepted');
+    }
   });
 });
 
