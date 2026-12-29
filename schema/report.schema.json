@@ -7,7 +7,7 @@
         "reportVersion": {
           "type": "number",
           "const": 1,
-          "description": "The format of this report. It goes up when a field is added, removed or changes its meaning."
+          "description": "The format of this report. It goes up with every change to this schema."
         },
         "command": {
           "type": "string",
@@ -263,7 +263,7 @@
         "reportVersion": {
           "type": "number",
           "const": 1,
-          "description": "The format of this report. It goes up when a field is added, removed or changes its meaning."
+          "description": "The format of this report. It goes up with every change to this schema."
         },
         "command": {
           "type": "string",
@@ -433,7 +433,7 @@
         "reportVersion": {
           "type": "number",
           "const": 1,
-          "description": "The format of this report. It goes up when a field is added, removed or changes its meaning."
+          "description": "The format of this report. It goes up with every change to this schema."
         },
         "command": {
           "type": "string",

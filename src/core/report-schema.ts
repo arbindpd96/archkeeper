@@ -6,7 +6,7 @@ import { described, STACKS } from './schema-parts.js';
 
 const reportVersion = described(
   z.literal(1),
-  'The format of this report. It goes up when a field is added, removed or changes its meaning.',
+  'The format of this report. It goes up with every change to this schema.',
 );
 
 const op = z.strictObject({
