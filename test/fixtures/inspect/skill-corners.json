@@ -33,6 +33,8 @@
       "You review."
     ],
     ".claude/workflows/nightly.js": ["export const meta = { name: 'nightly' };"],
+    ".claude/launch.json": ["{ not json: programs for the desktop app"],
+    ".claude/later.json": ["{ not json: something a newer version knows"],
     "tools/helper/.claude-plugin/plugin.json": ["{ \"name\": \"helper\" }"],
     ".cursor/mcp.json": ["{ not json: servers for another agent"],
     ".vscode/mcp.json": ["{ not json: servers for another agent"]
@@ -46,6 +48,8 @@
       { "kind": "allows", "file": ".claude/agents/review/deep.md", "at": "memory: user" },
       { "kind": "note", "file": ".claude/agents/review/deep.md", "at": "initialPrompt" },
       { "kind": "runs", "file": ".claude/workflows/nightly.js" },
+      { "kind": "runs", "file": ".claude/launch.json" },
+      { "kind": "unknown", "file": ".claude/later.json" },
       { "kind": "note", "file": "tools/helper/.claude-plugin" },
       { "kind": "note", "file": ".cursor/mcp.json" },
       { "kind": "note", "file": ".vscode/mcp.json" }

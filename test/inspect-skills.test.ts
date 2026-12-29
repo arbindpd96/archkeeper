@@ -24,6 +24,7 @@ function inspected(project: Recipe): Inspected {
   const view = inspectView(buildProject(project));
   const tally = findingTally();
   addSkillFindings(view, tally);
+  addClaudeFolders(view, tally);
   addOtherAgents(view, tally);
   return { ...tally.listing(), view };
 }
