@@ -33,17 +33,38 @@ Why shares, not fixed points: with fixed points a project with many problems sit
 ## Done
 
 - [x] The proposal above.
+- [x] `src/core/doctor/score.ts`, the score on the last line of the report, `score` in `--json`, `--badge`, `docs/doctor.md`, the changeset and `doctor.tape` (not recorded).
+- [x] With six guards taken out at once on trial (the local, install and unsafe rules, the local part of `partial`, the two escapes of the badge), 14 of the 38 tests in `test/doctor-score.test.ts` failed.
+- [x] On this repository: score 100, 0.25 s. The tarball went from 250.1 to 251.2 kB, of 2 kB allowed.
 
 ## Next step
 
-Build `src/core/doctor/score.ts`, then the report line, `--json`, `--badge` and the tape.
+Read the CI of the draft PR, then an independent review. After #147 is on `main`: point the PR at `main`, merge `main`, make the shared-file edits below in one last commit, run the full check and have `doctor.gif` rendered.
+
+## Shared-file edits
+
+For the merge slot's last commit:
+
+- `docs/architecture.md`: a row for `src/core/doctor/score.ts`: `memoryScore(findings)`, `nextFix(findings)` and `scoreBadge(score, brand)`, the score of the memory files and its badge. The row of `doctor-report.ts`: `scoreText(findings)`, the score in words. The row of `doctor.ts`: `--badge`.
+- `docs/decisions.md`: the score is about the memory files alone; problems take shares of what is left; notes, local findings and `INS` never count.
+- `README.md`, for the doctor section: "doctor gives your memory files a score from 0 to 100 and says what to fix first. `npx archkeeper doctor --badge` prints it for your README."
+- `docs/ROADMAP.md`, for the manager: tick "doctor health score", and the first half of the `--badge` item.
+- The report format: `doctor` gains `score`. `reportVersion` stays 1 in this draft; the first v0.2 PR to merge raises it for all.
 
 ## Gotchas / don't try again
 
-- None yet.
+- The score stands on the line of the counts, since `doctor.tape`'s frame has no row left for one more line.
+- Shares are multiplied from the smallest up, since a product of fractions can differ in its last digit with the order.
+- The score counts every finding, not the list cut at 100 for each check, or the 101st problem would be free.
+- An installed project gets fewer checks than an audit (#139 and #147 left installs unchanged), so the same files can score higher once the kit is installed.
+- A project whose settings have `claudeMdExcludes` gets warnings where others get errors, as before, so its score is milder.
+- Below about 10 points one fix may not move the rounded number. The report then names what to fix without a new score.
+- `docs/doctor.md` still says that a project must be set up first, which #139 changed. It is left for that PR.
 
 ## Open questions
 
 For the owner, each built as recommended:
 
-- The weights above, and the badge text (launch plan, owner item 11).
+- The weights above (launch plan, owner item 11). Recommended: a fifth and a twentieth.
+- The badge text (owner item 11), such as `archkeeper doctor | memory files 80/100`: bright green from 90, yellow from 60, red below, with "(partial)" where a part was not checked. Recommended: as built. It has no link, since the kit has no page about the score yet.
+- Installed projects should get the checks of #139 and #147 before the score ships, so that installing the kit never raises a score by checking less. Recommended: yes.
