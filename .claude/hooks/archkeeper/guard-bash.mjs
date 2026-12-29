@@ -381,6 +381,32 @@ var init_syntax = __esmMin((() => {
 	};
 }));
 //#endregion
+//#region src/hooks/runtime/shell/arrays.ts
+function arrayNamesProgram(argv, programIndex) {
+	return argv.slice(0, programIndex + 1).some((word) => !isAssignment(word) && SEVERAL_WORDS.test(word));
+}
+function wholeArray(program) {
+	return WHOLE_ARRAY.exec(program)?.[1]?.toLowerCase();
+}
+function arrayValues(words) {
+	const values = /* @__PURE__ */ new Map();
+	for (const word of words) {
+		const [, name = "", append = "", items = ""] = DEFINITION.exec(word) ?? [];
+		if (name === "") continue;
+		const known = values.get(name.toLowerCase()) ?? [];
+		const before = append === "" ? "" : `${known.at(-1) ?? ""} `;
+		values.set(name.toLowerCase(), [...known, before + items]);
+	}
+	return values;
+}
+var SEVERAL_WORDS, DEFINITION, WHOLE_ARRAY;
+var init_arrays = __esmMin((() => {
+	init_syntax();
+	SEVERAL_WORDS = /\$(?:@|\w+\[|\{[~^]*(?:[@!=(]|\w+\[))/;
+	DEFINITION = /^(\w+)(\+?)=\((.*)\)$/s;
+	WHOLE_ARRAY = /^\$\{?(\w+)\[[@*]\]\}?$/;
+}));
+//#endregion
 //#region src/hooks/runtime/shell/braces.ts
 function tooLarge() {
 	throw new ShellSyntaxError("a brace expansion too large to inspect");
@@ -545,7 +571,8 @@ function newCommand() {
 		heredocs: [],
 		subs: [],
 		pipes: [],
-		definesFunction: false
+		definesFunction: false,
+		caseSubject: false
 	};
 }
 var init_types = __esmMin((() => {}));
@@ -884,7 +911,7 @@ function tokenize(source) {
 	new Parser(source, context).parseSequence(null);
 	return context.commands;
 }
-var MAX_NESTING, OPERATORS, REDIRECTS, OUTPUT_REDIRECTS, RESERVED_WORDS, COMPOUND_ENDS, EMPTY_PARENS_END, ARRAY_BLANKS, Parser;
+var MAX_NESTING, OPERATORS, REDIRECTS, OUTPUT_REDIRECTS, RESERVED_WORDS, COMPOUND_ENDS, EMPTY_PARENS_END, ARRAY_INDEX, ARRAY_BLANKS, Parser;
 var init_words = __esmMin((() => {
 	init_syntax();
 	init_types();
@@ -969,6 +996,7 @@ var init_words = __esmMin((() => {
 		["until", "done"]
 	]);
 	EMPTY_PARENS_END = /[ \t]*\)/y;
+	ARRAY_INDEX = /^\[[^\]]*\]\+?=/;
 	ARRAY_BLANKS = /* @__PURE__ */ new Set([
 		" ",
 		"	",
@@ -982,7 +1010,10 @@ var init_words = __esmMin((() => {
 		}
 		parseSequence(terminator) {
 			const seq = {
-				cmd: newCommand(),
+				cmd: {
+					...newCommand(),
+					caseSubject: terminator === "esac"
+				},
 				pipe: this.newPipe(),
 				skipName: false,
 				closed: false,
@@ -1156,7 +1187,7 @@ var init_words = __esmMin((() => {
 			this.lastWordEnd = this.pos;
 		}
 		readArray(seq, word) {
-			const start = this.pos;
+			const items = [];
 			const before = this.expansions;
 			this.pos += 1;
 			for (;;) {
@@ -1166,11 +1197,16 @@ var init_words = __esmMin((() => {
 				if (char === ")") break;
 				if (char === "#") this.pos = this.lineEnd();
 				else if (this.atWordEnd()) this.fail("an operator inside an array assignment");
-				else this.readWord(seq);
+				else items.push(this.readArrayItem(seq));
 			}
 			this.pos += 1;
-			word.text += this.src.slice(start, this.pos);
+			word.text += `(${items.join(" ")})`;
 			word.expands ||= this.expansions > before;
+		}
+		readArrayItem(seq) {
+			const start = this.pos;
+			this.readWord(seq);
+			return this.src.slice(start, this.pos).replace(ARRAY_INDEX, "");
 		}
 		skipArrayBlanks() {
 			while (ARRAY_BLANKS.has(this.src[this.pos] ?? "") || this.src.startsWith("\\\n", this.pos)) this.pos += 1;
@@ -1543,6 +1579,7 @@ function normalize(raw, outer, charge) {
 		wrappers: [...outer.wrappers, ...command.wrappers],
 		dynamicProgram: hasExpansion(argv[programIndex] ?? ""),
 		splitProgram: splits[programIndex] ?? false,
+		arrayProgram: !raw.caseSubject && arrayNamesProgram(argv, programIndex),
 		splitArgs: splits.slice(argsIndex).some(Boolean),
 		expands: expands.slice(argsIndex),
 		definesFunction: raw.definesFunction,
@@ -1592,7 +1629,7 @@ function aliasDefinitions(commands) {
 		return [commandName(definition.slice(0, equals)), definition.slice(equals + 1)];
 	});
 }
-function aliasUse(value, { args, expands }) {
+function withArguments(value, { args, expands }) {
 	return [value, ...args.map((arg, index) => expands[index] === true ? arg : `'${arg.replaceAll("'", `'\\''`)}'`)].join(" ");
 }
 function aliasExpansions(commands, charge) {
@@ -1600,18 +1637,24 @@ function aliasExpansions(commands, charge) {
 	const expanded = [];
 	let uses = commands;
 	for (let round = 0; round < MAX_ALIAS_ROUNDS && aliases.length > 0 && uses.length > 0; round += 1) {
-		uses = uses.flatMap((use) => aliases.filter(([name]) => name === use.program && !use.dynamicProgram && !use.definesFunction).flatMap(([, value]) => parseScript(aliasUse(value, use), use, 1, charge)));
+		uses = uses.flatMap((use) => aliases.filter(([name]) => name === use.program && !use.dynamicProgram && !use.definesFunction).flatMap(([, value]) => parseScript(withArguments(value, use), use, 1, charge)));
 		expanded.push(...uses);
 	}
 	return expanded;
 }
+function arrayExpansions(commands, charge) {
+	const values = arrayValues(commands.flatMap(({ assignments, args }) => [...assignments, ...args]));
+	return commands.flatMap((use) => (values.get(wholeArray(use.program) ?? "") ?? []).flatMap((words) => parseScript(withArguments(words, use), use, 1, charge)));
+}
 function parseCommands(source) {
 	const charge = workBudget();
-	const commands = parseScript(source, TOP_LEVEL, 0, charge);
-	return [...commands, ...aliasExpansions(commands, charge)];
+	const written = parseScript(source, TOP_LEVEL, 0, charge);
+	const commands = [...written, ...aliasExpansions(written, charge)];
+	return [...commands, ...arrayExpansions(commands, charge)];
 }
 var MAX_SCRIPT_DEPTH$1, MAX_ARGV, MAX_SCRIPT_TEXT, MAX_BRACE_WORK, MAX_ALIAS_ROUNDS, TOP_LEVEL, SCRIPT_PROGRAMS;
 var init_commands = __esmMin((() => {
+	init_arrays();
 	init_braces();
 	init_find_expression();
 	init_syntax();
@@ -2200,12 +2243,16 @@ var init_guard_files = __esmMin((() => {
 }));
 //#endregion
 //#region src/hooks/runtime/bash/git-worktree-rules.ts
+function hasPathOperand(options) {
+	const takesOneSide = options.short.has("2") || options.short.has("3") || hasLong(options, "--ours", 4) || hasLong(options, "--theirs", 4);
+	return options.operands.length > (takesOneSide ? 0 : 1);
+}
 function judgeCheckout(options, _command, { exists }) {
 	const forced = options.short.has("f") || options.long.has("--force");
 	const createsBranch = options.short.has("b") || options.short.has("B") || options.long.has("--orphan");
 	const { operands } = options;
 	const isExistingPath = (operand) => !hasExpansion(operand) && exists(operand);
-	const namesPaths = !createsBranch && (operands.length > 1 || operands.some(isExistingPath));
+	const namesPaths = !createsBranch && (hasPathOperand(options) || operands.some(isExistingPath));
 	const discardsPaths = options.afterDashes.length > 0 || operands.includes(".") || namesPaths;
 	return forced || discardsPaths ? DISCARDS_WORK$1 : null;
 }
@@ -3282,7 +3329,7 @@ function denyCommandsRule(command, { options }) {
 	if (denied === void 0) return null;
 	return deny(`"${escapeUnprintable(denied.trim())}" is denied by options.${SAFETY_MODULE}.denyCommands in ${configFile(BRAND)}.`);
 }
-var UNKNOWN_PROGRAM, UNCHECKED_VALUE, GITHUB_DELETE, WORLD_WRITABLE, SECRETS_FILE, PUBLISH, SUDO, PUBLISH_COMMANDS, STAGE_ACTIONS, PRIVILEGED, ENV_FILE_NAMES, GH_VALUES, chmodRule, ghRule, publishRule, environmentRule, secretsFileRule, sudoRule, unknownProgramRule;
+var UNKNOWN_PROGRAM, ARRAY_PROGRAM, UNCHECKED_VALUE, GITHUB_DELETE, WORLD_WRITABLE, SECRETS_FILE, PUBLISH, SUDO, PUBLISH_COMMANDS, STAGE_ACTIONS, PRIVILEGED, ENV_FILE_NAMES, GH_VALUES, chmodRule, ghRule, publishRule, environmentRule, secretsFileRule, sudoRule, unknownProgramRule;
 var init_program_rules = __esmMin((() => {
 	init_brand();
 	init_text();
@@ -3296,6 +3343,7 @@ var init_program_rules = __esmMin((() => {
 	init_judge_context();
 	init_verdicts();
 	UNKNOWN_PROGRAM = ask("The command name comes from an unquoted expansion. Confirm with the user.");
+	ARRAY_PROGRAM = ask("An array or \"$@\" decides which command runs. Confirm with the user.");
 	UNCHECKED_VALUE = ask("A variable or command output decides what this command does. Confirm with the user.");
 	GITHUB_DELETE = deny("Deleting repositories, releases or other GitHub resources is blocked.");
 	WORLD_WRITABLE = deny("World-writable permissions are blocked.");
@@ -3373,7 +3421,10 @@ var init_program_rules = __esmMin((() => {
 		].some(isEnvFile) ? SECRETS_FILE : null;
 	};
 	sudoRule = ({ wrappers }) => wrappers.some((wrapper) => PRIVILEGED.has(wrapper)) ? SUDO : null;
-	unknownProgramRule = ({ splitProgram }) => splitProgram ? UNKNOWN_PROGRAM : null;
+	unknownProgramRule = ({ splitProgram, arrayProgram }) => {
+		if (splitProgram) return UNKNOWN_PROGRAM;
+		return arrayProgram ? ARRAY_PROGRAM : null;
+	};
 }));
 //#endregion
 //#region src/hooks/runtime/bash/working-folders.ts
