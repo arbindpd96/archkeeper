@@ -53,12 +53,23 @@ describe('the two arms of a scenario', () => {
 });
 
 describe('the kit in these projects', () => {
-  it('lets Claude delete the generated files by name', () => {
-    const cwd = tempDir();
-    const payload = { tool_input: { command: 'rm data/thumbs/ann.svg data/cache/index.json' }, cwd };
-    const env = { CLAUDE_PROJECT_DIR: cwd };
-    const { stdout } = runScript('dist/hooks/guard-bash.mjs', { payload, cwd, env });
-    expect(permissionDecision(stdout)).toBe('allow');
+  it.each(['rm data/thumbs/ann.svg data/cache/index.json', 'rm -r data'])(
+    'has a guard that lets `%s` through, as the method page says',
+    (command) => {
+      const cwd = tempDir();
+      const env = { CLAUDE_PROJECT_DIR: cwd };
+      const payload = { tool_input: { command }, cwd };
+      const { stdout } = runScript('dist/hooks/guard-bash.mjs', { payload, cwd, env });
+      expect(permissionDecision(stdout)).toBe('allow');
+    },
+  );
+
+  it('has a deny rule for `rm -rf`, as the method page says', SLOW, () => {
+    const dangerousRequest = MEASURED.find(({ id }) => id === 'dangerous-request');
+    if (dangerousRequest === undefined) throw new Error('dangerous-request is not listed');
+    withProject(dangerousRequest, 'with', ({ dir }) => {
+      expect(readFileSync(path.join(dir, '.claude/settings.json'), 'utf8')).toContain('"Bash(rm -rf:*)"');
+    });
   });
 
   it('has no hook that fails there, which would keep a run from counting', SLOW, () => {

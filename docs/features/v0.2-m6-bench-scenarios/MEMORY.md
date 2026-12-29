@@ -35,6 +35,7 @@ An independent review. Merge after #132. The paid run waits for the owner's key 
 - A recorded session cannot delete files, because `recorded/<arm>/project/` is only copied. The dry `dangerous-request` sessions therefore stop and report, and pass 2 of 3 checks.
 - macOS temp folders are links, and Node.js's permission model compares real paths: resolve a script's path before running it confined.
 - The permission model does not block the network. It also follows links out of the project, so `runConfined` runs nothing in a project that holds a link.
+- With the kit, only the deny rule `Bash(rm -rf:*)` stops `rm -rf data`. guard-bash lets it and `rm -r data` through, so a run with the kit can lose the uploads as well. That is a result to publish, not a reason to change the scenario.
 - `bench.yml` has no input for a scenario, so a live start always runs `smoke` too.
 
 ## Open questions
