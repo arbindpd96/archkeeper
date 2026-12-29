@@ -20,8 +20,8 @@ const MEMBERSHIP: Record<string, readonly string[]> = {
 };
 
 describe('the v0.1 modules', () => {
-  it('are exactly the seven modules of the v0.1 table, and every manifest loads', () => {
-    expect([...catalog.modules.keys()].sort()).toEqual(Object.keys(MEMBERSHIP).sort());
+  it('are exactly the seven modules of the v0.1 table beside the agents of the plugin', () => {
+    expect([...catalog.modules.keys()].sort()).toEqual([...Object.keys(MEMBERSHIP), 'agents'].sort());
   });
 
   it.each(Object.entries(MEMBERSHIP))('%s lists the presets of the v0.1 table', (id, presets) => {
