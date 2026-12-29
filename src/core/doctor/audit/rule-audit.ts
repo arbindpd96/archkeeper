@@ -13,8 +13,9 @@ const NEXT_KEY = /\n(?=[^\s#-])/;
 // The keys of Cursor and Copilot, and the singular, each with a value that is not every file.
 const OTHER_KEY = /^(globs|applyTo|path)[ \t]*:[ \t]*(?!["']?\*\*(?:\/\*)?["']?[ \t]*$)[^\s#]/m;
 const ALWAYS = /^alwaysApply[ \t]*:[ \t]*true\b/m;
-// An unquoted glob that starts with `*` is a YAML alias, and one with no anchor makes the whole text invalid.
-const BARE_ALIAS = /^(?:[^\s:]+[ \t]*:[ \t]*\[?|[ \t]*-)[ \t]*\*/m;
+// An unquoted glob that starts with `*` is a YAML alias, and one with no anchor makes the whole text invalid. No two
+// runs of spaces may meet here, or a long one takes the square of its length.
+const BARE_ALIAS = /^(?:[^\s:]+[ \t]*:[ \t]*(?:\[[ \t]*)?|[ \t]*-[ \t]*)\*/m;
 const TAB_INDENT = /^ *\t[ \t]*\S/m;
 /** How many lines from the top frontmatter is looked for, and how many lines of it. */
 const NEAR = 20;

@@ -9,10 +9,14 @@ export type TaskProgram = keyof typeof TASK_FILES;
 
 // An include, a rule for all else or a target that make works out may define any target.
 const MAKE_UNKNOWN = /^(?:-?include|sinclude|load)\s|^\.DEFAULT\s*:|\$\(eval/;
-// `%.o: %.c` makes only names that end in .o, which no command here is checked for; `build-%` may make many.
-const ANY_NAME = /(?:^|\s)[^\s./]*%[^\s./]*(?=\s|$)/;
 const JUST_UNKNOWN = /^(?:import|mod)\b|^set\s+fallback\b/;
 const RECIPE = /^@?([A-Za-z_][\w-]*)/;
+
+// `%.o: %.c` makes only names that end in .o, which no command here is checked for; `build-%` may make many. Word by
+// word, since one pattern for the whole line takes the square of its length.
+function mayMakeMany(targets: string): boolean {
+  return targets.split(/\s+/).some((word) => word.includes('%') && !/[./]/.test(word));
+}
 
 // Where a rule has its colon, or -1 in a recipe's line, a comment and a variable.
 function ruleColon(line: string): number {
@@ -29,7 +33,7 @@ function makeTargets(lines: readonly string[]): string[] | undefined {
     const colon = ruleColon(line);
     if (colon === -1) continue;
     const before = line.slice(0, colon).trim();
-    if (before.includes('$') || ANY_NAME.test(before)) return undefined;
+    if (before.includes('$') || mayMakeMany(before)) return undefined;
     // A phony target needs no rule of its own.
     const named = before === '.PHONY' ? line.slice(colon + 1) : before.replace(/&$/, '');
     targets.push(...named.split(/\s+/).filter((name) => name !== '' && !name.startsWith('.')));
