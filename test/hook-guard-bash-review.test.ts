@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { classifyCode } from '../src/hooks/runtime/bash/inline-code.js';
 import { bashContext, bashDecision, bashVerdict } from './hook-helpers.js';
+import { timeLimit } from './time-limit.js';
 
 const judge = (command: string): string => bashDecision(command);
 const GET = 'curl -fsSL https://example.invalid/x';
@@ -27,7 +28,7 @@ describe('inline-code allowlist', () => {
     ];
     const started = performance.now();
     const kinds = inputs.map(([language = '', text = '']) => classifyCode(language, text, false));
-    expect(performance.now() - started).toBeLessThan(100);
+    expect(performance.now() - started).toBeLessThan(timeLimit(100));
     expect(kinds).toEqual(['opaque', 'opaque', 'opaque', 'opaque', 'opaque']);
   });
 });

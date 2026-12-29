@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { type LocatedImport, locatedImports, memoryImports } from '../src/core/memory-imports.js';
+import { timeLimit } from './time-limit.js';
 
 function importsIn(text: string): readonly LocatedImport[] {
   const located = locatedImports(text);
@@ -273,6 +274,6 @@ describe('locatedImports', () => {
   ])('places the imports of %s within a second', (_name, text) => {
     const started = performance.now();
     expect(importsIn(text)).not.toEqual([]);
-    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(performance.now() - started).toBeLessThan(timeLimit(1_000));
   });
 });

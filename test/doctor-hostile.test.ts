@@ -9,6 +9,7 @@ import { memoryFindings } from '../src/core/doctor/memory-checks.js';
 import type { RealPath } from '../src/core/doctor/view.js';
 import { findingsAt, findingsIn, line, seen } from './doctor-projects.js';
 import { canSymlink, realTemp } from './helpers.js';
+import { timeLimit } from './time-limit.js';
 
 const LONG = 400_000;
 
@@ -79,7 +80,7 @@ describe('memory files made to break doctor (#42)', () => {
     const real = (file: string): RealPath => (file.includes('gone-') ? { kind: 'missing' } : view.real(file));
     const start = performance.now();
     memoryFindings({ ...view, real, list, walk: () => walked, above: () => [] });
-    expect(performance.now() - start).toBeLessThan(3_000);
+    expect(performance.now() - start).toBeLessThan(timeLimit(3_000));
   });
 
   it('calls a file with an encoded lone surrogate not UTF-8, and prints one in a name escaped or whole', () => {

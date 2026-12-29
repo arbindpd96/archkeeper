@@ -13,6 +13,7 @@ import {
   richManifest,
   richSources,
 } from './kit-fixtures.js';
+import { timeLimit } from './time-limit.js';
 
 type Change = (manifest: ManifestData) => void;
 
@@ -92,13 +93,13 @@ describe('MCP stdio values that hide a credential', () => {
   it('checks a header-shaped argument padded with spaces in linear time', () => {
     const started = performance.now();
     loadRich((m) => (stdio(m).args = [`a:${' '.repeat(100_000)}x\n`]));
-    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(performance.now() - started).toBeLessThan(timeLimit(1_000));
   });
 
   it('checks a value with thousands of unclosed ${ in linear time', () => {
     const started = performance.now();
     loadRich((m) => (entry(m, 'mcpServers', 0).url = `https://x.example/${'${'.repeat(40_000)}`));
-    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(performance.now() - started).toBeLessThan(timeLimit(1_000));
   });
 });
 

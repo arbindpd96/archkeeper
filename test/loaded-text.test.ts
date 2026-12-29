@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadedText } from '../src/core/loaded-text.js';
+import { timeLimit } from './time-limit.js';
 
 describe('loadedText', () => {
   it.each([
@@ -35,6 +36,6 @@ describe('loadedText', () => {
   ])('reads %s within a second', (_name, text) => {
     const started = performance.now();
     expect(loadedText(text)).toBe(text);
-    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(performance.now() - started).toBeLessThan(timeLimit(1_000));
   });
 });
