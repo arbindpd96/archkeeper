@@ -13,14 +13,14 @@ import {
   typedAndSlept,
 } from './tape-player.js';
 
-const LIST = new RegExp(`^${BRAND.binName} modules \\| grep -v '\\[a-z\\]-rules'$`, 'u');
+const LIST = new RegExp(`^${BRAND.binName} modules \\| grep -vE '\\[a-z\\]-rules\\|agents {2}'$`, 'u');
 
-const listWithoutPacks: Player = async (dir, [command], setup) => {
+const shortList: Player = async (dir, [command], setup) => {
   const { stdout, code } = await runModules(dir, [], setup);
   const lines = stdout.trimEnd().split('\n');
   return ranOf(
     command,
-    lines.filter((line) => !/[a-z]-rules/u.test(line)),
+    lines.filter((line) => !/[a-z]-rules|agents {2}/u.test(line)),
     { code },
   );
 };
@@ -29,7 +29,7 @@ let playing: Promise<Played> | undefined;
 
 // The tape plays once, in whichever test asks first; each check reads what that run printed.
 function played(): Promise<Played> {
-  playing ??= playTape('modules', [[LIST, listWithoutPacks]]);
+  playing ??= playTape('modules', [[LIST, shortList]]);
   return playing;
 }
 
