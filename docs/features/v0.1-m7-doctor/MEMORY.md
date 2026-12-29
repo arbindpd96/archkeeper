@@ -149,7 +149,7 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 
 ## Next step
 
-The manager's check of the S9 fixes on PR #127, which holds S1 to S9. Then a short README Doctor section, once PR #130 (the README rewrite) is on `main`. The maintainer pulls and commits `doctor.gif` from a `demo-gifs` run, and `doctor` changes from `internal: true` to a `demo` with it. Watch the tarball: it is 297.0 kB, the README section adds an estimated 0.5 to 1 kB, and CI measures about 1.4 kB more than this machine, so it must stay at 297 kB or less here.
+Merge PR #127, which holds S1 to S9, once CI is green; the recheck of the S9 fixes passed. The README text for doctor is a follow-up PR of its own, once PR #130 (the README rewrite) is on `main`. The maintainer pulls and commits `doctor.gif` from a `demo-gifs` run, and `doctor` changes from `internal: true` to a `demo` with it. Watch the tarball: it is 297.0 kB, the README section adds an estimated 0.5 to 1 kB, and CI measures about 1.4 kB more than this machine, so it must stay at 297 kB or less here.
 
 For later changes to the checks, from the reviews:
 
@@ -157,6 +157,8 @@ For later changes to the checks, from the reviews:
 - `ignored` starts git at each call (20 calls took 249 ms, one call with 20 paths 12 ms), so gather the paths and ask once.
 - `read` serves any file of the project. A rule must not read a `.env`-style or secret-like name (`src/core/targets.ts`, `src/core/imports.ts`), and no finding may quote a file's contents.
 - For S8, which the S4 check could not cover: a run on Windows, and hostile files on a real disk with git (odd encodings, thousands of rules).
+- From the S9 recheck, minor: where a guard's script was changed without the lock and its registration is gone too, the first command INS-10 names exits 1. Its error says to delete the file first, which works, and the warning stays until then. `gapWords` (`src/cli/update-warnings.ts`) could say to delete a changed script first.
+- From the S9 recheck, minor: with the lock's hash moved along, any sentence after "No build, test or lint commands" in AGENTS.md is only a note, as a changed table row is. Matching that one line exactly in `FROM_PROJECT` (`src/core/doctor/update-check.ts`) would close it.
 
 ## Gotchas / don't try again
 
