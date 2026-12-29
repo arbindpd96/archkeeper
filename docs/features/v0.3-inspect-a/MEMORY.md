@@ -27,6 +27,9 @@ Slice A of `inspect` (INS-2, ADR-0020 R1, R3, R4 and part of R5 and R6): a view 
 - 2026-12-29: Entries below configuration folders have a count of their own, of the same size as the walk's. Why: with one count, a folder that uses up the walk would also hide its skills at the root.
 - 2026-12-29 (review of #172): Whether a linked folder lies in `.git/` is asked by identity (device and file number), not by name. Why: some file systems take several spellings for one folder, and a real path may keep the link's own.
 - 2026-12-29 (review of #172): A link target that is not UTF-8 is "not checked", and on Windows also one with `..` after a name. Why: both can name another place than the text says. The Windows rule is a precaution: how Windows reads such a target was not tried. A test on Windows that shows it reads the names one by one may lift it.
+- 2026-12-29 (decided by the manager): 63 links in a row are followed, as Windows does, and a link that needs more, a loop included, is "not checked" under any name. Why: the systems have different limits, so one of them may follow what another refuses.
+- 2026-12-29 (recheck of #172): The `.git` check remembers its answer for each folder and never forgets one. Why: asking about every folder above each link again took 9.2 s of processor time for 45,000 links 62 folders down, and now takes 1.8 s; the plan allows 3 s. The caps on entries and link names bound what it keeps.
+- 2026-12-29 (recheck of #172): A listed name that holds U+FFFD is "not checked" and not entered. Why: Node.js puts that character in for bytes that are not UTF-8, so two entries can have the same name as text, and only one of them would be found.
 
 ## Done
 
@@ -35,10 +38,11 @@ Slice A of `inspect` (INS-2, ADR-0020 R1, R3, R4 and part of R5 and R6): a view 
 - [x] `programsStarted` and `refusingNetwork` moved to `test/offline-spies.ts`.
 - [x] Each of 25 guards switched off once: a test fails each time.
 - [x] The four points of the security review, with `test/inspect-links.test.ts` and the recipe `folded-git`.
+- [x] The two points of the recheck: the time of the `.git` check, and names that stand for two entries.
 
 ## Next step
 
-The recheck of the PR. Then slice E calls `inspectView` with the checks of slices C and D.
+Slice E calls `inspectView` with the checks of slices C and D.
 
 ## Shared-file edits
 

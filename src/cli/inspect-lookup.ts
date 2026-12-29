@@ -27,8 +27,8 @@ interface Links {
   readonly onWindows: boolean;
 }
 
-// As many links as Linux follows on one path; a loop ends here too.
-const MAX_LINKS = 40;
+// As many links as Windows follows on one path, the most of any system; a loop ends here too.
+const MAX_LINKS = 63;
 // Callers ask for several names in one folder before the next, so older folders need not be kept.
 const KEPT_FOLDERS = 1000;
 const SEPARATOR = path.sep === '/' ? '/' : /[\\/]/;
@@ -77,9 +77,10 @@ function follow(root: string, from: string, asked: string, budget: Links): Place
     const next = path.join(at.real, name);
     const entry = at.kind === 'folder' ? entryAt(root, next) : 'missing';
     if (entry === 'outside') return entry;
-    if (entry === 'missing' || links > MAX_LINKS) return links > 0 ? 'dangling' : 'missing';
+    if (entry === 'missing') return links > 0 ? 'dangling' : 'missing';
     if (entry === 'link') {
       links += 1;
+      if (links > MAX_LINKS) return 'unreadable';
       const target = targetOf(next);
       const refused = refusal(target.names, budget);
       if (refused !== undefined) return refused;
