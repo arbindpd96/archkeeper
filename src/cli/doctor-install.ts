@@ -172,7 +172,7 @@ function optOutFindings(planned: UpdatePlanned, run: UpdateRun, why: string): Fo
   return [{ id: 'INS-10', severity: 'info', file: configPath(run.brand), line: null, problem, why, fix }];
 }
 
-// INS-15: the record is in the home folder, so it is read only when a kit skill is there to be twice.
+// INS-16: the record is in the home folder, so it is read only when a kit skill is there to be twice.
 function duplicateFindings(
   planned: UpdatePlanned,
   install: Install,
@@ -292,8 +292,9 @@ function localFindings({ context }: Session, rootReal: string): Found[] {
 /**
  * Checks the kit's install in a project (#42): INS-01 and INS-02 for the programs on this machine, INS-03 to INS-10
  * for the lock, the kit's files and its guards against what the running kit would write, INS-11 to INS-14 for the
- * settings, the MCP servers, CLAUDE.md and the state folder, INS-15 for skills the plugin brings too. It writes nothing and starts only git, `node --version`,
- * `claude --version` and the self-test of each hook that is exactly the running kit's.
+ * settings, the MCP servers, CLAUDE.md and the state folder, and INS-16 for skills the plugin brings too. It writes
+ * nothing and starts only git, `node --version`, `claude --version` and the self-test of each hook that is exactly the
+ * running kit's.
  */
 export function doctorInstall(session: Session, place: InstallPlace): InstallReport {
   const { view, programs, rootReal } = place;
@@ -311,7 +312,7 @@ export function doctorInstall(session: Session, place: InstallPlace): InstallRep
     findings: [
       ...nodeFindings(programs.version('node')),
       ...claudeFindings(programs.version('claude')),
-      ...all.map((one) => ({ ...one, local: one.id === 'INS-15' || ignored.has(one.file) })),
+      ...all.map((one) => ({ ...one, local: one.id === 'INS-16' || ignored.has(one.file) })),
     ],
     lock,
   };

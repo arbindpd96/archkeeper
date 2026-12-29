@@ -12,7 +12,7 @@ export function projectSkills({ lock, state, ownable }: Install): string[] {
 }
 
 /**
- * INS-15: each kit skill that Claude Code has twice, from the project and from the installed plugin (ADR-0016). Where
+ * INS-16: each kit skill that Claude Code has twice, from the project and from the installed plugin (ADR-0016). Where
  * the config takes the skills from the plugin, only a copy the user changed is left in the project.
  */
 export function duplicateSkillFindings(files: readonly string[], source: SkillSource): Found[] {
@@ -23,7 +23,7 @@ export function duplicateSkillFindings(files: readonly string[], source: SkillSo
   return files.map((file) => {
     const skill = projectSkillName(file) ?? file;
     return {
-      id: 'INS-15',
+      id: 'INS-16',
       severity: 'warn',
       file,
       line: null,

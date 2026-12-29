@@ -17,7 +17,7 @@ All of 2026-12-29:
 - None of these removals goes into `removed[]`. Why: they follow the config, not a deletion by the user, so switching back writes the copies again.
 - Project texts name a skill with `{{skills.prefix}}`, and the hooks read the config for it. The skills' own texts name both forms instead. Why: their bytes have to be equal in the project and in the plugin.
 - `docs/architecture.md` in a project is create-only, so a map written before a switch keeps the old names.
-- INS-15 is a warning marked `(local)`. Why: it depends on what this machine has installed.
+- INS-16 is a warning marked `(local)`. Why: it depends on what this machine has installed. The number leaves INS-15 to the overlap check of #175, as docs/ROADMAP.md has it.
 - A record of plugins that cannot be read counts as "not installed", as for Superpowers.
 - `update` names `/<plugin>:resolve` on a conflict when the plugin brings the skills.
 
@@ -39,7 +39,7 @@ The skills' plugin would need a name of its own. These use `pluginName` for the 
 
 ## Done
 
-- [x] 2026-12-29: The skills' own texts, `--skills`, switching both ways, INS-15 and the plugin's commands, with golden trees for both forms.
+- [x] 2026-12-29: The skills' own texts, `--skills`, switching both ways, INS-16 and the plugin's commands, with golden trees for both forms.
 - [x] 2026-12-29: `plugin.tape` as a live tape, not recorded.
 
 ## Next step

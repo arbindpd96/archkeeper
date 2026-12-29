@@ -55,8 +55,8 @@ claude
 
 1. `details` lists the plugin's skills and agents, and no hook or MCP server.
 2. Run `/archkeeper:why vitest`. It answers as `/why vitest` did.
-3. Exit Claude Code. In the same folder, `node <repository>/dist/cli.mjs doctor` gives one INS-15 warning for each kit skill, with `/why` and `/archkeeper:why` in it.
-4. Run `node <repository>/dist/cli.mjs init --yes --skills plugin`. It takes the skill files out, and `doctor` gives no INS-15 any more. In a new session, `/archkeeper:why vitest` still works, `/why` is gone, and the force-push of session 1 is still denied.
+3. Exit Claude Code. In the same folder, `node <repository>/dist/cli.mjs doctor` gives one INS-16 warning for each kit skill, with `/why` and `/archkeeper:why` in it.
+4. Run `node <repository>/dist/cli.mjs init --yes --skills plugin`. It takes the skill files out, and `doctor` gives no INS-16 any more. In a new session, `/archkeeper:why vitest` still works, `/why` is gone, and the force-push of session 1 is still denied.
 5. Take both out again, since the marketplace is added for all your projects:
 
    ```sh
