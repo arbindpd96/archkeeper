@@ -1,0 +1,26 @@
+// Written once by {{brand.displayName}}, and yours to change. Needs ESLint 9.22 or later.
+// It holds no rule about layout, so it never disagrees with a formatter.
+import js from "@eslint/js";
+import { defineConfig, globalIgnores } from "eslint/config";
+import tseslint from "typescript-eslint";
+
+export default defineConfig(
+  globalIgnores([
+    "**/.next/",
+    "**/.venv/",
+    "**/build/",
+    "**/coverage/",
+    "**/dist/",
+    "{{brand.hookDir}}/",
+  ]),
+  js.configs.recommended,
+  { files: ["**/*.{ts,tsx,mts,cts}"], extends: [tseslint.configs.recommended] },
+  {
+    files: ["**/*.{js,jsx,mjs,cjs}"],
+    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+    // It reports console and process too, until the config lists the globals.
+    rules: { "no-undef": "off" },
+  },
+  // A sign that a function decides too much, not an error.
+  { rules: { complexity: ["warn", 15] } },
+);

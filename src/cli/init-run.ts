@@ -8,6 +8,7 @@ import type { StackProfile } from '../core/stack-profile.js';
 import type { Session } from './context.js';
 import type { Asking } from './init-answers.js';
 import type { ExistingConfig, NextConfig } from './init-config.js';
+import type { LintLeft } from './init-lint.js';
 import type { Settled } from './init-tools.js';
 import { readConfined } from './project-files.js';
 
@@ -77,6 +78,11 @@ export interface Planned {
    * project tools, which hooks run outside the sandbox with the user's full access; undefined otherwise.
    */
   readonly sandboxOnIn: string | undefined;
+}
+
+/** What init planned, with the linter configs it leaves out, whose settings it prints as a suggestion. */
+export interface InitPlanned extends Planned {
+  readonly lintLeft: readonly LintLeft[];
 }
 
 /** Whether the resolver keeps a module, so this init installs it. */

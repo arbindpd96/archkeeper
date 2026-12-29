@@ -2,6 +2,7 @@ import { pendingSidecars } from '../core/plan-summary.js';
 import { escapeUnprintable } from '../core/text.js';
 import { RESTART_STEP, sayDiffs, sidecarLines, stepLines } from './init-report.js';
 import type { ApplyResult } from './apply.js';
+import { lintSteps } from './init-lint.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
 import { printUpdateJson } from './update-report.js';
@@ -67,7 +68,11 @@ function updateSteps(run: UpdateRun, planned: UpdatePlanned, sidecars: readonly 
   const loaded = planned.written.some(
     (path) => !path.startsWith(`${run.brand.stateDir}/`) && !shown.has(path),
   );
-  return [...(loaded ? [RESTART_STEP] : []), ...stopCheckSteps(planned, run.brand, true)];
+  return [
+    ...(loaded ? [RESTART_STEP] : []),
+    ...lintSteps(run.rootReal, planned),
+    ...stopCheckSteps(planned, run.brand, true),
+  ];
 }
 
 function sayDone(

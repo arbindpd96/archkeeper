@@ -5,13 +5,19 @@ import { jsonLine } from './output.js';
 import type { ApplyResult } from './apply.js';
 import { composeSteps } from './init-compose.js';
 import { nextStepLines, nextSteps, numberedSteps, sayDiffs, sidecarLines } from './init-report.js';
+import { lintSteps } from './init-lint.js';
 import type { InitRun, Planned } from './init-run.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
 
-// The steps after the usual ones: the stop check's, then each chosen tool's install commands and warning.
+// The steps after the usual ones: a new linter config's, the stop check's, then each chosen tool's install commands
+// and warning.
 function moreSteps(run: InitRun, planned: Planned): string[] {
-  return [...stopCheckSteps(planned, run.brand), ...composeSteps(planned, run.session.catalog.compose)];
+  return [
+    ...lintSteps(run.rootReal, planned),
+    ...stopCheckSteps(planned, run.brand),
+    ...composeSteps(planned, run.session.catalog.compose),
+  ];
 }
 
 // The install commands and warning --with asked for in this run, which a run that changes nothing still prints,

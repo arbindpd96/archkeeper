@@ -31,14 +31,42 @@ function ruleBody(folder: string, name: string, read: ReadKitFile): string {
   return text;
 }
 
+// The linter configs a pack may ship in its lint/ folder, each with the one file it becomes, so a pack names no target.
+// The .txt keeps this repository's own ESLint and Prettier from reading the config as theirs.
+const LINT_FILES = [
+  ['eslint.config.mjs.txt', 'eslint.config.mjs'],
+  ['ruff.toml', 'ruff.toml'],
+] as const;
+
+const LINT_OPTION = {
+  type: 'boolean',
+  default: true,
+  description: 'Create a linter config where the project has none; false creates none.',
+};
+
+interface LintConfig {
+  readonly from: string;
+  readonly to: string;
+  readonly text: string;
+}
+
+function lintConfigs(folder: string, read: ReadKitFile): LintConfig[] {
+  return LINT_FILES.flatMap(([from, to]) => {
+    const text = read(`${folder}/lint/${from}`);
+    return text === undefined ? [] : [{ from, to, text }];
+  });
+}
+
 /**
  * Loads the pack in `folder`, such as `packs/languages/python`, as the module `python-rules`, which owns one
- * path-scoped rule file per rule. A rule's text is literal: a `{{` in it is no template variable.
+ * path-scoped rule file per rule, and creates the linter config in the pack's `lint/` folder unless the module's
+ * `lint` option is false. A rule's text is literal: a `{{` in it is no template variable; a config's is a template.
  */
 export function loadPack(folder: string, read: ReadKitFile): KitModule {
   const file = `${folder}/pack.json`;
   const pack = validate(packSchema, readJson(file, read), file, PACK_SCHEMA);
   const id = `${folder.slice(folder.lastIndexOf('/') + 1)}-rules`;
+  const configs = lintConfigs(folder, read);
   const data = {
     schemaVersion: 1,
     id,
@@ -46,20 +74,31 @@ export function loadPack(folder: string, read: ReadKitFile): KitModule {
     requires: ['base'],
     presets: pack.presets,
     when: { stack: pack.stack },
-    files: pack.rules.map((rule) => ({
-      from: rule.file,
-      to: `{{brand.rulesDir}}/${rule.file}`,
-      strategy: 'owned',
-      target: 'project',
-    })),
+    files: [
+      ...pack.rules.map((rule) => ({
+        from: rule.file,
+        to: `{{brand.rulesDir}}/${rule.file}`,
+        strategy: 'owned',
+        target: 'project',
+      })),
+      ...configs.map(({ from, to }) => ({
+        from,
+        to,
+        strategy: 'create-only',
+        target: 'project',
+        when: { options: { lint: true } },
+      })),
+    ],
+    options: configs.length === 0 ? {} : { lint: LINT_OPTION },
     internal: true,
   };
   const manifest = validate(moduleManifestSchema, data, file, PACK_SCHEMA);
-  const sources = new Map(
-    pack.rules.map((rule) => {
+  const sources = new Map([
+    ...pack.rules.map((rule) => {
       const body = ruleBody(folder, rule.file, read).replaceAll('{{', String.raw`\{{`);
       return [templatePath(id, rule.file), `${frontmatter(rule.paths)}${body}`] as const;
     }),
-  );
+    ...configs.map(({ from, text }) => [templatePath(id, from), text] as const),
+  ]);
   return { manifest, file, sources, pack: true };
 }
