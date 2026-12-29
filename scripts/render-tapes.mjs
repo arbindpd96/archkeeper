@@ -152,7 +152,11 @@ function requireVhs() {
     );
   }
   if (!new RegExp(String.raw`\bv?${VHS_VERSION.replaceAll('.', String.raw`\.`)}\b`).test(printed)) {
-    exitWith(`render-tapes: found ${printed.trim()}, but GIFs must be rendered with VHS ${VHS_VERSION}.`, 1);
+    exitWith(
+      `render-tapes: found ${printed.trim()}, but GIFs must be rendered with VHS ${VHS_VERSION}: ` +
+        `https://github.com/charmbracelet/vhs/releases/tag/v${VHS_VERSION}`,
+      1,
+    );
   }
 }
 
@@ -195,6 +199,22 @@ function renderedTape(settings, tape, gif) {
   return fillPlaceholders([header, `Output ${JSON.stringify(gif)}`, settings, tape.text].join('\n'));
 }
 
+/**
+ * Opens Claude Code in a live tape's copy, in the maintainer's own terminal. It asks in every new repository whether
+ * to trust the folder and holds hooks back until then; the tape cannot answer, since no docs name the key.
+ */
+function askForTrust(project, env) {
+  process.stdout.write(
+    `render-tapes: opening Claude Code in the example folder ${project}\n` +
+      'Choose Yes when it asks whether you trust the folder, then type /exit. The recording starts after that.\n',
+  );
+  try {
+    execFileSync('claude', [], { cwd: project, env, stdio: 'inherit' });
+  } catch {
+    exitWith('render-tapes: Claude Code is not on PATH, or it ended with an error. Nothing was recorded.', 1);
+  }
+}
+
 /** Copies the tape's fixture, renders the tape in it with vhs, and copies the GIF to `out`. */
 function render(tape, { root, work, env, settings, out }) {
   const project = path.join(work, 'projects', tape.feature, tape.fixture);
@@ -202,6 +222,7 @@ function render(tape, { root, work, env, settings, out }) {
   const script = path.join(work, 'tapes', `${tape.feature}.tape`);
   cpSync(path.join(root, 'examples', tape.fixture), project, { recursive: true });
   if (tape.repo) commitFixture(project, tape.fixture);
+  if (tape.live) askForTrust(project, env);
   mkdirSync(path.dirname(gif), { recursive: true });
   mkdirSync(path.dirname(script), { recursive: true });
   writeFileSync(script, renderedTape(settings, tape, gif));
