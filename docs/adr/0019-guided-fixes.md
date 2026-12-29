@@ -38,7 +38,7 @@ What shapes the answer:
 
 - **`fix` makes the diff itself.** It computes each diff from the file as it is on disk at that moment and the draft's new text, prints it and asks. What it then writes is that new text, byte for byte. The person approves bytes that the CLI holds, not a description of them.
 - **The yes comes only from a terminal.** `fix` asks only when stdin and stdout are terminals, as `init` does. No flag, environment variable, config key or file stands for the yes. Without a terminal it prints the diffs, says to run it in a terminal, writes nothing and exits 1.
-  - So an agent cannot approve its own draft, in any permission mode. The skill ends by asking the person to run `npx archkeeper fix` in their own terminal.
+  - So the kit never takes an agent's word for your yes, and through `fix` an agent gains nothing it could not do with its own edit tool. The skill ends by asking the person to run `npx archkeeper fix` in their own terminal.
 - **Only the diff comes from the agent.** Beside each diff, `fix` prints the finding in `doctor`'s own words: its ID, place, problem and why. It prints no explanation the agent wrote.
 - **Nothing is hidden.** Every character a terminal could hide or act on is printed escaped. A draft whose new text adds a control, bidirectional or zero-width character is refused: nobody can approve text they cannot see.
 - **One answer per diff.** The person answers yes, no or quit to each. Nothing is written before the last answer. Then every approved change is written in one apply, all or nothing.
@@ -114,3 +114,12 @@ A fix edits only a memory file inside the project: `CLAUDE.md`, `CLAUDE.local.md
 4. **Undo.** No command restores a backup run today, and its blobs are compressed, so a person cannot simply copy a file back. A file git ignores, such as `CLAUDE.local.md`, has no other undo. Should `fix` get an `--undo` for its newest run? Proposed: yes, restoring only files that are still as that run left them.
 5. **The files a fix may edit.** Proposed: the list above, with `CLAUDE.local.md` and imported docs in it.
 6. **Names.** The command `fix`, its `propose` subcommand and the skill's name are hard to change once shipped. Proposed: `fix`, `fix propose` and `/doctor-fix`.
+
+## Notes
+
+- **2026-12-29, v0.2 M2: what the build settled** ([the CLI](../features/v0.2-fix-apply/MEMORY.md), [the rules for a draft](../features/v0.2-fix-b/MEMORY.md), [the skill](../features/v0.2-doctor-fix/MEMORY.md)). It follows the proposed answers to the six points above, which stay the owner's.
+  - **`fix propose` takes the file's hash, not the agent**, which cannot hash. A draft names the exact lines it changes, and they must occur once in the file, which covers the seconds between reading and proposing.
+  - **The promise is worded as above.** An earlier text said that an agent cannot approve its own draft in any permission mode. `fix` and `fix --undo` also refuse to ask in the shell of a coding agent that marks it as its own. That mark only ever refuses; nothing approves.
+  - **The files are fewer.** Of the imported files only `.md` ones take a fix, and none in `node_modules`: a file such as `requirements.txt` is installed or run.
+  - **More drafts are refused**: one for a likely secret or for hidden characters, which a person takes out by hand, and one that changes a line with a likely secret, since the kit would keep the secret in the stored draft. At most 100 drafts wait.
+  - **`fix --undo` exists.** It shows the diffs, asks once in a terminal and puts back each file that is still as the last run left it.
