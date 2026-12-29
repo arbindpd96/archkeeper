@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+import { appendFileSync } from 'node:fs';
+import { setTimeout as delay } from 'node:timers/promises';
+import { exitWith } from './lib.mjs';
+import { judgeMacosJobs } from './macos-rules.mjs';
+
+const USAGE =
+  'Usage: node scripts/macos-wait.mjs <name of the calling job> <minutes to wait for a machine>\n' +
+  'Reads the jobs of this workflow run with GH_TOKEN (actions: read).';
+const POLL_MS = 30_000;
+const REQUEST_TIMEOUT_MS = 20_000;
+const FAILED_READS_ALLOWED = 5;
+
+const { GH_TOKEN, GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_STEP_SUMMARY } = process.env;
+const [caller, minutes] = [process.argv[2], Number(process.argv[3])];
+if (!caller || !(minutes >= 0) || !GH_TOKEN || !GITHUB_RUN_ID) exitWith(USAGE, 2);
+
+async function listJobs() {
+  const url = `${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?per_page=100`;
+  const response = await fetch(url, {
+    headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${GH_TOKEN}` },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`GitHub answered ${String(response.status)} to ${url}`);
+  return (await response.json()).jobs;
+}
+
+/** Polls until the jobs are decided. One failed read is retried; too many in a row fail the job. */
+async function waitForVerdict() {
+  const deadline = Date.now() + minutes * 60_000;
+  let failedReads = 0;
+  for (;;) {
+    try {
+      const verdict = judgeMacosJobs(await listJobs(), { caller, timeUp: Date.now() >= deadline });
+      failedReads = 0;
+      if (verdict.state !== 'wait') return verdict;
+      process.stdout.write(`${verdict.results.map(({ name, detail }) => `${name}: ${detail}`).join('; ')}\n`);
+    } catch (error) {
+      failedReads += 1;
+      if (failedReads > FAILED_READS_ALLOWED) throw error;
+      process.stdout.write(`Could not read the jobs, trying again: ${String(error)}\n`);
+    }
+    await delay(POLL_MS);
+  }
+}
+
+const { results, state } = await waitForVerdict();
+for (const { name, verdict, detail } of results) process.stdout.write(`${verdict} ${name}: ${detail}\n`);
+const untested = results.filter(({ verdict }) => verdict === 'no-machine').map(({ name }) => name);
+if (untested.length > 0) {
+  const message = `Not tested on macOS, GitHub had no machine: ${untested.join(', ')}. The push to main and the nightly run test it there.`;
+  process.stdout.write(`::warning title=Not tested on macOS::${message}\n`);
+  if (GITHUB_STEP_SUMMARY) appendFileSync(GITHUB_STEP_SUMMARY, `${message}\n`);
+}
+if (state === 'fail') {
+  exitWith('macos-wait: a macOS job ran and did not pass, or is missing from this run. Open it above.', 1);
+}

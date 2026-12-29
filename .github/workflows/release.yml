@@ -83,9 +83,17 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  # A pull request can merge without macOS when GitHub has no machine for it, so a release waits for one here.
+  macos:
+    name: macOS
+    uses: ./.github/workflows/platforms.yml
+    with:
+      targets: '[{ "os": "macos-latest", "node": 24 }]'
+      smoke-os: '["macos-latest"]'
+
   stage:
     name: Stage on npm
-    needs: build
+    needs: [build, macos]
     if: needs.build.outputs.published != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -145,8 +153,8 @@ jobs:
 
   wait-for-publish:
     name: Wait for the approved publish
-    needs: [build, stage]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.stage.result != 'failure' }}
+    needs: [build, macos, stage]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.macos.result == 'success' && needs.stage.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 80
     outputs:

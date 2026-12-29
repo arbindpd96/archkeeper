@@ -1,0 +1,96 @@
+name: Platforms
+
+# The checks that run on several operating systems, shared by ci.yml, release.yml and macos-nightly.yml, so macOS
+# always runs the same steps as Linux and Windows. scripts/macos-rules.mjs names the macOS jobs.
+on:
+  workflow_call:
+    inputs:
+      targets:
+        description: JSON list of {os, node} for the tests and the end-to-end test
+        required: true
+        type: string
+      smoke-os:
+        description: JSON list of runners for the install smoke test
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  HUSKY: 0
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.targets) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+
+  install-smoke:
+    name: Install smoke (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.smoke-os) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - name: Hook latency, reported on every OS (ADR-0015 gates it on ubuntu, in Package checks)
+        run: node scripts/hook-latency.mjs
+      - name: Install the packed tarball under a path with a space and run the bin
+        shell: bash
+        run: |
+          smoke="${RUNNER_TEMP//\\//}/install smoke"
+          mkdir -p "$smoke/project"
+          tarball="$(npm pack --ignore-scripts --json --pack-destination "$smoke" | node -p "JSON.parse(require('node:fs').readFileSync(0, 'utf8'))[0].filename")"
+          bin="$(node -p "Object.keys(require('./package.json').bin)[0]")"
+          version="$(node -p "require('./package.json').version")"
+          cd "$smoke/project"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund "$smoke/$tarball"
+          printed="$(npx --no-install "$bin" --version)"
+          echo "$bin --version printed $printed"
+          test "$printed" = "$version"
+
+  e2e:
+    name: End-to-end (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.targets) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Packed tarball from init to uninstall, with an update to a synthetic next kit (#43)
+        run: npm run e2e

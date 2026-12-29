@@ -51,29 +51,80 @@ jobs:
           REQUIRE_RIPGREP: '1'
         run: npm test
 
-  test:
-    name: Test (${{ matrix.os }}, Node ${{ matrix.node }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-latest, node: 22 }
-          - { os: ubuntu-latest, node: 24 }
-          - { os: ubuntu-latest, node: 26 }
-          - { os: macos-latest, node: 24 }
-          - { os: windows-latest, node: 24 }
+  platforms:
+    name: Platforms
+    uses: ./.github/workflows/platforms.yml
+    with:
+      targets: >-
+        [{ "os": "ubuntu-latest", "node": 22 }, { "os": "ubuntu-latest", "node": 24 },
+        { "os": "ubuntu-latest", "node": 26 }, { "os": "windows-latest", "node": 24 }]
+      smoke-os: '["ubuntu-latest", "windows-latest"]'
+
+  # Decides whether macOS is required, from what the pull request changes: a push, a version change (a release) and
+  # a change to the CI or release workflows require it (ADR-0009's note of 2026-12-29).
+  macos-mode:
+    name: macOS mode
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      # The script is dependency-free, so this job installs nothing.
+      - name: Decide whether this run must pass on macOS
+        id: mode
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/macos-mode.mjs "$BASE_SHA" "$HEAD_SHA"
+
+  macos:
+    name: macOS
+    needs: macos-mode
+    if: needs.macos-mode.outputs.mode == 'required'
+    uses: ./.github/workflows/platforms.yml
+    with:
+      targets: '[{ "os": "macos-latest", "node": 24 }]'
+      smoke-os: '["macos-latest"]'
+
+  # Not in the needs of ci-ok, which would wait hours for a machine: macos-wait judges these jobs instead.
+  macos-when-available:
+    name: macOS when available
+    needs: macos-mode
+    if: needs.macos-mode.outputs.mode == 'when-available'
+    uses: ./.github/workflows/platforms.yml
+    with:
+      targets: '[{ "os": "macos-latest", "node": 24 }]'
+      smoke-os: '["macos-latest"]'
+
+  macos-wait:
+    name: macOS result
+    # platforms is here so that the wait starts, and takes a runner, only once Linux and Windows have passed.
+    needs: [macos-mode, platforms]
+    if: needs.macos-mode.outputs.mode == 'when-available'
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: ${{ matrix.node }}
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm test
+          node-version-file: .nvmrc
+      # The script is dependency-free, so this job installs nothing.
+      - name: Fail if a macOS job failed; excuse one that GitHub gave no machine within 15 minutes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/macos-wait.mjs 'macOS when available' 15
 
   reproducible-build:
     name: Reproducible build
@@ -215,66 +266,6 @@ jobs:
           npm stage publish "$TARBALL" --dry-run --access public --ignore-scripts --json --tag "$DIST_TAG" > "$RUNNER_TEMP/stage.json"
           node scripts/stage-summary.mjs "$RUNNER_TEMP/stage.json" --dist-tag "$DIST_TAG" --dry-run
 
-  install-smoke:
-    name: Install smoke (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm run build
-      - name: Hook latency, reported on every OS (ADR-0015 gates it on ubuntu, in Package checks)
-        run: node scripts/hook-latency.mjs
-      - name: Install the packed tarball under a path with a space and run the bin
-        shell: bash
-        run: |
-          smoke="${RUNNER_TEMP//\\//}/install smoke"
-          mkdir -p "$smoke/project"
-          tarball="$(npm pack --ignore-scripts --json --pack-destination "$smoke" | node -p "JSON.parse(require('node:fs').readFileSync(0, 'utf8'))[0].filename")"
-          bin="$(node -p "Object.keys(require('./package.json').bin)[0]")"
-          version="$(node -p "require('./package.json').version")"
-          cd "$smoke/project"
-          npm init -y > /dev/null
-          npm install --no-audit --no-fund "$smoke/$tarball"
-          printed="$(npx --no-install "$bin" --version)"
-          echo "$bin --version printed $printed"
-          test "$printed" = "$version"
-
-  e2e:
-    name: End-to-end (${{ matrix.os }}, Node ${{ matrix.node }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-latest, node: 22 }
-          - { os: ubuntu-latest, node: 24 }
-          - { os: ubuntu-latest, node: 26 }
-          - { os: macos-latest, node: 24 }
-          - { os: windows-latest, node: 24 }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ matrix.node }}
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - name: Packed tarball from init to uninstall, with an update to a synthetic next kit (#43)
-        run: npm run e2e
-
   commits:
     name: Conventional commits
     if: github.event_name == 'pull_request'
@@ -372,13 +363,14 @@ jobs:
     if: always()
     needs:
       - quality
-      - test
+      - platforms
+      - macos-mode
+      - macos
+      - macos-wait
       - reproducible-build
       - node-gate
       - package
       - release-dry-run
-      - install-smoke
-      - e2e
       - commits
       - commit-authors
       - changeset
@@ -388,15 +380,19 @@ jobs:
     steps:
       # A job that never gets a runner reaches this job as the undocumented result "abandoned", though the API
       # calls it cancelled. So name the results that pass, never the ones that fail.
-      - name: Require every job to succeed; only the pull request jobs may skip, and only on a push
+      # Of macos and macos-wait one always skips; macos may only on a pull request that macos-mode let off.
+      - name: Require every job to succeed; the pull request jobs may skip on a push, and one of the two macOS jobs
         shell: node {0}
         env:
           NEEDS: ${{ toJSON(needs) }}
           EVENT: ${{ github.event_name }}
         run: |
+          const needs = JSON.parse(process.env.NEEDS);
+          const { EVENT } = process.env;
           const pullRequestJobs = ['commits', 'commit-authors', 'changeset', 'dependency-review'];
-          const maySkip = process.env.EVENT === 'push' ? pullRequestJobs : [];
-          const results = Object.entries(JSON.parse(process.env.NEEDS)).map(([job, { result }]) => ({ job, result }));
+          const whenAvailable = EVENT === 'pull_request' && needs['macos-mode']?.outputs?.mode === 'when-available';
+          const maySkip = [...(EVENT === 'push' ? pullRequestJobs : []), whenAvailable ? 'macos' : 'macos-wait'];
+          const results = Object.entries(needs).map(([job, { result }]) => ({ job, result }));
           const passes = ({ job, result }) => result === 'success' || (result === 'skipped' && maySkip.includes(job));
           for (const entry of results) console.log(`${passes(entry) ? 'ok  ' : 'FAIL'} ${entry.job}: ${entry.result}`);
           if (results.length === 0 || !results.every(passes)) {

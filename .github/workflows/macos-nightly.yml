@@ -1,0 +1,40 @@
+name: macOS nightly
+
+# A pull request can merge without macOS when GitHub has no machine for it (ADR-0009's note of 2026-12-29), so this
+# runs the full macOS set on main every night. It is red when a test fails and also when no machine came.
+on:
+  schedule:
+    - cron: '23 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  macos:
+    name: macOS
+    uses: ./.github/workflows/platforms.yml
+    with:
+      targets: '[{ "os": "macos-latest", "node": 24 }]'
+      smoke-os: '["macos-latest"]'
+
+  tested:
+    name: Tested on macOS
+    if: always()
+    needs: macos
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # GitHub shows a run whose jobs never got a machine as cancelled, which is easy to miss; this makes it fail.
+      - name: Fail unless every macOS job ran and passed
+        env:
+          RESULT: ${{ needs.macos.result }}
+        run: |
+          if [ "$RESULT" != success ]; then
+            echo "::error title=main is not tested on macOS::The macOS jobs ended as '$RESULT': one failed, or GitHub had no machine. Open them, and re-run the failed jobs."
+            exit 1
+          fi
