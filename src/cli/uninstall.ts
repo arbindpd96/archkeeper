@@ -145,7 +145,7 @@ export const setupUninstall: CommandSetup = (command, session) => {
   command
     .option('--dry-run', 'Print the plan and a diff of each file it edits and keeps, and write nothing')
     .option('--force', 'Also remove the kit files, blocks and entries you changed, after a yes and a backup')
-    .option('--verbose', 'List every file in the plan, and print every diff with --dry-run')
+    .option('--verbose', 'List every file in the plan instead of a summary by folder')
     .addHelpText('after', EXIT_HELP)
     .action(async (flags: UninstallFlags) => {
       session.finish(await runUninstall(startUninstall(session, flags)));
