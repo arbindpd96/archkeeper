@@ -1,3 +1,4 @@
+import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { escapeUnprintable, isStringList, quoted } from '../core/text.js';
 import { commandMeaning, isAgreed, recordAgreement } from '../hooks/runtime/stop/agreement.js';
@@ -61,10 +62,19 @@ function withScript(agreement: StopAgreement): string {
 
 /**
  * Shows under the plan what the command runs now while the user has not agreed to it as it stands: npm's script for a
- * command this run sets, since the question about it named only the command, and else that the check waits for a yes.
+ * command this run sets, since the question about it named only the command, and else that the check waits for a yes,
+ * or, where this run `asks` for one, what that yes lets run.
  */
-export function agreementWarnings(agreement: StopAgreement | undefined): string[] {
+export function agreementWarnings(
+  agreement: StopAgreement | undefined,
+  { asks, brand }: { readonly asks: boolean; readonly brand: Brand },
+): string[] {
   if (agreement === undefined || agreement.agreed) return [];
+  if (asks && !agreement.chosenNow && agreement.problem === undefined) {
+    return [
+      `with your yes, the stop check runs ${withScript(agreement)} before Claude stops, without asking; remove ${OPTION} from ${configPath(brand)} unless you trust whoever wrote it`,
+    ];
+  }
   if (agreement.chosenNow && agreement.problem === undefined) {
     return agreement.script === undefined
       ? []

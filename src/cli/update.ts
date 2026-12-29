@@ -8,7 +8,7 @@ import { skillWarnings } from './init-skills.js';
 import { droppedLines, type Reporter, reporterFor } from './init-report.js';
 import { projectRoot } from './project-root.js';
 import { conflictStyle } from './update-conflicts.js';
-import { agreementWarnings, agrees, stopAgreement } from './stop-agreement.js';
+import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { applyUpdate, finishCheck, finishNoRestore, finishUpdateDryRun } from './update-finish.js';
 import { planUpdateRun } from './update-project.js';
 import { updatePlanLines } from './update-report.js';
@@ -91,7 +91,7 @@ function kitLines(run: UpdateRun, from: string | null): string[] {
   return from === to ? [] : [`Kit: ${from} to ${to}`];
 }
 
-function showPlan(run: UpdateRun, planned: UpdatePlanned): void {
+function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreement | undefined): void {
   const { say, paint, warn } = run.asking.report;
   for (const line of kitLines(run, planned.from)) say(escapeUnprintable(line));
   say(presetLine(planned.next.config.preset));
@@ -101,8 +101,13 @@ function showPlan(run: UpdateRun, planned: UpdatePlanned): void {
   say();
   say(paint('bold', 'Plan:'));
   for (const line of updatePlanLines(run, planned)) say(line);
-  for (const warning of updateWarnings(run, planned)) warn(warning);
-  for (const warning of skillWarnings(planned, run)) warn(warning);
+  const asks = run.asking.interactive && run.flags.check !== true && run.flags.dryRun !== true;
+  const warnings = [
+    ...updateWarnings(run, planned, agreement),
+    ...skillWarnings(planned, run),
+    ...agreementWarnings(agreement, { asks, brand: run.brand }),
+  ];
+  for (const warning of warnings) warn(warning);
 }
 
 /** Ends a run the user cancelled, with its exit code. */
@@ -116,9 +121,8 @@ export async function runUpdate(run: UpdateRun): Promise<number> {
   const { say, paint } = run.asking.report;
   say(paint('bold', `${run.brand.displayName} ${run.command} in ${escapeUnprintable(run.root)}`));
   const planned = planUpdateRun(run);
-  showPlan(run, planned);
   const agreement = stopAgreement(run, planned);
-  for (const warning of agreementWarnings(agreement)) run.asking.report.warn(warning);
+  showPlan(run, planned, agreement);
   if (run.flags.check === true) return finishCheck(run, planned);
   const { restore } = run.flags;
   if (restore !== undefined && !planned.plan.writes.has(restore)) return finishNoRestore(run, planned);

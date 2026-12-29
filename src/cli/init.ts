@@ -23,7 +23,12 @@ import {
   stackFlag,
 } from './init-answers.js';
 import { type ConfigAnswers, type ExistingConfig, readExistingConfig, withConfig } from './init-config.js';
-import { configCommandWarnings, goOnWithCommands, toolRisks } from './init-config-commands.js';
+import {
+  configCommandWarnings,
+  goOnWithCommands,
+  shownCommandWarnings,
+  toolRisks,
+} from './init-config-commands.js';
 import { plannedWrites } from './apply-changes.js';
 import { applyPlanned, finishDryRun } from './init-finish.js';
 import { guidedRun } from './init-guided.js';
@@ -147,7 +152,18 @@ function planListing(run: InitRun, planned: InitPlanned): string[] {
   return [...short, ...lintHint(verboseHintLines(rows), lintLeft)];
 }
 
-function showPlan(run: InitRun, planned: InitPlanned): void {
+// --stop-check is a yes too, to the command init detects.
+function hookWarnings(run: InitRun, planned: Planned, agreement: StopAgreement | undefined): string[] {
+  const byFlag = run.flags.stopCheck === true && agreement?.detected === true;
+  const asks = (run.asking.interactive || byFlag) && run.flags.dryRun !== true;
+  return [
+    ...ownHooksWarnings(run, planned),
+    ...shownCommandWarnings(planned, run.brand, agreement),
+    ...agreementWarnings(agreement, { asks, brand: run.brand }),
+  ];
+}
+
+function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement | undefined): void {
   const { say, paint } = run.asking.report;
   say(presetLine(planned.next.config.preset));
   say(`Stack: ${planned.stack.join(', ') || 'none'}`);
@@ -165,8 +181,7 @@ function showPlan(run: InitRun, planned: InitPlanned): void {
         'off for everyone who runs init with this config',
     );
   }
-  for (const warning of skillWarnings(planned, run)) run.asking.report.warn(warning);
-  const warnings = [...ownHooksWarnings(run, planned), ...configCommandWarnings(planned, run.brand)];
+  const warnings = [...skillWarnings(planned, run), ...hookWarnings(run, planned, agreement)];
   for (const warning of warnings) run.asking.report.warn(warning);
 }
 
@@ -199,12 +214,6 @@ async function goAhead(run: InitRun, planned: Planned): Promise<boolean> {
   return (await goOnWithoutGit(run.asking, git, run.root)) && confirmApply(run.asking);
 }
 
-function showAgreement(run: InitRun, planned: Planned): StopAgreement | undefined {
-  const agreement = stopAgreement(run, planned);
-  for (const warning of agreementWarnings(agreement)) run.asking.report.warn(warning);
-  return agreement;
-}
-
 async function runInit(started: InitRun): Promise<number> {
   const { asking, session } = started;
   const profile = detect(started);
@@ -221,8 +230,8 @@ async function runInit(started: InitRun): Promise<number> {
   if (preset === undefined) return cancelled(run);
   const planned = await planInit(run, profile, existing, preset);
   if (typeof planned === 'string') return cancelled(run, planned);
-  showPlan(run, planned);
-  const agreement = showAgreement(run, planned);
+  const agreement = stopAgreement(run, planned);
+  showPlan(run, planned, agreement);
   if (run.flags.dryRun === true) return finishDryRun(run, planned);
   const writes = planned.written.length > 0;
   if (writes && !(await goAhead(run, planned))) return cancelled(run, planned.specKit);

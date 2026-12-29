@@ -3,6 +3,7 @@ import { contentHash } from './hash.js';
 import type { FileEntry } from './lock.js';
 import { mergeStep, type PathMerge, USER_CHANGED } from './merge3/merge-step.js';
 import { mergeOwnedText } from './merge3/merge-text.js';
+import { isOwnText } from './merge3/own-text.js';
 import { rejectChange } from './merge3/reject-text.js';
 import { type OpKind, type PathOutcome, type PathState, UNOWNABLE } from './plan-types.js';
 import type { RenderedEntry } from './render-tree.js';
@@ -36,6 +37,8 @@ interface KitFile {
   readonly base: string | null;
   readonly pending: string | undefined;
 }
+
+const OWN = "no line of the kit version is left in it, so it counts as the user's own";
 
 type Change = Omit<PathOutcome, 'ops' | 'removed'>;
 
@@ -113,6 +116,8 @@ function planExisting(file: KitFile, content: string): PathOutcome {
 function bothChanged(file: KitFile, base: string, yours: string): PathOutcome {
   const { job, entry } = file;
   if (file.pending !== undefined || !job.path.endsWith('.md')) return toSidecar(file, USER_CHANGED);
+  const baseText = job.merge?.bases.get(base);
+  if (baseText !== undefined && isOwnText(baseText, yours)) return toSidecar(file, OWN);
   const step = mergeStep(job.merge, base, yours, (baseText) =>
     mergeOwnedText({ base: baseText, yours, kit: entry.content }),
   );

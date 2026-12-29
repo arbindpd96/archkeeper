@@ -27,6 +27,7 @@ When the kit and the user both changed an owned Markdown file or a managed block
 - 2026-12-29: What is left of a half-resolved conflict still waits: any line with one of update's own labels, in a code block too. A bare `=======` does not count. Why: `--check` passed with marker lines still in the file, and `=======` can underline a heading (review of PR #140).
 - 2026-12-29: `update --restore <path>` that puts something back also lists the conflicts that wait elsewhere and exits 2. Broken block markers in another file don't stop it. Why: it exited 0, against its own help text (review of PR #140).
 - 2026-12-29: `update` and `doctor` read only the base copies the lock names. Only the rebuild of a conflicted lock looks at the others, one at a time. Why: 300 planted copies took 310 MB (review of PR #140).
+- 2026-12-30: A Markdown file with no line of the kit's base left in its body is the user's own (`isOwnText`): `update` never merges into it and writes each new kit version beside it, once, and `uninstall --force` keeps it. A line counts from four words on, without its list marker, and never as a heading or in the frontmatter; in doubt the file is the user's. ADR-0014 and the lock stay as they are. Why: once a user settles the sidecar of a skill they had before `init`, the lock names a base and no longer says that the kit never wrote it, so 0.3.0 marked conflicts in it and `--force` deleted it (the upgrade test).
 
 ## Done
 

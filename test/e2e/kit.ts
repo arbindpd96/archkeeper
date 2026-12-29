@@ -246,6 +246,13 @@ function nextVersion(version: string): string {
   return `${major}.${String(Number(minor) + 1)}.0`;
 }
 
+/** Copies the installed package to `folder` as the version after `old`, since a kit refuses a project of a newer one. */
+export function makeKitAfter(old: InstalledKit, kit: InstalledKit, folder: string): void {
+  cpSync(kit.folder, folder, { recursive: true });
+  const manifest = path.join(folder, 'package.json');
+  writeJson(manifest, { ...(readJson(manifest) as PackageJson), version: nextVersion(old.version) });
+}
+
 /**
  * Makes the next kit version in `folder`: a copy of the installed package with `fixtures/kit-next` laid over it,
  * which changes templates and a hook, adds a file, and retires a skill and a hook.
