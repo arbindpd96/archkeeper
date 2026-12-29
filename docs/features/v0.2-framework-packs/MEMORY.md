@@ -56,7 +56,8 @@ Left out for size, and because a linter or a deprecation warning already says it
 - [x] The four packs, detection, tests, golden trees for a Next.js and a Django project, the changeset and `docs/packs.md`.
 - [x] With the filters for optional packages, aliases and compiled requirements disabled, 4 of the 15 hostile twins fail.
 - [x] Always-on context unchanged: 1,122 / 1,844 / 2,094 tokens.
-- [x] Measured on macOS against #141 at a0a9870: tarball 241,087 to 243,585 bytes (+2,498).
+- [x] Measured on macOS against #141 at a0a9870: tarball 241,087 to 243,791 bytes (+2,704), 204 over this package's 2,500, from the wordings the review asked for.
+- [x] The review's points 1 to 14. With the four new guards disabled (requirements names, PDM's header, Python names, one language's packages for the other), 7 of 44 tests fail.
 
 ## Next step
 

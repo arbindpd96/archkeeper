@@ -1,11 +1,10 @@
 import * as z from 'zod/mini';
-import { kebabId, oneLine, STACKS } from './schema-parts.js';
+import { KEBAB_ID, kebabId, oneLine, STACKS } from './schema-parts.js';
 
 const RULE_FILE = /^[a-z][a-z0-9-]*\.md$/;
 const FOLDERS = /^(?:(?:\*\*|[\w.-]+)\/)*$/;
 const FILE_NAMES = /^(?:\*\.)?(?:[\w.-]+|[\w.-]*\{[\w.-]+(?:,[\w.-]+)+\})$/;
 const PACKAGE_NAME = /^(?:@[a-z0-9][\w.-]*\/)?[a-z0-9][a-z0-9._-]*$/;
-const PYTHON_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function namesItsFiles(glob: string): boolean {
   const nameStart = glob.lastIndexOf('/') + 1;
@@ -46,17 +45,9 @@ export const packSchema = z
   })
   .check(
     z.superRefine(({ stack, packages = [] }, context) => {
-      if (stack.some((name) => name !== 'python')) return;
-      const index = packages.findIndex((name) => !PYTHON_NAME.test(name));
-      if (index === -1) return;
-      const params = { problem: 'is not a Python package name as detection compares it' };
+      const input = stack.includes('ts') ? undefined : packages.find((name) => !KEBAB_ID.test(name));
+      if (input === undefined) return;
       const message = 'write it with single hyphens, as django-ninja';
-      context.addIssue({
-        code: 'custom',
-        input: packages[index],
-        path: ['packages', index],
-        message,
-        params,
-      });
+      context.addIssue({ code: 'custom', input, path: ['packages'], message });
     }),
   );
