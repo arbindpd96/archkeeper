@@ -1,0 +1,74 @@
+import { lstatSync } from 'node:fs';
+import { INSPECT_LIMITS, type InspectLimits } from '../core/inspect/limits.js';
+import type { InspectRead, InspectView, NotChecked, NotCheckedReason } from '../core/inspect/view.js';
+import { compareText } from '../core/text.js';
+import { isInside, realOrUndefined } from '../hooks/runtime/project.js';
+import { stillAt } from './doctor-view.js';
+import { inspectLookup } from './inspect-lookup.js';
+import { entriesBelow, type EntryBudget, skipped, type WalkContext, walkFolders } from './inspect-walk.js';
+import { readFileBytes, STRICT_UTF8 } from './project-files.js';
+
+type FileText = { readonly text: string } | { readonly problem: NotCheckedReason };
+
+function decoded(bytes: Buffer): FileText {
+  try {
+    return { text: STRICT_UTF8.decode(bytes) };
+  } catch {
+    return { problem: 'not-text' };
+  }
+}
+
+// Reads configuration files until their bytes reach the cap on all of them together.
+function cappedReader({ root, limits }: WalkContext): (found: string) => FileText {
+  let left = limits.totalBytes;
+  return (found) => {
+    try {
+      // The lookup may hold a name in other letters than the disk does, and `stillAt` compares them.
+      const real = realOrUndefined(found);
+      if (real === undefined || !isInside(root, real)) return { problem: 'changed' };
+      const { size } = lstatSync(real);
+      if (size > limits.fileBytes) return { problem: 'file-too-large' };
+      if (size > left) return { problem: 'too-many-bytes' };
+      const bytes = readFileBytes(real, size, (opened) => stillAt(real, opened));
+      if (bytes === undefined) return { problem: 'changed' };
+      left -= bytes.length;
+      return decoded(bytes);
+    } catch {
+      return { problem: 'unreadable' };
+    }
+  };
+}
+
+/**
+ * The folder at the real path `root` as `inspect` reads it (ADR-0020, R1 to R6): it starts no program, opens no
+ * connection, writes nothing and opens only regular files inside `root`, each of them and all together up to a cap.
+ * The walk is done once, here.
+ */
+export function inspectView(root: string, limits: InspectLimits = INSPECT_LIMITS): InspectView {
+  const unchecked = new Map<string, NotChecked>();
+  const skip = (file: string, reason: NotCheckedReason): void => {
+    unchecked.set(`${reason} ${file}`, { file, reason });
+  };
+  const context: WalkContext = { root, limits, locate: inspectLookup(root, limits.pathLength), skip };
+  const textAt = cappedReader(context);
+  const budget: EntryBudget = { left: limits.entries, over: false };
+  const folders = walkFolders(context);
+  const read = (file: string): InspectRead => {
+    const found = context.locate(file);
+    if (found.kind === 'missing') return { kind: 'absent' };
+    if (skipped(context, file, found)) return { kind: 'unchecked' };
+    const answer = found.kind === 'file' ? textAt(found.real) : { problem: 'not-a-file' as const };
+    if ('text' in answer) return { kind: 'text', text: answer.text };
+    skip(file, answer.problem);
+    return { kind: 'unchecked' };
+  };
+  return {
+    folders,
+    read,
+    below: (folder) => entriesBelow(context, folder, budget),
+    notChecked: () =>
+      [...unchecked.values()].sort(
+        (left, right) => compareText(left.file, right.file) || compareText(left.reason, right.reason),
+      ),
+  };
+}

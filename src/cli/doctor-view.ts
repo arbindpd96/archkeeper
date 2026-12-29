@@ -77,8 +77,8 @@ function relativeTo(root: string, absolute: string): string {
   return path.relative(root, absolute).split(path.sep).join('/');
 }
 
-// Whether the path still leads to the file that was opened, and not through a folder swapped for a link meanwhile.
-function stillAt(real: string, opened: Stats): boolean {
+/** Whether the path still leads to the file that was opened, and not through a folder swapped for a link meanwhile. */
+export function stillAt(real: string, opened: Stats): boolean {
   const now = lstatOrUndefined(real);
   return now?.ino === opened.ino && now.dev === opened.dev && realOrUndefined(real) === real;
 }
