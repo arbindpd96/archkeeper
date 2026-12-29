@@ -1,8 +1,7 @@
 import type { FunctionCode } from './functions.js';
-import { hashOf, hashOfNameWord } from './hash.js';
 import { localNames } from './locals.js';
-import { nameWords } from './name-words.js';
-import { isOneOf, type Language, MEMBER, type Token } from './tokens.js';
+import { isOneOf, type Language, MEMBER, setOf, type Token } from './tokens.js';
+import { hashOf, hashOfNameWord, nameWords } from './words.js';
 
 /** What the duplicate checker compares of a function, each word or token as a hash. */
 export interface Profile {
@@ -18,22 +17,16 @@ export interface Profile {
   readonly subjects: ReadonlySet<number>;
 }
 
-const words = (text: string): ReadonlySet<string> => new Set(text.split(' '));
-
 // Tokens that differ between two ways to write the same code.
-const DROPPED = words(
+const DROPPED = setOf(
   '; , ( ) { } : -> => const let var await async return function def pass as string number boolean unknown void any never str int bool',
 );
-const KEYWORDS = words(
+const KEYWORDS = setOf(
   'if else elif for while do switch case default break continue try catch except finally raise throw new typeof instanceof in of is not and or lambda with yield from import global nonlocal del assert this self null undefined None true false True False',
 );
-const SAME = new Map([
-  ['===', '=='],
-  ['!==', '!='],
-  ['and', '&&'],
-  ['or', '||'],
-  ['not', '!'],
-]);
+const SAME = new Map(
+  '=== ==,!== !=,and &&,or ||,not !'.split(',').map((pair) => pair.split(' ') as [string, string]),
+);
 
 interface Read {
   /** The token as the shape has it. */

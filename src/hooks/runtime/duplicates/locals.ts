@@ -1,12 +1,11 @@
-import type { FunctionCode } from './functions.js';
-import { CLOSERS, isOneOf, isOp, type Language, MEMBER, OPENERS, type Token } from './tokens.js';
+import { type FunctionCode, seek } from './functions.js';
+import { isOneOf, isOp, type Language, MEMBER, setOf, type Token } from './tokens.js';
 
 type Tokens = readonly Token[];
 
-const ops = (texts: string): ReadonlySet<string> => new Set(texts.split(' '));
-const JS_NAME_ENDS = ops('= : ; {');
-const PY_ASSIGNS = ops('= :=');
-const NOT_ASSIGNED = ops('( , .');
+const JS_NAME_ENDS = setOf('= : ; {');
+const PY_ASSIGNS = setOf('= :=');
+const NOT_ASSIGNED = setOf('( , .');
 
 function wordsOf(tokens: Tokens): string[] {
   return tokens
@@ -14,17 +13,9 @@ function wordsOf(tokens: Tokens): string[] {
     .map((token) => token.text);
 }
 
-// The tokens from `from` to the first one outside brackets that `ends` takes.
-function upTo(tokens: Tokens, from: number, ends: (token: Token) => boolean): Tokens {
-  let depth = 0;
-  for (let index = from; index < tokens.length; index += 1) {
-    const token = tokens[index];
-    if (token === undefined || (depth <= 0 && ends(token))) return tokens.slice(from, index);
-    if (isOneOf(token, OPENERS)) depth += 1;
-    if (isOneOf(token, CLOSERS)) depth -= 1;
-  }
-  return tokens.slice(from);
-}
+// The words from `from` to the first token outside brackets that `ends` takes.
+const wordsTo = (tokens: Tokens, from: number, ends: (token: Token) => boolean): string[] =>
+  wordsOf(tokens.slice(from, seek(tokens, from, ends)));
 
 // The parameters of the arrow function whose `=>` is at `arrow`.
 function arrowParams(tokens: Tokens, arrow: number): Tokens {
@@ -37,24 +28,22 @@ function arrowParams(tokens: Tokens, arrow: number): Tokens {
   return [];
 }
 
-const JS_DECLARES = new Set(['const', 'let', 'var', 'catch']);
+const JS_DECLARES = setOf('const let var catch');
 
 function jsLocalsAt(tokens: Tokens, index: number): string[] {
   const token = tokens[index];
   if (isOp(token, '=>')) return wordsOf(arrowParams(tokens, index));
   if (token?.kind !== 'word' || !JS_DECLARES.has(token.text)) return [];
   return isOp(tokens[index + 1], '{')
-    ? wordsOf(upTo(tokens, index + 2, (next) => isOp(next, '}')))
-    : wordsOf(
-        upTo(tokens, index + 1, (next) => isOneOf(next, JS_NAME_ENDS) || /^(?:of|in)$/.test(next.text)),
-      );
+    ? wordsTo(tokens, index + 2, (next) => isOp(next, '}'))
+    : wordsTo(tokens, index + 1, (next) => isOneOf(next, JS_NAME_ENDS) || /^(?:of|in)$/.test(next.text));
 }
 
 function pyLocalsAt(tokens: Tokens, index: number): string[] {
   const token = tokens[index];
   if (token?.kind !== 'word') return [];
-  if (token.text === 'for') return wordsOf(upTo(tokens, index + 1, (next) => next.text === 'in'));
-  if (token.text === 'lambda') return wordsOf(upTo(tokens, index + 1, (next) => isOp(next, ':')));
+  if (token.text === 'for') return wordsTo(tokens, index + 1, (next) => next.text === 'in');
+  if (token.text === 'lambda') return wordsTo(tokens, index + 1, (next) => isOp(next, ':'));
   if (token.text === 'as') return wordsOf(tokens.slice(index + 1, index + 2));
   // A word before `=` right after a bracket, comma or dot is a keyword argument or an attribute.
   const assigned = isOneOf(tokens[index + 1], PY_ASSIGNS) && !isOneOf(tokens[index - 1], NOT_ASSIGNED);

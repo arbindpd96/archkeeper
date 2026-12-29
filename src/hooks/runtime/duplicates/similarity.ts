@@ -1,5 +1,5 @@
-import { hashOf, hashOfNameWord } from './hash.js';
 import type { Profile } from './profile.js';
+import { hashOf, hashOfNameWord } from './words.js';
 
 /** How much sharing one key says, from 0 to 1. */
 export type Weight = (key: number) => number;
@@ -25,8 +25,7 @@ const GENERIC_WEIGHT = 0.4;
 export function rarity(functions: readonly Keys[]): Weight {
   const counts = new Map<number, number>();
   for (const { nameKeys, useKeys } of functions) {
-    for (const key of nameKeys) counts.set(key, (counts.get(key) ?? 0) + 1);
-    for (const key of useKeys) counts.set(key, (counts.get(key) ?? 0) + 1);
+    for (const key of [...nameKeys, ...useKeys]) counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   const scale = Math.log(functions.length + 20);
   return (key) =>
@@ -109,7 +108,9 @@ export function candidates<T extends Keys>(
   weight: Weight,
   limit: number,
 ): T[] {
+  const uses = new Set(written.useKeys);
   return functions
+    .filter(({ useKeys }) => useKeys.some((key) => uses.has(key)))
     .map((other) => ({
       other,
       rank:

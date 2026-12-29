@@ -21,6 +21,7 @@ export type FailurePolicy = 'ask' | 'open';
 
 /** ADR-0015's failure policy of every hook the kit ships, by bundle name: both guards fail closed, the rest open. */
 export const FAILURE_POLICY: Readonly<Record<string, FailurePolicy>> = {
+  duplicates: 'open',
   'format-on-edit': 'open',
   'guard-bash': 'ask',
   'guard-secrets': 'ask',

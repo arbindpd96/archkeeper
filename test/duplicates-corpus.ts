@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { type FunctionCode, functionsIn } from '../src/hooks/runtime/duplicates/functions.js';
+import { isProtocolName } from '../src/hooks/runtime/duplicates/matches.js';
 import { type Profile, profileOf } from '../src/hooks/runtime/duplicates/profile.js';
 import {
   candidates,
@@ -18,6 +19,7 @@ import type { Language } from '../src/hooks/runtime/duplicates/tokens.js';
 /** A function of a corpus, with where it is and what is compared of it. */
 export interface CorpusFunction extends Keys {
   readonly file: string;
+  readonly name: string;
   readonly code: FunctionCode;
   readonly profile: Profile;
   readonly language: Language;
@@ -36,7 +38,15 @@ export function corpusFunctions(file: string): CorpusFunction[] {
   const language = file.endsWith('.py') ? 'py' : 'js';
   return functionsIn(readFileSync(file, 'utf8'), language).map((code) => {
     const profile = profileOf(code, language);
-    return { file, code, profile, language, nameKeys: profile.nameKeys, useKeys: profile.useKeys };
+    return {
+      file,
+      name: code.name,
+      code,
+      profile,
+      language,
+      nameKeys: profile.nameKeys,
+      useKeys: profile.useKeys,
+    };
   });
 }
 
@@ -56,15 +66,6 @@ export function seedMarkers(file: string): Map<string, string | undefined> {
     throw new Error(`${file}: read ${String(markers.size)} of ${String(marked)} marked functions`);
   }
   return markers;
-}
-
-const PROTOCOL_FILES = 3;
-const PROTOCOL_NAMES = new Set(['main', '_main', 'test', '_test', 'setup', 'teardown', 'handler', 'run']);
-
-// A name that many files share is one something calls by name, such as main, not a function written twice.
-function isProtocolName(name: string, functions: readonly CorpusFunction[]): boolean {
-  const files = new Set(functions.filter((other) => other.code.name === name).map((other) => other.file));
-  return PROTOCOL_NAMES.has(name) || files.size >= PROTOCOL_FILES;
 }
 
 /** Finds the best match of a function among others of its language, as the checker judges a pair. */

@@ -101,14 +101,6 @@ describe('the duplicate checker (v0.2 M4)', () => {
     expect(isQuiet(write(dir, 'b.ts', `${CREATE_SLUG}export const y = 2;\n`))).toBe(true);
   });
 
-  it('tells each pair once', () => {
-    const dir = gitProject({ 'a.ts': SLUGIFY });
-    const edit = { file_path: 'b.ts', old_string: '', new_string: CREATE_SLUG };
-    writeFiles(dir, { 'b.ts': CREATE_SLUG });
-    expect(isQuiet(check(dir, edit))).toBe(false);
-    expect(isQuiet(check(dir, edit))).toBe(true);
-  });
-
   it('names at most three functions', () => {
     const copies = Object.fromEntries(
       ['a', 'b', 'c', 'd', 'e'].map((name) => [`${name}.ts`, SLUGIFY.replace('slugify', `${name}Slug`)]),
@@ -221,12 +213,12 @@ describe("the duplicate checker's index", () => {
     expect(isQuiet(write(dir, 'b.ts', CREATE_SLUG))).toBe(false);
   });
 
-  it('says nothing when it cannot record what it told', () => {
+  it('still answers when it cannot keep its index', () => {
     const dir = gitProject({
       'a.ts': SLUGIFY,
       [`${BRAND.stateDir}/local/duplicates`]: 'a file, not a folder',
     });
-    expect(isQuiet(write(dir, 'b.ts', CREATE_SLUG))).toBe(true);
+    expect(isQuiet(write(dir, 'b.ts', CREATE_SLUG))).toBe(false);
   });
 
   it('survives two sessions at once', async () => {
