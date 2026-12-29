@@ -102,6 +102,14 @@ function kitVersionFix({ tree }: Install, file: string, entries: readonly string
   return `to take the kit's version, delete only the ${what} and ${restore}`;
 }
 
+// Update merges into Markdown and blocks only; a script or a JSON entry stays as the user has it.
+function keptBecause({ tree }: Install, file: string): string {
+  const merges = file.endsWith('.md') || tree.get(file)?.[0]?.blockId !== undefined;
+  return merges
+    ? 'update keeps your changes and merges the kit’s later ones in where it can.'
+    : 'update keeps your version, without the kit’s later changes.';
+}
+
 function edited(install: Install, file: string, entries: readonly string[]): Found {
   const what = entries[0] === '' ? 'this file' : named(entries);
   return {
@@ -110,7 +118,7 @@ function edited(install: Install, file: string, entries: readonly string[]): Fou
     file,
     line: null,
     problem: `${what} is not as the kit wrote it.`,
-    why: 'update keeps your version, without the kit’s later changes.',
+    why: keptBecause(install, file),
     fix: `nothing is required; ${kitVersionFix(install, file, entries)}.`,
   };
 }

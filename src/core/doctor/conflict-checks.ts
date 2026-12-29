@@ -3,7 +3,7 @@ import { type CheckContext, type Draft, errorIf, filesWithin } from './check-con
 import { kitBlockAt } from './kit-fix.js';
 import { MAX_HOPS } from './load-graph.js';
 
-/** The marker lines of one git conflict, counted from 1; `base` is there only in git's diff3 styles. */
+/** The marker lines of one conflict, counted from 1; `base` is there only in git's diff3 styles, which update writes. */
 interface Conflict {
   readonly ours: number;
   readonly base?: number;
@@ -34,7 +34,16 @@ function between(first: number, last: number): string {
   return last - first === 2 ? `line ${String(first + 1)}` : `lines ${String(first + 1)}-${String(last - 1)}`;
 }
 
-/** MEM-18: a git conflict left in a file Claude Code loads, unless a code block shows all of it as an example. */
+function resolution({ base, theirs }: Conflict): string {
+  if (base === undefined) return 'keep one side, delete the <<<<<<<, ======= and >>>>>>> lines, and commit.';
+  const old = theirs - base < 2 ? '' : ` with the old text (${between(base, theirs)})`;
+  return `keep what you want of both sides, delete the ||||||| line${old} and the <<<<<<<, ======= and >>>>>>> lines, and commit.`;
+}
+
+/**
+ * MEM-18: a conflict that git or an update left in a file Claude Code loads, unless a code block shows all of it as an
+ * example.
+ */
 export function conflictFindings(context: CheckContext): Draft[] {
   const { graph } = context;
   return filesWithin(context, MAX_HOPS).flatMap(({ path, certain }): Draft[] => {
@@ -45,7 +54,8 @@ export function conflictFindings(context: CheckContext): Draft[] {
       code.some((piece) => piece.line <= ours && end < piece.line + piece.text.split('\n').length);
     return conflictsIn(lfText.split('\n'))
       .filter((one) => !isExample(one))
-      .map(({ ours, base, theirs, end }) => {
+      .map((one) => {
+        const { ours, base, theirs, end } = one;
         const block = kitBlockAt(context, path, ours);
         const where = block === undefined ? 'this file' : `the kit's block "${block.id}"`;
         return {
@@ -53,9 +63,9 @@ export function conflictFindings(context: CheckContext): Draft[] {
           severity: errorIf(certain || graph.roots.uncertain.includes(path)),
           file: path,
           line: ours,
-          problem: `a git conflict is left in ${where} (yours: ${between(ours, base ?? theirs)}, theirs: ${between(theirs, end)}), so Claude reads both sides' instructions and the marker lines.`,
+          problem: `an unresolved conflict is left in ${where} (yours: ${between(ours, base ?? theirs)}, theirs: ${between(theirs, end)}), so Claude reads both sides' instructions and the marker lines.`,
           why: 'the two sides may contradict each other.',
-          fix: 'keep one side, delete the <<<<<<<, ======= and >>>>>>> lines, and commit.',
+          fix: resolution(one),
         };
       });
   });
