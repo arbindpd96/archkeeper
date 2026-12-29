@@ -1,11 +1,8 @@
 import path from 'node:path';
-import { stripVTControlCharacters } from 'node:util';
 import type { ComposeTool } from '../core/compose-schema.js';
 import { isRecord } from '../core/text.js';
-import { trustedPath } from '../hooks/runtime/git.js';
 import { realOrUndefined } from '../hooks/runtime/project.js';
-import { findProgram, runProgram } from '../hooks/runtime/tools.js';
-import { outerRepository } from './doctor-repository.js';
+import { type InstallOutcome, startProgram } from './compose-program.js';
 import type { InitRun, Planned } from './init-run.js';
 import { readFileBytes } from './project-files.js';
 
@@ -15,12 +12,6 @@ const INSTALL = ['plugin', 'install', PLUGIN, '--scope', 'project'] as const;
 /** Claude Code gives a clone 2 minutes, and an install may need the marketplace's and the plugin's. */
 const TIMEOUT_MS = 240_000;
 const RECORD_BYTES = 5_000_000;
-const MAX_REASON = 200;
-const UNFINISHED =
-  'claude did not finish in time, and what it started may still be running: check `claude plugin list` first';
-
-/** How the offer to install Superpowers ended: `printed` leaves the command to the user, after a no or unasked. */
-export type InstallOutcome = 'installed' | 'already-installed' | 'failed' | 'printed';
 
 /** What init asks of Claude Code's plugins, injected so that no test starts the real `claude` or reads its records. */
 export interface ClaudePlugins {
@@ -60,24 +51,11 @@ function isRecorded(plugin: string, rootReal: string, home: string): boolean {
   }
 }
 
-/** The last line a program printed, without colours or control characters, and at most 200 characters of it. */
-function lastLine(text: string): string {
-  const lines = stripVTControlCharacters(text).split(/[\r\n]+/);
-  return (lines.findLast((line) => line.trim() !== '') ?? '').trim().slice(0, MAX_REASON);
-}
-
 function install(rootReal: string, timeoutMs: number): string | undefined {
-  const repository = outerRepository(rootReal) ?? rootReal;
-  const folders = trustedPath(repository);
-  const claude = findProgram('claude', repository, folders);
-  if (claude === undefined) return 'no claude program was found on PATH outside this project';
-  const env = { ...process.env, PATH: folders, NO_COLOR: '1', DISABLE_AUTOUPDATER: '1' };
-  const ran = runProgram(claude, INSTALL, { cwd: rootReal, env, timeoutMs });
-  if (ran.status === 0) return undefined;
-  // Only a program that never started has no output at all; one stopped at the limit may leave a git clone running.
-  if (typeof (ran.stdout as unknown) !== 'string') return 'claude could not start';
-  if (ran.status === null) return UNFINISHED;
-  return lastLine(ran.stderr) || lastLine(ran.stdout) || `claude ended with exit code ${String(ran.status)}`;
+  const env = { DISABLE_AUTOUPDATER: '1' };
+  const ran = startProgram('claude', INSTALL, { rootReal, cwd: rootReal, timeoutMs, env });
+  if (!('kind' in ran)) return undefined;
+  return ran.kind === 'unfinished' ? `${ran.reason}: check \`claude plugin list\` first` : ran.reason;
 }
 
 /**

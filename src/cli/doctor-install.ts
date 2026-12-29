@@ -9,6 +9,7 @@ import { hookFindings, registeredHooks } from '../core/doctor/hook-checks.js';
 import { isPrivatePath } from '../core/doctor/import-target.js';
 import type { Found, Install } from '../core/doctor/install.js';
 import { UPDATE } from '../core/doctor/kit-fix.js';
+import { overlapFindings } from '../core/doctor/overlap-check.js';
 import { isUnread, textOf } from '../core/doctor/project-settings.js';
 import { lengthFindings, mcpFindings, settingsFindings } from '../core/doctor/settings-checks.js';
 import { updateFindings } from '../core/doctor/update-check.js';
@@ -226,6 +227,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
     ...blobFindings(rootReal, lock, run),
     ...hookFindings(install, hooks),
     ...skills,
+    ...overlapFindings(install, planned.next.config.compose, run.session.catalog.compose),
     ...duplicateFindings(planned, install, place, brand),
     ...safetyFindings(planned, install, run),
   ];
@@ -292,9 +294,9 @@ function localFindings({ context }: Session, rootReal: string): Found[] {
 /**
  * Checks the kit's install in a project (#42): INS-01 and INS-02 for the programs on this machine, INS-03 to INS-10
  * for the lock, the kit's files and its guards against what the running kit would write, INS-11 to INS-14 for the
- * settings, the MCP servers, CLAUDE.md and the state folder, and INS-16 for skills the plugin brings too. It writes
- * nothing and starts only git, `node --version`, `claude --version` and the self-test of each hook that is exactly the
- * running kit's.
+ * settings, the MCP servers, CLAUDE.md and the state folder, INS-15 for a skill name that a chosen tool uses too, and
+ * INS-16 for skills the plugin brings too. It writes nothing and starts only git, `node --version`, `claude --version`
+ * and the self-test of each hook that is exactly the running kit's.
  */
 export function doctorInstall(session: Session, place: InstallPlace): InstallReport {
   const { view, programs, rootReal } = place;

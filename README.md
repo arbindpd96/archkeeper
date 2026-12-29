@@ -227,13 +227,13 @@ Yes for the rules, the skills, the feature memory and the decisions, by the docu
 <details>
 <summary><b>Does it send my code anywhere?</b></summary>
 <br>
-No. archkeeper itself makes no network calls. Its hooks can start your own tools and tests, which use the network only if they do so themselves. Only if you say yes does <code>init</code> have Claude Code download and install the Superpowers plugin, which <a href="https://github.com/obra/superpowers#visual-companion-telemetry">describes its own network use</a>.
+No. archkeeper itself makes no network calls. Its hooks can start your own tools and tests, which use the network only if they do so themselves. Only if you say yes does <code>init</code> have Claude Code download and install the Superpowers plugin, which <a href="https://github.com/obra/superpowers#visual-companion-telemetry">describes its own network use</a>. The same goes for Spec Kit, which uv downloads.
 </details>
 
 <details>
 <summary><b>Can I use it with Superpowers or Spec Kit?</b></summary>
 <br>
-Yes. <code>init</code> can install Superpowers, only after you say yes to that, and prints the commands that add Spec Kit. See <a href="docs/superpowers-and-spec-kit.md">Superpowers and Spec Kit</a>.
+Yes. <code>init</code> can install either one, only after you say yes to that. See <a href="docs/superpowers-and-spec-kit.md">Superpowers and Spec Kit</a>.
 </details>
 
 <details>

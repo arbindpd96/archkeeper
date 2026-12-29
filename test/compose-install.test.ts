@@ -2,6 +2,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { claudePlugins } from '../src/cli/compose-install.js';
+import type { SpecKit } from '../src/cli/spec-kit.js';
 import { fakeBin, fixtureCopy, realTemp, REPO_ROOT, stubEnv, writeFiles } from './helpers.js';
 import { type InitSetup, KIT, runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -159,7 +160,7 @@ describe.runIf(POSIX)('the install, with a stand-in for claude', () => {
       [root, COMMAND.replace(/^claude /, ''), trusted],
     ]);
     stubEnv('PATH', path.join(root, 'bin'));
-    expect(claudePlugins(root, realTemp()).installSuperpowers()).toMatch(/^no claude program was found/);
+    expect(claudePlugins(root, realTemp()).installSuperpowers()).toMatch(/^no claude program outside/);
     expect(runsOf(log)).toHaveLength(1);
   });
 
@@ -197,7 +198,7 @@ describe.runIf(POSIX)('the install, with a stand-in for claude', () => {
     mkdirSync(path.join(outer, '.git'));
     stubEnv('PATH', path.join(outer, 'bin'));
     const problem = claudePlugins(path.join(outer, 'packages/app'), realTemp()).installSuperpowers();
-    expect(problem).toMatch(/^no claude program was found/);
+    expect(problem).toMatch(/^no claude program outside/);
     expect(runsOf(log)).toEqual([]);
   });
 
@@ -255,14 +256,26 @@ describe('compose.tape', () => {
   it('waits for texts that a run with a yes prints', async () => {
     const tape = readFileSync(path.join(REPO_ROOT, 'docs/media/tapes/compose.tape'), 'utf8');
     const waits = [...tape.matchAll(/^Wait\+Screen(?:@\d+s)? \/(.+)\/$/gm)].map(([, text = '']) => text);
-    const answers = [true, true];
-    const args = ['--preset', 'medium', '--with', 'superpowers'];
+    const answers = [true, true, true, true];
+    const args = ['--preset', 'medium', '--with', 'superpowers,speckit'];
+    const specKit = (): SpecKit => ({
+      isSetUp: () => false,
+      unsafe: () => undefined,
+      hasUv: () => true,
+      installCli: () => undefined,
+      setUp: (force) => (force ? undefined : { reason: 'not empty', refused: true }),
+    });
     const ran = await runInit(fixtureCopy('ts-app').dir, args, {
       ...spied().setup,
+      specKit,
+      agents: 'none',
       interactive: true,
       answers,
     });
-    expect(waits.length).toBeGreaterThan(2);
-    for (const text of waits) expect(ran.transcript).toMatch(new RegExp(text));
+    const places = waits.map((text) => ran.transcript.indexOf(text));
+    expect(ran.asked).toHaveLength(5);
+    expect(waits).toHaveLength(6);
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
   });
 });

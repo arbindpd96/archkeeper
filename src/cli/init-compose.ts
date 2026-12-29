@@ -74,13 +74,11 @@ function toolSteps(tool: ComposeTool): string[] {
 }
 
 /**
- * The Next steps lines for each tool the config composes with: its exact commands, then its warning. Superpowers has
- * none once init installed it, found it installed, or failed and said how to add it.
+ * The Next steps lines for each tool the config composes with: its exact commands, then its warning. A tool has none
+ * once init installed it, found it installed, or failed and said how to add it.
  */
 export function composeSteps(planned: Planned, compose: ComposeCatalog): string[] {
   const chosen = planned.next.config.compose;
-  const settled = (planned.superpowers ?? 'printed') !== 'printed';
-  return TOOLS.filter((tool) => chosen[tool] && !(settled && tool === 'superpowers')).flatMap((tool) =>
-    toolSteps(compose[tool]),
-  );
+  const left = TOOLS.filter((tool) => chosen[tool] && (planned[tool] ?? 'printed') === 'printed');
+  return left.flatMap((tool) => toolSteps(compose[tool]));
 }

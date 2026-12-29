@@ -42,6 +42,7 @@ import { ownHooksWarnings } from './init-own-hooks.js';
 import { lintHint, lintLines, settleLint, withoutKitLint } from './init-lint.js';
 import type { InitFlags, InitPlanned, InitRun, Planned } from './init-run.js';
 import { skillsFlag, skillWarnings } from './init-skills.js';
+import { leftBySpecKit, offerSpecKit, type SpecKitCancelled } from './init-spec-kit.js';
 import { settleModules } from './init-tools.js';
 import { initValues } from './init-values.js';
 import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';
@@ -95,17 +96,20 @@ async function planInit(
   profile: StackProfile,
   existing: ExistingConfig | undefined,
   preset: string,
-): Promise<InitPlanned | undefined> {
+): Promise<InitPlanned | SpecKitCancelled> {
   const stackGiven = stackFlag(run.flags.stack);
   const changes = moduleChanges(run.flags.modules, existing?.config, run.session.catalog);
   const agents = await chooseAgents(run, existing);
-  if (agents === null) return undefined;
+  if (agents === null) return 'cancelled';
   const stackAnswer = stackGiven === undefined ? {} : { stack: stackGiven };
   const { skills } = run.flags;
   const answers = { preset, ...changes, ...stackAnswer, ...optionAnswers(run, agents, existing), skills };
   const settled = await settleModules(run, profile, existing, answers);
-  if (settled === undefined) return undefined;
+  if (settled === undefined) return 'cancelled';
   const { next, stack, tools, options, resolution } = settled;
+  // Before the plan reads the project, so that Spec Kit's files are there first and count as the user's.
+  const composed = await offerSpecKit(run, existing, next);
+  if (typeof composed === 'string') return composed;
   warnProblems(run.asking.report, settled.warnings);
   const kits = resolution.modules;
   warnProblems(run.asking.report, unknownOptOutReports(kits, options, run.brand));
@@ -126,8 +130,8 @@ async function planInit(
   const risks = toolRisks(run, { modules, hooksKept, next });
   const { dropped } = resolution;
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
-  const lockFormat = lock?.lockfileVersion;
-  return { ...planned, agents: agents ?? [], lockFormat, hooksKept, ...risks, lintLeft: lint.left };
+  const found = { agents: agents ?? [], lockFormat: lock?.lockfileVersion, hooksKept, lintLeft: lint.left };
+  return { ...planned, ...found, ...risks, ...composed };
 }
 
 function planListing(run: InitRun, planned: InitPlanned): string[] {
@@ -167,8 +171,11 @@ function showPlan(run: InitRun, planned: InitPlanned): void {
   for (const warning of warnings) run.asking.report.warn(warning);
 }
 
-function cancelled(run: InitRun): number {
-  run.asking.report.say('Cancelled. Nothing was written.');
+function cancelled(run: InitRun, specKit?: Planned['specKit'] | SpecKitCancelled): number {
+  const left = leftBySpecKit(specKit);
+  const wrote =
+    left === undefined ? 'Nothing was written.' : `${run.brand.displayName} wrote nothing. ${left}`;
+  run.asking.report.say(`Cancelled. ${wrote}`);
   return 1;
 }
 
@@ -189,7 +196,7 @@ async function goAhead(run: InitRun, planned: Planned): Promise<boolean> {
   const leftOut = [...guardsLeftOut(planned.next.config), ...planned.optedOut];
   if (!(await goOnWithoutGuards(run.asking, leftOut))) return false;
   if (!(await goOnWithCommands(run.asking, configCommandWarnings(planned, run.brand)))) return false;
-  const git = run.session.context.gitState(run.rootReal);
+  const git = planned.gitBefore ?? run.session.context.gitState(run.rootReal);
   return (await goOnWithoutGit(run.asking, git, run.root)) && confirmApply(run.asking);
 }
 
@@ -214,12 +221,12 @@ async function runInit(started: InitRun): Promise<number> {
   });
   if (preset === undefined) return cancelled(run);
   const planned = await planInit(run, profile, existing, preset);
-  if (planned === undefined) return cancelled(run);
+  if (typeof planned === 'string') return cancelled(run, planned);
   showPlan(run, planned);
   const agreement = showAgreement(run, planned);
   if (run.flags.dryRun === true) return finishDryRun(run, planned);
   const writes = planned.written.length > 0;
-  if (writes && !(await goAhead(run, planned))) return cancelled(run);
+  if (writes && !(await goAhead(run, planned))) return cancelled(run, planned.specKit);
   const given = { byFlag: run.flags.stopCheck === true, byPlan: writes };
   return applyPlanned(run, planned, { agreement, yes: await agrees(run, agreement, given) });
 }

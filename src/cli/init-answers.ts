@@ -118,6 +118,11 @@ const GIT_PROBLEMS: Readonly<Record<Exclude<GitState, 'clean'>, readonly [proble
   ],
 };
 
+/** What is wrong with a git state other than clean, as it follows the project's path in a warning. */
+export function gitProblem(state: Exclude<GitState, 'clean'>): string {
+  return GIT_PROBLEMS[state][0];
+}
+
 /** What to do about a git state other than clean, as init's git warning says, such as `run git init and commit first`. */
 export function gitFix(state: Exclude<GitState, 'clean'>): string {
   return GIT_PROBLEMS[state][1];

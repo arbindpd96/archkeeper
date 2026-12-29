@@ -113,6 +113,7 @@ function sessionOf({ version, catalog, onTracked }: InstallSetup): Session {
       },
       programsFor: unused,
       pluginsFor: unused,
+      specKitFor: unused,
     },
     info: { ...INFO, version: version ?? INFO.version },
     catalog: catalog ?? KIT,

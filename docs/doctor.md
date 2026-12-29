@@ -21,6 +21,7 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 - The kit's own record, its files and its hooks are there and in order, and each hook passes its self-test.
 - The safety guards and deny rules are on.
 - No sidecar waits for your review, and `update` has nothing to bring in.
+- No skill of the kit has a name that Superpowers or Spec Kit uses too, if you chose that tool.
 - `.claude/settings.json` sets nothing that Claude Code ignores there, and each MCP server in `.mcp.json` has its `type`.
 - No kit skill is there twice, from the project as `/why` and from the plugin as `/archkeeper:why`.
 

@@ -147,6 +147,8 @@ export interface InitSetup {
   readonly programs?: Programs;
   /** Claude Code's plugins; without them none is installed and an install throws, so no test starts the real `claude`. */
   readonly plugins?: CliContext['pluginsFor'];
+  /** Spec Kit; without it there is no `uv` and any start throws, so no test starts the real one. */
+  readonly specKit?: CliContext['specKitFor'];
 }
 
 function noPrograms(): never {
@@ -243,6 +245,15 @@ async function runCommand(
     pluginsFor:
       setup.plugins ??
       (() => ({ hasSuperpowers: () => false, hasPlugin: () => false, installSuperpowers: noPrograms })),
+    specKitFor:
+      setup.specKit ??
+      (() => ({
+        isSetUp: () => false,
+        unsafe: () => undefined,
+        hasUv: () => false,
+        installCli: noPrograms,
+        setUp: noPrograms,
+      })),
   };
   const code = await main([command, '--cwd', dir, ...args], context);
   return { code, ...written, asked, defaults };

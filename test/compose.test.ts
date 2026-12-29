@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readKit } from '../src/cli/kit.js';
 import type { ComposeCatalog } from '../src/core/compose-schema.js';
+import { toolWithSkill } from '../src/core/doctor/overlap-check.js';
 import { ManifestError } from '../src/core/errors.js';
 import { loadCatalog, templatePath } from '../src/core/loader.js';
 import { frontmatterOf } from '../src/core/skill-rules.js';
@@ -44,11 +45,7 @@ function kitSkillNames(): string[] {
 
 /** The tool whose skills a name would clash with: a recorded skill name, or a name with one of its prefixes. */
 function clashOf(name: string, compose: ComposeCatalog): string | undefined {
-  const tools = [compose.superpowers, compose.specKit];
-  const clash = tools.find(
-    (tool) => tool.skills.includes(name) || tool.skillPrefixes.some((prefix) => name.startsWith(prefix)),
-  );
-  return clash?.name;
+  return toolWithSkill(name, [compose.superpowers, compose.specKit])?.name;
 }
 
 function withTool(key: 'superpowers' | 'specKit', fields: ManifestData): ManifestData {
