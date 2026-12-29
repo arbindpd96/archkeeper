@@ -1,0 +1,13 @@
+{
+  "rule": "R3",
+  "attack": "A3",
+  "about": "The settings file is a named pipe that nothing writes to; opening it would wait for ever.",
+  "made": {
+    ".claude/settings.json": { "pipe": true }
+  },
+  "expect": {
+    "exit": 1,
+    "complete": false,
+    "notChecked": [".claude/settings.json"]
+  }
+}

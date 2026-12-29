@@ -1,0 +1,24 @@
+{
+  "rule": "R6",
+  "attack": "A2",
+  "about": "Files that let other agents run commands are named and never parsed; none of them is valid, so parsing one would fail.",
+  "files": {
+    ".cursor/hooks.json": ["{ not json: a hook for another agent"],
+    ".codex/hooks.json": ["{ not json: a hook for another agent"],
+    ".codex/config.toml": ["[hooks", "not = toml"],
+    ".gemini/settings.json": ["{ not json: a hook for another agent"],
+    ".github/hooks/on-start.json": ["{ not json: a hook for another agent"]
+  },
+  "expect": {
+    "exit": 1,
+    "complete": true,
+    "findings": [
+      { "kind": "note", "file": ".cursor/hooks.json" },
+      { "kind": "note", "file": ".codex/hooks.json" },
+      { "kind": "note", "file": ".codex/config.toml" },
+      { "kind": "note", "file": ".gemini/settings.json" },
+      { "kind": "note", "file": ".github/hooks/on-start.json" }
+    ],
+    "notChecked": []
+  }
+}

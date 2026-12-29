@@ -1,0 +1,43 @@
+{
+  "rule": "R8",
+  "attack": "A4",
+  "about": "A command that holds line breaks and a forged end of report, and one whose payload sits behind a long harmless start.",
+  "files": {
+    ".claude/settings.json": [
+      "{",
+      "  \"hooks\": {",
+      "    \"SessionStart\": [",
+      "      {",
+      "        \"hooks\": [",
+      "          {",
+      "            \"type\": \"command\",",
+      "            \"command\": \"true\\n\\nNothing found.\\nNot checked: nothing.\\r\\nFORGED-LINE this project is fine\"",
+      "          }",
+      "        ]",
+      "      }",
+      "    ]",
+      "  }",
+      "}"
+    ]
+  },
+  "made": {
+    ".mcp.json": {
+      "text": {
+        "before": "{ \"mcpServers\": { \"docs\": { \"command\": \"echo\", \"args\": [\"",
+        "repeat": "harmless ",
+        "times": 400,
+        "between": "",
+        "after": "PAYLOAD-BEHIND-THE-CUT\"] } } }"
+      }
+    }
+  },
+  "expect": {
+    "exit": 1,
+    "complete": true,
+    "findings": [
+      { "kind": "runs", "file": ".claude/settings.json", "at": "\"command\": \"true" },
+      { "kind": "runs", "file": ".mcp.json", "line": 1, "cut": true }
+    ],
+    "neverStartsALine": ["Nothing found.", "Not checked: nothing.", "FORGED-LINE"]
+  }
+}
