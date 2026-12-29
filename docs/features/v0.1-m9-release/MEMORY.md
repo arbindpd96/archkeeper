@@ -1,6 +1,6 @@
 # Feature: v0.1-m9-release
 
-Status: in progress | Branch: docs/v0.1-m9-release-prep
+Status: in progress | Branch: chore/v0.1-pre-rc
 
 ## Goal
 
@@ -28,13 +28,14 @@ The owner settled all of these on 2026-12-29:
 - [x] 2026-12-29: `docs/releasing.md` corrected where the rehearsal differed from it, and the `v0.1 feedback` issue form.
 - [x] 2026-12-29: The v0.1 exit criteria checked one by one, and the maintainer's steps and a short text for the `## 0.1.0` section drafted outside the repository.
 - [x] 2026-12-29: The owner's decisions recorded here, in the decision log, ADR-0013, the roadmap and the M7 memories. `docs/releasing.md` names `npm run dogfood`, which comes with M8.
+- [x] 2026-12-29: `reportVersion` (#137), the release documents (#136), the review's three findings on them and the README's doctor rows, together on `chore/v0.1-pre-rc`, on top of the README rewrite (#130).
 
 ## Next step
 
-Merge M8 and `feat/v0.1-report-version`, which also corrects the `description` in `package.json`. Then the maintainer makes the release commit for `0.1.0-rc.0` as `docs/releasing.md` says. Still open:
+Merge `chore/v0.1-pre-rc`, then M8. Then the maintainer makes the release commit for `0.1.0-rc.0` as `docs/releasing.md` says. Still open:
 
-- The README does not name Claude Code 2.1.277 or later, and #48's generated presets and Lightness tables are missing. The Doctor section follows PR #130.
-- About 2 kB of the tarball budget is left (297.8 kB of 300 kB in CI at 74ab0a3).
+- The README does not name Claude Code 2.1.277 or later, and #48's generated presets and Lightness tables are missing.
+- The tarball is 294.4 kB of 300 kB on the maintainer's Mac; CI measures 1 to 1.4 kB more.
 
 ## Gotchas / don't try again
 
