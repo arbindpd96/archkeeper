@@ -25,6 +25,8 @@ Slice A of `inspect` (INS-2, ADR-0020 R1, R3, R4 and part of R5 and R6): a view 
 - 2026-12-29: The path cap is 1,024 characters, not the plan's 4,096. Why: macOS takes no longer path, and 50,000 paths of 4,096 characters pass the 192 MB the plan allows.
 - 2026-12-29: One cap more: 500,000 names in all link targets together. Why: 50,000 links of 1,000 names each, some leading to the next, would hold the check for over an hour (measured: 500,000 names take 1.3 s).
 - 2026-12-29: Entries below configuration folders have a count of their own, of the same size as the walk's. Why: with one count, a folder that uses up the walk would also hide its skills at the root.
+- 2026-12-29 (review of #172): Whether a linked folder lies in `.git/` is asked by identity (device and file number), not by name. Why: some file systems take several spellings for one folder, and a real path may keep the link's own.
+- 2026-12-29 (review of #172): A link target that is not UTF-8 is "not checked", and on Windows also one with `..` after a name. Why: both can name another place than the text says. The Windows rule is a precaution: how Windows reads such a target was not tried. A test on Windows that shows it reads the names one by one may lift it.
 
 ## Done
 
@@ -32,10 +34,11 @@ Slice A of `inspect` (INS-2, ADR-0020 R1, R3, R4 and part of R5 and R6): a view 
 - [x] The recipe loader, and four new recipes: `many-configs`, `dangling-link`, `not-text`, `folded-names`. `with-comments` is slice B's.
 - [x] `programsStarted` and `refusingNetwork` moved to `test/offline-spies.ts`.
 - [x] Each of 25 guards switched off once: a test fails each time.
+- [x] The four points of the security review, with `test/inspect-links.test.ts` and the recipe `folded-git`.
 
 ## Next step
 
-The security review of the PR. Then slice E calls `inspectView` with the checks of slices C and D.
+The recheck of the PR. Then slice E calls `inspectView` with the checks of slices C and D.
 
 ## Shared-file edits
 

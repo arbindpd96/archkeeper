@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { inspectView } from '../src/cli/inspect-view.js';
+import { addClaudeFolders } from '../src/core/inspect/claude-folder.js';
 import { AGENT_KEYS, SKILL_KEYS, UNKNOWN_KEY } from '../src/core/inspect/known-frontmatter.js';
 import { findingTally, type Listing } from '../src/core/inspect/listing.js';
 import { addOtherAgents } from '../src/core/inspect/other-agents.js';
 import { shownPath } from '../src/core/inspect/shown.js';
 import { addSkillFindings } from '../src/core/inspect/skill-findings.js';
 import type { InspectView } from '../src/core/inspect/view.js';
-import { canSymlink } from './helpers.js';
+import { canSymlink, foldsCase } from './helpers.js';
 import { buildProject, cannotBuild, type Made, recipe, type Recipe } from './inspect-recipes.js';
 
 const SKILL = '.claude/skills/one/SKILL.md';
@@ -119,8 +120,19 @@ describe('commands that run as a skill loads', () => {
     ]);
   });
 
+  it.each([
+    ['a span over a span', ['!`echo a !`echo b`'], [1, 1]],
+    ['a fence over a span', ['```!', 'echo a', '!`echo b`', '```'], [1, 3]],
+    ['a span over a fence', ['!`echo a', '```!', 'echo b', '```'], [1, 2]],
+    ['a fence over a fence', ['```!', 'echo a', '```!', 'echo b', '```'], [1, 3]],
+    ['a fence without an end', ['```!', 'echo a', '!`echo b`'], [1, 3]],
+  ])('are all found where one seems to hold the next: %s', (_name, lines, places) => {
+    expect(found(SKILL, ...lines).map(([, line]) => line)).toEqual(places);
+  });
+
   it('are not claimed where Claude Code leaves the text alone', () => {
     expect(found(SKILL, 'KEY=!`echo a`', '`echo a`', '```sh', 'echo a', '```')).toEqual([]);
+    expect(found(SKILL, 'No command: !`echo a')).toEqual([]);
     expect(found(AGENT, '!`echo a`')).toEqual([]);
   });
 
@@ -130,6 +142,67 @@ describe('commands that run as a skill loads', () => {
     const start = performance.now();
     expect(inspected(hostile).counts.runs).toBe(170_000);
     expect(performance.now() - start).toBeLessThan(10_000);
+  });
+});
+
+describe('a skill file whose name has other letters', () => {
+  it('is not checked where the file system tells the two names apart', () => {
+    const view: InspectView = {
+      folders: [''],
+      read: () => ({ kind: 'absent' }),
+      kindOf: () => 'absent',
+      below: (folder) =>
+        folder === '.claude/skills'
+          ? { files: [`${folder}/a/skill.md`, `${folder}/a/notes.md`], folders: [`${folder}/a`] }
+          : { files: [], folders: [] },
+      notChecked: () => [],
+    };
+    const tally = findingTally();
+    addSkillFindings(view, tally);
+    expect(tally.listing().notChecked).toMatchObject([
+      { file: '.claude/skills/a/skill.md', reason: 'other-letters' },
+    ]);
+  });
+
+  it.skipIf(!foldsCase())('is read as SKILL.md where they are one file', () => {
+    const { findings, notChecked } = inspected(project({ '.claude/skills/a/skill.md': ['!`echo a`'] }));
+    expect(findings.map(({ file }) => file)).toEqual(['.claude/skills/a/SKILL.md']);
+    expect(notChecked).toEqual([]);
+  });
+});
+
+describe('what else lies in a .claude folder', () => {
+  function others(files: Record<string, string[]>): string[] {
+    const tally = findingTally();
+    addClaudeFolders(inspectView(buildProject(project(files))), tally);
+    return tally.listing().findings.map(({ kind, id, file }) => `${kind} ${id} ${file}`);
+  }
+
+  it('is named, at any depth of the project, and what others read is left to them', () => {
+    const text = ['{'];
+    expect(
+      others({
+        '.claude/launch.json': text,
+        '.claude/scheduled_tasks.json': text,
+        '.claude/loop.md': text,
+        '.claude/output-styles/one.md': text,
+        '.claude/later/deep/one.json': text,
+        'app/.claude/later.json': text,
+        '.claude/settings.json': text,
+        [SKILL]: text,
+      }),
+    ).toEqual([
+      'runs launch-programs .claude/launch.json',
+      'runs scheduled-prompts .claude/scheduled_tasks.json',
+      'unknown unknown-file .claude/later',
+      'unknown unknown-file app/.claude/later.json',
+      'note text-for-claude .claude/loop.md',
+      'note text-for-claude .claude/output-styles',
+    ]);
+  });
+
+  it.each(['constructor', '__proto__', 'Later.json'])('does not take %s for a known name', (name) => {
+    expect(others({ [`.claude/${name}`]: ['{'] })).toEqual([`unknown unknown-file .claude/${name}`]);
   });
 });
 

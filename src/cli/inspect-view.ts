@@ -71,7 +71,7 @@ export function inspectView(root: string, limits: InspectLimits = INSPECT_LIMITS
       if (skipped(context, file, found)) return 'unchecked';
       return found.kind === 'folder' ? 'folder' : 'file';
     },
-    below: (folder) => entriesBelow(context, folder, budget),
+    below: (folder, directly) => entriesBelow(context, folder, budget, directly),
     notChecked: () =>
       [...unchecked.values()].sort(
         (left, right) => compareText(left.file, right.file) || compareText(left.reason, right.reason),

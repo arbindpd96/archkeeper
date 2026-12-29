@@ -84,12 +84,7 @@ function comparePlaces(left: NotChecked | InspectFinding, right: NotChecked | In
 
 // The kit's own hooks come last, so that they push nothing else off the list.
 function compareFindings(left: InspectFinding, right: InspectFinding): number {
-  return (
-    Number(left.kit) - Number(right.kit) ||
-    comparePlaces(left, right) ||
-    compareText(left.id, right.id) ||
-    compareText(left.text?.text ?? '', right.text?.text ?? '')
-  );
+  return Number(left.kit) - Number(right.kit) || comparePlaces(left, right) || compareText(left.id, right.id);
 }
 
 function compareGaps(left: NotChecked, right: NotChecked): number {

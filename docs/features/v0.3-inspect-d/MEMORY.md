@@ -16,6 +16,9 @@ Slice D of `inspect` (v0.3 M5, INS-2, ADR-0020 R6): what the skills, commands, a
 - 2026-12-29: The modes `default`, `manual`, `plan` and `dontAsk` of an agent are not findings; every other value is, unknown ones too. Why: these four give the agent nothing without asking.
 - 2026-12-29: The frontmatter reader takes lists on one line (`[Read, "Glob"]`) and blocks that start with `|-`, `>-`, `|+` or `>+`. Why: R5 allows simple lists, and 18 of 181 honest public files were "not checked" without it, 2 with it. `[a] [b]` stays refused, since YAML refuses it.
 - 2026-12-29: The files of Cursor carry both names, "Cursor, now Grok Build", and `.cursor/permissions.json`, `.cursor/environment.json`, `.grok/config.toml` and `.grok/hooks/*.json` are named too. Why: the manager found them in the documentation at docs.grok.com, where cursor.com now leads.
+- 2026-12-29: Every opening of a command counts by itself, also inside the command before it. Why: the documentation does not say where Claude Code ends a command, so two readers can differ; one too many listed does no harm.
+- 2026-12-29: `claude-folder.ts` names what else lies directly in `.claude/`: `launch.json` and `scheduled_tasks.json` as `runs`, folders and files of text as a `note`, any other name as `unknown`. Why: a place that only a newer Claude Code knows must not be missed.
+- 2026-12-29: A skill file named `SKILL.md` in other letters is "not checked" where the file system tells the two apart. Why: the documentation does not say whether Claude Code reads it.
 
 ## Done
 
@@ -37,7 +40,7 @@ The security review of the draft PR. Then slice E calls `addSkillFindings(view, 
 
 - A link that leaves the folder is recorded by the walk as well, so only a link that leads nowhere proves that `kindOf` records what it skips.
 - Measure CPU time, not wall time: the same run took 10 s and 42 s on the same day, only because the Mac was busy.
-- 32 skills of 1 MB, all of them tiny commands, take about 10 s and 31 MB of heap: the slowest project found for this slice.
+- 32 skills of 1 MB, full of openings of commands, take 3.3 s of CPU time and 57 MB of heap: the slowest project found for this slice.
 
 ## Open questions
 
