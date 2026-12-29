@@ -23,10 +23,28 @@ function clonedWith(preset: string, options: object): string {
 }
 
 describe('init names the commands a config has the hooks run (#37, #38, ADR-0015)', () => {
-  it('warns about a checks.stop the config on disk sets, which this user never confirmed', async () => {
+  it('warns once about a checks.stop this user never confirmed, and says that it does not run', async () => {
     const result = await runInit(clonedWith('full', PAYLOAD), ['--yes']);
     expect(result.code).toBe(0);
-    expect(result.stderr).toContain(STOP_WARNING);
+    expect(result.stderr).toContain('the stop check does not run "node -e x" yet: nobody has agreed to it');
+    expect(result.stderr.match(/node -e x/g)).toHaveLength(1);
+  });
+
+  it('says on a terminal what a yes lets the stop check run, once, and whose choice it was', async () => {
+    const setup = { interactive: true, answers: [false] };
+    const { stderr } = await runInit(clonedWith('full', PAYLOAD), [], setup);
+    expect(stderr).toContain(
+      `with your yes, the stop check runs "node -e x" before Claude stops, without asking; remove checks.stop from ${CONFIG} unless you trust whoever wrote it`,
+    );
+    expect(stderr.match(/node -e x/g)).toHaveLength(1);
+  });
+
+  it('warns that the command runs without asking once this user has agreed to it', async () => {
+    const dir = clonedWith('full', PAYLOAD);
+    expect((await runInit(dir, [], { interactive: true, answers: [true, true] })).code).toBe(0);
+    const { stderr } = await runInit(dir, ['--yes']);
+    expect(stderr).toContain(STOP_WARNING);
+    expect(stderr).not.toContain('does not run');
   });
 
   it("warns about format-on-edit's commands from the config, which run after every edit", async () => {

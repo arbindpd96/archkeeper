@@ -6,6 +6,7 @@ import type { Asking } from './init-answers.js';
 import { hookRuns, type InitRun, type Planned, type ShippedFolders } from './init-run.js';
 import { sandboxSettingsFile } from './init-sandbox.js';
 import { lstatOrUndefined } from './project-files.js';
+import type { StopAgreement } from './stop-agreement.js';
 
 const TOOL_FOLDERS = ['node_modules', '.venv'];
 
@@ -98,6 +99,14 @@ function onDisk(planned: Planned, module: string, option: string, brand: Brand):
   return hookRuns(planned, module, brand) ? planned.existing?.config.options[module]?.[option] : undefined;
 }
 
+function stopWarnings(planned: Planned, brand: Brand): string[] {
+  const stop = onDisk(planned, 'stop-check', 'checks.stop', brand);
+  if (!isStringList(stop) || stop.length === 0) return [];
+  return [
+    `checks.stop in ${configPath(brand)} runs ${shown(stop)} before Claude stops, without asking; remove it unless you trust whoever wrote it`,
+  ];
+}
+
 /**
  * Warnings for what the kit's hooks would run without asking that the user never chose (#37, #38, ADR-0015): the
  * commands the config already on disk sets, the stop check's `checks.stop` before Claude stops and format-on-edit's
@@ -108,21 +117,29 @@ function onDisk(planned: Planned, module: string, option: string, brand: Brand):
  */
 export function configCommandWarnings(planned: Planned, brand: Brand): string[] {
   const config = configPath(brand);
-  const stop = onDisk(planned, 'stop-check', 'checks.stop', brand);
   const extra = onDisk(planned, 'format-on-edit', 'commands', brand);
   const commands = isCommandList(extra) ? extra : [];
-  const warnings: string[] = [];
-  if (isStringList(stop) && stop.length > 0) {
-    warnings.push(
-      `checks.stop in ${config} runs ${shown(stop)} before Claude stops, without asking; remove it unless you trust whoever wrote it`,
-    );
-  }
+  const warnings = stopWarnings(planned, brand);
   if (commands.length > 0) {
     warnings.push(
       `commands in ${config} run ${commands.map(shown).join(', ')} after each edit Claude makes, without asking; remove them unless you trust whoever wrote them`,
     );
   }
   return [...warnings, ...toolWarnings(planned, brand)];
+}
+
+/**
+ * The {@link configCommandWarnings} a plan prints: without the one that the stop check runs its command while the user
+ * has not agreed to it, since `agreementWarnings` then says what happens. A terminal still asks because of it.
+ */
+export function shownCommandWarnings(
+  planned: Planned,
+  brand: Brand,
+  agreement: StopAgreement | undefined,
+): string[] {
+  const waits = agreement !== undefined && !agreement.agreed;
+  const stop = waits ? stopWarnings(planned, brand) : [];
+  return configCommandWarnings(planned, brand).filter((warning) => !stop.includes(warning));
 }
 
 /**

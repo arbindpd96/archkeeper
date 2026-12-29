@@ -5,7 +5,8 @@ import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { moduleOptions } from '../core/options.js';
 import { type SafetyGap, safetyGaps } from '../core/safety-gaps.js';
 import { confirmApply, goOnWithoutGuards, guardsLeftOut } from './init-answers.js';
-import { configCommandWarnings, goOnWithCommands } from './init-config-commands.js';
+import { configCommandWarnings, goOnWithCommands, shownCommandWarnings } from './init-config-commands.js';
+import type { StopAgreement } from './stop-agreement.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
 /** The module that holds the guards and deny rules. */
@@ -102,11 +103,15 @@ function leftOutWarnings(run: UpdateRun, planned: UpdatePlanned): string[] {
  * hooks would run without asking: the config's commands, the tools a repository ships in `node_modules` or `.venv`,
  * and the sandbox.
  */
-export function updateWarnings(run: UpdateRun, planned: UpdatePlanned): string[] {
+export function updateWarnings(
+  run: UpdateRun,
+  planned: UpdatePlanned,
+  agreement: StopAgreement | undefined,
+): string[] {
   return [
     ...leftOutWarnings(run, planned),
     ...gapWarnings(run, planned),
-    ...configCommandWarnings(planned, run.brand),
+    ...shownCommandWarnings(planned, run.brand, agreement),
   ];
 }
 
