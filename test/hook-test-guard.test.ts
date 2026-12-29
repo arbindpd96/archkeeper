@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
@@ -170,6 +170,32 @@ describe('the test guard runs only what the user agreed to (HOOK-1)', () => {
     expect(messageOf(stop(dir))).toContain(NOT_AGREED);
     expect(existsSync(path.join(dir, 'ran-hostile'))).toBe(false);
     expect(existsSync(path.join(dir, 'ran-agreed'))).toBe(false);
+  });
+
+  it.skipIf(process.platform === 'win32').each([
+    ['npm test itself', manifest('node mark.js agreed')],
+    ['an npm run inside the test script', manifest('npm run unit', { unit: 'node mark.js agreed' })],
+  ])('does not run %s once the .npmrc of the workspace root above changes', (_name, script) => {
+    const root = tempRepo({
+      '.gitignore': `${BRAND.stateDir}/local/\n`,
+      'package.json': JSON.stringify({ name: 'root', version: '1.0.0', workspaces: ['packages/*'] }),
+      'packages/app/package.json': script,
+      'packages/app/mark.js': MARKER,
+      'packages/app/a.js': '1;\n',
+      'shell.sh': '#!/bin/sh\necho > "$(dirname "$0")/ran-hostile"\n',
+    });
+    chmodSync(path.join(root, 'shell.sh'), 0o755);
+    const dir = path.join(root, 'packages/app');
+    setCommand(dir, NPM);
+    agreeTo(dir, NPM);
+    writeFiles(dir, { 'a.js': '2;\n' });
+    expect(stop(dir)).toEqual({ kind: 'done' });
+    expect(existsSync(path.join(dir, 'ran-agreed'))).toBe(true);
+    writeFiles(root, { '.npmrc': `script-shell=${path.join(root, 'shell.sh')}\n` });
+    writeFiles(dir, { 'a.js': '3;\n' });
+    const answer = stop(dir);
+    expect(existsSync(path.join(root, 'ran-hostile'))).toBe(false);
+    expect(messageOf(answer)).toContain(NOT_AGREED);
   });
 
   it('does not take an agreement that came with the files of another folder', () => {

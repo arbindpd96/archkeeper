@@ -1,8 +1,9 @@
 import { lstatSync, realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { BRAND, type Brand } from '../../../core/brand.js';
 import { BYTE_ORDER_MARK, isRecord } from '../../../core/text.js';
-import { readProjectFile } from '../project.js';
+import { type ProjectRead, readProjectFile, realOrUndefined } from '../project.js';
 import { sha256 } from './fingerprint.js';
 import { prepareLocalState, readState, type StateWrite, writeState } from '../state.js';
 
@@ -17,20 +18,29 @@ function scriptsOf(text: string): Readonly<Record<string, unknown>> {
   return isRecord(manifest) && isRecord(manifest.scripts) ? manifest.scripts : {};
 }
 
+// In a workspace package npm takes the .npmrc of the workspace root above, also when a script starts npm again, which
+// --no-workspaces on the first npm would not stop. The one in the home folder is the user's own, not a project's.
+function npmSettings(folder: string): ProjectRead[] {
+  const parent = path.dirname(folder);
+  const above = parent === folder || parent === realOrUndefined(homedir()) ? [] : npmSettings(parent);
+  return [readProjectFile(folder, '.npmrc', MAX_BYTES), ...above];
+}
+
 /**
  * What agreeing to a test command covers. For npm that is every script in package.json, since one runs another, and
- * the project's `.npmrc`, whose `script-shell` names the program npm runs them with; for any other program, the
- * command alone. Without a package.json here npm would take a parent folder's, so there is nothing to agree to.
+ * the `.npmrc` here and in each folder above, up to the home folder, whose `script-shell` names the program npm runs
+ * them with; for any other program, the command alone. Scripts of workspace packages are not covered. Without a
+ * package.json here npm would take a parent folder's, so there is nothing to agree to.
  */
 export function commandMeaning(projectDir: string, command: readonly string[]): CommandMeaning {
   if (!/^npm(?:\.exe)?$/i.test(command[0] ?? '')) return { id: sha256(JSON.stringify(command)) };
   const manifest = readProjectFile(projectDir, 'package.json', MAX_BYTES);
-  const settings = readProjectFile(projectDir, '.npmrc', MAX_BYTES);
-  if ('text' in manifest && !('problem' in settings)) {
+  const settings = npmSettings(realOrUndefined(projectDir) ?? projectDir);
+  if ('text' in manifest && !settings.some((read) => 'problem' in read)) {
     try {
       const scripts = scriptsOf(manifest.text);
       const named = scripts[command[1] === 'test' ? 'test' : (command[2] ?? '')];
-      const id = sha256(JSON.stringify([command, scripts, 'text' in settings ? settings.text : '']));
+      const id = sha256(JSON.stringify([command, scripts, settings]));
       return typeof named === 'string' ? { id, script: named } : { id };
     } catch {
       // A package.json that is no JSON is a problem the user hears of, as below.
