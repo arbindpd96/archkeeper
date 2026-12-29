@@ -5,6 +5,7 @@ import { type Frontmatter, readFrontmatter } from '../src/core/inspect/frontmatt
 import { readStrictJson, type StrictJson } from '../src/core/inspect/strict-json.js';
 import { MAX_NESTING } from '../src/core/json.js';
 import { recipeText, TOKEN } from './inspect-texts.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 const SETTINGS = '.claude/settings.json';
 const BOM = '\ufeff';
@@ -279,9 +280,9 @@ describe('a text of 1 MB', () => {
     ['spaces in a list', `a: [b${fill(' ')}`],
     ['open quotes in a list', `a: ["${fill('", "')}`],
   ])('of frontmatter is read quickly: %s', (_name, text) => {
-    const start = performance.now();
+    const start = processorTime();
     fields(text);
-    expect(performance.now() - start).toBeLessThan(2_000);
+    expect(processorTime() - start).toBeLessThan(timeLimit(2_000));
   });
 
   it.each([
@@ -290,8 +291,8 @@ describe('a text of 1 MB', () => {
     ['numbers', `{"a":[${fill('0,')}1]}`],
     ['errors', fill('} ,')],
   ])('of JSON is read quickly: %s', (_name, text) => {
-    const start = performance.now();
+    const start = processorTime();
     readStrictJson(text);
-    expect(performance.now() - start).toBeLessThan(3_000);
+    expect(processorTime() - start).toBeLessThan(timeLimit(3_000));
   });
 });

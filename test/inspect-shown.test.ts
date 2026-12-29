@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { inQuotes, MAX_SHOWN, shownPath, shownText, shownUrl } from '../src/core/inspect/shown.js';
 import { recipeText, TOKEN } from './inspect-texts.js';
 import { SECRET_SAMPLES } from './secret-samples.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 const SETTINGS = '.claude/settings.json';
 const NOT_ASCII = /[^ -~…]/u;
@@ -245,9 +246,9 @@ describe('a text of 1 MB', () => {
     ['words with a dot before a URL', 'a. a. a. https:'],
   ])('is shown quickly: %s', (_name, part) => {
     const text = part.repeat(Math.floor(1_000_000 / part.length));
-    const start = performance.now();
+    const start = processorTime();
     expect(shownText(text).text.length).toBeLessThanOrEqual(MAX_SHOWN);
     expect(shownUrl(`https://${text}`).cut).toBeGreaterThan(0);
-    expect(performance.now() - start).toBeLessThan(2_000);
+    expect(processorTime() - start).toBeLessThan(timeLimit(2_000));
   });
 });

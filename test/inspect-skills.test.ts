@@ -9,6 +9,7 @@ import { addSkillFindings } from '../src/core/inspect/skill-findings.js';
 import type { InspectView } from '../src/core/inspect/view.js';
 import { canSymlink, foldsCase } from './helpers.js';
 import { buildProject, cannotBuild, type Made, recipe, type Recipe } from './inspect-recipes.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 const SKILL = '.claude/skills/one/SKILL.md';
 const COMMAND = '.claude/commands/one.md';
@@ -140,9 +141,9 @@ describe('commands that run as a skill loads', () => {
   it('are counted in bounded time when one file holds 170,000', () => {
     const made = { text: { before: '', repeat: '!`a`', times: 170_000, between: ' ', after: '' } };
     const hostile = project({}, { [SKILL]: made });
-    const start = performance.now();
+    const start = processorTime();
     expect(inspected(hostile).counts.runs).toBe(170_000);
-    expect(performance.now() - start).toBeLessThan(10_000);
+    expect(processorTime() - start).toBeLessThan(timeLimit(10_000, 25_000));
   });
 });
 

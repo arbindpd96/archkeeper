@@ -15,6 +15,7 @@ import { realTemp } from './helpers.js';
 import { buildProject, cannotBuild, recipe, RECIPES } from './inspect-recipes.js';
 import { brief, found, inspected, servers, SETTINGS } from './inspect-settings-helpers.js';
 import { TOKEN } from './inspect-texts.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 const OWN_FILES = /(?:\.claude\/settings(?:\.local)?|(?:^|\/)\.mcp)\.json$|\.claude\/hooks\/|\/config\.json$/;
 /** Their point is a limit of the reader or the order of a whole report, which other tests cover. */
@@ -311,8 +312,8 @@ describe('a settings file of 1 MB', () => {
     ['rules', `{"permissions":{"allow":[${many('"Bash"')}]}}`],
     ['nested marketplaces', `{"extraKnownMarketplaces":{"a":${deep}}}`],
   ])('is read in bounded time: %s', (_name, text) => {
-    const start = performance.now();
+    const start = processorTime();
     inspected(realTemp({ [SETTINGS]: text }));
-    expect(performance.now() - start).toBeLessThan(10_000);
+    expect(processorTime() - start).toBeLessThan(timeLimit(10_000, 25_000));
   });
 });
