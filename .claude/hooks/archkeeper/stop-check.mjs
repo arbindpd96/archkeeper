@@ -3,7 +3,6 @@ import { constants as constants$1, homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-//#region \0rolldown/runtime.js
 var __defProp = Object.defineProperty;
 var __esmMin = (fn, res, err) => () => {
 	if (err) throw err[0];
@@ -22,8 +21,6 @@ var __exportAll = (all, no_symbols) => {
 	if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
 	return target;
 };
-//#endregion
-//#region src/core/brand.ts
 var SLUG, BRAND;
 var init_brand = __esmMin((() => {
 	SLUG = "archkeeper";
@@ -42,8 +39,6 @@ var init_brand = __esmMin((() => {
 		legacySlugs: Object.freeze([])
 	});
 }));
-//#endregion
-//#region src/core/text.ts
 function escapeUnprintable(text) {
 	return text.replace(UNPRINTABLE_CHARACTER, unicodeEscape);
 }
@@ -63,8 +58,6 @@ var init_text = __esmMin((() => {
 	unicodeEscape = (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`;
 	BYTE_ORDER_MARK = String.fromCodePoint(65279);
 }));
-//#endregion
-//#region src/hooks/runtime/io.ts
 function parseInput(text) {
 	if (text.trim() === "") return unread("stdin was empty");
 	try {
@@ -140,8 +133,6 @@ var init_io = __esmMin((() => {
 		problem
 	});
 }));
-//#endregion
-//#region src/hooks/runtime/project.ts
 function projectDirOf(env, cwd) {
 	const named = env.CLAUDE_PROJECT_DIR;
 	return named === void 0 || named === "" ? cwd : named;
@@ -201,8 +192,6 @@ var init_project = __esmMin((() => {
 	NON_BLOCKING = optional.O_NONBLOCK ?? 0;
 	SAFE_READ = constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING;
 }));
-//#endregion
-//#region src/hooks/runtime/launch.ts
 init_brand();
 init_io();
 init_text();
@@ -313,8 +302,6 @@ async function launch(name, load, io = processIo(), policies = FAILURE_POLICY) {
 		return respond(failure$1(name, policy, error), io.streams);
 	}
 }
-//#endregion
-//#region src/hooks/runtime/options.ts
 function configFile(brand = BRAND) {
 	return `${brand.stateDir}/config.json`;
 }
@@ -353,8 +340,6 @@ var init_options = __esmMin((() => {
 	MAX_CONFIG_BYTES = 256e3;
 	withoutByteOrderMark = (text) => text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
 }));
-//#endregion
-//#region src/hooks/runtime/tools.ts
 function isProgram(file) {
 	try {
 		accessSync(file, constants.X_OK);
@@ -404,8 +389,6 @@ var init_tools = __esmMin((() => {
 	init_project();
 	SHIM = /\.(?:cmd|bat)$/i;
 }));
-//#endregion
-//#region src/hooks/runtime/project-tools.ts
 function isRegularFile(file) {
 	try {
 		return statSync(file).isFile();
@@ -467,8 +450,6 @@ var init_project_tools = __esmMin((() => {
 	PACKAGE_OF = /* @__PURE__ */ new Map([["biome", "@biomejs/biome"], ["tsc", "typescript"]]);
 	REFUSED = new Set(`bash sh zsh dash ksh fish csh tcsh cmd powershell pwsh env xargs sudo doas nohup timeout nice exec npm npx pnpm pnpx yarn yarnpkg bun bunx deno corepack uv uvx pip pip3 pipx poetry pipenv pdm hatch rye pixi conda mamba micromamba tox nox pre-commit make just`.split(" "));
 }));
-//#endregion
-//#region src/hooks/runtime/state.ts
 function refused(folder, problem) {
 	throw new Error(`${folder} ${problem}`);
 }
@@ -566,8 +547,6 @@ var init_state = __esmMin((() => {
 	STATE_NAME = /^(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/;
 	CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
 }));
-//#endregion
-//#region src/hooks/runtime/git.ts
 function repositoryRoot(folder) {
 	if (existsSync(path.join(folder, ".git"))) return folder;
 	const parent = path.dirname(folder);
@@ -620,8 +599,6 @@ var init_git = __esmMin((() => {
 	STATUS_HAZARDS = String.raw`^(filter\..*\.(clean|process)|remote\..*\.promisor|.*\.partialclone(filter)?)$`;
 	CALLER_VARIABLES = /^(?:GIT_(?!CEILING_DIRECTORIES$)|PATH$)/i;
 }));
-//#endregion
-//#region src/hooks/runtime/git-status.ts
 function headerValue(records, header, none) {
 	const value = records.find((record) => record.startsWith(header))?.slice(header.length);
 	return value === none ? void 0 : value;
@@ -686,8 +663,6 @@ var init_git_status = __esmMin((() => {
 		"!": 1
 	};
 }));
-//#endregion
-//#region src/hooks/runtime/work-files.ts
 function isWorkFile(file) {
 	return !file.startsWith("docs/") && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
 }
@@ -696,8 +671,6 @@ var init_work_files = __esmMin((() => {
 	init_brand();
 	DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
 }));
-//#endregion
-//#region src/hooks/runtime/stop/fingerprint.ts
 function sha256(text) {
 	return createHash("sha256").update(text).digest("hex");
 }
@@ -724,8 +697,6 @@ var init_fingerprint = __esmMin((() => {
 	init_project();
 	init_work_files();
 }));
-//#endregion
-//#region src/hooks/runtime/stop/runner.ts
 function npmCli(projectDir) {
 	const folder = path.dirname(process.execPath);
 	const linked = realOrUndefined(findProgram("npm", projectDir) ?? "") ?? "";
@@ -762,8 +733,6 @@ var init_runner = __esmMin((() => {
 	init_tools();
 	NPM_CLI = "node_modules/npm/bin/npm-cli.js";
 }));
-//#endregion
-//#region src/hooks/runtime/stop/stop-check.ts
 var stop_check_exports = /* @__PURE__ */ __exportAll({ stopCheck: () => stopCheck });
 function stateOf(projectDir) {
 	try {
@@ -853,8 +822,5 @@ var init_stop_check = __esmMin((() => {
 		}]
 	};
 }));
-//#endregion
-//#region src/hooks/stop-check.ts
 process.exitCode = await launch("stop-check", async () => (await Promise.resolve().then(() => (init_stop_check(), stop_check_exports))).stopCheck);
-//#endregion
 export {};

@@ -1,7 +1,6 @@
 import { closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
-//#region \0rolldown/runtime.js
 var __defProp = Object.defineProperty;
 var __esmMin = (fn, res, err) => () => {
 	if (err) throw err[0];
@@ -20,8 +19,6 @@ var __exportAll = (all, no_symbols) => {
 	if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
 	return target;
 };
-//#endregion
-//#region src/core/brand.ts
 var SLUG, BRAND;
 var init_brand = __esmMin((() => {
 	SLUG = "archkeeper";
@@ -40,8 +37,6 @@ var init_brand = __esmMin((() => {
 		legacySlugs: Object.freeze([])
 	});
 }));
-//#endregion
-//#region src/core/text.ts
 function escapeUnprintable(text) {
 	return text.replace(UNPRINTABLE_CHARACTER, unicodeEscape);
 }
@@ -58,8 +53,6 @@ var init_text = __esmMin((() => {
 	unicodeEscape = (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`;
 	BYTE_ORDER_MARK = String.fromCodePoint(65279);
 }));
-//#endregion
-//#region src/hooks/runtime/io.ts
 function parseInput(text) {
 	if (text.trim() === "") return unread("stdin was empty");
 	try {
@@ -121,8 +114,6 @@ var init_io = __esmMin((() => {
 		problem
 	});
 }));
-//#endregion
-//#region src/hooks/runtime/project.ts
 function projectDirOf(env, cwd) {
 	const named = env.CLAUDE_PROJECT_DIR;
 	return named === void 0 || named === "" ? cwd : named;
@@ -182,8 +173,6 @@ var init_project = __esmMin((() => {
 	NON_BLOCKING = optional.O_NONBLOCK ?? 0;
 	SAFE_READ = constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING;
 }));
-//#endregion
-//#region src/hooks/runtime/launch.ts
 init_brand();
 init_io();
 init_text();
@@ -294,8 +283,6 @@ async function launch(name, load, io = processIo(), policies = FAILURE_POLICY) {
 		return respond(failure(name, policy, error), io.streams);
 	}
 }
-//#endregion
-//#region src/hooks/runtime/options.ts
 function configFile(brand = BRAND) {
 	return `${brand.stateDir}/config.json`;
 }
@@ -334,8 +321,6 @@ var init_options = __esmMin((() => {
 	MAX_CONFIG_BYTES = 256e3;
 	withoutByteOrderMark = (text) => text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
 }));
-//#endregion
-//#region src/hooks/runtime/shell/syntax.ts
 function wordList(text) {
 	return text.trim().split(/\s+/);
 }
@@ -369,8 +354,6 @@ var init_syntax = __esmMin((() => {
 		name = "ShellSyntaxError";
 	};
 }));
-//#endregion
-//#region src/hooks/runtime/shell/arrays.ts
 function arrayNamesProgram(argv, programIndex) {
 	const first = argv.findIndex((word) => !isAssignment(word));
 	const several = (word) => (isAssignment(word) ? ALL_WORDS : SEVERAL_WORDS).test(word);
@@ -382,8 +365,6 @@ var init_arrays = __esmMin((() => {
 	SEVERAL_WORDS = /\$(?:@|\w+\[|\{[~^]*(?:[@!=(]|\w+\[))/;
 	ALL_WORDS = /\[@\]|\$\{?@/;
 }));
-//#endregion
-//#region src/hooks/runtime/shell/braces.ts
 function tooLarge() {
 	throw new ShellSyntaxError("a brace expansion too large to inspect");
 }
@@ -473,8 +454,6 @@ var init_braces = __esmMin((() => {
 	NUMERIC_RANGE = /^(-?\d{1,6})\.\.(-?\d{1,6})(?:\.\.(-?\d{1,6}))?$/;
 	LETTER_RANGE = /^([a-zA-Z])\.\.([a-zA-Z])(?:\.\.(-?\d{1,6}))?$/;
 }));
-//#endregion
-//#region src/hooks/runtime/shell/wrapper-specs.ts
 var UV_RUN_VALUES, UVX_VALUES, RUNS_SCRIPT, WRAPPERS;
 var init_wrapper_specs = __esmMin((() => {
 	init_syntax();
@@ -546,8 +525,6 @@ var init_wrapper_specs = __esmMin((() => {
 		["uvx", takes("pfPC", UVX_VALUES)]
 	]);
 }));
-//#endregion
-//#region src/hooks/runtime/shell/wrappers.ts
 function commandName(word) {
 	return word.slice(word.lastIndexOf("/") + 1).replace(/^=/, "").toLowerCase();
 }
@@ -658,8 +635,6 @@ var init_wrappers = __esmMin((() => {
 	init_syntax();
 	init_wrapper_specs();
 }));
-//#endregion
-//#region src/hooks/runtime/shell/expansions.ts
 function reference({ text, expands }) {
 	const found = expands ? REFERENCE.exec(text) : null;
 	if (found === null) return null;
@@ -835,8 +810,6 @@ var init_expansions = __esmMin((() => {
 		}
 	};
 }));
-//#endregion
-//#region src/hooks/runtime/shell/find-expression.ts
 function skipLeadingOptions(args, roots) {
 	let index = 0;
 	for (; index < args.length; index += 1) {
@@ -892,8 +865,6 @@ var init_find_expression = __esmMin((() => {
 	LEADING_FLAG = /^-(?:[HLPEXdsx]+|O\d*)$/;
 	endsExec = (arg, segment) => arg === ";" || arg === "+" && segment.at(-1) === "{}";
 }));
-//#endregion
-//#region src/hooks/runtime/shell/ansi-c-quote.ts
 function decodeNumeric(match) {
 	const [, hex, utf16, utf32, octal, control] = match;
 	if (control !== void 0) return String.fromCharCode(control.charCodeAt(0) & 31);
@@ -952,8 +923,6 @@ var init_ansi_c_quote = __esmMin((() => {
 	LITERAL_ESCAPES = /* @__PURE__ */ new Set("\\\"?");
 	NUMERIC_ESCAPE = /^(?:x([0-9a-fA-F]{1,2})|u([0-9a-fA-F]{1,4})|U([0-9a-fA-F]{1,8})|([0-7]{1,3})|c([\s\S]))/;
 }));
-//#endregion
-//#region src/hooks/runtime/shell/word-reader.ts
 function closingQuote(src, open) {
 	const quote = src[open];
 	for (let pos = open + 1; pos < src.length; pos += 1) if (src[pos] === "\\" && quote !== "'") pos += 1;
@@ -1171,8 +1140,6 @@ var init_word_reader = __esmMin((() => {
 		}
 	};
 }));
-//#endregion
-//#region src/hooks/runtime/shell/words.ts
 function newCommand() {
 	return {
 		words: [],
@@ -1443,8 +1410,6 @@ var init_words = __esmMin((() => {
 		}
 	};
 }));
-//#endregion
-//#region src/hooks/runtime/shell/commands.ts
 function shellOptionsEnd(args) {
 	let index = 0;
 	for (let arg = args[index]; arg !== void 0 && /^[-+]/.test(arg); arg = args[index]) {
@@ -1605,8 +1570,6 @@ var init_commands = __esmMin((() => {
 		["alias", (args) => args.map((definition) => definition.slice(definition.indexOf("=") + 1)).join("\n")]
 	]);
 }));
-//#endregion
-//#region src/hooks/runtime/bash/glob-match.ts
 function classMatcher(body) {
 	const negated = body.startsWith("!") || body.startsWith("^");
 	const members = negated ? body.slice(1) : body;
@@ -1674,8 +1637,6 @@ function globMatches(pattern, name) {
 	return reachable.has(name.length);
 }
 var init_glob_match = __esmMin((() => {}));
-//#endregion
-//#region src/hooks/runtime/bash/dangerous-paths.ts
 function portablePath(file) {
 	const slashed = file.replaceAll("\\", "/");
 	const drive = (_, letter) => `/${letter.toLowerCase()}`;
@@ -1791,8 +1752,6 @@ var init_judge_context = __esmMin((() => {
 		denyCommands: Object.freeze([])
 	});
 }));
-//#endregion
-//#region src/hooks/runtime/bash/cli-options.ts
 function readLongOption(arg, next, spec, parsed) {
 	const equals = arg.indexOf("=");
 	const name = equals === -1 ? arg : arg.slice(0, equals);
@@ -1845,8 +1804,6 @@ function hasLong(options, name, shortest = name.length) {
 var init_cli_options = __esmMin((() => {
 	init_syntax();
 }));
-//#endregion
-//#region src/hooks/runtime/bash/verdicts.ts
 function deny(reason) {
 	return Object.freeze({
 		decision: "deny",
@@ -1868,8 +1825,6 @@ var init_verdicts = __esmMin((() => {
 	DISCARDS_WORK = ask("This discards work irreversibly.");
 	UNCHECKED_GIT = ask("A variable or command output decides what this git command does.");
 }));
-//#endregion
-//#region src/hooks/runtime/bash/delete-rules.ts
 function rmRule({ args, wrappers, splitArgs }, { paths }) {
 	const options = parseOptions(args);
 	const recursive = isRecursive(options);
@@ -1939,8 +1894,6 @@ var init_delete_rules = __esmMin((() => {
 	stronger = (a, b) => FILTER_STRENGTH.indexOf(a) >= FILTER_STRENGTH.indexOf(b) ? a : b;
 	isXargsRm = (command) => DELETING_PROGRAMS.has(command.program) && command.wrappers.includes("xargs");
 }));
-//#endregion
-//#region src/hooks/runtime/bash/git-config.ts
 function configEntry(setting, fromEnvironment) {
 	const equals = setting.indexOf("=");
 	if (equals === -1) return {
@@ -2018,8 +1971,6 @@ var init_git_config = __esmMin((() => {
 	CONFIG_PAIR = /^GIT_CONFIG_(?:KEY|VALUE)_\d+$/;
 	EXPORTERS = ["", ...wordList("export declare typeset readonly local")];
 }));
-//#endregion
-//#region src/hooks/runtime/guard-files.ts
 function matchAt(tail, guard, same) {
 	const { segments, folder } = guard;
 	const shared = Math.min(tail.length, segments.length);
@@ -2062,8 +2013,6 @@ var init_guard_files = __esmMin((() => {
 	];
 	equal = (actual, protectedSegment) => actual === protectedSegment;
 }));
-//#endregion
-//#region src/hooks/runtime/bash/git-worktree-rules.ts
 function hasPathOperand(options) {
 	const takesOneSide = options.short.has("2") || options.short.has("3") || hasLong(options, "--ours", 4) || hasLong(options, "--theirs", 4);
 	return options.operands.length > (takesOneSide ? 0 : 1);
@@ -2099,8 +2048,6 @@ var init_git_worktree_rules = __esmMin((() => {
 	init_cli_options();
 	init_verdicts();
 }));
-//#endregion
-//#region src/hooks/runtime/bash/git-rules.ts
 function configOf(option, next) {
 	if (option === "-c" || option === "--config-env") return next === void 0 ? void 0 : configEntry(next, option !== "-c");
 	const fromEnvironment = /^--config-env=(.*)$/.exec(option)?.[1];
@@ -2242,8 +2189,6 @@ var init_git_rules = __esmMin((() => {
 		["clone", [judgeClone, takes("obcju", "--origin --branch --config --jobs")]]
 	]);
 }));
-//#endregion
-//#region src/hooks/runtime/bash/guard-file-git.ts
 function stashedPaths(options) {
 	const [action = "push", ...named] = options.operands;
 	if (!(options.short.has("u") || options.short.has("a") || hasLong(options, "--include-untracked", 5) || hasLong(options, "--all", 4)) || !["push", "save"].includes(action)) return [];
@@ -2277,8 +2222,6 @@ var init_guard_file_git = __esmMin((() => {
 	]);
 	TOP = ":/";
 }));
-//#endregion
-//#region src/hooks/runtime/bash/guard-file-rules.ts
 function copyDestination(program, args, spec) {
 	const options = parseOptions(args, spec);
 	const named = options.values.filter(([name]) => TARGET_DIRECTORY.has(name)).map(([, value]) => value);
@@ -2348,8 +2291,6 @@ var init_guard_file_rules = __esmMin((() => {
 	TARGET_DIRECTORY = wordSet("-t --target-directory");
 	segmentMatches = (actual, protectedSegment) => actual === protectedSegment || /[*?[]/.test(actual) && (actual.startsWith(".") || !protectedSegment.startsWith(".")) && globMatches(actual, protectedSegment);
 }));
-//#endregion
-//#region src/hooks/runtime/bash/downloaded-files.ts
 function isDownloader(program) {
 	return DOWNLOADERS.has(program);
 }
@@ -2388,8 +2329,6 @@ var init_downloaded_files = __esmMin((() => {
 	baseName = (file) => file.slice(file.lastIndexOf("/") + 1).toLowerCase();
 	urlName = (url) => baseName(url.split(/[?#]/)[0] ?? "");
 }));
-//#endregion
-//#region src/hooks/runtime/bash/inline-code.ts
 function awkKind(text) {
 	if (/\bsystem\b/.test(text)) return "runs";
 	return /\bgetline\b|\|/.test(text) ? "opaque" : "safe";
@@ -2440,8 +2379,6 @@ var init_inline_code = __esmMin((() => {
 	SAFE_MODULES = wordSet("json.tool");
 	STDIN_MODULES = wordSet("code");
 }));
-//#endregion
-//#region src/hooks/runtime/bash/interpreter-specs.ts
 function interpreterSpec(program) {
 	const fields = INTERPRETERS.find(([pattern]) => pattern.test(program))?.[1];
 	return fields === void 0 ? null : {
@@ -2547,8 +2484,6 @@ var init_interpreter_specs = __esmMin((() => {
 		}]
 	];
 }));
-//#endregion
-//#region src/hooks/runtime/bash/interpreters.ts
 function record(found, role, { value }, spec) {
 	if (value.text === void 0 || role === "value") return;
 	found[role].push({
@@ -2723,8 +2658,6 @@ var init_interpreters = __esmMin((() => {
 		width: 2
 	});
 }));
-//#endregion
-//#region src/hooks/runtime/bash/interpreter-rules.ts
 function maybeDownload(commands) {
 	const functions = new Set(commands.filter((command) => command.definesFunction).map(({ program }) => program));
 	return ({ program, dynamicProgram, definesFunction }) => !definesFunction && (dynamicProgram || functions.has(program));
@@ -2782,8 +2715,6 @@ var init_interpreter_rules = __esmMin((() => {
 	UNCHECKED_CODE = ask("A variable or command output supplies the code an interpreter runs.");
 	isLiteralDownload = ({ program, definesFunction }) => !definesFunction && isDownloader(program);
 }));
-//#endregion
-//#region src/hooks/runtime/bash/piped-scripts.ts
 function feedOf(run) {
 	if (run.language === "shell") return run.stdin || run.unknownScript ? "shell" : null;
 	return run.stdin ? "code" : null;
@@ -2851,8 +2782,6 @@ var init_piped_scripts = __esmMin((() => {
 	};
 	producersOf = (commands, { pipeline, stage }) => commands.filter((command) => command.pipes.some((pipe) => pipe.pipeline === pipeline && pipe.stage === stage - 1));
 }));
-//#endregion
-//#region src/hooks/runtime/env-files.ts
 function isEnvFileName(name) {
 	return ENV_FILE.test(name) && !ENV_TEMPLATE.test(name);
 }
@@ -2864,8 +2793,6 @@ var init_env_files = __esmMin((() => {
 	ENV_FILE = /^\.env(?:rc)?(?![a-z0-9_-])/i;
 	ENV_TEMPLATE = /^\.env\.(?:example|sample|template)$/i;
 }));
-//#endregion
-//#region src/hooks/runtime/bash/program-rules.ts
 function isWorldWritable(mode) {
 	if (/^[0-7]{1,4}$/.test(mode)) return (parseInt(mode, 8) & 2) !== 0;
 	return mode.split(",").some((clause) => {
@@ -2971,8 +2898,6 @@ var init_program_rules = __esmMin((() => {
 		return arrayProgram ? ARRAY_PROGRAM : null;
 	};
 }));
-//#endregion
-//#region src/hooks/runtime/bash/working-folders.ts
 function folderChange({ program, args }) {
 	const optionCount = args.findIndex((arg) => !OPTION.test(arg));
 	const options = optionCount === -1 ? args : args.slice(0, optionCount);
@@ -3022,8 +2947,6 @@ var init_working_folders = __esmMin((() => {
 	STACK_ROTATION = /^[+-]\d+$/;
 	onlyDefines = ({ definesFunction, arrayProgram, raw }) => definesFunction || arrayProgram && raw.owner !== "";
 }));
-//#endregion
-//#region src/hooks/runtime/bash/rules.ts
 function rulesFor(command) {
 	if (command.dynamicProgram) return [...ANY_PROGRAM_RULES, ...COMMAND_RULES];
 	const programRule = PROGRAM_RULES.get(command.program);
@@ -3091,8 +3014,6 @@ var init_rules = __esmMin((() => {
 		guardFilesRule
 	];
 }));
-//#endregion
-//#region src/hooks/runtime/bash/guard.ts
 var guard_exports = /* @__PURE__ */ __exportAll({
 	guardBash: () => guardBash,
 	judgeCommand: () => judgeCommand
@@ -3188,8 +3109,5 @@ var init_guard = __esmMin((() => {
 		samples: SAMPLES
 	};
 }));
-//#endregion
-//#region src/hooks/guard-bash.ts
 process.exitCode = await launch("guard-bash", async () => (await Promise.resolve().then(() => (init_guard(), guard_exports))).guardBash);
-//#endregion
 export {};
