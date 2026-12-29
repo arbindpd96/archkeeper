@@ -7,6 +7,7 @@ import { ArchkeeperError } from '../core/errors.js';
 import type { Catalog } from '../core/loader.js';
 import { escapeUnprintable } from '../core/text.js';
 import { COMMANDS } from './commands.js';
+import { claudePlugins } from './compose-install.js';
 import type { CliContext, CommandSetup, GlobalFlags, PackageInfo, Session } from './context.js';
 import { setupDoctor } from './doctor.js';
 import { programsFor } from './doctor-programs.js';
@@ -76,6 +77,7 @@ function defaultContext(): CliContext {
     trackedFiles,
     trackedFolders,
     programsFor,
+    pluginsFor: claudePlugins,
   };
 }
 

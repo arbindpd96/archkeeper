@@ -7,13 +7,15 @@ import { playTape, ranOf, rowLimit, rowsOf } from './tape-player.js';
 
 const TAPES = 'docs/media/tapes';
 const TAPE = /^(.+)\.tape$/u;
+// compose answers init's questions, whose rows this player does not show; test/compose-install.test.ts covers it.
+const ASKS = new Set(['compose']);
 const live = readdirSync(path.join(REPO_ROOT, TAPES)).flatMap((file) => {
   const name = TAPE.exec(file)?.[1];
   const text = readFileSync(path.join(REPO_ROOT, TAPES, file), 'utf8');
-  return name !== undefined && /^# live$/mu.test(text) ? [name] : [];
+  return name !== undefined && !ASKS.has(name) && /^# live$/mu.test(text) ? [name] : [];
 });
 // Everything a live tape types but clear and the kit's own commands goes to Claude Code, or prints nothing.
-const SILENT = new RegExp(`^(?!clear$|${BRAND.binName} ).+$`, 'u');
+const SILENT = new RegExp(`^(?!clear$|${BRAND.binName} ).*$`, 'u');
 
 describe('live tapes, recorded in the maintainer’s own home folder', () => {
   it.each(live)('%s holds init’s screen, with the warning about a sandbox that is on', async (tape) => {

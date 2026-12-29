@@ -57,7 +57,7 @@ export const configSchema = z
     ),
     compose: described(
       z._default(z.object(composeShape), { superpowers: false, specKit: false }),
-      'Tools init offered to compose with (ADR-0008); v0.1 prints their install commands only.',
+      'Tools init offered to compose with (ADR-0008); nothing is installed because of this.',
     ),
   })
   .register(z.globalRegistry, {

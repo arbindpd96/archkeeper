@@ -64,3 +64,5 @@ init.sidecars: array
 init.sidecars[]: string
 init.stack: array
 init.stack[]: string
+init.superpowers: null
+init.superpowers: string
