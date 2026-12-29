@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BRAND } from '../src/core/brand.js';
 import { mergeOwnedText } from '../src/core/merge3/merge-text.js';
 import { placedConflicts, textWithYours } from '../src/core/merge3/merged-text.js';
 import { openConflicts } from '../src/core/merge3/open-conflicts.js';
@@ -8,7 +9,8 @@ import { contentHash } from '../src/core/hash.js';
 import { emptyLock, type Lock } from '../src/core/lock.js';
 import { blockEntry, fileEntry, snapshotOf, TEST_BRAND, TEST_KIT, treeOf } from './plan-fixtures.js';
 
-const CONFLICT = '<<<<<<< yours\nmine\n||||||| base\nold\n=======\nnew\n>>>>>>> archkeeper@1.1.0\n';
+const KIT = BRAND.displayName;
+const CONFLICT = `<<<<<<< yours\nmine\n||||||| base\nold\n=======\nnew\n>>>>>>> ${KIT}@1.1.0\n`;
 
 function conflicted() {
   const outcome = mergeOwnedText({
@@ -35,7 +37,7 @@ describe('the .rej file of a merge', () => {
     expect(rejectText('docs/a.md', placedConflicts(conflicted()), '1.1.0')).toBe(
       [
         '--- docs/a.md',
-        '+++ docs/a.md (archkeeper@1.1.0)',
+        `+++ docs/a.md (${KIT}@1.1.0)`,
         '@@ -1,1 +1,1 @@',
         '-a',
         '+kit',
@@ -67,7 +69,7 @@ describe('the .rej file of a merge', () => {
 
   it.each([
     { name: 'the one the kit wrote', text: rejectText('a.md', [], '1.1.0'), isKits: true },
-    { name: 'one with CRLF', text: '--- a.md\r\n+++ a.md (archkeeper@2.0.0)\r\n', isKits: true },
+    { name: 'one with CRLF', text: `--- a.md\r\n+++ a.md (${KIT}@2.0.0)\r\n`, isKits: true },
     { name: 'one for another file', text: rejectText('b.md', [], '1.1.0'), isKits: false },
     { name: "patch's own", text: '--- a.md\n+++ a.md\n@@ -1 +1 @@\n', isKits: false },
     { name: 'an empty file', text: '', isKits: false },

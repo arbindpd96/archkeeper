@@ -1,5 +1,6 @@
 import { readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { BRAND } from '../src/core/brand.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { dropBases, edit, kitWith, type NEXT } from './update-helpers.js';
 
@@ -16,7 +17,7 @@ export const MARKED = [
   '## Principles',
   '=======',
   '## Principles for every change',
-  '>>>>>>> archkeeper@1.1.0',
+  `>>>>>>> ${BRAND.displayName}@1.1.0`,
 ].join('\n');
 
 const IGNORES: typeof NEXT = {

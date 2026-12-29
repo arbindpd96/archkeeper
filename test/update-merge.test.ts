@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { BRAND } from '../src/core/brand.js';
 import { exactHash } from '../src/core/hash.js';
 import { blobHashes, readLock } from '../src/core/lock.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
@@ -107,7 +108,7 @@ describe('update --conflict (ADR-0014)', () => {
     expect(read(dir, 'AGENTS.md.rej')).toBe(
       [
         '--- AGENTS.md',
-        '+++ AGENTS.md (archkeeper@1.1.0)',
+        `+++ AGENTS.md (${BRAND.displayName}@1.1.0)`,
         `@@ -${line},1 +${line},1 @@ agent-rules`,
         '-## Principles',
         '+## Principles for every change',
