@@ -47,7 +47,7 @@ FastAPI 0.170 docs (fastapi.tiangolo.com):
 - Dependencies with `yield`: /tutorial/dependencies/dependencies-with-yield/
 - Tests: /advanced/testing-dependencies/ and /advanced/testing-lifespan/
 
-The review of #158 checked every rule against these pages and corrected eight; /topics/security/ was not read again. PDM's export header comes from its source, src/pdm/formats/requirements.py on main, since its docs do not show it.
+The review of #158 checked every rule against these pages and changed nine of them; /topics/security/ was not read again. PDM's export header comes from its source, src/pdm/formats/requirements.py on main, since its docs do not show it.
 
 Left out for size, and because a linter or a deprecation warning already says it: React keys, Django's `timezone.now()`, and FastAPI's `on_event`. The review also dropped React memoization, which matters only with the compiler on, and FastAPI's route order, which agents know.
 
