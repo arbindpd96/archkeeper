@@ -13,6 +13,7 @@ v0.1 milestone M8: this repo runs on the setup its own kit generates (#45), and 
 - 2026-12-29: `npm run dogfood` does the migration too, after the kit's skills are in place, so there is no `init` step. Why: `update` creates the lock, adopts skills that match and writes no sidecar, so the maintainer has fewer steps.
 - 2026-12-29: The `dogfood` job runs `update --check` and then `scripts/check-dogfood.mjs`, which fails on a `doctor` error and on INS-05. Why: both commands exit 0 on a kit skill or block edited by hand, which a user may do but which is drift here; other warnings pass, as the owner decided for `doctor`.
 - 2026-12-29: Every version bump needs `npm run dogfood` in the same commit. Why: the lock and the config's `$schema` name the kit version, so `update --check` exits 1 without it (tried with 0.1.0-rc.0).
+- 2026-12-29: The guard-bash fix for variables in `gh api` calls and for variables set to a `.env` file ships on this branch. Why: after this migration a hook change also needs `npm run dogfood`, which only the maintainer can run, so one CI round covers both. Names put together from parts, read at run time or kept in arrays stay a known limit in `docs/guards.md`, since asking about them would also stop ordinary commands.
 
 ## Done
 

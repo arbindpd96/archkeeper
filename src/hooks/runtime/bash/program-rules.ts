@@ -60,7 +60,9 @@ export const ghRule: Rule = ({ args }) => {
   const { operands, values } = parseOptions(args, GH_VALUES);
   const [group = '', action = ''] = operands;
   const methods = values.filter(([name]) => name === '-X' || name === '--method').map(([, value]) => value);
-  if ([group, action, ...methods].some(hasExpansion)) return UNCHECKED_VALUE;
+  // Any word of an API call that comes from an expansion may turn out to be its method option.
+  const apiWords = group === 'api' ? operands.slice(2) : [];
+  if ([group, action, ...methods, ...apiWords].some(hasExpansion)) return UNCHECKED_VALUE;
   const deletesResource = (group === 'repo' || group === 'release') && action === 'delete';
   const methodDelete = methods.some((method) => method.toUpperCase() === 'DELETE');
   return deletesResource || (group === 'api' && methodDelete) ? GITHUB_DELETE : null;
@@ -100,9 +102,14 @@ function isEnvFile(word: string): boolean {
   return lower.startsWith('.') && /[*?[]/.test(lower) && envGlobMatches(lower);
 }
 
-/** Asks before any command that names a `.env`, `.env.*` or `.envrc` file at any depth, templates aside. */
-export const secretsFileRule: Rule = (command) =>
-  [...command.args, ...command.redirects].some(isEnvFile) ? SECRETS_FILE : null;
+/**
+ * Asks before any command that names a `.env`, `.env.*` or `.envrc` file at any depth, templates aside, and before
+ * a bare assignment of one, since later commands can use the variable.
+ */
+export const secretsFileRule: Rule = ({ program, args, redirects, assignments }) => {
+  const assigned = program === '' ? assignments : [];
+  return [...args, ...redirects, ...assigned].some(isEnvFile) ? SECRETS_FILE : null;
+};
 
 /** Asks before sudo, doas and su. */
 export const sudoRule: Rule = ({ wrappers }) =>
