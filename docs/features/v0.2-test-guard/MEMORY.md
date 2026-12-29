@@ -17,10 +17,15 @@ Claude cannot call a task done while the project's tests fail: a Stop hook runs 
 - 2026-12-29: A failure is repeated once inside the same time limit, only when the first run used less than half of it. A pass on the repeat counts as green, and the user is told that a test may be flaky.
 - 2026-12-29: The reason tells Claude to fix the tests before any report another hook asks for. Why: the proof hook of #120 may block the same stop, Claude Code's docs do not say how two reasons combine, and this wording holds in either order. Tried with #120's real hook in a throwaway merge: failing tests and no report, both block and the order is stated; failing tests with a report, only the guard blocks; passing tests and no report, only the proof hook blocks.
 - 2026-12-29: Output lines with a likely secret, private keys and the values of environment variables named like a secret are left out before the cut to 39 lines of 200 characters.
+- 2026-12-29 (review of fb01d04): The yes also covers the `.npmrc` of each folder above the project, up to the home folder. Why: in a workspace package npm takes the workspace root's, whose `script-shell` then ran with no new yes. `--no-workspaces` on the guard's npm is not enough: an `npm run` inside the agreed script still ran it (tried with a marker).
+- 2026-12-29 (review): Scripts of workspace packages stay outside the yes, and the docs say so. Why: a commit that changes one could change a test file just as well, and the hook has no bytes left for them.
+- 2026-12-29 (review): When Claude was sent back over a failure and then commits or undoes that work, the user is told once that no new run followed. Nothing runs, since committed work is not checked.
+- 2026-12-29 (review): Colour codes and links are removed before the output is scanned, since one in the middle of a secret hid it. `_PAT`, `_PASS`, `_PWD` and `_AUTH` join the secret names, with the underscore, since `PWD` is the working folder.
+- 2026-12-29 (review): `init` shows npm's script under the plan, not in its first question. Why: the recorded yes is the one to the plan, and the script shown there is read with the hash.
 
 ## Numbers (2026-12-29, macOS, Node.js 26.5.1)
 
-- Hook bundle: 39,312 of 40,000 bytes (29,996 before).
+- Hook bundle: 39,962 of 40,000 bytes (29,996 before the feature, 39,312 before the review's fixes).
 - Tarball: 246.5 kB of 350 kB, about 8.0 kB more than the base; the plan expected 2.5 kB. The hook is about 3.2 kB of it when gzipped alone, and init's and update's side 1.9 kB.
 - Always-on tokens: +0 in every preset; a block costs Claude the header and at most 39 lines, under 9,000 characters.
 - Latency without a test run: p50 62.5 ms, p95 65.3 ms (budget 200 ms). With one: the tests' own time, twice when they fail fast.
@@ -33,18 +38,19 @@ Claude cannot call a task done while the project's tests fail: a Stop hook runs 
 
 ## Next step
 
-Independent review of the draft PR, then the owner's answers below. The maintainer records `test-guard.gif` with `node scripts/render-tapes.mjs --live test-guard`.
+A recheck of the review's fixes and green CI, then the owner's answers below. The maintainer records `test-guard.gif` with `node scripts/render-tapes.mjs --live test-guard`.
 
 ## Gotchas / don't try again
 
-- The bundle has under 700 bytes of room. Loading the logic behind a dynamic import, as the other hooks do, costs 2.8 kB.
+- The bundle has 38 bytes of room, so any addition to it, or to the core code it shares, needs bytes freed first or the owner's new cap. Loading the logic behind a dynamic import, as the other hooks do, costs 2.8 kB.
 - `supervise.ts` must import only `node:` built-ins, since vitest starts the TypeScript file itself.
 - `test/secrets.test.ts` ties the layout of `src/core/secrets.ts` to this repo's own guard, so the list cannot be stored more compactly.
 - The test for a process in a group of its own needs `/bin/ps`, which the agents' sandbox refuses, so on macOS it runs only in CI.
 
 ## Known limits
 
-- Tests, tool configs, `node_modules` and `.venv` are code the agreed command runs; a change to them needs no new yes.
+- Tests, tool configs, scripts of workspace packages, `node_modules` and `.venv` are code the agreed command runs; a change to them needs no new yes. Neither does one to the hook's environment, such as `NODE_OPTIONS`, or to the hook and its registration.
+- Without `/bin/ps` only the run's own process group is killed.
 - Something that can already write inside the project's local state folder and knows the scheme could forge the record. It could equally change a test file, which the agreed command runs.
 - On Windows a process left behind after a normal end is not found. On macOS and Linux one that moved to a process group of its own and outlives a normal end is not found.
 - A secret in an unknown shape, such as a password from the project's own settings file, can reach Claude when a test prints it.
@@ -54,6 +60,7 @@ Independent review of the draft PR, then the owner's answers below. The maintain
 
 - Which presets? Recommended, as in the plan: full only, and off until the user agrees. `modules/presets.json` already has it there, so nothing changed.
 - The ADR-0015 note: three blocks and running while `stop_hook_active` is set, the agreement record, the supervisor, and no dynamic import. Accept?
+- Any script edit, also an unrelated one such as a new `lint` script, turns the guard off until the user agrees again, and it says so only once. Should `doctor` or session start repeat it? Recommended: a line in `doctor`, which costs the hook no bytes.
 
 ## Shared-file edits (for the merge slot's last commit)
 
