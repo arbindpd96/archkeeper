@@ -1,13 +1,17 @@
 ---
 name: handoff
-description: Save session progress into the active feature's MEMORY.md so the next session (or post-compaction context) resumes instantly. Use before ending a session, before /compact, or when the Stop hook asks for a memory update.
+description: Save this session's progress to the active feature's MEMORY.md so the next session resumes where this one stopped. Use before ending a session or compacting, or when a hook asks for a memory update.
 ---
 
-Update the active feature memory (`docs/features/<feature>/MEMORY.md` with `Status: in progress`). If several are active, ask which.
+Save this session's progress in the active feature's memory, editing only its MEMORY.md and `docs/mistakes.md`.
 
-1. **Done**: tick finished items; add new finished items as `- [x]`. Keep open items as `- [ ]`.
-2. **Next step**: the single exact next action (file, function, command) so a fresh session can start without asking.
-3. **Decisions**: append any decision made this session as `- YYYY-MM-DD: <decision>. Why: <reason>.` Promote project-wide ones to an ADR (`/adr`).
-4. **Gotchas**: record anything that failed and why. Also add it to `docs/mistakes.md` if others could hit it.
-5. Keep the file under ~80 lines: summarise old Done items into one line each when it grows.
-6. Show the user a 3-line summary: what was done, what is next, any open question.
+1. Find the active feature. It is the one named in `.archkeeper/local/active-feature`, if that file holds one feature name (lowercase letters and digits joined by single hyphens or single dots, not starting with a Windows device name and a dot, such as `con.`) and its `docs/features/<name>/MEMORY.md` says `Status: in progress`. Otherwise it is the only MEMORY.md in a folder of `docs/features/` with such a name that says so, which leaves out `docs/features/_template/`. If several say so, ask which one. If none does, offer `/new-feature <name>` and stop. Unless the user chose or confirmed that feature in this session, confirm it with them before you edit its memory, since a commit can set the pointer or the status too.
+2. Read the file fully, then update it:
+   - **Done**: tick what is finished, add new finished items as `- [x]` and keep open ones as `- [ ]`.
+   - **Next step**: the single exact next action, naming the file, function or command, so a new session starts without asking.
+   - **Decisions**: append each decision made this session as `- YYYY-MM-DD: <decision>. Why: <reason>.` Never change or drop an earlier one.
+   - **Gotchas / don't try again**: what failed and why. If others could hit it too, add it to `docs/mistakes.md` as well.
+   - **Open questions**: add new ones and remove the ones answered.
+3. Keep the file at 80 lines or fewer by merging old Done items into one line each.
+4. When the goal is met, set `Status: done`.
+5. Show the user three lines: what was done, what is next, and any open question.

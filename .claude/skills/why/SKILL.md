@@ -1,12 +1,15 @@
 ---
 name: why
-description: Explain why something is the way it is by searching recorded decisions. Use when the user (or you) asks why a choice was made, or before changing an established pattern.
+description: Explain why the project is the way it is from its recorded decisions, citing each source by path and line. Use when someone asks why something was chosen, or before changing an established pattern.
 argument-hint: <topic>
 ---
 
-Answer "why `$ARGUMENTS`?" from the project's recorded knowledge only.
+Answer "why $ARGUMENTS?" from the project's records only. If no topic was given, ask for one.
 
-1. Search, in order: `docs/decisions.md`, `docs/adr/*.md`, `docs/features/*/MEMORY.md` (Decisions sections), `docs/mistakes.md`,
-   `docs/HANDOFF.md`, then `git log --grep`.
-2. Answer in 2–5 sentences, citing each source as `path:line` (or commit hash).
-3. If nothing is recorded, say so plainly and offer to record the answer with `/adr` once the maintainer decides.
+1. Search these in order, skipping any that do not exist:
+   - `docs/decisions.md` and the ADRs in `docs/adr/`
+   - the **Decisions** sections of `docs/features/*/MEMORY.md`
+   - `docs/mistakes.md`
+2. If they do not answer it, search the commit history for one keyword at a time, a single word in single quotes: `git log --grep='<keyword>' -i --oneline`, trying a synonym or two.
+3. Answer in two to five sentences. Cite each source as `path:line`, or a commit by its short hash.
+4. If nothing is recorded, say so plainly instead of guessing a reason, and offer to record the answer with `/adr <title>` once the user decides.
