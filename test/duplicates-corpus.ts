@@ -1,0 +1,96 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { type FunctionCode, functionsIn } from '../src/hooks/runtime/duplicates/functions.js';
+import { type Profile, profileOf } from '../src/hooks/runtime/duplicates/profile.js';
+import {
+  candidates,
+  isComparable,
+  isDuplicate,
+  type Keys,
+  type Likeness,
+  likeness,
+  rarity,
+  scoreOf,
+  type Weight,
+} from '../src/hooks/runtime/duplicates/similarity.js';
+import type { Language } from '../src/hooks/runtime/duplicates/tokens.js';
+
+/** A function of a corpus, with where it is and what is compared of it. */
+export interface CorpusFunction extends Keys {
+  readonly file: string;
+  readonly code: FunctionCode;
+  readonly profile: Profile;
+  readonly language: Language;
+}
+
+/** The function most like a written one, with how alike they are and whether the checker reports it. */
+export interface Best {
+  readonly written: CorpusFunction;
+  readonly match: CorpusFunction | undefined;
+  readonly alike: Likeness | undefined;
+  readonly reported: boolean;
+}
+
+/** Reads the functions of one source file. */
+export function corpusFunctions(file: string): CorpusFunction[] {
+  const language = file.endsWith('.py') ? 'py' : 'js';
+  return functionsIn(readFileSync(file, 'utf8'), language).map((code) => {
+    const profile = profileOf(code, language);
+    return { file, code, profile, language, nameKeys: profile.nameKeys, useKeys: profile.useKeys };
+  });
+}
+
+/** The function each written one of a seeded file repeats, by name, or undefined for a new one, from its marker line. */
+export function seedMarkers(file: string): Map<string, string | undefined> {
+  const lines = readFileSync(file, 'utf8').split('\n');
+  return new Map(
+    corpusFunctions(file).map(({ code }) => {
+      const marker = /^(?:\/\/|#) (?:again: (\w+)|new)$/.exec(lines[code.line - 2] ?? '');
+      if (marker === null) throw new Error(`${file}:${String(code.line)} has no marker line above it`);
+      return [code.name, marker[1]];
+    }),
+  );
+}
+
+/** Finds the best match of a function among others of its language, as the checker judges a pair. */
+export function bestMatch(
+  written: CorpusFunction,
+  others: readonly CorpusFunction[],
+  weight: Weight = rarity(others),
+): Best {
+  const comparable = others.filter(
+    (other) => other.language === written.language && isComparable(other.profile),
+  );
+  const ranked = candidates(written, comparable, weight, 10)
+    .map((match) => ({ match, alike: likeness(written.profile, match.profile, weight) }))
+    .sort((a, b) => scoreOf(b.alike) - scoreOf(a.alike));
+  const best = ranked.find(({ alike }) => isDuplicate(alike)) ?? ranked[0];
+  const reported = best !== undefined && isComparable(written.profile) && isDuplicate(best.alike);
+  return { written, match: best?.match, alike: best?.alike, reported };
+}
+
+/** The reported matches when each file of a project is written after the ones before it, all compared with those. */
+export function replay(functions: readonly CorpusFunction[]): Best[] {
+  const weight = rarity(functions);
+  return functions
+    .map((written) => {
+      const earlier = functions.findIndex((other) => other.file === written.file);
+      return bestMatch(written, functions.slice(0, earlier), weight);
+    })
+    .filter((best) => best.reported);
+}
+
+/** Every source file under a folder that `wanted` takes, in path order. */
+export function sourceFiles(folder: string, wanted: RegExp): string[] {
+  return readdirSync(folder, { recursive: true, encoding: 'utf8' })
+    .filter((file) => wanted.test(file))
+    .sort()
+    .map((file) => path.join(folder, file));
+}
+
+/** One line on a best match, for the numbers a run prints. */
+export function describeBest({ written, match, alike, reported }: Best): string {
+  const parts = alike === undefined ? [] : [scoreOf(alike), alike.name, alike.shape, alike.uses];
+  const numbers = `${parts.map((part) => part.toFixed(2)).join(' ')}${alike?.otherSubject === true ? ' subject' : ''}`;
+  return `${reported ? 'REPORTED' : 'quiet   '} ${numbers} ${written.code.name} (${path.basename(written.file)}) ~ ${match?.code.name ?? '-'} (${path.basename(match?.file ?? '-')})`;
+}
