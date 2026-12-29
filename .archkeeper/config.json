@@ -1,6 +1,6 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/archkeeper@0.0.0/schema/config.schema.json",
-  "version": 2,
+  "version": 1,
   "preset": "full",
   "options": {
     "safety": {
