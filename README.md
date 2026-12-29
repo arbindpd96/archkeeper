@@ -81,6 +81,7 @@ It shows you the plan and asks before it writes anything. Add `--dry-run` to onl
 | Standards         | Short rules for TypeScript, JavaScript and Python, loaded only with matching files                                            | [Standards](#standards)                                 |
 | Tests before done | Runs the test command you agreed to before Claude finishes, and sends a failure back up to three times; off until you say yes | [Tests](docs/format-and-tests.md#tests-before-done)     |
 | Health check      | `doctor` finds problems in the setup, `CLAUDE.md` and `AGENTS.md`                                                             | [Doctor](docs/doctor.md)                                |
+| Inspect           | Lists what a downloaded project would run, allow or send, before you open it                                                  | [Inspect](docs/inspect.md)                              |
 | Other agents      | Shares the rules with Codex, Cursor, Copilot and Gemini CLI                                                                   | [Other agents](docs/other-agents.md)                    |
 
 ### Standards
@@ -187,6 +188,17 @@ Run `/resolve` in Claude Code to settle the conflicts: it explains both sides, p
 <p align="center"><img src="docs/media/doctor.gif" alt="archkeeper doctor reports that CLAUDE.md imports a style guide that does not exist, with the line and a fix; once the file is there, it finds no errors" width="100%"></p>
 
 Not using the kit? Run `npx archkeeper doctor` in any project. It checks the memory files Claude Code loads there, changes nothing and stays offline.
+
+## Inspect a downloaded project
+
+A project from the internet can bring hooks, MCP servers and permissions of its own. Before you open it, let `inspect` list what they would run, allow or send:
+
+```bash
+cd ~
+npx archkeeper inspect Downloads/some-project
+```
+
+Start it from outside the folder, since `npx` can run code of the folder it starts in. `inspect` runs, changes and sends nothing. It does not judge what it finds, and it does not look at the project's code: [see what it covers](docs/inspect.md).
 
 ## Questions
 
