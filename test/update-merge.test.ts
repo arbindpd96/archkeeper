@@ -34,6 +34,16 @@ function bytesUnder(dir: string): Map<string, string> {
   return new Map(filesUnder(dir).map((file) => [file, readFileSync(path.join(dir, file), 'latin1')]));
 }
 
+// Updates without the base copies, so sidecars wait, then puts the copies back: only the waiting sidecar then keeps
+// the next update from a merge.
+async function sidecarWithBases(dir: string): Promise<void> {
+  const bases = path.join(dir, TEST_BRAND.stateDir, 'base');
+  const copies = readdirSync(bases).map((name) => [name, readFileSync(path.join(bases, name))] as const);
+  dropBases(dir);
+  expect((await runUpdate(dir, ['--yes'], NEXT)).code).toBe(2);
+  for (const [name, bytes] of copies) writeFileSync(path.join(bases, name), bytes);
+}
+
 describe('update where the user and the kit both changed something (ADR-0014)', () => {
   it.each(PATHS)('$name: $op, loses no line, and does nothing on a second run', async (row) => {
     const { file, prepare, args = [], kit = NEXT, op, holds, sidecars = [], conflicts = [] } = row;
@@ -86,8 +96,8 @@ describe('update where the user and the kit both changed something (ADR-0014)', 
   });
 
   it('merges no block while its sidecar waits, and merges again once the sidecar is gone', async () => {
-    const dir = await initialised(all(inBlock, dropBases));
-    await runUpdate(dir, ['--yes'], NEXT);
+    const dir = await initialised(inBlock);
+    await sidecarWithBases(dir);
     const waiting = reportOf((await runUpdate(dir, ['--json', '--dry-run'], LATER)).stdout);
     expect(changesIn(waiting)).toContain('sidecar AGENTS.md agent-rules');
     unlinkSync(path.join(dir, `AGENTS.md${TEST_BRAND.sidecarSuffix}`));
@@ -100,11 +110,7 @@ describe('update where the user and the kit both changed something (ADR-0014)', 
 describe('update while the sidecar of a skill waits', () => {
   it('merges nothing into it, even with the base copy back in place', async () => {
     const dir = await initialised(inSkill);
-    const bases = path.join(dir, TEST_BRAND.stateDir, 'base');
-    const copies = readdirSync(bases).map((name) => [name, readFileSync(path.join(bases, name))] as const);
-    dropBases(dir);
-    await runUpdate(dir, ['--yes'], NEXT);
-    for (const [name, bytes] of copies) writeFileSync(path.join(bases, name), bytes);
+    await sidecarWithBases(dir);
     const mine = read(dir, WHY);
     const later = {
       version: '1.2.0',
