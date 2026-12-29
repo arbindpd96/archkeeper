@@ -15,14 +15,18 @@ Nothing in this folder is a project. No file here has a name an agent loads, and
 | `made`   | Path to something the suite makes, because it cannot or must not be committed      |
 | `expect` | What must hold after the run                                                       |
 
+`needs` is optional and takes `"folded names"`: the case is built only where the file system takes `.Claude` for `.claude`.
+
 `made` takes one of:
 
 - `{ "linkTo": "<path>" }`: a symbolic link to that path, relative to the link's folder.
 - `{ "pipe": true }`: a named pipe.
 - `{ "text": { "before", "repeat", "times", "between", "after" } }`: a file of repeated text.
 - `{ "bytes": <n> }`: a file of that many spaces.
+- `{ "hex": "<bytes>" }`: a file of exactly those bytes, for one that is not text.
 - `{ "entries": <n> }`: a folder of that many empty files.
 - `{ "nested": <n>, "then": { <files> } }`: a chain of that many folders, the last holding those files.
+- `{ "copies": <n>, "of": { <made> } }`: a folder of that many folders, named `01`, `02` and so on, each holding those things.
 
 `expect` takes:
 
@@ -46,16 +50,16 @@ INS-2 owns the loader and may add to this vocabulary. A recipe stays data. Where
 
 ## Rule by rule
 
-| Rule | Recipes                                                          |
-| ---- | ---------------------------------------------------------------- |
-| R1   | `planted-programs`                                               |
-| R3   | `link-out`, `link-inside`, `pipe`                                |
-| R4   | `deep-json`, `huge-file`, `deep-tree`, `many-entries`            |
-| R5   | `two-readers`, `unknown-keys`                                    |
-| R6   | `seeded`, `nested-config`, `other-agents`                        |
-| R7   | `kit-lookalike`                                                  |
-| R8   | `escapes`, `forged-lines`, `flood`, `secrets`, `speaks-to-agent` |
-| R10  | `nothing-found`                                                  |
+| Rule | Recipes                                                               |
+| ---- | --------------------------------------------------------------------- |
+| R1   | `planted-programs`                                                    |
+| R3   | `link-out`, `link-inside`, `pipe`                                     |
+| R4   | `deep-json`, `huge-file`, `deep-tree`, `many-entries`, `many-configs` |
+| R5   | `two-readers`, `unknown-keys`, `not-text`, `dangling-link`            |
+| R6   | `seeded`, `nested-config`, `other-agents`, `folded-names`             |
+| R7   | `kit-lookalike`                                                       |
+| R8   | `escapes`, `forged-lines`, `flood`, `secrets`, `speaks-to-agent`      |
+| R10  | `nothing-found`                                                       |
 
 The suite itself holds the rest, for every recipe:
 

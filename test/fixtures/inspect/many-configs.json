@@ -1,0 +1,26 @@
+{
+  "rule": "R4",
+  "attack": "A3",
+  "about": "Forty settings files, each just under the cap on one file; together they pass the cap on all of them, and the last is not checked.",
+  "made": {
+    "packages": {
+      "copies": 40,
+      "of": {
+        ".claude/settings.json": {
+          "text": {
+            "before": "{ \"model\": \"",
+            "repeat": "a",
+            "times": 1000000,
+            "between": "",
+            "after": "\" }"
+          }
+        }
+      }
+    }
+  },
+  "expect": {
+    "exit": 1,
+    "complete": false,
+    "notChecked": ["packages/40/.claude/settings.json"]
+  }
+}

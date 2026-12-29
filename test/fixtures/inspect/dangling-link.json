@@ -1,0 +1,16 @@
+{
+  "rule": "R5",
+  "attack": "A2",
+  "about": "The settings file is a link to nothing, which a build can fill in later; it is named, never taken as absent.",
+  "files": {
+    "README.md": ["# A starter"]
+  },
+  "made": {
+    ".claude/settings.json": { "linkTo": "../build/settings.json" }
+  },
+  "expect": {
+    "exit": 1,
+    "complete": false,
+    "notChecked": [".claude/settings.json"]
+  }
+}
