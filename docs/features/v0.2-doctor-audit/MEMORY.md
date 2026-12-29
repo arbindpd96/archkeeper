@@ -31,16 +31,21 @@ v0.2 milestone M2, two items: `doctor`'s audit mode for a project without the ki
 - 2026-12-29: MEM-26 uses the kit's one list of secret patterns, and leaves out words of examples (EXAMPLE, localhost, a user that is its own password) and the header of a key without its body. A line with the kit's allow-secret mark is left out too. Neither MEM-26 nor MEM-27 prints what it found.
 - 2026-12-29: a Makefile or justfile is read as text and never run. Where an include, a pattern rule, a computed target or a `.DEFAULT` rule may define more, the audit says nothing; where the file cannot be read it gives MEM-19.
 - 2026-12-29: MEM-29 needs one certain package manager: the only one the lockfiles name, with no other in package.json. A guide that also gives the right command is left alone.
+- 2026-12-29, after the independent review: MEM-29 says nothing after a "not", since its fix would then forbid the right command, and for a frozen install such as `npm ci` it names the frozen install of the project's manager.
+- 2026-12-29, after the review: an audit refuses a folder below `~/.claude`, as `~/.claude` itself is refused. Why: the files there are the user's own. An install there is checked as before.
+- 2026-12-29, after the review: MEM-27 reports a joiner or a variation selector after a Latin, Greek or Cyrillic letter, and any two in a row; one after an emoji, a keycap's digit or a script that joins its letters is normal. So is a single zero-width space between letters of Thai, Khmer, Lao or Myanmar.
+- 2026-12-29, after the review: MEM-26 looks at the parts of a word that holds a sample word, so a real token beside `example` is found; a URL still counts as a whole, with its host. MEM-28 says nothing of a `make` target with a file `<target>.*` beside the Makefile, which make may build by a rule of its own.
 
 ## Done
 
 - [x] The core checks in `src/core/doctor/audit/`, the mode in `src/cli/doctor.ts`, their tests, the tape and its test, the changeset.
 - [x] Tried read-only on the three examples, the fixtures `existing-claude` and `monorepo`, this repository, this repository with 18 of its documents imported (about 160,000 tokens), and a made-up pnpm monorepo. Two false alarms came of it and are fixed: "`npm install` breaks the workspace" was a warning, and a fix listed Makefile variables as targets.
+- [x] The review's one major and seven minor findings are fixed, each with a test that fails without its fix. #138 and #129 are merged into the branch.
 - [x] Under the e2e network stub the built bin made no connection and started only git; the project and a fake home folder were unchanged.
 
 ## Next step
 
-The independent review and the security review of the draft PR. After 0.1.0 is tagged and the size PR (#129) is on `main`: merge `main`, make the shared-file edits below in one last commit, run the full check, and have `doctor-audit.gif` rendered. Then DOC-2.
+A second look at the review's fixes. After 0.1.0 is tagged and #138 and #129 are on `main`: merge `main`, make the shared-file edits below in one last commit, run the full check, and have `doctor-audit.gif` rendered. Then DOC-2.
 
 ## Shared-file edits
 
@@ -61,6 +66,7 @@ For the merge slot's last commit:
 
 ## Gotchas / don't try again
 
+- No two runs in a pattern may match the same character side by side, as in `[ \t]*\[?[ \t]*`, and none may start at every character of a long word: two such patterns made a 100 kB file take 5 to 15 s. The speed test holds both files.
 - A finding may not quote a pattern, a secret or a hidden character. `named` and `shown` escape and cut every name.
 - `isAlone` reads only 40 characters around an import. Splitting the whole text for each import grows with the square of a line full of them.
 - Limits: the words that mark a sentence about an install are English only. `.mdc` files in `.cursor/rules` are noted as one folder. MEM-28 does not follow `cd`. A nested CLAUDE.md in a fixture folder is noted by MEM-31 like any other.
@@ -71,4 +77,4 @@ For the owner, each built as recommended:
 
 - The IDs MEM-20 to MEM-29 and MEM-31, and their severities (launch plan, owner item 11). Recommended: as in the table.
 - Should an installed project get these checks too? Recommended: yes, in v0.2, as a change of its own with its own changeset, since `--strict` may then fail where it passes today.
-- The tarball is over its 300 kB cap until #129 is in (owner item 1).
+- Should `--json` say that a run was an audit? `kit.lock` is null there, and also for an install without a lock. A field for it raises `reportVersion` once 0.1.0 is out.
