@@ -21,7 +21,7 @@ const MEMBERSHIP: Record<string, readonly string[]> = {
 
 describe('the v0.1 modules', () => {
   it('are exactly the seven modules of the v0.1 table, and every manifest loads', () => {
-    const modules = [...catalog.modules.values()].filter((kit) => kit.pack !== true);
+    const modules = [...catalog.modules.values()].filter((kit) => kit.pack === undefined);
     expect(modules.map((kit) => kit.manifest.id).sort()).toEqual(Object.keys(MEMBERSHIP).sort());
   });
 
@@ -33,7 +33,7 @@ describe('the v0.1 modules', () => {
     const expected = Object.keys(MEMBERSHIP).filter((id) => MEMBERSHIP[id]?.includes(preset));
     const request = { preset, stack: ['ts'], tools: ['prettier', 'eslint'] } as const;
     const { modules } = resolveModules(request, catalog);
-    const resolved = modules.filter((kit) => kit.pack !== true).map((kit) => kit.manifest.id);
+    const resolved = modules.filter((kit) => kit.pack === undefined).map((kit) => kit.manifest.id);
     expect([...resolved].sort()).toEqual(expected.sort());
     expect(resolved[0]).toBe('base');
   });

@@ -1,0 +1,12 @@
+{
+  "description": "Rules for the Next.js App Router, loaded only with its files.",
+  "stack": ["ts"],
+  "packages": ["next"],
+  "presets": ["medium", "full"],
+  "rules": [
+    {
+      "file": "nextjs.md",
+      "paths": ["**/app/**/*.{js,jsx,ts,tsx}", "**/actions/**/*.{js,ts}", "**/actions.{js,ts}"]
+    }
+  ]
+}

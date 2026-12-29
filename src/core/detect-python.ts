@@ -14,8 +14,10 @@ import {
 
 type Table = Readonly<Record<string, unknown>>;
 
-const PYPROJECT = 'pyproject.toml';
-const REQUIREMENTS = /^requirements[\w.-]*\.txt$/i;
+/** The manifest of a Python project. */
+export const PYPROJECT = 'pyproject.toml';
+/** The name of a requirements file at the root. */
+export const REQUIREMENTS = /^requirements[\w.-]*\.txt$/i;
 const PYLOCK = /^pylock(?:\.[\w-]+)?\.toml$/;
 const PROJECT_FILES = [PYPROJECT, 'setup.py', 'setup.cfg', 'Pipfile', 'uv.lock', 'poetry.lock'];
 /** A tool and the config file names that give it away besides its `[tool.<name>]` table. */
@@ -46,7 +48,8 @@ function normalized(name: string): string {
   return name.toLowerCase().replace(/[-_.]+/g, '-');
 }
 
-function requirementName(requirement: string): string[] {
+/** The normalized name a requirement such as `Django>=5` starts with, as a list, or none. */
+export function requirementName(requirement: string): string[] {
   const name = REQUIREMENT_NAME.exec(requirement)?.[1];
   return name === undefined ? [] : [normalized(name)];
 }
@@ -96,7 +99,8 @@ function pyprojectPackages(document: Table): string[] {
   return [...requirements.flatMap(requirementName), ...poetryNames.map(normalized)];
 }
 
-function requirementsPackages(text: string): string[] {
+/** The normalized names a requirements file lists, without its comments and options. */
+export function requirementsPackages(text: string): string[] {
   return text
     .split(/\r?\n/)
     .map((line) => line.replace(/(?:^|\s)#.*$/, ''))

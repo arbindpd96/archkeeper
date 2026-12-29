@@ -1,0 +1,7 @@
+{
+  "description": "Rules for Django, loaded only with Python files.",
+  "stack": ["python"],
+  "packages": ["django"],
+  "presets": ["medium", "full"],
+  "rules": [{ "file": "django.md", "paths": ["**/*.py"] }]
+}

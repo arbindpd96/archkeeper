@@ -39,6 +39,14 @@ modules/safety/files/agents-safety.md
 modules/safety/module.json
 modules/stop-check/module.json
 package.json
+packs/frameworks/django/pack.json
+packs/frameworks/django/rules/django.md
+packs/frameworks/fastapi/pack.json
+packs/frameworks/fastapi/rules/fastapi.md
+packs/frameworks/nextjs/pack.json
+packs/frameworks/nextjs/rules/nextjs.md
+packs/frameworks/react/pack.json
+packs/frameworks/react/rules/react.md
 packs/languages/python/pack.json
 packs/languages/python/rules/python.md
 packs/languages/typescript/pack.json

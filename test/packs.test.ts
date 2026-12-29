@@ -19,7 +19,7 @@ const RULES = TEST_BRAND.rulesDir;
 const [JAVASCRIPT, TYPESCRIPT, PYTHON] = ['javascript', 'typescript', 'python'].map(
   (name) => `${RULES}/${name}.md`,
 ) as [string, string, string];
-const PACKS = [...KIT.modules.values()].filter((kit) => kit.pack === true);
+const PACKS = [...KIT.modules.values()].filter((kit) => kit.pack !== undefined);
 // A rule is read with every session that touches a matching file, so a long one has to earn it.
 const MAX_RULE_TOKENS = 400;
 
@@ -67,9 +67,13 @@ function installedRules(dir: string): string[] {
 }
 
 describe('the shipped packs', () => {
-  it('are TypeScript and Python, in medium and full, and keep every manifest rule', () => {
+  it('are two languages and four frameworks, in medium and full, and keep every manifest rule', () => {
     expect(PACKS.map(({ manifest }) => [manifest.id, manifest.presets])).toEqual([
+      ['django-rules', ['medium', 'full']],
+      ['fastapi-rules', ['medium', 'full']],
+      ['nextjs-rules', ['medium', 'full']],
       ['python-rules', ['medium', 'full']],
+      ['react-rules', ['medium', 'full']],
       ['typescript-rules', ['medium', 'full']],
     ]);
     for (const { manifest } of PACKS) expect(manifestRuleFinding(manifest)).toBeUndefined();
