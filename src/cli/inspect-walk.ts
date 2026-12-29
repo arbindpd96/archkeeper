@@ -1,4 +1,4 @@
-import { type Dirent, opendirSync } from 'node:fs';
+import { type Dirent, lstatSync, opendirSync } from 'node:fs';
 import path from 'node:path';
 import type { InspectLimits } from '../core/inspect/limits.js';
 import type { InspectBelow, NotCheckedReason } from '../core/inspect/view.js';
@@ -23,6 +23,8 @@ export interface EntryBudget {
 
 const GIT_FOLDER = '.git';
 const READ_AHEAD = 256;
+// Links in one folder share the folders above them, so older ones need not be kept.
+const KEPT_IDENTITIES = 1000;
 
 function childOf(folder: string, name: string): string {
   return folder === '' ? name : `${folder}/${name}`;
@@ -76,17 +78,42 @@ export function skipped(context: WalkContext, file: string, found: Found): boole
   return true;
 }
 
-function isInGit(root: string, real: string): boolean {
-  return path.relative(root, real).split(path.sep).includes(GIT_FOLDER);
+// Tells whether a real path in `root` is or lies below a `.git` folder. The path may hold a name in the letters of a
+// link's text, so the file system is asked whether two names are one folder.
+function gitCheck(root: string): (real: string) => boolean {
+  const known = new Map<string, string | undefined>();
+  const identityOf = (place: string): string | undefined => {
+    if (known.has(place)) return known.get(place);
+    const stats = lstatSync(place, { bigint: true, throwIfNoEntry: false });
+    const identity = stats && `${String(stats.dev)}:${String(stats.ino)}`;
+    if (known.size >= KEPT_IDENTITIES) known.clear();
+    known.set(place, identity);
+    return identity;
+  };
+  return (real) => {
+    let folder = root;
+    return path
+      .relative(root, real)
+      .split(path.sep)
+      .some((name) => {
+        const git = identityOf(path.join(folder, GIT_FOLDER));
+        folder = path.join(folder, name);
+        return git !== undefined && git === identityOf(folder);
+      });
+  };
 }
 
 // The walk enters a link's target under its own name, unless that lies in `.git/`, where the walk never goes.
-function checkEntry(context: WalkContext, file: string): void {
+function checkEntry(context: WalkContext, file: string, isInGit: (real: string) => boolean): void {
   const found = context.locate(file);
   if (found.kind === 'dangling') return;
   if (found.kind === 'missing') context.skip(file, 'unreadable');
-  else if (!skipped(context, file, found) && found.kind === 'folder' && isInGit(context.root, found.real)) {
-    context.skip(file, 'in-git');
+  else if (!skipped(context, file, found) && found.kind === 'folder') {
+    try {
+      if (isInGit(found.real)) context.skip(file, 'in-git');
+    } catch {
+      context.skip(file, 'unreadable');
+    }
   }
 }
 
@@ -97,6 +124,7 @@ function checkEntry(context: WalkContext, file: string): void {
  */
 export function walkFolders(context: WalkContext): string[] {
   const budget: EntryBudget = { left: context.limits.entries, over: false };
+  const isInGit = gitCheck(context.root);
   const folders = [''];
   // An array grows while `for…of` reads it, so this is the queue as well as the answer.
   for (const folder of folders) {
@@ -107,7 +135,7 @@ export function walkFolders(context: WalkContext): string[] {
       for (const { name } of below) folders.push(childOf(folder, name));
     } else if (below.length > 0) context.skip(folder, 'too-deep');
     for (const entry of children) {
-      if (!entry.isFile() && !entry.isDirectory()) checkEntry(context, childOf(folder, entry.name));
+      if (!entry.isFile() && !entry.isDirectory()) checkEntry(context, childOf(folder, entry.name), isInGit);
     }
   }
   return folders;
