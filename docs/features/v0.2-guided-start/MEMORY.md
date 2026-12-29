@@ -35,7 +35,7 @@ v0.2 milestone M8: a newcomer runs `init --guided`, answers a few plain question
 
 ## Next step
 
-On top of #124 and main at 74ab0a3 the tarball is 302.7 kB on macOS, over the 300.0 kB cap, so `npm run package` fails: the maintainer decides where the room comes from (ADR-0017). After 0.1.0 is tagged and #122 and #124 are merged: merge `origin/main` into the branch and measure again. Then the maintainer pulls `guided.gif` from a demo-gifs run, shows it in the README's Quick start and replaces `internal` with `"demo": { "tape": "guided", "section": "Quick start" }`.
+The smaller CLI of #129 is in through #122 and #124: the tarball is 245.3 kB on macOS, of 350 kB (ADR-0017's note of 2026-12-29). After 0.1.0 is tagged, #129, #122 and #124 merge first; then merge `origin/main` into the branch and check again. Then the maintainer pulls `guided.gif` from a demo-gifs run, shows it in the README's Quick start and replaces `internal` with `"demo": { "tape": "guided", "section": "Quick start" }`.
 
 ## Gotchas / don't try again
 
