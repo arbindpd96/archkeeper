@@ -6,6 +6,7 @@ import type { Programs } from './doctor-programs.js';
 import type { GitState } from './git-state.js';
 import type { CliOutput } from './output.js';
 import type { Prompter } from './prompts.js';
+import type { SpecKit } from './spec-kit.js';
 
 /** The fields the CLI reads from its own package.json. */
 export interface PackageInfo {
@@ -35,6 +36,8 @@ export interface CliContext {
   readonly programsFor: (rootReal: string) => Programs;
   /** Claude Code's plugins for a project, so that no test installs one. */
   readonly pluginsFor: (rootReal: string, home: string) => ClaudePlugins;
+  /** Spec Kit for a project, so that no test starts the real `uv` or `specify`. */
+  readonly specKitFor: (rootReal: string, home: string) => SpecKit;
 }
 
 /** The global flags of every command (#26). */

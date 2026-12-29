@@ -5,8 +5,9 @@ import type { RenderTree } from '../core/render.js';
 import type { DroppedModule } from '../core/resolve.js';
 import type { Stack } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
-import type { InstallOutcome } from './compose-install.js';
+import type { InstallOutcome } from './compose-program.js';
 import type { Session } from './context.js';
+import type { GitState } from './git-state.js';
 import type { Agent } from './init-agents.js';
 import type { Asking } from './init-answers.js';
 import type { ConfigAnswers, ExistingConfig, NextConfig } from './init-config.js';
@@ -26,6 +27,8 @@ export interface InitFlags {
   readonly with?: string;
   /** Install Superpowers without a question: the yes a scripted run gives, which `--yes` alone never is. */
   readonly installSuperpowers?: boolean;
+  /** Install Spec Kit without the first question. It never stands for the second one, about `--force`. */
+  readonly installSpecKit?: boolean;
   /** The other coding agents to set up for, read from `--agents` as the flags are parsed. */
   readonly agents?: readonly Agent[];
   /** Ask a newcomer's plain questions instead of the usual ones, and add a guided first task. */
@@ -76,6 +79,10 @@ export interface Planned {
   readonly optedOut: readonly string[];
   /** The other coding agents this init run names, by flag or answer, which its report covers; update names none. */
   readonly agents?: readonly Agent[];
+  /** How the offer to install Spec Kit ended, before this plan was made; undefined when there was none. */
+  readonly specKit?: InstallOutcome | undefined;
+  /** What git said before Spec Kit ran, since its own new files would make every project look changed. */
+  readonly gitBefore?: GitState | undefined;
   /** How the offer to install Superpowers ended, once the plan is applied; undefined when there was none. */
   readonly superpowers?: InstallOutcome | undefined;
   /**

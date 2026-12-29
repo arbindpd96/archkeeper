@@ -17,6 +17,7 @@ import { packageRoot, readKit } from './kit.js';
 import { setupModules } from './modules.js';
 import { PROCESS_OUTPUT, printError, styled } from './output.js';
 import { CLACK_PROMPTER } from './prompts.js';
+import { specKitFor } from './spec-kit.js';
 import { setupUninstall } from './uninstall.js';
 import { setupUpdate } from './update.js';
 
@@ -80,6 +81,7 @@ function defaultContext(): CliContext {
     trackedFolders,
     programsFor,
     pluginsFor: claudePlugins,
+    specKitFor,
   };
 }
 

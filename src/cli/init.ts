@@ -5,6 +5,7 @@ import { condensePlan, summarizePlan } from '../core/plan-summary.js';
 import { render } from '../core/render.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
+import type { InstallOutcome } from './compose-program.js';
 import type { CommandSetup, Session } from './context.js';
 import { type Agent, agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
 import {
@@ -38,6 +39,7 @@ import {
 } from './init-report.js';
 import { ownHooksWarnings } from './init-own-hooks.js';
 import type { InitFlags, InitRun, Planned } from './init-run.js';
+import { offerSpecKit } from './init-spec-kit.js';
 import { settleModules } from './init-tools.js';
 import { initValues } from './init-values.js';
 import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';
@@ -93,6 +95,9 @@ async function planInit(
   const settled = await settleModules(run, profile, existing, answers);
   if (settled === undefined) return undefined;
   const { next, stack, tools, options, resolution } = settled;
+  // Before the plan reads the project, so that Spec Kit's files are there first and count as the user's.
+  const composed = await offerSpecKit(run, existing, next);
+  if (composed === null) return undefined;
   warnProblems(run.asking.report, settled.warnings);
   const kits = resolution.modules;
   warnProblems(run.asking.report, unknownOptOutReports(kits, options, run.brand));
@@ -110,7 +115,8 @@ async function planInit(
   const risks = toolRisks(run, { modules, hooksKept, next });
   const { dropped } = resolution;
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
-  return { ...planned, agents: agents ?? [], lockFormat: lock?.lockfileVersion, hooksKept, ...risks };
+  const found = { agents: agents ?? [], lockFormat: lock?.lockfileVersion, hooksKept };
+  return { ...planned, ...found, ...risks, ...composed };
 }
 
 function planListing(run: InitRun, planned: Planned): string[] {
@@ -144,8 +150,10 @@ function showPlan(run: InitRun, planned: Planned): void {
   for (const warning of warnings) run.asking.report.warn(warning);
 }
 
-function cancelled(run: InitRun): number {
-  run.asking.report.say('Cancelled. Nothing was written.');
+function cancelled(run: InitRun, specKit?: InstallOutcome): number {
+  const kept = `${run.brand.displayName} wrote nothing. What Spec Kit wrote stays.`;
+  const specKitRan = specKit === 'installed' || specKit === 'failed';
+  run.asking.report.say(`Cancelled. ${specKitRan ? kept : 'Nothing was written.'}`);
   return 1;
 }
 
@@ -165,7 +173,7 @@ async function goAhead(run: InitRun, planned: Planned): Promise<boolean> {
   const leftOut = [...guardsLeftOut(planned.next.config), ...planned.optedOut];
   if (!(await goOnWithoutGuards(run.asking, leftOut))) return false;
   if (!(await goOnWithCommands(run.asking, configCommandWarnings(planned, run.brand)))) return false;
-  const git = run.session.context.gitState(run.rootReal);
+  const git = planned.gitBefore ?? run.session.context.gitState(run.rootReal);
   return (await goOnWithoutGit(run.asking, git, run.root)) && confirmApply(run.asking);
 }
 
@@ -195,7 +203,7 @@ async function runInit(started: InitRun): Promise<number> {
   const agreement = showAgreement(run, planned);
   if (run.flags.dryRun === true) return finishDryRun(run, planned);
   const writes = planned.written.length > 0;
-  if (writes && !(await goAhead(run, planned))) return cancelled(run);
+  if (writes && !(await goAhead(run, planned))) return cancelled(run, planned.specKit);
   const given = { byFlag: run.flags.stopCheck === true, byPlan: writes };
   return applyPlanned(run, planned, { agreement, yes: await agrees(run, agreement, given) });
 }
@@ -213,6 +221,7 @@ export const setupInit: CommandSetup = (command, session) => {
     .option('--stop-check', 'Turn on the stop check (full preset) with the detected test command')
     .option('--with <list>', 'Print how to add superpowers, speckit or both, and record it')
     .option('--install-superpowers', 'Also install the Superpowers plugin, without asking; needs the network')
+    .option('--install-spec-kit', 'Also install Spec Kit, without asking; needs uv and the network')
     .option('--agents <list>', 'Other coding agents you use: codex, cursor, copilot, gemini', agentsFlag)
     .option('--guided', 'New to this? Answer plain questions, then start with a small guided task')
     .action(async (flags: InitFlags) => {
