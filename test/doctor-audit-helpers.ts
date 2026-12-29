@@ -6,10 +6,13 @@ import type { MemoryView } from '../src/core/doctor/view.js';
 import { line, withoutEstimate } from './doctor-projects.js';
 import { realTemp } from './helpers.js';
 
+/** The day the audit takes for today. */
+const TODAY = '2026-12-29';
+
 /** What the audit finds in a project folder, with an empty home folder elsewhere, but for the estimate of MEM-13. */
 export function auditAt(dir: string, view?: MemoryView): DoctorFinding[] {
   const real = realpathSync.native(dir);
-  return withoutEstimate(auditFindings(view ?? doctorView(real, realTemp()), real));
+  return withoutEstimate(auditFindings(view ?? doctorView(real, realTemp()), real, TODAY));
 }
 
 /** What the audit finds in a temp folder with these files. */

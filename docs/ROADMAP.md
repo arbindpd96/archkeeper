@@ -408,9 +408,9 @@ M9 adds three more things:
   - It runs the v0.1 memory-file checks unchanged, since they need no lock, config or `.archkeeper/`.
 - [x] feat(cli): doctor memory-file audit checks (deterministic and offline, like the v0.1 checks)
   - They cover imports of folders, binary files or private files; rule frontmatter and file names Claude Code ignores; `paths:` frontmatter outside `.claude/rules`, which scopes nothing; `claudeMdExcludes` that drops a project file; secrets and hidden Unicode in loaded text; make and just targets; package-manager mismatches; and instruction files Claude Code loads late or never.
-- [ ] feat(cli): doctor content heuristics for memory files (advisory, never an error)
-  - Those that need no judgement flag hand-drawn file trees with missing entries, dates that have passed, missing build, test or lint commands, lines repeated across files, and must-hold rules that nothing enforces.
-  - The rest flag judgement calls: wording tied to a phase, vague directives, contradicting instructions, instructions hidden in HTML comments, and memory files with no security rules (secrets, destructive commands) in a project without the safety module.
+- [x] feat(cli): doctor content heuristics for memory files (advisory, never an error)
+  - They flag hand-drawn file trees with missing entries, dates that have passed, missing build, test or lint commands, lines repeated across files, must-hold rules that nothing enforces, and platitudes.
+  - Left out of v0.2, since a pattern cannot judge them: wording tied to a phase, contradicting instructions, instructions hidden in HTML comments, and memory files with no security rules (secrets, destructive commands) in a project without the safety module. Whether they are dropped for good is the owner's call.
 - [ ] docs(adr): guided fixes to user-written text (approval of the exact diff, the transactional apply with a backup, and where the backup goes once the v0.3 plugin brings the skill to a repo without the kit)
 - [ ] feat(modules): guided-fix skill for doctor findings in user-written text
   - It shows a diff for each fix and writes nothing until the user approves that exact diff.

@@ -38,6 +38,7 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 - They hold no likely secret and no hidden character. doctor never prints what it found.
 - The `make` and `just` targets they name exist, and an install command fits the project's package manager.
 - No instruction file loads late or never.
+- Notes on what they say, `MEM-32` to `MEM-37`: a drawn file tree with missing entries, a date that has passed, check scripts no file names, long lines two files share, a "never" rule that no project setting enforces, and a line that is only a platitude. These are hints and can be wrong, so they never change the exit code.
 
 ## Errors, warnings and notes
 

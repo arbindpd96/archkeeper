@@ -94,7 +94,8 @@ function modeFor({ context: { brand, home } }: Session, rootReal: string): 'inst
 }
 
 function audited(home: string, rootReal: string): InstallReport {
-  return { findings: auditFindings(doctorView(rootReal, home), rootReal), lock: undefined };
+  const today = new Date().toISOString().slice(0, 10);
+  return { findings: auditFindings(doctorView(rootReal, home), rootReal, today), lock: undefined };
 }
 
 function installChecked(session: Session, root: string, rootReal: string): InstallReport {
