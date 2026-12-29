@@ -6,8 +6,8 @@
       "properties": {
         "reportVersion": {
           "type": "number",
-          "const": 1,
-          "description": "The format of this report. It goes up with every change to this schema."
+          "const": 2,
+          "description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
         },
         "command": {
           "type": "string",
@@ -262,8 +262,8 @@
       "properties": {
         "reportVersion": {
           "type": "number",
-          "const": 1,
-          "description": "The format of this report. It goes up with every change to this schema."
+          "const": 2,
+          "description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
         },
         "command": {
           "type": "string",
@@ -432,8 +432,8 @@
       "properties": {
         "reportVersion": {
           "type": "number",
-          "const": 1,
-          "description": "The format of this report. It goes up with every change to this schema."
+          "const": 2,
+          "description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
         },
         "command": {
           "type": "string",

@@ -4,6 +4,7 @@ import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { condensePlan, pendingSidecars, type PlanRow, summarizePlan } from '../core/plan-summary.js';
 import { type Move, type PlanOp, UNOWNABLE } from '../core/plan-types.js';
 import type { CommandReport } from '../core/report-schema.js';
+import { REPORT_VERSION } from '../core/report-version.js';
 import { sidecarPath } from '../core/sidecar.js';
 import { escapeUnprintable } from '../core/text.js';
 import type { ApplyResult } from './apply.js';
@@ -138,7 +139,7 @@ export function printUpdateJson(
 ): void {
   if (!run.json) return;
   const report: CommandReport = {
-    reportVersion: 1,
+    reportVersion: REPORT_VERSION,
     command: 'update',
     root: run.root,
     dryRun: run.flags.dryRun === true,

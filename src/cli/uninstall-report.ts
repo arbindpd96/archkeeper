@@ -3,6 +3,7 @@ import { lockFilePath } from '../core/lock.js';
 import { type PathSummary, type PlanRow, rowsByFolder, summarizePlan } from '../core/plan-summary.js';
 import type { PlanOp } from '../core/plan-types.js';
 import type { CommandReport } from '../core/report-schema.js';
+import { REPORT_VERSION } from '../core/report-version.js';
 import { compareText, escapeUnprintable } from '../core/text.js';
 import { jsonLine } from './output.js';
 import { UNINSTALL_REASONS, type Kept } from '../core/uninstall-outcome.js';
@@ -122,7 +123,7 @@ export function printUninstallJson(
   if (!run.json) return;
   const { applied } = ending;
   const report: CommandReport = {
-    reportVersion: 1,
+    reportVersion: REPORT_VERSION,
     command: 'uninstall',
     root: run.root,
     dryRun: run.flags.dryRun === true,

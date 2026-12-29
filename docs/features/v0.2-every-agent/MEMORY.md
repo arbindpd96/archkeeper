@@ -22,6 +22,8 @@ v0.2 M7: the kit's rules, feature memory and skills are useful in Codex, Cursor,
 - 2026-12-28 (review): Init judges GEMINI.md by its text once the run is done, not by the plan's operation. Why: the plan also skips a block the user edited or deleted, so init said the import was there when it was not.
 - 2026-12-28 (review): The possible failure of the kit's hooks in Copilot is written down, not fixed here. Why: hooks are outside this task, and the hook form is older than it.
 - 2026-12-29 (second look): When Copilot is named, init and the changeset say that the hooks may block its commands and edits, not tested. Why: "do not count on them" reads as "no protection", not as "may stop your work". The line comes after the guards line, which `adapters.tape` waits for.
+- 2026-12-29 (third review): `reportVersion` is 2 here, for every format change of v0.2 together, since init's report gains `agents`. The four reports share `REPORT_VERSION`, and `test/report-format.test.ts` fails when a format changes and the version does not. Until 0.2.0 is out, another v0.2 change updates `v2.txt`; after it, the version goes up. Why: git merged the new field and version 1 without a conflict, and no test noticed.
+- 2026-12-29 (third review): The table of agents is a page of its own, `docs/other-agents.md`, and the README only answers the question and links to it. Why: the new README keeps details in `docs/`.
 
 ## Done
 

@@ -8,6 +8,7 @@ import { UsageError } from '../core/errors.js';
 import { lockFilePath } from '../core/lock.js';
 import { IMPORT_GRAMMAR_VERSION } from '../core/memory-imports.js';
 import type { CommandReport } from '../core/report-schema.js';
+import { REPORT_VERSION } from '../core/report-version.js';
 import { escapeUnprintable } from '../core/text.js';
 import { repositoryRoot } from '../hooks/runtime/git.js';
 import type { CommandSetup, Session } from './context.js';
@@ -74,7 +75,7 @@ function runDoctor(session: Session, strict: boolean): number {
   const { findings: installed, lock } = doctorInstall(session, { root, rootReal, view, programs });
   const findings = reportedFindings([...installed, ...memoryFindings(view, lock)]);
   const report: CommandReport = {
-    reportVersion: 1,
+    reportVersion: REPORT_VERSION,
     command: 'doctor',
     root,
     strict,

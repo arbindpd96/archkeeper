@@ -2,11 +2,12 @@ import * as z from 'zod/mini';
 import { SEVERITIES } from './doctor/finding.js';
 import { PLAN_GROUPS } from './plan-summary.js';
 import { OP_KINDS } from './plan-types.js';
+import { REPORT_VERSION } from './report-version.js';
 import { described, STACKS } from './schema-parts.js';
 
 const reportVersion = described(
-  z.literal(1),
-  'The format of this report. It goes up with every change to this schema.',
+  z.literal(REPORT_VERSION),
+  'The format of the --json reports. It goes up in a release that changes any of them, the one init prints included.',
 );
 
 const op = z.strictObject({
