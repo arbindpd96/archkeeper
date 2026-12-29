@@ -13,6 +13,7 @@ import { setupDoctor } from './doctor.js';
 import { programsFor } from './doctor-programs.js';
 import { gitState, trackedFiles, trackedFolders } from './git-state.js';
 import { setupInit } from './init.js';
+import { setupInspect } from './inspect.js';
 import { packageRoot, readKit } from './kit.js';
 import { setupModules } from './modules.js';
 import { PROCESS_OUTPUT, printError, styled } from './output.js';
@@ -29,6 +30,7 @@ const SETUPS: ReadonlyMap<string, CommandSetup> = new Map([
   ['update', setupUpdate],
   ['uninstall', setupUninstall],
   ['doctor', setupDoctor],
+  ['inspect', setupInspect],
   ['modules', setupModules],
 ]);
 

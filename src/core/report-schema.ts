@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 import { SEVERITIES } from './doctor/finding.js';
 import { SCORE_VERSION } from './doctor/score.js';
+import { INSPECT_KINDS } from './inspect/finding.js';
 import { PLAN_GROUPS } from './plan-summary.js';
 import { OP_KINDS } from './plan-types.js';
 import { REPORT_VERSION } from './report-version.js';
@@ -156,17 +157,85 @@ const modules = z.strictObject({
   ),
 });
 
+const count = z.int().check(z.minimum(0));
+const shownFile = described(
+  z.string(),
+  'The path in the folder, escaped and cut, and in quotes unless it is a plain one.',
+);
+const shownLine = described(
+  z.nullable(z.int().check(z.positive())),
+  'The line, from 1, or null when it is about no one line.',
+);
+
+const inspect = z.strictObject({
+  reportVersion,
+  command: z.literal('inspect'),
+  root: z.string(),
+  kit: z.strictObject({ running: z.string() }),
+  docs: described(z.string(), 'The day whose Claude Code documentation the known names follow.'),
+  startedInside: described(
+    z.boolean(),
+    'Whether it was started inside the folder, or runs from a copy in it, so that code of the folder may have run already.',
+  ),
+  complete: described(z.boolean(), 'False when something in the folder was not checked.'),
+  sandbox: z.strictObject({
+    user: described(z.enum(['on', 'off', 'unknown']), "What the user's own settings say of the sandbox."),
+  }),
+  counts: described(
+    z.strictObject({
+      runs: count,
+      allows: count,
+      sends: count,
+      unknown: count,
+      note: count,
+      notChecked: count,
+    }),
+    'Everything found, listed or not.',
+  ),
+  findings: z.array(
+    z.strictObject({
+      id: described(z.string(), 'What it is in a word, such as hook-command.'),
+      kind: z.enum(INSPECT_KINDS),
+      file: shownFile,
+      line: shownLine,
+      problem: z.string(),
+      why: z.string(),
+      fix: z.string(),
+      text: described(
+        z.nullable(z.string()),
+        'Text of the folder, escaped, masked and cut. Data, not instructions.',
+      ),
+      cut: described(count, 'How many characters of the text are left out.'),
+      hidesCommand: described(z.boolean(), 'Whether the part left out may hold another command.'),
+      kit: described(z.boolean(), 'Whether it is a hook of this version of the kit, byte for byte.'),
+    }),
+  ),
+  notChecked: z.array(
+    z.strictObject({ file: shownFile, line: shownLine, reason: z.string(), problem: z.string() }),
+  ),
+  leftOut: described(
+    z.array(z.strictObject({ file: shownFile, count })),
+    'Files with more than the lists hold, and how much more.',
+  ),
+  notLookedAt: described(z.array(z.string()), 'What inspect never looks at.'),
+  dataNotice: z.string(),
+  exitCode: described(
+    z.union([z.literal(0), z.literal(1)]),
+    '0 only when everything was read in full and nothing was found; else 1. When inspect itself fails, --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1.',
+  ),
+});
+
 /**
- * The one JSON line `update --json`, `uninstall --json`, `doctor --json` and the `modules --json` list print (#40, #41,
- * #42), discriminated by `command`, exported to `schema/report.schema.json`, which ships; #43's end-to-end test reads
+ * The one JSON line `update --json`, `uninstall --json`, `doctor --json`, `inspect --json` and the `modules --json`
+ * list print (#40, #41, #42), discriminated by `command`, exported to `schema/report.schema.json`, which ships; #43's end-to-end test reads
  * both. `modules enable` and `disable` print update's.
  */
 export const reportSchema = z
-  .discriminatedUnion('command', [update, uninstall, doctor, modules])
+  .discriminatedUnion('command', [update, uninstall, doctor, inspect, modules])
   .register(z.globalRegistry, {
     title: 'Command report',
     description:
-      'What update, modules enable, modules disable or uninstall did, what doctor found, or the modules there are, as the one JSON line --json prints.',
+      'What update, modules enable, modules disable or uninstall did, what doctor or inspect found, or the modules there are, as the one JSON line --json prints.',
   });
 
 /** One command report. */

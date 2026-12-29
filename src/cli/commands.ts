@@ -39,6 +39,11 @@ export const COMMANDS: readonly CommandInfo[] = [
     demo: { tape: 'doctor', section: 'Doctor' },
   },
   {
+    name: 'inspect',
+    summary: 'List what a downloaded project would run, allow or send, before you open it',
+    internal: true,
+  },
+  {
     name: 'modules',
     summary: 'List the parts of the setup, or turn one on or off',
     internal: true,
