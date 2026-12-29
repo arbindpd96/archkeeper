@@ -11,7 +11,7 @@ v0.1 milestone M9 (issues #47 and #48): `0.1.0-rc.0` and `0.1.0` are on npm, eac
 The owner settled all of these on 2026-12-29:
 
 - The lock and the config keep their shapes for 0.1.0. Why: what a richer lock would fix is rare, and the README says it; a change after the release costs a migration.
-- The `--json` reports of `update`, `uninstall` and `doctor` carry `reportVersion`, named like `lockfileVersion`. Why: their schema refuses unknown fields, so adding it after the release would break strict readers. Its own PR, `feat/v0.1-report-version`.
+- The `--json` reports of `init`, `update`, `uninstall` and `doctor` carry `reportVersion`, named like `lockfileVersion`. Why: the schema of the last three refuses unknown fields, so adding it after the release would break strict readers. `init`, which the review found missing, has no schema yet.
 - Exit code 2 means done with something left to review, in `init`, `update`, `update --check` and `uninstall`. Why: scripts will rely on it.
 - `uninstall` goes by the lock's hash for docs in 0.1.0. Why: the backup and git keep the doc, and no format depends on it.
 - `doctor` gives an error where PATH holds no `node`. Why: no hook runs then, the guards included.
