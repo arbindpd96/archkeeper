@@ -47,7 +47,8 @@ function lineLookup(text: string): (node: Node) => number {
  * differently is not interpreted (ADR-0020, R5): a comment, a trailing comma, a key given twice, or deep nesting.
  */
 export function readStrictJson(text: string): StrictJson | Unread {
-  const body = withoutBom(text);
+  // A carriage return alone ends a line too; both characters are the same white space to JSON.
+  const body = withoutBom(text).replace(/\r(?!\n)/g, '\n');
   const deep = tooDeepAt(body);
   if (deep !== undefined) {
     return unread(body, deep, 'too-deep', `it nests more than ${String(MAX_NESTING)} levels deep.`);

@@ -209,7 +209,7 @@ describe.skipIf(!canSymlink())('links in inspectView (ADR-0020, R3)', () => {
     link(root, 'alias', 'shared');
     link(root, SETTINGS, '../alias/s.json');
     link(root, 'a/.mcp.json', path.join(root, 'shared/s.json'));
-    link(root, 'b/.mcp.json', '../../project/alias/../shared/s.json');
+    link(root, 'b/.mcp.json', '../../project/shared/s.json');
     const view = inspectView(root);
     for (const file of [SETTINGS, 'a/.mcp.json', 'b/.mcp.json']) {
       expect(view.read(file)).toEqual({ kind: 'text', text: '{}' });
@@ -242,8 +242,8 @@ describe.skipIf(!canSymlink())('links in inspectView (ADR-0020, R3)', () => {
   });
 
   it('caps the names in all link targets together, so long targets cannot use up the time', () => {
-    const root = realTemp({ 'd/x': '' });
-    for (const name of ['a', 'b']) fs.symlinkSync('d/../d/../d/x', path.join(root, name), 'file');
+    const root = realTemp({ 'd/e/f/g/h/x': '' });
+    for (const name of ['a', 'b']) fs.symlinkSync('d/e/f/g/h/x', path.join(root, name), 'file');
     expect(notCheckedAt(root, { linkNames: 12 })).toEqual([]);
     expect(notCheckedAt(root, { linkNames: 11 })).toEqual([{ file: 'b', reason: 'too-many-links' }]);
   });

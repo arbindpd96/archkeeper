@@ -39,6 +39,8 @@ const CONTROL = /[^\P{Cc}\t]|[\u2028\u2029]/u;
 const TAB_INDENT = /^ *\t/;
 /** What gives an unquoted value another meaning in YAML: an indicator at its start, a comment or a key inside. */
 const NOT_PLAIN = /^[{}[\],&*!%@`|>#"']|^[-?](?:\s|$)|:(?:\s|$)|\s#/;
+/** The keys that run or allow something, at the start of a line, in quotes or not. */
+const RISKY_KEY = /^["']?(allowed-tools|hooks|mcpServers|permissionMode)["']?[ \t]*:/gm;
 const KEY_INSIDE = /:(?:\s|$)/;
 const BLOCK = /^[|>][-+]?$/;
 /** A list on one line, of plain words and of quoted ones without an escape: nothing in it can be a key or a comment. */
@@ -50,8 +52,14 @@ function unread(line: number, problem: string): Unread {
     ok: false,
     line,
     reason: 'two-readers',
-    problem: `${problem}, which readers may read differently.`,
+    problem: `${problem}, which readers may read differently. Nothing in the head of the file was read.`,
   };
+}
+
+// The names come from the pattern, so no other text of the folder gets into the kit's words.
+function keysSeen(head: string): string {
+  const seen = new Set(Array.from(head.matchAll(RISKY_KEY), ([, key = '']) => key));
+  return seen.size === 0 ? '' : ` Seen there, not read: ${[...seen].sort().join(', ')}.`;
 }
 
 function styleOf(raw: string): Style {
@@ -151,6 +159,6 @@ export function readFrontmatter(text: string): Frontmatter | Unread {
     return unread(lines.length + 2, 'a line of the frontmatter holds "---" and more');
   }
   const fields = fieldsOf(lines);
-  if ('ok' in fields) return fields;
+  if ('ok' in fields) return { ...fields, problem: fields.problem + keysSeen(source.slice(0, end)) };
   return { ok: true, fields, body: source.slice(end + FENCE.length + 1), bodyLine: lines.length + 3 };
 }

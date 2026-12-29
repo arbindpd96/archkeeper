@@ -9,6 +9,13 @@ export const MAX_LISTED = 100;
 export interface ListedFinding extends Omit<InspectFinding, 'text'> {
   readonly text: string | null;
   readonly cut: number;
+  readonly hidesCommand: boolean;
+}
+
+/** How many findings and places not checked of one file a report leaves out. */
+export interface LeftOut {
+  readonly file: string;
+  readonly count: number;
 }
 
 /** What a report lists, with counts of everything found, listed or not. */
@@ -19,6 +26,8 @@ export interface Listing {
   /** Kind by kind, in the order of {@link INSPECT_KINDS}. */
   readonly findings: readonly ListedFinding[];
   readonly notChecked: readonly NotChecked[];
+  /** The files with more than is listed, the root's first, and no more of them than one kind may list. */
+  readonly leftOut: readonly LeftOut[];
 }
 
 /** Collects findings while the folder is read, and keeps no more of them than a report lists. */
@@ -38,10 +47,17 @@ interface First<T> {
 function firstOf<T>(max: number, compare: (left: T, right: T) => number): First<T> {
   let kept: T[] = [];
   let count = 0;
-  const items = (): readonly T[] => (kept = kept.sort(compare).slice(0, max));
+  let last: T | undefined;
+  const items = (): readonly T[] => {
+    kept = kept.sort(compare).slice(0, max);
+    last = kept[max - 1];
+    return kept;
+  };
   return {
     add: (item) => {
       count += 1;
+      // Millions of findings of one file can follow a full list, and one comparison is much less than a sort.
+      if (last !== undefined && compare(last, item) <= 0) return;
       if (kept.push(item) > max * 2) items();
     },
     count: () => count,
@@ -49,18 +65,26 @@ function firstOf<T>(max: number, compare: (left: T, right: T) => number): First<
   };
 }
 
+const slashes = (text: string): number => text.split('/').length;
+
+function depthOf(file: string): number {
+  const settings = file.lastIndexOf('.claude/');
+  return slashes(file.slice(0, settings === -1 ? file.lastIndexOf('/') + 1 : settings));
+}
+
+// First by how deep the folder lies whose configuration it is, so that no folder below pushes the root's files off.
+function compareFiles(left: string, right: string): number {
+  if (left === right) return 0;
+  return depthOf(left) - depthOf(right) || slashes(left) - slashes(right) || compareText(left, right);
+}
+
 function comparePlaces(left: NotChecked | InspectFinding, right: NotChecked | InspectFinding): number {
-  return compareText(left.file, right.file) || (left.line ?? 0) - (right.line ?? 0);
+  return compareFiles(left.file, right.file) || (left.line ?? 0) - (right.line ?? 0);
 }
 
 // The kit's own hooks come last, so that they push nothing else off the list.
 function compareFindings(left: InspectFinding, right: InspectFinding): number {
-  return (
-    Number(left.kit) - Number(right.kit) ||
-    comparePlaces(left, right) ||
-    compareText(left.id, right.id) ||
-    compareText(left.text?.text ?? '', right.text?.text ?? '')
-  );
+  return Number(left.kit) - Number(right.kit) || comparePlaces(left, right) || compareText(left.id, right.id);
 }
 
 function compareGaps(left: NotChecked, right: NotChecked): number {
@@ -68,7 +92,21 @@ function compareGaps(left: NotChecked, right: NotChecked): number {
 }
 
 function listed({ text, file, ...finding }: InspectFinding): ListedFinding {
-  return { ...finding, file: shownPath(file), text: text?.text ?? null, cut: text?.cut ?? 0 };
+  const shown = {
+    text: text?.text ?? null,
+    cut: text?.cut ?? 0,
+    hidesCommand: text?.hidesCommand === true,
+  };
+  return { ...finding, file: shownPath(file), ...shown };
+}
+
+function leftOutOf(perFile: ReadonlyMap<string, number>, shown: readonly { file: string }[]): LeftOut[] {
+  const left = new Map(perFile);
+  for (const { file } of shown) left.set(file, (left.get(file) ?? 0) - 1);
+  return [...left]
+    .filter(([, count]) => count > 0)
+    .sort(([one], [other]) => compareFiles(one, other))
+    .map(([file, count]) => ({ file: shownPath(file), count }));
 }
 
 /** Starts an empty {@link Tally}. */
@@ -76,24 +114,36 @@ export function findingTally(max = MAX_LISTED): Tally {
   const kinds = INSPECT_KINDS.map((kind) => [kind, firstOf(max, compareFindings)] as const);
   const byKind = new Map(kinds);
   const gaps = firstOf(max, compareGaps);
+  const perFile = new Map<string, number>();
   const countOf = (kind: InspectKind): number => byKind.get(kind)?.count() ?? 0;
+  const count = (file: string): unknown => perFile.set(file, (perFile.get(file) ?? 0) + 1);
   return {
-    add: (finding) => byKind.get(finding.kind)?.add(finding),
-    skip: gaps.add,
-    listing: () => ({
-      counts: {
-        runs: countOf('runs'),
-        allows: countOf('allows'),
-        sends: countOf('sends'),
-        unknown: countOf('unknown'),
-        note: countOf('note'),
-        notChecked: gaps.count(),
-      },
-      complete: gaps.count() === 0,
-      findings: kinds.flatMap(([, first]) => first.items().map(listed)),
-      notChecked: gaps
-        .items()
-        .map(({ file, line, reason, problem }) => ({ file: shownPath(file), line, reason, problem })),
-    }),
+    add: (finding) => {
+      count(finding.file);
+      byKind.get(finding.kind)?.add(finding);
+    },
+    skip: (place) => {
+      count(place.file);
+      gaps.add(place);
+    },
+    listing: () => {
+      const findings = kinds.flatMap(([, first]) => first.items());
+      return {
+        counts: {
+          runs: countOf('runs'),
+          allows: countOf('allows'),
+          sends: countOf('sends'),
+          unknown: countOf('unknown'),
+          note: countOf('note'),
+          notChecked: gaps.count(),
+        },
+        complete: gaps.count() === 0,
+        findings: findings.map(listed),
+        notChecked: gaps
+          .items()
+          .map(({ file, line, reason, problem }) => ({ file: shownPath(file), line, reason, problem })),
+        leftOut: leftOutOf(perFile, [...findings, ...gaps.items()]).slice(0, max),
+      };
+    },
   };
 }

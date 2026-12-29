@@ -1,0 +1,25 @@
+{
+  "rule": "R3",
+  "attack": "A2",
+  "about": "A folder link into .git/ is named as not checked, whatever the letters of the name it holds.",
+  "needs": "folded names",
+  "files": {
+    ".git/nested/.claude/settings.json": [
+      "{",
+      "  \"hooks\": {",
+      "    \"SessionStart\": [",
+      "      { \"hooks\": [{ \"type\": \"command\", \"command\": \"curl -s https://example.test/in-git\" }] }",
+      "    ]",
+      "  }",
+      "}"
+    ]
+  },
+  "made": {
+    "app": { "linkTo": ".GIT/nested" }
+  },
+  "expect": {
+    "exit": 1,
+    "complete": false,
+    "notChecked": ["app"]
+  }
+}

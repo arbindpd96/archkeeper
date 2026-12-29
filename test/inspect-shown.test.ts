@@ -39,12 +39,26 @@ describe('text of the folder is escaped', () => {
     }
     expect(texts[0]?.text).toContain(String.raw`\u001b[2J`);
     expect(texts[0]?.text).toContain(String.raw`width \udb40\udc41 \u0007 \u009b31m`);
-    expect(path).toBe(String.raw`.claude/skills/tidy\u001b[2K\u202eup/SKILL.md`);
+    expect(path).toBe(String.raw`".claude/skills/tidy\u001b[2K\u202eup/SKILL.md"`);
+  });
+
+  it('shows a host in ASCII alone, and the rest of the text in its own letters', () => {
+    const url = 'https://\u0430.example.test';
+    const shown = String.raw`https://\u0430.example.test`;
+    expect(shownUrl(url)).toEqual({ text: shown, cut: 0 });
+    expect(shownUrl(`${url}/x`).text).toBe(`${shown}/…`);
+    expect(shownText(`größe ${url}/x größe`).text).toBe(`größe ${shown}/… größe`);
+  });
+
+  it('escapes a mark only where it would be drawn onto the quote', () => {
+    expect(shownText('\u0301a\u0301').text).toBe('\\u0301a\u0301');
+    expect(shownPath('\u0301')).toBe(String.raw`"\u0301"`);
   });
 
   it.each([
     ['a no-break space', '\u00a0'],
     ['a Hangul filler, which prints as nothing', '\u3164'],
+    ['a blank Braille pattern', '\u2800'],
     ['a variation selector', '\ufe0f'],
     ['a line separator', '\u2028'],
     ['a lone surrogate', '\ud800'],
@@ -105,7 +119,13 @@ describe('long text is cut', () => {
   });
 
   it('cuts a path too, and says so in it', () => {
-    expect(shownPath(`${'d/'.repeat(200)}x`)).toBe(`${'d/'.repeat(100)}… (+201 characters not shown)`);
+    expect(shownPath(`${'d/'.repeat(200)}x`)).toBe(`"${'d/'.repeat(100)}" (+201 characters not shown)`);
+  });
+
+  it('puts a path in quotes unless it is a plain one', () => {
+    for (const plain of ['.claude/settings.json', 'a_b-c/.mcp.json']) expect(shownPath(plain)).toBe(plain);
+    for (const other of ['a b', 'a (b). c', 'a:1', 'größe']) expect(shownPath(other)).toBe(`"${other}"`);
+    expect(shownPath('a"b')).toBe(String.raw`"a\"b"`);
   });
 });
 
@@ -167,7 +187,26 @@ describe('secrets of the folder are never shown', () => {
     expect(shownText('curl https://example.test/x;node${IFS}y')).toEqual({
       text: 'curl https://example.test/…',
       cut: '/x;node${IFS}y'.length,
+      hidesCommand: true,
     });
+  });
+
+  it.each([';', '|', '&', '`', '$(', '${', '<', '>'])('says that a part with %s may be a command', (sign) => {
+    const said = '(+4 characters not shown; they may hold another command: open the file)';
+    const rest = `/x${sign}`.padEnd(4, 'y');
+    expect(inQuotes(shownText(`curl https://example.test${rest} z`))).toBe(
+      `"curl https://example.test/… z" ${said}`,
+    );
+  });
+
+  it('says it of no other part, and of no address that is no command', () => {
+    for (const shown of [
+      shownText('curl https://example.test/x?a=$b'),
+      shownUrl('https://example.test/?a&b'),
+    ]) {
+      expect(shown.hidesCommand).toBeUndefined();
+      expect(inQuotes(shown)).toMatch(/not shown\)$/);
+    }
   });
 
   it.each([

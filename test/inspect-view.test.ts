@@ -93,6 +93,7 @@ const ROWS: readonly Row[] = [
   { name: 'not-text' },
   { name: 'nested-config' },
   { name: 'folded-names' },
+  { name: 'folded-git' },
   { name: 'deep-tree' },
   { name: 'huge-file', most: { bytes: 5000 }, limits: { fileBytes: 4000 } },
   { name: 'many-entries', most: { entries: 300 }, limits: { entries: 200 } },
