@@ -2,7 +2,7 @@ import path from 'node:path';
 import type { StoredDraft } from '../core/fix-plan.js';
 import { exactHash } from '../core/hash.js';
 import { quoted } from '../core/text.js';
-import { applyWrites } from './apply.js';
+import { type ApplyResult, applyWrites, checkWrites } from './apply.js';
 import { reasonOf } from './apply-transaction.js';
 import { assertRealStateFolders } from './backup.js';
 import type { CliContext, CommandSetup, Session } from './context.js';
@@ -119,17 +119,28 @@ function recorded(
   }
 }
 
+/** Writes the files. The older record goes first, so that fix --undo never takes the older run for this one. */
+function applyApproved({ context, rootReal, report }: FixRun, { writes, bases }: Approved): ApplyResult {
+  // A file that changed during the questions stops the run here, with the older record still there.
+  checkWrites(rootReal, writes, bases);
+  const hadOlder = forgetRun(rootReal, context.brand);
+  try {
+    return applyWrites(rootReal, writes, bases, context.brand);
+  } catch (error) {
+    if (hadOlder) report.warn('The fix before this one can no longer be taken back with fix --undo.');
+    throw error;
+  }
+}
+
 function writeApproved(run: FixRun, approved: Approved): void {
-  const { context, rootReal, report } = run;
-  const { writes, bases } = approved;
+  const { context, report } = run;
+  const { writes } = approved;
   if (writes.size === 0) {
     report.say('No change was approved, so nothing was written.');
     return;
   }
   const { result, canUndo } = uninterrupted(() => {
-    // First, so that fix --undo never takes the older run for this one.
-    forgetRun(rootReal, context.brand);
-    const applied = applyWrites(rootReal, writes, bases, context.brand);
+    const applied = applyApproved(run, approved);
     return {
       result: applied,
       canUndo: applied.backup !== undefined && recorded(run, applied.backup, approved),

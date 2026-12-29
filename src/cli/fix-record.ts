@@ -64,11 +64,13 @@ export function runTime(run: string): string {
   return `${year}-${month}-${day} ${hours}:${minutes} UTC`;
 }
 
-/** Deletes the record, before a new run writes its files or once its own run is taken back. */
-export function forgetRun(rootReal: string, brand: Brand): void {
+/** Deletes the record, before a new run writes its files or once its own run is taken back; says if there was one. */
+export function forgetRun(rootReal: string, brand: Brand): boolean {
   const absolute = confinedPath(rootReal, recordPath(brand), SOURCE);
+  if (lstatOrUndefined(absolute) === undefined) return false;
   try {
     removeFile(absolute);
+    return true;
   } catch (error) {
     throw new ApplyError({
       file: recordPath(brand),

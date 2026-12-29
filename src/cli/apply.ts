@@ -5,9 +5,9 @@ import { ApplyError, PathSafetyError } from '../core/errors.js';
 import type { Lock } from '../core/lock.js';
 import { pathSafetyProblem } from '../core/path-safety.js';
 import { quoted } from '../core/text.js';
-import { type Applicable, changes, unreferencedBlobs } from './apply-changes.js';
+import { type Applicable, type Change, changes, unreferencedBlobs } from './apply-changes.js';
 import { removeEmptiedFolders } from './apply-folders.js';
-import { type ApplyWords, reasonOf, writeChanges } from './apply-transaction.js';
+import { type ApplyWords, checkedPaths, reasonOf, writeChanges } from './apply-transaction.js';
 import { removeFile } from './atomic-files.js';
 import { assertRealStateFolders, backupsFolder } from './backup.js';
 import { pruneBackups } from './backup-prune.js';
@@ -118,6 +118,26 @@ function assertWritable(relative: string, expected: ReadonlyMap<string, string>)
   });
 }
 
+function listedWrites(
+  rootReal: string,
+  writes: ReadonlyMap<string, Buffer | string>,
+  expected: ReadonlyMap<string, string>,
+): Change[] {
+  return [...writes].map(([relative, data]) => {
+    assertWritable(relative, expected);
+    return { relative, absolute: confinedPath(rootReal, relative, WRITES_WORDS.by), data };
+  });
+}
+
+/** Refuses now what {@link applyWrites} would refuse before its backup, for a caller with a step of its own first. */
+export function checkWrites(
+  root: string,
+  writes: ReadonlyMap<string, Buffer | string>,
+  expected: ReadonlyMap<string, string>,
+): void {
+  checkedPaths(listedWrites(realpathSync.native(root), writes, expected), expected, WRITES_WORDS);
+}
+
 /**
  * Rewrites existing files all-or-nothing, as {@link applyPlan} does, but without a lock: it leaves the lock and the
  * base blobs alone, so it also works in a project never set up. `expected` gives the sha256 of the exact bytes each
@@ -132,10 +152,7 @@ export function applyWrites(
   if (writes.size === 0) return { changed: false, warnings: [] };
   const rootReal = realpathSync.native(root);
   assertRealStateFolders(rootReal, brand);
-  const listed = [...writes].map(([relative, data]) => {
-    assertWritable(relative, expected);
-    return { relative, absolute: confinedPath(rootReal, relative, WRITES_WORDS.by), data };
-  });
+  const listed = listedWrites(rootReal, writes, expected);
   const { backup } = writeChanges({ rootReal, brand, words: WRITES_WORDS }, listed, expected);
   return { changed: true, backup, warnings: prunedBackups(rootReal, backup, brand) };
 }

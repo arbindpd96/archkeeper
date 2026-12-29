@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { applyWrites } from '../src/cli/apply.js';
 import { runId } from '../src/cli/backup.js';
 import { recordRun } from '../src/cli/fix-record.js';
 import { removeDraft } from '../src/cli/fix-store.js';
@@ -10,6 +11,7 @@ import { exactHash } from '../src/core/hash.js';
 import { type Decided, decide, FIX, LOCAL, proposed, treeAt } from './fix-helpers.js';
 import { realTemp, stubEnv, writeFiles } from './helpers.js';
 
+vi.mock('../src/cli/apply.js', { spy: true });
 vi.mock('../src/cli/fix-store.js', { spy: true });
 vi.mock('../src/cli/fix-record.js', { spy: true });
 
@@ -109,6 +111,7 @@ describe('the question of fix --undo', () => {
 describe('a run of fix after an older one', () => {
   const draft = (file: string) => ({ file, finding: 'MEM-01', old: '@docs/gone.md', new: 'Gone.' });
   const text = '@docs/gone.md\n';
+  const LOST = 'The fix before this one can no longer be taken back with fix --undo.';
 
   async function fixedOnce(): Promise<string> {
     const dir = realTemp({ 'CLAUDE.md': text, 'CLAUDE.local.md': text });
@@ -133,6 +136,34 @@ describe('a run of fix after an older one', () => {
       stdout: 'There is no run of fix to take back.\n',
     });
     expect(readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8')).toBe('Gone.\n');
+  });
+
+  it('leaves the older one to be taken back when a file changed during the question', async () => {
+    const dir = await fixedOnce();
+    const whileAsking = (): void => {
+      writeFiles(dir, { 'CLAUDE.local.md': 'Mine.\n' });
+    };
+    const ran = await decide(dir, { answers: ['yes'], whileAsking });
+    expect(ran.code).toBe(1);
+    expect(ran.stderr).not.toContain(LOST);
+    expect((await undo(dir)).code).toBe(0);
+    expect(readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8')).toBe(text);
+    expect(readFileSync(path.join(dir, 'CLAUDE.local.md'), 'utf8')).toBe('Mine.\n');
+  });
+
+  it.each([
+    ['says that the older one cannot be taken back any more', true],
+    ['speaks of no older one where there is none', false],
+  ])('%s when a write fails', async (_name, isSecond) => {
+    const dir = isSecond ? await fixedOnce() : realTemp({ 'CLAUDE.local.md': text });
+    if (!isSecond) proposed(dir, [draft('CLAUDE.local.md')]);
+    vi.mocked(applyWrites).mockImplementationOnce(() => {
+      throw new Error('disk full');
+    });
+    const ran = await decide(dir, { answers: ['yes'] });
+    expect(ran.code).toBe(1);
+    expect(ran.stderr).toContain('disk full');
+    expect(ran.stderr.includes(LOST)).toBe(isSecond);
   });
 
   it('is taken back with Ctrl+C held while the files are written', async () => {

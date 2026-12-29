@@ -72,6 +72,18 @@ function refuseChanged(
   });
 }
 
+/** What the listed paths hold now; one that is no regular file or differs from its `expected` hash throws. */
+export function checkedPaths(
+  listed: readonly Change[],
+  expected: ReadonlyMap<string, string | null>,
+  words: ApplyWords,
+): SavedPath[] {
+  const current = currentPaths(listed);
+  refuseUnwritable(current, words);
+  refuseChanged(current, expected, words);
+  return current;
+}
+
 function sameContent(left: Saved, right: Saved): boolean {
   if (left.type !== right.type) return false;
   return left.type !== 'file' || right.type !== 'file' || left.blob === right.blob;
@@ -189,9 +201,7 @@ export function writeChanges(
   listed: readonly Change[],
   expected: ReadonlyMap<string, string | null>,
 ): Written {
-  const current = currentPaths(listed);
-  refuseUnwritable(current, words);
-  refuseChanged(current, expected, words);
+  const current = checkedPaths(listed, expected, words);
   const changes = movedChanges(listed, current);
   const backup = beforeChanges(brand, () => backUp(rootReal, current, brand));
   const reached: Step[] = [];
