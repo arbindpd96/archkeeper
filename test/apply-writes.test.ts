@@ -136,6 +136,8 @@ describe('what applyWrites refuses, with nothing written at all', () => {
   it('a file that has no expected hash', () => {
     const dir = realTemp(MEMORY);
     refused(dir, rewritten(['CLAUDE.md']), new Map());
+    const run = (): unknown => applyWrites(dir, rewritten(['CLAUDE.md']), new Map(), TEST_BRAND);
+    expect(run).toThrow('came without the hash');
     expect(read(dir, 'CLAUDE.md')).toBe(MEMORY['CLAUDE.md']);
   });
 
@@ -145,6 +147,30 @@ describe('what applyWrites refuses, with nothing written at all', () => {
     refused(dir, rewritten(['new.md']), new Map([['new.md', exactHash('')]]));
     expect(fs.existsSync(path.join(dir, 'new.md'))).toBe(false);
   });
+
+  it('a path in .git or outside the project, without a word about the lock', () => {
+    const dir = realTemp({ ...MEMORY, '.git/config': 'mine\n' });
+    for (const file of ['.git/config', '../x.md']) {
+      const run = (): unknown =>
+        applyWrites(dir, rewritten([file]), new Map([[file, exactHash('mine\n')]]), TEST_BRAND);
+      expect(run).toThrow(PathSafetyError);
+      expect(run).not.toThrow(/lock/);
+    }
+    expect(read(dir, '.git/config')).toBe('mine\n');
+  });
+
+  it.runIf(canSymlink()).each([STATE, `${STATE}/local`, BACKUPS])(
+    'a project whose %s is a link, which could put a backup where git sees it',
+    (folder) => {
+      const dir = realTemp({ ...MEMORY, 'public/readme.md': 'x\n' });
+      fs.mkdirSync(path.dirname(path.join(dir, folder)), { recursive: true });
+      fs.symlinkSync(path.join(dir, 'public'), path.join(dir, folder), 'dir');
+      const run = (): unknown => applyWrites(dir, rewritten(['CLAUDE.md']), hashes(MEMORY), TEST_BRAND);
+      expect(run).toThrow(PathSafetyError);
+      expect(fs.readdirSync(path.join(dir, 'public'))).toEqual(['readme.md']);
+      expect(read(dir, 'CLAUDE.md')).toBe(MEMORY['CLAUDE.md']);
+    },
+  );
 
   it.runIf(canSymlink())('a link, whose target it leaves alone', () => {
     const dir = realTemp(MEMORY);
@@ -179,14 +205,14 @@ describe('readBackupBlob', () => {
     const fits = backupWith(exactHash(most), compressed(most));
     expect(readBackupBlob(fits, RUN, exactHash(most)).equals(most)).toBe(true);
     const large = backupWith(exactHash(over), compressed(over));
-    expect(() => readBackupBlob(large, RUN, exactHash(over))).toThrow(ApplyError);
+    expect(() => readBackupBlob(large, RUN, exactHash(over))).toThrow('it holds more than 4 MiB');
   });
 
   it('refuses a blob that does not hash to its name, is not gzip or is missing', () => {
     const name = exactHash('old\n');
     expect(() => readBackupBlob(backupWith(name, compressed('other\n')), RUN, name)).toThrow(/hash to its/);
-    expect(() => readBackupBlob(backupWith(name, Buffer.from('old\n')), RUN, name)).toThrow(ApplyError);
-    expect(() => readBackupBlob(backupWith('x', Buffer.from('')), RUN, name)).toThrow(/ENOENT/);
+    expect(() => readBackupBlob(backupWith(name, Buffer.from('old\n')), RUN, name)).toThrow('not valid gzip');
+    expect(() => readBackupBlob(backupWith('x', Buffer.from('')), RUN, name)).toThrow('it is gone');
   });
 
   it('refuses a file too large to be a blob, though it holds little', () => {
@@ -223,6 +249,14 @@ describe('madeHere, for a file named by its run ID', () => {
     expect(madeHere(file, id)).toBe(false);
     expect(madeHere(stamped(0o600).file, 'draft')).toBe(false);
     expect(madeHere(`${file}.gone`, id)).toBe(false);
+  });
+
+  it('refuses a folder, whatever its mode and time', () => {
+    const id = runId();
+    const folder = path.join(realTemp(), id);
+    fs.mkdirSync(folder);
+    fs.chmodSync(folder, 0o600);
+    expect(madeHere(folder, id)).toBe(false);
   });
 
   it.runIf(POSIX)('refuses one that others may read, as git checks files out', () => {

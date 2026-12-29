@@ -39,6 +39,11 @@ const PRIVATE_FOLDER = 0o700;
 const STATE_SOURCE = 'the kit state folder';
 // Gzip adds a few bytes per block to data it cannot shrink.
 const GZIP_SLACK_BYTES = 65_536;
+const UNREADABLE_BLOB: ReadonlyMap<string, string> = new Map([
+  ['ENOENT', 'it is gone'],
+  ['ELOOP', 'it is a symlink'],
+  ['ERR_BUFFER_TOO_LARGE', 'it holds more than 4 MiB'],
+]);
 
 /** The project folder that holds every backup run. */
 export function backupsFolder(brand: Brand): string {
@@ -138,7 +143,8 @@ export function runId(): string {
   return `${stamp}-${randomBytes(4).toString('hex')}`;
 }
 
-function held(absolute: string): Saved {
+/** What a path holds now, read without following a symlink. */
+export function held(absolute: string): Saved {
   const stats = lstatOrUndefined(absolute);
   if (stats === undefined) return { type: 'absent' };
   if (stats.isSymbolicLink()) return { type: 'symlink', target: readlinkSync(absolute) };
@@ -226,12 +232,18 @@ function badBackup(relative: string, why: string): ApplyError {
   });
 }
 
+function unreadableWhy(error: unknown): string {
+  const code = (error as NodeJS.ErrnoException).code ?? String(error);
+  if (code.startsWith('Z_')) return 'it is not valid gzip';
+  return UNREADABLE_BLOB.get(code) ?? `it could not be read (${code})`;
+}
+
 function unzippedBlob(absolute: string, relative: string): Buffer {
   try {
     const gzip = readFileBytes(absolute, MEMORY_FILE_BYTES + GZIP_SLACK_BYTES);
     if (gzip !== undefined) return gunzipSync(gzip, { maxOutputLength: MEMORY_FILE_BYTES });
   } catch (error) {
-    throw badBackup(relative, (error as NodeJS.ErrnoException).code ?? String(error));
+    throw badBackup(relative, unreadableWhy(error));
   }
   throw badBackup(relative, 'it is not a regular file of at most 4 MiB');
 }
