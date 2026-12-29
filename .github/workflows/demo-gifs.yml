@@ -14,6 +14,7 @@ on:
       - 'tsdown.config.mts'
       - 'scripts/lib.mjs'
       - 'scripts/render-tapes.mjs'
+      - 'scripts/reviewed-tapes.mjs'
       - 'scripts/tape-rules.mjs'
       - 'scripts/check-demos.mjs'
       - 'scripts/demo-rules.mjs'

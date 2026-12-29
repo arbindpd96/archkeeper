@@ -20,12 +20,14 @@ export const GIF = gifBytes([100, 200]);
 
 // A stand-in for vhs: it logs the tape it was given, what the packed CLI printed, the environment it got,
 // which VHS hands on to the tape's shell, and the fixture copy's commits, status and local core.hooksPath
-// folder when it is a git repository, then writes a GIF.
+// folder when it is a git repository, then writes a GIF. FAKE_VHS_EDITS names a file it changes when it is
+// asked for its version, which is after the review and before the recording.
 const FAKE_VHS = `#!/usr/bin/env node
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const [arg] = process.argv.slice(2);
 if (arg === '--version') {
+  if (process.env.FAKE_VHS_EDITS) fs.writeFileSync(process.env.FAKE_VHS_EDITS, 'edited');
   process.stdout.write(process.env.FAKE_VHS_VERSION + '\\n');
   process.exit(0);
 }
@@ -38,7 +40,8 @@ const repo = fs.existsSync('.git')
   : null;
 const hooksPath = repo === null ? '' : gitOutput(['config', '--local', '--default', '', 'core.hooksPath']);
 const hooks = hooksPath === '' ? null : { path: fs.realpathSync(hooksPath), files: fs.readdirSync(hooksPath) };
-const run = { tape, cwd: process.cwd(), printed, env: process.env, repo, hooks };
+const readme = fs.readFileSync('README.md', 'utf8');
+const run = { tape, cwd: process.cwd(), printed, env: process.env, repo, hooks, readme };
 fs.appendFileSync(__dirname + '/vhs.log', JSON.stringify(run) + '\\n');
 fs.writeFileSync(JSON.parse(/^Output (.*)$/m.exec(tape)[1]), Buffer.from('${GIF.toString('base64')}', 'base64'));
 `;
@@ -58,6 +61,7 @@ export interface VhsRun {
   env: Record<string, string>;
   repo: { commits: string; status: string } | null;
   hooks: { path: string; files: string[] } | null;
+  readme: string;
 }
 
 /** Keeps npm's cache, logs and update check out of the real home directory. */
@@ -79,11 +83,10 @@ export function project(tapes: Record<string, string>, settings = SETTINGS): str
   return root;
 }
 
-/** A project committed by the maintainer, test@example.com, which is also its repo-local user.email. */
-export function maintainedProject(tapes: Record<string, string>): string {
+/** A project as a git clone with one commit, which a live tape needs. */
+export function clonedProject(tapes: Record<string, string>): string {
   const root = project(tapes);
   git(root, 'init', '-q', '-b', 'main');
-  git(root, 'config', 'user.email', 'test@example.com');
   git(root, 'add', '-A');
   git(root, 'commit', '-q', '-m', 'init');
   return root;
@@ -133,4 +136,10 @@ export function renderTapes(
   const lines = readFileSync(log, 'utf8').split('\n').filter(Boolean);
   const opened = readFileSync(path.join(claude, 'claude.log'), 'utf8').split('\n').filter(Boolean);
   return { ...result, runs: lines.map((line) => JSON.parse(line) as VhsRun), opened };
+}
+
+/** The hash a refused live recording prints for the files as they are, which the maintainer passes on once read. */
+export function reviewHash(root: string, feature: string): string {
+  const { stderr } = renderTapes(root, ['--live', feature]);
+  return / --reviewed ([\da-f]{64})$/m.exec(stderr)?.[1] ?? '';
 }
