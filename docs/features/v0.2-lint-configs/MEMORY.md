@@ -23,6 +23,7 @@ A project without a linter gets a small ESLint or Ruff config; one with a linter
 ## Done
 
 - [x] The configs, the search for an existing setup, init, update, doctor and uninstall, golden trees for both stacks and mixed, the changeset and `lint-configs.tape` (not recorded).
+- [x] Measured in CI on Linux at 5f8622b: tarball 244.6 kB, +2.6 kB on #141 (limit 3 kB).
 
 ## Next step
 
@@ -39,6 +40,7 @@ An independent review of the draft PR. Then the maintainer records the GIF, and 
 
 - ESLint's `defineConfig` and `globalIgnores` need 9.22; a project on an older version sees an import error, so the file's first line says so.
 - `no-unexpected-multiline` is in ESLint's recommended set and in eslint-config-prettier's list. It finds a forgotten semicolon and cannot fire on formatted code, so it stays on.
+- `readFileBytes` follows a link on Windows, which has no flag against it. Check with `lstat` first, as `textOf` in `src/cli/init-lint.ts` does; only the Windows job shows the difference.
 - `javaScriptOnly` drops each line that names `tseslint`: keep the TypeScript entry of the config on one line.
 
 ## Open questions
