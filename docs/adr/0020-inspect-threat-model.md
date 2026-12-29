@@ -179,3 +179,7 @@ INS-2 measures these and may tune them, each with a test. A cap that is hit is a
 6. **The one read outside the folder.** Proposed: the `sandbox` key of the user's own settings, as above.
 7. **The caps.** Proposed values are in R4.
 8. **Not verified yet.** How a repository ships a plugin of its own (the documentation's `@skills-dir`) was not read for this ADR; INS-3 reads it before it writes the plugin findings. Whether a project's `sandbox.enabled` wins over the user's is inferred, not stated ([reference](../research/claude-code-reference.md), section 12), so the report words it as what each file says.
+
+## Notes
+
+- **2026-12-29, v0.3 M5: one exception to "the same in `--json`" (R8).** Proposed, pending the owner's sign-off. `root` in `--json` is the inspected folder's own path as it is, neither escaped nor cut, since a script needs it to find the folder again; the text report shows it escaped.
