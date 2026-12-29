@@ -12,9 +12,15 @@ export type SpecKitOffer = Pick<Planned, 'specKit' | 'gitBefore'>;
 /** The user cancelled init at a question before the plan; `cancelled-late` once `specify` was installed. */
 export type SpecKitCancelled = 'cancelled' | 'cancelled-late';
 
-/** How the two commands went, or why they failed and which of them are left to run. */
-type Attempt =
-  'set-up' | 'declined' | 'cancelled-late' | { readonly reason: string; readonly left: readonly string[] };
+/** Why the two commands failed, which of them are left to run, and whether the second one ran. */
+interface Failed {
+  readonly reason: string;
+  readonly left: readonly string[];
+  readonly ran: boolean;
+}
+
+/** How the two commands went. */
+type Attempt = 'set-up' | 'declined' | 'cancelled-late' | Failed;
 
 const SPECIFY_STAYS = 'The specify program stays installed. To remove it, run: uv tool uninstall specify-cli';
 const LEFT_FILES =
@@ -55,9 +61,9 @@ function warnOfGit(run: InitRun, { name }: ComposeTool): GitState {
 async function install(run: InitRun, tool: ComposeTool, specKit: SpecKit): Promise<Attempt> {
   const { commands, knownGood } = tool;
   const noProgram = specKit.installCli(knownGood.version);
-  if (noProgram !== undefined) return { reason: noProgram, left: commands };
+  if (noProgram !== undefined) return { reason: noProgram, left: commands, ran: false };
   const ended = (problem: SetUpProblem | undefined): Attempt =>
-    problem === undefined ? 'set-up' : { reason: problem.reason, left: commands.slice(-1) };
+    problem === undefined ? 'set-up' : { reason: problem.reason, left: commands.slice(-1), ran: problem.ran };
   const first = specKit.setUp(false);
   if (first?.refused !== true) return ended(first);
   const answer = await run.asking.prompter.confirm(forceQuestion(tool), false);
@@ -108,7 +114,7 @@ async function installAndReport(
     say(SPECIFY_STAYS);
     return 'declined';
   }
-  const files = specKit.isSetUp() ? LEFT_FILES : '';
+  const files = attempt.ran ? LEFT_FILES : '';
   warn(`Installing ${name} failed (${attempt.reason}).${files} To add it, run: ${attempt.left.join(' && ')}`);
   return 'failed';
 }

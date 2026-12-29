@@ -263,7 +263,7 @@ describe('compose.tape', () => {
       unsafe: () => undefined,
       hasUv: () => true,
       installCli: () => undefined,
-      setUp: (force) => (force ? undefined : { reason: 'not empty', refused: true }),
+      setUp: (force) => (force ? undefined : { reason: 'not empty', refused: true, ran: true }),
     });
     const ran = await runInit(fixtureCopy('ts-app').dir, args, {
       ...spied().setup,

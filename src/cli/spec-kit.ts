@@ -35,10 +35,13 @@ export interface SpecKitLimits {
 
 const LIMITS: SpecKitLimits = { install: 240_000, setUp: 120_000, ask: 60_000 };
 
-/** Why Spec Kit is not set up; `refused` when it stopped because it wants `--force`, which this version has. */
+/** Why Spec Kit is not set up. */
 export interface SetUpProblem {
   readonly reason: string;
+  /** It stopped because it wants `--force`, which this version has. */
   readonly refused: boolean;
+  /** `specify init` itself ran, so it may have left files. */
+  readonly ran: boolean;
 }
 
 /** What init asks of Spec Kit for one project, injected so that no test starts the real `uv` or `specify`. */
@@ -79,6 +82,11 @@ function setUpReason({ kind, reason, output }: ProgramFailure): string {
   return line?.replace(/^.*?\berror:\s*/i, '').slice(0, 200) ?? reason;
 }
 
+function setUpFailure(failure: ProgramFailure, mayForce: boolean): SetUpProblem {
+  const ran = failure.kind === 'failed' || failure.kind === 'unfinished';
+  return { reason: setUpReason(failure), refused: mayForce && asksForForce(failure), ran };
+}
+
 function pythonEnv(): NodeJS.ProcessEnv {
   // Python on Windows cannot print Spec Kit's banner to a pipe in the system's code page, and a narrow window cuts
   // the names of the options in its help.
@@ -111,7 +119,7 @@ export function specKitFor(rootReal: string, home: string, limits: SpecKitLimits
     startProgram('uv', args, { rootReal, cwd: home, timeoutMs, env: uvEnv(rootReal, home) });
 
   const setUp = (force: boolean): SetUpProblem | undefined => {
-    const problem = (reason: string, refused = false): SetUpProblem => ({ reason, refused });
+    const problem = (reason: string): SetUpProblem => ({ reason, refused: false, ran: false });
     const folder = uv(['tool', 'dir', '--bin'], limits.ask);
     if (isFailure(folder)) return problem(folder.reason);
     const from = folder.stdout.trim();
@@ -124,9 +132,9 @@ export function specKitFor(rootReal: string, home: string, limits: SpecKitLimits
     // Looked at again right before each start, since minutes may have passed since the first question.
     const obstacle = missingFlag(args, known) ?? unsafeForSpecKit(rootReal);
     if (obstacle !== undefined) return problem(obstacle);
-    const ran = startProgram('specify', args, { ...place, cwd: rootReal, timeoutMs: limits.setUp });
-    if (!isFailure(ran)) return undefined;
-    return problem(setUpReason(ran), !force && known.has(FORCE) && asksForForce(ran));
+    const result = startProgram('specify', args, { ...place, cwd: rootReal, timeoutMs: limits.setUp });
+    if (!isFailure(result)) return undefined;
+    return setUpFailure(result, !force && known.has(FORCE));
   };
 
   return {

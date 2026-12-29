@@ -89,7 +89,11 @@ describe.runIf(process.platform !== 'win32')('Spec Kit, with stand-ins for uv an
     const row = new RegExp(`│ ${flag} .*\n`);
     const here = machine('exit 0', { help: HELP.replace(row, '') });
     const problem = specKitFor(here.root, here.home).setUp(force);
-    expect(problem).toEqual({ reason: `this version of specify init has no ${flag}`, refused: false });
+    expect(problem).toEqual({
+      reason: `this version of specify init has no ${flag}`,
+      refused: false,
+      ran: false,
+    });
     expect(setUps(here)).toEqual([]);
   });
 
@@ -97,8 +101,8 @@ describe.runIf(process.platform !== 'win32')('Spec Kit, with stand-ins for uv an
     const here = machine(REFUSAL);
     const specKit = specKitFor(here.root, here.home);
     const reason = 'Current directory is not empty. Re-run with --force to merge.';
-    expect(specKit.setUp(false)).toEqual({ reason, refused: true });
-    expect(specKit.setUp(true)).toEqual({ reason, refused: false });
+    expect(specKit.setUp(false)).toEqual({ reason, refused: true, ran: true });
+    expect(specKit.setUp(true)).toEqual({ reason, refused: false, ran: true });
     const old = machine(REFUSAL, { help: HELP.replace(/│ --force .*\n/, '') });
     expect(specKitFor(old.root, old.home).setUp(false)?.refused).toBe(false);
   });
@@ -108,7 +112,7 @@ describe.runIf(process.platform !== 'win32')('Spec Kit, with stand-ins for uv an
       "printf '╭─ Agent Detection Error ─╮\\n│ claude not found │\\n│ Tip: skip this │\\n╰───╯\\n'; exit 1";
     const here = machine(box);
     const problem = specKitFor(here.root, here.home).setUp(false);
-    expect(problem).toEqual({ reason: 'claude not found', refused: false });
+    expect(problem).toEqual({ reason: 'claude not found', refused: false, ran: true });
   });
 
   it('gives the reason when uv fails or does not finish in time', () => {
@@ -124,7 +128,7 @@ describe.runIf(process.platform !== 'win32')('Spec Kit, with stand-ins for uv an
     const here = machine("echo 'try --force'; while :; do :; done");
     const problem = specKitFor(here.root, here.home, SHORT).setUp(false);
     expect(problem?.reason).toMatch(/^specify did not finish in time/);
-    expect(problem?.refused).toBe(false);
+    expect(problem).toMatchObject({ refused: false, ran: true });
   });
 
   it('never starts a uv or a specify from the project or the repository around it', () => {
@@ -184,6 +188,19 @@ describe.runIf(process.platform !== 'win32')('Spec Kit, with stand-ins for uv an
       const ended = 'uv ended with exit code 1';
       expect([outer, path.join(outer, 'x'), link].map(given)).toEqual([ended, ended, ended]);
       expect(given('/opt/mine')).toBe('[/opt/mine]');
+    },
+  );
+});
+
+// Windows makes a junction without any right of its own; elsewhere the type is ignored and this is a plain link.
+describe('Spec Kit and a junction in the project', () => {
+  it.each(['.specify', '.claude', '.claude/skills', '.claude/skills/speckit-plan'])(
+    'finds one at %s',
+    (place) => {
+      const root = realTemp();
+      mkdirSync(path.dirname(path.join(root, place)), { recursive: true });
+      symlinkSync(realTemp(), path.join(root, place), 'junction');
+      expect(specKitFor(root, realTemp()).unsafe()).toMatch(/ is a link, and Spec Kit would write/);
     },
   );
 });

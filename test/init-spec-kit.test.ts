@@ -12,7 +12,7 @@ const BY_HAND = `To add it, run: ${commands.join(' && ')}`;
 const STAYS = 'The specify program stays installed. To remove it, run: uv tool uninstall specify-cli';
 const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
 const LOCK = `${TEST_BRAND.stateDir}/lock.json`;
-const REFUSED: SetUpProblem = { reason: 'the folder is not empty', refused: true };
+const REFUSED: SetUpProblem = { reason: 'the folder is not empty', refused: true, ran: true };
 /** What Spec Kit writes for Claude Code, as far as these tests need it. */
 const FILES = {
   '.specify/init-options.json': '{ "ai": "claude" }\n',
@@ -139,18 +139,17 @@ describe('init installs Spec Kit only after a clear yes (ADR-0008, ADR-0018)', (
     expect(installCli).not.toHaveBeenCalled();
   });
 
-  it('says that a failed set-up may have left files, and prints only the command that is left', async () => {
-    const dir = app();
-    const { setup } = fake({
-      installCli: () => {
-        writeFiles(dir, { '.specify/half': '' });
-        return undefined;
-      },
-      problems: [{ reason: 'disk full', refused: false }],
-    });
-    const ran = await runInit(dir, [], { ...setup, ...YES });
+  it('says that a set-up that ran and failed may have left files, and prints only the command that is left', async () => {
+    const { setup } = fake({ problems: [{ reason: 'disk full', refused: false, ran: true }] });
+    const ran = await runInit(app(), [], { ...setup, ...YES });
     expect(ran.stderr).toContain('failed (disk full). It may have left files in .specify/ and');
     expect(ran.stderr).toContain(`To add it, run: ${commands.at(-1) ?? ''}\n`);
+  });
+
+  it('says nothing of files when the set-up never ran', async () => {
+    const { setup } = fake({ problems: [{ reason: 'no --here', refused: false, ran: false }] });
+    const ran = await runInit(app(), [], { ...setup, ...YES });
+    expect(ran.stderr).toContain('failed (no --here). To add it, run:');
   });
 
   it('ends well after a failure, with one line that has the commands to run by hand', async () => {
@@ -199,7 +198,7 @@ describe('init and --force', () => {
   });
 
   it('does not ask it after another failure', async () => {
-    const { setUp, setup } = fake({ problems: [{ reason: 'claude not found', refused: false }] });
+    const { setUp, setup } = fake({ problems: [{ reason: 'claude not found', refused: false, ran: true }] });
     const ran = await runInit(app(), [], { ...setup, ...YES });
     expect(ran.asked.slice(3)).toEqual(['Apply this plan?']);
     expect(setUp.mock.calls).toEqual([[false]]);
