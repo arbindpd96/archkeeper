@@ -16,7 +16,9 @@ cp -r examples/ts-app ../try-app
 node dist/cli.mjs init --yes --cwd ../try-app
 ```
 
-Make your change. If it is in `src/`, `modules/`, `packs/` or `schema/`, run `npm run changeset` and write one line for the changelog. Then run the test file your change belongs to, check the types and commit:
+Two messages are expected: npm's vulnerabilities are in development tools, not in our package, and `try-app` is no git repository.
+
+Make your change. To try it, run `npm run build` again and use a new copy, such as `../try-app-2`. A change in `src/`, `modules/`, `packs/` or `schema/` needs a changelog line: run `npm run changeset`, and choose patch for a fix or minor for something new. After a change in `modules/` or `src/hooks/`, also run `npm run dogfood`. Then run the test file your change belongs to, check the types and commit:
 
 ```bash
 npx vitest run test/detect.test.ts
