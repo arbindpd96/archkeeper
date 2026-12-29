@@ -90,6 +90,15 @@ function kitLines(run: UpdateRun, from: string | null): string[] {
   return from === to ? [] : [`Kit: ${from} to ${to}`];
 }
 
+function restoresNothing({ flags }: UpdateRun, { plan }: UpdatePlanned): boolean {
+  return flags.restore !== undefined && !plan.writes.has(flags.restore);
+}
+
+function asksForYes(run: UpdateRun, planned: UpdatePlanned): boolean {
+  const { check, dryRun } = run.flags;
+  return run.asking.interactive && check !== true && dryRun !== true && !restoresNothing(run, planned);
+}
+
 function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreement | undefined): void {
   const { say, paint, warn } = run.asking.report;
   for (const line of kitLines(run, planned.from)) say(escapeUnprintable(line));
@@ -100,10 +109,9 @@ function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreeme
   say();
   say(paint('bold', 'Plan:'));
   for (const line of updatePlanLines(run, planned)) say(line);
-  const asks = run.asking.interactive && run.flags.check !== true && run.flags.dryRun !== true;
   const warnings = [
     ...updateWarnings(run, planned, agreement),
-    ...agreementWarnings(agreement, { asks, brand: run.brand }),
+    ...agreementWarnings(agreement, { asks: asksForYes(run, planned), brand: run.brand }),
   ];
   for (const warning of warnings) warn(warning);
 }
@@ -122,8 +130,7 @@ export async function runUpdate(run: UpdateRun): Promise<number> {
   const agreement = stopAgreement(run, planned);
   showPlan(run, planned, agreement);
   if (run.flags.check === true) return finishCheck(run, planned);
-  const { restore } = run.flags;
-  if (restore !== undefined && !planned.plan.writes.has(restore)) return finishNoRestore(run, planned);
+  if (restoresNothing(run, planned)) return finishNoRestore(run, planned);
   if (run.flags.dryRun === true) return finishUpdateDryRun(run, planned);
   const writes = planned.written.length > 0;
   if (writes && !(await goAheadUpdate(run, planned))) return cancelled(run);
