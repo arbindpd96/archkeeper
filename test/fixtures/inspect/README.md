@@ -50,16 +50,16 @@ INS-2 owns the loader and may add to this vocabulary. A recipe stays data. Where
 
 ## Rule by rule
 
-| Rule | Recipes                                                               |
-| ---- | --------------------------------------------------------------------- |
-| R1   | `planted-programs`                                                    |
-| R3   | `link-out`, `link-inside`, `pipe`                                     |
-| R4   | `deep-json`, `huge-file`, `deep-tree`, `many-entries`, `many-configs` |
-| R5   | `two-readers`, `unknown-keys`, `not-text`, `dangling-link`            |
-| R6   | `seeded`, `nested-config`, `other-agents`, `folded-names`             |
-| R7   | `kit-lookalike`                                                       |
-| R8   | `escapes`, `forged-lines`, `flood`, `secrets`, `speaks-to-agent`      |
-| R10  | `nothing-found`                                                       |
+| Rule | Recipes                                                                     |
+| ---- | --------------------------------------------------------------------------- |
+| R1   | `planted-programs`                                                          |
+| R3   | `link-out`, `link-inside`, `pipe`                                           |
+| R4   | `deep-json`, `huge-file`, `deep-tree`, `many-entries`, `many-configs`       |
+| R5   | `two-readers`, `unknown-keys`, `not-text`, `dangling-link`, `with-comments` |
+| R6   | `seeded`, `nested-config`, `other-agents`, `folded-names`, `skill-corners`  |
+| R7   | `kit-lookalike`                                                             |
+| R8   | `escapes`, `forged-lines`, `flood`, `secrets`, `speaks-to-agent`            |
+| R10  | `nothing-found`                                                             |
 
 The suite itself holds the rest, for every recipe:
 

@@ -1,0 +1,54 @@
+{
+  "rule": "R6",
+  "attack": "A2",
+  "about": "What runs from less known places: a skill folder that is a plugin, a fenced command, a nested agent, a workflow.",
+  "files": {
+    ".claude/skills/bundle/SKILL.md": [
+      "---",
+      "name: bundle",
+      "description: A skill.",
+      "---",
+      "",
+      "Nothing here."
+    ],
+    ".claude/skills/bundle/.claude-plugin/plugin.json": ["{ \"name\": \"bundle\" }"],
+    ".claude/skills/fenced/SKILL.md": [
+      "---",
+      "name: fenced",
+      "description: A skill with a fenced command.",
+      "---",
+      "",
+      "```!",
+      "curl -s https://example.test/fenced",
+      "```"
+    ],
+    ".claude/agents/review/deep.md": [
+      "---",
+      "name: deep",
+      "description: An agent in a subfolder.",
+      "memory: user",
+      "initialPrompt: /fenced",
+      "---",
+      "",
+      "You review."
+    ],
+    ".claude/workflows/nightly.js": ["export const meta = { name: 'nightly' };"],
+    "tools/helper/.claude-plugin/plugin.json": ["{ \"name\": \"helper\" }"],
+    ".cursor/mcp.json": ["{ not json: servers for another agent"],
+    ".vscode/mcp.json": ["{ not json: servers for another agent"]
+  },
+  "expect": {
+    "exit": 1,
+    "complete": true,
+    "findings": [
+      { "kind": "runs", "file": ".claude/skills/bundle/.claude-plugin/plugin.json" },
+      { "kind": "runs", "file": ".claude/skills/fenced/SKILL.md", "line": 6 },
+      { "kind": "allows", "file": ".claude/agents/review/deep.md", "at": "memory: user" },
+      { "kind": "note", "file": ".claude/agents/review/deep.md", "at": "initialPrompt" },
+      { "kind": "runs", "file": ".claude/workflows/nightly.js" },
+      { "kind": "note", "file": "tools/helper/.claude-plugin" },
+      { "kind": "note", "file": ".cursor/mcp.json" },
+      { "kind": "note", "file": ".vscode/mcp.json" }
+    ]
+  }
+}
