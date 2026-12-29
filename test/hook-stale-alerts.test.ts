@@ -74,6 +74,20 @@ describe('session-start and a stale map (ROADMAP v0.2 M2)', () => {
     expect(alerts(dir)).toEqual([]);
   });
 
+  it('says nothing of a deleted path that git ignores now, which may just not be built yet', () => {
+    const dir = project({
+      [MAP]: `${MAP_TEXT}| \`src/gen/\` | Generated |\n`,
+      [LOGIN]: memoryText({ next: 'Check `src/gen/api.ts`.' }),
+      'src/gen/api.ts': '',
+    });
+    writeFiles(dir, { '.gitignore': 'src/gen/\n' });
+    git(dir, 'add', '.gitignore');
+    commitWithout(dir, 'src/gen/api.ts');
+    expect(alerts(dir)).toEqual([]);
+    commitWithout(dir, 'src/auth/login.ts');
+    expect(alerts(dir)).toEqual([`${MAP} still names \`src/auth\`, now deleted; offer /update-map.`]);
+  });
+
   it('names a new folder with code in it until the map names it', () => {
     const dir = project();
     commitFiles(dir, { 'src/billing/deep/er/total.ts': '' }, { message: 'billing' });
