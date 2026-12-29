@@ -69,6 +69,7 @@ It shows you the plan and asks before it writes anything. Add `--dry-run` to onl
 | Architecture map  | `/update-map` keeps a list of what exists and where                  | [Map](docs/memory-and-decisions.md#architecture-map)  |
 | Format on edit    | Formats and lints each file Claude edits, with your own tools        | [Formatting](docs/format-and-tests.md#format-on-edit) |
 | Tests before done | Runs your tests before Claude finishes; off until you say yes        | [Tests](docs/format-and-tests.md#tests-before-done)   |
+| Health check      | `doctor` finds problems in the setup, `CLAUDE.md` and `AGENTS.md`    | [Doctor](docs/doctor.md)                              |
 
 ### Files it adds
 
@@ -132,6 +133,7 @@ In a script, choose with `--preset small|medium|full`. Add or leave out single p
 | ------------------------------- | -------------------------------------------------------------------------- |
 | `npx archkeeper update`         | Brings in fixes. Where you changed something, yours stays.                 |
 | `npx archkeeper update --check` | Changes nothing. Tells you, or your CI, if there is something to update.   |
+| `npx archkeeper doctor`         | Changes nothing. Finds problems in your setup and suggests a fix for each. |
 | `npx archkeeper uninstall`      | Removes what archkeeper added, but keeps what you changed. Saves a backup. |
 
 <p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init sets up a TypeScript project; after an edit to a kit block in AGENTS.md, update keeps the block and writes the kit's version to a sidecar, and uninstall removes the rest of what the kit added, so git status lists only AGENTS.md and README.md" width="100%"></p>
@@ -172,13 +174,13 @@ Yes. Add <code>--yes</code> so it asks no questions. The <a href="docs/update-an
 
 ## What's next
 
-| Phase           | Planned                                                                |
-| --------------- | ---------------------------------------------------------------------- |
-| **v0.1**        | First release, with everything on this page                            |
-| **v0.2**        | Smarter updates, a setup health check, support for other coding agents |
-| **v0.3**        | A Claude Code plugin, ready-made agents, design tokens                 |
-| **v0.4**        | Figma and Storybook sync, accessibility checks                         |
-| **v0.5 – v1.0** | Deeper code maps, a local dashboard, more languages, team features     |
+| Phase           | Planned                                                            |
+| --------------- | ------------------------------------------------------------------ |
+| **v0.1**        | First release, with everything on this page                        |
+| **v0.2**        | Smarter updates, a health score, support for other coding agents   |
+| **v0.3**        | A Claude Code plugin, ready-made agents, design tokens             |
+| **v0.4**        | Figma and Storybook sync, accessibility checks                     |
+| **v0.5 – v1.0** | Deeper code maps, a local dashboard, more languages, team features |
 
 The full plan is in the [roadmap](docs/ROADMAP.md).
 
