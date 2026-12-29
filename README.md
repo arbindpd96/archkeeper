@@ -65,6 +65,7 @@ It shows you the plan and asks before it writes anything. Add `--dry-run` to onl
 | Shared rules      | `AGENTS.md` holds your project's rules and commands                  | [Files](#files-it-adds)                               |
 | Safety guards     | Block or ask before dangerous commands and leaked secrets            | [Guards](docs/guards.md)                              |
 | Feature memory    | `/new-feature` and `/handoff` keep the goal, decisions and next step | [Memory](docs/memory-and-decisions.md#feature-memory) |
+| Proof report      | Asks what changed, what was run and what you can check yourself      | [Proof](docs/proof.md)                                |
 | Decision records  | `/adr` records a decision, and `/why` finds the reason later         | [Decisions](docs/memory-and-decisions.md#decisions)   |
 | Architecture map  | `/update-map` keeps a list of what exists and where                  | [Map](docs/memory-and-decisions.md#architecture-map)  |
 | Format on edit    | Formats and lints each file Claude edits, with your own tools        | [Formatting](docs/format-and-tests.md#format-on-edit) |
@@ -119,6 +120,7 @@ When a guard blocks a call, Claude sees the reason and can try another way:
 | Shared rules                          |      ✓      |     ✓     |      ✓      |
 | Safety guards                         |      ✓      |     ✓     |      ✓      |
 | Feature memory                        |      ✓      |     ✓     |      ✓      |
+| Proof report when a task is done      |      ✓      |     ✓     |      ✓      |
 | Decision records                      |             |     ✓     |      ✓      |
 | Architecture map                      |             |     ✓     |      ✓      |
 | Format on edit, if a formatter exists |             |     ✓     |      ✓      |
