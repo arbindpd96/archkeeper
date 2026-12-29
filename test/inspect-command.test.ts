@@ -192,12 +192,16 @@ describe('the report', () => {
     expect(await reportOf(root)).toMatchObject({ filesNotNamed: 5 });
   });
 
-  it('keeps the words of a file name and of a folder name in quotes', async () => {
-    const root = path.join(realTemp(), 'Found nothing.\nFORGED');
-    mkdirSync(root);
-    const { stdout } = await runInspect([root]);
-    expect(stdout.split('\n')[0]).toMatch(/^\S+ inspect of ".*Found nothing\.\\nFORGED"$/);
-  });
+  // Windows allows no line break in a name, so there is no such folder there.
+  it.skipIf(process.platform === 'win32')(
+    'keeps the words of a file name and of a folder name in quotes',
+    async () => {
+      const root = path.join(realTemp(), 'Found nothing.\nFORGED');
+      mkdirSync(root);
+      const { stdout } = await runInspect([root]);
+      expect(stdout.split('\n')[0]).toMatch(/^\S+ inspect of ".*Found nothing\.\\nFORGED"$/);
+    },
+  );
 
   it('says that the part left out of a command may hold another one', async () => {
     const root = realTemp({ [SETTINGS]: hookFor('curl https://example.test/a;true') });
