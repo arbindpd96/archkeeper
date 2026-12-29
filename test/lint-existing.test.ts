@@ -1,3 +1,4 @@
+import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LINTERS } from '../src/core/lint-configs.js';
@@ -78,6 +79,14 @@ describe('a project that has linting set up', () => {
     writeFiles(dir, { ...ALL, ...installed, ...plain });
     expect((await runInit(dir, ['--yes'])).code).toBe(0);
     expect(created(dir)).toEqual(TARGETS);
+  });
+
+  it('counts as set up when it has more folders than the kit searches', async () => {
+    const dir = project(ALL);
+    for (let at = 0; at <= 2000; at += 1) mkdirSync(path.join(dir, 'data', String(at)), { recursive: true });
+    const stdout = await leftAlone(dir, ESLINT);
+    expect(stdout).toMatch(/^data\/\d+ was not read and may set up ESLint, so the kit adds no /m);
+    expect(created(dir)).toEqual([]);
   });
 
   it('gets the diff with --dry-run too, a hint without it, and nothing from update', async () => {

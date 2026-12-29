@@ -230,6 +230,14 @@ describe('a created config later on', () => {
     expect(created(dir)).toEqual(TARGETS);
   });
 
+  it("stays the kit's for init once the user edits it, and is not offered to them as a diff", async () => {
+    const dir = await initialised(ALL);
+    edit(dir, RUFF, (text) => `${text}# mine\n`);
+    const { stdout } = await runInit(dir, ['--yes', '--verbose']);
+    expect(stdout).toContain('Nothing to change');
+    expect(stdout).not.toContain('sets up Ruff');
+  });
+
   it('is reported by doctor when it is gone, and never comes back on its own', async () => {
     const dir = await initialised(ALL);
     rmSync(path.join(dir, ESLINT));
