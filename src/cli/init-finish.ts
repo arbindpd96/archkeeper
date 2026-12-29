@@ -11,37 +11,48 @@ import { guidedSteps } from './init-guided.js';
 import { nextSteps, numberedSteps, sayDiffs, sidecarLines, stepLines } from './init-report.js';
 import { lintSteps } from './init-lint.js';
 import type { InitRun, Planned } from './init-run.js';
-import { pluginSteps } from './init-skills.js';
+import { lacksPlugin, pluginFeatureSteps, pluginSteps } from './init-skills.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
 import { settleAgreement, type StopAnswer } from './stop-agreement.js';
 
-// The steps after the usual ones: a new linter config's, the stop check's, the plugin's once it brings the skills, then
-// each chosen tool's install commands and warning.
+// The steps after the usual ones: a new linter config's, the stop check's, then each chosen tool's install commands and
+// warning.
 function moreSteps(run: InitRun, planned: Planned): string[] {
   return [
     ...lintSteps(run.rootReal, planned),
     ...stopCheckSteps(planned, run.brand),
-    ...pluginSteps(planned, run.brand),
     ...composeSteps(planned, run.session.catalog.compose),
   ];
 }
 
-// The commands and warning --skills and --with asked for in this run, which a run that changes nothing still prints,
-// since nothing records whether the user ran them (#39).
+// The plugin's steps in a run that changes nothing: when --skills asked for them, or this machine lacks the plugin, as
+// a colleague's does who cloned the project.
+function lonePluginSteps(run: InitRun, planned: Planned): string[] {
+  if (run.flags.skills === undefined && !lacksPlugin(run, planned)) return [];
+  const adding = pluginSteps(planned, run.brand);
+  if (adding.length === 0) return [];
+  return [...adding, 'Restart Claude Code to load the plugin.', ...pluginFeatureSteps(planned, run.brand)];
+}
+
+// The commands and warning a run that changes nothing still prints: the plugin's, and those --with asked for in this
+// run, since nothing records whether the user ran them (#39).
 function chosenSteps(run: InitRun, planned: Planned): string[] {
   return [
-    ...(run.flags.skills === undefined ? [] : pluginSteps(planned, run.brand)),
+    ...lonePluginSteps(run, planned),
     ...(run.flags.with === undefined ? [] : composeSteps(planned, run.session.catalog.compose)),
   ];
 }
 
 // The Next steps of an apply that changed something. A guided run ends with its own three lines, after the stop
-// check's and the chosen tools', which plain init prints as well.
+// check's and the chosen tools', which plain init prints as well. The plugin comes first, so that one restart loads all.
 function doneSteps(run: InitRun, planned: Planned): string[] {
   const guided = guidedSteps(run, planned);
-  if (guided !== undefined) return [...moreSteps(run, planned), ...guided];
-  return nextSteps([...planned.tree.keys()], moreSteps(run, planned));
+  const adding = pluginSteps(planned, run.brand);
+  const more = moreSteps(run, planned);
+  if (guided !== undefined) return [...adding, ...more, ...guided];
+  const feature = pluginFeatureSteps(planned, run.brand);
+  return [...adding, ...nextSteps([...planned.tree.keys()], [...feature, ...more])];
 }
 
 // The steps the run printed: the Next steps of an apply that changed something, else what --skills and --with chose.
@@ -98,7 +109,16 @@ export function finishDryRun(run: InitRun, planned: Planned): number {
   return 0;
 }
 
-// A run that changed nothing says so, lists the sidecars still waiting for review, and prints what --with chose.
+function chosenHeading(run: InitRun, planned: Planned): string {
+  const { skills, with: tools } = run.flags;
+  if (skills === undefined && tools === undefined) {
+    return 'The skills come from the plugin, and Claude Code does not have it on this machine yet:';
+  }
+  const onlyTools = skills === undefined && !lacksPlugin(run, planned);
+  return onlyTools ? 'To add what --with chose:' : 'To add what you chose:';
+}
+
+// A run that changed nothing says so, lists the sidecars still waiting for review, and prints the chosen steps.
 function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[]): void {
   const { say } = run.asking.report;
   if (sidecars.length > 0) {
@@ -109,7 +129,7 @@ function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[
   }
   const chosen = chosenSteps(run, planned);
   if (chosen.length === 0) return;
-  say(run.flags.skills === undefined ? 'To add what --with chose:' : 'To add what you chose:');
+  say(chosenHeading(run, planned));
   for (const line of numberedSteps(chosen)) say(line);
 }
 

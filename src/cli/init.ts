@@ -162,7 +162,7 @@ function showPlan(run: InitRun, planned: InitPlanned): void {
         'off for everyone who runs init with this config',
     );
   }
-  for (const warning of skillWarnings(planned, run.brand)) run.asking.report.warn(warning);
+  for (const warning of skillWarnings(planned, run)) run.asking.report.warn(warning);
   const warnings = [...ownHooksWarnings(run, planned), ...configCommandWarnings(planned, run.brand)];
   for (const warning of warnings) run.asking.report.warn(warning);
 }

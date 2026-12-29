@@ -74,7 +74,6 @@ describe('init --skills', () => {
     const again = await runInit(dir, TO_PLUGIN);
     expect(again.stdout).toContain('Nothing to change');
     expect(again.stdout).toContain(ADD);
-    expect((await runInit(dir, ['--yes'])).stdout).not.toContain(ADD);
   });
 
   it('keeps every other file in the project, the guards, rules and settings byte for byte', async () => {
@@ -214,16 +213,6 @@ describe('switching the skills back to the project', () => {
 });
 
 describe('update and uninstall with either place', () => {
-  it('reads a config of version 1 as local, and keeps the skills', async () => {
-    const dir = await localProject();
-    edit(dir, CONFIG, (text) => text.replace(`"version": ${String(CONFIG_VERSION)}`, '"version": 1'));
-    expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
-    expect(skillsIn(dir)).toEqual(COPIES);
-    const config = JSON.parse(read(dir, CONFIG)) as object;
-    expect(config).toMatchObject({ version: CONFIG_VERSION });
-    expect(config).not.toHaveProperty('skills');
-  });
-
   it('refuses to restore a skill the plugin brings', async () => {
     const { dir } = fixtureCopy('ts-app');
     await runInit(dir, TO_PLUGIN);

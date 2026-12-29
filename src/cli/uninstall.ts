@@ -1,6 +1,7 @@
 import { UsageError } from '../core/errors.js';
 import { lockFilePath } from '../core/lock.js';
 import { catalogCreateOnly, catalogOwnable } from '../core/ownable.js';
+import { pluginUninstallCommand, skillsPluginId } from '../core/skill-delivery.js';
 import { escapeUnprintable } from '../core/text.js';
 import { planUninstall, type UninstallPlan } from '../core/uninstall-plan.js';
 import { applyPlan } from './apply.js';
@@ -104,6 +105,14 @@ async function chosenPlan(run: UninstallRun, planned: Planned): Promise<Uninstal
   return answer === undefined ? undefined : answer ? planned.forced : planned.plain;
 }
 
+// The plugin and its line in the settings are the user's, who ran the command that installed it.
+function sayPluginLeft({ session: { context }, rootReal, brand, asking }: UninstallRun): void {
+  const plugin = context.pluginsFor(rootReal, context.home).installed(skillsPluginId(brand));
+  if (plugin === undefined) return;
+  const command = pluginUninstallCommand(plugin.scope, brand);
+  asking.report.say(`The Claude Code plugin stays installed. To remove it, run: ${command}`);
+}
+
 function applyUninstall(run: UninstallRun, plan: UninstallPlan, planned: Planned): number {
   const { say, warn } = run.asking.report;
   const expected = new Map(plan.expected).set(lockFilePath(run.brand), planned.state.hash);
@@ -112,6 +121,7 @@ function applyUninstall(run: UninstallRun, plan: UninstallPlan, planned: Planned
   const force = plan === planned.forced && run.flags.force === true;
   say();
   for (const line of doneLines(plan, applied)) say(line);
+  sayPluginLeft(run);
   const exitCode = plan.kept.length > 0 ? 2 : 0;
   printUninstallJson(run, plan, { applied, exitCode, force });
   return exitCode;

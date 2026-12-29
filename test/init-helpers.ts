@@ -242,7 +242,7 @@ async function runCommand(
     programsFor: () => setup.programs ?? noPrograms(),
     pluginsFor:
       setup.plugins ??
-      (() => ({ hasSuperpowers: () => false, hasPlugin: () => false, installSuperpowers: noPrograms })),
+      (() => ({ hasSuperpowers: () => false, installed: () => undefined, installSuperpowers: noPrograms })),
   };
   const code = await main([command, '--cwd', dir, ...args], context);
   return { code, ...written, asked, defaults };

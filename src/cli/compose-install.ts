@@ -2,6 +2,7 @@ import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { ComposeTool } from '../core/compose-schema.js';
 import { isRecord } from '../core/text.js';
+import { compareVersions, SEMVER } from '../core/version.js';
 import { trustedPath } from '../hooks/runtime/git.js';
 import { realOrUndefined } from '../hooks/runtime/project.js';
 import { findProgram, runProgram } from '../hooks/runtime/tools.js';
@@ -15,6 +16,7 @@ const INSTALL = ['plugin', 'install', PLUGIN, '--scope', 'project'] as const;
 /** Claude Code gives a clone 2 minutes, and an install may need the marketplace's and the plugin's. */
 const TIMEOUT_MS = 240_000;
 const RECORD_BYTES = 5_000_000;
+const SCOPES = ['user', 'project', 'local', 'managed'] as const;
 const MAX_REASON = 200;
 const UNFINISHED =
   'claude did not finish in time, and what it started may still be running: check `claude plugin list` first';
@@ -22,12 +24,18 @@ const UNFINISHED =
 /** How the offer to install Superpowers ended: `printed` leaves the command to the user, after a no or unasked. */
 export type InstallOutcome = 'installed' | 'already-installed' | 'failed' | 'printed';
 
+/** An install Claude Code recorded: its scope, `project` when the record names none known, and a version it can read. */
+export interface InstalledPlugin {
+  readonly scope: string;
+  readonly version: string | undefined;
+}
+
 /** What init asks of Claude Code's plugins, injected so that no test starts the real `claude` or reads its records. */
 export interface ClaudePlugins {
   /** Whether Claude Code's own record has Superpowers for this project or for the user; starts nothing. */
   readonly hasSuperpowers: () => boolean;
-  /** Whether that record has the plugin `<plugin>@<marketplace>`; one that cannot be read has none. */
-  readonly hasPlugin: (id: string) => boolean;
+  /** The install of `<plugin>@<marketplace>` in that record, on or off; one that cannot be read has none. */
+  readonly installed: (id: string) => InstalledPlugin | undefined;
   /** Runs the one install command: undefined when it worked, else why it did not, as one line. */
   readonly installSuperpowers: () => string | undefined;
 }
@@ -49,15 +57,33 @@ function pluginsFolder(home: string): string {
 
 // The record's shape is Claude Code's own and may change: whatever does not read as an install counts as none, and
 // `claude plugin install` itself then says that the plugin is there and exits 0.
-function isRecorded(plugin: string, rootReal: string, home: string): boolean {
+function recordedInstalls(plugin: string, rootReal: string, home: string): unknown[] {
   try {
     const bytes = readFileBytes(path.join(pluginsFolder(home), 'installed_plugins.json'), RECORD_BYTES);
     const record: unknown = JSON.parse(bytes?.toString('utf8') ?? 'null');
     const installs = isRecord(record) && isRecord(record.plugins) ? record.plugins[plugin] : undefined;
-    return Array.isArray(installs) && installs.some((install) => coversProject(install, rootReal));
+    return Array.isArray(installs) ? installs.filter((install) => coversProject(install, rootReal)) : [];
   } catch {
-    return false;
+    return [];
   }
+}
+
+function installOf(install: unknown): InstalledPlugin {
+  const { scope, version } = isRecord(install) ? install : {};
+  return {
+    scope: SCOPES.find((one) => one === scope) ?? 'project',
+    version: typeof version === 'string' && SEMVER.test(version) ? version : undefined,
+  };
+}
+
+// Of several scopes, the newest version stands for all, so that only a machine with nothing newer is told to update.
+function newestInstall(installs: readonly unknown[]): InstalledPlugin | undefined {
+  const [first, ...others] = installs.map(installOf);
+  if (first === undefined) return undefined;
+  return others.reduce((newest, one) => {
+    if (newest.version === undefined || one.version === undefined) return { ...newest, version: undefined };
+    return compareVersions(one.version, newest.version) > 0 ? one : newest;
+  }, first);
 }
 
 /** The last line a program printed, without colours or control characters, and at most 200 characters of it. */
@@ -87,8 +113,8 @@ function install(rootReal: string, timeoutMs: number): string | undefined {
  */
 export function claudePlugins(rootReal: string, home: string, timeoutMs = TIMEOUT_MS): ClaudePlugins {
   return {
-    hasSuperpowers: () => isRecorded(PLUGIN, rootReal, home),
-    hasPlugin: (id) => isRecorded(id, rootReal, home),
+    hasSuperpowers: () => recordedInstalls(PLUGIN, rootReal, home).length > 0,
+    installed: (id) => newestInstall(recordedInstalls(id, rootReal, home)),
     installSuperpowers: () => install(rootReal, timeoutMs),
   };
 }
