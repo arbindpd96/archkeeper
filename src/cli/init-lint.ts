@@ -62,7 +62,7 @@ function setupIn(folder: string, linter: Linter, names: ReadonlySet<string>): Fo
   const has = (name: string): boolean => names.has(name);
   const config = linter.configs.find(has);
   if (config !== undefined) return { file: config, setup: 'own' };
-  const more = [...names].filter((name) => linter.sharedNames?.test(name));
+  const more = [...names].filter((name) => linter.sharedNames?.test(path.join(path.basename(folder), name)));
   for (const file of [...linter.shared.filter(has), ...more]) {
     const text = textOf(path.join(folder, file));
     const setup = text === undefined ? 'unread' : linter.setupIn(file, text);

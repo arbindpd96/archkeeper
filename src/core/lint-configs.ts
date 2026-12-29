@@ -20,7 +20,7 @@ export interface Linter {
   readonly otherConfigs: readonly string[];
   /** The files that can hold a config next to other things. */
   readonly shared: readonly string[];
-  /** More such files, by the form of their names, looked for at the project's root and below. */
+  /** More such files at the project's root and below, by the form of `<folder>/<name>`. */
   readonly sharedNames?: RegExp;
   readonly setupIn: (file: string, text: string) => LintSetup | undefined;
   /** How a user takes the kit's settings over into `file`, which configures the linter. */
@@ -101,7 +101,7 @@ export const LINTERS: readonly Linter[] = [
     configs: ['ruff.toml', '.ruff.toml'],
     otherConfigs: ['.flake8', '.pylintrc', '.pylintrc.toml', 'pylintrc', 'pylintrc.toml'],
     shared: [PYPROJECT, 'setup.cfg', 'tox.ini', '.pre-commit-config.yaml', 'Pipfile'],
-    sharedNames: /^(?:[\w.-]*requirements[\w.-]*\.txt|pylock[\w.-]*\.toml)$/i,
+    sharedNames: /requirements(?:[\w.-]*|[\\/][\w.-]+)\.txt$|[\\/]pylock[\w.-]*\.toml$/i,
     setupIn: pythonSetup,
     takeOver: ruffTakeOver,
   },

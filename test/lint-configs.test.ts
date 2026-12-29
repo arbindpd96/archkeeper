@@ -58,7 +58,9 @@ describe('the linter configs init creates', () => {
       const { dir } = fixtureCopy(name);
       for (const file of gone) rmSync(path.join(dir, file));
       if (name !== 'ts-app') {
-        edit(dir, 'pyproject.toml', (text) => text.replace('[tool.ruff]\nline-length = 100\n', ''));
+        edit(dir, 'pyproject.toml', (text) =>
+          text.replace(', "ruff>=0.9"', '').replace('[tool.ruff]\nline-length = 100\n', ''),
+        );
       }
       expect((await runInit(dir, ['--yes'])).code).toBe(0);
       const { files } = JSON.parse(read(dir, LOCK)) as { files: Record<string, { strategy: string }> };

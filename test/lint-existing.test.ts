@@ -79,6 +79,7 @@ describe('a project that has linting set up', () => {
     ['../pyproject.toml', '[tool.ruff]\n', RUFF],
     ['packages/web/.eslintrc.json', '{}', ESLINT],
     ['services/api/pyproject.toml', '[tool.ruff]\n', RUFF],
+    ['requirements/dev.txt', 'ruff\n', RUFF],
   ])('in another folder, %s, gets no config of its own', async (file, text, target) => {
     const dir = path.join(realTemp(), 'mono', 'app');
     writeFiles(dir, { ...ALL, [file]: text });

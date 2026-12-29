@@ -26,7 +26,10 @@ export default [
       // It reports console and process too, until the config lists the globals.
       "no-undef": "off",
       // ESLint 9 does not count <Card /> as a use of Card.
-      "no-unused-vars": ["error", { args: "none", varsIgnorePattern: "^[A-Z]" }],
+      "no-unused-vars": [
+        "error",
+        { args: "none", varsIgnorePattern: "^[A-Z]" },
+      ],
     },
   },
   // A sign that a function decides too much, not an error.

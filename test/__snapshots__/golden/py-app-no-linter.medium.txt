@@ -1,4 +1,3 @@
-owned        .claude/hooks/acmekit/format-on-edit.mjs
 owned        .claude/hooks/acmekit/guard-bash.mjs
 owned        .claude/hooks/acmekit/guard-secrets.mjs
 owned        .claude/hooks/acmekit/memory-stop.mjs
