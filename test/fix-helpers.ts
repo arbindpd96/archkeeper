@@ -5,7 +5,7 @@ import { runFix } from '../src/cli/fix.js';
 import { runFixPropose } from '../src/cli/fix-propose.js';
 import { type KeptDraft, keptDrafts, storeDrafts } from '../src/cli/fix-store.js';
 import { printError } from '../src/cli/output.js';
-import type { Prompter } from '../src/cli/prompts.js';
+import type { Choice, Prompter } from '../src/cli/prompts.js';
 import { BRAND } from '../src/core/brand.js';
 import type { Draft } from '../src/core/fix-plan.js';
 import { exactHash } from '../src/core/hash.js';
@@ -29,7 +29,37 @@ function unused(): never {
 
 const NOBODY: Prompter = { select: unused, confirm: unused, text: unused };
 
-function sessionIn(dir: string, flags: GlobalFlags, terminal?: Prompter): [Session, Omit<FixRan, 'code'>] {
+/** A session as an agent's shell gives one, with nobody to ask, or as a person's does with a terminal. */
+export function sessionIn(
+  dir: string,
+  output: Session['context']['output'],
+  flags: GlobalFlags = {},
+  terminal?: Prompter,
+): Session {
+  return {
+    context: {
+      output,
+      readInfo: unused,
+      loadKit: unused,
+      brand: BRAND,
+      cwd: dir,
+      home: realTemp(),
+      interactive: terminal !== undefined,
+      prompter: terminal ?? NOBODY,
+      gitState: unused,
+      trackedFiles: unused,
+      trackedFolders: unused,
+      programsFor: unused,
+      pluginsFor: unused,
+    },
+    info: INFO,
+    catalog: KIT,
+    flags: () => flags,
+    finish: unused,
+  };
+}
+
+function collected(): [Session['context']['output'], Omit<FixRan, 'code'>] {
   const written = { stdout: '', stderr: '' };
   const output: Session['context']['output'] = {
     stdout: (text) => {
@@ -39,31 +69,16 @@ function sessionIn(dir: string, flags: GlobalFlags, terminal?: Prompter): [Sessi
       written.stderr += text;
     },
   };
-  const context: Session['context'] = {
-    output,
-    readInfo: unused,
-    loadKit: unused,
-    brand: BRAND,
-    cwd: dir,
-    home: realTemp(),
-    interactive: terminal !== undefined,
-    prompter: terminal ?? NOBODY,
-    gitState: unused,
-    trackedFiles: unused,
-    trackedFolders: unused,
-    programsFor: unused,
-    pluginsFor: unused,
-  };
-  return [{ context, info: INFO, catalog: KIT, flags: () => flags, finish: unused }, written];
+  return [output, written];
 }
 
-/** Runs `fix propose` in a project, as an agent's shell does: with no terminal and nobody to ask. */
+/** Runs `fix propose` in a project. */
 export function propose(dir: string, flags: GlobalFlags = {}): FixRan {
-  const [session, written] = sessionIn(dir, flags);
+  const [output, written] = collected();
   try {
-    return { code: runFixPropose(session), ...written };
+    return { code: runFixPropose(sessionIn(dir, output, flags)), ...written };
   } catch (error) {
-    printError(session.context.output, error, false);
+    printError(output, error, false);
     return { code: 1, ...written };
   }
 }
@@ -76,33 +91,40 @@ export interface FixSetup {
   readonly whileAsking?: () => void;
 }
 
-/** A run of `fix`, with the answer that each question offered first. */
+/** A run of `fix`, with each question and the answer it offered first. */
 export interface Decided extends FixRan {
+  readonly asked: readonly string[];
   readonly offered: readonly unknown[];
 }
+
+/** The answer of a scripted person that no question offers, for a prompt that goes wrong. */
+export const UNCLEAR = 'unclear';
 
 /** Runs `fix` in a project as a person at a terminal does, or without one. */
 export async function decide(dir: string, { flags = {}, answers, whileAsking }: FixSetup): Promise<Decided> {
   const left = [...(answers ?? [])];
-  const offered: unknown[] = [];
+  const [asked, offered]: [string[], unknown[]] = [[], []];
   const terminal: Prompter = {
     ...NOBODY,
-    select: (message, choices, initial) => {
+    select: <Value extends string>(message: string, choices: readonly Choice<Value>[], initial: Value) => {
+      asked.push(message);
       offered.push(initial);
       whileAsking?.();
       if (left.length === 0) throw new Error(`fix asked "${message}" with no answer left`);
       const given = left.shift();
-      const choice = choices.find(({ value }) => value === given);
-      if (given !== undefined && choice === undefined) throw new Error(`"${message}" cannot take "${given}"`);
-      return Promise.resolve(choice?.value);
+      const isKnown =
+        given === undefined || given === UNCLEAR || choices.some(({ value }) => value === given);
+      if (!isKnown) throw new Error(`"${message}" cannot take "${given}"`);
+      return Promise.resolve(given as Value | undefined);
     },
   };
-  const [session, written] = sessionIn(dir, flags, answers === undefined ? undefined : terminal);
+  const [output, written] = collected();
   try {
-    return { code: await runFix(session), ...written, offered };
+    const session = sessionIn(dir, output, flags, answers === undefined ? undefined : terminal);
+    return { code: await runFix(session), ...written, asked, offered };
   } catch (error) {
-    printError(session.context.output, error, false);
-    return { code: 1, ...written, offered };
+    printError(output, error, false);
+    return { code: 1, ...written, asked, offered };
   }
 }
 
@@ -124,6 +146,11 @@ export function plant(dir: string, drafts: readonly Draft[], text: string): void
     BRAND,
     drafts.map((draft) => ({ ...draft, baseHash: exactHash(text) })),
   );
+}
+
+/** The lines that say what became of each draft. */
+export function verdicts({ stdout }: FixRan): string[] {
+  return stdout.split('\n').filter((line) => /^(?:stored|refused)/.test(line));
 }
 
 /** What waits for `fix` in a project. */

@@ -22,7 +22,8 @@ export const DRAFT_VERSION = 1;
 /** The most bytes a proposal may have, which its reader enforces before it parses one. */
 export const PROPOSAL_BYTES = 1_048_576;
 
-const MAX_DRAFTS = 100;
+/** The most drafts a proposal may have, and the most that may wait for `fix` in a project. */
+export const MAX_DRAFTS = 100;
 const FORMAT = 'the draft format';
 
 const draftVersion = z.literal(DRAFT_VERSION, { error: `write ${String(DRAFT_VERSION)}` });

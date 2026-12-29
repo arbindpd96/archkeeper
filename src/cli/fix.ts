@@ -8,10 +8,11 @@ import { modeFor } from './doctor.js';
 import { type FixAudit, fixAudit, type GoodDraft } from './fix-audit.js';
 import { refuseGlobalAnswers } from './fix-propose.js';
 import { recordRun } from './fix-record.js';
-import { askAbout, canAskPerson, judgedNow, refuseToAsk, sayDraft } from './fix-review.js';
+import { askAbout, canAskPerson, type ChangeSize, judgedNow, refuseToAsk, sayDraft } from './fix-review.js';
 import { keptDrafts, removeDraft } from './fix-store.js';
 import { reporterFor, type Reporter, RESTART_STEP } from './init-report.js';
 import { projectRoot } from './project-root.js';
+import { uninterrupted } from './uninterrupted.js';
 
 const COMMAND = 'fix';
 
@@ -45,21 +46,25 @@ function waitingDrafts({ brand }: CliContext, rootReal: string, report: Reporter
 
 /** Judges and shows one draft; gives undefined, once it said why, for one that cannot be offered. */
 function shownDraft(
-  { report, drafts }: FixRun,
+  { context, report, drafts }: FixRun,
   index: number,
   audit: FixAudit,
   bases: ReadonlyMap<string, string>,
-): GoodDraft | undefined {
+): (GoodDraft & { readonly size: ChangeSize }) | undefined {
   const { say, paint } = report;
   const draft = drafts[index]?.draft;
   if (draft === undefined) return undefined;
   const { file, finding } = draft;
   say(paint('bold', `Draft ${String(index + 1)} of ${String(drafts.length)}: ${quoted(file)} ${finding}`));
   const verdict = judgedNow(audit, draft, bases);
-  if ('problem' in verdict) say(`${paint('red', 'Not offered:')} ${verdict.problem}.`);
-  else sayDraft(report, file, verdict);
+  if ('problem' in verdict) {
+    const fate = canAskPerson(context) ? ' This draft is dropped, unless you quit.' : '';
+    say(`${paint('red', 'Not offered:')} ${verdict.problem}.${fate}\n`);
+    return undefined;
+  }
+  const size = sayDraft(report, file, verdict);
   say();
-  return 'problem' in verdict ? undefined : verdict;
+  return { ...verdict, size };
 }
 
 /** Asks about each draft in turn, on the text the earlier yeses left; undefined when the person quits. */
@@ -73,9 +78,10 @@ async function review(run: FixRun, start: FixAudit): Promise<Approved | undefine
       dropped = true;
       continue;
     }
-    const answer = await askAbout(run.context, draft.file);
-    if (answer === 'quit') return undefined;
+    const answer = await askAbout(run.context, draft.file, good.size);
     if (answer === 'no') continue;
+    // Only a clear yes writes; anything else, Ctrl+C included, ends the run.
+    if (answer !== 'yes') return undefined;
     audit = good.next;
     writes.set(draft.file, good.after);
     bases.set(draft.file, draft.baseHash);
@@ -99,12 +105,14 @@ function recorded(
 
 function writeApproved(run: FixRun, { writes, bases }: Approved): void {
   const { context, rootReal, report } = run;
-  const { backup, warnings } = applyWrites(rootReal, writes, bases, context.brand);
+  const { backup, warnings, canUndo } = uninterrupted(() => {
+    const result = applyWrites(rootReal, writes, bases, context.brand);
+    return { ...result, canUndo: result.backup !== undefined && recorded(run, result.backup, writes) };
+  });
   if (backup === undefined) {
     report.say('No change was approved, so nothing was written.');
     return;
   }
-  const canUndo = recorded(run, backup, writes);
   report.say(`Changed: ${[...writes.keys()].map(quoted).join(', ')}`);
   report.say(`The files as they were are in ${escapeUnprintable(backup)}.`);
   if (canUndo) report.say(`npx ${context.brand.npmName} fix --undo takes this back.`);
