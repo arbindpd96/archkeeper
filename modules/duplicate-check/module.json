@@ -1,0 +1,18 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "schemaVersion": 1,
+  "id": "duplicate-check",
+  "description": "Tells Claude when a function it just wrote already exists in the project.",
+  "presets": ["full"],
+  "requires": ["base"],
+  "files": [{ "to": ".claude/settings.json", "strategy": "json", "target": "project" }],
+  "hooks": [
+    {
+      "event": "PostToolUse",
+      "matcher": "Edit|Write|MultiEdit",
+      "script": "dist/hooks/duplicates.mjs",
+      "timeout": 10
+    }
+  ],
+  "internal": true
+}
