@@ -18,11 +18,14 @@ my-app/
 └── package.json
 \`\`\`
 `;
+const MANY = `\`\`\`\n├── src/\n├── gone.ts\n${'├── package.json\n'.repeat(1_000)}\`\`\`\n`;
 const TREE_FILES = { 'src/index.ts': '', 'package.json': '{}' };
 const SCRIPTS = { 'package.json': '{"scripts":{"test":"vitest","lint":"eslint ."}}' };
 const LINES = ['Alpha', 'Beta', 'Gamma'].map(
   (word) => `- ${word}: keep this line long enough to be counted.`,
 );
+const LONG = 'long enough to count as one more line';
+const COMMON = `# A ${LONG}\n\n| A ${LONG} |\n\n[A](a.md) ${LONG}\n`;
 const SHARED = `${LINES.join('\n')}\n`;
 
 describe('MEM-32, a file tree with an entry that is not there', () => {
@@ -41,6 +44,12 @@ describe('MEM-32, a file tree with an entry that is not there', () => {
   });
 
   it.each([
+    [
+      'a tree of which more than half is gone',
+      '```\n├── src/\n├── package.json\n├── a.ts\n├── b.ts\n└── c.ts\n```\n',
+    ],
+    ['a file named without its extension', '```\nsrc/\n├── index\n└── index.ts\n```\n'],
+    ['a tree of more than 1,000 entries', MANY],
     ['an example', `An example of a package:\n\n${TREE}`],
     ['a planned layout', `The target layout:\n\n${TREE}`],
     ['a tree of another project', TREE.replaceAll('src', 'lib').replace('package.json', 'go.mod')],
@@ -51,7 +60,7 @@ describe('MEM-32, a file tree with an entry that is not there', () => {
     ['build output', '```\n├── src/\n├── package.json\n└── dist/\n```\n'],
     ['an entry marked as optional', '```\n├── src/\n├── package.json\n└── x.json  # optional\n```\n'],
   ])('says nothing of %s', (_name, text) => {
-    expect(audited({ ...TREE_FILES, 'CLAUDE.md': text })).toEqual([]);
+    expect(auditIn({ ...TREE_FILES, 'CLAUDE.md': text }).filter(({ id }) => id === 'MEM-32')).toEqual([]);
   });
 });
 
@@ -72,6 +81,7 @@ describe('MEM-33, a term that has ended', () => {
     'Node 18 was supported until 2025-04-30.',
     'Rows until 2024-01-01 have no tenant.',
     'Released on 2024-05-01.',
+    '---\nnote: until 2024-01-01\n---',
     'Wait until 2024-01-01T00:00 in the test.',
     '`until 2024-13` is no date, and neither is until 20240101.',
   ])('says nothing of %s', (text) => {
@@ -119,6 +129,7 @@ describe('MEM-35, lines that two files share', () => {
   });
 
   it.each([
+    ['a heading, a table row and a link', { 'CLAUDE.md': `@a.md\n\n${COMMON}`, 'a.md': COMMON }],
     ['two lines', { 'CLAUDE.md': `@a.md\n\n${SHARED}`, 'a.md': LINES.slice(1).join('\n') }],
     ['a file that no session starts with', { 'CLAUDE.md': SHARED, 'a.md': SHARED }],
     ['lines repeated in one file', { 'CLAUDE.md': SHARED + SHARED }],
