@@ -224,21 +224,20 @@ describe.skipIf(!canSymlink())('links in inspectView (ADR-0020, R3)', () => {
     const view = inspectView(root);
     expect(view.read(SETTINGS)).toEqual({ kind: 'unchecked' });
     expect(view.below('.claude/agents').files).toEqual(['.claude/agents/a.md']);
-    expect(view.notChecked()).toEqual([{ file: SETTINGS, reason: 'dangling' }]);
+    expect(view.notChecked()).toEqual([{ file: SETTINGS, reason: 'unreadable' }]);
   });
 
-  it('gives up on a path of more links than a system follows', () => {
+  it('follows as many links in a row as Windows does, and the walk names a link that needs more', () => {
     const root = realTemp({ '0': '{}' });
-    for (let index = 1; index <= 45; index += 1) {
+    for (let index = 1; index <= 63; index += 1) {
       fs.symlinkSync(String(index - 1), path.join(root, String(index)), 'file');
     }
-    fs.symlinkSync('39', path.join(root, '.mcp.json'), 'file');
-    fs.mkdirSync(path.join(root, '.claude'));
-    fs.symlinkSync('../45', path.join(root, SETTINGS), 'file');
+    fs.symlinkSync('62', path.join(root, '.mcp.json'), 'file');
+    fs.symlinkSync('63', path.join(root, 'any-name'), 'file');
     const view = inspectView(root);
+    expect(view.notChecked()).toEqual([{ file: 'any-name', reason: 'unreadable' }]);
     expect(view.read('.mcp.json')).toEqual({ kind: 'text', text: '{}' });
-    expect(view.read(SETTINGS)).toEqual({ kind: 'unchecked' });
-    expect(view.notChecked()).toEqual([{ file: SETTINGS, reason: 'dangling' }]);
+    expect(view.read('any-name')).toEqual({ kind: 'unchecked' });
   });
 
   it('caps the names in all link targets together, so long targets cannot use up the time', () => {
