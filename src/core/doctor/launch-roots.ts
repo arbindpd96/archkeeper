@@ -44,8 +44,7 @@ export interface RulePlaces extends Places {
   readonly others: readonly string[];
 }
 
-/** The folder whose `.md` files, at any depth, Claude Code reads as rules. */
-export const RULES = '.claude/rules';
+const RULES = '.claude/rules';
 const PATHS_KEY = /^paths[ \t]*:/m;
 // An alias with no anchor, as in `paths: **/*.py`, is invalid YAML, with which a rule loads in every session.
 const BARE_ALIAS = /^(?:paths[ \t]*:|[ \t]*-)[ \t]*\*/m;
