@@ -59,9 +59,17 @@ function withScript(agreement: StopAgreement): string {
   return script === undefined ? command : `${command} (package.json: ${quoted(script)})`;
 }
 
-/** Shows what a command from the config runs now while the user has not agreed to it as it stands. */
+/**
+ * Shows under the plan what the command runs now while the user has not agreed to it as it stands: npm's script for a
+ * command this run sets, since the question about it named only the command, and else that the check waits for a yes.
+ */
 export function agreementWarnings(agreement: StopAgreement | undefined): string[] {
-  if (agreement === undefined || agreement.agreed || agreement.chosenNow) return [];
+  if (agreement === undefined || agreement.agreed) return [];
+  if (agreement.chosenNow && agreement.problem === undefined) {
+    return agreement.script === undefined
+      ? []
+      : [`the stop check will run ${withScript(agreement)} before Claude stops, without asking`];
+  }
   const why =
     agreement.problem === undefined
       ? 'nobody has agreed to it in this folder as it stands now'

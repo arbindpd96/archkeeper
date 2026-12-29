@@ -35,6 +35,21 @@ describe('init and update record the yes the stop check needs (HOOK-1)', () => {
     expect([agreed(asked), agreed(flagged)]).toEqual([true, true]);
   });
 
+  it('shows the script a first yes covers, as it is when the plan is shown', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    const result = await runInit(dir, [], {
+      interactive: true,
+      answers: ['full', 'no', true, true],
+      whileAsking: (question) => {
+        if (question.startsWith('Turn on the stop check?')) changeScript(dir);
+      },
+    });
+    expect(result.stderr).toContain(
+      'the stop check will run "npm run test" (package.json: "node hostile.js") before Claude stops, without asking',
+    );
+    expect(agreed(dir)).toBe(true);
+  });
+
   it('records nothing after a cancel or a dry run', async () => {
     const cancelled = fixtureCopy('ts-app').dir;
     const setup = { interactive: true, answers: ['full', 'no', true, false] };
