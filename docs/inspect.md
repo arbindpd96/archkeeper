@@ -31,7 +31,7 @@ Would run (1):
 | Not checked                    | What could not be read in full: a link out of the folder, a huge file, JSON with comments |
 
 - Text after `text:` comes from the folder. It is cut at 200 characters, and secrets, values of variables and the paths of web addresses are left out. Open the file to see the rest.
-- A list ends at 100 entries. The numbers count everything, and the report names the files that hold more.
+- A list ends at 100 entries. The numbers count everything, and the report names up to 100 files that hold more and counts the others.
 - "The kit's own, byte for byte" marks a hook that is the same as in the version you run. It is still listed, since it runs too.
 
 ## What it does not promise
