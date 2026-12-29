@@ -1,16 +1,19 @@
 import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { REPO_ROOT, canSymlink, runScript, tempDir, tempRepo } from './helpers.js';
 
 const LINT_ERROR_SOURCE = 'export const answer = 42; // trailing comment\n';
-// The hook starts Prettier and ESLint in turn; on a busy Windows runner that took over 15 s.
+// The hook starts Prettier and ESLint in turn; on a busy Windows runner that took over 15 s, and once ESLint alone
+// ran past the 18 s the hook gives each tool. So the hook runs here without that limit, under this one.
 const HOOK_TIMEOUT_MS = 60_000;
+const WITHOUT_TOOL_LIMIT = `--import=${pathToFileURL(path.join(REPO_ROOT, 'test/fixtures/no-spawn-timeout.mjs')).href}`;
 
 function formatLint(projectDir: string, filePath: string): { status: number | null; stderr: string } {
   return runScript('.claude/hooks/format-lint.mjs', {
     payload: { tool_input: { file_path: filePath } },
-    env: { CLAUDE_PROJECT_DIR: projectDir },
+    env: { CLAUDE_PROJECT_DIR: projectDir, NODE_OPTIONS: WITHOUT_TOOL_LIMIT },
     timeoutMs: HOOK_TIMEOUT_MS,
   });
 }
