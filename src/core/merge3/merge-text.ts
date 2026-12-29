@@ -127,6 +127,11 @@ function mergeLines(
 
 const lfText = (text: string): string => toLf(withoutBom(text));
 
+/** The lines of a Markdown file below its YAML frontmatter, without their line endings. */
+export function bodyLines(text: string): readonly string[] {
+  return linesOf(lfText(text), true).body;
+}
+
 function merge(input: MergeInput, hasFrontmatter: boolean): MergeOutcome {
   const base = lfText(input.base);
   const yours = lfText(input.yours);

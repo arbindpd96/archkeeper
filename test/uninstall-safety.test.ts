@@ -11,7 +11,7 @@ import { commitFiles, fixtureCopy, foldsCase, git, writeFiles } from './helpers.
 import { filesUnder } from './install-helpers.js';
 import { KIT, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { applied, CONTEXT, fileEntry, snapshotOf, TEST_BRAND, treeOf } from './plan-fixtures.js';
-import { configure, read } from './update-helpers.js';
+import { configure, edit, read } from './update-helpers.js';
 
 const ALL: Ownable = () => true;
 const DECISIONS = 'docs/decisions.md';
@@ -193,7 +193,7 @@ describe('uninstall removes the empty folders the kit created (#41)', () => {
 describe('the uninstall plan hints at --force, and nothing after the apply does (#41)', () => {
   it('names --force in the plan while it keeps a change, and only "Kept" once the lock is gone', async () => {
     const dir = await initialised();
-    writeFiles(dir, { '.claude/skills/why/SKILL.md': '# Why, ours\n' });
+    edit(dir, '.claude/skills/why/SKILL.md', (text) => `${text}\nAsk Ada first.\n`);
     const result = await runUninstall(dir, ['--yes']);
     expect(result.code).toBe(2);
     expect(result.stdout).toContain(

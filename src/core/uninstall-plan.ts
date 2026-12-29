@@ -4,6 +4,7 @@ import { BRAND, type Brand } from './brand.js';
 import { contentHash } from './hash.js';
 import { type BlockEntry, emptyLock, type FileEntry, type Lock, lockFilePath } from './lock.js';
 import { SETTINGS_FILE } from './manifest-schema.js';
+import { isOwnText } from './merge3/own-text.js';
 import { type Held, heldBundles } from './ownable.js';
 import { assertPlannable, type Plan, stateHash } from './plan.js';
 import type { Ownable, Snapshot } from './plan-types.js';
@@ -39,6 +40,8 @@ export interface UninstallInput {
   readonly folders: readonly string[];
   /** Each path the kit's `.gitignore` blocks name (`ignoreTargets`) that the project holds, whose block stays. */
   readonly ignored?: Ignored;
+  /** The text of each base copy that is there and hashes to its name, which tells a file of the user's own from the kit's. */
+  readonly bases?: ReadonlyMap<string, string>;
 }
 
 /** What uninstall may remove and how far it goes. */
@@ -87,7 +90,17 @@ function fileVerdict(job: Job, path: string, entry: FileEntry, held: Held): Verd
   if (entry.base === null) return [keeps, WHY.neverWritten];
   if (contentHash(state.content) === entry.base) return [removes, WHY.unchanged];
   if (isDoc(job, path, entry)) return [keeps, WHY.changedDoc];
-  return job.force ? [removes, WHY.forced] : [keeps, WHY.changed];
+  return changedVerdict(job, path, entry.base, state.content);
+}
+
+// Force takes no file of the user's own, which only Markdown can be, as in update: every other owned file is a script
+// in the kit's own hook folder.
+function changedVerdict({ input, force }: Job, path: string, base: string, yours: string): Verdict {
+  if (!force) return [keeps, WHY.changed];
+  if (input.bases === undefined || !path.endsWith('.md')) return [removes, WHY.forced];
+  const text = input.bases.get(base);
+  if (text === undefined) return [keeps, WHY.unknown];
+  return isOwnText(text, yours) ? [keeps, WHY.own] : [removes, WHY.forced];
 }
 
 function uninstallFile(job: Job, path: string, held: Held): Uninstalled {

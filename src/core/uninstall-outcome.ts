@@ -24,6 +24,8 @@ export const UNINSTALL_REASONS = {
   changed: 'the user changed it',
   changedDoc: 'the user changed it, and a file the kit writes only once stays even with --force',
   neverWritten: 'the kit never wrote it',
+  own: 'no line of the kit is left in it, so it counts as yours and stays even with --force',
+  unknown: 'its base copy is missing or damaged, so the kit cannot tell whether it is yours',
   left: UNOWNABLE,
   registered: HELD_REASONS.registered,
   unread: HELD_REASONS.unread,
