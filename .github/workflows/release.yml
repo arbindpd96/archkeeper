@@ -53,8 +53,8 @@ jobs:
             echo "::error title=Tag is not on main::$GITHUB_REF_NAME points at a commit that main does not contain. Tag a commit on main."
             exit 1
           fi
-      # The first publish is made from the maintainer's laptop (ADR-0013); its tag push, like a re-run
-      # after approval, then only verifies the package instead of staging it again.
+      # A laptop publish, the fallback (ADR-0013), leaves the version on npm already; its tag push, like
+      # a re-run after approval, then only verifies the package instead of staging it again.
       - name: Check whether this version is already on npm
         id: registry
         env:

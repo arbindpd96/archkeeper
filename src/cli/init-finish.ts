@@ -36,6 +36,7 @@ function printedSteps(run: InitRun, planned: Planned, applied: ApplyResult | nul
 function printJson(run: InitRun, planned: Planned, applied: ApplyResult | null, exitCode: number): void {
   if (!run.json) return;
   const value = {
+    reportVersion: 1,
     command: 'init',
     root: run.root,
     dryRun: run.flags.dryRun === true,

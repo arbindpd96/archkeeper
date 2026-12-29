@@ -117,6 +117,14 @@ describe('init, scripted', () => {
     expect(json.plan.map((entry) => [entry.path, entry.group])).toContainEqual(['CLAUDE.md', 'create']);
   });
 
+  it.each([['--dry-run'], ['--yes']])(
+    'starts the --json report of %s with its format version',
+    async (flag) => {
+      const { stdout } = await runInit(fixtureCopy('ts-app').dir, ['--json', flag]);
+      expect(Object.entries(jsonOf(stdout))[0]).toEqual(['reportVersion', 1]);
+    },
+  );
+
   it('names --json as what keeps it from asking for a yes on a terminal', async () => {
     const { dir } = fixtureCopy('mixed');
     const result = await runInit(dir, ['--json'], { interactive: true });
