@@ -40,12 +40,12 @@ v0.2 milestone M2, two items: `doctor`'s audit mode for a project without the ki
 
 - [x] The core checks in `src/core/doctor/audit/`, the mode in `src/cli/doctor.ts`, their tests, the tape and its test, the changeset.
 - [x] Tried read-only on the three examples, the fixtures `existing-claude` and `monorepo`, this repository, this repository with 18 of its documents imported (about 160,000 tokens), and a made-up pnpm monorepo. Two false alarms came of it and are fixed: "`npm install` breaks the workspace" was a warning, and a fix listed Makefile variables as targets.
-- [x] The review's one major and seven minor findings are fixed, each with a test that fails without its fix. #138 and #129 are merged into the branch.
+- [x] The review's one major and seven minor findings are fixed, each with a test that fails without its fix. A crash found while timing the patterns, on a Makefile with very many names on one line, is fixed too. `main` with #138 (509ba8c) and the head of #129 (c289ffa) are merged into the branch.
 - [x] Under the e2e network stub the built bin made no connection and started only git; the project and a fake home folder were unchanged.
 
 ## Next step
 
-A second look at the review's fixes. After 0.1.0 is tagged and #138 and #129 are on `main`: merge `main`, make the shared-file edits below in one last commit, run the full check, and have `doctor-audit.gif` rendered. Then DOC-2.
+Read the CI of draft PR #139 and fix what fails, except a macOS job that got no machine; on 2026-12-29 it was still pending. Then a second look at the fixes. After 0.1.0 is tagged and #129 is on `main`: merge `main`, make the shared-file edits below in one last commit, run the full check, and have `doctor-audit.gif` rendered. Then DOC-2.
 
 ## Shared-file edits
 
