@@ -12,6 +12,7 @@ import { type JudgeContext, type Rule, SAFETY_MODULE } from './judge-context.js'
 import { ask, deny, type Verdict } from './verdicts.js';
 
 const UNKNOWN_PROGRAM = ask('The command name comes from an unquoted expansion. Confirm with the user.');
+const ARRAY_PROGRAM = ask('An array or "$@" decides which command runs. Confirm with the user.');
 const UNCHECKED_VALUE = ask(
   'A variable or command output decides what this command does. Confirm with the user.',
 );
@@ -115,8 +116,11 @@ export const secretsFileRule: Rule = ({ program, args, redirects, assignments })
 export const sudoRule: Rule = ({ wrappers }) =>
   wrappers.some((wrapper) => PRIVILEGED.has(wrapper)) ? SUDO : null;
 
-/** Asks when the program itself comes from an unquoted expansion. */
-export const unknownProgramRule: Rule = ({ splitProgram }) => (splitProgram ? UNKNOWN_PROGRAM : null);
+/** Asks when the program itself comes from an unquoted expansion, or from an array, quoted or not. */
+export const unknownProgramRule: Rule = ({ splitProgram, arrayProgram }) => {
+  if (splitProgram) return UNKNOWN_PROGRAM;
+  return arrayProgram ? ARRAY_PROGRAM : null;
+};
 
 function matchesDenied(command: Command, denied: string): boolean {
   const [program = '', ...words] = denied.trim().split(/\s+/);

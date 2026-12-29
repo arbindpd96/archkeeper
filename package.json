@@ -48,6 +48,7 @@
     "test": "vitest run",
     "e2e": "npm run build && vitest run --config vitest.e2e.config.ts",
     "test:watch": "vitest",
+    "live-acceptance": "node scripts/live-acceptance.mjs",
     "dogfood": "npm run build && node dist/cli.mjs update --yes && prettier --write .archkeeper/config.json .claude/settings.json",
     "coverage": "vitest run --coverage",
     "check:quick": "npm run typecheck && npm test",
@@ -65,7 +66,6 @@
     "*.{json,md,yml,yaml}": "prettier --write"
   },
   "devDependencies": {
-    "@changesets/changelog-github": "^1.0.1",
     "@changesets/cli": "^3.0.3",
     "@clack/prompts": "^1.8.1",
     "@commitlint/cli": "^21.2.3",

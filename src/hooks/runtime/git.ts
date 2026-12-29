@@ -8,7 +8,7 @@ export type Git = (args: readonly string[]) => ToolRun;
 
 // No fsmonitor, so a repository's config cannot start its fsmonitor hook; no optional locks, so git writes nothing.
 const SAFE = '--no-optional-locks -c core.fsmonitor=false'.split(' ');
-const STATUS_HAZARDS = String.raw`^(filter\..*\.(clean|process)|extensions\.partialclone|remote\..*\.promisor)$`;
+const STATUS_HAZARDS = String.raw`^(filter\..*\.(clean|process)|remote\..*\.promisor|.*\.partialclone(filter)?)$`;
 const CALLER_VARIABLES = /^(?:GIT_(?!CEILING_DIRECTORIES$)|PATH$)/i;
 
 /** The nearest folder from `folder` up that holds a `.git`, found without git; undefined when there is none. */
@@ -59,10 +59,10 @@ export function gitRunner(root: string, budgetMs?: number, maxBuffer?: number): 
 
 /**
  * Whether the repository's own config sets something `git status` would run or fetch from: a filter program, run on
- * a changed file, or a partial clone's promisor remote, which git before 2.44 fetches missing objects from despite
- * GIT_NO_LAZY_FETCH (git matches the names in lowercase). A repository that arrives with its .git folder (a zip) can
- * set either in its own or a submodule's config, which status never enters; global and system config are the
- * user's. Undefined when git cannot say.
+ * a changed file, or a partial clone's promisor remote, which either of two keys makes and git before 2.44 fetches
+ * missing objects from despite GIT_NO_LAZY_FETCH (git matches the names in lowercase). A repository that arrives with
+ * its .git folder (a zip) can set these in its own or a submodule's config, which status never enters; global and
+ * system config are the user's. Undefined when git cannot say.
  */
 export function unsafeForStatus(git: Git): boolean | undefined {
   const config = git([...'config --show-scope --get-regexp'.split(' '), STATUS_HAZARDS]);

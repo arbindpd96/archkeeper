@@ -46,6 +46,13 @@ fs.appendFileSync(__dirname + '/vhs.log', JSON.stringify(run) + '\\n');
 fs.writeFileSync(JSON.parse(/^Output (.*)$/m.exec(tape)[1]), Buffer.from('${GIF.toString('base64')}', 'base64'));
 `;
 
+// A stand-in for claude: it notes the folder it was opened in, and ends as Claude Code does when the answer is No.
+const FAKE_CLAUDE = `#!/usr/bin/env node
+const fs = require("node:fs");
+fs.appendFileSync(__dirname + "/claude.log", process.cwd() + "\\n");
+process.exit(fs.existsSync(__dirname + "/distrust") ? 1 : 0);
+`;
+
 /** What the stand-in vhs logged about one tape it was given. */
 export interface VhsRun {
   tape: string;
@@ -109,23 +116,26 @@ export function renderTapes(
   root: string,
   args: string[],
   env: NodeJS.ProcessEnv = {},
-): RunResult & { runs: VhsRun[] } {
+): RunResult & { runs: VhsRun[]; opened: string[] } {
   const bin = fakeBin('vhs', FAKE_VHS);
   const log = path.join(bin, 'vhs.log');
+  const claude = fakeBin('claude', FAKE_CLAUDE);
+  writeFiles(claude, { 'claude.log': '', ...(env.FAKE_DISTRUST === undefined ? {} : { distrust: '' }) });
   // The tape's environment is allowlisted, so the stand-in reads its controls from files beside it.
   writeFiles(bin, { 'vhs.log': '', ...(env.FAKE_VHS_FAIL === undefined ? {} : { fail: '' }) });
   const result = runScript('scripts/render-tapes.mjs', {
     args,
     cwd: root,
     env: {
-      PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}`,
+      PATH: `${bin}${path.delimiter}${claude}${path.delimiter}${process.env.PATH ?? ''}`,
       FAKE_VHS_VERSION: 'vhs version v0.12.1 (0123abc)',
       ...npmIsolation(),
       ...env,
     },
   });
   const lines = readFileSync(log, 'utf8').split('\n').filter(Boolean);
-  return { ...result, runs: lines.map((line) => JSON.parse(line) as VhsRun) };
+  const opened = readFileSync(path.join(claude, 'claude.log'), 'utf8').split('\n').filter(Boolean);
+  return { ...result, runs: lines.map((line) => JSON.parse(line) as VhsRun), opened };
 }
 
 /** The hash a refused live recording prints for the files as they are, which the maintainer passes on once read. */

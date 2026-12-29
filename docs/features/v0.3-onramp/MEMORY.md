@@ -22,18 +22,11 @@ v0.3 milestone M7, the contributor on-ramp (package LAUNCH-3), and #78. Done mea
 - [x] CONTRIBUTING: "Your first contribution, in 15 minutes", tried in a new clone on macOS, with a real fix and its test committed. Fork, push and pull request were not tried. It is still 146 lines, with fewer words.
 - [x] Issue template `module_request.yml`.
 - [x] Twelve issue drafts, handed to the manager outside the repository.
+- [x] Independent review passed. `main` with #159 merged in: the guide and the `/demo-gif` skill tell of the trust question and the review.
 
 ## Next step
 
-The review said pass after fixes, and they are in. #159 merges first. Once it is on `main`, merge `main` into this branch in three steps:
-
-1. **`CONTRIBUTING.md` (conflict):** keep this branch's "Live tapes" line and the "Tape header" line of #159.
-2. **`test/render-tapes.test.ts` (conflict):** drop the two old author tests. Keep "records nothing when the maintainer does not trust the copy", but build it with `clonedProject` and pass `--reviewed` with `reviewHash`, since `maintainedProject` is gone.
-3. **`docs/testing/live-recording.md` (no conflict, easy to miss):** add the trust question (choose Yes, then type `/exit`) and that Homebrew has only VHS 2.x. Remove step 4 of the setup, about `sandbox.enabled`, since #159 makes those tapes taller instead.
-
-Then run `render-tapes`, `reviewed-tapes` and `render-tapes-repo` tests. In `scripts/render-tapes.mjs`, `render` must still copy from `source`, the reviewed copy. #159 changes four live tapes (`map`, `format`, `stop-check`, `why`), so they need a new review before the next recording.
-
-After that the merge for v0.3. The maintainer turns on Discussions, and the manager posts the issues.
+One full CI run, then the merge for v0.3. The maintainer turns on Discussions, and the manager posts the issues. If `main` changes `scripts/render-tapes.mjs` again before that, `render` must still copy from `source`, the reviewed copy.
 
 ## Shared-file edits
 

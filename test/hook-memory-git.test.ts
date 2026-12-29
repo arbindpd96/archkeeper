@@ -41,6 +41,7 @@ describe.each(['pre-compact', 'memory-stop'])('%s and the git it runs (ADR-0015,
   it.each([
     ['extensions.partialClone', 'origin'],
     ['remote.origin.promisor', 'true'],
+    ['remote.origin.partialCloneFilter', 'blob:none'],
   ])('runs no git status where the repository config sets %s, so status fetches nothing', (key, value) => {
     const dir = changedRepo();
     git(dir, 'config', key, value);

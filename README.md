@@ -34,7 +34,7 @@
 
 ## Quick start
 
-You need Claude Code and Node.js 22.17.1+, 24.4.1+ or 26+. archkeeper works on macOS, Linux and Windows, for TypeScript, JavaScript and Python projects.
+You need Claude Code 2.1.277 or later and Node.js 22.17.1+, 24.4.1+ or 26+ on your PATH. Without Node.js the safety guards do not run. archkeeper works on macOS, Linux and Windows, for TypeScript, JavaScript and Python projects.
 
 **1. Set up your project.** Run this in its root folder:
 
@@ -107,6 +107,7 @@ When a guard blocks a call, Claude sees the reason and can try another way:
 ### Known limits
 
 - **The guards are a safety net, not a sandbox.** They [miss some commands](docs/guards.md#known-limits).
+- **The deny rules are blunt.** They look only at how a command starts, so `rm -rf dist` is blocked too, and so is reading `.env.example` with the Read tool. The guards do the finer work. [Change the rules](docs/guards.md#options).
 - **The format and test hooks run your project's tools with full access**, outside Claude Code's sandbox. [Read what to trust](docs/format-and-tests.md#trust-and-known-limits) first.
 - **Not tested with GitHub Copilot CLI.** It also reads `.claude/settings.json`, so the hooks may block its commands and edits.
 
@@ -127,6 +128,18 @@ When a guard blocks a call, Claude sees the reason and can try another way:
 
 In a script, choose with `--preset small|medium|full`. Add or leave out single parts with `--modules +knowledge,-format-on-edit`.
 
+## Lightness
+
+|                                     | Now                | Limit        |
+| ----------------------------------- | ------------------ | ------------ |
+| npm package                         | about 296 kB       | 300 kB       |
+| Runtime dependencies                | 0                  | 0            |
+| Loaded into every session, `small`  | about 1,100 tokens | 1,500 tokens |
+| Loaded into every session, `medium` | about 1,850 tokens | 3,000 tokens |
+| Loaded into every session, `full`   | about 2,100 tokens | 4,500 tokens |
+
+CI fails when a limit is passed. Tokens are an estimate, characters divided by 4; your own rules come on top.
+
 ## Update and uninstall
 
 | Command                         | What it does                                                               |
@@ -139,6 +152,12 @@ In a script, choose with `--preset small|medium|full`. Add or leave out single p
 <p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init sets up a TypeScript project; after an edit to a kit block in AGENTS.md, update keeps the block and writes the kit's version to a sidecar, and uninstall removes the rest of what the kit added, so git status lists only AGENTS.md and README.md" width="100%"></p>
 
 [Update and uninstall](docs/update-and-uninstall.md) explains how to review a kept change, exit codes and special cases.
+
+## Doctor
+
+`npx archkeeper doctor` names the file and line of each problem in your setup and memory files, with a fix to try. [See what it checks](docs/doctor.md).
+
+<p align="center"><img src="docs/media/doctor.gif" alt="archkeeper doctor reports that CLAUDE.md imports a style guide that does not exist, with the line and a fix; once the file is there, it finds no errors" width="100%"></p>
 
 ## Questions
 

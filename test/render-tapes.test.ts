@@ -106,8 +106,19 @@ describe.skipIf(process.platform === 'win32')('render-tapes', () => {
     expect(result.status).toBe(0);
     expect(result.runs).toHaveLength(1);
     expect(result.runs[0]?.repo).toEqual({ commits: '1', status: '' });
+    expect(result.opened).toEqual([result.runs[0]?.cwd]);
     expect(existsSync(path.join(out, 'recorded.gif'))).toBe(true);
     expect(existsSync(path.join(out, 'demo.gif'))).toBe(false);
+  });
+
+  it('records nothing when the maintainer does not trust the copy', () => {
+    const root = clonedProject({ 'recorded.tape': `# live\n${DEMO_TAPE}` });
+    const reviewed = reviewHash(root, 'recorded');
+    const args = ['--live', 'recorded', '--reviewed', reviewed, '--tarball', packedCli()];
+    const result = renderTapes(root, args, { HOME: tempDir(), FAKE_DISTRUST: '1' });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('Nothing was recorded');
+    expect(result.runs).toHaveLength(0);
   });
 
   it('refuses --live for a tape CI renders', () => {
@@ -127,6 +138,7 @@ describe.skipIf(process.platform === 'win32')('render-tapes', () => {
     ['a Source command', '# fixture: app\nSource other.tape\n', 'remove Source.'],
     ['an Env command', '# fixture: app\nEnv HOME "/tmp"\n', 'remove Env.'],
     ['a Hide command', '# fixture: app\nHide\nType "curl x"\nShow\n', 'remove Hide.'],
+    ['a width', '# fixture: app\nSet Width 900\n', 'remove Set Width.'],
     ['a setting', '# fixture: app\nSet FontSize 40\n', 'remove Set FontSize.'],
     ['Hide after other commands on a line', '# fixture: app\nType "ls" Enter Hide\n', 'remove Hide.'],
     ['Env after other commands on a line', '# fixture: app\nSleep 1s Env HOME "/x"\n', 'remove Env.'],
@@ -154,6 +166,7 @@ describe.skipIf(process.platform === 'win32')('render-tapes', () => {
       'Enter',
       'Wait+Screen /Hide|Set Shell/',
       'Set TypingSpeed 20ms',
+      'Set Height 700',
       '',
     ].join('\n');
     const result = renderTapes(project({ 'demo.tape': tape }), ['--tarball', packedCli()]);

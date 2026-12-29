@@ -29,18 +29,19 @@ The owner settled all of these on 2026-12-29:
 - [x] 2026-12-29: The v0.1 exit criteria checked one by one, and the maintainer's steps and a short text for the `## 0.1.0` section drafted outside the repository.
 - [x] 2026-12-29: The owner's decisions recorded here, in the decision log, ADR-0013, the roadmap and the M7 memories. `docs/releasing.md` names `npm run dogfood`, which comes with M8.
 - [x] 2026-12-29: `reportVersion` (#137), the release documents (#136), the review's three findings on them and the README's doctor rows, together on `chore/v0.1-pre-rc`, on top of the README rewrite (#130).
+- [x] 2026-12-29: The README names Claude Code 2.1.277 and shows a Lightness table, which `npm run context` and `npm run package` hold within 5% of what they measure. The slack is there because CI and a Mac pack up to 1.4 kB apart, and small kit changes should not each need a README edit.
+- [x] 2026-12-29: `doctor.gif` from demo-gifs run 52494547415, the run on the content `main` got with #150, with its README section and registry entry.
+- [x] 2026-12-29: `npm run live-acceptance` prepares the live acceptance, and Claude does six of its checks from `docs/testing/live-checks.md`. Not yet tried in a signed-in session.
+- [x] 2026-12-29: The changelog comes from the generator built into changesets, with a commit hash per entry and no links to PRs and authors. Why: the GitHub one needs a token, and the text of 0.1.0 is written by hand anyway. Rehearsed after M8, `dogfood` included, for `0.1.0-rc.0` and `0.1.0`, up to local tags in a throwaway clone.
+- [x] 2026-12-29: `render-tapes --live` opens Claude Code in the example folder before it records, so the maintainer answers the trust question there. Why: Claude Code asks in every new repository, trusting a parent folder does not cover it, and its docs name neither the key nor the preselected answer, so a tape cannot answer safely. Not yet tried in a signed-in session.
+- [x] 2026-12-29: The VHS pin stays at 0.12.1, though Homebrew installs 2.0.1. Why: 2.0.0, from 2026-12-04, draws every frame with a new renderer, and CI rendered our GIFs with 0.12.1. Moving on is a change of its own, for CI and all tapes together.
 
 ## Next step
 
-Merge `chore/v0.1-pre-rc`, then M8. Then the maintainer makes the release commit for `0.1.0-rc.0` as `docs/releasing.md` says. Still open:
-
-- The README does not name Claude Code 2.1.277 or later, and #48's generated presets and Lightness tables are missing.
-- With zod 4.6.7 (#125) the tarball is 294.7 kB of 300 kB on the maintainer's Mac; CI measures 1 to 1.4 kB more.
+Make the release commit for `0.1.0-rc.0` as `docs/releasing.md` says, run the live acceptance on it and tag it.
 
 ## Gotchas / don't try again
 
-- The rehearsal used the offline changelog generator, since the GitHub one needs a token. So the lookup of each changeset's PR and author has not run yet.
-- The rehearsal ran before M8, so `npm run dogfood` in a version commit has not been tried together with it.
 - `npm stage publish` was not run locally, not even as a dry run; the Release dry run job of CI on main covers it (run 52454417446).
 - `npm view`, which `check-release` calls, fails with EPERM in an agent's sandbox. Set `npm_config_cache` to a temp folder; npm's advice to `chown` the cache is wrong there.
 
