@@ -13,8 +13,8 @@ const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall', 'prepare'];
 // manifest with --release, so local and PR runs allow it.
 const DEV_ONLY_SCRIPTS = new Set(['prepare']);
 const HOOK_BUNDLE = /^dist\/hooks\/[^/]+\.mjs$/;
-// A bundle's static imports, one per line as tsdown writes them; a dynamic import() does not match.
-const STATIC_IMPORT = /^import\s(?:[^'"]*\sfrom\s*)?["']([^"']+)["']/gm;
+// A bundle's static imports, one per line or minified onto one (import{a}from"b";); a dynamic import() does not match.
+const STATIC_IMPORT = /(?:^|;)import\s*(?:[\w$*{][^'"()]*?\bfrom\s*)?["']([^"']+)["']/gm;
 const BUDGET_KEYS = [
   ['tarball', 'maxBytes'],
   ['runtimeDependencies', 'max'],
