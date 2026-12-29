@@ -6,6 +6,7 @@ owned        .claude/hooks/acmekit/proof-stop.mjs
 owned        .claude/hooks/acmekit/session-start.mjs
 owned        .claude/rules/acmekit/python.md
 owned        .claude/skills/adr/SKILL.md
+owned        .claude/skills/doctor-fix/SKILL.md
 owned        .claude/skills/handoff/SKILL.md
 owned        .claude/skills/new-feature/SKILL.md
 owned        .claude/skills/resolve/SKILL.md
