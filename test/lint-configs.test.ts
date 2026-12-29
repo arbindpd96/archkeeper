@@ -103,6 +103,13 @@ describe('the linter configs init creates', () => {
     expect(await reported(eslintIn(dir), 'a.js', TANGLED)).toEqual(['complexity']);
   });
 
+  it('cover TypeScript where --stack ts names it and the root shows no language', async () => {
+    const dir = project({ 'web/tsconfig.json': '{}\n' });
+    const { stdout } = await runInit(dir, ['--yes', '--stack', 'ts']);
+    expect(read(dir, ESLINT)).toContain('tseslint.configs.recommended');
+    expect(stdout).toContain(': eslint, @eslint/js, typescript, typescript-eslint.');
+  });
+
   it.each([TS, JS])('stay as they are under Prettier', async (files) => {
     const text = read(await initialised(files), ESLINT);
     expect(await prettier.format(text, { filepath: ESLINT })).toBe(text);

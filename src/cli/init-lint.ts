@@ -112,6 +112,11 @@ function existingSetup(rootReal: string, linter: Linter): Found | undefined {
   return setupBelow(rootReal, linter);
 }
 
+// With --stack ts and the code in subfolders, the root shows no language, and the project may well hold TypeScript.
+function lacksTypeScript({ languages }: StackProfile): boolean {
+  return languages.includes('javascript') && !languages.includes('typescript');
+}
+
 function isRecorded(lock: Lock | undefined, target: string): boolean {
   return lock?.files.has(target) === true || lock?.removed.some((gone) => gone.path === target) === true;
 }
@@ -133,7 +138,7 @@ export function settleLint(
     const { target } = linter;
     const [entry] = rendered.get(target) ?? [];
     if (entry === undefined) continue;
-    const content = profile.languages.includes('typescript') ? entry.content : javaScriptOnly(entry.content);
+    const content = lacksTypeScript(profile) ? javaScriptOnly(entry.content) : entry.content;
     tree.set(target, [{ ...entry, content }]);
     if (isRecorded(lock, target)) continue;
     const found = existingSetup(rootReal, linter);
@@ -187,7 +192,7 @@ function neededBy(linter: Linter, planned: Planned, rootReal: string): string[] 
   if (linter.name === 'Ruff') return planned.profile.tools.linters.includes('ruff') ? [] : ['ruff'];
   const manifest = packageManifest(textAt(rootReal, PACKAGE_JSON) ?? '') ?? {};
   const installed = packageNames(manifest);
-  const typed = planned.profile.languages.includes('typescript') ? ['typescript', 'typescript-eslint'] : [];
+  const typed = lacksTypeScript(planned.profile) ? [] : ['typescript', 'typescript-eslint'];
   return ['eslint', '@eslint/js', ...typed].filter((name) => !installed.includes(name));
 }
 
