@@ -10,6 +10,8 @@ export interface WalkContext {
   readonly root: string;
   readonly limits: InspectLimits;
   readonly locate: (relative: string) => Found;
+  /** The folders that were read to their end and hold nothing. */
+  readonly empty: Set<string>;
   /** Records a place that was not checked. */
   readonly skip: (file: string, reason: NotCheckedReason) => void;
 }
@@ -57,6 +59,7 @@ function entriesIn(context: WalkContext, folder: string, real: string, budget: E
   try {
     readEntries(real, budget, entries);
     if (budget.over) context.skip('.', 'too-many-entries');
+    else if (entries.length === 0) context.empty.add(folder);
   } catch {
     context.skip(folder === '' ? '.' : folder, 'unreadable');
   }

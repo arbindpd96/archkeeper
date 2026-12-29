@@ -36,7 +36,10 @@ const MISSING: Found = { kind: 'missing' };
 
 // Asks the file system only about a path inside `root`. A folder above it is known to be real without asking.
 function entryAt(root: string, absolute: string): Place['kind'] | 'link' | 'missing' | 'outside' {
-  if (!isInside(root, absolute)) return isInside(absolute, root) ? 'folder' : 'outside';
+  // `path.join` left no `..` in the path, so most are inside by their first letters, without the slower comparison.
+  if (!absolute.startsWith(root + path.sep) && !isInside(root, absolute)) {
+    return isInside(absolute, root) ? 'folder' : 'outside';
+  }
   const stats = lstatSync(absolute, { throwIfNoEntry: false });
   if (stats === undefined) return 'missing';
   if (stats.isSymbolicLink()) return 'link';
@@ -93,12 +96,14 @@ function follow(root: string, from: string, asked: string, budget: Links): Place
 
 /**
  * Looks up paths in the real folder `root`, asking the file system for each name, so that it decides which names are
- * the same. It opens nothing, and asks about no path outside `root`.
+ * the same. It opens nothing, and asks about no path outside `root`, nor about one in a folder of `empty`, which was
+ * read to its end and held nothing.
  */
 export function inspectLookup(
   root: string,
   limits: InspectLimits,
   onWindows = process.platform === 'win32',
+  empty: ReadonlySet<string> = new Set(),
 ): (relative: string) => Found {
   const budget: Links = { namesLeft: limits.linkNames, onWindows };
   const folders = new Map<string, Found>();
@@ -121,7 +126,9 @@ export function inspectLookup(
   };
   const locate = (relative: string): Found => {
     if (relative === '') return { kind: 'folder', real: root };
-    const parent = folderAt(relative.slice(0, Math.max(relative.lastIndexOf('/'), 0)));
+    const above = relative.slice(0, Math.max(relative.lastIndexOf('/'), 0));
+    if (empty.has(above)) return MISSING;
+    const parent = folderAt(above);
     if (parent.kind === 'folder') return stepTo(parent.real, relative);
     return 'real' in parent ? MISSING : parent;
   };

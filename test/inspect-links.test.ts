@@ -112,6 +112,49 @@ describe('an entry that is listed and then not found', () => {
   });
 });
 
+describe.skipIf(!canSymlink())('a link to a folder whose name starts like the project’s', () => {
+  it('leaves the project, and nothing there is asked about', () => {
+    const parent = realTemp({ 'web/x': '', 'web-next/x': '' });
+    fs.symlinkSync('../web-next', path.join(parent, 'web', 'out'), 'dir');
+    vi.mocked(fs.lstatSync).mockClear();
+    const view = inspectView(path.join(parent, 'web'));
+    expect(view.notChecked()).toEqual([{ file: 'out', reason: 'outside' }]);
+    const asked = vi.mocked(fs.lstatSync).mock.calls.map(([file]) => String(file));
+    expect(asked.filter((file) => file.includes('web-next'))).toEqual([]);
+  });
+});
+
+describe('a folder in which nothing is looked up', () => {
+  const FILE = 'a/.mcp.json';
+
+  it('is one that the walk read to its end and found empty', () => {
+    const root = realTemp({ 'b/x': '' });
+    fs.mkdirSync(path.join(root, 'a'));
+    const view = inspectView(root);
+    vi.mocked(fs.lstatSync).mockClear();
+    expect([view.kindOf(FILE), view.kindOf('a/.claude/settings.json')]).toEqual(['absent', 'absent']);
+    expect(fs.lstatSync).not.toHaveBeenCalled();
+    expect(view.kindOf('b/x')).toBe('file');
+  });
+
+  it('is not one where the walk had to stop', () => {
+    const root = realTemp({ [FILE]: '{}' });
+    expect(inspectView(root, { ...INSPECT_LIMITS, entries: 1 }).kindOf(FILE)).toBe('file');
+  });
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'is not one that cannot be listed',
+    () => {
+      const root = realTemp({ [FILE]: '{}' });
+      fs.chmodSync(path.join(root, 'a'), 0o311);
+      const view = inspectView(root);
+      expect(view.kindOf(FILE)).toBe('file');
+      fs.chmodSync(path.join(root, 'a'), 0o755);
+      expect(view.notChecked()).toEqual([{ file: 'a', reason: 'unreadable' }]);
+    },
+  );
+});
+
 describe('a name that can stand for two entries', () => {
   const APP = 'app\uFFFD';
   const SKILL = '.claude/skills/one\uFFFD';
