@@ -1,6 +1,10 @@
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { importsOf } from './markdown-imports.mjs';
+import './ts-resolve.mjs';
+
+// The kit's own reading, so that doctor and the context budget never count a file differently.
+const { loadedText } = await import('../src/core/loaded-text.ts');
 
 export { importsOf };
 
@@ -30,30 +34,6 @@ function readBytes(file) {
 /** Reads a regular file as text, or returns undefined when it is absent, a link or a folder. */
 function readText(file) {
   return readBytes(file)?.toString('utf8');
-}
-
-/**
- * The text Claude Code keeps of an instruction file: block-level HTML comments, such as markers, cost nothing,
- * including one that spans lines. A comment that starts mid-line is text, and an unclosed one is kept.
- */
-function loadedText(text) {
-  const kept = [];
-  const lines = text.split(/\r?\n/);
-  for (let index = 0; index < lines.length; index += 1) {
-    const end = lines[index].trimStart().startsWith('<!--') ? commentEnd(lines, index) : undefined;
-    if (end === undefined) kept.push(lines[index]);
-    else index = end;
-  }
-  return kept.join('\n');
-}
-
-// The line index where a block comment that opens on `start` closes, if nothing but blanks follows its -->.
-function commentEnd(lines, start) {
-  for (let index = start; index < lines.length; index += 1) {
-    const close = lines[index].indexOf('-->', index === start ? lines[index].indexOf('<!--') + 4 : 0);
-    if (close !== -1) return lines[index].slice(close + 3).trim() === '' ? index : undefined;
-  }
-  return undefined;
 }
 
 function inside(root, file) {

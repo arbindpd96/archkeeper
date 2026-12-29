@@ -17,9 +17,11 @@ const LINE_END = /\r?\n$/;
 const OUTSIDE_START = /^(?:[~/\\]|[A-Za-z]:)/;
 const OUTSIDE_REASON = 'it may name a file outside the project';
 /** Memory files Claude Code loads together with a file the kit writes (reference §2.1), so their imports count too. */
-const COMPANIONS: Readonly<Record<string, readonly string[]>> = { 'CLAUDE.md': ['.claude/CLAUDE.md'] };
-const PROJECT_SETTINGS = [SETTINGS_FILE, LOCAL_SETTINGS_FILE];
-const AGENTS_IMPORT = /@(?:\.\/)?AGENTS\.md(?=[\s#]|$)/g;
+export const COMPANIONS: Readonly<Record<string, readonly string[]>> = { 'CLAUDE.md': ['.claude/CLAUDE.md'] };
+/** Claude Code's settings files in a project: the shared one and the personal one. */
+export const PROJECT_SETTINGS = [SETTINGS_FILE, LOCAL_SETTINGS_FILE];
+/** An `@` import of the AGENTS.md beside the file; global, for `replace` and `matchAll`, never `test`. */
+export const AGENTS_IMPORT = /@(?:\.\/)?AGENTS\.md(?=[\s#]|$)/g;
 
 function importLines(entry: RenderedEntry): string[] {
   return entry.content.split('\n').filter((line) => line.trim() !== '');
@@ -30,14 +32,17 @@ function isImportBlock(entry: RenderedEntry): boolean {
   return entry.strategy === 'blocks' && lines.length > 0 && lines.every((line) => IMPORT_LINE.test(line));
 }
 
-function folderOf(path: string): string {
+/** The folder a project path is in, `''` for the project's own. */
+export function folderOf(path: string): string {
   return path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
 }
 
-// The project path an import names, relative to the importing file's folder as Claude Code resolves it, or
-// undefined for a path outside the project: an absolute, home or drive path, a `..` above the root, or any path
-// with a backslash, which Windows reads as a separator. Only the project's own AGENTS.md may count as the import.
-function resolved(folder: string, target: string): string | undefined {
+/**
+ * The project path an import names, relative to the importing file's folder as Claude Code resolves it, or undefined
+ * for a path outside the project: an absolute, home or drive path, a `..` above the root, or any path with a
+ * backslash, which Windows reads as a separator. Links are not followed.
+ */
+export function resolved(folder: string, target: string): string | undefined {
   if (OUTSIDE_START.test(target) || target.includes('\\')) return undefined;
   const parts: string[] = [];
   for (const part of [...folder.split('/'), ...target.split('/')]) {
@@ -137,16 +142,20 @@ function importsIn(path: string, views: readonly string[]): string[] {
   return found ?? [];
 }
 
-function namesExcludes(text: string): boolean {
+/** Whether a settings file's text, comments allowed, sets `claudeMdExcludes`, which may drop project memory files. */
+export function namesExcludes(text: string): boolean {
   const source = text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
   const settings: unknown = parse(source, [], { allowTrailingComma: true });
   return isRecord(settings) && Object.hasOwn(settings, 'claudeMdExcludes');
 }
 
-// Claude Code drops a project memory file that a `claudeMdExcludes` pattern matches before it reads it, so the
-// companions count only while no project settings file sets that key. Its patterns are not matched: counting
-// fewer imports costs at most a redundant import line, while counting one Claude Code drops never loads AGENTS.md.
-function companionsOf(path: string, read: (path: string) => string | undefined): readonly string[] {
+/**
+ * The {@link COMPANIONS} of a file that surely load. Claude Code drops a project memory file that a
+ * `claudeMdExcludes` pattern matches before it reads it, so they count only while no project settings file sets that
+ * key. Its patterns are not matched: counting fewer imports costs at most a redundant import line, while counting one
+ * Claude Code drops never loads AGENTS.md.
+ */
+export function companionsOf(path: string, read: (path: string) => string | undefined): readonly string[] {
   const companions = COMPANIONS[path] ?? [];
   if (companions.length === 0) return [];
   const excludes = PROJECT_SETTINGS.some((file) => {

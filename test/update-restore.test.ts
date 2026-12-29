@@ -5,7 +5,17 @@ import { exactHash } from '../src/core/hash.js';
 import { fixtureCopy } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { KIT, moduleContent, renderedKit, runInit, runUpdate } from './init-helpers.js';
-import { changesIn, configure, edit, LOCK, read, reportOf, SETTINGS } from './update-helpers.js';
+import { TEST_BRAND } from './kit-fixtures.js';
+import {
+  changesIn,
+  configure,
+  disarmGuardBash,
+  edit,
+  LOCK,
+  read,
+  reportOf,
+  SETTINGS,
+} from './update-helpers.js';
 
 const WHY = '.claude/skills/why/SKILL.md';
 const DECISIONS = 'docs/decisions.md';
@@ -43,6 +53,16 @@ describe('update --restore <path> (#40, ADR-0014)', () => {
     expect(read(dir, LOCK)).not.toContain(`"path": "${WHY}"`);
     const again = reportOf((await runUpdate(dir, ['--json'])).stdout);
     expect(changesIn(again)).toEqual([]);
+  });
+
+  it('does not warn of a guard registration the lock records, which the next update writes anew', async () => {
+    const dir = await initialised();
+    disarmGuardBash(dir, TEST_BRAND);
+    unlinkSync(path.join(dir, WHY));
+    expect((await runUpdate(dir, ['--yes', '--restore', WHY])).stderr).toBe('');
+    expect(read(dir, SETTINGS)).toContain('"matcher": "Nothing"');
+    expect((await runUpdate(dir, ['--yes'])).stderr).toBe('');
+    expect(read(dir, SETTINGS)).not.toContain('"matcher": "Nothing"');
   });
 
   it('rewrites a create-only doc whole, and the backup keeps what the user wrote', async () => {

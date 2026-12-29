@@ -3,9 +3,9 @@ import { readKit } from '../src/cli/kit.js';
 import type { ComposeCatalog } from '../src/core/compose-schema.js';
 import { ManifestError } from '../src/core/errors.js';
 import { loadCatalog, templatePath } from '../src/core/loader.js';
+import { frontmatterOf } from '../src/core/skill-rules.js';
 import { REPO_ROOT } from './helpers.js';
 import { composeData, kitFiles, type ManifestData, memoryReader, plainManifest } from './kit-fixtures.js';
-import { frontmatterOf } from './static-rules.js';
 
 const catalog = readKit(REPO_ROOT);
 const SKILL_FILE = /(?:^|\/)skills\/([^/]+)\/SKILL\.md$/;

@@ -153,10 +153,14 @@ function validated(raw: Record<string, unknown>, file: string): Lock {
   return toLock(raw as LockJson);
 }
 
-const OURS = /^<{7}(?: |$)/;
-const BASE = /^\|{7}(?: |$)/;
-const THEIRS = /^={7}$/;
-const END = /^>{7}(?: |$)/;
+/** The line that opens a git conflict, before our side, without its line end. */
+export const OURS = /^<{7}(?: |$)/;
+/** The line before a conflict's common ancestor, which only git's diff3 styles write. */
+export const BASE = /^\|{7}(?: |$)/;
+/** The line between a conflict's sides; on its own it may as well underline a Markdown heading. */
+export const THEIRS = /^={7}$/;
+/** The line that ends a git conflict. */
+export const END = /^>{7}(?: |$)/;
 
 type Side = 'both' | 'ours' | 'base' | 'theirs';
 

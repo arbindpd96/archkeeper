@@ -52,7 +52,7 @@ export function runProgram(file: string, args: readonly string[], options: ToolO
   const run = spawnSync(file, args, {
     cwd: options.cwd,
     encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['ignore'],
     timeout: options.timeoutMs ?? 10_000,
     killSignal: 'SIGKILL',
     windowsHide: true,
@@ -76,12 +76,15 @@ export function runNodeTool(entry: string, args: readonly string[], options: Too
   return runProgram(process.execPath, [entry, ...args], options);
 }
 
-/** The absolute folders of a PATH value, quotes taken off; an empty or relative entry is left out. */
+/**
+ * The absolute folders of a PATH value, quotes taken off; an empty or relative entry is left out, and so is one in a
+ * `node_modules`, since npm and npx put the `.bin` of every folder above the project on PATH.
+ */
 export function absoluteFolders(pathValue: string): string[] {
   return pathValue
     .split(path.delimiter)
     .map((entry) => entry.replace(/^"(.*)"$/, '$1'))
-    .filter((entry) => path.isAbsolute(entry));
+    .filter((entry) => path.isAbsolute(entry) && !/[\\/]node_modules([\\/]|$)/i.test(entry));
 }
 
 /**

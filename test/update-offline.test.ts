@@ -1,10 +1,14 @@
 import * as childProcess from 'node:child_process';
 import dns from 'node:dns';
 import net from 'node:net';
+import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gitState } from '../src/cli/git-state.js';
+import { BRAND } from '../src/core/brand.js';
+import { calmPrograms } from './doctor-install-helpers.js';
+import { allFindingsAt, brokenMemoryProject } from './doctor-projects.js';
 import { fixtureCopy, tempDir } from './helpers.js';
-import { runInit, runUninstall, runUpdate } from './init-helpers.js';
+import { runDoctor, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { configure, edit, NEXT } from './update-helpers.js';
 
 vi.mock('node:child_process', async (importOriginal) => {
@@ -26,6 +30,15 @@ function programsStarted(): string[] {
     .map(([name]) => name);
 }
 
+/** The git subcommand of every program started; fails when one was not git, or was started another way. */
+function gitCommands(): string[] {
+  expect(programsStarted()).toEqual(['spawnSync']);
+  return vi.mocked(childProcess.spawnSync).mock.calls.map(([file, args = []]) => {
+    expect(path.basename(file, '.exe')).toBe('git');
+    return args.find((word) => ['config', 'rev-parse', 'check-ignore'].includes(word)) ?? args.join(' ');
+  });
+}
+
 // Spies that throw on any connection, name lookup or fetch, so a test can count them.
 function refusingNetwork(): readonly { mock: { calls: unknown[] } }[] {
   const refuse = (): never => {
@@ -40,7 +53,7 @@ function refusingNetwork(): readonly { mock: { calls: unknown[] } }[] {
   ];
 }
 
-describe('update and uninstall stay offline (ADR-0018)', () => {
+describe('update, uninstall and doctor stay offline (ADR-0018)', () => {
   it('starts no program and reaches for no network: a check, a dry run, an asked and a scripted run', async () => {
     const { dir } = fixtureCopy('ts-app');
     expect((await runInit(dir, ['--yes'])).code).toBe(0);
@@ -71,6 +84,27 @@ describe('update and uninstall stay offline (ADR-0018)', () => {
     ];
     expect(runs.map((run) => run.code)).toEqual([0, 1, 2]);
     expect(programsStarted()).toEqual([]);
+    expect(network.map((spy) => spy.mock.calls.length)).toEqual([0, 0, 0]);
+  });
+
+  it('doctor reaches for no network, and starts only git beside the programs it is given', async () => {
+    const { dir } = await brokenMemoryProject();
+    const programs = calmPrograms();
+    vi.clearAllMocks();
+    const network = refusingNetwork();
+    const { code } = await runDoctor(dir, [], { brand: BRAND, programs });
+    expect(code).toBe(1);
+    expect(programs.tested.length).toBeGreaterThan(5);
+    expect(gitCommands()).toContain('check-ignore');
+    expect(network.map((spy) => spy.mock.calls.length)).toEqual([0, 0, 0]);
+  });
+
+  it('its memory checks start nothing but git, to ask what is ignored', async () => {
+    const { dir } = await brokenMemoryProject();
+    vi.clearAllMocks();
+    const network = refusingNetwork();
+    expect(allFindingsAt(dir).length).toBeGreaterThan(10);
+    expect(new Set(gitCommands())).toEqual(new Set(['config', 'rev-parse', 'check-ignore']));
     expect(network.map((spy) => spy.mock.calls.length)).toEqual([0, 0, 0]);
   });
 

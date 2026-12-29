@@ -32,19 +32,33 @@ function wordProblem(word: string): string | undefined {
     : undefined;
 }
 
-/** The text with every closed HTML comment cut out, as Claude Code reads it: `@.<!---->env` reads as `@.env`. */
-export function withoutComments(text: string): string {
-  let kept = '';
+/** A piece of a text, with where it starts there. */
+export interface Segment {
+  readonly start: number;
+  readonly text: string;
+}
+
+/** What a text holds between its closed HTML comments; an unclosed one is text. */
+export function uncommentedSegments(text: string): Segment[] {
+  const kept: Segment[] = [];
   let from = 0;
   let start = text.indexOf('<!--');
   while (start !== -1) {
     const end = text.indexOf('-->', start + 4);
     if (end === -1) break;
-    kept += text.slice(from, start);
+    kept.push({ start: from, text: text.slice(from, start) });
     from = end + 3;
     start = text.indexOf('<!--', from);
   }
-  return kept + text.slice(from);
+  kept.push({ start: from, text: text.slice(from) });
+  return kept;
+}
+
+/** The text with every closed HTML comment cut out, as Claude Code reads it: `@.<!---->env` reads as `@.env`. */
+export function withoutComments(text: string): string {
+  return uncommentedSegments(text)
+    .map((segment) => segment.text)
+    .join('');
 }
 
 function firstProblem(text: string): string | undefined {
