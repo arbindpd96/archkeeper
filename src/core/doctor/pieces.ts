@@ -1,6 +1,5 @@
 import { splitFrontmatter } from '../memory-imports.js';
-import { linesAt, type Span, visitPlaced, type WalkedToken } from '../token-places.js';
-import { extentOf } from './line-map.js';
+import { extentOf, linesAt, type Span, visitPlaced, type WalkedToken } from '../token-places.js';
 import type { MemoryFile } from './memory-file.js';
 
 /** Text of a memory file that may name a path or a command. */

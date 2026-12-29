@@ -71,4 +71,30 @@ describe('doctor after an update merged', () => {
     expect(found[0]?.problem).toContain('an unresolved conflict is left in the kit\'s block "agent-rules"');
     expect(found[0]?.fix).toContain(`delete the ||||||| line with the old text (line ${String(at + 3)})`);
   });
+
+  it.each(['<<<<<<< yours\n', '=======\n', '>>>>>>> '])(
+    'reports what is left of a conflict without its line %j, in a skill and in a memory file',
+    async (marker) => {
+      const dir = await installed();
+      atSkillEnd(dir);
+      onKitLine(dir);
+      expect(await updated(dir)).toBe(2);
+      for (const file of [WHY, 'AGENTS.md']) {
+        const kept = read(dir, file).split(/(?<=\n)/u);
+        edit(dir, file, () => kept.filter((line) => !line.startsWith(marker)).join(''));
+      }
+      expect(waits(dir)).toEqual([`INS-06 warn ${WHY}:-`]);
+      const found = findingsAt(dir, installAt(dir, AFTER).lock).filter(({ id }) => id === 'MEM-18');
+      expect(found.map(({ file }) => file)).toEqual(['AGENTS.md']);
+      expect(found[0]?.problem).toContain("of a conflict that update wrote is left in the kit's block");
+    },
+  );
+
+  it('takes no example in a code block for a conflict, in a skill or in a memory file', async () => {
+    const dir = await installed();
+    const example = '\n```text\n<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> branch\n```\n';
+    for (const file of [WHY, 'AGENTS.md']) edit(dir, file, (text) => `${text}${example}`);
+    expect(installRows(dir).filter((row) => row.startsWith('INS-06'))).toEqual([]);
+    expect(findingsAt(dir).filter(({ id }) => id === 'MEM-18')).toEqual([]);
+  });
 });

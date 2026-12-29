@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { holdsUnresolvedConflict } from '../src/core/merge3/conflict-text.js';
 import { type MergeInput, mergeOwnedText } from '../src/core/merge3/merge-text.js';
 import { textWithYours } from '../src/core/merge3/merged-text.js';
+import { holdsUnresolvedConflict } from '../src/core/merge3/unresolved.js';
 import { KIT_VERSION, written, writtenText } from './merge3-helpers.js';
 
 const BOM = '\u{feff}';
@@ -55,6 +55,41 @@ describe('a text that still holds a conflict', () => {
     const kit = `a\nb\n${FULL_CONFLICT}`;
     const other = FULL_CONFLICT.replace('x', 'y');
     expect(holdsUnresolvedConflict(`a\nb\n${other}`, [kit])).toBe(true);
+  });
+
+  const fenced = (text: string): string => `a\n\n\`\`\`text\n${text}\`\`\`\n\nz\n`;
+
+  it.each([
+    { name: 'as git writes it', text: fenced(FULL_CONFLICT) },
+    { name: 'with a base', text: fenced(FULL_CONFLICT.replace('=======', '||||||| base\nold\n=======')) },
+    { name: 'with CRLF, under frontmatter', text: `---\nname: a\n---\n${fenced(FULL_CONFLICT)}` },
+  ])('does not take an example in a code block for one, $name', ({ name, text }) => {
+    const spelled = name.includes('CRLF') ? text.replaceAll('\n', '\r\n') : text;
+    expect(holdsUnresolvedConflict(spelled, ['a\n'])).toBe(false);
+    expect(holdsUnresolvedConflict(`${spelled}${FULL_CONFLICT}`, ['a\n']), 'a real one after it').toBe(true);
+  });
+
+  it('finds one that update wrote inside a code block, and one that a code block shows only a part of', () => {
+    expect(holdsUnresolvedConflict(fenced(first), ['a\n'])).toBe(true);
+    const split = FULL_CONFLICT.replace('b\n', '```\nb\n```\n');
+    expect(holdsUnresolvedConflict(split, ['a\n'])).toBe(true);
+  });
+
+  const markers = first.split('\n').filter((line) => /^(?:<{7}|\|{7}|>{7})/u.test(line));
+
+  it.each(markers)('is found while only %j is left of it, in a code block too', (marker) => {
+    expect(holdsUnresolvedConflict(`a\nmine\n${marker}\nc\n`, ['a\n'])).toBe(true);
+    expect(holdsUnresolvedConflict(fenced(`${marker}\n`), ['a\n'])).toBe(true);
+  });
+
+  it.each(markers)('is found when only %j was deleted', (marker) => {
+    expect(holdsUnresolvedConflict(first.replace(`${marker}\n`, ''), ['a\n'])).toBe(true);
+  });
+
+  it('is resolved with only its middle line left, which may underline a heading', () => {
+    const left = first.split('\n').filter((line) => !markers.includes(line));
+    expect(left).toContain('=======');
+    expect(holdsUnresolvedConflict(left.join('\n'), ['a\n'])).toBe(false);
   });
 });
 

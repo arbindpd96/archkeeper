@@ -1,10 +1,11 @@
-import { blockParts, parseBlocks } from '../blocks-file.js';
+import { type BlockPart, blockParts, parseBlocks } from '../blocks-file.js';
 import type { Brand } from '../brand.js';
+import { MergeError } from '../errors.js';
 import type { Lock } from '../lock.js';
 import type { Snapshot } from '../plan-types.js';
 import type { RenderTree } from '../render-tree.js';
-import { holdsUnresolvedConflict } from './conflict-text.js';
 import { isKitReject, rejectPath } from './reject-text.js';
+import { holdsUnresolvedConflict } from './unresolved.js';
 
 /** The project once a plan is applied, and what tells the kit's own text in it from the user's. */
 export interface AfterPlan {
@@ -28,6 +29,16 @@ function open(after: AfterPlan, text: string, kit: string, base: string | null |
   return holdsUnresolvedConflict(text, baseText === undefined ? [kit] : [kit, baseText]);
 }
 
+// A `--restore` plans one path, so broken block markers in another file must not stop it: a full update names them.
+function partsOf(path: string, text: string, brand: Brand): ReadonlyMap<string, BlockPart> {
+  try {
+    return blockParts(parseBlocks(path, text, brand));
+  } catch (error) {
+    if (error instanceof MergeError) return new Map();
+    throw error;
+  }
+}
+
 function holdsOpenConflict(after: AfterPlan, path: string, text: string): boolean {
   const entries = after.tree.get(path) ?? [];
   const strategy = entries[0]?.strategy;
@@ -37,7 +48,7 @@ function holdsOpenConflict(after: AfterPlan, path: string, text: string): boolea
     );
   }
   if (strategy !== 'blocks') return false;
-  const parts = blockParts(parseBlocks(path, text, after.brand));
+  const parts = partsOf(path, text, after.brand);
   return entries.some(({ blockId = '', content }) => {
     const part = parts.get(blockId);
     return (
