@@ -131,7 +131,8 @@ export function runCliProcess(
 export function tempDir(): string {
   const dir = mkdtempSync(path.join(tmpdir(), `${BRAND.npmName}-test-`));
   onTestFinished(() => {
-    rmSync(dir, { recursive: true, force: true });
+    // Windows holds a folder for a moment after the process that worked in it was killed.
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
   });
   return dir;
 }

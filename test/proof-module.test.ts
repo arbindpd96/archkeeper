@@ -162,7 +162,9 @@ describe('the installed proof-stop hook, run as Claude Code runs it', () => {
     writeFiles(dir, { 'src/py_app/other.py': 'x = 2\n' });
     expect(stop('What I ran: nothing yet.')).toBe('');
     expect(stop('Done.')).toBe('');
-    // The fastest run, since the suite's other workers slow the rest; `npm run latency` gates the p95 in CI.
-    expect(Math.min(...times)).toBeLessThan(budgets.hookLatency.p95Ms);
+    // The fastest run, since the suite's other workers slow the rest; `npm run latency` gates the p95 in CI. The budget
+    // is not for Windows (ADR-0015), where this only finds a hook that hangs.
+    const slack = process.platform === 'win32' ? 10 : 1;
+    expect(Math.min(...times)).toBeLessThan(budgets.hookLatency.p95Ms * slack);
   });
 });
