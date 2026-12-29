@@ -2,14 +2,24 @@ import * as z from 'zod/mini';
 import { CONFIG_STEPS } from './migrate/steps.js';
 import { described, KEBAB_ID, kebabId, listOf, optionName, STACKS } from './schema-parts.js';
 
-/** The config format this kit writes (ADR-0014), and reads after its migration; a config without `version` is version 1. */
+/** The newest config format this kit writes and reads (ADR-0014); a config without `version` is version 1. */
 export const CONFIG_VERSION = CONFIG_STEPS.length + 1;
+const SKILLS_VERSION = 2;
 
 /** Where Claude Code gets the kit's skills: from files in the project, or from the kit's plugin (ADR-0016). */
 export const SKILL_SOURCES = ['local', 'plugin'] as const;
 
 /** One of {@link SKILL_SOURCES}. */
 export type SkillSource = (typeof SKILL_SOURCES)[number];
+
+/**
+ * The format of a config by where its skills come from. Version 2 only adds `skills`, so a project that has them in its
+ * files stays in version 1, which older kits read; they have to refuse one that uses the plugin, or they would write the
+ * skills back. Any later format is for every project.
+ */
+export function configVersionFor(source: SkillSource): number {
+  return source === 'local' && CONFIG_VERSION === SKILLS_VERSION ? 1 : CONFIG_VERSION;
+}
 
 /** The keys of `modules`, which adjust the preset. */
 export const modulesShape = {
@@ -46,8 +56,8 @@ export const configSchema = z
   .object({
     $schema: described(z.optional(z.string()), 'The JSON Schema for this file, for editors.'),
     version: described(
-      z.optional(z.literal(CONFIG_VERSION, { error: VERSION_HINT })),
-      'The config format version.',
+      z.optional(z.literal([...new Set(SKILL_SOURCES.map(configVersionFor))], { error: VERSION_HINT })),
+      'The config format version, which the kit sets: 2 where the skills come from the plugin, else 1.',
     ),
     preset: described(
       z.string({ error: PRESET_HINT }).check(z.regex(KEBAB_ID, { error: PRESET_HINT })),

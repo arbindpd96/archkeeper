@@ -1,6 +1,6 @@
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
-import { CONFIG_VERSION } from '../core/config-schema.js';
+import { configVersionFor } from '../core/config-schema.js';
 import type { ProblemReport } from '../core/errors.js';
 import { lockFilePath } from '../core/lock.js';
 import { LOCKFILE_VERSION } from '../core/lock-schema.js';
@@ -154,11 +154,11 @@ export function condensedPlanLines(rows: readonly PlanRow[], paint: Reporter['pa
 
 /** A line under the plan for the config and the lock when the plan moves its format, which an older kit refuses. */
 export function formatLines(
-  { written, existing, lockFormat }: Pick<Planned, 'written' | 'existing' | 'lockFormat'>,
+  { written, existing, next, lockFormat }: Pick<Planned, 'written' | 'existing' | 'next' | 'lockFormat'>,
   brand: Brand,
 ): string[] {
   const formats: [file: string, from: number | undefined, to: number][] = [
-    [configPath(brand), existing?.format, CONFIG_VERSION],
+    [configPath(brand), existing?.format, configVersionFor(next.config.skills)],
     [lockFilePath(brand), lockFormat, LOCKFILE_VERSION],
   ];
   return formats

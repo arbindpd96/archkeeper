@@ -48,7 +48,6 @@ describe('parseConfig', () => {
       commands: [['node', 'scripts/check.mjs'], ['pytest']],
     });
     expect(parseConfig(json({ preset: 'medium' })).config).toEqual({
-      version: CONFIG_VERSION,
       preset: 'medium',
       modules: { add: [], remove: [] },
       options: {},
