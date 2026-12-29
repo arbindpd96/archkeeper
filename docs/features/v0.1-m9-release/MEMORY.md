@@ -35,7 +35,7 @@ The owner settled all of these on 2026-12-29:
 Merge `chore/v0.1-pre-rc`, then M8. Then the maintainer makes the release commit for `0.1.0-rc.0` as `docs/releasing.md` says. Still open:
 
 - The README does not name Claude Code 2.1.277 or later, and #48's generated presets and Lightness tables are missing.
-- The tarball is 294.4 kB of 300 kB on the maintainer's Mac; CI measures 1 to 1.4 kB more.
+- With zod 4.6.7 (#125) the tarball is 294.7 kB of 300 kB on the maintainer's Mac; CI measures 1 to 1.4 kB more.
 
 ## Gotchas / don't try again
 
