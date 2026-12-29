@@ -126,7 +126,7 @@ function addWorkflow(tally: Sink, file: string): void {
     file,
     line: null,
     problem: 'a saved workflow, a script that starts agents',
-    why: 'It is a command of the project, and in some permission modes it starts without asking.',
+    why: 'In some permission modes it starts without asking.',
     fix: 'read the script.',
     kit: false,
   });

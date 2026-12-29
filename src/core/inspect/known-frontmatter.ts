@@ -54,7 +54,7 @@ const AGENT_RULES: Readonly<Record<string, KeyRule>> = {
     kind: 'allows',
     problem: 'a permission mode of its own for this agent',
     why: 'In such a mode the agent can act without asking you.',
-    fix: 'take the key out, so that the agent works in the mode you chose.',
+    fix: 'take the key out.',
     shows: true,
     quiet: new Set(['default', 'manual', 'plan', 'dontAsk']),
   },

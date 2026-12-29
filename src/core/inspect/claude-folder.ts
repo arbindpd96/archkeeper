@@ -9,14 +9,14 @@ const LAUNCH: Words = {
   id: 'launch-programs',
   kind: 'runs',
   problem: 'programs that the desktop app can start; named here, not read',
-  why: 'Nothing in its documentation says that they start by themselves, or that they do not.',
+  why: 'The documentation does not say whether they start by themselves.',
   fix: 'read each program it names.',
 };
 const SCHEDULED: Words = {
   id: 'scheduled-prompts',
   kind: 'runs',
   problem: 'prompts saved for later; named here, not read',
-  why: 'Nothing in its documentation says whether a new session picks them up.',
+  why: 'The documentation does not say whether a new session starts them.',
   fix: 'read each prompt, or delete the file.',
 };
 const TEXT: Words = {
