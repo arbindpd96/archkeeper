@@ -287,7 +287,15 @@ describe("init's report on other agents", () => {
   });
 
   it('names no skills where the setup has none', async () => {
-    const args = ['--yes', '--preset', 'small', '--modules', '-feature-memory', '--agents', 'cursor'];
+    const args = [
+      '--yes',
+      '--preset',
+      'small',
+      '--modules',
+      '-feature-memory,-resolve',
+      '--agents',
+      'cursor',
+    ];
     const result = await runInit(fixtureCopy('ts-app').dir, args);
     expect(result.stdout).toContain('  Cursor          reads AGENTS.md as it is; no file of its own\n');
   });

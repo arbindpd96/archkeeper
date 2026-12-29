@@ -19,6 +19,8 @@ const MEMBERSHIP: Record<string, readonly string[]> = {
   'format-on-edit': ['medium', 'full'],
   'stop-check': ['full'],
   'first-task': [],
+  // v0.2 M1: wherever update can leave a conflict.
+  resolve: ['small', 'medium', 'full'],
 };
 
 describe('the kit modules', () => {

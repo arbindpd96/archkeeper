@@ -12,13 +12,22 @@ export interface Waiting {
   readonly sidecars: readonly string[];
   /** The files with a conflict marked in them, and the `.rej` files with the kit's side of one. */
   readonly conflicts: readonly string[];
+  /** Whether the project has the kit's /resolve skill, which the advice on a conflict then names. */
+  readonly resolveSkill: boolean;
 }
 
 const REJECT_SUFFIX = rejectPath('');
+const RESOLVE_SKILL = '.claude/skills/resolve/SKILL.md';
 
 /** Everything a plan leaves waiting for the user. */
 export function waitingAfter(plan: Plan, brand: Brand): Waiting {
-  return { sidecars: pendingSidecars(plan, brand), conflicts: plan.conflicts ?? [] };
+  // A skill the user deleted has no lock entry, and one of their own that the kit never wrote has no base.
+  const base = plan.lock.files.get(RESOLVE_SKILL)?.base ?? null;
+  return {
+    sidecars: pendingSidecars(plan, brand),
+    conflicts: plan.conflicts ?? [],
+    resolveSkill: base !== null,
+  };
 }
 
 /** Whether a waiting file is a `.rej` file, which Claude Code never loads, and not a file with markers in it. */
@@ -43,6 +52,8 @@ function listed(files: readonly string[], advice: readonly string[]): string[] {
   return [...files.map((file) => `  ${escapeUnprintable(file)}`), ...advice];
 }
 
+const WITH_SKILL = 'by hand or with /resolve in Claude Code';
+
 function conflictLines(conflicts: readonly string[], brand: Brand): string[] {
   const lock = `${escapeUnprintable(brand.stateDir)}/lock.json`;
   return [
@@ -61,7 +72,9 @@ function conflictLines(conflicts: readonly string[], brand: Brand): string[] {
 }
 
 /** What waits, as `--check` and a run with nothing to change list it: each heading with its files and how to go on. */
-export function waitingLines({ sidecars, conflicts }: Waiting, brand: Brand, lead: string): string[] {
+export function waitingLines(waiting: Waiting, brand: Brand, lead: string): string[] {
+  const { sidecars, conflicts, resolveSkill } = waiting;
+  const how = resolveSkill ? `, ${WITH_SKILL}` : '';
   const count = (files: readonly string[], one: string, many: string): string =>
     `${String(files.length)} ${files.length === 1 ? one : many}`;
   return [
@@ -74,7 +87,7 @@ export function waitingLines({ sidecars, conflicts }: Waiting, brand: Brand, lea
     ...(conflicts.length === 0
       ? []
       : [
-          `${lead} ${count(conflicts, 'file holds', 'files hold')} a conflict for you to resolve:`,
+          `${lead} ${count(conflicts, 'file holds', 'files hold')} a conflict for you to resolve${how}:`,
           ...conflictLines(conflicts, brand),
         ]),
   ];
@@ -82,9 +95,11 @@ export function waitingLines({ sidecars, conflicts }: Waiting, brand: Brand, lea
 
 /** The Next steps of an update that wrote something: the conflicts first, then the sidecars and the numbered steps. */
 export function updateStepLines(waiting: Waiting, steps: readonly string[], brand: Brand): string[] {
-  const { sidecars, conflicts } = waiting;
+  const { sidecars, conflicts, resolveSkill } = waiting;
   const [title = '', ...rest] = stepLines(sidecars, steps, brand);
   if (conflicts.length === 0) return [title, ...rest];
-  const heading = '  Resolve the conflicts, where you and the kit changed the same lines:';
+  const heading = resolveSkill
+    ? `  Resolve the lines you and the kit both changed, ${WITH_SKILL}:`
+    : '  Resolve the conflicts, where you and the kit changed the same lines:';
   return [title, heading, ...conflictLines(conflicts, brand), ...rest];
 }

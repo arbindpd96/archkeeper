@@ -102,7 +102,7 @@ your-project/
 ├── .claude/
 │   ├── settings.json                permissions and hook registration
 │   ├── hooks/archkeeper/            guards, session memory, format on edit
-│   └── skills/                      /new-feature  /handoff  /why  /adr  /update-map
+│   └── skills/                      /new-feature  /handoff  /why  /adr  /update-map  /resolve
 ├── docs/
 │   ├── architecture.md              the living map: what exists and where
 │   ├── decisions.md, adr/           why things are the way they are
@@ -171,6 +171,8 @@ CI fails when a limit is passed. Tokens are an estimate, not a measurement: char
 | `npx archkeeper uninstall`      | Removes what archkeeper added, but keeps what you changed. Saves a backup.                        |
 
 <p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init sets up a TypeScript project; after an edit to a kit block in AGENTS.md, update keeps the block and writes the kit's version to a sidecar, and uninstall removes the rest of what the kit added, so git status lists only AGENTS.md and README.md" width="100%"></p>
+
+Run `/resolve` in Claude Code to settle the conflicts: it explains both sides, proposes one result, lists each line of yours it would leave out, and writes only after your yes.
 
 [Update and uninstall](docs/update-and-uninstall.md) explains how to resolve a conflict or review a kept change, exit codes and special cases.
 

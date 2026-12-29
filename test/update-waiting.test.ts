@@ -1,4 +1,4 @@
-import { existsSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fixtureCopy } from './helpers.js';
@@ -7,6 +7,9 @@ import { edit, NEXT, read, reportOf } from './update-helpers.js';
 import { onKitLine, WHY } from './update-merge-paths.js';
 
 const EXAMPLE = '\n```text\n<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> branch\n```\n';
+
+const SKILL = '.claude/skills/resolve/SKILL.md';
+const ADVICE = ', by hand or with /resolve in Claude Code:\n';
 
 async function initialised(): Promise<string> {
   const { dir } = fixtureCopy('ts-app');
@@ -64,4 +67,49 @@ describe('update --check and what reads as a conflict', () => {
       expect(result.code).toBe(2);
     },
   );
+});
+
+describe('the advice on a conflict and the /resolve skill', () => {
+  it.each(['markers', 'rej'])('names the skill once for %s, on this run and on later ones', async (style) => {
+    const dir = await initialised();
+    onKitLine(dir);
+    for (const args of [['--yes'], ['--yes'], ['--check']]) {
+      const { code, stdout } = await runUpdate(dir, [...args, '--conflict', style], NEXT);
+      expect(code).toBe(2);
+      expect(stdout.split(ADVICE)).toHaveLength(2);
+    }
+  });
+
+  it.each([
+    ['the module is left out', ['--modules', '-resolve'], () => undefined],
+    [
+      'the user deleted the skill',
+      [],
+      (file: string) => {
+        unlinkSync(file);
+      },
+    ],
+  ] as const)('does not name it where %s', async (_name, args, change) => {
+    const { dir } = fixtureCopy('ts-app');
+    expect((await runInit(dir, ['--yes', ...args])).code).toBe(0);
+    change(path.join(dir, SKILL));
+    onKitLine(dir);
+    for (const flag of ['--yes', '--check']) {
+      const { code, stdout } = await runUpdate(dir, [flag], NEXT);
+      expect(code).toBe(2);
+      expect(stdout).toContain('Keep what you want of each conflict');
+      expect(stdout).not.toContain('/resolve');
+    }
+  });
+
+  it("does not name it where /resolve is the user's own skill", async () => {
+    const { dir } = fixtureCopy('ts-app');
+    mkdirSync(path.join(dir, path.dirname(SKILL)), { recursive: true });
+    writeFileSync(path.join(dir, SKILL), '---\nname: resolve\n---\n\nClose the ticket.\n');
+    expect((await runInit(dir, ['--yes'])).code).toBe(2);
+    onKitLine(dir);
+    const { stdout } = await runUpdate(dir, ['--yes'], NEXT);
+    expect(stdout).toContain('Keep what you want of each conflict');
+    expect(stdout).not.toContain('/resolve in Claude Code');
+  });
 });

@@ -191,11 +191,13 @@ describe('what update says of a merge', () => {
     );
     const first = await runUpdate(dir, ['--yes'], NEXT);
     expect(first.stdout).toContain(
-      '\nNext steps:\n  Resolve the conflicts, where you and the kit changed the same lines:\n  AGENTS.md\n  Keep what you want of each conflict',
+      '\nNext steps:\n  Resolve the lines you and the kit both changed, by hand or with /resolve in Claude Code:\n  AGENTS.md\n  Keep what you want of each conflict',
     );
     const again = await runUpdate(dir, ['--yes'], NEXT);
     expect(again.stdout).toContain('  waits     AGENTS.md: a conflict from before, to resolve\n');
-    expect(again.stdout).toContain('\nNothing to change, but 1 file holds a conflict for you to resolve:\n');
+    expect(again.stdout).toContain(
+      '\nNothing to change, but 1 file holds a conflict for you to resolve, by hand or with /resolve in Claude Code:\n',
+    );
   });
 
   it('says why it offers a sidecar where it cannot merge', async () => {
