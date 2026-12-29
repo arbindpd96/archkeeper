@@ -4,6 +4,11 @@
     {
       "type": "object",
       "properties": {
+        "reportVersion": {
+          "type": "number",
+          "const": 2,
+          "description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
+        },
         "command": {
           "type": "string",
           "const": "update"
@@ -231,6 +236,7 @@
         }
       },
       "required": [
+        "reportVersion",
         "command",
         "root",
         "dryRun",
@@ -254,6 +260,11 @@
     {
       "type": "object",
       "properties": {
+        "reportVersion": {
+          "type": "number",
+          "const": 2,
+          "description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
+        },
         "command": {
           "type": "string",
           "const": "uninstall"
@@ -404,6 +415,7 @@
         }
       },
       "required": [
+        "reportVersion",
         "command",
         "root",
         "dryRun",
@@ -418,6 +430,11 @@
     {
       "type": "object",
       "properties": {
+        "reportVersion": {
+          "type": "number",
+          "const": 2,
+          "description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
+        },
         "command": {
           "type": "string",
           "const": "doctor"
@@ -532,6 +549,7 @@
         }
       },
       "required": [
+        "reportVersion",
         "command",
         "root",
         "strict",

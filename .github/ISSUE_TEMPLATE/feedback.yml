@@ -1,0 +1,55 @@
+name: v0.1 feedback
+description: You tried archkeeper on a real project. Tell us what broke and what helped
+labels: ['status:triage']
+body:
+  - type: markdown
+    attributes:
+      value: Two minutes is enough. This issue is public, so leave out anything private.
+  - type: textarea
+    id: result
+    attributes:
+      label: What broke, and what helped?
+      description: One line for each is fine. If you removed archkeeper again, say why.
+    validations:
+      required: true
+  - type: input
+    id: stack
+    attributes:
+      label: Project stack
+      placeholder: 'Next.js 16, pnpm, ESLint and prettier'
+    validations:
+      required: true
+  - type: dropdown
+    id: preset
+    attributes:
+      label: Preset
+      options:
+        - small
+        - medium (the default)
+        - full
+        - I did not get that far
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS
+        - Linux
+        - Windows
+        - Windows with WSL
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: archkeeper, Node.js and Claude Code
+      placeholder: 'archkeeper 0.1.0, Node 24.15, Claude Code 2.1.300'
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of doctor
+      description: Run `npx archkeeper doctor --json` in the project. It prints file names and folder paths, so remove any you do not want to share.
+      render: json

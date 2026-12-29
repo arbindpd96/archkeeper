@@ -11,9 +11,10 @@ The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never c
    read -rs GITHUB_TOKEN && export GITHUB_TOKEN    # paste the read-only token; it stays out of history
    npm run version-packages
    unset GITHUB_TOKEN
+   npm run dogfood             # this repo's own setup moves to the new version, in the same commit
    ```
 
-   This applies the changesets to `package.json`, `package-lock.json` and `CHANGELOG.md`. The GitHub changelog looks up each changeset's PR and author, so it needs a token: use a fine-grained personal access token with read-only access to public repositories and no other permission, not your full `gh auth token`. Review `CHANGELOG.md`, commit `chore(release): vX.Y.Z`, and open the PR with the [release template](../.github/PULL_REQUEST_TEMPLATE/release.md) (add `?template=release.md` to the compare URL). Run the [live acceptance](testing/live-acceptance.md) on that commit and tick its list, then merge the PR like any other.
+   `version-packages` applies the changesets to `package.json`, `package-lock.json` and `CHANGELOG.md`. `dogfood` (from v0.1 M8) builds the CLI and runs its `update` here, since the kit's lock and config name its version; the `Dogfood` CI job fails without it. Run it in a normal terminal: it writes in `.claude/`, which Claude Code's sandbox protects. The GitHub changelog looks up each changeset's PR and author, so it needs a token: use a fine-grained personal access token with read-only access to public repositories and no other permission, not your full `gh auth token`. Review `CHANGELOG.md`, commit `chore(release): vX.Y.Z`, and open the PR with the [release template](../.github/PULL_REQUEST_TEMPLATE/release.md) (add `?template=release.md` to the compare URL). Run the [live acceptance](testing/live-acceptance.md) on that commit and tick its list, then merge the PR like any other.
 
 3. **Tag and push.** On `main` at the release commit:
 
@@ -44,17 +45,21 @@ The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never c
 ```sh
 npx changeset pre enter rc
 npm run version-packages    # with the read-only GITHUB_TOKEN exported as above; for example 0.1.0-rc.0
+npm pkg delete private      # the first candidate only: nothing else removes it, and the release guards refuse it
+npm run dogfood             # after every version change, as above
 ```
 
-Commit `.changeset/pre.json` with the release commit, then tag `v0.1.0-rc.0`; it is staged under the `next` dist-tag. Each further changeset and `version-packages` run produces the next `rc.N`. Before the final release, run `npx changeset pre exit`, then `version-packages` again for `0.1.0`.
+Commit all of `.changeset/` with the release commit: `pre.json`, and the changesets, which `version-packages` moves to `.changeset/pre/`. Then tag `v0.1.0-rc.0`; it is staged under the `next` dist-tag. Each further changeset and `version-packages` run produces the next `rc.N`.
 
-## The first publish
+Before the final release, run `npx changeset pre exit`, then `version-packages` and `dogfood` again for `0.1.0`. This deletes `pre.json` and `.changeset/pre/`, and writes a `## 0.1.0` section that repeats every entry of the candidates. That section becomes the GitHub Release, so edit it into short notes for users; the full entries stay under the candidate's section.
+
+## Fallback: publish from your laptop
+
+Every release goes through the workflow, the first candidate included ([ADR-0013's note of 2026-12-29](adr/0013-release-process.md#notes)). Use this section only when its stage job cannot use the token. The commands name `0.1.0-rc.0`; put in the version you release.
 
 The name is reserved by a notice-only `0.0.1` placeholder on `latest`, so the first real version must be higher (planned: `0.1.0-rc.0`). Always pass an explicit `--tag`: without one, npm refuses any version at or below `0.0.1`.
 
-The first release is published from your laptop, then tagged:
-
-1. Enable 2FA on the npm account. Merge the release commit, which removes `"private": true`.
+1. Enable 2FA on the npm account. Merge the release commit, made as [Release candidates](#release-candidates) says, `"private": true` removed.
 2. From a clean checkout of that commit, run the same guards and checks as the workflow while logged out of npm, so no dev dependency runs beside your npm session:
 
    ```sh
@@ -87,7 +92,7 @@ The first release is published from your laptop, then tagged:
    git checkout -- package.json
    ```
 
-5. Tag the commit and push the tag. The workflow finds the version on npm and skips staging. It still checks that npm serves the files it builds from the tag, then runs the registry smoke test and the GitHub Release.
+5. Tag the commit and push the tag, or, if it is already pushed, re-run all jobs of its `Release` run. The workflow finds the version on npm and skips staging. It still checks that npm serves the files it builds from the tag, then runs the registry smoke test and the GitHub Release.
 
 After the first approval, check `npm view archkeeper dist-tags`.
 
@@ -106,7 +111,7 @@ The stage job reads `NPM_STAGE_TOKEN` from the `npm-stage` environment and refus
 npm versions are immutable, so roll forward:
 
 - Deprecate the bad version: `npm deprecate archkeeper@X.Y.Z "Broken: <why>. Use X.Y.W."`
-- Point the dist-tag back at a good version: `npm dist-tag add archkeeper@<good> latest` (or `next`).
+- Point the dist-tag back at a good version: `npm dist-tag add archkeeper@<good> latest` (or `next`). Before a second stable release exists, the only versions to go back to are the last good candidate and the `0.0.1` notice.
 - Release a fixed patch. Unpublish only as a last resort, within npm's 72-hour window.
 
 ## Trusted publishing
