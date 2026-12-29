@@ -1,5 +1,6 @@
 import { type DoctorFinding, SEVERITIES, type Severity } from '../core/doctor/finding.js';
 import { shown } from '../core/doctor/fix-text.js';
+import { memoryScore, type MemoryScore, nextFix, type ScoredMemory } from '../core/doctor/score.js';
 import { escapeUnprintable } from '../core/text.js';
 import type { Reporter } from './init-report.js';
 import type { StyleFormat } from './output.js';
@@ -54,8 +55,51 @@ function findingLines({ id, file, line, local, ...words }: DoctorFinding): strin
   ].map(escapeUnprintable);
 }
 
-/** The report doctor prints (#42): each finding under its severity as its place, `Why:` and `Try:`, then the counts. */
-export function findingReport(findings: readonly DoctorFinding[], paint: Reporter['paint']): string[] {
+/** Why there is no score, as the end of a sentence. */
+export function whyNoScore({ partial }: MemoryScore): string {
+  return partial
+    ? 'doctor could read no shared memory file that loads at launch'
+    : 'this folder has no shared memory file that loads at launch';
+}
+
+/** Whether the report lists a problem in a memory file that the score is not made of. */
+function hasUncounted({ findings }: ScoredMemory, found: readonly DoctorFinding[]): boolean {
+  const keyOf = ({ id, file, line }: DoctorFinding): string => JSON.stringify([id, file, line]);
+  const counted = new Set(findings.filter(({ local }) => !local).map(keyOf));
+  return found.some(
+    (one) => one.severity !== 'info' && one.id.startsWith('MEM-') && !counted.has(keyOf(one)),
+  );
+}
+
+/**
+ * The score in words, with what to fix first and the score that gives. Both lists are whole, not capped: what the score
+ * is made of, and all that doctor `found` here.
+ */
+export function scoreText(scored: ScoredMemory, found: readonly DoctorFinding[]): string {
+  const score = memoryScore(scored);
+  const { value, partial } = score;
+  const local = hasUncounted(scored, found)
+    ? ' Problems that come from files only you have do not count.'
+    : '';
+  if (value === null) return `No score, since ${whyNoScore(score)}.${local}`;
+  const next = nextFix(scored.findings);
+  const caveat = `${partial ? ' It may be too high, since a part was not checked.' : ''}${local}`;
+  if (next === undefined) return `Memory files score ${String(value)} of 100.${caveat}`;
+  const { id, file, line } = next.finding;
+  const place = file === null ? id : `${shown(file)}${line === null ? '' : `:${String(line)}`}`;
+  const gain = next.value > value ? ` for ${String(next.value)}` : '';
+  return escapeUnprintable(`Memory files score ${String(value)} of 100; fix ${place} first${gain}.${caveat}`);
+}
+
+/**
+ * The report doctor prints (#42): each finding under its severity as its place, `Why:` and `Try:`, then the counts and
+ * the score.
+ */
+export function findingReport(
+  findings: readonly DoctorFinding[],
+  paint: Reporter['paint'],
+  score: string,
+): string[] {
   const groups = SEVERITIES.map((severity) => ({
     heading: HEADINGS[severity],
     found: findings.filter((finding) => finding.severity === severity),
@@ -68,5 +112,5 @@ export function findingReport(findings: readonly DoctorFinding[], paint: Reporte
   const counts = groups.map(
     ({ heading: [, , one, many], found }) => `${String(found.length)} ${found.length === 1 ? one : many}`,
   );
-  return [...listed, `Found ${counts.join(', ')}.`];
+  return [...listed, `Found ${counts.join(', ')}. ${score}`];
 }

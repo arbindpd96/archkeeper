@@ -88,12 +88,15 @@ function hidesImports({ path, problem, reading, imports }: MemoryFile, { above }
   );
 }
 
-/** Builds the {@link LoadGraph} of a project, reading each memory file once. */
-export function loadGraph(view: MemoryView): LoadGraph {
+/**
+ * Builds the {@link LoadGraph} of a project, reading each memory file once. `forScore` takes a memory file whose name is
+ * in the wrong letter case for the one it is meant to be, and lets no setting leave out a file.
+ */
+export function loadGraph(view: MemoryView, forScore = false): LoadGraph {
   const find = targetFinder(view);
   const textOf = memo((path) => memoryText(view, path));
   const file = memoryFiles(textOf, find);
-  const roots = launchRoots(view, textOf);
+  const roots = launchRoots(view, textOf, forScore);
   const importsOf: Imports = (path) =>
     file(path).imports.flatMap(({ target }) => (target.kind === 'file' ? [target.path] : []));
   const fromAbove = roots.above.imported.flatMap((path): Step[] => {
@@ -106,7 +109,8 @@ export function loadGraph(view: MemoryView): LoadGraph {
   const uncertain = shortest(atRoot(roots.uncertain), importsOf);
   const followed = [...certain, ...uncertain].filter(([, { hop }]) => hop < MAX_HOPS);
   const settings = projectSettings(view);
-  const excluding = settings.some(({ readable, lineOf }) => !readable || lineOf(EXCLUDES) !== undefined);
+  const excluding =
+    !forScore && settings.some(({ readable, lineOf }) => !readable || lineOf(EXCLUDES) !== undefined);
   return {
     find,
     file,

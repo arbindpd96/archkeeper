@@ -176,7 +176,7 @@ CI fails when a limit is passed. Tokens are an estimate, not a measurement: char
 
 ## Doctor
 
-`npx archkeeper doctor` names the file and line of each problem in your setup and memory files, with a fix to try. [See what it checks](docs/doctor.md).
+`npx archkeeper doctor` names the file and line of each problem in your setup and memory files, with a fix to try. It gives your memory files a score from 0 to 100 and says what to fix first; `npx archkeeper doctor --badge` prints it for your README. [See what it checks](docs/doctor.md).
 
 <p align="center"><img src="docs/media/doctor.gif" alt="archkeeper doctor reports that CLAUDE.md imports a style guide that does not exist, with the line and a fix; once the file is there, it finds no errors" width="100%"></p>
 

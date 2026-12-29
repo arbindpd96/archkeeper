@@ -402,7 +402,7 @@ M9 adds three more things:
 
 **M2: Doctor score, audit mode, badge, content heuristics, guided fixes and stale alerts.**
 
-- [ ] feat(cli): doctor health score (weighted 0–100, `--json`, top fixes)
+- [x] feat(cli): doctor health score (weighted 0–100, `--json`, top fixes)
   - It weighs the memory-file findings, the always-on context and the content heuristics that need no judgement, never the judgement calls.
 - [x] feat(cli): doctor audit mode for any Claude Code repo (read-only, no lock needed)
   - It runs the v0.1 memory-file checks unchanged, since they need no lock, config or `.archkeeper/`.
@@ -418,7 +418,8 @@ M9 adds three more things:
   - It never writes in a kit block or a kit-owned file, even one the user edited; v0.1 M7 gives their fixes. It asks about the judgement calls rather than deciding them.
   - It sets `disable-model-invocation`. Where it lives waits on question F: written into the project, as every kit skill is until the v0.3 plugin carries the kit's skills (ADR-0016), or shipped with that plugin.
 - [ ] feat(cli): apply step for an approved guided fix, separate from `doctor`, which stays read-only
-- [ ] feat(cli): `doctor --badge` (prints static shields markdown, writes no file, no network) and a weekly corpus job over about 25 pinned public repos
+- [x] feat(cli): `doctor --badge` (prints static shields markdown, writes no file, no network)
+- [ ] ci: a weekly corpus job over about 25 pinned public repos
 - [ ] feat(hooks): stale-file alerts for the map and feature memories
 
 **M3: Standards packs for TS/JS and Python.**

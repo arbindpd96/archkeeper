@@ -481,6 +481,40 @@
           "type": "string",
           "description": "The Claude Code version whose import grammar the memory-file checks model."
         },
+        "score": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": "number",
+              "const": 1,
+              "description": "The version of the weights. Scores of two versions do not compare."
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "From 0 to 100, or null where no memory file that git shares loads at launch and can be read."
+            },
+            "partial": {
+              "type": "boolean",
+              "description": "Whether a part could not be checked, so the score may be too high."
+            }
+          },
+          "required": [
+            "version",
+            "value",
+            "partial"
+          ],
+          "additionalProperties": false,
+          "description": "How healthy the memory files are. Notes, local findings and the checks of the install never lower it."
+        },
         "findings": {
           "type": "array",
           "items": {
@@ -567,6 +601,7 @@
         "strict",
         "kit",
         "grammar",
+        "score",
         "findings",
         "exitCode"
       ],

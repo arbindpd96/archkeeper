@@ -99,6 +99,16 @@ describe('update, uninstall and doctor stay offline (ADR-0018)', () => {
     expect(network.map((spy) => spy.mock.calls.length)).toEqual([0, 0, 0]);
   });
 
+  it('doctor --badge names a web address and reaches for no network', async () => {
+    const { dir } = await brokenMemoryProject();
+    vi.clearAllMocks();
+    const network = refusingNetwork();
+    const { stdout } = await runDoctor(dir, ['--badge'], { brand: BRAND, programs: calmPrograms() });
+    expect(stdout).toContain('](https://img.shields.io/badge/');
+    expect(gitCommands()).toContain('check-ignore');
+    expect(network.map((spy) => spy.mock.calls.length)).toEqual([0, 0, 0]);
+  });
+
   it('its memory checks start nothing but git, to ask what is ignored', async () => {
     const { dir } = await brokenMemoryProject();
     vi.clearAllMocks();
