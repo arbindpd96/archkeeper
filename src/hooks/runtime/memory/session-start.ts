@@ -188,13 +188,19 @@ const SAMPLES: readonly Sample[] = [
     files: { ...MEMORY_FILES, [SNAPSHOT_FILE]: JSON.stringify(SNAPSHOT) },
   },
   { name: 'a payload with no source', payload: {}, expect: 'context' },
+  {
+    name: 'a map and a memory to judge where git has no repository',
+    payload: { source: 'startup' },
+    expect: 'context',
+    files: { ...MEMORY_FILES, [configFile()]: '{"preset":"full"}', [ARCHITECTURE]: '`src/gone/`\n' },
+  },
 ];
 
 /**
  * session-start (#35): injects the active feature's Next step, Goal and last five Decisions, after compaction
  * the pre-compact snapshot, and in medium and full the architecture Overview, in that priority order and cut at
- * the preset's cap; before them, one line when the map or the memory no longer matches the code, unless the
- * `staleAlerts` option is false. With no active feature, one line that tells Claude to ask and offer /new-feature. It also
- * creates `<state dir>/local/` with its `.gitignore`.
+ * the preset's cap; with no active feature, one line that tells Claude to ask and offer /new-feature. Before the
+ * Next step, one line says when the map or the memory no longer matches the code, unless the `staleAlerts` option is
+ * false. It also creates `<state dir>/local/` with its `.gitignore`.
  */
 export const sessionStart: HookModule = { answer, samples: SAMPLES };

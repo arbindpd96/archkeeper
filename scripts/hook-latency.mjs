@@ -155,6 +155,11 @@ function project(work) {
   projectGit(work, dir, ['init', '-q', '-b', 'main']);
   projectGit(work, dir, ['add', '-A']);
   projectGit(work, dir, ['commit', '-q', '-m', 'start']);
+  // A folder the map does not name, so session-start's stale check makes its ls-tree call too.
+  mkdirSync(path.join(dir, 'src/billing'));
+  writeFileSync(path.join(dir, 'src/billing/total.ts'), 'export {};\n');
+  projectGit(work, dir, ['add', '-A']);
+  projectGit(work, dir, ['commit', '-q', '-m', 'billing']);
   const hourAgo = new Date(Date.now() - 3_600_000);
   utimesSync(path.join(dir, MEMORY_FILE), hourAgo, hourAgo);
   appendFileSync(path.join(dir, EDITED_FILE), '// changed\n');
