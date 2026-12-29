@@ -61,6 +61,12 @@ function tapeText(tape: string): string {
   return readFileSync(path.join(TAPES, `${tape}.tape`), 'utf8');
 }
 
+function fixtureOf(tape: string): string {
+  const name = /^# fixture: (\S+)$/mu.exec(tapeText(tape))?.[1];
+  if (name === undefined) throw new Error(`${tape}.tape names no fixture`);
+  return name;
+}
+
 function filled(text: string): string {
   return text.replace(/\{\{brand\.(\w+)\}\}/gu, (match, key: string) => {
     const value: unknown = BRAND[key as keyof Brand];
@@ -141,11 +147,11 @@ function show(screens: Row[][], ran: Ran): void {
 }
 
 /**
- * Plays a tape on a git copy of ts-app, as render-tapes makes one, with the real brand, whose names set the widths
+ * Plays a tape on a git copy of its fixture, as render-tapes makes one, with the real brand, whose names set the widths
  * the renderer shows. `own` plays the commands only this tape types.
  */
 export async function playTape(tape: string, own: Players, more: InitSetup = {}): Promise<Played> {
-  const { dir } = fixtureCopy('ts-app');
+  const { dir } = fixtureCopy(fixtureOf(tape));
   git(dir, 'init', '-q', '-b', 'main');
   commitFiles(dir, {}, { message: 'Start' });
   const setup: InitSetup = { brand: BRAND, tracked: linesOf(git(dir, 'ls-files')), ...more };
@@ -168,6 +174,13 @@ export async function playTape(tape: string, own: Players, more: InitSetup = {})
   }
   screens.at(-1)?.push({ text: PROMPT, named: false });
   return { dir, screens, runs, waits, typed };
+}
+
+/** The rows a tape's screen may fill: all but one of those its frame holds, 23 in the shared height of 560. */
+export function rowLimit(tape: string): number {
+  const height = Number(/^Set Height (\d+)$/mu.exec(tapeText(tape))?.[1] ?? 560);
+  const padding = 48;
+  return Math.floor(((height - padding) / (560 - padding)) * (SCREEN.rows + 1)) - 1;
 }
 
 /** The rows a screen takes, a line past the frame's columns wrapping, but for the one with the project folder. */

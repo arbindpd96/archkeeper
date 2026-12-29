@@ -27,6 +27,8 @@ const COMMANDS = new Set(
 // A tape is a shell script that the maintainer may record locally with --live, so it may not set the
 // environment, hide what it types, write files, read another tape or use the clipboard.
 const REFUSED_IN_TAPES = new Set(['Env', 'Hide', 'Output', 'Source', 'Screenshot', 'Copy', 'Paste']);
+// A feature tape may type faster and, where a command prints more than the shared 23 rows hold, be taller.
+const TAPE_SETTINGS = new Set(['TypingSpeed', 'Height']);
 const SLUGS = [...new Set([BRAND.npmName, BRAND.binName, BRAND.pluginName, BRAND.marketplaceName])];
 
 /** Replaces `{{brand.<key>}}` with the BRAND string, collecting any placeholder that is not one. */
@@ -51,7 +53,7 @@ function refusedCommands(text) {
   const refused = words.flatMap((word, index) => {
     if (REFUSED_IN_TAPES.has(word)) return [word];
     const setting = words[index + 1] ?? '';
-    return word === 'Set' && setting !== 'TypingSpeed' ? [`Set ${setting}`.trim()] : [];
+    return word === 'Set' && !TAPE_SETTINGS.has(setting) ? [`Set ${setting}`.trim()] : [];
   });
   return [...new Set(refused)];
 }
@@ -86,7 +88,7 @@ export function tapeProblems(root, tape) {
   if (refused.length > 0) {
     problems.push(
       `${label}: remove ${refused.join(', ')}. Tapes may not use Env, Hide, Output, Source, Screenshot, ` +
-        `Copy, Paste or any Set but TypingSpeed; render-tapes adds the output path and ${SETTINGS}.`,
+        `Copy, Paste or any Set but TypingSpeed and Height; render-tapes adds the output path and ${SETTINGS}.`,
     );
   }
   if (tape.fixture === undefined || !TAPE_NAME.test(tape.fixture)) {
