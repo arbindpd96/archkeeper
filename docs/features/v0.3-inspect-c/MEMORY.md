@@ -15,19 +15,25 @@ Slice C of `inspect` (v0.3 M5, INS-2, ADR-0020 R5 to R7): what the settings file
 - 2026-12-29: Every key below `sandbox` is `allows`, also one that tightens it. Why: the report judges no value; the plan says so.
 - 2026-12-29: `disableAllHooks` is a finding with either value. Why: `true` stops the hooks that guard the user, and `false` counts before the user's own `true`.
 - 2026-12-29: Of an `env` entry only the name is shown, and the host when the variable redirects traffic and holds an address. Of a header only the names of the variables in it. Why: R8; values can be secrets.
+- 2026-12-29 (review of #180): The place of each kit script is looked at in every folder. One that is not this version's is a finding, and then no hook that runs a script of that name is the kit's. A hook in `settings.local.json` never is. Why: a session can start in any folder, and by Claude Code's documentation it can take the personal settings of the root; the kit writes no hooks there.
+- 2026-12-29 (review of #180): No hook is the kit's from the first settings that set `CLAUDE_PROJECT_DIR` on, the folders below included, or while the project holds a file that Windows can start as `node`. Why: both can choose what the hook runs. Whether Claude Code lets them was not tried.
+- 2026-12-29 (review of #180): `formatters` and `linters` of the kit's config are findings like `commands`, and the config of every folder is read as soon as one kit script is there. Why: R7; the hook starts the tools that lie in the project.
+- 2026-12-29 (review of #180): A field of a hook, a hook group or an MCP server that the documentation does not list is `unknown`. Why: R5 holds for fields as for keys.
 
 ## Done
 
 - [x] `known-settings.ts`, `settings-findings.ts`, `hook-findings.ts`, `mcp-findings.ts`, `kit-hooks.ts` and `json-nodes.ts` in `src/core/inspect/`, with `test/inspect-settings.test.ts` and `test/inspect-kit-hooks.test.ts`.
 - [x] Each of the 40 guards switched off once: its test file failed every time.
+- [x] The seven points of the security review, with `test/inspect-mcp.test.ts` split off. The same for its 20 parts.
 
 ## Next step
 
-The security review of the draft PR, and an answer on the size. Then slice E calls `addSettingsFindings(view, tally, kitHooksOf(catalog.modules.values(), BRAND))` and `addMcpFindings(view, tally)`.
+A short recheck of the review fixes, and an answer on the size. Then slice E calls `addSettingsFindings(view, tally, kitHooksOf(catalog.modules.values(), BRAND))` and `addMcpFindings(view, tally)`.
 
 ## Shared-file edits
 
-- `src/core/inspect/view.ts` and `src/cli/inspect-view.ts` (slice A): `isPlainFile`.
+- `src/core/inspect/view.ts`, `src/cli/inspect-view.ts` and `src/cli/inspect-walk.ts` (slice A): `isPlainFile`, and `nodePrograms`, which the walk collects.
+- `test/fixtures/inspect/kit-lookalike.json`: the script itself is a row too.
 - `test/fixtures/inspect/speaks-to-agent.json`: its row names the line of the arguments, as in `kit-lookalike` and `escapes`.
 - `docs/architecture.md`, by slice F: a row for `src/core/inspect/`.
 
@@ -38,5 +44,5 @@ The security review of the draft PR, and an answer on the size. Then slice E cal
 
 ## Open questions
 
-- Size: slices A to D add 12.9 kB gzipped when bundled alone; the plan reports past 12 kB.
+- Size: slice C is 7.6 kB gzipped when its files are bundled alone, 6.4 kB before the review; slices A to D are 15.4 kB together. The plan reports past 12 kB.
 - The lists of keys, events and variables are those of the documentation on 2026-12-29. Compare them again before the release.

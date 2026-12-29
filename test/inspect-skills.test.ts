@@ -150,6 +150,7 @@ describe('a skill file whose name has other letters', () => {
   it('is not checked where the file system tells the two names apart', () => {
     const view: InspectView = {
       folders: [''],
+      nodePrograms: [],
       read: () => ({ kind: 'absent' }),
       kindOf: () => 'absent',
       isPlainFile: () => false,

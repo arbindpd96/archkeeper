@@ -1,9 +1,20 @@
 import type { Node } from 'jsonc-parser';
 import type { ShownText } from './finding.js';
-import { addAt, commandIn, entriesOf, itemsOf, type JsonPlace, valueAt, wordsOf } from './json-nodes.js';
+import {
+  addAt,
+  commandIn,
+  eachOf,
+  entriesOf,
+  itemsOf,
+  type JsonPlace,
+  valueAt,
+  wordsOf,
+} from './json-nodes.js';
 import type { IsKitHook } from './kit-hooks.js';
-import { EVENTS, HOOK_TYPES, type Words } from './known-settings.js';
+import { EVENTS, HOOK_FIELDS, HOOK_TYPES, type Words } from './known-settings.js';
 import { shownText, shownUrl } from './shown.js';
+
+const GROUP_FIELDS: ReadonlySet<string> = new Set(['matcher', 'hooks']);
 
 const HOOK_FORM: Words = {
   id: 'hook-form',
@@ -19,7 +30,7 @@ const OWN_WORDS = {
 };
 const KIT_WORDS = {
   why: "It is the kit's own, byte for byte. It can still run the project's tools and the commands its config names.",
-  fix: 'keep it if you want the kit here.',
+  fix: "read the commands listed for the kit's config first, then keep it if you want the kit here.",
 };
 
 function hookText(type: string, handler: Node): { readonly text: ShownText; readonly at: Node } {
@@ -32,12 +43,21 @@ function hookText(type: string, handler: Node): { readonly text: ShownText; read
     return { text: shownUrl(wordsOf(url)), at: url ?? handler };
   }
   const main = valueAt(handler, type === 'mcp_tool' ? 'tool' : 'prompt');
-  const words = [wordsOf(valueAt(handler, 'server')), wordsOf(main)].filter((word) => word !== '');
+  const input = type === 'mcp_tool' ? valueAt(handler, 'input') : undefined;
+  const words = [valueAt(handler, 'server'), main, input].map(wordsOf).filter((word) => word !== '');
   return { text: shownText(words.join(' ')), at: main ?? handler };
 }
 
+function addUnknownFields(place: JsonPlace, node: Node, known: ReadonlySet<string> | undefined): void {
+  for (const { key, name } of entriesOf(node)) {
+    if (known?.has(key) === true) continue;
+    const problem = 'a field of a hook that this version does not know';
+    addAt(place, name, { ...HOOK_FORM, id: 'hook-field', problem, text: shownText(key) });
+  }
+}
+
 function addSentVariables(place: JsonPlace, handler: Node): void {
-  for (const name of itemsOf(valueAt(handler, 'allowedEnvVars'))) {
+  for (const name of eachOf(valueAt(handler, 'allowedEnvVars'))) {
     addAt(place, name, {
       id: 'hook-sends-variable',
       kind: 'sends',
@@ -69,21 +89,20 @@ function addHandler(place: JsonPlace, event: string, handler: Node, kit: boolean
     kit,
   });
   addSentVariables(place, handler);
+  addUnknownFields(place, handler, HOOK_FIELDS.get(type));
 }
 
-/** Adds every hook of a settings file, and says whether one of them is the kit's own. */
-export function addHooks(place: JsonPlace, hooks: Node, isKit: IsKitHook): boolean {
-  let found = false;
+/** Adds every hook of a settings file. */
+export function addHooks(place: JsonPlace, hooks: Node, isKit: IsKitHook): void {
   if (hooks.type !== 'object') addAt(place, hooks, HOOK_FORM);
   for (const { key: event, name, value } of entriesOf(hooks)) {
     if (value.type !== 'array') addAt(place, name, HOOK_FORM);
     for (const group of itemsOf(value)) {
       const handlers = valueAt(group, 'hooks');
       if (handlers?.type !== 'array') addAt(place, group, HOOK_FORM);
+      else addUnknownFields(place, group, GROUP_FIELDS);
       const kit = isKit(event, group);
-      found ||= kit;
       for (const handler of itemsOf(handlers)) addHandler(place, event, handler, kit);
     }
   }
-  return found;
 }

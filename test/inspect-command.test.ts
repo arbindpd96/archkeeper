@@ -156,6 +156,15 @@ describe('the report', () => {
     expect(stdout).toContain(`More than the lists above hold:\n- at ${SETTINGS}: 30 more\n`);
   });
 
+  it("names what the kit's hooks would run by the config of a folder without a .claude", async () => {
+    const config = `a/${BRAND.stateDir}/config.json`;
+    const root = realTemp({
+      [`${BRAND.hookDir}/guard-bash.mjs`]: '// harmless marker\n',
+      [config]: JSON.stringify({ options: { 'stop-check': { 'checks.stop': ['echo', 'a'] } } }),
+    });
+    expect((await reportOf(root)).findings).toContainEqual(expect.objectContaining({ file: config }));
+  });
+
   it('counts the files with more that it does not name', async () => {
     const names = Array.from({ length: 205 }, (_, index) => `p${String(index)}/${SETTINGS}`);
     const root = realTemp(Object.fromEntries(names.map((name) => [name, hookFor('true')])));

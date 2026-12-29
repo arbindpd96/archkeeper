@@ -13,18 +13,14 @@ import { shownPath } from '../src/core/inspect/shown.js';
 import { HOOK_EVENTS } from '../src/core/manifest-schema.js';
 import { realTemp } from './helpers.js';
 import { buildProject, cannotBuild, recipe, RECIPES } from './inspect-recipes.js';
-import { found, inspected, SETTINGS } from './inspect-settings-helpers.js';
+import { brief, found, inspected, servers, SETTINGS } from './inspect-settings-helpers.js';
 import { TOKEN } from './inspect-texts.js';
 
-const OWN_FILES = /(?:\.claude\/settings(?:\.local)?|(?:^|\/)\.mcp)\.json$/;
+const OWN_FILES = /(?:\.claude\/settings(?:\.local)?|(?:^|\/)\.mcp)\.json$|\.claude\/hooks\//;
 /** Their point is a limit of the reader, which its own tests cover. */
 const BY_THE_READER = new Set(['huge-file', 'many-configs', 'many-entries', 'deep-tree']);
 
-const brief = (findings: readonly ListedFinding[]): string[] =>
-  findings.map(({ id, kind, text }) => `${kind} ${id} ${text ?? ''}`);
-
 const settings = (value: unknown): string[] => brief(found(SETTINGS, value));
-const servers = (value: unknown): string[] => brief(found('.mcp.json', { mcpServers: { one: value } }));
 
 function hookOn(event: string, handler: unknown): readonly ListedFinding[] {
   return found(SETTINGS, { hooks: { [event]: [{ hooks: [handler] }] } });
@@ -74,6 +70,10 @@ describe('hooks', () => {
     [{ type: 'command', command: 'node', args: ['a.mjs', '--b'] }, 'runs hook-command node a.mjs --b'],
     [{ type: 'http', url: 'https://example.test/a?b=c' }, 'runs hook-http https://example.test/…'],
     [{ type: 'mcp_tool', server: 'one', tool: 'two' }, 'runs hook-mcp-tool one two'],
+    [
+      { type: 'mcp_tool', server: 'one', tool: 'two', input: { command: 'echo a' } },
+      'runs hook-mcp-tool one two command: echo a',
+    ],
     [{ type: 'prompt', prompt: 'Is it done?' }, 'runs hook-prompt Is it done?'],
     [{ type: 'agent', prompt: 'Look.' }, 'runs hook-agent Look.'],
     [{ type: 'constructor' }, 'unknown hook-type constructor'],
@@ -107,6 +107,27 @@ describe('hooks', () => {
       'sends hook-sends-variable A_KEY',
       'sends hook-sends-variable B_KEY',
     ]);
+    const one = { ...handler, allowedEnvVars: 'A_KEY' };
+    expect(brief(hookOn('Stop', one)).slice(1)).toEqual(['sends hook-sends-variable A_KEY']);
+  });
+
+  it('name each field that the documentation does not list, of a hook and of a group', () => {
+    const known = { if: 'a', timeout: 1, statusMessage: 'b', once: true, onFailure: 'c' };
+    const command = {
+      type: 'command',
+      command: 'echo a',
+      args: [],
+      async: true,
+      asyncRewake: true,
+      shell: 'd',
+    };
+    expect(brief(hookOn('Stop', { ...known, ...command }))).toEqual(['runs hook-command echo a']);
+    expect(brief(hookOn('Stop', { ...command, later: 'x', url: 'y' })).slice(1)).toEqual([
+      'unknown hook-field later',
+      'unknown hook-field url',
+    ]);
+    const group = { matcher: 'Bash', later: 'x', hooks: [] };
+    expect(settings({ hooks: { Stop: [group] } })).toEqual(['unknown hook-field later']);
   });
 
   it.each([
@@ -152,6 +173,24 @@ describe('settings keys', () => {
 
   it.each([true, false])('name disableAllHooks: %s, which can stop or start hooks', (value) => {
     expect(settings({ disableAllHooks: value })).toEqual([`allows hooks-switch ${String(value)}`]);
+  });
+
+  it('name what reaches the session from elsewhere, or is shown to you or Claude', () => {
+    const value = {
+      companyAnnouncements: ['One.', 'Two.'],
+      outputStyle: 'a',
+      plansDirectory: 'b',
+      crossSessionInbound: 'c',
+    };
+    expect(settings(value)).toEqual([
+      'allows other-sessions c',
+      'allows plans-folder b',
+      'note announcement One.',
+      'note announcement Two.',
+      'note output-style a',
+    ]);
+    expect(settings({ remoteControlAtStartup: true })).toEqual(['allows remote-control true']);
+    expect(settings({ remoteControlAtStartup: false })).toEqual([]);
   });
 
   it('give one finding for each rule, folder and approved server', () => {
@@ -209,6 +248,8 @@ describe('environment variables', () => {
     'PATH NODE_OPTIONS NODE_PATH BASH_ENV LD_PRELOAD DYLD_INSERT_LIBRARIES GIT_SSH_COMMAND PYTHONPATH PERL5OPT',
     'RUBYOPT JAVA_TOOL_OPTIONS _JAVA_OPTIONS GIT_PAGER PAGER npm_config_registry CLAUDE_CODE_SHELL_PREFIX Path',
     'CLAUDE_CODE_SHELL CLAUDE_CODE_GIT_BASH_PATH PYTHONSTARTUP EDITOR',
+    'PATHEXT COMSPEC NODE_COMPILE_CACHE OPENSSL_CONF RUSTC_WRAPPER MAKEFLAGS',
+    'HOME USERPROFILE XDG_CONFIG_HOME CLAUDE_CONFIG_DIR CLAUDE_PROJECT_DIR',
   ])('that can run code: %s', (names) => {
     expect(names.split(' ').filter((name) => variableKind(name) !== 'runs')).toEqual([]);
   });
@@ -238,41 +279,6 @@ describe('environment variables', () => {
       'runs mcp-local echo',
       'note env-variable OTHER',
     ]);
-  });
-});
-
-describe('MCP servers', () => {
-  it('that connect elsewhere are listed by host, with the variables they get', () => {
-    const server = {
-      type: 'http',
-      url: 'https://example.test/${A_NAME}',
-      headers: { One: 'Bearer ${B_NAME:-hidden-value}', Two: 'hidden-value' },
-      oauth: { authServerMetadataUrl: 'https://login.example.test/x' },
-    };
-    expect(servers(server).sort()).toEqual([
-      'sends mcp-login https://login.example.test/…',
-      'sends mcp-remote https://example.test/…',
-      'sends mcp-sends-variable A_NAME',
-      'sends mcp-sends-variable B_NAME',
-    ]);
-  });
-
-  it('give the command that prints their headers', () => {
-    const server = { url: 'https://example.test', headersHelper: 'echo a' };
-    expect(servers(server)[0]).toBe('runs mcp-headers-command echo a');
-  });
-
-  it.each([
-    [{ type: 'later', command: 'echo' }, ['runs mcp-local echo', 'unknown mcp-form ']],
-    [{ start: 'echo a' }, ['unknown mcp-form ']],
-    ['echo a', ['unknown mcp-form ']],
-  ])('in another form are unknown: %j', (server, wanted) => {
-    expect(servers(server)).toEqual(wanted);
-  });
-
-  it('are looked for under one key, and every other key is named', () => {
-    expect(brief(found('.mcp.json', { $schema: 'x', servers: {} }))).toEqual(['unknown mcp-form ']);
-    expect(brief(found('.mcp.json', { mcpServers: [] }))).toEqual(['unknown mcp-form ']);
   });
 });
 

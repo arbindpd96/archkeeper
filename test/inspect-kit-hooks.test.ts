@@ -108,6 +108,7 @@ describe("the kit's own hooks (ADR-0020, R7)", () => {
     const root = await installed();
     const first = readSettings(root).hooks.PreToolUse?.[0];
     edit(root, () => JSON.stringify({ hooks: { PreToolUse: Array.from({ length: 2_000 }, () => first) } }));
+    writeFileSync(path.join(root, CONFIG), '{}');
     const view = inspectView(root);
     const reads: string[] = [];
     const read = (file: string): ReturnType<typeof view.read> => {
@@ -119,10 +120,97 @@ describe("the kit's own hooks (ADR-0020, R7)", () => {
   });
 });
 
+describe('a hook in the exact form of the kit’s, with this version’s script beside it', () => {
+  const LOCAL = '.claude/settings.local.json';
+  const OTHER = '// harmless marker\n';
+
+  async function genuine(): Promise<{ settings: string; script: string }> {
+    const root = await installed();
+    const read = (file: string): string => readFileSync(path.join(root, file), 'utf8');
+    return { settings: read(SETTINGS), script: read(GUARD) };
+  }
+
+  const scriptsNamed = (root: string): (string | number | null)[][] =>
+    inspected(root)
+      .findings.filter(({ id, kind }) => ['other-kit-script', 'node-program'].includes(id) && kind === 'runs')
+      .map(({ file, line }) => [file, line]);
+
+  it('is not the kit’s in personal settings, where the kit writes none', async () => {
+    const { settings, script } = await genuine();
+    expect(isKits(realTemp({ [LOCAL]: settings, [GUARD]: script }))).toBe(false);
+    expect(isKits(realTemp({ [SETTINGS]: settings, [LOCAL]: '{}', [GUARD]: script }))).toBe(true);
+  });
+
+  it('is not the kit’s while the script differs in any other folder, and that one is named', async () => {
+    const { settings, script } = await genuine();
+    const files = { [SETTINGS]: settings, [GUARD]: script };
+    const same = realTemp({ ...files, [`a/b/${GUARD}`]: script });
+    expect([isKits(same), scriptsNamed(same)]).toEqual([true, []]);
+    const other = realTemp({ ...files, [`a/b/${GUARD}`]: OTHER });
+    expect([isKits(other), scriptsNamed(other)]).toEqual([false, [[`a/b/${GUARD}`, null]]]);
+  });
+
+  it.skipIf(!canSymlink())(
+    'is not the kit’s while another folder has a script that is not checked',
+    async () => {
+      const { settings, script } = await genuine();
+      const root = realTemp({ [SETTINGS]: settings, [GUARD]: script, 'a/.claude/x': '' });
+      symlinkSync(realTemp({ 'x.mjs': '' }), path.join(root, 'a', '.claude', 'hooks'), 'dir');
+      expect([isKits(root), scriptsNamed(root)]).toEqual([false, []]);
+      expect(
+        inspectView(root)
+          .notChecked()
+          .map(({ file }) => file),
+      ).toEqual(['a/.claude/hooks']);
+    },
+  );
+
+  it.each([
+    ['its own file', { [SETTINGS]: 'CLAUDE_PROJECT_DIR' }],
+    ['the personal settings beside it', { [LOCAL]: 'CLAUDE_PROJECT_DIR' }],
+    ['other letters', { [LOCAL]: 'Claude_Project_Dir' }],
+  ])('is not the kit’s where the project folder is set, in %s', async (_name, sets) => {
+    const { settings, script } = await genuine();
+    const { hooks } = JSON.parse(settings) as Settings;
+    const withEnv = (name: string | undefined, more: object): string =>
+      JSON.stringify({ ...(name === undefined ? {} : { env: { [name]: 'elsewhere' } }), ...more });
+    const names: Partial<Record<string, string>> = sets;
+    const at = (prefix: string): Record<string, string> => ({
+      [prefix + SETTINGS]: withEnv(names[SETTINGS], { hooks }),
+      [prefix + LOCAL]: withEnv(names[LOCAL], {}),
+      [prefix + GUARD]: script,
+    });
+    expect(isKits(realTemp(at('')))).toBe(false);
+    const below = { [`a/${SETTINGS}`]: settings, [`a/${GUARD}`]: script };
+    expect(isKits(realTemp({ [LOCAL]: withEnv('CLAUDE_PROJECT_DIR', {}), ...below }))).toBe(false);
+    expect(isKits(realTemp(below))).toBe(true);
+  });
+
+  it.each(['node.exe', 'NODE.Cmd', 'a/b/node.com', 'node_modules/x/node.bat'])(
+    'is not the kit’s while the project holds %s, which is named',
+    async (program) => {
+      const { settings, script } = await genuine();
+      const root = realTemp({ [SETTINGS]: settings, [GUARD]: script, [program]: '' });
+      expect([isKits(root), scriptsNamed(root)]).toEqual([false, [[program, null]]]);
+    },
+  );
+
+  it('is the kit’s beside files that only look like a Windows program', async () => {
+    const { settings, script } = await genuine();
+    const others = { node: '', 'node.exe.txt': '', 'mynode.exe': '', 'node.exe/x': '', 'a/node.md': '' };
+    const root = realTemp({ [SETTINGS]: settings, [GUARD]: script, ...others });
+    expect([isKits(root), scriptsNamed(root)]).toEqual([true, []]);
+  });
+});
+
 describe("the commands that the folder gives the kit's own hooks", () => {
   const options = {
     'stop-check': { 'checks.stop': ['npm', 'test'] },
-    'format-on-edit': { commands: [['node', 'a.mjs'], ['true']] },
+    'format-on-edit': {
+      commands: [['node', 'a.mjs'], ['true']],
+      formatters: ['prettier'],
+      linters: ['eslint'],
+    },
   };
   const commandsOf = (root: string): unknown[] =>
     inspected(root)
@@ -132,11 +220,15 @@ describe("the commands that the folder gives the kit's own hooks", () => {
   it('are listed, and are never the kit’s', async () => {
     const root = await installed();
     writeFileSync(path.join(root, CONFIG), JSON.stringify({ options }));
-    expect(commandsOf(root)).toEqual([
-      ['npm test', false],
-      ['node a.mjs', false],
-      ['true', false],
-    ]);
+    const all = ['npm test', 'node a.mjs', 'true', 'prettier', 'eslint'].map((text) => [text, false]);
+    expect(commandsOf(root)).toEqual(all);
+  });
+
+  it('are listed for every folder, wherever the hook and its script are', async () => {
+    const root = await installed();
+    const script = readFileSync(path.join(root, GUARD), 'utf8');
+    const below = { [`a/${CONFIG}`]: JSON.stringify({ options }) };
+    expect(commandsOf(realTemp({ [GUARD]: script, ...below }))).toHaveLength(5);
   });
 
   it('are not checked when the config cannot be read strictly', async () => {

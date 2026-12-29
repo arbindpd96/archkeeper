@@ -9,6 +9,9 @@ import { inspectLookup } from './inspect-lookup.js';
 import { entriesBelow, type EntryBudget, skipped, type WalkContext, walkFolders } from './inspect-walk.js';
 import { readFileBytes, STRICT_UTF8 } from './project-files.js';
 
+/** A file that Windows can start as `node`. */
+const NODE_PROGRAM = /(?:^|\/)node\.(?:exe|com|bat|cmd)$/i;
+
 type FileText = { readonly text: string } | { readonly problem: NotCheckedReason };
 
 function decoded(bytes: Buffer): FileText {
@@ -53,7 +56,10 @@ export function inspectView(root: string, limits: InspectLimits = INSPECT_LIMITS
   const context: WalkContext = { root, limits, locate: inspectLookup(root, limits), skip };
   const textAt = cappedReader(context);
   const budget: EntryBudget = { left: limits.entries, over: false };
-  const folders = walkFolders(context);
+  const nodePrograms: string[] = [];
+  const folders = walkFolders(context, (file) => {
+    if (NODE_PROGRAM.test(file)) nodePrograms.push(file);
+  });
   const read = (file: string): InspectRead => {
     const found = context.locate(file);
     if (found.kind === 'missing') return { kind: 'absent' };
@@ -65,6 +71,7 @@ export function inspectView(root: string, limits: InspectLimits = INSPECT_LIMITS
   };
   return {
     folders,
+    nodePrograms,
     read,
     kindOf: (file) => {
       const found = context.locate(file);

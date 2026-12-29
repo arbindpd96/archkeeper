@@ -11,7 +11,7 @@ import {
   valueAt,
   wordsOf,
 } from './json-nodes.js';
-import { addKitCommands, type IsKitHook, kitHookCheck, type KitHooks } from './kit-hooks.js';
+import { addKitCommands, type IsKitHook, kitHookCheck, type KitHooks, readKitScripts } from './kit-hooks.js';
 import {
   type KnownSettings,
   PERMISSION_KEYS,
@@ -23,7 +23,8 @@ import {
 import { shownText, shownUrl } from './shown.js';
 import type { InspectView } from './view.js';
 
-const SETTINGS_FILES = ['.claude/settings.json', '.claude/settings.local.json'] as const;
+const SHARED_SETTINGS = '.claude/settings.json';
+const PERSONAL_SETTINGS = '.claude/settings.local.json';
 
 const VARIABLE_WORDS = {
   runs: {
@@ -164,22 +165,34 @@ function addEntry(place: JsonPlace, entry: JsonEntry): void {
   else addAt(place, entry.name, { ...UNKNOWN_SETTING, text: shownText(entry.key) });
 }
 
-// Says whether the file registers a hook of the kit's own.
-function addFile(view: InspectView, tally: JsonPlace['tally'], file: string, isKit: IsKitHook): boolean {
-  const json = jsonAt(view, tally, file);
-  if (json === undefined) return false;
-  const entries = entriesOf(json.root);
-  for (const entry of entries) if (entry.key !== 'hooks') addEntry(json.place, entry);
-  const hooks = entries.find(({ key }) => key === 'hooks');
-  return hooks !== undefined && addHooks(json.place, hooks.value, isKit);
+function addFile(place: JsonPlace, root: Node, isKit: IsKitHook): void {
+  for (const entry of entriesOf(root)) {
+    if (entry.key === 'hooks') addHooks(place, entry.value, isKit);
+    else addEntry(place, entry);
+  }
 }
 
-/** Adds what the settings files of every `.claude/` folder would run, allow or send, with the kit's hooks marked. */
+// Whether the settings set the variable that says where the kit's scripts are.
+function setsProjectFolder(root: Node): boolean {
+  return entriesOf(valueAt(root, 'env')).some(({ key }) => key.toUpperCase() === 'CLAUDE_PROJECT_DIR');
+}
+
+/**
+ * Adds what the settings files of every `.claude/` folder would run, allow or send, with the kit's hooks marked. No
+ * hook in personal settings is the kit's, which writes none there, and none is where the settings read so far, those
+ * of the folders above included, say where the project is.
+ */
 export function addSettingsFindings(view: InspectView, tally: JsonPlace['tally'], kit: KitHooks): void {
+  const scripts = readKitScripts(view, tally, kit);
+  let isMoved = false;
   for (const folder of view.folders) {
-    const prefix = folder === '' ? '' : `${folder}/`;
-    const isKit = kitHookCheck(view, kit, prefix);
-    const held = SETTINGS_FILES.map((name) => addFile(view, tally, prefix + name, isKit));
-    if (held.includes(true)) addKitCommands(view, tally, kit.brand, prefix);
+    const isKit = kitHookCheck(kit, scripts, folder);
+    for (const name of [PERSONAL_SETTINGS, SHARED_SETTINGS]) {
+      const json = jsonAt(view, tally, folder === '' ? name : `${folder}/${name}`);
+      if (json === undefined) continue;
+      isMoved ||= setsProjectFolder(json.root);
+      addFile(json.place, json.root, isMoved || name === PERSONAL_SETTINGS ? () => false : isKit);
+    }
   }
+  if (scripts.anyThere) addKitCommands(view, tally, kit.brand);
 }

@@ -2,7 +2,7 @@ import { hiddenIn } from '../doctor/audit/text-audit.js';
 import type { Tally } from './listing.js';
 import type { InspectView } from './view.js';
 
-const MEMORY_FILES = ['CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md'];
+const MEMORY_FILES = ['CLAUDE.md', 'CLAUDE.local.md', '.claude/CLAUDE.md', 'AGENTS.md'];
 const TEXT_FOLDERS = ['rules', 'skills', 'commands', 'agents'];
 
 function addHidden(view: InspectView, tally: Pick<Tally, 'add'>, file: string): void {
@@ -25,23 +25,12 @@ function addHidden(view: InspectView, tally: Pick<Tally, 'add'>, file: string): 
   }
 }
 
-/**
- * Adds each line with hidden characters in the files whose text Claude Code gives to Claude; `configured` are the
- * folders that hold a `.claude`.
- */
-export function addHiddenText(
-  view: InspectView,
-  configured: readonly string[],
-  tally: Pick<Tally, 'add'>,
-): void {
-  const prefixOf = (folder: string): string => (folder === '' ? '' : `${folder}/`);
+/** Adds each line with hidden characters in the files whose text Claude Code gives to Claude. */
+export function addHiddenText(view: InspectView, tally: Pick<Tally, 'add'>): void {
   for (const folder of view.folders) {
-    for (const name of MEMORY_FILES) addHidden(view, tally, prefixOf(folder) + name);
-  }
-  for (const folder of configured) {
-    const claude = `${prefixOf(folder)}.claude`;
-    const below = TEXT_FOLDERS.flatMap((name) => view.below(`${claude}/${name}`).files);
+    const prefix = folder === '' ? '' : `${folder}/`;
+    const below = TEXT_FOLDERS.flatMap((name) => view.below(`${prefix}.claude/${name}`).files);
     const texts = below.filter((file) => /\.md$/i.test(file));
-    for (const file of [`${claude}/CLAUDE.md`, ...texts]) addHidden(view, tally, file);
+    for (const file of [...MEMORY_FILES.map((name) => prefix + name), ...texts]) addHidden(view, tally, file);
   }
 }

@@ -16,6 +16,10 @@ import type { InspectView } from './view.js';
 
 /** The server types that https://code.claude.com/docs/en/mcp named on 2026-12-29; without one it is `stdio`. */
 const TYPES: ReadonlySet<string> = new Set(['', 'stdio', 'http', 'sse', 'ws', 'streamable-http']);
+/** The fields of a server on the same page. */
+const FIELDS: ReadonlySet<string> = new Set(
+  'type command args env url headers headersHelper oauth timeout alwaysLoad discoveryCache'.split(' '),
+);
 const VARIABLE = /\$\{(\w+)/g;
 
 const UNKNOWN: Words = {
@@ -84,6 +88,9 @@ function addServer(place: JsonPlace, { name, value: server }: JsonEntry): void {
       fix: 'read the command and what it starts.',
       text: shownText(wordsOf(helper)),
     });
+  }
+  for (const { key, name: field } of entriesOf(server)) {
+    if (!FIELDS.has(key)) addAt(place, field, { ...UNKNOWN, id: 'mcp-field', text: shownText(key) });
   }
   addRemote(place, server);
   addVariables(place, valueAt(server, 'env'));
