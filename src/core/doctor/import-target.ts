@@ -50,6 +50,11 @@ export function upToExtension(word: string): string {
   return UP_TO_EXTENSION.exec(word)?.[0] ?? word;
 }
 
+/** Whether a file's name is one that holds keys or passwords, such as `id_rsa` or `.npmrc`. */
+export function isSecretName(name: string): boolean {
+  return SECRET_NAME.test(foldedPath(name));
+}
+
 /** Whether a path runs through a name that may hold secrets or personal settings, so doctor never reads it. */
 export function isPrivatePath(path: string): boolean {
   const names = foldedPath(path).split('/');

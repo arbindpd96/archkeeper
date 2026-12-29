@@ -23,6 +23,7 @@ export interface LaunchRoots {
   readonly uncertain: readonly string[];
   /** The rules without `paths:` and that AGENTS.md, which themselves load at launch. */
   readonly atLaunch: ReadonlySet<string>;
+  readonly rules: RulePlaces;
   readonly unchecked: readonly Unchecked[];
   /** Files such as `claude.md`, which only a file system that ignores letter case opens as a memory file. */
   readonly misspelled: readonly string[];
@@ -37,7 +38,14 @@ export interface Places {
   readonly unchecked: readonly Unchecked[];
 }
 
-const RULES = '.claude/rules';
+/** What the folder of rules holds. */
+export interface RulePlaces extends Places {
+  /** The files in it that do not end in `.md`, by the path they are listed at. */
+  readonly others: readonly string[];
+}
+
+/** The folder whose `.md` files, at any depth, Claude Code reads as rules. */
+export const RULES = '.claude/rules';
 const PATHS_KEY = /^paths[ \t]*:/m;
 // An alias with no anchor, as in `paths: **/*.py`, is invalid YAML, with which a rule loads in every session.
 const BARE_ALIAS = /^(?:paths[ \t]*:|[ \t]*-)[ \t]*\*/m;
@@ -78,9 +86,10 @@ function mayHoldRules(view: MemoryView, path: string): boolean {
 }
 
 // Every rule in `.claude/rules` at any depth, each folder once however many links lead to it.
-function rulePlaces(view: MemoryView): Places {
+function rulePlaces(view: MemoryView): RulePlaces {
   const entered = new Set<string>();
   const files: string[] = [];
+  const others: string[] = [];
   const unchecked: Unchecked[] = [];
   const visit = (folder: string): void => {
     const listing = view.listing(folder);
@@ -91,12 +100,12 @@ function rulePlaces(view: MemoryView): Places {
     entered.add(real.path);
     for (const name of listing.names) {
       if (mayHoldRules(view, `${folder}/${name}`)) visit(`${folder}/${name}`);
-      else if (name.endsWith('.md')) files.push(`${folder}/${name}`);
+      else (name.endsWith('.md') ? files : others).push(`${folder}/${name}`);
     }
   };
   visit(RULES);
   const places = placesOf(view, files);
-  return { paths: places.paths, unchecked: [...unchecked, ...places.unchecked] };
+  return { paths: places.paths, unchecked: [...unchecked, ...places.unchecked], others };
 }
 
 /** Whether a rule's frontmatter scopes it to some paths, so that it does not load at launch. */
@@ -124,6 +133,7 @@ export function launchRoots(view: MemoryView, textOf: TextOf): LaunchRoots {
     certain: [...new Set([...above.linked, ...own.paths])],
     uncertain: [...rules.paths, ...agents.paths, ...placesOf(view, misspelled).paths],
     atLaunch: new Set([...always, ...agents.paths]),
+    rules,
     misspelled,
     unusedAgents,
     unchecked: [...own.unchecked, ...rules.unchecked, ...agents.unchecked],

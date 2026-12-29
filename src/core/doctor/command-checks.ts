@@ -17,7 +17,7 @@ import { packageScripts, type PackageScripts, type Scripts } from './package-scr
 import type { Piece } from './pieces.js';
 
 /** One command of a memory file: its words, without a prompt or variables set before it. */
-interface Command {
+export interface Command {
   readonly file: string;
   readonly line: number;
   readonly words: readonly string[];
@@ -80,6 +80,12 @@ function commandsIn(file: string, piece: Piece, isExempt: ReturnType<typeof exem
     .filter((one) => kind !== 'prose' || isBare(one))
     .map((one) => ({ ...one, exemption: isExempt(one.line, place) }))
     .filter(({ exemption }) => exemption !== 'silent');
+}
+
+/** The commands a memory file holds, without those its own words say not to run. */
+export function commandsOf(context: CheckContext, file: string): Command[] {
+  const isExempt = exemptIn(context.graph.file(file).lfText);
+  return context.pieces(file).flatMap((piece) => commandsIn(file, piece, isExempt));
 }
 
 function scriptRun(context: CheckContext, { file, words }: Command): ScriptRun | undefined {
@@ -159,8 +165,7 @@ function runPath({ words }: Command): string | undefined {
 export function commandFindings(checks: CheckContext): Draft[] {
   const context = { ...checks, ...packageScripts(checks) };
   return filesWithin(context, MAX_HOPS).flatMap(({ path: file }) => {
-    const isExempt = exemptIn(context.graph.file(file).lfText);
-    const commands = context.pieces(file).flatMap((piece) => commandsIn(file, piece, isExempt));
+    const commands = commandsOf(context, file);
     // What a compiler is told to write with -o is there only once it has run.
     const built = new Set(
       commands.flatMap(({ words }) =>
