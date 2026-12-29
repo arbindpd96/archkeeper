@@ -19,6 +19,8 @@ export type Draft = Pick<DoctorFinding, 'id' | 'severity' | 'problem' | 'why' | 
   readonly missing?: string;
   /** Whether a finding whose `missing` path git ignores, or that is built, says nothing at all, not less. */
   readonly elsewhere?: 'drop' | 'keep';
+  /** Of the findings with one key only the first is given, with the number of the others, such as `lines in this file`. */
+  readonly group?: { readonly key: string; readonly others: string };
 };
 
 /** What the memory-file checks share: the load graph, and what they look up only when a finding needs it. */

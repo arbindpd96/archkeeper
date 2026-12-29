@@ -4,16 +4,37 @@ import { MAX_HOPS } from '../load-graph.js';
 
 /** The names of package scripts that check a change. */
 const CHECKS = ['test', 'check', 'lint', 'typecheck', 'type-check', 'verify'];
+/** The package scripts that surely check nothing; any other one may run the checks, whatever its name. */
+const NO_CHECK =
+  /^(?:dev|start|build|serve|preview|watch|clean|deploy|release|prepare|(?:pre|post)?install)(?![a-z])/;
 /** A word of a command that checks a change, and not a part of a path. */
 const IN_CODE =
-  /(?<![\w./-])(?:tests?|check|lint|type-?check|verify|vitest|jest|mocha|playwright|cypress|eslint|biome|tsc|pytest|turbo|nx|make|just)(?![\w/-]|\.\w)/i;
+  /(?<![\w./-])(?:tests?|check|lint|type-?check|verify|vitest|jest|mocha|playwright|cypress|eslint|biome|tsc|pytest|rspec|turbo|nx|make|just)(?![\w/-]|\.\w)|(?<![\w-])--test\b/i;
+/** A script file, which may run the checks: one of a shell, or one in a folder for scripts. */
+const SCRIPT_FILE = /[\w-]\.(?:sh|bash|zsh|ps1|bat|cmd)(?![\w-])|(?<![\w/-])(?:\.\/)?(?:bin|scripts?)\/\w/i;
 const MAIN = /(?:^|\/)(?:CLAUDE|AGENTS)\.md$/;
 const IN_TEXT =
-  /\b(?:npm|pnpm|yarn|bun|npx|make|just|turbo|nx)(?: run)? [\w:-]{0,40}(?:test|check|lint|verify)/i;
+  /\b(?:npm|pnpm|yarn|bun|npx|make|just|turbo|nx)(?: run)? [\w:-]{0,40}(?:test|check|lint|verify)|\bnpm (?:t|tst)\b/i;
+const MANAGER = /\b(?:npm|pnpm|yarn|bun|node --run)\b/;
+/** A document that by its name tells how to work on the project, the commands included. */
+const GUIDE = /\b(?:contributing|development|developing|testing|hacking|readme)\.md\b/i;
 
-/** MEM-34: a project with scripts that check a change, none of which its memory files name. */
+function mayNameOne({ graph, pieces }: CheckContext, path: string, scripts: ReadonlySet<string>): boolean {
+  const { lfText, reading } = graph.file(path);
+  if (reading?.kind !== 'read' || IN_TEXT.test(lfText) || GUIDE.test(lfText)) return true;
+  const isRun = lfText
+    .split('\n')
+    .some((line) => MANAGER.test(line) && line.split(/[^\w:.-]+/).some((word) => scripts.has(word)));
+  if (isRun) return true;
+  return pieces(path).some(
+    ({ kind, text }) =>
+      kind !== 'link' && (IN_CODE.test(text) || SCRIPT_FILE.test(text) || scripts.has(text.trim())),
+  );
+}
+
+/** MEM-34: a project with scripts that check a change, where its memory files name no command that may do so. */
 export function checkCommandHeuristic(context: CheckContext): Draft[] {
-  const { graph, manifest, pieces } = context;
+  const { graph, manifest } = context;
   const found = manifest('');
   if (graph.blind || typeof found !== 'object') return [];
   const scripts = scriptNames(found.scripts);
@@ -21,12 +42,8 @@ export function checkCommandHeuristic(context: CheckContext): Draft[] {
   const files = filesWithin(context, MAX_HOPS);
   const main = files.find(({ path }) => MAIN.test(path) && graph.file(path).lfText.trim() !== '');
   if (checks.length === 0 || main === undefined) return [];
-  const isNamed = files.some(({ path }) => {
-    const { lfText, reading } = graph.file(path);
-    if (reading?.kind !== 'read' || IN_TEXT.test(lfText)) return true;
-    return pieces(path).some(({ kind, text }) => kind !== 'link' && IN_CODE.test(text));
-  });
-  if (isNamed) return [];
+  const mayCheck = new Set([...scripts].filter((name) => !NO_CHECK.test(name)));
+  if (files.some(({ path }) => mayNameOne(context, path, mayCheck))) return [];
   return [
     {
       id: 'MEM-34',

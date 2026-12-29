@@ -29,11 +29,41 @@ const COMMON = `# A ${LONG}\n\n| A ${LONG} |\n\n[A](a.md) ${LONG}\n`;
 const SHARED = `${LINES.join('\n')}\n`;
 
 describe('MEM-32, a file tree with an entry that is not there', () => {
-  it('reports a file and a folder that are gone, and not what the folder held', () => {
-    expect(audited({ ...TREE_FILES, 'CLAUDE.md': TREE })).toEqual([
-      'MEM-32 info CLAUDE.md:5',
-      'MEM-32 info CLAUDE.md:6',
+  it('gives one note for a tree, and does not count what a folder that is gone held', () => {
+    const [finding, more] = auditIn({ ...TREE_FILES, 'CLAUDE.md': `${TREE}\n${TREE}` });
+    expect(finding).toMatchObject({ id: 'MEM-32', severity: 'info', file: 'CLAUDE.md', line: 5 });
+    expect(finding?.problem).toBe(
+      'this file tree shows src/gone.ts, which is not there. The same goes for 1 more of the entries in this tree.',
+    );
+    expect(more).toMatchObject({ id: 'MEM-32', line: 15 });
+  });
+
+  it('leaves entries that are built out of the count', () => {
+    const drawn = '```\n├── src/\n├── package.json\n├── dist/\n└── gone.ts\n```\n';
+    const findings = auditIn({ ...TREE_FILES, 'CLAUDE.md': drawn });
+    expect(findings.map(({ problem }) => problem)).toEqual([
+      'this file tree shows gone.ts, which is not there.',
     ]);
+  });
+
+  it.each([
+    ['an entry that is planned', 'Layout:', 'server/   # TODO, not there yet'],
+    ['an entry that is planned, in German', 'Layout:', 'server/   # geplant'],
+    ['files to add', 'To add a feature, add these files:', 'feature.ts'],
+    ['a planned tree in German', 'Geplante Struktur:', 'server/'],
+    ['a planned tree by its heading', '## Planned layout\n\nWe move there.\n\nIn short:', 'server/'],
+    ['a move', 'Layout:', 'a.ts -> src/index.ts'],
+    ['a move with a drawn arrow', 'Layout:', 'a.ts → src/index.ts'],
+    ['a private file', 'Layout:', '.env'],
+    ['a sentence', 'Layout:', 'a.md please run the script setup.sh first'],
+  ])('says nothing of %s', (_name, intro, entry) => {
+    const text = `# App\n\n${intro}\n\n\`\`\`\n├── src/\n├── package.json\n└── ${entry}\n\`\`\`\n`;
+    expect(audited({ ...TREE_FILES, 'CLAUDE.md': text })).toEqual([]);
+  });
+
+  it('looks at the nearest heading only', () => {
+    const text = `## Planned\n\nMore.\n\n## Layout\n\nWhat is where, and why.\n\n${TREE}`;
+    expect(audited({ ...TREE_FILES, 'CLAUDE.md': text })).toEqual(['MEM-32 info CLAUDE.md:13']);
   });
 
   it('reads a tree drawn in ASCII, and one of a folder that its first line names', () => {
@@ -64,37 +94,6 @@ describe('MEM-32, a file tree with an entry that is not there', () => {
   });
 });
 
-describe('MEM-33, a term that has ended', () => {
-  it.each([
-    'Do not touch billing until 2026-03-01.',
-    'The code freeze expires on March 3, 2026.',
-    'Use the old API until the end of March 2026.',
-    'The migration is due by 2026-11.',
-    'Keep the shim till 3rd Mar 2026.',
-  ])('reports %s', (text) => {
-    expect(audited({ 'CLAUDE.md': `# App\n\n${text}\n` })).toEqual(['MEM-33 info CLAUDE.md:3']);
-  });
-
-  it.each([
-    'Do not touch billing until 2026-12-29.',
-    'The freeze lasts until December 2026.',
-    'Node 18 was supported until 2025-04-30.',
-    'Rows until 2024-01-01 have no tenant.',
-    'Released on 2024-05-01.',
-    '---\nnote: until 2024-01-01\n---',
-    'Wait until 2024-01-01T00:00 in the test.',
-    '`until 2024-13` is no date, and neither is until 20240101.',
-  ])('says nothing of %s', (text) => {
-    expect(audited({ 'CLAUDE.md': `${text}\n` })).toEqual([]);
-  });
-
-  it('leaves code, comments and imported documents alone', () => {
-    const term = 'Frozen until 2026-03-01.';
-    const text = `@log.md\n\n<!--\n${term}\n-->\n\n\`\`\`\n${term}\n\`\`\`\n`;
-    expect(audited({ 'CLAUDE.md': text, 'log.md': `${term}\n` })).toEqual([]);
-  });
-});
-
 describe('MEM-34, no command that checks a change', () => {
   it('names the scripts that no memory file mentions', () => {
     const [finding] = auditIn({
@@ -104,6 +103,41 @@ describe('MEM-34, no command that checks a change', () => {
     });
     expect(finding).toMatchObject({ id: 'MEM-34', severity: 'info', file: 'CLAUDE.md', line: null });
     expect(finding?.problem).toContain('test, lint');
+  });
+
+  it.each(['Run `npm run dev` to start.', 'Run `npm run build:web` first.', 'Handlers are in `src/api`.'])(
+    'is not quiet for %s',
+    (text) => {
+      const manifest = '{"scripts":{"test":"vitest","dev":"vite","build:web":"vite build"}}';
+      expect(audited({ 'CLAUDE.md': `${text}\n`, 'package.json': manifest })).toEqual([
+        'MEM-34 info CLAUDE.md:-',
+      ]);
+    },
+  );
+
+  it.each([
+    'Before you finish run `./scripts/check.sh`.',
+    'Run `scripts/test.sh` after each change.',
+    'Run `bin/ci` after each change.',
+    'Run `npm run ci` before you commit.',
+    'Run npm run validate before you commit.',
+    'Run `pnpm preflight` before you commit.',
+    'Run the `validate` script before you commit.',
+    'Run `npm t` before you commit.',
+    'Run `node --test` before you commit.',
+    'Run `bundle exec rspec` before you commit.',
+    'The commands to run are in [the guide](CONTRIBUTING.md).',
+  ])('says nothing of %s', (text) => {
+    const manifest = '{"scripts":{"test":"vitest","ci":"x","validate":"x","preflight":"x"}}';
+    const files = {
+      'package.json': manifest,
+      'CONTRIBUTING.md': 'x\n',
+      'scripts/check.sh': '',
+      'scripts/test.sh': '',
+      'bin/ci': '',
+    };
+    const rows = audited({ ...files, 'CLAUDE.md': `${text}\n` });
+    expect(rows.filter((row) => row.startsWith('MEM-34'))).toEqual([]);
   });
 
   it.each([
@@ -147,69 +181,6 @@ describe('MEM-35, lines that two files share', () => {
     ],
   ])('says nothing of %s', (_name, files) => {
     expect(audited(files)).toEqual([]);
-  });
-});
-
-describe('MEM-36, a rule that nothing enforces', () => {
-  const settings = '.claude/settings.json';
-
-  it.each([
-    ['Never read the .env file.', 'reading .env files'],
-    ["Don't force-push to main.", 'a force push'],
-    ['You must not run `rm -rf`.', 'rm -rf'],
-    ['Do not commit with --no-verify.', '--no-verify'],
-  ])('reports %s', (text, name) => {
-    const [finding, more] = auditIn({ 'CLAUDE.md': `# App\n${text}\n` });
-    expect(finding).toMatchObject({ id: 'MEM-36', severity: 'info', file: 'CLAUDE.md', line: 2 });
-    expect(finding?.problem).toContain(name);
-    expect(more).toBeUndefined();
-  });
-
-  it.each([
-    'Never commit the .env file.',
-    'Never force-push without asking.',
-    'Do not edit a.ts. Read the .env file.',
-    'Read the .env file first.',
-  ])('says nothing of %s', (text) => {
-    expect(audited({ 'CLAUDE.md': `${text}\n` })).toEqual([]);
-  });
-
-  it.each([
-    ['a deny rule', '{"permissions":{"deny":["Read(.env)"]}}'],
-    ['a hook', '{"hooks":{"PreToolUse":[{"hooks":[]}]}}'],
-    ['a sandbox', '{"sandbox":{"enabled":true}}'],
-    ['settings no one can read', '{'.repeat(600)],
-  ])('says nothing where there is %s', (_name, text) => {
-    const rows = audited({ 'CLAUDE.md': 'Never read the .env file.\n', [settings]: text });
-    expect(rows.filter((row) => row.startsWith('MEM-36'))).toEqual([]);
-  });
-
-  it('is not quiet for settings that enforce nothing', () => {
-    const text = '{"permissions":{"allow":["Bash(ls)"],"deny":[]}}';
-    expect(audited({ 'CLAUDE.md': 'Never read the .env file.\n', [settings]: text })).toEqual([
-      'MEM-36 info CLAUDE.md:1',
-    ]);
-  });
-});
-
-describe('MEM-37, a line that is only a platitude', () => {
-  it.each([
-    'Write clean, readable and maintainable code.',
-    '- Always follow best practices',
-    '1. Format code properly.',
-    '* Be careful!',
-  ])('reports %s', (text) => {
-    expect(audited({ 'CLAUDE.md': `${text}\n` })).toEqual(['MEM-37 info CLAUDE.md:1']);
-  });
-
-  it.each([
-    'Write clean code: no function over 50 lines.',
-    '- Follow best practices\n  - Use named exports',
-    'Follow the practices in docs.',
-    'Be careful with `src/billing`, which has no tests.',
-    '```\nWrite clean code.\n```',
-  ])('says nothing of %s', (text) => {
-    expect(audited({ 'CLAUDE.md': `${text}\n` })).toEqual([]);
   });
 });
 

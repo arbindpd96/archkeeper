@@ -97,6 +97,26 @@ export function memoryDrafts(context: CheckContext, { lock, auditImport }: Draft
   ];
 }
 
+/** The findings of each draft with one for each group, counted only now that git has said which of them stand. */
+function gathered(drafts: readonly Draft[], answer: IgnoreAnswer): DoctorFinding[] {
+  const counts = new Map<string, number>();
+  const kept = drafts.flatMap(({ group, ...draft }) =>
+    settled(draft, answer).flatMap((finding) => {
+      const count = group === undefined ? 0 : (counts.get(group.key) ?? 0);
+      if (group !== undefined) counts.set(group.key, count + 1);
+      return count === 0 ? [{ finding, group }] : [];
+    }),
+  );
+  return kept.map(({ finding, group }) => {
+    const more = group === undefined ? 0 : (counts.get(group.key) ?? 1) - 1;
+    if (group === undefined || more === 0) return finding;
+    return {
+      ...finding,
+      problem: `${finding.problem} The same goes for ${String(more)} more of the ${group.others}.`,
+    };
+  });
+}
+
 /** The findings that drafts come to once git is asked about their paths, by file, line and check. */
 export function settledFindings({ view, graph }: CheckContext, found: readonly Draft[]): DoctorFinding[] {
   if (found.length === 0) return [];
@@ -104,7 +124,7 @@ export function settledFindings({ view, graph }: CheckContext, found: readonly D
   const files = drafts.map(({ file }) => file);
   const missing = drafts.flatMap((draft) => (draft.missing === undefined ? [] : [draft.missing]));
   const answer = view.ignored([...new Set([...files, ...missing])]);
-  return [...drafts.flatMap((draft) => settled(draft, answer)), ...unanswered(files, answer)].sort(inOrder);
+  return [...gathered(drafts, answer), ...unanswered(files, answer)].sort(inOrder);
 }
 
 /**
