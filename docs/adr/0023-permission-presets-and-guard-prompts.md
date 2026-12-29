@@ -128,7 +128,7 @@ Every proposal below must meet one of these, and says which.
 4. A script name must match `[a-z0-9][a-z0-9:_-]*`. For any other name no rule is written, so a name in a hostile `package.json` cannot bring a wildcard.
 5. guard-bash passes the rule's text (bar 1).
 6. At most eight rules. They are written only after the person says yes to the printed list on a terminal, or passes the preset by name in a scripted run.
-7. **Folder (R1).** With relaxed on, guard-bash asks when a confirmed check command may run anywhere but the project root or a package folder the person confirmed with it. The guard takes the folder from the payload's `cwd` and from every `cd`, `chdir` and `pushd` earlier in the line, as it already does for deletes; a folder it cannot tell asks. This also covers a `cd` in an earlier call, because the folder carries over into `cwd`.
+7. **Folder (R1).** With relaxed on, guard-bash asks when a confirmed check command may run anywhere but the project root or a package folder the person confirmed with it. The guard takes the folder from the payload's `cwd` and from every `cd`, `chdir` and `pushd` earlier in the line, as it already does for deletes; a folder it cannot tell asks. A `cd` in an earlier call is covered only if the payload's `cwd` then names the new folder, which T9 checks.
 8. **Added words (R2).** With relaxed on, guard-bash asks when a confirmed check command is reached through `xargs`, or has a variable assignment before it. This holds whatever T3 and T4 show.
 9. **The yes is informed (R3, R4).** The confirmation prints each command with the body of the script it runs, since a script called `build` can deploy. It says that the rules are committed and hold for every teammate who trusts the folder, and that in auto mode the classifier no longer sees these commands. It prints `autoMode.classifyAllShell` for a person who wants the classifier back (F10).
 
@@ -193,14 +193,13 @@ About 1.2 kB, est., with the parser fields that say a word was fully quoted and 
 
 `npm publish --dry-run` keeps asking. No equal line passes today, so only a reading of npm's options could call it harmless, and that is the kind of judgement #117 failed on: npm may read a following `false` as the flag's value.
 
-**4.4 Four lines of advice (no verdict changes).** The safety module's AGENTS.md block says which commands never ask:
+**4.4 Three lines of advice (no verdict changes).** The safety module's AGENTS.md block says which commands never ask:
 
 - one plain command with the value written in it, not a loop, a variable or `$(…)` that picks a push target, a delete target, a `gh api` path or a file mode
 - long text in a file made with the Write tool
-- in a search pattern, a dot-star in a group, `(.*)`, where it would start the pattern or follow a slash
-- when a guard refuses or asks, leave the step out and report it; never reword it
+- in a search pattern, a dot-star that starts the pattern or follows a slash goes in a group, as in `grep -E 'hooks/(.*)kB'`
 
-The first draft advised a search "with the Grep tool". That tool is not in the default tool set on macOS, Linux and WSL (F23), so the third line replaces it. The line about text in a file has one catch the review named: `git commit -F file` is not read by the AI-attribution check, a limit `docs/guards.md` lists. In a project with `blockAiAttribution` on, the block therefore adds that the rule on attribution lines holds for a message file too. About 60 always-on tokens, est., inside every preset's budget.
+The block's sentence that a blocked call is never worked around stays as it is. The first draft advised a search "with the Grep tool". That tool is not in the default tool set on macOS, Linux and WSL (F23), so the third line replaces it. The line about text in a file has one catch the review named: `git commit -F file` is not read by the AI-attribution check, a limit `docs/guards.md` lists. In a project with `blockAiAttribution` on, the block therefore adds that the rule on attribution lines holds for a message file too. About 60 always-on tokens, est., inside every preset's budget.
 
 ### 5. Each harmless command that asked
 
@@ -310,7 +309,7 @@ B2, B3 and B5 need no live test. B1 and B4 are small once their test has run. B6
 
 **B2. The advice lines.**
 
-- Files: `modules/safety/files/agents-safety.md` (the four lines of 4.4); `modules/safety/module.json` and one more template for the sentence that is rendered only with `blockAiAttribution` on.
+- Files: `modules/safety/files/agents-safety.md` (the three lines of 4.4); `modules/safety/module.json` and one more template for the sentence that is rendered only with `blockAiAttribution` on.
 - Tests: `test/context-budget.test.ts` (no budget moves), `test/safety-module.test.ts`, `test/module-snapshots.test.ts`, `test/golden.test.ts`, `test/instruction-docs.test.ts`.
 - Twins: with `blockAiAttribution` on the extra sentence is rendered, with it off it is not. The reviewer reads the block for one thing: no line may name a form that passes a guard as a way around a refusal.
 - Done when: each line of the Appendix marked "the plain form passes" is covered by a line of the block.
@@ -371,7 +370,7 @@ The documentation leaves these open. A builder cannot answer a prompt, so the ow
 | T6  | With a wildcard rule: does a `$(…)` or a backtick among the arguments prompt?                                                                                                                                                                                                                                                                                                                                                                            | Row 3, later                                                                | nothing here  |
 | T7  | In auto mode: does an exact `Bash(npm run lint)` stay in effect, or is it dropped as a package-manager run command (F10)?                                                                                                                                                                                                                                                                                                                                | What relaxed is worth in auto mode                                          | B6            |
 | T8  | A PreToolUse command hook with `"onFailure": "block"`: what does a Claude Code older than 2.1.295 do with the key, and does a current one refuse the call when the script is missing or times out?                                                                                                                                                                                                                                                       | Whether 4.0 needs a minimum version                                         | B1            |
-| T9  | With `Bash(npm test)` allowed and the guard off: does `cd sub && npm test` run without a prompt? (R1 infers it from F4 and F19.)                                                                                                                                                                                                                                                                                                                         | How serious R1 is; limit 7 ships either way                                 | B6            |
+| T9  | With `Bash(npm test)` allowed and the guard off: does `cd sub && npm test` run without a prompt? (R1 infers it from F4 and F19.) And after a `cd sub` in an earlier call, does a hook's payload name `sub` as `cwd`?                                                                                                                                                                                                                                     | How serious R1 is; limit 7 ships either way                                 | B6            |
 
 ## Consequences
 
