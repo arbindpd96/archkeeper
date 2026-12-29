@@ -109,6 +109,7 @@ function sessionOf({ version, catalog, onTracked }: InstallSetup): Session {
         return trackedFolders(root, folders);
       },
       programsFor: unused,
+      pluginsFor: unused,
     },
     info: { ...INFO, version: version ?? INFO.version },
     catalog: catalog ?? KIT,

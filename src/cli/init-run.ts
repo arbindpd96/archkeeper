@@ -5,6 +5,7 @@ import type { RenderTree } from '../core/render.js';
 import type { DroppedModule } from '../core/resolve.js';
 import type { Stack } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
+import type { InstallOutcome } from './compose-install.js';
 import type { Session } from './context.js';
 import type { Agent } from './init-agents.js';
 import type { Asking } from './init-answers.js';
@@ -23,6 +24,8 @@ export interface InitFlags {
   readonly stopCheck?: boolean;
   /** The tools to compose with, `superpowers`, `speckit` or both (#39): the answer to init's offer, from a script too. */
   readonly with?: string;
+  /** Install Superpowers without a question: the yes a scripted run gives, which `--yes` alone never is. */
+  readonly installSuperpowers?: boolean;
   /** The other coding agents to set up for, read from `--agents` as the flags are parsed. */
   readonly agents?: readonly Agent[];
   /** Ask a newcomer's plain questions instead of the usual ones, and add a guided first task. */
@@ -71,6 +74,8 @@ export interface Planned {
   readonly optedOut: readonly string[];
   /** The other coding agents this init run names, by flag or answer, which its report covers; update names none. */
   readonly agents?: readonly Agent[];
+  /** How the offer to install Superpowers ended, once the plan is applied; undefined when there was none. */
+  readonly superpowers?: InstallOutcome | undefined;
   /**
    * The hook files the previous lock owns, such as `<hook dir>/stop-check.mjs`, which stay, and still run, when their
    * module is now left out.

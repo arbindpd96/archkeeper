@@ -4,6 +4,7 @@ import { REPORT_VERSION } from '../core/report-version.js';
 import { escapeUnprintable } from '../core/text.js';
 import { jsonLine } from './output.js';
 import type { ApplyResult } from './apply.js';
+import { offerSuperpowers } from './compose-install.js';
 import { agentLines, agentNotes } from './init-agents.js';
 import { composeSteps } from './init-compose.js';
 import { guidedSteps } from './init-guided.js';
@@ -54,6 +55,7 @@ function printJson(run: InitRun, planned: Planned, applied: ApplyResult | null, 
     modules: planned.modules,
     dropped: planned.dropped,
     compose: planned.next.config.compose,
+    superpowers: planned.superpowers ?? null,
     agents: agentNotes(run, planned),
     detected: planned.profile,
     plan: summarizePlan(planned.plan),
@@ -101,18 +103,23 @@ function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[
 
 /**
  * Applies the plan init showed through `install`, which refuses it when a file, the lock or the config changed
- * since (#27), then reports: exit 2 while any sidecar waits for review, from this run or an earlier one.
+ * since (#27), offers to install Superpowers where the run chose it, then reports: exit 2 while any sidecar waits for
+ * review, from this run or an earlier one, whatever became of that install.
  */
-export function applyPlanned(run: InitRun, planned: Planned): number {
+export async function applyPlanned(run: InitRun, plannedBefore: Planned): Promise<number> {
   const { say, warn } = run.asking.report;
-  const options = { kit: run.kit, modules: planned.modules, brand: run.brand };
-  const { applied } = install(run.rootReal, planned.tree, options, planned.plan);
+  const options = { kit: run.kit, modules: plannedBefore.modules, brand: run.brand };
+  const { applied } = install(run.rootReal, plannedBefore.tree, options, plannedBefore.plan);
   for (const warning of applied.warnings) warn(warning);
-  const sidecars = pendingSidecars(planned.plan, run.brand);
+  const sidecars = pendingSidecars(plannedBefore.plan, run.brand);
   say();
   if (applied.changed) {
     const backup = applied.backup === undefined ? '' : ` A backup of what changed is in ${applied.backup}.`;
     say(escapeUnprintable(`Done.${backup}`));
+  }
+  const superpowers = await offerSuperpowers(run, plannedBefore, applied.changed);
+  const planned = { ...plannedBefore, superpowers };
+  if (applied.changed) {
     say();
     sayAgents(run, planned);
     for (const line of stepLines(sidecars, doneSteps(run, planned), run.brand)) say(line);

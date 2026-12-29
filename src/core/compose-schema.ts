@@ -30,7 +30,7 @@ const tools: Record<keyof typeof composeShape, typeof tool> = { superpowers: too
 
 /**
  * The contract of `modules/compose.json` (ADR-0008): for each tool the config's `compose` names, the version known
- * to work, the exact commands init prints (it runs none), and the skill names and prefixes the kit's skills avoid.
+ * to work, the exact commands init prints, and the skill names and prefixes the kit's skills avoid.
  */
 export const composeCatalogSchema = z.strictObject({ checked: date, checkedWith: oneLine, ...tools });
 

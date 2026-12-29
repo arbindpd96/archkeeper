@@ -139,6 +139,8 @@ export interface InitSetup {
   readonly brand?: Brand;
   /** The programs doctor starts besides git; without them any use throws, so no test starts the real `claude`. */
   readonly programs?: Programs;
+  /** Claude Code's plugins; without them none is installed and an install throws, so no test starts the real `claude`. */
+  readonly plugins?: CliContext['pluginsFor'];
 }
 
 function noPrograms(): never {
@@ -232,6 +234,7 @@ async function runCommand(
       return shipped === null ? undefined : folders.filter((folder) => shipped?.includes(folder) === true);
     },
     programsFor: () => setup.programs ?? noPrograms(),
+    pluginsFor: setup.plugins ?? (() => ({ hasSuperpowers: () => false, installSuperpowers: noPrograms })),
   };
   const code = await main([command, '--cwd', dir, ...args], context);
   return { code, ...written, asked, defaults };

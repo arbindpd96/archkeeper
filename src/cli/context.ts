@@ -1,6 +1,7 @@
 import type { Command } from 'commander';
 import type { Brand } from '../core/brand.js';
 import type { Catalog } from '../core/loader.js';
+import type { ClaudePlugins } from './compose-install.js';
 import type { Programs } from './doctor-programs.js';
 import type { GitState } from './git-state.js';
 import type { CliOutput } from './output.js';
@@ -32,6 +33,8 @@ export interface CliContext {
   readonly trackedFolders: (root: string, folders: readonly string[]) => readonly string[] | undefined;
   /** The programs doctor starts besides git for a project, so that no test starts the real `claude`. */
   readonly programsFor: (rootReal: string) => Programs;
+  /** Claude Code's plugins for a project, so that no test installs one. */
+  readonly pluginsFor: (rootReal: string, home: string) => ClaudePlugins;
 }
 
 /** The global flags of every command (#26). */
