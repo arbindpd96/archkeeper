@@ -21,16 +21,24 @@ const PACKAGE = [
 
 describe('the Lightness table', () => {
   it('copies every number from the two scripts’ own tables', () => {
-    expect(lightnessTable(CONTEXT, PACKAGE)).toBe(
+    const [table] = lightnessTable(CONTEXT, PACKAGE).split('\n\n');
+    expect(table).toBe(
       [
-        '| What | Measured | Budget |',
+        '| What | Size | Budget |',
         '| --- | --- | --- |',
-        '| npm package | 297.3 kB | 300.0 kB |',
+        '| npm package, compressed | 297.3 kB | 300.0 kB |',
         '| Runtime dependencies | 0 | 0 |',
-        '| Always-on context, small preset | 1122 tokens | 1500 tokens |',
-        '| Always-on context, medium preset | 1844 tokens | 3000 tokens |',
+        '| Always-on context, small preset | about 1122 tokens | 1500 tokens |',
+        '| Always-on context, medium preset | about 1844 tokens | 3000 tokens |',
       ].join('\n'),
     );
+  });
+
+  it('says that the tokens are an estimate, with session-start at its cap, and calls nothing measured', () => {
+    const [table, note] = lightnessTable(CONTEXT, PACKAGE).split('\n\n');
+    expect(note).toContain('an estimate, not a measurement: characters divided by 4');
+    expect(note).toContain('session-start text counted at its cap');
+    expect(table).not.toMatch(/measured/i);
   });
 
   it('reads only the table, whatever is printed around it', () => {

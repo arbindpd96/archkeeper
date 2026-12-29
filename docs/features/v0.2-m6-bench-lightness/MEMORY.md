@@ -12,6 +12,7 @@ v0.2 M6, package BENCH-3: `node benchmarks/lightness.mjs` prints the README's Li
 - 2026-12-28: A missing row, column or budget fails the script. Why: a renamed column must not become a README table with a gap.
 - 2026-12-28: The table leaves out the warm init time, hook latency and hook bundle sizes. Why: the times change with the machine and the run, so a table holding them could never be compared with the README; the bundles are 7 rows of detail that `npm run package` shows.
 - 2026-12-28: npm runs with `offline` set and its update notifier off. Why: with `offline` alone, the notifier still tried to reach the registry (seen in the sandbox's network log).
+- 2026-12-29: The script prints a note with the table: tokens are characters divided by 4, with session-start counted at its cap, not measured. The column is "Size" and the cells say "about". Why: the review found "Measured" untrue; in the full preset about 1,000 of the 2,094 tokens are the cap.
 
 ## Done
 
@@ -33,17 +34,19 @@ Merge after 0.1.0 is tagged. In the merge slot, run `npm run build`, then `node 
 
 ## Shared-file edits
 
-`README.md`, a `## Lightness` section. Measured on macOS at 191edad plus this branch:
+`README.md`, a `## Lightness` section: the script's whole output, the note included. On macOS at 191edad plus this branch:
 
-| What                             | Measured    | Budget      |
-| -------------------------------- | ----------- | ----------- |
-| npm package                      | 297.3 kB    | 300.0 kB    |
-| Runtime dependencies             | 0           | 0           |
-| Always-on context, small preset  | 1122 tokens | 1500 tokens |
-| Always-on context, medium preset | 1844 tokens | 3000 tokens |
-| Always-on context, full preset   | 2094 tokens | 4500 tokens |
+| What                             | Size              | Budget      |
+| -------------------------------- | ----------------- | ----------- |
+| npm package, compressed          | 297.3 kB          | 300.0 kB    |
+| Runtime dependencies             | 0                 | 0           |
+| Always-on context, small preset  | about 1122 tokens | 1500 tokens |
+| Always-on context, medium preset | about 1844 tokens | 3000 tokens |
+| Always-on context, full preset   | about 2094 tokens | 4500 tokens |
 
-Text under it: "Tokens are estimated as characters / 4, on the example project where the preset is largest. CI fails when a budget is exceeded."
+Tokens are an estimate, not a measurement: characters divided by 4, on the example project where the preset is largest, with the session-start text counted at its cap rather than at what it prints. Your own CLAUDE.md and rules come on top.
+
+Add after it: "CI fails when a budget is exceeded."
 
 `docs/architecture.md`, Repository layout: `benchmarks/`, "Benchmarks, never published: `lightness.mjs` prints the README's Lightness table", active.
 

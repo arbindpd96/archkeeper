@@ -1,3 +1,10 @@
+import { CHARS_PER_TOKEN } from '../scripts/context-rules.mjs';
+
+const NOTE =
+  `Tokens are an estimate, not a measurement: characters divided by ${CHARS_PER_TOKEN}, on the example project ` +
+  'where the preset is largest, with the session-start text counted at its cap rather than at what it prints. ' +
+  'Your own CLAUDE.md and rules come on top.';
+
 const cellsOf = (line) =>
   line
     .slice(1, -1)
@@ -29,23 +36,25 @@ function packageRow(rows, item, label) {
   return [label, cell(row, 'Size'), cell(row, 'Budget')];
 }
 
-/** Renders the README's Lightness table from what `npm run context` and `npm run package` print. */
+/** Renders the README's Lightness table and its note from what `npm run context` and `npm run package` print. */
 export function lightnessTable(contextOutput, packageOutput) {
   const sizes = tableRows(packageOutput);
   const presets = tableRows(contextOutput).map((row) => [
     `Always-on context, ${cell(row, 'Preset')} preset`,
-    `${cell(row, 'Always-on tokens')} tokens`,
+    `about ${cell(row, 'Always-on tokens')} tokens`,
     `${cell(row, 'Budget')} tokens`,
   ]);
   if (presets.length === 0) throw new Error('the context table has no preset');
   const rows = [
-    packageRow(sizes, 'Tarball', 'npm package'),
+    packageRow(sizes, 'Tarball', 'npm package, compressed'),
     packageRow(sizes, 'Runtime dependencies', 'Runtime dependencies'),
     ...presets,
   ];
   return [
-    '| What | Measured | Budget |',
+    '| What | Size | Budget |',
     '| --- | --- | --- |',
     ...rows.map((row) => `| ${row.join(' | ')} |`),
+    '',
+    NOTE,
   ].join('\n');
 }
