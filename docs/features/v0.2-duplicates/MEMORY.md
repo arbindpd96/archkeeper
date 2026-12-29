@@ -15,6 +15,9 @@ A PostToolUse hook that tells Claude when a function it just wrote already exist
 - 2026-12-29: Test files and the edited file itself are never matched. Why: near-copies there are usual and wanted.
 - 2026-12-29: No record of what was told. Why: an edit reports only functions it adds, so a repeat is rare, and the record cost bytes the cap does not have.
 - 2026-12-29: At most 500 module-level declarations of a file, 100 tokens for one declaration's names and 20 written functions are read. Why: without them one crafted file under 200 kB held up every edit for 7 s.
+- 2026-12-29 (review): A string ends on its line, and a file left out for its size or long lines is not checked at all. Why: an unclosed string of escaped quotes, in the file or in the edit's own text, took over 10 s on every edit.
+- 2026-12-29 (review): The functions of a Write count as new only when `tool_response.type` is `create`, as the hook reference shows, or when the index knew the file. Why: a rewritten file was reported for functions it already had. The reference names no other value, so without that field a new file gets no hint.
+- 2026-12-29 (review): The edited file always gets a place among the 3,000. Why: in a larger project some files were never checked.
 - 2026-12-29: The 80% target is missed and stays as it is; the threshold keeps false alarms low instead. Why: fitted weights over the same signals gave the same trade-off, about 79% found at about 4 false alarms per 100 new functions.
 
 ## Numbers (2026-12-29)
