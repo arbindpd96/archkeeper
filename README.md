@@ -138,6 +138,8 @@ In a script, choose with `--preset small|medium|full`. Add or leave out single p
 
 <p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init sets up a TypeScript project; after an edit to a kit block in AGENTS.md, update keeps the block and writes the kit's version to a sidecar, and uninstall removes the rest of what the kit added, so git status lists only AGENTS.md and README.md" width="100%"></p>
 
+`npx archkeeper modules` lists the parts of your setup, and `modules enable <id>` or `modules disable <id>` turns one on or off. If your archkeeper is newer than the one that set up the project, this brings its other updates along too; the plan shows them before anything is written.
+
 [Update and uninstall](docs/update-and-uninstall.md) explains how to review a kept change, exit codes and special cases.
 
 ## Questions
