@@ -120,7 +120,7 @@ describe('update moves an install under a legacy slug to the current names (#40,
     );
     expect(dry.stdout).toContain(`\n  moves     ${WHY}${OLD_SIDECAR} to ${WHY}${SIDECAR}\n`);
     for (const file of ['config.json', 'lock.json']) {
-      expect(dry.stdout).toContain(`\n  modify    ${OLDKIT.stateDir}/${file} (remove)\n`);
+      expect(dry.stdout).toContain(`\n  removes   ${OLDKIT.stateDir}/${file}\n`);
     }
     expect(dry.stdout).toMatch(/\n-<!-- oldkit:begin [a-z-]+ -->\n\+<!-- acmekit:begin [a-z-]+ -->\n/);
     expect((await runUpdate(dir, ['--check'], LATER)).code).toBe(1);

@@ -446,7 +446,7 @@ M9 adds three more things:
 - [ ] feat(modules): fewer guard prompts for plainly harmless commands (moved from 0.1.0 on 2026-12-28; see [Five additions](#five-additions-2026-12-28))
   - Not by judging a command from its text: that attempt was closed unmerged ([mistakes](mistakes.md)).
   - A different way, such as Claude Code's own allow rules for named read-only commands, with a security review first.
-- [ ] feat(cli): `modules enable|disable <id>`
+- [x] feat(cli): `modules enable|disable <id>`
 - [ ] feat(cli): consented Superpowers install via `claude plugin install superpowers@claude-plugins-official --scope project`, with doctor overlap checks (ADR-0008)
 
 **M6: Benchmark harness.**

@@ -17,6 +17,7 @@ import {
   stateLines,
   verboseHintLines,
 } from './init-report.js';
+import { textAt } from './init-run.js';
 import { jsonLine, type StyleFormat } from './output.js';
 import { isReject, waitingAfter } from './update-conflicts.js';
 import { LEFT_REASONS } from './update-legacy.js';
@@ -107,6 +108,42 @@ function waitingNotices(planned: UpdatePlanned, brand: Brand): Notice[] {
   ].map((text): Notice => ['waits', 'red', text]);
 }
 
+// A row per file for what the modules just turned on write and the user once deleted, which stays deleted.
+function leftOutNotices({ plan, tree }: UpdatePlanned, ids: readonly string[]): Notice[] {
+  const isTheirs = ({ path, entry }: PlanOp): boolean =>
+    tree
+      .get(path)
+      ?.some(
+        ({ module, blockId, keys }) =>
+          ids.includes(module) &&
+          (entry === undefined || blockId === entry || keys?.includes(entry) === true),
+      ) === true;
+  const files = new Map<string, string[]>();
+  for (const op of plan.ops) {
+    if (!op.reason.startsWith('the user deleted ') || !isTheirs(op)) continue;
+    files.set(op.path, [...(files.get(op.path) ?? []), ...(op.entry === undefined ? [] : [op.entry])]);
+  }
+  return [...files].map(([path, entries]) => {
+    const what = entries.length === 0 ? path : `${path} (${entries.join(', ')})`;
+    return ['left out', 'yellow', `${what}: you deleted it; update --restore ${path} brings it back`];
+  });
+}
+
+// One row for the documents that the modules just turned off leave to the user.
+function documentNotices(rootReal: string, { plan }: UpdatePlanned, ids: readonly string[]): Notice[] {
+  const documents = [...plan.lock.files]
+    .filter(([, { module, strategy }]) => ids.includes(module) && strategy === 'create-only')
+    .map(([path]) => path)
+    .filter((path) => textAt(rootReal, path) !== undefined);
+  return documents.length === 0 ? [] : [['stays', 'green', `${documents.join(', ')}: yours to keep`]];
+}
+
+function choiceNotices(run: UpdateRun, planned: UpdatePlanned): Notice[] {
+  if (run.choice === undefined) return [];
+  const { ids, isOn } = run.choice;
+  return isOn ? leftOutNotices(planned, ids) : documentNotices(run.rootReal, planned, ids);
+}
+
 // A conflict row says what happens in a few words, so it fits a terminal; --verbose gives each reason in full. A
 // blocks file whose unchanged blocks the plan updates is written too, beside its sidecar (ADR-0014).
 function rowLines(
@@ -135,7 +172,8 @@ function rowLines(
  * The plan update prints (#40): init's short plan by folder, or every path with `--verbose`, then the kit's own files
  * it writes, then a row for the files a legacy install moves, each sidecar or conflict waiting from before, each
  * kit entry it keeps because the user changed it, each lock entry no manifest could own, each file a legacy install
- * leaves, and each deny or ask rule it removes; last, as in init's and uninstall's plans, the `--verbose` hint.
+ * leaves, and each deny or ask rule it removes, then what `modules` leaves out or leaves to the user; last, as in
+ * init's and uninstall's plans, the `--verbose` hint.
  */
 export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[] {
   const { paint } = run.asking.report;
@@ -151,6 +189,7 @@ export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[
     ...moveNotices(moves, verbose),
     ...waitingNotices(planned, run.brand),
     ...planned.plan.ops.flatMap(opNotice),
+    ...choiceNotices(run, planned),
   ];
   const state = [...stateLines(planned.written, run.brand), ...formatLines(planned, run.brand)];
   const hint = verbose ? [] : verboseHintLines(rows);

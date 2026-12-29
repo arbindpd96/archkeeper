@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { BRAND, type Brand } from '../src/core/brand.js';
 import { commitFiles, fixtureCopy, git, REPO_ROOT, writeFiles } from './helpers.js';
-import { type InitSetup, runDoctor, runInit, runUninstall, runUpdate } from './init-helpers.js';
+import { type InitSetup, runDoctor, runInit, runModules, runUninstall, runUpdate } from './init-helpers.js';
 
 const TAPES = path.join(REPO_ROOT, 'docs/media/tapes');
 /**
@@ -55,6 +55,7 @@ const RUNNERS: Readonly<Record<string, typeof runInit>> = {
   update: runUpdate,
   uninstall: runUninstall,
   doctor: runDoctor,
+  modules: runModules,
 };
 
 function tapeText(tape: string): string {
@@ -116,7 +117,7 @@ function echoInto(dir: string, [command, text = '', file = '']: RegExpExecArray)
 const PLAYERS: readonly (readonly [RegExp, Player])[] = [
   [/^clear$/u, (_dir, [command]) => ranOf(command, [], { clears: true })],
   [/^git status --short$/u, (dir, [command]) => ranOf(command, linesOf(git(dir, 'status', '--short')))],
-  [new RegExp(`^${BRAND.binName} (init|update|uninstall|doctor)(?: (.+))?$`, 'u'), runKit],
+  [new RegExp(`^${BRAND.binName} (init|update|uninstall|doctor|modules)(?: (.+))?$`, 'u'), runKit],
   [/^echo '([^']*)' > (\S+)$/u, echoInto],
 ];
 

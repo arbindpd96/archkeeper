@@ -176,6 +176,8 @@ CI fails when a limit is passed. Tokens are an estimate, not a measurement: char
 
 Run `/resolve` in Claude Code to settle the conflicts: it explains both sides, proposes one result, lists each line of yours it would leave out, and writes only after your yes.
 
+`npx archkeeper modules` lists the parts of your setup, and `modules enable <id>` or `modules disable <id>` turns one on or off. If your archkeeper is newer than the one that set up the project, this brings its other updates along too; the plan shows them before anything is written.
+
 [Update and uninstall](docs/update-and-uninstall.md) explains how to resolve a conflict or review a kept change, exit codes and special cases.
 
 ## Doctor

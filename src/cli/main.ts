@@ -14,6 +14,7 @@ import { programsFor } from './doctor-programs.js';
 import { gitState, trackedFiles, trackedFolders } from './git-state.js';
 import { setupInit } from './init.js';
 import { packageRoot, readKit } from './kit.js';
+import { setupModules } from './modules.js';
 import { PROCESS_OUTPUT, printError, styled } from './output.js';
 import { CLACK_PROMPTER } from './prompts.js';
 import { setupUninstall } from './uninstall.js';
@@ -28,6 +29,7 @@ const SETUPS: ReadonlyMap<string, CommandSetup> = new Map([
   ['update', setupUpdate],
   ['uninstall', setupUninstall],
   ['doctor', setupDoctor],
+  ['modules', setupModules],
 ]);
 
 // Every run registers every command, so a registry entry without a setup fails the first test that runs main.

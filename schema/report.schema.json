@@ -606,8 +606,59 @@
         "exitCode"
       ],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "reportVersion": {
+          "type": "number",
+          "const": 2,
+          "description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
+        },
+        "command": {
+          "type": "string",
+          "const": "modules"
+        },
+        "root": {
+          "type": "string"
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "on": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "on",
+              "description"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Every module, whether it is on here, and why the resolver leaves it out where it does."
+        }
+      },
+      "required": [
+        "reportVersion",
+        "command",
+        "root",
+        "modules"
+      ],
+      "additionalProperties": false
     }
   ],
   "title": "Command report",
-  "description": "What update or uninstall did, or what doctor found, as the one JSON line --json prints."
+  "description": "What update, modules enable, modules disable or uninstall did, what doctor found, or the modules there are, as the one JSON line --json prints."
 }

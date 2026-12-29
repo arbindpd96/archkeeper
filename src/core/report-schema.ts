@@ -139,15 +139,34 @@ const doctor = z.strictObject({
   ),
 });
 
+const modules = z.strictObject({
+  reportVersion,
+  command: z.literal('modules'),
+  root: z.string(),
+  modules: described(
+    z.array(
+      z.strictObject({
+        id: z.string(),
+        on: z.boolean(),
+        description: z.string(),
+        reason: z.optional(z.string()),
+      }),
+    ),
+    'Every module, whether it is on here, and why the resolver leaves it out where it does.',
+  ),
+});
+
 /**
- * The one JSON line `update --json`, `uninstall --json` and `doctor --json` print (#40, #41, #42), discriminated by `command`, exported
- * to `schema/report.schema.json`, which ships; #43's end-to-end test reads both.
+ * The one JSON line `update --json`, `uninstall --json`, `doctor --json` and the `modules --json` list print (#40, #41,
+ * #42), discriminated by `command`, exported to `schema/report.schema.json`, which ships; #43's end-to-end test reads
+ * both. `modules enable` and `disable` print update's.
  */
 export const reportSchema = z
-  .discriminatedUnion('command', [update, uninstall, doctor])
+  .discriminatedUnion('command', [update, uninstall, doctor, modules])
   .register(z.globalRegistry, {
     title: 'Command report',
-    description: 'What update or uninstall did, or what doctor found, as the one JSON line --json prints.',
+    description:
+      'What update, modules enable, modules disable or uninstall did, what doctor found, or the modules there are, as the one JSON line --json prints.',
   });
 
 /** One command report. */

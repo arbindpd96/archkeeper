@@ -1,11 +1,14 @@
 import { detectStack } from '../core/detect.js';
+import { UsageError } from '../core/errors.js';
 import { emptyLock, lockFilePath } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { openConflicts } from '../core/merge3/open-conflicts.js';
 import { catalogCreateOnly, catalogOwnable } from '../core/ownable.js';
 import { type Plan, withStateBlock } from '../core/plan.js';
 import { render, type RenderTree } from '../core/render.js';
+import type { Resolution } from '../core/resolve.js';
 import { planRestore } from '../core/restore-plan.js';
+import { quoted } from '../core/text.js';
 import { planUpdate } from '../core/update-plan.js';
 import { plannedWrites } from './apply-changes.js';
 import { ownedHooks } from './init-answers.js';
@@ -69,6 +72,24 @@ function updatePlan(run: UpdateRun, { tree, project, modules, state, next }: Pla
   return withLegacyState(configured, plan.left, state, run.brand);
 }
 
+// A path only a module that is off writes comes back with the module; one a missing tool leaves out would not.
+function refuseOffModule(run: UpdateRun, tree: RenderTree, { modules, dropped }: Resolution): void {
+  const { restore } = run.flags;
+  if (restore === undefined || tree.has(restore)) return;
+  const known = new Set([...modules.map((kit) => kit.manifest.id), ...dropped.map(({ id }) => id)]);
+  const brand = { ...run.brand, legacySlugs: [] };
+  const owner = [...run.session.catalog.modules.values()]
+    .map((kit) => kit.manifest)
+    .find((one) => !known.has(one.id) && catalogOwnable([{ ...one, retired: [] }], brand)(restore));
+  if (owner === undefined) return;
+  throw new UsageError({
+    file: '--restore',
+    location: quoted(restore),
+    problem: `belongs to ${owner.id}, a module that is off`,
+    hint: `run modules enable ${owner.id}`,
+  });
+}
+
 // A restore with nothing to put back writes nothing, not even a lock whose bases it would refresh.
 function writtenBy(run: UpdateRun, plan: Plan): string[] {
   const { restore } = run.flags;
@@ -101,6 +122,7 @@ export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const modules = kits.map((kit) => kit.manifest.id);
   const values = initValues(run, profile, stack, { kits, lock: lockAsRead(state) });
   const tree = treeToWrite(run, render(kits, { stack, options, tools, values }, run.brand));
+  refuseOffModule(run, tree, resolution);
   const project = readProject(run, tree, state);
   const plan = updatePlan(run, { tree, project, modules, state, next });
   const optedOut = unrecordedOptOuts(optOutsOf(kits, options, run.brand), project.lock, plan.ops);

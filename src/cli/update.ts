@@ -56,17 +56,19 @@ function updateFlags(given: UpdateFlags): UpdateFlags {
   return { ...given, restore: normal };
 }
 
-function startUpdate(session: Session, given: UpdateFlags): UpdateRun {
+/** One run of `command`, update or one that ends in update's plan, from its flags and the global ones. */
+export function startUpdate(session: Session, given: UpdateFlags, command = 'update'): UpdateRun {
   const { context, info } = session;
   const globals = session.flags();
   const flags = updateFlags(given);
-  const [root, rootReal] = projectRoot(context, globals.cwd, 'update');
+  const [root, rootReal] = projectRoot(context, globals.cwd, command);
   const [json, yes] = [globals.json === true, globals.yes === true];
   const warnings: string[] = [];
   const report = recording(reporterFor(context.output, json), warnings);
   const interactive = context.interactive && !yes && !json;
   return {
     session,
+    command,
     flags,
     root,
     rootReal,
@@ -101,9 +103,16 @@ function showPlan(run: UpdateRun, planned: UpdatePlanned): void {
   for (const warning of updateWarnings(run, planned)) warn(warning);
 }
 
-async function runUpdate(run: UpdateRun): Promise<number> {
+/** Ends a run the user cancelled, with its exit code. */
+export function cancelled(run: UpdateRun): number {
+  run.asking.report.say('Cancelled. Nothing was written.');
+  return 1;
+}
+
+/** Plans the run, shows the plan, then checks, prints the diff or asks and applies; returns the exit code. */
+export async function runUpdate(run: UpdateRun): Promise<number> {
   const { say, paint } = run.asking.report;
-  say(paint('bold', `${run.brand.displayName} update in ${escapeUnprintable(run.root)}`));
+  say(paint('bold', `${run.brand.displayName} ${run.command} in ${escapeUnprintable(run.root)}`));
   const planned = planUpdateRun(run);
   showPlan(run, planned);
   const agreement = stopAgreement(run, planned);
@@ -113,10 +122,7 @@ async function runUpdate(run: UpdateRun): Promise<number> {
   if (restore !== undefined && !planned.plan.writes.has(restore)) return finishNoRestore(run, planned);
   if (run.flags.dryRun === true) return finishUpdateDryRun(run, planned);
   const writes = planned.written.length > 0;
-  if (writes && !(await goAheadUpdate(run, planned))) {
-    say('Cancelled. Nothing was written.');
-    return 1;
-  }
+  if (writes && !(await goAheadUpdate(run, planned))) return cancelled(run);
   const yes = await agrees(run, agreement, { byFlag: false, byPlan: writes });
   return applyUpdate(run, planned, { agreement, yes });
 }

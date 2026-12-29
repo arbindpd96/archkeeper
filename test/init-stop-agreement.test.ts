@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { commandMeaning, isAgreed } from '../src/hooks/runtime/stop/agreement.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
 import { edit } from './update-helpers.js';
-import { runInit, runUpdate } from './init-helpers.js';
+import { runInit, runModules, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
 const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
@@ -105,6 +105,19 @@ describe('init and update record the yes the stop check needs (HOOK-1)', () => {
     const yes = await runUpdate(dir, [], { interactive: true, answers: [true] });
     expect([yes.asked, agreed(dir)]).toEqual([[question], true]);
     expect((await runUpdate(dir, [], { interactive: true })).asked).toEqual([]);
+  });
+
+  it('modules enable asks once and agrees with the yes to its plan, not after a cancel or in a script', async () => {
+    const enable = async (args: string[], answers: boolean[]): Promise<[questions: number, yes: boolean]> => {
+      const { dir } = fixtureCopy('ts-app');
+      await runInit(dir, ['--yes']);
+      const setup = answers.length === 0 ? {} : { interactive: true, answers };
+      const { asked } = await runModules(dir, ['enable', 'stop-check', ...args], setup);
+      return [asked.length, agreed(dir)];
+    };
+    expect(await enable([], [true, true])).toEqual([2, true]);
+    expect(await enable([], [true, false])).toEqual([2, false]);
+    expect(await enable(['--yes'], [])).toEqual([0, false]);
   });
 
   it('agrees to what the plan showed, not to a script that changed while the question waited', async () => {
