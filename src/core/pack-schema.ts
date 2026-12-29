@@ -2,15 +2,20 @@ import * as z from 'zod/mini';
 import { kebabId, oneLine, STACKS } from './schema-parts.js';
 
 const RULE_FILE = /^[a-z][a-z0-9-]*\.md$/;
-const GLOB_CHARACTERS = /^[\w.*?/{},[\]-]+$/;
+const FOLDERS = /^(?:(?:\*\*|[\w.-]+)\/)*$/;
+const FILE_NAMES = /^(?:\*\.)?(?:[\w.-]+|[\w.-]*\{[\w.-]+(?:,[\w.-]+)+\})$/;
 
-// A glob with no letter, such as **/*, matches every file, so its rule would load in almost every session.
-const pathGlob = z
-  .string()
-  .check(
-    z.regex(GLOB_CHARACTERS, { error: 'write a glob such as **/*.{ts,tsx}, with no space, quote or !' }),
-    z.regex(/[A-Za-z]/, { error: 'name an extension, a file or a folder, such as **/*.py' }),
-  );
+function namesItsFiles(glob: string): boolean {
+  const nameStart = glob.lastIndexOf('/') + 1;
+  return FOLDERS.test(glob.slice(0, nameStart)) && FILE_NAMES.test(glob.slice(nameStart));
+}
+
+// A looser glob, such as **/* or **/*{,.py}, can match every file, so its rule would load in almost every session.
+const pathGlob = z.string().check(
+  z.refine(namesItsFiles, {
+    error: 'end in a file name or an extension, as **/*.{ts,tsx} or **/Makefile do',
+  }),
+);
 
 const rule = z.strictObject({
   file: z

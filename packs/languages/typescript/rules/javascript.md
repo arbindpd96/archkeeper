@@ -1,6 +1,6 @@
 # JavaScript and TypeScript standards
 
-Linters cover the rest. Where the code around you differs on purpose, match it.
+Linters cover the rest. The project's own rules, and code that differs on purpose, come first.
 
 - **Complexity.** Decide in a pure function and do the I/O in its caller, so the logic is tested without mocks. Split a function whose boolean parameter picks between two behaviours. Extract a helper only when its name says more than its body.
 - **Naming.** Use the word the project already has for a thing; search before you coin a synonym. Put the unit in the name (`timeoutMs`, `sizeBytes`). Name a file after what it holds, never "utils" or "helpers".

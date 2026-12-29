@@ -134,6 +134,28 @@ describe('loadPack', () => {
     expect(refusal(() => loadWith({ ...PACK, rules: [rule] }))).toContain(problem);
   });
 
+  it.each([
+    '**/**',
+    '**/{*,a}',
+    '**/*{,.py}',
+    '**/[a-z]*',
+    '**/*[a-zA-Z0-9]',
+    '**/*.{py',
+    '**/*.{,py}',
+    '!a.py',
+  ])('refuses the glob %s, which may match every file or none', (glob) => {
+    const load = (): KitModule => loadWith({ ...PACK, rules: [{ ...RULE, paths: [glob] }] });
+    expect(refusal(load)).toContain('end in a file name or an extension');
+  });
+
+  it.each(['**/*.py', '**/*.{ts,tsx}', '**/*.test.ts', '**/Makefile', 'src/**/*.d.{ts,mts}'])(
+    'accepts the glob %s',
+    (glob) => {
+      const [rendered] = rulesOf(loadWith({ ...PACK, rules: [{ ...RULE, paths: [glob] }] }));
+      expect(pathsOf(rendered?.[1] ?? '')).toEqual([glob]);
+    },
+  );
+
   it('refuses a rule text with frontmatter of its own, which Claude Code would not read', () => {
     const load = (): KitModule => loadWith({ ...PACK, rules: [RULE] }, '---\npaths: x\n---\n');
     expect(refusal(load)).toContain('packs/x/demo/rules/a.md: line 1: starts with ---');
