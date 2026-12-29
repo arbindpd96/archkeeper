@@ -48,6 +48,13 @@ function blockSpans({ bom, parts }: BlocksFile): BlockSpan[] {
   return spans;
 }
 
+/** Whether two texts of a file have the same kit blocks, byte for byte; false where markers do not pair up. */
+export function sameKitBlocks(file: string, [one, other]: readonly [string, string], brand: Brand): boolean {
+  const [before, after] = [blocksOf(file, one, brand), blocksOf(file, other, brand)];
+  if (before === undefined || after === undefined) return false;
+  return JSON.stringify(kitBlocksIn(before)) === JSON.stringify(kitBlocksIn(after));
+}
+
 /** Why a change may not be made for the kit blocks of its file, worded to follow "the draft". */
 export function blockProblem(file: string, text: string, placed: Placed, brand: Brand): string | undefined {
   const before = blocksOf(file, text, brand);
@@ -57,10 +64,7 @@ export function blockProblem(file: string, text: string, placed: Placed, brand: 
   if (blockSpans(before).some(({ from, to }) => placed.start < to && placed.end > from)) {
     return "changes text between the kit's markers, or a marker line";
   }
-  const after = blocksOf(file, placed.after, brand);
-  const isSame =
-    after !== undefined && JSON.stringify(kitBlocksIn(after)) === JSON.stringify(kitBlocksIn(before));
-  return isSame ? undefined : 'adds or breaks a kit marker';
+  return sameKitBlocks(file, [text, placed.after], brand) ? undefined : 'adds or breaks a kit marker';
 }
 
 /** Those of a text's imports that Claude Code reads in a kit block, each named by its place in its block. */

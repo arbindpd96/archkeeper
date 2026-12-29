@@ -9,12 +9,21 @@ import type { CliContext, CommandSetup, Session } from './context.js';
 import { modeFor } from './doctor.js';
 import { type FixAudit, fixAudit, type GoodDraft } from './fix-audit.js';
 import { refuseGlobalAnswers, runFixPropose } from './fix-propose.js';
-import { recordRun } from './fix-record.js';
-import { askAbout, canAskPerson, judgedNow, refuseToAsk, sayApplied, sayDraft } from './fix-review.js';
+import { forgetRun, recordRun } from './fix-record.js';
+import {
+  askAbout,
+  canAskPerson,
+  type ChangeSize,
+  judgedNow,
+  refuseToAsk,
+  sayApplied,
+  sayDraft,
+} from './fix-review.js';
 import { keptDrafts, removeDraft } from './fix-store.js';
 import { runFixUndo } from './fix-undo.js';
 import { reporterFor, type Reporter } from './init-report.js';
 import { projectRoot } from './project-root.js';
+import { uninterrupted } from './uninterrupted.js';
 
 const COMMAND = 'fix';
 
@@ -48,21 +57,25 @@ function waitingDrafts({ brand }: CliContext, rootReal: string, report: Reporter
 
 /** Judges and shows one draft; gives undefined, once it said why, for one that cannot be offered. */
 function shownDraft(
-  { report, drafts }: FixRun,
+  { context, report, drafts }: FixRun,
   index: number,
   audit: FixAudit,
   bases: ReadonlyMap<string, string>,
-): GoodDraft | undefined {
+): (GoodDraft & { readonly size: ChangeSize }) | undefined {
   const { say, paint } = report;
   const draft = drafts[index]?.draft;
   if (draft === undefined) return undefined;
   const { file, finding } = draft;
   say(paint('bold', `Draft ${String(index + 1)} of ${String(drafts.length)}: ${quoted(file)} ${finding}`));
   const verdict = judgedNow(audit, draft, bases);
-  if ('problem' in verdict) say(`${paint('red', 'Not offered:')} ${verdict.problem}.`);
-  else sayDraft(report, file, verdict);
+  if ('problem' in verdict) {
+    const fate = canAskPerson(context) ? ' This draft is dropped, unless you quit.' : '';
+    say(`${paint('red', 'Not offered:')} ${verdict.problem}.${fate}\n`);
+    return undefined;
+  }
+  const size = sayDraft(report, file, verdict);
   say();
-  return 'problem' in verdict ? undefined : verdict;
+  return { ...verdict, size };
 }
 
 /** Asks about each draft in turn, on the text the earlier yeses left; undefined when the person quits. */
@@ -76,9 +89,10 @@ async function review(run: FixRun, start: FixAudit): Promise<Approved | undefine
       dropped = true;
       continue;
     }
-    const answer = await askAbout(run.context, draft.file);
-    if (answer === 'quit') return undefined;
+    const answer = await askAbout(run.context, draft.file, good.size);
     if (answer === 'no') continue;
+    // Only a clear yes writes; anything else, Ctrl+C included, ends the run.
+    if (answer !== 'yes') return undefined;
     audit = good.next;
     writes.set(draft.file, good.after);
     bases.set(draft.file, draft.baseHash);
@@ -86,28 +100,53 @@ async function review(run: FixRun, start: FixAudit): Promise<Approved | undefine
   return { writes, bases, dropped };
 }
 
-function record({ context, rootReal, report }: FixRun, backup: string, { writes, bases }: Approved): void {
+/** Records the run for `fix --undo`, and says whether it could. */
+function recorded(
+  { context, rootReal, report }: FixRun,
+  backup: string,
+  { writes, bases }: Approved,
+): boolean {
   const files = [...writes].map(([file, text]) => {
     return [file, { before: bases.get(file) ?? '', after: exactHash(text) }] as const;
   });
   try {
     const run = path.posix.basename(backup);
     recordRun(rootReal, context.brand, { run, files: Object.fromEntries(files) });
-    report.say(`npx ${context.brand.npmName} fix --undo takes this back.`);
+    return true;
   } catch (error) {
     report.warn(`This run could not be recorded, so fix --undo cannot take it back: ${reasonOf(error)}`);
+    return false;
   }
 }
 
 function writeApproved(run: FixRun, approved: Approved): void {
+  const { context, rootReal, report } = run;
   const { writes, bases } = approved;
-  const result = applyWrites(run.rootReal, writes, bases, run.context.brand);
-  if (result.backup === undefined) {
-    run.report.say('No change was approved, so nothing was written.');
+  if (writes.size === 0) {
+    report.say('No change was approved, so nothing was written.');
     return;
   }
-  sayApplied(run.report, writes.keys(), result);
-  record(run, result.backup, approved);
+  const { result, canUndo } = uninterrupted(() => {
+    // First, so that fix --undo never takes the older run for this one.
+    forgetRun(rootReal, context.brand);
+    const applied = applyWrites(rootReal, writes, bases, context.brand);
+    return {
+      result: applied,
+      canUndo: applied.backup !== undefined && recorded(run, applied.backup, approved),
+    };
+  });
+  sayApplied(report, writes.keys(), result);
+  if (canUndo) report.say(`npx ${context.brand.npmName} fix --undo takes this back.`);
+}
+
+function dropDrafts({ context, rootReal, report, drafts }: FixRun): void {
+  for (const draft of drafts) {
+    try {
+      removeDraft(rootReal, context.brand, draft.path);
+    } catch (error) {
+      report.warn(`${quoted(draft.path)} could not be deleted, so fix shows it again: ${reasonOf(error)}`);
+    }
+  }
 }
 
 /**
@@ -138,7 +177,7 @@ export async function runFix(session: Session): Promise<number> {
     return 1;
   }
   writeApproved(run, approved);
-  for (const draft of drafts) removeDraft(rootReal, context.brand, draft.path);
+  dropDrafts(run);
   return approved.dropped ? 2 : 0;
 }
 

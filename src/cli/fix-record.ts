@@ -4,6 +4,7 @@ import { ApplyError } from '../core/errors.js';
 import { HASH } from '../core/hash.js';
 import { checkSchema } from '../core/issues.js';
 import { parseJson } from '../core/json.js';
+import { reasonOf } from './apply-transaction.js';
 import { removeFile, writeAtomically } from './atomic-files.js';
 import { fixFolder, PRIVATE_FILE } from './backup.js';
 import { madeHere, RUN_ID } from './backup-prune.js';
@@ -57,7 +58,23 @@ export function lastRun(rootReal: string, brand: Brand): FixRecord | undefined {
     : refuse(brand, 'was not written by the kit on this machine');
 }
 
-/** Deletes the record once its run is taken back. */
+/** When a run of `fix` was, from the ID of its backup, such as "2026-12-29 20:24 UTC". */
+export function runTime(run: string): string {
+  const [, year = '', month = '', day = '', hours = '', minutes = ''] = RUN_ID.exec(run) ?? [];
+  return `${year}-${month}-${day} ${hours}:${minutes} UTC`;
+}
+
+/** Deletes the record, before a new run writes its files or once its own run is taken back. */
 export function forgetRun(rootReal: string, brand: Brand): void {
-  removeFile(confinedPath(rootReal, recordPath(brand), SOURCE));
+  const absolute = confinedPath(rootReal, recordPath(brand), SOURCE);
+  try {
+    removeFile(absolute);
+  } catch (error) {
+    throw new ApplyError({
+      file: recordPath(brand),
+      location: '',
+      problem: `could not be deleted: ${reasonOf(error)}`,
+      hint: 'delete the file yourself, then run again',
+    });
+  }
 }

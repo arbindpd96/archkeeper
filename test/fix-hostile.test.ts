@@ -135,16 +135,15 @@ describe('the diff fix prints', () => {
   });
 });
 
-describe('a run fix cannot record', () => {
-  it('keeps the change, names the backup and promises no undo', async () => {
+describe('an older record that cannot be deleted', () => {
+  it('stops the run before it writes anything', async () => {
     const dir = realTemp({ 'CLAUDE.md': MEMORY });
     plant(dir, [GOOD], MEMORY);
     mkdirSync(path.join(dir, FIX, 'last-run.json'));
+    const before = treeAt(dir);
     const ran = await decide(dir, { answers: ['yes'] });
-    expect(ran.code).toBe(0);
-    expect(ran.stderr).toContain('could not be recorded');
-    expect(ran.stdout).toContain(`${LOCAL}/backup/`);
-    expect(ran.stdout).not.toContain('takes this back');
-    expect(readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8')).toBe('# Project\n\nGone.\n');
+    expect(ran.code).toBe(1);
+    expect(ran.stderr).toContain('could not be deleted');
+    expect(treeAt(dir)).toEqual(before);
   });
 });

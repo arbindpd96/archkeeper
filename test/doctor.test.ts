@@ -232,7 +232,7 @@ describe('a claude that is slow to answer', () => {
 
 describe('a project without an install', () => {
   it('is refused while a folder of the kit is there, and init is named', async () => {
-    for (const folder of [BRAND.stateDir, BRAND.hookDir]) {
+    for (const folder of [`${BRAND.stateDir}/base`, BRAND.hookDir]) {
       const dir = realTemp({ 'CLAUDE.md': '@gone.md\n', [`${folder}/a.txt`]: '' });
       const { code, stdout, stderr } = await doctor(dir, '--json');
       expect([code, stdout]).toEqual([1, '']);

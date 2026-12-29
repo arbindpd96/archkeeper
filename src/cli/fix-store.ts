@@ -2,6 +2,7 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { UsageError } from '../core/errors.js';
+import { withLf } from '../core/fix-blocks.js';
 import {
   type Draft,
   DRAFT_VERSION,
@@ -72,12 +73,24 @@ export function removeProposal(rootReal: string, brand: Brand): void {
   removeFile(confinedPath(rootReal, proposalPath(brand), SOURCE));
 }
 
-/** Keeps drafts for `fix`, one private file each, named so that they sort in the order given. */
+/** What makes two drafts one question: the same lines of the same file, whatever they become. */
+export function placeOf({ file, old }: Draft): string {
+  return JSON.stringify([file, withLf(old)]);
+}
+
+/**
+ * Keeps drafts for `fix`, one private file each, named so that they sort in the order given. Each replaces those that
+ * wait for the same place, which go last, so that a full disk loses none.
+ */
 export function storeDrafts(
   rootReal: string,
   brand: Brand,
   drafts: readonly Omit<StoredDraft, 'draftVersion'>[],
 ): void {
+  const places = new Set(drafts.map(placeOf));
+  const replaced = keptDrafts(rootReal, brand).filter(
+    (kept) => 'draft' in kept && places.has(placeOf(kept.draft)),
+  );
   ensureFolder(confinedPath(rootReal, fixFolder(brand), SOURCE), [], PRIVATE_FOLDER);
   const now = Date.now();
   for (const [index, draft] of drafts.entries()) {
@@ -85,6 +98,7 @@ export function storeDrafts(
     const text = `${JSON.stringify({ draftVersion: DRAFT_VERSION, ...draft }, null, 2)}\n`;
     writeAtomically(confinedPath(rootReal, name, SOURCE), text, PRIVATE_FILE);
   }
+  for (const { path: relative } of replaced) removeDraft(rootReal, brand, relative);
 }
 
 /** A file in the drafts folder: its project path, and its draft or why it is left alone. */
