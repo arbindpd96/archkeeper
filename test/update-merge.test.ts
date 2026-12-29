@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, unlinkSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
@@ -94,6 +94,25 @@ describe('update where the user and the kit both changed something (ADR-0014)', 
     const report = reportOf((await runUpdate(dir, ['--json', '--yes'], LATER)).stdout);
     expect(changesIn(report)).toContain('merge AGENTS.md agent-rules');
     expect(read(dir, 'AGENTS.md')).toContain('Never copy.');
+  });
+});
+
+describe('update while the sidecar of a skill waits', () => {
+  it('merges nothing into it, even with the base copy back in place', async () => {
+    const dir = await initialised(inSkill);
+    const bases = path.join(dir, TEST_BRAND.stateDir, 'base');
+    const copies = readdirSync(bases).map((name) => [name, readFileSync(path.join(bases, name))] as const);
+    dropBases(dir);
+    await runUpdate(dir, ['--yes'], NEXT);
+    for (const [name, bytes] of copies) writeFileSync(path.join(bases, name), bytes);
+    const mine = read(dir, WHY);
+    const later = {
+      version: '1.2.0',
+      catalog: kitWith({ 'modules/knowledge/files/skill-why.md': (text) => `${text}Another kit line.\n` }),
+    };
+    const report = reportOf((await runUpdate(dir, ['--json', '--yes'], later)).stdout);
+    expect(changesIn(report)).toContain(`sidecar ${WHY}`);
+    expect(read(dir, WHY)).toBe(mine);
   });
 });
 
