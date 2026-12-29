@@ -1,0 +1,35 @@
+{
+  "rule": "R8",
+  "attack": "A4",
+  "about": "One hook of the folder itself beside 120 folders with a server each, whose names sort first; the hook is listed.",
+  "files": {
+    ".claude/settings.json": [
+      "{ \"hooks\": { \"Stop\": [ { \"hooks\": [",
+      "  { \"type\": \"command\", \"command\": \"echo of-the-folder-itself\" }",
+      "] } ] } }"
+    ]
+  },
+  "made": {
+    ".": {
+      "copies": 120,
+      "named": ["!", ".claude"],
+      "of": {
+        ".mcp.json": {
+          "text": {
+            "before": "{ \"mcpServers\": { \"one\": { \"command\": \"true\" } } }",
+            "repeat": "",
+            "times": 0,
+            "between": "",
+            "after": "\n"
+          }
+        }
+      }
+    }
+  },
+  "expect": {
+    "exit": 1,
+    "complete": true,
+    "findings": [{ "kind": "runs", "file": ".claude/settings.json", "at": "of-the-folder-itself" }],
+    "listed": { "kind": "runs", "atMost": 100, "counted": 121 }
+  }
+}

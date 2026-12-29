@@ -18,7 +18,7 @@ import {
   type RecipeExpectation,
   RECIPES,
 } from './inspect-recipes.js';
-import { type InspectRan, runInspect } from './inspect-run.js';
+import { type InspectRan, reportOf, runInspect } from './inspect-run.js';
 import { programsStarted, refusingNetwork } from './offline-spies.js';
 
 const { spiedFiles, spiedPrograms } = await vi.hoisted(() => import('./spied-modules.js'));
@@ -138,4 +138,11 @@ describe('inspect on every hostile project (ADR-0020, R1 to R10)', () => {
       10_000,
     );
   }
+
+  it('calls the hook of kit-below the kit’s once the script below is gone', async () => {
+    const { files = {}, ...hostile } = recipe('kit-below');
+    const own = Object.fromEntries(Object.entries(files).filter(([file]) => !file.startsWith('sub/')));
+    const { findings } = await reportOf(buildProject({ ...hostile, files: own }));
+    expect(findings.map(({ kit }) => kit)).toEqual([true]);
+  });
 });

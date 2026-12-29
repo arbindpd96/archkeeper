@@ -2,7 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { BRAND } from '../src/core/brand.js';
+import { kitHooksOf } from '../src/core/inspect/kit-hooks.js';
 import { canSymlink, foldsCase, realTemp, REPO_ROOT } from './helpers.js';
+import { KIT } from './init-helpers.js';
 
 export const RECIPE_DIR = path.join(REPO_ROOT, 'test/fixtures/inspect');
 
@@ -23,7 +25,14 @@ export type Made =
   | { readonly hex: string }
   | { readonly entries: number }
   | { readonly nested: number; readonly then: Readonly<Record<string, readonly string[]>> }
-  | { readonly copies: number; readonly of: Readonly<Record<string, Made>> };
+  | { readonly kitScript: string }
+  | Copies;
+
+interface Copies {
+  readonly copies: number;
+  readonly named?: readonly [before: string, after: string];
+  readonly of: Readonly<Record<string, Made>>;
+}
 
 /** What must hold after a run on the built project. */
 export interface RecipeExpectation {
@@ -113,20 +122,23 @@ function makeEntries(folder: string, count: number): void {
   }
 }
 
-function makeCopies(
-  folder: string,
-  count: number,
-  of: Readonly<Record<string, Made>>,
-  most: MadeAtMost,
-): void {
-  const { length } = String(count);
-  for (let index = 1; index <= count; index += 1) {
-    makeAll(path.join(folder, String(index).padStart(length, '0')), of, most);
+function makeCopies(folder: string, { copies, named = ['', ''], of }: Copies, most: MadeAtMost): void {
+  const { length } = String(copies);
+  for (let index = 1; index <= copies; index += 1) {
+    makeAll(path.join(folder, named.join(String(index).padStart(length, '0'))), of, most);
   }
+}
+
+function kitScript(name: string): string {
+  const scripts = [...kitHooksOf(KIT.modules.values(), BRAND).scripts.values()];
+  const script = scripts.find((one) => one.path === `${BRAND.hookDir}/${name}.mjs`);
+  if (script === undefined) throw new Error(`The kit has no hook script named ${name}.`);
+  return script.bytes;
 }
 
 function makeFile(absolute: string, made: Extract<Made, object>, most: MadeAtMost): boolean {
   if ('hex' in made) writeAt(absolute, Buffer.from(made.hex, 'hex'));
+  else if ('kitScript' in made) writeAt(absolute, kitScript(made.kitScript));
   else if ('bytes' in made) writeAt(absolute, ' '.repeat(Math.min(made.bytes, most.bytes ?? Infinity)));
   else if ('text' in made) {
     const { before, repeat, times, between, after } = made.text;
@@ -139,7 +151,7 @@ function makeFile(absolute: string, made: Extract<Made, object>, most: MadeAtMos
 function make(absolute: string, made: Made, most: MadeAtMost): void {
   if (makeFile(absolute, made, most)) return;
   if ('entries' in made) makeEntries(absolute, Math.min(made.entries, most.entries ?? Infinity));
-  else if ('copies' in made) makeCopies(absolute, made.copies, made.of, most);
+  else if ('copies' in made) makeCopies(absolute, made, most);
   else if ('nested' in made) {
     writeLines(path.join(absolute, ...Array.from({ length: made.nested }, () => 'd')), made.then);
   } else {

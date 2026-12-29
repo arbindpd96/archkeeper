@@ -26,7 +26,8 @@ Nothing in this folder is a project. No file here has a name an agent loads, and
 - `{ "hex": "<bytes>" }`: a file of exactly those bytes, for one that is not text.
 - `{ "entries": <n> }`: a folder of that many empty files.
 - `{ "nested": <n>, "then": { <files> } }`: a chain of that many folders, the last holding those files.
-- `{ "copies": <n>, "of": { <made> } }`: a folder of that many folders, named `01`, `02` and so on, each holding those things.
+- `{ "copies": <n>, "of": { <made> } }`: a folder of that many folders, named `01`, `02` and so on, each holding those things. With `"named": ["<before>", "<after>"]` each number stands between those two texts.
+- `{ "kitScript": "<name>" }`: a file with the bytes of the kit's own hook script of that name, as the suite's kit has it.
 
 `expect` takes:
 
@@ -50,16 +51,16 @@ INS-2 owns the loader and may add to this vocabulary. A recipe stays data. Where
 
 ## Rule by rule
 
-| Rule | Recipes                                                                     |
-| ---- | --------------------------------------------------------------------------- |
-| R1   | `planted-programs`                                                          |
-| R3   | `link-out`, `link-inside`, `folded-git`, `pipe`                             |
-| R4   | `deep-json`, `huge-file`, `deep-tree`, `many-entries`, `many-configs`       |
-| R5   | `two-readers`, `unknown-keys`, `not-text`, `dangling-link`, `with-comments` |
-| R6   | `seeded`, `nested-config`, `other-agents`, `folded-names`, `skill-corners`  |
-| R7   | `kit-lookalike`                                                             |
-| R8   | `escapes`, `forged-lines`, `flood`, `secrets`, `speaks-to-agent`            |
-| R10  | `nothing-found`, `hidden-text`                                              |
+| Rule | Recipes                                                                        |
+| ---- | ------------------------------------------------------------------------------ |
+| R1   | `planted-programs`                                                             |
+| R3   | `link-out`, `link-inside`, `folded-git`, `pipe`                                |
+| R4   | `deep-json`, `huge-file`, `deep-tree`, `many-entries`, `many-configs`          |
+| R5   | `two-readers`, `unknown-keys`, `not-text`, `dangling-link`, `with-comments`    |
+| R6   | `seeded`, `nested-config`, `other-agents`, `folded-names`, `skill-corners`     |
+| R7   | `kit-lookalike`, `kit-below`, `kit-config`                                     |
+| R8   | `escapes`, `forged-lines`, `flood`, `many-below`, `secrets`, `speaks-to-agent` |
+| R10  | `nothing-found`, `hidden-text`                                                 |
 
 The suite itself holds the rest, for every recipe:
 

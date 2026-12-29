@@ -16,7 +16,7 @@ import { buildProject, cannotBuild, recipe, RECIPES } from './inspect-recipes.js
 import { brief, found, inspected, servers, SETTINGS } from './inspect-settings-helpers.js';
 import { TOKEN } from './inspect-texts.js';
 
-const OWN_FILES = /(?:\.claude\/settings(?:\.local)?|(?:^|\/)\.mcp)\.json$|\.claude\/hooks\//;
+const OWN_FILES = /(?:\.claude\/settings(?:\.local)?|(?:^|\/)\.mcp)\.json$|\.claude\/hooks\/|\/config\.json$/;
 /** Their point is a limit of the reader, which its own tests cover. */
 const BY_THE_READER = new Set(['huge-file', 'many-configs', 'many-entries', 'deep-tree']);
 
@@ -51,7 +51,8 @@ describe('settings and MCP servers of the recipes (ADR-0020, R5 to R8)', () => {
       expect([...strict].filter((file) => !unread.includes(file))).toEqual([]);
       const printed = findings.map(({ file, text }) => `${file} ${text ?? ''}`).join('\n');
       expect(neverPrinted.filter((text) => printed.includes(text))).toEqual([]);
-      expect(findings.filter(({ kit }) => kit)).toEqual([]);
+      const kits = rows.filter(({ kit }) => kit === true).map(({ file }) => file);
+      expect(findings.filter(({ kit }) => kit).map(({ file }) => file)).toEqual(kits);
     });
   }
 
