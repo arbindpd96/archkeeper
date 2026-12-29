@@ -58,6 +58,11 @@
       "type": "boolean",
       "default": false,
       "description": "Also write the skills to .agents/skills/, where Codex and Gemini CLI look for them. init --agents sets it."
+    },
+    "staleAlerts": {
+      "type": "boolean",
+      "default": true,
+      "description": "session-start says in one line when docs/architecture.md or the active feature's MEMORY.md no longer matches the code, going by what git says changed since."
     }
   },
   "internal": true

@@ -68,19 +68,20 @@ It shows you the plan and asks before it writes anything. Add `--dry-run` to onl
 
 ## What you get
 
-| Feature           | What it does                                                                                                                  | Details                                               |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Shared rules      | `AGENTS.md` holds your project's rules and commands                                                                           | [Files](#files-it-adds)                               |
-| Safety guards     | Block or ask before dangerous commands and leaked secrets                                                                     | [Guards](docs/guards.md)                              |
-| Feature memory    | `/new-feature` and `/handoff` keep the goal, decisions and next step                                                          | [Memory](docs/memory-and-decisions.md#feature-memory) |
-| Proof report      | Asks what changed, what was run and what you can check yourself                                                               | [Proof](docs/proof.md)                                |
-| Decision records  | `/adr` records a decision, and `/why` finds the reason later                                                                  | [Decisions](docs/memory-and-decisions.md#decisions)   |
-| Architecture map  | `/update-map` keeps a list of what exists and where                                                                           | [Map](docs/memory-and-decisions.md#architecture-map)  |
-| Format on edit    | Formats and lints each file Claude edits, with your own tools                                                                 | [Formatting](docs/format-and-tests.md#format-on-edit) |
-| Standards         | Short rules for TypeScript, JavaScript and Python, loaded only with matching files                                            | [Standards](#standards)                               |
-| Tests before done | Runs the test command you agreed to before Claude finishes, and sends a failure back up to three times; off until you say yes | [Tests](docs/format-and-tests.md#tests-before-done)   |
-| Health check      | `doctor` finds problems in the setup, `CLAUDE.md` and `AGENTS.md`                                                             | [Doctor](docs/doctor.md)                              |
-| Other agents      | Shares the rules with Codex, Cursor, Copilot and Gemini CLI                                                                   | [Other agents](docs/other-agents.md)                  |
+| Feature           | What it does                                                                                                                  | Details                                                 |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Shared rules      | `AGENTS.md` holds your project's rules and commands                                                                           | [Files](#files-it-adds)                                 |
+| Safety guards     | Block or ask before dangerous commands and leaked secrets                                                                     | [Guards](docs/guards.md)                                |
+| Feature memory    | `/new-feature` and `/handoff` keep the goal, decisions and next step                                                          | [Memory](docs/memory-and-decisions.md#feature-memory)   |
+| Proof report      | Asks what changed, what was run and what you can check yourself                                                               | [Proof](docs/proof.md)                                  |
+| Decision records  | `/adr` records a decision, and `/why` finds the reason later                                                                  | [Decisions](docs/memory-and-decisions.md#decisions)     |
+| Architecture map  | `/update-map` keeps a list of what exists and where                                                                           | [Map](docs/memory-and-decisions.md#architecture-map)    |
+| Stale-file alerts | Says at the start of a session when the map or the active memory no longer matches the code                                   | [Stale files](docs/memory-and-decisions.md#stale-files) |
+| Format on edit    | Formats and lints each file Claude edits, with your own tools                                                                 | [Formatting](docs/format-and-tests.md#format-on-edit)   |
+| Standards         | Short rules for TypeScript, JavaScript and Python, loaded only with matching files                                            | [Standards](#standards)                                 |
+| Tests before done | Runs the test command you agreed to before Claude finishes, and sends a failure back up to three times; off until you say yes | [Tests](docs/format-and-tests.md#tests-before-done)     |
+| Health check      | `doctor` finds problems in the setup, `CLAUDE.md` and `AGENTS.md`                                                             | [Doctor](docs/doctor.md)                                |
+| Other agents      | Shares the rules with Codex, Cursor, Copilot and Gemini CLI                                                                   | [Other agents](docs/other-agents.md)                    |
 
 ### Standards
 
