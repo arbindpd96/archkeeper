@@ -2,6 +2,7 @@ import { removedCopies } from '../core/skill-delivery.js';
 import { escapeUnprintable } from '../core/text.js';
 import { RESTART_STEP, sayDiffs } from './init-report.js';
 import type { ApplyResult } from './apply.js';
+import { lintSteps } from './init-lint.js';
 import { pluginSteps } from './init-skills.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
@@ -74,8 +75,9 @@ function updateSteps(run: UpdateRun, planned: UpdatePlanned, waiting: Waiting): 
   const moved = removedCopies(planned.plan.ops, planned.next.config.skills).length > 0;
   return [
     ...(loaded ? [RESTART_STEP] : []),
-    ...(moved ? pluginSteps(planned, run.brand) : []),
+    ...lintSteps(run.rootReal, planned),
     ...stopCheckSteps(planned, run.brand, true),
+    ...(moved ? pluginSteps(planned, run.brand) : []),
   ];
 }
 
@@ -91,8 +93,8 @@ function sayDone(run: UpdateRun, applied: ApplyResult, waiting: Waiting, steps: 
 /**
  * Applies the plan update showed through `install`, which refuses it when a file, the lock or the config changed
  * since, then reports where the backup is, the conflicts to resolve and the sidecars to review, and the Next steps:
- * restart Claude Code when it changed what Claude Code loads, the plugin's once the skills come from it, then the stop check's. Exit 2 while any conflict or
- * sidecar waits, else 0.
+ * restart Claude Code when it changed what Claude Code loads, a new linter config's, the stop check's, then the
+ * plugin's once the skills come from it. Exit 2 while any conflict or sidecar waits, else 0.
  */
 export function applyUpdate(run: UpdateRun, plannedBefore: UpdatePlanned, answer: StopAnswer): number {
   const { say, warn } = run.asking.report;

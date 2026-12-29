@@ -1,5 +1,6 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
+import type { Brand } from '../core/brand.js';
 import { withoutImportedBlocks, withoutRefusedImports } from '../core/import-blocks.js';
 import type { Lock } from '../core/lock.js';
 import type { SkillSource } from '../core/config-schema.js';
@@ -66,7 +67,10 @@ export function withoutLinkedCopies<T extends Lock | undefined>(
  * The rendered tree a command writes: the kit's import blocks left out where the user's own memory files already
  * make the import, or where the imported file is a link or resolves outside the project, with a warning for each.
  */
-function treeToWrite(run: Pick<InitRun, 'rootReal' | 'brand' | 'asking'>, rendered: RenderTree): RenderTree {
+export function treeToWrite(
+  run: Pick<InitRun, 'rootReal' | 'brand' | 'asking'>,
+  rendered: RenderTree,
+): RenderTree {
   const read = (file: string): string | undefined => memoryText(run.rootReal, file);
   const imported = withoutImportedBlocks(rendered, read, run.brand);
   const { tree, refused } = withoutRefusedImports(imported, (target, file) =>
@@ -78,13 +82,13 @@ function treeToWrite(run: Pick<InitRun, 'rootReal' | 'brand' | 'asking'>, render
   return tree;
 }
 
-/** What init and update write for a project: the modules rendered, without the skills where the plugin brings them. */
-export function projectTree(
-  run: Pick<InitRun, 'rootReal' | 'brand' | 'asking'>,
+/** The modules rendered for a project that takes the skills from `skills`: without them where the plugin brings them. */
+export function renderedTree(
   kits: readonly KitModule[],
   context: RenderContext,
   skills: SkillSource,
+  brand: Brand,
 ): RenderTree {
-  const values = { ...context.values, ...skillValues(skills, run.brand) };
-  return treeToWrite(run, deliveredTree(render(kits, { ...context, values }, run.brand), skills));
+  const values = { ...context.values, ...skillValues(skills, brand) };
+  return deliveredTree(render(kits, { ...context, values }, brand), skills);
 }

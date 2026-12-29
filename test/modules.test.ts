@@ -1,8 +1,10 @@
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readKit } from '../src/cli/kit.js';
 import { templatePath } from '../src/core/loader.js';
 import { resolveModules } from '../src/core/resolve.js';
 import { frontmatterOf } from '../src/core/skill-rules.js';
+import { PAYLOADS, PRESET_HOOKS } from './e2e/project.js';
 import { REPO_ROOT } from './helpers.js';
 
 const catalog = readKit(REPO_ROOT);
@@ -21,6 +23,8 @@ const MEMBERSHIP: Record<string, readonly string[]> = {
   'first-task': [],
   // v0.2 M1: wherever update can leave a conflict.
   resolve: ['small', 'medium', 'full'],
+  // v0.2 M4
+  'duplicate-check': ['full'],
 };
 
 describe('the kit modules', () => {
@@ -43,6 +47,16 @@ describe('the kit modules', () => {
     expect([...resolved].sort()).toEqual(expected.sort());
     expect(resolved[0]).toBe('base');
   });
+
+  it.each(Object.entries(PRESET_HOOKS))(
+    'the %s preset registers the hooks the end-to-end test expects, each with a payload there',
+    (preset, hooks) => {
+      const { modules } = resolveModules({ preset, stack: ['ts'], tools: ['prettier'] }, catalog);
+      const scripts = modules.flatMap((kit) => kit.manifest.hooks.map(({ script }) => script));
+      expect(scripts.map((script) => path.basename(script, '.mjs')).sort()).toEqual([...hooks]);
+      expect(Object.keys(PAYLOADS)).toEqual(expect.arrayContaining([...hooks]));
+    },
+  );
 
   it.each(['medium', 'full'])(
     'the %s preset leaves format-on-edit out, saying why, where no formatter is found',

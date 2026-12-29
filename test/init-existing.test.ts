@@ -170,7 +170,7 @@ describe.skipIf(!canSymlink())(
     it('needs the stop check left out too with the full preset, since its hook lives under .claude', async () => {
       const { dir } = linkedClaudeFolder();
       const modules =
-        '-safety,-feature-memory,-proof,-knowledge,-architecture-map,-format-on-edit,-typescript-rules,-resolve';
+        '-safety,-feature-memory,-proof,-knowledge,-architecture-map,-format-on-edit,-typescript-rules,-resolve,-duplicate-check';
       const refused = await runInit(dir, ['--yes', '--preset', 'full', '--modules', modules]);
       expect(refused.code).toBe(1);
       expect(refused.stderr).toContain('.claude/hooks/');

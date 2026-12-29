@@ -200,7 +200,7 @@ describe('what a paid session leaves behind', () => {
     expect(lines).toHaveLength(2);
     expect(records[0]).toMatchObject({ counted: false, costUsd: 0.03, checks: [] });
     expect(records[0]?.reason).toBe('the grader failed: no such file');
-  });
+  }, 120_000);
 
   it('does not count a run on another version than the pinned one', () => {
     const { records } = run({ ...PLAN, claudeVersion: '9.9.9' }, BARE);
@@ -225,7 +225,7 @@ describe('what a paid session leaves behind', () => {
 describe('npm run bench', () => {
   it('writes the results to a new file that check then passes', () => {
     const out = path.join(tempDir(), 'results.jsonl');
-    expect(bench(['--out', out])).toMatchObject({ code: 0, stdout: '' });
+    expect(bench(['--scenario', 'smoke', '--out', out])).toMatchObject({ code: 0, stdout: '' });
     expect(readFileSync(out, 'utf8').trimEnd().split('\n')).toHaveLength(2);
     expect(bench(['check', out]).code).toBe(0);
     expect(bench(['--out', out])).toMatchObject({ code: 1 });

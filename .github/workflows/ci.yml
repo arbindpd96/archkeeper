@@ -1,7 +1,9 @@
 name: CI
 
 on:
+  # ready_for_review because a draft runs no macOS tests; the other three are GitHub's defaults.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -61,7 +63,7 @@ jobs:
       smoke-os: '["ubuntu-latest", "windows-latest"]'
 
   # Decides whether macOS is required, from what the pull request changes: a push, a version change (a release) and
-  # a change to the CI or release workflows require it (ADR-0009's note of 2026-12-29).
+  # a change to the CI or release workflows require it, and a draft asks for no Mac (ADR-0009's note of 2026-12-29).
   macos-mode:
     name: macOS mode
     runs-on: ubuntu-latest
@@ -82,6 +84,7 @@ jobs:
         id: mode
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
         run: node scripts/macos-mode.mjs origin/main "$HEAD_SHA"
 
   macos:
@@ -400,7 +403,8 @@ jobs:
     steps:
       # A job that never gets a runner reaches this job as the undocumented result "abandoned", though the API
       # calls it cancelled. So name the results that pass, never the ones that fail.
-      # Of macos and macos-wait one always skips; macos may only on a pull request that macos-mode let off.
+      # Of macos and macos-wait one always skips; macos may only on a pull request that macos-mode let off. On a draft
+      # both skip, so this job fails: else a draft marked as ready could merge before its new run has started.
       - name: Require every job to succeed; the pull request jobs may skip on a push, and one of the two macOS jobs
         shell: node {0}
         env:
@@ -410,12 +414,18 @@ jobs:
           const needs = JSON.parse(process.env.NEEDS);
           const { EVENT } = process.env;
           const pullRequestJobs = ['commits', 'commit-authors', 'changeset', 'dependency-review'];
-          const whenAvailable = EVENT === 'pull_request' && needs['macos-mode']?.outputs?.mode === 'when-available';
-          const maySkip = [...(EVENT === 'push' ? pullRequestJobs : []), whenAvailable ? 'macos' : 'macos-wait'];
+          const mode = EVENT === 'pull_request' ? needs['macos-mode']?.outputs?.mode : 'required';
+          const isDraft = mode === 'draft';
+          const macosJobs = isDraft ? ['macos', 'macos-wait'] : [mode === 'when-available' ? 'macos' : 'macos-wait'];
+          const maySkip = [...(EVENT === 'push' ? pullRequestJobs : []), ...macosJobs];
           const results = Object.entries(needs).map(([job, { result }]) => ({ job, result }));
           const passes = ({ job, result }) => result === 'success' || (result === 'skipped' && maySkip.includes(job));
           for (const entry of results) console.log(`${passes(entry) ? 'ok  ' : 'FAIL'} ${entry.job}: ${entry.result}`);
           if (results.length === 0 || !results.every(passes)) {
             console.log('::error title=CI did not pass::A job above failed, was cancelled or never ran. Re-run the failed jobs.');
+            process.exitCode = 1;
+          }
+          if (isDraft) {
+            console.log('::error title=This is a draft::This pull request is a draft, so no macOS tests ran. Mark it as ready for review to run them.');
             process.exitCode = 1;
           }

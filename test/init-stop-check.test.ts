@@ -85,7 +85,7 @@ describe('init asks to turn on the stop check in full (#38, ADR-0015)', () => {
     const result = await runInit(dir, [], { interactive: true, answers: ['full', 'no', true] });
     expect(result.asked.slice(2)).toEqual(['Apply this plan?']);
     expect(result.stdout).toContain(
-      `\n  3. The stop check is off: set checks.stop under options.stop-check in ${CONFIG}.\n`,
+      `\n  4. The stop check is off: set checks.stop under options.stop-check in ${CONFIG}.\n`,
     );
     expect(result.stdout).not.toContain('--stop-check');
   });

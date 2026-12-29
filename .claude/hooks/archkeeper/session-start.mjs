@@ -3,7 +3,6 @@ import { constants as constants$1, homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
-//#region \0rolldown/runtime.js
 var __defProp = Object.defineProperty;
 var __esmMin = (fn, res, err) => () => {
 	if (err) throw err[0];
@@ -22,8 +21,6 @@ var __exportAll = (all, no_symbols) => {
 	if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
 	return target;
 };
-//#endregion
-//#region src/core/brand.ts
 var SLUG, BRAND;
 var init_brand = __esmMin((() => {
 	SLUG = "archkeeper";
@@ -42,8 +39,6 @@ var init_brand = __esmMin((() => {
 		legacySlugs: Object.freeze([])
 	});
 }));
-//#endregion
-//#region src/core/text.ts
 function compareText(left, right) {
 	if (left === right) return 0;
 	return left < right ? -1 : 1;
@@ -70,8 +65,6 @@ var init_text = __esmMin((() => {
 	unicodeEscape = (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`;
 	BYTE_ORDER_MARK = String.fromCodePoint(65279);
 }));
-//#endregion
-//#region src/hooks/runtime/io.ts
 function parseInput(text) {
 	if (text.trim() === "") return unread("stdin was empty");
 	try {
@@ -149,8 +142,6 @@ var init_io = __esmMin((() => {
 	});
 	TRUNCATED = "\n…(truncated)";
 }));
-//#endregion
-//#region src/hooks/runtime/project.ts
 function projectDirOf(env, cwd) {
 	const named = env.CLAUDE_PROJECT_DIR;
 	return named === void 0 || named === "" ? cwd : named;
@@ -210,13 +201,12 @@ var init_project = __esmMin((() => {
 	NON_BLOCKING = optional.O_NONBLOCK ?? 0;
 	SAFE_READ = constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING;
 }));
-//#endregion
-//#region src/hooks/runtime/launch.ts
 init_brand();
 init_io();
 init_text();
 init_project();
 const FAILURE_POLICY = {
+	duplicates: "open",
 	"format-on-edit": "open",
 	"guard-bash": "ask",
 	"guard-secrets": "ask",
@@ -322,8 +312,6 @@ async function launch(name, load, io = processIo(), policies = FAILURE_POLICY) {
 		return respond(failure(name, policy, error), io.streams);
 	}
 }
-//#endregion
-//#region src/hooks/runtime/options.ts
 function configFile(brand = BRAND) {
 	return `${brand.stateDir}/config.json`;
 }
@@ -357,8 +345,6 @@ var init_options = __esmMin((() => {
 	MAX_CONFIG_BYTES = 256e3;
 	withoutByteOrderMark = (text) => text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
 }));
-//#endregion
-//#region src/hooks/runtime/state.ts
 function refused(folder, problem) {
 	throw new Error(`${folder} ${problem}`);
 }
@@ -455,8 +441,6 @@ var init_state = __esmMin((() => {
 	STATE_NAME = /^(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/;
 	CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
 }));
-//#endregion
-//#region src/hooks/runtime/memory/active-feature.ts
 function confirmFirst(action) {
 	return `Unless the user chose or confirmed this feature in this session, confirm it with them before ${action}.`;
 }
@@ -524,8 +508,6 @@ var init_active_feature = __esmMin((() => {
 	MAX_SCANNED_FOLDERS = 200;
 	ABSENT = /* @__PURE__ */ new Set(["ENOENT", "ENOTDIR"]);
 }));
-//#endregion
-//#region src/core/imports.ts
 function uncommentedSegments(text) {
 	const kept = [];
 	let from = 0;
@@ -550,8 +532,6 @@ function withoutComments(text) {
 	return uncommentedSegments(text).map((segment) => segment.text).join("");
 }
 var init_imports = __esmMin((() => {}));
-//#endregion
-//#region src/core/markdown-headings.ts
 function fenceAfter(open, line) {
 	const match = FENCE.exec(line);
 	if (match === null) return open;
@@ -582,8 +562,6 @@ var init_markdown_headings = __esmMin((() => {
 	FENCE = /^ {0,3}(`{3,}|~{3,})([\s\S]*)$/;
 	CLOSING_HASHES = /(?:^|[ \t])#+$/;
 }));
-//#endregion
-//#region src/hooks/runtime/memory/markdown.ts
 function readableMarkdown(text) {
 	return withoutComments(toLf(text));
 }
@@ -613,8 +591,6 @@ var init_markdown = __esmMin((() => {
 	init_text();
 	LIST_ITEM = /^(?:[-*+]|\d{1,9}[.)])[ \t]/;
 }));
-//#endregion
-//#region src/hooks/runtime/tools.ts
 function isProgram(file) {
 	try {
 		accessSync(file, constants.X_OK);
@@ -663,8 +639,6 @@ var init_tools = __esmMin((() => {
 	init_project();
 	SHIM = /\.(?:cmd|bat)$/i;
 }));
-//#endregion
-//#region src/hooks/runtime/git.ts
 function repositoryRoot(folder) {
 	if (existsSync(path.join(folder, ".git"))) return folder;
 	const parent = path.dirname(folder);
@@ -717,13 +691,9 @@ var init_git = __esmMin((() => {
 	STATUS_HAZARDS = String.raw`^(filter\..*\.(clean|process)|remote\..*\.promisor|.*\.partialclone(filter)?)$`;
 	CALLER_VARIABLES = /^(?:GIT_(?!CEILING_DIRECTORIES$)|PATH$)/i;
 }));
-//#endregion
-//#region src/hooks/runtime/git-status.ts
 var init_git_status = __esmMin((() => {
 	init_git();
 }));
-//#endregion
-//#region src/hooks/runtime/memory/snapshot.ts
 function snapshotOf(value) {
 	if (!isRecord(value)) return void 0;
 	const { savedAt, branch, status, more } = value;
@@ -762,8 +732,6 @@ var init_snapshot = __esmMin((() => {
 	isTime = (value) => typeof value === "string" && !Number.isNaN(Date.parse(value));
 	isCount = (value) => typeof value === "number" && Number.isInteger(value) && value >= 0;
 }));
-//#endregion
-//#region src/core/left-out-folders.ts
 var LEFT_OUT_FOLDERS;
 var init_left_out_folders = __esmMin((() => {
 	LEFT_OUT_FOLDERS = /* @__PURE__ */ new Set([
@@ -785,8 +753,6 @@ var init_left_out_folders = __esmMin((() => {
 		".cache"
 	]);
 }));
-//#endregion
-//#region src/hooks/runtime/work-files.ts
 function isWorkFile(file) {
 	return !file.startsWith("docs/") && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
 }
@@ -795,8 +761,6 @@ var init_work_files = __esmMin((() => {
 	init_brand();
 	DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
 }));
-//#endregion
-//#region src/hooks/runtime/memory/stale.ts
 function commitsOf(log) {
 	return log.split(/^@/m).slice(1).map((text) => {
 		const [hash = "", ...changes] = text.split("\n");
@@ -923,8 +887,6 @@ var init_stale = __esmMin((() => {
 	MANY_COMMITS = 20;
 	PLAIN_PATH = /^[\w.@+/-]{1,60}$/;
 }));
-//#endregion
-//#region src/hooks/runtime/memory/session-start.ts
 var session_start_exports = /* @__PURE__ */ __exportAll({
 	OVERVIEW_PRESETS: () => OVERVIEW_PRESETS,
 	SESSION_START_CAPS: () => SESSION_START_CAPS,
@@ -1125,8 +1087,5 @@ var init_session_start = __esmMin((() => {
 		samples: SAMPLES
 	};
 }));
-//#endregion
-//#region src/hooks/session-start.ts
 process.exitCode = await launch("session-start", async () => (await Promise.resolve().then(() => (init_session_start(), session_start_exports))).sessionStart);
-//#endregion
 export {};

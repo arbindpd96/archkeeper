@@ -3,7 +3,6 @@ import { constants as constants$1, homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { createHash, randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
-//#region \0rolldown/runtime.js
 var __defProp = Object.defineProperty;
 var __esmMin = (fn, res, err) => () => {
 	if (err) throw err[0];
@@ -22,8 +21,6 @@ var __exportAll = (all, no_symbols) => {
 	if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
 	return target;
 };
-//#endregion
-//#region src/core/brand.ts
 var SLUG, BRAND;
 var init_brand = __esmMin((() => {
 	SLUG = "archkeeper";
@@ -42,8 +39,6 @@ var init_brand = __esmMin((() => {
 		legacySlugs: Object.freeze([])
 	});
 }));
-//#endregion
-//#region src/core/text.ts
 function compareText(left, right) {
 	if (left === right) return 0;
 	return left < right ? -1 : 1;
@@ -63,8 +58,6 @@ var init_text = __esmMin((() => {
 	UNPRINTABLE_CHARACTER = new RegExp(`[${UNPRINTABLE}]`, "gu");
 	unicodeEscape = (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`;
 }));
-//#endregion
-//#region src/hooks/runtime/io.ts
 function parseInput(text) {
 	if (text.trim() === "") return unread("stdin was empty");
 	try {
@@ -134,8 +127,6 @@ var init_io = __esmMin((() => {
 		problem
 	});
 }));
-//#endregion
-//#region src/hooks/runtime/project.ts
 function projectDirOf(env, cwd) {
 	const named = env.CLAUDE_PROJECT_DIR;
 	return named === void 0 || named === "" ? cwd : named;
@@ -195,13 +186,12 @@ var init_project = __esmMin((() => {
 	NON_BLOCKING = optional.O_NONBLOCK ?? 0;
 	SAFE_READ = constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING;
 }));
-//#endregion
-//#region src/hooks/runtime/launch.ts
 init_brand();
 init_io();
 init_text();
 init_project();
 const FAILURE_POLICY = {
+	duplicates: "open",
 	"format-on-edit": "open",
 	"guard-bash": "ask",
 	"guard-secrets": "ask",
@@ -307,8 +297,6 @@ async function launch(name, load, io = processIo(), policies = FAILURE_POLICY) {
 		return respond(failure(name, policy, error), io.streams);
 	}
 }
-//#endregion
-//#region src/hooks/runtime/tools.ts
 function isProgram(file) {
 	try {
 		accessSync(file, constants.X_OK);
@@ -357,8 +345,6 @@ var init_tools = __esmMin((() => {
 	init_project();
 	SHIM = /\.(?:cmd|bat)$/i;
 }));
-//#endregion
-//#region src/hooks/runtime/git.ts
 function repositoryRoot(folder) {
 	if (existsSync(path.join(folder, ".git"))) return folder;
 	const parent = path.dirname(folder);
@@ -411,8 +397,6 @@ var init_git = __esmMin((() => {
 	STATUS_HAZARDS = String.raw`^(filter\..*\.(clean|process)|remote\..*\.promisor|.*\.partialclone(filter)?)$`;
 	CALLER_VARIABLES = /^(?:GIT_(?!CEILING_DIRECTORIES$)|PATH$)/i;
 }));
-//#endregion
-//#region src/hooks/runtime/git-status.ts
 function headerValue(records, header, none) {
 	const value = records.find((record) => record.startsWith(header))?.slice(header.length);
 	return value === none ? void 0 : value;
@@ -477,8 +461,6 @@ var init_git_status = __esmMin((() => {
 		"!": 1
 	};
 }));
-//#endregion
-//#region src/hooks/runtime/state.ts
 function refused(folder, problem) {
 	throw new Error(`${folder} ${problem}`);
 }
@@ -576,8 +558,6 @@ var init_state = __esmMin((() => {
 	STATE_NAME = /^(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/;
 	CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
 }));
-//#endregion
-//#region src/hooks/runtime/work-files.ts
 function isWorkFile(file) {
 	return !file.startsWith("docs/") && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
 }
@@ -586,8 +566,6 @@ var init_work_files = __esmMin((() => {
 	init_brand();
 	DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
 }));
-//#endregion
-//#region src/hooks/runtime/memory/active-feature.ts
 function confirmFirst(action) {
 	return `Unless the user chose or confirmed this feature in this session, confirm it with them before ${action}.`;
 }
@@ -655,8 +633,6 @@ var init_active_feature = __esmMin((() => {
 	MAX_SCANNED_FOLDERS = 200;
 	ABSENT = /* @__PURE__ */ new Set(["ENOENT", "ENOTDIR"]);
 }));
-//#endregion
-//#region src/hooks/runtime/memory/memory-stop.ts
 var memory_stop_exports = /* @__PURE__ */ __exportAll({ memoryStop: () => memoryStop });
 function modifiedAt(projectDir, file) {
 	try {
@@ -751,8 +727,5 @@ var init_memory_stop = __esmMin((() => {
 		samples: SAMPLES
 	};
 }));
-//#endregion
-//#region src/hooks/memory-stop.ts
 process.exitCode = await launch("memory-stop", async () => (await Promise.resolve().then(() => (init_memory_stop(), memory_stop_exports))).memoryStop);
-//#endregion
 export {};

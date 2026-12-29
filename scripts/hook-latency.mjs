@@ -32,6 +32,9 @@ const RECORDED = { formatters: ['prettier'], linters: ['eslint'] };
 const STOP = { 'checks.stop': ['npx', 'vitest', 'run'] };
 /** A payload to answer in another timing project, such as one whose config sets no stop-check command. */
 const elsewhere = (project, payload) => ({ project, payload });
+/** A function that says enough for the duplicate checker to compare it. */
+const slug = (name) =>
+  `export function ${name}(text) {\n  return text.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');\n}\n`;
 
 // What each hook answers while it is timed: a common call, one it blocks and the heaviest it accepts.
 const SAMPLES = {
@@ -63,6 +66,16 @@ const SAMPLES = {
     { tool_name: 'Write', tool_input: { file_path: EDITED_FILE } },
     { tool_name: 'Edit', tool_input: { file_path: '../outside.ts' } },
     { tool_name: 'Edit', tool_input: { file_path: '.gitignore' } },
+  ],
+  // A second copy of a function, an edit that adds no function, and a file that is not source code (v0.2 M4).
+  duplicates: [
+    {
+      tool_name: 'Write',
+      tool_input: { file_path: 'src/post.ts', content: slug('createSlug') },
+      tool_response: { type: 'create' },
+    },
+    { tool_name: 'Edit', tool_input: { file_path: EDITED_FILE, old_string: 'line 1', new_string: 'line 2' } },
+    { tool_name: 'Edit', tool_input: { file_path: MEMORY_FILE, old_string: 'a', new_string: 'b' } },
   ],
   // A command no runner takes, a stop a Stop hook caused, and checks.stop unset: no sample starts a test (ADR-0015).
   'stop-check': [
@@ -102,6 +115,8 @@ const PROJECT_FILES = {
     'Measure.',
     '',
   ].join('\n'),
+  'src/text.ts': slug('slugify'),
+  'src/post.ts': slug('createSlug'),
   'docs/architecture.md': `# Map\n\n## Overview\n\n${'The app has layers. '.repeat(200)}\n`,
 };
 

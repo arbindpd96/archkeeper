@@ -9,15 +9,18 @@ import { agentLines, agentNotes } from './init-agents.js';
 import { composeSteps } from './init-compose.js';
 import { guidedSteps } from './init-guided.js';
 import { nextSteps, numberedSteps, sayDiffs, sidecarLines, stepLines } from './init-report.js';
+import { lintSteps } from './init-lint.js';
 import type { InitRun, Planned } from './init-run.js';
 import { pluginSteps } from './init-skills.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
 import { settleAgreement, type StopAnswer } from './stop-agreement.js';
 
-// The steps after the usual ones: the stop check's, the plugin's that brings the skills, then each chosen tool's install commands and warning.
+// The steps after the usual ones: a new linter config's, the stop check's, the plugin's once it brings the skills, then
+// each chosen tool's install commands and warning.
 function moreSteps(run: InitRun, planned: Planned): string[] {
   return [
+    ...lintSteps(run.rootReal, planned),
     ...stopCheckSteps(planned, run.brand),
     ...pluginSteps(planned, run.brand),
     ...composeSteps(planned, run.session.catalog.compose),
