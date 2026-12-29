@@ -1,4 +1,6 @@
-const EXEC_ACTIONS: ReadonlySet<string> = new Set(['-exec', '-execdir', '-ok', '-okdir']);
+import { wordSet } from './syntax.js';
+
+const EXEC_ACTIONS: ReadonlySet<string> = wordSet('-exec -execdir -ok -okdir');
 // GNU takes -H -L -P -O<n> and -D <opts> before the paths; BSD also takes -E -X -d -s -x and -f <path>.
 const LEADING_FLAG = /^-(?:[HLPEXdsx]+|O\d*)$/;
 

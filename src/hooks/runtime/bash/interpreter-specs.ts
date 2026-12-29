@@ -1,4 +1,4 @@
-import { SHELL_VALUE_OPTIONS, shellNames } from '../shell/syntax.js';
+import { SHELL_VALUE_OPTIONS, shellNames, wordList } from '../shell/syntax.js';
 
 /**
  * How an interpreter reads its arguments.
@@ -27,16 +27,16 @@ export interface InterpreterSpec {
   readonly codeOperand: string;
   readonly digits: string;
   readonly attached: string;
-  readonly wholeWords: boolean;
-  readonly plusOptions: boolean;
-  readonly stops: boolean;
-  readonly dashesEnd: boolean;
-  readonly programOperand: boolean;
-  readonly allCode: boolean;
-  readonly noStdin: boolean;
+  readonly wholeWords?: boolean;
+  readonly plusOptions?: boolean;
+  readonly stops?: boolean;
+  readonly dashesEnd?: boolean;
+  readonly programOperand?: boolean;
+  readonly allCode?: boolean;
+  readonly noStdin?: boolean;
 }
 
-const define = (fields: Partial<InterpreterSpec>): InterpreterSpec => ({
+const DEFAULTS: InterpreterSpec = {
   language: '',
   code: '',
   module: '',
@@ -50,69 +50,61 @@ const define = (fields: Partial<InterpreterSpec>): InterpreterSpec => ({
   codeOperand: '',
   digits: '',
   attached: '',
-  wholeWords: false,
-  plusOptions: false,
-  stops: false,
-  dashesEnd: false,
-  programOperand: false,
-  allCode: false,
-  noStdin: false,
-  ...fields,
-});
+};
 
 const SHELL_SHORT_VALUES = SHELL_VALUE_OPTIONS.filter((option) => option.length === 2)
   .map((option) => option[1])
   .join('');
 const SHELL_LONG_VALUES = SHELL_VALUE_OPTIONS.filter((option) => option.startsWith('--'));
 
-/** Every interpreter the guard reads, by a pattern over the program name. */
-export const INTERPRETERS: readonly (readonly [RegExp, InterpreterSpec])[] = [
+// Every interpreter the guard reads, by a pattern over the program name.
+const INTERPRETERS: readonly (readonly [RegExp, Partial<InterpreterSpec>])[] = [
   [
     new RegExp(`^(?:${shellNames().join('|')})$`),
-    define({
+    {
       language: 'shell',
       codeOperand: 'c',
       value: SHELL_SHORT_VALUES,
       longValue: SHELL_LONG_VALUES,
       stdin: 's',
       plusOptions: true,
-    }),
+    },
   ],
-  [
-    /^python[\d.]*$/,
-    define({ language: 'python', code: 'c', module: 'm', value: 'WX', stdin: 'i', stops: true }),
-  ],
+  [/^python[\d.]*$/, { language: 'python', code: 'c', module: 'm', value: 'WX', stdin: 'i', stops: true }],
   [
     /^(?:node|nodejs)$/,
-    define({
+    {
       language: 'node',
       wholeWords: true,
-      longCode: ['-e', '-p', '-pe', '--eval', '--print'],
+      longCode: wordList('-e -p -pe --eval --print'),
       longStdin: ['-i', '--interactive'],
-      longValue: ['-r', '--require', '--import', '--loader', '--experimental-loader', '-C', '--conditions'],
-    }),
+      longValue: wordList('-r --require --import --loader --experimental-loader -C --conditions'),
+    },
   ],
-  [/^perl[\d.]*$/, define({ language: 'perl', code: 'eE', value: 'I', digits: '0l', attached: 'ixdDCFMmV' })],
-  [/^ruby[\d.]*$/, define({ language: 'ruby', code: 'e', value: 'rICE', digits: '0', attached: 'xFiKTW' })],
-  [
-    /^php[\d.]*$/,
-    define({ language: 'php', code: 'rBRE', script: 'fF', value: 'cdz', stdin: 'a', dashesEnd: true }),
-  ],
-  [/^osascript$/, define({ language: 'applescript', code: 'e', value: 'ls', stdin: 'i' })],
-  [/^(?:tclsh|wish)[\d.]*$/, define({ language: 'tcl', wholeWords: true, longValue: ['-encoding'] })],
+  [/^perl[\d.]*$/, { language: 'perl', code: 'eE', value: 'I', digits: '0l', attached: 'ixdDCFMmV' }],
+  [/^ruby[\d.]*$/, { language: 'ruby', code: 'e', value: 'rICE', digits: '0', attached: 'xFiKTW' }],
+  [/^php[\d.]*$/, { language: 'php', code: 'rBRE', script: 'fF', value: 'cdz', stdin: 'a', dashesEnd: true }],
+  [/^osascript$/, { language: 'applescript', code: 'e', value: 'ls', stdin: 'i' }],
+  [/^(?:tclsh|wish)[\d.]*$/, { language: 'tcl', wholeWords: true, longValue: ['-encoding'] }],
   [
     /^[gmn]?awk$/,
-    define({
+    {
       language: 'awk',
       code: 'e',
       script: 'fEi',
       value: 'vFl',
       programOperand: true,
       longCode: ['--source'],
-      longScript: ['--file', '--exec', '--include'],
-      longValue: ['--assign', '--field-separator', '--load'],
-    }),
+      longScript: wordList('--file --exec --include'),
+      longValue: wordList('--assign --field-separator --load'),
+    },
   ],
-  [/^eval$/, define({ language: 'shell', allCode: true })],
-  [/^(?:source|\.)$/, define({ language: 'shell', wholeWords: true, noStdin: true })],
+  [/^eval$/, { language: 'shell', allCode: true }],
+  [/^(?:source|\.)$/, { language: 'shell', wholeWords: true, noStdin: true }],
 ];
+
+/** How the interpreter of this name reads its arguments, or null for any other program. */
+export function interpreterSpec(program: string): InterpreterSpec | null {
+  const fields = INTERPRETERS.find(([pattern]) => pattern.test(program))?.[1];
+  return fields === undefined ? null : { ...DEFAULTS, ...fields };
+}

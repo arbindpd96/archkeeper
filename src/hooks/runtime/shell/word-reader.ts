@@ -2,15 +2,15 @@ import { readAnsiCQuote } from './ansi-c-quote.js';
 import { isAssignment, ShellSyntaxError } from './syntax.js';
 import type { RawCommand } from './types.js';
 
-const METACHARACTERS: ReadonlySet<string> = new Set([' ', '\t', '\n', ';', '&', '|', '(', ')', '<', '>']);
-const QUOTING_CHARACTERS: ReadonlySet<string> = new Set(['\\', "'", '"']);
-const DOUBLE_QUOTE_ESCAPES: ReadonlySet<string> = new Set(['$', '`', '"', '\\', '\n']);
-const BACKTICK_ESCAPES: ReadonlySet<string> = new Set(['`', '\\', '$']);
+const METACHARACTERS: ReadonlySet<string> = new Set(' \t\n;&|()<>');
+const QUOTING_CHARACTERS: ReadonlySet<string> = new Set('\\\'"');
+const DOUBLE_QUOTE_ESCAPES: ReadonlySet<string> = new Set('$`"\\\n');
+const BACKTICK_ESCAPES: ReadonlySet<string> = new Set('`\\$');
 const BRACE_DEPTH: ReadonlyMap<string, number> = new Map([
   ['{', 1],
   ['}', -1],
 ]);
-const BRACE_SYNTAX: ReadonlySet<string> = new Set(['{', ',', '}']);
+const BRACE_SYNTAX: ReadonlySet<string> = new Set('{,}');
 const UNQUOTED_IFS = /^\$\{?IFS\b/;
 const EXPANSION_START = /^[\w({@*#?$!-]/;
 

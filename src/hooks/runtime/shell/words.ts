@@ -1,44 +1,24 @@
-import { isAssignment } from './syntax.js';
+import { isAssignment, wordList, wordSet } from './syntax.js';
 import { newCommand, type RawCommand } from './types.js';
 import { type ParseContext, type Pipe, type Sequence, type Word, WordReader } from './word-reader.js';
 
 const MAX_NESTING = 32;
 
-const OPERATORS: readonly string[] = [
-  ...['&&', '&>>', '&>', '||', '|&', ';;', '<<<', '<<-', '<<', '<>', '<&', '>>', '>|', '>&'],
-  ...['&', '|', ';', '<', '>', '(', ')', '\n'],
-];
-const REDIRECTS: ReadonlySet<string> = new Set([
-  '&>>',
-  '&>',
-  '<<<',
-  '<<-',
-  '<<',
-  '<>',
-  '<&',
-  '>>',
-  '>|',
-  '>&',
-  '<',
-  '>',
-]);
-const OUTPUT_REDIRECTS: ReadonlySet<string> = new Set(['&>>', '&>', '<>', '>>', '>|', '>&', '>']);
-const RESERVED_WORDS: ReadonlySet<string> = new Set([
-  ...['!', '{', '}', 'if', 'then', 'elif', 'else', 'fi', 'do', 'done', 'while', 'until'],
-  ...['case', 'esac', 'for', 'select', 'function', 'coproc'],
-]);
+const OPERATORS = '&& &>> &> || |& ;; <<< <<- << <> <& >> >| >& & | ; < > ( ) \n'.split(' ');
+const REDIRECTS: ReadonlySet<string> = wordSet('&>> &> <<< <<- << <> <& >> >| >& < >');
+const OUTPUT_REDIRECTS: ReadonlySet<string> = wordSet('&>> &> <> >> >| >& >');
+const RESERVED_WORDS: ReadonlySet<string> = wordSet(
+  '! { } if then elif else fi do done while until case esac for select function coproc',
+);
 const COMPOUND_ENDS: ReadonlyMap<string, string> = new Map([
   ['{', '}'],
   ['if', 'fi'],
   ['case', 'esac'],
-  ['for', 'done'],
-  ['select', 'done'],
-  ['while', 'done'],
-  ['until', 'done'],
+  ...wordList('for select while until').map((word): [string, string] => [word, 'done']),
 ]);
 const EMPTY_PARENS_END = /[ \t]*\)/y;
 const ARRAY_INDEX = /^\[[^\]]*\]\+?=/;
-const ARRAY_BLANKS: ReadonlySet<string> = new Set([' ', '\t', '\n']);
+const ARRAY_BLANKS: ReadonlySet<string> = new Set(' \t\n');
 
 interface PendingHeredoc {
   readonly delimiter: string;

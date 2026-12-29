@@ -1,8 +1,9 @@
+import { wordSet } from '../shell/syntax.js';
 import type { Command } from '../shell/commands.js';
 import { type PathContext, resolveFolder } from './dangerous-paths.js';
 
 const MAX_FOLDERS = 16;
-const CHANGES_FOLDER: ReadonlySet<string> = new Set(['cd', 'chdir', 'pushd']);
+const CHANGES_FOLDER: ReadonlySet<string> = wordSet('cd chdir pushd');
 const OPTION = /^-[A-Za-z@]+$/;
 const STACK_ROTATION = /^[+-]\d+$/;
 
