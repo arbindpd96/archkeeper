@@ -80,16 +80,17 @@ function leftOut(run: UpdateRun, planned: UpdatePlanned): readonly [guards: stri
 function leftOutWarnings(run: UpdateRun, planned: UpdatePlanned): string[] {
   const config = configPath(run.brand);
   const [guards, optedOut] = leftOut(run, planned);
+  const what = run.choice === undefined ? 'update' : 'this run';
   return [
     ...(guards.length === 0
       ? []
       : [
-          `modules.remove in ${config} leaves out ${guards.join(', ')}, so update removes the guards and deny rules it installed that you did not change, for everyone who runs update with this config`,
+          `modules.remove in ${config} leaves out ${guards.join(', ')}, so ${what} removes the guards and deny rules it installed that you did not change, for everyone who runs update with this config`,
         ]),
     ...(optedOut.length === 0
       ? []
       : [
-          `optOut in ${config} leaves out ${optedOut.join(', ')}, so update removes these protections for everyone who runs update with this config`,
+          `optOut in ${config} leaves out ${optedOut.join(', ')}, so ${what} removes these protections for everyone who runs update with this config`,
         ]),
   ];
 }

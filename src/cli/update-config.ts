@@ -9,7 +9,7 @@ import { compareVersions } from '../core/version.js';
 import { moduleChanges } from './init-answers.js';
 import type { ExistingConfig, NextConfig } from './init-config.js';
 import { recordedTools, type Settled, settle } from './init-tools.js';
-import type { UpdateRun } from './update-run.js';
+import type { ModuleChoice, UpdateRun } from './update-run.js';
 
 function refuseNewer(written: string, version: string, brand: Brand): never {
   throw new ConfigError({
@@ -38,6 +38,11 @@ export function movedSchema(next: NextConfig, version: string, brand: Brand): Ne
   return { ...parseConfig(text, brand), text, changed: true };
 }
 
+/** The words `init --modules` takes for the same choice, such as `+knowledge`. */
+export function moduleWords({ ids, isOn }: ModuleChoice): string {
+  return ids.map((id) => `${isOn ? '+' : '-'}${id}`).join(',');
+}
+
 /**
  * Settles what update renders without asking (#40): the config's preset, modules, stack and options, or the modules
  * and options the `modules` command chose, with format-on-edit's detected tools recorded as init records them, while
@@ -46,7 +51,9 @@ export function movedSchema(next: NextConfig, version: string, brand: Brand): Ne
  */
 export function updateSettled(run: UpdateRun, profile: StackProfile, existing: ExistingConfig): Settled {
   const { config } = existing;
-  const { words, options } = run.choice ?? {};
+  const { choice } = run;
+  const options = choice?.options;
+  const words = choice === undefined ? undefined : moduleWords(choice);
   const lists = moduleChanges(words, config, run.session.catalog);
   const answers = { preset: config.preset, ...lists, ...(options === undefined ? {} : { options }) };
   const plain = settle(run, profile, existing, answers);

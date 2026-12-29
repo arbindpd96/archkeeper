@@ -1,13 +1,13 @@
-import { existsSync } from 'node:fs';
+import { existsSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { exactHash } from '../src/core/hash.js';
 import { reportSchema } from '../src/core/report-schema.js';
 import { fixtureCopy, tempDir } from './helpers.js';
-import { type InitRan, type InitSetup, KIT, runInit, runModules } from './init-helpers.js';
+import { type InitRan, type InitSetup, KIT, runInit, runModules, runUpdate } from './init-helpers.js';
 import { projectText } from './install-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { project } from './modules-same.js';
+import { offWords, project } from './modules-same.js';
 import { CONFIG, configure, edit, read, reportOf } from './update-helpers.js';
 
 const WHY = '.claude/skills/why/SKILL.md';
@@ -174,30 +174,85 @@ describe("modules disable keeps what is the user's", () => {
     expect(read(dir, WHY)).toBe(why);
   });
 
+  it('says which files go, and once that the documents stay', async () => {
+    const { stdout } = await unchangedBy(await project('medium'), ['disable', 'knowledge', '--dry-run']);
+    expect(stdout).toContain(`\n  removes   ${WHY}\n`);
+    expect(stdout).toContain(
+      `\n  stays     docs/adr/0000-template.md, ${DECISIONS}, docs/glossary.md: yours to keep\n`,
+    );
+  });
+
+  it('has --restore name the module that brings a file back', async () => {
+    const dir = await project('medium');
+    await runModules(dir, ['disable', 'knowledge', '--yes']);
+    const before = projectText(dir);
+    const { code, stderr } = await runUpdate(dir, ['--yes', '--restore', WHY]);
+    expect(code).toBe(1);
+    expect(stderr).toContain('belongs to knowledge, a module that is off');
+    expect(stderr).toContain('run modules enable knowledge');
+    expect(projectText(dir)).toBe(before);
+  });
+
   it('asks before it takes the guards out', async () => {
     const ran = await unchangedBy(await project('medium'), ['disable', 'safety'], onTerminal(false));
+    expect(ran.stderr).toContain('leaves out safety, so this run removes the guards');
     expect(ran.asked).toEqual(['Continue without safety?']);
     expect(ran.defaults).toEqual([false]);
   });
 });
 
-describe('a module another one needs', () => {
-  it('names them and changes nothing without a yes', async () => {
-    const dir = await project('small');
-    const refused = await unchangedBy(dir, ['disable', 'base']);
-    expect(refused.code).toBe(1);
-    expect(refused.stderr).toContain('base is needed by');
-    for (const id of ['feature-memory', 'safety']) expect(refused.stderr).toContain(id);
-    const asked = await unchangedBy(dir, ['disable', 'base'], onTerminal(false));
-    expect(asked.asked).toEqual([expect.stringMatching(/^base is needed by .* too\?$/u)]);
-    expect([asked.code, asked.defaults]).toEqual([1, [false]]);
+describe('modules enable leaves out what the user once deleted', () => {
+  it('names each file, whose --restore then brings it back', async () => {
+    const dir = await project('medium');
+    unlinkSync(path.join(dir, WHY));
+    edit(dir, 'AGENTS.md', (text) =>
+      text.replace(/<!-- acmekit:begin knowledge -->[^]*?<!-- acmekit:end knowledge -->\n/u, ''),
+    );
+    await runUpdate(dir, ['--yes']);
+    await runModules(dir, ['disable', 'knowledge', '--yes']);
+    const { code, stdout } = await runModules(dir, ['enable', 'knowledge', '--yes']);
+    expect(code).toBe(0);
+    expect(stdout.split('\n').filter((line) => line.startsWith('  left out'))).toEqual([
+      `  left out  ${WHY}: you deleted it; update --restore ${WHY} brings it back`,
+      '  left out  AGENTS.md (knowledge): you deleted it; update --restore AGENTS.md brings it back',
+    ]);
+    expect(existsSync(path.join(dir, WHY))).toBe(false);
+    for (const file of [WHY, 'AGENTS.md']) {
+      expect((await runUpdate(dir, ['--yes', '--restore', file])).code).toBe(0);
+    }
+    expect(existsSync(path.join(dir, WHY))).toBe(true);
+    expect(read(dir, 'AGENTS.md')).toContain('acmekit:begin knowledge');
   });
 
-  it('turns on what the module needs after a yes', async () => {
-    const dir = await project('small');
-    await runModules(dir, ['disable', 'base', '--yes']);
+  it('names nothing another module left out', async () => {
+    const dir = await project('medium', '-architecture-map');
+    unlinkSync(path.join(dir, WHY));
+    await runUpdate(dir, ['--yes']);
+    const { stdout } = await runModules(dir, ['enable', 'architecture-map', '--yes']);
+    expect(stdout).not.toContain('left out');
+  });
+});
+
+describe('a module another one needs', () => {
+  it('refuses to turn base off, and names uninstall', async () => {
+    const { code, stderr } = await unchangedBy(await project('medium'), ['disable', 'base', '--yes']);
+    expect(code).toBe(1);
+    expect(stderr).toContain('base stays on, since every other module needs it');
+    expect(stderr).toContain(`run ${TEST_BRAND.binName} uninstall`);
+  });
+
+  it('is only ever base, so no other module takes one along when it goes', () => {
+    const needed = [...KIT.modules.values()].flatMap(({ manifest }) => manifest.requires);
+    expect([...new Set(needed)]).toEqual(['base']);
+  });
+
+  it('is turned on with it after a yes, and nothing changes without one', async () => {
+    const dir = await project('small', offWords('small', 'base'));
     const refused = await unchangedBy(dir, ['enable', 'knowledge']);
     expect(refused.stderr).toContain('knowledge needs base');
+    const asked = await unchangedBy(dir, ['enable', 'knowledge'], onTerminal(false));
+    expect(asked.asked).toEqual(['knowledge needs base, left out until now. Turn on base too?']);
+    expect([asked.code, asked.defaults]).toEqual([1, [false]]);
     expect((await runModules(dir, ['enable', 'knowledge', '--yes'])).code).toBe(0);
     expect(configOf(dir).modules).toMatchObject({ add: ['knowledge', 'base'] });
   });
@@ -220,6 +275,21 @@ describe('modules enable stop-check', () => {
     const dir = await project('medium');
     const ran = await unchangedBy(dir, ['enable', 'stop-check'], onTerminal(undefined));
     expect([ran.code, ran.asked.length]).toEqual([1, 1]);
+    expect(ran.stdout).toContain('Cancelled. Nothing was written.');
+    expect(ran.stderr).toBe('');
+  });
+
+  it('records the answer beside the format tools, where the config has none yet', async () => {
+    const dir = await project('medium');
+    edit(dir, CONFIG, (text) => {
+      const config = JSON.parse(text) as Config;
+      return JSON.stringify({ ...config, options: {} }, null, 2);
+    });
+    await runModules(dir, ['enable', 'stop-check'], onTerminal(true, true));
+    expect(configOf(dir).options).toEqual({
+      'format-on-edit': { formatters: ['prettier'], linters: ['eslint'] },
+      'stop-check': { 'checks.stop': ['npm', 'run', 'test'] },
+    });
   });
 
   it('leaves the check off with --yes, and says how to turn it on', async () => {

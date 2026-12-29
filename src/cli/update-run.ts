@@ -15,9 +15,10 @@ export interface UpdateFlags {
   readonly verbose?: boolean;
 }
 
-/** What `modules enable` or `disable` changes: the words `init --modules` takes, and the stop check's answer. */
+/** What `modules enable` or `disable` changes: the modules it turns on or off, and the stop check's answer. */
 export interface ModuleChoice {
-  readonly words: string;
+  readonly ids: readonly string[];
+  readonly isOn: boolean;
   readonly options?: ConfigAnswers['options'];
 }
 

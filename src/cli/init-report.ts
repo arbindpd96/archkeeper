@@ -127,6 +127,10 @@ function planLine(group: PlanGroup, text: string, paint: Reporter['paint']): str
 }
 
 function pathLine(summary: PathSummary, paint: Reporter['paint']): string {
+  const goes = summary.ops.some((op) => op.kind === 'delete' && op.entry === undefined);
+  if (summary.group === 'modify' && goes) {
+    return `  ${paint('red', 'removes'.padEnd(8))}  ${escapeUnprintable(summary.path)}`;
+  }
   return planLine(summary.group, `${summary.path}${detail(summary)}`, paint);
 }
 

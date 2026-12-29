@@ -11,16 +11,19 @@ import { settle } from './init-tools.js';
 import { jsonLine } from './output.js';
 import { projectView } from './project-view.js';
 import { cancelled, runUpdate, startUpdate } from './update.js';
+import { moduleWords } from './update-config.js';
 import { stateFolder } from './update-legacy.js';
 import type { ModuleChoice, UpdateFlags, UpdateRun } from './update-run.js';
 
 type ModulesReport = Extract<CommandReport, { command: 'modules' }>;
 
 const COMMAND = 'modules';
+const BASE = 'base';
 const HELP = `
 Without words it lists every module and whether it is on, and writes nothing. enable and disable change modules.add and
-modules.remove in the config, then do what update does: show the plan, ask, back up and write. disable keeps what you
-changed and the documents you write in, such as decisions and memories. The exit codes are update's.`;
+modules.remove in the config, then do what update does: show the plan, ask, back up and write. A newer kit brings its
+other updates along. disable keeps what you changed and the documents you write in, such as decisions and memories.
+base stays on; uninstall takes the whole setup out. The exit codes are update's.`;
 
 function refuse(problem: string, hint: string): never {
   throw new UsageError({ file: COMMAND, location: '', problem, hint });
@@ -60,30 +63,16 @@ function needsOf(id: string, catalog: Catalog, found = new Set<string>()): Set<s
   return found;
 }
 
-// What has to go along: on enabling, the needed modules the config leaves out; on disabling, the modules the preset or
-// the config names that need this one, those a missing tool leaves out for now included.
-function alongWith(id: string, isOn: boolean, existing: ExistingConfig, catalog: Catalog): string[] {
-  const { preset, modules } = existing.config;
-  if (isOn) return [...needsOf(id, catalog)].filter((need) => modules.remove.includes(need));
-  return [...catalog.modules.values()]
-    .filter(({ manifest }) => manifest.presets.includes(preset) || modules.add.includes(manifest.id))
-    .map(({ manifest }) => manifest.id)
-    .filter((other) => !modules.remove.includes(other) && needsOf(other, catalog).has(id));
-}
-
-async function agrees(run: UpdateRun, id: string, isOn: boolean, along: readonly string[]): Promise<boolean> {
-  if (along.length === 0) return true;
+async function agrees(run: UpdateRun, id: string, needed: readonly string[]): Promise<boolean> {
+  if (needed.length === 0) return true;
   const { asking, flags } = run;
-  const names = along.join(', ');
-  const problem = isOn
-    ? `${id} needs ${names}, left out until now`
-    : `${id} is needed by ${names}, on until now`;
-  const word = isOn ? 'on' : 'off';
+  const names = needed.join(', ');
+  const problem = `${id} needs ${names}, left out until now`;
   if (asking.interactive) {
-    return (await asking.prompter.confirm(`${problem}. Turn ${word} ${names} too?`, false)) === true;
+    return (await asking.prompter.confirm(`${problem}. Turn on ${names} too?`, false)) === true;
   }
-  if (!asking.yes && flags.dryRun !== true) refuse(problem, `pass --yes to turn ${word} ${names} too`);
-  asking.report.say(`${problem}, so this turns ${word} ${names} too.`);
+  if (!asking.yes && flags.dryRun !== true) refuse(problem, `pass --yes to turn on ${names} too`);
+  asking.report.say(`${problem}, so this turns on ${names} too.`);
   return true;
 }
 
@@ -91,15 +80,15 @@ async function agrees(run: UpdateRun, id: string, isOn: boolean, along: readonly
 async function withStopCheck(
   run: UpdateRun,
   existing: ExistingConfig,
-  words: string,
+  choice: ModuleChoice,
 ): Promise<ModuleChoice | undefined> {
   const { config } = existing;
   const profile = detectStack(projectView(run.rootReal));
-  const lists = moduleChanges(words, config, run.session.catalog);
+  const lists = moduleChanges(moduleWords(choice), config, run.session.catalog);
   const settled = settle(run, profile, existing, { preset: config.preset, ...lists });
   const options = await stopCheckOptions({ ...run, flags: {} }, settled, profile);
   if (options === null) return undefined;
-  return options === undefined ? { words } : { words, options };
+  return options === undefined ? choice : { ...choice, options };
 }
 
 function configOf(run: UpdateRun): ExistingConfig | undefined {
@@ -110,10 +99,11 @@ async function change(run: UpdateRun, id: string, isOn: boolean): Promise<number
   const existing = configOf(run);
   // update says how to get a missing config back.
   if (existing === undefined) return runUpdate(run);
-  const along = alongWith(id, isOn, existing, run.session.catalog);
-  if (!(await agrees(run, id, isOn, along))) return cancelled(run);
-  const words = [id, ...along].map((name) => `${isOn ? '+' : '-'}${name}`).join(',');
-  const choice = isOn ? await withStopCheck(run, existing, words) : { words };
+  if (!isOn) return runUpdate({ ...run, choice: { ids: [id], isOn } });
+  const { remove } = existing.config.modules;
+  const needed = [...needsOf(id, run.session.catalog)].filter((need) => remove.includes(need));
+  if (!(await agrees(run, id, needed))) return cancelled(run);
+  const choice = await withStopCheck(run, existing, { ids: [id, ...needed], isOn });
   return choice === undefined ? cancelled(run) : runUpdate({ ...run, choice });
 }
 
@@ -160,6 +150,10 @@ async function runModules(session: Session, flags: UpdateFlags, words: readonly 
     );
   }
   checkId(id, session.catalog);
+  if (action === 'disable' && id === BASE) {
+    const hint = `to take the whole setup out, run ${session.context.brand.binName} uninstall`;
+    refuse(`${BASE} stays on, since every other module needs it`, hint);
+  }
   return change(startUpdate(session, flags, COMMAND), id, action === 'enable');
 }
 

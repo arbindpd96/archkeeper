@@ -11,7 +11,7 @@ function comparable(files: Record<string, string>): Record<string, unknown> {
 
 // init removes nothing it installed earlier, so the config is compared with init run again, the files with a fresh one.
 describe('modules disable leaves the config of init with the same choice, and the files of a fresh one', () => {
-  it.each(CASES)('$id on $preset', async ({ preset, id }) => {
+  it.each(CASES.filter(({ id }) => id !== 'base'))('$id on $preset', async ({ preset, id }) => {
     const words = offWords(preset, id);
     const [dir, again, chosen] = [await project(preset), await project(preset), await project(preset, words)];
     const ran = await runModules(dir, ['disable', id, '--yes']);
@@ -21,9 +21,9 @@ describe('modules disable leaves the config of init with the same choice, and th
 
     const [left, fresh] = [ownFiles(dir), ownFiles(chosen)];
     expect(comparable(left)).toMatchObject(comparable(fresh));
-    // Besides those: the documents the user writes in, and files that are empty without the kit's blocks.
-    const others = Object.entries(left).filter(([file]) => !(file in fresh));
-    expect(others.filter(([file, text]) => !file.startsWith('docs/') && text.trim() !== '')).toEqual([]);
+    // Besides those, only the documents the user writes in.
+    const others = Object.keys(left).filter((file) => !(file in fresh));
+    expect(others.filter((file) => !file.startsWith('docs/'))).toEqual([]);
     await secondRun(dir, ['disable', id, '--yes']);
   });
 });
