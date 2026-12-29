@@ -1,6 +1,7 @@
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
+import { auditFindings } from '../core/doctor/audit/audit-checks.js';
 import { doctorExitCode } from '../core/doctor/finding.js';
 import { shown } from '../core/doctor/fix-text.js';
 import { memoryFindings } from '../core/doctor/memory-checks.js';
@@ -12,7 +13,7 @@ import { escapeUnprintable } from '../core/text.js';
 import { repositoryRoot } from '../hooks/runtime/git.js';
 import type { CommandSetup, Session } from './context.js';
 import { isSystemError } from './doctor-failure.js';
-import { doctorInstall } from './doctor-install.js';
+import { doctorInstall, type InstallReport } from './doctor-install.js';
 import { findingReport, reportedFindings } from './doctor-report.js';
 import { doctorView } from './doctor-view.js';
 import { reporterFor } from './init-report.js';
@@ -22,9 +23,12 @@ import { projectRoot } from './project-root.js';
 import { stateFolder } from './update-legacy.js';
 
 const EXIT_HELP = `
+In a project that was never set up, doctor audits the memory files Claude Code loads there: CLAUDE.md, AGENTS.md, the
+rules and what they import.
+
 doctor changes nothing. It exits 0 when it finds no error, and 1 on an error it finds, on a warning with --strict, or
-when it cannot run, as in a project that was never set up. With --json it prints one line, and none when it cannot
-run, whose message goes to stderr.`;
+when it cannot run, as where an install lost its config and its lock. With --json it prints one line, and none when it
+cannot run, whose message goes to stderr.`;
 
 interface DoctorFlags {
   readonly strict?: boolean;
@@ -50,9 +54,23 @@ function setUpAbove(brand: Brand, folder: string): string | undefined {
   return hasState(brand, above) ? above : setUpAbove(brand, above);
 }
 
-function refuseWithoutState({ context: { brand } }: Session, rootReal: string): void {
-  if (hasState(brand, rootReal)) return;
+/** Whether a project was set up once, so that one that lost its config and its lock never passes for a plain one. */
+function hasTraces({ stateDir, hookDir }: Brand, rootReal: string): boolean {
+  return [stateDir, hookDir].some((folder) => {
+    try {
+      return lstatOrUndefined(path.join(rootReal, folder)) !== undefined;
+    } catch (error) {
+      if (isSystemError(error)) return true;
+      throw error;
+    }
+  });
+}
+
+/** Whether doctor checks an install, or audits a project that never had one; it refuses what is neither. */
+function modeFor({ context: { brand } }: Session, rootReal: string): 'install' | 'audit' {
+  if (hasState(brand, rootReal)) return 'install';
   const above = setUpAbove(brand, rootReal);
+  if (above === undefined && !hasTraces(brand, rootReal)) return 'audit';
   const init = `run npx ${brand.npmName} init to set the project up, or restore ${brand.stateDir}/ from git`;
   throw new UsageError({
     file: configPath(brand),
@@ -62,17 +80,28 @@ function refuseWithoutState({ context: { brand } }: Session, rootReal: string): 
   });
 }
 
+function audited(home: string, rootReal: string): InstallReport {
+  return { findings: auditFindings(doctorView(rootReal, home), rootReal), lock: undefined };
+}
+
+function installChecked(session: Session, root: string, rootReal: string): InstallReport {
+  const { context } = session;
+  const view = doctorView(rootReal, context.home);
+  const programs = context.programsFor(rootReal);
+  const { findings, lock } = doctorInstall(session, { root, rootReal, view, programs });
+  return { findings: [...findings, ...memoryFindings(view, lock)], lock };
+}
+
 function runDoctor(session: Session, strict: boolean): number {
   const { context, info } = session;
   const globals = session.flags();
   const json = globals.json === true;
   const { say, paint } = reporterFor(context.output, json);
   const [root, rootReal] = projectRoot(context, globals.cwd, 'doctor');
-  refuseWithoutState(session, rootReal);
-  const view = doctorView(rootReal, context.home);
-  const programs = context.programsFor(rootReal);
-  const { findings: installed, lock } = doctorInstall(session, { root, rootReal, view, programs });
-  const findings = reportedFindings([...installed, ...memoryFindings(view, lock)]);
+  const mode = modeFor(session, rootReal);
+  const { findings: found, lock } =
+    mode === 'audit' ? audited(context.home, rootReal) : installChecked(session, root, rootReal);
+  const findings = reportedFindings(found);
   const report: CommandReport = {
     command: 'doctor',
     root,
@@ -83,6 +112,7 @@ function runDoctor(session: Session, strict: boolean): number {
     exitCode: doctorExitCode(findings, strict),
   };
   say(paint('bold', `${context.brand.displayName} doctor in ${escapeUnprintable(root)}`));
+  if (mode === 'audit') say('No install here, so doctor checks only the memory files. Nothing is changed.');
   say(`Imports are read as Claude Code ${IMPORT_GRAMMAR_VERSION} reads them.`);
   say();
   for (const line of findingReport(findings, paint)) say(line);

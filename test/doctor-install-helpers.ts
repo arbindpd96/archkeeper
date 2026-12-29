@@ -1,7 +1,7 @@
 import { cpSync, lstatSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll } from 'vitest';
+import { afterAll, expect } from 'vitest';
 import type { Session } from '../src/cli/context.js';
 import { doctorInstall, type InstallReport } from '../src/cli/doctor-install.js';
 import type { Programs } from '../src/cli/doctor-programs.js';
@@ -11,6 +11,7 @@ import { BRAND } from '../src/core/brand.js';
 import type { DoctorFinding } from '../src/core/doctor/finding.js';
 import { kitBlocks } from '../src/core/doctor/kit-fix.js';
 import { contentHash } from '../src/core/hash.js';
+import { type CommandReport, reportSchema } from '../src/core/report-schema.js';
 import { fixtureCopy, git, realTemp, tempDir, writeFiles } from './helpers.js';
 import { INFO, KIT, runInit } from './init-helpers.js';
 import { edit } from './update-helpers.js';
@@ -138,6 +139,21 @@ export function rowOf({
   line,
 }: Pick<DoctorFinding, 'id' | 'severity' | 'file' | 'line'>): string {
   return `${id} ${severity} ${file ?? '-'}:${String(line ?? '-')}`;
+}
+
+type DoctorReport = Extract<CommandReport, { command: 'doctor' }>;
+
+/** The one line `doctor --json` printed, checked against the published schema. */
+export function reportOf(stdout: string): DoctorReport {
+  expect(stdout.split('\n')).toHaveLength(2);
+  const report = reportSchema.parse(JSON.parse(stdout));
+  if (report.command !== 'doctor') throw new Error(`expected a doctor report, got ${report.command}`);
+  return report;
+}
+
+/** `id severity file:line` of each error and warning in a report. */
+export function serious({ findings }: DoctorReport): string[] {
+  return findings.filter(({ severity }) => severity !== 'info').map(rowOf);
 }
 
 /** The one finding of a check; throws when it gave none or several. */
