@@ -46,5 +46,5 @@ The security review of the draft PR. Then slices C and D build on these five fil
 
 ## Open questions
 
-- `description: >-` and `argument-hint: [topic]` are common in honest skills and "not checked", as the plan says. Recommended: measure on real projects in slice D before widening the reader.
+- Answered in slice D: `description: >-` and `argument-hint: [topic]` were "not checked", which hit 18 of 181 honest public files. The reader now takes both.
 - A login or query in an address without a scheme, such as `example.test/?key=…`, is only hidden when it has the shape of a token.
