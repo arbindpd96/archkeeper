@@ -61,7 +61,7 @@ function migrated(text: string, from: unknown, format = FORMAT): string {
 describe('migrateText', () => {
   it.each([
     ['at the top', '{\n  "version": 1,\n  "old": "x",\n  "old": "y"\n}', 'line 4, column 3', '"old"'],
-    ['in an object no step touches', '{ "version": 1, "a": { "b": 1, "b": 2 } }', 'line 1, column 33', '"b"'],
+    ['in an object no step touches', '{ "version": 1, "a": { "b": 1, "b": 2 } }', 'line 1, column 32', '"b"'],
   ])('refuses a key written twice %s while a step is due', (_where, text, location, key) => {
     const result = migrateText(text, 1, FORMAT);
     if (result.ok) throw new Error('the text was migrated');
@@ -117,7 +117,9 @@ describe('migrateText', () => {
         .filter(([key]) => !kits.has(key))
         .map(([key, value]) => `${JSON.stringify(key)}: ${JSON.stringify(value)}`);
     fc.assert(
-      fc.property(layout, ({ before, after, value, from, gap, mark }) => {
+      fc.property(layout, ({ before, after: others, value, from, gap, mark }) => {
+        const taken = new Set(before.map(([key]) => key));
+        const after = others.filter(([key]) => !taken.has(key));
         const text = (version: number, key: string): string => {
           const own = [`"version": ${String(version)}`, ...members(before)];
           const all = [...own, `"${key}": ${JSON.stringify(value)}`, ...members(after)];
