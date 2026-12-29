@@ -7,6 +7,7 @@ import type { KitModule } from '../src/core/loader.js';
 import { mapValues } from '../src/core/map-seed.js';
 import { projectValues } from '../src/core/project-values.js';
 import { render, type RenderTree } from '../src/core/render.js';
+import { skillValues } from '../src/core/skill-delivery.js';
 import { REPO_ROOT } from './helpers.js';
 import { filesUnder } from './install-helpers.js';
 import { KIT } from './init-helpers.js';
@@ -46,6 +47,7 @@ function renderedOn(id: string, fixture: string): string {
   const values = {
     ...projectValues(profile, profile.stack),
     ...mapValues(profile, projectView(dir), filesUnder(dir), TEST_BRAND),
+    ...skillValues('local', TEST_BRAND),
   };
   return `##### ${id} on examples/${fixture}\n${treeText(render(withRequires(id), { stack: profile.stack, values }, TEST_BRAND))}`;
 }
