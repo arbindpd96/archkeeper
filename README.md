@@ -92,6 +92,12 @@ It shows you the plan and asks before it writes anything. Add `--dry-run` to onl
 - **A framework in a subfolder** is not found: name its rules, as in `--modules=+react-rules`.
 - **Another framework?** You can [write a pack](docs/packs.md) without code.
 
+A project without a linter also gets a small ESLint or Ruff config, which is yours from then on. One that has any linter set up keeps it as it is; `init --verbose` shows the kit's settings as a diff. Nothing is installed.
+
+- **Leave it out** with `"lint": false` in the options of `typescript-rules` or `python-rules`.
+- **Next.js 15** runs ESLint in `next build`, so with `eslint` installed the new config can make a build report errors.
+- **Ruff settings in your own user folder** no longer apply in a project that has a `ruff.toml`.
+
 ### Files it adds
 
 <details>
