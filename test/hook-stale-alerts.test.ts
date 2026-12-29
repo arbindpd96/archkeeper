@@ -171,7 +171,10 @@ describe('session-start and a stale memory', () => {
   }, 30_000);
 
   it('counts a merge as one commit, and still sees what it deleted', () => {
+    // git log sorts by date, so the memory's commit is given an older one than the commits merged after it.
+    stubEnv('GIT_COMMITTER_DATE', '2026-01-01T00:00:00Z');
     const dir = project({ [LOGIN]: memoryText({ next: 'Finish `src/token.ts`.' }), 'src/token.ts': '' });
+    stubEnv('GIT_COMMITTER_DATE', '2026-01-02T00:00:00Z');
     git(dir, 'switch', '-q', '-c', 'feature');
     git(dir, 'switch', '-q', 'main');
     commitTimes(dir, 21);
