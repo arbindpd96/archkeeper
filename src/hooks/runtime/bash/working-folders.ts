@@ -1,8 +1,9 @@
+import { wordSet } from '../shell/syntax.js';
 import type { Command } from '../shell/commands.js';
 import { type PathContext, resolveFolder } from './dangerous-paths.js';
 
 const MAX_FOLDERS = 16;
-const CHANGES_FOLDER: ReadonlySet<string> = new Set(['cd', 'chdir', 'pushd']);
+const CHANGES_FOLDER: ReadonlySet<string> = wordSet('cd chdir pushd');
 const OPTION = /^-[A-Za-z@]+$/;
 const STACK_ROTATION = /^[+-]\d+$/;
 
@@ -21,13 +22,17 @@ function folderChange({ program, args }: Command): FolderChange {
   return target === '-' ? 'unknown' : { to: target };
 }
 
+// `"$@"` in a function's body asks anyway, and what each call runs is judged at the call.
+const onlyDefines = ({ definesFunction, arrayProgram, raw }: Command): boolean =>
+  definesFunction || (arrayProgram && raw.owner !== '');
+
 // Every earlier folder stays possible, since a `cd` may fail or sit in a subshell.
 function nextFolders(
   command: Command,
   folders: readonly string[] | null,
   paths: PathContext,
 ): readonly string[] | null {
-  if (folders === null || command.definesFunction) return folders;
+  if (folders === null || onlyDefines(command)) return folders;
   if (command.dynamicProgram) return null;
   if (!CHANGES_FOLDER.has(command.program)) return folders;
   const change = folderChange(command);

@@ -74,6 +74,22 @@ describe('macos-mode', () => {
     expect(modeOf({ 'src/a.ts': 'export {};\n' }, { GITHUB_EVENT_NAME: event })).toBe('mode=required\n');
   });
 
+  it('asks for no Mac on a draft, whatever it changes', () => {
+    for (const files of [{ 'src/a.ts': 'export {};\n' }, { '.github/workflows/ci.yml': 'changed\n' }]) {
+      expect(modeOf(files, { PR_DRAFT: 'true' })).toBe('mode=draft\n');
+    }
+  });
+
+  it.each(['false', '', 'TRUE', '1', 'true '])('takes PR_DRAFT="%s" for no draft', (draft) => {
+    expect(modeOf({ 'src/a.ts': 'export {};\n' }, { PR_DRAFT: draft })).toBe('mode=when-available\n');
+    expect(modeOf({ 'package.json': PACKAGE('0.2.0') }, { PR_DRAFT: draft })).toBe('mode=required\n');
+  });
+
+  it.each(['push', 'schedule', 'release'])('knows no draft on the event "%s"', (event) => {
+    const env = { GITHUB_EVENT_NAME: event, PR_DRAFT: 'true' };
+    expect(modeOf({ 'src/a.ts': 'export {};\n' }, env)).toBe('mode=required\n');
+  });
+
   it('decides nothing when it cannot compare the commits, so the gate fails', () => {
     const output = path.join(tempDir(), 'output');
     const result = runScript('scripts/macos-mode.mjs', {

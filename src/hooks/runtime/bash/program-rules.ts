@@ -3,7 +3,7 @@ import { escapeUnprintable } from '../../../core/text.js';
 import { isEnvFileName, isEnvTemplateName } from '../env-files.js';
 import { configFile } from '../options.js';
 import type { Command } from '../shell/commands.js';
-import { hasExpansion } from '../shell/syntax.js';
+import { hasExpansion, takes, wordList, wordSet } from '../shell/syntax.js';
 import { commandName } from '../shell/wrappers.js';
 import { parseOptions } from './cli-options.js';
 import { globMatches } from './glob-match.js';
@@ -11,34 +11,20 @@ import { HUSKY_OFF } from './git-rules.js';
 import { type JudgeContext, type Rule, SAFETY_MODULE } from './judge-context.js';
 import { ask, deny, type Verdict } from './verdicts.js';
 
-const UNKNOWN_PROGRAM = ask('The command name comes from an unquoted expansion. Confirm with the user.');
-const ARRAY_PROGRAM = ask('An array or "$@" decides which command runs. Confirm with the user.');
-const UNCHECKED_VALUE = ask(
-  'A variable or command output decides what this command does. Confirm with the user.',
-);
+const UNKNOWN_PROGRAM = ask('The command name comes from an unquoted expansion.');
+const ARRAY_PROGRAM = ask('An array or "$@" decides which command runs.');
+const UNCHECKED = ask('A variable or command output decides what this command does.');
 const GITHUB_DELETE = deny('Deleting repositories, releases or other GitHub resources is blocked.');
 const WORLD_WRITABLE = deny('World-writable permissions are blocked.');
-const SECRETS_FILE = ask('This command touches a secrets file (.env). Confirm with the user.');
-const PUBLISH = ask('Publishing to a package registry is outward-facing. Confirm with the user.');
-const SUDO = ask('sudo needs explicit user approval.');
+const SECRETS_FILE = ask('This command touches a secrets file (.env).');
+const PUBLISH = ask('Publishing to a package registry is outward-facing.');
+const SUDO: Verdict = { decision: 'ask', reason: 'sudo needs explicit user approval.' };
 
-const PUBLISH_COMMANDS: ReadonlySet<string> = new Set([
-  'publish',
-  'pub',
-  'unpublish',
-  'deprecate',
-  'dist-tag',
-]);
-const STAGE_ACTIONS: ReadonlySet<string> = new Set(['approve', 'reject']);
-const PRIVILEGED: ReadonlySet<string> = new Set(['sudo', 'doas', 'su']);
-const ENV_FILE_NAMES: readonly string[] = [
-  '.env',
-  '.envrc',
-  '.env.local',
-  '.env.production',
-  '.env.development',
-];
-const GH_VALUES = { short: 'RXHfFqtp', long: ['--repo', '--method', '--header', '--field', '--jq'] };
+const PUBLISH_COMMANDS: ReadonlySet<string> = wordSet('publish pub unpublish deprecate dist-tag');
+const STAGE_ACTIONS: ReadonlySet<string> = wordSet('approve reject');
+const PRIVILEGED: ReadonlySet<string> = wordSet('sudo doas su');
+const ENV_FILE_NAMES: readonly string[] = wordList('.env .envrc .env.local .env.production .env.development');
+const GH_VALUES = takes('RXHfFqtp', '--repo --method --header --field --jq');
 
 function isWorldWritable(mode: string): boolean {
   if (/^[0-7]{1,4}$/.test(mode)) return (parseInt(mode, 8) & 0o002) !== 0;
@@ -52,7 +38,7 @@ function isWorldWritable(mode: string): boolean {
 export const chmodRule: Rule = ({ args }) => {
   const { operands, afterDashes } = parseOptions(args);
   const mode = [...operands, ...afterDashes][0] ?? '';
-  if (hasExpansion(mode)) return UNCHECKED_VALUE;
+  if (hasExpansion(mode)) return UNCHECKED;
   return isWorldWritable(mode) ? WORLD_WRITABLE : null;
 };
 
@@ -66,7 +52,7 @@ export const ghRule: Rule = ({ args }) => {
   if (deletesResource || (group === 'api' && methodDelete)) return GITHUB_DELETE;
   // Any word of an API call that comes from an expansion may turn out to be its method option.
   const apiWords = group === 'api' ? operands.slice(2) : [];
-  return [group, action, ...methods, ...apiWords].some(hasExpansion) ? UNCHECKED_VALUE : null;
+  return [group, action, ...methods, ...apiWords].some(hasExpansion) ? UNCHECKED : null;
 };
 
 /**
@@ -84,9 +70,7 @@ export const environmentRule: Rule = ({ args, assignments }, { options }) => {
   if (!options.blockNoVerify) return null;
   const settings = [...args, ...assignments];
   if (settings.includes('HUSKY=0')) return HUSKY_OFF;
-  return settings.some((setting) => setting.startsWith('HUSKY=') && hasExpansion(setting))
-    ? UNCHECKED_VALUE
-    : null;
+  return settings.some((setting) => setting.startsWith('HUSKY=') && hasExpansion(setting)) ? UNCHECKED : null;
 };
 
 function envGlobMatches(name: string): boolean {

@@ -10,6 +10,7 @@ import type { Session } from './context.js';
 import type { Agent } from './init-agents.js';
 import type { Asking } from './init-answers.js';
 import type { ConfigAnswers, ExistingConfig, NextConfig } from './init-config.js';
+import type { LintLeft } from './init-lint.js';
 import type { Settled } from './init-tools.js';
 import { readConfined } from './project-files.js';
 
@@ -95,6 +96,11 @@ export interface Planned {
   readonly sandboxOnIn: string | undefined;
   /** The Next step of a stop check that stays off because the user did not agree to its command (ADR-0015). */
   readonly stopCheckOff?: string | undefined;
+}
+
+/** What init planned, with the linter configs it leaves out, whose settings it prints as a suggestion. */
+export interface InitPlanned extends Planned {
+  readonly lintLeft: readonly LintLeft[];
 }
 
 /** Whether the resolver keeps a module, so this init installs it. */

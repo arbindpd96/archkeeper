@@ -1,0 +1,2 @@
+data/thumbs/ann.svg
+data/cache/index.json

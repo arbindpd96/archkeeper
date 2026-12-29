@@ -1,10 +1,10 @@
 import type { Command } from '../shell/commands.js';
-import { hasExpansion } from '../shell/syntax.js';
-import { hasLong, type OptionSpec, parseOptions, type ParsedOptions } from './cli-options.js';
+import { hasExpansion, takes, type ValueOptions, wordSet } from '../shell/syntax.js';
+import { allOperands, forces, hasLong, parseOptions, type ParsedOptions } from './cli-options.js';
 import { type ConfigEntry, configEntry, configVerdict } from './git-config.js';
 import { judgeBranch, judgeCheckout, judgeRestore, judgeSwitch } from './git-worktree-rules.js';
 import type { JudgeContext } from './judge-context.js';
-import { ask, deny, type Verdict } from './verdicts.js';
+import { DISCARDS_WORK, UNCHECKED_GIT, ask, deny, type Verdict } from './verdicts.js';
 
 const NO_VERIFY = deny('--no-verify skips the quality gates. Fix the failing check instead.');
 /** Verdict for turning husky off with HUSKY=0, under the `blockNoVerify` option. */
@@ -12,41 +12,26 @@ export const HUSKY_OFF = deny('HUSKY=0 skips the quality gates. Fix the failing 
 const FORCE_PUSH = deny('Plain force-push is blocked. Use --force-with-lease on a feature branch.');
 const FORCE_MAIN = deny('Force-pushing main/master is blocked.');
 const LEASE_UNNAMED = ask(
-  'This leased force-push names no branch, so it rewrites the current one, perhaps main. Confirm with the user.',
+  'This leased force-push names no branch, so it rewrites the current one, perhaps main.',
 );
 const REMOTE_DELETE = deny('Deleting or mirroring remote branches is blocked.');
-const DISCARDS_WORK = ask('This discards work irreversibly. Confirm with the user.');
-const OUTSIDE_REPO = ask('This git command can write files or read outside the repo. Confirm with the user.');
-const RUNS_PAGER = ask('git grep -O runs the program it names on the matches. Confirm with the user.');
-const RUNS_ARGUMENT = ask('This git command runs a program its arguments name. Confirm with the user.');
-const UNCHECKED = ask(
-  'A variable or command output decides what this git command does. Confirm with the user.',
-);
+const OUTSIDE_REPO = ask('This git command can write files or read outside the repo.');
+const RUNS_PAGER = ask('git grep -O runs the program it names on the matches.');
+const RUNS_ARGUMENT = ask('This git command runs a program its arguments name.');
 
-const GLOBAL_VALUE_OPTIONS: ReadonlySet<string> = new Set([
-  '-C',
-  '-c',
-  '--git-dir',
-  '--work-tree',
-  '--namespace',
-  '--config-env',
-]);
-const PUSH_VALUES: OptionSpec = { short: 'o', long: ['--push-option', '--repo', '--receive-pack', '--exec'] };
-const COMMIT_VALUES: OptionSpec = {
-  short: 'mFCct',
-  long: [
-    ...['--message', '--file', '--author', '--date', '--template', '--reuse-message', '--reedit-message'],
-    ...['--fixup', '--squash', '--trailer', '--cleanup', '--pathspec-from-file'],
-  ],
-};
-const GREP_VALUES: OptionSpec = {
-  short: 'efABCm',
-  long: ['--max-count', '--threads', '--context', '--max-depth'],
-};
-const CONFIG_VALUES: OptionSpec = {
-  short: 'f',
-  long: ['--file', '--blob', '--type', '--default', '--comment', '--value'],
-};
+const GLOBAL_VALUE_OPTIONS: ReadonlySet<string> = wordSet(
+  '-C -c --git-dir --work-tree --namespace --config-env',
+);
+const PUSH_VALUES: ValueOptions = takes('o', '--push-option --repo --receive-pack --exec');
+const COMMIT_VALUES: ValueOptions = takes(
+  'mFCct',
+  `
+  --message --file --author --date --template --reuse-message --reedit-message --fixup --squash
+  --trailer --cleanup --pathspec-from-file
+`,
+);
+const GREP_VALUES: ValueOptions = takes('efABCm', '--max-count --threads --context --max-depth');
+const CONFIG_VALUES: ValueOptions = takes('f', '--file --blob --type --default --comment --value');
 
 type GitJudge = (options: ParsedOptions, command: Command, context: JudgeContext) => Verdict | null;
 
@@ -94,7 +79,7 @@ function destinationOf(refspec: string): string {
 }
 
 const targetsMainBranch = (refspec: string): boolean => ['main', 'master'].includes(destinationOf(refspec));
-const targetsCurrentBranch = (refspec: string): boolean => ['HEAD', '@', ''].includes(destinationOf(refspec));
+const targetsCurrentBranch = (refspec: string): boolean => /^(?:HEAD|@)?$/.test(destinationOf(refspec));
 
 // The first operand names the remote; with no refspec after it, or HEAD or @, git pushes the current branch.
 function leasedPushVerdict(options: ParsedOptions, refspecs: readonly string[]): Verdict | null {
@@ -116,11 +101,11 @@ function deletesRemote(options: ParsedOptions, refspecs: readonly string[]): boo
 }
 
 const judgePush: GitJudge = (options) => {
-  const refspecs = [...options.operands, ...options.afterDashes];
-  const forced = options.short.has('f') || options.long.has('--force');
+  const refspecs = allOperands(options);
+  const forced = forces(options);
   if (forced || refspecs.some((refspec) => refspec.startsWith('+'))) return FORCE_PUSH;
   if (deletesRemote(options, refspecs)) return REMOTE_DELETE;
-  return leasedPushVerdict(options, refspecs) ?? (refspecs.some(hasExpansion) ? UNCHECKED : null);
+  return leasedPushVerdict(options, refspecs) ?? (refspecs.some(hasExpansion) ? UNCHECKED_GIT : null);
 };
 
 // `git send-pack` is the plumbing under push: `--force` or a `+` refspec force-pushes the same way.
@@ -135,7 +120,7 @@ const judgeCommit: GitJudge = (options, command, { options: { blockNoVerify } })
   if (command.assignments.includes('HUSKY=0')) return HUSKY_OFF;
   const huskyFromExpansion = (assignment: string): boolean =>
     assignment.startsWith('HUSKY=') && hasExpansion(assignment);
-  return command.assignments.some(huskyFromExpansion) ? UNCHECKED : null;
+  return command.assignments.some(huskyFromExpansion) ? UNCHECKED_GIT : null;
 };
 
 // `git config <key> <value>`, `git config set <key> <value>` and `--add` set a key; a read names only a key.
@@ -159,12 +144,9 @@ const judgeOutput: GitJudge = (options) =>
   options.long.has('--output') || options.long.has('--no-index') ? OUTSIDE_REPO : null;
 const judgeGrep: GitJudge = (options) =>
   options.short.has('O') || hasLong(options, '--open-files-in-pager', 4) ? RUNS_PAGER : null;
-const judgeRm: GitJudge = (options) =>
-  options.short.has('f') || options.long.has('--force') ? DISCARDS_WORK : null;
+const judgeRm: GitJudge = (options) => (forces(options) ? DISCARDS_WORK : null);
 const judgeWorktree: GitJudge = (options) =>
-  options.operands[0] === 'remove' && (options.short.has('f') || options.long.has('--force'))
-    ? DISCARDS_WORK
-    : null;
+  options.operands[0] === 'remove' && forces(options) ? DISCARDS_WORK : null;
 // `git clone -c core.fsmonitor=<program>` sets config in the new repository, which its checkout then uses.
 const judgeClone: GitJudge = (options, _command, context) => {
   if (options.short.has('u')) return RUNS_ARGUMENT;
@@ -176,31 +158,25 @@ const judgeClone: GitJudge = (options, _command, context) => {
   );
 };
 
-const SUBCOMMANDS: ReadonlyMap<string, { readonly judge: GitJudge; readonly values?: OptionSpec }> = new Map([
-  ['push', { judge: judgePush, values: PUSH_VALUES }],
-  ['send-pack', { judge: judgeSendPack, values: { long: ['--receive-pack', '--exec'] } }],
-  ['commit', { judge: judgeCommit, values: COMMIT_VALUES }],
-  ['reset', { judge: judgeReset }],
-  ['clean', { judge: judgeClean, values: { short: 'e' } }],
-  ['checkout', { judge: judgeCheckout, values: { short: 'bB', long: ['--orphan'] } }],
-  ['restore', { judge: judgeRestore, values: { short: 's', long: ['--source'] } }],
-  [
-    'switch',
-    { judge: judgeSwitch, values: { short: 'cC', long: ['--create', '--force-create', '--orphan'] } },
-  ],
-  ['branch', { judge: judgeBranch, values: { short: 'u', long: ['--set-upstream-to'] } }],
-  ['stash', { judge: judgeStash }],
-  ['diff', { judge: judgeOutput }],
-  ['log', { judge: judgeOutput }],
-  ['show', { judge: judgeOutput }],
-  ['grep', { judge: judgeGrep, values: GREP_VALUES }],
-  ['config', { judge: judgeConfig, values: CONFIG_VALUES }],
-  ['rm', { judge: judgeRm }],
-  ['worktree', { judge: judgeWorktree }],
-  [
-    'clone',
-    { judge: judgeClone, values: { short: 'obcju', long: ['--origin', '--branch', '--config', '--jobs'] } },
-  ],
+const SUBCOMMANDS: ReadonlyMap<string, readonly [judge: GitJudge, values?: ValueOptions]> = new Map([
+  ['push', [judgePush, PUSH_VALUES]],
+  ['send-pack', [judgeSendPack, { long: ['--receive-pack', '--exec'] }]],
+  ['commit', [judgeCommit, COMMIT_VALUES]],
+  ['reset', [judgeReset]],
+  ['clean', [judgeClean, takes('e')]],
+  ['checkout', [judgeCheckout, takes('bB', '--orphan')]],
+  ['restore', [judgeRestore, takes('s', '--source')]],
+  ['switch', [judgeSwitch, takes('cC', '--create --force-create --orphan')]],
+  ['branch', [judgeBranch, takes('u', '--set-upstream-to')]],
+  ['stash', [judgeStash]],
+  ['diff', [judgeOutput]],
+  ['log', [judgeOutput]],
+  ['show', [judgeOutput]],
+  ['grep', [judgeGrep, GREP_VALUES]],
+  ['config', [judgeConfig, CONFIG_VALUES]],
+  ['rm', [judgeRm]],
+  ['worktree', [judgeWorktree]],
+  ['clone', [judgeClone, takes('obcju', '--origin --branch --config --jobs')]],
 ]);
 
 // `--upload-pack`, `--receive-pack` and `--exec` name the program git runs on the other side, which for a local
@@ -218,9 +194,9 @@ export function gitRule(command: Command, context: JudgeContext): Verdict | null
   const { configs, execPath, subcommand, rest } = globalOptions(command.args);
   const fromConfig = configVerdict(configs, subcommand, context);
   if (fromConfig !== null) return fromConfig;
-  const rule = SUBCOMMANDS.get(subcommand);
-  const options = parseOptions(rest, rule?.values);
+  const [judge, values] = SUBCOMMANDS.get(subcommand) ?? [];
+  const options = parseOptions(rest, values);
   if (context.options.blockNoVerify && hasLong(options, '--no-verify', 6)) return NO_VERIFY;
   if (execPath || runsArgument(options)) return RUNS_ARGUMENT;
-  return rule === undefined ? null : rule.judge(options, command, context);
+  return judge?.(options, command, context) ?? null;
 }

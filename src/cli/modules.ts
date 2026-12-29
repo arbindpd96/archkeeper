@@ -3,12 +3,15 @@ import { UsageError } from '../core/errors.js';
 import type { Catalog } from '../core/loader.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
+import type { StackProfile } from '../core/stack-profile.js';
 import { quoted } from '../core/text.js';
 import type { CommandSetup, Session } from './context.js';
 import { moduleChanges } from './init-answers.js';
 import { type ExistingConfig, readExistingConfig } from './init-config.js';
+import { withoutKitLint } from './init-lint.js';
 import { stopCheckOptions } from './init-stop-check.js';
 import { settle } from './init-tools.js';
+import { previousLock } from './install.js';
 import { jsonLine } from './output.js';
 import { projectView } from './project-view.js';
 import { cancelled, runUpdate, startUpdate } from './update.js';
@@ -77,6 +80,12 @@ async function agrees(run: UpdateRun, id: string, needed: readonly string[]): Pr
   return true;
 }
 
+// The stack as update detects it, so the list agrees with what update would install.
+function profileOf(run: UpdateRun): StackProfile {
+  const { reading } = stateFolder(run.rootReal, run.brand);
+  return detectStack(withoutKitLint(projectView(run.rootReal), previousLock(run.rootReal, run.kit, reading)));
+}
+
 // The stop check runs the project's own commands, so turning its module on asks what init asks.
 async function withStopCheck(
   run: UpdateRun,
@@ -84,7 +93,7 @@ async function withStopCheck(
   choice: ModuleChoice,
 ): Promise<ModuleChoice | undefined> {
   const { config } = existing;
-  const profile = detectStack(projectView(run.rootReal));
+  const profile = profileOf(run);
   const lists = moduleChanges(moduleWords(choice), config, run.session.catalog);
   const settled = settle(run, profile, existing, { preset: config.preset, ...lists });
   const options = await stopCheckOptions({ ...run, flags: {} }, settled, profile);
@@ -113,7 +122,7 @@ function moduleRows(run: UpdateRun, existing: ExistingConfig | undefined): Modul
   const resolution =
     existing === undefined
       ? { modules: [], dropped: [] }
-      : settle(run, detectStack(projectView(run.rootReal)), existing, {
+      : settle(run, profileOf(run), existing, {
           preset: existing.config.preset,
           ...existing.config.modules,
         }).resolution;

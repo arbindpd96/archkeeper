@@ -77,8 +77,31 @@ function registrations(dir: string): Registration[] {
   );
 }
 
-// A payload for each hook as Claude Code sends it, and what its answer must say, if anything.
-const PAYLOADS: Readonly<Record<string, readonly [payload: object, says: string]>> = {
+const SMALL_HOOKS = [
+  'guard-bash',
+  'guard-secrets',
+  'memory-stop',
+  'pre-compact',
+  'proof-stop',
+  'session-start',
+];
+
+/** The hooks each preset installs where a formatter is found, by name. */
+export const PRESET_HOOKS = {
+  small: SMALL_HOOKS,
+  medium: ['format-on-edit', ...SMALL_HOOKS],
+  full: ['duplicates', 'format-on-edit', ...SMALL_HOOKS, 'stop-check'],
+} as const satisfies Readonly<Record<string, readonly string[]>>;
+
+/** A payload for each hook as Claude Code sends it, and what its answer must say, if anything. */
+export const PAYLOADS: Readonly<Record<string, readonly [payload: object, says: string]>> = {
+  duplicates: [
+    {
+      tool_name: 'Write',
+      tool_input: { file_path: 'src/greet.ts', content: 'export function greet() {}\n' },
+    },
+    '',
+  ],
   'format-on-edit': [{ tool_name: 'Edit', tool_input: { file_path: 'docs/notes.txt' } }, ''],
   'guard-bash': [{ tool_name: 'Bash', tool_input: { command: 'git push --force origin main' } }, '"deny"'],
   'guard-secrets': [

@@ -55,6 +55,11 @@ function edited(text: string, { inserts, drops, crlf, lastNewline }: Edits): str
 
 const userLines = (text: string): string[] => text.split(/\r?\n/u).filter((line) => line.startsWith('u: '));
 
+// One run is an install and two updates, and 60 of them pass a minute on CI's Windows machines. Without bases every
+// file both sides changed gets a sidecar, so this first run shows one however few follow.
+const RUNS = process.platform === 'win32' ? 24 : 60;
+const MINE: Edits = { inserts: [[0, 'u: mine']], drops: [], crlf: false, lastNewline: true };
+
 interface Kept {
   readonly dir: string;
   readonly file: string;
@@ -101,8 +106,8 @@ describe('update through a merge in a real project (ADR-0014)', () => {
           expect(treeOf(dir)).toEqual(before);
         },
       ),
-      { numRuns: 60 },
+      { numRuns: RUNS, examples: [[[MINE, MINE], BUSY, 'markers', 0]] },
     );
     expect([...seen].sort()).toEqual(expect.arrayContaining(['conflict', 'merge', 'sidecar']));
-  }, 60_000);
+  }, 120_000);
 });

@@ -14,6 +14,7 @@ import { plannedWrites } from './apply-changes.js';
 import { ownedHooks } from './init-answers.js';
 import { type NextConfig, withConfig } from './init-config.js';
 import { toolRisks } from './init-config-commands.js';
+import { settleLint, withoutKitLint } from './init-lint.js';
 import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';
 import { warnProblems } from './init-report.js';
 import { initValues } from './init-values.js';
@@ -112,7 +113,8 @@ function settingsAfter(plan: Plan, project: UpdateProject): string | undefined {
 export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const state = readUpdateState(run);
   const { report } = run.asking;
-  const profile = detectStack(projectView(run.rootReal));
+  const lock = lockAsRead(state);
+  const profile = detectStack(withoutKitLint(projectView(run.rootReal), lock));
   warnProblems(report, profile.warnings);
   const settled = updateSettled(run, profile, state.existing);
   const { next, stack, tools, options, resolution } = settled;
@@ -120,8 +122,9 @@ export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const kits = resolution.modules;
   warnProblems(report, unknownOptOutReports(kits, options, run.brand));
   const modules = kits.map((kit) => kit.manifest.id);
-  const values = initValues(run, profile, stack, { kits, lock: lockAsRead(state) });
-  const tree = treeToWrite(run, render(kits, { stack, options, tools, values }, run.brand));
+  const values = initValues(run, profile, stack, { kits, lock });
+  const rendered = render(kits, { stack, options, tools, values }, run.brand);
+  const tree = treeToWrite(run, settleLint(run.rootReal, profile, lock, rendered).tree);
   refuseOffModule(run, tree, resolution);
   const project = readProject(run, tree, state);
   const plan = updatePlan(run, { tree, project, modules, state, next });

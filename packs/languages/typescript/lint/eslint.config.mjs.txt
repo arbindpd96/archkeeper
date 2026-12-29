@@ -1,0 +1,37 @@
+// @ts-nocheck
+// Written once by {{brand.displayName}}, and yours to change. Needs ESLint 8.57 or later.
+// It holds no rule about layout, so it never disagrees with a formatter.
+import js from "@eslint/js";
+import tseslint from "typescript-eslint";
+
+const tsFiles = ["**/*.{ts,tsx,mts,cts}"];
+export default [
+  {
+    ignores: [
+      "**/.next/",
+      "**/.venv/",
+      "**/build/",
+      "**/coverage/",
+      "**/dist/",
+      "{{brand.hookDir}}/",
+    ],
+  },
+  js.configs.recommended,
+  ...tseslint.configs.recommended.map((c) => ({ ...c, files: tsFiles })),
+  { files: tsFiles, rules: { "@typescript-eslint/no-explicit-any": "off" } },
+  {
+    files: ["**/*.{js,jsx,mjs,cjs}"],
+    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+    rules: {
+      // It reports console and process too, until the config lists the globals.
+      "no-undef": "off",
+      // ESLint 9 does not count <Card /> as a use of Card.
+      "no-unused-vars": [
+        "error",
+        { args: "none", varsIgnorePattern: "^[A-Z]" },
+      ],
+    },
+  },
+  // A sign that a function decides too much, not an error.
+  { rules: { complexity: ["warn", 15] } },
+];

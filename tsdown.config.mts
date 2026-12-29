@@ -38,13 +38,15 @@ export function inlinedModules(root: string): Rolldown.Plugin {
 }
 
 // The target comes from engines.node, and onlyImport fails a bundle that imports anything but node: built-ins. Bundles
-// drop JSDoc, whose licenses THIRD_PARTY_LICENSES.md holds. Hooks stay unminified: users commit them (ADR-0017).
+// drop JSDoc, whose licenses THIRD_PARTY_LICENSES.md holds, and the `//#region` line of each source file, for their
+// size. Hooks stay unminified: users commit them, and a stack trace points at readable code (ADR-0017).
 const shared = {
   platform: 'node',
   format: 'esm',
   dts: false,
   sourcemap: false,
   alias: { 'jsonc-parser': 'jsonc-parser/lib/esm/main.js' },
+  inputOptions: { experimental: { attachDebugInfo: 'none' } },
   outputOptions: { codeSplitting: false, comments: { legal: true, annotation: true, jsdoc: false } },
   plugins: [inlinedModules(ROOT)],
 } satisfies UserConfig;

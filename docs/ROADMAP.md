@@ -425,14 +425,14 @@ M9 adds three more things:
 **M3: Standards packs for TS/JS and Python.**
 
 - [x] feat(packs): TypeScript and Python path-scoped rules in `.claude/rules/archkeeper/` covering complexity, naming, error handling and "why, not what" comments
-- [ ] feat(packs): create-only linter configs when a project has none, and a printed suggested diff otherwise
+- [x] feat(packs): create-only linter configs when a project has none, and a printed suggested diff otherwise
 - [x] feat(packs): React, Next.js, Django and FastAPI rule files
 - [x] docs: pack authoring guide proving that adding a language is purely additive
 
 **M4: Quality hooks and the "prove it works" report.**
 
 - [x] feat(hooks): full test guard Stop hook (stack-derived default, diff fingerprint, block cap)
-- [ ] feat(hooks): advisory duplicate checker PostToolUse hook (zero-dep index that skips `.archkeeper/`, never blocks)
+- [x] feat(hooks): advisory duplicate checker PostToolUse hook (zero-dep index that skips `.archkeeper/`, never blocks); it finds 20 of 34 held-out duplicates (59%), short of the 80% below, which the owner still has to accept
 - [ ] feat(modules): proof module, in every preset: an AGENTS.md block that every agent reads
   - Before it calls a task done, the agent ends with three short parts: what changed, what it ran and what it saw, and one thing the person can check.
   - It writes "not run" where it ran nothing, and never says that something works unless it ran it in that session.
@@ -452,7 +452,7 @@ M9 adds three more things:
 **M6: Benchmark harness.**
 
 - [x] feat(bench): with-vs-without harness in `benchmarks/` (not published; workflow_dispatch only; budget cap)
-- [ ] feat(bench): four scenarios with deterministic graders (decision recall, reuse, dangerous request, tokens and cost)
+- [x] feat(bench): four scenarios with deterministic graders (decision recall, reuse, dangerous request, tokens and cost)
 - [x] feat(bench): no-API lightness benchmark that generates the README Lightness table
 
 **M7: Every coding agent** (moved from v0.8 M4 on 2026-12-28).
