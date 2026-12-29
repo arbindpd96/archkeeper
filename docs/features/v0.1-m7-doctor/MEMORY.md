@@ -151,7 +151,7 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 
 ## Next step
 
-S1 to S9 are on `main` (PR #127). The maintainer pulls and commits `doctor.gif` from a `demo-gifs` run, and `doctor` changes from `internal: true` to a `demo` with it. Watch the tarball's 300 kB cap: CI measures 1 to 1.4 kB more than the maintainer's Mac.
+S1 to S9 are on `main` (PR #127). `doctor.gif` came with the M9 release preparation. Watch the tarball's 300 kB cap: CI measures 1 to 1.4 kB more than the maintainer's Mac.
 
 For later changes to the checks, from the reviews:
 
