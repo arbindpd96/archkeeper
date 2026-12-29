@@ -2,52 +2,52 @@
 
 A pack is a folder with short rules for one language or framework. Claude Code loads a rule only when it works on a matching file, so a pack adds nothing to other sessions. You write no code: a pack is one JSON file and some Markdown.
 
-This guide adds a pack for Vue. The test `test/framework-packs.test.ts` builds the pack from the two blocks below, so the example works as written.
+This guide adds a pack for Astro. The test `test/framework-packs.test.ts` builds the pack from the two blocks below, so the example works as written.
 
 ## 1. Make the folder
 
 ```text
-packs/frameworks/vue/
+packs/frameworks/astro/
   pack.json
-  rules/vue.md
+  rules/astro.md
 ```
 
-Languages go in `packs/languages/`, frameworks in `packs/frameworks/`. The folder name gives the pack its id, here `vue-rules`, which people write in their config to turn it off.
+Languages go in `packs/languages/`, frameworks in `packs/frameworks/`. The folder name gives the pack its id, here `astro-rules`, which people write in their config to turn it off.
 
 ## 2. Say who gets it
 
-`packs/frameworks/vue/pack.json`:
+`packs/frameworks/astro/pack.json`:
 
 ```json
 {
-  "description": "Rules for Vue, loaded only with component files.",
+  "description": "Rules for Astro, loaded only with component files.",
   "stack": ["ts"],
-  "packages": ["vue"],
+  "packages": ["astro"],
   "presets": ["medium", "full"],
-  "rules": [{ "file": "vue.md", "paths": ["**/*.vue"] }]
+  "rules": [{ "file": "astro.md", "paths": ["**/*.astro"] }]
 }
 ```
 
 - `stack`: `ts` for JavaScript and TypeScript, `python` for Python. A language outside these two needs a change to detection first; open an issue.
 - `packages`: the project gets the pack if it depends on one of these. Leave it out for a pack about the language itself. Write Python names in lower case with hyphens, as in `django-ninja`.
 - `presets`: keep `medium` and `full`.
-- `paths`: the files each rule is for. End in a file name or an extension, such as `**/*.vue` or `**/{urls,views}.py`. A glob that could match every file is refused.
+- `paths`: the files each rule is for. End in a file name or an extension, such as `**/*.astro` or `**/{urls,views}.py`. A glob that could match every file is refused.
 
 There are no other keys. A pack cannot add a hook, a command or a permission.
 
-**When a package counts.** The kit reads `package.json`, `pyproject.toml` and `requirements.txt` or `requirements.in` in the project's root as text. It counts what the project needs to run. It does not count development groups, optional extras, lockfiles, compiled requirements or other files such as `requirements-dev.txt`, because a package there may only be a tool. The output of `pip freeze` carries no mark, so every package in it counts. When it is unsure, the project gets no pack, and `--modules=+vue-rules` adds it by hand.
+**When a package counts.** The kit reads `package.json`, `pyproject.toml` and `requirements.txt` or `requirements.in` in the project's root as text. It counts what the project needs to run. It does not count development groups, optional extras, lockfiles, compiled requirements or other files such as `requirements-dev.txt`, because a package there may only be a tool. The output of `pip freeze` carries no mark, so every package in it counts. When it is unsure, the project gets no pack, and `--modules=+astro-rules` adds it by hand.
 
 ## 3. Write the rules
 
-`packs/frameworks/vue/rules/vue.md`:
+`packs/frameworks/astro/rules/astro.md`:
 
 ```markdown
-# Vue rules
+# Astro rules
 
 The project's own rules, and code that differs on purpose, come first.
 
-- **Derived values** are `computed`, not a `ref` that a watcher keeps up to date.
-- **Props** are read-only. Emit an event, or use `defineModel`, to change the parent's value.
+- **UI framework components** render as static HTML. Add a `client:*` directive only to one that must be interactive, and never to an `.astro` component, where it is an error.
+- **Frontmatter** runs on the server, so a `<script>` cannot read its variables. Pass them in `data-*` attributes; `define:vars` makes the script inline, without bundling or TypeScript.
 ```
 
 Every line costs tokens each time a matching file is opened, so each has to earn its place:
@@ -63,7 +63,7 @@ Every line costs tokens each time a matching file is opened, so each has to earn
 1. Set the repository up as [CONTRIBUTING](../CONTRIBUTING.md) says under "Setup".
 2. Run `npx vitest run test/packs.test.ts test/framework-packs.test.ts -u`. It writes a snapshot of your rules as a project gets them; read it. The first test in `test/packs.test.ts` lists the shipped packs, so add yours there.
 3. Add the two new files to `scripts/package-files.txt`, which lists everything the package ships.
-4. Try it on a project that uses the framework: `npm run build`, then `node dist/cli.mjs init --dry-run --cwd <project>`. The `Modules` line should list your pack, here `vue-rules`.
+4. Try it on a project that uses the framework: `npm run build`, then `node dist/cli.mjs init --dry-run --cwd <project>`. The `Modules` line should list your pack, here `astro-rules`.
 5. Run `npx changeset`, choose a minor change, and open a pull request.
 
 Nothing in `src/` changes. `init`, `update`, `uninstall` and `doctor` treat the new rules like the kit's other files.

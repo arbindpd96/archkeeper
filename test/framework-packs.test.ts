@@ -245,8 +245,8 @@ describe('a pack is only data', () => {
       new RegExp(`^\`\`\`${language}\\n([\\s\\S]*?)^\`\`\`$`, 'm').exec(guide)?.[1] ?? '';
     const root = tempDir();
     writeFiles(root, {
-      'packs/frameworks/vue/pack.json': block('json'),
-      'packs/frameworks/vue/rules/vue.md': block('markdown'),
+      'packs/frameworks/astro/pack.json': block('json'),
+      'packs/frameworks/astro/rules/astro.md': block('markdown'),
     });
     const modules = [...KIT.modules.values()].filter((kit) => kit.pack === undefined);
     const shipped = [...KIT.modules.values()].filter((kit) => kit.pack !== undefined);
@@ -259,11 +259,11 @@ describe('a pack is only data', () => {
 
   it('so the pack docs/packs.md writes works with no change in src', async () => {
     const catalog = kitWithGuidePack();
-    const vue = project(needs('vue'));
-    expect((await runInit(vue, ['--yes'], { catalog })).code).toBe(0);
-    expect(frameworkRules(vue)).toEqual(['vue.md']);
-    expect(readFileSync(path.join(vue, RULES, 'vue.md'), 'utf8')).toMatch(
-      /^---\n[^#]*# prettier-ignore\npaths:\n {2}- "\*\*\/\*\.vue"\n---\n\n# Vue rules\n/,
+    const astro = project(needs('astro'));
+    expect((await runInit(astro, ['--yes'], { catalog })).code).toBe(0);
+    expect(frameworkRules(astro)).toEqual(['astro.md']);
+    expect(readFileSync(path.join(astro, RULES, 'astro.md'), 'utf8')).toMatch(
+      /^---\n[^#]*# prettier-ignore\npaths:\n {2}- "\*\*\/\*\.astro"\n---\n\n# Astro rules\n/,
     );
     const react = project(needs('react'));
     await runInit(react, ['--yes'], { catalog });
