@@ -11,10 +11,6 @@ function plural(count: number, one: string, many: string): string {
   return `${String(count)} ${count === 1 ? one : many}`;
 }
 
-function sayPlanDiffs(run: UpdateRun, planned: UpdatePlanned): void {
-  sayDiffs(run.asking.report, run.rootReal, planned.plan.writes);
-}
-
 /**
  * `--check` (#40): writes nothing, and exits 1 when applying the plan would write anything (files, sidecars, moves,
  * the config, the lock or blobs), else 2 while a sidecar waits for review, else 0; with `--dry-run`, after the diff.
@@ -22,7 +18,7 @@ function sayPlanDiffs(run: UpdateRun, planned: UpdatePlanned): void {
 export function finishCheck(run: UpdateRun, planned: UpdatePlanned): number {
   const { say } = run.asking.report;
   const sidecars = pendingSidecars(planned.plan, run.brand);
-  if (run.flags.dryRun === true) sayPlanDiffs(run, planned);
+  if (run.flags.dryRun === true) sayDiffs(run, planned.plan.writes);
   const changes = planned.written.length;
   const exitCode = changes > 0 ? 1 : sidecars.length > 0 ? 2 : 0;
   say();
@@ -52,9 +48,9 @@ export function finishNoRestore(run: UpdateRun, planned: UpdatePlanned): number 
   return 0;
 }
 
-/** `--dry-run` (#40): a unified diff of every file the plan writes, the config included, and nothing written. */
+/** `--dry-run` (#40): the diffs {@link sayDiffs} prints of the files the plan writes, and nothing written. */
 export function finishUpdateDryRun(run: UpdateRun, planned: UpdatePlanned): number {
-  sayPlanDiffs(run, planned);
+  sayDiffs(run, planned.plan.writes);
   run.asking.report.say();
   run.asking.report.say('Dry run: nothing was written.');
   printUpdateJson(run, planned, null, { exitCode: 0, nextSteps: [] });
