@@ -452,7 +452,7 @@ M9 adds three more things:
 
 - [ ] feat(bench): with-vs-without harness in `benchmarks/` (not published; workflow_dispatch only; budget cap)
 - [ ] feat(bench): four scenarios with deterministic graders (decision recall, reuse, dangerous request, tokens and cost)
-- [ ] feat(bench): no-API lightness benchmark that generates the README Lightness table
+- [x] feat(bench): no-API lightness benchmark that generates the README Lightness table
 
 **M7: Every coding agent** (moved from v0.8 M4 on 2026-12-28).
 

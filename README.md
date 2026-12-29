@@ -153,13 +153,13 @@ In a script, choose with `--preset small|medium|full`. Add or leave out single p
 
 |                                     | Now                | Limit        |
 | ----------------------------------- | ------------------ | ------------ |
-| npm package                         | about 296 kB       | 300 kB       |
+| npm package                         | about 277 kB       | 350 kB       |
 | Runtime dependencies                | 0                  | 0            |
-| Loaded into every session, `small`  | about 1,100 tokens | 1,500 tokens |
-| Loaded into every session, `medium` | about 1,850 tokens | 3,000 tokens |
-| Loaded into every session, `full`   | about 2,100 tokens | 4,500 tokens |
+| Loaded into every session, `small`  | about 1,282 tokens | 1,500 tokens |
+| Loaded into every session, `medium` | about 2,030 tokens | 3,000 tokens |
+| Loaded into every session, `full`   | about 2,280 tokens | 4,500 tokens |
 
-CI fails when a limit is passed. Tokens are an estimate, characters divided by 4; your own rules come on top.
+CI fails when a limit is passed. Tokens are an estimate, not a measurement: characters divided by 4, on the example project where the preset is largest, with the session-start text counted at its cap rather than at what it prints. Your own CLAUDE.md and rules come on top.
 
 ## Update and uninstall
 
