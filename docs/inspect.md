@@ -40,6 +40,8 @@ Would run (1):
 
 It describes the folder as it was when you ran it, by Claude Code's documentation of the day it names. Run it again after a pull.
 
+A project can be built to be slow to read. Caps on files, folders and bytes keep that to some seconds, up to about 20 on a busy computer, and what lies past a cap is listed as not checked.
+
 It reads one thing outside the folder: whether your own settings turn on Claude Code's sandbox. The sandbox is no boundary against such a folder, since hooks and local MCP servers run outside it. For a project you do not trust, use a container or a virtual machine.
 
 ## Exit codes and scripts

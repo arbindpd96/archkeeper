@@ -15,7 +15,10 @@ Slices E and F of `inspect` (v0.3 M5, INS-3 and INS-4, ADR-0020): the check of a
 - 2026-12-29: Findings on one line keep the order of the file. Why: slice D no longer compares their texts, and the order of the file is easier to follow.
 - 2026-12-29: `startedInside` compares folders by device and inode, and also counts a copy of the kit that lies in the folder. Why: two real paths can name one folder on macOS.
 - 2026-12-29: The caps live only in `limits.ts`; `SkippedPlace` is what the reader passes over, `NotChecked` what a report lists. Why: two values or types of one name drift apart.
-- 2026-12-29: Hidden characters are the last commit. Why: the owner has not decided on them, and one commit can be dropped.
+- 2026-12-29: Hidden characters are one commit of their own, `eec53a8`. Why: the owner has not decided on them, and one commit can be reverted.
+- 2026-12-29: Every check gets every folder; none is left out for having no `.claude`. Why: the kit's config can lie in such a folder, and leaving it out lost findings once slice C read it everywhere.
+- 2026-12-29: Nothing is looked up in a folder that the walk read to its end and found empty. Why: it halves the time of the slowest walk, and needs no comparing of names, which only the file system may do.
+- 2026-12-29: All of inspect may take 18 kB gzipped (manager); it takes 17.3 kB.
 
 ## Done
 
@@ -29,7 +32,8 @@ The security review of the draft PR. Then the maintainer pulls the GIF that CI r
 ## Shared-file edits
 
 - `src/cli/project-root.ts`: the hint is a parameter. `src/cli/init-sandbox.ts`: `userSandbox`. `src/cli/doctor-view.ts`: `isAtOrBelow`.
-- `src/core/doctor/audit/text-audit.ts`: `hiddenIn` is exported (last commit).
+- `src/core/doctor/audit/text-audit.ts`: `hiddenIn` is exported (`eec53a8`).
+- `src/cli/inspect-lookup.ts`, `inspect-walk.ts` and `inspect-view.ts` (slice A): the folders found empty. Sentences in slice C's findings are shorter.
 
 ## Gotchas / don't try again
 
@@ -38,5 +42,8 @@ The security review of the draft PR. Then the maintainer pulls the GIF that CI r
 
 ## Open questions
 
-- 50,000 folders, all empty, take about 6 s of CPU time on a busy Mac; the plan asked for 3 s for 50,000 entries, which files meet with 0.5 s.
+- What a hostile folder can cost, in CPU time on a busy Mac, where one project varies up to twofold; the plan asked for 3 s for 50,000 entries:
+  - 50,000 files: 0.5 s. 50,000 empty folders: 2.9 to 5.4 s, 6 to 8 s before.
+  - 25,000 folders with a file each: 4.0 s. 16,600 folders with a `.claude` that holds a file: 9.9 s, the slowest found. Most of it is the file system answering about 15 to 30 names in each folder.
+  - 32 settings files of 1 MB: 8.6 s, all of it reading JSON.
 - The owner's answers on ADR-0020: exit codes, `--json`, hidden characters.
