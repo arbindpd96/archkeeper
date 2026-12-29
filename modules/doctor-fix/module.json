@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "schemaVersion": 1,
+  "id": "doctor-fix",
+  "description": "The /doctor-fix skill, which drafts fixes for doctor's findings; you approve each diff in a terminal.",
+  "requires": ["base"],
+  "files": [
+    {
+      "from": "skill-doctor-fix.md",
+      "to": ".claude/skills/doctor-fix/SKILL.md",
+      "strategy": "owned",
+      "target": "project"
+    }
+  ],
+  "internal": true
+}

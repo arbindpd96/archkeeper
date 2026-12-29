@@ -1,0 +1,40 @@
+# live
+# repo
+# Guided fixes: init sets the project up; the user adds an import with a wrong path to CLAUDE.md, which Claude Code would
+# skip without a word. In Claude Code, /doctor-fix explains the finding, drafts the new line and hands it to fix propose.
+# Then, back in the terminal, fix shows the diff and asks; the user moves from no, which is preselected, up to yes, and
+# doctor finds no error.
+# The GIF may run 30 s, so the tape waits on the screen instead of sleeping. When recording, answer Claude Code's own
+# questions before the write and the two commands (none shows if the session allows them), answer the skill if it asks
+# which path was meant, and check two texts: Claude Code's prompt, and the question fix asks.
+# The frame is taller than the shared one, since init adds a 4-row warning where ~/.claude/settings.json turns the
+# sandbox on.
+# fixture: ts-app
+Set Height 700
+Set TypingSpeed 20ms
+Type "{{brand.binName}} init --yes"
+Enter
+Wait+Screen /start your first feature/
+Type "echo 'Use named exports.' > docs/style.md && echo '@docs/styel.md' >> CLAUDE.md"
+Enter
+Type "clear && claude"
+Enter
+Wait+Screen /for shortcuts/
+Type "/doctor-fix"
+Enter
+Wait+Screen@180s /own terminal/
+Sleep 3s
+Type "/exit"
+Enter
+Type "clear && {{brand.binName}} fix"
+Enter
+Wait+Screen /Write this change/
+Sleep 3s
+Up
+Enter
+Wait+Screen /takes this back/
+Sleep 2s
+Type "clear && {{brand.binName}} doctor"
+Enter
+Wait+Screen /score 100 of 100/
+Sleep 2s

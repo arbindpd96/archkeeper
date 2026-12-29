@@ -22,6 +22,8 @@ modules/base/files/claude-import.md
 modules/base/files/gemini-import.md
 modules/base/module.json
 modules/compose.json
+modules/doctor-fix/files/skill-doctor-fix.md
+modules/doctor-fix/module.json
 modules/feature-memory/files/agents-feature-memory.md
 modules/feature-memory/files/memory-template.md
 modules/feature-memory/files/mistakes.md
