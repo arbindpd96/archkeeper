@@ -1,0 +1,132 @@
+import { symlinkSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { auditAt, audited } from './doctor-audit-helpers.js';
+import { canSymlink, realTemp } from './helpers.js';
+
+describe('MEM-28, a make or just target that is not there', () => {
+  const memory = (command: string): Record<string, string> => ({
+    'CLAUDE.md': `Run \`${command}\` first.\n`,
+  });
+
+  it.each([
+    ['make', 'Makefile', 'build:\n\ttrue\n'],
+    ['make', 'GNUmakefile', '%.o: %.c\n\ttrue\nbuild: a.o\n'],
+    ['make', 'Makefile', 'X := a:b\nbuild:\n\ttrue\n'],
+    ['just', 'justfile', 'build:\n  true\n'],
+  ])('reports %s deploy with a %s that lacks it', (program, file, text) => {
+    expect(audited({ ...memory(`${program} deploy`), [file]: text })).toEqual(['MEM-28 warn CLAUDE.md:1']);
+    expect(audited({ ...memory(`${program} build`), [file]: text })).toEqual([]);
+  });
+
+  it.each<[string, string, Record<string, string>]>([
+    ['a phony target', 'make deploy', { Makefile: '.PHONY: build deploy\n' }],
+    ['a target on a continued line', 'make deploy', { Makefile: 'build \\\n  deploy:\n\ttrue\n' }],
+    ['an include', 'make deploy', { Makefile: 'include x.mk\nbuild:\n' }],
+    ['a pattern', 'make build-web', { Makefile: 'build-%:\n\ttrue\n' }],
+    ['a target from a variable', 'make deploy', { Makefile: '$(ALL):\n\ttrue\n' }],
+    ['a rule for all else', 'make deploy', { Makefile: '.DEFAULT:\n\ttrue\n' }],
+    ['a file of that name', 'make deploy', { Makefile: 'build:\n', deploy: '' }],
+    ['another folder', 'make -C web deploy', { Makefile: 'build:\n' }],
+    ['no Makefile', 'make deploy', {}],
+    ['prose', 'make sure', { Makefile: 'build:\n' }],
+    ['a variable', 'make $TARGET', { Makefile: 'build:\n' }],
+    ['an alias', 'just d', { justfile: 'alias d := deploy\ndeploy:\n  true\n' }],
+    ['a recipe with arguments', 'just deploy', { justfile: "deploy env='x':\n  true\n" }],
+    ['a justfile module', 'just deploy', { justfile: 'mod web\nbuild:\n' }],
+  ])('says nothing of %s', (_name, command, files) => {
+    expect(audited({ ...memory(command), ...files })).toEqual([]);
+  });
+
+  it('only notes a target when another Makefile may have it, or in a document', () => {
+    const file = { Makefile: 'build:\n' };
+    expect(audited({ ...memory('make deploy'), ...file, 'web/Makefile': 'deploy:\n' })).toEqual([
+      'MEM-28 info CLAUDE.md:1',
+    ]);
+    expect(audited({ ...file, 'CLAUDE.md': '@a.md\n', 'a.md': 'Run `make deploy`.\n' })).toEqual([
+      'MEM-28 info a.md:1',
+    ]);
+  });
+
+  it.skipIf(!canSymlink())('does not read a Makefile that links to a private file', () => {
+    const dir = realTemp({ ...memory('make deploy'), id_rsa: 'build:\n' });
+    symlinkSync('id_rsa', path.join(dir, 'Makefile'));
+    expect(auditAt(dir)).toEqual([]);
+  });
+});
+
+describe('MEM-29, an install with another package manager', () => {
+  const pnpm = { 'package.json': '{}', 'pnpm-lock.yaml': '' };
+  const memory = { 'CLAUDE.md': '```sh\nnpm install\n```\n' };
+
+  it('reports it, by the lockfile or the packageManager field', () => {
+    expect(audited({ ...memory, ...pnpm })).toEqual(['MEM-29 warn CLAUDE.md:2']);
+    expect(audited({ ...memory, 'package.json': '{"packageManager":"yarn@4.0.0"}' })).toEqual([
+      'MEM-29 warn CLAUDE.md:2',
+    ]);
+  });
+
+  it.each<[string, Record<string, string>]>([
+    ['the right one', { ...pnpm, 'CLAUDE.md': '`pnpm install`\n' }],
+    ['a choice of several', { ...pnpm, 'CLAUDE.md': '`npm install`\n\n`pnpm install`\n' }],
+    ['one line that names both', { ...pnpm, 'CLAUDE.md': 'Use pnpm, as `npm install` is slow.\n' }],
+    ['a global tool', { ...pnpm, 'CLAUDE.md': '`npm install -g`\n' }],
+    ['one package', { ...pnpm, 'CLAUDE.md': '`npm install zod`\n' }],
+    ['no lockfile', { ...memory, 'package.json': '{}' }],
+    ['two lockfiles', { ...memory, ...pnpm, 'yarn.lock': '' }],
+    ['no package.json', { ...memory, 'pnpm-lock.yaml': '' }],
+    [
+      'a package of its own',
+      { ...pnpm, 'CLAUDE.md': '@web/a.md\n', 'web/a.md': '`npm ci`\n', 'web/package.json': '{}' },
+    ],
+  ])('says nothing of %s', (_name, files) => {
+    expect(audited(files)).toEqual([]);
+  });
+});
+
+function many(count: number, make: (index: string) => string): string {
+  return Array.from({ length: count }, (_, index) => make(String(index))).join('');
+}
+
+function excluding(patterns: readonly string[]): Record<string, string> {
+  return { 'CLAUDE.md': 'x\n', '.claude/settings.json': JSON.stringify({ claudeMdExcludes: patterns }) };
+}
+
+describe('a project made to break the audit', () => {
+  const gap = ' '.repeat(300_000);
+
+  it.each<[string, Record<string, string>]>([
+    ['joiners on one line', { 'CLAUDE.md': `a${'\u200d'.repeat(300_000)}\n` }],
+    ['letters on one line', { 'CLAUDE.md': `\u00e9${'a'.repeat(1_000_000)}\n` }],
+    ['folders on one line', { 'CLAUDE.md': many(8_000, () => '@docs ') }],
+    ['spaces around a folder', { 'CLAUDE.md': `x${gap}@docs${gap}\n` }],
+    [
+      'targets',
+      {
+        'CLAUDE.md': many(5_000, (at) => `\`make t${at}\`\n\n`),
+        Makefile: many(5_000, (at) => `a${at}:\n`),
+      },
+    ],
+    [
+      'installs on one line',
+      { 'CLAUDE.md': many(5_000, () => '`npm install` '), 'package.json': '{}', 'yarn.lock': '' },
+    ],
+    ['spaces in a Makefile', { 'CLAUDE.md': '`make x`\n', Makefile: `${gap}a%${gap}:\n` }],
+    ['dashes in a rule', { '.claude/rules/a.md': `---\n${'- '.repeat(200_000)}\npaths:\n${gap}x\n---\n` }],
+    ['stars in one pattern', excluding(['*a'.repeat(100_000)])],
+    ['patterns', excluding(Array.from({ length: 2_000 }, () => '**/*'.repeat(50)))],
+  ])('stays quick on many %s', (_name, files) => {
+    const dir = realTemp({ 'docs/a.md': '', ...files });
+    const start = performance.now();
+    auditAt(dir);
+    expect(performance.now() - start).toBeLessThan(3_000);
+  });
+
+  it.skipIf(!canSymlink())('ends on links that lead to each other', () => {
+    const dir = realTemp({ 'CLAUDE.md': '`make x`\n', '.claude/rules/a.md': '' });
+    symlinkSync('Makefile', path.join(dir, 'Makefile'));
+    symlinkSync('.clinerules', path.join(dir, '.clinerules'));
+    symlinkSync('.', path.join(dir, '.claude/rules/up'));
+    expect(auditAt(dir)).toEqual([]);
+  });
+});

@@ -1,0 +1,23 @@
+import { realpathSync } from 'node:fs';
+import { doctorView } from '../src/cli/doctor-view.js';
+import { auditFindings } from '../src/core/doctor/audit/audit-checks.js';
+import type { DoctorFinding } from '../src/core/doctor/finding.js';
+import type { MemoryView } from '../src/core/doctor/view.js';
+import { line, withoutEstimate } from './doctor-projects.js';
+import { realTemp } from './helpers.js';
+
+/** What the audit finds in a project folder, with an empty home folder elsewhere, but for the estimate of MEM-13. */
+export function auditAt(dir: string, view?: MemoryView): DoctorFinding[] {
+  const real = realpathSync.native(dir);
+  return withoutEstimate(auditFindings(view ?? doctorView(real, realTemp()), real));
+}
+
+/** What the audit finds in a temp folder with these files. */
+export function auditIn(files: Record<string, string>): DoctorFinding[] {
+  return auditAt(realTemp(files));
+}
+
+/** `id severity file:line` of each finding of the audit in a temp folder with these files. */
+export function audited(files: Record<string, string>): string[] {
+  return auditIn(files).map(line);
+}
