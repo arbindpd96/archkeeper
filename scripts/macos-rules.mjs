@@ -4,6 +4,7 @@ const GATE_FILES = new Set([
   '.github/workflows/platforms.yml',
   '.github/workflows/macos-nightly.yml',
   '.github/workflows/release.yml',
+  'scripts/lib.mjs',
   'scripts/macos-mode.mjs',
   'scripts/macos-rules.mjs',
   'scripts/macos-wait.mjs',

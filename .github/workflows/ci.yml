@@ -76,13 +76,13 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-      # The script is dependency-free, so this job installs nothing.
+      # The script is dependency-free, so this job installs nothing. It compares with main, not with the pull request's
+      # base: a stacked pull request carries its base branch's changes too, and a new base starts no new run.
       - name: Decide whether this run must pass on macOS
         id: mode
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/macos-mode.mjs "$BASE_SHA" "$HEAD_SHA"
+        run: node scripts/macos-mode.mjs origin/main "$HEAD_SHA"
 
   macos:
     name: macOS

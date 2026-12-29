@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MACOS_JOBS } from '../scripts/macos-rules.mjs';
+import { MACOS_JOBS, whyMacosIsRequired } from '../scripts/macos-rules.mjs';
 import { REPO_ROOT, tempDir, withEnv, writeFiles } from './helpers.js';
 
 const readWorkflow = (name: string): string =>
@@ -106,6 +106,35 @@ describe('the CI passed gate', () => {
     ['pull_request', 'unheard-of'],
   ])('fails without macOS on the event %s with the mode "%s"', (event, mode) => {
     expect(gate(event, mode, skipped(['macos'])).stdout).toContain('FAIL macos: skipped\n');
+  });
+});
+
+describe('the macOS mode', () => {
+  const job = JOBS.get('macos-mode') ?? '';
+
+  it('comes from macos-mode.mjs alone, which compares with main even when the pull request targets another branch', () => {
+    expect(job).toContain('\n    outputs:\n      mode: ${{ steps.mode.outputs.mode }}\n');
+    expect(job).toContain('\n          fetch-depth: 0\n');
+    expect(job).toContain(`
+        id: mode
+        env:
+          HEAD_SHA: \${{ github.event.pull_request.head.sha }}
+        run: node scripts/macos-mode.mjs origin/main "$HEAD_SHA"
+`);
+    expect(job.match(/\brun:/g)).toHaveLength(1);
+  });
+
+  it('is required for a change to any script the macOS gate runs or imports', () => {
+    const scripts = new Set(readWorkflow('ci.yml').match(/scripts\/macos-[\w-]+\.mjs/g));
+    for (const script of scripts) {
+      const source = readFileSync(path.join(REPO_ROOT, script), 'utf8');
+      for (const [, name = ''] of source.matchAll(/ from '\.\/([^']+)'/g)) scripts.add(`scripts/${name}`);
+    }
+    expect([...scripts]).toContain('scripts/macos-rules.mjs');
+    for (const script of scripts) {
+      const reason = whyMacosIsRequired({ files: [script], versionBefore: '0.1.0', versionAfter: '0.1.0' });
+      expect(reason, script).toContain(script);
+    }
   });
 });
 

@@ -60,8 +60,12 @@ describe('macos-mode', () => {
   it.each([
     '.github/workflows/ci.yml',
     '.github/workflows/platforms.yml',
+    '.github/workflows/macos-nightly.yml',
     '.github/workflows/release.yml',
+    'scripts/lib.mjs',
+    'scripts/macos-mode.mjs',
     'scripts/macos-rules.mjs',
+    'scripts/macos-wait.mjs',
   ])('requires macOS for a change to %s', (file) => {
     expect(modeOf({ [file]: 'changed\n' })).toBe('mode=required\n');
   });
