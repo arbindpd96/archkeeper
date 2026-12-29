@@ -208,13 +208,13 @@ function editManifest(folder: string, module: string, change: (manifest: Manifes
   writeJson(file, manifest);
 }
 
-/** Takes the entry `matches` finds out of a manifest list, and fails when there is none. */
-function takeOne<T>(list: T[], matches: (entry: T) => boolean, what: string): T {
-  const at = list.findIndex(matches);
-  const [taken] = at === -1 ? [] : list.splice(at, 1);
-  if (taken === undefined) {
+/** Takes every entry `matches` finds out of a manifest list, and fails when there is none. */
+function takeAll<T>(list: T[], matches: (entry: T) => boolean, what: string): T[] {
+  const taken = list.filter(matches);
+  if (taken.length === 0) {
     throw new Error(`fixtures/kit-next retires ${what}, which this kit does not have.`);
   }
+  for (const entry of taken) list.splice(list.indexOf(entry), 1);
   return taken;
 }
 
@@ -222,8 +222,8 @@ function retire(folder: string, overlay: Overlay): void {
   for (const [module, templates] of Object.entries(overlay.retireFiles)) {
     for (const template of templates) {
       editManifest(folder, module, (manifest) => {
-        const { to } = takeOne(manifest.files, (file) => file.from === template, template);
-        manifest.retired = [...(manifest.retired ?? []), to];
+        const taken = takeAll(manifest.files, (file) => file.from === template, template);
+        manifest.retired = [...(manifest.retired ?? []), ...taken.map(({ to }) => to)];
       });
       rmSync(path.join(folder, 'modules', module, 'files', template));
     }
@@ -232,7 +232,7 @@ function retire(folder: string, overlay: Overlay): void {
     for (const hook of hooks) {
       const script = `dist/hooks/${hook}.mjs`;
       editManifest(folder, module, (manifest) => {
-        takeOne(manifest.hooks, (entry) => entry.script === script, script);
+        takeAll(manifest.hooks, (entry) => entry.script === script, script);
         manifest.retired = [...(manifest.retired ?? []), `{{brand.hookDir}}/${hook}.mjs`];
       });
       rmSync(path.join(folder, script));
