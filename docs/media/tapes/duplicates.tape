@@ -4,7 +4,8 @@
 # around first. The hook names slugify with its file and line, and Claude says so and reuses it. acceptEdits lets
 # Claude edit without a prompt. The function is spelled out in the request, so that what Claude writes is near enough
 # to the helper to be named; check that when recording, and that Claude does not first ask which feature the session
-# is for. Record with sandbox.enabled unset or false in ~/.claude/settings.json, as for the stop check.
+# is for. The frame is taller than the shared one, since init adds a 4-row warning where ~/.claude/settings.json turns
+# the sandbox on.
 # fixture: ts-app
 Set Height 740
 Type@10ms "{{brand.binName}} init --yes --preset full"
