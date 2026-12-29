@@ -419,7 +419,7 @@ M9 adds three more things:
   - It sets `disable-model-invocation`. Where it lives waits on question F: written into the project, as every kit skill is until the v0.3 plugin carries the kit's skills (ADR-0016), or shipped with that plugin.
 - [ ] feat(cli): apply step for an approved guided fix, separate from `doctor`, which stays read-only
 - [x] feat(cli): `doctor --badge` (prints static shields markdown, writes no file, no network)
-- [ ] ci: a weekly corpus job over about 25 pinned public repos
+- [x] ci: a weekly corpus job over about 25 pinned public repos (the owner still has to approve the list)
 - [ ] feat(hooks): stale-file alerts for the map and feature memories
 
 **M3: Standards packs for TS/JS and Python.**
