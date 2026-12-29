@@ -1,20 +1,18 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { type FunctionCode, functionsIn } from '../src/hooks/runtime/duplicates/functions.js';
-import { isProtocolName } from '../src/hooks/runtime/duplicates/matches.js';
-import { type Profile, profileOf } from '../src/hooks/runtime/duplicates/profile.js';
+import { type FunctionCode, functionsIn, type Language } from '../src/hooks/runtime/duplicates/functions.js';
 import {
   candidates,
   isComparable,
   isDuplicate,
-  type Keys,
+  isProtocolName,
   type Likeness,
   likeness,
   rarity,
   scoreOf,
   type Weight,
-} from '../src/hooks/runtime/duplicates/similarity.js';
-import type { Language } from '../src/hooks/runtime/duplicates/tokens.js';
+} from '../src/hooks/runtime/duplicates/matches.js';
+import { type Keys, type Profile, profileOf } from '../src/hooks/runtime/duplicates/profile.js';
 
 /** A function of a corpus, with where it is and what is compared of it. */
 export interface CorpusFunction extends Keys {
@@ -77,7 +75,7 @@ export function bestMatch(
   const comparable = others.filter(
     (other) => other.language === written.language && isComparable(other.profile),
   );
-  const ranked = candidates(written, comparable, weight, 10)
+  const ranked = candidates(written, comparable, weight)
     .map((match) => ({ match, alike: likeness(written.profile, match.profile, weight) }))
     .sort((a, b) => scoreOf(b.alike) - scoreOf(a.alike));
   const best = ranked.find(({ alike }) => isDuplicate(alike)) ?? ranked[0];
@@ -134,6 +132,6 @@ export function sourceFiles(folder: string, wanted: RegExp): string[] {
 /** One line on a best match, for the numbers a run prints. */
 export function describeBest({ written, match, alike, reported }: Best): string {
   const parts = alike === undefined ? [] : [scoreOf(alike), alike.name, alike.shape, alike.uses];
-  const numbers = `${parts.map((part) => part.toFixed(2)).join(' ')}${alike?.otherSubject === true ? ' subject' : ''}`;
+  const numbers = parts.map((part) => part.toFixed(2)).join(' ');
   return `${reported ? 'REPORTED' : 'quiet   '} ${numbers} ${written.code.name} (${path.basename(written.file)}) ~ ${match?.code.name ?? '-'} (${path.basename(match?.file ?? '-')})`;
 }

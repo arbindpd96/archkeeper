@@ -1,20 +1,118 @@
-import type { FunctionCode } from './functions.js';
-import { localNames } from './locals.js';
-import { isOneOf, type Language, MEMBER, setOf, type Token } from './tokens.js';
-import { hashOf, hashOfNameWord, nameWords } from './words.js';
+import {
+  type FunctionCode,
+  isOneOf,
+  isOp,
+  type Language,
+  MEMBER,
+  seek,
+  setOf,
+  type Token,
+} from './functions.js';
+
+/** What the index keeps of a function: the hashed words of its name and the hashed things it uses. */
+export interface Keys {
+  readonly nameKeys: readonly number[];
+  /** The properties, outside functions and literal values it uses, none twice. */
+  readonly useKeys: readonly number[];
+}
 
 /** What the duplicate checker compares of a function, each word or token as a hash. */
-export interface Profile {
-  /** The words of its name. */
-  readonly nameKeys: readonly number[];
+export interface Profile extends Keys {
   /** Pairs of neighbouring tokens, with every local name and every string alike. */
   readonly shape: readonly number[];
-  /** The properties, outside functions and literal values it uses, as often as it does. */
+  /** What {@link Keys.useKeys} holds, as often as the function uses it. */
   readonly uses: readonly number[];
-  /** {@link uses} with none twice. */
-  readonly useKeys: readonly number[];
-  /** The words its code uses, as {@link nameKeys} hashes them. */
-  readonly subjects: ReadonlySet<number>;
+}
+
+/** Hashes text to a 24-bit number (FNV-1a), which keeps the index small. */
+export function hashOf(text: string): number {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < text.length; index += 1) {
+    hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193);
+  }
+  return hash >>> 8;
+}
+
+/** Hashes a word of a function's name, apart from the same word in its code. */
+export function hashOfNameWord(word: string): number {
+  return hashOf(`name ${word}`);
+}
+
+// A word's first five letters without a plural's s, so memo and memoize, or config and configuration, are nearly one.
+const stem = (word: string): string => word.replace(/(?<=\w{3}[^s])s$/, '').slice(0, 5);
+
+// Words that say the same thing in a function's name; each stands for the first of its group.
+const SYNONYMS = new Map(
+  'get fetch load read retrieve find lookup obtain query|make create build generate new construct|remove delete drop strip clear erase|is has check validate ensure verify assert test can should|to as convert into transform from|format fmt render stringify normalize clean sanitize|parse decode extract|calculate compute|str string text|num number count|arr array list items collection|avg mean|sum total|dir folder|file path|msg notification|err exception|uniq dedupe distinct duplicate|truncate shorten ellipsize|merge combine join concat|sleep delay wait pause|run execute invoke call|send notify post emit mail|setup init|save write store persist dump|update set change modify|walk traverse visit|copy clone|hash checksum digest|config settings options|auth login'
+    .split('|')
+    .flatMap((group) => group.split(' ').map((word, _index, [first = word]) => [stem(word), first] as const)),
+);
+
+// The words of a function's name in lower case, shortened, words that mean the same as one, none twice.
+function nameWords(name: string): string[] {
+  const words = name
+    .replace(/([\p{Ll}\d])(\p{Lu})/gu, '$1 $2')
+    .replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, '$1 $2')
+    .toLowerCase()
+    .split(/[\s_$]+/)
+    .filter((word) => word !== '')
+    .map(stem);
+  return [...new Set(words.map((word) => SYNONYMS.get(word) ?? word))];
+}
+
+type Tokens = readonly Token[];
+
+function wordsOf(tokens: Tokens): string[] {
+  return tokens
+    .filter((token, index) => token.kind === 'word' && !isOneOf(tokens[index - 1], MEMBER))
+    .map((token) => token.text);
+}
+
+// The words from `from` to the first token outside brackets that `ends` takes.
+const wordsTo = (tokens: Tokens, from: number, ends: (token: Token) => boolean): string[] =>
+  wordsOf(tokens.slice(from, seek(tokens, from, ends)));
+
+// The parameters of the arrow function whose `=>` is at `arrow`.
+function arrowParams(tokens: Tokens, arrow: number): Tokens {
+  let depth = 0;
+  for (let index = arrow - 1; index >= 0; index -= 1) {
+    if (isOp(tokens[index], ')')) depth += 1;
+    if (isOp(tokens[index], '(')) depth -= 1;
+    if (depth === 0) return tokens.slice(index, arrow);
+  }
+  return [];
+}
+
+const JS_DECLARES = setOf('const let var catch');
+const JS_NAME_ENDS = setOf('= : ; {');
+const PY_ASSIGNS = setOf('= :=');
+const NOT_ASSIGNED = setOf('( , .');
+
+function jsLocalsAt(tokens: Tokens, index: number): string[] {
+  const token = tokens[index];
+  if (isOp(token, '=>')) return wordsOf(arrowParams(tokens, index));
+  if (token?.kind !== 'word' || !JS_DECLARES.has(token.text)) return [];
+  return isOp(tokens[index + 1], '{')
+    ? wordsTo(tokens, index + 2, (next) => isOp(next, '}'))
+    : wordsTo(tokens, index + 1, (next) => isOneOf(next, JS_NAME_ENDS) || /^(?:of|in)$/.test(next.text));
+}
+
+function pyLocalsAt(tokens: Tokens, index: number): string[] {
+  const token = tokens[index];
+  if (token?.kind !== 'word') return [];
+  if (token.text === 'for') return wordsTo(tokens, index + 1, (next) => next.text === 'in');
+  if (token.text === 'lambda') return wordsTo(tokens, index + 1, (next) => isOp(next, ':'));
+  if (token.text === 'as') return wordsOf(tokens.slice(index + 1, index + 2));
+  // A word before `=` right after a bracket, comma or dot is a keyword argument or an attribute.
+  const assigned = isOneOf(tokens[index + 1], PY_ASSIGNS) && !isOneOf(tokens[index - 1], NOT_ASSIGNED);
+  return assigned ? [token.text] : [];
+}
+
+// The names a function gives its own parameters and variables, which another author would choose differently, and its
+// own name: one that calls itself does so under whatever name it has.
+function localNames({ name, params, body }: FunctionCode, language: Language): ReadonlySet<string> {
+  const localsAt = language === 'js' ? jsLocalsAt : pyLocalsAt;
+  return new Set([name, ...wordsOf(params), ...body.flatMap((_token, index) => localsAt(body, index))]);
 }
 
 // Tokens that differ between two ways to write the same code.
@@ -28,42 +126,32 @@ const SAME = new Map(
   '=== ==,!== !=,and &&,or ||,not !'.split(',').map((pair) => pair.split(' ') as [string, string]),
 );
 
-interface Read {
-  /** The token as the shape has it. */
-  readonly shape: string;
-  /** What the token uses from outside the function, or undefined for a local name, a keyword or an operator. */
-  readonly use?: string;
-}
+/** A token as the shape has it, then what it uses from outside the function, if anything. */
+type Read = readonly [shape: string, use?: string];
 
 function readWord(text: string, locals: ReadonlySet<string>): Read {
-  if (locals.has(text)) return { shape: '$' };
+  if (locals.has(text)) return ['$'];
   const shape = SAME.get(text) ?? text;
-  return KEYWORDS.has(text) ? { shape } : { shape, use: text };
+  return KEYWORDS.has(text) ? [shape] : [shape, text];
 }
 
-function readToken(token: Token, previous: Token | undefined, locals: ReadonlySet<string>): Read | undefined {
-  const { kind, text } = token;
-  if (kind === 'string') return text === '' ? { shape: '"' } : { shape: '"', use: `"${text}` };
-  const isProperty = isOneOf(previous, MEMBER);
-  if (kind === 'number' || (isProperty && kind === 'word')) return { shape: text, use: text };
-  if (DROPPED.has(text)) return undefined;
-  return kind === 'word' ? readWord(text, locals) : { shape: SAME.get(text) ?? text };
+function readToken({ kind, text }: Token, isProperty: boolean, locals: ReadonlySet<string>): Read[] {
+  if (kind === 'string') return [text === '' ? ['"'] : ['"', `"${text}`]];
+  if (kind === 'number' || (isProperty && kind === 'word')) return [[text, text]];
+  if (DROPPED.has(text)) return [];
+  return [kind === 'op' ? [SAME.get(text) ?? text] : readWord(text, locals)];
 }
 
 /** Reads what is compared of a function, so that new names for its locals and another layout change nothing. */
 export function profileOf(code: FunctionCode, language: Language): Profile {
-  // Its own name too: a function that calls itself does so under whatever name it has.
-  const locals = new Set([...localNames(code, language), code.name]);
-  const read = code.body.flatMap((token, index) => readToken(token, code.body[index - 1], locals) ?? []);
-  const uses = read.flatMap(({ use }) => use ?? []);
-  const hashed = uses.map(hashOf);
+  const { name, body } = code;
+  const locals = localNames(code, language);
+  const read = body.flatMap((token, index) => readToken(token, isOneOf(body[index - 1], MEMBER), locals));
+  const uses = read.flatMap(([, use]) => (use === undefined ? [] : hashOf(use)));
   return {
-    nameKeys: nameWords(code.name).map(hashOfNameWord),
-    shape: read.map(({ shape }, index) => hashOf(`${shape} ${read[index + 1]?.shape ?? ''}`)),
-    uses: hashed,
-    useKeys: [...new Set(hashed)],
-    subjects: new Set(
-      uses.filter((use) => /^\w+$/.test(use)).flatMap((use) => nameWords(use).map(hashOfNameWord)),
-    ),
+    nameKeys: nameWords(name).map(hashOfNameWord),
+    shape: read.map(([shape], index) => hashOf(`${shape} ${read[index + 1]?.[0] ?? ''}`)),
+    uses,
+    useKeys: [...new Set(uses)],
   };
 }

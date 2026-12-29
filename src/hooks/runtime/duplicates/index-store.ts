@@ -1,10 +1,9 @@
 import { isRecord } from '../../../core/text.js';
 import { readState, writeState } from '../state.js';
 import { functionsIn } from './functions.js';
-import { profileOf } from './profile.js';
-import { isComparable, type Keys } from './similarity.js';
+import { isComparable } from './matches.js';
+import { hashOf, type Keys, profileOf } from './profile.js';
 import { languageOf, readSource, versionOf } from './source-files.js';
-import { hashOf } from './words.js';
 
 /** A function as the index knows it; one that says too little to be compared has no keys and only counts as a name. */
 export interface IndexedFunction extends Keys {
@@ -32,10 +31,7 @@ const shardOf = (file: string): number => hashOf(file) % SHARDS;
 const isEntry = (value: unknown): boolean =>
   Array.isArray(value) &&
   Array.isArray(value[1]) &&
-  value[1].every(
-    (item: unknown) =>
-      Array.isArray(item) && typeof item[0] === 'string' && Array.isArray(item[1]) && Array.isArray(item[2]),
-  );
+  value[1].every((item: unknown) => Array.isArray(item) && Array.isArray(item[1]) && Array.isArray(item[2]));
 
 // A shard that is missing, damaged or of another format counts as empty, and is written again.
 function readShard(projectDir: string, shard: number): Shard {

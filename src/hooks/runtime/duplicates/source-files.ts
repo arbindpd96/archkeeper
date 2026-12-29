@@ -2,7 +2,7 @@ import { lstatSync } from 'node:fs';
 import path from 'node:path';
 import { gitRunner } from '../git.js';
 import { readProjectFile } from '../project.js';
-import type { Language } from './tokens.js';
+import type { Language } from './functions.js';
 
 // The most source files the index holds; past it, the ones in the edited file's top folder come first.
 const MAX_FILES = 3000;
@@ -36,7 +36,7 @@ export function sourceFilesOf(projectDir: string, edited: string): string[] {
   const files = [...new Set(listed.stdout.split('\0'))].filter((file) => languageOf(file) !== undefined);
   const top = edited.slice(0, edited.indexOf('/') + 1);
   const isNear = (file: string): number => Number(file.startsWith(top));
-  return files.length > MAX_FILES ? files.sort((a, b) => isNear(b) - isNear(a)).slice(0, MAX_FILES) : files;
+  return files.sort((a, b) => isNear(b) - isNear(a)).slice(0, MAX_FILES);
 }
 
 /** What tells one version of a file from the next, its size and modification time; undefined for a link or no file. */

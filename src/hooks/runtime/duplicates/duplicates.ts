@@ -4,14 +4,13 @@ import { quoted } from '../../../core/text.js';
 import { additionalContext, type Answer, type HookInput, noAnswer, stringField } from '../io.js';
 import type { HookContext, HookModule } from '../launch.js';
 import { realOrUndefined, slashed } from '../project.js';
-import { functionsIn } from './functions.js';
+import { functionsIn, type Language } from './functions.js';
 import { projectIndex } from './index-store.js';
 import { findMatches, type Match } from './matches.js';
 import { languageOf, readSource, sourceFilesOf } from './source-files.js';
-import type { Language } from './tokens.js';
 
 // With Node.js's start, git's listing and the answer itself, this keeps the hook inside its 200 ms (ADR-0017).
-const INDEX_BUDGET_MS = 60;
+const INDEX_BUDGET_MS = 40;
 const MAX_MATCHES = 3;
 const MAX_NAMES = 300;
 const MAX_CONTEXT = 1500;
@@ -40,9 +39,9 @@ function report(edited: string, matches: readonly Match[]): Answer {
     .filter((line) => line.length <= MAX_NAMES)
     .slice(0, MAX_MATCHES);
   if (lines.length === 0) return noAnswer();
-  const head = `${BRAND.displayName} duplicate check: this edit adds a function the project may already have.`;
+  const head = `${BRAND.displayName} duplicate check: the project may already have a function this edit adds.`;
   const tail =
-    'If both do the same job, the existing one can be reused. This compares names and structure only and can be wrong; a moved function shows up too.';
+    'If both do the same job, the existing one can be reused. Only names and structure are compared, so this can be wrong; a moved function shows up too.';
   return additionalContext('PostToolUse', [head, ...lines, tail].join('\n'), MAX_CONTEXT);
 }
 
