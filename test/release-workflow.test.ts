@@ -84,6 +84,7 @@ describe('the release workflow', () => {
   ])('smoke-tests and releases after %s', (_name, start, stage) => {
     expect(play({ ...start, 'wait-for-publish': PUBLISHED })).toEqual({
       build: 'success',
+      macos: 'success',
       stage,
       'wait-for-publish': 'success',
       smoke: 'success',
@@ -93,6 +94,8 @@ describe('the release workflow', () => {
 
   it.each<[string, Scenario]>([
     ['the build fails', { build: { result: 'failure' } }],
+    ['macOS fails', { ...LAPTOP, macos: { result: 'failure' }, 'wait-for-publish': PUBLISHED }],
+    ['macOS gets no machine', { ...TAG, macos: { result: 'cancelled' }, 'wait-for-publish': PUBLISHED }],
     ['staging fails', { ...TAG, stage: { result: 'failure' } }],
     ['the stage is never approved', { ...TAG, 'wait-for-publish': { outputs: { published: 'false' } } }],
     ['npm serves other files', { ...LAPTOP, 'wait-for-publish': { ...PUBLISHED, result: 'failure' } }],
@@ -102,6 +105,10 @@ describe('the release workflow', () => {
     ],
   ])('neither smoke-tests nor releases when %s', (_name, scenario) => {
     expect(play(scenario)).toMatchObject({ smoke: 'skipped', 'github-release': 'skipped' });
+  });
+
+  it.each<Result>(['failure', 'cancelled'])('stages nothing when the macOS jobs end in %s', (result) => {
+    expect(play({ ...TAG, macos: { result } }).stage).toBe('skipped');
   });
 
   it.each<Result>(['failure', 'cancelled'])('creates no release when the smoke test ends in %s', (result) => {
