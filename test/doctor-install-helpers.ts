@@ -2,6 +2,7 @@ import { cpSync, lstatSync, mkdtempSync, readdirSync, readFileSync, realpathSync
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, expect } from 'vitest';
+import type { ClaudePlugins } from '../src/cli/compose-install.js';
 import type { Session } from '../src/cli/context.js';
 import { doctorInstall, type InstallReport } from '../src/cli/doctor-install.js';
 import type { Programs } from '../src/cli/doctor-programs.js';
@@ -70,8 +71,8 @@ export interface InstallSetup {
   /** The running kit's version, that of init by default. */
   readonly version?: string;
   readonly catalog?: typeof KIT;
-  /** Whether Claude Code has a plugin installed; none by default. */
-  readonly hasPlugin?: (id: string) => boolean;
+  /** The install of a plugin in Claude Code's record; none by default. */
+  readonly plugin?: ClaudePlugins['installed'];
   /** Called with the folders git is asked about. */
   readonly onTracked?: (folders: readonly string[]) => void;
 }
@@ -132,7 +133,7 @@ export function installAt(dir: string, setup: InstallSetup = {}): InstallReport 
     rootReal,
     view,
     programs,
-    hasPlugin: setup.hasPlugin ?? (() => false),
+    installed: setup.plugin ?? (() => undefined),
   });
 }
 

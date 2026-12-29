@@ -24,7 +24,7 @@ f1aedc665546537c8e765f443abc343d3b60e22dd12ed03fb5217962091f88ff  state        .
 f36021818e2e0c15a78ddab21a463e0b0e011578087c56bf96dd68200e321b99  state        .acmekit/base/f36021818e2e0c15a78ddab21a463e0b0e011578087c56bf96dd68200e321b99
 fbfbbcd1bdc7eaa7def18333d54775b7a97d33c72d3a7f18773fa75572c358cb  state        .acmekit/base/fbfbbcd1bdc7eaa7def18333d54775b7a97d33c72d3a7f18773fa75572c358cb
 fe1721800f3f4292278488098be54191fc15636dd7574389132107706faa09e0  state        .acmekit/base/fe1721800f3f4292278488098be54191fc15636dd7574389132107706faa09e0
-7bc0d9f9f824477a5b0dac9511b1d6f645c1c61389a7f4c05dfedf4d9eafed76  state        .acmekit/config.json
+3a54c2f8ba3064f20de7ea095cfa1bf8354258b5999d81ec6091b3e811d67e98  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
 2755ae997569200265170b61501f3851b5d094d65103aa469984ea9714fcd8ba  state        .acmekit/lock.json
 9f26d35d9f3f9fb8eb08f2aca9d13eda706c0376bcad2fc62cb4b82cdff63d56  owned        .claude/hooks/acmekit/format-on-edit.mjs

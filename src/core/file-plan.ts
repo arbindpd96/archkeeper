@@ -160,14 +160,29 @@ function planCreateOnly(file: KitFile): PathOutcome {
   return outcome(job, 'skip', 'already exists; a create-only file is written only where none is');
 }
 
-// As for a file the kit still writes, a sidecar that is gone means its kit version was seen (ADR-0014).
-function settledEntry({ sidecar }: FileJob, lock: FileEntry): FileEntry {
-  const { module, strategy, pending } = lock;
-  return pending === undefined || sidecar !== undefined ? lock : { module, strategy, base: pending };
+function holds(state: PathState | undefined, hash: string): boolean {
+  return state?.kind === 'file' && contentHash(state.content) === hash;
+}
+
+// As for a file the kit still writes, a sidecar that is gone means its kit version was seen (ADR-0014). A file the kit
+// never wrote stays the user's then, unless it holds that version.
+function settledEntry({ state, sidecar }: FileJob, lock: FileEntry): FileEntry {
+  const { module, strategy, base, pending } = lock;
+  if (pending === undefined || sidecar !== undefined) return lock;
+  return { module, strategy, base: base !== null || holds(state, pending) ? pending : null };
+}
+
+// A sidecar that still holds the pending kit version goes with its file, since nothing records it afterwards.
+function deletedOutcome(job: FileJob, { pending }: FileEntry, reason: string): PathOutcome {
+  const deleted = outcome(job, 'delete', reason, { content: null });
+  if (pending === undefined || !holds(job.sidecar, pending)) return deleted;
+  const path = sidecarPath(job.path, job.brand);
+  const beside = { kind: 'delete', path, reason: 'its file goes, and it is as the kit wrote it' } as const;
+  return { ...deleted, ops: [...deleted.ops, beside], sidecar: null };
 }
 
 function isAsWritten(state: PathState, { base }: FileEntry): boolean {
-  return state.kind === 'file' && base !== null && contentHash(state.content) === base;
+  return base !== null && holds(state, base);
 }
 
 function planDropped(job: FileJob, lock: FileEntry): PathOutcome {
@@ -191,7 +206,7 @@ function planDropped(job: FileJob, lock: FileEntry): PathOutcome {
     return outcome(job, 'skip', 'the kit no longer writes it, but it is not as the kit wrote it; kept', keep);
   }
   const reason = 'the kit no longer writes it, and it is unchanged since the kit wrote it';
-  return outcome(job, 'delete', reason, { content: null });
+  return deletedOutcome(job, settled, reason);
 }
 
 /**

@@ -102,7 +102,7 @@ function showPlan(run: UpdateRun, planned: UpdatePlanned): void {
   say(paint('bold', 'Plan:'));
   for (const line of updatePlanLines(run, planned)) say(line);
   for (const warning of updateWarnings(run, planned)) warn(warning);
-  for (const warning of skillWarnings(planned, run.brand)) warn(warning);
+  for (const warning of skillWarnings(planned, run)) warn(warning);
 }
 
 /** Ends a run the user cancelled, with its exit code. */

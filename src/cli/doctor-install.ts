@@ -1,8 +1,6 @@
 import path from 'node:path';
-import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { driftFindings, skillFindings } from '../core/doctor/drift-checks.js';
-import { duplicateSkillFindings, projectSkills } from '../core/doctor/skill-copies.js';
 import type { DoctorFinding } from '../core/doctor/finding.js';
 import { named } from '../core/doctor/fix-text.js';
 import { hookFindings, registeredHooks } from '../core/doctor/hook-checks.js';
@@ -19,7 +17,6 @@ import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
 import { optedOutEntries } from '../core/opt-out.js';
 import { moduleOptions } from '../core/options.js';
 import { catalogOwnable } from '../core/ownable.js';
-import { skillsPluginId } from '../core/skill-delivery.js';
 import { pendingSidecars } from '../core/plan-summary.js';
 import { withStateBlock } from '../core/plan.js';
 import { projectValues } from '../core/project-values.js';
@@ -28,8 +25,9 @@ import { repositoryRoot } from '../hooks/runtime/git.js';
 import { baseFolder } from './blob-store.js';
 import type { Session } from './context.js';
 import { failure, lockFinding } from './doctor-failure.js';
-import { claudeFindings, nodeFindings, type Programs } from './doctor-programs.js';
+import { claudeFindings, nodeFindings } from './doctor-programs.js';
 import { isOuterGit } from './doctor-repository.js';
+import { type SkillPlace, skillSourceFindings } from './doctor-skills.js';
 import { baseTexts, readProjectLock } from './install.js';
 import { lstatOrUndefined, readConfined } from './project-files.js';
 import { isReject } from './update-conflicts.js';
@@ -49,13 +47,10 @@ export interface InstallReport {
 }
 
 /** The project the install checks look at, and the programs they may start. */
-export interface InstallPlace {
+export interface InstallPlace extends SkillPlace {
   readonly root: string;
   readonly rootReal: string;
   readonly view: MemoryView;
-  readonly programs: Programs;
-  /** Whether Claude Code's own record has a plugin installed for this project or this user. */
-  readonly hasPlugin: (id: string) => boolean;
 }
 
 // Planning asks git what the project ships and reads the user's own settings for update's warnings, which doctor does
@@ -173,18 +168,6 @@ function optOutFindings(planned: UpdatePlanned, run: UpdateRun, why: string): Fo
   return [{ id: 'INS-10', severity: 'info', file: configPath(run.brand), line: null, problem, why, fix }];
 }
 
-// INS-16: the record is in the home folder, so it is read only when a kit skill is there to be twice.
-function duplicateFindings(
-  planned: UpdatePlanned,
-  install: Install,
-  place: InstallPlace,
-  brand: Brand,
-): Found[] {
-  const skills = projectSkills(install);
-  if (skills.length === 0 || !place.hasPlugin(skillsPluginId(brand))) return [];
-  return duplicateSkillFindings(skills, planned.next.config.skills);
-}
-
 function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Found[] {
   const { rootReal, view, programs } = place;
   const { brand, kit } = run;
@@ -228,7 +211,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
     ...hookFindings(install, hooks),
     ...skills,
     ...overlapFindings(install, planned.next.config.compose, run.session.catalog.compose),
-    ...duplicateFindings(planned, install, place, brand),
+    ...skillSourceFindings(planned.next.config.skills, install, place, brand),
     ...safetyFindings(planned, install, run),
   ];
 }
@@ -295,8 +278,8 @@ function localFindings({ context }: Session, rootReal: string): Found[] {
  * Checks the kit's install in a project (#42): INS-01 and INS-02 for the programs on this machine, INS-03 to INS-10
  * for the lock, the kit's files and its guards against what the running kit would write, INS-11 to INS-14 for the
  * settings, the MCP servers, CLAUDE.md and the state folder, INS-15 for a skill name that a chosen tool uses too, and
- * INS-16 for skills the plugin brings too. It writes nothing and starts only git, `node --version`, `claude --version`
- * and the self-test of each hook that is exactly the running kit's.
+ * INS-16 for the plugin that brings the skills. It writes nothing and starts only git, `node --version`,
+ * `claude --version` and the self-test of each hook that is exactly the running kit's.
  */
 export function doctorInstall(session: Session, place: InstallPlace): InstallReport {
   const { view, programs, rootReal } = place;

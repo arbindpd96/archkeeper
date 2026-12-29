@@ -1,12 +1,15 @@
+import { renameSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { claudePlugins } from '../src/cli/compose-install.js';
 import { BRAND } from '../src/core/brand.js';
-import { skillsPluginId } from '../src/core/skill-delivery.js';
+import type { DoctorFinding } from '../src/core/doctor/finding.js';
+import { contentHash } from '../src/core/hash.js';
+import { pluginCommands, pluginRepository, skillsPluginId } from '../src/core/skill-delivery.js';
 import { memoryStop } from '../src/hooks/runtime/memory/memory-stop.js';
 import { sessionStart } from '../src/hooks/runtime/memory/session-start.js';
-import { CONFIG, installAt, installed, WHY } from './doctor-install-helpers.js';
-import { realTemp, stubEnv, tempDir, tempRepo, writeFiles } from './helpers.js';
+import { CONFIG, editLock, installAt, installed, type InstallSetup, WHY } from './doctor-install-helpers.js';
+import { canSymlink, realTemp, stubEnv, tempDir, tempRepo, writeFiles } from './helpers.js';
 import { blockReason, memoryText, setModified } from './hook-helpers.js';
 import { runInit } from './init-helpers.js';
 import { edit } from './update-helpers.js';
@@ -15,10 +18,15 @@ const ID = skillsPluginId(BRAND);
 const SKILL_FILES = ['adr', 'doctor-fix', 'handoff', 'new-feature', 'resolve', 'update-map', 'why'].map(
   (skill) => `.claude/skills/${skill}/SKILL.md`,
 );
-const hasPlugin = (id: string): boolean => id === ID;
+const TO_PLUGIN = ['--yes', '--skills', 'plugin'];
+type Plugin = NonNullable<InstallSetup['plugin']>;
+const pluginAt =
+  (version?: string): Plugin =>
+  (id) =>
+    id === ID ? { scope: 'user', version } : undefined;
 
-function duplicates(dir: string, installedIds = hasPlugin): ReturnType<typeof installAt>['findings'] {
-  return installAt(dir, { hasPlugin: installedIds }).findings.filter(({ id }) => id === 'INS-16');
+function duplicates(dir: string, plugin = pluginAt(), setup: InstallSetup = {}): DoctorFinding[] {
+  return installAt(dir, { ...setup, plugin }).findings.filter(({ id }) => id === 'INS-16');
 }
 
 describe('INS-16: a skill that Claude Code has twice (ADR-0016)', () => {
@@ -29,22 +37,77 @@ describe('INS-16: a skill that Claude Code has twice (ADR-0016)', () => {
     const why = found.find(({ file }) => file === WHY);
     expect(why).toMatchObject({ severity: 'warn', local: true });
     expect(why?.problem).toContain(`as /why and as /${BRAND.pluginName}:why`);
-    expect(why?.fix).toContain('init --skills plugin');
+    expect(why?.why).toContain('A plugin you turned off counts');
+    expect(why?.why).toContain(`comes from ${pluginRepository(BRAND)} on GitHub`);
+    expect(why?.fix).toMatch(
+      /^run claude plugin uninstall \S+ --scope user, or npx .+ init --skills plugin, which changes the project for everyone/u,
+    );
+  });
+
+  it('counts no skill the kit could not have written, whatever the lock claims', async () => {
+    const dir = await installed();
+    const mine = '.claude/skills/mine/SKILL.md';
+    writeFiles(dir, { [mine]: 'Mine.\n' });
+    const claimed = { module: 'knowledge', strategy: 'owned', base: contentHash('Mine.\n') };
+    editLock(dir, (lock) => ({ ...lock, files: { ...lock.files, [mine]: claimed } }));
+    const files = duplicates(dir).map(({ file }) => file);
+    expect(files.sort()).toEqual(SKILL_FILES);
+  });
+
+  it.runIf(canSymlink)('counts a skill the user made a link', async () => {
+    const dir = await installed();
+    renameSync(path.join(dir, WHY), path.join(dir, 'why.md'));
+    symlinkSync(path.join(dir, 'why.md'), path.join(dir, WHY));
+    expect(duplicates(dir).map(({ file }) => file)).toContain(WHY);
   });
 
   it('is silent without the plugin, and with another one installed', async () => {
     const dir = await installed();
-    expect(duplicates(dir, () => false)).toEqual([]);
-    expect(duplicates(dir, (id) => id === `other@${BRAND.marketplaceName}`)).toEqual([]);
+    const other: Plugin = (id) =>
+      id === `other@${BRAND.marketplaceName}` ? { scope: 'user', version: undefined } : undefined;
+    expect(duplicates(dir, () => undefined)).toEqual([]);
+    expect(duplicates(dir, other)).toEqual([]);
   });
 
   it('names only the changed copy once the plugin brings the skills', async () => {
     const dir = await installed();
     edit(dir, WHY, (text) => `${text}\nMine.\n`);
-    await runInit(dir, ['--yes', '--skills', 'plugin'], { brand: BRAND });
+    await runInit(dir, TO_PLUGIN, { brand: BRAND });
     const found = duplicates(dir);
     expect(found.map(({ file }) => file)).toEqual([WHY]);
     expect(found[0]?.fix).toContain('delete this file');
+  });
+});
+
+describe('INS-16: the plugin that brings the skills', () => {
+  async function switched(): Promise<string> {
+    const dir = await installed();
+    await runInit(dir, TO_PLUGIN, { brand: BRAND });
+    return dir;
+  }
+
+  it('is missing on this machine, with the two commands as the fix', async () => {
+    const [missing, ...more] = duplicates(await switched(), () => undefined);
+    expect(more).toEqual([]);
+    expect(missing).toMatchObject({ severity: 'warn', file: CONFIG, local: true });
+    expect(missing?.fix).toContain(pluginCommands(BRAND).join(', then '));
+  });
+
+  it('is not missed where there is no Claude Code, as in CI with --strict', async () => {
+    const programs = {
+      version: (name: 'node' | 'claude') => (name === 'node' ? '24.4.1' : ({ without: 'none' } as const)),
+    };
+    expect(duplicates(await switched(), () => undefined, { programs })).toEqual([]);
+  });
+
+  it('is named when it is older than the kit, and only then', async () => {
+    const dir = await switched();
+    const [older] = duplicates(dir, pluginAt('0.9.0'));
+    expect(older).toMatchObject({ file: CONFIG, local: true });
+    expect(older?.problem).toContain('version 0.9.0, older than this kit (1.0.0)');
+    expect(older?.fix).toContain(`claude plugin update ${ID}`);
+    const fine = ['1.0.0', '1.1.0', undefined].flatMap((version) => duplicates(dir, pluginAt(version)));
+    expect(fine).toEqual([]);
   });
 });
 
@@ -57,11 +120,27 @@ describe('whether the plugin is installed', () => {
     stubEnv('CLAUDE_CODE_PLUGIN_CACHE_DIR', '');
   });
 
-  function isInstalled(record: string | undefined, project: string): boolean {
+  function installOf(record: string | undefined, project: string): ReturnType<Plugin> {
     const config = realTemp(record === undefined ? {} : { [RECORD]: record });
     stubEnv('CLAUDE_CONFIG_DIR', config);
-    return claudePlugins(project, tempDir()).hasPlugin(ID);
+    return claudePlugins(project, tempDir()).installed(ID);
   }
+
+  const isInstalled = (record: string | undefined, project: string): boolean =>
+    installOf(record, project) !== undefined;
+
+  it('is read with its scope and newest version, and nothing else of the record', () => {
+    const [old, recent] = ['0.9.0', '1.2.0'].map((version) => ({ scope: 'user', version }));
+    expect(installOf(recorded([old, { ...recent, scope: 'managed' }]), realTemp())).toEqual({
+      scope: 'managed',
+      version: '1.2.0',
+    });
+    const odd = { scope: 'user', version: '1.0; rm x' };
+    expect(installOf(recorded([odd]), realTemp())).toEqual({ scope: 'user', version: undefined });
+    const project = realTemp();
+    const planted = { scope: '; rm x', projectPath: project, version: '1.0.0' };
+    expect(installOf(recorded([planted]), project)).toEqual({ scope: 'project', version: '1.0.0' });
+  });
 
   it('is read from the record of Claude Code, for the user or for this project', () => {
     const project = realTemp();

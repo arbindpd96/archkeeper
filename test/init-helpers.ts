@@ -244,7 +244,7 @@ async function runCommand(
     programsFor: () => setup.programs ?? noPrograms(),
     pluginsFor:
       setup.plugins ??
-      (() => ({ hasSuperpowers: () => false, hasPlugin: () => false, installSuperpowers: noPrograms })),
+      (() => ({ hasSuperpowers: () => false, installed: () => undefined, installSuperpowers: noPrograms })),
     specKitFor:
       setup.specKit ??
       (() => ({

@@ -116,7 +116,7 @@ npx archkeeper doctor --strict
 
 - It makes no network calls.
 - It looks for memory files in your project and in the folders above it, up to the root of the git repository. It never reads your own settings and memory files in `~/.claude`, nor memory files directly in your home folder or above it.
-- Where the project has kit skills, it reads Claude Code's own list of installed plugins, `~/.claude/plugins/installed_plugins.json`, only to see whether archkeeper's plugin is in it. A list it cannot read counts as "not installed".
+- Where the project has kit skills, or takes them from the plugin, it reads Claude Code's own list of installed plugins, `~/.claude/plugins/installed_plugins.json`, only to see whether archkeeper's plugin is in it, and in which scope and version. A list it cannot read counts as "not installed", and a plugin you turned off counts as installed.
 - It never opens a file whose name suggests secrets, such as `.env` or `id_rsa`.
 - It may run `git`, `node --version`, `claude --version` and the self-test of each kit hook. It does not run a hook that differs from the kit's.
 

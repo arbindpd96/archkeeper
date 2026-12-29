@@ -5,7 +5,7 @@ import type { FormatStep } from './chain.js';
  * change. Hooks read the config too, so a hook script the user edited meets the new format with its old code.
  */
 export const CONFIG_STEPS: readonly FormatStep[] = [
-  // 2 adds `skills`: a config without it takes the skills from the project, as version 1 did.
+  // 2 adds `skills`, and only a project that takes them from the plugin moves to it (`configVersionFor`).
   (text: string): string => text,
 ];
 

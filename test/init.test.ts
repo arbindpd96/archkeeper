@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
-import { CONFIG_VERSION } from '../src/core/config-schema.js';
+import { configVersionFor } from '../src/core/config-schema.js';
 import { fixtureCopy, runCliProcess, tempDir, withEnv, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit } from './init-helpers.js';
@@ -36,7 +36,7 @@ describe('init, scripted', () => {
     expect(read(dir, 'AGENTS.md')).toMatch(/^\| `npm run test` +\| Run the tests +\|$/m);
     expect(JSON.parse(read(dir, CONFIG))).toEqual({
       $schema: 'https://cdn.jsdelivr.net/npm/acmekit@1.0.0/schema/config.schema.json',
-      version: CONFIG_VERSION,
+      version: configVersionFor('local'),
       preset: 'medium',
       options: { 'format-on-edit': { formatters: ['prettier'], linters: ['eslint'] } },
     });

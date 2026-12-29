@@ -36,7 +36,7 @@ function spied(hasSuperpowers = false, problem?: string): { install: () => unkno
   const install = vi.fn(() => problem);
   const plugins = () => ({
     hasSuperpowers: () => hasSuperpowers,
-    hasPlugin: () => false,
+    installed: () => undefined,
     installSuperpowers: install,
   });
   return { install, setup: { plugins } };

@@ -137,7 +137,7 @@ function installChecked(session: Session, root: string, rootReal: string): Insta
     rootReal,
     view,
     programs,
-    hasPlugin: (id) => context.pluginsFor(rootReal, context.home).hasPlugin(id),
+    installed: (id) => context.pluginsFor(rootReal, context.home).installed(id),
   });
   const project = { root: rootReal, today: todayInUtc(), install: { lock } };
   const inMemory = memoryReport(view, (memory) => auditFindings(memory, project));

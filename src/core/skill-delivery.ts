@@ -48,12 +48,30 @@ export function skillsPluginId(brand: Brand = BRAND): string {
   return `${brand.pluginName}@${brand.marketplaceName}`;
 }
 
+/** The GitHub repository whose marketplace holds the plugin, as `<owner>/<name>`. */
+export function pluginRepository(brand: Brand = BRAND): string {
+  return `${REPOSITORY_OWNER}/${brand.npmName}`;
+}
+
 /** The two commands that add the marketplace and install the plugin for this project, which the user runs. */
 export function pluginCommands(brand: Brand = BRAND): readonly [add: string, install: string] {
   return [
-    `claude plugin marketplace add ${REPOSITORY_OWNER}/${brand.npmName}`,
+    `claude plugin marketplace add ${pluginRepository(brand)}`,
     `claude plugin install ${skillsPluginId(brand)} --scope project`,
   ];
+}
+
+/** The two commands that bring an installed plugin to the newest version, which the user runs. */
+export function pluginUpdateCommands(brand: Brand = BRAND): readonly [fetch: string, update: string] {
+  return [
+    `claude plugin marketplace update ${brand.marketplaceName}`,
+    `claude plugin update ${skillsPluginId(brand)}`,
+  ];
+}
+
+/** The command that takes the plugin out of the scope it is installed in, which the user runs. */
+export function pluginUninstallCommand(scope: string, brand: Brand = BRAND): string {
+  return `claude plugin uninstall ${skillsPluginId(brand)} --scope ${scope}`;
 }
 
 /** The skill copies a plan takes out of the project since the plugin brings the skills. */
