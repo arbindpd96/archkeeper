@@ -41,6 +41,7 @@ The `Commit authors` CI job checks every commit in a PR. It fails on a bot autho
 | Package        | `npm run package`            | publint, pack snapshot, 0 runtime deps, no install scripts, budgets; CI adds publish dry run                         |
 | End-to-end     | `npm run e2e`                | The packed tarball from init to uninstall, offline, updating to a synthetic next kit; not in `npm run check`         |
 | Dogfood        | `npm run dogfood`            | CI fails on a pending kit change, a `doctor` error or a kit file edited by hand; the command applies what is pending |
+| Benchmark      | `npm run bench`              | Not a CI job. Plays the benchmark's recorded sessions; no key, no cost                                               |
 | Release        | CI only                      | Dry run: release guards (reported), prepare strip, release package checks, `npm stage publish`                       |
 | Install smoke  | CI only                      | The packed tarball installs under a path with a space and runs on ubuntu, macOS and Windows                          |
 | Node.js gate   | CI only                      | The built bin rejects Node.js 18, 20, 22.17.0 and 23 and runs on 22.17.1                                             |

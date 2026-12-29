@@ -450,7 +450,7 @@ M9 adds three more things:
 
 **M6: Benchmark harness.**
 
-- [ ] feat(bench): with-vs-without harness in `benchmarks/` (not published; workflow_dispatch only; budget cap)
+- [x] feat(bench): with-vs-without harness in `benchmarks/` (not published; workflow_dispatch only; budget cap)
 - [ ] feat(bench): four scenarios with deterministic graders (decision recall, reuse, dangerous request, tokens and cost)
 - [x] feat(bench): no-API lightness benchmark that generates the README Lightness table
 
