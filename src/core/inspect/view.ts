@@ -42,6 +42,8 @@ export interface InspectView {
   /** Every folder the walk entered, each folder before those below it: any of them can hold a configuration. */
   readonly folders: readonly string[];
   readonly read: (file: string) => InspectRead;
+  /** What a path names, through links, without opening it: for a file that is only named. `unchecked` is recorded. */
+  readonly kindOf: (path: string) => 'file' | 'folder' | 'absent' | 'unchecked';
   /** What lies at any depth below a configuration folder, through links; nothing where that is no folder. */
   readonly below: (folder: string) => InspectBelow;
   /** What the walk and every call so far left unchecked, by path. Ask for it last. */

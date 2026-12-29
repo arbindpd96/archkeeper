@@ -65,6 +65,12 @@ export function inspectView(root: string, limits: InspectLimits = INSPECT_LIMITS
   return {
     folders,
     read,
+    kindOf: (file) => {
+      const found = context.locate(file);
+      if (found.kind === 'missing') return 'absent';
+      if (skipped(context, file, found)) return 'unchecked';
+      return found.kind === 'folder' ? 'folder' : 'file';
+    },
     below: (folder) => entriesBelow(context, folder, budget),
     notChecked: () =>
       [...unchecked.values()].sort(
