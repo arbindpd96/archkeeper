@@ -166,7 +166,7 @@ describe('check-package', () => {
     'import"node:util";export const name=1;',
   ])('reads the static imports of a minified chunk: %s', (chunk) => {
     const files = {
-      'dist/cli.mjs': BIN.replace('\n', '\nimport{name as e}from"./shared.mjs";'),
+      'dist/cli.mjs': `${BIN}import{name as e}from"./shared.mjs";const n=e;`,
       'dist/shared.mjs': chunk,
       'scripts/package-files.txt': 'dist/cli.mjs\ndist/shared.mjs\npackage.json\n',
     };
