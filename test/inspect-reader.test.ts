@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -125,6 +126,12 @@ describe('what inspectView finds and where', () => {
     expect(view.notChecked()).toEqual([{ file: SETTINGS, reason: 'not-a-file' }]);
   });
 
+  it.skipIf(process.platform === 'win32')('names a pipe under any name, and opens none', () => {
+    const root = realTemp({ 'docs/a': '' });
+    execFileSync('mkfifo', [path.join(root, 'docs/pipe')]);
+    expect(notCheckedAt(root)).toEqual([{ file: 'docs/pipe', reason: 'not-a-file' }]);
+  });
+
   it('finds a name the file system folds in a way that lower case does not', (context) => {
     const root = realTemp({ '.claude/\u017Fettings.json': '{}' });
     if (!fs.existsSync(path.join(root, SETTINGS))) context.skip();
@@ -153,13 +160,14 @@ describe('what inspectView finds and where', () => {
       'file-too-large',
       'too-many-bytes',
       'too-many-entries',
+      'too-many-links',
       'too-deep',
       'path-too-long',
     ] as const;
     const problems = [...reasons, 'not-text' as const, ...caps].map((reason) =>
       notCheckedProblem(reason, INSPECT_LIMITS),
     );
-    expect(new Set(problems).size).toBe(12);
+    expect(new Set(problems).size).toBe(13);
     expect(problems.join('\n')).not.toMatch(/safe/i);
     expect(notCheckedProblem('too-deep', INSPECT_LIMITS)).toBe('folders below level 64 were not walked');
   });
@@ -219,6 +227,27 @@ describe.skipIf(!canSymlink())('links in inspectView (ADR-0020, R3)', () => {
     expect(view.notChecked()).toEqual([{ file: SETTINGS, reason: 'dangling' }]);
   });
 
+  it('gives up on a path of more links than a system follows', () => {
+    const root = realTemp({ '0': '{}' });
+    for (let index = 1; index <= 45; index += 1) {
+      fs.symlinkSync(String(index - 1), path.join(root, String(index)), 'file');
+    }
+    fs.symlinkSync('39', path.join(root, '.mcp.json'), 'file');
+    fs.mkdirSync(path.join(root, '.claude'));
+    fs.symlinkSync('../45', path.join(root, SETTINGS), 'file');
+    const view = inspectView(root);
+    expect(view.read('.mcp.json')).toEqual({ kind: 'text', text: '{}' });
+    expect(view.read(SETTINGS)).toEqual({ kind: 'unchecked' });
+    expect(view.notChecked()).toEqual([{ file: SETTINGS, reason: 'dangling' }]);
+  });
+
+  it('caps the names in all link targets together, so long targets cannot use up the time', () => {
+    const root = realTemp({ 'd/x': '' });
+    for (const name of ['a', 'b']) fs.symlinkSync('d/../d/../d/x', path.join(root, name), 'file');
+    expect(notCheckedAt(root, { linkNames: 12 })).toEqual([]);
+    expect(notCheckedAt(root, { linkNames: 11 })).toEqual([{ file: 'b', reason: 'too-many-links' }]);
+  });
+
   it('gives a skill folder that is a link, and names the entries it cannot follow', () => {
     const root = path.join(realTemp({ 'project/shared/SKILL.md': 'x', 'outside/x': '' }), 'project');
     link(root, '.claude/skills/one', '../../shared');
@@ -238,8 +267,19 @@ describe.skipIf(!canSymlink())('links in inspectView (ADR-0020, R3)', () => {
     expect(inspectView(root).notChecked()).toEqual([{ file: 'app', reason: 'in-git' }]);
   });
 
+  it('gives no text through a folder swapped for a link between two reads', () => {
+    const outside = realTemp({ 'settings.json': '[]' });
+    const root = realTemp({ [SETTINGS]: '{}' });
+    const view = inspectView(root);
+    expect(view.read(SETTINGS).kind).toBe('text');
+    fs.renameSync(path.join(root, '.claude'), path.join(root, 'aside'));
+    fs.symlinkSync(outside, path.join(root, '.claude'));
+    expect(view.read(SETTINGS)).toEqual({ kind: 'unchecked' });
+    expect(view.notChecked()).toEqual([{ file: SETTINGS, reason: 'changed' }]);
+  });
+
   it('gives no text through a folder swapped for a link after the lookup', () => {
-    const outside = realTemp({ 'settings.json': 'OUTSIDE' });
+    const outside = realTemp({ 'settings.json': '[]' });
     const root = realTemp();
     writeFiles(root, { [SETTINGS]: '{}' });
     const view = inspectView(root);

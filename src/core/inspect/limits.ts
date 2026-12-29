@@ -6,9 +6,11 @@ export interface InspectLimits {
   readonly totalBytes: number;
   /** Entries the walk meets, and again the entries met below configuration folders such as `.claude/skills`. */
   readonly entries: number;
+  /** Names in the targets of all links followed, so that links of thousands of names cannot use up the time. */
+  readonly linkNames: number;
   /** Levels of folders entered below the inspected one. */
   readonly depth: number;
-  /** Characters of a path within the folder. */
+  /** Characters of a path within the folder; macOS takes no longer one, and 50,000 of them must fit in memory. */
   readonly pathLength: number;
   /** Findings of one kind that are listed; the rest are counted. */
   readonly listed: number;
@@ -23,8 +25,9 @@ export const INSPECT_LIMITS: InspectLimits = {
   fileBytes: MIB,
   totalBytes: 32 * MIB,
   entries: 50_000,
+  linkNames: 500_000,
   depth: 64,
-  pathLength: 4096,
+  pathLength: 1024,
   listed: 100,
   shown: 200,
 };

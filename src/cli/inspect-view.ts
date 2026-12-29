@@ -49,7 +49,7 @@ export function inspectView(root: string, limits: InspectLimits = INSPECT_LIMITS
   const skip = (file: string, reason: NotCheckedReason): void => {
     unchecked.set(`${reason} ${file}`, { file, reason });
   };
-  const context: WalkContext = { root, limits, locate: inspectLookup(root, limits.pathLength), skip };
+  const context: WalkContext = { root, limits, locate: inspectLookup(root, limits), skip };
   const textAt = cappedReader(context);
   const budget: EntryBudget = { left: limits.entries, over: false };
   const folders = walkFolders(context);

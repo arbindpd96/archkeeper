@@ -12,6 +12,7 @@ export type NotCheckedReason =
   | 'file-too-large'
   | 'too-many-bytes'
   | 'too-many-entries'
+  | 'too-many-links'
   | 'too-deep'
   | 'path-too-long';
 
@@ -60,6 +61,7 @@ export function notCheckedProblem(reason: NotCheckedReason, limits: InspectLimit
     'file-too-large': `larger than ${String(limits.fileBytes)} bytes`,
     'too-many-bytes': `configuration past ${String(limits.totalBytes)} bytes in all was not read`,
     'too-many-entries': `files and folders past the first ${String(limits.entries)} were not looked at`,
+    'too-many-links': `links past ${String(limits.linkNames)} names in all were not followed`,
     'too-deep': `folders below level ${String(limits.depth)} were not walked`,
     'path-too-long': `a path longer than ${String(limits.pathLength)} characters was not followed`,
   };
