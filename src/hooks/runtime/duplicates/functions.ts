@@ -102,15 +102,22 @@ function found(
   return { code, end: Math.max(body.end, params.end) };
 }
 
-// `function name(...) { ... }`, with `from` past the word `function`.
+// The index after the type parameters that start at `from`, such as `<T extends { id: string }>`, or `from` itself.
+function afterTypeParams(tokens: readonly Token[], from: number): number {
+  if (!isOp(tokens[from], '<')) return from;
+  let depth = 0;
+  for (let index = from; index < tokens.length; index += 1) {
+    if (isOp(tokens[index], '<')) depth += 1;
+    if (isOp(tokens[index], '>')) depth -= 1;
+    if (depth === 0) return index + 1;
+  }
+  return tokens.length;
+}
+
+// `function name(...) { ... }`, with `from` past the name, or past the word `function` where it has none.
 function functionFrom(tokens: readonly Token[], name: Token, from: number): Found | undefined {
-  const open = seek(
-    tokens,
-    from,
-    (token) => isOp(token, '('),
-    (token) => /^[{;=]$/.test(token.text),
-  );
-  if (open === undefined) return undefined;
+  const open = afterTypeParams(tokens, tokens[from]?.kind === 'word' ? from + 1 : from);
+  if (!isOp(tokens[open], '(')) return undefined;
   const close = afterBrackets(tokens, open);
   return found(tokens, name, { start: open + 1, end: close - 1 }, functionBlock(tokens, close));
 }
@@ -119,10 +126,8 @@ function arrowFrom(tokens: readonly Token[], name: Token, from: number): Found |
   if (tokens[from]?.kind === 'word' && isOp(tokens[from + 1], '=>')) {
     return found(tokens, name, { start: from, end: from + 1 }, arrowBody(tokens, from + 1));
   }
-  const open = isOp(tokens[from], '<')
-    ? seek(tokens, from, (token) => isOp(token, '('), endsStatement)
-    : from;
-  if (open === undefined || !isOp(tokens[open], '(')) return undefined;
+  const open = afterTypeParams(tokens, from);
+  if (!isOp(tokens[open], '(')) return undefined;
   const close = afterBrackets(tokens, open);
   const typed = isOp(tokens[close], ':');
   const arrow = typed ? seek(tokens, close, (token) => isOp(token, '=>'), endsStatement) : close;

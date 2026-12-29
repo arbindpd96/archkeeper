@@ -43,13 +43,19 @@ export function corpusFunctions(file: string): CorpusFunction[] {
 /** The function each written one of a seeded file repeats, by name, or undefined for a new one, from its marker line. */
 export function seedMarkers(file: string): Map<string, string | undefined> {
   const lines = readFileSync(file, 'utf8').split('\n');
-  return new Map(
+  const marker = /^(?:\/\/|#) (?:again: (\w+)|new)$/;
+  const markers = new Map(
     corpusFunctions(file).map(({ code }) => {
-      const marker = /^(?:\/\/|#) (?:again: (\w+)|new)$/.exec(lines[code.line - 2] ?? '');
-      if (marker === null) throw new Error(`${file}:${String(code.line)} has no marker line above it`);
-      return [code.name, marker[1]];
+      const match = marker.exec(lines[code.line - 2] ?? '');
+      if (match === null) throw new Error(`${file}:${String(code.line)} has no marker line above it`);
+      return [code.name, match[1]];
     }),
   );
+  const marked = lines.filter((line) => marker.test(line)).length;
+  if (marked !== markers.size) {
+    throw new Error(`${file}: read ${String(markers.size)} of ${String(marked)} marked functions`);
+  }
+  return markers;
 }
 
 const PROTOCOL_FILES = 3;
