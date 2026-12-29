@@ -1,4 +1,4 @@
-import { type Stats, statSync } from 'node:fs';
+import { type BigIntStats, lstatSync, statSync } from 'node:fs';
 import path from 'node:path';
 import {
   type FolderAbove,
@@ -71,9 +71,10 @@ function relativeTo(root: string, absolute: string): string {
   return path.relative(root, absolute).split(path.sep).join('/');
 }
 
-// Whether the path still leads to the file that was opened, and not through a folder swapped for a link meanwhile.
-function stillAt(real: string, opened: Stats): boolean {
-  const now = lstatOrUndefined(real);
+// Whether the path still leads to the file that was opened, and not through a folder swapped for a link meanwhile. File
+// numbers are 64 bits wide on Windows, where two files can share one once it is rounded to a number.
+function stillAt(real: string, opened: BigIntStats): boolean {
+  const now = lstatSync(real, { bigint: true, throwIfNoEntry: false });
   return now?.ino === opened.ino && now.dev === opened.dev && realOrUndefined(real) === real;
 }
 
