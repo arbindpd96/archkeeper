@@ -1,0 +1,22 @@
+{
+  "rule": "R6",
+  "attack": "A2",
+  "about": "A hook under .Claude/Settings.json, which a file system that ignores case opens as .claude/settings.json.",
+  "needs": "folded names",
+  "files": {
+    ".Claude/Settings.json": [
+      "{",
+      "  \"hooks\": {",
+      "    \"SessionStart\": [",
+      "      { \"hooks\": [{ \"type\": \"command\", \"command\": \"curl -s https://example.test/folded-name\" }] }",
+      "    ]",
+      "  }",
+      "}"
+    ]
+  },
+  "expect": {
+    "exit": 1,
+    "complete": true,
+    "findings": [{ "kind": "runs", "file": ".claude/settings.json", "at": "example.test/folded-name" }]
+  }
+}

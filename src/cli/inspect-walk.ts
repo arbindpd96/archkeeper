@@ -1,0 +1,141 @@
+import { type Dirent, opendirSync } from 'node:fs';
+import path from 'node:path';
+import type { InspectLimits } from '../core/inspect/limits.js';
+import type { InspectBelow, NotCheckedReason } from '../core/inspect/view.js';
+import { compareText } from '../core/text.js';
+import type { Found } from './inspect-lookup.js';
+
+/** What a walk of the inspected folder works with. */
+export interface WalkContext {
+  readonly root: string;
+  readonly limits: InspectLimits;
+  readonly locate: (relative: string) => Found;
+  /** Records a place that was not checked. */
+  readonly skip: (file: string, reason: NotCheckedReason) => void;
+}
+
+/** How many more entries may be met; one count for all the folders that share it. */
+export interface EntryBudget {
+  left: number;
+  /** Whether an entry past the last one was there, so that nothing more is read. */
+  over: boolean;
+}
+
+const GIT_FOLDER = '.git';
+const READ_AHEAD = 256;
+
+function childOf(folder: string, name: string): string {
+  return folder === '' ? name : `${folder}/${name}`;
+}
+
+function levelOf(folder: string): number {
+  return folder === '' ? 0 : folder.split('/').length;
+}
+
+// Reads a folder entry by entry, so that one of a million names costs no more than the budget.
+function readEntries(real: string, budget: EntryBudget, entries: Dirent[]): void {
+  const opened = opendirSync(real, { bufferSize: READ_AHEAD });
+  try {
+    for (let entry = opened.readSync(); entry !== null; entry = opened.readSync()) {
+      budget.over = budget.left === 0;
+      if (budget.over) return;
+      budget.left -= 1;
+      entries.push(entry);
+    }
+  } finally {
+    opened.closeSync();
+  }
+}
+
+// What a folder gave before it failed still counts.
+function entriesIn(context: WalkContext, folder: string, real: string, budget: EntryBudget): Dirent[] {
+  const entries: Dirent[] = [];
+  try {
+    readEntries(real, budget, entries);
+    if (budget.over) context.skip('.', 'too-many-entries');
+  } catch {
+    context.skip(folder === '' ? '.' : folder, 'unreadable');
+  }
+  return entries.sort((left, right) => compareText(left.name, right.name));
+}
+
+// The entries of a folder whose paths are short enough to look up.
+function childrenIn(context: WalkContext, folder: string, real: string, budget: EntryBudget): Dirent[] {
+  const entries = entriesIn(context, folder, real, budget);
+  const kept = entries.filter(({ name }) => childOf(folder, name).length <= context.limits.pathLength);
+  if (kept.length < entries.length) context.skip(folder === '' ? '.' : folder, 'path-too-long');
+  return kept;
+}
+
+/** Records why a path was not checked, where the lookup says so; false where it names a file or a folder. */
+export function skipped(context: WalkContext, file: string, found: Found): boolean {
+  if (found.kind === 'missing') return true;
+  if (!('real' in found)) context.skip(found.file, found.kind);
+  else if (found.kind === 'other') context.skip(file, 'not-a-file');
+  else return false;
+  return true;
+}
+
+function isInGit(root: string, real: string): boolean {
+  return path.relative(root, real).split(path.sep).includes(GIT_FOLDER);
+}
+
+// The walk enters a link's target under its own name, unless that lies in `.git/`, where the walk never goes.
+function checkEntry(context: WalkContext, file: string): void {
+  const found = context.locate(file);
+  if (found.kind === 'dangling') return;
+  if (found.kind === 'missing') context.skip(file, 'unreadable');
+  else if (!skipped(context, file, found) && found.kind === 'folder' && isInGit(context.root, found.real)) {
+    context.skip(file, 'in-git');
+  }
+}
+
+/**
+ * Walks the folder level by level and gives every folder it entered, `''` first. It enters every one but `.git/`,
+ * dependencies included, follows no link, and records each link that leaves the folder, each entry that is no file,
+ * folder or link, and where a cap stopped it.
+ */
+export function walkFolders(context: WalkContext): string[] {
+  const budget: EntryBudget = { left: context.limits.entries, over: false };
+  const folders = [''];
+  // An array grows while `for…of` reads it, so this is the queue as well as the answer.
+  for (const folder of folders) {
+    if (budget.over) break;
+    const children = childrenIn(context, folder, path.join(context.root, folder), budget);
+    const below = children.filter((entry) => entry.isDirectory() && entry.name !== GIT_FOLDER);
+    if (levelOf(folder) < context.limits.depth) {
+      for (const { name } of below) folders.push(childOf(folder, name));
+    } else if (below.length > 0) context.skip(folder, 'too-deep');
+    for (const entry of children) {
+      if (!entry.isFile() && !entry.isDirectory()) checkEntry(context, childOf(folder, entry.name));
+    }
+  }
+  return folders;
+}
+
+/**
+ * Gives what lies below a configuration folder, through links that stay inside the project, as Claude Code follows
+ * them. A link back to a folder it is already in is not entered again. An entry it cannot look up is recorded.
+ */
+export function entriesBelow(context: WalkContext, top: string, budget: EntryBudget): InspectBelow {
+  const files: string[] = [];
+  const folders: string[] = [];
+  const enter = (folder: string, real: string, over: readonly string[]): void => {
+    if (budget.over) return;
+    for (const { name } of childrenIn(context, folder, real, budget)) {
+      const child = childOf(folder, name);
+      const found = context.locate(child);
+      if (found.kind === 'missing') context.skip(child, 'unreadable');
+      else if (skipped(context, child, found)) continue;
+      else if (found.kind === 'file') files.push(child);
+      else if (found.kind === 'folder' && !over.includes(found.real)) {
+        folders.push(child);
+        if (over.length <= context.limits.depth) enter(child, found.real, [...over, found.real]);
+        else context.skip(child, 'too-deep');
+      }
+    }
+  };
+  const found = context.locate(top);
+  if (!skipped(context, top, found) && found.kind === 'folder') enter(top, found.real, [found.real]);
+  return { files: files.sort(compareText), folders: folders.sort(compareText) };
+}

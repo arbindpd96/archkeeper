@@ -1,6 +1,4 @@
 import * as childProcess from 'node:child_process';
-import dns from 'node:dns';
-import net from 'node:net';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gitState } from '../src/cli/git-state.js';
@@ -9,6 +7,7 @@ import { calmPrograms } from './doctor-install-helpers.js';
 import { allFindingsAt, brokenMemoryProject } from './doctor-projects.js';
 import { fixtureCopy, tempDir } from './helpers.js';
 import { runDoctor, runInit, runUninstall, runUpdate } from './init-helpers.js';
+import { programsStarted, refusingNetwork } from './offline-spies.js';
 import { configure, edit, NEXT } from './update-helpers.js';
 
 vi.mock('node:child_process', async (importOriginal) => {
@@ -23,13 +22,6 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-/** The spied `node:child_process` functions that were called, whatever module called them. */
-function programsStarted(): string[] {
-  return Object.entries(childProcess)
-    .filter(([, member]) => vi.isMockFunction(member) && member.mock.calls.length > 0)
-    .map(([name]) => name);
-}
-
 /** The git subcommand of every program started; fails when one was not git, or was started another way. */
 function gitCommands(): string[] {
   expect(programsStarted()).toEqual(['spawnSync']);
@@ -37,20 +29,6 @@ function gitCommands(): string[] {
     expect(path.basename(file, '.exe')).toBe('git');
     return args.find((word) => ['config', 'rev-parse', 'check-ignore'].includes(word)) ?? args.join(' ');
   });
-}
-
-// Spies that throw on any connection, name lookup or fetch, so a test can count them.
-function refusingNetwork(): readonly { mock: { calls: unknown[] } }[] {
-  const refuse = (): never => {
-    throw new Error('network');
-  };
-  const fetch = vi.fn(refuse);
-  vi.stubGlobal('fetch', fetch);
-  return [
-    vi.spyOn(net.Socket.prototype, 'connect').mockImplementation(refuse),
-    vi.spyOn(dns, 'lookup').mockImplementation(refuse),
-    fetch,
-  ];
 }
 
 describe('update, uninstall and doctor stay offline (ADR-0018)', () => {
