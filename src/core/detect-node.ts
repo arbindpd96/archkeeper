@@ -15,7 +15,8 @@ import {
   type Tool,
 } from './stack-profile.js';
 
-const PACKAGE_JSON = 'package.json';
+/** The manifest of an npm package. */
+export const PACKAGE_JSON = 'package.json';
 
 /** A tool's package and the config file names that also give it away. */
 const TOOLS: readonly (readonly [tool: Tool, pkg: string, config: RegExp])[] = [
@@ -27,13 +28,14 @@ const TOOLS: readonly (readonly [tool: Tool, pkg: string, config: RegExp])[] = [
   ['jest', 'jest', /^jest\.config\.(?:[cm]?[jt]s|json)$/],
 ];
 const NODE_FRAMEWORKS: readonly Framework[] = ['react', 'next'];
-// `npm init` writes a test script that only fails; listing it would tell agents to run a command that always fails.
-const NPM_PLACEHOLDER = 'no test specified';
+/** What the test script `npm init` writes prints: it only fails, so listing it would name a command that never works. */
+export const NPM_PLACEHOLDER = 'no test specified';
 // A runner in watch mode never exits on its own: `--watch` or `--watchAll`, and react-scripts test and ng test, which
 // watch unless the script turns it off.
 const WATCHES = /\b(?:react-scripts|ng) test\b|--watch(?:All)?(?:=true)?(?![\w=-])/;
 const WATCH_OFF = /--(?:no-watch|watch(?:All)?=false)(?![\w-])/;
-const WORKSPACE_FILES = ['pnpm-workspace.yaml', 'lerna.json', 'nx.json', 'turbo.json', 'rush.json'];
+/** The files that make a root a workspace, besides the `workspaces` of its package.json. */
+export const WORKSPACE_FILES = ['pnpm-workspace.yaml', 'lerna.json', 'nx.json', 'turbo.json', 'rush.json'];
 const PNP_LOADERS = ['.pnp.cjs', '.pnp.js'];
 const SCRIPT_NAMES: Readonly<Record<CommandPurpose, readonly string[]>> = {
   build: ['build'],
@@ -42,7 +44,13 @@ const SCRIPT_NAMES: Readonly<Record<CommandPurpose, readonly string[]>> = {
   format: ['format', 'fmt'],
   typecheck: ['typecheck', 'type-check', 'types'],
 };
-const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
+/** The package.json fields that name other packages. */
+export const DEPENDENCY_FIELDS = [
+  'dependencies',
+  'devDependencies',
+  'peerDependencies',
+  'optionalDependencies',
+];
 
 /** What the kit reads from package.json, each field read on its own so one odd field drops only itself. */
 interface PackageFacts {
@@ -67,8 +75,8 @@ function stringKeys(value: unknown): string[] {
   return record === undefined ? [] : Object.keys(record).filter((key) => typeof record[key] === 'string');
 }
 
-// The script's text only rules a script out; it never reaches a template.
-function scriptNames(value: unknown): Set<string> {
+/** The names of package.json `scripts` that run something: npm's placeholder and values that are not text are left out. */
+export function scriptNames(value: unknown): Set<string> {
   const scripts = recordOf(value) ?? {};
   return new Set(
     stringKeys(scripts).filter((name) => {

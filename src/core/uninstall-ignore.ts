@@ -53,11 +53,17 @@ function ignores({ path, anywhere }: IgnoreTarget, present: string): boolean {
   return file === name || (anywhere && file.endsWith(`/${name}`));
 }
 
+function ignoredFiles(found: string, unsearched: string): string {
+  if (found === '') return `${unsearched} in any folder, and the kit could not search every folder for one`;
+  if (unsearched === '') return found;
+  return `${found}, and may ignore ${unsearched} in a folder the kit could not search`;
+}
+
 /**
  * Why a `.gitignore` block whose lines name files the project holds stays, or undefined when it names none: taking
  * it out would put them, such as personal memory or local settings with tokens, in `git status` (#41's security note).
  * `present` holds the project paths found, a nested `src/api/CLAUDE.local.md` among them, and a name whose search was
- * incomplete counts too. {@link ignoringBlock} asks it only for `.gitignore`.
+ * incomplete counts too, and is named beside those found. {@link ignoringBlock} asks it only for `.gitignore`.
  */
 export function stillIgnoring(body: string, present: Ignored): string | undefined {
   const all = new Set(
@@ -66,12 +72,10 @@ export function stillIgnoring(body: string, present: Ignored): string | undefine
     ),
   );
   if (all.size === 0) return undefined;
-  const found = [...all].filter((file) => present.get(file) === 'found');
-  const named = found.length === 0 ? [...all] : found;
-  const unsearched =
-    found.length === 0 ? ' in any folder, and the kit could not search every folder for one' : '';
-  const them = named.length === 1 ? 'it' : 'them';
-  return `it ignores ${named.join(' and ')}${unsearched}, which would show in git status without it; delete the block once you ignore ${them} elsewhere`;
+  const found = [...all].filter((file) => present.get(file) === 'found').join(' and ');
+  const unsearched = [...all].filter((file) => present.get(file) === 'unsearched').join(' and ');
+  const them = all.size === 1 ? 'it' : 'them';
+  return `it ignores ${ignoredFiles(found, unsearched)}, which would show in git status without it; delete the block once you ignore ${them} elsewhere`;
 }
 
 /**
