@@ -26,7 +26,8 @@ const MAX_RULE_TOKENS = 400;
 /** Each rule file a pack renders for the test brand, by path. */
 function rulesOf(pack: KitModule): [string, string][] {
   const tree = render([pack], { stack: ['ts', 'python'] }, TEST_BRAND);
-  return [...tree].map(([file, entries]) => [file, entries.map(({ content }) => content).join('')]);
+  const rules = [...tree].filter(([file]) => file.startsWith(`${RULES}/`));
+  return rules.map(([file, entries]) => [file, entries.map(({ content }) => content).join('')]);
 }
 
 const SHIPPED = PACKS.flatMap(rulesOf);

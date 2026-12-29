@@ -1,0 +1,48 @@
+owned        .claude/hooks/acmekit/format-on-edit.mjs
+owned        .claude/hooks/acmekit/guard-bash.mjs
+owned        .claude/hooks/acmekit/guard-secrets.mjs
+owned        .claude/hooks/acmekit/memory-stop.mjs
+owned        .claude/hooks/acmekit/pre-compact.mjs
+owned        .claude/hooks/acmekit/session-start.mjs
+owned        .claude/rules/acmekit/javascript.md
+owned        .claude/rules/acmekit/typescript.md
+owned        .claude/skills/adr/SKILL.md
+owned        .claude/skills/handoff/SKILL.md
+owned        .claude/skills/new-feature/SKILL.md
+owned        .claude/skills/update-map/SKILL.md
+owned        .claude/skills/why/SKILL.md
+create-only  docs/adr/0000-template.md
+create-only  docs/architecture.md
+create-only  docs/decisions.md
+create-only  docs/features/_template/MEMORY.md
+create-only  docs/glossary.md
+create-only  docs/mistakes.md
+create-only  eslint.config.mjs
+
+=== eslint.config.mjs
+// Written once by Acme Kit, and yours to change. Needs ESLint 9.22 or later.
+// It holds no rule about layout, so it never disagrees with a formatter.
+import js from "@eslint/js";
+import { defineConfig, globalIgnores } from "eslint/config";
+import tseslint from "typescript-eslint";
+
+export default defineConfig(
+  globalIgnores([
+    "**/.next/",
+    "**/.venv/",
+    "**/build/",
+    "**/coverage/",
+    "**/dist/",
+    ".claude/hooks/acmekit/",
+  ]),
+  js.configs.recommended,
+  { files: ["**/*.{ts,tsx,mts,cts}"], extends: [tseslint.configs.recommended] },
+  {
+    files: ["**/*.{js,jsx,mjs,cjs}"],
+    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+    // It reports console and process too, until the config lists the globals.
+    rules: { "no-undef": "off" },
+  },
+  // A sign that a function decides too much, not an error.
+  { rules: { complexity: ["warn", 15] } },
+);

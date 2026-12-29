@@ -165,7 +165,8 @@ function leftLines({ linter, file, setup, content }: LintLeft, paint: Reporter['
     return [`${file} was not read and may set up ${name}, so the kit adds no ${target}.`];
   }
   return [
-    `${file} sets up ${name}, so the kit leaves it as it is. To take these settings over, ${linter.takeOver(file)}:`,
+    `${file} sets up ${name}, so the kit leaves it as it is.`,
+    `To take these settings over, ${linter.takeOver(file)}:`,
     ...diffLines(unifiedDiff(target, undefined, content), paint),
   ];
 }

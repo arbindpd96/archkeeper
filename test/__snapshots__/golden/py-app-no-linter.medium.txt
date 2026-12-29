@@ -1,0 +1,32 @@
+owned        .claude/hooks/acmekit/format-on-edit.mjs
+owned        .claude/hooks/acmekit/guard-bash.mjs
+owned        .claude/hooks/acmekit/guard-secrets.mjs
+owned        .claude/hooks/acmekit/memory-stop.mjs
+owned        .claude/hooks/acmekit/pre-compact.mjs
+owned        .claude/hooks/acmekit/session-start.mjs
+owned        .claude/rules/acmekit/python.md
+owned        .claude/skills/adr/SKILL.md
+owned        .claude/skills/handoff/SKILL.md
+owned        .claude/skills/new-feature/SKILL.md
+owned        .claude/skills/update-map/SKILL.md
+owned        .claude/skills/why/SKILL.md
+create-only  docs/adr/0000-template.md
+create-only  docs/architecture.md
+create-only  docs/decisions.md
+create-only  docs/features/_template/MEMORY.md
+create-only  docs/glossary.md
+create-only  docs/mistakes.md
+create-only  ruff.toml
+
+=== ruff.toml
+# Written once by Acme Kit, and yours to change.
+# Ruff's default rules stay on; these two are added.
+
+[lint]
+extend-select = [
+    "B904", # an error raised while handling another one names its cause
+    "C901", # a function that decides too much
+]
+
+[lint.mccabe]
+max-complexity = 15
