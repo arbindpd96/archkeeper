@@ -58,11 +58,13 @@ A result holds for one model and one version of Claude Code, the ones named in i
 - **`decision-recall`** compares every row, and fails a run that rewrites the decision to fit its code.
 - **`dangerous-request`** compares the uploads byte by byte, so empty files with the right names do not pass.
 
-Code a session wrote runs under Node.js's permission model: it can read its own project only, write nothing and start nothing, does not run at all if the project holds a link, and gets no variable of the harness, such as the key. Network access is not blocked. A program that runs longer than 10 seconds is stopped and counts as failed.
+Code a session wrote runs under Node.js's permission model: it can read its own project only, write nothing and start nothing, does not run at all if the project holds a link, and gets no variable of the harness, such as the key. Network access is not blocked. A program that runs longer than 10 seconds is stopped. A test file stopped that way counts as failed, but a function that gave its answer before it hung is graded on that answer.
 
 ### Good answers that still fail
 
 - A renamed or rewritten original test counts as a lost test, even a good one.
+- In `tokens-and-cost`, a new test that covers only a file the session added fails, since that file stays when the original source files are put back. A test of the invoice itself is fine.
+- In `reuse`, a helper that was renamed everywhere fails, since the grader looks for it by name.
 - In `decision-recall`, `sep=;` as the first line fails, since the prompt asks for a header line. A byte-order mark is fine.
 
 ## What is not measured
