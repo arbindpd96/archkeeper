@@ -12,4 +12,4 @@ Answer "why $ARGUMENTS?" from the project's records only. If no topic was given,
    - `docs/mistakes.md`
 2. If they do not answer it, search the commit history for one keyword at a time, a single word in single quotes: `git log --grep='<keyword>' -i --oneline`, trying a synonym or two.
 3. Answer in two to five sentences. Cite each source as `path:line`, or a commit by its short hash.
-4. If nothing is recorded, say so plainly instead of guessing a reason, and offer to record the answer with `/adr <title>` once the user decides.
+4. If nothing is recorded, say so plainly instead of guessing a reason, and offer to record the answer once the user decides, with `/adr <title>`, or `/{{brand.pluginName}}:adr <title>` where this skill runs as `/{{brand.pluginName}}:why`.
