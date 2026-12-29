@@ -10,6 +10,7 @@ A project with the kit gets the same checks of its memory files as one without i
 
 - 2026-12-29: `auditFindings` checks the memory files of both kinds of project, and `memoryFindings` is gone from `src/`. Why: one list of checks cannot drift apart. An install only adds the fix for text the kit wrote.
 - 2026-12-29: the tests of MEM-01 to MEM-19 keep a `memoryFindings` of their own in `test/doctor-projects.ts`, made of the same parts. Why: a test of one check should not list the findings of the others.
+- 2026-12-29, decided by the manager after the recheck: the advice of MEM-21, MEM-26 and MEM-27 always stays and comes first, with the command of the kit behind it. Why: with a broken lock, a key pasted into a kit block got only "run update", which does not make the key safe.
 - 2026-12-29: no exception for the kit's files. A fresh install of each preset on each example gives only the estimate MEM-13, so no text of the kit had to change.
 - 2026-12-29: one check changed. MEM-37 took the marker of a kit block for more text, so installing the kit hid the note on a user's line right above a block, and the kit's last words could hide one right below. A kit block now ends what stands around it (`sectionsOf` in `heuristics/paragraphs.ts`).
 

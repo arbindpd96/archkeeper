@@ -2,7 +2,7 @@ import { appendFileSync, readFileSync, renameSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
-import { calmPrograms, installed, reportOf, rowOf } from './doctor-install-helpers.js';
+import { calmPrograms, installed, LOCK, reportOf, rowOf } from './doctor-install-helpers.js';
 import { fixtureCopy, realTemp, writeFiles } from './helpers.js';
 import { existingClaudeSetup, runDoctor, runInit } from './init-helpers.js';
 import { SECRET_SAMPLES } from './secret-samples.js';
@@ -109,6 +109,15 @@ describe('a user’s text in and beside a kit block', () => {
     );
     expect(found[0]?.fix).toMatch(/^correct the name, .+; or, for the kit's own text, delete the block /u);
     expect(found[1]?.fix).toMatch(/^correct the name, or add the target; the file has build\.$/u);
+  });
+
+  it('keeps the advice on a leaked key where the lock is broken', async () => {
+    const dir = await installed();
+    edit(dir, 'AGENTS.md', (text) => text.replace('## Principles', `## Principles\n\nThe key is ${SECRET}.`));
+    writeFiles(dir, { [LOCK]: '{' });
+    const [found] = (await doctorAt(dir)).findings.filter(({ id }) => id === 'MEM-26');
+    expect(found?.fix).toMatch(/^take it out and replace the secret where it was issued; /u);
+    expect(found?.fix).toContain(`run npx ${BRAND.npmName} update`);
   });
 
   it('gets no fix that names a command of the kit where the kit is not installed', async () => {
