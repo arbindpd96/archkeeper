@@ -23,8 +23,9 @@ const SOFT_DENY = [
 const AUTO_MODE =
   'Only if you use auto mode: strict asks about the plain form of each command. This rule also tells auto mode to be ' +
   "careful with the other forms, in all your projects; it is no guarantee, and pushes to the project's own " +
-  'repository may still go through. Add it to ~/.claude/settings.json yourself. If you have an autoMode.soft_deny ' +
-  'list already, add only the second entry to that list: ' +
+  'repository may still go through. Add it to ~/.claude/settings.json yourself. If your settings already have an ' +
+  "autoMode section, don't paste a second one: add its soft_deny list there, or only the second entry if you have " +
+  'that list already: ' +
   JSON.stringify({ autoMode: { soft_deny: SOFT_DENY } });
 
 type PresetRun = Pick<InitRun, 'session' | 'brand'>;
