@@ -5,7 +5,9 @@ import { parse } from 'jsonc-parser';
 import { describe, expect, it } from 'vitest';
 import { readKit } from '../src/cli/kit.js';
 import { REPO_ROOT, fixtureCopy, withEnv } from './helpers.js';
-import { runInit } from './init-helpers.js';
+import { bashDecision } from './hook-helpers.js';
+import { runInit, runUpdate } from './init-helpers.js';
+import { configure, read } from './update-helpers.js';
 
 const catalog = readKit(REPO_ROOT);
 const safety = catalog.modules.get('safety')?.manifest;
@@ -60,6 +62,33 @@ describe('the safety module (#33, ADR-0015)', () => {
     expect(block).toContain('match on the command prefix only');
     expect(block).toContain('`Bash(rm -rf:*)` denies every command that starts with `rm -rf`, safe ones');
     expect(block).toContain('`Read(**/.env.*)` rule also blocks reading templates such as `.env.example`');
+  });
+
+  it('teaches the plain forms, in examples that guard-bash passes, and keeps the ban on working around it', () => {
+    const block = readFileSync(path.join(REPO_ROOT, 'modules/safety/files/agents-safety.md'), 'utf8');
+    expect(block).toContain(
+      'a loop, variable or `$(…)` picks a program, file, push target, API path or file mode: write it out.',
+    );
+    expect(block).toContain('Put long text, never a script, in a file with the Write tool.');
+    expect(block).toContain('In a quoted search pattern,');
+    const search = /`(grep [^`]+)`/.exec(block)?.[1] ?? '';
+    expect(search).toContain('/(.*)');
+    expect(bashDecision(`${search} check.log`)).toBe('allow');
+    expect(block).toContain('When a guard blocks a call, change the approach; never work around it.');
+  });
+
+  it('says that the attribution rule holds for a file too only while blockAiAttribution is on', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    const sentence = 'one read from a file included';
+    expect((await runInit(dir, ['--yes'])).code).toBe(0);
+    const before = read(dir, 'AGENTS.md');
+    expect(before).not.toContain(sentence);
+    configure(dir, { options: { safety: { blockAiAttribution: true } } });
+    expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
+    expect(read(dir, 'AGENTS.md')).toContain(sentence);
+    configure(dir, { options: { safety: { blockAiAttribution: false } } });
+    expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
+    expect(read(dir, 'AGENTS.md')).toBe(before);
   });
 });
 

@@ -11,7 +11,11 @@ v0.3 milestone M1, PLUG-3: a project whose skills come from the plugin can offer
 All of 2026-12-30:
 
 - Proposed to the owner: the config key is `offerPlugin`, true or false, and part of config version 2, which is not released yet. Without the key `init` has not asked. A switch to local skills takes it out.
-- The texts say that a teammate still runs one install command. Why: Claude Code's docs say that `enabledPlugins` in a repository doesn't install the plugin; only a `-p` or CI run in a trusted folder does.
+- The texts say that a teammate installs the plugin with one command, and that `/reload-plugins` loads it for one session without that. Why: Claude Code's docs say that `enabledPlugins` in a repository doesn't install the plugin, but a plugin at a relative path in a git marketplace, as ours, can load without an install. For a `-p` or CI run the docs differ, so the texts say "can load".
+- The question and the docs say that whoever controls our repository decides what teammates install. Why: no version is pinned, and a plugin can run programs.
+- Without the offer, the printed install command has `--scope local`. Why: `--scope project` writes to the shared settings, against a "no".
+- `init` names an entry of the offer that it keeps because the user changed it. Why: the auto-update switch of `/plugin` writes into that entry, and it would stay unnoticed.
+- In a list that is there, an entry of the offer goes first. Why: after the last one, jsonc-parser lays the neighbour out anew.
 - The marketplace entry has no `ref`. Why: `main` serves only the last release (ADR-0016). A release cannot name its own commit, a commit as `ref` needs Claude Code 2.1.324, a tag can be moved, and a machine has one marketplace per name, so two projects with different refs would fight over it.
 - No `autoUpdate` is written. Why: it is off by default for such a marketplace, and writing it would override the person's own choice.
 - Another source under our name in `.claude/settings.json`, a `ref` included, keeps both entries out. Why: switching our plugin on there would switch on the plugin of that source.
@@ -22,7 +26,8 @@ All of 2026-12-30:
 ## Done
 
 - The entries, their ownership, the question, the flags, the warnings, INS-19, the docs, golden trees, and tests with hostile settings.
+- The five points of the security review.
 
 ## Next step
 
-Security review of the PR. Then the owner's live try with a second user account, and the GIF.
+A look at the review's fixes. Then the owner's live try with a second user account (trust the folder, then `/reload-plugins` without an install), and the GIF. The tape `plugin.tape` still types `--scope project`, which `init` prints only with the offer now.

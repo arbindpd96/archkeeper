@@ -17,6 +17,21 @@ updates:
       # marked is pinned to the version the Claude Code binary bundles, not npm's latest (reference §2.1).
       - dependency-name: marked
     groups:
+      # What decides the published files: tsdown, the libraries it inlines and libdeflate-wasm, which compresses the
+      # tarball, each by its exact name. Dependabot takes a group without patterns, such as dev-dependencies, before
+      # one that matches by a wildcard. Each update needs `npm run dogfood`.
+      shipped:
+        patterns:
+          - '@clack/prompts'
+          - commander
+          - jsonc-parser
+          - libdeflate-wasm
+          - node-diff3
+          - package-manager-detector
+          - smol-toml
+          - tsdown
+          - zod
+        update-types: [minor, patch]
       dev-dependencies:
         dependency-type: development
         update-types: [minor, patch]
@@ -26,6 +41,10 @@ updates:
       interval: weekly
     commit-message:
       prefix: 'ci(deps)'
+    ignore:
+      # From v3 on it needs VHS 2, and scripts/render-tapes.mjs pins VHS 0.12.1.
+      - dependency-name: charmbracelet/vhs-action
+        update-types: ['version-update:semver-major']
     groups:
       actions:
         patterns: ['*']

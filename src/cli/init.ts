@@ -48,15 +48,17 @@ import {
   warnProblems,
 } from './init-report.js';
 import { ownHooksWarnings } from './init-own-hooks.js';
+import { permissionOptions } from './init-permissions.js';
 import { lintHint, lintLines, settleLint, withoutKitLint } from './init-lint.js';
 import type { InitFlags, InitPlanned, InitRun, Planned } from './init-run.js';
-import { skillsFlag, skillWarnings } from './init-skills.js';
+import { offerKeptWarnings, skillsFlag, skillWarnings } from './init-skills.js';
 import { leftBySpecKit, offerSpecKit, type SpecKitCancelled } from './init-spec-kit.js';
 import { settleModules } from './init-tools.js';
 import { initValues } from './init-values.js';
 import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';
 import { planProject, previousLock } from './install.js';
 import { renderedTree, treeToWrite } from './kit-tree.js';
+import { presetWarnings, rulesKeptWarnings } from './permission-warnings.js';
 import { chooseOffer, offeredTree } from './plugin-offer.js';
 import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
@@ -84,13 +86,18 @@ function startRun(session: Session, flags: InitFlags): InitRun {
 }
 
 // One object for all that is recorded as module options: a second spread of `options` would drop the first. The guided
-// answers and the agents never set the same module.
+// answers, the agents and the permission preset never set the same module.
 function optionAnswers(
   run: InitRun,
   agents: readonly Agent[] | undefined,
   existing: ExistingConfig | undefined,
+  remove: readonly string[],
 ): Pick<ConfigAnswers, 'options'> {
-  const options = { ...run.options, ...agentOptions(run, agents, existing).options };
+  const options = {
+    ...run.options,
+    ...agentOptions(run, agents, existing).options,
+    ...permissionOptions(run.flags.permissions, remove),
+  };
   return Object.keys(options).length === 0 ? {} : { options };
 }
 
@@ -101,9 +108,10 @@ function ownableBy(run: InitRun, optOuts: readonly OptedOut[], source: SkillSour
   const optedOut = optOutOwnable(optOuts);
   const skillCopy = skillsOwnable(manifests, source, run.brand);
   const offer = offerKeys(run.brand);
-  const isOffer: Ownable = (path, entry) =>
-    path === SETTINGS_FILE && entry !== undefined && offer.includes(entry);
-  return (path, entry) => optedOut(path, entry) || skillCopy(path, entry) || isOffer(path, entry);
+  return (path, entry) =>
+    optedOut(path, entry) ||
+    skillCopy(path, entry) ||
+    (path === SETTINGS_FILE && offer.includes(entry ?? ''));
 }
 
 async function planInit(
@@ -120,7 +128,8 @@ async function planInit(
   if (offerPlugin === null) return 'cancelled';
   const stackAnswer = stackGiven === undefined ? {} : { stack: stackGiven };
   const plugin = { skills: run.flags.skills, offerPlugin };
-  const answers = { preset, ...changes, ...stackAnswer, ...optionAnswers(run, agents, existing), ...plugin };
+  const recorded = { ...optionAnswers(run, agents, existing, changes.remove), ...plugin };
+  const answers = { preset, ...changes, ...stackAnswer, ...recorded };
   const settled = await settleModules(run, profile, existing, answers);
   if (settled === undefined) return 'cancelled';
   const { next, stack, tools, options, resolution } = settled;
@@ -147,8 +156,8 @@ async function planInit(
   const risks = toolRisks(run, { modules, hooksKept, next });
   const { dropped } = resolution;
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
-  const found = { agents: agents ?? [], lockFormat: lock?.lockfileVersion, hooksKept, lintLeft: lint.left };
-  return { ...planned, ...found, ...risks, ...composed };
+  const before = { previousLock: lock, lockFormat: lock?.lockfileVersion, hooksKept };
+  return { ...planned, ...before, agents: agents ?? [], lintLeft: lint.left, ...risks, ...composed };
 }
 
 function planListing(run: InitRun, planned: InitPlanned): string[] {
@@ -169,6 +178,8 @@ function hookWarnings(run: InitRun, planned: Planned, agreement: StopAgreement |
   const byFlag = run.flags.stopCheck === true && agreement?.detected === true;
   const asks = (run.asking.interactive || byFlag) && run.flags.dryRun !== true;
   return [
+    ...presetWarnings(run, planned),
+    ...rulesKeptWarnings(run, planned),
     ...ownHooksWarnings(run, planned),
     ...shownCommandWarnings(planned, run.brand, agreement),
     ...agreementWarnings(agreement, { asks, brand: run.brand }),
@@ -196,6 +207,7 @@ function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement |
   }
   const warnings = [
     ...skillWarnings(planned, run),
+    ...offerKeptWarnings(planned, run.brand),
     ...hookWarnings(run, planned, agreement),
     ...agentNoteWarnings(run, planned),
     ...tableWarnings(run, planned),
@@ -276,8 +288,12 @@ export const setupInit: CommandSetup = (command, session) => {
       'Where the skills come from: local (default) or plugin; kept in the config',
       skillsFlag,
     )
-    .option('--offer-plugin', 'With --skills plugin: offer the plugin to everyone who works on the project')
-    .option('--no-offer-plugin', 'Take that offer back')
+    .option('--offer-plugin', 'With --skills plugin: offer it to everyone on the project')
+    .option('--no-offer-plugin', 'Take the offer back')
+    .option(
+      '--permissions <preset>',
+      'strict asks before a push, publish or release; normal (default) does not',
+    )
     .option('--guided', 'New to this? Answer plain questions, then start with a small guided task')
     .action(async (flags: InitFlags) => {
       session.finish(await runInit(startRun(session, flags)));

@@ -66,6 +66,15 @@ Set them under `options.safety` in `.archkeeper/config.json`; the repository pol
 
 While an option has the wrong type, or a `denyCommands` entry names no command, guard-bash asks before every command and names the config, so a typo never silently drops a rule.
 
+## Permission presets
+
+`normal`, the default, adds no rule. `strict` (`init --permissions strict`, or `options.permissions.preset` in the config, then `update`) asks before the common push, publish and release commands, `git reset --hard`, `git clean` and `sudo`.
+
+- It asks in acceptEdits and bypassPermissions mode too; in `dontAsk` mode its rules refuse.
+- It applies to everyone who uses the project, and needs Claude Code 2.1.295 or later.
+- Its fifteen rules match only the plain form of each command: `git -C . push` matches none.
+- It does not ask before everything that leaves the machine, such as `curl -d @file` or `scp`.
+
 ## Known limits
 
 The guards are a safety net, not a sandbox.

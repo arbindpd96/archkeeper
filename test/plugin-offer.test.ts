@@ -20,8 +20,8 @@ const FOREIGN = { source: { source: 'github', repo: 'example-test/other' } };
 const TO_PLUGIN = ['--yes', '--skills', 'plugin'];
 const TO_LOCAL = ['--yes', '--skills', 'local'];
 const OFFER = [...TO_PLUGIN, '--offer-plugin'];
-const [, INSTALL] = pluginCommands(TEST_BRAND);
-const QUESTION = 'Offer the plugin to everyone';
+const [, INSTALL] = pluginCommands(TEST_BRAND, true);
+const QUESTION = "Offer the plugin with the kit's skills to everyone";
 const OTHER_SOURCE = `names another source for the marketplace ${NAME}`;
 
 interface Settings {
@@ -62,13 +62,23 @@ describe('init --offer-plugin', () => {
       expect.arrayContaining([`extraKnownMarketplaces ${NAME}`, `enabledPlugins ${PLUGIN}`]),
     );
     expect(ran.stdout).toContain('once a teammate has trusted this folder');
-    expect(ran.stdout).toContain(`they only run ${INSTALL}`);
+    expect(ran.stdout).toContain(`then ${INSTALL}`);
+    expect(ran.stdout).toContain(
+      'The second command installs the plugin; /reload-plugins loads it for a session',
+    );
   });
 
   it('writes nothing of it for --yes alone', async () => {
     const dir = await project(TO_PLUGIN);
     expectNoOffer(dir);
     expect(configOf(dir)).not.toHaveProperty('offerPlugin');
+  });
+
+  it('without it the install command is for one person, not for the shared settings', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    const ran = await runInit(dir, [...TO_PLUGIN, '--no-offer-plugin']);
+    expect(ran.stdout).toContain(INSTALL.replace('project', 'local'));
+    expect(ran.stdout).not.toContain('--scope project');
   });
 
   it('is refused while the skills are files of the project', async () => {
@@ -98,6 +108,13 @@ describe('the question', () => {
     expect(asked(await ask(dir, true))).toBe(0);
   });
 
+  it('names the repository and says that whoever controls it decides', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    const question = (await ask(dir, false)).asked.find((text) => text.startsWith(QUESTION));
+    expect(question).toContain(`adds github.com/${pluginRepository(TEST_BRAND)} as a source of plugins`);
+    expect(question).toContain('Whoever controls that repository decides what they get.');
+  });
+
   it('writes nothing when it is cancelled', async () => {
     const { dir } = fixtureCopy('ts-app');
     expect((await ask(dir, undefined)).stdout).toContain('Cancelled. Nothing was written.');
@@ -112,6 +129,41 @@ describe('taking the offer back', () => {
     await runInit(dir, ['--yes', '--no-offer-plugin']);
     expect(read(dir, SETTINGS)).toBe(without);
     expect(configOf(dir)).toMatchObject({ skills: 'plugin', offerPlugin: false });
+  });
+
+  it('names an entry it keeps, such as one with automatic updates on', async () => {
+    const dir = await project(OFFER);
+    const mine = { extraKnownMarketplaces: { [NAME]: { ...OWN, autoUpdate: true } } };
+    change(dir, mine);
+    const ran = await runInit(dir, ['--yes', '--no-offer-plugin']);
+    expect(settingsOf(dir)).toMatchObject(mine);
+    expect(settingsOf(dir).enabledPlugins).toBeUndefined();
+    expect(ran.stderr).toContain(`extraKnownMarketplaces ${NAME}: the kit no longer writes it, but the user`);
+    expect((await runInit(await project(OFFER), ['--yes', '--no-offer-plugin'])).stderr).not.toContain(
+      'kept',
+    );
+  });
+
+  it.each([
+    [
+      'on its own line, with a comma after it',
+      '{\n    "team": { "source": { "source": "github", "repo": "a/b" }, },\n  }',
+    ],
+    [
+      'between comments',
+      '{\n    // ours\n    "team": { "source": { "source": "github", "repo": "a/b" } } // keep\n  }',
+    ],
+  ])('leaves the layout of a marketplace beside it: %s', async (_name, marketplaces) => {
+    const { dir } = fixtureCopy('ts-app');
+    writeFiles(dir, { [SETTINGS]: `{\n  "extraKnownMarketplaces": ${marketplaces}\n}\n` });
+    const neighbour = /"team".*/u.exec(marketplaces)?.[0] ?? '';
+    await runInit(dir, TO_PLUGIN);
+    const without = read(dir, SETTINGS);
+    await runInit(dir, OFFER);
+    expect(read(dir, SETTINGS)).toContain(NAME);
+    expect(read(dir, SETTINGS)).toContain(neighbour);
+    await runInit(dir, ['--yes', '--no-offer-plugin']);
+    expect(read(dir, SETTINGS)).toBe(without);
   });
 
   it('comes with a change back to local skills, in the config too', async () => {
@@ -165,6 +217,7 @@ describe('settings that stand against the offer', () => {
       'has additionalMarketplaces',
     ],
     ['the plugin off', { enabledPlugins: { [PLUGIN]: false } }, `switches the plugin ${PLUGIN} off`],
+    ['the plugin at null', { enabledPlugins: { [PLUGIN]: null } }, `switches the plugin ${PLUGIN} off`],
   ])('keep both entries out and stay as they are: %s', async (_name, settings, words) => {
     const { dir } = fixtureCopy('ts-app');
     writeFiles(dir, { [SETTINGS]: JSON.stringify(settings, null, 2) });
@@ -199,7 +252,7 @@ describe('settings that stand against the offer', () => {
     writeFiles(dir, { [LOCAL_SETTINGS]: JSON.stringify({ enabledPlugins: { [PLUGIN]: false } }) });
     const ran = await runInit(dir, OFFER);
     expect(settingsOf(dir).enabledPlugins).toEqual({ [PLUGIN]: true });
-    expect(ran.stderr).toContain('the kit leaves it off for you');
+    expect(ran.stderr).toContain(`${LOCAL_SETTINGS} switches the plugin ${PLUGIN} off`);
   });
 });
 
@@ -220,6 +273,9 @@ describe('INS-19 in doctor', () => {
     await runInit(dir, TO_PLUGIN, { brand: BRAND });
     const missing = (): DoctorFinding[] => installAt(dir).findings.filter(({ id }) => id === 'INS-16');
     expect(missing()).toHaveLength(1);
+    expect(missing()[0]?.fix).toContain('--scope local');
+    await runInit(dir, OFFER, { brand: BRAND });
+    expect(missing()[0]?.fix).toContain('--scope project');
     change(dir, { extraKnownMarketplaces: { [NAME_HERE]: FOREIGN } });
     expect(missing()).toEqual([]);
   });
@@ -234,21 +290,22 @@ describe('INS-19 in doctor', () => {
 });
 
 describe('offerClashes', () => {
-  const kinds = (text: string): string[] => offerClashes(SETTINGS, text, TEST_BRAND).map(({ kind }) => kind);
+  const foreign = (text: string): boolean[] =>
+    offerClashes(SETTINGS, text, TEST_BRAND).map(({ isForeign }) => isForeign);
 
   it('finds nothing in the settings the kit writes, or in none', () => {
     const own = { extraKnownMarketplaces: { [NAME]: { ...OWN, autoUpdate: true } } };
-    expect(kinds(JSON.stringify({ ...own, enabledPlugins: { [PLUGIN]: true } }))).toEqual([]);
+    expect(foreign(JSON.stringify({ ...own, enabledPlugins: { [PLUGIN]: true } }))).toEqual([]);
     expect(offerClashes(SETTINGS, undefined, TEST_BRAND)).toEqual([]);
   });
 
   it.each(['[]', '"x"', '{', '{"extraKnownMarketplaces":[1],"enabledPlugins":7}'])('survives %s', (text) => {
-    expect(kinds(text)).toEqual([]);
+    expect(foreign(text)).toEqual([]);
   });
 
   it('reads the last of a key written twice', () => {
     const entry = (value: unknown): string => `"${NAME}":${JSON.stringify(value)}`;
-    expect(kinds(`{"extraKnownMarketplaces":{${entry(OWN)},${entry(FOREIGN)}}}`)).toEqual(['foreign']);
+    expect(foreign(`{"extraKnownMarketplaces":{${entry(OWN)},${entry(FOREIGN)}}}`)).toEqual([true]);
   });
 });
 

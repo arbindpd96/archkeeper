@@ -15,7 +15,11 @@ const MARKETPLACES_ALIAS = 'additionalMarketplaces';
 /** What in a settings file stands against the offer: another source under the kit's name, the plugin off, or the alias. */
 export interface OfferClash {
   readonly file: string;
-  readonly kind: 'foreign' | 'off' | 'alias';
+  /** Whether another source has the kit's name, which matters to anyone who types the kit's commands. */
+  readonly isForeign: boolean;
+  /** What it means, and what to do about it, as init, update and doctor word it. */
+  readonly problem: string;
+  readonly fix: string;
 }
 
 /** Whether the config offers the plugin to everyone who works on the project; never while the skills are local. */
@@ -40,56 +44,46 @@ export function hasOffer(tree: RenderTree): boolean {
   return tree.get(SETTINGS_FILE)?.some(({ module }) => module === OFFER) === true;
 }
 
+const valueIn = (value: unknown, key: string): unknown => (isRecord(value) ? value[key] : undefined);
+
 function isOwnSource(marketplace: unknown, brand: Brand): boolean {
-  const source = isRecord(marketplace) ? marketplace.source : undefined;
+  const source = valueIn(marketplace, 'source');
   if (!isRecord(source) || Object.keys(source).length !== 2) return false;
   return source.source === 'github' && source.repo === pluginRepository(brand);
 }
-
-const valueIn = (value: unknown, key: string): unknown => (isRecord(value) ? value[key] : undefined);
 
 /** What in one settings file, by its text, stands against the offer, the most serious first. */
 export function offerClashes(file: string, text: string | undefined, brand: Brand): OfferClash[] {
   const root = lenientRoot(text);
   // Of a key written twice this keeps the last, as Claude Code does.
-  const settings: unknown = root === undefined ? undefined : getNodeValue(root);
+  const settings: unknown = root && getNodeValue(root);
   const alias = valueIn(settings, MARKETPLACES_ALIAS);
   const marketplaces = valueIn(settings, MARKETPLACES);
   const marketplace = valueIn(marketplaces ?? alias, brand.marketplaceName);
   const plugin = valueIn(valueIn(settings, PLUGINS), skillsPluginId(brand));
-  const kinds: OfferClash['kind'][] = [
-    ...(marketplace === undefined || isOwnSource(marketplace, brand) ? [] : (['foreign'] as const)),
-    ...(plugin === undefined || plugin === true ? [] : (['off'] as const)),
-    ...(alias === undefined || marketplaces !== undefined || file !== SETTINGS_FILE
-      ? []
-      : (['alias'] as const)),
-  ];
-  return kinds.map((kind) => ({ file, kind }));
+  const clashes: OfferClash[] = [];
+  const add = (problem: string, fix: string, isForeign = false): number =>
+    clashes.push({ file, isForeign, problem: `${file} ${problem}`, fix });
+  if (marketplace !== undefined && !isOwnSource(marketplace, brand)) {
+    add(
+      `names another source for the marketplace ${brand.marketplaceName}, so its plugin may not be the kit's`,
+      'do not install the plugin, and take the entry out unless you know its source',
+      true,
+    );
+  }
+  if (plugin !== undefined && plugin !== true) {
+    add(`switches the plugin ${skillsPluginId(brand)} off`, 'take the entry out if you want it');
+  }
+  if (alias !== undefined && marketplaces === undefined && file === SETTINGS_FILE) {
+    add(
+      `has ${MARKETPLACES_ALIAS}, which Claude Code ignores beside the kit's, so there is no offer`,
+      `rename that key to ${MARKETPLACES}, then run update`,
+    );
+  }
+  return clashes;
 }
 
 /** Whether a clash keeps the offer out of the project; one in a person's own settings counts only for them. */
 export function isBlocking({ file }: OfferClash): boolean {
   return file === SETTINGS_FILE;
-}
-
-/** What a clash means and what to do about it, as init, update and doctor word it. */
-export function clashWords(clash: OfferClash, brand: Brand): readonly [problem: string, fix: string] {
-  const { file, kind } = clash;
-  switch (kind) {
-    case 'foreign':
-      return [
-        `${file} names another source for the marketplace ${brand.marketplaceName}, so its plugin may not be the kit's, and the kit leaves the entry alone`,
-        'do not install the plugin, and take the entry out unless you know who keeps that source',
-      ];
-    case 'off':
-      return [
-        `${file} switches the plugin ${skillsPluginId(brand)} off, and the kit leaves it off${isBlocking(clash) ? ' and offers it to nobody' : ' for you'}`,
-        'take that entry out if you want the plugin',
-      ];
-    case 'alias':
-      return [
-        `${file} has ${MARKETPLACES_ALIAS}, which Claude Code would ignore beside the kit's entry, so the kit offers the plugin to nobody`,
-        `rename that key to ${MARKETPLACES}, then run update`,
-      ];
-  }
 }

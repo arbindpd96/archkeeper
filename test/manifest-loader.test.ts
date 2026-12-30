@@ -146,6 +146,12 @@ describe('loadModule cross-field rules', () => {
       'compare it with a boolean',
     ],
     [
+      'a block whose when names an option the module does not declare',
+      (m) => (entry(m, 'blocks', 0).when = { options: { nope: true } }),
+      'blocks[0].when.options.nope',
+      'declare it in options',
+    ],
+    [
       'a when that compares a string-list option',
       (m) => (entry(m, 'files', 1).when = { options: { optOut: 'x' } }),
       'files[1].when.options.optOut',

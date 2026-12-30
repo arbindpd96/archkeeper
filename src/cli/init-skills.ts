@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { SKILL_SOURCES, type SkillSource } from '../core/config-schema.js';
 import { UsageError } from '../core/errors.js';
+import { offerKeys } from '../core/json-keys.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { UNOWNABLE } from '../core/plan-types.js';
 import { hasOffer } from '../core/plugin-offer.js';
@@ -112,6 +113,13 @@ export function skillWarnings(planned: SkillPlan, run: SkillRun): string[] {
   ];
 }
 
+/** The entries of an offer taken back that stay in the settings, since the user changed them. */
+export function offerKeptWarnings({ plan }: SkillPlan, brand: Brand): string[] {
+  return plan.ops
+    .filter(({ entry = '', reason }) => offerKeys(brand).includes(entry) && reason.endsWith('kept'))
+    .map(({ path, entry = '', reason }) => `${path} ${entry}: ${reason}`);
+}
+
 /** Whether the skills come from the plugin, and Claude Code has no record of it for this project or this user. */
 export function lacksPlugin(
   { rootReal, brand, session: { context } }: SkillRun,
@@ -127,12 +135,13 @@ export function lacksPlugin(
  */
 export function pluginSteps({ next, tree }: Pick<Planned, 'next' | 'tree'>, run: SkillRun): string[] {
   if (next.config.skills === 'local' || hasForeignMarketplace(run)) return [];
-  const [add, install] = pluginCommands(run.brand);
+  const offered = hasOffer(tree);
+  const [add, install] = pluginCommands(run.brand, offered);
   return [
     `Each person adds the plugin with the skills: ${add}, then ${install}`,
-    ...(hasOffer(tree)
+    ...(offered
       ? [
-          `Commit ${SETTINGS_FILE}: once a teammate has trusted this folder, Claude Code adds the marketplace for them, and they only run ${install}`,
+          `Commit ${SETTINGS_FILE}: once a teammate has trusted this folder, Claude Code adds the marketplace for them. The second command installs the plugin; /reload-plugins loads it for a session`,
         ]
       : []),
   ];

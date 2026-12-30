@@ -32,7 +32,7 @@ DES-2 (ADR-0022): `tokens validate` checks `docs/design/design.tokens.json` agai
 
 ## Next step
 
-Second look at the fixes by the reviewer. Then the integrator takes the shared-file edits from its text.
+In #185 since 2026-12-30. The README section and the tape come with the design-system module; until then the command stays out of `--help`. The first import rule waits for a real Figma export.
 
 ## Gotchas / don't try again
 
