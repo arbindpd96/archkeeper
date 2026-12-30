@@ -3,111 +3,66 @@ import { BRAND } from '../../../core/brand.js';
 import { quoted } from '../../../core/text.js';
 import { additionalContext, type Answer, type HookInput, noAnswer, stringField } from '../io.js';
 import type { HookContext, HookModule } from '../launch.js';
-import { isInside, readProjectFile, realOrUndefined, slashed } from '../project.js';
+import { readProjectFile } from '../project.js';
 import { tokensByValue } from './tokens.js';
-import { type WrittenValue, writtenValues } from './written.js';
+import { writtenValues } from './written.js';
 
 const TOKEN_FILE = 'docs/design/design.tokens.json';
-// A file of 2,000 tokens is about 0.4 MB. Past these sizes the hook stays silent, so it keeps to its 50 ms.
-const MAX_FILE = 1_000_000;
-const MAX_EDIT = 200_000;
-const MAX_HINTS = 3;
-const MAX_NAMES = 2;
-const MAX_SHOWN = 80;
-const MAX_CONTEXT = 1500;
 
-const UI_FILE = /\.(?:css|scss|sass|less|pcss|styl|tsx|jsx|vue|svelte|astro|html|css\.[jt]s)$/i;
-const TEST_FILE = /\.(?:test|spec)\.\w+$/i;
-
-interface Edit {
-  readonly before: string;
-  readonly after: string;
-}
-
-function editsOf(input: unknown): Edit[] {
-  const several = (input as { edits?: unknown } | undefined)?.edits;
-  const edits: readonly unknown[] = Array.isArray(several) ? several : [input];
-  return edits.map((edit) => ({
-    before: stringField(edit, 'old_string') ?? '',
-    after: stringField(edit, 'new_string') ?? stringField(edit, 'content') ?? '',
-  }));
-}
-
-function addedValues({ before, after }: Edit): WrittenValue[] {
-  const old = new Set(writtenValues(before).map(({ key }) => key));
-  return writtenValues(after).filter(({ key }) => !old.has(key));
-}
-
-// Empty when the edit's text is not in the file, or there more than once: a wrong line is worse than none.
-function lineOf(source: string, { after }: Edit, index: number): string {
-  const start = source.indexOf(after);
-  if (start === -1 || source.includes(after, start + 1)) return '';
-  return `:${String(source.slice(0, start + index).split('\n').length)}`;
+// A file of 2,000 tokens is about 0.3 MB. Past 1 MB the hook stays silent, so it keeps to its 50 ms.
+function read(projectDir: string, file: string): string {
+  const found = readProjectFile(projectDir, file, 1_000_000);
+  return 'text' in found ? found.text : '';
 }
 
 // The names come from a design file that anyone may have written.
 function shown(text: string): string {
-  return quoted(text.length > MAX_SHOWN ? `${text.slice(0, MAX_SHOWN)}…` : text);
+  return quoted(text.slice(0, 80));
 }
 
-function named(names: readonly string[]): string {
-  const more = names.length - MAX_NAMES;
-  const first = names.slice(0, MAX_NAMES).map(shown).join(' or ');
-  return more > 0 ? `${first} (+${String(more)} more)` : first;
+// Empty when the edit's text is not in the file, or there more than once: a wrong line is worse than none.
+function lineOf(source: string, after: string, index: number): string {
+  const [before = '', ...others] = source.split(after);
+  return others.length === 1 ? `:${String((before + after.slice(0, index)).split('\n').length)}` : '';
 }
 
-function hintsFor(projectDir: string, file: string, edits: readonly Edit[]): string[] {
-  const written = edits.flatMap((edit) => addedValues(edit).map((value) => ({ ...value, edit })));
-  if (written.length === 0) return [];
-  const tokenFile = readProjectFile(projectDir, TOKEN_FILE, MAX_FILE);
-  if (!('text' in tokenFile)) return [];
-  const tokens = tokensByValue(tokenFile.text);
+function addedValues(edit: unknown): { key: string; text: string; index: number; after: string }[] {
+  const after = stringField(edit, 'new_string') ?? stringField(edit, 'content') ?? '';
+  const before = stringField(edit, 'old_string') ?? '';
+  if (before.length + after.length > 200_000) return [];
+  const old = new Set(writtenValues(before).map(({ key }) => key));
+  return writtenValues(after).flatMap((value) => (old.has(value.key) ? [] : { ...value, after }));
+}
+
+function hintsFor(input: unknown, projectDir: string, file: string): string[] {
+  const written = [(input as { edits?: unknown }).edits ?? input].flat().flatMap(addedValues);
+  const source = read(projectDir, file);
+  const design = read(projectDir, TOKEN_FILE);
+  if (written.length === 0 || source === '' || design === '') return [];
+  const tokens = tokensByValue(design);
   const seen = new Set<string>();
-  const matches = written.filter(({ key }) => tokens.has(key) && !seen.has(key) && seen.add(key));
-  if (matches.length === 0) return [];
-  const edited = readProjectFile(projectDir, file, MAX_FILE);
-  const source = 'text' in edited ? edited.text : '';
-  return matches.slice(0, MAX_HINTS).map(({ key, text, index, edit }) => {
-    const place = quoted(`${file}${lineOf(source, edit, index)}`);
-    return `- ${shown(text)} in ${place} is the token ${named(tokens.get(key) ?? [])}`;
-  });
+  return written
+    .filter(({ key }) => tokens.has(key) && !seen.has(key) && seen.add(key))
+    .slice(0, 3)
+    .map(({ key, text, index, after }) => {
+      const place = quoted(path.basename(file) + lineOf(source, after, index));
+      return `- ${shown(text)} in ${place} is the token ${String(tokens.get(key)?.map(shown).join(' or '))}`;
+    });
 }
 
-/** The project-relative path of the edited file when it is a UI file of the project. */
-function uiFileOf(payload: HookInput['payload'], projectDir: string): string | undefined {
-  const given = stringField(payload.tool_input, 'file_path') ?? '';
-  if (!UI_FILE.test(given) || TEST_FILE.test(given)) return undefined;
-  const root = realOrUndefined(projectDir);
-  const real = realOrUndefined(path.resolve(projectDir, stringField(payload, 'cwd') ?? '', given));
-  if (root === undefined || real === undefined || !isInside(root, real)) return undefined;
-  return slashed(path.relative(root, real));
-}
-
-/** Answers one edit of a UI file with the design tokens whose values it writes out. */
+// A broken token file is what `tokens validate` reports. It throws here, and the launcher lets the edit stand.
 function checkDesignValues({ payload }: HookInput, { projectDir }: HookContext): Answer {
-  const file = uiFileOf(payload, projectDir);
-  const edits = editsOf(payload.tool_input);
-  const size = edits.reduce((sum, { before, after }) => sum + before.length + after.length, 0);
-  const hints = file === undefined || size > MAX_EDIT ? [] : hintsFor(projectDir, file, edits);
-  if (hints.length === 0) return noAnswer();
-  const head = `${BRAND.displayName} design check: this edit writes out values that are design tokens in ${TOKEN_FILE}.`;
-  const tail =
-    'Where the value stands for the same thing, the token can be used instead. Only values are compared, so a match can be chance.';
-  return additionalContext('PostToolUse', [head, ...hints, tail].join('\n'), MAX_CONTEXT);
-}
-
-// A broken token file is what `tokens validate` reports; here it only means that there is nothing to say.
-function quietly(input: HookInput, context: HookContext): Answer {
-  try {
-    return checkDesignValues(input, context);
-  } catch {
+  const given = stringField(payload.tool_input, 'file_path') ?? '';
+  // Only a style sheet or a file components live in, and not a test of one.
+  if (!/(?<!\.(?:test|spec))\.(?:css|s[ac]ss|less|[jt]sx|vue|svelte|astro|html|css\.ts)$/i.test(given)) {
     return noAnswer();
   }
+  const file = path.relative(projectDir, path.resolve(projectDir, given));
+  const hints = hintsFor(payload.tool_input, projectDir, file);
+  if (hints.length === 0) return noAnswer();
+  const head = `${BRAND.displayName}: values equal to a token in ${TOKEN_FILE}, maybe by chance`;
+  return additionalContext('PostToolUse', [head, ...hints].join('\n'), 2000);
 }
-
-const TOKENS = '{"size":{"$type":"dimension","gap":{"$value":{"value":12,"unit":"px"}}}}';
-const STYLE = 'a { gap: 12px; }';
-const payload = { tool_input: { file_path: 'a.css', content: STYLE } };
 
 /**
  * design-values (v0.3 M4): after an Edit, Write or MultiEdit of a style sheet or component, tells Claude which fixed
@@ -115,14 +70,16 @@ const payload = { tool_input: { file_path: 'a.css', content: STYLE } };
  * nothing whenever it cannot tell: no token file, a broken one, or an edit too large to read in time.
  */
 export const designValues: HookModule = {
-  answer: quietly,
+  answer: checkDesignValues,
   samples: [
     {
-      name: 'a value that is a token',
-      payload,
+      name: 'a token',
+      payload: { tool_input: { file_path: 'a.css', content: 'a { gap: 12px }' } },
       expect: 'context',
-      files: { 'a.css': STYLE, [TOKEN_FILE]: TOKENS },
+      files: {
+        'a.css': 'a { gap: 12px }',
+        [TOKEN_FILE]: '{"gap":{"$type":"dimension","$value":{"value":12,"unit":"px"}}}',
+      },
     },
-    { name: 'a project without tokens', payload, expect: 'allow', files: { 'a.css': STYLE } },
   ],
 };

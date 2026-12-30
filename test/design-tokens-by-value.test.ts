@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { understoodTokens } from '../src/core/tokens/read.js';
 import { isRecord } from '../src/core/text.js';
-import { tokenValueKey } from '../src/hooks/runtime/design/keys.js';
-import { tokensByValue } from '../src/hooks/runtime/design/tokens.js';
+import { cssOf, tokensByValue } from '../src/hooks/runtime/design/tokens.js';
+import { writtenValues } from '../src/hooks/runtime/design/written.js';
 
 const BLUE = { colorSpace: 'srgb', components: [0.231, 0.51, 0.965], alpha: 1, hex: '#3b82f6' };
 const px = (value: number): object => ({ value, unit: 'px' });
@@ -12,7 +12,7 @@ const DESIGN = {
   color: {
     $type: 'color',
     blue: { $value: BLUE, $description: 'Links.' },
-    violet: { $value: { colorSpace: 'oklch', components: [0.606, 0.25, 292.717] }, $deprecated: 'Use blue.' },
+    violet: { $value: { colorSpace: 'hsl', components: [262, 83, 58], alpha: 0.5 } },
     brand: { $root: { $value: '{color.blue}' }, soft: { $value: '{color.brand.$root}', $type: 'color' } },
   },
   space: {
@@ -34,8 +34,8 @@ const taken = (text: string): [string, string][] =>
 const understood = (text: string): [string, string][] =>
   understoodTokens(text)
     .flatMap(({ path, type, value }): [string, string][] => {
-      const key = tokenValueKey(type, value);
-      return key === undefined ? [] : [[path, key]];
+      const [written] = writtenValues(cssOf([type, value]));
+      return written === undefined ? [] : [[path, written.key]];
     })
     .sort();
 
@@ -96,15 +96,25 @@ function* mutations(value: unknown): Generator {
 }
 
 describe("the hook's own reader of the token file (v0.3 M4)", () => {
-  it('takes every colour, dimension, duration and font the full reader understands, aliases first', () => {
+  it('takes every colour, dimension, duration and font the full reader understands, in their order', () => {
     const text = JSON.stringify(DESIGN);
     expect(taken(text)).toEqual(understood(text));
     expect(taken(text)).toHaveLength(9);
-    expect(tokensByValue(text).get('rgb 59 130 246 / 255')).toEqual([
-      'color.brand.soft',
-      'color.brand.$root',
+    expect(tokensByValue(text).get('rgb 59 130 246 255')).toEqual([
       'color.blue',
+      'color.brand.$root',
+      'color.brand.soft',
     ]);
+  });
+
+  it('leaves out a deprecated token, and a colour in a space it does not compare', () => {
+    const more = {
+      ...DESIGN,
+      old: { $type: 'dimension', $value: px(5), $deprecated: 'Use space.small.' },
+      oklch: { $type: 'color', $value: { colorSpace: 'oklch', components: [0.6, 0.25, 292] } },
+    };
+    expect(understood(JSON.stringify(more))).toHaveLength(10);
+    expect(taken(JSON.stringify(more))).toEqual(taken(JSON.stringify(DESIGN)));
   });
 
   it('takes no token the full reader refuses, whatever one place of the file holds', () => {
@@ -126,6 +136,14 @@ describe("the hook's own reader of the token file (v0.3 M4)", () => {
       '{"a":{"$type":"dimension","\\u0024type":"dimension","$value":{"value":8,"unit":"px"}}}',
     ],
     ['a list at the top', '[{"$value":1}]'],
+    [
+      'a name past the limit',
+      JSON.stringify({ ...DESIGN, ['n"'.repeat(501)]: { $type: 'dimension', $value: px(5) } }),
+    ],
+    [
+      'a reference past the limit',
+      JSON.stringify({ ...DESIGN, a: { $type: 'dimension', $value: `{${'n'.repeat(1_000)}}` } }),
+    ],
     ['nesting past the limit', `${'{"a":'.repeat(600)}{}${'}'.repeat(600)}`],
   ])('takes nothing from a file with %s', (_, text) => {
     expect(taken(text)).toEqual([]);

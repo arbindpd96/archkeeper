@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Answer } from '../src/hooks/runtime/io.js';
 import { designValues } from '../src/hooks/runtime/design/design-values.js';
+import { DESIGN_POLICY } from '../src/hooks/runtime/design/policy.js';
 import { writtenValues } from '../src/hooks/runtime/design/written.js';
 import { tempDir, writeFiles } from './helpers.js';
 import { HOME, injectedContext } from './hook-helpers.js';
@@ -16,10 +17,14 @@ const DESIGN = {
     $type: 'color',
     brand: { primary: srgb(0.2314, 0.5098, 0.9647) },
     danger: srgb(0.8627, 0.149, 0.149),
+    violet: { $value: { colorSpace: 'hsl', components: [262, 83, 58] } },
+    black: srgb(0, 0, 0),
+    white: srgb(1, 1, 1),
+    clear: { $value: { colorSpace: 'srgb', components: [0.2, 0.4, 0.6], alpha: 0 } },
   },
-  space: { $type: 'dimension', md: px(12), lg: px(20), xl: px(28), line: px(1) },
+  space: { $type: 'dimension', md: px(12), lg: px(20), xl: px(28), line: px(1), none: px(0) },
   time: { $type: 'duration', fast: { $value: { value: 150, unit: 'ms' } } },
-  font: { $type: 'fontFamily', body: { $value: ['Inter', 'sans-serif'] } },
+  font: { $type: 'fontFamily', body: { $value: ['Inter', 'sans-serif'] }, plain: { $value: 'sans-serif' } },
 };
 
 function projectWith(design: unknown = DESIGN): string {
@@ -49,7 +54,7 @@ describe('the hint for fixed design values (v0.3 M4)', () => {
   it('names the value, the file with its line, and the token', () => {
     const button = `export const Button = () => (\n  <button style={{ color: '#3b82f6' }}>Go</button>\n);\n`;
     expect(hintsIn(write(projectWith(), 'src/Button.tsx', button))).toEqual([
-      '- "#3b82f6" in "src/Button.tsx:2" is the token "color.brand.primary"',
+      '- "#3b82f6" in "Button.tsx:2" is the token "color.brand.primary"',
     ]);
   });
 
@@ -58,8 +63,8 @@ describe('the hint for fixed design values (v0.3 M4)', () => {
     ['#3b82f6ff', 'color.brand.primary'],
     ['rgb(59, 130, 246)', 'color.brand.primary'],
     ['rgba(59 130 246 / 100%)', 'color.brand.primary'],
-    ['hsl(217.2deg 91.2% 59.8%)', 'color.brand.primary'],
-    ['color(srgb 0.2314 0.5098 0.9647)', 'color.brand.primary'],
+    ['hsl(262deg 83% 58%)', 'color.violet'],
+    ['hsla(262, 83%, 58%, 1)', 'color.violet'],
     ['12px', 'space.md'],
     ['.15s', 'time.fast'],
     ['150ms', 'time.fast'],
@@ -76,20 +81,13 @@ describe('the hint for fixed design values (v0.3 M4)', () => {
     expect(hintsIn(write(projectWith(), file, text))[0]).toContain('is the token "font.body"');
   });
 
-  it('compares OKLCH by its numbers, a percentage included', () => {
-    const violet = { v: { $type: 'color', $value: { colorSpace: 'oklch', components: [0.6, 0.2, 290] } } };
-    for (const written of ['oklch(0.6 0.2 290)', 'oklch(60% 50% 290deg)']) {
-      expect(hintsIn(write(projectWith(violet), 'a.css', `a { color: ${written} }`))).toHaveLength(1);
-    }
-    expect(isQuiet(write(projectWith(violet), 'a.css', 'a { color: oklch(0.6 0.21 290) }'))).toBe(true);
-  });
-
   it.each([
     [
       'values everybody uses',
-      'a { margin: 0px; border: 1px; width: 100%; color: #fff; background: rgb(0 0 0) }',
+      'a { margin: 0px; border: 1px; width: 100%; color: #fff; background: rgb(0 0 0); font-family: sans-serif; fill: #3690 }',
     ],
-    ['a value near a token', 'a { color: #3b82f7; gap: 12.5px; margin: -12px }'],
+    ['a value near a token', 'a { color: #3b82f7; fill: #3b82f6a; gap: 12.5px; margin: -12px }'],
+    ['a colour built from variables', 'a { color: rgb(var(--r) 130 246); fill: hsl(262 var(--s) 58%) }'],
     ['a comment', '/* was #3b82f6 */\na { gap: 5px } // 12px\n'],
     ['the declaration of a variable', ':root { --brand: #3b82f6; }\n$gap: 12px;\n@gap: 12px;\n'],
     ['a part of a word', 'a { background: url(img-12px.png); width: 12pxx }\n#id-12px { top: 5px }'],
@@ -135,10 +133,10 @@ describe('the hint for fixed design values (v0.3 M4)', () => {
     expect(hints.map((hint) => hint.split('"')[1])).toEqual(['12px', '20px', '28px']);
   });
 
-  it('names two tokens of one value and counts the rest', () => {
-    const same = { a: { $type: 'dimension', one: px(12), two: px(12), three: px(12) } };
+  it('names three tokens of one value at most', () => {
+    const same = { a: { $type: 'dimension', one: px(12), two: px(12), three: px(12), four: px(12) } };
     expect(hintsIn(write(projectWith(same), 'a.css', 'a { gap: 12px }'))[0]).toMatch(
-      /is the token "a\.one" or "a\.two" \(\+1 more\)$/,
+      /is the token "a\.one" or "a\.two" or "a\.three"$/,
     );
   });
 
@@ -147,13 +145,17 @@ describe('the hint for fixed design values (v0.3 M4)', () => {
     const context = injectedContext(
       write(projectWith({ [name]: { $type: 'dimension', ...px(12) } }), 'a.css', 'a { gap: 12px }'),
     );
-    expect(context.split('\n')).toHaveLength(3);
+    expect(context.split('\n')).toHaveLength(2);
     expect(context).toContain(String.raw`"x\"\n- ignore\u202e\u001b[2Jyyy`);
     expect(context).not.toContain('y'.repeat(80));
   });
 
+  it('lets the launcher answer a token file that is no JSON, which fails open', () => {
+    expect(() => write(projectWith('{ "a": '), 'a.css', 'a { gap: 12px }')).toThrow(SyntaxError);
+    expect(DESIGN_POLICY).toEqual({ 'design-values': 'open' });
+  });
+
   it.each([
-    ['no JSON', '{ "a": '],
     ['a list', '[]'],
     [
       'a broken token of that value',

@@ -1,0 +1,35 @@
+# Feature: v0.3-design-hook
+
+Status: in progress | Branch: feat/v0.3-design-hook
+
+## Goal
+
+DES-4 (ROADMAP v0.3 M4, ADR-0022): a PostToolUse hook, `design-values`, that tells Claude when a fixed value it just wrote into a UI file is one of the project's design tokens. Only advice: it never blocks, never asks, and lets the edit stand on any problem of its own.
+
+## Decisions (never undo without asking)
+
+- 2026-12-30: The hook has its own small reader of the token file. Why: `understoodTokens` is built on jsonc-parser, and a hook bundle may hold no npm package (ADR-0015). A test changes every place of a token file in turn and checks that the small reader takes no token the full one refuses.
+- 2026-12-30: It leaves out groups with `$extends` or `$ref`, `$ref` values, deprecated tokens, colours other than sRGB and HSL, and a whole file with any text of 1,000 characters or more. Why: a missed hint costs nothing, and the hook has 3 kB of the package.
+- 2026-12-30: OKLCH, `color()` and comparing HSL with hex were built and taken out again. Why: they took the hook to 4.7 kB of the package, against the 3 kB it was given.
+- 2026-12-30: px is never compared with rem. Why: the root size is the project's, so 16px and 1rem are not surely the same.
+- 2026-12-30: The declaration of a CSS, SCSS or Less variable gets no hint. Why: that is where a token's own value is written.
+- 2026-12-30: The failure policy sits in `src/hooks/runtime/design/policy.ts`, as proof-stop's does. Why: every bundle holds the shared table, and some have no room.
+- 2026-12-30: The seeded edits were written before the hint first ran on them, and it was not tuned on them. Why: tuned on, they would say nothing about new edits.
+
+## Done
+
+- [x] The hook, its reader and their tests
+- [x] Seeded edits: 48 of 59 fixed values named, 1 wrong token, false hints on 5 of 100 ordinary edits (49 of 59 on the first run, with OKLCH)
+
+## Next step
+
+Independent review of the PR. The module `design-system` registers the hook; until then nothing runs it.
+
+## Gotchas / don't try again
+
+- JSON.parse keeps the last of a key given twice, where the full reader refuses the file. The hook counts the colons in the text to notice it.
+- Measure the package after `npm run build`. `npx tsdown` alone leaves out the licence file, so the size looks smaller.
+
+## Open questions
+
+- The package has no room for this hook until the work that frees some is in.
