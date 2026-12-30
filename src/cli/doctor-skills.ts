@@ -8,6 +8,7 @@ import {
   olderPluginFindings,
   projectSkills,
 } from '../core/doctor/skill-copies.js';
+import { hasOffer } from '../core/plugin-offer.js';
 import { skillsPluginId } from '../core/skill-delivery.js';
 import type { ClaudePlugins } from './compose-install.js';
 import type { Programs } from './doctor-programs.js';
@@ -16,6 +17,8 @@ import type { Programs } from './doctor-programs.js';
 export interface SkillPlace {
   readonly programs: Programs;
   readonly installed: ClaudePlugins['installed'];
+  /** Whether another marketplace has the kit's name, so that the kit's install commands could lead to its plugin. */
+  readonly foreign?: boolean;
 }
 
 // Without Claude Code, as on most CI machines, nobody misses the plugin, and `--strict` must not fail there.
@@ -40,7 +43,8 @@ export function skillSourceFindings(
   const plugin = place.installed(skillsPluginId(brand));
   const config = configPath(brand);
   if (plugin === undefined) {
-    return source === 'plugin' && hasClaude(place) ? [missingPluginFinding(config)] : [];
+    const missed = source === 'plugin' && place.foreign !== true && hasClaude(place);
+    return missed ? [missingPluginFinding(config, hasOffer(install.tree))] : [];
   }
   const older = source === 'plugin' ? olderPluginFindings(config, plugin, install.running) : [];
   return [...duplicateSkillFindings(skills, source, plugin.scope), ...older];

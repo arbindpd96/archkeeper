@@ -40,7 +40,7 @@ function moreSteps(run: InitRun, planned: Planned): string[] {
 // a colleague's does who cloned the project.
 function lonePluginSteps(run: InitRun, planned: Planned): string[] {
   if (run.flags.skills === undefined && !lacksPlugin(run, planned)) return [];
-  const adding = pluginSteps(planned, run.brand);
+  const adding = pluginSteps(planned, run);
   if (adding.length === 0) return [];
   return [...adding, 'Restart Claude Code to load the plugin.', ...pluginFeatureSteps(planned, run.brand)];
 }
@@ -67,7 +67,7 @@ function commitSteps(run: InitRun, planned: Planned): string[] {
 // the chosen tools', which plain init prints as well. The plugin comes first, so that one restart loads all.
 function doneSteps(run: InitRun, planned: Planned): string[] {
   const guided = guidedSteps(run, planned);
-  const adding = pluginSteps(planned, run.brand);
+  const adding = pluginSteps(planned, run);
   const more = moreSteps(run, planned);
   const commit = commitSteps(run, planned);
   if (guided !== undefined) return [...adding, ...more, ...guided, ...commit];
