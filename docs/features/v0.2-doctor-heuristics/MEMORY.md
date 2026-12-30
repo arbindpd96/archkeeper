@@ -76,5 +76,5 @@ For the merge slot's last commit:
 For the owner, each built as recommended:
 
 - The IDs MEM-32 to MEM-37 (launch plan, owner item 11). Recommended: as in the table.
-- Are the four heuristics left out dropped for good? Recommended: yes; a pattern cannot judge them.
+- Answered 2026-12-30 (the owner): instructions in HTML comments and missing security rules are dropped. Wording tied to a phase and contradicting instructions are no `doctor` checks: the guided-fix skill points them out and asks.
 - Should an installed project get these notes too? Recommended: yes, together with MEM-20 to MEM-31, as #139 asks.
