@@ -1,5 +1,5 @@
 import type { Node } from 'jsonc-parser';
-import type { Work } from './misread.js';
+import { MAX_CHAIN, type Work } from './misread.js';
 import { isGroup, type Names, type Outline } from './outline.js';
 import { isReserved, targetNames } from './references.js';
 import { type Edit, edited } from './splice.js';
@@ -11,6 +11,9 @@ const LINKS: readonly string[] = ['$extends', '$ref'];
 
 /** How many paths the search for a cause looks at. */
 const MAX_REACHED = 200;
+
+/** The longest path a value is followed to. Groups that extend themselves lead to ever longer ones, at a growing cost. */
+const MAX_DEPTH = 20;
 
 interface Link {
   readonly text: string;
@@ -115,9 +118,27 @@ function stepFrom(
   if (token !== undefined) return { found: [token], next: [] };
   const { links, inherited } = originsOf(names, files);
   if (links.length > 0) return { found: links, next: [] };
-  const mine = ours.at(names);
-  const value = mine === undefined ? undefined : ours.membersOf(mine).get('$value');
-  return { found: [], next: [...inherited, ...targetsIn(value, work)] };
+  return { found: [], next: [...inherited, ...targetsOf(names, ours, work)] };
+}
+
+/** The paths that the value of the token at a path refers to. */
+function targetsOf(names: Names, file: Outline, work: Work): Names[] {
+  const node = file.at(names);
+  return targetsIn(node === undefined ? undefined : file.membersOf(node).get('$value'), work);
+}
+
+/** The path of a token and, nearest first, those it takes its value from by references and groups that extend others. */
+export function sourcesOf(names: Names, file: Outline, work: Work): Names[] {
+  const reached = new Map([[tokenKey(names), names]]);
+  work.spend(costOf(names));
+  for (const path of reached.values()) {
+    for (const target of [...originsOf(path, [file, file]).inherited, ...targetsOf(path, file, work)]) {
+      work.spend(costOf(target));
+      const isNear = target.length <= MAX_DEPTH && reached.size < MAX_CHAIN;
+      if (target.length > 0 && isNear) reached.set(tokenKey(target), target);
+    }
+  }
+  return [...reached.values()];
 }
 
 interface Rest {

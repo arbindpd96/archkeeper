@@ -3,14 +3,16 @@ import type { Node } from 'jsonc-parser';
 import type { Unread } from '../inspect/finding.js';
 import { entriesOf, valueAt } from '../inspect/json-nodes.js';
 import { readStrictJson } from '../inspect/strict-json.js';
+import { entryHash } from '../json-entries.js';
 import { asLfText, toLf, withoutBom } from '../text.js';
-import { causesOf, without } from './leave-out.js';
+import { causesOf, sourcesOf, without } from './leave-out.js';
 import { GroupMerge, type Written } from './merge.js';
-import { TooMuch, Work } from './misread.js';
+import { MAX_TOKEN_TEXT, TooMuch, Work } from './misread.js';
 import { isGroup, type Names, namesIn, Outline } from './outline.js';
 import { type DesignToken, readTokens, type TokenFile } from './read.js';
 import { isReserved } from './references.js';
 import { edited } from './splice.js';
+import { TYPES } from './types.js';
 import { tokenKey } from './values.js';
 
 /** What an import would do to the token file; each path is the names on the way to a token. */
@@ -50,6 +52,14 @@ const MAX_ROUNDS = 12;
 // Both files, the result, and in a second round what is left of the export and the result again.
 const FILES_READ = 5;
 
+const TOGETHER = 'together with the token file it stands for more than the kit works through.';
+
+/** Why the result of an import cannot be read, in words that do not blame the export for it. */
+function problemOf({ reason, problem }: Unread, result: string): string {
+  if (result.length > MAX_TOKEN_TEXT) return 'the token file would be larger than 4 MB after the import.';
+  return reason === 'too-much' ? TOGETHER : problem;
+}
+
 function sideOf(text: string, work: Work): Side | Unread {
   const file = readTokens(text, work);
   if (!file.ok) return file;
@@ -74,6 +84,12 @@ function lacksType(token: Node | undefined): boolean {
   const value = valueAt(token, '$value');
   const isAlias = value?.type === 'string' && String(value.value).startsWith('{');
   return !isAlias && !isWhole(valueAt(token, '$ref') ?? valueAt(value, '$ref'));
+}
+
+/** The hash of what a token is written to hold, or undefined for what is no token. */
+function valueHash(token: Node | undefined): string | undefined {
+  const value = valueAt(token, '$value') ?? valueAt(token, '$ref');
+  return value === undefined ? undefined : entryHash(value);
 }
 
 const byPath = (tokens: readonly DesignToken[]): Map<string, DesignToken> =>
@@ -143,11 +159,30 @@ class Comparison {
   /** The tokens of the file that have another value in the result, though the import does not write them. */
   following(result: TokenFile, left: Left): Names[] {
     const now = byPath(result.tokens);
-    return this.#mine.file.tokens
+    const { tokens, misread } = this.#mine.file;
+    const read = tokens
       .filter(({ path, value }) => {
         return !isDeepStrictEqual(now.get(path)?.value, value) && !this.#isTheirs(path, left);
       })
       .map(({ path }) => path.split('.'));
+    const unread = [...misread]
+      .filter(([path, type]) => type !== undefined && !TYPES.has(type) && !this.#isTheirs(path, left))
+      .map(([path]) => path.split('.'));
+    return [...read, ...unread.filter((names) => this.#hasNewSource(names, left))];
+  }
+
+  /**
+   * Whether the export writes another value where a token of the file takes its own from. For a type outside the format,
+   * whose values the reader does not resolve.
+   */
+  #hasNewSource(names: Names, left: Left): boolean {
+    return sourcesOf(names, this.#mine.outline, this.#work).some((source) => {
+      const theirs = this.#theirs.outline.at(source);
+      if (theirs === undefined || !this.#isTheirs(source.join('.'), left)) return false;
+      const mine = this.#mine.outline.at(source);
+      this.#work.spend(theirs.length + (mine?.length ?? 0));
+      return valueHash(mine) !== valueHash(theirs);
+    });
   }
 
   /** Whether the import wrote the token at a path: no own one of the file comes before it, and it was not left out. */
@@ -186,7 +221,7 @@ class Import {
       const merged = this.#merged(theirs);
       const result = readTokens(merged.text, this.#work);
       // Each file may be within the caps and the two together past them; a line of the result would name neither.
-      if (!result.ok) return { ...result, line: null };
+      if (!result.ok) return { ...result, line: null, problem: problemOf(result, merged.text) };
       const left = {
         paths: new Set(typesOf(theirs.file).keys()),
         out: new Set([...this.#out.keys(), ...merged.clashes.map(tokenKey)]),
@@ -228,7 +263,7 @@ class Import {
     if (entriesOf(this.#mine.root).length === 0) {
       return { text: theirs.text, added, changed: [], kept: [], clashes: [] };
     }
-    const merge = new GroupMerge(this.#mine, theirs, this.#types);
+    const merge = new GroupMerge(this.#mine, theirs, this.#types, this.#work);
     const held = new Set(added.map(tokenKey));
     const kept = namesIn(this.#mine.root).filter((names) => !held.has(tokenKey(names)));
     const text =
@@ -262,7 +297,6 @@ export function planImport(ours: string | undefined, theirs: string): ImportPlan
     return plan.ok ? plan : { ...plan, side: 'theirs' };
   } catch (error) {
     if (!(error instanceof TooMuch)) throw error;
-    const problem = 'together with the token file it stands for more than the kit works through.';
-    return { ok: false, line: null, reason: 'too-much', problem, side: 'theirs' };
+    return { ok: false, line: null, reason: 'too-much', problem: TOGETHER, side: 'theirs' };
   }
 }

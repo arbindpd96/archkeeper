@@ -2,9 +2,10 @@ import { type Node, parseTree } from 'jsonc-parser';
 import { entriesOf } from '../inspect/json-nodes.js';
 import { entryHash } from '../json-entries.js';
 import { keptBeside } from './keep.js';
+import type { Work } from './misread.js';
 import { isGroup, type Names, namesIn } from './outline.js';
 import { isReserved } from './references.js';
-import { type Edit, indentAt, separatorAfter, sliceOf } from './splice.js';
+import { type Edit, indentAt, separatorAfter, sliceOf, type Source } from './splice.js';
 import { tokenKey } from './values.js';
 
 interface Pair {
@@ -27,14 +28,14 @@ export class GroupMerge {
   /** The types of groups that the export gives another one. */
   readonly keptTypes: Names[] = [];
   readonly clashes: Names[] = [];
-  readonly #ourText: string;
-  readonly #theirText: string;
+  readonly #ours: Source;
+  readonly #theirs: Source;
   readonly #types: ReadonlyMap<string, string>;
 
   /** Merges `theirs` into `ours`; the tokens in `types`, by their keys, get that `$type` written on them. */
-  constructor(ours: Written, theirs: Written, types: ReadonlyMap<string, string>) {
-    this.#ourText = ours.text;
-    this.#theirText = theirs.text;
+  constructor(ours: Written, theirs: Written, types: ReadonlyMap<string, string>, work: Work) {
+    this.#ours = { text: ours.text, work };
+    this.#theirs = { text: theirs.text, work };
     this.#types = types;
     this.#merge({ names: [], ours: ours.root, theirs: theirs.root });
   }
@@ -43,8 +44,8 @@ export class GroupMerge {
     const mine = new Map(entriesOf(ours).map(({ key, value }) => [key, value]));
     // A group without members is replaced and not merged, so there is a last one.
     const last = ours.children?.at(-1) ?? ours;
-    const separator = separatorAfter(this.#ourText, last);
-    const indent = indentAt(this.#ourText, last.offset);
+    const separator = separatorAfter(this.#ours.text, last);
+    const indent = indentAt(this.#ours.text, last.offset);
     const fresh: string[] = [];
     for (const { key, name, value } of entriesOf(theirs)) {
       const old = mine.get(key);
@@ -55,8 +56,8 @@ export class GroupMerge {
       } else if (old !== undefined) {
         this.#replace({ names: path, ours: old, theirs: value });
       } else {
-        const text = sliceOf(this.#theirText, value, indent, this.#typesIn(value, path));
-        fresh.push(`${separator}${sliceOf(this.#theirText, name, '')}: ${text}`);
+        const text = sliceOf(this.#theirs, value, indent, this.#typesIn(value, path));
+        fresh.push(`${separator}${sliceOf(this.#theirs, name, '')}: ${text}`);
         this.added.push(...(isReserved(key) ? [path] : namesIn(value, path)));
       }
     }
@@ -75,13 +76,9 @@ export class GroupMerge {
 
   /** Puts a token, a property or a whole group in the place of ours, unless ours says the same or holds another token. */
   #replaceValue(key: string, { names, ours, theirs }: Pair): void {
-    const beside = keptBeside(
-      key,
-      { text: this.#ourText, node: ours },
-      { text: this.#theirText, node: theirs },
-    );
-    const indent = indentAt(this.#ourText, ours.offset);
-    const text = sliceOf(this.#theirText, theirs, indent, [...this.#typesIn(theirs, names), ...beside]);
+    const beside = keptBeside(key, { ...this.#ours, node: ours }, { ...this.#theirs, node: theirs });
+    const indent = indentAt(this.#ours.text, ours.offset);
+    const text = sliceOf(this.#theirs, theirs, indent, [...this.#typesIn(theirs, names), ...beside]);
     if (entryHash(parseTree(text) ?? theirs) === entryHash(ours)) return;
     // A token holds no other one, but a person may have written one there, and it would go with the old value.
     if (!isReserved(key) && entriesOf(ours).some((entry) => !isReserved(entry.key))) {
@@ -103,7 +100,7 @@ export class GroupMerge {
     const type = this.#types.get(tokenKey(names));
     const [first] = node.children ?? [];
     if (type === undefined || first === undefined) return [];
-    const space = this.#theirText.slice(node.offset + 1, first.offset);
+    const space = this.#theirs.text.slice(node.offset + 1, first.offset);
     const text = `"$type": ${JSON.stringify(type)},${space || ' '}`;
     return [{ from: first.offset, to: first.offset, text }];
   }
