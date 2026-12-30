@@ -28,6 +28,8 @@ export interface TokenFile {
   readonly ok: true;
   /** The tokens that pass; each other one has an error, or the warning that its type is not in the format. */
   readonly tokens: readonly DesignToken[];
+  /** The paths of the other tokens, not escaped, each with the type that it or its group declares. */
+  readonly misread: ReadonlyMap<string, string | undefined>;
   /** In the order of their lines. */
   readonly problems: readonly TokenProblem[];
 }
@@ -61,12 +63,16 @@ function readTree({ root, lineOf }: StrictJson): TokenFile {
   };
   const { tokens: placed } = new TokenWalk(tree, report);
   const reader = new ValueReader(tree, placed);
-  const tokens = placed.flatMap((token): DesignToken[] => {
+  const tokens: DesignToken[] = [];
+  const misread = new Map<string, string | undefined>();
+  for (const token of placed) {
     const found = valueOf(reader, token, report);
-    if (found === undefined || failed.has(tokenKey(token.names))) return [];
-    return [{ path: token.names.join('.'), line: lineOf(token.node), ...found }];
-  });
-  return { ok: true, tokens, problems: problems.sort((left, right) => left.line - right.line) };
+    const path = token.names.join('.');
+    if (found === undefined || failed.has(tokenKey(token.names))) {
+      misread.set(path, reader.declaredType(token));
+    } else tokens.push({ path, line: lineOf(token.node), ...found });
+  }
+  return { ok: true, tokens, misread, problems: problems.sort((left, right) => left.line - right.line) };
 }
 
 /**

@@ -5,7 +5,6 @@ import { shownPath } from '../core/inspect/shown.js';
 import { quoted } from '../core/text.js';
 import { type ImportPlan, planImport } from '../core/tokens/import.js';
 import { MAX_TOKEN_TEXT } from '../core/tokens/misread.js';
-import { readTokens } from '../core/tokens/read.js';
 import type { TokensReport } from '../core/tokens/report.js';
 import { isInside } from '../hooks/runtime/project.js';
 import { applyWrites } from './apply.js';
@@ -18,9 +17,11 @@ import {
   checkedTokens,
   finished,
   hasError,
+  problemLines,
   projectTokens,
   refuseFile,
-  sayChecked,
+  sayCount,
+  sayFirst,
   TOKENS_FILE,
 } from './tokens-file.js';
 
@@ -34,11 +35,10 @@ type Changes = NonNullable<TokensReport['changes']>;
 const TITLES: Readonly<Record<keyof Changes, string>> = {
   added: 'Added',
   changed: 'Changed',
-  kept: 'Kept, not in the export',
-  clashes: 'Not imported, a token in one file and a group in the other',
-  rewritten: 'Written in the form of the format',
+  kept: 'Kept as they are in the file',
+  clashes: 'Not imported, a token in one file and a group in the other, or with another token in it',
+  unfit: 'Not imported, since a token would get another type or value in this file',
 };
-const MAX_LISTED = 50;
 
 /** The project, and the folder the command was started in, from which a person names a file. */
 interface Folders {
@@ -91,14 +91,11 @@ function exportText(file: string, folders: Folders): string {
 
 function planned(file: string, ours: string | undefined, theirs: string): ImportPlan {
   const plan = planImport(ours, theirs);
-  // Each file may be within the caps and the two together past them.
-  const read = plan.ok ? readTokens(plan.text) : plan;
-  if (plan.ok && read.ok) return plan;
-  const { line, problem } = read.ok ? { line: null, problem: '' } : read;
-  const isOurs = !plan.ok && plan.side === 'ours';
-  const name = isOurs ? TOKENS_FILE : quoted(file);
-  const at = line === null ? '' : `line ${String(line)}: `;
-  return refuseFile(name, `cannot be imported: ${at}${problem}`, 'fix it and run again; nothing was written');
+  if (plan.ok) return plan;
+  const name = plan.side === 'ours' ? TOKENS_FILE : quoted(file);
+  const at = plan.line === null ? '' : `line ${String(plan.line)}: `;
+  const problem = `cannot be imported: ${at}${plan.problem}`;
+  return refuseFile(name, problem, 'fix it and run again; nothing was written');
 }
 
 function changesOf(plan: ImportPlan): Changes {
@@ -109,7 +106,7 @@ function changesOf(plan: ImportPlan): Changes {
     changed: shown(plan.changed),
     kept: shown(plan.kept),
     clashes: shown(plan.clashes),
-    rewritten: shown(plan.rewritten),
+    unfit: shown(plan.unfit),
   };
 }
 
@@ -118,15 +115,17 @@ function sayChanges({ say, paint }: Reporter, changes: Changes): void {
     const names = changes[key as keyof Changes];
     if (names.length === 0) continue;
     say(paint('bold', `${title} (${String(names.length)}):`));
-    for (const name of names.slice(0, MAX_LISTED)) say(`  ${name}`);
-    if (names.length > MAX_LISTED) say(`  and ${String(names.length - MAX_LISTED)} more; --json lists all`);
+    sayFirst(
+      say,
+      names.map((name) => `  ${name}`),
+    );
   }
   say(paint('bold', 'The token file after the import:'));
 }
 
 function dryRun({ context }: Session, report: Reporter, { rootReal, text }: Rewrite): null {
   const { brand } = context;
-  sayDiffs({ asking: { report }, rootReal, brand, flags: {} }, new Map([[TOKENS_FILE, text]]));
+  sayDiffs({ asking: { report }, rootReal, brand, flags: { verbose: true } }, new Map([[TOKENS_FILE, text]]));
   report.say('Dry run: nothing was written.');
   return null;
 }
@@ -163,7 +162,8 @@ export async function runImport(session: Session, file: string, flags: ImportFla
   const checked = checkedTokens(plan.text);
   const changes = changesOf(plan);
   sayChanges(report, changes);
-  sayChecked(report, checked);
+  sayFirst(report.say, problemLines(report, checked));
+  sayCount(report, checked);
   const rewrite = { rootReal, ours, text: plan.text };
   const applied =
     flags.dryRun === true ? dryRun(session, report, rewrite) : await applyImport(session, report, rewrite);
@@ -171,6 +171,6 @@ export async function runImport(session: Session, file: string, flags: ImportFla
     report.say('Cancelled. Nothing was written.');
     return 1;
   }
-  const exitCode = hasError(checked) || changes.clashes.length > 0 ? 2 : 0;
+  const exitCode = hasError(checked) || changes.clashes.length + changes.unfit.length > 0 ? 2 : 0;
   return finished(session, { command: 'tokens import', root, changes, ...checked, applied, exitCode });
 }
