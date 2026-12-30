@@ -15,6 +15,8 @@ The README a stranger reads at the public launch: what it does for them in 20 se
 - 2026-12-30 (review): The links to the three blog posts stay. Why: the owner updates the posts on the day 0.1.0 is out; until then they say that it is not released.
 - 2026-12-30 (second reading): The README says that the guards don't see Claude Code's PowerShell tool on Windows. Why: it also says that archkeeper works on Windows, and a reader would take the guards as part of that.
 - 2026-12-30 (second reading): `--dry-run` stands beside the first command, and the page says to commit the new files. Why: a stranger wants to look first, and a setup that is not committed helps only one person.
+- 2026-12-30 (third reading, replaces two decisions above): One of the three blog posts is linked, how archkeeper works. The owner still has to update it on release day, since it says not to install. On Windows the page says to install Git Bash, and that nobody has tried it in Claude Code there yet. Why: without Git Bash no command is checked, and no live session is on record.
+- 2026-12-30 (third reading): The presets table has no row for tokens, and its test is gone. Why: the Lightness table has the same limits, and its own test holds them to `budgets.json`.
 
 ## Done
 

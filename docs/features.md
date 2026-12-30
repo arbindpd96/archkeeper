@@ -41,7 +41,7 @@ When you then say `start` in Claude Code, Claude walks you through one small cha
 
 ## Choose parts in a script
 
-For a new project, `init` takes the preset with `--preset small|medium|full`, and adds or leaves out single parts with `--modules +knowledge,-format-on-edit`. In a project that is set up, use [`modules enable` and `modules disable`](update-and-uninstall.md#turn-parts-on-or-off). Format on edit needs a formatter or linter in your project. Add `--dry-run` to only look: it prints the plan and what would change in the files you have.
+For a new project, `init` takes the preset with `--preset small|medium|full`, and adds or leaves out single parts with `--modules=+knowledge,-format-on-edit`. In a project that is set up, use [`modules enable` and `modules disable`](update-and-uninstall.md#turn-parts-on-or-off). Format on edit needs a formatter or linter in your project. Add `--dry-run` to only look: it prints the plan and what would change in the files you have.
 
 ## Agents
 
