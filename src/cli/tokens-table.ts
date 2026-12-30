@@ -10,6 +10,7 @@ import type { TemplateScope } from '../core/template.js';
 import { readTokens } from '../core/tokens/read.js';
 import { designValues, EXAMPLE_TOKENS, isEmptyDesign } from '../core/tokens/table.js';
 import type { Session } from './context.js';
+import { readExistingConfig } from './init-config.js';
 import type { InitRun, Planned } from './init-run.js';
 import { planProject, previousLock } from './install.js';
 import { readConfined } from './project-files.js';
@@ -66,7 +67,7 @@ export function designSteps(
   if (!file.ok || !isEmptyDesign(file)) return [];
   const command = skillCommand('sync-design', next.config.skills, brand);
   // No comma after the example: copied with it, the file would be no JSON.
-  const byHand = `by hand, replace the {} in ${TOKENS_FILE} with one, such as ${EXAMPLE_TOKENS} and then run npx ${brand.npmName} update`;
+  const byHand = `by hand, save ${TOKENS_FILE} with one as its whole text, such as ${EXAMPLE_TOKENS} and then run npx ${brand.npmName} update`;
   return [
     `For your first design token, run ${command} in Claude Code with an export of your design tool, or, ${byHand}`,
   ];
@@ -85,10 +86,16 @@ export function tableWarnings(
   ];
 }
 
+// Only a table without tokens names the skill, so a broken config stops no other import.
+function namedSkills(rootReal: string, text: string, brand: Brand): SkillSource | undefined {
+  const file = readTokens(text);
+  return file.ok && isEmptyDesign(file) ? readExistingConfig(rootReal, brand)?.config.skills : undefined;
+}
+
 /**
  * Plans the token file together with the table made from it, so that one apply writes both and the lock, which keeps
- * the kit version that wrote the rest. Undefined where no table changes, as in a project without the module, and
- * `stale` where the user changed the table, which only update merges.
+ * the kit version that wrote the rest. Undefined where no table changes, as while the module is off, and `stale`
+ * where the user changed the table, which only update merges.
  */
 export function renewedTable(
   { context, info, catalog }: Session,
@@ -97,8 +104,10 @@ export function renewedTable(
   const { brand } = context;
   const kit = catalog.modules.get(DESIGN_MODULE);
   const lock = previousLock(rootReal, { name: brand.npmName, version: info.version }, brand);
-  if (kit === undefined || lock?.blocks.has(DESIGN_FILE) !== true) return undefined;
-  const tree = render([kit], { stack: [], values: designValues(text, brand) }, brand);
+  const isOn = lock?.modules.includes(DESIGN_MODULE) === true;
+  if (kit === undefined || !isOn || !lock.blocks.has(DESIGN_FILE)) return undefined;
+  const values = designValues(text, brand, namedSkills(rootReal, text, brand));
+  const tree = render([kit], { stack: [], values }, brand);
   const table = new Map([[DESIGN_FILE, tree.get(DESIGN_FILE) ?? []]]);
   const plan = planProject(rootReal, table, { kit: lock.kit, modules: lock.modules, brand });
   if (!plan.writes.has(DESIGN_FILE)) return plan.writes.size === 0 ? undefined : 'stale';
