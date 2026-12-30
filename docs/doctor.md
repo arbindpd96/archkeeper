@@ -30,7 +30,7 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 
 - Every `@import` leads to a file, and Claude Code loads it. None leads to a folder, a binary file or a private file.
 - `AGENTS.md` reaches Claude, and no instruction file loads late or never.
-- No file is so long that it wastes context, and none holds an unresolved git conflict.
+- No file is so long that it wastes context, and none holds an unresolved git conflict. While none is too long, a one-line note says how much they load.
 - The paths, package scripts, script files and `make` or `just` targets they name exist, and an install command fits the project's package manager.
 - Claude Code reads the frontmatter of each rule in `.claude/rules/` and loads the rule, and only for the files its `paths:` names.
 - No `claudeMdExcludes` pattern leaves out the project's own `CLAUDE.md`.

@@ -23,8 +23,8 @@ const MOST_FOLDERS = 50;
 const PATHS = /^paths[ \t]*:[ \t]*(.*)((?:\n[ \t]*(?:-[ \t].*|#.*)?)*)/m;
 const GONE: Wording = {
   id: 'MEM-14',
-  gone: 'no longer exists',
-  why: 'Claude is pointed at a file that is gone, and may work from a layout the project no longer has.',
+  gone: 'does not exist',
+  why: 'Claude is pointed at a file that is not there, and may work from a layout the project does not have.',
   isFile: false,
 };
 

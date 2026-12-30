@@ -29,6 +29,18 @@ describe('INS-05: the way back to the kit’s version', () => {
     expect(driftRows(dir)).toEqual([]);
   });
 
+  it('names every changed block, and says to delete only the one to take back', async () => {
+    const dir = await installed();
+    edit(dir, 'AGENTS.md', (text) =>
+      text.replace('## Principles', '## Rules').replace('## Decisions', '## Choices'),
+    );
+    const { problem, fix } = onlyFinding(dir, 'INS-05');
+    expect(problem).toBe('the blocks agent-rules, knowledge are not as the kit wrote them.');
+    expect(fix).toBe(
+      `nothing is required; to take the kit's version of one, delete only that block, markers included, and run ${UPDATE} --restore AGENTS.md.`,
+    );
+  });
+
   it('names only the entry to delete in the settings', async () => {
     const dir = await installed();
     edit(dir, SETTINGS, (text) => text.replace(/(format-on-edit\.mjs"\s*\],\s*"timeout": )\d+/, '$17'));

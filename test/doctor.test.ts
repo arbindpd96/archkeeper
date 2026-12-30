@@ -125,6 +125,18 @@ describe('what doctor prints', () => {
     expect((await doctor(dir)).stdout).not.toContain('\u001b');
   });
 
+  it('gives the size of the memory files one line, and all three once a file is too long', () => {
+    const place = { file: 'CLAUDE.md', line: null, local: false };
+    const words = { problem: 'about 9 tokens.', why: 'it costs.', fix: 'nothing.' };
+    const size: DoctorFinding = { id: 'MEM-13', severity: 'info', ...place, ...words };
+    const long: DoctorFinding = { ...size, id: 'MEM-12', severity: 'warn' };
+    const report = (...findings: DoctorFinding[]): string[] =>
+      findingReport(findings, (_style, text) => text, 'Score.');
+    const line = 'CLAUDE.md: about 9 tokens. (MEM-13)';
+    expect(report(size).slice(0, -1)).toEqual(['Notes:', line, '']);
+    expect(report(long, size).slice(-5, -1)).toEqual([line, 'Why: it costs.', 'Try: nothing.', '']);
+  });
+
   it('escapes every line of a finding, whatever a check put in it', () => {
     const words = { problem: 'a\u001bb', why: 'c\nd', fix: 'e\u202ef' };
     const finding = {
