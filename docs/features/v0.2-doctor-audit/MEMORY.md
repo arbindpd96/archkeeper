@@ -74,8 +74,8 @@ For the merge slot's last commit:
 
 ## Open questions
 
-For the owner, each built as recommended:
+Answered by the owner on 2026-12-30:
 
-- The IDs MEM-20 to MEM-29 and MEM-31, and their severities (launch plan, owner item 11). Recommended: as in the table.
-- Should an installed project get these checks too? Recommended: yes, in v0.2, as a change of its own with its own changeset, since `--strict` may then fail where it passes today.
-- Should `--json` say that a run was an audit? `kit.lock` is null there, and also for an install without a lock. A field for it raises `reportVersion` once 0.1.0 is out.
+- Signed off: the IDs MEM-20 to MEM-29 and MEM-31 with their severities; MEM-30 stays free.
+- An installed project gets these checks too, from 0.2.0. Built in [v0.2-doctor-install-checks](../v0.2-doctor-install-checks/MEMORY.md).
+- `--json` says whether a run checked an install or audited a project without one, on the one rise of `reportVersion` to 2. **Not built yet:** `doctor.ts` knows the mode, and the report has no field for it.

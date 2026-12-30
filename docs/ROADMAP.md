@@ -421,7 +421,7 @@ A tick means that the feature is built. The GIFs that are still missing are list
   - It sets `disable-model-invocation`. It is written into the project, as every kit skill is, and travels with the plugin from v0.3 (ADR-0019).
 - [x] feat(cli): apply step for an approved guided fix, separate from `doctor`, which stays read-only
 - [x] feat(cli): `doctor --badge` (prints static shields markdown, writes no file, no network)
-- [x] ci: a weekly corpus job over about 25 pinned public repos (the owner still has to approve the list)
+- [x] ci: a weekly corpus job over 25 pinned public repos (the owner approved the list on 2026-12-30)
 - [x] feat(hooks): stale-file alerts for the map and feature memories
 
 **M3: Standards packs for TS/JS and Python.**
@@ -434,7 +434,7 @@ A tick means that the feature is built. The GIFs that are still missing are list
 **M4: Quality hooks and the "prove it works" report.**
 
 - [x] feat(hooks): full test guard Stop hook (stack-derived default, diff fingerprint, block cap)
-- [x] feat(hooks): advisory duplicate checker PostToolUse hook (zero-dep index that skips `.archkeeper/`, never blocks); it finds 20 of 34 held-out duplicates (59%), short of the 80% below, which the owner still has to accept
+- [x] feat(hooks): advisory duplicate checker PostToolUse hook (zero-dep index that skips `.archkeeper/`, never blocks); it finds 20 of 34 held-out duplicates (59%), short of the 80% first planned, which the owner accepted on 2026-12-30
 - [x] feat(modules): proof module, in every preset: an AGENTS.md block that every agent reads
   - Before it calls a task done, the agent ends with three short parts: what changed, what it ran and what it saw, and one thing the person can check.
   - It writes "not run" where it ran nothing, and never says that something works unless it ran it in that session.
@@ -497,7 +497,7 @@ A tick means that the feature is built. The GIFs that are still missing are list
 - **Standards.** Rules have yaml-validated `paths:`, invalid YAML cannot be emitted, and linter configs are create-only.
 - **Quality hooks.**
   - The full preset adds the test guard and the duplicate checker.
-  - The duplicate checker flags at least 80% of seeded duplicates, with at most 1 false positive per 100 edits, and never blocks.
+  - The duplicate checker is an advisory hint: it flagged 59% of held-out seeded duplicates (20 of 34) at about 1 to 2 false alarms per 100 new functions, and never blocks (the owner, 2026-12-30).
 - **Proof.**
   - Every preset's AGENTS.md carries the proof block, inside its always-on context budget.
   - In Claude Code the proof hook asks at most once per change set, never when no code changed or the report is already there, and lets Claude stop whenever it cannot tell.
@@ -1221,9 +1221,6 @@ Questions these additions raise, each with the plan's proposal:
 | #   | Question                                                                                                                                                                  | Proposed                                                                                                                                                                                                           | Needed by         |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
 | G   | Size: 0.1.0 is expected to leave 3 to 8 kB of the tarball's 300 kB, and the four later additions need about 16 kB before the rest of v0.2. Where does the room come from? | Minify `dist/main.mjs` with names kept, which measured 17.6 kB smaller on 2026-12-28, and keep the cap. That file is never written into a user's project; hook bundles stay readable. An ADR-0017 note records it. | v0.2, first merge |
-| H   | Other agents: may `init` set up a project with no `.claude/` files, for someone who does not use Claude Code?                                                             | Not in v0.2. Claude Code stays the base, and other agents share its AGENTS.md, feature memory and skills.                                                                                                          | v0.2 M7           |
-| I   | Other agents: which of Codex, Cursor, Copilot and Gemini CLI can the owner run for the live check?                                                                        | The README says "tested" only for those, and "per its documentation" for the rest.                                                                                                                                 | v0.2 M7           |
-| J   | Proof: in every preset, at about 105 always-on tokens (small would be at about 1,230 of 1,500), with its Stop hook as a bundle of its own?                                | Yes if G gives the room. Otherwise the hook's logic joins the memory-stop bundle.                                                                                                                                  | v0.2 M4           |
 | K   | Safety check: a command of its own, `inspect`, or a mode of `doctor`? May a later version turn the sandbox on, not only print how?                                        | Its own command, run from outside the folder, and print-only in v0.3.                                                                                                                                              | v0.3 M5           |
 
 ### Resolved
@@ -1242,6 +1239,9 @@ Questions these additions raise, each with the plan's proposal:
   - The soft launch asks 5 to 10 developers the owner knows directly. At least 5 external installs reporting back stays the bar for the public launch.
 - **E.** Guided fixes: the approval of the exact diff comes only from a terminal, through `fix`, and the backup goes under `.archkeeper/local/backup/`, also in a project without the kit ([ADR-0019](adr/0019-guided-fixes.md); the owner, 2026-12-30).
 - **F.** The guided-fix skill is written into the project in v0.2 and travels with the plugin from v0.3 (ADR-0019; the owner, 2026-12-30).
+- **H.** In v0.2 `init` sets up no project without `.claude/` files; Claude Code stays the base, and other agents share its AGENTS.md, feature memory and skills (the owner, 2026-12-30).
+- **I.** The README says "tested" only for a tool the owner ran; Copilot is "may block, not tested" (the owner, 2026-12-30).
+- **J.** Proof is in every preset, and `proof-stop` is a bundle of its own (the owner, 2026-12-30).
 
 ### Proposed defaults (we proceed with these unless the owner objects)
 
