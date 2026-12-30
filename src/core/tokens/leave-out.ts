@@ -115,9 +115,13 @@ function stepFrom(
   if (token !== undefined) return { found: [token], next: [] };
   const { links, inherited } = originsOf(names, files);
   if (links.length > 0) return { found: links, next: [] };
-  const mine = ours.at(names);
-  const value = mine === undefined ? undefined : ours.membersOf(mine).get('$value');
-  return { found: [], next: [...inherited, ...targetsIn(value, work)] };
+  return { found: [], next: [...inherited, ...targetsOf(names, ours, work)] };
+}
+
+/** The paths that the value of the token at a path refers to. */
+function targetsOf(names: Names, file: Outline, work: Work): Names[] {
+  const node = file.at(names);
+  return targetsIn(node === undefined ? undefined : file.membersOf(node).get('$value'), work);
 }
 
 interface Rest {
