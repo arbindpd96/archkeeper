@@ -7,8 +7,9 @@ export interface Edit {
   readonly text: string;
 }
 
-// No one indents deeper; without an end, a file on one long line would be searched to its start for each token.
-const MAX_INDENT = 2000;
+// No one indents deeper. Without an end, a file on one long line would be searched to its start for each token, and
+// a long indentation would come again on each line of an export.
+const MAX_INDENT = 200;
 
 /** The text with every edit made; no two may overlap. */
 export function edited(text: string, edits: readonly Edit[]): string {

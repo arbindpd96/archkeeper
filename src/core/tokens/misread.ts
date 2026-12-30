@@ -33,6 +33,30 @@ export class TooMuch extends Error {
   override readonly name = 'TooMuch';
 }
 
+/** Counts the work of reading one file, or of a whole plan, to which the work of each file it reads counts too. */
+export class Work {
+  readonly #whole: Work | undefined;
+  readonly #files: number;
+  #steps = 0;
+  #size = 0;
+
+  /** The caps are those of one file, times `files`. */
+  constructor(whole?: Work, files = 1) {
+    this.#whole = whole;
+    this.#files = files;
+  }
+
+  /** Counts one step and what it goes through, and throws {@link TooMuch} past a cap. */
+  spend(size = 0): void {
+    this.#steps += 1;
+    this.#size += size;
+    if (this.#steps > MAX_STEPS * this.#files || this.#size > MAX_WORK * this.#files) {
+      throw new TooMuch('its groups and references stand for more than the kit reads.');
+    }
+    this.#whole?.spend(size);
+  }
+}
+
 /** Refuses the whole file for a name, type or reference longer than {@link MAX_NAME}. */
 export function mustBeShort(text: string): void {
   if (text.length <= MAX_NAME) return;

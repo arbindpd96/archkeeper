@@ -1017,6 +1017,12 @@
 "type": "string"
 }
 },
+"following": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
 "clashes": {
 "type": "array",
 "items": {
@@ -1034,6 +1040,7 @@
 "added",
 "changed",
 "kept",
+"following",
 "clashes",
 "unfit"
 ],
@@ -1043,7 +1050,7 @@
 "type": "null"
 }
 ],
-"description": "Paths of tokens, escaped and cut, or null for validate. The file keeps the kept ones as they are. Clashes and unfit ones were not imported: a clash is a token in one file and a group in the other, or holds another token; an unfit one would get another type or value in this file."
+"description": "Paths of tokens, escaped and cut, or null for validate. The file keeps the kept ones as they are; the following ones too, but they have a new value, since they refer to or inherit a changed one. Clashes and unfit ones were not imported: a clash is a token in one file and a group in the other, or holds another token; an unfit one would get another type or value in this file."
 },
 "understood": {
 "type": "integer",

@@ -38,6 +38,7 @@ const TITLES: Readonly<Record<keyof Changes, string>> = {
   added: 'Added',
   changed: 'Changed',
   kept: 'Kept as they are in the file',
+  following: 'Kept as they are written, but with a new value, since they follow a changed token',
   clashes: 'Not imported, a token in one file and a group in the other, or with another token in it',
   unfit: 'Not imported, since a token would get another type or value in this file',
 };
@@ -105,6 +106,7 @@ function changesOf(plan: ImportPlan): Changes {
     added: shown(plan.added),
     changed: shown(plan.changed),
     kept: shown(plan.kept),
+    following: shown(plan.following),
     clashes: shown(plan.clashes),
     unfit: shown(plan.unfit),
   };
