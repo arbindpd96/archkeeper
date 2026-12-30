@@ -28,6 +28,7 @@ DES-4 (ROADMAP v0.3 M4, ADR-0022): a PostToolUse hook, `design-values`, that tel
 - [x] The hook, its reader and their tests
 - [x] Seeded edits: 46 of 59 fixed values named, 1 wrong token, false hints on 5 of 100 ordinary edits (49 of 59 on the first run, with OKLCH and `.css.ts`)
 - [x] The fixes of the security review
+- [x] The rules from the user test, each shown to fail its test when switched off. Seeded edits now: 45 of 59 named, no wrong token, a false hint on 1 of 100 ordinary edits. The 43 edits of the user test are pinned in `test/fixtures/design-values/user-test.txt`; the rules were made from them, so they say nothing about new edits.
 
 ## Next step
 
