@@ -13,7 +13,7 @@ npx archkeeper init --yes --agents codex,cursor,copilot,gemini
 Name only the ones you use. Two of them get files of their own:
 
 - **Gemini CLI** gets a `GEMINI.md` that imports `AGENTS.md`. Text you already have in it stays.
-- **Codex and Gemini CLI** get each skill but `/resolve` in `.agents/skills/` too, the same file as in `.claude/skills/`. `/resolve` settles the conflicts of an update, in Claude Code only. A skill of yours with the same name stays as it is.
+- **Codex and Gemini CLI** get each skill but `/resolve` and `/doctor-fix` in `.agents/skills/` too, the same file as in `.claude/skills/`. Those two settle the conflicts of an update and draft fixes for what `doctor` finds, in Claude Code only. A skill of yours with the same name stays as it is.
 
 `update` and `uninstall` treat these files like every other kit file.
 

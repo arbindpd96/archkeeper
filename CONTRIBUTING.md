@@ -122,11 +122,11 @@ Shell writes are not checked for secrets, so review fixtures that a command adds
 
 - Added a package, module or shared util? Update `docs/architecture.md` in the same PR.
 - Made a project-wide decision? Add an ADR (`docs/adr/`, copy the template) and a row in `docs/decisions.md`.
-- Shipped a user-facing feature? Add its README section and a demo GIF (`docs/media/tapes/<feature>.tape`, see [Demo GIFs](#demo-gifs)).
+- Shipped a user-facing feature? Add it to the README, with a section there or a page under `docs/` that the README links to, and a demo GIF (`docs/media/tapes/<feature>.tape`, see [Demo GIFs](#demo-gifs)).
 
 ## Demo GIFs
 
-Every user-facing feature ships a README section and a GIF recorded with [VHS](https://github.com/charmbracelet/vhs) from `docs/media/tapes/<feature>.tape`.
+Every user-facing feature ships a section, in the README or on a page under `docs/` that the README links to, and a GIF recorded with [VHS](https://github.com/charmbracelet/vhs) from `docs/media/tapes/<feature>.tape`.
 
 - **Brand placeholders.** Write commands as `Type "{{brand.binName}} init"`, never with the product name. `scripts/render-tapes.mjs` fills `{{brand.*}}` from `src/core/brand.ts` into a temp copy, so a tape never runs through `vhs` directly and GIFs always show the current command.
 - **Tape header.** A `# fixture: <name>` line names the `examples/` project the tape runs in. A `# repo` line makes the fixture copy a git repository with one commit, as a real project is: made without your `GIT_*` variables, git config or templates, and with an empty `core.hooksPath` folder of its own, so none of your global git hooks run in it. Font, size and theme come from `docs/media/tapes/_settings.tape`, and the script adds the output path, so tapes contain no `Output`, `Source` or settings other than `Set TypingSpeed` and, where a command prints more than 22 rows, `Set Height`.
@@ -134,7 +134,7 @@ Every user-facing feature ships a README section and a GIF recorded with [VHS](h
 - **CI tapes.** The `demo-gifs` workflow renders every tape not marked `# live` against the packed CLI and uploads the GIFs as the `demo-gifs` artifact. It never commits: the maintainer runs `npm run gifs:pull -- <run-id>` and commits the GIFs. `gifs:pull` accepts only a successful run of this repository that neither a fork nor Dependabot started, and prints the run's commit and branch.
 - **Live tapes.** A tape marked `# live` needs a real Claude Code session, so the maintainer records it with `node scripts/render-tapes.mjs --live <feature>` after `npm run build`. It runs in your real shell with your real `HOME`, so record only tapes you wrote or reviewed, preferably in a throwaway VM or container (VHS ships a Docker image, `ghcr.io/charmbracelet/vhs`) that holds only a narrowly scoped key. `--live` refuses a tape when anyone but you (the repo-local `git config user.email`) committed to it, to `_settings.tape` or to its fixture. Before it records, it opens Claude Code in the new example folder: choose Yes when it asks whether you trust the folder, then type `/exit`. It also refuses any VHS other than the 0.12.1 that CI pins. Homebrew has only 2.x, a new renderer our tapes have not been tried with, so take 0.12.1 from its [release page](https://github.com/charmbracelet/vhs/releases/tag/v0.12.1), and install ttyd, ffmpeg and JetBrains Mono too.
 - **Limits.** A GIF is at most 2 MB and 20 s, or 30 s for a tape marked `# hero` or `# live`, since a live GIF also records the wait for Claude's answers. `npm run demos` checks committed GIFs, and the workflow checks rendered ones.
-- **Modules.** Every `modules/<id>/module.json` declares `demo: {tape, section}` or `internal: true`. A demo needs `docs/media/tapes/<tape>.tape`, a committed `docs/media/<tape>.gif` and a README heading named `section` whose section shows the GIF; `npm run demos` checks all three.
+- **Modules.** Every `modules/<id>/module.json` declares `demo: {tape, section}` or `internal: true`. A demo needs `docs/media/tapes/<tape>.tape`, a committed `docs/media/<tape>.gif` and a heading named `section`, in the README or on a page under `docs/` that the README links to, whose section shows the GIF; `npm run demos` checks all three.
 - **New workflow files.** Pushing `.github/workflows/*` over HTTPS needs the `workflow` scope: `gh auth refresh -h github.com -s workflow`.
 
 ## Changesets

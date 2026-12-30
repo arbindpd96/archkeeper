@@ -32,6 +32,8 @@
 | One bad command deletes your files or leaks a key.        | Checks commands and edits before they run.              |
 | Setup tools overwrite the instructions you wrote by hand. | Keeps your text and puts its own version in a new file. |
 
+Read the story in three parts: [why AI coding agents forget](https://arbindprasad.dev/blogs/why-ai-coding-agents-forget), [how archkeeper works](https://arbindprasad.dev/blogs/how-archkeeper-works) and [the thinking behind it](https://arbindprasad.dev/blogs/the-architecture-behind-archkeeper).
+
 ## Quick start
 
 You need Claude Code 2.1.277 or later and Node.js 22.17.1+, 24.4.1+ or 26+ on your PATH. Without Node.js the safety guards do not run. archkeeper works on macOS, Linux and Windows, for TypeScript, JavaScript and Python projects.
@@ -82,6 +84,7 @@ It shows you the plan and asks before it writes anything. Add `--dry-run` to onl
 | Tests before done | Runs the test command you agreed to before Claude finishes, and sends a failure back up to three times; off until you say yes | [Tests](docs/format-and-tests.md#tests-before-done)     |
 | Duplicate check   | Tells Claude when a function it just wrote already exists; a hint that never blocks, in the `full` preset only                | [Duplicates](docs/format-and-tests.md#duplicate-check)  |
 | Health check      | `doctor` finds problems in the setup, `CLAUDE.md` and `AGENTS.md`                                                             | [Doctor](docs/doctor.md)                                |
+| Guided fixes      | `/doctor-fix` drafts a fix for what `doctor` finds in your memory files; you approve each diff in your terminal               | [Guided fixes](docs/doctor.md#fix-what-it-finds)        |
 | Other agents      | Shares the rules with Codex, Cursor, Copilot and Gemini CLI                                                                   | [Other agents](docs/other-agents.md)                    |
 
 ### Standards
@@ -111,7 +114,7 @@ your-project/
 ├── .claude/
 │   ├── settings.json                permissions and hook registration
 │   ├── hooks/archkeeper/            guards, session memory, format on edit
-│   └── skills/                      /new-feature  /handoff  /why  /adr  /update-map  /resolve
+│   └── skills/                      /new-feature  /handoff  /why  /adr  /update-map  /resolve  /doctor-fix
 ├── docs/
 │   ├── architecture.md              the living map: what exists and where
 │   ├── decisions.md, adr/           why things are the way they are
@@ -163,7 +166,7 @@ In a script, choose with `--preset small|medium|full`. Add or leave out single p
 
 |                                     | Now                | Limit        |
 | ----------------------------------- | ------------------ | ------------ |
-| npm package                         | about 303 kB       | 350 kB       |
+| npm package                         | about 314 kB       | 350 kB       |
 | Runtime dependencies                | 0                  | 0            |
 | Loaded into every session, `small`  | about 1,281 tokens | 1,500 tokens |
 | Loaded into every session, `medium` | about 2,028 tokens | 3,000 tokens |
@@ -178,6 +181,7 @@ CI fails when a limit is passed. Tokens are an estimate, not a measurement: char
 | `npx archkeeper update`         | Brings in fixes and merges them with your changes. Where both changed the same lines, you choose. |
 | `npx archkeeper update --check` | Changes nothing. Tells you, or your CI, if there is something to update.                          |
 | `npx archkeeper doctor`         | Changes nothing. Finds problems in your setup and suggests a fix for each.                        |
+| `npx archkeeper fix`            | Shows each fix `/doctor-fix` drafted and writes only what you approve. `--undo` takes it back.    |
 | `npx archkeeper uninstall`      | Removes what archkeeper added, but keeps what you changed. Saves a backup.                        |
 
 <p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init sets up a TypeScript project; after an edit to a kit block in AGENTS.md, update keeps the block and writes the kit's version to a sidecar, and uninstall removes the rest of what the kit added, so git status lists only AGENTS.md and README.md" width="100%"></p>
@@ -192,9 +196,9 @@ Run `/resolve` in Claude Code to settle the conflicts: it explains both sides, p
 
 `npx archkeeper doctor` names the file and line of each problem in your setup and memory files, with a fix to try. It gives your memory files a score from 0 to 100 and says what to fix first; `npx archkeeper doctor --badge` prints it for your README. [See what it checks](docs/doctor.md).
 
-<p align="center"><img src="docs/media/doctor.gif" alt="archkeeper doctor reports that CLAUDE.md imports a style guide that does not exist, with the line and a fix; once the file is there, it finds no errors" width="100%"></p>
-
 Not using the kit? Run `npx archkeeper doctor` in any project. It checks the memory files Claude Code loads there, changes nothing and stays offline.
+
+To fix what it finds in your memory files, type `/doctor-fix` in Claude Code and then run `npx archkeeper fix` in your own terminal. The kit never takes an agent's word for your yes, and through `fix` an agent gains nothing it could not do with its own edit tool. [How guided fixes work](docs/doctor.md#fix-what-it-finds).
 
 ## Questions
 

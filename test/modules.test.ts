@@ -21,6 +21,8 @@ const MEMBERSHIP: Record<string, readonly string[]> = {
   'format-on-edit': ['medium', 'full'],
   'stop-check': ['full'],
   'first-task': [],
+  // v0.2 M2: doctor checks the memory files in every preset.
+  'doctor-fix': ['small', 'medium', 'full'],
   // v0.2 M1: wherever update can leave a conflict.
   resolve: ['small', 'medium', 'full'],
   // v0.2 M5: normal, its default, writes nothing (ADR-0023).

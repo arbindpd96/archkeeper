@@ -23,6 +23,7 @@
 .acmekit/base/<blob>
 .acmekit/base/<blob>
 .acmekit/base/<blob>
+.acmekit/base/<blob>
 .acmekit/config.json
 .acmekit/local/.gitignore
 .acmekit/lock.json
@@ -37,6 +38,7 @@
 .claude/rules/acmekit/typescript.md
 .claude/settings.json
 .claude/skills/adr/SKILL.md
+.claude/skills/doctor-fix/SKILL.md
 .claude/skills/handoff/SKILL.md
 .claude/skills/new-feature/SKILL.md
 .claude/skills/resolve/SKILL.md

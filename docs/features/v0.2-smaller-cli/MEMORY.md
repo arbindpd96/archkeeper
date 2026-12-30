@@ -35,4 +35,4 @@ After 0.1.0 is tagged, merge this PR first: #122, #124 and #126 are stacked on i
 
 ## Open questions
 
-- For the owner: whether releases carry the source map.
+- Answered 2026-12-30: each GitHub Release carries the source map of `dist/main.mjs` as an asset; it is not in the tarball (the owner). Not built yet.

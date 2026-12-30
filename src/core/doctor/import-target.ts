@@ -32,7 +32,9 @@ const TEXT_NAME = new RegExp(`${TEXT_EXTENSION}$`, 'i');
 const UP_TO_EXTENSION = new RegExp(`^.*?${TEXT_EXTENSION}\\b`, 'i');
 // Names that hold keys or passwords. Only doctor leaves them out: init may still map a project that has them.
 const SECRET_NAME =
-  /^\.?(?:secrets?|credentials?)(?:\.(?:json|ya?ml|toml|ini|txt|csv))?$|^\.(?:npmrc|netrc|pypirc|git-credentials|htpasswd)$|^id_(?:rsa|dsa|ecdsa|ed25519)$|\.(?:pem|key|p12|pfx|jks|keystore)$/;
+  /^\.?(?:secrets?|credentials?)(?:\.(?:json|ya?ml|toml|ini|txt|csv))?$|^\.(?:npmrc|netrc|pypirc|git-credentials|htpasswd)$|^id_(?:rsa|dsa|ecdsa|ed25519)$|\.(?:pem|key|p12|pfx|jks|keystore|tfstate(?:\.backup)?)$/;
+// Files that hold a token or an account only in the folder of their tool.
+const SECRET_IN_FOLDER = /(?:^|\/)\.(?:(?:git|ssh|aws|kube)\/config|docker\/config\.json)$/;
 const OUTSIDE: Target = { kind: 'outside', path: '', named: '', misspelled: false };
 const PERSONAL_SETTINGS = LOCAL_SETTINGS_FILE.slice(LOCAL_SETTINGS_FILE.lastIndexOf('/') + 1);
 
@@ -50,15 +52,16 @@ export function upToExtension(word: string): string {
   return UP_TO_EXTENSION.exec(word)?.[0] ?? word;
 }
 
-/** Whether a file's name is one that holds keys or passwords, such as `id_rsa` or `.npmrc`. */
-export function isSecretName(name: string): boolean {
-  return SECRET_NAME.test(foldedPath(name));
+/** Whether a path is one of a file that holds keys or passwords, such as `id_rsa`, `.npmrc` or `.aws/config`. */
+export function isSecretFile(path: string): boolean {
+  const folded = foldedPath(path);
+  return SECRET_NAME.test(lastName(folded)) || SECRET_IN_FOLDER.test(folded);
 }
 
 /** Whether a path runs through a name that may hold secrets or personal settings, so doctor never reads it. */
 export function isPrivatePath(path: string): boolean {
   const names = foldedPath(path).split('/');
-  if (names.at(-1) === PERSONAL_SETTINGS) return true;
+  if (names.at(-1) === PERSONAL_SETTINGS || isSecretFile(path)) return true;
   return names.some(
     (name) => SECRET_NAME.test(name) || (isPrivateFileName(name) && name !== 'claude.local.md'),
   );

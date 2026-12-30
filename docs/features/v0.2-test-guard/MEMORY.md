@@ -59,8 +59,8 @@ A recheck of the review's fixes and green CI, then the owner's answers below. Th
 ## Open questions (for the owner)
 
 - Which presets? Recommended, as in the plan: full only, and off until the user agrees. `modules/presets.json` already has it there, so nothing changed.
-- The ADR-0015 note: three blocks and running while `stop_hook_active` is set, the agreement record, the supervisor, and no dynamic import. Accept?
-- Any script edit, also an unrelated one such as a new `lint` script, turns the guard off until the user agrees again, and it says so only once. Should `doctor` or session start repeat it? Recommended: a line in `doctor`, which costs the hook no bytes.
+- The ADR-0015 note: three blocks and running while `stop_hook_active` is set, the agreement record, the supervisor, and no dynamic import. Accepted by the owner on 2026-12-30.
+- Any script edit, also an unrelated one such as a new `lint` script, turns the guard off until the user agrees again, and it says so only once. Answered 2026-12-30: `doctor` says when the stop check is off because the agreed scripts changed; session start does not repeat it (the owner). Built as INS-17.
 
 ## Shared-file edits (for the merge slot's last commit)
 

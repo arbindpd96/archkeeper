@@ -9,6 +9,7 @@ owned        .claude/rules/acmekit/javascript.md
 owned        .claude/rules/acmekit/python.md
 owned        .claude/rules/acmekit/typescript.md
 owned        .claude/skills/adr/SKILL.md
+owned        .claude/skills/doctor-fix/SKILL.md
 owned        .claude/skills/handoff/SKILL.md
 owned        .claude/skills/new-feature/SKILL.md
 owned        .claude/skills/resolve/SKILL.md

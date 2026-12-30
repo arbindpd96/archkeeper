@@ -11,6 +11,8 @@ Try: correct the path, or delete the line.
 
 It works in any project, set up with `init` or not. The memory files get the same checks and the same score in both. The checks of the install run only where there is one. "The kit" is what archkeeper installs.
 
+<p align="center"><img src="media/doctor.gif" alt="archkeeper doctor reports that CLAUDE.md imports a style guide that does not exist, with the line and a fix; once the file is there, it finds no errors" width="100%"></p>
+
 ## What it checks
 
 The code in brackets, such as `MEM-01`, names the check. `INS` checks are about the install, `MEM` checks about your memory files.
@@ -79,6 +81,29 @@ npx archkeeper doctor --badge
 ```
 
 It prints one line of Markdown and writes no file. doctor makes no network call for it. The image comes from shields.io when someone opens your README, and it does not update itself: run the command again after a change.
+
+## Fix what it finds
+
+doctor itself never changes a file. In a project set up with `init`, Claude Code can draft the fixes, and you decide on each one:
+
+1. Type `/doctor-fix` in Claude Code. It explains each finding in your memory files, asks you where it is a matter of judgement, and drafts the smallest change.
+2. Run `npx archkeeper fix` in your own terminal. It shows each draft as a diff and asks. "No" is preselected.
+
+After your last answer, everything you said yes to is written in one go, after a backup. To take that back:
+
+```bash
+npx archkeeper fix --undo
+```
+
+It shows what would go back, asks once, and leaves a file alone that changed since. It knows only the last run.
+
+- **What a fix can change:** your own text in `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, rules in `.claude/rules/`, and the `.md` files they import. Never the kit's blocks, a settings file or a skill.
+- **What stays with you:** a likely secret and hidden characters. Take those out by hand, and replace the secret where it was issued.
+- **Who can say yes:** the kit never takes an agent's word for your yes, and through `fix` an agent gains nothing it could not do with its own edit tool. Without a terminal, in CI or in Claude Code's shell, `fix` only shows the diffs.
+- **Read the diff before you say yes.** `fix` cannot judge what a sentence means, and nothing in archkeeper stops an agent from editing a memory file with its own tools.
+- **Exit codes:** 0 when done or when no draft waits, 2 when a draft was dropped or a file left alone, 1 when you quit or nobody could be asked.
+
+Drafts and backups stay in `.archkeeper/local/`, which git ignores. To get a file back by hand, look up its `blob` in the `manifest.json` of the backup folder that `fix` named, and print the old text with `gunzip -c < <backup folder>/<blob>`.
 
 ## In CI
 

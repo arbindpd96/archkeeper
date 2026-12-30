@@ -19,6 +19,13 @@ export interface AuditedProject {
   readonly today: string;
   /** Set where the kit is installed, with its lock if one can be read. */
   readonly install?: { readonly lock: Lock | undefined };
+  /** Whether each line of a group is a finding of its own, which only a guided fix asks for. */
+  readonly ungrouped?: boolean;
+}
+
+/** The draft in a group with no other, so that nothing is counted into it. */
+function alone(draft: Draft, index: number): Draft {
+  return draft.group === undefined ? draft : { ...draft, group: { ...draft.group, key: String(index) } };
 }
 
 /**
@@ -28,7 +35,7 @@ export interface AuditedProject {
  */
 export function auditFindings(
   context: CheckContext,
-  { root, today, install }: AuditedProject,
+  { root, today, install, ungrouped = false }: AuditedProject,
 ): DoctorFinding[] {
   const excludes = excludeAudit(context, root.replaceAll('\\', '/').replace(/\/$/, ''));
   // The audit has matched the patterns that this MEM-19 calls unmatched; one without a line is about a broken file.
@@ -41,7 +48,7 @@ export function auditFindings(
     ...textAudit(context),
     ...commandAudit(context),
     ...reachAudit(context),
-    ...heuristicDrafts(context, today),
+    ...heuristicDrafts(context, today).map((draft, index) => (ungrouped ? alone(draft, index) : draft)),
   ];
   return settledFindings(
     context,
