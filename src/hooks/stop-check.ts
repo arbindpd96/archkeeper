@@ -5,5 +5,5 @@ import { stopCheck } from './runtime/stop/stop-check.js';
 // which lets Claude stop just as this hook's failure policy does (ADR-0015). With --supervise the bundle is the
 // supervisor of a test run, which runtime/stop/supervise.ts starts by itself.
 if (process.argv[2] !== '--supervise') {
-  process.exitCode = await launch('stop-check', () => Promise.resolve(stopCheck));
+  process.exitCode = await launch('stop-check', 'open', () => Promise.resolve(stopCheck));
 }

@@ -46,6 +46,7 @@ After 0.1.0 is tagged, #129, #122, #124 and #126 merge first; then merge `origin
 ## Open questions
 
 - The install gets the version that Anthropic's marketplace pins that day, not always the one that `modules/compose.json` records as known good: `claude plugin install` takes no version. ADR-0008 asks for pinned known-good versions. Accepted by the owner on 2026-12-30: known-good means "last checked" for Superpowers (ADR-0008's note). The question, the plan with `--install-superpowers` and the docs page say that the version may differ (#203).
-- Checked on 2026-12-30: the marketplace pins commit 22f0b46, which is v7.0.2, and `modules/compose.json` now says so. Upstream has v7.1.0 already, so look at the pin once more right before the release.
-  - From 7.0.0 to 7.0.2 nothing new clashes with the kit: the same 15 skill names, and still one hook, on SessionStart, which only adds context. Read from the diff on GitHub, not tried in a session.
+- Checked on 2026-12-30: the marketplace pins commit 22f0b46, which is v7.0.2. `modules/compose.json` names v7.1.0, the newest release, as the last one checked; until the marketplace moves, an install still brings v7.0.2, which was checked too.
+  - From 7.0.0 to 7.1.0 nothing new clashes with the kit: the same 15 skill names, the same install command, no commands, agents or MCP servers, and still one hook, on SessionStart, which only adds context. Read from the diff on GitHub, not tried in a session.
+  - New in 7.1.0: both plan executors start a branch when they are on `main`, and removing a worktree waits for a yes when it holds uncommitted files.
   - Known before and unchanged: at the end of subagent-driven development the skill has Claude delete its own workspace with `rm -rf`, which our deny rule `Bash(rm -rf:*)` refuses. The user then runs it, or the folder stays; git ignores it.

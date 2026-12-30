@@ -78,7 +78,7 @@ function skipPast(src: string, pos: number): number {
  * The index after the `))` that closes the arithmetic expansion whose body starts at `from`, or undefined when a
  * lone `)` closes it first, which bash then reads as `$( (…) )`, a command substitution of a subshell.
  */
-function arithmeticEnd(src: string, from: number): number | undefined {
+export function arithmeticEnd(src: string, from: number): number | undefined {
   let depth = 0;
   for (let pos = from; pos < src.length; pos = skipPast(src, pos)) {
     const char = src[pos];
@@ -132,7 +132,7 @@ export abstract class WordReader {
 
   /** Reads the word at the cursor. */
   readWord(seq: Sequence): Word {
-    const word: Word = { text: '', quoted: false, braces: [], splits: false, expands: false };
+    const word: Word = { text: '', quoted: false, bare: false, braces: [], splits: false, expands: false };
     const before = this.expansions;
     while (!this.atWordEnd()) word.text += this.readWordPart(seq, word);
     word.expands = this.expansions > before;
@@ -142,7 +142,10 @@ export abstract class WordReader {
   private readWordPart(seq: Sequence, word: Word): string {
     const { char } = this;
     const reader = WORD_PARTS.get(char);
-    if (QUOTING_CHARACTERS.has(char)) word.quoted = true;
+    if (this.src.startsWith('$\\\n', this.pos)) this.fail('a "$" and its name on two lines');
+    // An escaped newline joins two lines and quotes nothing.
+    if (QUOTING_CHARACTERS.has(char) && !this.src.startsWith('\\\n', this.pos)) word.quoted = true;
+    if (char !== "'" && char !== '"') word.bare = true;
     if (reader) return reader(this, seq, word);
     if (BRACE_SYNTAX.has(char)) word.braces.push(word.text.length);
     this.pos += 1;
@@ -226,16 +229,17 @@ export abstract class WordReader {
     const start = this.pos;
     this.pos += 3;
     this.nested(seq, null, () => {
-      while (this.pos < end - 2) this.readArithmeticPart(seq);
+      while (this.pos < end - 2) this.readExpansionPart(seq, null);
     });
     if (this.pos !== end - 2) this.fail('an arithmetic expansion that reads differently across shells');
     this.pos = end;
     return this.src.slice(start, end);
   }
 
-  private readArithmeticPart(seq: Sequence): void {
+  // One quoted string, substitution, escape or character inside `$((…))` or `${…}`.
+  private readExpansionPart(seq: Sequence, word: Word | null): void {
     const { char } = this;
-    if (char === '$') this.readDollar(seq, null);
+    if (char === '$') this.readDollar(seq, word);
     else if (char === '`') this.readBackticks(seq, null);
     else if (char === '"') this.readDoubleQuoted(seq);
     else if (char === "'") this.readSingleQuoted();
@@ -290,11 +294,7 @@ export abstract class WordReader {
     const { char } = this;
     // Inside "${...}" bash honours single quotes but zsh and dash do not, so the closing brace is ambiguous.
     if (char === "'" && !word) this.fail('a single quote inside a double-quoted ${...}');
-    if (char === "'") this.readSingleQuoted();
-    else if (char === '"') this.readDoubleQuoted(seq);
-    else if (char === '`') this.readBackticks(seq, null);
-    else if (char === '$') this.readDollar(seq, word);
-    else this.pos += char === '\\' ? 2 : 1;
+    this.readExpansionPart(seq, word);
     return BRACE_DEPTH.get(char) ?? 0;
   }
 

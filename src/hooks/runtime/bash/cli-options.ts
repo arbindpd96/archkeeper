@@ -1,4 +1,4 @@
-import { type ValueOptions } from '../shell/syntax.js';
+import { splitAtEquals, type ValueOptions } from '../shell/syntax.js';
 
 /** Arguments split GNU-style. */
 export interface ParsedOptions {
@@ -16,11 +16,10 @@ function readLongOption(
   spec: ValueOptions,
   parsed: ParsedOptions,
 ): number {
-  const equals = arg.indexOf('=');
-  const name = equals === -1 ? arg : arg.slice(0, equals);
+  const [name, value] = splitAtEquals(arg);
   parsed.long.add(name);
-  if (equals !== -1) parsed.values.push([name, arg.slice(equals + 1)]);
-  if (equals !== -1 || spec.long?.includes(name) !== true) return 0;
+  if (value !== undefined) parsed.values.push([name, value]);
+  if (value !== undefined || spec.long?.includes(name) !== true) return 0;
   parsed.values.push([name, next ?? '']);
   return 1;
 }
@@ -77,7 +76,17 @@ export function allOperands({ operands, afterDashes }: ParsedOptions): string[] 
   return [...operands, ...afterDashes];
 }
 
+/** The values given to an option, under any of its names. */
+export function valuesOf({ values }: ParsedOptions, names: readonly string[]): string[] {
+  return values.filter(([name]) => names.includes(name)).map(([, value]) => value);
+}
+
 /** Tells whether a long option was given in full or as an abbreviation at least `shortest` characters long. */
 export function hasLong(options: ParsedOptions, name: string, shortest = name.length): boolean {
   return [...options.long].some((given) => given.length >= shortest && name.startsWith(given));
+}
+
+/** Tells whether an option was given as one of its letters or, as `hasLong` reads it, by its long name. */
+export function isSet(options: ParsedOptions, letters: string, name: string, shortest: number): boolean {
+  return [...options.short].some((given) => letters.includes(given)) || hasLong(options, name, shortest);
 }

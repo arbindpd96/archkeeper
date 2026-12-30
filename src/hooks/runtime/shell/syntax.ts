@@ -48,6 +48,12 @@ export function hasExpansion(word: string): boolean {
   return /[$`]/.test(word);
 }
 
+/** Splits `name=value` at its first `=`; without one there is no value. */
+export function splitAtEquals(text: string): [name: string, value?: string] {
+  const equals = text.indexOf('=');
+  return equals === -1 ? [text] : [text.slice(0, equals), text.slice(equals + 1)];
+}
+
 /** Tells whether a word starts with a `NAME=` or `NAME+=` variable assignment. */
 export function isAssignment(word: string): boolean {
   return ASSIGNMENT.test(word);

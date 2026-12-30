@@ -2,14 +2,19 @@ import { utimesSync } from 'node:fs';
 import path from 'node:path';
 import { pathContext } from '../src/hooks/runtime/bash/dangerous-paths.js';
 import { judgeCommand } from '../src/hooks/runtime/bash/guard.js';
-import {
-  type BashOptions,
-  DEFAULT_OPTIONS,
-  type JudgeContext,
-} from '../src/hooks/runtime/bash/judge-context.js';
+import type { BashOptions, JudgeContext } from '../src/hooks/runtime/bash/judge-context.js';
 import type { Answer, Payload } from '../src/hooks/runtime/io.js';
 import { type HookModule, outcomeOf } from '../src/hooks/runtime/launch.js';
 import { commandMeaning, recordAgreement } from '../src/hooks/runtime/stop/agreement.js';
+
+/** guard-bash's options when the project config sets none. */
+const DEFAULT_OPTIONS: BashOptions = {
+  blockAiAttribution: false,
+  blockNoVerify: false,
+  denyCommands: [],
+  checkCommands: [],
+  checkFolders: [],
+};
 
 /** The home folder and project the guard-bash tables judge commands in. */
 export const HOME = '/home/u';
@@ -33,6 +38,7 @@ export function bashContext(options: Partial<BashOptions> = {}, where: Where = {
     options: { ...DEFAULT_OPTIONS, ...options },
     paths: pathContext(where.home ?? HOME, project, where.cwd ?? project, where.realDirs),
     exists: (file) => EXISTING.has(file),
+    searches: true,
   };
 }
 
