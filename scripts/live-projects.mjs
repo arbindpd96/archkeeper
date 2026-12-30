@@ -112,7 +112,7 @@ function prepareOld(work, project) {
   const spec = `${BRAND.npmName}@${PREVIOUS}`;
   npm(['install', '--prefix', old, '--ignore-scripts', '--no-audit', '--no-fund', spec], {
     cwd: old,
-    nextStep: NETWORK,
+    nextStep: `Check the network and that ${spec} is on npm, then run it again.`,
   });
   initWith(binIn(old), project, '--preset', 'full', '--stop-check');
   const skill = path.join(project, CLASH);

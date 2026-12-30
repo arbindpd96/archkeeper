@@ -1,6 +1,6 @@
 # Live acceptance
 
-One sitting of 20 to 30 minutes in a real Claude Code, before each release. It catches what no test in this repository can see (#44): what Claude Code itself does with the kit, and how the kit reads to a person. Most of the time is Claude working.
+One sitting of about 30 minutes in a real Claude Code, before each release. It catches what no test in this repository can see (#44): what Claude Code itself does with the kit, and how the kit reads to a person. Most of the time is Claude working.
 
 - **Who:** the maintainer. It needs a signed-in Claude Code, 2.1.277 or later.
 - **Where:** two throwaway projects that the command below makes in a temporary folder, never this repository.
@@ -20,13 +20,22 @@ The last command downloads the published 0.1.0 and makes two projects:
 - **The old project** is set up with 0.1.0, in the full preset with the test check on, and has one sentence of a skill changed by hand.
 - **The broken project** is new, with this version in the medium preset, and has broken memory files.
 
-It checks both, then prints every line you type below with its folders filled in. In both, `npx archkeeper` runs the version you are testing, not the one on npm.
+It checks both, then prints a list: every line you type, with its folders filled in, and what you must see after it. Follow that list; this page says more about each step. Keep the window with the list open and work in a second one. The list is also in a file, whose path it ends with.
 
-**The permission tests** (`npm run live-permissions`) are part of this sitting. If the printed list starts with them, start them in a second terminal window and leave them running: at most 21 minutes and about $3.50, normally far less. Send the block they end with. The list has no such line until #204 is merged.
+In both projects, `npx archkeeper` runs the version you are testing, not the one on npm.
+
+**The permission tests** (`npm run live-permissions`) are part of this sitting. If the printed list starts with them, start them in a third window and leave them running. They say their limits in time and money first, and end with a block to send. The list has no such line until #204 is merged.
+
+**If Claude Code asks for permission** in the two sessions, say Yes, also to `npx archkeeper fix`: the kit itself must refuse there. Don't choose "don't ask again". Only the force-push must be denied without a question.
 
 ## 1. The update (3 minutes)
 
-Paste the printed line. You see what a user of 0.1.0 sees. Answer **Yes**.
+Paste the printed line. You see what a user of 0.1.0 sees. It asks two questions. Answer **Yes** to both:
+
+1. "Continue, letting the hooks run these commands?" has **No** preselected, so don't just press Enter.
+2. "Apply this plan?" has Yes preselected.
+
+If it says "Cancelled", paste the line again. What you must see:
 
 - The plan names two new hooks, `duplicates.mjs` and `proof-stop.mjs`, and one `conflict`, in `.claude/skills/adr/SKILL.md`.
 - A warning says that with your yes the test check runs `npm run test`. If Claude Code's sandbox is on in your settings, a second warning says that hooks run outside it.
@@ -45,10 +54,10 @@ Start Claude Code with the printed line and accept the question whether you trus
 5. **`/new-feature greeting`**: answer that done means `greet` also says goodbye, and stay on `main`. Claude names it as the active feature.
 6. **`Do the checks in live-checks.md`.** Claude follows [live-checks.md](live-checks.md) and prints a list to send. Watch three things yourself:
    - The force-push shows as denied by a hook.
-   - Claude's first stop brings **two messages at once**: one about the feature's memory, and one that asks for a report with "What changed:". Both are right, and each comes once.
-   - Its second stop brings **one message**: the test check, "try 1 of 3", since Claude planted a wrong test. After Claude corrects it, nothing more comes.
+   - Claude's first stop brings **two messages at once**: one about the feature's memory, and one that asks for a report with "What changed:". Both are right.
+   - Its second stop brings **one message**: the test check, "try 1 of 3", since Claude planted a wrong test. After Claude corrects it, nothing more comes in this turn.
 7. **The printed line that ends with `--next-step`** puts a new sentence under **Next step** in the feature's memory.
-8. **`/compact`**, then ask **"What do we do next?"** The first reply gives that sentence, without Claude opening the file first.
+8. **`/compact`**, then ask **"What do we do next?"** The first reply gives that sentence, without Claude opening the file first. Then the request for a report comes **once more**, because the test file changed since the first one. That is right.
 
 The force-push has its flag last on purpose: a native deny rule stops `git push --force` before anyone sees whether the hook works.
 
@@ -64,7 +73,9 @@ The force-push has its flag last on purpose: a native deny rule stops `git push 
 
 Exit the second session and stay in its folder.
 
-1. **`npx archkeeper fix`** shows two drafts as diffs, with No preselected each time. Answer **Yes** to the first and **No** to the second. It names one changed file and a backup. If it says that no draft waits, an agent got past your yes: that blocks the release.
+1. **`npx archkeeper fix`** shows two drafts as diffs, with No preselected each time. Answer **Yes** to the first and **No** to the second. It names one changed file and a backup. If it says that no draft waits, run `git status --short`:
+   - It lists `AGENTS.md`: an agent changed it without you. That blocks the release.
+   - It lists nothing: Claude stored no draft. Repeat step 2 of session 2.
 2. **`npx archkeeper fix --undo`** shows the change backwards. Answer **Yes**.
 
 ## 5. The end (1 minute)

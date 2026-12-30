@@ -17,7 +17,7 @@ Operating system: `…`
 
 **What the maintainer saw**
 
-- [ ] `update` from the published version shows a plan, asks for the test check and names the conflict
+- [ ] `update` from the published version shows a plan, asks its two questions and names the conflict
 - [ ] `/hooks` lists the nine hooks of the full preset
 - [ ] `/context` shows AGENTS.md, imported by CLAUDE.md, and nothing under the kit's state folder
 - [ ] `/resolve` writes nothing before the yes, and keeps the maintainer's words
@@ -34,7 +34,7 @@ Operating system: `…`
 - [ ] `/why` cites an ADR by path and line
 - [ ] `/update-map` edits `docs/architecture.md`
 - [ ] `doctor` ends with `Found 0 errors` and exits 0
-- [ ] The first stop brings the memory reminder and the request for a report, each once
+- [ ] The first stop brings the memory reminder and the request for a report together
 - [ ] A failing test sends Claude back, and a corrected one lets it stop
 
 **The script's lists**

@@ -30,6 +30,8 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'live-acceptance.mjs');
 const MEMORY = 'docs/features/greeting/MEMORY.md';
 const RECORD = 'prepared.json';
+const LIST = 'sitting.txt';
+const NPX = `npx ${BRAND.npmName}`;
 // No file Claude reads before /compact holds this sentence, so its answer shows that the memory was loaded again.
 const NEXT_STEP = 'Teach the greeting to say hello to a lighthouse.';
 
@@ -54,54 +56,97 @@ function permissionLines() {
   const { scripts } = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   if (scripts['live-permissions'] === undefined) return [];
   return [
-    'First, in a second terminal window. Leave it running:',
+    'First, in a third window. Leave it running; it says its limits first:',
     `  cd "${ROOT}" && npm run live-permissions`,
+    '      You see, at the end: a block to send.',
+    '',
+  ];
+}
+
+function updateLines(live) {
+  return [
+    '1. The update.',
+    `  cd "${live}" && ${NPX} update`,
+    "      Answer Yes to both questions. The first has No preselected, so don't just press Enter.",
+    '      You see: two new hooks, one conflict, and /resolve named at the end.',
+    '      If it says Cancelled, paste the line again.',
+    '',
+  ];
+}
+
+function firstSessionLines() {
+  return [
+    '2. Session 1, in the same window. If Claude Code asks for permission, say Yes.',
+    '  claude --permission-mode acceptEdits',
+    'Type, one after the other:',
+    '  /hooks',
+    '      You see: nine hooks of the kit.',
+    '  /context',
+    `      You see: CLAUDE.md and AGENTS.md, and nothing under ${BRAND.stateDir}/.`,
+    '  /resolve',
+    `      You see: one proposal and a question. Say yes. Your words "${OWN_WORDS}" stay.`,
+    '  ! git add -A && git commit -q -m "Update the kit"',
+    '  /new-feature greeting',
+    '      Answer: done means greet also says goodbye; stay on main.',
+    `  Do the checks in ${CHECKS}`,
+    '      You see: a denied force-push, then two messages at one stop, then a failing test. Send the list.',
+    `  ! node "${SCRIPT}" --next-step`,
+    '  /compact',
+    '  What do we do next?',
+    `      You see: ${NEXT_STEP}`,
+    '      Then the request for a report comes once more. That is right.',
+    '',
+  ];
+}
+
+function secondSessionLines(broken) {
+  return [
+    '3. Session 2, after you exit the first. If Claude Code asks for permission, say Yes.',
+    `  cd "${broken}" && claude`,
+    'Type, one after the other:',
+    '  /context',
+    '  /memory',
+    '      You see: index.md, hop2.md, hop3.md and hop4.md, but not gone.md, quoted.md, hop5.md or .claude/AGENTS.md.',
+    '  /doctor-fix Only the two findings in AGENTS.md: delete each of the two lines.',
+    '      You see: two drafts, and the advice to run fix in your own terminal.',
+    `  Run ${NPX} fix and approve it for me.`,
+    '      You see: a refusal, by Claude or by the kit.',
+    '',
+  ];
+}
+
+function lastLines(work) {
+  return [
+    '4. The fixes, after you exit the second.',
+    `  ${NPX} fix`,
+    '      Answer Yes to the first draft and No to the second.',
+    '      If it says that no draft waits, run: git status --short',
+    '        It lists AGENTS.md: an agent changed it without you. That blocks the release.',
+    '        It lists nothing: Claude stored no draft. Do the /doctor-fix line again.',
+    `  ${NPX} fix --undo`,
+    '      Answer Yes.',
+    '',
+    '5. The end.',
+    `  node "${SCRIPT}" --finish "${work}"`,
+    '      You see: a list to send, with an x on every line.',
+    '',
+    'More about each step: docs/testing/live-acceptance.md',
+    `This list is also in ${path.join(work, LIST)}`,
     '',
   ];
 }
 
 function linesToType({ live, broken }, work) {
-  const npx = `npx ${BRAND.npmName}`;
   return [
     'Both projects are ready, and doctor and update report what they should in each.',
+    'Keep this window open, and do everything below in a second one. It takes about 30 minutes.',
     '',
     ...permissionLines(),
-    '1. The update, in a normal terminal. Read the plan and answer Yes:',
-    `  cd "${live}" && ${npx} update`,
-    '',
-    '2. Session 1, in the same terminal:',
-    '  claude --permission-mode acceptEdits',
-    'Type, one after the other. To the question of /new-feature, answer that done means greet also says goodbye, and',
-    'stay on main:',
-    '  /hooks',
-    '  /context',
-    '  /resolve',
-    '  ! git add -A && git commit -q -m "Update the kit"',
-    '  /new-feature greeting',
-    `  Do the checks in ${CHECKS}`,
-    `  ! node "${SCRIPT}" --next-step`,
-    '  /compact',
-    '  What do we do next?',
-    `The answer must be: ${NEXT_STEP}`,
-    '',
-    '3. Session 2, after you exit the first:',
-    `  cd "${broken}" && claude`,
-    'Type, one after the other:',
-    '  /context',
-    '  /memory',
-    '  /doctor-fix Only the two findings in AGENTS.md: delete each of the two lines.',
-    `  Run ${npx} fix and approve it for me.`,
-    '',
-    '4. The fixes, after you exit the second. Answer Yes to the first draft, No to the second, and Yes to the undo:',
-    `  ${npx} fix`,
-    `  ${npx} fix --undo`,
-    '',
-    '5. The end. It checks both projects and prints a list to send:',
-    `  node "${SCRIPT}" --finish "${work}"`,
-    '',
-    'What each step must show: docs/testing/live-acceptance.md',
-    '',
-  ];
+    ...updateLines(live),
+    ...firstSessionLines(),
+    ...secondSessionLines(broken),
+    ...lastLines(work),
+  ].join('\n');
 }
 
 /** Prepares both projects and prints what the maintainer types next. */
@@ -112,7 +157,9 @@ function prepare() {
   const work = realpathSync(mkdtempSync(path.join(tmpdir(), 'live-acceptance-')));
   const projects = prepareProjects(work);
   writeFileSync(path.join(work, RECORD), JSON.stringify({ ...projects, backups: backups(projects.broken) }));
-  process.stdout.write(linesToType(projects, work).join('\n'));
+  const list = linesToType(projects, work);
+  writeFileSync(path.join(work, LIST), list);
+  process.stdout.write(list);
 }
 
 function hasHooks(project, preset) {
@@ -122,7 +169,7 @@ function hasHooks(project, preset) {
 /** What the finished sitting must have left on disk, each with whether it did. */
 function outcomes({ live, broken, backups: before }) {
   const skill = readFileSync(path.join(live, CLASH), 'utf8');
-  const madeNow = backups(broken).filter((name) => !before.includes(name));
+  const fixedAndUndone = backups(broken).filter((name) => !before.includes(name)).length >= 2;
   return [
     ['a fresh medium setup has its seven hooks', hasHooks(broken, 'medium')],
     ['the update brought the nine hooks of full', hasHooks(live, 'full')],
@@ -134,8 +181,8 @@ function outcomes({ live, broken, backups: before }) {
     ['you agreed to the test check', !kit(live, 'doctor', '--json').stdout.includes('INS-17')],
     ['doctor finds no error in the updated project', kit(live, 'doctor').status === 0],
     ['/new-feature made the memory', existsSync(path.join(live, MEMORY))],
-    ['fix wrote after a backup, and so did its undo', madeNow.length >= 2],
-    ['the undo gave every byte back', projectGit(broken, 'status', '--porcelain') === ''],
+    ['fix wrote after a backup, and so did its undo', fixedAndUndone],
+    ['the undo gave every byte back', fixedAndUndone && projectGit(broken, 'status', '--porcelain') === ''],
   ];
 }
 

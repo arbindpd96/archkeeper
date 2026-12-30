@@ -38,6 +38,7 @@ describe('live-acceptance (#44)', () => {
   it('prepares an old project that waits for its update, and a new one with broken memory files', () => {
     const { result, live, broken } = prepare();
     expect(result.stdout).toContain('\n  /new-feature greeting\n');
+    expect(readFileSync(path.join(path.dirname(live), 'sitting.txt'), 'utf8')).toBe(result.stdout);
     expect(readFileSync(path.join(live, 'live-checks.md'), 'utf8')).toContain('# Live checks');
     expect(existsSync(path.join(live, BRAND.hookDir, 'proof-stop.mjs'))).toBe(false);
     expect(readFileSync(path.join(broken, 'CLAUDE.md'), 'utf8')).toContain('@docs/live/index.md');
@@ -55,6 +56,7 @@ describe('live-acceptance (#44)', () => {
       'nothing of the update still waits',
       '/new-feature made the memory',
       'fix wrote after a backup, and so did its undo',
+      'the undo gave every byte back',
     ]);
     expect(kit(live, 'update', '--yes')).toBe(2);
     expect(blankAfter(live).join('\n')).toContain('left no conflict');
