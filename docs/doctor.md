@@ -111,7 +111,7 @@ Drafts and backups stay in `.archkeeper/local/`, which git ignores. To get a fil
 npx archkeeper doctor --strict
 ```
 
-`--strict` makes warnings exit 1 too. `--json` prints the result as one line of JSON, which `schema/report.schema.json` in the package describes. doctor also exits 1 when it cannot run, such as in a project that lost its config and lock but still has a folder of the kit; the message then goes to stderr.
+`--strict` makes warnings exit 1 too. `--json` prints the result as one line of JSON, which `schema/report.schema.json` in the package describes. Its `mode` is `install` when doctor checked an install, and `audit` when it checked only the memory files of a project without one. doctor also exits 1 when it cannot run, such as in a project that lost its config and lock but still has a folder of the kit; the message then goes to stderr.
 
 ## What it reads and runs
 

@@ -38,6 +38,13 @@ describe('doctor in a project that was never set up', () => {
     expect((await checked(await installed())).stdout).not.toContain(note);
   });
 
+  it('says in the JSON report whether it checked an install or audited a project without one', async () => {
+    const plain = await audit(realTemp({ 'CLAUDE.md': '' }), '--json');
+    const install = await checked(await installed(), '--json');
+    expect(reportOf(plain.stdout)).toMatchObject({ mode: 'audit' });
+    expect(reportOf(install.stdout)).toMatchObject({ mode: 'install' });
+  });
+
   it('refuses a folder below ~/.claude, where only an install is checked', async () => {
     const home = realTemp({ '.claude/projects/p/CLAUDE.md': '@gone.md\n', 'code/.claude/p/CLAUDE.md': '' });
     const at = (dir: string): Promise<InitRan> =>
