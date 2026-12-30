@@ -9,6 +9,8 @@ import { skillsOwnable } from '../core/skill-delivery.js';
 import { condensePlan, summarizePlan } from '../core/plan-summary.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
+import { agentNoteWarnings } from './agent-notes.js';
+import { installPlanLine } from './compose-install.js';
 import type { CommandSetup, Session } from './context.js';
 import { type Agent, agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
 import {
@@ -59,6 +61,7 @@ import { chooseOffer, offeredTree } from './plugin-offer.js';
 import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
+import { tableWarnings } from './tokens-table.js';
 
 function startRun(session: Session, flags: InitFlags): InitRun {
   const { context, info, catalog } = session;
@@ -181,6 +184,7 @@ function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement |
   say();
   say(paint('bold', 'Plan:'));
   for (const line of planListing(run, planned)) say(line);
+  if (run.flags.installSuperpowers === true) say(installPlanLine(run.session.catalog.compose.superpowers));
   const guards = guardsLeftOut(planned.next.config);
   const installed = planned.hooksKept.length > 0;
   if (guards.length > 0) run.asking.report.warn(guardsOffWarning(guards, installed, run.brand));
@@ -190,7 +194,12 @@ function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement |
         'off for everyone who runs init with this config',
     );
   }
-  const warnings = [...skillWarnings(planned, run), ...hookWarnings(run, planned, agreement)];
+  const warnings = [
+    ...skillWarnings(planned, run),
+    ...hookWarnings(run, planned, agreement),
+    ...agentNoteWarnings(run, planned),
+    ...tableWarnings(run, planned),
+  ];
   for (const warning of warnings) run.asking.report.warn(warning);
 }
 

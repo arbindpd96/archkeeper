@@ -1,6 +1,6 @@
 # Feature: v0.2 M2, guided fixes: the rules for a draft and `fix propose` (FIX-2, slices B, C and G)
 
-Status: in progress | Branch: feat/v0.2-fix-b, on feat/v0.2-integration with #133 (ADR-0019) merged in
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-fix-b, on feat/v0.2-integration with #133 (ADR-0019) merged in
 
 ## Goal
 

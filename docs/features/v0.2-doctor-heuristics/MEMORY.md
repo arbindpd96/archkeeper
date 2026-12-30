@@ -1,6 +1,6 @@
 # Feature: v0.2-doctor-heuristics
 
-Status: in progress | Branch: feat/v0.2-doctor-heuristics (stacked on feat/v0.2-doctor-audit, #139)
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-doctor-heuristics (stacked on feat/v0.2-doctor-audit, #139)
 
 ## Goal
 

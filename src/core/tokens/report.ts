@@ -12,9 +12,16 @@ export const tokensReport = z.strictObject({
   file: z.string(),
   changes: described(
     z.nullable(
-      z.strictObject({ added: paths, changed: paths, kept: paths, clashes: paths, rewritten: paths }),
+      z.strictObject({
+        added: paths,
+        changed: paths,
+        kept: paths,
+        following: paths,
+        clashes: paths,
+        unfit: paths,
+      }),
     ),
-    'Paths of tokens, escaped and cut, or null for validate. The export does not hold the kept ones; a clash is a token in one file and a group in the other; a rewritten value is in the form of the format now.',
+    'Paths of tokens, escaped and cut, or null for validate. The file keeps the kept ones as they are; the following ones too, but they have a new value, since they refer to or inherit a changed one. Clashes and unfit ones were not imported: a clash is a token in one file and a group in the other, or holds another token; an unfit one would get another type or value in this file.',
   ),
   understood: described(z.int(), 'How many tokens pass the check, for import after it.'),
   problems: z.array(
@@ -37,7 +44,7 @@ export const tokensReport = z.strictObject({
   ),
   exitCode: described(
     z.union([z.literal(0), z.literal(1), z.literal(2)]),
-    '1 when validate finds an error; 2 when import leaves an error or a clash to review; else 0.',
+    '1 when validate finds an error; 2 when import leaves an error, a clash or an unfit token to review; else 0.',
   ),
 });
 

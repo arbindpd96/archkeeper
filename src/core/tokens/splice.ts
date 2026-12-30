@@ -7,8 +7,9 @@ export interface Edit {
   readonly text: string;
 }
 
-// No one indents deeper; without an end, a file on one long line would be searched to its start for each token.
-const MAX_INDENT = 2000;
+// No one indents deeper. Without an end, a file on one long line would be searched to its start for each token, and
+// a long indentation would come again on each line of an export.
+const MAX_INDENT = 200;
 
 /** The text with every edit made; no two may overlap. */
 export function edited(text: string, edits: readonly Edit[]): string {
@@ -40,12 +41,18 @@ export function separatorAfter(text: string, { offset }: Node): string {
 }
 
 /**
- * The text of a node with its further lines moved to another indentation. JSON strings hold no line break, so white
- * space at the start of a line is never part of a value.
+ * The text of a node, with edits made to it, and its further lines moved to another indentation. JSON strings hold no
+ * line break, so white space at the start of a line is never part of a value.
  */
-export function sliceOf(text: string, { offset, length }: Node, indent: string): string {
+export function sliceOf(
+  text: string,
+  { offset, length }: Node,
+  indent: string,
+  edits: readonly Edit[] = [],
+): string {
   const own = indentAt(text, offset);
-  const [first = '', ...rest] = text.slice(offset, offset + length).split('\n');
+  const moved = edits.map((edit) => ({ ...edit, from: edit.from - offset, to: edit.to - offset }));
+  const [first = '', ...rest] = edited(text.slice(offset, offset + length), moved).split('\n');
   return [first, ...rest.map((line) => indent + line.slice(line.startsWith(own) ? own.length : 0))].join(
     '\n',
   );

@@ -37,6 +37,19 @@ export function referenceAt(node: Node, curly = true): Reference {
   throw new Misread(node, `has no reference that can be read in this file: ${shown()}`);
 }
 
+/** The names of the token or group a text refers to, without those inside its value; none when it is no reference. */
+export function targetNames(node: Node): readonly string[] {
+  if (!/^[{#]/.test(String(node.value))) return [];
+  try {
+    const { names } = referenceAt(node);
+    const inside = names.findIndex(isReserved);
+    return inside === -1 ? names : names.slice(0, inside);
+  } catch (error) {
+    if (error instanceof Misread) return [];
+    throw error;
+  }
+}
+
 /** The reference a value is, or undefined when it is a value of its own. */
 export function referenceIn(node: Node): Reference | undefined {
   if (node.type === 'string' && /[{}]/.test(String(node.value))) {

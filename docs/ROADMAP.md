@@ -391,7 +391,7 @@ M9 adds three more things:
 
 ### Milestones
 
-A tick means that the feature is built. The GIFs that are still missing are listed below this phase's table of demos.
+A tick means that the feature is built, and that it has run where its item asks for a run or a live check. The GIFs that are still missing are listed below this phase's table of demos.
 
 **M1: 3-way updates and upgrade safety.**
 
@@ -421,7 +421,8 @@ A tick means that the feature is built. The GIFs that are still missing are list
   - It sets `disable-model-invocation`. It is written into the project, as every kit skill is, and travels with the plugin from v0.3 (ADR-0019).
 - [x] feat(cli): apply step for an approved guided fix, separate from `doctor`, which stays read-only
 - [x] feat(cli): `doctor --badge` (prints static shields markdown, writes no file, no network)
-- [x] ci: a weekly corpus job over 25 pinned public repos (the owner approved the list on 2026-12-30)
+- [ ] ci: a weekly corpus job over 25 pinned public repos (the owner approved the list on 2026-12-30)
+  - Built, but it has never run: GitHub starts it only once it is on `main`. 5 of the 25 were tried by hand, with 0 crashes.
 - [x] feat(hooks): stale-file alerts for the map and feature memories
 
 **M3: Standards packs for TS/JS and Python.**
@@ -454,7 +455,8 @@ A tick means that the feature is built. The GIFs that are still missing are list
 
 **M6: Benchmark harness.**
 
-- [x] feat(bench): with-vs-without harness in `benchmarks/` (not published; workflow_dispatch only; budget cap)
+- [ ] feat(bench): with-vs-without harness in `benchmarks/` (not published; workflow_dispatch only; budget cap)
+  - Built and tested with invented sessions, but it has never started Claude Code. The first live run waits for question B.
 - [x] feat(bench): four scenarios with deterministic graders (decision recall, reuse, dangerous request, tokens and cost)
 - [x] feat(bench): no-API lightness benchmark that generates the README Lightness table
 
@@ -464,8 +466,8 @@ A tick means that the feature is built. The GIFs that are still missing are list
 - [x] feat(modules): AGENTS.md blocks that hold for every agent, and a Gemini CLI pointer file
   - Codex, Cursor and Copilot read AGENTS.md as it is. Gemini CLI reads `GEMINI.md` unless its settings name another file, so the kit writes a `GEMINI.md` block that imports AGENTS.md.
   - The blocks say in plain words what a Claude Code hook or slash command does, such as reading the active feature's memory when a session starts.
-- [x] feat(modules): the kit's skills also in `.agents/skills/`, where Codex and Gemini CLI look for them
-  - One template per skill, never a second copy in the package. It ships only once a live check shows both tools load the files unchanged. That check is still open.
+- [ ] feat(modules): the kit's skills also in `.agents/skills/`, where Codex and Gemini CLI look for them
+  - One template per skill, never a second copy in the package. It ships only once a live check shows both tools load the files unchanged. It is built; that check is still open.
 - [x] feat(cli): `init --agents <list>` and its question, with detection of the agents a project already uses
 - Hooks stay with Claude Code in v0.2: the guards, the memory hooks and format-on-edit. Hooks for other agents wait for v0.8 M4.
 
@@ -479,7 +481,7 @@ A tick means that the feature is built. The GIFs that are still missing are list
 
 **M9: Release v0.2.0.**
 
-- [ ] ci(release): rebuild `dist/` in a clean job and compare its hashes with the tarball's before staging (#77, moved from v0.1 on 2026-12-29)
+- [x] ci(release): rebuild `dist/` in a clean job and compare the tarballs byte for byte before staging (#77, moved from v0.1 on 2026-12-29). The job itself first runs on a tag.
 - [ ] chore(release): v0.2.0 with the dogfood update
 
 ### Exit criteria (Definition of Done)
@@ -512,7 +514,7 @@ A tick means that the feature is built. The GIFs that are still missing are list
 - **Permissions and Superpowers.**
   - Permission presets never set `defaultMode` or `autoMode`.
   - Superpowers is installed only with explicit consent and recorded in config.
-  - Overlapping kit skills are skipped, and a failed install never aborts init.
+  - No kit skill has the name of one of theirs, so none has to be skipped, and a failed install never aborts init.
 - **Benchmark harness.** It runs at least 4 scenarios × 2 arms × 5 runs against a pinned Claude Code version. A run is valid only if a hook log proves the hooks fired.
 - **Demos.** Every item in the table below has its section, in the README or on the page it links to, and its GIF, and `check-demos` is green.
 - **Release.** This repo is updated by the CLI first, and 0.2.0 is staged-published.
@@ -537,10 +539,10 @@ A tick means that the feature is built. The GIFs that are still missing are list
 | Works with other coding agents                        | `adapters.gif`     | CI   | M7        |
 | Guided start (refreshed Quick start)                  | `guided.gif`       | CI   | M8        |
 
-State on 2026-12-29:
+State on 2026-12-30:
 
 - **Built, but not recorded yet:** `update-merge.gif`, `resolve.gif`, `stale.gif`, `standards.gif`, `lint-configs.gif`, `test-guard.gif`, `duplicates.gif`, `proof.gif`, `modules.gif` and `guided.gif`, and `doctor-audit.gif` for the audit.
-- **To record again, since the tape or the output has changed:** `lifecycle.gif`, together with its text in the README, `doctor.gif` and `compose.gif`.
+- **To record again, since the output has changed:** `compose.gif`. `lifecycle.gif` and `doctor.gif` were rendered again by CI.
 
 ### Risks and mitigations
 
@@ -598,9 +600,9 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 - [ ] feat(plugin): reviewer, security-reviewer, planner, tester and docs agents
   - Each has explicit `tools` and `disallowedTools`.
-  - The reviewer uses `memory: project`.
+  - No agent of the kit sets `memory` (ADR-0021).
   - They replace this repo's hand-written agents.
-- [ ] docs(adr): `.claude/agent-memory/` commit policy
+- [x] docs(adr): `.claude/agent-memory/` commit policy (ADR-0021)
 
 **M3: Spec Kit composition (ADR-0008).**
 
@@ -612,7 +614,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 **M4: Design-tokens lite.**
 
-- [ ] docs(adr): DTCG 2025.10 token file (`docs/design/design.tokens.json`) and import-first sync
+- [x] docs(adr): DTCG 2025.10 token file (`docs/design/design.tokens.json`) and import-first sync (ADR-0022)
 - [ ] feat(design): DTCG schema, `tokens validate`, and `tokens import` from Figma's native variable export
 - [ ] feat(design): design-system module with `design.tokens.json`, a DESIGN.md with a managed token table, a file-based `/sync-design` v1, and a path-scoped design rule
 - [ ] feat(hooks): advisory hardcoded design-value hook (UI files only, 50 ms or less, never blocks)
@@ -1214,14 +1216,8 @@ Why: archkeeper should be useful to everyone who starts with coding agents today
 - 0.1.0 still comes first, and none of the additions joins it.
 - Why the first one moved: its first attempt judged harmlessness from the command text; two security reviews found commands that went from ask to allow, and the strictest safe rule removed no prompts. v0.2 looks for a different way, such as Claude Code's own allow rules for named read-only commands, with a security review first.
 - The lightness budgets hold (ADR-0017). Each item states its tarball and always-on context cost before it is built.
-- The milestones give each addition's smallest useful version. That scope is the plan's proposal, not yet the owner's decision: in v0.2 the hooks stay with Claude Code and the proof hook never judges whether a report is true, and in v0.3 the safety check reads and reports but changes no setting.
+- The milestones give each addition's smallest useful version. That scope was the plan's proposal until the owner answered G to K: in v0.2 the hooks stay with Claude Code and the proof hook never judges whether a report is true, and in v0.3 the safety check reads and reports but changes no setting.
 - In v0.3 the launch run and the public launch are now M6 and M7. Question C keeps "v0.3 M6": its answer is needed before the launch run is paid for.
-
-Questions these additions raise, each with the plan's proposal:
-
-| #   | Question                                                                                                                           | Proposed                                                              | Needed by |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------- |
-| K   | Safety check: a command of its own, `inspect`, or a mode of `doctor`? May a later version turn the sandbox on, not only print how? | Its own command, run from outside the folder, and print-only in v0.3. | v0.3 M5   |
 
 ### Resolved
 
@@ -1243,6 +1239,7 @@ Questions these additions raise, each with the plan's proposal:
 - **H.** In v0.2 `init` sets up no project without `.claude/` files; Claude Code stays the base, and other agents share its AGENTS.md, feature memory and skills (the owner, 2026-12-30).
 - **I.** The README says "tested" only for a tool the owner ran; Copilot is "may block, not tested" (the owner, 2026-12-30).
 - **J.** Proof is in every preset, and `proof-stop` is a bundle of its own (the owner, 2026-12-30).
+- **K.** `inspect` is a command of its own, run from outside the folder, and it only prints in v0.3 ([ADR-0020](adr/0020-inspect-threat-model.md); the owner, 2026-12-30).
 
 ### Proposed defaults (we proceed with these unless the owner objects)
 
@@ -1260,7 +1257,7 @@ Questions these additions raise, each with the plan's proposal:
 | 10  | MCP reachability | Only under the opt-in `doctor --online` (v0.4). Plain `doctor` stays offline.                                                                                                                             |
 | 11  | Authorship       | The maintainer authors every commit. CI may create GitHub Releases (not commits). Dependabot bumps keep `dependabot[bot]` authorship. Human contributors keep their own. AI attribution is never allowed. |
 | 12  | Grouped demos    | Small related items may share one README section and GIF (v0.4 UI rules, v0.6 skill groups, v0.7 stats and doctor checks, v0.8 integrations).                                                             |
-| 13  | Agent memory     | `.claude/agent-memory/` is gitignored unless the v0.3 ADR decides otherwise.                                                                                                                              |
+| 13  | Agent memory     | `.claude/agent-memory/` and `.claude/agent-memory-local/` are gitignored (ADR-0021); a team may add `!.claude/agent-memory/` below the kit's block.                                                       |
 | 14  | Doctor scope     | `doctor` refuses in a project with neither config nor lock and names `init`. v0.2's audit mode lifts this.                                                                                                |
 | 15  | Claude version   | `doctor` runs `claude --version` with a timeout.                                                                                                                                                          |
 | 16  | Report format    | The `--json` reports of `init`, `update`, `uninstall` and `doctor` carry `reportVersion`, 1 in v0.1 (the owner, 2026-12-29).                                                                              |

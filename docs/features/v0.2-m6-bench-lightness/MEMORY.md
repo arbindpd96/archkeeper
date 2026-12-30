@@ -1,6 +1,6 @@
 # Feature: v0.2-m6-bench-lightness
 
-Status: in progress | Branch: build/bench-lightness
+Status: done, merged into v0.2 (#168) | Branch: build/bench-lightness
 
 ## Goal
 

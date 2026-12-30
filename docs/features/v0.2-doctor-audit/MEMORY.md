@@ -1,6 +1,6 @@
 # Feature: v0.2-doctor-audit
 
-Status: in progress | Branch: feat/v0.2-doctor-audit
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-doctor-audit
 
 ## Goal
 
@@ -78,4 +78,4 @@ Answered by the owner on 2026-12-30:
 
 - Signed off: the IDs MEM-20 to MEM-29 and MEM-31 with their severities; MEM-30 stays free.
 - An installed project gets these checks too, from 0.2.0. Built in [v0.2-doctor-install-checks](../v0.2-doctor-install-checks/MEMORY.md).
-- `--json` says whether a run checked an install or audited a project without one, on the one rise of `reportVersion` to 2. **Not built yet:** `doctor.ts` knows the mode, and the report has no field for it.
+- `--json` says whether a run checked an install or audited a project without one, on the one rise of `reportVersion` to 2. Built as `mode` in #203.

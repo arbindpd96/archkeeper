@@ -24,7 +24,7 @@ The runbook for [ADR-0013](adr/0013-release-process.md). The maintainer follows 
    git push origin vX.Y.Z
    ```
 
-4. **Approve.** Nothing is staged until the macOS jobs of the `Release` workflow have passed. If GitHub had no machine for them, choose **Re-run failed jobs** later. The build job holds no secret. It checks npm 11.15+, the tag against `package.json`, the `CHANGELOG.md` section, `private`, that the version is not below npm's `latest`, and that the tagged commit is on `main`. It removes the dev-only `prepare` script, runs every check, and packs the tarball. The stage job, in the `npm-stage` environment, installs nothing: it stages that tarball with an explicit dist-tag (`next` for prereleases, `latest` otherwise), and its job summary prints the tarball's shasum and the exact commands. In a normal terminal, log in, only for the approval, and look at the stage. Put the stage id where the commands say `STAGE_ID`:
+4. **Approve.** Nothing is staged until the macOS jobs of the `Release` workflow have passed. If GitHub had no machine for them, choose **Re-run failed jobs** later. The build job holds no secret. It checks npm 11.15+, the tag against `package.json`, the `CHANGELOG.md` section, `private`, that the version is not below npm's `latest`, and that the tagged commit is on `main`. It removes the dev-only `prepare` script, runs every check, and packs the tarball. The rebuild job, on a machine of its own and with no secret, only installs, builds and packs the same commit, and stops the release unless its tarball is the same byte for byte. If it fails, compare the Node.js versions in both logs. Re-run all jobs only when they differ. Otherwise release nothing until you know why; if the version is already on npm, follow [Rollback](#rollback). The stage job, in the `npm-stage` environment, installs nothing: it stages that tarball with an explicit dist-tag (`next` for prereleases, `latest` otherwise), and its job summary prints the tarball's shasum and the exact commands. In a normal terminal, log in, only for the approval, and look at the stage. Put the stage id where the commands say `STAGE_ID`:
 
    ```sh
    npm login
@@ -41,7 +41,7 @@ The runbook for [ADR-0013](adr/0013-release-process.md). The maintainer follows 
 
    Inside Claude Code, a `!` command has no TTY to prompt on, so add `--otp=` and the code (docs/mistakes.md). `npm stage download STAGE_ID` fetches the staged tarball.
 
-5. **Verify.** The workflow polls the registry for an hour. Once you approve, it checks that npm serves exactly the files it built, runs `init --yes` from `archkeeper@X.Y.Z` on a copy of each example project on ubuntu (Node.js 22, 24 and 26), macOS and Windows (`scripts/registry-smoke.mjs`), and creates the GitHub Release from the CHANGELOG section. If you approved later, re-run only the **Wait for the approved publish** job. Re-running the whole workflow before you approve would stage the version a second time.
+5. **Verify.** The workflow polls the registry for an hour. Once you approve, it checks that npm serves exactly the tarball it built, runs `init --yes` from `archkeeper@X.Y.Z` on a copy of each example project on ubuntu (Node.js 22, 24 and 26), macOS and Windows (`scripts/registry-smoke.mjs`), and creates the GitHub Release from the CHANGELOG section. If you approved later, re-run only the **Wait for the approved publish** job. Re-running the whole workflow before you approve would stage the version a second time.
 
    If a **Registry smoke** job fails, choose **Re-run failed jobs** first: npm can take a few minutes to list a new version everywhere. Follow [Rollback](#rollback) only if it fails again on a package that installs but is broken.
 
@@ -83,8 +83,8 @@ The name is reserved by a notice-only `0.0.1` placeholder on `latest`, so the fi
 
    ```sh
    run="$(gh run list --workflow ci.yml --branch main --commit "$(git rev-parse HEAD)" --limit 1 --json databaseId --jq '.[0].databaseId')"
-   gh run view "$run" --log | grep -oE '[0-9a-f]{64}  \./[[:alnum:]_./-]+' | sort -u > "$packed/ci.sha256"
-   (cd dist && find . -type f -exec shasum -a 256 {} + | sort) > "$packed/laptop.sha256"
+   gh run view "$run" --log | grep -oE '[0-9a-f]{64}  [[:alnum:]_./-]+' | sort -u > "$packed/ci.sha256"
+   node scripts/compare-builds.mjs dist dist | grep -oE '[0-9a-f]{64}  [[:alnum:]_./-]+' | sort -u > "$packed/laptop.sha256"
    diff "$packed/ci.sha256" "$packed/laptop.sha256" && echo "Same build"
    ```
 
@@ -109,7 +109,7 @@ The name is reserved by a notice-only `0.0.1` placeholder on `latest`, so the fi
    git checkout -- package.json
    ```
 
-5. Tag the commit and push the tag, or, if it is already pushed, re-run all jobs of its `Release` run. The workflow finds the version on npm and skips staging. It still checks that npm serves the files it builds from the tag, then runs the registry smoke test and the GitHub Release.
+5. Tag the commit and push the tag, or, if it is already pushed, re-run all jobs of its `Release` run. The workflow finds the version on npm and skips staging. It still checks that npm serves the package it builds from the tag, compared as uncompressed tar files, since your laptop compresses them differently, then runs the registry smoke test and the GitHub Release, which carries the source map of `dist/app.mjs`.
 
 After the first approval, check `npm view archkeeper dist-tags`.
 
@@ -125,12 +125,147 @@ The stage job reads `NPM_STAGE_TOKEN` from the `npm-stage` environment and refus
 
 ## Rollback
 
-npm versions are immutable, so roll forward:
+For a version that is public and broken. A published version can't be replaced, so this path has two halves: **stop new installs** (steps 1 to 4, half an hour at most), then **release a fixed patch** (steps 5 to 8, without hurry, because npm already gives out the good version).
 
-- Deprecate the bad version: `npm deprecate archkeeper@X.Y.Z "Broken: <why>. Use X.Y.W."`
-- Point the dist-tag back at a good version: `npm dist-tag add archkeeper@<good> latest` (or `next`). Before a second stable release exists, the only versions to go back to are the last good candidate and the `0.0.1` notice.
-- The dist-tag does not reach the plugin, and its version pins it: users keep the bad copy until `main` has a new, higher version. So a bad plugin always needs a fixed patch release, with `build:plugin`; putting the old files back under the old version changes nothing for them.
-- Release a fixed patch. Unpublish only as a last resort, within npm's 72-hour window.
+A version that is only staged is not public, and nothing below is needed. Run `npm login` and `npm stage list archkeeper`, then `npm stage reject STAGE_ID` with the id from the list. It asks for your 2FA code.
+
+It counts as broken when `init` or `update` fails on ordinary projects, when a file of the user's is lost or overwritten, when a hook blocks normal work, or when a guard lets through what it promises to stop. A wrong word or a problem in one unusual project is a normal patch.
+
+The commands use three versions. Put in the real ones: `BAD` is the broken version, `GOOD` the last one that worked, and `FIXED` the patch, one higher than `BAD`. Before a second stable release exists, `GOOD` can only be the last good candidate, or else the `0.0.1` notice, which installs nothing.
+
+| #   | Step                                                 | Who                        | At most           |
+| --- | ---------------------------------------------------- | -------------------------- | ----------------- |
+| 1   | See the problem yourself, decide, and name `GOOD`    | Maintainer, with an agent  | 10 minutes        |
+| 2   | Point `latest` back at `GOOD`                        | Maintainer (npm, 2FA)      | 5 minutes, plus 5 |
+| 3   | Deprecate `BAD`                                      | Maintainer (npm, 2FA)      | 3 minutes         |
+| 4   | Tell the people who have it                          | Agent drafts, owner posts  | 10 minutes        |
+| 5   | Fix it, with a test that fails without the fix       | Agent                      | No limit          |
+| 6   | The hotfix pull request, green                       | Agent                      | 20 minutes        |
+| 7   | Tag it, wait for the stage, live acceptance, approve | Agent, then the maintainer | 35 minutes        |
+| 8   | Verify and tidy up                                   | Agent                      | 10 minutes        |
+
+Steps 6 to 8 were timed on `0.1.0-rc.0`: 8 to 11 minutes of CI, 8 minutes from the tag to the stage, and 1 minute from the approval to the GitHub Release. They count from the moment GitHub has a macOS machine. It once took two hours to get one. Wait for it: a release needs the macOS jobs, and `latest` is safe by then.
+
+### Stop new installs
+
+**1. Decide.** Try the reported case with `npx archkeeper@BAD` in a copy of the project, never in the real one. If you can't tell within 10 minutes, go back to `GOOD` anyway: step 2 is easy to undo, a broken install is not.
+
+**2. Point `latest` back.** In a normal terminal, since a guard asks about these commands inside Claude Code:
+
+```sh
+npm login
+npm dist-tag add archkeeper@GOOD latest
+npm view archkeeper dist-tags
+```
+
+npm lets its answers be cached for 5 minutes. After that, `npx archkeeper` runs `GOOD`, also for someone who ran `BAD` before, unless archkeeper is installed in their project or globally: `npx` takes that copy first.
+
+For a broken candidate, use `next` in place of `latest`. If there is no good candidate to go back to, take the tag away instead: `npm dist-tag rm archkeeper next`.
+
+**3. Deprecate the broken version**, so that npm warns whoever installs it by number:
+
+```sh
+npm deprecate archkeeper@BAD "Broken: <why>. Use GOOD, or FIXED once it is out."
+npm logout
+```
+
+**4. Tell people.** Open an issue, pin it, and put the same text on top of the GitHub Release. Say what breaks, who is affected, what to do now, and that a fix is coming. For a security problem, name no details yet (see below).
+
+```sh
+gh issue pin NUMBER
+gh release view vBAD --json body --jq .body > ../notes.md
+```
+
+If the second line finds no release, skip the next two commands: the workflow makes one only after the **Registry smoke** jobs pass, and the pinned issue is enough. Otherwise write the warning above the old text in `../notes.md`, since the next command replaces the whole text. The file lies outside the repository so that the hotfix can't pick it up.
+
+```sh
+gh release edit vBAD --notes-file ../notes.md
+```
+
+Only if `GOOD` is a final release, since GitHub refuses to mark a candidate as the latest:
+
+```sh
+gh release edit vGOOD --latest
+```
+
+**Going back does not repair a project that `BAD` already set up.** An older archkeeper refuses such a project: its `update` and `uninstall` stop with "newer than this one" and change nothing. Their message says to run `npx archkeeper@latest`, which is the older version now, so it leads in a circle until `FIXED` is out. Say that in the text, and give these people one of two ways:
+
+- Wait for the patch, then run `npx archkeeper@FIXED update`. If a hook gets in the way until then, `"disableAllHooks": true` in `.claude/settings.local.json` turns off every hook, **the guards included**.
+- Take it out now with the same version that put it in: `npx archkeeper@BAD uninstall`. Don't suggest this when `uninstall` is what is broken.
+
+**The plugin does not go back.** It has no dist-tag, and its version pins it: users keep the bad copy until `main` has a new, higher version. So a bad plugin always needs the patch, with `build:plugin`. Putting the old files back under the old version changes nothing for them.
+
+### Release the patch
+
+**5. Fix it on a branch from an up-to-date `main`.** Often the best fix is `git revert` of the change that broke it. The release workflow accepts only a tag on `main`, so the patch ships everything `main` holds. For that reason, nothing but fixes merges to `main` in the week after a public release. If something else did merge, revert it in the same pull request.
+
+**6. One pull request, two commits.** The first is the fix, with its test and a `patch` changeset. The second is the release, made as in [Every release](#every-release), step 2:
+
+```sh
+npm run version-packages
+npm run dogfood
+npm run build:plugin
+npm pkg get version
+git status --short
+```
+
+- `dogfood` writes in `.claude/`, so it needs a normal terminal, or a clone outside the folder the agent's session runs in.
+- Leave out `build:plugin` as long as no release has shipped the plugin.
+- The version must print `FIXED`. If not, another changeset is on `main`: go back to step 5.
+- `git status` may list only the files of the release: `package.json`, `package-lock.json`, `CHANGELOG.md`, and files in `.changeset/`, `.archkeeper/`, `.claude/`, `plugin/` and `.claude-plugin/`, or a kit block in a file such as `AGENTS.md`. Take anything else out first.
+
+```sh
+git add -A
+git commit -m "chore(release): vFIXED"
+node scripts/check-release.mjs --tag vFIXED
+```
+
+Then open the pull request:
+
+- Title it `chore(release): vFIXED`, use the release template, and **add the label `no-release` when you open it**. The release commit uses up the changeset, so the `Changeset` job finds none and fails without the label.
+- Merge by rebase, not squash, so that the fix and the release stay two commits.
+
+**7. Tag and approve** as in [Every release](#every-release), steps 3 and 4. The note in ADR-0013 lets agents push tags up to 0.3.0 only: for a later version the maintainer pushes the tag, or says yes to that one. The live acceptance runs while the stage job works, and must pass before the approval. The approval moves `latest` to `FIXED` by itself.
+
+**8. Verify and tidy up.** The five **Registry smoke** jobs are green, and `npm view archkeeper dist-tags` shows `FIXED` as `latest`. Run the reported case again with `npx archkeeper@latest`. Then change the deprecation text to "Use FIXED.", update the pinned issue, answer the first reporter, and add what went wrong to `docs/mistakes.md`.
+
+### What can be undone
+
+| Action                          | Way back                                                                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `latest` moved                  | Move it again, at any time                                                                                               |
+| A version deprecated            | `npm deprecate archkeeper@BAD ""`                                                                                        |
+| A pinned issue, a release text  | Edit it                                                                                                                  |
+| A version published             | **None.** Its number is used up for good, even after an unpublish                                                        |
+| A version unpublished           | **None.** npm allows it within 72 hours if no other package depends on it, and it breaks everyone who names that version |
+| What `BAD` did in a project     | Only there: the backup in `.archkeeper/local/backup/`, or the project's git history                                      |
+| A plugin update already fetched | Only a higher version replaces it                                                                                        |
+
+Unpublish only when the package holds something that must not stay public, such as a secret, and change that secret as well: others may have a copy.
+
+### When it is a security problem
+
+- Keep the report in its private [security advisory](../SECURITY.md), and answer within 72 hours.
+- Do steps 2 and 3 first. Write "Security problem, details follow" as the reason, and nothing about how it works.
+- The fix becomes public with its pull request. So open it only when the owner has time to approve the release the same day, and publish the advisory once `FIXED` is on npm.
+- If `NPM_STAGE_TOKEN` may have leaked, revoke it on npmjs.com first. It can only stage, so check `npm stage list archkeeper` and reject what you don't know. Then make [a new one](#the-stage-only-token-and-the-npm-stage-environment), or the patch can't be staged.
+
+### Rehearse it
+
+Once before a public launch, and again when this path or the release workflow changes.
+
+- **An agent, in a throwaway clone:** steps 5 and 6 on a small change, up to a local tag that is never pushed. In Claude Code's sandbox, set `npm_config_cache` to a folder it may write to.
+- **Only the maintainer, since it needs the npm account (5 minutes):** log in, put a harmless tag on a version that exists, look, and take it off again. `latest` does not change:
+
+  ```sh
+  npm login
+  npm dist-tag add archkeeper@GOOD rehearsal
+  npm view archkeeper dist-tags
+  npm dist-tag rm archkeeper rehearsal
+  npm logout
+  ```
+
+  Write down how long it took. A real approval, the plugin's update and `npm deprecate` are not covered by this.
 
 ## Trusted publishing
 

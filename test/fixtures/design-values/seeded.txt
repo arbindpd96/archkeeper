@@ -1,0 +1,93 @@
+=== src/Button.tsx: color.brand.primary
+<button style={{ backgroundColor: '#3b82f6', color: 'white' }}>{label}</button>
+=== src/Button.tsx: color.brand.strong, motion.fast
+const Button = styled.button`
+  transition: background-color 150ms ease-in;
+  &:hover { background-color: #1D4ED8; }
+`;
+=== src/card.css: color.border, radius.large, space.6
+.card {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 24px;
+}
+=== src/card.css: color.text.muted
+.card-meta {
+  color: rgb(107, 114, 128);
+}
+=== src/Alert.tsx: color.danger
+<p className="text-[#dc2626] font-medium">{message}</p>
+=== src/Alert.vue: color.danger, space.3
+<style scoped>
+.alert { color: rgb(220 38 38); margin-top: 12px; }
+</style>
+=== src/modal.scss: color.overlay
+.modal-backdrop { background: rgba(17, 24, 39, 0.5); }
+=== src/modal.scss: motion.slow
+.modal { animation: fade-in 0.3s ease-out; }
+=== src/typography.css: font.body, text-size.base
+body { font-family: Inter, system-ui, sans-serif; font-size: 1rem; }
+=== src/typography.css: font.code, text-size.small
+code { font-family: 'JetBrains Mono', monospace; font-size: .875rem; }
+=== src/Badge.svelte: color.violet
+<span class="badge" style="background: oklch(60.6% 0.25 292.717)">{text}</span>
+=== src/Badge.svelte: color.gray.50, radius.small
+<style>
+  .badge { background: #f9fafb; border-radius: 6px; }
+</style>
+=== src/Header.tsx: space.4, space.8
+<header className="px-[32px] py-[16px] flex items-center">
+=== src/Header.tsx: color.text.body
+<h1 style={{ color: "#111827" }}>{title}</h1>
+=== src/Nav.jsx: color.brand.primary
+const active = { borderBottom: '2px solid hsl(217, 91%, 60%)' };
+=== src/Nav.jsx: space.2
+<nav style={{ display: 'flex', gap: '8px' }}>
+=== src/theme.css.ts: color.border, space.12
+export const page = style({ paddingBlock: '48px', borderTop: '1px solid #e5e7eb' });
+=== src/index.html: color.text.body, font.body
+<body style="font-family: Inter; color: #111827">
+=== src/Link.astro: color.brand.primary
+<a href={href} style="color:#3B82F6">{text}</a>
+=== src/Input.less: color.border, color.text.body
+.input { border-color: #e5e7ebff; color: #111827; }
+=== src/Input.less: motion.fast
+.input { transition: border-color .15s; }
+=== src/Avatar.tsx: space.8
+<img width={32} height={32} style={{ width: 32, height: 32 }} />
+=== src/Avatar.tsx: radius.large
+<img style={{ borderRadius: 12 }} src={src} alt={name} />
+=== src/Title.tsx: text-size.large
+<h2 style={{ fontSize: '20px' }}>{title}</h2>
+=== src/list.css: space.4
+.list { padding-left: 1rem; }
+=== src/list.css: space.2
+.list-item { margin-inline: -8px; }
+=== src/Quote.tsx: font.body
+<blockquote style={{ font: 'italic 1.1rem Inter' }}>{children}</blockquote>
+=== src/Quote.tsx: color.border
+<blockquote className="border-l-4 border-gray-200 pl-3">{children}</blockquote>
+=== src/hero.css: color.brand.primary, color.brand.strong
+.hero { background: linear-gradient(90deg, #3b82f6, #1d4ed8); }
+=== src/hero.css: color.brand.primary
+.hero::after { background: rgb(59 130 246 / 0.1); }
+=== src/Toast.tsx: motion.slow
+setTimeout(() => setOpen(false), 300);
+=== src/Toast.tsx: space.6, color.text.body
+<div className="fixed bottom-[24px] bg-[rgb(17_24_39)] text-white">{message}</div>
+=== src/table.css: color.gray.50, color.border, space.3
+.table th { background: #F9FAFB; padding: 12px; border-bottom: 1px solid #E5E7EB; }
+=== src/table.css: space.2, space.3
+.table td { padding: 8px 12px; }
+=== src/Spinner.tsx: color.brand.primary
+<circle cx="12" cy="12" r="10" stroke="#3b82f6" strokeWidth="4" />
+=== src/Spinner.tsx: color.danger
+<path fill="#DC2626" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+=== src/Tabs.vue: color.brand.primary, space.4
+<button :style="{ color: isActive ? '#3b82f6' : undefined, padding: '16px' }">
+=== src/Tabs.vue: color.text.muted
+<button :style="{ color: '#6B7280' }">{{ tab.name }}</button>
+=== src/form.scss: space.1, color.danger, text-size.small
+.form-error { margin-top: 4px; color: #dc2626; font-size: 0.875rem; }
+=== src/form.scss: color.brand.primary
+.form-input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, #3b82f6 40%, transparent); }

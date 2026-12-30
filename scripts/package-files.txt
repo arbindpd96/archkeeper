@@ -1,7 +1,9 @@
 LICENSE
 README.md
 dist/THIRD_PARTY_LICENSES.md
+dist/app.mjs
 dist/cli.mjs
+dist/hooks/design-values.mjs
 dist/hooks/duplicates.mjs
 dist/hooks/format-on-edit.mjs
 dist/hooks/guard-bash.mjs
@@ -11,7 +13,6 @@ dist/hooks/pre-compact.mjs
 dist/hooks/proof-stop.mjs
 dist/hooks/session-start.mjs
 dist/hooks/stop-check.mjs
-dist/main.mjs
 dist/node-version.mjs
 modules/agents/files/docs.md
 modules/agents/files/planner.md
@@ -29,6 +30,12 @@ modules/base/files/claude-import.md
 modules/base/files/gemini-import.md
 modules/base/module.json
 modules/compose.json
+modules/design-system/files/agents.md
+modules/design-system/files/design.md
+modules/design-system/files/design.tokens.json
+modules/design-system/files/rule.md
+modules/design-system/files/skill.md
+modules/design-system/module.json
 modules/doctor-fix/files/skill-doctor-fix.md
 modules/doctor-fix/module.json
 modules/duplicate-check/module.json

@@ -1,6 +1,6 @@
 # Feature: v0.2 M1, the resolve skill (MERGE-2)
 
-Status: in progress | Branch: feat/v0.2-resolve, stacked on feat/v0.2-merge-update (#140)
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-resolve, stacked on feat/v0.2-merge-update (#140)
 
 ## Goal
 

@@ -19,6 +19,8 @@ Bring `docs/architecture.md` up to date with the code, changing only what no lon
 === .gitignore (blocks, base, block base)
 CLAUDE.local.md
 .claude/settings.local.json
+.claude/agent-memory/
+.claude/agent-memory-local/
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)
@@ -119,6 +121,8 @@ Bring `docs/architecture.md` up to date with the code, changing only what no lon
 === .gitignore (blocks, base, block base)
 CLAUDE.local.md
 .claude/settings.local.json
+.claude/agent-memory/
+.claude/agent-memory-local/
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)

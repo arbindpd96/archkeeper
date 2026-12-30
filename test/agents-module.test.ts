@@ -54,19 +54,19 @@ describe('the agents of the plugin (v0.3 M2)', () => {
   });
 
   it.each(AGENTS.map((agent) => [agent.name, agent] as const))(
-    '%s keeps the static rules, under its own name, with no template variable',
+    '%s keeps the static rules, under its own name, with no memory and no template variable',
     (name, { text, fields }) => {
       expect(agentProblems(text)).toEqual([]);
+      expect(fields.has('memory')).toBe(false);
       expect(fields.get('name')).toBe(name);
       expect(text).not.toContain('{{');
     },
   );
 
-  it.each(READ_ONLY)('%s can only read, since a shell or memory would let it change files', (name) => {
+  it.each(READ_ONLY)('%s can only read, since a shell would let it change files', (name) => {
     const fields = AGENTS.find((agent) => agent.name === name)?.fields ?? NO_FIELDS;
     expect(agentTools(fields, 'tools')).toEqual(['Read', 'Grep', 'Glob']);
     expect(agentTools(fields, 'disallowedTools')).toEqual(expect.arrayContaining(WRITES));
-    expect(fields.has('memory')).toBe(false);
   });
 
   it('docs has no shell', () => {
