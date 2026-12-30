@@ -72,3 +72,23 @@ export function openConflicts(after: AfterPlan): string[] {
     ];
   });
 }
+
+/**
+ * The files that stay with a conflict in a skill or block the tree no longer has, such as one whose module was turned
+ * off, which {@link openConflicts} does not list. A file of the user's own that the kit never wrote is none.
+ */
+export function leftConflicts(after: AfterPlan): string[] {
+  const { tree, lock, brand } = after;
+  const files = [...lock.files].filter(([path, { strategy, base }]) => {
+    const isLeft = !tree.has(path) && strategy === 'owned' && base !== null && path.endsWith('.md');
+    return isLeft && open(after, textAfter(after, path) ?? '', '', base);
+  });
+  const blocks = [...lock.blocks].filter(([path, entries]) => {
+    const written = new Set(tree.get(path)?.map(({ blockId }) => blockId));
+    const left = [...entries].filter(([id]) => !written.has(id));
+    if (left.length === 0) return false;
+    const parts = partsOf(path, textAfter(after, path) ?? '', brand);
+    return left.some(([id, { base }]) => open(after, parts.get(id)?.body ?? '', '', base));
+  });
+  return [...files, ...blocks].map(([path]) => path);
+}

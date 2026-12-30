@@ -16,7 +16,7 @@ import {
   serializeLock,
 } from './lock.js';
 import type { MergeContext, PathMerge } from './merge3/merge-step.js';
-import { openConflicts } from './merge3/open-conflicts.js';
+import { type AfterPlan, leftConflicts, openConflicts } from './merge3/open-conflicts.js';
 import { rejectPath } from './merge3/reject-text.js';
 import { assertSafePath } from './path-safety.js';
 import { foldedPath } from './paths.js';
@@ -72,6 +72,8 @@ export interface Plan {
   readonly held?: ReadonlyMap<string, string>;
   /** The files that wait for the user to resolve a conflict, as `openConflicts` lists them; only where it merges. */
   readonly conflicts?: readonly string[];
+  /** The files that stay with a conflict in what the kit no longer writes, as `leftConflicts` lists them, if any. */
+  readonly leftConflicts?: readonly string[];
 }
 
 /** What a path held as planned, for a plan's `expected`: the sha256 of a file's exact bytes, its kind, or null. */
@@ -275,6 +277,18 @@ function pathMerge({ merge, kit }: PlanContext, snapshot: Snapshot): Planning['m
   return (path) => ({ ...merge, path, kitVersion: kit.version, reject: snapshot.get(rejectPath(path)) });
 }
 
+function conflictsAfter(
+  plan: Omit<AfterPlan, 'bases'>,
+  merge: MergeContext | undefined,
+): Pick<Plan, 'conflicts' | 'leftConflicts'> {
+  const after = { ...plan, bases: merge?.bases ?? new Map<string, string>() };
+  const left = leftConflicts(after);
+  return {
+    ...(merge === undefined ? {} : { conflicts: openConflicts(after) }),
+    ...(left.length === 0 ? {} : { leftConflicts: left }),
+  };
+}
+
 /**
  * Plans an install without any IO (#21, ADR-0014): turns the rendered tree, a snapshot of the project and the lock
  * into ordered operations, each with a reason, plus the bytes to write and the lock to write last. Every path,
@@ -312,7 +326,6 @@ export function planInstall(
   const expected = new Map([...plan.writes.keys()].map((path) => [path, stateHash(snapshot.get(path))]));
   const held = context.held === undefined ? {} : { held: context.held };
   const after = { tree: full, snapshot, writes: plan.writes, lock: plan.lock, brand };
-  const { merge } = context;
-  const open = merge === undefined ? {} : { conflicts: openConflicts({ ...after, bases: merge.bases }) };
-  return { ...plan, moves: [], blobs: blobContents(full, plan.lock), expected, ...held, ...open };
+  const conflicts = conflictsAfter(after, context.merge);
+  return { ...plan, moves: [], blobs: blobContents(full, plan.lock), expected, ...held, ...conflicts };
 }

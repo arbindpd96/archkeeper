@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { fixtureCopy } from './helpers.js';
+import { runInit, runModules, runUpdate } from './init-helpers.js';
+import { edit, kitWith, NEXT, read } from './update-helpers.js';
+import { WHY } from './update-merge-paths.js';
+
+const LEFT = 'still holds a conflict in text the kit no longer writes';
+const TO_DO = 'keep what you want of it and delete the <<<<<<<, |||||||, ======= and >>>>>>> lines';
+const HEADING = '## Decisions';
+const NEXT_BLOCK = {
+  version: '1.1.0',
+  catalog: kitWith({
+    'modules/knowledge/files/agents-knowledge.md': (text) => text.replace(HEADING, `${HEADING} so far`),
+  }),
+};
+
+async function project(): Promise<string> {
+  const { dir } = fixtureCopy('ts-app');
+  expect((await runInit(dir, ['--yes'])).code).toBe(0);
+  return dir;
+}
+
+/** A project whose why skill holds a marked conflict at its end, where the next kit adds a line. */
+async function withConflict(): Promise<string> {
+  const dir = await project();
+  edit(dir, WHY, (text) => `${text}\nMine.\n`);
+  expect((await runUpdate(dir, ['--yes'], NEXT)).code).toBe(2);
+  expect(read(dir, WHY)).toContain('<<<<<<< yours');
+  return dir;
+}
+
+describe('a conflict in a file the kit stops writing', () => {
+  it.each([
+    ['init --skills plugin', runInit, ['--yes', '--skills', 'plugin']],
+    ['modules disable', runModules, ['disable', 'knowledge', '--yes']],
+  ] as const)('is named by %s, with what to do, and stays as it is', async (_name, run, args) => {
+    const dir = await withConflict();
+    const before = read(dir, WHY);
+    const { code, stderr } = await run(dir, args, NEXT);
+    expect(code).toBe(0);
+    expect(stderr).toContain(`${WHY} ${LEFT}`);
+    expect(stderr).toContain(TO_DO);
+    expect(read(dir, WHY)).toBe(before);
+  });
+
+  it('is named by later updates until it is resolved, and never by --check', async () => {
+    const dir = await withConflict();
+    await runModules(dir, ['disable', 'knowledge', '--yes'], NEXT);
+    expect((await runUpdate(dir, ['--yes'], NEXT)).stderr).toContain(LEFT);
+    const check = await runUpdate(dir, ['--check'], NEXT);
+    expect(check.code).toBe(0);
+    expect(check.stderr).not.toContain(LEFT);
+    edit(dir, WHY, (text) => text.replace(/^(?:<{7}|\|{7}|={7}|>{7}).*\n/gmu, ''));
+    expect((await runUpdate(dir, ['--yes'], NEXT)).stderr).not.toContain(LEFT);
+  });
+
+  it('is named for a block of AGENTS.md too', async () => {
+    const dir = await project();
+    edit(dir, 'AGENTS.md', (text) => text.replace(HEADING, '## Our decisions'));
+    expect((await runUpdate(dir, ['--yes'], NEXT_BLOCK)).code).toBe(2);
+    const { stderr } = await runModules(dir, ['disable', 'knowledge', '--yes'], NEXT_BLOCK);
+    expect(stderr).toContain(`AGENTS.md ${LEFT}`);
+  });
+
+  it('is not claimed for a file with no conflict, nor for one that is still written', async () => {
+    const edited = await project();
+    edit(edited, WHY, (text) => `${text}\nMine.\n`);
+    const { stderr } = await runInit(edited, ['--yes', '--skills', 'plugin']);
+    expect(stderr).toContain(`${WHY} is not as the kit wrote it`);
+    expect(stderr).not.toContain(LEFT);
+    const waiting = await withConflict();
+    expect((await runUpdate(waiting, ['--yes'], NEXT)).stderr).not.toContain(LEFT);
+  });
+});
