@@ -114,7 +114,7 @@ With the `design-system` module on, a hook looks at what Claude adds to a style 
 ```
 
 - **It only advises.** It blocks nothing, and Claude decides.
-- **It misses some.** On edits we wrote ourselves, it found the right token for 46 of 59 fixed values, and named a wrong one once. It gave a needless hint on 5 of 100 ordinary edits.
+- **It misses some.** On edits we wrote ourselves, it found the right token for 45 of 59 fixed values, and never named a wrong one. It gave a needless hint on 1 of 100 ordinary edits.
 - **It gives no hint** when Claude writes an existing file again as a whole, in `.css.ts` files, for the fallback in `var(--name, …)`, or for a token whose name holds a space or an accent.
 - **It compares only the same notation.** A size in `px` does not match a token in `rem`, for example.
 
