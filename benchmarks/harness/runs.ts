@@ -1,10 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import { type Budget, createBudget, type Limits } from './budget.js';
 import { gradeRun } from './grading.js';
 import { endedAtLimit, invalidReason } from './hook-log.js';
+import { pairsOf, type Slot } from './order.js';
 import { withProject } from './project.js';
 import { describeRun, recordOf, savedLine } from './record.js';
 import { parseTranscript } from './transcript.js';
-import type { Arm, Check, RunRecord, Scenario, Session, SessionEnd, Transcript } from './types.js';
+import type { Check, RunRecord, Scenario, Session, SessionEnd, Transcript } from './types.js';
 
 /** What a benchmark runs, and its limits. */
 export interface Plan {
@@ -35,26 +37,12 @@ export interface Summary {
   readonly stopped: string | undefined;
 }
 
-interface Slot {
-  readonly scenario: Scenario;
-  readonly arm: Arm;
-  readonly run: number;
-}
-
 interface Bench {
   readonly plan: Plan;
+  readonly start: string;
   readonly session: Session;
   readonly sink: Sink;
   readonly budget: Budget;
-}
-
-// One run of each arm, started only together, so a stop leaves the arms even. The arm that goes first alternates,
-// since the second can read what the first put in the prompt cache and would always look cheaper.
-function pairs({ scenarios, runs }: Plan): Slot[][] {
-  return Array.from({ length: runs }, (_, index) => index + 1).flatMap((run) => {
-    const arms: readonly Arm[] = run % 2 === 1 ? ['with', 'without'] : ['without', 'with'];
-    return scenarios.map((scenario) => arms.map((arm) => ({ scenario, arm, run })));
-  });
 }
 
 const hasFailed = ({ killed, exitCode }: SessionEnd): boolean =>
@@ -90,7 +78,7 @@ function grades(scenario: Scenario, projectDir: string, transcript: Transcript):
 }
 
 // The line is saved before the project is removed, so nothing after a paid session can lose it.
-function runSlot({ plan, session, sink, budget }: Bench, slot: Slot): RunRecord {
+function runSlot({ plan, start, session, sink, budget }: Bench, slot: Slot<Scenario>): RunRecord {
   const { scenario, arm } = slot;
   return withProject(scenario, arm, (project) => {
     const end = session({ scenario, arm, project });
@@ -101,9 +89,10 @@ function runSlot({ plan, session, sink, budget }: Bench, slot: Slot): RunRecord 
       failureReason(end, transcript) ?? invalidReason(arm, transcript) ?? versionProblem(plan, transcript);
     const { reason, checks } =
       invalid === undefined ? grades(scenario, project.dir, transcript) : { reason: invalid, checks: [] };
-    const { mode, commit } = plan;
+    const { mode, commit, runs: plannedRuns } = plan;
     const date = new Date().toISOString().slice(0, 10);
-    const record = recordOf({ mode, commit, date, ...slot, transcript, reason, checks, chargedUsd });
+    const about = { mode, commit, date, start, plannedRuns, ...slot };
+    const record = recordOf({ ...about, transcript, reason, checks, chargedUsd });
     const { line, leak } = savedLine(record, plan.key);
     sink.result(line);
     if (leak !== undefined) {
@@ -123,8 +112,8 @@ function stopReason({ plan, budget }: Bench): string | undefined {
 /** Runs every scenario in both arms, one run at a time, and starts no pair that might pass the budget cap. */
 export function runBenchmark(plan: Plan, session: Session, sink: Sink): Summary {
   const budget = createBudget(plan.limits);
-  const bench = { plan, session, sink, budget };
-  const planned = pairs(plan);
+  const bench = { plan, start: randomUUID(), session, sink, budget };
+  const planned = pairsOf(plan.scenarios, plan.runs);
   const records: RunRecord[] = [];
   let stopped: string | undefined;
   for (const pair of planned) {
