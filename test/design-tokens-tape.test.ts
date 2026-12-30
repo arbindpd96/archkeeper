@@ -6,8 +6,8 @@ describe('design-tokens.tape', () => {
     const { screens, runs, waits } = await playTape('design-tokens', []);
     expect(runs.map(({ code }) => code)).toEqual([1, 0, 0]);
     const [mistake = '', mended = ''] = screens.map((screen) => screen.map(({ text }) => text).join('\n'));
-    expect(mistake).toContain('design.tokens.json:5: error: color.link refers to "{color.brnad}"');
-    expect(mended).toMatch(/Added \(1\):\n {2}color\.danger\nChanged \(1\):\n {2}color\.link\nKept/u);
+    expect(mistake).toContain('design.tokens.json:5: error: color.button refers to "{color.brnad}"');
+    expect(mended).toMatch(/Added \(1\):\n {2}color\.danger\nChanged \(1\):\n {2}color\.button\nKept/u);
     expect(mended).toContain('Problems: 0.');
     for (const screen of screens) expect(rowsOf(screen)).toBeLessThanOrEqual(SCREEN.rows);
     expect(waits).toHaveLength(2);
