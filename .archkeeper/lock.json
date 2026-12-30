@@ -52,7 +52,7 @@
     ".claude/hooks/archkeeper/proof-stop.mjs": {
       "module": "proof",
       "strategy": "owned",
-      "base": "824fe75afd87fd1b115e63d70abb105ae728ad8a57b98af8b8d655f4e35d435d"
+      "base": "886b7b75346276b527718bb0ae337dd117ead8fdeb41a65b28f0e28117c3faf8"
     },
     ".claude/hooks/archkeeper/session-start.mjs": {
       "module": "feature-memory",
