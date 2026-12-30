@@ -11,7 +11,7 @@ import { composeData, kitFiles, type ManifestData, memoryReader, plainManifest }
 const catalog = readKit(REPO_ROOT);
 const SKILL_FILE = /(?:^|\/)skills\/([^/]+)\/SKILL\.md$/;
 
-// Checked with gh on 2026-12-30: the skill folders of obra/superpowers at its v7.0.2 tag.
+// Checked with gh on 2026-12-30: the skill folders of obra/superpowers at its v7.1.0 tag.
 const SUPERPOWERS_SKILLS = [
   'brainstorming',
   'diagnosing-superpowers',
@@ -65,10 +65,10 @@ function loadWithCompose(compose: ManifestData): ManifestError {
 }
 
 describe('modules/compose.json (#39, ADR-0008)', () => {
-  it('records Superpowers v7.0.2, its exact install command and its 15 skill names, checked on 2026-12-30', () => {
+  it('records Superpowers v7.1.0, its exact install command and its 15 skill names, checked on 2026-12-30', () => {
     const { superpowers, checked } = catalog.compose;
     expect(checked).toBe('2026-12-30');
-    expect(superpowers.knownGood).toEqual({ version: '7.0.2', released: '2026-11-03' });
+    expect(superpowers.knownGood).toEqual({ version: '7.1.0', released: '2026-12-12' });
     expect(superpowers.commands).toEqual([
       'claude plugin install superpowers@claude-plugins-official --scope project',
     ]);

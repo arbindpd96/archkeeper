@@ -83,6 +83,19 @@ describe.each(['ts-app', 'existing-claude-setup'] as const)('init --skills plugi
   );
 });
 
+// No preset has the design-system module, so it gets a golden tree of its own.
+describe('init --modules=+design-system on next', () => {
+  it('writes its golden tree, and nothing on a second run', async () => {
+    const dir = projectOf('next');
+    expect((await runInit(dir, ['--yes', '--preset', 'small', '--modules=+design-system'])).code).toBe(0);
+    await expect(goldenText(dir)).toMatchFileSnapshot('__snapshots__/golden/next.small.design-system.txt');
+    expect(generatedProblems(dir, TEST_BRAND, true)).toEqual([]);
+    const before = projectText(dir);
+    expect((await runInit(dir, ['--yes'])).code).toBe(0);
+    expect(projectText(dir)).toBe(before);
+  });
+});
+
 describe.each(FIXTURES)('init on %s (#29)', (fixture) => {
   it.each(PRESETS)(
     'with the %s preset writes its golden tree and passes the static rules',

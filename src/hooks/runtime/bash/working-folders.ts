@@ -15,7 +15,9 @@ function folderChange({ program, args }: Command): FolderChange {
   const optionCount = args.findIndex((arg) => !OPTION.test(arg));
   const options = optionCount === -1 ? args : args.slice(0, optionCount);
   const operands = args.slice(options.length);
-  const target = operands[0] === '--' ? operands[1] : operands[0];
+  if (operands[0] === '--') operands.shift();
+  const [target, second] = operands;
+  if (second !== undefined) return 'unknown';
   const keepsFolder = options.some((option) => option.includes('n')) || target === undefined;
   if (program === 'pushd' && (keepsFolder || STACK_ROTATION.test(target))) return 'none';
   if (target === undefined) return { to: '~' };
@@ -54,13 +56,10 @@ export function workingFolders(commands: readonly Command[], paths: PathContext)
   const contexts = new Map<Command, PathContext>();
   // A literal target adds the folder it reaches; one an expansion decides, or a program named by an expansion,
   // makes the folder unknown (null), after which a relative recursive delete asks.
-  let folders = paths.cwds;
+  let last = paths;
   for (const command of commands) {
-    contexts.set(command, folders === paths.cwds ? paths : { ...paths, cwds: folders });
-    folders = nextFolders(command, folders, paths);
+    contexts.set(command, last);
+    last = { ...paths, cwds: nextFolders(command, last.cwds, paths) };
   }
-  return {
-    at: (command) => contexts.get(command) ?? paths,
-    last: folders === paths.cwds ? paths : { ...paths, cwds: folders },
-  };
+  return { at: (command) => contexts.get(command) ?? paths, last };
 }

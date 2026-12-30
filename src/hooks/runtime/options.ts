@@ -2,6 +2,9 @@ import { BRAND, type Brand } from '../../core/brand.js';
 import { BYTE_ORDER_MARK, isCommandList, isRecord, isStringList } from '../../core/text.js';
 import { readProjectFile } from './project.js';
 
+/** The module whose `options` in the project config hold guard-bash's options. */
+export const SAFETY_MODULE = 'safety';
+
 const MAX_CONFIG_BYTES = 256_000;
 
 const withoutByteOrderMark = (text: string): string =>

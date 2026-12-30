@@ -14,13 +14,7 @@ import {
   respond,
   systemMessage,
 } from '../src/hooks/runtime/io.js';
-import {
-  FAILURE_POLICY,
-  type HookModule,
-  launch,
-  type LaunchIo,
-  outcomeOf,
-} from '../src/hooks/runtime/launch.js';
+import { type HookModule, launch, type LaunchIo, outcomeOf } from '../src/hooks/runtime/launch.js';
 import { projectDirOf, slashed } from '../src/hooks/runtime/project.js';
 import { tempDir } from './helpers.js';
 
@@ -168,19 +162,15 @@ describe('hook answers (ADR-0015, reference §1.5)', () => {
 });
 
 describe('hook launch and failure policy (ADR-0015)', () => {
-  it('fails both guards closed with ask', () => {
-    expect(FAILURE_POLICY).toMatchObject({ 'guard-bash': 'ask', 'guard-secrets': 'ask' });
-  });
-
   it('answers the payload on stdin', async () => {
     const { io, out } = capture([], { payload: {}, problem: 'stdin was not valid JSON' });
-    expect(await launch('guard-bash', () => Promise.resolve(asking), io)).toBe(0);
+    expect(await launch('guard-bash', 'ask', () => Promise.resolve(asking), io)).toBe(0);
     expect(outcomeOfStdout(out.stdout)).toBe('ask');
   });
 
   it('asks when a fail-closed hook cannot load', async () => {
     const { io, out } = capture();
-    const code = await launch('guard-bash', () => Promise.reject(new SyntaxError('broken')), io);
+    const code = await launch('guard-bash', 'ask', () => Promise.reject(new SyntaxError('broken')), io);
     expect(code).toBe(0);
     expect(outcomeOfStdout(out.stdout)).toBe('ask');
     expect(out.stderr).toBe('guard-bash: could not do its job (SyntaxError)\n');
@@ -194,13 +184,13 @@ describe('hook launch and failure policy (ADR-0015)', () => {
       },
       samples: [],
     };
-    await launch('guard-secrets', () => Promise.resolve(throwing), io);
+    await launch('guard-secrets', 'ask', () => Promise.resolve(throwing), io);
     expect(outcomeOfStdout(out.stdout)).toBe('ask');
   });
 
   it('lets the action go on with a note when a fail-open hook cannot load', async () => {
     const { io, out } = capture();
-    const code = await launch('memory', () => Promise.reject(new Error('x')), io, { memory: 'open' });
+    const code = await launch('memory', 'open', () => Promise.reject(new Error('x')), io);
     expect({ code, ...out }).toEqual({
       code: 0,
       stdout: '',
@@ -210,14 +200,14 @@ describe('hook launch and failure policy (ADR-0015)', () => {
 
   it('runs its samples with --self-test and exits 0 when all pass', async () => {
     const { io, out } = capture(['--self-test']);
-    expect(await launch('guard-bash', () => Promise.resolve(asking), io)).toBe(0);
+    expect(await launch('guard-bash', 'ask', () => Promise.resolve(asking), io)).toBe(0);
     expect(out.stdout).toBe('guard-bash: 2 of 2 samples passed\n');
   });
 
   it('exits 1 from --self-test and names each sample that fails', async () => {
     const { io, out } = capture(['--self-test']);
     const wrong: HookModule = { ...asking, samples: [{ name: 'safe', payload: {}, expect: 'deny' }] };
-    expect(await launch('guard-bash', () => Promise.resolve(wrong), io)).toBe(1);
+    expect(await launch('guard-bash', 'ask', () => Promise.resolve(wrong), io)).toBe(1);
     expect(out.stdout).toContain('FAIL guard-bash: safe: expected deny, got allow');
   });
 
@@ -231,7 +221,7 @@ describe('hook launch and failure policy (ADR-0015)', () => {
       },
       samples: [{ name: 'any', payload: {}, expect: 'allow' }],
     };
-    await launch('guard-bash', () => Promise.resolve(watching), io);
+    await launch('guard-bash', 'ask', () => Promise.resolve(watching), io);
     expect(seen).toEqual(['/samples']);
   });
 
@@ -249,7 +239,7 @@ describe('hook launch and failure policy (ADR-0015)', () => {
         { name: 'two', payload: {}, expect: 'deny' },
       ],
     };
-    expect(await launch('guard-bash', () => Promise.resolve(watching), io)).toBe(1);
+    expect(await launch('guard-bash', 'ask', () => Promise.resolve(watching), io)).toBe(1);
     expect(seen).toEqual(['/samples/1', '/samples/2']);
     expect(runs).toEqual([
       { projectDir: '/samples/1', removed: true },
@@ -274,12 +264,12 @@ describe('hook launch and failure policy (ADR-0015)', () => {
         },
       ],
     };
-    expect(await launch('guard-bash', () => Promise.resolve(reading), io)).toBe(0);
+    expect(await launch('guard-bash', 'ask', () => Promise.resolve(reading), io)).toBe(0);
   });
 
   it('exits 1 from --self-test when the hook cannot load', async () => {
     const { io } = capture(['--self-test']);
-    expect(await launch('guard-bash', () => Promise.reject(new Error('x')), io)).toBe(1);
+    expect(await launch('guard-bash', 'ask', () => Promise.reject(new Error('x')), io)).toBe(1);
   });
 });
 

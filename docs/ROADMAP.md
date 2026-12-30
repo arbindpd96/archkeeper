@@ -447,7 +447,7 @@ A tick means that the feature is built, and that it has run where its item asks 
 
 - [x] docs(adr): permission presets, allow rules and fewer guard prompts ([ADR-0023](adr/0023-permission-presets-and-guard-prompts.md), accepted by the owner on 2026-12-30)
 - [ ] feat(modules): permission presets strict / normal / relaxed. They add allow, ask and deny rules only, and print an `autoMode` snippet with `$defaults` for user settings.
-  - Built: strict and normal. Open: relaxed, the `autoMode` snippet, and live test T8, which strict's refusal without a working guard waits for.
+  - Built: strict, normal, the `autoMode` snippet, and in guard-bash the search patterns (4.2) and the limits on confirmed check commands. Open: relaxed with its allow rules, and live test T8, which strict's refusal without a working guard waits for.
 - [ ] feat(modules): fewer guard prompts for plainly harmless commands (moved from 0.1.0 on 2026-12-28; see [Five additions](#five-additions-2026-12-28))
   - Not by judging a command from its text: that attempt was closed unmerged ([mistakes](mistakes.md)).
   - A different way, such as Claude Code's own allow rules for named read-only commands, with a security review first.
@@ -542,7 +542,7 @@ A tick means that the feature is built, and that it has run where its item asks 
 
 State on 2026-12-30:
 
-- **Built, but not recorded yet:** `update-merge.gif`, `resolve.gif`, `stale.gif`, `standards.gif`, `lint-configs.gif`, `test-guard.gif`, `duplicates.gif`, `proof.gif`, `modules.gif` and `guided.gif`, and `doctor-audit.gif` for the audit.
+- **Built, but not recorded yet:** `update-merge.gif`, `resolve.gif`, `stale.gif`, `standards.gif`, `lint-configs.gif`, `test-guard.gif`, `duplicates.gif`, `proof.gif`, `permissions.gif`, `modules.gif` and `guided.gif`, and `doctor-audit.gif` for the audit.
 - **To record again, since the output has changed:** `compose.gif`. `lifecycle.gif` and `doctor.gif` were rendered again by CI.
 
 ### Risks and mitigations
@@ -616,10 +616,10 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 **M4: Design-tokens lite.**
 
 - [x] docs(adr): DTCG 2025.10 token file (`docs/design/design.tokens.json`) and import-first sync (ADR-0022)
-- [x] feat(design): DTCG schema, `tokens validate`, and `tokens import` of an export in that format. Not shown in `--help` yet: its README section and tape come with the design-system module
+- [x] feat(design): DTCG schema, `tokens validate`, and `tokens import` of an export in that format. Not shown in `--help` yet: its README section and tape are still to come
 - [ ] feat(design): the import's rules for Figma's native variable export, once a real one is in `test/fixtures/tokens/`
-- [ ] feat(design): design-system module with `design.tokens.json`, a DESIGN.md with a managed token table, a file-based `/sync-design` v1, and a path-scoped design rule
-- [ ] feat(hooks): advisory hardcoded design-value hook (UI files only, 50 ms or less, never blocks)
+- [x] feat(design): design-system module with `design.tokens.json`, a DESIGN.md with a managed token table, a file-based `/sync-design` v1, and a path-scoped design rule. In no preset, as a proposal, and `internal` until its README section and tapes are here
+- [x] feat(hooks): advisory hardcoded design-value hook (UI files only, 50 ms or less, never blocks)
 
 **M5: Safety check for downloaded projects** (moved from v0.7 on 2026-12-28).
 

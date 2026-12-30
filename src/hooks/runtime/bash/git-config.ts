@@ -1,5 +1,5 @@
 import type { Command } from '../shell/commands.js';
-import { hasExpansion, wordList, wordSet } from '../shell/syntax.js';
+import { hasExpansion, splitAtEquals, wordList, wordSet } from '../shell/syntax.js';
 import type { JudgeContext } from './judge-context.js';
 import { DISCARDS_WORK, UNCHECKED_GIT, ask, deny, type Verdict } from './verdicts.js';
 
@@ -21,7 +21,7 @@ const SAFE_KEYS: ReadonlySet<string> = wordSet(`
   pull.rebase pull.ff merge.ff push.default push.autosetupremote fetch.prune log.decorate diff.renames
   status.showuntrackedfiles rebase.autostash gc.auto
 `);
-const SAFE_PREFIXES: readonly string[] = ['color.', 'advice.'];
+const SAFE_SECTION = /^(?:color|advice)\./;
 // A pager or editor that runs nothing else: `GIT_PAGER=cat git log`, `GIT_EDITOR=true git rebase --continue`.
 const PAGERS = wordSet('core.pager GIT_PAGER');
 const EDITORS = wordSet('core.editor sequence.editor GIT_EDITOR GIT_SEQUENCE_EDITOR');
@@ -43,12 +43,11 @@ export interface ConfigEntry {
 
 /** Reads `key=value` from `-c`, or `key=ENV` from `--config-env`, whose value git takes from that variable. */
 export function configEntry(setting: string, fromEnvironment: boolean): ConfigEntry {
-  const equals = setting.indexOf('=');
-  if (equals === -1) return { key: setting, value: fromEnvironment ? null : 'true' };
-  return { key: setting.slice(0, equals), value: fromEnvironment ? null : setting.slice(equals + 1) };
+  const [key, value = 'true'] = splitAtEquals(setting);
+  return { key, value: fromEnvironment ? null : value };
 }
 
-function isSafeProgram(name: string, value: string | null): boolean {
+function isSafeProgram(name: string, value: string | null | undefined): boolean {
   const program = value?.trim() ?? 'unknown';
   return (
     (PAGERS.has(name) && /^(?:cat)?$/.test(program)) || (EDITORS.has(name) && /^(?:true|:)$/.test(program))
@@ -58,8 +57,7 @@ function isSafeProgram(name: string, value: string | null): boolean {
 /** Tells whether git may run a program because of this config entry, unless its key is on the safe allowlist. */
 export function mayRunProgram({ key, value }: ConfigEntry): boolean {
   const lower = key.toLowerCase();
-  if (SAFE_KEYS.has(lower) || SAFE_PREFIXES.some((prefix) => lower.startsWith(prefix))) return false;
-  return !isSafeProgram(lower, value);
+  return !SAFE_KEYS.has(lower) && !SAFE_SECTION.test(lower) && !isSafeProgram(lower, value);
 }
 
 /**
@@ -80,15 +78,8 @@ export function configVerdict(
   return entries.some(mayRunProgram) ? RUNS_PROGRAM : null;
 }
 
-function variableOf(setting: string): { name: string; value: string | null } {
-  const equals = setting.indexOf('=');
-  return equals === -1
-    ? { name: setting, value: null }
-    : { name: setting.slice(0, equals).replace(/\+$/, ''), value: setting.slice(equals + 1) };
-}
-
 function setsProgramVariable(setting: string): boolean {
-  const { name, value } = variableOf(setting);
+  const [name, value] = splitAtEquals(setting.replace(/^(\w+)\+=/, '$1='));
   if (!PROGRAM_VARIABLES.has(name) && !CONFIG_PAIR.test(name)) return false;
   return !isSafeProgram(name, value);
 }

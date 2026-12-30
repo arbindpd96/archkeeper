@@ -1,10 +1,15 @@
 import { guardFileMatch, type SegmentMatch } from '../guard-files.js';
 import type { Command } from '../shell/commands.js';
-import { readFindExpression } from '../shell/find-expression.js';
+import { actsThrough, readFindExpression } from '../shell/find-expression.js';
 import { hasExpansion, takes, type ValueOptions, wordSet } from '../shell/syntax.js';
-import { unwrap } from '../shell/wrappers.js';
-import { allOperands, parseOptions } from './cli-options.js';
-import { absoluteTargets, holdsProtectedDir, portablePath, resolveSegments } from './dangerous-paths.js';
+import { allOperands, parseOptions, valuesOf } from './cli-options.js';
+import {
+  absoluteTargets,
+  holdsProtectedDir,
+  lowered,
+  portablePath,
+  resolveSegments,
+} from './dangerous-paths.js';
 import { globMatches } from './glob-match.js';
 import { gitWrittenPaths } from './guard-file-git.js';
 import type { JudgeContext } from './judge-context.js';
@@ -28,16 +33,17 @@ const RSYNC_VALUES: ValueOptions = takes(
   --usermap --groupmap --max-size --min-size --timeout --contimeout --bwlimit --port --sockopts
 `,
 );
+const COPY_VALUES: ValueOptions = takes('tS', '--target-directory --suffix');
 // Copiers write only their destination: the last operand, or the folder -t names.
 const COPIERS: ReadonlyMap<string, ValueOptions> = new Map([
-  ['cp', takes('tS', '--target-directory --suffix')],
-  ['ln', takes('tS', '--target-directory --suffix')],
+  ['cp', COPY_VALUES],
+  ['ln', COPY_VALUES],
   ['install', takes('tSmog', '--target-directory --suffix --mode --owner --group')],
   ['rsync', RSYNC_VALUES],
 ]);
 const IN_PLACE_EDITORS: ReadonlySet<string> = wordSet('sed gsed perl ruby');
 const IN_PLACE = /^(?:-[a-z]*i|--in-place(?:=|$))/i;
-const TARGET_DIRECTORY = wordSet('-t --target-directory');
+const TARGET_DIRECTORY: readonly string[] = ['-t', '--target-directory'];
 
 // A glob segment such as `*` does not match a dot file, as in every shell without dotglob.
 const segmentMatches: SegmentMatch = (actual, protectedSegment) =>
@@ -49,7 +55,7 @@ const segmentMatches: SegmentMatch = (actual, protectedSegment) =>
 // `ln <target>` with no destination links into the current folder under the target's own name.
 function copyDestination(program: string, args: readonly string[], spec: ValueOptions): string[] {
   const options = parseOptions(args, spec);
-  const named = options.values.filter(([name]) => TARGET_DIRECTORY.has(name)).map(([, value]) => value);
+  const named = valuesOf(options, TARGET_DIRECTORY);
   const operands = allOperands(options);
   const [only] = operands;
   if (named.length > 0 || only === undefined) return named;
@@ -60,10 +66,7 @@ function copyDestination(program: string, args: readonly string[], spec: ValueOp
 // find with -delete, or an -exec that deletes, moves or changes files, writes everything under its starting folders.
 function findWrites(args: readonly string[]): string[] {
   const { roots, tokens } = readFindExpression(args);
-  const writes = tokens.some(
-    (token) => token === '-delete' || (typeof token === 'object' && CHANGERS.has(unwrap(token.exec).program)),
-  );
-  return writes ? roots : [];
+  return tokens.some(actsThrough(CHANGERS)) ? roots : [];
 }
 
 function writtenArgs({ program, args }: Command): string[] {
@@ -80,14 +83,14 @@ function writtenArgs({ program, args }: Command): string[] {
 function replacedFolders({ program, args }: Command): string[] {
   if (program === 'rsync') return copyDestination(program, args, COPIERS.get('rsync') ?? {});
   if (program !== 'mv') return [];
-  const options = parseOptions(args, takes('tS', '--target-directory --suffix'));
+  const options = parseOptions(args, COPY_VALUES);
   const operands = allOperands(options);
-  return options.values.some(([name]) => TARGET_DIRECTORY.has(name)) ? operands : operands.slice(0, -1);
+  return valuesOf(options, TARGET_DIRECTORY).length > 0 ? operands : operands.slice(0, -1);
 }
 
 function namesGuardFile(word: string, context: JudgeContext): boolean {
   if (hasExpansion(word)) return false;
-  const own = resolveSegments(portablePath(word)).map((segment) => segment.toLowerCase());
+  const own = lowered(resolveSegments(portablePath(word)));
   return [own, ...absoluteTargets(word, context.paths)].some(
     (segments) => guardFileMatch(segments, segmentMatches) !== null,
   );
