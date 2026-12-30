@@ -67,9 +67,10 @@ describe('the safety module (#33, ADR-0015)', () => {
   it('teaches the plain forms, in examples that guard-bash passes, and keeps the ban on working around it', () => {
     const block = readFileSync(path.join(REPO_ROOT, 'modules/safety/files/agents-safety.md'), 'utf8');
     expect(block).toContain(
-      'a loop, variable or `$(…)` picks the program, a file, a push target, an API path or a file mode',
+      'a loop, variable or `$(…)` picks a program, file, push target, API path or file mode: write it out.',
     );
-    expect(block).toContain('Put long text in a file');
+    expect(block).toContain('Put long text, never a script, in a file with the Write tool.');
+    expect(block).toContain('In a quoted search pattern,');
     const search = /`(grep [^`]+)`/.exec(block)?.[1] ?? '';
     expect(search).toContain('/(.*)');
     expect(bashDecision(`${search} check.log`)).toBe('allow');
