@@ -17,11 +17,12 @@ updates:
       # marked is pinned to the version the Claude Code binary bundles, not npm's latest (reference §2.1).
       - dependency-name: marked
     groups:
-      # What decides the published files: tsdown and the libraries it inlines. It stays first, since Dependabot
-      # puts a dependency in the first group that matches. Each update needs `npm run dogfood`.
+      # What decides the published files: tsdown and the libraries it inlines, each by its exact name. Dependabot
+      # takes a group without patterns, such as dev-dependencies, before one that matches by a wildcard.
+      # Each update needs `npm run dogfood`.
       shipped:
         patterns:
-          - '@clack/*'
+          - '@clack/prompts'
           - commander
           - jsonc-parser
           - node-diff3

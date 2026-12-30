@@ -7,7 +7,11 @@ import { REPO_ROOT } from './helpers.js';
 
 interface NpmUpdates {
   readonly 'package-ecosystem': string;
-  readonly ignore: readonly { readonly 'dependency-name': string }[];
+  readonly ignore: readonly {
+    readonly 'dependency-name': string;
+    readonly versions?: readonly string[];
+    readonly 'update-types'?: readonly string[];
+  }[];
   readonly groups: Readonly<Record<string, { readonly patterns?: readonly string[] }>>;
 }
 
@@ -31,15 +35,15 @@ function inlinedDependencies(): string[] {
 }
 
 describe('the Dependabot groups', () => {
-  it('keep tsdown and every inlined library in the group that comes first', () => {
+  it('name tsdown and every inlined library exactly in the group that comes first', () => {
     const { groups, ignore } = npmUpdates();
     const [first, shipped] = Object.entries(groups)[0] ?? [];
     expect(first).toBe('shipped');
-    const ignored = ignore.map((entry) => entry['dependency-name']);
+    const ignored = ignore
+      .filter((entry) => entry.versions === undefined && entry['update-types'] === undefined)
+      .map((entry) => entry['dependency-name']);
     const expected = ['tsdown', ...inlinedDependencies()].filter((name) => !ignored.includes(name));
     expect(expected).toContain('commander');
-    const grouped = (name: string): boolean =>
-      (shipped?.patterns ?? []).some((pattern) => path.matchesGlob(name, pattern));
-    expect(expected.filter((name) => !grouped(name))).toEqual([]);
+    expect(expected.filter((name) => !(shipped?.patterns ?? []).includes(name))).toEqual([]);
   });
 });
