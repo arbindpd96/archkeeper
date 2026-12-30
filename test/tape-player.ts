@@ -2,7 +2,15 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { BRAND, type Brand } from '../src/core/brand.js';
 import { commitFiles, fixtureCopy, git, REPO_ROOT, writeFiles } from './helpers.js';
-import { type InitSetup, runDoctor, runInit, runModules, runUninstall, runUpdate } from './init-helpers.js';
+import {
+  type InitSetup,
+  runDoctor,
+  runInit,
+  runModules,
+  runTokens,
+  runUninstall,
+  runUpdate,
+} from './init-helpers.js';
 
 const TAPES = path.join(REPO_ROOT, 'docs/media/tapes');
 /**
@@ -20,7 +28,10 @@ export interface Ran {
   readonly command: string;
   readonly code: number;
   readonly lines: readonly string[];
-  /** A kit command's first line names the project folder: a short /tmp path on the renderer, a longer one here. */
+  /**
+   * A kit command's first line names the project folder: a short /tmp path on the renderer, a longer one here. Those of
+   * `tokens` name none.
+   */
   readonly named: boolean;
   readonly clears: boolean;
 }
@@ -50,12 +61,13 @@ export interface Played {
 /** What stands in for a command of the tape's shell, with the match of its pattern. */
 export type Player = (dir: string, match: RegExpExecArray, setup: InitSetup) => Ran | Promise<Ran>;
 
-const RUNNERS: Readonly<Record<string, typeof runInit>> = {
+const RUNNERS: Readonly<Record<string, typeof runTokens>> = {
   init: runInit,
   update: runUpdate,
   uninstall: runUninstall,
   doctor: runDoctor,
   modules: runModules,
+  tokens: runTokens,
 };
 
 function tapeText(tape: string): string {
@@ -103,9 +115,9 @@ async function runKit(
 ): Promise<Ran> {
   const run = RUNNERS[name];
   if (run === undefined) throw new Error(`the tape runs ${name}, which is not a kit command`);
-  const result = await run(dir, args?.split(' '), setup);
+  const result = await run(dir, args?.split(' ') ?? [], setup);
   const lines = [...linesOf(result.stdout), ...linesOf(result.stderr)];
-  return ranOf(command, lines, { code: result.code, named: true });
+  return ranOf(command, lines, { code: result.code, named: name !== 'tokens' });
 }
 
 function echoInto(dir: string, [command, text = '', file = '']: RegExpExecArray): Ran {
@@ -117,7 +129,7 @@ function echoInto(dir: string, [command, text = '', file = '']: RegExpExecArray)
 const PLAYERS: readonly (readonly [RegExp, Player])[] = [
   [/^clear$/u, (_dir, [command]) => ranOf(command, [], { clears: true })],
   [/^git status --short$/u, (dir, [command]) => ranOf(command, linesOf(git(dir, 'status', '--short')))],
-  [new RegExp(`^${BRAND.binName} (init|update|uninstall|doctor|modules)(?: (.+))?$`, 'u'), runKit],
+  [new RegExp(`^${BRAND.binName} (init|update|uninstall|doctor|modules|tokens)(?: (.+))?$`, 'u'), runKit],
   [/^echo '([^']*)' > (\S+)$/u, echoInto],
 ];
 
