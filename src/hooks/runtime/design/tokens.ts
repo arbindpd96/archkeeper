@@ -1,11 +1,13 @@
 import { isRecord, withoutBom } from '../../../core/text.js';
+import { useOfToken } from './fits.js';
 import { writtenValues } from './written.js';
 
 type Members = Readonly<Record<string, unknown>>;
 
 interface Token {
-  readonly node: Members;
-  readonly groupType: unknown;
+  readonly ownType: unknown;
+  readonly typed: readonly unknown[];
+  readonly reference: string | undefined;
 }
 
 const STRINGS = /"[^"\\]*(?:\\.[^"\\]*)*"/g;
@@ -49,6 +51,11 @@ export function cssOf([type, given]: readonly unknown[]): string {
   return isValid ? String(value) + String(unit) : '';
 }
 
+function tokenOf({ $type: ownType, $value: value }: Members, groupType: unknown): Token {
+  const reference = /^\{([^{}]+)\}$/.exec(typeof value === 'string' ? value : '')?.[1];
+  return { ownType, typed: [ownType ?? groupType, value], reference };
+}
+
 /** Adds the tokens of a group and of the groups in it, by their path. */
 function place(group: Members, path: string, typeAbove: unknown, found: Map<string, Token>): void {
   // What a group inherits needs the full reader. A long path would be copied for each token under it.
@@ -62,23 +69,45 @@ function place(group: Members, path: string, typeAbove: unknown, found: Map<stri
       const isSound = Object.entries(node).every(([key, value]) =>
         /^\$(?:value .{1,500}$|(?:type|description) "|extensions \{)/.test(`${key} ${JSON.stringify(value)}`),
       );
-      if (isSound) found.set(path + name, { node, groupType });
+      if (isSound) found.set(path + name, tokenOf(node, groupType));
     } else if (name !== '$root') place(node, `${path}${name}.`, groupType, found);
   }
 }
 
-/** The type and value of a token, through the tokens it stands for: 20 at most, where the full reader takes 100. */
+const NOTHING: readonly unknown[] = [];
+
+/**
+ * The type and value of a token, through the tokens it stands for: 20 at most, where the full reader takes 100. Tokens
+ * that stand for the same one get the same array.
+ */
 function resolve(
   token: Token | undefined,
   tokens: ReadonlyMap<string, Token>,
   chain = 0,
 ): readonly unknown[] {
-  if (token === undefined || chain > 20) return [];
-  const { $type: own, $value: value } = token.node;
-  const name = /^\{([^{}]+)\}$/.exec(typeof value === 'string' ? value : '')?.[1];
-  if (name === undefined) return [own ?? token.groupType, value];
-  const found = resolve(tokens.get(name), tokens, chain + 1);
-  return own === undefined || own === found[0] ? found : [];
+  if (token === undefined || chain > 20) return NOTHING;
+  const { ownType, typed, reference } = token;
+  if (reference === undefined) return typed;
+  const found = resolve(tokens.get(reference), tokens, chain + 1);
+  return ownType === undefined || ownType === found[0] ? found : NOTHING;
+}
+
+/** The key of a token's value; empty without one, or for a value nobody needs a hint for. */
+function hintKey(typed: readonly unknown[]): string {
+  const key = writtenValues(cssOf(typed))[0]?.key ?? '';
+  // Black, white, what nobody sees, 0, a hairline or a generic font.
+  const isCommon =
+    /^(?:rgb (0|255) \1 \1 255|hsl .* (?:0|100) 255|[rh].* 0|0\D+|1px|font (?:(?:sans-)?serif|monospace|system-ui))$/.test(
+      key,
+    );
+  return isCommon ? '' : key;
+}
+
+// Three names of one value and one use are enough to say.
+function withName(known: string[] | undefined, name: string): string[] {
+  const names = known ?? [];
+  const alike = names.filter((other) => useOfToken(other) === useOfToken(name));
+  return alike.length < 3 ? [...names, name] : names;
 }
 
 /**
@@ -93,17 +122,15 @@ export function tokensByValue(text: string): ReadonlyMap<string, readonly string
   if (!isRecord(root) || hasLongText(again) || colons(again) !== colons(text)) return byValue;
   const tokens = new Map<string, Token>();
   place(root, '', undefined, tokens);
+  // One value may have thousands of names, so its key is worked out once.
+  const keys = new Map<readonly unknown[], string>();
   for (const [name, token] of tokens) {
     // Claude reads the names as context, and anyone may have written them: a sentence is no name.
     if (!/^[\w.-]+$/.test(name)) continue;
-    const key = writtenValues(cssOf(resolve(token, tokens)))[0]?.key ?? '';
-    // Nobody needs a hint for black, white, what nobody sees, 0, a hairline or a generic font.
-    const isCommon =
-      /^(?:|rgb (0|255) \1 \1 255|hsl .* (?:0|100) 255|[rh].* 0|0\D+|1px|font (?:(?:sans-)?serif|monospace|system-ui))$/.test(
-        key,
-      );
-    // Three names of one value are enough to say.
-    if (!isCommon) byValue.set(key, [...(byValue.get(key) ?? []), name].slice(0, 3));
+    const typed = resolve(token, tokens);
+    const key = keys.get(typed) ?? hintKey(typed);
+    keys.set(typed, key);
+    if (key !== '') byValue.set(key, withName(byValue.get(key), name));
   }
   return byValue;
 }
