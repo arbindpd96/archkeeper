@@ -31,7 +31,7 @@ The default is no, and then `init` prints the command for later. If you say yes,
 npx archkeeper init --yes --install-superpowers
 ```
 
-You get the version that Anthropic's marketplace offers that day, which may differ from the one we checked.
+You get the version that Anthropic's marketplace offers that day, which may differ from the one we checked last. `init` says so, and names that one, before you say yes; with the flag it does so in the plan, also with `--dry-run`.
 
 If the plugin is already installed, for this project or for you in every project, `init` says so and starts nothing. An install that is only yours adds nothing to `.claude/settings.json`; to share the plugin with your team, run the command above yourself.
 

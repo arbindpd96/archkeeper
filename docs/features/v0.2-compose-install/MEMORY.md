@@ -45,4 +45,7 @@ After 0.1.0 is tagged, #129, #122, #124 and #126 merge first; then merge `origin
 
 ## Open questions
 
-- The install gets the version that Anthropic's marketplace pins that day, not the 7.0.0 that `modules/compose.json` records as known good: `claude plugin install` takes no version. ADR-0008 asks for pinned known-good versions. Accepted by the owner on 2026-12-30: known-good means "last checked" for Superpowers (ADR-0008's note). Still to do: the question says that the version may differ, as the docs page does, and before the release somebody checks the marketplace's version (7.0.2 on 2026-12-29) and refreshes `modules/compose.json`.
+- The install gets the version that Anthropic's marketplace pins that day, not always the one that `modules/compose.json` records as known good: `claude plugin install` takes no version. ADR-0008 asks for pinned known-good versions. Accepted by the owner on 2026-12-30: known-good means "last checked" for Superpowers (ADR-0008's note). The question, the plan with `--install-superpowers` and the docs page say that the version may differ (#203).
+- Checked on 2026-12-30: the marketplace pins commit 22f0b46, which is v7.0.2, and `modules/compose.json` now says so. Upstream has v7.1.0 already, so look at the pin once more right before the release.
+  - From 7.0.0 to 7.0.2 nothing new clashes with the kit: the same 15 skill names, and still one hook, on SessionStart, which only adds context. Read from the diff on GitHub, not tried in a session.
+  - Known before and unchanged: at the end of subagent-driven development the skill has Claude delete its own workspace with `rm -rf`, which our deny rule `Bash(rm -rf:*)` refuses. The user then runs it, or the folder stays; git ignores it.

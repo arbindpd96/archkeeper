@@ -5,6 +5,7 @@ import { condensePlan, summarizePlan } from '../core/plan-summary.js';
 import { render } from '../core/render.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
+import { installPlanLine } from './compose-install.js';
 import type { CommandSetup, Session } from './context.js';
 import { type Agent, agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
 import {
@@ -155,6 +156,7 @@ function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement |
   say();
   say(paint('bold', 'Plan:'));
   for (const line of planListing(run, planned)) say(line);
+  if (run.flags.installSuperpowers === true) say(installPlanLine(run.session.catalog.compose.superpowers));
   const guards = guardsLeftOut(planned.next.config);
   const installed = planned.hooksKept.length > 0;
   if (guards.length > 0) run.asking.report.warn(guardsOffWarning(guards, installed, run.brand));
