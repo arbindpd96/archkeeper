@@ -31,22 +31,23 @@ function editsIn(fixture: string): SeededEdit[] {
 function hintsFor({ file, text }: SeededEdit): string[][] {
   const dir = tempDir();
   writeFiles(dir, { [file]: text, 'docs/design/design.tokens.json': read('design.tokens.json') });
-  const payload = { tool_input: { file_path: file, content: text } };
+  const payload = { tool_input: { file_path: file, content: text }, tool_response: { type: 'create' } };
   const answer = designValues.answer({ payload }, { projectDir: dir, home: HOME });
   if (answer.kind === 'done' && answer.output === undefined) return [];
   return injectedContext(answer)
     .split('\n')
     .filter((line) => line.startsWith('- '))
     .map((line) =>
-      [...(line.split(' is the token ')[1] ?? '').matchAll(/"([^"]+)"/g)].map(([, name = '']) => name),
+      [...(line.split(' equals the token ')[1] ?? '').matchAll(/"([^"]+)"/g)].map(([, name = '']) => name),
     );
 }
 
 // The numbers the hint reaches on edits written before it was first run on them, pinned so that a change which moves
 // them is seen. It was not tuned on them: a round it has been tuned on says nothing about new edits. The first run
-// named 49; the violet of the badge went when OKLCH was left out to save bytes of the package.
+// named 49; the violet of the badge went when OKLCH was left out to save bytes of the package, and the two of the theme
+// when .css.ts was, since that is where many projects define their tokens.
 describe('the hint for fixed design values on seeded edits (v0.3 M4)', () => {
-  it('names the token of 48 of 59 fixed values, and once a token that is not the one meant', () => {
+  it('names the token of 46 of 59 fixed values, and once a token that is not the one meant', () => {
     const seeded = editsIn('seeded.txt').map((edit) => ({ ...edit, hints: hintsFor(edit) }));
     const isNamed = (hints: readonly string[][], name: string): boolean =>
       hints.some((hint) => hint.includes(name));
@@ -60,6 +61,8 @@ describe('the hint for fixed design values on seeded edits (v0.3 M4)', () => {
     expect(missed).toEqual([
       'src/Badge.svelte: color.violet',
       'src/Nav.jsx: color.brand.primary',
+      'src/theme.css.ts: color.border',
+      'src/theme.css.ts: space.12',
       'src/Avatar.tsx: space.8',
       'src/Avatar.tsx: radius.large',
       'src/Title.tsx: text-size.large',

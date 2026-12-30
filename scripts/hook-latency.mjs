@@ -95,7 +95,11 @@ const SAMPLES = {
   // A style sheet of 500 rules whose values are tokens, one without a fixed value, and a file that is no UI file, in a
   // project with 2,000 design tokens (v0.3 M4).
   'design-values': [
-    { tool_name: 'Write', tool_input: { file_path: STYLE_FILE, content: STYLES } },
+    {
+      tool_name: 'Write',
+      tool_input: { file_path: STYLE_FILE, content: STYLES },
+      tool_response: { type: 'create' },
+    },
     { tool_name: 'Edit', tool_input: { file_path: STYLE_FILE, old_string: 'a', new_string: 'b' } },
     { tool_name: 'Edit', tool_input: { file_path: EDITED_FILE, old_string: 'line 1', new_string: 'line 2' } },
   ],

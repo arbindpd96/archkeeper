@@ -26,16 +26,27 @@ function lineOf(source: string, after: string, index: number): string {
   return others.length === 1 ? `:${String((before + after.slice(0, index)).split('\n').length)}` : '';
 }
 
-function addedValues(edit: unknown): { key: string; text: string; index: number; after: string }[] {
-  const after = stringField(edit, 'new_string') ?? stringField(edit, 'content') ?? '';
+// The text of a Write counts only for a new file: over an older one, nothing tells which of its values are new.
+function addedValues(
+  edit: unknown,
+  isNewFile: boolean,
+): { key: string; text: string; index: number; after: string }[] {
+  const after = stringField(edit, isNewFile ? 'content' : 'new_string') ?? '';
   const before = stringField(edit, 'old_string') ?? '';
   if (before.length + after.length > 200_000) return [];
   const old = new Set(writtenValues(before).map(({ key }) => key));
   return writtenValues(after).flatMap((value) => (old.has(value.key) ? [] : { ...value, after }));
 }
 
-function hintsFor(input: unknown, projectDir: string, file: string): string[] {
-  const written = [(input as { edits?: unknown }).edits ?? input].flat().flatMap(addedValues);
+function hintsFor(
+  { tool_input: input, tool_response: response }: HookInput['payload'],
+  projectDir: string,
+  file: string,
+): string[] {
+  const isNewFile = stringField(response, 'type') === 'create';
+  const written = [(input as { edits?: unknown }).edits ?? input]
+    .flat()
+    .flatMap((edit) => addedValues(edit, isNewFile));
   const source = read(projectDir, file);
   const design = read(projectDir, TOKEN_FILE);
   if (written.length === 0 || source === '' || design === '') return [];
@@ -46,7 +57,7 @@ function hintsFor(input: unknown, projectDir: string, file: string): string[] {
     .slice(0, 3)
     .map(({ key, text, index, after }) => {
       const place = quoted(path.basename(file) + lineOf(source, after, index));
-      return `- ${shown(text)} in ${place} is the token ${String(tokens.get(key)?.map(shown).join(' or '))}`;
+      return `- ${shown(text)} in ${place} equals the token ${String(tokens.get(key)?.map(shown).join(' or '))}`;
     });
 }
 
@@ -54,11 +65,11 @@ function hintsFor(input: unknown, projectDir: string, file: string): string[] {
 function checkDesignValues({ payload }: HookInput, { projectDir }: HookContext): Answer {
   const given = stringField(payload.tool_input, 'file_path') ?? '';
   // Only a style sheet or a file components live in, and not a test of one.
-  if (!/(?<!\.(?:test|spec))\.(?:css|s[ac]ss|less|[jt]sx|vue|svelte|astro|html|css\.ts)$/i.test(given)) {
+  if (!/(?<!\.(?:test|spec))\.(?:css|s[ac]ss|less|[jt]sx|vue|svelte|astro|html)$/i.test(given)) {
     return noAnswer();
   }
   const file = path.relative(projectDir, path.resolve(projectDir, given));
-  const hints = hintsFor(payload.tool_input, projectDir, file);
+  const hints = hintsFor(payload, projectDir, file);
   if (hints.length === 0) return noAnswer();
   const head = `${BRAND.displayName}: values equal to a token in ${TOKEN_FILE}, maybe by chance`;
   return additionalContext('PostToolUse', [head, ...hints].join('\n'), 2000);
@@ -74,7 +85,10 @@ export const designValues: HookModule = {
   samples: [
     {
       name: 'a token',
-      payload: { tool_input: { file_path: 'a.css', content: 'a { gap: 12px }' } },
+      payload: {
+        tool_input: { file_path: 'a.css', content: 'a { gap: 12px }' },
+        tool_response: { type: 'create' },
+      },
       expect: 'context',
       files: {
         'a.css': 'a { gap: 12px }',
