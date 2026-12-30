@@ -1,6 +1,7 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { SCENARIOS } from '../scenarios/index.js';
+import { VERDICT_EXIT, verdictCommand } from '../verdict/command.js';
 import { claudeSession, liveClock, liveKey } from './claude.js';
 import { publishProblems } from './leaks.js';
 import { headCommit } from './project.js';
@@ -16,6 +17,9 @@ const USAGE = [
   '      Live run: costs money, and starts only from the Benchmark workflow.',
   '  npm run bench -- check <file>',
   '      Fails when a results file may not be published.',
+  '  npm run bench -- verdict <file> [--chart <file.svg>]',
+  '      Says who did better in each scenario. Exit code 0: the gate is met; 1: it is not, or the data is made up;',
+  '      2: there is no verdict, since the file allows none or something went wrong.',
 ].join('\n');
 
 const DRY_LIMITS = { capUsd: 5, perRunUsd: 1 };
@@ -29,6 +33,7 @@ const OPTIONS = {
   model: { type: 'string' },
   'claude-version': { type: 'string' },
   out: { type: 'string' },
+  chart: { type: 'string' },
 } as const;
 
 /** The parts of the process the command uses, so a test can pass its own. */
@@ -159,10 +164,14 @@ export function main(args: readonly string[], io: Io): number {
     const { values, positionals } = parse(args);
     const [command, file, ...rest] = positionals;
     if (command === undefined) return bench(values, io);
-    if (command === 'check' && file !== undefined && rest.length === 0) return check(file, io);
+    if (file !== undefined && rest.length === 0) {
+      if (command === 'check') return check(file, io);
+      if (command === 'verdict') return verdictCommand(file, values.chart, io);
+    }
     throw new Error(`Unknown command: ${positionals.join(' ')}`);
   } catch (error) {
     io.stderr(`bench: ${error instanceof Error ? error.message : String(error)}\n\n${USAGE}\n`);
-    return 1;
+    // For `verdict`, 1 is an answer: the gate is not met.
+    return args.includes('verdict') ? VERDICT_EXIT.none : 1;
   }
 }

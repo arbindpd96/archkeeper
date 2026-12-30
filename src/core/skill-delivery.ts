@@ -38,9 +38,18 @@ export function skillsOwnable(
   return (path, entry) => entry === undefined && isSkillCopy(path) && ownable(path);
 }
 
+function skillPrefix(source: SkillSource, brand: Brand): string {
+  return source === 'plugin' ? `${brand.pluginName}:` : '';
+}
+
 /** The template value for the command of a kit skill, `/{{skills.prefix}}<skill>`: the plugin puts its name first. */
 export function skillValues(source: SkillSource, brand: Brand = BRAND): TemplateScope {
-  return { skills: { prefix: source === 'plugin' ? `${brand.pluginName}:` : '' } };
+  return { skills: { prefix: skillPrefix(source, brand) } };
+}
+
+/** The command that runs a kit skill in Claude Code, for text no template writes. */
+export function skillCommand(name: string, source: SkillSource, brand: Brand): string {
+  return `/${skillPrefix(source, brand)}${name}`;
 }
 
 /** The plugin that carries the skills, as Claude Code's records and commands name it. */
@@ -53,11 +62,17 @@ export function pluginRepository(brand: Brand = BRAND): string {
   return `${REPOSITORY_OWNER}/${brand.npmName}`;
 }
 
-/** The two commands that add the marketplace and install the plugin for this project, which the user runs. */
-export function pluginCommands(brand: Brand = BRAND): readonly [add: string, install: string] {
+/**
+ * The two commands that add the marketplace and install the plugin for this project, which the user runs. The scope
+ * `project` writes to the settings the team shares, so only a project that offers the plugin gets it.
+ */
+export function pluginCommands(
+  brand: Brand = BRAND,
+  isOffered = false,
+): readonly [add: string, install: string] {
   return [
     `claude plugin marketplace add ${pluginRepository(brand)}`,
-    `claude plugin install ${skillsPluginId(brand)} --scope project`,
+    `claude plugin install ${skillsPluginId(brand)} --scope ${isOffered ? 'project' : 'local'}`,
   ];
 }
 

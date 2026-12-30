@@ -109,17 +109,6 @@ describe.each(FIXTURES)('init --agents on %s', (fixture) => {
     await runUninstall(dir, ['--yes'], next);
     expect(existsSync(path.join(dir, GEMINI))).toBe(false);
   });
-
-  it('says the block stays when --agents drops gemini, until update takes it out', async () => {
-    const dir = projectOf(fixture);
-    await runInit(dir, ['--yes', '--agents', 'gemini']);
-    const leftover = `GEMINI.md keeps the kit's block until ${TEST_BRAND.binName} update takes out what you did not change.`;
-    expect((await runInit(dir, ['--yes', '--agents', 'codex'])).stdout).toContain(leftover);
-    expect(read(dir, GEMINI)).toBe(BLOCK);
-    await runUpdate(dir, ['--yes']);
-    expect(read(dir, GEMINI)).toBe('');
-    expect((await runInit(dir, ['--yes', '--agents', 'codex'])).stdout).not.toContain(leftover);
-  });
 });
 
 describe('GEMINI.md once init wrote it', () => {

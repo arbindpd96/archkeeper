@@ -27,13 +27,14 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 - No skill of the kit has a name that Superpowers or Spec Kit uses too, if you chose that tool.
 - `.claude/settings.json` sets nothing that Claude Code ignores there, and each MCP server in `.mcp.json` has its `type`.
 - No kit skill is there twice, from the project as `/why` and from the plugin as `/archkeeper:why`.
+- No settings file of the project has another marketplace under the kit's name, and an [offer of the plugin](plugin.md#offer-it-to-everyone-on-the-project) is not switched off there.
 - Notes that your own agents keep in `.claude/agent-memory/` or `.claude/agent-memory-local/` stay out of git, unless you [share them on purpose](memory-and-decisions.md#notes-of-your-own-agents). doctor never opens them. It takes only the line `!.claude/agent-memory/` below the kit's block as your yes to sharing, not another pattern that does the same.
 
 **Your memory files**
 
 - Every `@import` leads to a file, and Claude Code loads it. None leads to a folder, a binary file or a private file.
 - `AGENTS.md` reaches Claude, and no instruction file loads late or never.
-- No file is so long that it wastes context, and none holds an unresolved git conflict.
+- No file is so long that it wastes context, and none holds an unresolved git conflict. While none is too long, a one-line note says how much they load.
 - The paths, package scripts, script files and `make` or `just` targets they name exist, and an install command fits the project's package manager.
 - Claude Code reads the frontmatter of each rule in `.claude/rules/` and loads the rule, and only for the files its `paths:` names.
 - No `claudeMdExcludes` pattern leaves out the project's own `CLAUDE.md`.
@@ -42,11 +43,11 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 
 ## Errors, warnings and notes
 
-| Group    | Meaning                                                 | Exit code           |
-| -------- | ------------------------------------------------------- | ------------------- |
-| Errors   | Something is broken                                     | 1                   |
-| Warnings | Probably a mistake, but it may be on purpose            | 0, or 1 with strict |
-| Notes    | Good to know, or something doctor could not fully check | 0                   |
+| Group    | Meaning                                                 | Exit code               |
+| -------- | ------------------------------------------------------- | ----------------------- |
+| Errors   | Something is broken                                     | 1                       |
+| Warnings | Probably a mistake, but it may be on purpose            | 0, or 1 with `--strict` |
+| Notes    | Good to know, or something doctor could not fully check | 0                       |
 
 - `(local)` after a finding means that it is about your machine, or about a file only you have.
 - After you upgrade archkeeper, you may see warnings until you run `npx archkeeper update`.
@@ -102,7 +103,7 @@ It shows what would go back, asks once, and leaves a file alone that changed sin
 
 - **What a fix can change:** your own text in `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, rules in `.claude/rules/`, and the `.md` files they import. Never the kit's blocks, a settings file or a skill.
 - **What stays with you:** a likely secret and hidden characters. Take those out by hand, and replace the secret where it was issued.
-- **Who can say yes:** the kit never takes an agent's word for your yes, and through `fix` an agent gains nothing it could not do with its own edit tool. Without a terminal, in CI or in Claude Code's shell, `fix` only shows the diffs.
+- **Who can say yes:** you, in your own terminal. Without a terminal, in CI or in Claude Code's shell, `fix` only shows the diffs, and an agent gains nothing through it that it could not do with its own edit tool.
 - **Read the diff before you say yes.** `fix` cannot judge what a sentence means, and nothing in archkeeper stops an agent from editing a memory file with its own tools.
 - **Exit codes:** 0 when done or when no draft waits, 2 when a draft was dropped or a file left alone, 1 when you quit or nobody could be asked.
 

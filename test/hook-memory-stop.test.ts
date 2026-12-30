@@ -177,6 +177,18 @@ describe('memory-stop lets Claude stop when it should not or cannot tell (ADR-00
     expect(blockReason(stop(dir))).toContain(`after ${LOGIN} was last saved`);
   });
 
+  it('lets Claude stop when only files of the kit changed, as after an update', () => {
+    const kitFiles = ['.claude/settings.json', '.gitattributes', `src/x.ts${BRAND.sidecarSuffix}`];
+    const texts = (text: string): Record<string, string> =>
+      Object.fromEntries(kitFiles.map((file) => [file, text]));
+    const dir = tempRepo({ [LOGIN]: memoryText(), 'src/auth.ts': 'export {};\n', ...texts('{}\n') });
+    setModified(dir, LOGIN, -3_600_000);
+    writeFiles(dir, texts('{ }\n'));
+    expect(stop(dir)).toEqual({ kind: 'done' });
+    writeFiles(dir, { 'src/auth.ts': 'export const refresh = 1;\n' });
+    expect(blockReason(stop(dir))).toContain('src/auth.ts');
+  });
+
   it('lets Claude stop when no feature is active', () => {
     const dir = tempRepo({ [LOGIN]: memoryText({ status: 'done' }), 'src/auth.ts': 'export {};\n' });
     writeFiles(dir, { 'src/auth.ts': 'export const refresh = 1;\n' });

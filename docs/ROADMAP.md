@@ -485,6 +485,8 @@ A tick means that the feature is built, and that it has run where its item asks 
 - [x] ci(release): rebuild `dist/` in a clean job and compare the tarballs byte for byte before staging (#77, moved from v0.1 on 2026-12-29). The job itself first runs on a tag.
 - [ ] chore(release): v0.2.0 with the dogfood update
 
+0.2.0 ships without the live checks in the four other tools, the live benchmark run and the GIFs that are not recorded yet. They come before the public launch (v0.3 M7).
+
 ### Exit criteria (Definition of Done)
 
 - **3-way merge.** `update` merges owned Markdown and blocks 3-way. At least 30 table cases (adjacent lines, CRLF, deleted-by-user) are green on 3 OSes.
@@ -595,7 +597,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
   - A root `.claude-plugin/marketplace.json` points at `./plugin`.
 - [x] ci: validate the plugin and marketplace with a pinned Claude Code CLI (`claude plugin validate --strict`, with a zod mirror as fallback)
 - [x] feat(cli): skill delivery `--skills local|plugin`, plus a doctor check for duplicate copies
-- [ ] feat(cli): optional team onboarding settings (`extraKnownMarketplaces`, `enabledPlugins`), with consent and a note about workspace trust
+- [x] feat(cli): optional team onboarding settings (`extraKnownMarketplaces`, `enabledPlugins`), with consent and a note about workspace trust
 
 **M2: Agents.**
 
@@ -635,6 +637,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 **M6: Benchmark launch run.**
 
 - [ ] chore(bench): launch run with at least 4 scenarios × 2 arms × 10 runs and a gate check. Raw JSONL, methodology and negative results are published, and the chart goes in the README.
+  - The gate check and the chart script exist (`npm run bench -- verdict`). The launch run is still to come.
 
 **M7: Public launch.**
 

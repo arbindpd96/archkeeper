@@ -7,6 +7,12 @@ export const STACKS = ['ts', 'python'] as const;
 /** A stack name from {@link STACKS}. */
 export type Stack = (typeof STACKS)[number];
 
+/** Each stack's languages as the terminal names them, since `ts` covers JavaScript too. */
+export const STACK_NAMES: Readonly<Record<Stack, string>> = {
+  ts: 'TypeScript/JavaScript',
+  python: 'Python',
+};
+
 /** The form of a module, preset or block id: kebab-case, so it is safe in paths, markers and messages. */
 export const KEBAB_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 

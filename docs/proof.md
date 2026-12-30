@@ -13,7 +13,7 @@ In Claude Code a hook also asks for the report when both are true:
 - Files changed since your last commit, other than docs and the kit's own.
 - Claude's last message has none of the three labels.
 
-It asks once for each set of changed files.
+It asks once for each set of changed files. When the [test check](format-and-tests.md#tests-before-done) then finds failing tests, Claude is asked for the report again, also when you said no before. The [memory hook](memory-and-decisions.md#feature-memory) and the test check can speak up at the same moment; that is normal.
 
 ## Known limits
 
@@ -27,8 +27,10 @@ The hook needs a git repository with at least one commit, and stays quiet where 
 
 It counts your own uncommitted edits too. The labels are in English, so a report in another language gets one extra request for each set of changes.
 
-## Leave it out
+## Turn it off
 
 ```bash
-npx archkeeper init --modules -proof
+npx archkeeper modules disable proof
 ```
+
+In a new project, `init --modules -proof` leaves it out from the start.

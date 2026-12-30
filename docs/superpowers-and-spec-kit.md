@@ -7,7 +7,7 @@ archkeeper works alongside both tools and replaces neither. None of its skills s
 
 <p align="center"><img src="media/compose.gif" alt="archkeeper init --yes --with superpowers,speckit records the choice and prints the Superpowers and Spec Kit install commands, then the warning to commit first; nothing is installed" width="100%"></p>
 
-After the preset, `init` asks whether you want either or both. The default is no. In a script, answer with a flag:
+You need neither of them: archkeeper works without. After the preset, `init` asks whether you want either or both. The default is no. In a script, answer with a flag:
 
 ```bash
 npx archkeeper init --yes --with superpowers,speckit
@@ -39,11 +39,13 @@ If the install fails, `init` still finishes with its usual exit code, and prints
 
 On a machine where Claude Code has never been opened, open `claude` once first, so that it knows Anthropic's plugin marketplace. `init` starts only a `claude` that is a real program on your PATH, outside the project; with an npm install on Windows, run the command yourself.
 
+`npx archkeeper uninstall` leaves Superpowers on; to turn it off for everyone in the project, run `claude plugin disable superpowers@claude-plugins-official --scope project`, then commit `.claude/settings.json`.
+
 ## Installing Spec Kit
 
 Commit your work first: Spec Kit may replace files. `init` warns you when git could not bring them back.
 
-You need [uv](https://docs.astral.sh/uv/). If you chose Spec Kit on a terminal, `init` asks before it plans its own files, and names both commands it would run:
+You need [uv](https://docs.astral.sh/uv/), a program that installs Python tools. If you chose Spec Kit on a terminal, `init` asks before it plans its own files, and names both commands it would run:
 
 ```bash
 uv tool install specify-cli==1.2.1

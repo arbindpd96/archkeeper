@@ -6,6 +6,7 @@ import { escapeUnprintable } from '../core/text.js';
 import { planUninstall, type UninstallPlan } from '../core/uninstall-plan.js';
 import { agentNotesLine } from './agent-notes.js';
 import { applyPlan } from './apply.js';
+import { superpowersStaysLine } from './compose-install.js';
 import type { CommandSetup, Session } from './context.js';
 import { type Asking, confirmApply } from './init-answers.js';
 import { reporterFor, sayDiffs } from './init-report.js';
@@ -140,6 +141,8 @@ async function runUninstall(run: UninstallRun): Promise<number> {
   for (const line of uninstallPlanLines(run, shown, planned.state.input.lock, unforced)) say(line);
   const notes = agentNotesLine(run.rootReal, shown.ops);
   if (notes !== undefined) say(notes);
+  const superpowers = superpowersStaysLine(run);
+  if (superpowers !== undefined) say(superpowers);
   if (run.flags.dryRun === true) return finishDryRun(run, shown, force);
   const plan = await chosenPlan(run, planned);
   if (plan === undefined || !(await confirmApply(run.asking, 'uninstall'))) {

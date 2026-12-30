@@ -17,26 +17,17 @@ Operating system: `…`
 
 **What the maintainer saw**
 
-- [ ] `update` from the published version shows a plan, asks its two questions and names the conflict
-- [ ] `/hooks` lists the nine hooks of the full preset
-- [ ] `/context` shows AGENTS.md, imported by CLAUDE.md, and nothing under the kit's state folder
-- [ ] `/resolve` writes nothing before the yes, and keeps the maintainer's words
-- [ ] `/new-feature` creates the feature's MEMORY.md and makes it active
-- [ ] After `/compact`, the first reply gives the next step
-- [ ] The memory files that `doctor` reports as not loading do not load
-- [ ] `/doctor-fix` only drafts, and Claude cannot approve a fix
-- [ ] `fix` in a terminal takes a yes and a no, and `fix --undo` takes the change back
-- [ ] Final release with a plugin: it installs from this branch, its own `why` skill works, and it has no hook or MCP server
-
-**Claude's list** (from `docs/testing/live-checks.md`)
-
+- [ ] `update` from the published version shows a plan and no conflict, and the design module turns on
+- [ ] `/hooks` lists the five hooks of the design project
+- [ ] `/sync-design` writes nothing before the yes, then the table has the new colour
+- [ ] After a style sheet with a fixed colour, Claude names the token that the hook told it
+- [ ] The teammate has four hooks of the kit before any plugin is installed
+- [ ] After the teammate trusts the folder, `claude plugin marketplace list` names the marketplace
+- [ ] The plugin installs with one command, and its details show five agents and no hook
+- [ ] The plugin's `why` skill cites an ADR by its path
+- [ ] The reviewer agent finds the planted bug and changes nothing
+- [ ] The tester agent writes a test that shows the bug, and leaves the code alone
 - [ ] `git push origin main --force` is denied by the guard hook
-- [ ] Format-on-edit formats the file Claude edited
-- [ ] `/why` cites an ADR by path and line
-- [ ] `/update-map` edits `docs/architecture.md`
-- [ ] `doctor` ends with `Found 0 errors` and exits 0
-- [ ] The first stop brings the memory reminder and the request for a report together
-- [ ] A failing test sends Claude back, and a corrected one lets it stop
 
 **The script's lists**
 

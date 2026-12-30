@@ -41,7 +41,7 @@ describe('update --check (#40)', () => {
     edit(dir, CONFIG, (text) => text.replace(/"\$schema": "[^"]+"/, '"$schema": "./config.schema.json"'));
     const result = await checked(dir, { version: '1.0.1' });
     expect(result.code).toBe(1);
-    expect(result.stdout).toContain(`\n  and its own records in ${TEST_BRAND.stateDir}/\n`);
+    expect(result.stdout).toContain(`\n  and the kit's own records in ${TEST_BRAND.stateDir}/\n`);
     expect(result.stdout).toContain('Check: update would change 1 path.');
   });
 

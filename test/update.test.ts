@@ -118,7 +118,7 @@ describe('update takes a kit change (#40)', () => {
     const { stdout } = await runUpdate(dir, ['--yes'], NEXT);
     const plan = stdout.slice(stdout.indexOf('\nPlan:\n'), stdout.indexOf('\n\nDone.'));
     expect(plan.split('\n').slice(-3)).toEqual([
-      `  and ${CONFIG}, and its own records in ${TEST_BRAND.stateDir}/`,
+      `  and ${CONFIG} and the kit's own records in ${TEST_BRAND.stateDir}/`,
       `  kept      ${SETTINGS} hooks.PreToolUse ${GUARD}: diverged: the user changed it, so it is kept as it is`,
       '  Add --verbose to list every file.',
     ]);

@@ -5,7 +5,7 @@ import { BRAND } from '../src/core/brand.js';
 import { parseStatus } from '../src/hooks/runtime/git-status.js';
 import type { Answer } from '../src/hooks/runtime/io.js';
 import { preCompact } from '../src/hooks/runtime/memory/pre-compact.js';
-import { SNAPSHOT_FILE, type Snapshot } from '../src/hooks/runtime/memory/snapshot.js';
+import { branchOf, shortLine, SNAPSHOT_FILE, type Snapshot } from '../src/hooks/runtime/memory/snapshot.js';
 import { canSymlink, commitFiles, git, tempDir, tempRepo, writeFiles } from './helpers.js';
 
 function compact(projectDir: string): Answer {
@@ -135,20 +135,21 @@ describe('the git status reader', () => {
       '? app/d.ts',
       '',
     ].join('\0');
-    expect(parseStatus(output, 'app/')).toEqual({
-      branch: 'feat/login',
-      head: 'c'.repeat(40),
-      entries: [
-        { code: ' M', path: 'src/a b.ts' },
-        { code: 'R ', path: 'new.ts', from: 'old.ts' },
-        { code: 'UU', path: 'c.ts' },
-        { code: '??', path: 'd.ts' },
-      ],
-    });
+    const status = parseStatus(output, 'app/');
+    expect([branchOf(status), status.head]).toEqual(['feat/login', 'c'.repeat(40)]);
+    expect(status.entries).toMatchObject([
+      { path: 'src/a b.ts', from: undefined },
+      { path: 'new.ts', from: 'old.ts' },
+      { path: 'c.ts', from: undefined },
+      { path: 'd.ts', from: undefined },
+    ]);
+    const lines = [' M src/a b.ts', 'R  old.ts -> new.ts', 'UU c.ts', '?? d.ts'];
+    expect(status.entries.map(shortLine)).toEqual(lines);
   });
 
   it('reads no branch on a detached HEAD and no commit before the first one', () => {
     const output = ['# branch.oid (initial)', '# branch.head (detached)', ''].join('\0');
-    expect(parseStatus(output, '')).toEqual({ branch: undefined, head: undefined, entries: [] });
+    const status = parseStatus(output, '');
+    expect([branchOf(status), status.head, status.entries]).toEqual([null, undefined, []]);
   });
 });

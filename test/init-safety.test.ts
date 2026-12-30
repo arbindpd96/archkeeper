@@ -22,7 +22,9 @@ describe('init writes nothing without a yes', () => {
     expect(upgraded.code).toBe(1);
     expect(upgraded.stderr).toContain('pass --yes to apply the plan');
     expect([read(dir, LOCK), read(dir, CONFIG)]).toEqual([lock, config]);
-    expect(upgraded.stdout).toContain(`  and ${CONFIG}, and its own records in ${TEST_BRAND.stateDir}/\n`);
+    expect(upgraded.stdout).toContain(
+      `  and ${CONFIG} and the kit's own records in ${TEST_BRAND.stateDir}/\n`,
+    );
   });
 
   it('needs --yes when a re-run would only restore a deleted base blob', async () => {
@@ -34,7 +36,7 @@ describe('init writes nothing without a yes', () => {
     const again = await runInit(dir);
     expect(again.code).toBe(1);
     expect(again.stderr).toContain('pass --yes to apply the plan');
-    expect(again.stdout).toContain(`  and its own records in ${TEST_BRAND.stateDir}/\n`);
+    expect(again.stdout).toContain(`  and the kit's own records in ${TEST_BRAND.stateDir}/\n`);
     expect(existsSync(path.join(blobs, blob))).toBe(false);
   });
 

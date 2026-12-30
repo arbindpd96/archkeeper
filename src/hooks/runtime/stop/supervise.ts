@@ -38,7 +38,7 @@ function killQuietly(pid: number): void {
 
 // ps by its fixed path, never from a PATH the project may lead; without it only the process group is killed.
 function descendants(root: number): number[] {
-  const listed = spawnSync('/bin/ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8', timeout: 2000 });
+  const listed = spawnSync('/bin/ps', '-A -o pid=,ppid='.split(' '), { encoding: 'utf8', timeout: 2000 });
   const pairs = (listed.status === 0 ? listed.stdout : '')
     .split('\n')
     .map((line) => line.trim().split(/\s+/).map(Number));
