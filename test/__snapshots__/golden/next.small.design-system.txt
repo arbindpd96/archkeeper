@@ -1,4 +1,3 @@
-15ba98c68bac275f86466833f87c951e39e8aff57a88501aece778bbc8ed17fa  state        .acmekit/base/15ba98c68bac275f86466833f87c951e39e8aff57a88501aece778bbc8ed17fa
 1ad6fbdc2aba6cfb29529232f7fef374cacee300eb514aa4154ce1616188f774  state        .acmekit/base/1ad6fbdc2aba6cfb29529232f7fef374cacee300eb514aa4154ce1616188f774
 1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21  state        .acmekit/base/1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21
 203d908b3bd5484c9c89d56956ff4cf200e010c06ff460026a9dda0cad055dad  state        .acmekit/base/203d908b3bd5484c9c89d56956ff4cf200e010c06ff460026a9dda0cad055dad
@@ -14,6 +13,7 @@
 833c64984c640093c306bd0ab17c2ddf438d4a751dff5000dde1fad8f37b1aa3  state        .acmekit/base/833c64984c640093c306bd0ab17c2ddf438d4a751dff5000dde1fad8f37b1aa3
 87213f3337f7777f344f22cd8eec486a133fabfb786d0818cec3fe0f235cca84  state        .acmekit/base/87213f3337f7777f344f22cd8eec486a133fabfb786d0818cec3fe0f235cca84
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  state        .acmekit/base/96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1
+968c788c2efeaee58e39166f6d7489e6d28da89ad34bea763a99c589dea37ea7  state        .acmekit/base/968c788c2efeaee58e39166f6d7489e6d28da89ad34bea763a99c589dea37ea7
 a59f3eea4dd5a777f953b3b6b5629e18221ee97da74af5045f76257943b7f18b  state        .acmekit/base/a59f3eea4dd5a777f953b3b6b5629e18221ee97da74af5045f76257943b7f18b
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  state        .acmekit/base/afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e
 b3662da844952d584551f323386a223445811b1962920457141d3957ecd95c8a  state        .acmekit/base/b3662da844952d584551f323386a223445811b1962920457141d3957ecd95c8a
@@ -23,7 +23,7 @@ c41e217ba3eed4fbf83def7aca5b460cad3f423869aeb117345c74a9d816b733  state        .
 e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a  state        .acmekit/base/e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a
 c1f57c391ca9d2b6cabd3dc04966d69c9931610e5732aef9e661b6d1167662a5  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-c7bcf66276551c6368f650c39d52f211a8a216a629e8d6331e2a8e241e898108  state        .acmekit/lock.json
+e692e3d0b979b3dbcaf606b6a589124c69e5cac0adaa7db44e03c7c58d59931b  state        .acmekit/lock.json
 a59f3eea4dd5a777f953b3b6b5629e18221ee97da74af5045f76257943b7f18b  owned        .claude/hooks/acmekit/design-values.mjs
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  owned        .claude/hooks/acmekit/guard-secrets.mjs
@@ -43,7 +43,7 @@ cd7366ce9cbf42d295cad1b0bfc1900a96028d33afe15008be380ab9bba0265c  blocks       .
 e9cfe827813f01702c7061911bfe7e9350c5602a051f5b857cdb297f1c506936  blocks       AGENTS.md
 22a4b812628aba0449dec5cd20933016662f341fba94ea99a9350c5f84ce92d6  blocks       CLAUDE.md
 d57e648bada3d9c00192a1aaf99ab3cad4fbb4debd84abb07317bf7322449d0e  user         bun.lock
-07caad877c6b338ef154d6d292dbef344297f513016e025b0e00fa8c3b86935e  blocks       docs/design/DESIGN.md
+5490359e03bffbf54f3b1bc12417caf7c744835d365890cb16e87a7311885b03  blocks       docs/design/DESIGN.md
 ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356  create-only  docs/design/design.tokens.json
 4e63c485c075be179b03e75f99367ef85473980862ed524c8ddc8afc1d7b2d24  create-only  docs/features/_template/MEMORY.md
 8416aa35e62721c8e76855f76596ce13a6fbaa5adc15dade6135c94c55632045  create-only  docs/mistakes.md
