@@ -172,6 +172,18 @@ describe("INS-18: notes of the user's agents that git shares (ADR-0021)", () => 
     expect(found.fix).toBe(`move ${SHARE_LINE} below the kit's block; above it, git ignores the notes.`);
   });
 
+  it('never advises sharing the folder that is for one computer', async () => {
+    const dir = await installed();
+    writeFiles(dir, { [`${LOCAL}/tester/MEMORY.md`]: 'hunter2\n' });
+    edit(dir, '.gitignore', (text) => `!${LOCAL}/\n${text}`);
+    expect(isIgnored(dir, LOCAL)).toBe(true);
+    expect(installRows(dir)).toEqual([]);
+    git(dir, 'add', '-f', LOCAL);
+    const { fix } = onlyFinding(dir, 'INS-18');
+    expect(fix).toContain(`run git rm -r --cached ${LOCAL} and commit`);
+    expect(fix).not.toContain(`!${LOCAL}`);
+  });
+
   it('is silent for an empty folder', async () => {
     const dir = await installed();
     edit(dir, '.gitignore', (text) => text.replace(KIT_LINES, ''));
