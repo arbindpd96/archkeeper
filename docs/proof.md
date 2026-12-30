@@ -27,8 +27,10 @@ The hook needs a git repository with at least one commit, and stays quiet where 
 
 It counts your own uncommitted edits too. The labels are in English, so a report in another language gets one extra request for each set of changes.
 
-## Leave it out
+## Turn it off
 
 ```bash
-npx archkeeper init --modules -proof
+npx archkeeper modules disable proof
 ```
+
+In a new project, `init --modules -proof` leaves it out from the start.

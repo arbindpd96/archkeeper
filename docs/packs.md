@@ -2,6 +2,8 @@
 
 A pack is a folder with short rules for one language or framework. Claude Code loads a rule only when it works on a matching file, so a pack adds nothing to other sessions. You write no code: a pack is one JSON file and some Markdown.
 
+Packs are part of archkeeper: you add one in a copy of its repository and send a pull request. For rules that only your project needs, put a file in your own `.claude/rules/` instead.
+
 This guide adds a pack for Astro. The test `test/framework-packs.test.ts` builds the pack from the two blocks below, so the example works as written.
 
 ## 1. Make the folder

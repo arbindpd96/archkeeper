@@ -1,6 +1,14 @@
 # Format on edit and tests before done
 
-The `format-on-edit` module, in medium and full, and the `stop-check` module, in full, run your project's own tools and tests from hooks ([ADR-0015](adr/0015-hook-runtime.md)). This page says what each one runs, how to set it up, and what to trust.
+After each edit, the kit can format and lint the file with your own tools. Before Claude says it is done, it can run your tests. This page says how to set both up and what to trust. The duplicate check, a hint about copied functions, is here too.
+
+| Part              | Module            | In the presets | On                                    |
+| ----------------- | ----------------- | -------------- | ------------------------------------- |
+| Format on edit    | `format-on-edit`  | medium, full   | Where `init` finds a formatter        |
+| Duplicate check   | `duplicate-check` | full           | From the start                        |
+| Tests before done | `stop-check`      | full           | Once you say yes to your test command |
+
+All three are hooks: small programs that Claude Code starts by itself ([ADR-0015](adr/0015-hook-runtime.md)).
 
 ## Format on edit
 
@@ -20,15 +28,30 @@ The `duplicate-check` module, in the full preset, runs none of your tools. After
 - It is a hint and never blocks an edit. It compares names and structure only, so it can be wrong, and it misses many copies: it found 20 of the 34 duplicates we wrote to test it. So when it says nothing, that proves nothing.
 - It reads the files that git lists, without ignored, generated, test and secrets-named files or links. Without git it does nothing.
 - Its index is a cache in `.archkeeper/local/duplicates/`, which git ignores and you can delete.
-- `--modules -duplicate-check` leaves it out.
+- To turn it off: `npx archkeeper modules disable duplicate-check`. In a new project, `init --modules -duplicate-check` leaves it out from the start.
 
 ## Tests before done
 
-The check is off until you turn it on: `init` shows the test command it found and sets it only if you say yes, or when you pass `--stop-check`. It proposes `npm run test` where `package.json` has a test script that exits on its own, whatever your package manager, else `pytest`. Yarn Plug'n'Play installs no `node_modules`, so npm cannot run your test script's tools there and `init` proposes no npm command; set `nodeLinker: node-modules` in `.yarnrc.yml` to use the check.
+- It is off until you say yes to your test command.
+- It runs when Claude wants to stop and your uncommitted work, docs aside, has changed.
+- A failure goes back to Claude, up to three times in one turn.
+- After that Claude may stop, and you are told that the task is not done.
+
+### Turn it on
+
+`init` shows the test command it found and sets it only if you say yes, or when you pass `--stop-check`. It proposes `npm run test` where `package.json` has a test script that exits on its own, whatever your package manager, else `pytest`. Yarn Plug'n'Play installs no `node_modules`, so npm cannot run your test script's tools there and `init` proposes no npm command; set `nodeLinker: node-modules` in `.yarnrc.yml` to use the check.
 
 Your yes covers the command as your project defines it at that moment, in that folder on that computer. For npm that includes every script in the project's own `package.json`, and the `.npmrc` there and in each folder above up to your home folder, since npm takes a workspace root's. It does not include the scripts of workspace packages below the project. `init` and `update` show the script under the plan. When any of these changes, or in a new clone or worktree, the check runs nothing and tells you once; run `update` in a terminal to see the command and agree again. No hook can agree for you, and neither can a scripted `init` or `update` without `--stop-check`. That flag agrees only to the command `init` detects itself, so another one your config names needs your yes in a terminal.
 
-Once it is on, the check runs when your uncommitted work, docs aside, differs from the last commit and that set of changes has neither passed nor failed before, so work Claude commits before it stops is not checked; when the check had just failed on that work, you are told. A failing command is run once more if there is time: when it then passes, you are told that a test may be flaky and Claude stops as usual. A failure goes back to Claude with its last lines, quoted as data, up to three times in one turn. After that, or when Claude changed nothing since the last failure, Claude may stop and you are told that the task is not done. The check covers all your uncommitted work, so a failure in your own, such as a test you wrote before the code, reaches Claude too: Claude fixes a failure its changes caused and tells you about any other. It learns what changed from git, so it runs only in a git repository.
+### When it runs
+
+- **Only for new changes.** A set of changes that has passed or failed before is not checked again. Work Claude commits before it stops is not checked; when the check had just failed on that work, you are told.
+- **Twice, if there is time.** A failing command is run once more. When it then passes, you are told that a test may be flaky and Claude stops as usual.
+- **What Claude gets.** The last lines of a failure, quoted as data. When Claude changed nothing since the last failure, it may stop before the third try.
+- **Your own changes count too.** A failure in your work, such as a test you wrote before the code, reaches Claude as well: it fixes what its changes caused and tells you about any other.
+- **Only with git.** The check learns from git what changed, so it runs only in a git repository.
+
+### The command
 
 `checks.stop` holds the command as a list of arguments; a value of any other type, such as a plain string, runs nothing. The command can be:
 
@@ -55,7 +78,7 @@ Both modules' options go under their module's name in the config's `options`:
 }
 ```
 
-`--modules -format-on-edit` or `--modules -stop-check` leaves a module out.
+To turn one off: `npx archkeeper modules disable format-on-edit` or `modules disable stop-check`. In a new project, `init --modules -format-on-edit` or `--modules -stop-check` leaves it out from the start.
 
 ## Trust and known limits
 
@@ -73,6 +96,6 @@ Your yes is to a command, not to all the code it runs, and no such check can pro
 - the environment Claude Code starts hooks with, such as `NODE_OPTIONS`, which a project's `.claude/settings.json` can set;
 - the hook file itself, or its registration in `.claude/settings.json`.
 
-guard-secrets asks before an Edit or Write to a file in `node_modules/` or `.venv/` at the project root, but a shell command that writes there, such as `npm install`, gets no such question.
+[guard-secrets](guards.md#guard-secrets) asks before some edits to the installed tools, not before a shell command that changes them.
 
 Hooks run outside Claude Code's sandbox, with your full access. So whatever a sandboxed command writes in the project for them to run, such as a tool config or plugin, a package in `node_modules`, a program in `.venv`, a test, or the config's `commands`, runs unsandboxed at Claude's next edit or stop. None of it waits for a prompt in `acceptEdits` mode, in auto mode (Claude Code's default since 2.1.283, which approves edits in the working folder without its classifier) or, for a Bash command that writes the file, in Manual mode while the sandbox auto-allows commands; `init` and `update` warn while the sandbox is on. Leave either module out if that matters to you.
