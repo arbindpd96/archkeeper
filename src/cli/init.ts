@@ -187,10 +187,10 @@ function hookWarnings(run: InitRun, planned: Planned, agreement: StopAgreement |
 }
 
 function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement | undefined): void {
-  const { say, paint } = run.asking.report;
+  const { say, paint, fold } = run.asking.report;
   say(presetLine(planned.next.config.preset));
   say(`Stack: ${planned.stack.join(', ') || 'none'}`);
-  say(`Modules: ${planned.modules.join(', ')}`);
+  say(fold(`Modules: ${planned.modules.join(', ')}`));
   for (const line of droppedLines(planned.dropped)) say(line);
   say();
   say(paint('bold', 'Plan:'));

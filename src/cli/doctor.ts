@@ -179,7 +179,8 @@ function runBadge(session: Session, strict: boolean): number {
 function runDoctor(session: Session, strict: boolean): number {
   const { context, info } = session;
   const json = session.flags().json === true;
-  const { say, paint } = reporterFor(context.output, json);
+  const reporter = reporterFor(context.output, json);
+  const { say, paint } = reporter;
   const { findings: found, scored, lock, root, mode } = checkedProject(session);
   const findings = reportedFindings(found);
   const report: CommandReport = {
@@ -198,7 +199,7 @@ function runDoctor(session: Session, strict: boolean): number {
   if (mode === 'audit') say('No install here, so doctor checks only the memory files. Nothing is changed.');
   say(`Imports are read as Claude Code ${IMPORT_GRAMMAR_VERSION} reads them.`);
   say();
-  for (const line of findingReport(findings, paint, scoreText(scored, found))) say(line);
+  for (const line of findingReport(findings, reporter, scoreText(scored, found))) say(line);
   if (json) context.output.stdout(jsonLine(report));
   return report.exitCode;
 }

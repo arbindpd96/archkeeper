@@ -135,7 +135,9 @@ describe('what doctor prints', () => {
       local: false,
       ...words,
     } as const;
-    expect(findingReport([finding], (_style, text) => text, 'Score.')).toEqual([
+    expect(
+      findingReport([finding], { paint: (_style, text) => text, fold: (text) => text }, 'Score.'),
+    ).toEqual([
       'Notes:',
       String.raw`a\u001bb (MEM-00)`,
       String.raw`Why: c\u000ad`,

@@ -15,13 +15,15 @@ import { escapeUnprintable } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
 import { baseFolder } from './blob-store.js';
 import { type Planned, textAt } from './init-run.js';
-import { type CliOutput, type StyleFormat, styled } from './output.js';
+import { type CliOutput, folded, type StyleFormat, styled } from './output.js';
 
 /** What init prints: lines on stdout unless --json is set, warnings on stderr always. */
 export interface Reporter {
   readonly say: (text?: string) => void;
   readonly warn: (text: string) => void;
   readonly paint: (format: StyleFormat, text: string) => string;
+  /** Breaks a sentence between words where the terminal is full; never for a command or path someone copies. */
+  readonly fold: (sentence: string, whole?: number) => string;
 }
 
 /** A reporter over `output`; with `json` set, only warnings and the final JSON reach the terminal. */
@@ -34,6 +36,7 @@ export function reporterFor(output: CliOutput, json: boolean): Reporter {
       output.stderr(`${styled(output, 'yellow', 'Warning:', 'stderr')} ${escapeUnprintable(text)}\n`);
     },
     paint: (format, text) => styled(output, format, text),
+    fold: (sentence, whole) => folded(sentence, output.columns, whole),
   };
 }
 

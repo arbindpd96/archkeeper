@@ -101,11 +101,11 @@ function asksForYes(run: UpdateRun, planned: UpdatePlanned): boolean {
 }
 
 function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreement | undefined): void {
-  const { say, paint, warn } = run.asking.report;
+  const { say, paint, fold, warn } = run.asking.report;
   for (const line of kitLines(run, planned.from)) say(escapeUnprintable(line));
   say(presetLine(planned.next.config.preset));
   say(`Stack: ${planned.stack.join(', ') || 'none'}`);
-  say(`Modules: ${planned.modules.join(', ')}`);
+  say(fold(`Modules: ${planned.modules.join(', ')}`));
   for (const line of droppedLines(planned.dropped)) say(line);
   say();
   say(paint('bold', 'Plan:'));
