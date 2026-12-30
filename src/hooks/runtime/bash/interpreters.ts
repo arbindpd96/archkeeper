@@ -1,4 +1,5 @@
 import type { Command } from '../shell/commands.js';
+import { splitAtEquals } from '../shell/syntax.js';
 import { resolveSegments } from './dangerous-paths.js';
 import { classifyCode, classifyModule, type CodeKind } from './inline-code.js';
 import { type InterpreterSpec, interpreterSpec } from './interpreter-specs.js';
@@ -56,32 +57,32 @@ const UNKNOWN_PROGRAM: InterpreterRun = {
 };
 
 interface Value {
-  readonly value: { readonly text: string | undefined; readonly at: number };
+  readonly text: string | undefined;
+  readonly at: number;
   readonly width: number;
 }
 
 const isOption = (arg: string, spec: InterpreterSpec): boolean =>
   arg.length > 1 && (arg.startsWith('-') || (spec.plusOptions === true && arg.startsWith('+')));
-const attachedValue = (text: string, at: number): Value => ({ value: { text, at }, width: 1 });
+const attachedValue = (text: string, at: number): Value => ({ text, at, width: 1 });
 const nextValue = (args: readonly string[], index: number): Value => ({
-  value: { text: args[index + 1], at: index + 1 },
+  text: args[index + 1],
+  at: index + 1,
   width: 2,
 });
 
-function record(found: Found, role: LetterRole, { value }: Value, spec: InterpreterSpec): void {
-  if (value.text === undefined || role === 'value') return;
-  found[role].push({ text: value.text, at: value.at });
+function record(found: Found, role: LetterRole, { text, at }: Value, spec: InterpreterSpec): void {
+  if (text === undefined || role === 'value') return;
+  found[role].push({ text, at });
   if (spec.stops === true && role !== 'script') found.stopped = true;
 }
 
 function readWordOption(args: readonly string[], index: number, spec: InterpreterSpec, found: Found): number {
-  const arg = args[index] ?? '';
-  const equals = arg.indexOf('=');
-  const name = equals === -1 ? arg : arg.slice(0, equals);
+  const [name, attached] = splitAtEquals(args[index] ?? '');
   if (spec.longStdin.includes(name)) found.stdin = true;
   const role = WORD_ROLES.find(([, list]) => spec[list].includes(name))?.[0];
   if (role === undefined) return 1;
-  const value = equals === -1 ? nextValue(args, index) : attachedValue(arg.slice(equals + 1), index);
+  const value = attached === undefined ? nextValue(args, index) : attachedValue(attached, index);
   record(found, role, value, spec);
   return value.width;
 }
@@ -146,14 +147,13 @@ function readOptions(args: readonly string[], spec: InterpreterSpec, found: Foun
 }
 
 function takeOperand(args: readonly string[], index: number, spec: InterpreterSpec, found: Found): void {
-  const text = args[index];
-  const operand = text === undefined ? null : { text, at: index };
+  const operand = args.slice(index, index + 1).map((text) => ({ text, at: index }));
   const hasProgram = found.code.length + found.module.length + found.script.length > 0;
   if (found.wantsCode || (spec.programOperand === true && !hasProgram)) {
-    if (operand) found.code.push(operand);
+    found.code.push(...operand);
   } else if (!hasProgram) {
-    if (operand) found.script.push(operand);
-    else found.stdin ||= spec.noStdin !== true;
+    found.script.push(...operand);
+    found.stdin ||= operand.length === 0 && spec.noStdin !== true;
   }
 }
 

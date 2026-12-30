@@ -2,16 +2,25 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { type Answer, type HookInput, noAnswer, permission, stringField } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
-import { booleanOption, configFile, readModuleOptions, stringListOption } from '../options.js';
+import {
+  booleanOption,
+  configFile,
+  readModuleOptions,
+  SAFETY_MODULE as MODULE,
+  stringListOption,
+} from '../options.js';
 import { realOrUndefined } from '../project.js';
 import { parseCommands } from '../shell/commands.js';
 import { ShellSyntaxError } from '../shell/syntax.js';
 import { pathContext } from './dangerous-paths.js';
-import { type BashOptions, type JudgeContext, SAFETY_MODULE as MODULE } from './judge-context.js';
+import type { BashOptions, JudgeContext } from './judge-context.js';
 import { judgeCommands } from './rules.js';
 import { ask, deny, type Verdict } from './verdicts.js';
 
 const MAX_COMMAND_LENGTH = 8000;
+// Every command of a line is compared with every entry, and the hook has to answer in time.
+const MAX_ENTRIES = 500;
+const MAX_ENTRY_LENGTH = 200;
 const WRITES_AUTHORED_TEXT = /\bgit\b[\s\S]*\b(?:commit|tag|notes|merge)\b|\bgh\s+(?:pr|issue|release)\b/;
 const AI_ATTRIBUTION =
   /co-authored-by:[^\n]*(?:claude|noreply@anthropic\.com)|generated\s+(?:with|by)\s+\[?claude\s+code/i;
@@ -22,19 +31,36 @@ const AI_AUTHORED = deny(
 
 const unreadable = (cause: string): Verdict => ask(`This command could not be inspected safely (${cause}).`);
 
-function bashOptions(projectDir: string): BashOptions | string {
+function faultOf(entries: readonly string[]): string | undefined {
+  if (entries.length > MAX_ENTRIES) return `more than ${String(MAX_ENTRIES)} entries`;
+  if (entries.some((entry) => entry.trim() === '')) return 'an empty entry';
+  const isLong = entries.some((entry) => entry.length > MAX_ENTRY_LENGTH);
+  return isLong ? `an entry of more than ${String(MAX_ENTRY_LENGTH)} characters` : undefined;
+}
+
+// An option that cannot be used counts as unset, and `problem` says what is wrong with the first one.
+function bashOptions(projectDir: string): BashOptions & { readonly problem: string | undefined } {
   const read = readModuleOptions(projectDir, MODULE);
-  if ('problem' in read) return `${configFile()} could not be read: ${read.problem}`;
-  const blockAiAttribution = booleanOption(read.values, 'blockAiAttribution', false);
-  const blockNoVerify = booleanOption(read.values, 'blockNoVerify', false);
-  const denyCommands = stringListOption(read.values, 'denyCommands');
-  if (blockAiAttribution === undefined || blockNoVerify === undefined || denyCommands === undefined) {
-    return `options.${MODULE} in ${configFile()} has a value of the wrong type`;
-  }
-  if (denyCommands.some((entry) => entry.trim() === '')) {
-    return `options.${MODULE}.denyCommands in ${configFile()} has an entry that names no command`;
-  }
-  return { blockAiAttribution, blockNoVerify, denyCommands };
+  const values = 'values' in read ? read.values : {};
+  let problem = 'problem' in read ? `${configFile()} could not be read: ${read.problem}` : undefined;
+  const usable = <Value>(name: string, value: Value | undefined, unset: Value, fault?: string): Value => {
+    if (value !== undefined && fault === undefined) return value;
+    problem ??= `options.${MODULE}.${name} in ${configFile()} has ${fault ?? 'a value of the wrong type'}`;
+    return unset;
+  };
+  const flag = (name: string): boolean => usable(name, booleanOption(values, name, false), false);
+  const list = (name: string): string[] => {
+    const entries = stringListOption(values, name);
+    return usable(name, entries, [], entries && faultOf(entries));
+  };
+  return {
+    blockAiAttribution: flag('blockAiAttribution'),
+    blockNoVerify: flag('blockNoVerify'),
+    denyCommands: list('denyCommands'),
+    checkCommands: list('checkCommands'),
+    checkFolders: list('checkFolders'),
+    problem,
+  };
 }
 
 /**
@@ -62,6 +88,7 @@ function judgeContext(input: HookInput, hook: HookContext, options: BashOptions)
     options,
     paths: pathContext(hook.home, hook.projectDir, base, realDirs),
     exists: (file) => existsSync(path.resolve(base, file)),
+    searches: process.platform !== 'win32',
   };
 }
 
@@ -70,8 +97,10 @@ function verdictFor(input: HookInput, hook: HookContext): Verdict | null {
   const command = stringField(input.payload.tool_input, 'command');
   if (command === undefined) return unreadable('the call names no command');
   const options = bashOptions(hook.projectDir);
-  if (typeof options === 'string') return unreadable(options);
-  return judgeCommand(command, judgeContext(input, hook, options));
+  const verdict = judgeCommand(command, judgeContext(input, hook, options));
+  return options.problem === undefined || verdict?.decision === 'deny'
+    ? verdict
+    : unreadable(options.problem);
 }
 
 function answer(input: HookInput, hook: HookContext): Answer {

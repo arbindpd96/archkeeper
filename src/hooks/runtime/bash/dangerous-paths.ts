@@ -46,7 +46,8 @@ export function portablePath(file: string): string {
   return slashed.replace(DRIVE, drive).replace(CYGDRIVE, drive);
 }
 
-function lowered(segments: readonly string[]): string[] {
+/** Path segments in lower case, since macOS and Windows ignore case. */
+export function lowered(segments: readonly string[]): string[] {
   return segments.map((segment) => segment.toLowerCase());
 }
 

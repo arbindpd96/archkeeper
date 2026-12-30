@@ -27,6 +27,10 @@ A force-push to a named main or master is denied, `git send-pack --force` includ
 
 `git push --force-with-lease` to a feature branch, `rm -rf dist` and `cat .env.example` pass guard-bash. A pager or editor that runs nothing else, such as `GIT_PAGER=cat` or `GIT_EDITOR=true`, passes too.
 
+On macOS and Linux, a quoted search pattern of `grep`, `egrep` or `rg` is not compared with the secrets file names as a glob when the whole line is plain. A pattern that is itself such a name still asks.
+
+With confirmed check commands in the config, guard-bash asks before one of them when the line may run it outside the project folder and the confirmed package folders, through `xargs`, or on a line that sets a variable, a function or an alias, or reads in a script. A session opened through a linked spelling of the project folder asks before every confirmed check.
+
 ## guard-secrets
 
 guard-secrets runs before every Write, Edit, MultiEdit and NotebookEdit. It denies a likely secret, such as a cloud, GitHub, Anthropic, OpenAI, Slack, Stripe, Google or npm key, a private key, a JWT, a URL with a password, or a random-looking value assigned to a name such as `API_KEY`, `*_SECRET`, `*_TOKEN` or `*PASSWORD`, and names the rule and the file but never the value. It asks before any edit to a `.env`, `.env.*` or `.envrc` file, templates such as `.env.example` aside. It also asks before an edit to a file in `node_modules/` or `.venv/` at the project root, judged by both the given path and its real path, since format-on-edit and the stop check take the tools they run from there, so a tool changed there would run at Claude's next edit or stop.
@@ -47,12 +51,14 @@ An edit is judged by the lines it leaves in the file: guard-secrets replays it o
 
 Set them under `options.safety` in `.archkeeper/config.json`; the repository policies are off by default.
 
-| Option               | Does                                                                                                                                    |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `blockAiAttribution` | Denies AI co-author trailers and "Generated with" lines in commit and PR commands                                                       |
-| `blockNoVerify`      | Denies skipping git hooks: `--no-verify`, `HUSKY=0` and pointing `core.hooksPath` elsewhere                                             |
-| `denyCommands`       | Denies the commands you list, such as `terraform destroy`: the program, then its words in order, through wrappers and chains            |
-| `optOut`             | Leaves out the deny rules (by exact string) and guards (`guard-bash`, `guard-secrets`) you list; init warns the first time it meets one |
+| Option               | Does                                                                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `blockAiAttribution` | Denies AI co-author trailers and "Generated with" lines in commit and PR commands                                                         |
+| `blockNoVerify`      | Denies skipping git hooks: `--no-verify`, `HUSKY=0` and pointing `core.hooksPath` elsewhere                                               |
+| `denyCommands`       | Denies the commands you list, such as `terraform destroy`: the program, then its words in order, through wrappers and chains              |
+| `checkCommands`      | The check commands you confirmed, such as `npm test`: guard-bash asks where one may run elsewhere or changed. It allows nothing by itself |
+| `checkFolders`       | The package folders those checks may also run in                                                                                          |
+| `optOut`             | Leaves out the deny rules (by exact string) and guards (`guard-bash`, `guard-secrets`) you list; init warns the first time it meets one   |
 
 ```json
 {
@@ -64,7 +70,7 @@ Set them under `options.safety` in `.archkeeper/config.json`; the repository pol
 
 `--modules -safety` leaves the whole module out.
 
-While an option has the wrong type, or a `denyCommands` entry names no command, guard-bash asks before every command and names the config, so a typo never silently drops a rule.
+While an option has the wrong type, or `denyCommands`, `checkCommands` or `checkFolders` has an empty entry, one of more than 200 characters or more than 500 entries, guard-bash asks before every command it does not deny and names the config, so a typo never silently drops a rule.
 
 ## Permission presets
 
@@ -75,9 +81,11 @@ While an option has the wrong type, or a `denyCommands` entry names no command, 
 - Its fifteen rules match only the plain form of each command: `git -C . push` matches none.
 - It does not ask before everything that leaves the machine, such as `curl -d @file` or `scp`.
 
+In auto mode, strict's rules still ask about the plain forms. A run that turns strict on prints a rule for your own `~/.claude/settings.json` that tells auto mode to be careful with the other forms. It is no guarantee: pushes to the project's own repository may still go through. The kit never writes that file.
+
 ## Known limits
 
-The guards are a safety net, not a sandbox.
+The guards are a safety net, not a sandbox. A guard judges the text of a command. It doesn't look into what a program or script then does, such as reading a whole folder.
 
 - guard-bash does not look inside runners it does not know: `npx`, `pnpm exec`, `make`, `ssh`, `docker run … sh -c`, `uv run -m`, and git commands that run a command they are given, such as `rebase --exec`, `bisect run` and `submodule foreach`.
 - It does not see git aliases from your git config, or `.env` reads through tools that never name the file, such as `grep -r`.
