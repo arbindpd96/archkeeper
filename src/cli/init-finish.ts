@@ -13,6 +13,7 @@ import { lintSteps } from './init-lint.js';
 import type { InitRun, Planned } from './init-run.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
+import { autoModeSteps } from './permission-warnings.js';
 import { settleAgreement, type StopAnswer } from './stop-agreement.js';
 
 // The steps after the usual ones: a new linter config's, the stop check's, then each chosen tool's install commands
@@ -21,6 +22,7 @@ function moreSteps(run: InitRun, planned: Planned): string[] {
   return [
     ...lintSteps(run.rootReal, planned),
     ...stopCheckSteps(planned, run.brand),
+    ...autoModeSteps(run, planned),
     ...composeSteps(planned, run.session.catalog.compose),
   ];
 }

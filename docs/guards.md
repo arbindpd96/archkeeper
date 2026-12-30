@@ -75,6 +75,8 @@ While an option has the wrong type, or a `denyCommands` entry names no command, 
 - Its fifteen rules match only the plain form of each command: `git -C . push` matches none.
 - It does not ask before everything that leaves the machine, such as `curl -d @file` or `scp`.
 
+In auto mode, strict's rules still ask about the plain forms. A run that turns strict on prints a rule for your own `~/.claude/settings.json` that tells auto mode to be careful with the other forms. It is no guarantee: pushes to the project's own repository may still go through. The kit never writes that file.
+
 ## Known limits
 
 The guards are a safety net, not a sandbox.

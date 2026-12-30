@@ -447,7 +447,7 @@ A tick means that the feature is built, and that it has run where its item asks 
 
 - [x] docs(adr): permission presets, allow rules and fewer guard prompts ([ADR-0023](adr/0023-permission-presets-and-guard-prompts.md), accepted by the owner on 2026-12-30)
 - [ ] feat(modules): permission presets strict / normal / relaxed. They add allow, ask and deny rules only, and print an `autoMode` snippet with `$defaults` for user settings.
-  - Built: strict and normal. Open: relaxed, the `autoMode` snippet, and live test T8, which strict's refusal without a working guard waits for.
+  - Built: strict, normal and the `autoMode` snippet. Open: relaxed, and live test T8, which strict's refusal without a working guard waits for.
 - [ ] feat(modules): fewer guard prompts for plainly harmless commands (moved from 0.1.0 on 2026-12-28; see [Five additions](#five-additions-2026-12-28))
   - Not by judging a command from its text: that attempt was closed unmerged ([mistakes](mistakes.md)).
   - A different way, such as Claude Code's own allow rules for named read-only commands, with a security review first.
@@ -542,7 +542,7 @@ A tick means that the feature is built, and that it has run where its item asks 
 
 State on 2026-12-30:
 
-- **Built, but not recorded yet:** `update-merge.gif`, `resolve.gif`, `stale.gif`, `standards.gif`, `lint-configs.gif`, `test-guard.gif`, `duplicates.gif`, `proof.gif`, `modules.gif` and `guided.gif`, and `doctor-audit.gif` for the audit.
+- **Built, but not recorded yet:** `update-merge.gif`, `resolve.gif`, `stale.gif`, `standards.gif`, `lint-configs.gif`, `test-guard.gif`, `duplicates.gif`, `proof.gif`, `permissions.gif`, `modules.gif` and `guided.gif`, and `doctor-audit.gif` for the audit.
 - **To record again, since the output has changed:** `compose.gif`. `lifecycle.gif` and `doctor.gif` were rendered again by CI.
 
 ### Risks and mitigations
