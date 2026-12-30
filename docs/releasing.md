@@ -176,7 +176,7 @@ gh issue pin NUMBER
 gh release view vBAD --json body --jq .body > ../notes.md
 ```
 
-If the second line finds no release, stop here: the workflow makes one only after the **Registry smoke** jobs pass, and the pinned issue is enough. Otherwise write the warning above the old text in `../notes.md`, since the next command replaces the whole text. The file lies outside the repository so that the hotfix can't pick it up.
+If the second line finds no release, skip the next two commands: the workflow makes one only after the **Registry smoke** jobs pass, and the pinned issue is enough. Otherwise write the warning above the old text in `../notes.md`, since the next command replaces the whole text. The file lies outside the repository so that the hotfix can't pick it up.
 
 ```sh
 gh release edit vBAD --notes-file ../notes.md
