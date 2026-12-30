@@ -30,6 +30,7 @@ import { isOuterGit } from './doctor-repository.js';
 import { type SkillPlace, skillSourceFindings } from './doctor-skills.js';
 import { STOP_CHECK_OFF, stopCheckFindings } from './doctor-stop-check.js';
 import { baseTexts, readProjectLock } from './install.js';
+import { hasForeignMarketplace, offerFindings } from './plugin-offer.js';
 import { lstatOrUndefined, readConfined } from './project-files.js';
 import { isReject } from './update-conflicts.js';
 import { stateFolder } from './update-legacy.js';
@@ -194,6 +195,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
   };
   const hooks = registeredHooks(install);
   const skills = skillFindings(install);
+  const skillPlace = { ...place, foreign: hasForeignMarketplace(run) };
   const reported = new Set([...hooks, ...skills.map(({ file }) => file)]);
   const pending = {
     written: planned.written,
@@ -214,7 +216,8 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
     ...hookFindings(install, hooks),
     ...skills,
     ...overlapFindings(install, planned.next.config.compose, run.session.catalog.compose),
-    ...skillSourceFindings(planned.next.config.skills, install, place, brand),
+    ...skillSourceFindings(planned.next.config.skills, install, skillPlace, brand),
+    ...offerFindings(run, planned.next.config),
     ...safetyFindings(planned, install, run),
     ...stopCheckFindings(run, planned),
   ];
@@ -282,9 +285,9 @@ function localFindings({ context }: Session, rootReal: string): Found[] {
  * Checks the kit's install in a project (#42): INS-01 and INS-02 for the programs on this machine, INS-03 to INS-10
  * for the lock, the kit's files and its guards against what the running kit would write, INS-11 to INS-14 for the
  * settings, the MCP servers, CLAUDE.md and the state folder, INS-15 for a skill name that a chosen tool uses too,
- * INS-16 for the plugin that brings the skills, and INS-17 for a stop check nobody agreed to here. It writes nothing
- * and starts only git, `node --version`, `claude --version` and the self-test of each hook that is exactly the running
- * kit's.
+ * INS-16 for the plugin that brings the skills, INS-17 for a stop check nobody agreed to here, and INS-19 for settings
+ * that stand against the plugin. It writes nothing and starts only git, `node --version`, `claude --version` and the
+ * self-test of each hook that is exactly the running kit's.
  */
 export function doctorInstall(session: Session, place: InstallPlace): InstallReport {
   const { view, programs, rootReal } = place;
