@@ -103,6 +103,17 @@ describe('the corpus run', () => {
     corpus.run();
     expect(readdirSync(path.join(corpus.dir, 'temp'))).toEqual(['.keep']);
   });
+
+  it('leaves the repositories in the new folder --keep names, and refuses one that is there', () => {
+    const corpus = new Corpus().add('fine', { mode: 'ok' });
+    const args = ['--keep', path.join(corpus.dir, 'kept')];
+    expect(corpus.run({ args }).status).toBe(0);
+    expect(corpus.read('kept/fine/mode')).toBe('ok');
+    const again = corpus.run({ args });
+    expect(again.status).toBe(2);
+    expect(again.stderr).toContain('is there already');
+    expect(corpus.read('kept/fine/mode')).toBe('ok');
+  });
 });
 
 describe('a corpus run that is stopped halfway', () => {

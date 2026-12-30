@@ -19,7 +19,7 @@ import { fetchRepository } from './corpus-fetch.mjs';
 import { exitWith } from './lib.mjs';
 
 const USAGE =
-  'Usage: node scripts/corpus.mjs [--only <name>]... [--reports <folder>] [--list <file>] [--mirror <folder>] [--cli <file>]';
+  'Usage: node scripts/corpus.mjs [--only <name>]... [--reports <folder>] [--keep <new folder>] [--list <file>] [--mirror <folder>] [--cli <file>]';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const LIMITS = [
   'fetchMb',
@@ -50,6 +50,7 @@ function readOptions() {
       options: {
         only: { type: 'string', multiple: true, default: [] },
         reports: { type: 'string' },
+        keep: { type: 'string' },
         list: { type: 'string', default: path.join(ROOT, 'scripts', 'corpus.json') },
         mirror: { type: 'string' },
         cli: { type: 'string', default: path.join(ROOT, 'dist', 'cli.mjs') },
@@ -162,7 +163,19 @@ async function checkIn(project, repository, { limits, cli, mirror, reports, home
   return judged(run, limits);
 }
 
-/** Fetches one repository, runs doctor on it and deletes it again; an error in one never stops the others. */
+/** Makes the folder the repositories go into: the new one `--keep` names, else one that is deleted at the end. */
+function workFolder(keep) {
+  if (keep === undefined) {
+    const work = mkdtempSync(path.join(tmpdir(), 'corpus-'));
+    process.on('exit', () => rmSync(work, { recursive: true, force: true, maxRetries: 5 }));
+    return work;
+  }
+  if (existsSync(keep)) return exitWith(`corpus: ${keep} is there already. Name a new folder for --keep.`, 2);
+  mkdirSync(keep, { recursive: true });
+  return path.resolve(keep);
+}
+
+/** Fetches one repository, runs doctor on it and, without `--keep`, deletes it; an error never stops the others. */
 async function checkRepository(repository, setup) {
   const { name } = repository;
   const project = path.join(setup.work, name);
@@ -171,7 +184,7 @@ async function checkRepository(repository, setup) {
   } catch (error) {
     return { name, ...unchecked(`this script failed on it (${error.code ?? error.name})`) };
   } finally {
-    rmSync(project, { recursive: true, force: true, maxRetries: 5 });
+    if (setup.keep === undefined) rmSync(project, { recursive: true, force: true, maxRetries: 5 });
   }
 }
 
@@ -223,8 +236,7 @@ const { limits, repositories } = readList(options);
 const cli = path.resolve(options.cli);
 if (!existsSync(cli)) exitWith(`corpus: ${cli} is not there. Run npm run build first.`, 2);
 if (options.reports !== undefined) mkdirSync(options.reports, { recursive: true });
-const work = mkdtempSync(path.join(tmpdir(), 'corpus-'));
-process.on('exit', () => rmSync(work, { recursive: true, force: true, maxRetries: 5 }));
+const work = workFolder(options.keep);
 // No repository can take this name, since none in the list starts with a dot.
 const home = path.join(work, '.home');
 mkdirSync(home);
