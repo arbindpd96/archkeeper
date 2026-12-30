@@ -7,6 +7,7 @@
   "modules": [
     "base",
     "architecture-map",
+    "doctor-fix",
     "duplicate-check",
     "feature-memory",
     "format-on-edit",
@@ -77,6 +78,11 @@
       "module": "knowledge",
       "strategy": "owned",
       "base": "2d56d45baecd35f51c2d5869da318843ffa71f70f7aea80167ac75b3b9102a23"
+    },
+    ".claude/skills/doctor-fix/SKILL.md": {
+      "module": "doctor-fix",
+      "strategy": "owned",
+      "base": "831849c4350f30d1e2d4455ae4abab486927551f2466fc1e9633628fc3f463c4"
     },
     ".claude/skills/handoff/SKILL.md": {
       "module": "feature-memory",
