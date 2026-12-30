@@ -14,14 +14,16 @@ function isProofWork(file: string): boolean {
 /**
  * The change set a proof report covers: sha256 of HEAD and the names of the work files that differ from it, new ones
  * included and the kit's own left out. Editing one of those files again keeps the set, since the hook cannot tell the
- * user's edits from Claude's. Undefined when no such file differs, and null when git cannot say.
+ * user's edits from Claude's. Undefined when no such file differs or before the first commit, when every file is new,
+ * and null when git cannot say.
  */
 export function proofChangeSet(projectDir: string): string | null | undefined {
   const status = projectStatus(projectDir, true);
   if (status === undefined) return null;
+  if (status.head === undefined) return undefined;
   const files = status.entries.map((entry) => entry.path).filter(isProofWork);
   if (files.length === 0) return undefined;
   return createHash('sha256')
-    .update([status.head ?? '', ...files.sort()].join('\0'))
+    .update([status.head, ...files.sort()].join('\0'))
     .digest('hex');
 }

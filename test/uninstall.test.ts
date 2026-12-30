@@ -201,13 +201,13 @@ describe('uninstall with stdin closed (#41, #43)', () => {
   it('never waits on a prompt: without --yes it exits 1 at once and writes nothing, with --yes it applies', () => {
     const { dir } = fixtureCopy('ts-app');
     const env = withEnv({ CI: '' });
-    expect(runCliProcess(['init', '--cwd', dir, '--yes'], { env, timeoutMs: 20_000 }).status).toBe(0);
+    expect(runCliProcess(['init', '--cwd', dir, '--yes'], { env }).status).toBe(0);
     const before = projectText(dir);
-    const asked = runCliProcess(['uninstall', '--cwd', dir], { env, timeoutMs: 20_000 });
+    const asked = runCliProcess(['uninstall', '--cwd', dir], { env });
     expect(asked.status).toBe(1);
     expect(asked.stderr).toContain('--yes');
     expect(projectText(dir)).toBe(before);
-    const applied = runCliProcess(['uninstall', '--cwd', dir, '--yes'], { env, timeoutMs: 20_000 });
+    const applied = runCliProcess(['uninstall', '--cwd', dir, '--yes'], { env });
     expect(applied.stderr).not.toContain('Error:');
     expect(applied.status).toBe(0);
     expect(existsSync(path.join(dir, BRAND.stateDir, 'lock.json'))).toBe(false);

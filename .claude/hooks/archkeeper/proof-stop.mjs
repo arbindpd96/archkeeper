@@ -550,9 +550,10 @@ function isProofWork(file) {
 function proofChangeSet(projectDir) {
 	const status = projectStatus(projectDir, true);
 	if (status === void 0) return null;
+	if (status.head === void 0) return void 0;
 	const files = status.entries.map((entry) => entry.path).filter(isProofWork);
 	if (files.length === 0) return void 0;
-	return createHash("sha256").update([status.head ?? "", ...files.sort()].join("\0")).digest("hex");
+	return createHash("sha256").update([status.head, ...files.sort()].join("\0")).digest("hex");
 }
 var KIT_FILE;
 var init_change_set = __esmMin((() => {
