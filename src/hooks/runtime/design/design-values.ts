@@ -26,31 +26,33 @@ const MAX_TEXT = 200_000;
 // `isPlaced`: whether its index is one of the file, which gives its line.
 type Added = WrittenValue & { readonly isPlaced: boolean };
 
-// Where a text stands in the file; -1 when it does not, or more than once, since a wrong line is worse than none. Also
-// -1 for a long text in a large file, where the search can take seconds.
-function placeOf(text: string, source: string): number {
-  if (source.length > MAX_TEXT && text.length > 500) return -1;
+// The edited file. `longest`: the most characters of an edit that are looked up in it.
+interface Edited {
+  readonly source: string;
+  readonly values: readonly WrittenValue[];
+  readonly longest: number;
+}
+
+// Where a text stands in the file; -1 when it does not, or more than once, since a wrong line is worse than none.
+function placeOf(text: string, { source, longest }: Edited): number {
+  if (text === source) return 0;
+  if (text.length > longest) return -1;
   const first = source.indexOf(text);
   return first === -1 || source.includes(text, first + 1) ? -1 : first;
 }
 
 // The values an edit adds. Its text is read where it stands in the file, so that a tag or property before it counts.
 // The text of a Write counts only for a new file: over an older one, nothing tells which of its values are new.
-function addedValues(
-  edit: unknown,
-  isNewFile: boolean,
-  source: string,
-  inFile: readonly WrittenValue[],
-): Added[] {
+function addedValues(edit: unknown, isNewFile: boolean, file: Edited): Added[] {
   const after = stringField(edit, isNewFile ? 'content' : 'new_string') ?? '';
   const before = stringField(edit, 'old_string') ?? '';
   if (after === '' || before.length + after.length > MAX_TEXT) return [];
   const old = new Set(writtenValues(before).map(({ key }) => key));
-  const at = placeOf(after, source);
+  const at = placeOf(after, file);
   const values =
-    at === -1 || source.length > MAX_TEXT
+    at === -1 || file.source.length > MAX_TEXT
       ? writtenValues(after).map((value) => ({ ...value, index: value.index + at }))
-      : inFile.filter(({ index }) => index >= at && index < at + after.length);
+      : file.values.filter(({ index }) => index >= at && index < at + after.length);
   return values.filter(({ key }) => !old.has(key)).map((value) => ({ ...value, isPlaced: at !== -1 }));
 }
 
@@ -63,10 +65,11 @@ function hintsFor(
   const design = read(projectDir, TOKEN_FILE);
   if (source === '' || design === '') return [];
   const isNewFile = stringField(response, 'type') === 'create';
-  const inFile = source.length > MAX_TEXT ? [] : writtenValues(source);
-  const written = [(input as { edits?: unknown }).edits ?? input]
-    .flat()
-    .flatMap((edit) => addedValues(edit, isNewFile, source, inFile));
+  const edits = [(input as { edits?: unknown }).edits ?? input].flat();
+  const values = source.length > MAX_TEXT ? [] : writtenValues(source);
+  // A search can take as long as both lengths multiplied: at 1e9 for all edits together, about 0.15 s.
+  const longest = 1e9 / (source.length * edits.length);
+  const written = edits.flatMap((edit) => addedValues(edit, isNewFile, { source, values, longest }));
   if (written.length === 0) return [];
   const tokens = tokensByValue(design);
   const isStyleSheet = /\.(?:css|s[ac]ss|less)$/i.test(file);

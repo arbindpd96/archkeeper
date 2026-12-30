@@ -197,18 +197,35 @@ describe('the hints of a longer edit (v0.3 M4)', () => {
     expect(processorTime() - start).toBeLessThan(timeLimit(500));
   });
 
-  it('answers in time for long edits that a large file nearly holds everywhere, without their lines', () => {
+  it.each([
+    [10_000, 990_000],
+    [10_000, 200_000],
+    [980, 990_000],
+  ])(
+    'answers in time for 20 edits of %i characters that a file of %i nearly holds everywhere, without their lines',
+    (length, size) => {
+      const dir = projectWith();
+      writeFiles(dir, { 'a.css': 'a'.repeat(size) });
+      const half = 'a'.repeat(length / 2);
+      const edit = { old_string: '', new_string: `${half} #3b82f6 ${half}` };
+      const start = processorTime();
+      const hints = hintsIn(
+        answer(dir, { file_path: 'a.css', edits: Array.from({ length: 20 }, () => edit) }),
+      );
+      expect(processorTime() - start).toBeLessThan(timeLimit(500));
+      expect(hints).toEqual(['- "#3b82f6" in "a.css" equals the token "color.brand.primary"']);
+    },
+  );
+
+  it('names the line of a long edit in a large file, and of a value in a large new file', () => {
+    const line = 'a { width: 1px }\n';
+    const text = `${line.repeat(50)}a { color: #3b82f6 }`;
     const dir = projectWith();
-    writeFiles(dir, { 'a.css': 'a'.repeat(990_000) });
-    const half = 'a'.repeat(5_000);
-    const edits = Array.from({ length: 4 }, () => ({
-      old_string: '',
-      new_string: `${half} #3b82f6 ${half}`,
-    }));
-    const start = processorTime();
-    const hints = hintsIn(answer(dir, { file_path: 'a.css', edits }));
-    expect(processorTime() - start).toBeLessThan(timeLimit(500));
-    expect(hints).toEqual(['- "#3b82f6" in "a.css" equals the token "color.brand.primary"']);
+    writeFiles(dir, { 'a.css': `${line.repeat(12_000)}${text}\nb {}\n` });
+    expect(hintsIn(answer(dir, { file_path: 'a.css', old_string: '', new_string: text }))[0]).toContain(
+      '"a.css:12051"',
+    );
+    expect(hintsIn(write(dir, 'b.css', `${line.repeat(11_000)}${text}`))[0]).toContain('"b.css:11051"');
   });
 
   it('answers in time for a name that never ends before many colours', () => {
