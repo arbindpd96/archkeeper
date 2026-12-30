@@ -89,12 +89,17 @@ export function arithmeticEnd(src: string, from: number): number | undefined {
   return undefined;
 }
 
+/** An empty word. */
+export function newWord(): Word {
+  return { text: '', quoted: false, bare: false, braces: [], splits: false, expands: false };
+}
+
 /**
  * Reads one shell word at the cursor: quotes, escapes, $'...', parameter and arithmetic expansions and
  * substitutions. Subclasses parse substitution bodies in place from the same cursor, so the source is scanned once.
  */
 export abstract class WordReader {
-  protected readonly src: string;
+  protected src: string;
   protected readonly context: ParseContext;
   protected pos = 0;
   protected expansions = 0;
@@ -132,7 +137,7 @@ export abstract class WordReader {
 
   /** Reads the word at the cursor. */
   readWord(seq: Sequence): Word {
-    const word: Word = { text: '', quoted: false, bare: false, braces: [], splits: false, expands: false };
+    const word = newWord();
     const before = this.expansions;
     while (!this.atWordEnd()) word.text += this.readWordPart(seq, word);
     word.expands = this.expansions > before;
@@ -142,7 +147,6 @@ export abstract class WordReader {
   private readWordPart(seq: Sequence, word: Word): string {
     const { char } = this;
     const reader = WORD_PARTS.get(char);
-    if (this.src.startsWith('$\\\n', this.pos)) this.fail('a "$" and its name on two lines');
     // An escaped newline joins two lines and quotes nothing.
     if (QUOTING_CHARACTERS.has(char) && !this.src.startsWith('\\\n', this.pos)) word.quoted = true;
     if (char !== "'" && char !== '"') word.bare = true;
@@ -184,15 +188,14 @@ export abstract class WordReader {
     const { char } = this;
     if (char === '`') return this.readBackticks(seq, null);
     if (char === '$') return this.readDollar(seq, null);
-    const next = this.src[this.pos + 1] ?? '';
-    const escaped = char === '\\' && DOUBLE_QUOTE_ESCAPES.has(next);
-    this.pos += escaped ? 2 : 1;
-    if (!escaped) return char;
-    return next === '\n' ? '' : next;
+    if (char === '\\' && DOUBLE_QUOTE_ESCAPES.has(this.src[this.pos + 1] ?? '')) return this.readEscape();
+    this.pos += 1;
+    return char;
   }
 
   /** Reads what follows a `$`; `word` is null inside double quotes and other quoted contexts. */
   readDollar(seq: Sequence, word: Word | null): string {
+    this.joinLines(this.pos + 1);
     const next = this.src[this.pos + 1] ?? '';
     if (word && (next === "'" || next === '"')) return this.readDollarQuote(seq, word, next);
     const expansion = EXPANSION_START.test(next);
@@ -202,6 +205,11 @@ export abstract class WordReader {
     if (next === '{') return this.readBraced(seq, word);
     this.pos += 1;
     return '$';
+  }
+
+  // An escaped newline at `at` joins two lines, so it leaves the source.
+  private joinLines(at: number): void {
+    while (this.src.startsWith('\\\n', at)) this.src = this.src.slice(0, at) + this.src.slice(at + 2);
   }
 
   private readDollarQuote(seq: Sequence, word: Word, next: string): string {
@@ -227,13 +235,17 @@ export abstract class WordReader {
 
   private readArithmetic(seq: Sequence, end: number): string {
     const start = this.pos;
+    // Counted from the end of the source, since joining lines moves `end`.
+    const left = this.src.length - end + 2;
     this.pos += 3;
     this.nested(seq, null, () => {
-      while (this.pos < end - 2) this.readExpansionPart(seq, null);
+      while (this.src.length - this.pos > left) this.readExpansionPart(seq, null);
     });
-    if (this.pos !== end - 2) this.fail('an arithmetic expansion that reads differently across shells');
-    this.pos = end;
-    return this.src.slice(start, end);
+    if (this.src.length - this.pos !== left) {
+      this.fail('an arithmetic expansion that reads differently across shells');
+    }
+    this.pos += 2;
+    return this.src.slice(start, this.pos);
   }
 
   // One quoted string, substitution, escape or character inside `$((…))` or `${…}`.

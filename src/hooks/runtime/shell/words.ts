@@ -1,6 +1,13 @@
 import { isAssignment, wordList, wordSet } from './syntax.js';
 import type { RawCommand, Word } from './types.js';
-import { arithmeticEnd, type ParseContext, type Pipe, type Sequence, WordReader } from './word-reader.js';
+import {
+  arithmeticEnd,
+  newWord,
+  type ParseContext,
+  type Pipe,
+  type Sequence,
+  WordReader,
+} from './word-reader.js';
 
 const MAX_NESTING = 32;
 
@@ -148,16 +155,13 @@ class Parser extends WordReader {
   private namesFunction({ cmd, pipe }: Sequence): boolean {
     const { words, redirects, caseSubject } = cmd;
     if (words.length === 1 && this.emptyParensFollow()) return true;
-    const line = words.map(({ text }) => text).join(' ');
-    const plain = caseSubject || /^(?:\[\[(?: |$)|time$)/.test(line);
+    const plain = caseSubject || /^(?:\[\[(?: |$)|time$)/.test(words.map(({ text }) => text).join(' '));
     if (words.length + redirects.length === 0) {
       const end = this.char === '(' ? arithmeticEnd(this.src, this.pos + 1) : undefined;
       if (end !== undefined && MATH.test(this.src.slice(this.pos, end))) this.mathEnd = end;
-      return false;
+    } else if (!plain && this.pos >= this.mathEnd) {
+      this.record({ ...newCommand(), words: [{ ...newWord(), text: '(', splits: true }] }, pipe);
     }
-    if (plain || this.pos < this.mathEnd) return false;
-    const unknown = { text: '(', quoted: false, bare: true, braces: [], splits: true, expands: true };
-    this.record({ ...newCommand(), words: [unknown] }, pipe);
     return false;
   }
 
