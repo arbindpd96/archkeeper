@@ -128,6 +128,15 @@ describe('the permission presets through init, update and uninstall', () => {
     expect(read(dir, SETTINGS)).toBe(before);
   });
 
+  it('leaves the rules in place when init switches to normal, until update takes them out', async () => {
+    const dir = await initialised(STRICT);
+    expect((await runInit(dir, ['--yes', '--permissions', 'normal'])).code).toBe(0);
+    expect(JSON.parse(read(dir, CONFIG))).toMatchObject({ options: { permissions: { preset: 'normal' } } });
+    expect(settingsOf(dir).permissions.ask).toEqual(ASK);
+    expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
+    expect(settingsOf(dir).permissions).not.toHaveProperty('ask');
+  });
+
   it('leaves an equal rule the person wrote on uninstall and on a switch to normal', async () => {
     const own = { permissions: { ask: ['Bash(git push *)', 'Bash(make deploy)'] } };
     const uninstalled = await initialised(STRICT, own);
