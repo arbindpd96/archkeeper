@@ -14,15 +14,15 @@ function read(dir: string, file: string): string {
 }
 
 describe('init writes nothing without a yes', () => {
-  it('needs --yes when a newer kit would only rewrite the lock', async () => {
+  it("needs --yes when a newer kit would only rewrite the lock and the config's $schema", async () => {
     const { dir } = fixtureCopy('ts-app');
     await runInit(dir, ['--yes']);
-    const lock = read(dir, LOCK);
+    const [lock, config] = [read(dir, LOCK), read(dir, CONFIG)];
     const upgraded = await runInit(dir, [], { version: '1.1.0' });
     expect(upgraded.code).toBe(1);
     expect(upgraded.stderr).toContain('pass --yes to apply the plan');
-    expect(read(dir, LOCK)).toBe(lock);
-    expect(upgraded.stdout).toContain(`  and its own records in ${TEST_BRAND.stateDir}/\n`);
+    expect([read(dir, LOCK), read(dir, CONFIG)]).toEqual([lock, config]);
+    expect(upgraded.stdout).toContain(`  and ${CONFIG}, and its own records in ${TEST_BRAND.stateDir}/\n`);
   });
 
   it('needs --yes when a re-run would only restore a deleted base blob', async () => {

@@ -61,6 +61,7 @@ import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
+import { movedSchema } from './update-config.js';
 import { leftConflictWarnings } from './update-conflicts.js';
 
 function startRun(session: Session, flags: InitFlags): InitRun {
@@ -122,7 +123,8 @@ async function planInit(
   const answers = { preset, ...changes, ...stackAnswer, ...recorded };
   const settled = await settleModules(run, profile, existing, answers);
   if (settled === undefined) return 'cancelled';
-  const { next, stack, tools, options, resolution } = settled;
+  const { stack, tools, options, resolution } = settled;
+  const next = movedSchema(settled.next, run.kit.version, run.brand);
   // Before the plan reads the project, so that Spec Kit's files are there first and count as the user's.
   const composed = await offerSpecKit(run, existing, next);
   if (typeof composed === 'string') return composed;
