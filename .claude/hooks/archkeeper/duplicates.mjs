@@ -194,16 +194,6 @@ init_brand();
 init_io();
 init_text();
 init_project();
-const FAILURE_POLICY = {
-	duplicates: "open",
-	"format-on-edit": "open",
-	"guard-bash": "ask",
-	"guard-secrets": "ask",
-	"memory-stop": "open",
-	"pre-compact": "open",
-	"session-start": "open",
-	"stop-check": "open"
-};
 function homeFolder() {
 	try {
 		return homedir();
@@ -287,8 +277,7 @@ function failure(name, policy, error) {
 	if (policy === "open") return noAnswer(note);
 	return withNote(permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`), note);
 }
-async function launch(name, load, io = processIo(), policies = FAILURE_POLICY) {
-	const policy = policies[name] ?? "ask";
+async function launch(name, policy, load, io = processIo()) {
 	try {
 		const hook = await load();
 		if (io.argv.includes("--self-test")) return selfTest(name, hook, io);
@@ -976,5 +965,5 @@ var init_duplicates = __esmMin((() => {
 		}]
 	};
 }));
-process.exitCode = await launch("duplicates", async () => (await Promise.resolve().then(() => (init_duplicates(), duplicates_exports))).duplicates);
+process.exitCode = await launch("duplicates", "open", async () => (await Promise.resolve().then(() => (init_duplicates(), duplicates_exports))).duplicates);
 export {};
