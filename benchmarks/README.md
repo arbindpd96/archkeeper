@@ -7,7 +7,7 @@ Nothing in this folder is in the npm package. The method is set by [ADR-0018](..
 `npm run build`, then `npm run bench` runs every scenario twice, once in a project with the kit and once in the same project without it, and prints one JSON line per run. [How the scenarios measure](scenarios/README.md) says what each asks for and how it is graded.
 
 - **Dry, the default.** The projects, the kit's install, the grading, the budget and the secret scan are real. The Claude Code sessions are not: they are played from `scenarios/<id>/recorded/`. No key, no network, no cost. The `smoke` sessions are written by hand after the documented stream format, their costs and times are made up, and a dry result says nothing about the kit.
-- **Live.** Only the Benchmark workflow, started by hand, can do this. It costs money.
+- **Live.** Only the Benchmark workflow, started by hand, can do this. It costs money. It runs the four scenarios a verdict judges, and `smoke` only when it is named. Its last lines say what a session cost and took, and what 10 runs per arm would.
 
 ## When a run counts
 

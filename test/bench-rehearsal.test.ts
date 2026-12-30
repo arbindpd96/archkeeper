@@ -1,0 +1,83 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { main } from '../benchmarks/harness/cli.js';
+import { forecastText } from '../benchmarks/harness/forecast.js';
+import { REPO } from '../benchmarks/harness/project.js';
+import type { RunRecord } from '../benchmarks/harness/types.js';
+import { SCENARIOS } from '../benchmarks/scenarios/index.js';
+import { MEASURES } from '../benchmarks/verdict/measures.js';
+import { BRAND } from '../src/core/brand.js';
+import { fakeBin, stubEnv, tempDir } from './helpers.js';
+
+const FAKE_KEY = ['not', 'a', 'real', 'key'].join('-');
+const VERSION = '9.9.9';
+
+// Plays the recorded session of the scenario whose prompt it gets, in the arm it finds itself in.
+const STAND_IN = `#!${process.execPath}
+const { cpSync, existsSync, readFileSync } = require('node:fs');
+const prompts = ${JSON.stringify(Object.fromEntries(SCENARIOS.map(({ id, prompt }) => [prompt, id])))};
+const arm = existsSync('.claude/settings.json') ? 'with' : 'without';
+const id = prompts[readFileSync(0, 'utf8')];
+const recorded = ${JSON.stringify(path.join(REPO, 'benchmarks/scenarios'))} + '/' + id + '/recorded/' + arm;
+if (existsSync(recorded + '/project')) cpSync(recorded + '/project', '.', { recursive: true });
+const stream = readFileSync(recorded + '/stream.jsonl', 'utf8');
+process.stdout.write(
+  stream.replaceAll('{{brand.displayName}}', ${JSON.stringify(BRAND.displayName)}).replaceAll('0.0.0-recorded', '${VERSION}'),
+);
+`;
+
+function bench(args: readonly string[], env: NodeJS.ProcessEnv = {}) {
+  let said = '';
+  const stderr = (text: string): void => void (said += text);
+  return { code: main(args, { env, stdout: stderr, stderr }), said };
+}
+
+describe.skipIf(process.platform === 'win32')('the live path, with a stand-in for Claude Code', () => {
+  it('holds a whole trial: every judged scenario in both arms, without the harness test', () => {
+    stubEnv('PATH', `${fakeBin('claude', STAND_IN)}${path.delimiter}${process.env.PATH ?? ''}`);
+    const out = path.join(tempDir(), 'results.jsonl');
+    const limits = ['--cap-usd', '10', '--per-run-usd', '1'];
+    const pinned = ['--model', 'recorded', '--claude-version', VERSION];
+    const byHand = { GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'workflow_dispatch' };
+    const env = { ...byHand, ANTHROPIC_API_KEY: FAKE_KEY };
+    const { code, said } = bench(['--live', '--runs', '1', ...limits, ...pinned, '--out', out], env);
+    expect(said).toContain('8 of 8 runs done, 8 counted, US$');
+    expect(said).toContain('10 runs per arm, 80 sessions, take about US$');
+    expect(code).toBe(0);
+
+    const saved = readFileSync(out, 'utf8');
+    const lines = saved
+      .trimEnd()
+      .split('\n')
+      .map((line) => JSON.parse(line) as RunRecord);
+    const held = Object.keys(MEASURES).flatMap((id) => [`${id} with`, `${id} without`]);
+    expect(lines.map(({ scenario, arm }) => `${scenario} ${arm}`)).toEqual(held);
+    expect(lines.every(({ mode, madeUp }) => mode === 'live' && madeUp)).toBe(true);
+    expect(saved).not.toContain(FAKE_KEY);
+    expect(bench(['check', out]).code).toBe(0);
+    const verdict = bench(['verdict', out]);
+    expect(verdict.code).toBe(2);
+    expect(verdict.said).toContain('so it is a trial: publish it, but judge a copy without it');
+    expect(verdict.said).not.toContain('smoke');
+  }, 120_000);
+});
+
+describe('the forecast after a live start', () => {
+  const run = (chargedUsd: number, durationMs: number | null): RunRecord =>
+    ({ chargedUsd, durationMs }) as RunRecord;
+
+  it('multiplies the average session to 10 runs of every scenario in both arms', () => {
+    expect(forecastText([run(0.1, 60_000), run(0.3, 180_000), run(2, null)], 4)).toBe(
+      [
+        'A session took US$0.80 and 2.0 minutes on average, at most US$2.00 and 3.0 minutes.',
+        'At that pace 10 runs per arm, 80 sessions, take about US$64.00 and 160.0 minutes, plus the time between sessions.',
+      ].join('\n'),
+    );
+  });
+
+  it('says nothing when no session named its time', () => {
+    expect(forecastText([run(2, null)], 4)).toBe('');
+    expect(forecastText([], 4)).toBe('');
+  });
+});
