@@ -21,6 +21,7 @@ describe('INS-17: a stop check that nobody agreed to on this computer', () => {
     const found = onlyFinding(dir, 'INS-17');
     expect(found).toMatchObject({ severity: 'info', file: CONFIG, line: null, local: true });
     expect(found.problem).toContain('does not run "npm run test" here: nobody has agreed to it');
+    expect(found.problem).toContain('as it stands now; a changed script needs a new yes.');
     expect(found.fix).toBe(`run npx ${BRAND.npmName} update in a terminal to agree.`);
     expect((await runInit(dir, [...FULL, '--stop-check'], { brand: BRAND })).code).toBe(0);
     expect(installRows(dir)).toEqual([]);
