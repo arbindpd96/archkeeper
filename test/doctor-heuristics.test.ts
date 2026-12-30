@@ -160,6 +160,10 @@ describe('MEM-34, no command that checks a change', () => {
       },
     ],
     [
+      'an AGENTS.md that names it and does not load, which MEM-09 reports',
+      { 'CLAUDE.md': 'See [AGENTS.md](./AGENTS.md).\n', 'AGENTS.md': 'Run `npm test`.\n' },
+    ],
+    [
       'settings that leave out files',
       { 'CLAUDE.md': 'x\n', '.claude/settings.json': '{"claudeMdExcludes":["**/x/{a,b}.md"]}' },
     ],

@@ -133,6 +133,17 @@ describe('MEM-14, a path that no longer exists', () => {
     expect(about('`src/a.ts`\n', { 'packages/app/src/a.ts': '' })).toEqual(['MEM-14 info CLAUDE.md:1']);
   });
 
+  it('says nothing of a path under another folder that the line names, as its advice asks', () => {
+    const files = { 'packages/app/src/a.ts': '' };
+    const text = (folder: string): string => `Put it in \`src/a.ts\`, then build from ${folder}.\n`;
+    for (const folder of ['`packages/app/`', 'packages/app/', '`./packages/app/`']) {
+      expect(about(text(folder), files), folder).toEqual([]);
+    }
+    for (const folder of ['`packages/`', '`my-packages/app/`', 'the app\n\nin `packages/app/`']) {
+      expect(about(text(folder), files), folder).toEqual(['MEM-14 info CLAUDE.md:1']);
+    }
+  });
+
   it('says nothing of an ignored path, and is information where git cannot say', () => {
     const files = { ...TREE, '.gitignore': 'src/state/\n', 'CLAUDE.md': '`src/state/a.json` `src/state`\n' };
     const repo = tempRepo(files);

@@ -45,7 +45,9 @@ export function checkCommandHeuristic(context: CheckContext): Draft[] {
   const main = files.find(({ path }) => MAIN.test(path) && graph.file(path).lfText.trim() !== '');
   if (checks.length === 0 || main === undefined) return [];
   const mayCheck = new Set([...scripts].filter((name) => !NO_CHECK.test(name)));
-  if (files.some(({ path }) => mayNameOne(context, path, mayCheck))) return [];
+  // MEM-09 reports an AGENTS.md that does not load. One that names the command needs that fix, not a second line.
+  const readable = [...files.map(({ path }) => path), ...graph.roots.unusedAgents.paths];
+  if (readable.some((path) => mayNameOne(context, path, mayCheck))) return [];
   return [
     {
       id: 'MEM-34',

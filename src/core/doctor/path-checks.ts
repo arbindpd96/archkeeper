@@ -48,8 +48,18 @@ function pathIn({ kind, text }: Piece): Omit<NamedPath, 'file'> | undefined {
   return { path, isLink: kind === 'link', isVague: path === whole && !lastName(path).includes('.') };
 }
 
+/** Whether a line names the folder that holds the path, as in "put it in `src/a.ts`, then build from `app/`". */
+function namesFolderOf({ fileBelow }: CheckContext, path: string, line = ''): boolean {
+  const plain = path.replace(/^(?:\.\/)+/, '');
+  const folder = fileBelow(plain)?.slice(0, -plain.length);
+  const words = line.split(/[^\w./@-]+/).map((word) => word.replace(/^\.\/|\.$/g, ''));
+  return folder !== undefined && words.includes(folder);
+}
+
 function goneFindings(context: CheckContext, file: string): Draft[] {
-  const isExempt = exemptIn(context.graph.file(file).lfText);
+  const { lfText } = context.graph.file(file);
+  const lines = lfText.split('\n');
+  const isExempt = exemptIn(lfText);
   const seen = new Set<string>();
   return context.pieces(file).flatMap((piece): Draft[] => {
     const found = pathIn(piece);
@@ -62,7 +72,7 @@ function goneFindings(context: CheckContext, file: string): Draft[] {
     const named = { file, ...found };
     if (!startsInFolder(context, named)) return [];
     const finding = pathFinding(context, named, GONE);
-    if (finding === undefined) return [];
+    if (finding === undefined || namesFolderOf(context, found.path, lines[line - 1])) return [];
     return [{ ...finding, severity: exemption === 'note' ? 'info' : finding.severity, file, line }];
   });
 }
