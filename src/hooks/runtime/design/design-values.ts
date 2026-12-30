@@ -39,7 +39,8 @@ function addedValues(
   if (after === '' || before.length + after.length > MAX_TEXT) return [];
   const old = new Set(writtenValues(before).map(({ key }) => key));
   // No line when the text is not in the file, or there more than once: a wrong one is worse than none.
-  const at = source.split(after).length === 2 ? source.indexOf(after) : -1;
+  const first = source.indexOf(after);
+  const at = source.includes(after, first + 1) ? -1 : first;
   const values =
     at === -1 || source.length > MAX_TEXT
       ? writtenValues(after).map((value) => ({ ...value, index: value.index + at }))

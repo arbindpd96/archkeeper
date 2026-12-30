@@ -27,6 +27,8 @@ describe('the property a size needs for a hint (v0.3 M4)', () => {
     ['a.tsx', '<a className="rounded-t-[16px]" />', 'radius.card'],
     ['a.tsx', '<a className="text-[16px]" />', 'fontSize.body'],
     ['a.html', '<a style="padding:16px">', 'space.md'],
+    ['a.tsx', '<Box px="16px" />', 'space.md'],
+    ['a.tsx', "<Box sx={{ mt: '16px' }} />", 'space.md'],
   ])('names only a token that the property takes, in %s: %s', (file, text, token) => {
     const [hint, ...others] = hintsIn(write(projectWith(USES), file, text));
     expect(hint?.endsWith(` equals the token "${token}"`), hint).toBe(true);
@@ -42,6 +44,26 @@ describe('the property a size needs for a hint (v0.3 M4)', () => {
     ['a.tsx', "<a style={{ padding: 0, width: '16px' }} />"],
   ])('gives no hint for any other size, in %s: %s', (file, text) => {
     expect(isQuiet(write(projectWith(USES), file, text))).toBe(true);
+  });
+
+  it.each([
+    ['heading.lg', 'font-size'],
+    ['type.body', 'font-size'],
+    ['shape.medium', 'border-radius'],
+    ['container.padding', 'padding'],
+    ['icon.gap', 'gap'],
+    ['text.spacing', 'margin'],
+    ['heading.letterSpacing', undefined],
+    ['container.width', undefined],
+  ])('reads the use of the token %s from its name: %s', (name, property) => {
+    const [group = '', last = ''] = name.split('.');
+    const dir = projectWith({ [group]: { $type: 'dimension', [last]: px(16) } });
+    const hinted = ['padding', 'margin', 'gap', 'border-radius', 'font-size'].filter(
+      (one) => !isQuiet(write(dir, 'a.css', `a { ${one}: 16px }`)),
+    );
+    const spaces = ['padding', 'margin', 'gap'];
+    const wanted = property !== undefined && spaces.includes(property) ? spaces : [property];
+    expect(hinted).toEqual(wanted.filter((one) => one !== undefined));
   });
 
   it('gives no hint when only a token of another use has the size', () => {
@@ -67,6 +89,8 @@ describe('what counts in components and HTML (v0.3 M4)', () => {
     ['#3b82f6', 'const A = styled.a`\n  background: #3b82f6;\n`;'],
     ['150ms', "<a style={{ transition: 'opacity 150ms' }} />"],
     ['150ms', '<a className="duration-[150ms]" />'],
+    ['#3b82f6', '<Box bg="#3b82f6" />'],
+    ['#3b82f6', "<Box sx={{ bg: '#3b82f6' }} />"],
   ])('knows %s in a style, class or attribute: %s', (value, text) => {
     const hints = hintsIn(write(projectWith(), 'a.tsx', text));
     expect(hints.map((hint) => hint.split('"')[1])).toEqual([value]);
@@ -106,6 +130,34 @@ describe('what counts in components and HTML (v0.3 M4)', () => {
   );
 });
 
+describe('a definition of tokens over several lines (v0.3 M4)', () => {
+  it.each([
+    ['a.scss', '$colors: (\n  brand: #3b82f6,\n  "danger": #dc2626,\n);'],
+    [
+      'a.scss',
+      '$all: (\n  color: (\n    brand: rgb(59, 130, 246),\n  ),\n  gap: (\n    md: 12px,\n  ),\n) !default;',
+    ],
+    ['a.css', ':root {\n  --fade: linear-gradient(\n    #3b82f6,\n    #dc2626\n  );\n}'],
+    ['a.less', '@colors: {\n  brand: #3b82f6;\n  border: #dc2626;\n}'],
+  ])('says nothing about its values, in %s: %s', (file, text) => {
+    expect(isQuiet(write(projectWith(), file, text))).toBe(true);
+    expect(hintsIn(write(projectWith(), file, `${text}\na { color: #3b82f6; }`))).toEqual([
+      `- "#3b82f6" in "${file}:${String(text.split('\n').length + 1)}" equals the token "color.brand.primary"`,
+    ]);
+  });
+
+  it.each(['--a:(', '--a:((', '--a:(()', '$a: b(c)', '@a:{', '--a:'])(
+    'reads a run of %j in linear time, also before a long bracket',
+    (piece) => {
+      const dir = projectWith();
+      const start = processorTime();
+      write(dir, 'a.css', piece.repeat(Math.floor(190_000 / piece.length)));
+      write(dir, 'b.css', piece.repeat(1_000) + '()'.repeat(90_000));
+      expect(processorTime() - start).toBeLessThan(timeLimit(500));
+    },
+  );
+});
+
 describe('the hints of a longer edit (v0.3 M4)', () => {
   it('puts colours first, gives three at most and says how many more there are', () => {
     const text = 'a { gap: 12px 12px; margin: 20px; padding: 28px; transition: 150ms; color: #dc2626 }';
@@ -126,6 +178,15 @@ describe('the hints of a longer edit (v0.3 M4)', () => {
     const edits = rules.slice(0, 200).map((text) => ({ old_string: '', new_string: text }));
     const start = processorTime();
     expect(hintsIn(answer(dir, { file_path: 'a.css', edits }))).toHaveLength(3);
+    expect(processorTime() - start).toBeLessThan(timeLimit(500));
+  });
+
+  it('answers in time for 1,000 edits of a letter that stands everywhere in a large file', () => {
+    const dir = projectWith();
+    writeFiles(dir, { 'a.css': 'a'.repeat(990_000) });
+    const edits = Array.from({ length: 1_000 }, () => ({ old_string: 'b', new_string: 'a' }));
+    const start = processorTime();
+    expect(isQuiet(answer(dir, { file_path: 'a.css', edits }))).toBe(true);
     expect(processorTime() - start).toBeLessThan(timeLimit(500));
   });
 

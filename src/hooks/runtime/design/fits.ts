@@ -2,28 +2,33 @@ import type { WrittenValue } from './written.js';
 
 /**
  * What a size token is for, by its name: space, radius, font, or nothing a hint is given for, such as a line height or
- * a breakpoint. A name that does not say counts as space, the most common scale.
+ * a breakpoint. The last part decides first, so `container.padding` is a space. A name that does not say counts as
+ * space, the most common scale.
  */
 export function useOfToken(name: string): string {
-  if (/^spac/i.test(name)) return 'space';
+  if (/^spac|(?:(?<!(?:letter|word|line)[-_]?)spac|gap|padding|margin|gutter)[^.]*$/i.test(name)) {
+    return 'space';
+  }
   if (/radi|round|corner/i.test(name)) return 'radius';
   if (/width|height|leading|tracking|letter|border|shadow|blur|break|screen|container|icon/i.test(name)) {
     return '';
   }
-  return /font|text|typo/i.test(name) ? 'font' : 'space';
+  if (/shape/i.test(name)) return 'radius';
+  return /font|text|typo|heading|title|caption|^type\b/i.test(name) ? 'font' : 'space';
 }
 
-// By a property of a style, or the Tailwind class before a `[`. An attribute such as `gap=` is no style.
+// By a property of a style, the Tailwind class before a `[`, or a short prop such as `px=`, which only a style system
+// has. Any other attribute, such as `gap=`, is no style.
 function useOfProperty(property: string): string {
   if (/radius:|^rounded.*\[/i.test(property)) return 'radius';
   if (/^(?:font(?:-?size)?:|text-\[)/i.test(property)) return 'font';
   const isSpace =
-    /^(?:(?:scroll-?)?(?:padding|margin).*:|(?:(?:row|column|grid)-?)?gap:|(?:[pm][xytrblse]?|gap(?:-[xy])?|space-[xy])-\[)/i;
+    /^(?:(?:scroll-?)?(?:padding|margin).*:|(?:(?:row|column|grid)-?)?gap:|[pm][xytrblse]?[:=]|(?:[pm][xytrblse]?|gap(?:-[xy])?|space-[xy])-\[)/i;
   return isSpace.test(property) ? 'space' : '';
 }
 
 const COLORED =
-  /color|background|border|outline|shadow|fill|stroke|filter|image|mask|decoration|emphasis|rule|^(?:bg|text|from|via|to|ring|divide|accent|caret|placeholder)-/i;
+  /color|background|border|outline|shadow|fill|stroke|filter|image|mask|decoration|emphasis|rule|^bg[:=]|^(?:bg|text|from|via|to|ring|divide|accent|caret|placeholder)-/i;
 
 /** Whether a colour has the key of a value. */
 export const isColor = (key: string): boolean => /^(?:rgb|hsl) /.test(key);
