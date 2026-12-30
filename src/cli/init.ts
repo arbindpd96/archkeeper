@@ -265,8 +265,11 @@ async function runInit(started: InitRun): Promise<number> {
   const planned = await planInit(run, profile, existing, preset);
   if (typeof planned === 'string') return cancelled(run, planned);
   const agreement = stopAgreement(run, planned);
-  showPlan(run, planned, agreement);
-  if (run.flags.dryRun === true) return finishDryRun(run, planned);
+  const show = (): void => {
+    showPlan(run, planned, agreement);
+  };
+  if (run.flags.dryRun === true) return finishDryRun(run, planned, show);
+  show();
   const writes = planned.written.length > 0;
   if (writes && !(await goAhead(run, planned))) return cancelled(run, planned.specKit);
   const given = { byFlag: run.flags.stopCheck === true, byPlan: writes };

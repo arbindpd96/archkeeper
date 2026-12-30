@@ -176,6 +176,43 @@ describe('the report', () => {
     expect(stdout).toContain(`More than the lists above hold:\n- at ${SETTINGS}: 30 more\n`);
   });
 
+  it('says the same reason and advice once, under all the findings they hold for', async () => {
+    const allow = Array.from({ length: 27 }, (_, index) => `Bash(tool-${String(index)}:*)`);
+    const root = realTemp({ [SETTINGS]: JSON.stringify({ permissions: { allow } }) });
+    const { stdout } = await runInspect([root]);
+    const lines = stdout.slice(stdout.indexOf('Would allow'), stdout.indexOf('\n\nSandbox: ')).split('\n');
+    const { findings } = await reportOf(root);
+    expect(findings).toHaveLength(27);
+    for (const name of allow) expect(stdout).toContain(name);
+    expect(lines.filter((line) => /^ {2}(?:Why|Try)/.test(line))).toEqual([
+      `  Why (all 27): ${findings[0]?.why ?? ''}`,
+      `  Try (all 27): ${findings[0]?.fix ?? ''}`,
+    ]);
+    expect(lines.slice(-2).map((line) => line.slice(0, 5))).toEqual(['  Why', '  Try']);
+  });
+
+  it('keeps every finding with its own reason and advice when two sorts of one kind take turns', async () => {
+    const both = JSON.stringify({ env: { PATH: 'a' }, ...(JSON.parse(hookFor('echo a')) as object) });
+    const root = realTemp({ [SETTINGS]: both, [`a/${SETTINGS}`]: both, [`b/${SETTINGS}`]: both });
+    const { stdout } = await runInspect([root]);
+    const { findings } = await reportOf(root);
+    const whys = findings.map(({ why }) => why);
+    expect(findings.every(({ kind }) => kind === 'runs')).toBe(true);
+    expect(whys.lastIndexOf(whys[0] ?? '')).toBeGreaterThan(whys.findIndex((why) => why !== whys[0]));
+    const blocks = [
+      ...stdout.matchAll(/((?:^- at .*\n(?: {2}text: .*\n)?)+) {2}Why.*?: (.*)\n {2}Try.*?: (.*)/gm),
+    ];
+    const printed = blocks.flatMap(([, places = '', why, fix]) =>
+      [...places.matchAll(/^- at (.*)$/gm)].map(([, place]) => ({ place, why, fix })),
+    );
+    const wanted = findings.map(({ file, line, problem, why, fix }) => {
+      return { place: `${file}:${String(line)}: ${problem}`, why, fix };
+    });
+    expect(blocks).toHaveLength(new Set(whys).size);
+    expect(printed).toHaveLength(wanted.length);
+    expect(printed).toEqual(expect.arrayContaining(wanted));
+  });
+
   it("names what the kit's hooks would run by the config of a folder without a .claude", async () => {
     const config = `a/${BRAND.stateDir}/config.json`;
     const root = realTemp({
