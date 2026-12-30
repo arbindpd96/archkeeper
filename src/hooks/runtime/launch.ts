@@ -11,7 +11,6 @@ import {
   permission,
   readInput,
   respond,
-  withNote,
 } from './io.js';
 import { isRecord } from '../../core/text.js';
 import { projectDirOf, slashed } from './project.js';
@@ -157,10 +156,8 @@ function failure(name: string, policy: FailurePolicy, error: unknown): Answer {
   const kind = error instanceof Error ? error.name : typeof error;
   const note = `${name}: could not do its job (${kind})`;
   if (policy === 'open') return noAnswer(note);
-  return withNote(
-    permission('ask', `${name} could not check this call, so it asks. Confirm with the user.`),
-    note,
-  );
+  const asks = permission('ask', `${name} could not check this call, so it asks. Confirm with the user.`);
+  return { ...asks, note };
 }
 
 /**

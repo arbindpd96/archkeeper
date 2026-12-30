@@ -8,7 +8,6 @@ export type Git = (args: readonly string[]) => ToolRun;
 
 // No fsmonitor, so a repository's config cannot start its fsmonitor hook; no optional locks, so git writes nothing.
 const SAFE = '--no-optional-locks -c core.fsmonitor=false'.split(' ');
-const STATUS_HAZARDS = String.raw`^(filter\..*\.(clean|process)|remote\..*\.promisor|.*\.partialclone(filter)?)$`;
 const CALLER_VARIABLES = /^(?:GIT_(?!CEILING_DIRECTORIES$)|PATH$)/i;
 
 /** The nearest folder from `folder` up that holds a `.git`, found without git; undefined when there is none. */
@@ -65,7 +64,8 @@ export function gitRunner(root: string, budgetMs?: number, maxBuffer?: number): 
  * system config are the user's. Undefined when git cannot say.
  */
 export function unsafeForStatus(git: Git): boolean | undefined {
-  const config = git([...'config --show-scope --get-regexp'.split(' '), STATUS_HAZARDS]);
+  const hazards = String.raw`^(filter\..*\.(clean|process)|remote\..*\.promisor|.*\.partialclone(filter)?)$`;
+  const config = git([...'config --show-scope --get-regexp'.split(' '), hazards]);
   if (config.status === 1) return false;
   const own = /^(?:local|worktree)\t/m;
   return config.status === 0 ? own.test(config.stdout) : undefined;

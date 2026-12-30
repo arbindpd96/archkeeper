@@ -81,7 +81,7 @@ const SAMPLE = 'const add = (a, b) => a + b;';
  * cannot tell: no git, a file it may not read, or an index it could not finish in time.
  */
 export const duplicates: HookModule = {
-  answer: (input, context) => checkEdit(input, context),
+  answer: checkEdit,
   samples: [
     {
       name: 'a function in a folder without git',

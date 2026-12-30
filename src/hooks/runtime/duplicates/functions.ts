@@ -145,13 +145,10 @@ export function seek(
   return tokens.length;
 }
 
-const LESS = setOf('<');
-const GREATER = setOf('>');
-
 // The parameters of a function whose type parameters or parameters start at `from`.
 function paramsAt(tokens: Tokens, from: number): Span | undefined {
   if (tokens[from]?.kind === 'word' && isOp(tokens[from + 1], '=>')) return [from, from + 1];
-  const open = isOp(tokens[from], '<') ? step(tokens, from, LESS, GREATER) : from;
+  const open = isOp(tokens[from], '<') ? step(tokens, from, setOf('<'), setOf('>')) : from;
   return isOp(tokens[open], '(') ? [open + 1, step(tokens, open) - 1] : undefined;
 }
 
