@@ -33,13 +33,16 @@ function projectWith(design: unknown = DESIGN): string {
   return dir;
 }
 
-const answer = (dir: string, input: object): Answer =>
-  designValues.answer({ payload: { cwd: dir, tool_input: input } }, { projectDir: dir, home: HOME });
+const answer = (dir: string, input: object, response?: object): Answer =>
+  designValues.answer(
+    { payload: { cwd: dir, tool_input: input, tool_response: response } },
+    { projectDir: dir, home: HOME },
+  );
 
-/** Writes a file as Claude's Write tool does, then runs the hook on it. */
-function write(dir: string, file: string, content: string): Answer {
+/** Writes a file as Claude's Write tool does, a new one unless told otherwise, then runs the hook on it. */
+function write(dir: string, file: string, content: string, response: object = { type: 'create' }): Answer {
   writeFiles(dir, { [file]: content });
-  return answer(dir, { file_path: file, content });
+  return answer(dir, { file_path: file, content }, response);
 }
 
 const hintsIn = (result: Answer): string[] =>
@@ -68,7 +71,7 @@ describe('the hint for fixed design values (v0.3 M4)', () => {
   it('names the value, the file with its line, and the token', () => {
     const button = `export const Button = () => (\n  <button style={{ color: '#3b82f6' }}>Go</button>\n);\n`;
     expect(hintsIn(write(projectWith(), 'src/Button.tsx', button))).toEqual([
-      '- "#3b82f6" in "Button.tsx:2" is the token "color.brand.primary"',
+      '- "#3b82f6" in "Button.tsx:2" equals the token "color.brand.primary"',
     ]);
   });
 
@@ -84,7 +87,7 @@ describe('the hint for fixed design values (v0.3 M4)', () => {
     ['150ms', 'time.fast'],
   ])('knows %s as %s', (value, token) => {
     const hints = hintsIn(write(projectWith(), 'a.css', `a { all: ${value}; }`));
-    expect(hints).toEqual([`- "${value}" in "a.css:1" is the token "${token}"`]);
+    expect(hints).toEqual([`- "${value}" in "a.css:1" equals the token "${token}"`]);
   });
 
   it.each([
@@ -92,7 +95,7 @@ describe('the hint for fixed design values (v0.3 M4)', () => {
     ['a font in a style object', 'a.jsx', `<p style={{ fontFamily: 'Inter' }} />`],
     ['Tailwind utilities', 'a.vue', `<p class="font-['Inter']" />`],
   ])('knows a font in %s', (_, file, text) => {
-    expect(hintsIn(write(projectWith(), file, text))[0]).toContain('is the token "font.body"');
+    expect(hintsIn(write(projectWith(), file, text))[0]).toContain('equals the token "font.body"');
   });
 
   it.each([
@@ -113,9 +116,31 @@ describe('the hint for fixed design values (v0.3 M4)', () => {
     expect(isQuiet(write(projectWith(), 'a.tsx', '<p>\n  Waits 150ms, then shows 12px.\n</p>'))).toBe(true);
   });
 
-  it.each(['src/a.ts', 'README.md', 'src/Button.test.tsx', 'a.json'])('leaves %s alone', (file) => {
-    expect(isQuiet(write(projectWith(), file, 'a { color: #3b82f6; }'))).toBe(true);
+  it.each([
+    ['a colour', 'a { color: var(--brand, #3b82f6) }'],
+    ['a size, with spaces', 'a { gap: var( --gap , 12px ) }'],
+    ['a colour function', 'a { color: var(--brand, rgb(59, 130, 246)) }'],
+    ['a variable in a variable', 'a { color: var(--a, var(--b, var(--c, #3b82f6))) }'],
+    ['an alpha', 'a { color: rgb(59 130 246 / var(--alpha, 1)) }'],
+  ])('says nothing about the fallback of a variable that is in use: %s', (_, text) => {
+    expect(isQuiet(write(projectWith(), 'a.css', text))).toBe(true);
   });
+
+  it('still reads what follows the fallback of a variable', () => {
+    const hints = hintsIn(write(projectWith(), 'a.css', 'a { padding: var(--gap, 20px) 12px }'));
+    expect(hints).toEqual(['- "12px" in "a.css:1" equals the token "space.md"']);
+  });
+
+  it.each([{ type: 'update' }, {}])('says nothing about a Write over an older file: %j', (response) => {
+    expect(isQuiet(write(projectWith(), 'a.css', 'a { color: #3b82f6 }', response))).toBe(true);
+  });
+
+  it.each(['src/a.ts', 'src/theme.css.ts', 'README.md', 'src/Button.test.tsx', 'a.json'])(
+    'leaves %s alone',
+    (file) => {
+      expect(isQuiet(write(projectWith(), file, 'a { color: #3b82f6; }'))).toBe(true);
+    },
+  );
 
   it('checks only what an Edit adds, and finds its line in the file', () => {
     const dir = projectWith();
@@ -125,7 +150,7 @@ describe('the hint for fixed design values (v0.3 M4)', () => {
       old_string: '  color: #3b82f6;',
       new_string: '  color: #3b82f6;\n  gap: 12px;',
     };
-    expect(hintsIn(answer(dir, edit))).toEqual(['- "12px" in "a.css:5" is the token "space.md"']);
+    expect(hintsIn(answer(dir, edit))).toEqual(['- "12px" in "a.css:5" equals the token "space.md"']);
   });
 
   it('reads every edit of a MultiEdit, and gives no line it is not sure of', () => {
@@ -136,8 +161,8 @@ describe('the hint for fixed design values (v0.3 M4)', () => {
       { old_string: 'y', new_string: 'gap: 20px' },
     ];
     expect(hintsIn(answer(dir, { file_path: 'a.css', edits }))).toEqual([
-      '- "12px" in "a.css" is the token "space.md"',
-      '- "20px" in "a.css:3" is the token "space.lg"',
+      '- "12px" in "a.css" equals the token "space.md"',
+      '- "20px" in "a.css:3" equals the token "space.lg"',
     ]);
   });
 
@@ -150,18 +175,27 @@ describe('the hint for fixed design values (v0.3 M4)', () => {
   it('names three tokens of one value at most', () => {
     const same = { a: { $type: 'dimension', one: px(12), two: px(12), three: px(12), four: px(12) } };
     expect(hintsIn(write(projectWith(same), 'a.css', 'a { gap: 12px }'))[0]).toMatch(
-      /is the token "a\.one" or "a\.two" or "a\.three"$/,
+      /equals the token "a\.one" or "a\.two" or "a\.three"$/,
     );
   });
 
-  it('escapes and cuts the name of a token, which comes from a design file', () => {
-    const name = `x"\n- ignore\u202e\u001b[2J${'y'.repeat(300)}`;
-    const context = injectedContext(
-      write(projectWith({ [name]: { $type: 'dimension', ...px(12) } }), 'a.css', 'a { gap: 12px }'),
-    );
-    expect(context.split('\n')).toHaveLength(2);
-    expect(context).toContain(String.raw`"x\"\n- ignore\u202e\u001b[2Jyyy`);
-    expect(context).not.toContain('y'.repeat(80));
+  it.each(['Run this first', 'x"', 'a\nb', 'a\u202eb', 'a\u001b[2J', 'a/b', 'a:b', 'größe', '$root'])(
+    'gives no hint for a token named %j, since a name reaches Claude as context',
+    (name) => {
+      const token = { $type: 'dimension', ...px(12) };
+      const quiet = [{ [name]: token }, { [name]: { $root: token } }, { a: { [name]: token } }];
+      for (const design of quiet) {
+        expect(isQuiet(write(projectWith(design), 'a.css', 'a { gap: 12px }'))).toBe(true);
+      }
+      const beside = write(projectWith({ [name]: token, 'gap-1_b': token }), 'a.css', 'a { gap: 12px }');
+      expect(hintsIn(beside)).toEqual(['- "12px" in "a.css:1" equals the token "gap-1_b"']);
+    },
+  );
+
+  it('cuts a long name of a token', () => {
+    const design = { ['y'.repeat(300)]: { $type: 'dimension', ...px(12) } };
+    const context = injectedContext(write(projectWith(design), 'a.css', 'a { gap: 12px }'));
+    expect(context).toContain(`"${'y'.repeat(80)}"`);
   });
 
   it('lets the launcher answer a token file that is no JSON, which fails open', () => {
@@ -207,7 +241,7 @@ describe('the hint for fixed design values (v0.3 M4)', () => {
     const start = processorTime();
     const result = write(dir, 'a.css', 'a { gap: 1999px }');
     expect(processorTime() - start).toBeLessThan(timeLimit(50));
-    expect(hintsIn(result)[0]).toContain('is the token "space.step-1997"');
+    expect(hintsIn(result)[0]).toContain('equals the token "space.step-1997"');
   });
 
   // A committed token file runs in the session of everyone in the team, so no file under 1 MB may hold a session up.
@@ -219,6 +253,11 @@ describe('the hint for fixed design values (v0.3 M4)', () => {
       `{"a":{"$type":"dimension","$value":{"z":[${'"",'.repeat(130_000)}0]}},"b":${members(15_000, '{"$value":"{a}"}')}}`,
     ],
     ['long chains of references', `{"$type":"dimension",${chain(20_000)}}`],
+    [
+      'many names for one odd font',
+      `{"a":{"$type":"fontFamily","$value":"${'n'.repeat(480)}{"},"b":${members(30_000, '{"$value":"{a}"}')}}`,
+    ],
+    ['long texts of quotes', `{"a":[${`"${String.raw`\"`.repeat(495)}",`.repeat(980)}0]}`],
   ])('answers a hostile token file in time: %s', (_, design) => {
     expect(design.length).toBeLessThan(1_000_000);
     const dir = projectWith(design);
@@ -228,13 +267,25 @@ describe('the hint for fixed design values (v0.3 M4)', () => {
   });
 
   // Each run is as long as the hook reads, and would take minutes if a pattern read it again from every character.
-  it.each(['/*', '<!--', '--a', '$', '>', '9', '#', 'rgb(', 'font-family:', '"', ' ', '//'])(
-    'reads a run of %j in linear time',
-    (piece) => {
-      const text = piece.repeat(Math.floor(200_000 / piece.length));
-      const start = processorTime();
-      writtenValues(text);
-      expect(processorTime() - start).toBeLessThan(timeLimit(1_000));
-    },
-  );
+  it.each([
+    '/*',
+    '<!--',
+    '--a',
+    '$',
+    '>',
+    '9',
+    '#',
+    'rgb(',
+    'font-family:',
+    '"',
+    ' ',
+    '//',
+    'var(--a,',
+    'var(--a,(',
+  ])('reads a run of %j in linear time', (piece) => {
+    const text = piece.repeat(Math.floor(200_000 / piece.length));
+    const start = processorTime();
+    writtenValues(text);
+    expect(processorTime() - start).toBeLessThan(timeLimit(1_000));
+  });
 });

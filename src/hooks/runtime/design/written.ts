@@ -38,10 +38,10 @@ function keyOf([, hex, space, inside = '', amount, unit = '', font = '']: Groups
  * run once, so a long text takes linear time.
  */
 export function writtenValues(source: string): WrittenValue[] {
-  // Comments, the text between two tags, and the declaration of a CSS, SCSS or Less variable, which is where a token's
-  // own value is written. Line breaks stay, so a value keeps its line.
+  // Comments, the text between two tags, the fallback of a variable that is in use, and the declaration of a CSS, SCSS
+  // or Less variable, which is where a token's own value is written. Line breaks stay, so a value keeps its line.
   const text = source.replace(
-    /\/\*[^]*?(?:\*\/|$)|<!--[^]*?(?:-->|$)|(?<![:\w"'(])\/\/[^\n]*|>[^<>{}=;]*(?=<)|(?<![\w&$@-])(?:--|\$|@)[\w-]+["']?\s*:[^;{}\n]*/g,
+    /\/\*[^]*?(?:\*\/|$)|<!--[^]*?(?:-->|$)|(?<![:\w"'(])\/\/[^\n]*|>[^<>{}=;]*(?=<)|,(?<=var\(\s{0,9}--[\w-]{1,99}\s{0,9},)(?:[^(){};]|\([^()]*\))*|(?<![\w&$@-])(?:--|\$|@)[\w-]+["']?\s*:[^;{}\n]*/g,
     (run) => run.replace(/[^\n]/g, ' '),
   );
   // A hex colour, a colour function with what is inside it, a number with its unit, or a font.

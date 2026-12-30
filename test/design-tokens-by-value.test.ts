@@ -30,12 +30,12 @@ const taken = (text: string): [string, string][] =>
     .flatMap(([key, names]) => names.map((name): [string, string] => [name, key]))
     .sort();
 
-/** The same from the full reader. */
+/** The same from the full reader, without the names that get no hint. */
 const understood = (text: string): [string, string][] =>
   understoodTokens(text)
     .flatMap(({ path, type, value }): [string, string][] => {
       const [written] = writtenValues(cssOf([type, value]));
-      return written === undefined ? [] : [[path, written.key]];
+      return written === undefined || !/^[\w.-]+$/.test(path) ? [] : [[path, written.key]];
     })
     .sort();
 
@@ -99,12 +99,8 @@ describe("the hook's own reader of the token file (v0.3 M4)", () => {
   it('takes every colour, dimension, duration and font the full reader understands, in their order', () => {
     const text = JSON.stringify(DESIGN);
     expect(taken(text)).toEqual(understood(text));
-    expect(taken(text)).toHaveLength(9);
-    expect(tokensByValue(text).get('rgb 59 130 246 255')).toEqual([
-      'color.blue',
-      'color.brand.$root',
-      'color.brand.soft',
-    ]);
+    expect(taken(text)).toHaveLength(8);
+    expect(tokensByValue(text).get('rgb 59 130 246 255')).toEqual(['color.blue', 'color.brand.soft']);
   });
 
   it('leaves out a deprecated token, and a colour in a space it does not compare', () => {
@@ -113,7 +109,7 @@ describe("the hook's own reader of the token file (v0.3 M4)", () => {
       old: { $type: 'dimension', $value: px(5), $deprecated: 'Use space.small.' },
       oklch: { $type: 'color', $value: { colorSpace: 'oklch', components: [0.6, 0.25, 292] } },
     };
-    expect(understood(JSON.stringify(more))).toHaveLength(10);
+    expect(understood(JSON.stringify(more))).toHaveLength(9);
     expect(taken(JSON.stringify(more))).toEqual(taken(JSON.stringify(DESIGN)));
   });
 
@@ -152,7 +148,7 @@ describe("the hook's own reader of the token file (v0.3 M4)", () => {
 
   it('counts no key inside a text, so quotes and colons in a description change nothing', () => {
     const described = { ...DESIGN, $description: 'He said "a": "b", \\" and {"c": 1}' };
-    expect(taken(JSON.stringify(described))).toHaveLength(9);
+    expect(taken(JSON.stringify(described))).toHaveLength(8);
   });
 
   it('leaves out what a group inherits and circles of references', () => {

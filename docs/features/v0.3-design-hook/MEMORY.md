@@ -15,16 +15,20 @@ DES-4 (ROADMAP v0.3 M4, ADR-0022): a PostToolUse hook, `design-values`, that tel
 - 2026-12-30: px is never compared with rem. Why: the root size is the project's, so 16px and 1rem are not surely the same.
 - 2026-12-30: The declaration of a CSS, SCSS or Less variable gets no hint. Why: that is where a token's own value is written.
 - 2026-12-30: The failure policy sits in `src/hooks/runtime/design/policy.ts`, as proof-stop's does. Why: every bundle holds the shared table, and some have no room.
+- 2026-12-30 (review): A token gets a hint only when its name holds nothing but the letters a to z, digits, `-`, `_` and dots. Why: a name reaches Claude as context, and a design file may come from anyone. The price: no hint for names with a space or an accent, or for `$root`.
+- 2026-12-30 (review): A Write counts only when `tool_response.type` is `create`, as in the duplicate check. Why: over an older file nothing tells which values are new.
+- 2026-12-30 (review): No hint for the fallback in `var(--name, …)`, which already uses a token, or in `.css.ts` files, where many projects define theirs. The hint says "equals the token", since a match can be chance.
 - 2026-12-30: The seeded edits were written before the hint first ran on them, and it was not tuned on them. Why: tuned on, they would say nothing about new edits.
 
 ## Done
 
 - [x] The hook, its reader and their tests
-- [x] Seeded edits: 48 of 59 fixed values named, 1 wrong token, false hints on 5 of 100 ordinary edits (49 of 59 on the first run, with OKLCH)
+- [x] Seeded edits: 46 of 59 fixed values named, 1 wrong token, false hints on 5 of 100 ordinary edits (49 of 59 on the first run, with OKLCH and `.css.ts`)
+- [x] The fixes of the security review
 
 ## Next step
 
-Independent review of the PR. The module `design-system` registers the hook; until then nothing runs it.
+A second look at the review's fixes. The module `design-system` (#214) registers the hook; until then nothing runs it.
 
 ## Gotchas / don't try again
 

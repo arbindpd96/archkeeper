@@ -8,9 +8,16 @@ interface Token {
   readonly groupType: unknown;
 }
 
+const STRINGS = /"[^"\\]*(?:\\.[^"\\]*)*"/g;
+
 // JSON.parse drops all but the last of a key given twice, which leaves fewer colons than the text has.
 function colons(json: string): number {
-  return json.replace(/"[^"\\]*(?:\\.[^"\\]*)*"/g, '').split(':').length;
+  return json.replace(STRINGS, '').split(':').length;
+}
+
+// The full reader refuses a file that has a name of more than 1,000 characters.
+function hasLongText(json: string): boolean {
+  return (json.match(STRINGS) ?? []).some((one) => one.length > 1001);
 }
 
 function colorCss({ colorSpace, components, alpha = 1, hex = '#000000', ...rest }: Members): string {
@@ -31,7 +38,7 @@ function colorCss({ colorSpace, components, alpha = 1, hex = '#000000', ...rest 
 export function cssOf([type, given]: readonly unknown[]): string {
   if (type === 'fontFamily') {
     // One name or a list, and in either only the first name counts.
-    const names = /^\[?"([^"{}\\,]+)[^"{}\\]*"(?:,"[^"{}\\]*")*\]?$/.exec(JSON.stringify(given));
+    const names = /^\[?"([^"{}\\,]+)(?:,[^"{}\\]*)?"(?:,"[^"{}\\]*")*\]?$/.exec(JSON.stringify(given));
     return `font-family:${names?.[1] ?? ''}`;
   }
   if (!isRecord(given)) return '';
@@ -83,13 +90,12 @@ export function tokensByValue(text: string): ReadonlyMap<string, readonly string
   const byValue = new Map<string, string[]>();
   const root: unknown = JSON.parse(withoutBom(text));
   const again = JSON.stringify(root);
-  // The full reader refuses a file that has a name of more than 1,000 characters.
-  if (!isRecord(root) || /"(?:[^"\\]|\\.){1000}/.test(again) || colons(again) !== colons(text)) {
-    return byValue;
-  }
+  if (!isRecord(root) || hasLongText(again) || colons(again) !== colons(text)) return byValue;
   const tokens = new Map<string, Token>();
   place(root, '', undefined, tokens);
   for (const [name, token] of tokens) {
+    // Claude reads the names as context, and anyone may have written them: a sentence is no name.
+    if (!/^[\w.-]+$/.test(name)) continue;
     const key = writtenValues(cssOf(resolve(token, tokens)))[0]?.key ?? '';
     // Nobody needs a hint for black, white, what nobody sees, 0, a hairline or a generic font.
     const isCommon =
