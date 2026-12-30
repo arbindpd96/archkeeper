@@ -32,6 +32,8 @@
 | One bad command deletes your files or leaks a key.        | Checks commands and edits before they run.              |
 | Setup tools overwrite the instructions you wrote by hand. | Keeps your text and puts its own version in a new file. |
 
+Read the story in three parts: [why AI coding agents forget](https://arbindprasad.dev/blogs/why-ai-coding-agents-forget), [how archkeeper works](https://arbindprasad.dev/blogs/how-archkeeper-works) and [the thinking behind it](https://arbindprasad.dev/blogs/the-architecture-behind-archkeeper).
+
 ## Quick start
 
 You need Claude Code 2.1.277 or later and Node.js 22.17.1+, 24.4.1+ or 26+ on your PATH. **Without Node.js the safety guards do not run.** It works on macOS, Linux and Windows, for TypeScript, JavaScript and Python.
