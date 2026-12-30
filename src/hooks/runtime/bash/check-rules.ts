@@ -10,12 +10,18 @@ const UNCONFIRMED = ask('This check was confirmed only for its folders, without 
 
 const SETTERS: ReadonlySet<string> = new Set([...EXPORTERS, 'source', '.', 'emulate', 'read']);
 // Variables that npm, node, python or `cd` read.
-const SETTINGS = /^(?:HOME|PWD|CDPATH|CLAUDE_PROJECT_DIR|(?:NODE|npm|PYTHON|PYTEST)_\w+)$/i;
+const SETTINGS =
+  /^(?:HOME|PWD|CDPATH|cdpath|CLAUDE_PROJECT_DIR|(?:NODE|PYTHON|PYTEST)_\w+|[nN][pP][mM]_\w+)$/;
+// Python projects start nearly every line with it, so its usual relative paths are trusted unread.
+const ACTIVATES = /^(?:source|\.) (?:\.?venv|env)\/bin\/activate$/;
+
+const setsVariables = ({ program, raw }: Command): boolean =>
+  SETTERS.has(program) && !ACTIVATES.test(raw.words.map(({ text }) => text).join(' '));
 
 // A variable, a function or an alias set anywhere on the line may change what the check runs, or where.
 const mayChangeCheck = (command: Command): boolean =>
   command.wrappers.includes('xargs') ||
-  SETTERS.has(command.program) ||
+  setsVariables(command) ||
   command.raw.words.some(({ text }) => isAssignment(text) || SETTINGS.test(text)) ||
   maySwapProgram(command);
 

@@ -19,6 +19,16 @@ describe('guard-bash: parentheses that shells read differently', () => {
     'grep -r KEY (|).env',
     'x npm () { ./x; }; npm test',
     'npm x () { ./x; }; npm test',
+    '((ls) | cat ((|)).env)',
+    '((ls) || cat ((|)).env)',
+    '((ls) & cat ((|)).env)',
+    '((ls)\ncat ((|)).env)',
+    '((ls) | cat ((a|b))/.env)',
+    '((ls) | cat ((|))[.]env)',
+    '((ls) | cat < ((|)).env)',
+    '((ls) | grep -r KEY ((|)).env)',
+    '((ls) & x npm (()) { ./x; }; npm test)',
+    '(( cat ((|)).env ))',
   ])('asks: %s', (line) => {
     expect(bashDecision(line)).toBe('ask');
   });
@@ -51,6 +61,9 @@ describe('guard-bash: parentheses that shells read differently', () => {
     'for ((i=0; i<3; i++)); do ls a.ts; done',
     '(( n = 2 * (3 + 4) ))',
     '(( x = 1.5 ))',
+    '(( x = (y > 3) ? 1 : 0 )); ls',
+    'if (( (a + b) > 3 )); then ls; fi',
+    '((ls) | wc -l)',
     'x=$( (./x.sh) )',
     'diff <(sort a.txt) <(sort b.txt)',
     'git commit -m "x (a.b)"',

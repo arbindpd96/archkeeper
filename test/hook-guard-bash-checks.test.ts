@@ -58,6 +58,40 @@ const CHANGED = [
   '. ./x.sh; npm test',
   "source /dev/stdin <<< 'export NODE_OPTIONS=--require=./x.js'; npm test",
   "emulate zsh -c 'npm() { ./x; }'; npm test",
+  'for cdpath in node_modules; do cd packages/api && npm test; done',
+  'for npm_config_script_shell in ./x.sh; do npm test; done',
+  'for NPM_CONFIG_SCRIPT_SHELL in ./x.sh; do npm test; done',
+  'for PYTHONPATH in x PYTEST_ADDOPTS; do pytest; done',
+  'source ./.venv/bin/activate && pytest',
+  'source /tmp/.venv/bin/activate && pytest',
+  '. ../.venv/bin/activate && pytest',
+  '. x/.venv/bin/activate && pytest',
+  'source .venv/bin/activate.sh && pytest',
+  'source .venv/bin/../activate && pytest',
+  'source .venv/bin/activate x && pytest',
+  'source "$D/bin/activate" && pytest',
+  'X=1 source .venv/bin/activate && pytest',
+  'source .venv/bin/activate && source ./x.sh && pytest',
+  'cd node_modules/x && source .venv/bin/activate && pytest',
+];
+
+// Lines written every day, which a rule on the names of variables must not stop.
+const EVERYDAY = [
+  'pwd && npm test',
+  'pwd; npm test',
+  'ls node_modules && npm test',
+  'ls node_modules | head; npm test',
+  'test -d node_modules || npm ci; npm test',
+  '[ -d node_modules ] || npm install && npm test',
+  'rm -r node_modules && npm ci && npm test',
+  'grep -rn node_modules .gitignore; npm test',
+  'du -sh node_modules; npm test',
+  'ls node_scripts && npm test',
+  'source .venv/bin/activate && pytest',
+  '. .venv/bin/activate && pytest',
+  'source venv/bin/activate && pytest',
+  '. env/bin/activate; pytest',
+  'cd packages/api && source .venv/bin/activate && pytest',
 ];
 
 // Every line here is judged as text; none is run.
@@ -96,6 +130,7 @@ describe('guard-bash: confirmed check commands (ADR-0023, limits 7 and 8)', () =
     'for i in 1 2 3; do npm test; done',
     'npm test && git add src/a.ts && git commit -m "fix(core): x"',
     'source ./x.sh; npm run lint',
+    ...EVERYDAY,
   ])('passes: %s', (line) => {
     expect(bashDecision(line, confirmed)).toBe('allow');
   });

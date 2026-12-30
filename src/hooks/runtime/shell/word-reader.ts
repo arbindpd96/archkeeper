@@ -78,7 +78,7 @@ function skipPast(src: string, pos: number): number {
  * The index after the `))` that closes the arithmetic expansion whose body starts at `from`, or undefined when a
  * lone `)` closes it first, which bash then reads as `$( (…) )`, a command substitution of a subshell.
  */
-function arithmeticEnd(src: string, from: number): number | undefined {
+export function arithmeticEnd(src: string, from: number): number | undefined {
   let depth = 0;
   for (let pos = from; pos < src.length; pos = skipPast(src, pos)) {
     const char = src[pos];
@@ -142,6 +142,7 @@ export abstract class WordReader {
   private readWordPart(seq: Sequence, word: Word): string {
     const { char } = this;
     const reader = WORD_PARTS.get(char);
+    if (this.src.startsWith('$\\\n', this.pos)) this.fail('a "$" and its name on two lines');
     // An escaped newline joins two lines and quotes nothing.
     if (QUOTING_CHARACTERS.has(char) && !this.src.startsWith('\\\n', this.pos)) word.quoted = true;
     if (char !== "'" && char !== '"') word.bare = true;
