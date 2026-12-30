@@ -1,4 +1,4 @@
-import { SHELL_VALUE_OPTIONS, shellNames, wordList } from '../shell/syntax.js';
+import { isShell, SHELL_VALUE_OPTIONS, wordList } from '../shell/syntax.js';
 
 /**
  * How an interpreter reads its arguments.
@@ -15,18 +15,18 @@ import { SHELL_VALUE_OPTIONS, shellNames, wordList } from '../shell/syntax.js';
  */
 export interface InterpreterSpec {
   readonly language: string;
-  readonly code: string;
-  readonly module: string;
-  readonly script: string;
-  readonly value: string;
-  readonly longCode: readonly string[];
-  readonly longScript: readonly string[];
-  readonly longValue: readonly string[];
-  readonly stdin: string;
-  readonly longStdin: readonly string[];
-  readonly codeOperand: string;
-  readonly digits: string;
-  readonly attached: string;
+  readonly code?: string;
+  readonly module?: string;
+  readonly script?: string;
+  readonly value?: string;
+  readonly longCode?: readonly string[];
+  readonly longScript?: readonly string[];
+  readonly longValue?: readonly string[];
+  readonly stdin?: string;
+  readonly longStdin?: readonly string[];
+  readonly codeOperand?: string;
+  readonly digits?: string;
+  readonly attached?: string;
   readonly wholeWords?: boolean;
   readonly plusOptions?: boolean;
   readonly stops?: boolean;
@@ -36,36 +36,16 @@ export interface InterpreterSpec {
   readonly noStdin?: boolean;
 }
 
-const DEFAULTS: InterpreterSpec = {
-  language: '',
-  code: '',
-  module: '',
-  script: '',
-  value: '',
-  longCode: [],
-  longScript: [],
-  longValue: [],
-  stdin: '',
-  longStdin: [],
-  codeOperand: '',
-  digits: '',
-  attached: '',
-};
-
-const SHELL_SHORT_VALUES = SHELL_VALUE_OPTIONS.filter((option) => option.length === 2)
-  .map((option) => option[1])
-  .join('');
-const SHELL_LONG_VALUES = SHELL_VALUE_OPTIONS.filter((option) => option.startsWith('--'));
-
-// Every interpreter the guard reads, by a pattern over the program name.
-const INTERPRETERS: readonly (readonly [RegExp, Partial<InterpreterSpec>])[] = [
+// Every interpreter the guard reads, by a test of the program name.
+const INTERPRETERS: readonly (readonly [Pick<RegExp, 'test'>, InterpreterSpec])[] = [
   [
-    new RegExp(`^(?:${shellNames().join('|')})$`),
+    { test: isShell },
     {
       language: 'shell',
       codeOperand: 'c',
-      value: SHELL_SHORT_VALUES,
-      longValue: SHELL_LONG_VALUES,
+      value: 'oO',
+      // Only its long names count here: the letters are in `value`.
+      longValue: SHELL_VALUE_OPTIONS,
       stdin: 's',
       plusOptions: true,
     },
@@ -103,8 +83,7 @@ const INTERPRETERS: readonly (readonly [RegExp, Partial<InterpreterSpec>])[] = [
   [/^(?:source|\.)$/, { language: 'shell', wholeWords: true, noStdin: true }],
 ];
 
-/** How the interpreter of this name reads its arguments, or null for any other program. */
-export function interpreterSpec(program: string): InterpreterSpec | null {
-  const fields = INTERPRETERS.find(([pattern]) => pattern.test(program))?.[1];
-  return fields === undefined ? null : { ...DEFAULTS, ...fields };
+/** How the interpreter of this name reads its arguments, or undefined for any other program. */
+export function interpreterSpec(program: string): InterpreterSpec | undefined {
+  return INTERPRETERS.find(([names]) => names.test(program))?.[1];
 }

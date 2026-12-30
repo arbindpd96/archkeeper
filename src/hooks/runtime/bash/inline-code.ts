@@ -1,14 +1,9 @@
-import { wordList } from '../shell/syntax.js';
-
 /** What inline code may do: built by an expansion, an allowlisted idiom, able to run its input, or anything else. */
 export type CodeKind = 'unknown' | 'safe' | 'runs' | 'opaque';
 
-const RUNNERS: readonly string[] = wordList(String.raw`
-  exec\w* eval system popen\w* spawn\w* child_process Function compile
-  __import__ subprocess runpy instance_eval class_eval module_eval
-`);
 // Inline code that names one of these can run what it reads, as in `exec(input())` or `require('/dev/stdin')`.
-const RUNS_INPUT = new RegExp(String.raw`\b(?:${RUNNERS.join('|')})\b|/dev/|/proc/|php://`);
+const RUNS_INPUT =
+  /\b(?:(?:exec|popen|spawn)\w*|(?:(?:instance|class|module)_)?eval|system|child_process|Function|compile|__import__|subprocess|runpy)\b|\/(?:dev|proc)\/|php:\/\//;
 
 const KEY = String.raw`(?:'[\w.-]*'|"[\w.-]*"|\d+)`;
 const NAME = String.raw`[A-Za-z_]\w*`;

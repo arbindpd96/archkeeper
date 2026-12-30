@@ -4,7 +4,7 @@ import { configFile, SAFETY_MODULE } from '../options.js';
 import type { Command } from '../shell/commands.js';
 import { hasExpansion, takes, wordList, wordSet } from '../shell/syntax.js';
 import { commandName } from '../shell/wrappers.js';
-import { parseOptions, valuesOf } from './cli-options.js';
+import { allOperands, parseOptions, valuesOf } from './cli-options.js';
 import { globMatches } from './glob-match.js';
 import { huskyVerdict } from './git-rules.js';
 import type { JudgeContext, Rule } from './judge-context.js';
@@ -24,7 +24,7 @@ const PUBLISH_COMMANDS: ReadonlySet<string> = wordSet('publish pub unpublish dep
 const STAGE_ACTIONS: ReadonlySet<string> = wordSet('approve reject');
 const PRIVILEGED: ReadonlySet<string> = wordSet('sudo doas su');
 const ENV_FILE_NAMES: readonly string[] = wordList('.env .envrc .env.local .env.production .env.development');
-const GH_VALUES = takes('RXHfFqtp', '--repo --method --header --field --jq');
+const GH_VALUES = takes('RXHfFqtp', 'repo method header field jq');
 
 function isWorldWritable(mode: string): boolean {
   if (/^[0-7]{1,4}$/.test(mode)) return (parseInt(mode, 8) & 0o002) !== 0;
@@ -35,15 +35,14 @@ function isWorldWritable(mode: string): boolean {
 }
 
 /** Judges `chmod`: world-writable modes are denied. */
-export const chmodRule: Rule = ({ args }) => {
-  const { operands, afterDashes } = parseOptions(args);
-  const mode = [...operands, ...afterDashes][0] ?? '';
+export function chmodRule({ args }: Command): Verdict | null {
+  const [mode = ''] = allOperands(parseOptions(args));
   if (hasExpansion(mode)) return UNCHECKED;
   return isWorldWritable(mode) ? WORLD_WRITABLE : null;
-};
+}
 
 /** Judges `gh`: deleting a repository or release, or any DELETE through the API, is denied. */
-export const ghRule: Rule = ({ args }) => {
+export function ghRule({ args }: Command): Verdict | null {
   const options = parseOptions(args, GH_VALUES);
   const { operands } = options;
   const [group = '', action = ''] = operands;
@@ -54,22 +53,22 @@ export const ghRule: Rule = ({ args }) => {
   // Any word of an API call that comes from an expansion may turn out to be its method option.
   const apiWords = group === 'api' ? operands.slice(2) : [];
   return [group, action, ...methods, ...apiWords].some(hasExpansion) ? UNCHECKED : null;
-};
+}
 
 /**
  * Judges package managers: publishing, deprecating, retagging, and approving or rejecting a staged publish ask;
  * 2FA still gates `npm stage approve`, but the guard surfaces it (#31).
  */
-export const publishRule: Rule = ({ args }) => {
+export function publishRule({ args }: Command): Verdict | null {
   const publishes = args.some((arg) => PUBLISH_COMMANDS.has(arg));
   const stages = args.includes('stage') && args.some((arg) => STAGE_ACTIONS.has(arg));
   return publishes || stages ? PUBLISH : null;
-};
+}
 
 /** Judges variable assignments: with `blockNoVerify`, turning husky off is denied. */
-export const environmentRule: Rule = ({ args, assignments }, { options }) => {
+export function environmentRule({ args, assignments }: Command, { options }: JudgeContext): Verdict | null {
   return options.blockNoVerify ? huskyVerdict([...args, ...assignments], UNCHECKED) : null;
-};
+}
 
 function envGlobMatches(name: string): boolean {
   const suffix = name.slice(name.lastIndexOf('.') + 1).replace(/[*?[\]!^\\]/g, '');
@@ -88,24 +87,24 @@ function isEnvFile(word: string): boolean {
  * a bare assignment of one, since later commands can use the variable. A search pattern that only matches such a name
  * as a glob is no file name.
  */
-export const secretsFileRule: Rule = (command, { searches }) => {
+export function secretsFileRule(command: Command, { searches }: JudgeContext): Verdict | null {
   const { program, args, redirects, assignments } = command;
   const named = args.some(
     (arg, index) => isEnvFile(arg) && !(searches && isSearchPattern(command, index + 1)),
   );
   const assigned = program === '' ? assignments : [];
   return named || [...redirects, ...assigned].some(isEnvFile) ? SECRETS_FILE : null;
-};
+}
 
 /** Asks before sudo, doas and su. */
 export const sudoRule: Rule = ({ wrappers }) =>
   wrappers.some((wrapper) => PRIVILEGED.has(wrapper)) ? SUDO : null;
 
 /** Asks when the program itself comes from an unquoted expansion, or from an array, quoted or not. */
-export const unknownProgramRule: Rule = ({ splitProgram, arrayProgram }) => {
+export function unknownProgramRule({ splitProgram, arrayProgram }: Command): Verdict | null {
   if (splitProgram) return UNKNOWN_PROGRAM;
   return arrayProgram ? ARRAY_PROGRAM : null;
-};
+}
 
 const splitEntries = new Map<string, string[]>();
 
