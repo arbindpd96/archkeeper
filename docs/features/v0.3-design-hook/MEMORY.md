@@ -21,6 +21,8 @@ DES-4 (ROADMAP v0.3 M4, ADR-0022): a PostToolUse hook, `design-values`, that tel
 - 2026-12-30 (user test): A size gets a hint only where its property fits the token's use, read from the token's name: spacing for padding, margin and gap, a radius for `border-radius`, a text size for `font-size` and `font`. Why: `border-radius: 8px` "equals space.sm" made code worse. A name that does not say counts as spacing; one for a width, height, border, shadow, breakpoint or icon gets no hint.
 - 2026-12-30 (user test): An edit is read where it stands in the file, and in markup only styles, classes and attributes that take a colour or duration count. Why: an Edit of the words in a `<p>` was read as code.
 - 2026-12-30 (user test): No hint for any file in an `email` or `emails` folder. Why: mail programs know no variables. The price: a mail app that keeps its own components in such a folder gets none.
+- 2026-12-30 (review of #229): A definition of a variable goes on to the end of its brackets, three deep, or of its Less map. Why: a Sass map that defines the tokens over several lines got a hint for each colour.
+- 2026-12-30 (review of #229): The last part of a token's name decides first, so `container.padding` is a space and `heading.lg` a text size. Short props of Chakra and MUI, `p=`, `mt:`, `bg=`, count as the property they stand for, since no HTML attribute has these names; `gap=` still does not count.
 - 2026-12-30: The seeded edits were written before the hint first ran on them, and it was not tuned on them. Why: tuned on, they would say nothing about new edits.
 
 ## Done
