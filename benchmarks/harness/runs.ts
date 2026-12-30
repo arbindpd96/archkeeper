@@ -113,9 +113,19 @@ function runSlot({ plan, session, sink, budget }: Bench, slot: Slot): RunRecord 
   });
 }
 
-function stopReason({ plan, budget }: Bench): string | undefined {
+const TWO_PAIRS = 4;
+
+// A fault of the setup, such as another version of Claude Code or hooks that do not start, spoils every run of an arm.
+function neverCounts(records: readonly RunRecord[]): boolean {
+  if (records.length < TWO_PAIRS) return false;
+  const counted = records.filter((record) => record.counted);
+  return new Set(counted.map(({ arm }) => arm)).size < 2;
+}
+
+function stopReason({ plan, budget }: Bench, records: readonly RunRecord[]): string | undefined {
   if (!budget.isKnown()) return 'the cost of the last run is unknown';
   if (!budget.canStart(2)) return 'a run of each arm could pass the budget cap';
+  if (neverCounts(records)) return 'no run of one arm counts so far, so the others may not count either';
   return plan.timeUp?.() === true ? 'too little time is left for a run of each arm' : undefined;
 }
 
@@ -127,13 +137,13 @@ export function runBenchmark(plan: Plan, session: Session, sink: Sink): Summary 
   const records: RunRecord[] = [];
   let stopped: string | undefined;
   for (const pair of planned) {
-    stopped = stopReason(bench);
+    stopped = stopReason(bench, records);
     if (stopped !== undefined) break;
     for (const slot of pair) {
       if (budget.canStart(1)) records.push(runSlot(bench, slot));
     }
   }
   const total = planned.flat().length;
-  if (records.length < total) stopped ??= stopReason(bench);
+  if (records.length < total) stopped ??= stopReason(bench, records);
   return { planned: total, records, spentUsd: budget.spentUsd(), stopped };
 }

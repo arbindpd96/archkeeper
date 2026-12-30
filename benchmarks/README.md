@@ -25,6 +25,9 @@ The cap may be at most US$50 for one start of the workflow. That maximum is a pr
 - The two arms start only as a pair, and only when twice the cost limit of both runs still fits under the cap, because Claude Code checks a run's limit only between calls. So a stop leaves the arms even, unless the first run of a pair names no cost or costs more than twice its limit.
 - A killed or failed session is charged twice its cost limit, or its reported cost if that is higher. `chargedUsd` in the results is what the budget took.
 - After a session that ended well but named no cost, nothing more starts.
+- After two pairs or more in which one arm has no run that counts, nothing more starts.
+
+A benchmark that stopped early ends with exit code 1 and keeps its results.
 
 ## Results
 
