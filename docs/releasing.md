@@ -21,7 +21,7 @@ The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never c
    git push origin vX.Y.Z
    ```
 
-4. **Approve.** Nothing is staged until the macOS jobs of the `Release` workflow have passed. If GitHub had no machine for them, choose **Re-run failed jobs** later. The build job holds no secret. It checks npm 11.15+, the tag against `package.json`, the `CHANGELOG.md` section, `private`, that the version is not below npm's `latest`, and that the tagged commit is on `main`. It removes the dev-only `prepare` script, runs every check, and packs the tarball. The rebuild job, on a machine of its own and with no secret, only installs, builds and packs the same commit, and stops the release unless its tarball is the same byte for byte. If it fails, compare the Node.js versions in both logs. Re-run all jobs only when they differ. Otherwise release nothing until you know why; if the version is already on npm, follow [Rollback](#rollback). The stage job, in the `npm-stage` environment, installs nothing: it stages that tarball with an explicit dist-tag (`next` for prereleases, `latest` otherwise), and its job summary prints the tarball's shasum and the exact commands. In a normal terminal, log in, only for the approval, and look at the stage. Put the stage id where the commands say `STAGE_ID`:
+4. **Approve.** Nothing is staged until the macOS jobs of the `Release` workflow have passed. If GitHub had no machine for them, choose **Re-run failed jobs** later. The build job holds no secret. It checks npm 11.15+, the tag against `package.json`, the `CHANGELOG.md` section, `private`, that the version is not below npm's `latest`, and that the tagged commit is on `main`. It removes the dev-only `prepare` script, runs every check, and packs the tarball. The rebuild job, on a machine of its own and with no secret, only installs, builds and packs the same commit, and stops the release unless its tarball is the same byte for byte. If it fails, compare the Node.js versions in both logs. Re-run all jobs only when they differ. Otherwise release nothing until you know why; if the version is already on npm, follow [Rollback](#rollback). The update job, also with no secret, sets projects up with the version npm tags `latest`, edits them as a user would, updates them with the new tarball, and stops the release if a byte of the user's is lost. It passes with a notice when `latest` is the `0.0.1` placeholder, the version being released, or newer. It tests that one step, on ubuntu: to test an update that skips a version, see [Updates that skip a version](#updates-that-skip-a-version). The stage job, in the `npm-stage` environment, installs nothing: it stages that tarball with an explicit dist-tag (`next` for prereleases, `latest` otherwise), and its job summary prints the tarball's shasum and the exact commands. In a normal terminal, log in, only for the approval, and look at the stage. Put the stage id where the commands say `STAGE_ID`:
 
    ```sh
    npm login
@@ -41,6 +41,19 @@ The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never c
 5. **Verify.** The workflow polls the registry for an hour. Once you approve, it checks that npm serves exactly the tarball it built, runs `init --yes` from `archkeeper@X.Y.Z` on a copy of each example project on ubuntu (Node.js 22, 24 and 26), macOS and Windows (`scripts/registry-smoke.mjs`), and creates the GitHub Release from the CHANGELOG section. If you approved later, re-run only the **Wait for the approved publish** job. Re-running the whole workflow before you approve would stage the version a second time.
 
    If a **Registry smoke** job fails, choose **Re-run failed jobs** first: npm can take a few minutes to list a new version everywhere. Follow [Rollback](#rollback) only if it fails again on a package that installs but is broken.
+
+## Updates that skip a version
+
+The update job starts from npm's `latest` only. Before a minor release, test the update from each older minor by hand too, such as 0.1 to 0.3, since users may skip one. On the release commit, with the older version in place of `0.1.0`:
+
+```sh
+npm ci --ignore-scripts
+previous="$(mktemp -d)"
+node scripts/previous-release.mjs "$(node -p "require('./package.json').version")" "$previous" --from 0.1.0
+KIT_E2E_FROM="$previous/archkeeper-0.1.0.tgz" npm run e2e -- test/e2e/upgrade.e2e.ts
+```
+
+Without `KIT_E2E_TO` the test packs this checkout, under the version after the old one.
 
 ## Release candidates
 

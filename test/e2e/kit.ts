@@ -168,12 +168,13 @@ export class Runner {
     return { tarball, bytes: statSync(tarball).size };
   }
 
-  /** Installs a tarball into the new folder `name`, offline and from an empty npm cache. */
+  /** Installs a tarball into the new folder `name`, offline, from an empty npm cache and without its scripts. */
   async install(tarball: string, name: string): Promise<InstalledKit> {
     const project = path.join(this.work, name);
     mkdirSync(project);
     writeJson(path.join(project, 'package.json'), { name: 'e2e', private: true });
-    await this.npm(['install', '--offline', '--no-audit', '--no-fund', tarball], project);
+    const options = ['--offline', '--ignore-scripts', '--no-audit', '--no-fund'];
+    await this.npm(['install', ...options, tarball], project);
     const folder = path.join(project, 'node_modules', BRAND.npmName);
     const { version, bin } = readJson(path.join(folder, 'package.json')) as PackageJson;
     return { folder, version, bin: path.join(folder, bin[BRAND.binName] ?? '') };

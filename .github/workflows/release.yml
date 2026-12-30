@@ -150,9 +150,61 @@ jobs:
       targets: '[{ "os": "macos-26-intel", "node": 24 }]'
       smoke-os: '["macos-26-intel"]'
 
+  # Sets projects up with the version users have now, edits them as a user would, and updates them with the release
+  # tarball. It runs a package from npm, so it holds no secret, and no later job takes a file from it.
+  upgrade:
+    name: Update from npm's latest
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          package-manager-cache: false
+          node-version-file: .nvmrc
+          check-latest: true
+      - run: npm ci --ignore-scripts
+      - name: Fetch the version npm tags latest, unless there is nothing to update from
+        id: previous
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: node scripts/previous-release.mjs "$VERSION" "$RUNNER_TEMP/previous"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.previous.outputs.skipped != 'true'
+        with:
+          name: release-tarball
+          path: ${{ runner.temp }}/release
+      # Without a file in KIT_E2E_FROM or KIT_E2E_TO the test would skip itself or test another kit, hence the checks.
+      - name: Update to the release tarball and keep every byte of the user's
+        if: steps.previous.outputs.skipped != 'true'
+        env:
+          KIT_E2E_FROM: ${{ steps.previous.outputs.tarball }}
+          TARBALL: ${{ needs.build.outputs.tarball }}
+          INTEGRITY: ${{ needs.build.outputs.integrity }}
+        run: |
+          if ! [[ "$TARBALL" =~ ^[A-Za-z0-9_.-]+\.tgz$ ]]; then
+            echo "::error title=Unexpected release outputs::Refusing tarball '$TARBALL'."
+            exit 1
+          fi
+          export KIT_E2E_TO="$RUNNER_TEMP/release/$TARBALL"
+          if ! [ -f "$KIT_E2E_FROM" ] || ! [ -f "$KIT_E2E_TO" ]; then
+            echo "::error title=No tarball::The update needs two tarballs, '$KIT_E2E_FROM' and '$KIT_E2E_TO'."
+            exit 1
+          fi
+          if [ "sha512-$(openssl dgst -sha512 -binary "$KIT_E2E_TO" | base64 -w0)" != "$INTEGRITY" ]; then
+            echo "::error title=Tarball changed::The downloaded tarball is not the one the build job packed."
+            exit 1
+          fi
+          npm run e2e -- test/e2e/upgrade.e2e.ts
+
   stage:
     name: Stage on npm
-    needs: [build, rebuild, macos]
+    needs: [build, rebuild, macos, upgrade]
     if: needs.build.outputs.published != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -213,8 +265,8 @@ jobs:
 
   wait-for-publish:
     name: Wait for the approved publish
-    needs: [build, rebuild, macos, stage]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.rebuild.result == 'success' && needs.macos.result == 'success' && needs.stage.result != 'failure' }}
+    needs: [build, rebuild, macos, upgrade, stage]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.rebuild.result == 'success' && needs.macos.result == 'success' && needs.upgrade.result == 'success' && needs.stage.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 80
     outputs:
