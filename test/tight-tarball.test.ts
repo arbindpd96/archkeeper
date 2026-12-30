@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { deflateRawSync, gunzipSync, gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
@@ -107,9 +107,9 @@ describe('pack-tight', () => {
     expect(result.stderr).toBe('');
     expect(result.stdout).toBe('fixture-kit-1.2.0.tgz\n');
     expect(readdirSync(destination)).toEqual(['fixture-kit-1.2.0.tgz']);
-    const file = path.join(destination, 'fixture-kit-1.2.0.tgz');
-    expect(statSync(file).size).toBe(tightGzip(readFileSync(file)).length);
-    const listed = execFileSync('tar', ['-tzf', '-'], { input: readFileSync(file), encoding: 'utf8' });
+    const tarball = readFileSync(path.join(destination, 'fixture-kit-1.2.0.tgz'));
+    expect(tarball.length).toBe(tightGzip(tarball).length);
+    const listed = execFileSync('tar', ['-tzf', '-'], { input: tarball, encoding: 'utf8' });
     expect(listed.split(/\r?\n/).filter(Boolean).toSorted()).toEqual([
       'package/dist/cli.mjs',
       'package/package.json',

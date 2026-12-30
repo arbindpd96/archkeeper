@@ -485,6 +485,8 @@ A tick means that the feature is built, and that it has run where its item asks 
 - [x] ci(release): rebuild `dist/` in a clean job and compare the tarballs byte for byte before staging (#77, moved from v0.1 on 2026-12-29). The job itself first runs on a tag.
 - [ ] chore(release): v0.2.0 with the dogfood update
 
+0.2.0 ships without the live checks in the four other tools, the live benchmark run and the GIFs that are not recorded yet. They come before the public launch (v0.3 M7).
+
 ### Exit criteria (Definition of Done)
 
 - **3-way merge.** `update` merges owned Markdown and blocks 3-way. At least 30 table cases (adjacent lines, CRLF, deleted-by-user) are green on 3 OSes.

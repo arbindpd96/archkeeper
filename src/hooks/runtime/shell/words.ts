@@ -1,6 +1,13 @@
 import { isAssignment, wordList, wordSet } from './syntax.js';
 import type { RawCommand, Word } from './types.js';
-import { arithmeticEnd, type ParseContext, type Pipe, type Sequence, WordReader } from './word-reader.js';
+import {
+  arithmeticEnd,
+  newWord,
+  type ParseContext,
+  type Pipe,
+  type Sequence,
+  WordReader,
+} from './word-reader.js';
 
 const MAX_NESTING = 32;
 
@@ -20,7 +27,6 @@ const EMPTY_PARENS_END = /[ \t]*\)/y;
 // What `((…))` holds when it is only plain arithmetic.
 const MATH = /^[\w\s+*/%<>=!&|^?:,()-]*$/;
 const ARRAY_INDEX = /^\[[^\]]*\]\+?=/;
-const ARRAY_BLANKS: ReadonlySet<string> = new Set(' \t\n');
 
 /** An empty raw command. */
 export function newCommand(): RawCommand {
@@ -112,11 +118,9 @@ class Parser extends WordReader {
     );
   }
 
-  private skipBlanks(): void {
-    for (;;) {
-      if (this.char === ' ' || this.char === '\t') this.pos += 1;
-      else if (this.src.startsWith('\\\n', this.pos)) this.pos += 2;
-      else return;
+  private skipBlanks(blank = /[ \t]/): void {
+    while (blank.test(this.char) || this.src.startsWith('\\\n', this.pos)) {
+      this.pos += this.char === '\\' ? 2 : 1;
     }
   }
 
@@ -144,21 +148,23 @@ class Parser extends WordReader {
   }
 
   // Called just after a `(`. Besides a function's name, only `time`, `[[` and a case pattern take one in every shell.
-  // For any other, a command nobody can name is recorded: it asks, and the rest of the line is still judged.
+  // Any other records an unnamed command.
   private namesFunction({ cmd, pipe }: Sequence): boolean {
     const { words, redirects, caseSubject } = cmd;
     if (words.length === 1 && this.emptyParensFollow()) return true;
-    const line = words.map(({ text }) => text).join(' ');
-    const plain = caseSubject || /^(?:\[\[(?: |$)|time$)/.test(line);
+    const plain = caseSubject || /^(?:\[\[(?: |$)|time$)/.test(words.map(({ text }) => text).join(' '));
     if (words.length + redirects.length === 0) {
       const end = this.char === '(' ? arithmeticEnd(this.src, this.pos + 1) : undefined;
       if (end !== undefined && MATH.test(this.src.slice(this.pos, end))) this.mathEnd = end;
-      return false;
+    } else if (!plain && this.pos >= this.mathEnd) {
+      this.recordUnnamed(pipe);
     }
-    if (plain || this.pos < this.mathEnd) return false;
-    const unknown = { text: '(', quoted: false, bare: true, braces: [], splits: true, expands: true };
-    this.record({ ...newCommand(), words: [unknown] }, pipe);
     return false;
+  }
+
+  // A command nobody can name asks, and unlike `fail` it leaves the rest of the line to be judged.
+  private recordUnnamed(pipe: Pipe): void {
+    this.record({ ...newCommand(), words: [{ ...newWord(), text: '(', splits: true }] }, pipe);
   }
 
   // Called just after a `(`: `name()` and `name ( )` define a function.
@@ -252,16 +258,23 @@ class Parser extends WordReader {
     }
   }
 
-  private readHeredoc({ delimiter, stripTabs }: PendingHeredoc): string {
-    const lines: string[] = [];
+  // In a body the shell expands, an escaped newline joins two lines before the delimiter is looked for. dash alone
+  // compares unjoined lines, so a delimiter that was joined asks, as does one that never comes.
+  private readHeredoc({ delimiter, stripTabs, expands, pipe }: PendingHeredoc): string {
+    const start = this.pos;
+    const pattern = expands ? /(?:\\[^]|[^\n])*/y : /[^\n]*/y;
     while (this.pos < this.src.length) {
-      const end = this.lineEnd();
-      const line = this.src.slice(this.pos, end);
-      this.pos = Math.min(end + 1, this.src.length);
-      if ((stripTabs ? line.replace(/^\t+/, '') : line) === delimiter) return lines.join('\n');
-      lines.push(line);
+      const from = this.pos;
+      pattern.lastIndex = from;
+      const raw = pattern.exec(this.src)?.[0] ?? '';
+      this.pos += raw.length + 1;
+      const line = raw.replace(/(\\[^\n])|\\\n/g, '$1');
+      if (line.replace(stripTabs ? /^\t+/ : '', '') !== delimiter) continue;
+      if (raw.includes('\n')) this.recordUnnamed(pipe);
+      return this.src.slice(start, from - 1);
     }
-    return this.fail('an unterminated here-document');
+    this.recordUnnamed(pipe);
+    return this.src.slice(start);
   }
 
   private addWord(seq: Sequence): void {
@@ -287,7 +300,7 @@ class Parser extends WordReader {
     const before = this.expansions;
     this.pos += 1;
     for (;;) {
-      this.skipArrayBlanks();
+      this.skipBlanks(/[ \t\n]/);
       const { char } = this;
       if (char === '') this.fail('an unterminated array assignment');
       if (char === ')') break;
@@ -304,12 +317,6 @@ class Parser extends WordReader {
     const start = this.pos;
     this.readWord(seq);
     return this.src.slice(start, this.pos).replace(ARRAY_INDEX, '');
-  }
-
-  private skipArrayBlanks(): void {
-    while (ARRAY_BLANKS.has(this.char) || this.src.startsWith('\\\n', this.pos)) {
-      this.pos += 1;
-    }
   }
 
   private addReservedWord(seq: Sequence, word: string): void {

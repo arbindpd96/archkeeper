@@ -43,6 +43,7 @@ import {
   planLines,
   reporterFor,
   formatLines,
+  stackLine,
   stateLines,
   verboseHintLines,
   warnProblems,
@@ -189,7 +190,7 @@ function hookWarnings(run: InitRun, planned: Planned, agreement: StopAgreement |
 function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement | undefined): void {
   const { say, paint, fold } = run.asking.report;
   say(presetLine(planned.next.config.preset));
-  say(`Stack: ${planned.stack.join(', ') || 'none'}`);
+  say(stackLine(planned.stack));
   say(fold(`Modules: ${planned.modules.join(', ')}`));
   for (const line of droppedLines(planned.dropped)) say(line);
   say();
@@ -241,7 +242,8 @@ async function goAhead(run: InitRun, planned: Planned): Promise<boolean> {
   if (!(await goOnWithoutGuards(run.asking, leftOut))) return false;
   if (!(await goOnWithCommands(run.asking, configCommandWarnings(planned, run.brand)))) return false;
   const git = planned.gitBefore ?? run.session.context.gitState(run.rootReal);
-  return (await goOnWithoutGit(run.asking, git, run.root)) && confirmApply(run.asking);
+  const guided = run.flags.guided === true;
+  return (await goOnWithoutGit(run.asking, git, run.root, guided)) && confirmApply(run.asking);
 }
 
 async function runInit(started: InitRun): Promise<number> {

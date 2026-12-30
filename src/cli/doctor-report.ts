@@ -102,9 +102,13 @@ export function scoreText(scored: ScoredMemory, found: readonly DoctorFinding[])
   return escapeUnprintable(`Memory files score ${String(value)} of 100; fix ${place} first${gain}.${caveat}`);
 }
 
+/** The estimate of what the memory files load, and the warning about a file of too many lines. */
+const SIZE_NOTE = 'MEM-13';
+const TOO_LONG = 'MEM-12';
+
 /**
  * The report doctor prints (#42): each finding under its severity as its place, `Why:` and `Try:`, then the counts and
- * the score.
+ * the score. The size of the memory files takes one line while none of them is too long, since nothing is to be done.
  */
 export function findingReport(
   findings: readonly DoctorFinding[],
@@ -115,10 +119,11 @@ export function findingReport(
     heading: HEADINGS[severity],
     found: findings.filter((finding) => finding.severity === severity),
   }));
+  const isLong = findings.some(({ id }) => id === TOO_LONG);
+  const linesOf = (finding: DoctorFinding): string[] =>
+    foldedLines(finding, fold).slice(0, finding.id === SIZE_NOTE && !isLong ? 1 : undefined);
   const listed = groups.flatMap(({ heading: [title, style], found }) =>
-    found.length === 0
-      ? []
-      : [paint(style, title), ...found.flatMap((finding) => [...foldedLines(finding, fold), ''])],
+    found.length === 0 ? [] : [paint(style, title), ...found.flatMap((finding) => [...linesOf(finding), ''])],
   );
   const counts = groups.map(
     ({ heading: [, , one, many], found }) => `${String(found.length)} ${found.length === 1 ? one : many}`,

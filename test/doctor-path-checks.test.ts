@@ -11,11 +11,11 @@ function about(text: string, more: Record<string, string> = {}): string[] {
   return seen({ ...TREE, 'CLAUDE.md': text, ...more });
 }
 
-describe('MEM-14, a path that no longer exists', () => {
+describe('MEM-14, a path that does not exist', () => {
   it('is a warning at its line, with the one file of that name', () => {
     const [found] = findingsIn({ ...TREE, 'CLAUDE.md': 'One.\n\nRead `docs/setup.md` first.\n' });
     expect(found && line(found)).toBe('MEM-14 warn CLAUDE.md:3');
-    expect(found?.problem).toBe('docs/setup.md no longer exists.');
+    expect(found?.problem).toBe('docs/setup.md does not exist.');
     expect(found?.fix).toContain('change it to docs/guides/setup.md');
   });
 
@@ -120,7 +120,7 @@ describe('MEM-14, a path that no longer exists', () => {
       'pkg/AGENTS.md': '',
     });
     const found = findingsAt(path.join(repo, 'pkg')).filter(({ id }) => /^MEM-1[47]$/.test(id));
-    expect(found.map(({ problem }) => problem)).toEqual(['docs/gone.md no longer exists.']);
+    expect(found.map(({ problem }) => problem)).toEqual(['docs/gone.md does not exist.']);
   });
 
   it('looks from the folder of the file and from the root', () => {
@@ -200,7 +200,7 @@ describe('MEM-14, a path that no longer exists', () => {
     const found = findingsIn({ ...TREE, 'CLAUDE.md': text });
     const printed = JSON.stringify(found);
     expect(found).toHaveLength(3);
-    expect(found[0]?.problem).toMatch(/^src\/a.+c\.ts no longer exists\.$/);
+    expect(found[0]?.problem).toMatch(/^src\/a.+c\.ts does not exist\.$/);
     expect(found.map(({ problem }) => problem).join('')).not.toContain('\u001b');
     expect(printed).not.toContain(token);
     expect(printed.length).toBeLessThan(4_000);

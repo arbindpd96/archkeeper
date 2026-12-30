@@ -244,6 +244,8 @@ Then open the pull request:
 
 **7. Tag and approve** as in [Every release](#every-release), steps 3 and 4. The note in ADR-0013 lets agents push tags up to 0.3.0 only: for a later version the maintainer pushes the tag, or says yes to that one. The live acceptance runs while the stage job works, and must pass before the approval. The approval moves `latest` to `FIXED` by itself.
 
+The release workflow tests the update from the version `latest` points at, which is `GOOD` now, not from the broken one. Test that one by hand too, as [Updates that skip a version](#updates-that-skip-a-version) shows, with `BAD` after `--from`.
+
 **8. Verify and tidy up.** The five **Registry smoke** jobs are green, and `npm view archkeeper dist-tags` shows `FIXED` as `latest`. Run the reported case again with `npx archkeeper@latest`. Then change the deprecation text to "Use FIXED.", update the pinned issue, answer the first reporter, and add what went wrong to `docs/mistakes.md`.
 
 ### What can be undone
