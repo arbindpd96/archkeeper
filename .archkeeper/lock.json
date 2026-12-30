@@ -12,6 +12,7 @@
     "feature-memory",
     "format-on-edit",
     "knowledge",
+    "permissions",
     "proof",
     "resolve",
     "safety",
@@ -128,6 +129,9 @@
       "architecture-map": {
         "base": "26e9cb16bd0613d4c356a23ab69cdb9306495add0a530976883f2159772f4b4d"
       },
+      "attribution": {
+        "base": "e70eb892d06204c3fa1a3b3087c65faedda02a55f241c51c5b320a2a0aceb920"
+      },
       "feature-memory": {
         "base": "5bf2ff5e5e244e4670eeccefc0937a4843f64e3e5d001af2b48b1ddea6ac26df"
       },
@@ -138,7 +142,7 @@
         "base": "e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a"
       },
       "safety": {
-        "base": "b66e2982cebb57b4936edcb4618b3166bca9a549f3dbafd44600a97a0e050a8c"
+        "base": "3e329d04132f1add1a2371954481f78a402f8598accc73991bc6a6bf97195653"
       }
     },
     "CLAUDE.md": {

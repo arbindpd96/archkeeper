@@ -162,7 +162,7 @@ In a script, choose with `--preset small|medium|full`. Add or leave out single p
 
 |                                     | Now                | Limit        |
 | ----------------------------------- | ------------------ | ------------ |
-| npm package                         | about 314 kB       | 350 kB       |
+| npm package                         | about 317 kB       | 350 kB       |
 | Runtime dependencies                | 0                  | 0            |
 | Loaded into every session, `small`  | about 1,356 tokens | 1,500 tokens |
 | Loaded into every session, `medium` | about 2,103 tokens | 3,000 tokens |
