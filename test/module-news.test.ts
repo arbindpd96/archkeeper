@@ -70,7 +70,7 @@ describe('modules enable for a module that stays off', () => {
 
   it.each([
     ['format-on-edit', { 'package.json': '{ "name": "app" }\n' }, 'it needs prettier, biome or ruff'],
-    ['nextjs-rules', PYTHON, 'it needs the ts stack'],
+    ['nextjs-rules', PYTHON, 'it needs TypeScript/JavaScript'],
   ])('ends with it and why, for %s', async (id, files, reason) => {
     const dir = tempDir();
     writeFiles(dir, files);

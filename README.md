@@ -15,8 +15,8 @@
 </p>
 
 <p align="center">
-  One command adds plain text files to your project.<br>
-  You can read and edit all of them, and your own edits are never overwritten.
+  One command sets up your project.<br>
+  The rules, notes and skills are plain text you can read and edit, and your own edits are never overwritten.
 </p>
 
 ## Why archkeeper
@@ -44,7 +44,7 @@ It shows you the plan and asks before it writes anything. Add `--dry-run` to onl
 
 <p align="center"><img src="docs/media/init.gif" alt="archkeeper init --yes detects a TypeScript project and its tools, shows the plan and writes the setup; then the AGENTS.md it wrote, with the project's own npm commands" width="100%"></p>
 
-> **New to coding agents?** Run this instead:
+> **New to coding agents?** In a new folder, run `git init` first, so you can undo any change. Run this instead:
 >
 > ```bash
 > npx archkeeper init --guided
@@ -156,7 +156,9 @@ When a guard blocks a call, Claude sees the reason and can try another way:
 | Tests before done, if you turn it on  |             |           |      ✓      |
 | Loaded into every session, at most    | 1.5k tokens | 3k tokens | 4.5k tokens |
 
-In a script, choose with `--preset small|medium|full`. Add or leave out single parts with `--modules +knowledge,-format-on-edit`.
+Every preset also has `/resolve`, `/doctor-fix` and the [permission presets](docs/guards.md#permission-presets).
+
+In a script, choose with `--preset small|medium|full`. Add or leave out single parts with `--modules=+knowledge,-format-on-edit`.
 
 ## Lightness
 
@@ -194,7 +196,7 @@ Run `/resolve` in Claude Code to settle the conflicts: it explains both sides, p
 
 Not using the kit? Run `npx archkeeper doctor` in any project. It checks the memory files Claude Code loads there, changes nothing and stays offline.
 
-To fix what it finds in your memory files, type `/doctor-fix` in Claude Code and then run `npx archkeeper fix` in your own terminal. The kit never takes an agent's word for your yes, and through `fix` an agent gains nothing it could not do with its own edit tool. [How guided fixes work](docs/doctor.md#fix-what-it-finds).
+To fix what it finds in your memory files, type `/doctor-fix` in Claude Code and then run `npx archkeeper fix` in your own terminal. Your yes counts only in your own terminal: the kit never takes an agent's word for it. [How guided fixes work](docs/doctor.md#fix-what-it-finds).
 
 ## Questions
 

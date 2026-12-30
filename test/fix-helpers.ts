@@ -48,6 +48,7 @@ export function sessionIn(
       interactive: terminal !== undefined,
       prompter: terminal ?? NOBODY,
       gitState: unused,
+      ignoredBy: unused,
       trackedFiles: unused,
       trackedFolders: unused,
       programsFor: unused,

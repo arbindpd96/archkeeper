@@ -103,7 +103,7 @@ describe('update on files in an older format', () => {
     expect(ran.code).toBe(0);
     const after = `an older ${BRAND.displayName} can't read it afterwards\n`;
     expect(ran.stdout).toContain(
-      `  and ${CONFIG} and the lock\n` +
+      `  and ${CONFIG} and the kit's own records in ${BRAND.stateDir}/\n` +
         `  ${CONFIG} moves from format 1 to 3; ${after}  ${LOCK} moves from format 1 to 3; ${after}`,
     );
     const migrated = read(dir, CONFIG);

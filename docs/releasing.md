@@ -141,7 +141,8 @@ npm versions are immutable, so roll forward:
 
 - Deprecate the bad version: `npm deprecate archkeeper@X.Y.Z "Broken: <why>. Use X.Y.W."`
 - Point the dist-tag back at a good version: `npm dist-tag add archkeeper@<good> latest` (or `next`). Before a second stable release exists, the only versions to go back to are the last good candidate and the `0.0.1` notice.
-- Release a fixed patch. Unpublish only as a last resort, within npm's 72-hour window.
+- Release a fixed patch. The release workflow then tests the update from the version `latest` points at, not from the broken one. Test that one by hand too, as [Updates that skip a version](#updates-that-skip-a-version) shows, with the broken version after `--from`.
+- Unpublish only as a last resort, within npm's 72-hour window.
 
 ## Trusted publishing
 

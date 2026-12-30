@@ -9,6 +9,7 @@ import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
 import type { OpKind } from '../core/plan-types.js';
 import type { PathSummary, PlanGroup, PlanRow } from '../core/plan-summary.js';
 import type { DroppedModule } from '../core/resolve.js';
+import { type Stack, STACK_NAMES } from '../core/schema-parts.js';
 import { sidecarPath } from '../core/sidecar.js';
 import { type StackProfile, stackSummary } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
@@ -85,6 +86,11 @@ export function detectedLines(profile: StackProfile): string[] {
   const summary = stackSummary(profile);
   const found = summary === '' ? 'no TS/JS or Python project files' : summary;
   return [`Detected: ${found}`, ...toolLine(profile), ...extrasLine(profile)];
+}
+
+/** The stack in effect, by the names of its languages, as init and update print it. */
+export function stackLine(stack: readonly Stack[]): string {
+  return `Stack: ${stack.map((name) => STACK_NAMES[name]).join(', ') || 'none'}`;
 }
 
 const GROUP_STYLE: Readonly<Record<PlanGroup, StyleFormat>> = {
@@ -170,18 +176,15 @@ export function formatLines(
     );
 }
 
-/** The line after the plan naming the kit's own files in `written`, the apply's writes: config, lock, base blobs. */
+/** The line after the plan for the kit's own files in `written`, the apply's writes: the config, then its records. */
 export function stateLines(written: readonly string[], brand: Brand): string[] {
   const blobs = `${baseFolder(brand)}/`;
+  const isRecord = (file: string): boolean => file === lockFilePath(brand) || file.startsWith(blobs);
   const names = [
     ...(written.includes(configPath(brand)) ? [configPath(brand)] : []),
-    ...(written.includes(lockFilePath(brand)) ? ['the lock'] : []),
-    ...(written.some((file) => file.startsWith(blobs)) ? ['the base blobs'] : []),
+    ...(written.some(isRecord) ? [`the kit's own records in ${brand.stateDir}/`] : []),
   ];
-  if (names.length === 0) return [];
-  const listed =
-    names.length === 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
-  return [`  and ${escapeUnprintable(listed)}`];
+  return names.length === 0 ? [] : [`  and ${escapeUnprintable(names.join(' and '))}`];
 }
 
 /** The line after a short plan whose folder rows hide files, which `--verbose` lists one by one. */
@@ -290,13 +293,27 @@ const NEW_FEATURE_SKILL = '.claude/skills/new-feature/SKILL.md';
 /** The step after an apply that changed what Claude Code loads when it starts. */
 export const RESTART_STEP = 'Restart Claude Code so it loads the new instructions, settings and hooks.';
 
+// One step, not two, since the demo tapes' frames have no row left under init's output.
+const COMMIT_STEP = 'Commit what init wrote, so your team gets it too, then restart Claude Code.';
+
+const IGNORED_STEP =
+  'Git ignores .claude/. To give a team its settings, hooks and skills, take it out of .gitignore.';
+
 /**
- * The steps to take once init has applied its plan (#27): restart Claude Code, start a feature when one of the
- * `files` the modules write is the /new-feature skill, then any `more`, such as the stop check's and compose's.
+ * What init says about the user's team: to `commit` what it wrote, that the project's .gitignore leaves `.claude/` out
+ * (`ignored`), or nothing.
  */
-export function nextSteps(files: readonly string[], more: readonly string[] = []): string[] {
+export type TeamAdvice = 'commit' | 'ignored' | 'none';
+
+/**
+ * The steps to take once init has applied its plan (#27): what `team` says, with the restart of Claude Code, start a
+ * feature when one of the `files` the modules write is the /new-feature skill, then any `more`, such as the stop
+ * check's and compose's.
+ */
+export function nextSteps(files: readonly string[], more: readonly string[], team: TeamAdvice): string[] {
   return [
-    RESTART_STEP,
+    team === 'commit' ? COMMIT_STEP : RESTART_STEP,
+    ...(team === 'ignored' ? [IGNORED_STEP] : []),
     ...(files.includes(NEW_FEATURE_SKILL)
       ? ['In Claude Code, run /new-feature <name> to start your first feature.']
       : []),

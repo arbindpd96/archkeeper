@@ -4,7 +4,7 @@ import { pathSafetyProblem } from '../core/path-safety.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
 import type { CommandSetup, Session } from './context.js';
 import { presetLine } from './init-answers.js';
-import { droppedLines, type Reporter, reporterFor } from './init-report.js';
+import { droppedLines, type Reporter, reporterFor, stackLine } from './init-report.js';
 import { newModuleLines } from './module-news.js';
 import { projectRoot } from './project-root.js';
 import { conflictStyle } from './update-conflicts.js';
@@ -104,7 +104,7 @@ function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreeme
   const { say, paint, warn } = run.asking.report;
   for (const line of kitLines(run, planned.from)) say(escapeUnprintable(line));
   say(presetLine(planned.next.config.preset));
-  say(`Stack: ${planned.stack.join(', ') || 'none'}`);
+  say(stackLine(planned.stack));
   say(`Modules: ${planned.modules.join(', ')}`);
   for (const line of [...droppedLines(planned.dropped), ...newModuleLines(run, planned)]) say(line);
   say();
