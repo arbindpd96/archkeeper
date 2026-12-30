@@ -76,7 +76,7 @@
     "commander": "^15.1.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-jsdoc": "^65.10.4",
+    "eslint-plugin-jsdoc": "^65.2.1",
     "fast-check": "^4.10.2",
     "globals": "^17.15.1",
     "husky": "^9.1.7",
