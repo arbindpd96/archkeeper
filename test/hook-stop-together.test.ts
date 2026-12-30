@@ -9,11 +9,14 @@ import { agreeTo, blockReason, memoryText, setModified } from './hook-helpers.js
 
 const LOGIN = 'docs/features/login/MEMORY.md';
 const REPORT = '**What changed:** the total.\n**What I ran:** npm test, all passed.';
-// Fails while src/a.ts says broken, and leaves a report of its own behind, as a coverage tool does.
+// Fails while src/a.ts says broken, and leaves a report of its own behind, as a coverage tool does. While src/a.ts says
+// meanwhile, it also changes src/b.ts, as a user who edits during the run.
 const RUNNER = `const fs = require('node:fs');
+const source = fs.readFileSync('src/a.ts', 'utf8');
 fs.mkdirSync('coverage', { recursive: true });
 fs.writeFileSync('coverage/lcov.info', 'x');
-process.exit(fs.readFileSync('src/a.ts', 'utf8').includes('broken') ? 1 : 0);
+if (source.includes('meanwhile')) fs.writeFileSync('src/b.ts', 'edited');
+process.exit(source.includes('broken') ? 1 : 0);
 `;
 
 /** A project with an active feature and an agreed test command, whose src/a.ts changed since the last commit. */
@@ -21,6 +24,7 @@ function project(source: string): string {
   const dir = tempRepo({
     '.gitignore': 'node_modules/\n',
     'src/a.ts': 'export {};\n',
+    'src/b.ts': 'export {};\n',
     [LOGIN]: memoryText(),
   });
   writeFiles(dir, {
@@ -71,6 +75,12 @@ describe('the Stop hooks on the same stop', () => {
       return found;
     });
     expect(rounds).toEqual([['proof', 'memory', 'tests'], ['tests'], ['tests'], []]);
+  });
+
+  it('ask for a report over a tracked file edited while the tests ran', () => {
+    const dir = project('meanwhile\n');
+    expect(blocking(dir, REPORT)).toEqual(['memory']);
+    expect(blocking(dir, 'It adds two numbers.')).toContain('proof');
   });
 
   it('ask for no report over files that only the test run left behind', () => {

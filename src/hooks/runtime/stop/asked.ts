@@ -16,13 +16,19 @@ export function forgetAsked(projectDir: string): void {
   }
 }
 
-/** Runs the tests; files they leave behind join the change set proof-stop settled, since they are no new work. */
+/**
+ * Runs the tests; untracked files they leave behind join the change set proof-stop settled, since they are no new work.
+ * Nothing joins when a tracked file changed meanwhile: that is someone's edit, so proof-stop asks about it.
+ */
 export function keepingProof<T>(projectDir: string, run: () => T): T {
+  const tracked = proofChangeSet(projectDir, false);
   const before = proofChangeSet(projectDir);
   const result = run();
-  if (typeof before === 'string' && readState(projectDir, PROOF_ASKED) === before) {
-    const after = proofChangeSet(projectDir);
-    if (typeof after === 'string') writeState(projectDir, PROOF_ASKED, after);
+  const after = proofChangeSet(projectDir);
+  const isKept =
+    proofChangeSet(projectDir, false) === tracked && readState(projectDir, PROOF_ASKED) === before;
+  if (isKept && typeof before === 'string' && typeof after === 'string') {
+    writeState(projectDir, PROOF_ASKED, after);
   }
   return result;
 }
