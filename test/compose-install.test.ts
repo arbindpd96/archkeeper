@@ -113,6 +113,18 @@ describe('init installs Superpowers only after a clear yes (ADR-0008, ADR-0018)'
     });
   });
 
+  it('says once, before it installs, that the version may differ from the last one checked', async () => {
+    const note = `The version may differ from the last one checked, ${KIT.compose.superpowers.knownGood.version}`;
+    expect(note.length).toBeLessThan(100);
+    const { setup } = spied();
+    const answers = ['medium', 'superpowers', true, true];
+    const asked = await runInit(fixtureCopy('ts-app').dir, [], { ...setup, interactive: true, answers });
+    expect(asked.asked.at(-1)).toContain(note);
+    expect(asked.stdout).not.toContain(note);
+    const flagged = await runInit(fixtureCopy('ts-app').dir, ['--yes', '--install-superpowers'], setup);
+    expect(flagged.stdout).toContain(`${note}.\nInstalling Superpowers;`);
+  });
+
   it('says so and starts nothing when it is installed already', async () => {
     const { install, setup } = spied(true);
     const ran = await runInit(fixtureCopy('ts-app').dir, ['--yes', '--install-superpowers'], setup);
