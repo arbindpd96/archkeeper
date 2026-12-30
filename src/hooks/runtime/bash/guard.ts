@@ -18,6 +18,8 @@ import { judgeCommands } from './rules.js';
 import { ask, deny, type Verdict } from './verdicts.js';
 
 const MAX_COMMAND_LENGTH = 8000;
+// Every command of a line is compared with every entry, and the hook has to answer in time.
+const MAX_ENTRIES = 500;
 const WRITES_AUTHORED_TEXT = /\bgit\b[\s\S]*\b(?:commit|tag|notes|merge)\b|\bgh\s+(?:pr|issue|release)\b/;
 const AI_ATTRIBUTION =
   /co-authored-by:[^\n]*(?:claude|noreply@anthropic\.com)|generated\s+(?:with|by)\s+\[?claude\s+code/i;
@@ -40,8 +42,10 @@ function bashOptions(projectDir: string): BashOptions | string {
   if (blockAiAttribution === undefined || blockNoVerify === undefined || !listed) {
     return `options.${MODULE} in ${configFile()} has a value of the wrong type`;
   }
-  if (denyCommands.some((entry) => entry.trim() === '')) {
-    return `options.${MODULE}.denyCommands in ${configFile()} has an entry that names no command`;
+  for (const [name, entries] of Object.entries({ denyCommands, checkCommands, checkFolders })) {
+    const list = `options.${MODULE}.${name} in ${configFile()} has`;
+    if (entries.length > MAX_ENTRIES) return `${list} more than ${String(MAX_ENTRIES)} entries`;
+    if (entries.some((entry) => entry.trim() === '')) return `${list} an empty entry`;
   }
   return { blockAiAttribution, blockNoVerify, denyCommands, checkCommands, checkFolders };
 }

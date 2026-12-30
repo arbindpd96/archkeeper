@@ -47,6 +47,14 @@ const CHANGED = [
   'npm() { ./x; }; npm test',
   'alias npm=./x; npm test',
   'hash -p ./x npm; npm test',
+  'cd -P packages/api && npm test',
+  'cd -LP packages/api && npm test',
+  'builtin cd -P packages/api && npm test',
+  'pushd -P packages/api && npm test',
+  'set -P; cd packages/api && npm test',
+  'set -o physical; cd packages/api && npm test',
+  'setopt CHASE_LINKS; cd packages/api && npm test',
+  "cd 'packages\\api' && npm test",
 ];
 
 // Every line here is judged as text; none is run.
@@ -71,6 +79,9 @@ describe('guard-bash: confirmed check commands (ADR-0023, limits 7 and 8)', () =
     'npm test | tail -20',
     'npm test 2>&1 > out.txt',
     'cd -- packages/api && npm test',
+    'cd -L packages/api && npm test',
+    'set -euo pipefail; npm test',
+    'mkdir -p out && npm test',
     'X=1 node build.js',
     'cd packages/api && npm test',
     'cd ./packages/api/ && npm test',
@@ -118,6 +129,21 @@ describe('guard-bash: the confirmed commands in the project config', () => {
     ['node_modules/x', 'ask'],
   ])('reads them, and the folder %s from the payload → %s', (folder, expected) => {
     expect(answerIn(tempDir(), CONFIRMED, folder)).toBe(expected);
+  });
+
+  const reasonFor = (safety: unknown): string => {
+    const projectDir = tempDir();
+    const config = JSON.stringify({ options: { safety } });
+    writeFiles(projectDir, { [`${BRAND.stateDir}/config.json`]: config });
+    const payload = { tool_name: 'Bash', tool_input: { command: 'ls' } };
+    return hookAnswer(guardBash, payload, { projectDir }).reason;
+  };
+
+  it.each(['denyCommands', 'checkCommands', 'checkFolders'])('asks when %s cannot be used', (list) => {
+    const name = `options.safety.${list} in ${BRAND.stateDir}/config.json has`;
+    expect(reasonFor({ [list]: ['npm test', ' '] })).toContain(`${name} an empty entry`);
+    expect(reasonFor({ [list]: new Array(501).fill('x') })).toContain(`${name} more than 500 entries`);
+    expect(reasonFor({ [list]: new Array(500).fill('x') })).toBe('');
   });
 
   it.each([{ checkCommands: 'npm test' }, { checkFolders: [1] }])(

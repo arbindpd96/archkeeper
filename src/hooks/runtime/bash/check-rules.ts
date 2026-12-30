@@ -8,12 +8,20 @@ import { ask, type Verdict } from './verdicts.js';
 
 const UNCONFIRMED = ask('This check was confirmed only for its folders, without xargs or a variable.');
 
+const SETS_FOLDER = /^(?:cd|chdir|pushd|set|setopt)$/;
+const NOT_AS_WRITTEN = /^-\w*p|physical|chase|\\/i;
+
 // A variable, a function or an alias set anywhere on the line may change what the check runs, or where.
-const mayChangeCheck = (command: Command): boolean =>
-  command.wrappers.includes('xargs') ||
-  EXPORTERS.includes(command.program) ||
-  command.raw.words.some(({ text }) => isAssignment(text)) ||
-  maySwapProgram(command);
+function mayChangeCheck(command: Command): boolean {
+  const words = command.raw.words.map(({ text }) => text);
+  return (
+    command.wrappers.includes('xargs') ||
+    EXPORTERS.includes(command.program) ||
+    words.some(isAssignment) ||
+    (words.some((word) => SETS_FOLDER.test(word)) && words.some((word) => NOT_AS_WRITTEN.test(word))) ||
+    maySwapProgram(command)
+  );
+}
 
 /**
  * Judges the check commands an allow rule lets run unasked (ADR-0023, limits 7 and 8). `paths` holds every folder
