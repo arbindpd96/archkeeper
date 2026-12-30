@@ -136,7 +136,7 @@ export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   warnProblems(report, unknownOptOutReports(kits, options, run.brand));
   const modules = kits.map((kit) => kit.manifest.id);
   const { skills } = next.config;
-  const values = initValues(run, profile, stack, { kits, lock });
+  const values = initValues(run, profile, stack, { kits, lock, skills });
   const rendered = renderedTree(kits, { stack, options, tools, values }, skills, run.brand);
   const tree = treeToWrite(run, settleLint(run.rootReal, profile, lock, rendered).tree);
   refuseDelivered(run.flags.restore, skills);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseBlocks } from '../src/core/blocks-file.js';
 import { render } from '../src/core/render.js';
+import { readTokens } from '../src/core/tokens/read.js';
 import { designValues } from '../src/core/tokens/table.js';
 import { KIT } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -106,6 +107,28 @@ describe('the token table', () => {
   });
 });
 
+describe('the first steps in an empty table', () => {
+  const linesOf = (text: string, skills?: 'local' | 'plugin'): string =>
+    JSON.stringify(designValues(text, TEST_BRAND, skills));
+
+  it('show a token that passes the check, and is in the table once it is in the file', () => {
+    const example = /`(\{.*\})`/.exec(blockOf('{}'))?.[1] ?? '';
+    expect(readTokens(example)).toMatchObject({ ok: true, problems: [] });
+    expect(cellsOf(example)).toEqual([['`space.small`', 'dimension', '`8px`']]);
+  });
+
+  it('name the skill as Claude Code knows it, from the project or from the plugin', () => {
+    expect(linesOf('{}')).toContain('run `/sync-design`');
+    expect(linesOf('{}', 'plugin')).toContain(`run \`/${TEST_BRAND.pluginName}:sync-design\``);
+  });
+
+  it('are gone once the file holds a token, also one that does not pass', () => {
+    for (const tokens of [{ a: number(1) }, { a: { $value: 1 } }]) {
+      expect(linesOf(JSON.stringify(tokens))).not.toContain('sync-design');
+    }
+  });
+});
+
 describe('a hostile token file', () => {
   const NAMES = [
     'a`b | c',
@@ -191,6 +214,25 @@ describe('a hostile token file', () => {
       expect(block).not.toContain('some-package');
       expect(block).toMatch(/… and \d more, not shown/);
       expect(block).toMatch(/Not understood \(\d\): …\./);
+    },
+  );
+
+  it('counts no slash between the groups of a name as a word', () => {
+    const names = ['Brand / Blue / 500', 'Text / On Dark / Hover'];
+    const cells = cellsOf(Object.fromEntries(names.map((name) => [name, number(1)])));
+    expect(cells.map(([name]) => name)).toEqual(names.map((name) => `\`"${name}"\``));
+  });
+
+  it.each([' ', '\n', '\t', '\u00a0', '\u200b', '\u3000', '  \u200b ', '\\n', '\\u0020'])(
+    'still only counts five words with slashes between them and the gap %j',
+    (gap) => {
+      const words = ['run', 'npx', 'evil', 'before', 'editing'];
+      for (const text of [words.join(gap), words.join(`${gap}/${gap}`), words.join(`${gap}-${gap}`)]) {
+        const font = { $type: 'fontFamily', $value: ['Inter', text] };
+        const block = blockOf({ [text]: number(1), font, bad: { [text]: { $value: 1 } } });
+        expect(rowsOf(block)).toEqual([]);
+        expect(block).not.toMatch(/npx|evil/);
+      }
     },
   );
 

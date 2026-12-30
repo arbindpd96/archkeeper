@@ -1,7 +1,9 @@
 import type { Brand } from '../brand.js';
+import type { SkillSource } from '../config-schema.js';
 import { shownPath } from '../inspect/shown.js';
 import { writable } from '../map-seed.js';
 import { markdownTable, measuredAsPrettier } from '../markdown-table.js';
+import { skillCommand } from '../skill-delivery.js';
 import type { TemplateScope } from '../template.js';
 import { isRecord } from '../text.js';
 import { type DesignToken, readTokens, type TokenFile } from './read.js';
@@ -14,8 +16,14 @@ const MAX_VALUE = 50;
 // What ends a code span, a table cell or a comment, or starts an import.
 const STRUCTURE = /[`|<>@]/;
 const PROSE_WORDS = 5;
+// Design tools put it between the groups of a name, as in `Brand / Blue / 500`.
+const GROUP_SIGN = '/';
 // What stands between two words, also in a text that is escaped already.
 const WORD_GAP = /(?:[\s\p{Z}\p{C}\p{DI}\u2800]|\\[bfnrt]|\\u[0-9a-f]{4})+/u;
+
+/** A whole token file with one token in the form the check accepts, which refuses `"8px"` as a value. */
+export const EXAMPLE_TOKENS =
+  '{ "space": { "small": { "$type": "dimension", "$value": { "value": 8, "unit": "px" } } } }';
 
 function plain(character: string): string {
   if (!STRUCTURE.test(character) && measuredAsPrettier(character)) return character;
@@ -37,7 +45,7 @@ function cell(text: string, max = MAX_CELL): string {
 // words of its own, so each text of a value counts alone.
 function isProse(part: unknown): boolean {
   if (typeof part !== 'string') return Object.entries(part ?? {}).some((pair) => pair.some(isProse));
-  return part.split(WORD_GAP).filter((word) => word !== '').length >= PROSE_WORDS;
+  return part.split(WORD_GAP).filter((word) => word !== '' && word !== GROUP_SIGN).length >= PROSE_WORDS;
 }
 
 function colorText(space: unknown, components: readonly unknown[], alpha: unknown): string {
@@ -82,6 +90,16 @@ function tableLines(tokens: readonly DesignToken[], brand: Brand): string[] {
   return rows.length === 0 ? ['No tokens yet.'] : markdownTable([['Token', 'Type', 'Value'], ...rows]);
 }
 
+/** Whether a token file says nothing yet: it holds no token, and nothing that fails the check either. */
+export function isEmptyDesign({ tokens, misread, problems }: TokenFile): boolean {
+  return tokens.length + misread.size + problems.length === 0;
+}
+
+function firstSteps(command: string): string {
+  const byHand = `put a first token into that file by hand, such as \`${EXAMPLE_TOKENS}\``;
+  return `No tokens yet. To start, run \`${command}\` in Claude Code with an export of your design tool, or ${byHand}. Until then, write values as the project does.`;
+}
+
 function reason({ binName }: Brand): string {
   return `\`${binName} tokens validate\` says why.`;
 }
@@ -104,12 +122,15 @@ function notUnderstood({ tokens, misread, problems }: TokenFile, brand: Brand): 
 /**
  * The template value `design.tokens`: the table of the tokens that pass the check, and how many do not, by name and
  * never with a value. Every text of the token file, which may come from anyone, is escaped, cut and in a code span, and
- * one of five words or more is only counted.
+ * one of five words or more is only counted. An empty file gets the first steps instead.
  */
-export function designValues(text: string, brand: Brand): TemplateScope {
+export function designValues(text: string, brand: Brand, skills: SkillSource = 'local'): TemplateScope {
+  return { design: { tokens: designLines(text, brand, skills) } };
+}
+
+function designLines(text: string, brand: Brand, skills: SkillSource): string[] {
   const file = readTokens(text);
-  const tokens = file.ok
-    ? [...tableLines(file.tokens, brand), ...notUnderstood(file, brand)]
-    : [`The token file cannot be read. ${reason(brand)}`];
-  return { design: { tokens } };
+  if (!file.ok) return [`The token file cannot be read. ${reason(brand)}`];
+  if (isEmptyDesign(file)) return [firstSteps(skillCommand('sync-design', skills, brand))];
+  return [...tableLines(file.tokens, brand), ...notUnderstood(file, brand)];
 }

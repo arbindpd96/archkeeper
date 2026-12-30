@@ -8,6 +8,7 @@ import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
 import { isReject, updateStepLines, type Waiting, waitingAfter, waitingLines } from './update-conflicts.js';
 import { settleAgreement, type StopAnswer } from './stop-agreement.js';
+import { designSteps } from './tokens-table.js';
 import { printUpdateJson } from './update-report.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
@@ -72,6 +73,7 @@ function updateSteps(run: UpdateRun, planned: UpdatePlanned, waiting: Waiting): 
   return [
     ...(moved ? pluginSteps(planned, run.brand) : []),
     ...(loaded ? [RESTART_STEP] : []),
+    ...designSteps(run, planned),
     ...lintSteps(run.rootReal, planned),
     ...stopCheckSteps(planned, run.brand, true),
   ];
@@ -89,8 +91,8 @@ function sayDone(run: UpdateRun, applied: ApplyResult, waiting: Waiting, steps: 
 /**
  * Applies the plan update showed through `install`, which refuses it when a file, the lock or the config changed
  * since, then reports where the backup is, the conflicts to resolve and the sidecars to review, and the Next steps:
- * the plugin's once the skills come from it, restart Claude Code when it changed what Claude Code loads, a new linter
- * config's, then the stop check's. Exit 2 while any conflict or sidecar waits, else 0.
+ * the plugin's once the skills come from it, restart Claude Code when it changed what Claude Code loads, the first
+ * design token's, a new linter config's, then the stop check's. Exit 2 while any conflict or sidecar waits, else 0.
  */
 export function applyUpdate(run: UpdateRun, plannedBefore: UpdatePlanned, answer: StopAnswer): number {
   const { say, warn } = run.asking.report;

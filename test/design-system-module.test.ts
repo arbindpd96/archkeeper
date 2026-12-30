@@ -78,6 +78,13 @@ describe('the design-system module', () => {
     expect(rule.indexOf('tokens validate')).toBeLessThan(rule.indexOf('update`, which renews the table'));
   });
 
+  it('asks for a new token only once the table lists some', () => {
+    const rule = source('rule.md');
+    expect(rule).toContain('While `DESIGN.md` lists no tokens, write values as the code around does');
+    expect(rule.indexOf('propose no token')).toBeLessThan(rule.indexOf('propose a new token'));
+    expect(source('agents.md')).toContain('Once it lists any, propose a token');
+  });
+
   it('adds at most 60 tokens to every session', async () => {
     const without = fixtureCopy('ts-app').dir;
     await runInit(without, ['--yes', '--preset', 'small']);
@@ -97,6 +104,18 @@ describe('the design-system module', () => {
     expect(read(dir, TOKENS)).toBe('{}\n');
     expect(read(dir, DESIGN)).toContain('No tokens yet.');
     expect(await planned(dir)).toEqual([]);
+  });
+
+  it('ends with how to get a first token, as long as there is none', async () => {
+    const step = /run \/sync-design in Claude Code .* such as \{ "space": /;
+    const { dir } = fixtureCopy('ts-app');
+    const first = await runInit(dir, ['--yes', '--modules=+design-system']);
+    expect(first.stdout).toMatch(step);
+    expect((await runInit(dir, ['--yes'])).stdout).not.toMatch(step);
+    expect((await runModules(dir, ['disable', 'design-system', '--yes'])).stdout).not.toMatch(step);
+    expect((await runModules(dir, ['enable', 'design-system', '--yes'])).stdout).toMatch(step);
+    writeFiles(dir, { [TOKENS]: NEW });
+    expect((await runUpdate(dir, ['--yes'])).stdout).not.toMatch(step);
   });
 
   it('registers the hint for fixed values, which goes again with uninstall', async () => {
