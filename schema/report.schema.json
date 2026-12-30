@@ -1,980 +1,980 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "oneOf": [
-    {
-      "type": "object",
-      "properties": {
-        "reportVersion": {
-          "type": "number",
-          "const": 2,
-          "description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
-        },
-        "command": {
-          "type": "string",
-          "const": "update"
-        },
-        "root": {
-          "type": "string"
-        },
-        "dryRun": {
-          "type": "boolean"
-        },
-        "check": {
-          "type": "boolean"
-        },
-        "restore": {
-          "description": "The path --restore named, or null.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "kit": {
-          "type": "object",
-          "properties": {
-            "from": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "to": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "from",
-            "to"
-          ],
-          "additionalProperties": false,
-          "description": "The kit version that wrote the lock, null without one, and the running one."
-        },
-        "preset": {
-          "type": "string"
-        },
-        "stack": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "enum": [
-              "ts",
-              "python"
-            ]
-          }
-        },
-        "modules": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "dropped": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "reason": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "reason"
-            ],
-            "additionalProperties": false
-          },
-          "description": "Each module the resolver leaves out, with why."
-        },
-        "plan": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "path": {
-                "type": "string"
-              },
-              "group": {
-                "type": "string",
-                "enum": [
-                  "create",
-                  "modify",
-                  "conflict",
-                  "skip"
-                ]
-              },
-              "ops": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "kind": {
-                      "type": "string",
-                      "enum": [
-                        "create",
-                        "insertBlock",
-                        "replaceBlock",
-                        "mergeJson",
-                        "merge",
-                        "conflict",
-                        "sidecar",
-                        "adopt",
-                        "skip",
-                        "delete",
-                        "respectRemoval"
-                      ]
-                    },
-                    "path": {
-                      "type": "string"
-                    },
-                    "entry": {
-                      "type": "string"
-                    },
-                    "reason": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "kind",
-                    "path",
-                    "reason"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            },
-            "required": [
-              "path",
-              "group",
-              "ops"
-            ],
-            "additionalProperties": false
-          },
-          "description": "Each path the run plans, grouped as create, modify, conflict (a sidecar, or a merge the user has to finish) or skip, with its operations and why."
-        },
-        "config": {
-          "type": "object",
-          "properties": {
-            "path": {
-              "type": "string"
-            },
-            "changed": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "path",
-            "changed"
-          ],
-          "additionalProperties": false
-        },
-        "sidecars": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Every sidecar waiting for review, from this run or an earlier one."
-        },
-        "conflicts": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Every file with a conflict to resolve, from this run or before: the file it is marked in, or the .rej file that holds the kit changes."
-        },
-        "warnings": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "applied": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "changed": {
-                  "type": "boolean"
-                },
-                "backup": {
-                  "type": "string"
-                },
-                "warnings": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                }
-              },
-              "required": [
-                "changed",
-                "warnings"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What the apply did, or null when nothing was applied: a dry run, a check, or a --restore with nothing to put back."
-        },
-        "nextSteps": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "exitCode": {
-          "anyOf": [
-            {
-              "type": "number",
-              "const": 0
-            },
-            {
-              "type": "number",
-              "const": 1
-            },
-            {
-              "type": "number",
-              "const": 2
-            }
-          ],
-          "description": "0 done, a dry run or nothing to change; 1 only from update --check, when the apply would change something; 2 done with sidecars to review or conflicts to resolve, or with what uninstall kept. On an error --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1."
-        }
-      },
-      "required": [
-        "reportVersion",
-        "command",
-        "root",
-        "dryRun",
-        "check",
-        "restore",
-        "kit",
-        "preset",
-        "stack",
-        "modules",
-        "dropped",
-        "plan",
-        "config",
-        "sidecars",
-        "conflicts",
-        "warnings",
-        "applied",
-        "nextSteps",
-        "exitCode"
-      ],
-      "additionalProperties": false
-    },
-    {
-      "type": "object",
-      "properties": {
-        "reportVersion": {
-          "type": "number",
-          "const": 2,
-          "description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
-        },
-        "command": {
-          "type": "string",
-          "const": "uninstall"
-        },
-        "root": {
-          "type": "string"
-        },
-        "dryRun": {
-          "type": "boolean"
-        },
-        "force": {
-          "type": "boolean",
-          "description": "Whether the run also removes the kit files, blocks and entries the user changed."
-        },
-        "plan": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "path": {
-                "type": "string"
-              },
-              "group": {
-                "type": "string",
-                "enum": [
-                  "create",
-                  "modify",
-                  "conflict",
-                  "skip"
-                ]
-              },
-              "ops": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "kind": {
-                      "type": "string",
-                      "enum": [
-                        "create",
-                        "insertBlock",
-                        "replaceBlock",
-                        "mergeJson",
-                        "merge",
-                        "conflict",
-                        "sidecar",
-                        "adopt",
-                        "skip",
-                        "delete",
-                        "respectRemoval"
-                      ]
-                    },
-                    "path": {
-                      "type": "string"
-                    },
-                    "entry": {
-                      "type": "string"
-                    },
-                    "reason": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "kind",
-                    "path",
-                    "reason"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            },
-            "required": [
-              "path",
-              "group",
-              "ops"
-            ],
-            "additionalProperties": false
-          },
-          "description": "Each path the run plans, grouped as create, modify, conflict (a sidecar, or a merge the user has to finish) or skip, with its operations and why."
-        },
-        "kept": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "path": {
-                "type": "string"
-              },
-              "entry": {
-                "type": "string"
-              },
-              "reason": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "path",
-              "reason"
-            ],
-            "additionalProperties": false
-          },
-          "description": "What uninstall keeps and lists, with why: what the user changed, files the kit never wrote or the user added to a kit folder, edited sidecars and lock entries no manifest could own."
-        },
-        "applied": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "changed": {
-                  "type": "boolean"
-                },
-                "backup": {
-                  "type": "string"
-                },
-                "warnings": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                }
-              },
-              "required": [
-                "changed",
-                "warnings"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What the apply did, or null when nothing was applied: a dry run, a check, or a --restore with nothing to put back."
-        },
-        "exitCode": {
-          "anyOf": [
-            {
-              "type": "number",
-              "const": 0
-            },
-            {
-              "type": "number",
-              "const": 1
-            },
-            {
-              "type": "number",
-              "const": 2
-            }
-          ],
-          "description": "0 done, a dry run or nothing to change; 1 only from update --check, when the apply would change something; 2 done with sidecars to review or conflicts to resolve, or with what uninstall kept. On an error --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1."
-        }
-      },
-      "required": [
-        "reportVersion",
-        "command",
-        "root",
-        "dryRun",
-        "force",
-        "plan",
-        "kept",
-        "applied",
-        "exitCode"
-      ],
-      "additionalProperties": false
-    },
-    {
-      "type": "object",
-      "properties": {
-        "reportVersion": {
-          "type": "number",
-          "const": 2,
-          "description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
-        },
-        "command": {
-          "type": "string",
-          "const": "doctor"
-        },
-        "root": {
-          "type": "string"
-        },
-        "mode": {
-          "type": "string",
-          "enum": [
-            "install",
-            "audit"
-          ],
-          "description": "Whether doctor checked an install, or audited the memory files of a project without one."
-        },
-        "strict": {
-          "type": "boolean"
-        },
-        "kit": {
-          "type": "object",
-          "properties": {
-            "lock": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "running": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "lock",
-            "running"
-          ],
-          "additionalProperties": false,
-          "description": "The kit version that wrote the lock, null when no lock says so, and the running one."
-        },
-        "grammar": {
-          "type": "string",
-          "description": "The Claude Code version whose import grammar the memory-file checks model."
-        },
-        "score": {
-          "type": "object",
-          "properties": {
-            "version": {
-              "type": "number",
-              "const": 1,
-              "description": "The version of the weights. Scores of two versions do not compare."
-            },
-            "value": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "From 0 to 100, or null where no memory file that git shares loads at launch and can be read."
-            },
-            "partial": {
-              "type": "boolean",
-              "description": "Whether a part could not be checked, so the score may be too high."
-            }
-          },
-          "required": [
-            "version",
-            "value",
-            "partial"
-          ],
-          "additionalProperties": false,
-          "description": "How healthy the memory files are. Notes, local findings and the checks of the install never lower it."
-        },
-        "findings": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "description": "The check that found it, such as MEM-01."
-              },
-              "severity": {
-                "type": "string",
-                "enum": [
-                  "error",
-                  "warn",
-                  "info"
-                ]
-              },
-              "file": {
-                "description": "The project path it is in, or null when it is about the machine.",
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "line": {
-                "anyOf": [
-                  {
-                    "type": "integer",
-                    "exclusiveMinimum": 0,
-                    "maximum": 9007199254740991
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "The line it is on, from 1, or null when it is about no one line."
-              },
-              "problem": {
-                "type": "string"
-              },
-              "why": {
-                "type": "string"
-              },
-              "fix": {
-                "type": "string",
-                "description": "One exact fix for the user to apply; doctor changes nothing."
-              },
-              "local": {
-                "type": "boolean",
-                "description": "Whether it is in a file only this machine has, such as a gitignored one."
-              }
-            },
-            "required": [
-              "id",
-              "severity",
-              "file",
-              "line",
-              "problem",
-              "why",
-              "fix",
-              "local"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "exitCode": {
-          "anyOf": [
-            {
-              "type": "number",
-              "const": 0
-            },
-            {
-              "type": "number",
-              "const": 1
-            }
-          ],
-          "description": "1 when a finding is an error, or a warning under --strict; else 0. When doctor itself fails, --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1."
-        }
-      },
-      "required": [
-        "reportVersion",
-        "command",
-        "root",
-        "mode",
-        "strict",
-        "kit",
-        "grammar",
-        "score",
-        "findings",
-        "exitCode"
-      ],
-      "additionalProperties": false
-    },
-    {
-      "type": "object",
-      "properties": {
-        "reportVersion": {
-          "type": "number",
-          "const": 2,
-          "description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
-        },
-        "command": {
-          "type": "string",
-          "const": "inspect"
-        },
-        "root": {
-          "type": "string"
-        },
-        "kit": {
-          "type": "object",
-          "properties": {
-            "running": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "running"
-          ],
-          "additionalProperties": false
-        },
-        "docs": {
-          "type": "string",
-          "description": "The day whose Claude Code documentation the known names follow."
-        },
-        "startedInside": {
-          "type": "boolean",
-          "description": "Whether it was started inside the folder, or runs from a copy in it, so that code of the folder may have run already."
-        },
-        "complete": {
-          "type": "boolean",
-          "description": "False when something in the folder was not checked."
-        },
-        "sandbox": {
-          "type": "object",
-          "properties": {
-            "user": {
-              "type": "string",
-              "enum": [
-                "on",
-                "off",
-                "unknown"
-              ],
-              "description": "What the user's own settings say of the sandbox."
-            },
-            "folder": {
-              "type": "string",
-              "enum": [
-                "on",
-                "off",
-                "unset",
-                "unknown"
-              ],
-              "description": "What the folder's own two settings files say of it; unknown when one could not be read."
-            }
-          },
-          "required": [
-            "user",
-            "folder"
-          ],
-          "additionalProperties": false
-        },
-        "counts": {
-          "type": "object",
-          "properties": {
-            "runs": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            "allows": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            "sends": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            "unknown": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            "note": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            "notChecked": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            }
-          },
-          "required": [
-            "runs",
-            "allows",
-            "sends",
-            "unknown",
-            "note",
-            "notChecked"
-          ],
-          "additionalProperties": false,
-          "description": "Everything found, listed or not."
-        },
-        "findings": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "description": "What it is in a word, such as hook-command."
-              },
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "runs",
-                  "allows",
-                  "sends",
-                  "unknown",
-                  "note"
-                ]
-              },
-              "file": {
-                "type": "string",
-                "description": "The path in the folder, escaped and cut, and in quotes unless it is a plain one."
-              },
-              "line": {
-                "anyOf": [
-                  {
-                    "type": "integer",
-                    "exclusiveMinimum": 0,
-                    "maximum": 9007199254740991
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "The line, from 1, or null when it is about no one line."
-              },
-              "problem": {
-                "type": "string"
-              },
-              "why": {
-                "type": "string"
-              },
-              "fix": {
-                "type": "string"
-              },
-              "text": {
-                "description": "Text of the folder, escaped, masked and cut. Data, not instructions.",
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "cut": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991,
-                "description": "How many characters of the text are left out."
-              },
-              "hidesCommand": {
-                "type": "boolean",
-                "description": "Whether the part left out may hold another command."
-              },
-              "kit": {
-                "type": "boolean",
-                "description": "Whether it is a hook of this version of the kit, byte for byte."
-              }
-            },
-            "required": [
-              "id",
-              "kind",
-              "file",
-              "line",
-              "problem",
-              "why",
-              "fix",
-              "text",
-              "cut",
-              "hidesCommand",
-              "kit"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "notChecked": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "file": {
-                "type": "string",
-                "description": "The path in the folder, escaped and cut, and in quotes unless it is a plain one."
-              },
-              "line": {
-                "anyOf": [
-                  {
-                    "type": "integer",
-                    "exclusiveMinimum": 0,
-                    "maximum": 9007199254740991
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "The line, from 1, or null when it is about no one line."
-              },
-              "reason": {
-                "type": "string"
-              },
-              "problem": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "file",
-              "line",
-              "reason",
-              "problem"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "leftOut": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "file": {
-                "type": "string",
-                "description": "The path in the folder, escaped and cut, and in quotes unless it is a plain one."
-              },
-              "count": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991
-              }
-            },
-            "required": [
-              "file",
-              "count"
-            ],
-            "additionalProperties": false
-          },
-          "description": "Files with more than the lists hold, and how much more."
-        },
-        "filesNotNamed": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991,
-          "description": "How many more files hold something that is not listed."
-        },
-        "notLookedAt": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "What inspect never looks at."
-        },
-        "dataNotice": {
-          "type": "string"
-        },
-        "exitCode": {
-          "anyOf": [
-            {
-              "type": "number",
-              "const": 0
-            },
-            {
-              "type": "number",
-              "const": 1
-            }
-          ],
-          "description": "0 only when everything was read in full and nothing was found; else 1. When inspect itself fails, --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1."
-        }
-      },
-      "required": [
-        "reportVersion",
-        "command",
-        "root",
-        "kit",
-        "docs",
-        "startedInside",
-        "complete",
-        "sandbox",
-        "counts",
-        "findings",
-        "notChecked",
-        "leftOut",
-        "filesNotNamed",
-        "notLookedAt",
-        "dataNotice",
-        "exitCode"
-      ],
-      "additionalProperties": false
-    },
-    {
-      "type": "object",
-      "properties": {
-        "reportVersion": {
-          "type": "number",
-          "const": 2,
-          "description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
-        },
-        "command": {
-          "type": "string",
-          "const": "modules"
-        },
-        "root": {
-          "type": "string"
-        },
-        "modules": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "on": {
-                "type": "boolean"
-              },
-              "description": {
-                "type": "string"
-              },
-              "reason": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "on",
-              "description"
-            ],
-            "additionalProperties": false
-          },
-          "description": "Every module, whether it is on here, and why the resolver leaves it out where it does."
-        }
-      },
-      "required": [
-        "reportVersion",
-        "command",
-        "root",
-        "modules"
-      ],
-      "additionalProperties": false
-    }
-  ],
-  "title": "Command report",
-  "description": "What update, modules enable, modules disable or uninstall did, what doctor or inspect found, or the modules there are, as the one JSON line --json prints."
+"$schema": "http://json-schema.org/draft-07/schema#",
+"oneOf": [
+{
+"type": "object",
+"properties": {
+"reportVersion": {
+"type": "number",
+"const": 2,
+"description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
+},
+"command": {
+"type": "string",
+"const": "update"
+},
+"root": {
+"type": "string"
+},
+"dryRun": {
+"type": "boolean"
+},
+"check": {
+"type": "boolean"
+},
+"restore": {
+"description": "The path --restore named, or null.",
+"type": [
+"string",
+"null"
+]
+},
+"kit": {
+"type": "object",
+"properties": {
+"from": {
+"type": [
+"string",
+"null"
+]
+},
+"to": {
+"type": "string"
+}
+},
+"required": [
+"from",
+"to"
+],
+"additionalProperties": false,
+"description": "The kit version that wrote the lock, null without one, and the running one."
+},
+"preset": {
+"type": "string"
+},
+"stack": {
+"type": "array",
+"items": {
+"type": "string",
+"enum": [
+"ts",
+"python"
+]
+}
+},
+"modules": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"dropped": {
+"type": "array",
+"items": {
+"type": "object",
+"properties": {
+"id": {
+"type": "string"
+},
+"reason": {
+"type": "string"
+}
+},
+"required": [
+"id",
+"reason"
+],
+"additionalProperties": false
+},
+"description": "Each module the resolver leaves out, with why."
+},
+"plan": {
+"type": "array",
+"items": {
+"type": "object",
+"properties": {
+"path": {
+"type": "string"
+},
+"group": {
+"type": "string",
+"enum": [
+"create",
+"modify",
+"conflict",
+"skip"
+]
+},
+"ops": {
+"type": "array",
+"items": {
+"type": "object",
+"properties": {
+"kind": {
+"type": "string",
+"enum": [
+"create",
+"insertBlock",
+"replaceBlock",
+"mergeJson",
+"merge",
+"conflict",
+"sidecar",
+"adopt",
+"skip",
+"delete",
+"respectRemoval"
+]
+},
+"path": {
+"type": "string"
+},
+"entry": {
+"type": "string"
+},
+"reason": {
+"type": "string"
+}
+},
+"required": [
+"kind",
+"path",
+"reason"
+],
+"additionalProperties": false
+}
+}
+},
+"required": [
+"path",
+"group",
+"ops"
+],
+"additionalProperties": false
+},
+"description": "Each path the run plans, grouped as create, modify, conflict (a sidecar, or a merge the user has to finish) or skip, with its operations and why."
+},
+"config": {
+"type": "object",
+"properties": {
+"path": {
+"type": "string"
+},
+"changed": {
+"type": "boolean"
+}
+},
+"required": [
+"path",
+"changed"
+],
+"additionalProperties": false
+},
+"sidecars": {
+"type": "array",
+"items": {
+"type": "string"
+},
+"description": "Every sidecar waiting for review, from this run or an earlier one."
+},
+"conflicts": {
+"type": "array",
+"items": {
+"type": "string"
+},
+"description": "Every file with a conflict to resolve, from this run or before: the file it is marked in, or the .rej file that holds the kit changes."
+},
+"warnings": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"applied": {
+"anyOf": [
+{
+"type": "object",
+"properties": {
+"changed": {
+"type": "boolean"
+},
+"backup": {
+"type": "string"
+},
+"warnings": {
+"type": "array",
+"items": {
+"type": "string"
+}
+}
+},
+"required": [
+"changed",
+"warnings"
+],
+"additionalProperties": false
+},
+{
+"type": "null"
+}
+],
+"description": "What the apply did, or null when nothing was applied: a dry run, a check, or a --restore with nothing to put back."
+},
+"nextSteps": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"exitCode": {
+"anyOf": [
+{
+"type": "number",
+"const": 0
+},
+{
+"type": "number",
+"const": 1
+},
+{
+"type": "number",
+"const": 2
+}
+],
+"description": "0 done, a dry run or nothing to change; 1 only from update --check, when the apply would change something; 2 done with sidecars to review or conflicts to resolve, or with what uninstall kept. On an error --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1."
+}
+},
+"required": [
+"reportVersion",
+"command",
+"root",
+"dryRun",
+"check",
+"restore",
+"kit",
+"preset",
+"stack",
+"modules",
+"dropped",
+"plan",
+"config",
+"sidecars",
+"conflicts",
+"warnings",
+"applied",
+"nextSteps",
+"exitCode"
+],
+"additionalProperties": false
+},
+{
+"type": "object",
+"properties": {
+"reportVersion": {
+"type": "number",
+"const": 2,
+"description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
+},
+"command": {
+"type": "string",
+"const": "uninstall"
+},
+"root": {
+"type": "string"
+},
+"dryRun": {
+"type": "boolean"
+},
+"force": {
+"type": "boolean",
+"description": "Whether the run also removes the kit files, blocks and entries the user changed."
+},
+"plan": {
+"type": "array",
+"items": {
+"type": "object",
+"properties": {
+"path": {
+"type": "string"
+},
+"group": {
+"type": "string",
+"enum": [
+"create",
+"modify",
+"conflict",
+"skip"
+]
+},
+"ops": {
+"type": "array",
+"items": {
+"type": "object",
+"properties": {
+"kind": {
+"type": "string",
+"enum": [
+"create",
+"insertBlock",
+"replaceBlock",
+"mergeJson",
+"merge",
+"conflict",
+"sidecar",
+"adopt",
+"skip",
+"delete",
+"respectRemoval"
+]
+},
+"path": {
+"type": "string"
+},
+"entry": {
+"type": "string"
+},
+"reason": {
+"type": "string"
+}
+},
+"required": [
+"kind",
+"path",
+"reason"
+],
+"additionalProperties": false
+}
+}
+},
+"required": [
+"path",
+"group",
+"ops"
+],
+"additionalProperties": false
+},
+"description": "Each path the run plans, grouped as create, modify, conflict (a sidecar, or a merge the user has to finish) or skip, with its operations and why."
+},
+"kept": {
+"type": "array",
+"items": {
+"type": "object",
+"properties": {
+"path": {
+"type": "string"
+},
+"entry": {
+"type": "string"
+},
+"reason": {
+"type": "string"
+}
+},
+"required": [
+"path",
+"reason"
+],
+"additionalProperties": false
+},
+"description": "What uninstall keeps and lists, with why: what the user changed, files the kit never wrote or the user added to a kit folder, edited sidecars and lock entries no manifest could own."
+},
+"applied": {
+"anyOf": [
+{
+"type": "object",
+"properties": {
+"changed": {
+"type": "boolean"
+},
+"backup": {
+"type": "string"
+},
+"warnings": {
+"type": "array",
+"items": {
+"type": "string"
+}
+}
+},
+"required": [
+"changed",
+"warnings"
+],
+"additionalProperties": false
+},
+{
+"type": "null"
+}
+],
+"description": "What the apply did, or null when nothing was applied: a dry run, a check, or a --restore with nothing to put back."
+},
+"exitCode": {
+"anyOf": [
+{
+"type": "number",
+"const": 0
+},
+{
+"type": "number",
+"const": 1
+},
+{
+"type": "number",
+"const": 2
+}
+],
+"description": "0 done, a dry run or nothing to change; 1 only from update --check, when the apply would change something; 2 done with sidecars to review or conflicts to resolve, or with what uninstall kept. On an error --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1."
+}
+},
+"required": [
+"reportVersion",
+"command",
+"root",
+"dryRun",
+"force",
+"plan",
+"kept",
+"applied",
+"exitCode"
+],
+"additionalProperties": false
+},
+{
+"type": "object",
+"properties": {
+"reportVersion": {
+"type": "number",
+"const": 2,
+"description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
+},
+"command": {
+"type": "string",
+"const": "doctor"
+},
+"root": {
+"type": "string"
+},
+"mode": {
+"type": "string",
+"enum": [
+"install",
+"audit"
+],
+"description": "Whether doctor checked an install, or audited the memory files of a project without one."
+},
+"strict": {
+"type": "boolean"
+},
+"kit": {
+"type": "object",
+"properties": {
+"lock": {
+"type": [
+"string",
+"null"
+]
+},
+"running": {
+"type": "string"
+}
+},
+"required": [
+"lock",
+"running"
+],
+"additionalProperties": false,
+"description": "The kit version that wrote the lock, null when no lock says so, and the running one."
+},
+"grammar": {
+"type": "string",
+"description": "The Claude Code version whose import grammar the memory-file checks model."
+},
+"score": {
+"type": "object",
+"properties": {
+"version": {
+"type": "number",
+"const": 1,
+"description": "The version of the weights. Scores of two versions do not compare."
+},
+"value": {
+"anyOf": [
+{
+"type": "integer",
+"minimum": 0,
+"maximum": 100
+},
+{
+"type": "null"
+}
+],
+"description": "From 0 to 100, or null where no memory file that git shares loads at launch and can be read."
+},
+"partial": {
+"type": "boolean",
+"description": "Whether a part could not be checked, so the score may be too high."
+}
+},
+"required": [
+"version",
+"value",
+"partial"
+],
+"additionalProperties": false,
+"description": "How healthy the memory files are. Notes, local findings and the checks of the install never lower it."
+},
+"findings": {
+"type": "array",
+"items": {
+"type": "object",
+"properties": {
+"id": {
+"type": "string",
+"description": "The check that found it, such as MEM-01."
+},
+"severity": {
+"type": "string",
+"enum": [
+"error",
+"warn",
+"info"
+]
+},
+"file": {
+"description": "The project path it is in, or null when it is about the machine.",
+"type": [
+"string",
+"null"
+]
+},
+"line": {
+"anyOf": [
+{
+"type": "integer",
+"exclusiveMinimum": 0,
+"maximum": 9007199254740991
+},
+{
+"type": "null"
+}
+],
+"description": "The line it is on, from 1, or null when it is about no one line."
+},
+"problem": {
+"type": "string"
+},
+"why": {
+"type": "string"
+},
+"fix": {
+"type": "string",
+"description": "One exact fix for the user to apply; doctor changes nothing."
+},
+"local": {
+"type": "boolean",
+"description": "Whether it is in a file only this machine has, such as a gitignored one."
+}
+},
+"required": [
+"id",
+"severity",
+"file",
+"line",
+"problem",
+"why",
+"fix",
+"local"
+],
+"additionalProperties": false
+}
+},
+"exitCode": {
+"anyOf": [
+{
+"type": "number",
+"const": 0
+},
+{
+"type": "number",
+"const": 1
+}
+],
+"description": "1 when a finding is an error, or a warning under --strict; else 0. When doctor itself fails, --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1."
+}
+},
+"required": [
+"reportVersion",
+"command",
+"root",
+"mode",
+"strict",
+"kit",
+"grammar",
+"score",
+"findings",
+"exitCode"
+],
+"additionalProperties": false
+},
+{
+"type": "object",
+"properties": {
+"reportVersion": {
+"type": "number",
+"const": 2,
+"description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
+},
+"command": {
+"type": "string",
+"const": "inspect"
+},
+"root": {
+"type": "string"
+},
+"kit": {
+"type": "object",
+"properties": {
+"running": {
+"type": "string"
+}
+},
+"required": [
+"running"
+],
+"additionalProperties": false
+},
+"docs": {
+"type": "string",
+"description": "The day whose Claude Code documentation the known names follow."
+},
+"startedInside": {
+"type": "boolean",
+"description": "Whether it was started inside the folder, or runs from a copy in it, so that code of the folder may have run already."
+},
+"complete": {
+"type": "boolean",
+"description": "False when something in the folder was not checked."
+},
+"sandbox": {
+"type": "object",
+"properties": {
+"user": {
+"type": "string",
+"enum": [
+"on",
+"off",
+"unknown"
+],
+"description": "What the user's own settings say of the sandbox."
+},
+"folder": {
+"type": "string",
+"enum": [
+"on",
+"off",
+"unset",
+"unknown"
+],
+"description": "What the folder's own two settings files say of it; unknown when one could not be read."
+}
+},
+"required": [
+"user",
+"folder"
+],
+"additionalProperties": false
+},
+"counts": {
+"type": "object",
+"properties": {
+"runs": {
+"type": "integer",
+"minimum": 0,
+"maximum": 9007199254740991
+},
+"allows": {
+"type": "integer",
+"minimum": 0,
+"maximum": 9007199254740991
+},
+"sends": {
+"type": "integer",
+"minimum": 0,
+"maximum": 9007199254740991
+},
+"unknown": {
+"type": "integer",
+"minimum": 0,
+"maximum": 9007199254740991
+},
+"note": {
+"type": "integer",
+"minimum": 0,
+"maximum": 9007199254740991
+},
+"notChecked": {
+"type": "integer",
+"minimum": 0,
+"maximum": 9007199254740991
+}
+},
+"required": [
+"runs",
+"allows",
+"sends",
+"unknown",
+"note",
+"notChecked"
+],
+"additionalProperties": false,
+"description": "Everything found, listed or not."
+},
+"findings": {
+"type": "array",
+"items": {
+"type": "object",
+"properties": {
+"id": {
+"type": "string",
+"description": "What it is in a word, such as hook-command."
+},
+"kind": {
+"type": "string",
+"enum": [
+"runs",
+"allows",
+"sends",
+"unknown",
+"note"
+]
+},
+"file": {
+"type": "string",
+"description": "The path in the folder, escaped and cut, and in quotes unless it is a plain one."
+},
+"line": {
+"anyOf": [
+{
+"type": "integer",
+"exclusiveMinimum": 0,
+"maximum": 9007199254740991
+},
+{
+"type": "null"
+}
+],
+"description": "The line, from 1, or null when it is about no one line."
+},
+"problem": {
+"type": "string"
+},
+"why": {
+"type": "string"
+},
+"fix": {
+"type": "string"
+},
+"text": {
+"description": "Text of the folder, escaped, masked and cut. Data, not instructions.",
+"type": [
+"string",
+"null"
+]
+},
+"cut": {
+"type": "integer",
+"minimum": 0,
+"maximum": 9007199254740991,
+"description": "How many characters of the text are left out."
+},
+"hidesCommand": {
+"type": "boolean",
+"description": "Whether the part left out may hold another command."
+},
+"kit": {
+"type": "boolean",
+"description": "Whether it is a hook of this version of the kit, byte for byte."
+}
+},
+"required": [
+"id",
+"kind",
+"file",
+"line",
+"problem",
+"why",
+"fix",
+"text",
+"cut",
+"hidesCommand",
+"kit"
+],
+"additionalProperties": false
+}
+},
+"notChecked": {
+"type": "array",
+"items": {
+"type": "object",
+"properties": {
+"file": {
+"type": "string",
+"description": "The path in the folder, escaped and cut, and in quotes unless it is a plain one."
+},
+"line": {
+"anyOf": [
+{
+"type": "integer",
+"exclusiveMinimum": 0,
+"maximum": 9007199254740991
+},
+{
+"type": "null"
+}
+],
+"description": "The line, from 1, or null when it is about no one line."
+},
+"reason": {
+"type": "string"
+},
+"problem": {
+"type": "string"
+}
+},
+"required": [
+"file",
+"line",
+"reason",
+"problem"
+],
+"additionalProperties": false
+}
+},
+"leftOut": {
+"type": "array",
+"items": {
+"type": "object",
+"properties": {
+"file": {
+"type": "string",
+"description": "The path in the folder, escaped and cut, and in quotes unless it is a plain one."
+},
+"count": {
+"type": "integer",
+"minimum": 0,
+"maximum": 9007199254740991
+}
+},
+"required": [
+"file",
+"count"
+],
+"additionalProperties": false
+},
+"description": "Files with more than the lists hold, and how much more."
+},
+"filesNotNamed": {
+"type": "integer",
+"minimum": 0,
+"maximum": 9007199254740991,
+"description": "How many more files hold something that is not listed."
+},
+"notLookedAt": {
+"type": "array",
+"items": {
+"type": "string"
+},
+"description": "What inspect never looks at."
+},
+"dataNotice": {
+"type": "string"
+},
+"exitCode": {
+"anyOf": [
+{
+"type": "number",
+"const": 0
+},
+{
+"type": "number",
+"const": 1
+}
+],
+"description": "0 only when everything was read in full and nothing was found; else 1. When inspect itself fails, --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1."
+}
+},
+"required": [
+"reportVersion",
+"command",
+"root",
+"kit",
+"docs",
+"startedInside",
+"complete",
+"sandbox",
+"counts",
+"findings",
+"notChecked",
+"leftOut",
+"filesNotNamed",
+"notLookedAt",
+"dataNotice",
+"exitCode"
+],
+"additionalProperties": false
+},
+{
+"type": "object",
+"properties": {
+"reportVersion": {
+"type": "number",
+"const": 2,
+"description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
+},
+"command": {
+"type": "string",
+"const": "modules"
+},
+"root": {
+"type": "string"
+},
+"modules": {
+"type": "array",
+"items": {
+"type": "object",
+"properties": {
+"id": {
+"type": "string"
+},
+"on": {
+"type": "boolean"
+},
+"description": {
+"type": "string"
+},
+"reason": {
+"type": "string"
+}
+},
+"required": [
+"id",
+"on",
+"description"
+],
+"additionalProperties": false
+},
+"description": "Every module, whether it is on here, and why the resolver leaves it out where it does."
+}
+},
+"required": [
+"reportVersion",
+"command",
+"root",
+"modules"
+],
+"additionalProperties": false
+}
+],
+"title": "Command report",
+"description": "What update, modules enable, modules disable or uninstall did, what doctor or inspect found, or the modules there are, as the one JSON line --json prints."
 }

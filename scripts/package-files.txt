@@ -1,6 +1,7 @@
 LICENSE
 README.md
 dist/THIRD_PARTY_LICENSES.md
+dist/app.mjs
 dist/cli.mjs
 dist/hooks/duplicates.mjs
 dist/hooks/format-on-edit.mjs
@@ -11,7 +12,6 @@ dist/hooks/pre-compact.mjs
 dist/hooks/proof-stop.mjs
 dist/hooks/session-start.mjs
 dist/hooks/stop-check.mjs
-dist/main.mjs
 dist/node-version.mjs
 modules/agents/files/docs.md
 modules/agents/files/planner.md

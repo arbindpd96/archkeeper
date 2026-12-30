@@ -109,7 +109,7 @@ The name is reserved by a notice-only `0.0.1` placeholder on `latest`, so the fi
    git checkout -- package.json
    ```
 
-5. Tag the commit and push the tag, or, if it is already pushed, re-run all jobs of its `Release` run. The workflow finds the version on npm and skips staging. It still checks that npm serves the package it builds from the tag, compared as uncompressed tar files, since your laptop compresses them differently, then runs the registry smoke test and the GitHub Release, which carries the source map of `dist/main.mjs`.
+5. Tag the commit and push the tag, or, if it is already pushed, re-run all jobs of its `Release` run. The workflow finds the version on npm and skips staging. It still checks that npm serves the package it builds from the tag, compared as uncompressed tar files, since your laptop compresses them differently, then runs the registry smoke test and the GitHub Release, which carries the source map of `dist/app.mjs`.
 
 After the first approval, check `npm view archkeeper dist-tags`.
 

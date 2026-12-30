@@ -166,7 +166,7 @@ describe('the source map', () => {
 
   it.skipIf(process.platform === 'win32')('stops the release when it changed on the way', () => {
     const temp = tempDir();
-    writeFiles(temp, { 'source-map/main.mjs.map': '{}\n' });
+    writeFiles(temp, { 'source-map/app.mjs.map': '{}\n' });
     const gh = fakeBin('gh', '#!/bin/sh\necho "gh $*"\n');
     const attach = (sha256: string): RunResult =>
       runStep(stepScript('release.yml', 'Create the GitHub Release'), {

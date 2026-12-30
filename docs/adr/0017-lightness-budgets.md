@@ -77,3 +77,4 @@ The first three budgets are enforced from v0.0 by `scripts/check-package.mjs` (i
     - **Change nothing.** The four drafts alone go over 300 kB.
     - **Keep 30,000 bytes per hook.** The next change to the shared hook runtime needs a decision first.
 - **2026-12-30: the descriptions of the plugin's agents count as always-on context** (approved by the owner), as the descriptions of model-invocable skills do; `scripts/context-budget.mjs` counts them and the README's Lightness table shows them. They are 498 characters, 125 tokens in each preset, and no budget changes.
+- **2026-12-30, v0.3: the CLI's program is `dist/app.mjs`, not `dist/main.mjs`**, and its source map `app.mjs.map`. npm packs by base name, and the old name stood between the hook bundles, whose shared code gzip only finds close by. No budget changes ([v0.3-room memory](../features/v0.3-room/MEMORY.md)).

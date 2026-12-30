@@ -13,7 +13,7 @@ describe('the builds', () => {
     expect(all.length).toBeGreaterThan(1);
     for (const build of all) {
       expect(build).toMatchObject({
-        outputOptions: { comments: { legal: true, annotation: true, jsdoc: false } },
+        outputOptions: { comments: { legal: true, jsdoc: false } },
       });
     }
   });
@@ -29,13 +29,19 @@ describe('the builds', () => {
     for (const config of cliBuilds) {
       await build({ ...config, cwd: REPO_ROOT, outDir, config: false, logLevel: 'silent' });
     }
-    const program = readFileSync(path.join(outDir, 'main.mjs'), 'utf8');
+    const program = readFileSync(path.join(outDir, 'app.mjs'), 'utf8');
     expect(program.split('\n').length).toBeLessThan(1_000);
     expect(program).toContain('CommanderError=class extends Error');
     expect(program).not.toContain('function printError(');
+    expect(program).not.toContain('__NO_SIDE_EFFECTS__');
     expect(program).not.toContain('sourceMappingURL');
-    const map = JSON.parse(readFileSync(path.join(outDir, 'main.mjs.map'), 'utf8')) as { sources: string[] };
-    expect(map.sources.some((source) => source.endsWith('src/cli/main.ts'))).toBe(true);
+    const release = readFileSync(path.join(REPO_ROOT, '.github/workflows/release.yml'), 'utf8');
+    const named = new Set(release.match(/[\w-]+\.mjs\.map/g));
+    expect([...named], 'release.yml names one map, that of the program').toHaveLength(1);
+    for (const file of named) {
+      const map = JSON.parse(readFileSync(path.join(outDir, file), 'utf8')) as { sources: string[] };
+      expect(map.sources.some((source) => source.endsWith('src/cli/main.ts'))).toBe(true);
+    }
   });
 
   it('refuse a package the CLI does not list, such as a YAML parser', async () => {

@@ -131,8 +131,8 @@ describe('the release workflow', () => {
 
   it('attaches the source map of the clean build to the GitHub Release', () => {
     const release = WORKFLOW.slice(WORKFLOW.indexOf('\n  github-release:\n'));
-    expect(WORKFLOW).toContain('name: source-map\n          path: dist/main.mjs.map\n');
-    expect(release).toContain('"$RUNNER_TEMP/source-map/main.mjs.map"');
+    expect(WORKFLOW).toContain('name: source-map\n          path: dist/app.mjs.map\n');
+    expect(release).toContain('"$RUNNER_TEMP/source-map/app.mjs.map"');
   });
 
   it.each<Result>(['failure', 'cancelled'])('creates no release when the smoke test ends in %s', (result) => {
