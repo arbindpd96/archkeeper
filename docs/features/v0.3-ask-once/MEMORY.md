@@ -16,6 +16,7 @@ Both are **proposed** and wait for the owner. Each changes a recorded decision.
 ## Done
 
 - [x] Both changes with tests, the user text in `docs/format-and-tests.md`, a changeset
+- [x] From the review: of two `$schema` keys `init` and `update` move the last, the one readers use, and `init` refuses a newer kit's line before its first question
 
 ## Next step
 

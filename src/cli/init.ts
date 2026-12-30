@@ -61,7 +61,7 @@ import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
-import { movedSchema } from './update-config.js';
+import { kitSchema, movedSchema } from './update-config.js';
 import { leftConflictWarnings } from './update-conflicts.js';
 
 function startRun(session: Session, flags: InitFlags): InitRun {
@@ -246,6 +246,8 @@ async function runInit(started: InitRun): Promise<number> {
   const profile = detect(started);
   const existing = readExistingConfig(started.rootReal, started.brand);
   if (existing !== undefined) {
+    // Throws for a config of a newer kit, which must stop init before its first question.
+    kitSchema(existing.text, started.kit.version, started.brand);
     asking.report.say(`Using ${escapeUnprintable(configPath(started.brand))}, as update would.`);
   }
   const run = started.flags.guided === true ? await guidedRun(started, profile, existing) : started;
