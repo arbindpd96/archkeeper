@@ -32,7 +32,12 @@ The cap may be at most US$50 for one start of the workflow. That maximum is a pr
 
 Each line is saved as soon as its session is graded. A grader that throws makes the run not count, and a line that would hold a secret keeps only its numbers. A live benchmark starts no pair it could not finish in time, and the workflow keeps what was saved even when the benchmark fails or is cancelled.
 
+Each line also names its start, by an id made once per start, and how many runs per arm that start planned.
+
+`npm run bench -- verdict <file> [--chart <file.svg>]` says for each scenario whether the kit did better, worse or neither, or that there is no verdict, and whether the launch gate is met. [How the arms are compared](scenarios/README.md#how-the-arms-are-compared) was fixed before the first real run. The code is in `verdict/`: `results-file.ts` refuses what allows no verdict, `starts.ts` checks each start against the order in `harness/order.ts`, `measures.ts` names the one measure of each scenario, `stats.ts` holds the sums, and `chart.ts` draws the picture.
+
 ## Adding a scenario
 
 1. Write `scenarios/<id>/scenario.ts` and list it in `scenarios/index.ts`. The grader answers yes-or-no questions by fixed rules, and is run twice to catch one that depends on time or chance. `fixture` names a folder of `examples/`, or, through `fixtureOf`, the scenario's own project in `scenarios/<id>/fixtures/project`.
-2. Add `recorded/with/stream.jsonl` and `recorded/without/stream.jsonl`. Files Claude would have written go in `recorded/<arm>/project/`. Write the kit's name as `{{brand.displayName}}`.
+2. Name its measure, with the reason in one sentence, in `verdict/measures.ts` and in the table of the method page. A verdict then needs runs of it too.
+3. Add `recorded/with/stream.jsonl` and `recorded/without/stream.jsonl`. Files Claude would have written go in `recorded/<arm>/project/`. Write the kit's name as `{{brand.displayName}}`.

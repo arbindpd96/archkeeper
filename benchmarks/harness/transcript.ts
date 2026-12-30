@@ -1,6 +1,8 @@
 import { isRecord } from '../../src/core/text.js';
 import type { HookEntry, RunResult, StreamEvent, Tokens, ToolUse, Transcript } from './types.js';
 
+const WRITTEN_BY_HAND = 'written-by-hand';
+
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
 const countOf = (value: unknown): number =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0;
@@ -82,6 +84,7 @@ export function parseTranscript(output: string): Transcript {
     model: textOf(init?.model) || undefined,
     hooks: events.filter((event) => isSystem(event, 'hook_response')).map(hookEntry),
     toolUses: events.flatMap(toolUsesOf),
+    madeUp: events.some((event) => event.session_id === WRITTEN_BY_HAND),
     finalText: textOf(last?.result),
     result: last === undefined ? undefined : resultOf(last),
   };

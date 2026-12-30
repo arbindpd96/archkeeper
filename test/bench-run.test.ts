@@ -108,6 +108,14 @@ describe('a dry run', () => {
     const { records } = run({ ...PLAN, runs: 2 }, costing(0));
     expect(records.map(({ arm }) => arm)).toEqual(['with', 'without', 'without', 'with']);
   });
+
+  it('names its start and the planned runs in every line, and another start in the next benchmark', () => {
+    const plan = { ...PLAN, runs: 9, limits: { capUsd: 4, perRunUsd: 1 } };
+    const [first, second] = [run(plan, costing(1)).records, run(plan, costing(1)).records];
+    expect(first.map(({ plannedRuns }) => plannedRuns)).toEqual([9, 9]);
+    expect(new Set(first.map(({ start }) => start)).size).toBe(1);
+    expect(second[0]?.start).not.toBe(first[0]?.start);
+  });
 });
 
 describe('the limits of a benchmark', () => {
