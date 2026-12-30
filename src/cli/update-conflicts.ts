@@ -12,6 +12,8 @@ export interface Waiting {
   readonly sidecars: readonly string[];
   /** The files with a conflict marked in them, and the `.rej` files with the kit's side of one. */
   readonly conflicts: readonly string[];
+  /** Those of `conflicts` that git left, which wait for the user alone. */
+  readonly gitConflicts: readonly string[];
   /** The command of the kit's resolve skill, which the advice on a conflict then names; none where it is missing. */
   readonly resolveCommand: string | undefined;
 }
@@ -36,6 +38,7 @@ export function waitingAfter(planned: Settled, brand: Brand): Waiting {
   return {
     sidecars: pendingSidecars(plan, brand),
     conflicts: plan.conflicts ?? [],
+    gitConflicts: plan.gitConflicts ?? [],
     resolveCommand: resolveCommand(planned, brand),
   };
 }
@@ -64,15 +67,28 @@ function listed(files: readonly string[], advice: readonly string[]): string[] {
 
 const withSkill = (command: string): string => `by hand or with ${command} in Claude Code`;
 
+const KEEP = '  Keep what you want of each conflict, delete its <<<<<<<, |||||||, ======= and >>>>>>> lines,';
+
+const lockName = (brand: Brand): string => `${escapeUnprintable(brand.stateDir)}/lock.json`;
+
+function fromUpdate({ conflicts, gitConflicts }: Waiting): string[] {
+  return conflicts.filter((file) => !gitConflicts.includes(file));
+}
+
+// Update leaves such a file as it is, so it has to run once more.
+function gitLines(files: readonly string[], brand: Brand): string[] {
+  return listed(files, [
+    KEEP,
+    `  then run npx ${brand.npmName} update and commit the file together with ${lockName(brand)}.`,
+  ]);
+}
+
 function conflictLines(conflicts: readonly string[], brand: Brand): string[] {
-  const lock = `${escapeUnprintable(brand.stateDir)}/lock.json`;
+  const lock = lockName(brand);
   return [
     ...listed(
       conflicts.filter((file) => !isReject(file)),
-      [
-        '  Keep what you want of each conflict, delete its <<<<<<<, |||||||, ======= and >>>>>>> lines,',
-        `  and commit the file together with ${lock}.`,
-      ],
+      [KEEP, `  and commit the file together with ${lock}.`],
     ),
     ...listed(conflicts.filter(isReject), [
       '  Take the kit changes you want from each into the file beside it, delete the .rej file,',
@@ -83,7 +99,8 @@ function conflictLines(conflicts: readonly string[], brand: Brand): string[] {
 
 /** What waits, as `--check` and a run with nothing to change list it: each heading with its files and how to go on. */
 export function waitingLines(waiting: Waiting, brand: Brand, lead: string): string[] {
-  const { sidecars, conflicts, resolveCommand: command } = waiting;
+  const { sidecars, gitConflicts, resolveCommand: command } = waiting;
+  const conflicts = fromUpdate(waiting);
   const how = command === undefined ? '' : `, ${withSkill(command)}`;
   const count = (files: readonly string[], one: string, many: string): string =>
     `${String(files.length)} ${files.length === 1 ? one : many}`;
@@ -100,17 +117,30 @@ export function waitingLines(waiting: Waiting, brand: Brand, lead: string): stri
           `${lead} ${count(conflicts, 'file holds', 'files hold')} a conflict for you to resolve${how}:`,
           ...conflictLines(conflicts, brand),
         ]),
+    ...(gitConflicts.length === 0
+      ? []
+      : [
+          `${lead} ${count(gitConflicts, 'file holds', 'files hold')} a conflict that git left, for you to resolve by hand:`,
+          ...gitLines(gitConflicts, brand),
+        ]),
   ];
 }
 
 /** The Next steps of an update that wrote something: the conflicts first, then the sidecars and the numbered steps. */
 export function updateStepLines(waiting: Waiting, steps: readonly string[], brand: Brand): string[] {
-  const { sidecars, conflicts, resolveCommand: command } = waiting;
+  const { sidecars, gitConflicts, resolveCommand: command } = waiting;
+  const conflicts = fromUpdate(waiting);
   const [title = '', ...rest] = stepLines(sidecars, steps, brand);
-  if (conflicts.length === 0) return [title, ...rest];
   const heading =
     command === undefined
       ? '  Resolve the conflicts, where you and the kit changed the same lines:'
       : `  Resolve the lines you and the kit both changed, ${withSkill(command)}:`;
-  return [title, heading, ...conflictLines(conflicts, brand), ...rest];
+  return [
+    title,
+    ...(conflicts.length === 0 ? [] : [heading, ...conflictLines(conflicts, brand)]),
+    ...(gitConflicts.length === 0
+      ? []
+      : ['  Resolve the conflict that git left, by hand:', ...gitLines(gitConflicts, brand)]),
+    ...rest,
+  ];
 }

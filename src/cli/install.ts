@@ -5,7 +5,7 @@ import { LockError } from '../core/errors.js';
 import { exactHash, HASH } from '../core/hash.js';
 import { blobHashes, type KitId, type Lock, lockFilePath, type LockRead, readLock } from '../core/lock.js';
 import { rebuildLock } from '../core/lock-rebuild.js';
-import { openConflicts } from '../core/merge3/open-conflicts.js';
+import { waitingConflicts } from '../core/merge3/open-conflicts.js';
 import { planKeepingRegistered } from '../core/ownable.js';
 import { type Plan, snapshotPaths, withStateBlock } from '../core/plan.js';
 import type { Ownable } from '../core/plan-types.js';
@@ -140,8 +140,8 @@ export function planProject(root: string, tree: RenderTree, options: InstallOpti
   });
   const { writes, lock: next } = plan;
   const after = { snapshot, writes, lock: next, bases: baseTexts(rootReal, brand, lock), brand };
-  const conflicts = openConflicts({ ...after, tree: withStateBlock(tree, brand) });
-  return { ...plan, conflicts, expected: new Map(plan.expected).set(lockFilePath(brand), hash) };
+  const open = waitingConflicts({ ...after, tree: withStateBlock(tree, brand) });
+  return { ...plan, ...open, expected: new Map(plan.expected).set(lockFilePath(brand), hash) };
 }
 
 /**

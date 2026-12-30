@@ -22,7 +22,7 @@ With `--conflict rej`, your lines stay as they are and the kit's go to a `.rej` 
 
 ### When git left a conflict
 
-A git merge can leave its own conflict in a file with one of the kit's blocks, such as `AGENTS.md`. `update` then names the file and the lines, changes nothing in it and exits 2. Resolve the conflict, then run `update` again.
+A git merge can leave its own conflict in a file with one of the kit's blocks, such as `AGENTS.md`. `update` then names the file and the lines, changes nothing in it and exits 2. Resolve the conflict by hand, since `/resolve` handles only those of `update`, then run `update` again.
 
 ### When it cannot merge
 

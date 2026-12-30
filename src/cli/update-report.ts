@@ -185,7 +185,9 @@ export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[
   const { moves } = planned.plan;
   const verbose = run.flags.verbose === true;
   const moved = new Set(moves.map((move) => move.from));
-  const summaries = summarizePlan(planned.plan).filter((summary) => !moved.has(summary.path));
+  // A file that git's conflict holds back has its row among those that wait.
+  const heldBack = new Set(planned.plan.gitConflicts);
+  const summaries = summarizePlan(planned.plan).filter(({ path }) => !moved.has(path) && !heldBack.has(path));
   const rows = condensePlan(summaries);
   const listed = verbose
     ? planLines(summaries, paint)

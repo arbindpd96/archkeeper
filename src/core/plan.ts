@@ -16,7 +16,7 @@ import {
   serializeLock,
 } from './lock.js';
 import type { MergeContext, PathMerge } from './merge3/merge-step.js';
-import { openConflicts } from './merge3/open-conflicts.js';
+import { waitingConflicts } from './merge3/open-conflicts.js';
 import { rejectPath } from './merge3/reject-text.js';
 import { assertSafePath } from './path-safety.js';
 import { foldedPath } from './paths.js';
@@ -72,6 +72,8 @@ export interface Plan {
   readonly held?: ReadonlyMap<string, string>;
   /** The files that wait for the user to resolve a conflict, as `openConflicts` lists them; only where it merges. */
   readonly conflicts?: readonly string[];
+  /** Those of `conflicts` that git left, which the kit's resolve skill does not handle. */
+  readonly gitConflicts?: readonly string[];
 }
 
 /** What a path held as planned, for a plan's `expected`: the sha256 of a file's exact bytes, its kind, or null. */
@@ -313,6 +315,6 @@ export function planInstall(
   const held = context.held === undefined ? {} : { held: context.held };
   const after = { tree: full, snapshot, writes: plan.writes, lock: plan.lock, brand };
   const { merge } = context;
-  const open = merge === undefined ? {} : { conflicts: openConflicts({ ...after, bases: merge.bases }) };
+  const open = merge === undefined ? {} : waitingConflicts({ ...after, bases: merge.bases });
   return { ...plan, moves: [], blobs: blobContents(full, plan.lock), expected, ...held, ...open };
 }

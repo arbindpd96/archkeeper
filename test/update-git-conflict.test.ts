@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { fixtureCopy } from './helpers.js';
 import { runInit, runUpdate } from './init-helpers.js';
 import { configure, edit, NEXT, read, reportOf } from './update-helpers.js';
+import { WHY } from './update-merge-paths.js';
 
 const AGENTS = 'AGENTS.md';
+const BY_HAND = '1 file holds a conflict that git left, for you to resolve by hand:';
 const OWN_TEXT = '<<<<<<< HEAD\nUse tabs.\n=======\nUse spaces.\n>>>>>>> origin/main\n';
 const MAP_BEGIN = '<!-- acmekit:begin architecture-map -->\n';
 const MAP_END = '<!-- acmekit:end architecture-map -->\n';
@@ -33,9 +35,44 @@ describe("update while git's own conflict waits in a file with a kit block", () 
       expect(stdout).toContain(
         `  waits     ${AGENTS}: an unresolved conflict is left in this file (yours: line 2, theirs: line 4), so update leaves the file as it is until you resolve it\n`,
       );
-      expect(stdout).toContain('1 file holds a conflict for you to resolve');
+      expect(stdout).toContain(BY_HAND);
+      expect(stdout).not.toContain('/resolve');
     }
     expect(read(dir, AGENTS)).toBe(before);
+  });
+
+  it.each([[[]], [['--verbose']]])('has one row for it in the plan, with %j', async (more) => {
+    const dir = await initialised();
+    edit(dir, AGENTS, (text) => `${OWN_TEXT}${text}`);
+    const { stdout } = await runUpdate(dir, ['--dry-run', ...more], NEXT);
+    const plan = stdout.slice(stdout.indexOf('Plan:'), stdout.indexOf('\n\n', stdout.indexOf('Plan:')));
+    const rows = plan.split('\n').filter((line) => line.includes(AGENTS));
+    expect(rows).toEqual([expect.stringMatching(/^ {2}waits {5}AGENTS\.md: an unresolved conflict/)]);
+  });
+
+  it("offers the resolve skill for update's conflict only, in the Next steps of a newer kit", async () => {
+    const dir = await initialised();
+    edit(dir, AGENTS, (text) => `${OWN_TEXT}${text}`);
+    edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);
+    const { code, stdout } = await runUpdate(dir, ['--yes'], NEXT);
+    expect(code).toBe(2);
+    expect(stdout).toContain(
+      `both changed, by hand or with /resolve in Claude Code:\n  ${WHY}\n  Keep what you want of each conflict`,
+    );
+    expect(stdout).toContain(
+      `  Resolve the conflict that git left, by hand:\n  ${AGENTS}\n  Keep what you want of each conflict`,
+    );
+    const check = await runUpdate(dir, ['--check'], NEXT);
+    expect(check.stdout).toContain(`by hand or with /resolve in Claude Code:\n  ${WHY}\n`);
+    expect(check.stdout).toContain(`${BY_HAND}\n  ${AGENTS}\n`);
+  });
+
+  it('gives the same advice in init, without the skill', async () => {
+    const dir = await initialised();
+    edit(dir, AGENTS, (text) => `${OWN_TEXT}${text}`);
+    const { stdout } = await runInit(dir, ['--yes']);
+    expect(stdout).toContain(`Nothing to change, but ${BY_HAND}\n  ${AGENTS}\n`);
+    expect(stdout).not.toContain('/resolve');
   });
 
   it('changes nothing in it for a newer kit, updates the other files, and takes it up once it is resolved', async () => {

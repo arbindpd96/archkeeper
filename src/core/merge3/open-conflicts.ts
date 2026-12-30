@@ -82,3 +82,12 @@ export function openConflicts(after: AfterPlan): string[] {
     ];
   });
 }
+
+/** What a plan records of the conflicts that wait: all of {@link openConflicts}, and those among them that git left. */
+export function waitingConflicts(after: AfterPlan): { conflicts: string[]; gitConflicts: string[] } {
+  const conflicts = openConflicts(after);
+  const gitConflicts = conflicts.filter((path) =>
+    holdsGitConflict(after, path, textAfter(after, path) ?? ''),
+  );
+  return { conflicts, gitConflicts };
+}
