@@ -50,6 +50,18 @@ describe("update while git's own conflict waits in a file with a kit block", () 
     expect(rows).toEqual([expect.stringMatching(/^ {2}waits {5}AGENTS\.md: an unresolved conflict/)]);
   });
 
+  it('shows in the plan what --restore writes into it, beside the conflict that waits', async () => {
+    const dir = await initialised();
+    const withoutMap = (text: string): string =>
+      text.slice(0, text.indexOf(MAP_BEGIN)) + text.slice(text.indexOf(MAP_END) + MAP_END.length);
+    edit(dir, AGENTS, (text) => `${OWN_TEXT}${withoutMap(text)}`);
+    const { stdout } = await runUpdate(dir, ['--yes', '--restore', AGENTS]);
+    expect(stdout).toContain(`  modify    ${AGENTS} (add block architecture-map)\n`);
+    expect(stdout).toContain(`  waits     ${AGENTS}: `);
+    expect(read(dir, AGENTS)).toContain(MAP_BEGIN);
+    expect(read(dir, AGENTS)).toContain(OWN_TEXT);
+  });
+
   it("offers the resolve skill for update's conflict only, in the Next steps of a newer kit", async () => {
     const dir = await initialised();
     edit(dir, AGENTS, (text) => `${OWN_TEXT}${text}`);
