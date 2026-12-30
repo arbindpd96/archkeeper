@@ -194,8 +194,6 @@ Run `/resolve` in Claude Code to settle the conflicts: it explains both sides, p
 
 `npx archkeeper doctor` names the file and line of each problem in your setup and memory files, with a fix to try. It gives your memory files a score from 0 to 100 and says what to fix first; `npx archkeeper doctor --badge` prints it for your README. [See what it checks](docs/doctor.md).
 
-<p align="center"><img src="docs/media/doctor.gif" alt="archkeeper doctor reports that CLAUDE.md imports a style guide that does not exist, with the line and a fix; once the file is there, it finds no errors" width="100%"></p>
-
 Not using the kit? Run `npx archkeeper doctor` in any project. It checks the memory files Claude Code loads there, changes nothing and stays offline.
 
 To fix what it finds in your memory files, type `/doctor-fix` in Claude Code and then run `npx archkeeper fix` in your own terminal. The kit never takes an agent's word for your yes, and through `fix` an agent gains nothing it could not do with its own edit tool. [How guided fixes work](docs/doctor.md#fix-what-it-finds).

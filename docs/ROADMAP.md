@@ -329,7 +329,7 @@ The first contact with existing user files loses nothing.
 
 ### README and demo
 
-Each section ships in its feature's PR. `live` tapes are recorded locally; CI renders the rest.
+Each section ships in its feature's PR: in the README, or on the page under `docs/` that the README links to, so the README stays short. `live` tapes are recorded locally; CI renders the rest.
 
 | Section                             | GIF              | Tape | Milestone |
 | ----------------------------------- | ---------------- | ---- | --------- |
