@@ -21,7 +21,7 @@ The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never c
    git push origin vX.Y.Z
    ```
 
-4. **Approve.** Nothing is staged until the macOS jobs of the `Release` workflow have passed. If GitHub had no machine for them, choose **Re-run failed jobs** later. The build job holds no secret. It checks npm 11.15+, the tag against `package.json`, the `CHANGELOG.md` section, `private`, that the version is not below npm's `latest`, and that the tagged commit is on `main`. It removes the dev-only `prepare` script, runs every check, and packs the tarball. The stage job, in the `npm-stage` environment, installs nothing: it stages that tarball with an explicit dist-tag (`next` for prereleases, `latest` otherwise), and its job summary prints the tarball's shasum and the exact commands. In a normal terminal, log in, only for the approval, and look at the stage. Put the stage id where the commands say `STAGE_ID`:
+4. **Approve.** Nothing is staged until the macOS jobs of the `Release` workflow have passed. If GitHub had no machine for them, choose **Re-run failed jobs** later. The build job holds no secret. It checks npm 11.15+, the tag against `package.json`, the `CHANGELOG.md` section, `private`, that the version is not below npm's `latest`, and that the tagged commit is on `main`. It removes the dev-only `prepare` script, runs every check, and packs the tarball. The rebuild job, on a machine of its own and with no secret, only installs, builds and packs the same commit, and stops the release unless every file is the same as in that tarball. The stage job, in the `npm-stage` environment, installs nothing: it stages that tarball with an explicit dist-tag (`next` for prereleases, `latest` otherwise), and its job summary prints the tarball's shasum and the exact commands. In a normal terminal, log in, only for the approval, and look at the stage. Put the stage id where the commands say `STAGE_ID`:
 
    ```sh
    npm login
@@ -104,7 +104,7 @@ The name is reserved by a notice-only `0.0.1` placeholder on `latest`, so the fi
    git checkout -- package.json
    ```
 
-5. Tag the commit and push the tag, or, if it is already pushed, re-run all jobs of its `Release` run. The workflow finds the version on npm and skips staging. It still checks that npm serves the files it builds from the tag, then runs the registry smoke test and the GitHub Release.
+5. Tag the commit and push the tag, or, if it is already pushed, re-run all jobs of its `Release` run. The workflow finds the version on npm and skips staging. It still checks that npm serves the files it builds from the tag, then runs the registry smoke test and the GitHub Release, which carries the source map of `dist/main.mjs`.
 
 After the first approval, check `npm view archkeeper dist-tags`.
 

@@ -83,6 +83,58 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  # The build job also runs lint, tests and every devDependency, any of which could change what it packs (#77). This
+  # job only installs and builds, on a machine of its own, and fetches the tarball after that. It holds no secret.
+  rebuild:
+    name: Rebuild on a clean machine and compare
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          package-manager-cache: false
+          node-version-file: .nvmrc
+          check-latest: true
+      - run: npm ci --ignore-scripts
+      - name: Strip the same dev-only lifecycle scripts as the build job
+        run: npm pkg delete scripts.prepare
+      - run: npm run build
+      - name: Pack the clean build
+        run: node scripts/pack-release.mjs "$RUNNER_TEMP/rebuilt"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-tarball
+          path: ${{ runner.temp }}/release
+      - name: Compare every file of both tarballs
+        env:
+          TARBALL: ${{ needs.build.outputs.tarball }}
+          INTEGRITY: ${{ needs.build.outputs.integrity }}
+        run: |
+          if ! [[ "$TARBALL" =~ ^[A-Za-z0-9_.-]+\.tgz$ ]]; then
+            echo "::error title=Unexpected release outputs::Refusing tarball '$TARBALL'."
+            exit 1
+          fi
+          if [ "sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/release/$TARBALL" | base64 -w0)" != "$INTEGRITY" ]; then
+            echo "::error title=Tarball changed::The downloaded tarball is not the one the build job packed."
+            exit 1
+          fi
+          if ! node scripts/compare-builds.mjs "$RUNNER_TEMP/release/$TARBALL" "$RUNNER_TEMP/rebuilt/$TARBALL"; then
+            echo "::error title=The release is not its own build::A clean build of $GITHUB_REF_NAME gives other files than the tarball. Nothing was staged; find out why before you release."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: source-map
+          path: dist/main.mjs.map
+          if-no-files-found: error
+          retention-days: 30
+
   # A pull request can merge without macOS when GitHub has no machine for it, so a release waits for one here.
   macos:
     name: macOS
@@ -93,7 +145,7 @@ jobs:
 
   stage:
     name: Stage on npm
-    needs: [build, macos]
+    needs: [build, rebuild, macos]
     if: needs.build.outputs.published != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -153,8 +205,8 @@ jobs:
 
   wait-for-publish:
     name: Wait for the approved publish
-    needs: [build, macos, stage]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.macos.result == 'success' && needs.stage.result != 'failure' }}
+    needs: [build, rebuild, macos, stage]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.rebuild.result == 'success' && needs.macos.result == 'success' && needs.stage.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 80
     outputs:
@@ -266,6 +318,11 @@ jobs:
           check-latest: true
       - name: Release notes from the CHANGELOG section
         run: node scripts/check-release.mjs --tag "$GITHUB_REF_NAME" --notes "$RUNNER_TEMP/notes.md"
+      # Decodes a --debug stack trace of the minified dist/main.mjs (ADR-0017); the tarball leaves it out.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: source-map
+          path: ${{ runner.temp }}/source-map
       - name: Create the GitHub Release (a release, never a commit)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -278,4 +335,5 @@ jobs:
           prerelease_args=()
           if [ "$PRERELEASE" = true ]; then prerelease_args=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" "${prerelease_args[@]}"
+            --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" "${prerelease_args[@]}" \
+            "$RUNNER_TEMP/source-map/main.mjs.map"

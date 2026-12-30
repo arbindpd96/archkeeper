@@ -146,17 +146,13 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Build here and in a fresh copy elsewhere, then compare sha256 sums
         run: |
-          checksums() { (cd "$1/dist" && find . -type f -print0 | sort -z | xargs -0 sha256sum); }
           npm run build
-          checksums . > "$RUNNER_TEMP/first.sha256"
           rebuild="$RUNNER_TEMP/rebuild elsewhere"
           mkdir -p "$rebuild"
           git archive --format=tar --output "$RUNNER_TEMP/source.tar" HEAD
           tar -xf "$RUNNER_TEMP/source.tar" -C "$rebuild"
           (cd "$rebuild" && npm ci --ignore-scripts && npm run build)
-          checksums "$rebuild" > "$RUNNER_TEMP/second.sha256"
-          cat "$RUNNER_TEMP/first.sha256"
-          diff "$RUNNER_TEMP/first.sha256" "$RUNNER_TEMP/second.sha256"
+          node scripts/compare-builds.mjs dist "$rebuild/dist"
 
   node-gate:
     name: Node.js gate (Node ${{ matrix.node }})
@@ -261,6 +257,16 @@ jobs:
       - name: Pack the commit (only prepare removed)
         id: pack
         run: node scripts/pack-release.mjs "$RUNNER_TEMP/release"
+      # release.yml does this in a job of its own, on a clean machine.
+      - name: Pack a clean build of the same commit, then compare every file of both tarballs
+        env:
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+        run: |
+          rebuild="$RUNNER_TEMP/rebuild elsewhere"
+          git worktree add --detach "$rebuild" HEAD
+          (cd "$rebuild" && npm ci --ignore-scripts && npm pkg delete scripts.prepare && npm run build \
+            && node scripts/pack-release.mjs "$RUNNER_TEMP/rebuilt")
+          node scripts/compare-builds.mjs "$RUNNER_TEMP/release/$TARBALL" "$RUNNER_TEMP/rebuilt/$TARBALL"
       # A version already on npm would only be verified by a release, and npm refuses even a dry run of it.
       - name: Stage publish dry run (with the explicit dist-tag a release passes)
         if: steps.registry.outputs.published != 'true'
