@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest';
+import { answer, hintsIn, isQuiet, projectWith, px, write } from './design-values-helpers.js';
+import { writeFiles } from './helpers.js';
+import { injectedContext } from './hook-helpers.js';
+import { processorTime, timeLimit } from './time-limit.js';
+
+describe('the property a size needs for a hint (v0.3 M4)', () => {
+  // Every use has a token of 16px here.
+  const USES = {
+    $type: 'dimension',
+    ...{ space: { md: px(16) }, radius: { card: px(16) }, fontSize: { body: px(16) } },
+    ...{ lineHeight: { body: px(16) }, breakpoint: { sm: px(16) }, border: { width: { thick: px(16) } } },
+  };
+
+  it.each([
+    ['a.css', 'a { padding: 16px }', 'space.md'],
+    ['a.css', 'a { margin-inline-start: calc(1em + 16px) }', 'space.md'],
+    ['a.css', 'a { row-gap: 16px }', 'space.md'],
+    ['a.css', 'a { border-top-left-radius: 16px }', 'radius.card'],
+    ['a.css', 'a { font-size: 16px }', 'fontSize.body'],
+    ['a.css', 'a { font: 16px/2 serif }', 'fontSize.body'],
+    ['a.tsx', "<a style={{ paddingTop: on ? '16px' : 0 }} />", 'space.md'],
+    ['a.tsx', "<a style={{ borderRadius: '16px' }} />", 'radius.card'],
+    ['a.tsx', "<a style={{ fontSize: '16px' }} />", 'fontSize.body'],
+    ['a.tsx', '<a className="md:px-[16px]" />', 'space.md'],
+    ['a.tsx', '<a className="gap-x-[16px]" />', 'space.md'],
+    ['a.tsx', '<a className="rounded-t-[16px]" />', 'radius.card'],
+    ['a.tsx', '<a className="text-[16px]" />', 'fontSize.body'],
+    ['a.html', '<a style="padding:16px">', 'space.md'],
+  ])('names only a token that the property takes, in %s: %s', (file, text, token) => {
+    const [hint, ...others] = hintsIn(write(projectWith(USES), file, text));
+    expect(hint?.endsWith(` equals the token "${token}"`), hint).toBe(true);
+    expect(others).toEqual([]);
+  });
+
+  it.each([
+    ['a.css', 'a { width: 16px; min-height: 16px; top: 16px; line-height: 16px; letter-spacing: 16px }'],
+    ['a.css', 'a { box-shadow: 0 16px 16px; outline: 16px solid; outline-offset: 16px; border-width: 16px }'],
+    ['a.css', 'a { font: 2em/16px serif }'],
+    ['a.css', 'a { padding: 0; } @media (min-width: 16px) { b { order: 1 } }'],
+    ['a.tsx', '<a className="w-[16px] h-[16px] top-[16px] leading-[16px]" />'],
+    ['a.tsx', "<a style={{ padding: 0, width: '16px' }} />"],
+  ])('gives no hint for any other size, in %s: %s', (file, text) => {
+    expect(isQuiet(write(projectWith(USES), file, text))).toBe(true);
+  });
+
+  it('gives no hint when only a token of another use has the size', () => {
+    const design = { space: { $type: 'dimension', sm: px(8) }, radius: { $type: 'dimension', card: px(12) } };
+    expect(isQuiet(write(projectWith(design), 'a.css', 'a { border-radius: 8px; gap: 12px }'))).toBe(true);
+  });
+
+  it('names three tokens at most, whatever tokens of another use come before them', () => {
+    const radius = { one: px(12), two: px(12), three: px(12) };
+    const design = { $type: 'dimension', radius, a: { ...radius, four: px(12) } };
+    expect(hintsIn(write(projectWith(design), 'a.css', 'a { gap: 12px }'))[0]).toMatch(
+      /equals the token "a\.one" or "a\.two" or "a\.three"$/,
+    );
+  });
+});
+
+describe('what counts in components and HTML (v0.3 M4)', () => {
+  it.each([
+    ['#3b82f6', '<path fill="#3b82f6" />'],
+    ['#3b82f6', "<Line stroke={'#3b82f6'} />"],
+    ['#3b82f6', '<a className="hover:bg-[#3b82f6]" />'],
+    ['#3b82f6', '<a style="border-top:1px solid #3b82f6">'],
+    ['#3b82f6', 'const A = styled.a`\n  background: #3b82f6;\n`;'],
+    ['150ms', "<a style={{ transition: 'opacity 150ms' }} />"],
+    ['150ms', '<a className="duration-[150ms]" />'],
+  ])('knows %s in a style, class or attribute: %s', (value, text) => {
+    const hints = hintsIn(write(projectWith(), 'a.tsx', text));
+    expect(hints.map((hint) => hint.split('"')[1])).toEqual([value]);
+  });
+
+  it.each([
+    ['a link', '<a href="#3b82f6" />'],
+    ['a text attribute', '<img alt="The blue #3b82f6 with 12px after 150ms" />'],
+    ['an attribute that is no style', '<Stack gap="12px" />'],
+    ['text beside an expression', '<p style={{ color: c }}>Use {name}, #3b82f6 and 12px for 150ms, {x}</p>'],
+    ['a call', "wait('150ms'); draw('#3b82f6', '12px');"],
+  ])('says nothing about %s', (_, text) => {
+    expect(isQuiet(write(projectWith(), 'a.tsx', text))).toBe(true);
+  });
+
+  it('sees the tags and the property around an Edit that replaces less', () => {
+    const dir = projectWith();
+    const text = 'Keep a margin: 12px and the color: #3b82f6';
+    writeFiles(dir, {
+      'a.tsx': `<p>${text}</p>`,
+      'b.css': 'a {\n  gap:\n    12px;\n  width:\n    20px;\n}\n',
+    });
+    expect(isQuiet(answer(dir, { file_path: 'a.tsx', old_string: 'Hi', new_string: text }))).toBe(true);
+    expect(hintsIn(answer(dir, { file_path: 'b.css', old_string: '5px', new_string: '12px' }))).toEqual([
+      '- "12px" in "b.css:3" equals the token "space.md"',
+    ]);
+    expect(isQuiet(answer(dir, { file_path: 'b.css', old_string: '5px', new_string: '20px' }))).toBe(true);
+  });
+
+  it.each(['emails/receipt.html', 'src/email/Receipt.tsx', 'src/Emails/parts/base.css'])(
+    'says nothing about the mail %s, since mail programs know no variables',
+    (file) => {
+      const text = 'a { color: #3b82f6; }';
+      expect(isQuiet(write(projectWith(), file, text))).toBe(true);
+      expect(hintsIn(write(projectWith(), file.replace(/emails?/i, 'mailbox'), text))).toHaveLength(1);
+    },
+  );
+});
+
+describe('the hints of a longer edit (v0.3 M4)', () => {
+  it('puts colours first, gives three at most and says how many more there are', () => {
+    const text = 'a { gap: 12px 12px; margin: 20px; padding: 28px; transition: 150ms; color: #dc2626 }';
+    const result = write(projectWith(), 'a.css', text);
+    expect(hintsIn(result).map((hint) => hint.split('"')[1])).toEqual(['#dc2626', '12px', '20px']);
+    expect(injectedContext(result)).toMatch(/\nand 2 more$/);
+    const three = write(projectWith(), 'b.css', 'a { gap: 12px 20px 28px }');
+    expect(hintsIn(three)).toHaveLength(3);
+    expect(injectedContext(three)).not.toContain('more');
+  });
+
+  it('answers a large style sheet in time, also after many edits at once', () => {
+    const rule = (index: number): string =>
+      `.a${String(index)} { color: #3b82f6; gap: 12px; margin: 20px }\n`;
+    const rules = Array.from({ length: 3_000 }, (_, index) => rule(index));
+    const dir = projectWith();
+    writeFiles(dir, { 'a.css': rules.join('') });
+    const edits = rules.slice(0, 200).map((text) => ({ old_string: '', new_string: text }));
+    const start = processorTime();
+    expect(hintsIn(answer(dir, { file_path: 'a.css', edits }))).toHaveLength(3);
+    expect(processorTime() - start).toBeLessThan(timeLimit(500));
+  });
+
+  it('answers in time for a name that never ends before many colours', () => {
+    const text = `${'a'.repeat(90_000)}:${' #3b82f6'.repeat(12_000)}`;
+    const dir = projectWith();
+    const start = processorTime();
+    write(dir, 'a.tsx', text);
+    expect(processorTime() - start).toBeLessThan(timeLimit(500));
+  });
+});

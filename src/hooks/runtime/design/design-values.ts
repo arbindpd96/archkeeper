@@ -4,8 +4,9 @@ import { quoted } from '../../../core/text.js';
 import { additionalContext, type Answer, type HookInput, noAnswer, stringField } from '../io.js';
 import type { HookContext, HookModule } from '../launch.js';
 import { readProjectFile } from '../project.js';
+import { fits, isColor } from './fits.js';
 import { tokensByValue } from './tokens.js';
-import { writtenValues } from './written.js';
+import { type WrittenValue, writtenValues } from './written.js';
 
 const TOKEN_FILE = 'docs/design/design.tokens.json';
 
@@ -20,22 +21,30 @@ function shown(text: string): string {
   return quoted(text.slice(0, 80));
 }
 
-// Empty when the edit's text is not in the file, or there more than once: a wrong line is worse than none.
-function lineOf(source: string, after: string, index: number): string {
-  const [before = '', ...others] = source.split(after);
-  return others.length === 1 ? `:${String((before + after.slice(0, index)).split('\n').length)}` : '';
-}
+const MAX_TEXT = 200_000;
 
+// `isPlaced`: whether its index is one of the file, which gives its line.
+type Added = WrittenValue & { readonly isPlaced: boolean };
+
+// The values an edit adds. Its text is read where it stands in the file, so that a tag or property before it counts.
 // The text of a Write counts only for a new file: over an older one, nothing tells which of its values are new.
 function addedValues(
   edit: unknown,
   isNewFile: boolean,
-): { key: string; text: string; index: number; after: string }[] {
+  source: string,
+  inFile: readonly WrittenValue[],
+): Added[] {
   const after = stringField(edit, isNewFile ? 'content' : 'new_string') ?? '';
   const before = stringField(edit, 'old_string') ?? '';
-  if (before.length + after.length > 200_000) return [];
+  if (after === '' || before.length + after.length > MAX_TEXT) return [];
   const old = new Set(writtenValues(before).map(({ key }) => key));
-  return writtenValues(after).flatMap((value) => (old.has(value.key) ? [] : { ...value, after }));
+  // No line when the text is not in the file, or there more than once: a wrong one is worse than none.
+  const at = source.split(after).length === 2 ? source.indexOf(after) : -1;
+  const values =
+    at === -1 || source.length > MAX_TEXT
+      ? writtenValues(after).map((value) => ({ ...value, index: value.index + at }))
+      : inFile.filter(({ index }) => index >= at && index < at + after.length);
+  return values.filter(({ key }) => !old.has(key)).map((value) => ({ ...value, isPlaced: at !== -1 }));
 }
 
 function hintsFor(
@@ -43,22 +52,32 @@ function hintsFor(
   projectDir: string,
   file: string,
 ): string[] {
-  const isNewFile = stringField(response, 'type') === 'create';
-  const written = [(input as { edits?: unknown }).edits ?? input]
-    .flat()
-    .flatMap((edit) => addedValues(edit, isNewFile));
   const source = read(projectDir, file);
   const design = read(projectDir, TOKEN_FILE);
-  if (written.length === 0 || source === '' || design === '') return [];
+  if (source === '' || design === '') return [];
+  const isNewFile = stringField(response, 'type') === 'create';
+  const inFile = source.length > MAX_TEXT ? [] : writtenValues(source);
+  const written = [(input as { edits?: unknown }).edits ?? input]
+    .flat()
+    .flatMap((edit) => addedValues(edit, isNewFile, source, inFile));
+  if (written.length === 0) return [];
   const tokens = tokensByValue(design);
+  const isStyleSheet = /\.(?:css|s[ac]ss|less)$/i.test(file);
   const seen = new Set<string>();
-  return written
-    .filter(({ key }) => tokens.has(key) && !seen.has(key) && seen.add(key))
-    .slice(0, 3)
-    .map(({ key, text, index, after }) => {
-      const place = quoted(path.basename(file) + lineOf(source, after, index));
-      return `- ${shown(text)} in ${place} equals the token ${String(tokens.get(key)?.map(shown).join(' or '))}`;
-    });
+  const found = written
+    .map((value) => ({
+      ...value,
+      names: tokens.get(value.key)?.filter((name) => fits(value, name, isStyleSheet)) ?? [],
+    }))
+    .filter(({ key, names }) => names.length > 0 && !seen.has(key) && seen.add(key))
+    // Colours first: a size is more often equal by chance.
+    .sort((a, b) => Number(isColor(b.key)) - Number(isColor(a.key)));
+  const hints = found.slice(0, 3).map(({ text, index, isPlaced, names }) => {
+    const line = isPlaced ? `:${String(source.slice(0, index).split('\n').length)}` : '';
+    const place = quoted(path.basename(file) + line);
+    return `- ${shown(text)} in ${place} equals the token ${names.map(shown).join(' or ')}`;
+  });
+  return found.length > 3 ? [...hints, `and ${String(found.length - 3)} more`] : hints;
 }
 
 // A broken token file is what `tokens validate` reports. It throws here, and the launcher lets the edit stand.
@@ -69,6 +88,8 @@ function checkDesignValues({ payload }: HookInput, { projectDir }: HookContext):
     return noAnswer();
   }
   const file = path.relative(projectDir, path.resolve(projectDir, given));
+  // Mail programs know no variables.
+  if (/(?:^|[\\/])emails?[\\/]/i.test(file)) return noAnswer();
   const hints = hintsFor(payload, projectDir, file);
   if (hints.length === 0) return noAnswer();
   const head = `${BRAND.displayName}: values equal to a token in ${TOKEN_FILE}, maybe by chance`;

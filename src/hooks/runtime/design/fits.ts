@@ -1,0 +1,39 @@
+import type { WrittenValue } from './written.js';
+
+/**
+ * What a size token is for, by its name: space, radius, font, or nothing a hint is given for, such as a line height or
+ * a breakpoint. A name that does not say counts as space, the most common scale.
+ */
+export function useOfToken(name: string): string {
+  if (/^spac/i.test(name)) return 'space';
+  if (/radi|round|corner/i.test(name)) return 'radius';
+  if (/width|height|leading|tracking|letter|border|shadow|blur|break|screen|container|icon/i.test(name)) {
+    return '';
+  }
+  return /font|text|typo/i.test(name) ? 'font' : 'space';
+}
+
+// By a property of a style, or the Tailwind class before a `[`. An attribute such as `gap=` is no style.
+function useOfProperty(property: string): string {
+  if (/radius:|^rounded.*\[/i.test(property)) return 'radius';
+  if (/^(?:font(?:-?size)?:|text-\[)/i.test(property)) return 'font';
+  const isSpace =
+    /^(?:(?:scroll-?)?(?:padding|margin).*:|(?:(?:row|column|grid)-?)?gap:|(?:[pm][xytrblse]?|gap(?:-[xy])?|space-[xy])-\[)/i;
+  return isSpace.test(property) ? 'space' : '';
+}
+
+const COLORED =
+  /color|background|border|outline|shadow|fill|stroke|filter|image|mask|decoration|emphasis|rule|^(?:bg|text|from|via|to|ring|divide|accent|caret|placeholder)-/i;
+
+/** Whether a colour has the key of a value. */
+export const isColor = (key: string): boolean => /^(?:rgb|hsl) /.test(key);
+
+/**
+ * Whether a token can stand where a value is written. A size needs a property of the token's own use. In markup, a
+ * colour or duration needs a style, class or attribute that takes one: anything else may be text a visitor reads.
+ */
+export function fits({ key, property }: WrittenValue, token: string, isStyleSheet: boolean): boolean {
+  if (/^[\d.]+(?:px|rem)$/.test(key)) return useOfProperty(property) === useOfToken(token);
+  if (isStyleSheet || key.startsWith('font ')) return true;
+  return (isColor(key) ? COLORED : /transition|animation|duration|delay/i).test(property);
+}

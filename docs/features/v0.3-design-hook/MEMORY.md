@@ -18,6 +18,9 @@ DES-4 (ROADMAP v0.3 M4, ADR-0022): a PostToolUse hook, `design-values`, that tel
 - 2026-12-30 (review): A token gets a hint only when its name holds nothing but the letters a to z, digits, `-`, `_` and dots. Why: a name reaches Claude as context, and a design file may come from anyone. The price: no hint for names with a space or an accent, or for `$root`.
 - 2026-12-30 (review): A Write counts only when `tool_response.type` is `create`, as in the duplicate check. Why: over an older file nothing tells which values are new.
 - 2026-12-30 (review): No hint for the fallback in `var(--name, …)`, which already uses a token, or in `.css.ts` files, where many projects define theirs. The hint says "equals the token", since a match can be chance.
+- 2026-12-30 (user test): A size gets a hint only where its property fits the token's use, read from the token's name: spacing for padding, margin and gap, a radius for `border-radius`, a text size for `font-size` and `font`. Why: `border-radius: 8px` "equals space.sm" made code worse. A name that does not say counts as spacing; one for a width, height, border, shadow, breakpoint or icon gets no hint.
+- 2026-12-30 (user test): An edit is read where it stands in the file, and in markup only styles, classes and attributes that take a colour or duration count. Why: an Edit of the words in a `<p>` was read as code.
+- 2026-12-30 (user test): No hint for any file in an `email` or `emails` folder. Why: mail programs know no variables. The price: a mail app that keeps its own components in such a folder gets none.
 - 2026-12-30: The seeded edits were written before the hint first ran on them, and it was not tuned on them. Why: tuned on, they would say nothing about new edits.
 
 ## Done

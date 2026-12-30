@@ -1,4 +1,5 @@
 import { isRecord, withoutBom } from '../../../core/text.js';
+import { useOfToken } from './fits.js';
 import { writtenValues } from './written.js';
 
 type Members = Readonly<Record<string, unknown>>;
@@ -81,6 +82,13 @@ function resolve(
   return own === undefined || own === found[0] ? found : [];
 }
 
+// Three names of one value and one use are enough to say.
+function withName(known: string[] | undefined, name: string): string[] {
+  const names = known ?? [];
+  const alike = names.filter((other) => useOfToken(other) === useOfToken(name));
+  return alike.length < 3 ? [...names, name] : names;
+}
+
 /**
  * The names of a token file's colours in sRGB and HSL, dimensions, durations and fonts by the key of their value. The
  * full reader is built on an npm package, which no hook may hold (ADR-0015), so this one reads less: it leaves out what
@@ -102,8 +110,7 @@ export function tokensByValue(text: string): ReadonlyMap<string, readonly string
       /^(?:|rgb (0|255) \1 \1 255|hsl .* (?:0|100) 255|[rh].* 0|0\D+|1px|font (?:(?:sans-)?serif|monospace|system-ui))$/.test(
         key,
       );
-    // Three names of one value are enough to say.
-    if (!isCommon) byValue.set(key, [...(byValue.get(key) ?? []), name].slice(0, 3));
+    if (!isCommon) byValue.set(key, withName(byValue.get(key), name));
   }
   return byValue;
 }

@@ -1,0 +1,228 @@
+=== 1 new button, brand colour typed out | src/components/Button.css | color.brand
+.button {
+  background: #2563eb;
+  color: white;
+  border: 0;
+}
+=== 2 theme file that defines the variables | src/styles/theme.css |
+:root {
+  --color-brand: #2563eb;
+  --color-text: #111827;
+  --space-md: 16px;
+}
+=== 3 adds cursor beside an old fixed colour | src/components/Old.css |
+.old {
+«  background: #2563eb;
+|  background: #2563eb;
+  cursor: pointer;
+»}
+=== 4 inline style in TSX, upper case | src/components/Price.tsx | color.muted
+export const Price = () => «<span>|<span style={{ color: '#6B7280' }}>»12</span>;
+=== 5 Tailwind colour | src/components/Badge.tsx | color.brand
+export const Badge = () => <b «className="p-4"|className="bg-[#2563eb] p-4"»>New</b>;
+=== 6 Tailwind padding | src/components/Box.tsx | space.md
+export const Box = () => <div «className="flex"|className="flex p-[16px]"» />;
+=== 7 padding: space, not font size | src/components/Card.css | space.md
+.card {
+«  display: grid;
+|  display: grid;
+  padding: 16px;
+»}
+=== 8 border shorthand: colour only | src/components/Input.css | color.border
+.input {
+«  width: 100%;
+|  width: 100%;
+  border: 1px solid #e5e7eb;
+»}
+=== 9 brand colour as rgb() | src/components/Hero.css | color.brand
+.hero {
+«  margin: 0;
+|  margin: 0;
+  background: rgb(37 99 235);
+»}
+=== 10 icon with fill and a 24 box | src/components/CartIcon.tsx | color.text
+export const CartIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24">
+    <path fill="#111827" d="M4 8h16v16H4z" />
+  </svg>
+);
+=== 11 media query | src/styles/layout.css |
+.layout {
+«  display: block;
+}
+|  display: block;
+}
+@media (min-width: 768px) {
+  .layout {
+    display: grid;
+  }
+}
+»
+=== 12 test that checks the rendered colour | src/components/Button.test.tsx |
+import { expect, it } from 'vitest';
+it('is blue', () => {
+  expect(getComputedStyle(button()).backgroundColor).toBe('#2563eb');
+});
+=== 13 HTML mail, which has no variables | emails/receipt.html |
+<table><tr><td style="color:#111827;padding:16px;font-family:Inter,sans-serif">Thank you</td></tr></table>
+=== 14 fallback inside var() | src/components/Link.css |
+.link {
+  «color: blue|color: var(--color-brand, #2563eb)»;
+}
+=== 15 font family typed out | src/styles/base.css | font.body
+body {
+«  margin: 0;
+|  margin: 0;
+  font-family: Inter, sans-serif;
+»}
+=== 16 transition 200ms | src/components/Tab.css | duration.fast
+.tab {
+«  opacity: 1;
+|  opacity: 1;
+  transition: opacity 200ms ease;
+»}
+=== 17 a whole card at once: the colour first | src/components/Product.css | color.danger, radius.card, space.lg, and 1 more
+.product {
+«  a: b;
+|  background: #ffffff;
+  border-radius: 12px;
+  padding: 24px;
+»}
+.price {
+«  c: d;
+|  color: #dc2626;
+  font-size: 14px;
+»}
+=== 18 near miss | src/components/Near.css |
+.near {
+  color: #2564eb;
+}
+=== 19 Sass variable that defines the brand | src/styles/_tokens.scss |
+$brand: #2563eb;
+$space-md: 16px;
+=== 20 colour in a comment | src/components/Note.css |
+.note {
+«  color: inherit;
+|  /* was #2563eb until May */
+  color: inherit;
+»}
+=== 21 offset, width and shadow that are no spacing | src/components/Tip.css |
+.tip {
+«  position: absolute;
+|  position: absolute;
+  top: 8px;
+  width: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+»}
+=== 22 Tailwind theme that defines the tokens | src/styles/tailwind.css |
+@import "tailwindcss";
+@theme {
+  --color-brand: #2563eb;
+  --radius-card: 12px;
+}
+=== 23 styled-components | src/components/Panel.tsx | color.text, space.md
+import styled from 'styled-components';
+export const Panel = styled.div`
+  color: #111827;
+  padding: 16px;
+`;
+=== 24 React style, the radius as text | src/components/Row.tsx | radius.card
+export const Row = () => <div style={{ padding: 16, borderRadius: '12px' }} />;
+=== 25 part of a component moved into a new file | src/more/Moved.css | color.text, color.border, color.danger, and 3 more
+.a {
+  color: #111827;
+  padding: 8px 16px;
+  border: 1px solid #e5e7eb;
+  font-size: 14px;
+  background: #dc2626;
+}
+=== 26 icon size | src/more/icon.css |
+.a {
+«  order: 1;
+|  order: 1;
+  width: 24px; height: 24px;
+»}
+=== 27 brand at half opacity | src/more/alpha.css |
+.a {
+«  order: 1;
+|  order: 1;
+  background: rgb(37 99 235 / 50%);
+»}
+=== 28 radius that equals only a spacing token | src/more/radius.css |
+.a {
+«  order: 1;
+|  order: 1;
+  border-radius: 8px;
+»}
+=== 29 font size, not space | src/more/size.css | fontSize.body
+.a {
+«  order: 1;
+|  order: 1;
+  font-size: 16px;
+»}
+=== 30 font shorthand | src/more/font.css | fontSize.small
+.a {
+«  order: 1;
+|  order: 1;
+  font: 14px/1.5 Inter, sans-serif;
+»}
+=== 31 outline for focus: colour only | src/more/focus.css | color.brand
+.a {
+«  order: 1;
+|  order: 1;
+  outline: 2px solid #2563eb; outline-offset: 4px;
+»}
+=== 32 line height | src/more/line.css |
+.a {
+«  order: 1;
+|  order: 1;
+  line-height: 24px;
+»}
+=== 33 text that a visitor reads | src/more/Help.tsx |
+export const Help = () => <p>«Hi|Images need a margin of 16px and the colour #2563eb.»</p>;
+=== 34 swaps one fixed value for another | src/more/Swap.css | space.md
+.a {
+  «padding: 15px;|padding: 16px;»
+}
+=== 35 the token used as it should be | src/more/right.css |
+.a {
+«  order: 1;
+|  order: 1;
+  color: var(--color-brand); padding: var(--space-md);
+»}
+=== 36 Tailwind sizes, the colour first | src/more/Tw.tsx | color.muted, radius.card, fontSize.small
+export const T = () => <i className=«"flex"|"flex rounded-[12px] text-[14px] text-[#6b7280]"» />;
+=== 37 missed: white, which everybody uses | src/components/Modal.css |
+.modal {
+«  margin: auto;
+|  margin: auto;
+  background: #fff;
+»}
+=== 38 missed: 1rem for a 16px token | src/components/List.css |
+.list {
+«  display: flex;
+|  display: flex;
+  gap: 1rem;
+»}
+=== 39 missed: chart colours in a .ts file | src/chart-colors.ts |
+export const CHART = ['#2563eb', '#dc2626'];
+=== 40 missed: brand as hsl() | src/more/hsl.css |
+.a {
+«  order: 1;
+|  order: 1;
+  color: hsl(221 83% 53%);
+»}
+=== 41 missed: negative margin | src/more/negative.css |
+.a {
+«  order: 1;
+|  order: 1;
+  margin: 0 -16px;
+»}
+=== 42 missed: a width in calc() | src/more/calc.css |
+.a {
+«  order: 1;
+|  order: 1;
+  width: calc(100% - 24px);
+»}
+=== 43 missed: a colour under a name of its own | src/more/Button.stories.tsx |
+export const A = «{}|{ parameters: { backgrounds: { default: '#111827' } } }»;
