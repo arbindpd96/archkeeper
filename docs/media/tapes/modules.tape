@@ -13,7 +13,7 @@ Type "{{brand.binName}} init --yes"
 Enter
 Wait+Screen /start your first feature/
 Sleep 500ms
-Type "clear && {{brand.binName}} modules | grep -vE '[a-z]-rules|agents  |design-s' | fold -s -w 98"
+Type "clear && {{brand.binName}} modules | grep -vE '[a-z]-rules|agents  |design-s' | fold -s -w 99"
 Sleep 400ms
 Enter
 Wait+Screen /stop-check/

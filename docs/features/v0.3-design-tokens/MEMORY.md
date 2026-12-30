@@ -20,6 +20,7 @@ DES-2 (ADR-0022): `tokens validate` checks `docs/design/design.tokens.json` agai
 - 2026-12-30: The plan lists such a token as following a changed one, not as kept. Why: its text stays, but its value does not.
 - 2026-12-30: Types are also compared for tokens that do not pass, such as those with a type outside the format. Why: they are valid with a warning, and their type is all the kit knows of them.
 - 2026-12-30: One counter bounds a whole import, over all its rounds, at five times the caps of one file. Why: each file can be cheap to read and still expensive to plan.
+- 2026-12-30: A token with a type outside the format is listed as following when what it stands for differs between the file and the result, its references and what its groups extend resolved without a check, through at most 100 references (`src/core/tokens/raw-values.ts`). Why: the reader does not resolve such values. Looking instead for a source that the export writes anew listed a token whose own value stands, and missed a group that extends another one.
 - 2026-12-30: What a person wrote beside a value (`$description`, entries of `$extensions`) stays when the export does not hold it. Why: the import removes nothing.
 - 2026-12-30: Names are capped at 1,000 characters and the text a file makes the reader walk at 20 million. Why: long names multiplied by extended groups took minutes within the other caps.
 

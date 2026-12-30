@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { CliContext, PackageInfo } from '../src/cli/context.js';
 import type { Programs } from '../src/cli/doctor-programs.js';
-import type { GitState } from '../src/cli/git-state.js';
+import { type GitState, gitState, ignoredBy } from '../src/cli/git-state.js';
 import { kitReader, readPacks } from '../src/cli/kit.js';
 import { main } from '../src/cli/main.js';
 import type { Prompter } from '../src/cli/prompts.js';
@@ -128,7 +128,8 @@ export interface InitSetup {
    * `--guided` run hides nothing: there the question takes its answer from `answers`, like every other.
    */
   readonly agents?: string | null;
-  readonly git?: GitState;
+  /** What git says of the project, which ignores no file then, or `real` to ask it. */
+  readonly git?: GitState | 'real';
   /** The files git tracks, or null for no list; by default every file in the project when init lists them. */
   readonly tracked?: readonly string[] | null;
   /** Runs each time init lists the files git tracks, so a test can count the listings. */
@@ -235,7 +236,11 @@ async function runCommand(
       defaults.push(initial);
       written.transcript += `[? ${question}]\n`;
     }),
-    gitState: () => setup.git ?? 'clean',
+    gitState: (root) => {
+      const { git = 'clean' } = setup;
+      return git === 'real' ? gitState(root) : git;
+    },
+    ignoredBy: (root, file) => (setup.git === 'real' ? ignoredBy(root, file) : undefined),
     trackedFiles: (root) => {
       setup.onTracked?.();
       return setup.tracked === null ? undefined : (setup.tracked ?? filesUnder(root));

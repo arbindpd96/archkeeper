@@ -23,6 +23,7 @@ The README a stranger reads at the public launch: what it does for them in 20 se
 
 - [x] README and `docs/features.md`.
 - [x] #210 at 4b3418fa and #212 at 868076dc merged in. The numbers in the Lightness table are those of `feat/v0.3-integration` at 15333ff7, without #210.
+- [x] `feat/v0.3-integration` at b5296121 merged in, with the planned last state of 0.2.0. From its README came `git init` before the guided start and the package size; the launch text stays otherwise.
 
 ## Next step
 

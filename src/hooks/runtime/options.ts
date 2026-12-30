@@ -1,14 +1,11 @@
 import { BRAND, type Brand } from '../../core/brand.js';
-import { BYTE_ORDER_MARK, isCommandList, isRecord, isStringList } from '../../core/text.js';
+import { isCommandList, isRecord, isStringList, withoutBom } from '../../core/text.js';
 import { readProjectFile } from './project.js';
 
 /** The module whose `options` in the project config hold guard-bash's options. */
 export const SAFETY_MODULE = 'safety';
 
 const MAX_CONFIG_BYTES = 256_000;
-
-const withoutByteOrderMark = (text: string): string =>
-  text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
 
 /** A module's options as the project config gives them, or why they could not be read. */
 export type ModuleOptions =
@@ -25,7 +22,7 @@ function readConfig(projectDir: string, brand: Brand): ConfigRead {
   const read = readProjectFile(projectDir, configFile(brand), MAX_CONFIG_BYTES);
   if (!('text' in read)) return read;
   try {
-    return { config: JSON.parse(withoutByteOrderMark(read.text)) };
+    return { config: JSON.parse(withoutBom(read.text)) };
   } catch {
     return { problem: 'it is not valid JSON' };
   }

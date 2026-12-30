@@ -57,4 +57,44 @@ describe('the work of planning an import', () => {
     const ours = `{\n${' '.repeat(100_000)}"a": {"$type": "number", "$value": 1}\n}`;
     endOf(ours, JSON.stringify(many(20_000, number), null, 1));
   });
+
+  const wide = `{\n${' '.repeat(199)}"a": {"$type": "number", "$value": 1}\n}`;
+  const blank = (count: number): string => `{"$type": "number",${'\n'.repeat(count)}"$value": 1}`;
+
+  it.each([
+    ['one token', `{"b": ${blank(3_900_000)}}`],
+    [
+      'many tokens',
+      `{${Array.from({ length: 300 }, (_, at) => `"b${String(at)}": ${blank(12_000)}`).join()}}`,
+    ],
+  ])('refuses blank lines in %s that would each get an indentation', (_, theirs) => {
+    expect(endOf(wide, theirs)).toBe('too-much');
+  });
+
+  it('refuses blank lines that a person has beside a value, in an export with a long indentation', () => {
+    const extensions = Array.from({ length: 300 }, (_, at) => `"e${String(at)}": [${'\n'.repeat(12_000)}]`);
+    const ours = `{"a": {"$type": "number", "$value": 1, "$extensions": {${extensions.join()}}}}`;
+    const theirs = `{"a": {"$type": "number", "$value": 2, "$extensions": {\n${' '.repeat(199)}"x": 1}}}`;
+    expect(endOf(ours, theirs)).toBe('too-much');
+  });
+
+  it('is bounded for thousands of tokens of an unknown type that follow each other', () => {
+    const acme = (value: unknown): object => ({ $type: 'acme', $value: value });
+    const chain = Array.from({ length: 5000 }, (_, at): object => ({
+      [`c${String(at)}`]: acme(`{c${String(at + 1)}}`),
+    }));
+    const long = acme('x'.repeat(100_000));
+    const ours = { ...many(5000, acme('{long}')), long };
+    endOf(JSON.stringify(Object.assign({}, ...chain)), JSON.stringify({ c4999: acme(1) }));
+    endOf(JSON.stringify(ours), JSON.stringify({ long: acme(2) }));
+  });
+
+  it('does not blame the export when only the token file would be too large', () => {
+    const large = (name: string): string =>
+      JSON.stringify({ [name]: { ...number, $description: 'x'.repeat(2.8e6) } });
+    expect(planImport(large('a'), large('b'))).toMatchObject({
+      reason: 'too-much',
+      problem: 'the token file would be larger than 4 MB after the import.',
+    });
+  });
 });

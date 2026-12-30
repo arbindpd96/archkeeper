@@ -30,7 +30,7 @@ Run this in your project's root folder. It shows the plan and asks before it wri
 npx archkeeper init
 ```
 
-**New to coding agents?** Run `npx archkeeper init --guided` instead. It asks [up to three plain questions](docs/features.md#the-guided-start).
+**New to coding agents?** Run `npx archkeeper init --guided` instead. It asks [up to three plain questions](docs/features.md#the-guided-start). In a new folder, run `git init` first, so that you can undo any change.
 
 **Just looking?** `npx archkeeper init --dry-run` shows the plan and writes nothing. In this recording, `--yes` skips the questions:
 
@@ -76,7 +76,7 @@ Decisions keep your reasons, the map lists what exists and where, and standards 
 
 |                                     | Now                | Limit        |
 | ----------------------------------- | ------------------ | ------------ |
-| npm package                         | about 342 kB       | 350 kB       |
+| npm package                         | about 346 kB       | 350 kB       |
 | Runtime dependencies                | 0                  | 0            |
 | Loaded into every session, `small`  | about 1,480 tokens | 1,500 tokens |
 | Loaded into every session, `medium` | about 2,228 tokens | 3,000 tokens |

@@ -5,7 +5,7 @@ import { detectedTools } from '../core/format-tools.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { HELD_REASONS } from '../core/ownable.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
-import { type Stack, STACKS } from '../core/schema-parts.js';
+import { type Stack, STACK_NAMES, STACKS } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { isStringList, quoted } from '../core/text.js';
 import { gitFix } from './init-answers.js';
@@ -59,10 +59,11 @@ function refuseWithoutCommand(profile: StackProfile, stack: readonly Stack[], wh
   if (leftOut.length > 0) {
     const commands = leftOut.map(([command]) => quoted(command)).join(' and ');
     const owners = leftOut.map(([, owner]) => owner);
-    const [is, stacks] = leftOut.length === 1 ? ['is', 'stack'] : ['are', 'stacks'];
+    const is = leftOut.length === 1 ? 'is' : 'are';
+    const languages = owners.map((owner) => STACK_NAMES[owner]).join(' and ');
     const flag = STACKS.filter((name) => stack.includes(name) || owners.includes(name)).join(',');
     refuseFlag(
-      `found no test command: the detected ${commands} ${is} for the ${owners.join(' and ')} ${stacks}, which --stack or the config's stack leaves out`,
+      `found no test command: the detected ${commands} ${is} for ${languages}, which --stack or the config's stack leaves out`,
       `pass --stack ${flag}, or set ${where}`,
     );
   }
