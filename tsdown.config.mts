@@ -92,7 +92,12 @@ const cliBuild = {
   minify: { compress: { keepNames: KEEP_CLASS_NAMES }, mangle: { keepNames: KEEP_CLASS_NAMES } },
   entry: { cli: 'src/cli/bin.ts' },
   deps: { onlyBundle: CLI_PACKAGES, onlyImport: [] },
-  outputOptions: { ...shared.outputOptions, codeSplitting: true, chunkFileNames: '[name].mjs' },
+  outputOptions: {
+    ...shared.outputOptions,
+    codeSplitting: true,
+    // npm packs by base name: `main.mjs` would part the hooks, whose shared code gzip only finds within 32 kB.
+    chunkFileNames: ({ name }) => `${name === 'main' ? 'app' : name}.mjs`,
+  },
 } satisfies UserConfig;
 
 export default defineConfig([cliBuild, ...hookBuilds]);

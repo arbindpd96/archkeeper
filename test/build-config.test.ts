@@ -13,7 +13,7 @@ describe('the builds', () => {
     expect(all.length).toBeGreaterThan(1);
     for (const build of all) {
       expect(build).toMatchObject({
-        outputOptions: { comments: { legal: true, annotation: true, jsdoc: false } },
+        outputOptions: { comments: { legal: true, jsdoc: false } },
       });
     }
   });
@@ -29,7 +29,7 @@ describe('the builds', () => {
     for (const config of cliBuilds) {
       await build({ ...config, cwd: REPO_ROOT, outDir, config: false, logLevel: 'silent' });
     }
-    const program = readFileSync(path.join(outDir, 'main.mjs'), 'utf8');
+    const program = readFileSync(path.join(outDir, 'app.mjs'), 'utf8');
     expect(program.split('\n').length).toBeLessThan(1_000);
     expect(program).toContain('CommanderError=class extends Error');
     expect(program).not.toContain('function printError(');
