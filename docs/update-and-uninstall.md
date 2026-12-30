@@ -20,6 +20,10 @@ With `--conflict rej`, your lines stay as they are and the kit's go to a `.rej` 
 
 `/resolve` in Claude Code does either with you: it explains both sides, proposes one result, lists each line of yours it would leave out, and writes only after your yes. It does not handle sidecars.
 
+### When git left a conflict
+
+A git merge can leave its own conflict in a file with one of the kit's blocks, such as `AGENTS.md`. `update` then names the file and the lines, changes nothing in it and exits 2. Resolve the conflict, then run `update` again.
+
 ### When it cannot merge
 
 `update` keeps yours, writes the kit's version to a sidecar and exits 2. It does so for hook scripts and JSON files, when the base copy it needs is missing or damaged, when a line in your text already reads as a conflict marker, and for a conflict in `.gitignore` or `.gitattributes`.
@@ -59,11 +63,13 @@ Where `.claude/settings.json` is a symlink or not a UTF-8 text file, the kit's e
 
 What you changed stays, and `uninstall` lists it. `--force` removes that too, after a yes from you, but never [a file of your own](#when-the-file-is-your-own). Use it on the first run: `uninstall` also deletes the kit's own record, so a later run can't tell what the kit wrote.
 
+A hook of your own in the same group as one of the kit's in `.claude/settings.json` stays, with `--force` too. It is better off in a group of its own, since `update` leaves a group that holds both as it is.
+
 The kit's `.gitignore` block stays, even with `--force`, while a file it ignores is there, such as `CLAUDE.local.md` or `.claude/settings.local.json`, so that file never shows in `git status`. Delete the block once you ignore the file elsewhere.
 
 Notes that your own agents wrote in `.claude/agent-memory/` or `.claude/agent-memory-local/` stay too, and `uninstall` says so. If the block goes, `git status` shows them.
 
-A backup of every file it touched stays in `.archkeeper/local/backup/`. That folder holds the three newest backups of `init`, `update` and `uninstall`; each new one removes the oldest. Copy one elsewhere if you want to keep it.
+A backup of every file it touched, your `.archkeeper/config.json` included, stays in `.archkeeper/local/backup/`. That folder holds the three newest backups of `init`, `update` and `uninstall`; each new one removes the oldest. Copy one elsewhere if you want to keep it.
 
 ## Exit codes and CI
 

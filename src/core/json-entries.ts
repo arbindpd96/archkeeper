@@ -88,13 +88,15 @@ export function parseDocument(path: string, text: string): Node {
   });
 }
 
+/** The arguments one hook handler of a settings group runs with, none where it has no list of them. */
+export function handlerArgs(handler: Node): string[] {
+  const args = findNodeAtLocation(handler, ['args']);
+  return args?.type === 'array' ? (args.children ?? []).map((arg) => String(arg.value)) : [];
+}
+
 function hookArgs(group: Node): string[] {
   const handlers = findNodeAtLocation(group, ['hooks']);
-  if (handlers?.type !== 'array') return [];
-  return (handlers.children ?? []).flatMap((handler) => {
-    const args = findNodeAtLocation(handler, ['args']);
-    return args?.type === 'array' ? (args.children ?? []).map((arg) => String(arg.value)) : [];
-  });
+  return handlers?.type === 'array' ? (handlers.children ?? []).flatMap(handlerArgs) : [];
 }
 
 function matches(node: Node, key: EntryKey): boolean {

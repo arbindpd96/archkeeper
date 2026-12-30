@@ -1,6 +1,7 @@
+import { sharedGroup, withoutKitHandlers } from './hook-group.js';
 import { isEmptyObject, withoutEmptied } from './json-emptied.js';
-import { entryHash, findEntry, parseDocument, removeEntry } from './json-entries.js';
-import { entryKey } from './json-keys.js';
+import { entryHash, findEntry, type FoundEntry, parseDocument, removeEntry } from './json-entries.js';
+import { type EntryKey, entryKey } from './json-keys.js';
 import type { Ownable, PathState } from './plan-types.js';
 import { BYTE_ORDER_MARK } from './text.js';
 import {
@@ -32,15 +33,22 @@ interface Fate {
   readonly text?: string;
 }
 
+// The hash of the kit's part of an entry and the text without that part, a hook of the user's in its group left out.
+function kitPart(text: string, found: FoundEntry, key: EntryKey): { hash: string; left: string | undefined } {
+  const shared = sharedGroup(found.node, key);
+  if (shared === undefined) return { hash: entryHash(found.node), left: removeEntry(text, found, key) };
+  return { hash: entryHash(shared.kitOnly), left: withoutKitHandlers(text, shared) };
+}
+
 function entryFate(job: JsonUninstall, text: string, [key, base]: readonly [string, string]): Fate {
   if (!job.ownable(job.path, key)) return { act: keeps, reason: WHY.left };
   const target = entryKey(key);
   const found = findEntry(parseDocument(job.path, text), target, base);
   if (found === undefined) return { act: skips, reason: WHY.gone };
   if (found.ambiguous === true) return { act: keeps, reason: WHY.ambiguous };
-  const changed = entryHash(found.node) !== base;
+  const { hash, left } = kitPart(text, found, target);
+  const changed = hash !== base;
   if (changed && !job.force) return { act: keeps, reason: WHY.changed };
-  const left = removeEntry(text, found, target);
   if (left === undefined) return { act: keeps, reason: WHY.comment };
   return { act: removes, reason: changed ? WHY.forced : WHY.unchanged, text: left };
 }
@@ -54,8 +62,9 @@ function emptiedFile(job: JsonUninstall, text: string): boolean {
 /**
  * Plans uninstall for a co-owned JSON file (#41, ADR-0014): each entry the lock owns goes while it is as the kit wrote
  * it, `$schema` included, or, with `force`, also when the user changed it; a user's entry under a kit key is never
- * owned, so never touched. Every comment stays, so an entry or container holding one stays too. A container the run
- * empties goes, and so does the file once it is an empty object with no comment. Malformed JSON throws MergeError.
+ * owned, so never touched, and a hook of theirs in a kit hook's group stays there. Every comment stays, so an entry or
+ * container holding one stays too. A container the run empties goes, and so does the file once it is an empty object
+ * with no comment. Malformed JSON throws MergeError.
  */
 export function uninstallJson(job: JsonUninstall): Uninstalled {
   const into = outcome();
