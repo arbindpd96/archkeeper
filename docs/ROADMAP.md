@@ -597,7 +597,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
   - A root `.claude-plugin/marketplace.json` points at `./plugin`.
 - [x] ci: validate the plugin and marketplace with a pinned Claude Code CLI (`claude plugin validate --strict`, with a zod mirror as fallback)
 - [x] feat(cli): skill delivery `--skills local|plugin`, plus a doctor check for duplicate copies
-- [ ] feat(cli): optional team onboarding settings (`extraKnownMarketplaces`, `enabledPlugins`), with consent and a note about workspace trust
+- [x] feat(cli): optional team onboarding settings (`extraKnownMarketplaces`, `enabledPlugins`), with consent and a note about workspace trust
 
 **M2: Agents.**
 
@@ -637,6 +637,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 **M6: Benchmark launch run.**
 
 - [ ] chore(bench): launch run with at least 4 scenarios × 2 arms × 10 runs and a gate check. Raw JSONL, methodology and negative results are published, and the chart goes in the README.
+  - The gate check and the chart script exist (`npm run bench -- verdict`). The launch run is still to come.
 
 **M7: Public launch.**
 

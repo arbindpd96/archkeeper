@@ -2,19 +2,21 @@ import { lstatSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { BRAND, type Brand } from '../../../core/brand.js';
-import { BYTE_ORDER_MARK, isRecord } from '../../../core/text.js';
+import { isRecord, withoutBom } from '../../../core/text.js';
 import { type ProjectRead, readProjectFile, realOrUndefined } from '../project.js';
 import { sha256 } from './fingerprint.js';
 import { prepareLocalState, readState, type StateWrite, writeState } from '../state.js';
 
 const STATE = 'stop-agreed';
 const MAX_BYTES = 1_000_000;
+/** The first word of a command that npm runs, on Windows too. */
+export const NPM = /^npm(?:\.exe)?$/i;
 
 /** What a test command runs as the project's files stand: a hash to agree to and npm's script, or why it cannot be read. */
 export type CommandMeaning = { readonly id: string; readonly script?: string } | { readonly problem: string };
 
 function scriptsOf(text: string): Readonly<Record<string, unknown>> {
-  const manifest: unknown = JSON.parse(text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text);
+  const manifest: unknown = JSON.parse(withoutBom(text));
   return isRecord(manifest) && isRecord(manifest.scripts) ? manifest.scripts : {};
 }
 
@@ -33,7 +35,7 @@ function npmSettings(folder: string): ProjectRead[] {
  * package.json here npm would take a parent folder's, so there is nothing to agree to.
  */
 export function commandMeaning(projectDir: string, command: readonly string[]): CommandMeaning {
-  if (!/^npm(?:\.exe)?$/i.test(command[0] ?? '')) return { id: sha256(JSON.stringify(command)) };
+  if (!NPM.test(command[0] ?? '')) return { id: sha256(JSON.stringify(command)) };
   const manifest = readProjectFile(projectDir, 'package.json', MAX_BYTES);
   const settings = npmSettings(realpathSync.native(projectDir));
   if ('text' in manifest && !settings.some((read) => 'problem' in read)) {

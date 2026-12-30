@@ -6,24 +6,25 @@ const GIT_BUDGET_MS = 3000;
 // The space-separated fields before the path in each porcelain v2 record kind; a path may hold spaces.
 const FIELDS_BEFORE_PATH: Readonly<Record<string, number>> = { '1': 8, '2': 9, u: 10, '?': 1, '!': 1 };
 
-/** One path `git status` lists, relative to the project, with the two-letter code `git status --short` shows. */
+/** One path `git status` lists, relative to the project. */
 export interface StatusEntry {
-  readonly code: string;
+  /** The porcelain v2 record as git wrote it, with the path from the repository's root. */
+  readonly record: string;
   readonly path: string;
   /** The path a renamed or copied file came from. */
-  readonly from?: string;
+  readonly from: string | undefined;
 }
 
-/** What `git status` says about the project folder. */
+/** What `git status` says about the project folder. What only the snapshot needs, it reads from the records itself. */
 export interface ProjectStatus {
-  /** The current branch, or undefined on a detached HEAD. */
-  readonly branch: string | undefined;
   /** The commit HEAD names, or undefined before the first commit. */
   readonly head: string | undefined;
   readonly entries: readonly StatusEntry[];
+  readonly records: readonly string[];
 }
 
-function headerValue(records: readonly string[], header: string, none: string): string | undefined {
+/** What the first record that starts with `header` says after it, or undefined when that is `none`. */
+export function headerValue(records: readonly string[], header: string, none: string): string | undefined {
   const value = records.find((record) => record.startsWith(header))?.slice(header.length);
   return value === none ? undefined : value;
 }
@@ -33,19 +34,13 @@ function pathAfter(record: string, fields: number): string | undefined {
   return words.length > fields ? words.slice(fields).join(' ') : undefined;
 }
 
-function shortCode(record: string): string {
-  const kind = record.slice(0, 1);
-  return kind === '?' || kind === '!' ? `${kind}${kind}` : record.slice(2, 4).replaceAll('.', ' ');
-}
-
 // Porcelain paths start at the repository's root; the project may be a folder inside it.
 function entryOf(record: string, from: string | undefined, prefix: string): StatusEntry | undefined {
   const fields = FIELDS_BEFORE_PATH[record.slice(0, 1)];
   const file = fields === undefined || record.slice(1, 2) !== ' ' ? undefined : pathAfter(record, fields);
   if (file === undefined) return undefined;
   const inProject = (name: string): string => (name.startsWith(prefix) ? name.slice(prefix.length) : name);
-  const entry = { code: shortCode(record), path: inProject(file) };
-  return from === undefined ? entry : { ...entry, from: inProject(from) };
+  return { record, path: inProject(file), from: from === undefined ? from : inProject(from) };
 }
 
 function entriesOf(records: readonly string[], prefix: string): StatusEntry[] {
@@ -64,9 +59,9 @@ function entriesOf(records: readonly string[], prefix: string): StatusEntry[] {
 export function parseStatus(stdout: string, prefix: string): ProjectStatus {
   const records = stdout.split('\0');
   return {
-    branch: headerValue(records, '# branch.head ', '(detached)'),
     head: headerValue(records, '# branch.oid ', '(initial)'),
     entries: entriesOf(records, prefix),
+    records,
   };
 }
 

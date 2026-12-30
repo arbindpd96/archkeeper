@@ -3,7 +3,10 @@ import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { SKILL_SOURCES, type SkillSource } from '../core/config-schema.js';
 import { UsageError } from '../core/errors.js';
+import { offerKeys } from '../core/json-keys.js';
+import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { UNOWNABLE } from '../core/plan-types.js';
+import { hasOffer } from '../core/plugin-offer.js';
 import {
   isSkillCopy,
   pluginCommands,
@@ -14,6 +17,7 @@ import {
 import { quoted } from '../core/text.js';
 import { realOrUndefined } from '../hooks/runtime/project.js';
 import type { InitRun, Planned } from './init-run.js';
+import { hasForeignMarketplace, offerWarnings } from './plugin-offer.js';
 import { regularFiles } from './project-files.js';
 
 type SkillPlan = Pick<Planned, 'next' | 'plan' | 'tree'>;
@@ -93,18 +97,27 @@ function unrecordedWarnings({ plan }: SkillPlan, { rootReal, session }: SkillRun
 /**
  * What a user should know before the plugin brings the skills: how many copies the plan takes out of the project and
  * who loses them, what stays beside them, each copy that stays because it was changed, and those no lock vouches for.
- * None while the skills come from the project.
+ * None of these while the skills come from the project. First comes what in the settings stands against the plugin.
  */
 export function skillWarnings(planned: SkillPlan, run: SkillRun): string[] {
   const { skills } = planned.next.config;
-  if (skills === 'local') return [];
+  const offer = offerWarnings(run, planned.next.config);
+  if (skills === 'local') return offer;
   const gone = realFiles(run.rootReal, removedCopies(planned.plan.ops, skills));
   return [
+    ...offer,
     ...(gone.length === 0 ? [] : [removalWarning(gone.length, run.brand)]),
     ...besideWarnings(planned, run.rootReal, gone),
     ...keptCopies(planned).map((path) => keptWarning(path, run.brand)),
     ...unrecordedWarnings(planned, run),
   ];
+}
+
+/** The entries of an offer taken back that stay in the settings, since the user changed them. */
+export function offerKeptWarnings({ plan }: SkillPlan, brand: Brand): string[] {
+  return plan.ops
+    .filter(({ entry = '', reason }) => offerKeys(brand).includes(entry) && reason.endsWith('kept'))
+    .map(({ path, entry = '', reason }) => `${path} ${entry}: ${reason}`);
 }
 
 /** Whether the skills come from the plugin, and Claude Code has no record of it for this project or this user. */
@@ -116,11 +129,22 @@ export function lacksPlugin(
   return context.pluginsFor(rootReal, context.home).installed(skillsPluginId(brand)) === undefined;
 }
 
-/** The step that brings the plugin with the skills, which the user runs before a restart: the kit starts nothing for it. */
-export function pluginSteps({ next }: Pick<Planned, 'next'>, brand: Brand): string[] {
-  if (next.config.skills === 'local') return [];
-  const [add, install] = pluginCommands(brand);
-  return [`Each person adds the plugin with the skills: ${add}, then ${install}`];
+/**
+ * The step that brings the plugin with the skills, which the user runs before a restart: the kit starts nothing for it.
+ * With the offer in the project, one more says what a teammate gets. None while another marketplace has the kit's name.
+ */
+export function pluginSteps({ next, tree }: Pick<Planned, 'next' | 'tree'>, run: SkillRun): string[] {
+  if (next.config.skills === 'local' || hasForeignMarketplace(run)) return [];
+  const offered = hasOffer(tree);
+  const [add, install] = pluginCommands(run.brand, offered);
+  return [
+    `Each person adds the plugin with the skills: ${add}, then ${install}`,
+    ...(offered
+      ? [
+          `Commit ${SETTINGS_FILE}: once a teammate has trusted this folder, Claude Code adds the marketplace for them. The second command installs the plugin; /reload-plugins loads it for a session`,
+        ]
+      : []),
+  ];
 }
 
 /** The step that starts a feature with the plugin's skill, after the restart that loads the plugin. */

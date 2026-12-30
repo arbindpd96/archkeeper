@@ -1,12 +1,14 @@
 import type { Brand } from '../core/brand.js';
+import type { SkillSource } from '../core/config-schema.js';
 import { exactHash } from '../core/hash.js';
 import { type KitModule, templatePath } from '../core/loader.js';
 import type { Lock } from '../core/lock.js';
 import type { Plan } from '../core/plan.js';
 import { render } from '../core/render.js';
+import { skillCommand } from '../core/skill-delivery.js';
 import type { TemplateScope } from '../core/template.js';
 import { readTokens } from '../core/tokens/read.js';
-import { designValues } from '../core/tokens/table.js';
+import { designValues, EXAMPLE_TOKENS, isEmptyDesign } from '../core/tokens/table.js';
 import type { Session } from './context.js';
 import type { InitRun, Planned } from './init-run.js';
 import { planProject, previousLock } from './install.js';
@@ -35,15 +37,39 @@ function tokensText(rootReal: string, kit: KitModule, lock: Lock | undefined): s
   return isDeleted || start === undefined ? '{}' : start;
 }
 
+/** The modules a run installs, the lock the last apply left, and where the skills come from. */
+export interface KitState {
+  readonly kits: readonly KitModule[];
+  readonly lock: Lock | undefined;
+  readonly skills: SkillSource;
+}
+
 /** The template values of the design-system module, or none while it is off. */
 export function projectDesign(
   rootReal: string,
-  kits: readonly KitModule[],
-  lock: Lock | undefined,
+  { kits, lock, skills }: KitState,
   brand: Brand,
 ): TemplateScope {
   const kit = kits.find(({ manifest }) => manifest.id === DESIGN_MODULE);
-  return kit === undefined ? {} : designValues(tokensText(rootReal, kit, lock), brand);
+  return kit === undefined ? {} : designValues(tokensText(rootReal, kit, lock), brand, skills);
+}
+
+/** The step after init or update wrote a table without tokens: how to get the first one. */
+export function designSteps(
+  { rootReal, brand }: Pick<InitRun, 'rootReal' | 'brand'>,
+  { plan, next }: Pick<Planned, 'plan' | 'next'>,
+): string[] {
+  if (!plan.writes.has(DESIGN_FILE) || !plan.lock.blocks.has(DESIGN_FILE)) return [];
+  const state = readConfined(rootReal, TOKENS_FILE, 'the design tokens');
+  if (state !== undefined && state.kind !== 'file') return [];
+  const file = readTokens(state?.content ?? '{}');
+  if (!file.ok || !isEmptyDesign(file)) return [];
+  const command = skillCommand('sync-design', next.config.skills, brand);
+  // No comma after the example: copied with it, the file would be no JSON.
+  const byHand = `by hand, replace the {} in ${TOKENS_FILE} with one, such as ${EXAMPLE_TOKENS} and then run npx ${brand.npmName} update`;
+  return [
+    `For your first design token, run ${command} in Claude Code with an export of your design tool, or, ${byHand}`,
+  ];
 }
 
 /** What init and update warn of when the token file cannot be read, since the table they leave holds no token then. */

@@ -1,6 +1,8 @@
 import { configPath } from '../core/config.js';
 import { detectStack } from '../core/detect.js';
 import type { SkillSource } from '../core/config-schema.js';
+import { offerKeys } from '../core/json-keys.js';
+import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { type OptedOut, optOutOwnable } from '../core/opt-out.js';
 import type { Ownable } from '../core/plan-types.js';
 import { skillsOwnable } from '../core/skill-delivery.js';
@@ -50,7 +52,7 @@ import { ownHooksWarnings } from './init-own-hooks.js';
 import { permissionOptions } from './init-permissions.js';
 import { lintHint, lintLines, settleLint, withoutKitLint } from './init-lint.js';
 import type { InitFlags, InitPlanned, InitRun, Planned } from './init-run.js';
-import { skillsFlag, skillWarnings } from './init-skills.js';
+import { offerKeptWarnings, skillsFlag, skillWarnings } from './init-skills.js';
 import { leftBySpecKit, offerSpecKit, type SpecKitCancelled } from './init-spec-kit.js';
 import { settleModules } from './init-tools.js';
 import { initValues } from './init-values.js';
@@ -58,6 +60,7 @@ import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-o
 import { planProject, previousLock } from './install.js';
 import { renderedTree, treeToWrite } from './kit-tree.js';
 import { presetWarnings, rulesKeptWarnings } from './permission-warnings.js';
+import { chooseOffer, offeredTree } from './plugin-offer.js';
 import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
@@ -99,12 +102,17 @@ function optionAnswers(
   return Object.keys(options).length === 0 ? {} : { options };
 }
 
-// Init removes only what the config itself says: an optOut entry, or the skill copies once the plugin brings the skills.
+// Init removes only what the config itself says: an optOut entry, the skill copies once the plugin brings the skills, or
+// an offer of the plugin that is taken back.
 function ownableBy(run: InitRun, optOuts: readonly OptedOut[], source: SkillSource): Ownable {
   const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
   const optedOut = optOutOwnable(optOuts);
   const skillCopy = skillsOwnable(manifests, source, run.brand);
-  return (path, entry) => optedOut(path, entry) || skillCopy(path, entry);
+  const offer = offerKeys(run.brand);
+  return (path, entry) =>
+    optedOut(path, entry) ||
+    skillCopy(path, entry) ||
+    (path === SETTINGS_FILE && offer.includes(entry ?? ''));
 }
 
 async function planInit(
@@ -117,8 +125,11 @@ async function planInit(
   const changes = moduleChanges(run.flags.modules, existing?.config, run.session.catalog);
   const agents = await chooseAgents(run, existing);
   if (agents === null) return 'cancelled';
+  const offerPlugin = await chooseOffer(run, existing);
+  if (offerPlugin === null) return 'cancelled';
   const stackAnswer = stackGiven === undefined ? {} : { stack: stackGiven };
-  const recorded = { ...optionAnswers(run, agents, existing, changes.remove), skills: run.flags.skills };
+  const plugin = { skills: run.flags.skills, offerPlugin };
+  const recorded = { ...optionAnswers(run, agents, existing, changes.remove), ...plugin };
   const answers = { preset, ...changes, ...stackAnswer, ...recorded };
   const settled = await settleModules(run, profile, existing, answers);
   if (settled === undefined) return 'cancelled';
@@ -132,10 +143,10 @@ async function planInit(
   const modules = kits.map((kit) => kit.manifest.id);
   const lock = previousLock(run.rootReal, run.kit, run.brand);
   const source = next.config.skills;
-  const values = initValues(run, profile, stack, { kits, lock });
+  const values = initValues(run, profile, stack, { kits, lock, skills: source });
   const rendered = renderedTree(kits, { stack, options, tools, values }, source, run.brand);
   const lint = settleLint(run.rootReal, profile, lock, rendered);
-  const tree = treeToWrite(run, lint.tree);
+  const tree = offeredTree(run, treeToWrite(run, lint.tree), next.config);
   const optOuts = optOutsOf(kits, options, run.brand);
   const ownable = ownableBy(run, optOuts, source);
   const installPlan = planProject(run.rootReal, tree, { kit: run.kit, modules, brand: run.brand, ownable });
@@ -197,6 +208,7 @@ function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement |
   }
   const warnings = [
     ...skillWarnings(planned, run),
+    ...offerKeptWarnings(planned, run.brand),
     ...hookWarnings(run, planned, agreement),
     ...agentNoteWarnings(run, planned),
     ...tableWarnings(run, planned),
@@ -278,6 +290,8 @@ export const setupInit: CommandSetup = (command, session) => {
       'Where the skills come from: local (default) or plugin; kept in the config',
       skillsFlag,
     )
+    .option('--offer-plugin', 'With --skills plugin: offer it to everyone on the project')
+    .option('--no-offer-plugin', 'Take the offer back')
     .option(
       '--permissions <preset>',
       'strict asks before a push, publish or release; normal (default) does not',
