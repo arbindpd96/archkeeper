@@ -134,6 +134,8 @@ export interface InitSetup {
   readonly onTracked?: () => void;
   /** The folders init asks git about, such as `.venv`, that hold a tracked file, or null when git gives no answer. */
   readonly shipped?: readonly string[] | null;
+  /** Answers which folders hold a tracked file instead of `shipped`, such as the CLI's own, which asks real git. */
+  readonly trackedFolders?: CliContext['trackedFolders'];
   readonly catalog?: Catalog;
   /** Runs before each answer is given, such as an edit made while init waits. */
   readonly whileAsking?: (question: string) => void;
@@ -237,10 +239,12 @@ async function runCommand(
       setup.onTracked?.();
       return setup.tracked === null ? undefined : (setup.tracked ?? filesUnder(root));
     },
-    trackedFolders: (_root, folders) => {
-      const { shipped } = setup;
-      return shipped === null ? undefined : folders.filter((folder) => shipped?.includes(folder) === true);
-    },
+    trackedFolders:
+      setup.trackedFolders ??
+      ((_root, folders) => {
+        const { shipped } = setup;
+        return shipped === null ? undefined : folders.filter((folder) => shipped?.includes(folder) === true);
+      }),
     programsFor: () => setup.programs ?? noPrograms(),
     pluginsFor:
       setup.plugins ??

@@ -11,6 +11,10 @@ const POSIX = process.platform !== 'win32';
 const [COMMAND = ''] = KIT.compose.superpowers.commands;
 const PLUGIN = 'superpowers@claude-plugins-official';
 const BY_HAND = `To add it, run: ${COMMAND}`;
+const LAST_CHECKED = `the last one checked, ${KIT.compose.superpowers.knownGood.version}`;
+const PLAN_LINE =
+  'Superpowers: installed after the files are written, unless you have it already. ' +
+  `It is downloaded, and its version may differ from ${LAST_CHECKED}.`;
 const RECORD = 'plugins/installed_plugins.json';
 const SETTINGS = '.claude/settings.json';
 
@@ -117,6 +121,29 @@ describe('init installs Superpowers only after a clear yes (ADR-0008, ADR-0018)'
       superpowers: 'installed',
     });
   });
+
+  it('says in the question that the version may differ from the last one checked', async () => {
+    const answers = ['medium', 'superpowers', true, true];
+    const how = { ...spied().setup, interactive: true, answers };
+    const ran = await runInit(fixtureCopy('ts-app').dir, [], how);
+    expect(ran.asked.at(-1)).toContain(`The version may differ from ${LAST_CHECKED}`);
+    expect(ran.stdout).not.toContain(PLAN_LINE);
+  });
+
+  it.each([
+    ['a dry run', ['--dry-run'], {}, 'Dry run: nothing was written.'],
+    ['--yes', ['--yes'], {}, 'Done.'],
+    ['a terminal', [], { interactive: true, answers: ['medium', true] }, '[? Apply this plan?'],
+  ] satisfies [string, string[], InitSetup, string][])(
+    'names the download of --install-superpowers in the plan, before anything is written, with %s',
+    async (_name, args, how, next) => {
+      const flags = [...args, '--install-superpowers'];
+      const { transcript } = await runInit(fixtureCopy('ts-app').dir, flags, { ...spied().setup, ...how });
+      expect(transcript.split(PLAN_LINE)).toHaveLength(2);
+      expect(transcript).toContain(next);
+      expect(transcript.indexOf(PLAN_LINE)).toBeLessThan(transcript.indexOf(next));
+    },
+  );
 
   it('says so and starts nothing when it is installed already', async () => {
     const { install, setup } = spied(true);

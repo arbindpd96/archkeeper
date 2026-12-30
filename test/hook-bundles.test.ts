@@ -7,7 +7,7 @@ import { DESIGN_POLICY } from '../src/hooks/runtime/design/policy.js';
 import { FAILURE_POLICY } from '../src/hooks/runtime/launch.js';
 import { PROOF_POLICY } from '../src/hooks/runtime/proof/policy.js';
 import { BRAND } from '../src/core/brand.js';
-import { REPO_ROOT, tempDir, withEnv, writeFiles } from './helpers.js';
+import { REPO_ROOT, SCRIPT_TIMEOUT_MS, tempDir, withEnv, writeFiles } from './helpers.js';
 
 const HOOK_SOURCES = readdirSync(path.join(REPO_ROOT, 'src/hooks'))
   .filter((file) => file.endsWith('.ts'))
@@ -56,7 +56,7 @@ function run(
     input,
     encoding: 'utf8',
     env: withEnv({ CLAUDE_PROJECT_DIR: project }),
-    timeout: 15_000,
+    timeout: SCRIPT_TIMEOUT_MS,
   });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }

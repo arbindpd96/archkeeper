@@ -117,6 +117,7 @@ describe('the command report schema (#40, #41, #42)', () => {
     reportVersion: 2,
     command: 'doctor',
     root: '/work/app',
+    mode: 'audit',
     strict: false,
     kit: { lock: null, running: '1.1.0' },
     grammar: '2.1.295',
@@ -153,6 +154,7 @@ describe('the command report schema (#40, #41, #42)', () => {
     ['an exit code no command gives', { ...update, exitCode: 3 }],
     ['a missing field', { ...update, warnings: undefined }],
     ['an exit code doctor never gives', { ...doctor, exitCode: 2 }],
+    ['a mode doctor has not', { ...doctor, mode: 'fix' }],
     ['a severity doctor has not', { ...doctor, findings: [{ ...finding, severity: 'fatal' }] }],
     ['a line before the first', { ...doctor, findings: [{ ...finding, line: 0 }] }],
   ])('refuses %s', (_name, report) => {

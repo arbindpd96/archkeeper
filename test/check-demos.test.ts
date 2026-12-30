@@ -13,13 +13,15 @@ interface Project {
   readme?: string;
   /** The command registry as JS source; an empty one when left out, so no test depends on the repository's own. */
   commands?: string;
+  /** Pages under docs/, by their path from the README. */
+  pages?: Record<string, string>;
 }
 
 function checkDemos(gifs: Record<string, Buffer>, project: Project = {}): RunResult {
   const root = tempDir();
-  const { tapes = {}, modules = {}, readme = '# Project\n', commands = registry() } = project;
+  const { tapes = {}, modules = {}, readme = '# Project\n', commands = registry(), pages = {} } = project;
   writeFiles(root, Object.fromEntries(Object.entries(tapes).map(([name, text]) => [`tapes/${name}`, text])));
-  writeFiles(root, { 'README.md': readme });
+  writeFiles(root, { 'README.md': readme, ...pages });
   for (const [id, manifest] of Object.entries(modules)) {
     writeFiles(root, { [`modules/${id}/module.json`]: JSON.stringify(manifest) });
   }
@@ -157,12 +159,35 @@ describe('check-demos module declarations', () => {
     [
       'a README section that does not show the GIF',
       { ...complete, readme: '## Quick start\n\nRun it.\n\n## Other\n\n![init](docs/media/init.gif)\n' },
-      'the "Quick start" section of',
+      'no "Quick start" section shows init.gif',
     ],
   ])('fails a module with %s', (_name, project, message) => {
     const result = checkDemos({ 'init.gif': gifBytes([100]) }, project);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(message);
+  });
+
+  const page = '# Guide\n\n## Quick start\n\n![init](media/init.gif)\n';
+
+  it.each([
+    ['a Markdown link', '[Start](docs/start.md)'],
+    ['a link with an anchor', '[Start](docs/start.md#quick-start)'],
+    ['an HTML link', '<a href="docs/start.md">Start</a>'],
+  ])('accepts a demo on a docs page that the README reaches by %s', (_name, link) => {
+    const project = { ...complete, readme: `# Project\n\n${link}\n`, pages: { 'docs/start.md': page } };
+    const result = checkDemos({ 'init.gif': gifBytes([100]) }, project);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+  });
+
+  it.each([
+    ['that the README does not link to', '# Project\n', { 'docs/start.md': page }],
+    ['that does not exist', '[Start](docs/start.md)\n', {}],
+    ['outside docs/', '[Start](docs/../start.md)\n', { 'start.md': page }],
+  ])('does not accept a demo on a page %s', (_name, readme, pages) => {
+    const result = checkDemos({ 'init.gif': gifBytes([100]) }, { ...complete, readme, pages });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('needs a "Quick start" heading');
   });
 
   it('ignores # lines inside fenced code blocks when it finds the README section', () => {

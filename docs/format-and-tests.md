@@ -17,7 +17,7 @@ Formatting happens silently. Lint errors that remain go back to Claude, quoted a
 
 The `duplicate-check` module, in the full preset, runs none of your tools. After an Edit, Write or MultiEdit that adds a function at the top level of a TypeScript, JavaScript or Python file, its hook tells Claude when another file already has a function much like it, and names both with file and line.
 
-- It is a hint and never blocks an edit. It compares names and structure only, so it can be wrong, and it misses many copies: it found 20 of the 34 duplicates we wrote to test it.
+- It is a hint and never blocks an edit. It compares names and structure only, so it can be wrong, and it misses many copies: it found 20 of the 34 duplicates we wrote to test it. So when it says nothing, that proves nothing.
 - It reads the files that git lists, without ignored, generated, test and secrets-named files or links. Without git it does nothing.
 - Its index is a cache in `.archkeeper/local/duplicates/`, which git ignores and you can delete.
 - `--modules -duplicate-check` leaves it out.

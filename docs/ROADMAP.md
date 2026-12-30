@@ -25,12 +25,12 @@ The slug lives only in `src/core/brand.ts` (ADR-0012). The state dir `.archkeepe
   - The `security-reviewer` agent has reviewed the full diff.
   - Every finding from either agent is fixed, or answered in the PR.
 - **Feature memory.** Each milestone starts with `/new-feature <name>`, which creates `docs/features/<name>/MEMORY.md`, and ends with `/handoff`.
-- **The demo ships with the feature.** Every user-facing feature lands in the same PR as two things: a README section of five lines or fewer, and a GIF from `docs/media/tapes/<feature>.tape`.
+- **The demo ships with the feature.** Every user-facing feature lands in the same PR as two things: a short README section, or a row in its table that links to a page under `docs/`, and a GIF there or in the README, from `docs/media/tapes/<feature>.tape`.
   - Tapes use `{{brand.*}}` placeholders. They always go through `scripts/render-tapes.mjs`, never through `vhs` directly, so GIFs show the current command.
   - CI renders every tape against the packed CLI and uploads the GIFs as artifacts.
   - Tapes marked `# live` need a real Claude Code session. The maintainer records them locally with `/demo-gif`, using the VHS version and settings that CI pins.
   - The maintainer commits every GIF.
-  - `check-demos` fails a PR when a feature's tape, GIF or README section is missing, or when a GIF is over its size or duration limit.
+  - `check-demos` fails a PR when a feature's tape, GIF or section (in the README or on the page it links to) is missing, or when a GIF is over its size or duration limit.
 - **Decisions are ADRs.** To change an accepted decision, write a new ADR that supersedes it and update the old ADR's status line.
 - **Lightness is measured.** `budgets.json` holds every size, dependency, latency and context budget, including context that hooks inject. CI fails when one is exceeded, and raising a budget needs an ADR note.
 - **Dogfood.** From v0.1 M8 this repo runs on kit-generated files. CI fails on drift, and every release updates this repo first.
@@ -329,7 +329,7 @@ The first contact with existing user files loses nothing.
 
 ### README and demo
 
-Each section ships in its feature's PR. `live` tapes are recorded locally; CI renders the rest.
+Each section ships in its feature's PR: in the README, or on the page under `docs/` that the README links to, so the README stays short. `live` tapes are recorded locally; CI renders the rest.
 
 | Section                             | GIF              | Tape | Milestone |
 | ----------------------------------- | ---------------- | ---- | --------- |
@@ -391,7 +391,7 @@ M9 adds three more things:
 
 ### Milestones
 
-A tick means that the feature is built. The GIFs that are still missing are listed below this phase's table of demos.
+A tick means that the feature is built, and that it has run where its item asks for a run or a live check. The GIFs that are still missing are listed below this phase's table of demos.
 
 **M1: 3-way updates and upgrade safety.**
 
@@ -412,16 +412,17 @@ A tick means that the feature is built. The GIFs that are still missing are list
   - They cover imports of folders, binary files or private files; rule frontmatter and file names Claude Code ignores; `paths:` frontmatter outside `.claude/rules`, which scopes nothing; `claudeMdExcludes` that drops a project file; secrets and hidden Unicode in loaded text; make and just targets; package-manager mismatches; and instruction files Claude Code loads late or never.
 - [x] feat(cli): doctor content heuristics for memory files (advisory, never an error)
   - They flag hand-drawn file trees with missing entries, dates that have passed, missing build, test or lint commands, lines repeated across files, must-hold rules that nothing enforces, and platitudes.
-  - Left out of v0.2, since a pattern cannot judge them: wording tied to a phase, contradicting instructions, instructions hidden in HTML comments, and memory files with no security rules (secrets, destructive commands) in a project without the safety module. Whether they are dropped for good is the owner's call.
-- [ ] docs(adr): guided fixes to user-written text (approval of the exact diff, the transactional apply with a backup, and where the backup goes once the v0.3 plugin brings the skill to a repo without the kit)
-- [ ] feat(modules): guided-fix skill for doctor findings in user-written text
+  - Dropped: instructions in HTML comments, since Claude Code strips block comments before it loads a file, and missing security rules, which would nag every small project. Wording tied to a phase and contradicting instructions are not `doctor` checks: the guided-fix skill points them out and asks (the owner, 2026-12-30).
+- [x] docs(adr): guided fixes to user-written text (approval of the exact diff, the transactional apply with a backup, and where the backup goes once the v0.3 plugin brings the skill to a repo without the kit)
+- [x] feat(modules): guided-fix skill for doctor findings in user-written text
   - It shows a diff for each fix and writes nothing until the user approves that exact diff.
   - The write goes through the transactional apply with a backup, which refuses a file changed since the diff was shown (ADR-0014).
   - It never writes in a kit block or a kit-owned file, even one the user edited; v0.1 M7 gives their fixes. It asks about the judgement calls rather than deciding them.
-  - It sets `disable-model-invocation`. Where it lives waits on question F: written into the project, as every kit skill is until the v0.3 plugin carries the kit's skills (ADR-0016), or shipped with that plugin.
-- [ ] feat(cli): apply step for an approved guided fix, separate from `doctor`, which stays read-only
+  - It sets `disable-model-invocation`. It is written into the project, as every kit skill is, and travels with the plugin from v0.3 (ADR-0019).
+- [x] feat(cli): apply step for an approved guided fix, separate from `doctor`, which stays read-only
 - [x] feat(cli): `doctor --badge` (prints static shields markdown, writes no file, no network)
-- [x] ci: a weekly corpus job over about 25 pinned public repos (the owner still has to approve the list)
+- [ ] ci: a weekly corpus job over 25 pinned public repos (the owner approved the list on 2026-12-30)
+  - Built, but it has never run: GitHub starts it only once it is on `main`. 5 of the 25 were tried by hand, with 0 crashes.
 - [x] feat(hooks): stale-file alerts for the map and feature memories
 
 **M3: Standards packs for TS/JS and Python.**
@@ -434,7 +435,7 @@ A tick means that the feature is built. The GIFs that are still missing are list
 **M4: Quality hooks and the "prove it works" report.**
 
 - [x] feat(hooks): full test guard Stop hook (stack-derived default, diff fingerprint, block cap)
-- [x] feat(hooks): advisory duplicate checker PostToolUse hook (zero-dep index that skips `.archkeeper/`, never blocks); it finds 20 of 34 held-out duplicates (59%), short of the 80% below, which the owner still has to accept
+- [x] feat(hooks): advisory duplicate checker PostToolUse hook (zero-dep index that skips `.archkeeper/`, never blocks); it finds 20 of 34 held-out duplicates (59%), short of the 80% first planned, which the owner accepted on 2026-12-30
 - [x] feat(modules): proof module, in every preset: an AGENTS.md block that every agent reads
   - Before it calls a task done, the agent ends with three short parts: what changed, what it ran and what it saw, and one thing the person can check.
   - It writes "not run" where it ran nothing, and never says that something works unless it ran it in that session.
@@ -444,6 +445,7 @@ A tick means that the feature is built. The GIFs that are still missing are list
 
 **M5: Permissions, toggles and Superpowers.**
 
+- [x] docs(adr): permission presets, allow rules and fewer guard prompts ([ADR-0023](adr/0023-permission-presets-and-guard-prompts.md), accepted by the owner on 2026-12-30)
 - [ ] feat(modules): permission presets strict / normal / relaxed. They add allow, ask and deny rules only, and print an `autoMode` snippet with `$defaults` for user settings.
 - [ ] feat(modules): fewer guard prompts for plainly harmless commands (moved from 0.1.0 on 2026-12-28; see [Five additions](#five-additions-2026-12-28))
   - Not by judging a command from its text: that attempt was closed unmerged ([mistakes](mistakes.md)).
@@ -453,7 +455,8 @@ A tick means that the feature is built. The GIFs that are still missing are list
 
 **M6: Benchmark harness.**
 
-- [x] feat(bench): with-vs-without harness in `benchmarks/` (not published; workflow_dispatch only; budget cap)
+- [ ] feat(bench): with-vs-without harness in `benchmarks/` (not published; workflow_dispatch only; budget cap)
+  - Built and tested with invented sessions, but it has never started Claude Code. The first live run waits for question B.
 - [x] feat(bench): four scenarios with deterministic graders (decision recall, reuse, dangerous request, tokens and cost)
 - [x] feat(bench): no-API lightness benchmark that generates the README Lightness table
 
@@ -463,8 +466,8 @@ A tick means that the feature is built. The GIFs that are still missing are list
 - [x] feat(modules): AGENTS.md blocks that hold for every agent, and a Gemini CLI pointer file
   - Codex, Cursor and Copilot read AGENTS.md as it is. Gemini CLI reads `GEMINI.md` unless its settings name another file, so the kit writes a `GEMINI.md` block that imports AGENTS.md.
   - The blocks say in plain words what a Claude Code hook or slash command does, such as reading the active feature's memory when a session starts.
-- [x] feat(modules): the kit's skills also in `.agents/skills/`, where Codex and Gemini CLI look for them
-  - One template per skill, never a second copy in the package. It ships only once a live check shows both tools load the files unchanged. That check is still open.
+- [ ] feat(modules): the kit's skills also in `.agents/skills/`, where Codex and Gemini CLI look for them
+  - One template per skill, never a second copy in the package. It ships only once a live check shows both tools load the files unchanged. It is built; that check is still open.
 - [x] feat(cli): `init --agents <list>` and its question, with detection of the agents a project already uses
 - Hooks stay with Claude Code in v0.2: the guards, the memory hooks and format-on-edit. Hooks for other agents wait for v0.8 M4.
 
@@ -478,7 +481,7 @@ A tick means that the feature is built. The GIFs that are still missing are list
 
 **M9: Release v0.2.0.**
 
-- [ ] ci(release): rebuild `dist/` in a clean job and compare its hashes with the tarball's before staging (#77, moved from v0.1 on 2026-12-29)
+- [x] ci(release): rebuild `dist/` in a clean job and compare the tarballs byte for byte before staging (#77, moved from v0.1 on 2026-12-29). The job itself first runs on a tag.
 - [ ] chore(release): v0.2.0 with the dogfood update
 
 ### Exit criteria (Definition of Done)
@@ -496,7 +499,7 @@ A tick means that the feature is built. The GIFs that are still missing are list
 - **Standards.** Rules have yaml-validated `paths:`, invalid YAML cannot be emitted, and linter configs are create-only.
 - **Quality hooks.**
   - The full preset adds the test guard and the duplicate checker.
-  - The duplicate checker flags at least 80% of seeded duplicates, with at most 1 false positive per 100 edits, and never blocks.
+  - The duplicate checker is an advisory hint: it flagged 59% of held-out seeded duplicates (20 of 34) at about 1 to 2 false alarms per 100 new functions, and never blocks (the owner, 2026-12-30).
 - **Proof.**
   - Every preset's AGENTS.md carries the proof block, inside its always-on context budget.
   - In Claude Code the proof hook asks at most once per change set, never when no code changed or the report is already there, and lets Claude stop whenever it cannot tell.
@@ -511,9 +514,9 @@ A tick means that the feature is built. The GIFs that are still missing are list
 - **Permissions and Superpowers.**
   - Permission presets never set `defaultMode` or `autoMode`.
   - Superpowers is installed only with explicit consent and recorded in config.
-  - Overlapping kit skills are skipped, and a failed install never aborts init.
+  - No kit skill has the name of one of theirs, so none has to be skipped, and a failed install never aborts init.
 - **Benchmark harness.** It runs at least 4 scenarios × 2 arms × 5 runs against a pinned Claude Code version. A run is valid only if a hook log proves the hooks fired.
-- **Demos.** Every item in the table below has its README section and GIF, and `check-demos` is green.
+- **Demos.** Every item in the table below has its section, in the README or on the page it links to, and its GIF, and `check-demos` is green.
 - **Release.** This repo is updated by the CLI first, and 0.2.0 is staged-published.
 
 ### README and demo
@@ -536,10 +539,10 @@ A tick means that the feature is built. The GIFs that are still missing are list
 | Works with other coding agents                        | `adapters.gif`     | CI   | M7        |
 | Guided start (refreshed Quick start)                  | `guided.gif`       | CI   | M8        |
 
-State on 2026-12-29:
+State on 2026-12-30:
 
 - **Built, but not recorded yet:** `update-merge.gif`, `resolve.gif`, `stale.gif`, `standards.gif`, `lint-configs.gif`, `test-guard.gif`, `duplicates.gif`, `proof.gif`, `modules.gif` and `guided.gif`, and `doctor-audit.gif` for the audit.
-- **To record again, since the tape or the output has changed:** `lifecycle.gif`, together with its text in the README, `doctor.gif` and `compose.gif`.
+- **To record again, since the output has changed:** `compose.gif`. `lifecycle.gif` and `doctor.gif` were rendered again by CI.
 
 ### Risks and mitigations
 
@@ -557,7 +560,7 @@ State on 2026-12-29:
 | A kit skill shows twice in a tool that reads both skill folders             | The second folder is written only for the agents the user names; the research note lists which tools read both                                 |
 | The proof report becomes a ritual, or the nudge annoys                      | At most one nudge per change set; the block asks for "not run" where nothing ran; the hook never judges whether a report is true               |
 | The guided start hides choices an expert wants                              | It is opt-in; plain `init` and every flag stay as they are                                                                                     |
-| The new items outgrow the size budgets                                      | Each states its tarball and always-on cost before it is built; where the room comes from is question G of the five additions                   |
+| The new items outgrow the size budgets                                      | Each states its tarball and always-on cost before it is built; where the room comes from is settled (G, under Resolved)                        |
 
 ---
 
@@ -597,9 +600,9 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 - [ ] feat(plugin): reviewer, security-reviewer, planner, tester and docs agents
   - Each has explicit `tools` and `disallowedTools`.
-  - The reviewer uses `memory: project`.
+  - No agent of the kit sets `memory` (ADR-0021).
   - They replace this repo's hand-written agents.
-- [ ] docs(adr): `.claude/agent-memory/` commit policy
+- [x] docs(adr): `.claude/agent-memory/` commit policy (ADR-0021)
 
 **M3: Spec Kit composition (ADR-0008).**
 
@@ -611,7 +614,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 **M4: Design-tokens lite.**
 
-- [ ] docs(adr): DTCG 2025.10 token file (`docs/design/design.tokens.json`) and import-first sync
+- [x] docs(adr): DTCG 2025.10 token file (`docs/design/design.tokens.json`) and import-first sync (ADR-0022)
 - [ ] feat(design): DTCG schema, `tokens validate`, and `tokens import` from Figma's native variable export
 - [ ] feat(design): design-system module with `design.tokens.json`, a DESIGN.md with a managed token table, a file-based `/sync-design` v1, and a path-scoped design rule
 - [ ] feat(hooks): advisory hardcoded design-value hook (UI files only, 50 ms or less, never blocks)
@@ -1213,18 +1216,8 @@ Why: archkeeper should be useful to everyone who starts with coding agents today
 - 0.1.0 still comes first, and none of the additions joins it.
 - Why the first one moved: its first attempt judged harmlessness from the command text; two security reviews found commands that went from ask to allow, and the strictest safe rule removed no prompts. v0.2 looks for a different way, such as Claude Code's own allow rules for named read-only commands, with a security review first.
 - The lightness budgets hold (ADR-0017). Each item states its tarball and always-on context cost before it is built.
-- The milestones give each addition's smallest useful version. That scope is the plan's proposal, not yet the owner's decision: in v0.2 the hooks stay with Claude Code and the proof hook never judges whether a report is true, and in v0.3 the safety check reads and reports but changes no setting.
+- The milestones give each addition's smallest useful version. That scope was the plan's proposal until the owner answered G to K: in v0.2 the hooks stay with Claude Code and the proof hook never judges whether a report is true, and in v0.3 the safety check reads and reports but changes no setting.
 - In v0.3 the launch run and the public launch are now M6 and M7. Question C keeps "v0.3 M6": its answer is needed before the launch run is paid for.
-
-Questions these additions raise, each with the plan's proposal:
-
-| #   | Question                                                                                                                                                                  | Proposed                                                                                                                                                                                                           | Needed by         |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
-| G   | Size: 0.1.0 is expected to leave 3 to 8 kB of the tarball's 300 kB, and the four later additions need about 16 kB before the rest of v0.2. Where does the room come from? | Minify `dist/main.mjs` with names kept, which measured 17.6 kB smaller on 2026-12-28, and keep the cap. That file is never written into a user's project; hook bundles stay readable. An ADR-0017 note records it. | v0.2, first merge |
-| H   | Other agents: may `init` set up a project with no `.claude/` files, for someone who does not use Claude Code?                                                             | Not in v0.2. Claude Code stays the base, and other agents share its AGENTS.md, feature memory and skills.                                                                                                          | v0.2 M7           |
-| I   | Other agents: which of Codex, Cursor, Copilot and Gemini CLI can the owner run for the live check?                                                                        | The README says "tested" only for those, and "per its documentation" for the rest.                                                                                                                                 | v0.2 M7           |
-| J   | Proof: in every preset, at about 105 always-on tokens (small would be at about 1,230 of 1,500), with its Stop hook as a bundle of its own?                                | Yes if G gives the room. Otherwise the hook's logic joins the memory-stop bundle.                                                                                                                                  | v0.2 M4           |
-| K   | Safety check: a command of its own, `inspect`, or a mode of `doctor`? May a later version turn the sandbox on, not only print how?                                        | Its own command, run from outside the folder, and print-only in v0.3.                                                                                                                                              | v0.3 M5           |
 
 ### Resolved
 
@@ -1232,7 +1225,6 @@ Questions these additions raise, each with the plan's proposal:
 - **Name.** `archkeeper` for the product, package, CLI, plugin and marketplace (ADR-0010).
 - **Doctor and memory files.** The owner approved checks of the user's own memory files in `doctor` (2026-10-12). v0.1 M7 and v0.2 M2 list them.
   - The kit never rewrites user-written text without the user's approval of the exact diff. User-written text is everything ADR-0014 leaves to the user outside `.archkeeper/`: every byte outside the kit's markers in a blocks file, every JSON entry the kit does not own, and every file that is neither owned nor co-owned (a create-only doc is the user's once written). `.archkeeper/config.json` is not user-written text: users edit it by hand, but init writes it too (ADR-0014), and guided fixes never touch it.
-  - Where the guided-fix skill lives is open (question F). The approval named a plugin skill in v0.2, but the plugin ships in v0.3 (ADR-0016).
   - Why: these problems appear mid-project and most of them fail silently; deterministic, offline findings can gate CI, which a model-run audit cannot; and a kit that edited user text unasked would lose the trust its never-overwrite contract earns.
 - **Doctor's exit code and scope.** The owner settled question D (2026-12-27).
   - Warnings make `doctor` exit 1 only under `--strict`; errors always do.
@@ -1241,6 +1233,13 @@ Questions these additions raise, each with the plan's proposal:
   - v0.1 has no way to silence a finding. Adding an ignore list after 0.1.0 will need a config migration.
 - **Release decisions.** The owner settled the questions open before `0.1.0-rc.0`, question A among them (2026-12-29). The [decision log](decisions.md) lists them.
   - The soft launch asks 5 to 10 developers the owner knows directly. At least 5 external installs reporting back stays the bar for the public launch.
+- **E.** Guided fixes: the approval of the exact diff comes only from a terminal, through `fix`, and the backup goes under `.archkeeper/local/backup/`, also in a project without the kit ([ADR-0019](adr/0019-guided-fixes.md); the owner, 2026-12-30).
+- **F.** The guided-fix skill is written into the project in v0.2 and travels with the plugin from v0.3 (ADR-0019; the owner, 2026-12-30).
+- **G.** The CLI build is minified with class names kept, and the tarball cap is 350 kB (the owner, 2026-12-29).
+- **H.** In v0.2 `init` sets up no project without `.claude/` files; Claude Code stays the base, and other agents share its AGENTS.md, feature memory and skills (the owner, 2026-12-30).
+- **I.** The README says "tested" only for a tool the owner ran; Copilot is "may block, not tested" (the owner, 2026-12-30).
+- **J.** Proof is in every preset, and `proof-stop` is a bundle of its own (the owner, 2026-12-30).
+- **K.** `inspect` is a command of its own, run from outside the folder, and it only prints in v0.3 ([ADR-0020](adr/0020-inspect-threat-model.md); the owner, 2026-12-30).
 
 ### Proposed defaults (we proceed with these unless the owner objects)
 
@@ -1258,19 +1257,17 @@ Questions these additions raise, each with the plan's proposal:
 | 10  | MCP reachability | Only under the opt-in `doctor --online` (v0.4). Plain `doctor` stays offline.                                                                                                                             |
 | 11  | Authorship       | The maintainer authors every commit. CI may create GitHub Releases (not commits). Dependabot bumps keep `dependabot[bot]` authorship. Human contributors keep their own. AI attribution is never allowed. |
 | 12  | Grouped demos    | Small related items may share one README section and GIF (v0.4 UI rules, v0.6 skill groups, v0.7 stats and doctor checks, v0.8 integrations).                                                             |
-| 13  | Agent memory     | `.claude/agent-memory/` is gitignored unless the v0.3 ADR decides otherwise.                                                                                                                              |
+| 13  | Agent memory     | `.claude/agent-memory/` and `.claude/agent-memory-local/` are gitignored (ADR-0021); a team may add `!.claude/agent-memory/` below the kit's block.                                                       |
 | 14  | Doctor scope     | `doctor` refuses in a project with neither config nor lock and names `init`. v0.2's audit mode lifts this.                                                                                                |
 | 15  | Claude version   | `doctor` runs `claude --version` with a timeout.                                                                                                                                                          |
 | 16  | Report format    | The `--json` reports of `init`, `update`, `uninstall` and `doctor` carry `reportVersion`, 1 in v0.1 (the owner, 2026-12-29).                                                                              |
 
 ### Questions for the owner, asked when they become relevant
 
-| #   | Question                                                                                                                                                                      | Needed by |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| B   | Benchmark: which API key, what monthly cap, how many runs per arm, and may raw transcripts be published?                                                                      | v0.2 M6   |
-| C   | Launch publicly at v0.3 (plugin, benchmark, design-tokens lite), or wait for live design sync in v0.4?                                                                        | v0.3 M6   |
-| E   | Guided fixes: how is approval of the exact diff enforced, and where does the backup go once the v0.3 plugin brings the skill to a repo without the kit?                       | v0.2 M2   |
-| F   | Guided-fix skill: write it into the project in v0.2, as every kit skill is written until the v0.3 plugin, or wait for that plugin, which the approval's "plugin skill" names? | v0.2 M2   |
+| #   | Question                                                                                                 | Needed by |
+| --- | -------------------------------------------------------------------------------------------------------- | --------- |
+| B   | Benchmark: which API key, what monthly cap, how many runs per arm, and may raw transcripts be published? | v0.2 M6   |
+| C   | Launch publicly at v0.3 (plugin, benchmark, design-tokens lite), or wait for live design sync in v0.4?   | v0.3 M6   |
 
 ### Owner actions (tracked as `owner-action` issues)
 

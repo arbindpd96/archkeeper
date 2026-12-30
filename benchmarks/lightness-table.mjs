@@ -3,6 +3,7 @@ import { CHARS_PER_TOKEN } from '../scripts/context-rules.mjs';
 const NOTE =
   `CI fails when a limit is passed. Tokens are an estimate, not a measurement: characters divided by ${CHARS_PER_TOKEN}, on the example project ` +
   'where the preset is largest, with the session-start text counted at its cap. ' +
+  "The descriptions of the plugin's agents count too, though only the plugin loads them. " +
   'Your own CLAUDE.md and rules come on top.';
 
 const cellsOf = (line) =>

@@ -1,10 +1,10 @@
 # Feature: v0.2 M2, guided fixes, slice A (apply without a lock)
 
-Status: in progress | Branch: feat/v0.2-fix-a, against feat/v0.2-integration
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-fix-a, against feat/v0.2-integration
 
 ## Goal
 
-`fix` and `fix --undo` (ADR-0019, proposed) can rewrite existing files with a backup and a rollback, in a project with or without the kit, and never touch the lock or the base blobs.
+`fix` and `fix --undo` (ADR-0019) can rewrite existing files with a backup and a rollback, in a project with or without the kit, and never touch the lock or the base blobs.
 
 ## Decisions (never undo without asking)
 
@@ -38,7 +38,7 @@ Status: in progress | Branch: feat/v0.2-fix-a, against feat/v0.2-integration
 
 ## Next step
 
-The owner answers ADR-0019; nothing merges before that. Then a person runs `/doctor-fix`, `fix` and `fix --undo` in a real terminal and records `doctor-fix.gif`; with it, `demo` replaces `internal` for the module and the command.
+The owner accepted ADR-0019 on 2026-12-30. A person runs `/doctor-fix`, `fix` and `fix --undo` in a real terminal and records `doctor-fix.gif`; with it, `demo` replaces `internal` for the module and the command.
 
 ## Gotchas / don't try again
 

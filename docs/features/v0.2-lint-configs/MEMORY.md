@@ -1,6 +1,6 @@
 # Feature: v0.2-lint-configs
 
-Status: in progress | Branch: feat/v0.2-lint-configs
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-lint-configs
 
 ## Goal
 

@@ -61,6 +61,8 @@ What you changed stays, and `uninstall` lists it. `--force` removes that too, af
 
 The kit's `.gitignore` block stays, even with `--force`, while a file it ignores is there, such as `CLAUDE.local.md` or `.claude/settings.local.json`, so that file never shows in `git status`. Delete the block once you ignore the file elsewhere.
 
+Notes that your own agents wrote in `.claude/agent-memory/` or `.claude/agent-memory-local/` stay too, and `uninstall` says so. If the block goes, `git status` shows them.
+
 A backup of every file it touched stays in `.archkeeper/local/backup/`. That folder holds the three newest backups of `init`, `update` and `uninstall`; each new one removes the oldest. Copy one elsewhere if you want to keep it.
 
 ## Exit codes and CI
