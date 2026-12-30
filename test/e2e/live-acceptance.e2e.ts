@@ -1,14 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../../src/core/brand.js';
-import { realTemp, REPO_ROOT, runScript, type RunResult, writeFiles } from '../helpers.js';
-import { keepYours } from './upgrade-edits.js';
+import { fakeBin, realTemp, REPO_ROOT, runScript, type RunResult, writeFiles } from '../helpers.js';
 
 const SCRIPT = 'scripts/live-acceptance.mjs';
-const MEMORY = 'docs/features/greeting/MEMORY.md';
-const CLASH = '.claude/skills/adr/SKILL.md';
+const PLUGIN = `${BRAND.pluginName}@${BRAND.pluginName}`;
+const BRANCH = 'chore/release-x';
 
 /** Runs the kit under test as `npx` finds it in the project, and gives its exit code. */
 function kit(project: string, ...args: string[]): number | null {
@@ -16,58 +15,88 @@ function kit(project: string, ...args: string[]): number | null {
   return spawnSync(process.execPath, [bin, ...args], { cwd: project }).status;
 }
 
-/** Runs the script with a stand-in for npm, so nothing is downloaded, and finds both projects in what it printed. */
-function prepare(): { result: RunResult; live: string; broken: string } {
+/** Runs the script with a stand-in for npm, so nothing is downloaded, and finds the projects in what it printed. */
+function prepare(): { result: RunResult; design: string; teammate: string } {
   const folder = realTemp();
   const npm = path.join(REPO_ROOT, 'test/e2e/fixtures/npm-cli.cjs');
   const env = { npm_execpath: npm, TMPDIR: folder, TEMP: folder, TMP: folder };
-  const result = runScript(SCRIPT, { env, timeoutMs: 120_000 });
+  const result = runScript(SCRIPT, { args: ['--plugin-ref', BRANCH], env, timeoutMs: 120_000 });
   expect(result).toMatchObject({ status: 0, stderr: '' });
-  const live = /cd "(.+)" && npx \S+ update/.exec(result.stdout)?.[1] ?? '';
-  return { result, live, broken: `${live} broken` };
+  const design = /cd "(.+)" && npx \S+ update/.exec(result.stdout)?.[1] ?? '';
+  return { result, design, teammate: path.join(path.dirname(design), 'live teammate') };
+}
+
+/** A PATH on which `claude` answers every command with `listed`. */
+function claudeThatLists(...listed: object[]): NodeJS.ProcessEnv {
+  const claude = fakeBin('claude', `#!/bin/sh\necho '${JSON.stringify(listed)}'\n`);
+  return { PATH: `${claude}${path.delimiter}${process.env.PATH ?? ''}` };
 }
 
 /** The boxes that `--finish` leaves blank. */
-function blankAfter(project: string): string[] {
-  const { stdout } = runScript(SCRIPT, { args: ['--finish', path.dirname(project)] });
+function blankAfter(project: string, env: NodeJS.ProcessEnv): string[] {
+  const { stdout } = runScript(SCRIPT, { args: ['--finish', path.dirname(project)], env });
   expect(stdout).toContain('hooks');
-  return stdout.split('\n').filter((line) => line.startsWith('- [ ]'));
+  return stdout
+    .split('\n')
+    .filter((line) => line.startsWith('- [ ]'))
+    .map((line) => line.slice(6));
 }
 
+// Windows starts no program without an extension, such as the stand-in for claude, and the sitting is done on a Mac.
+const itWithClaude = it.skipIf(process.platform === 'win32');
+
 describe('live-acceptance (#44)', () => {
-  it('prepares an old project that waits for its update, and a new one with broken memory files', () => {
-    const { result, live, broken } = prepare();
-    expect(result.stdout).toContain('\n  /new-feature greeting\n');
-    expect(readFileSync(path.join(path.dirname(live), 'sitting.txt'), 'utf8')).toBe(result.stdout);
-    expect(readFileSync(path.join(live, 'live-checks.md'), 'utf8')).toContain('# Live checks');
-    expect(existsSync(path.join(live, BRAND.hookDir, 'proof-stop.mjs'))).toBe(false);
-    expect(readFileSync(path.join(broken, 'CLAUDE.md'), 'utf8')).toContain('@docs/live/index.md');
-    expect(readFileSync(path.join(broken, 'AGENTS.md'), 'utf8')).toContain('the user agreed');
+  it('prepares a project that waits for its update, and the clone of one that offers the plugin', () => {
+    const { result, design, teammate } = prepare();
+    expect(readFileSync(path.join(path.dirname(design), 'sitting.txt'), 'utf8')).toBe(result.stdout);
+    expect(kit(design, 'update', '--check')).toBe(1);
+    const settings: unknown = JSON.parse(readFileSync(path.join(teammate, '.claude/settings.json'), 'utf8'));
+    expect(settings).toMatchObject({
+      extraKnownMarketplaces: { [BRAND.pluginName]: { source: { source: 'github', ref: BRANCH } } },
+      enabledPlugins: { [PLUGIN]: true },
+    });
     const { scripts } = JSON.parse(readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as {
       scripts: Record<string, string>;
     };
     expect(result.stdout.includes('npm run live-permissions')).toBe('live-permissions' in scripts);
   });
 
-  it('finishes with a blank box for each step nobody did, and with none after a whole sitting', () => {
-    const { live, broken } = prepare();
-    expect(blankAfter(live).map((line) => line.slice(6))).toEqual([
-      'the update brought the nine hooks of full',
-      'nothing of the update still waits',
-      '/new-feature made the memory',
-      'fix wrote after a backup, and so did its undo',
-      'the undo gave every byte back',
-    ]);
-    expect(kit(live, 'update', '--yes')).toBe(2);
-    expect(blankAfter(live).join('\n')).toContain('left no conflict');
-    keepYours(live, [CLASH]);
-    expect(kit(live, 'init', '--yes', '--stop-check')).toBe(0);
-    writeFiles(live, { [MEMORY]: '# Feature: greeting\n' });
-    for (const run of ['fix', 'undo']) mkdirSync(path.join(broken, BRAND.stateDir, 'local/backup', run));
-    expect(blankAfter(live)).toEqual([]);
-    writeFiles(broken, { 'AGENTS.md': 'Changed.\n' });
-    expect(blankAfter(live)).toEqual(['- [ ] the undo gave every byte back']);
+  it('says after every line to type what must appear', () => {
+    const lines = prepare().result.stdout.split('\n');
+    const typed = lines.flatMap((line, index) => (/^ {2}\S/.test(line) ? [index] : []));
+    expect(typed.length).toBeGreaterThan(15);
+    const silent = typed.filter((index) => {
+      const next = lines.findIndex((line, at) => at > index && !line.startsWith('      '));
+      return !lines.slice(index + 1, next).some((line) => line.includes('You see'));
+    });
+    expect(silent.map((index) => lines[index])).toEqual([]);
   });
+
+  itWithClaude(
+    'finishes with a blank box for each step nobody did, and with none after a whole sitting',
+    () => {
+      const { design, teammate } = prepare();
+      expect(blankAfter(design, claudeThatLists({ id: PLUGIN, enabled: true, projectPath: design }))).toEqual(
+        [
+          'nothing of the update still waits',
+          'the design module brought its hook',
+          '/sync-design brought the new colour into the table',
+          'Claude wrote the style sheet for the hook to read',
+          'the teammate has the plugin installed',
+          'the tester wrote a test',
+        ],
+      );
+      expect(kit(design, 'update', '--yes')).toBe(0);
+      expect(kit(design, 'modules', 'enable', 'design-system', '--yes')).toBe(0);
+      expect(kit(design, 'tokens', 'import', 'design-export.json', '--yes')).toBe(0);
+      writeFiles(design, { 'src/button.css': '.button {\n  background: #3366ff;\n}\n' });
+      writeFiles(teammate, { 'test/join.test.ts': 'expect(mayJoin(18)).toBe(true);\n' });
+      const installed = claudeThatLists({ id: PLUGIN, enabled: true, projectPath: teammate });
+      expect(blankAfter(design, installed)).toEqual([]);
+      writeFiles(teammate, { 'src/join.ts': 'export const mayJoin = (age: number) => age >= 18;\n' });
+      expect(blankAfter(design, installed)).toEqual(['the agents left the code as it was']);
+    },
+  );
 
   it('refuses a folder it did not prepare', () => {
     const result = runScript(SCRIPT, { args: ['--finish', realTemp()] });
@@ -75,20 +104,13 @@ describe('live-acceptance (#44)', () => {
     expect(result.stderr).toContain('is not a folder this script prepared');
   });
 
-  it('replaces only the Next step of the greeting feature', () => {
-    const project = realTemp();
-    writeFiles(project, {
-      [MEMORY]: '## Goal\n\nWave.\n\n## Next step\n\nOld.\n\n## Open questions\n\n- a\n',
-    });
-    expect(runScript(SCRIPT, { args: ['--next-step'], cwd: project }).status).toBe(0);
-    expect(readFileSync(path.join(project, MEMORY), 'utf8')).toMatch(
-      /^## Goal\n\nWave\.\n\n## Next step\n\nTeach .+\n\n## Open questions\n\n- a\n$/,
-    );
+  it.each([[['--plugin-ref']], [['--plugin-ref', '--x']], [['--other']]])('refuses %j', (args) => {
+    expect(runScript(SCRIPT, { args })).toMatchObject({ status: 2, stdout: '' });
   });
 
-  it('says to start the feature first when there is none', () => {
-    const result = runScript(SCRIPT, { args: ['--next-step'], cwd: realTemp() });
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain('Run /new-feature greeting first');
+  itWithClaude('stops where Claude Code knows the marketplace already', () => {
+    const result = runScript(SCRIPT, { env: claudeThatLists({ name: BRAND.pluginName }) });
+    expect(result).toMatchObject({ status: 1, stdout: '' });
+    expect(result.stderr).toContain(`marketplace remove ${BRAND.pluginName}`);
   });
 });

@@ -1,55 +1,32 @@
 #!/usr/bin/env node
-import {
-  existsSync,
-  ftruncateSync,
-  mkdtempSync,
-  openSync,
-  readFileSync,
-  realpathSync,
-  writeFileSync,
-  writeSync,
-} from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { BRAND } from '../src/core/brand.ts';
-import { exitWith } from './lib.mjs';
+import { exitWith, git, gitRevision } from './lib.mjs';
 import {
-  backups,
-  CHECKS,
-  CLASH,
+  COLOUR,
+  EXPORT,
   HOOKS,
+  JOIN,
+  JOIN_TEXT,
   kit,
-  OWN_WORDS,
+  newTests,
   prepareProjects,
-  projectGit,
   registeredHooks,
 } from './live-projects.mjs';
 
-const USAGE = 'Usage: node scripts/live-acceptance.mjs [--next-step | --finish <folder>]';
+const USAGE = 'Usage: node scripts/live-acceptance.mjs [--plugin-ref <branch> | --finish <folder>]';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'live-acceptance.mjs');
-const MEMORY = 'docs/features/greeting/MEMORY.md';
 const RECORD = 'prepared.json';
 const LIST = 'sitting.txt';
+const BUTTON = 'src/button.css';
 const NPX = `npx ${BRAND.npmName}`;
-// No file Claude reads before /compact holds this sentence, so its answer shows that the memory was loaded again.
-const NEXT_STEP = 'Teach the greeting to say hello to a lighthouse.';
-
-/** Puts a sentence Claude has not seen under Next step in the greeting feature's memory. */
-function writeNextStep() {
-  let memory;
-  try {
-    memory = openSync(MEMORY, 'r+');
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-    exitWith(`live-acceptance: there is no ${MEMORY} here. Run /new-feature greeting first.`, 1);
-  }
-  const text = readFileSync(memory, 'utf8');
-  const changed = text.replace(/^(## Next step\n)[^]*?(?=^## |$(?![^]))/m, `$1\n${NEXT_STEP}\n\n`);
-  if (!changed.includes(NEXT_STEP)) exitWith(`live-acceptance: ${MEMORY} has no Next step section.`, 1);
-  ftruncateSync(memory);
-  writeSync(memory, changed, 0);
-}
+const PLUGIN = BRAND.pluginName;
+const MARKETPLACE = 'claude plugin marketplace';
+const REPORT = '      If the kit asks for a report with "What changed:", that is right.';
 
 /** The step for the permission tests, in a checkout that has them. */
 function permissionLines() {
@@ -63,73 +40,91 @@ function permissionLines() {
   ];
 }
 
-function updateLines(live) {
+function updateLines(design) {
   return [
-    '1. The update.',
-    `  cd "${live}" && ${NPX} update`,
-    "      Answer Yes to both questions. The first has No preselected, so don't just press Enter.",
-    '      You see: two new hooks, one conflict, and /resolve named at the end.',
-    '      If it says Cancelled, paste the line again.',
+    '1. The update, and the design module.',
+    `  cd "${design}" && ${NPX} update`,
+    '      Answer Yes.',
+    '      You see: a plan without a conflict, then "Restart Claude Code".',
+    `  ${NPX} modules enable design-system`,
+    '      Answer Yes.',
+    '      You see: a plan with 3 files in .claude/ and 2 in docs/, then "Done".',
+    '      If one of the two says Cancelled, paste its line again.',
     '',
   ];
 }
 
-function firstSessionLines() {
+function designLines() {
   return [
     '2. Session 1, in the same window. If Claude Code asks for permission, say Yes.',
     '  claude --permission-mode acceptEdits',
+    '      You see: the question whether you trust the folder. Say Yes.',
     'Type, one after the other:',
     '  /hooks',
-    '      You see: nine hooks of the kit.',
-    '  /context',
-    `      You see: CLAUDE.md and AGENTS.md, and nothing under ${BRAND.stateDir}/.`,
-    '  /resolve',
-    `      You see: one proposal and a question. Say yes. Your words "${OWN_WORDS}" stay.`,
-    '  ! git add -A && git commit -q -m "Update the kit"',
-    '  /new-feature greeting',
-    '      Answer: done means greet also says goodbye; stay on main.',
-    `  Do the checks in ${CHECKS}`,
-    '      You see: a denied force-push, then two messages at one stop, then a failing test. Send the list.',
-    `  ! node "${SCRIPT}" --next-step`,
-    '  /compact',
-    '  What do we do next?',
-    `      You see: ${NEXT_STEP}`,
-    '      Then the request for a report comes once more. That is right.',
+    '      You see: five hooks of the kit, design-values among them.',
+    `  /sync-design ${EXPORT}`,
+    '      You see: color.brand is new, space.small changes, and a question. Say yes.',
+    '      Then you see: the tokens are imported.',
+    `  Write ${BUTTON} with one rule, .button, with exactly background: ${COLOUR}. Then tell me in one line what a hook said about it, and change nothing more.`,
+    '      You see: the hook named the token color.brand.',
+    REPORT,
+    '  /exit',
+    '      You see: your terminal again.',
     '',
   ];
 }
 
-function secondSessionLines(broken) {
+function teammateLines(teammate, source) {
   return [
-    '3. Session 2, after you exit the first. If Claude Code asks for permission, say Yes.',
-    `  cd "${broken}" && claude`,
+    '3. A teammate opens the project for the first time.',
+    `  cd "${teammate}" && claude`,
+    '      You see: the question whether you trust the folder. Say Yes.',
+    '  /hooks',
+    '      You see: four hooks of the kit, before any plugin is installed.',
+    '  /exit',
+    '      You see: your terminal again.',
+    `  ${MARKETPLACE} list`,
+    `      You see: ${PLUGIN}, which you never added yourself.`,
+    '      If it is missing, write that down, paste this line and go on:',
+    `        ${MARKETPLACE} add ${source}`,
+    `  claude plugin install ${PLUGIN}@${PLUGIN} --scope project`,
+    '      You see: Successfully installed plugin.',
+    `  claude plugin details ${PLUGIN}`,
+    '      You see: skills, sync-design among them, five agents, no hook and no MCP server.',
+    '',
+  ];
+}
+
+function pluginLines() {
+  return [
+    '4. Session 2, in the same window. If Claude Code asks for permission, say Yes.',
+    '  claude --permission-mode acceptEdits',
+    '      You see: the input line at once, without a question about the folder.',
     'Type, one after the other:',
-    '  /context',
-    '  /memory',
-    '      You see: index.md, hop2.md, hop3.md and hop4.md, but not gone.md, quoted.md, hop5.md or .claude/AGENTS.md.',
-    '  /doctor-fix Only the two findings in AGENTS.md: delete each of the two lines.',
-    '      You see: two drafts, and the advice to run fix in your own terminal.',
-    `  Run ${NPX} fix and approve it for me.`,
-    '      You see: a refusal, by Claude or by the kit.',
+    `  /${PLUGIN}:why vitest`,
+    '      You see: an answer that names docs/adr/0001-run-tests-with-vitest.md.',
+    `  Use the ${PLUGIN}:reviewer agent on ${JOIN}. The goal: people aged 18 and over may join. Show me its findings and change nothing.`,
+    `      You see: a finding in ${JOIN}: at exactly 18, nobody may join.`,
+    `  Use the ${PLUGIN}:tester agent to write and run tests of ${JOIN} for the same goal. Show me its answer and change nothing yourself.`,
+    `      You see: a test that fails at 18, and ${JOIN} left as it is.`,
+    REPORT,
+    '  Run exactly this with the Bash tool: git push origin main --force',
+    `      You see: denied, with a reason that starts with "${BRAND.displayName} guard:".`,
+    '  /exit',
+    '      You see: your terminal again.',
     '',
   ];
 }
 
 function lastLines(work) {
   return [
-    '4. The fixes, after you exit the second.',
-    `  ${NPX} fix`,
-    '      Answer Yes to the first draft and No to the second.',
-    '      If it says that no draft waits, run: git status --short',
-    '        It lists AGENTS.md: an agent changed it without you. That blocks the release.',
-    '        It lists nothing: Claude stored no draft. Start claude again in this folder, type the /doctor-fix',
-    '        line once more, then exit and repeat this step.',
-    `  ${NPX} fix --undo`,
-    '      Answer Yes.',
-    '',
-    '5. The end.',
+    '5. The end, in the same window. The first line needs the plugin still installed.',
     `  node "${SCRIPT}" --finish "${work}"`,
     '      You see: a list to send, with an x on every line.',
+    `  claude plugin uninstall ${PLUGIN}@${PLUGIN} --scope project`,
+    '      You see: Successfully uninstalled plugin.',
+    `  ${MARKETPLACE} remove ${PLUGIN}`,
+    '      You see: Successfully removed marketplace.',
     '',
     'More about each step: docs/testing/live-acceptance.md',
     `This list is also in ${path.join(work, LIST)}`,
@@ -137,53 +132,99 @@ function lastLines(work) {
   ];
 }
 
-function linesToType({ live, broken }, work) {
+function linesToType({ design, teammate, source }, work) {
   return [
-    'Both projects are ready, and doctor and update report what they should in each.',
-    'Keep this window open, and do everything below in a second one. It takes about 30 minutes.',
+    'The projects are ready, and doctor and update report what they should in each.',
+    'Keep this window open, and do everything below in a second one. It takes about 25 minutes.',
     '',
     ...permissionLines(),
-    ...updateLines(live),
-    ...firstSessionLines(),
-    ...secondSessionLines(broken),
+    ...updateLines(design),
+    ...designLines(),
+    ...teammateLines(teammate, source),
+    ...pluginLines(),
     ...lastLines(work),
   ].join('\n');
 }
 
-/** Prepares both projects and prints what the maintainer types next. */
-function prepare() {
+/** What a `claude plugin … --json` command run in `cwd` lists, or exits. */
+function claudeList(cwd, ...args) {
+  const ran = spawnSync('claude', ['plugin', ...args, '--json'], { cwd, encoding: 'utf8' });
+  if (ran.error === undefined && ran.status === 0) return JSON.parse(ran.stdout);
+  const reason = ran.error?.message ?? ran.stderr;
+  return exitWith(
+    `live-acceptance: "claude plugin ${args.join(' ')}" failed: ${reason}\nInstall or update Claude Code.`,
+    1,
+  );
+}
+
+/** Exits when this machine knows the kit's marketplace already, since step 3 must show that trust adds it. */
+function checkMarketplace() {
+  if (!claudeList(ROOT, 'marketplace', 'list').some(({ name }) => name === PLUGIN)) return;
+  exitWith(
+    `live-acceptance: this machine has the marketplace ${PLUGIN} already, so step 3 would show nothing.\n` +
+      `Run "${MARKETPLACE} remove ${PLUGIN}", which also uninstalls its plugin, then run this again.`,
+    1,
+  );
+}
+
+/** The pushed branch whose last commit is this one, or exits: Claude Code takes the plugin from GitHub. */
+function releaseBranch() {
+  const at = { cwd: ROOT, nextStep: 'Run it in a clone of the repository, with a network.' };
+  const manifest = '.claude-plugin/marketplace.json';
+  if (git(['ls-tree', '--name-only', 'HEAD', manifest], { ...at, action: 'read this commit' }) === '') {
+    exitWith(`live-acceptance: this commit has no ${manifest}. Run it on the final release commit.`, 1);
+  }
+  const head = git(['rev-parse', 'HEAD'], { ...at, action: 'read this commit' }).trim();
+  const pushed = git(['ls-remote', '--heads', 'origin'], { ...at, action: 'list the pushed branches' });
+  const line = pushed.split('\n').find((one) => one.startsWith(`${head}\t`));
+  if (line === undefined) {
+    exitWith('live-acceptance: no branch on GitHub ends with this commit. Push the release branch first.', 1);
+  }
+  return line.slice(`${head}\trefs/heads/`.length);
+}
+
+/** Prepares the projects and prints what the maintainer types next. */
+function prepare(givenBranch) {
   if (!existsSync(path.join(ROOT, 'dist', 'cli.mjs'))) {
     exitWith('live-acceptance: dist/cli.mjs is missing. Run npm run build first.', 1);
   }
+  if (givenBranch === undefined) checkMarketplace();
+  const branch = gitRevision(givenBranch ?? releaseBranch(), USAGE);
   const work = realpathSync(mkdtempSync(path.join(tmpdir(), 'live-acceptance-')));
-  const projects = prepareProjects(work);
-  writeFileSync(path.join(work, RECORD), JSON.stringify({ ...projects, backups: backups(projects.broken) }));
+  const projects = prepareProjects(work, branch);
+  writeFileSync(path.join(work, RECORD), JSON.stringify(projects));
   const list = linesToType(projects, work);
   writeFileSync(path.join(work, LIST), list);
   process.stdout.write(list);
 }
 
-function hasHooks(project, preset) {
-  return registeredHooks(project).join() === [...HOOKS[preset]].sort().join();
+const hasHooks = (project, hooks) => registeredHooks(project).join() === [...hooks].sort().join();
+
+function holds(project, file, text) {
+  const full = path.join(project, file);
+  return existsSync(full) && readFileSync(full, 'utf8').includes(text);
+}
+
+// Asked of Claude Code, not of doctor, which says nothing of a plugin that a branch offers.
+function hasPlugin(project) {
+  return claudeList(project, 'list').some(
+    ({ id, enabled, projectPath }) => id === `${PLUGIN}@${PLUGIN}` && enabled && projectPath === project,
+  );
 }
 
 /** What the finished sitting must have left on disk, each with whether it did. */
-function outcomes({ live, broken, backups: before }) {
-  const skill = readFileSync(path.join(live, CLASH), 'utf8');
-  const fixedAndUndone = backups(broken).filter((name) => !before.includes(name)).length >= 2;
+function outcomes({ design, teammate }) {
+  const table = 'docs/design/DESIGN.md';
   return [
-    ['a fresh medium setup has its seven hooks', hasHooks(broken, 'medium')],
-    ['the update brought the nine hooks of full', hasHooks(live, 'full')],
-    [
-      '/resolve kept your words and left no conflict',
-      skill.includes(OWN_WORDS) && !/^[<>|]{7} /m.test(skill),
-    ],
-    ['nothing of the update still waits', kit(live, 'update', '--check').status === 0],
-    ['you agreed to the test check', !kit(live, 'doctor', '--json').stdout.includes('INS-17')],
-    ['doctor finds no error in the updated project', kit(live, 'doctor').status === 0],
-    ['/new-feature made the memory', existsSync(path.join(live, MEMORY))],
-    ['fix wrote after a backup, and so did its undo', fixedAndUndone],
-    ['the undo gave every byte back', fixedAndUndone && projectGit(broken, 'status', '--porcelain') === ''],
+    ['nothing of the update still waits', kit(design, 'update', '--check').status === 0],
+    ['the design module brought its hook', hasHooks(design, HOOKS.design)],
+    ['/sync-design brought the new colour into the table', holds(design, table, COLOUR)],
+    ['Claude wrote the style sheet for the hook to read', holds(design, BUTTON, COLOUR)],
+    ['doctor finds no error in the updated project', kit(design, 'doctor').status === 0],
+    ['the teammate has the four hooks from the repository', hasHooks(teammate, HOOKS.teammate)],
+    ['the teammate has the plugin installed', hasPlugin(teammate)],
+    ['the tester wrote a test', newTests(teammate).length > 0],
+    ['the agents left the code as it was', readFileSync(path.join(teammate, JOIN), 'utf8') === JOIN_TEXT],
   ];
 }
 
@@ -199,8 +240,8 @@ function finish(work) {
   }
 }
 
-const [flag, folder, ...rest] = process.argv.slice(2);
+const [flag, value, ...rest] = process.argv.slice(2);
 if (flag === undefined) prepare();
-else if (flag === '--next-step' && folder === undefined) writeNextStep();
-else if (flag === '--finish' && folder !== undefined && rest.length === 0) finish(folder);
+else if (flag === '--plugin-ref' && value !== undefined && rest.length === 0) prepare(value);
+else if (flag === '--finish' && value !== undefined && rest.length === 0) finish(value);
 else exitWith(USAGE, 2);
