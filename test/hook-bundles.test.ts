@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } fro
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { DESIGN_POLICY } from '../src/hooks/runtime/design/policy.js';
 import { FAILURE_POLICY } from '../src/hooks/runtime/launch.js';
 import { PROOF_POLICY } from '../src/hooks/runtime/proof/policy.js';
 import { BRAND } from '../src/core/brand.js';
@@ -12,7 +13,7 @@ const HOOK_SOURCES = readdirSync(path.join(REPO_ROOT, 'src/hooks'))
   .filter((file) => file.endsWith('.ts'))
   .map((file) => path.basename(file, '.ts'))
   .sort();
-const POLICIES = { ...FAILURE_POLICY, ...PROOF_POLICY };
+const POLICIES = { ...FAILURE_POLICY, ...PROOF_POLICY, ...DESIGN_POLICY };
 const GUARDS = HOOK_SOURCES.filter((hook) => POLICIES[hook] === 'ask');
 const OPEN_HOOKS = HOOK_SOURCES.filter((hook) => POLICIES[hook] === 'open');
 // A bundle's static imports, one per line as tsdown writes them; its dynamic imports are inlined.
