@@ -292,6 +292,14 @@ function withSidecar(
   };
 }
 
+// A file that held nothing but the blocks taken out goes, since the lock names it no more and no later run could take
+// it. One blank line of the user's keeps it, as every other byte outside the blocks stays.
+function withoutEmptied(outcome: PathOutcome, path: string, strips: boolean): PathOutcome {
+  if (!strips || outcome.content !== '') return outcome;
+  const reason = 'the kit took out every block it wrote, and nothing else is left in it, so it goes';
+  return { ...outcome, ops: [...outcome.ops, { kind: 'delete', path, reason }], content: null };
+}
+
 function outcome(job: BlocksJob, file: BlocksFile, decided: Decision[]): PathOutcome {
   const { decisions: offered, sidecar } = withSidecar(job, file, decided);
   const decisions = offered.map((decision) => settled(job, decision));
@@ -309,7 +317,7 @@ function outcome(job: BlocksJob, file: BlocksFile, decided: Decision[]): PathOut
   const removed: Removal[] = decisions
     .filter((d) => d.removal === true)
     .map((d) => ({ path: job.path, blockId: d.id }));
-  return {
+  const planned = {
     ops,
     removed,
     blocks,
@@ -317,6 +325,7 @@ function outcome(job: BlocksJob, file: BlocksFile, decided: Decision[]): PathOut
     ...(sidecar === undefined ? {} : { sidecar }),
     ...blocksReject(job, content, decisions),
   };
+  return withoutEmptied(planned, job.path, remove.size > 0);
 }
 
 function blocksReject(
@@ -333,7 +342,8 @@ function blocksReject(
  * Plans a blocks file (#22, ADR-0014): the kit owns only the regions between its markers, and every byte outside
  * them stays as it is. Blocks are judged one by one against their base: an unchanged block is replaced in place,
  * a block the user changed is kept and the file's one sidecar holds the file with the kit version, and a block
- * the user deleted goes to `removed[]`. Broken markers throw MergeError naming the line, before any write.
+ * the user deleted goes to `removed[]`. A file left empty by the blocks the kit no longer writes goes with them.
+ * Broken markers throw MergeError naming the line, before any write.
  */
 export function planBlocks(job: BlocksJob): PathOutcome {
   const { state } = job;
