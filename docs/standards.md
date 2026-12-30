@@ -2,9 +2,9 @@
 
 `init` adds short coding rules for the languages it finds: complexity, naming, error handling, types and comments, only what a linter cannot check. A project that depends on React, Next.js, Django or FastAPI gets a few rules for it too. Claude Code loads them with a matching file, so they add nothing to every session, and your project's own rules come first.
 
-- **Leave them out** with `--modules=-typescript-rules` or `--modules=-python-rules`.
-- **In a monorepo**, name the languages, as in `--stack ts,python`: `init` looks only at the root folder.
-- **A framework in a subfolder** is not found: name its rules, as in `--modules=+react-rules`.
+- **Turn them off** with `npx archkeeper modules disable typescript-rules` or `modules disable python-rules`. In a new project, `init --modules=-typescript-rules` leaves them out from the start.
+- **In a monorepo**, name the languages, as in `init --stack ts,python`: `init` looks only at the root folder.
+- **A framework in a subfolder** is not found. Turn its rules on yourself: `npx archkeeper modules enable react-rules`.
 - **Another framework?** You can [write a pack](packs.md) without code.
 
 ## Linter config
