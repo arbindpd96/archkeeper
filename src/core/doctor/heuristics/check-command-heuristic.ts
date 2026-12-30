@@ -1,4 +1,5 @@
 import { scriptNames } from '../../detect-node.js';
+import { isStub } from '../agents-checks.js';
 import { type CheckContext, type Draft, filesWithin } from '../check-context.js';
 import { MAX_HOPS } from '../load-graph.js';
 
@@ -46,8 +47,10 @@ export function checkCommandHeuristic(context: CheckContext): Draft[] {
   if (checks.length === 0 || main === undefined) return [];
   const mayCheck = new Set([...scripts].filter((name) => !NO_CHECK.test(name)));
   // MEM-09 reports an AGENTS.md that does not load. One that names the command needs that fix, not a second line.
-  const readable = [...files.map(({ path }) => path), ...graph.roots.unusedAgents.paths];
-  if (readable.some((path) => mayNameOne(context, path, mayCheck))) return [];
+  const unread = graph.roots.unusedAgents.paths.filter((path) => !isStub(context, path));
+  if ([...files.map(({ path }) => path), ...unread].some((path) => mayNameOne(context, path, mayCheck))) {
+    return [];
+  }
   return [
     {
       id: 'MEM-34',

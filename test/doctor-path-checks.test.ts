@@ -136,12 +136,33 @@ describe('MEM-14, a path that no longer exists', () => {
   it('says nothing of a path under another folder that the line names, as its advice asks', () => {
     const files = { 'packages/app/src/a.ts': '' };
     const text = (folder: string): string => `Put it in \`src/a.ts\`, then build from ${folder}.\n`;
-    for (const folder of ['`packages/app/`', 'packages/app/', '`./packages/app/`']) {
+    for (const folder of ['`packages/app/`', 'packages/app', '`./packages/app/`', '`cd packages/app`']) {
       expect(about(text(folder), files), folder).toEqual([]);
     }
     for (const folder of ['`packages/`', '`my-packages/app/`', 'the app\n\nin `packages/app/`']) {
       expect(about(text(folder), files), folder).toEqual(['MEM-14 info CLAUDE.md:1']);
     }
+  });
+
+  it('finds the folder a line names among several, for a folder too, and only in code without a slash', () => {
+    const files = { 'a/src/x/i.ts': '', 'b/src/x/i.ts': '', 'c/src/x/i.ts': '' };
+    for (const folder of ['a', 'b', 'c']) {
+      expect(about(`Edit \`src/x/i.ts\` in \`${folder}\`.\n`, files), folder).toEqual([]);
+      expect(about(`Edit \`src/x/\` in ${folder}/.\n`, files), folder).toEqual([]);
+    }
+    expect(about('Edit `src/x/i.ts` in c or b.\n', files)).toEqual(['MEM-14 info CLAUDE.md:1']);
+  });
+
+  it('still reports a link that leads nowhere, whatever folder the line names, and says where to point it', () => {
+    const files = { 'packages/app/src/a.ts': '', 'src/b.ts': '' };
+    const link = 'See [a](src/a.ts), all in `packages/app/`.\n';
+    expect(about(link, files)).toEqual(['MEM-14 info CLAUDE.md:1']);
+    const [found] = findingsAt(realTemp({ ...files, 'CLAUDE.md': link }));
+    expect(found?.fix).toBe('point the link at packages/app/src/a.ts.');
+    const misspelled = { 'packages/app/src/B.ts': '', 'src/b.ts': '' };
+    expect(about('See [b](src/B.ts), all in `packages/app/`.\n', misspelled)).toEqual([
+      'MEM-14 warn CLAUDE.md:1',
+    ]);
   });
 
   it('says nothing of an ignored path, and is information where git cannot say', () => {
