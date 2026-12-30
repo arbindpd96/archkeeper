@@ -63,8 +63,10 @@ describe('guard-bash denyCommands option', () => {
   it.each([
     ['commands', Array.from({ length: 1_500 }, () => 'ls').join(';')],
     ['nested scripts', Array.from({ length: 600 }, () => 'echo ls|sh').join(';')],
+    ['short commands', 'a;'.repeat(3_990)],
+    ['calls of a listed program', 'run;'.repeat(1_990)],
   ])('judges a line of many %s against the longest lists in time', (_kind, line) => {
-    const entries = Array.from({ length: 500 }, (_, at) => `tool${String(at)}/run x`);
+    const entries = Array.from({ length: 500 }, (_, at) => `tool${String(at)}/run${' x'.repeat(90)}`);
     const longest = bashContext({ denyCommands: entries, checkCommands: entries, checkFolders: entries });
     const started = processorTime();
     expect(bashDecision(line, longest)).toBe('allow');

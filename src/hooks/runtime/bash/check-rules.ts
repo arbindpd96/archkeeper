@@ -15,7 +15,7 @@ const SETTINGS =
 // Python projects start nearly every line with it, so its usual relative paths are trusted unread.
 const ACTIVATES = /^(?:source|\.) (?:\.?venv|env)\/bin\/activate$/;
 const SETS_FOLDER = /^(?:cd|chdir|pushd|set|setopt)$/;
-const NOT_AS_WRITTEN = /^-\w*p|physical|chase|\\/i;
+const NOT_AS_WRITTEN = /^-\w*p|^(?:-\w*o)?(?:physical|chase_*(?:links|dots))$|\\/i;
 
 // A variable, a function or an alias set anywhere on the line may change what the check runs, or where.
 function mayChangeCheck(command: Command): boolean {

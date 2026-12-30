@@ -20,6 +20,7 @@ import { ask, deny, type Verdict } from './verdicts.js';
 const MAX_COMMAND_LENGTH = 8000;
 // Every command of a line is compared with every entry, and the hook has to answer in time.
 const MAX_ENTRIES = 500;
+const MAX_ENTRY_LENGTH = 200;
 const WRITES_AUTHORED_TEXT = /\bgit\b[\s\S]*\b(?:commit|tag|notes|merge)\b|\bgh\s+(?:pr|issue|release)\b/;
 const AI_ATTRIBUTION =
   /co-authored-by:[^\n]*(?:claude|noreply@anthropic\.com)|generated\s+(?:with|by)\s+\[?claude\s+code/i;
@@ -30,24 +31,36 @@ const AI_AUTHORED = deny(
 
 const unreadable = (cause: string): Verdict => ask(`This command could not be inspected safely (${cause}).`);
 
-function bashOptions(projectDir: string): BashOptions | string {
+function faultOf(entries: readonly string[]): string | undefined {
+  if (entries.length > MAX_ENTRIES) return `more than ${String(MAX_ENTRIES)} entries`;
+  if (entries.some((entry) => entry.trim() === '')) return 'an empty entry';
+  const isLong = entries.some((entry) => entry.length > MAX_ENTRY_LENGTH);
+  return isLong ? `an entry of more than ${String(MAX_ENTRY_LENGTH)} characters` : undefined;
+}
+
+// An option that cannot be used counts as unset, and `problem` says what is wrong with the first one.
+function bashOptions(projectDir: string): BashOptions & { readonly problem: string | undefined } {
   const read = readModuleOptions(projectDir, MODULE);
-  if ('problem' in read) return `${configFile()} could not be read: ${read.problem}`;
-  const blockAiAttribution = booleanOption(read.values, 'blockAiAttribution', false);
-  const blockNoVerify = booleanOption(read.values, 'blockNoVerify', false);
-  const denyCommands = stringListOption(read.values, 'denyCommands');
-  const checkCommands = stringListOption(read.values, 'checkCommands');
-  const checkFolders = stringListOption(read.values, 'checkFolders');
-  const listed = denyCommands && checkCommands && checkFolders;
-  if (blockAiAttribution === undefined || blockNoVerify === undefined || !listed) {
-    return `options.${MODULE} in ${configFile()} has a value of the wrong type`;
-  }
-  for (const [name, entries] of Object.entries({ denyCommands, checkCommands, checkFolders })) {
-    const list = `options.${MODULE}.${name} in ${configFile()} has`;
-    if (entries.length > MAX_ENTRIES) return `${list} more than ${String(MAX_ENTRIES)} entries`;
-    if (entries.some((entry) => entry.trim() === '')) return `${list} an empty entry`;
-  }
-  return { blockAiAttribution, blockNoVerify, denyCommands, checkCommands, checkFolders };
+  const values = 'values' in read ? read.values : {};
+  let problem = 'problem' in read ? `${configFile()} could not be read: ${read.problem}` : undefined;
+  const usable = <Value>(name: string, value: Value | undefined, unset: Value, fault?: string): Value => {
+    if (value !== undefined && fault === undefined) return value;
+    problem ??= `options.${MODULE}.${name} in ${configFile()} has ${fault ?? 'a value of the wrong type'}`;
+    return unset;
+  };
+  const flag = (name: string): boolean => usable(name, booleanOption(values, name, false), false);
+  const list = (name: string): string[] => {
+    const entries = stringListOption(values, name);
+    return usable(name, entries, [], entries && faultOf(entries));
+  };
+  return {
+    blockAiAttribution: flag('blockAiAttribution'),
+    blockNoVerify: flag('blockNoVerify'),
+    denyCommands: list('denyCommands'),
+    checkCommands: list('checkCommands'),
+    checkFolders: list('checkFolders'),
+    problem,
+  };
 }
 
 /**
@@ -84,8 +97,10 @@ function verdictFor(input: HookInput, hook: HookContext): Verdict | null {
   const command = stringField(input.payload.tool_input, 'command');
   if (command === undefined) return unreadable('the call names no command');
   const options = bashOptions(hook.projectDir);
-  if (typeof options === 'string') return unreadable(options);
-  return judgeCommand(command, judgeContext(input, hook, options));
+  const verdict = judgeCommand(command, judgeContext(input, hook, options));
+  return options.problem === undefined || verdict?.decision === 'deny'
+    ? verdict
+    : unreadable(options.problem);
 }
 
 function answer(input: HookInput, hook: HookContext): Answer {

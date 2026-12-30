@@ -162,6 +162,16 @@ describe('guard-bash: confirmed check commands (ADR-0023, limits 7 and 8)', () =
     expect(bashDecision('cd node_modules/x && npm test', spaced)).toBe('ask');
   });
 
+  it.each(['packages/purchase', 'apps/physical-store', 'chase'])(
+    'passes in the confirmed folder %s',
+    (folder) => {
+      const context = bashContext({ checkCommands: ['npm test'], checkFolders: [folder] });
+      expect(bashDecision(`cd ${folder} && npm test`, context)).toBe('allow');
+      expect(bashDecision(`set -o physical; cd ${folder} && npm test`, context)).toBe('ask');
+      expect(bashDecision(`set -ochaselinks; cd ${folder} && npm test`, context)).toBe('ask');
+    },
+  );
+
   it('leaves a denied command denied', () => {
     expect(bashDecision('cd node_modules/x && npm test; rm -rf ~', confirmed)).toBe('deny');
   });
@@ -184,19 +194,39 @@ describe('guard-bash: the confirmed commands in the project config', () => {
     expect(answerIn(tempDir(), CONFIRMED, folder)).toBe(expected);
   });
 
-  const reasonFor = (safety: unknown): string => {
+  const answerTo = (config: string, command: string): { outcome: string; reason: string } => {
     const projectDir = tempDir();
-    const config = JSON.stringify({ options: { safety } });
     writeFiles(projectDir, { [`${BRAND.stateDir}/config.json`]: config });
-    const payload = { tool_name: 'Bash', tool_input: { command: 'ls' } };
-    return hookAnswer(guardBash, payload, { projectDir }).reason;
+    return hookAnswer(guardBash, { tool_name: 'Bash', tool_input: { command } }, { projectDir });
   };
+  const withSafety = (safety: unknown): string => JSON.stringify({ options: { safety } });
+  const reasonFor = (safety: unknown): string => answerTo(withSafety(safety), 'ls').reason;
 
   it.each(['denyCommands', 'checkCommands', 'checkFolders'])('asks when %s cannot be used', (list) => {
     const name = `options.safety.${list} in ${BRAND.stateDir}/config.json has`;
     expect(reasonFor({ [list]: ['npm test', ' '] })).toContain(`${name} an empty entry`);
     expect(reasonFor({ [list]: new Array(501).fill('x') })).toContain(`${name} more than 500 entries`);
-    expect(reasonFor({ [list]: new Array(500).fill('x') })).toBe('');
+    expect(reasonFor({ [list]: ['x'.repeat(201)] })).toContain(
+      `${name} an entry of more than 200 characters`,
+    );
+    expect(reasonFor({ [list]: 'x' })).toContain(`${name} a value of the wrong type`);
+    expect(reasonFor({ [list]: new Array(500).fill('x'.repeat(200)) })).toBe('');
+  });
+
+  it.each([
+    ['a list with an empty entry', withSafety({ checkFolders: [''] })],
+    ['a list that is too long', withSafety({ denyCommands: new Array(501).fill('x') })],
+    ['a value of the wrong type', withSafety({ blockNoVerify: 'yes' })],
+    ['a config that is not JSON', '{'],
+  ])('keeps a denied line denied with %s, and asks about any other', (_kind, config) => {
+    expect(answerTo(config, 'rm -rf ~').outcome).toBe('deny');
+    expect(answerTo(config, 'git reset --hard').reason).toContain(`${BRAND.stateDir}/config.json`);
+    expect(answerTo(config, 'ls').outcome).toBe('ask');
+  });
+
+  it('still denies what a usable list names when another list cannot be used', () => {
+    const config = withSafety({ denyCommands: ['terraform destroy'], checkCommands: [''] });
+    expect(answerTo(config, 'terraform destroy').outcome).toBe('deny');
   });
 
   it.each([{ checkCommands: 'npm test' }, { checkFolders: [1] }])(

@@ -107,17 +107,25 @@ export const unknownProgramRule: Rule = ({ splitProgram, arrayProgram }) => {
   return arrayProgram ? ARRAY_PROGRAM : null;
 };
 
-function matchesDenied(command: Command, denied: string): boolean {
-  const [program = '', ...words] = denied.trim().split(/\s+/);
-  if (program === '' || command.program !== commandName(program)) return false;
-  let next = 0;
-  for (const arg of command.args) if (arg === words[next]) next += 1;
+const splitEntries = new Map<string, string[]>();
+
+// Each entry is split once, however many commands a line holds.
+function wordsOf(entry: string): string[] {
+  const words = splitEntries.get(entry) ?? wordList(entry);
+  splitEntries.set(entry, words);
+  return words;
+}
+
+function matchesDenied({ program, args }: Command, words: readonly string[]): boolean {
+  if (program !== commandName(words[0] ?? '')) return false;
+  let next = 1;
+  for (const arg of args) if (arg === words[next]) next += 1;
   return next >= words.length;
 }
 
 /** Denies a command the project lists in `denyCommands`: its program, then its words in order among the arguments. */
 export function denyCommandsRule(command: Command, { options }: JudgeContext): Verdict | null {
-  const denied = options.denyCommands.find((entry) => matchesDenied(command, entry));
+  const denied = options.denyCommands.find((entry) => matchesDenied(command, wordsOf(entry)));
   if (denied === undefined) return null;
   const shown = escapeUnprintable(denied.trim());
   return deny(`"${shown}" is denied by options.${SAFETY_MODULE}.denyCommands in ${configFile()}.`);
