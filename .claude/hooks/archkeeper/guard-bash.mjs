@@ -941,16 +941,6 @@ function arithmeticEnd(src, from) {
 		else if (char === ")") return src[pos + 1] === ")" ? pos + 2 : void 0;
 	}
 }
-function newWord() {
-	return {
-		text: "",
-		quoted: false,
-		bare: false,
-		braces: [],
-		splits: false,
-		expands: false
-	};
-}
 var METACHARACTERS, QUOTING_CHARACTERS, DOUBLE_QUOTE_ESCAPES, BACKTICK_ESCAPES, BRACE_DEPTH, BRACE_SYNTAX, UNQUOTED_IFS, EXPANSION_START, WORD_PARTS, WordReader;
 var init_word_reader = __esmMin((() => {
 	init_ansi_c_quote();
@@ -993,7 +983,14 @@ var init_word_reader = __esmMin((() => {
 			return this.pos >= this.src.length || METACHARACTERS.has(char) && !processSubstitution;
 		}
 		readWord(seq) {
-			const word = newWord();
+			const word = {
+				text: "",
+				quoted: false,
+				bare: false,
+				braces: [],
+				splits: false,
+				expands: false
+			};
 			const before = this.expansions;
 			while (!this.atWordEnd()) word.text += this.readWordPart(seq, word);
 			word.expands = this.expansions > before;
@@ -1002,6 +999,7 @@ var init_word_reader = __esmMin((() => {
 		readWordPart(seq, word) {
 			const { char } = this;
 			const reader = WORD_PARTS.get(char);
+			if (this.src.startsWith("$\\\n", this.pos)) this.fail("a \"$\" and its name on two lines");
 			if (QUOTING_CHARACTERS.has(char) && !this.src.startsWith("\\\n", this.pos)) word.quoted = true;
 			if (char !== "'" && char !== "\"") word.bare = true;
 			if (reader) return reader(this, seq, word);
@@ -1035,12 +1033,13 @@ var init_word_reader = __esmMin((() => {
 			const { char } = this;
 			if (char === "`") return this.readBackticks(seq, null);
 			if (char === "$") return this.readDollar(seq, null);
-			if (char === "\\" && DOUBLE_QUOTE_ESCAPES.has(this.src[this.pos + 1] ?? "")) return this.readEscape();
-			this.pos += 1;
-			return char;
+			const next = this.src[this.pos + 1] ?? "";
+			const escaped = char === "\\" && DOUBLE_QUOTE_ESCAPES.has(next);
+			this.pos += escaped ? 2 : 1;
+			if (!escaped) return char;
+			return next === "\n" ? "" : next;
 		}
 		readDollar(seq, word) {
-			this.joinLines(this.pos + 1);
 			const next = this.src[this.pos + 1] ?? "";
 			if (word && (next === "'" || next === "\"")) return this.readDollarQuote(seq, word, next);
 			const expansion = EXPANSION_START.test(next);
@@ -1050,9 +1049,6 @@ var init_word_reader = __esmMin((() => {
 			if (next === "{") return this.readBraced(seq, word);
 			this.pos += 1;
 			return "$";
-		}
-		joinLines(at) {
-			while (this.src.startsWith("\\\n", at)) this.src = this.src.slice(0, at) + this.src.slice(at + 2);
 		}
 		readDollarQuote(seq, word, next) {
 			word.quoted = true;
@@ -1070,14 +1066,13 @@ var init_word_reader = __esmMin((() => {
 		}
 		readArithmetic(seq, end) {
 			const start = this.pos;
-			const left = this.src.length - end + 2;
 			this.pos += 3;
 			this.nested(seq, null, () => {
-				while (this.src.length - this.pos > left) this.readExpansionPart(seq, null);
+				while (this.pos < end - 2) this.readExpansionPart(seq, null);
 			});
-			if (this.src.length - this.pos !== left) this.fail("an arithmetic expansion that reads differently across shells");
-			this.pos += 2;
-			return this.src.slice(start, this.pos);
+			if (this.pos !== end - 2) this.fail("an arithmetic expansion that reads differently across shells");
+			this.pos = end;
+			return this.src.slice(start, end);
 		}
 		readExpansionPart(seq, word) {
 			const { char } = this;
@@ -1271,17 +1266,25 @@ var init_words = __esmMin((() => {
 		namesFunction({ cmd, pipe }) {
 			const { words, redirects, caseSubject } = cmd;
 			if (words.length === 1 && this.emptyParensFollow()) return true;
-			const plain = caseSubject || /^(?:\[\[(?: |$)|time$)/.test(words.map(({ text }) => text).join(" "));
+			const line = words.map(({ text }) => text).join(" ");
+			const plain = caseSubject || /^(?:\[\[(?: |$)|time$)/.test(line);
 			if (words.length + redirects.length === 0) {
 				const end = this.char === "(" ? arithmeticEnd(this.src, this.pos + 1) : void 0;
 				if (end !== void 0 && MATH.test(this.src.slice(this.pos, end))) this.mathEnd = end;
-			} else if (!plain && this.pos >= this.mathEnd) this.record({
+				return false;
+			}
+			if (plain || this.pos < this.mathEnd) return false;
+			const unknown = {
+				text: "(",
+				quoted: false,
+				bare: true,
+				braces: [],
+				splits: true,
+				expands: true
+			};
+			this.record({
 				...newCommand(),
-				words: [{
-					...newWord(),
-					text: "(",
-					splits: true
-				}]
+				words: [unknown]
 			}, pipe);
 			return false;
 		}
@@ -1893,8 +1896,14 @@ var init_check_rules = __esmMin((() => {
 	init_search_pattern();
 	init_verdicts();
 	UNCONFIRMED = ask("This check was confirmed only for its folders, without xargs or a variable.");
-	SETTERS = /* @__PURE__ */ new Set([...EXPORTERS, ...wordList("source . emulate read")]);
-	SETTINGS = /^(?:HOME|PWD|CDPATH|cdpath|CLAUDE_PROJECT_DIR|(?:NODE_|PYT)\w+|[nN][pP][mM]_\w+)$/;
+	SETTERS = /* @__PURE__ */ new Set([
+		...EXPORTERS,
+		"source",
+		".",
+		"emulate",
+		"read"
+	]);
+	SETTINGS = /^(?:HOME|PWD|CDPATH|cdpath|CLAUDE_PROJECT_DIR|(?:NODE|PYTHON|PYTEST)_\w+|[nN][pP][mM]_\w+)$/;
 	ACTIVATES = /^(?:source|\.) (?:\.?venv|env)\/bin\/activate$/;
 	SETS_FOLDER = /^(?:cd|chdir|pushd|set|setopt)$/;
 	NOT_AS_WRITTEN = /^-\w*p|^(?:-\w*o)?(?:physical|chase_*(?:links|dots))$|\\/i;
