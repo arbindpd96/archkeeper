@@ -3,7 +3,6 @@
 203d908b3bd5484c9c89d56956ff4cf200e010c06ff460026a9dda0cad055dad  state        .acmekit/base/203d908b3bd5484c9c89d56956ff4cf200e010c06ff460026a9dda0cad055dad
 2ecd7b7e8c91b9de25f187116c872e4ed3d06ee855dcb9ba511d5cff93066422  state        .acmekit/base/2ecd7b7e8c91b9de25f187116c872e4ed3d06ee855dcb9ba511d5cff93066422
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  state        .acmekit/base/343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703
-3b95affc97d8f9572700113ec22891892ffd0957690dd5a5153b59063667378f  state        .acmekit/base/3b95affc97d8f9572700113ec22891892ffd0957690dd5a5153b59063667378f
 3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428  state        .acmekit/base/3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428
 597f6e4fc24dd61700c521c9198f0e05b2fa77e63439d274ecc73333c6a0f4a4  state        .acmekit/base/597f6e4fc24dd61700c521c9198f0e05b2fa77e63439d274ecc73333c6a0f4a4
 64454576b782be2cac8cf3b9768eac404ed710b26d08c486025a92dbbae7c7e5  state        .acmekit/base/64454576b782be2cac8cf3b9768eac404ed710b26d08c486025a92dbbae7c7e5
@@ -20,10 +19,11 @@ b3662da844952d584551f323386a223445811b1962920457141d3957ecd95c8a  state        .
 be21231f838fa08bd1199e4738f4717a2edfc3bddfb42a476df298f9b683736d  state        .acmekit/base/be21231f838fa08bd1199e4738f4717a2edfc3bddfb42a476df298f9b683736d
 be59780e5d0f682453311cac0cbe1748d2c2ea24957085e9ea461cf1bca03ea5  state        .acmekit/base/be59780e5d0f682453311cac0cbe1748d2c2ea24957085e9ea461cf1bca03ea5
 c41e217ba3eed4fbf83def7aca5b460cad3f423869aeb117345c74a9d816b733  state        .acmekit/base/c41e217ba3eed4fbf83def7aca5b460cad3f423869aeb117345c74a9d816b733
+e38e889fbf621e34d08d4e994c36f7f1da5720aa7be33604a155f4544aefa02a  state        .acmekit/base/e38e889fbf621e34d08d4e994c36f7f1da5720aa7be33604a155f4544aefa02a
 e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a  state        .acmekit/base/e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a
 c1f57c391ca9d2b6cabd3dc04966d69c9931610e5732aef9e661b6d1167662a5  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-e692e3d0b979b3dbcaf606b6a589124c69e5cac0adaa7db44e03c7c58d59931b  state        .acmekit/lock.json
+d61c922ff171177db7cbdee6655b8078670cff11701a908d68cc14640716187c  state        .acmekit/lock.json
 a59f3eea4dd5a777f953b3b6b5629e18221ee97da74af5045f76257943b7f18b  owned        .claude/hooks/acmekit/design-values.mjs
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  owned        .claude/hooks/acmekit/guard-secrets.mjs
@@ -41,7 +41,7 @@ be21231f838fa08bd1199e4738f4717a2edfc3bddfb42a476df298f9b683736d  owned        .
 cd7366ce9cbf42d295cad1b0bfc1900a96028d33afe15008be380ab9bba0265c  blocks       .gitattributes
 19b9ca6c9c4111eddce0f6202437fb1df35740de8bf12cf31f9057660bd72ed9  blocks       .gitignore
 e9cfe827813f01702c7061911bfe7e9350c5602a051f5b857cdb297f1c506936  blocks       AGENTS.md
-22a4b812628aba0449dec5cd20933016662f341fba94ea99a9350c5f84ce92d6  blocks       CLAUDE.md
+d9a0245e6ea35ec4e373dfbb1cb71532a13a132812ed1e90c28950755111d04d  blocks       CLAUDE.md
 d57e648bada3d9c00192a1aaf99ab3cad4fbb4debd84abb07317bf7322449d0e  user         bun.lock
 5490359e03bffbf54f3b1bc12417caf7c744835d365890cb16e87a7311885b03  blocks       docs/design/DESIGN.md
 ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356  create-only  docs/design/design.tokens.json
@@ -63,7 +63,7 @@ ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356  create-only  d
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
 - Keep personal notes in CLAUDE.local.md, which git ignores.
-- Claude Code applies permission and hook edits while running: restart it only if it missed one.
+- Restart Claude Code after changing these instructions; permission and hook edits apply while it runs.
 
 <!-- acmekit:end claude-code -->
 === AGENTS.md

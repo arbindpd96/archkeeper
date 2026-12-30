@@ -2,4 +2,4 @@
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
 - Keep personal notes in CLAUDE.local.md, which git ignores.
-- Claude Code applies permission and hook edits while running: restart it only if it missed one.
+- Restart Claude Code after changing these instructions; permission and hook edits apply while it runs.

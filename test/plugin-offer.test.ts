@@ -61,11 +61,20 @@ describe('init --offer-plugin', () => {
     expect(Object.keys(lock.json[SETTINGS] ?? {})).toEqual(
       expect.arrayContaining([`extraKnownMarketplaces ${NAME}`, `enabledPlugins ${PLUGIN}`]),
     );
-    expect(ran.stdout).toContain('once a teammate has trusted this folder');
+    expect(ran.stdout).toContain(
+      `With ${SETTINGS} committed, Claude Code adds the marketplace for a teammate once they have trusted`,
+    );
     expect(ran.stdout).toContain(`then ${INSTALL}`);
     expect(ran.stdout).toContain(
       'The second command installs the plugin; /reload-plugins loads it for a session',
     );
+  });
+
+  it('asks for one commit, not two, where git sees what init wrote', async () => {
+    const ran = await runInit(fixtureCopy('ts-app').dir, OFFER, { git: 'dirty' });
+    expect(ran.stdout.match(/^ +\d+\. Commit .*$/gm)).toEqual([
+      '  3. Commit what init wrote, so your team gets it too, then restart Claude Code.',
+    ]);
   });
 
   it('writes nothing of it for --yes alone', async () => {
