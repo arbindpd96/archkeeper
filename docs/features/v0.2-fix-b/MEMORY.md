@@ -4,7 +4,7 @@ Status: in progress | Branch: feat/v0.2-fix-b, on feat/v0.2-integration with #13
 
 ## Goal
 
-`fix propose` keeps only drafts that ADR-0019 allows, and `fix` can judge a stored draft by the same rules. ADR-0019 waits for the owner's yes: nothing here merges before it.
+`fix propose` keeps only drafts that ADR-0019 allows, and `fix` can judge a stored draft by the same rules. The owner accepted ADR-0019 on 2026-12-30.
 
 ## Decisions (never undo without asking)
 
@@ -34,7 +34,7 @@ Status: in progress | Branch: feat/v0.2-fix-b, on feat/v0.2-integration with #13
 
 ## Next step
 
-Slice G is written, with the registry, the shared files and the note in ADR-0019 (see [slice A's memory](../v0.2-fix-apply/MEMORY.md)). The owner's answer to ADR-0019 comes next.
+Slice G is written, with the registry, the shared files and the note in ADR-0019 (see [slice A's memory](../v0.2-fix-apply/MEMORY.md)). The owner accepted ADR-0019 on 2026-12-30, so nothing is left here.
 
 ## Gotchas / don't try again
 
