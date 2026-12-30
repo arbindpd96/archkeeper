@@ -52,7 +52,8 @@ export interface Command {
 export type Outer = Pick<Command, 'assignments' | 'wrappers' | 'pipes'>;
 type Charge = (kind: 'text' | 'braces', amount: number) => void;
 
-const TOP_LEVEL: Outer = { assignments: [], wrappers: [], pipes: [] };
+/** The `outer` of a command written on the line itself, not in a script, an alias or a `find -exec`. */
+export const TOP_LEVEL: Outer = { assignments: [], wrappers: [], pipes: [] };
 
 function shellOptionsEnd(args: readonly string[]): number {
   let index = 0;

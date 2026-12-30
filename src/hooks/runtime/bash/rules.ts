@@ -17,6 +17,7 @@ import {
   sudoRule,
   unknownProgramRule,
 } from './program-rules.js';
+import { mayReplaceSearch } from './search-pattern.js';
 import { strictest, type Verdict } from './verdicts.js';
 import { workingFolders } from './working-folders.js';
 
@@ -70,7 +71,7 @@ function judgeAt(commands: readonly Command[], depth: number, context: JudgeCont
   });
   verdicts.push(
     interpreterVerdict(commands),
-    pipedScriptVerdict(commands, judgeScriptAt(depth, { ...context, paths: folders.last })),
+    pipedScriptVerdict(commands, judgeScriptAt(depth, { ...context, paths: folders.last, searches: false })),
     findPipedToRm(commands, folders.at),
   );
   return strictest(verdicts);
@@ -78,5 +79,6 @@ function judgeAt(commands: readonly Command[], depth: number, context: JudgeCont
 
 /** Judges parsed commands and returns the strictest verdict (deny beats ask), or null when none applies. */
 export function judgeCommands(commands: readonly Command[], context: JudgeContext): Verdict | null {
-  return judgeAt(commands, 0, context);
+  const searches = context.searches && !mayReplaceSearch(commands);
+  return judgeAt(commands, 0, { ...context, searches });
 }

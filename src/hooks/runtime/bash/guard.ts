@@ -62,6 +62,7 @@ function judgeContext(input: HookInput, hook: HookContext, options: BashOptions)
     options,
     paths: pathContext(hook.home, hook.projectDir, base, realDirs),
     exists: (file) => existsSync(path.resolve(base, file)),
+    searches: process.platform !== 'win32',
   };
 }
 

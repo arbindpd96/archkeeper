@@ -33,6 +33,7 @@ export function bashContext(options: Partial<BashOptions> = {}, where: Where = {
     options: { ...DEFAULT_OPTIONS, ...options },
     paths: pathContext(where.home ?? HOME, project, where.cwd ?? project, where.realDirs),
     exists: (file) => EXISTING.has(file),
+    searches: true,
   };
 }
 

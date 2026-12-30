@@ -56,6 +56,7 @@ function fill(words: readonly Word[], name: string, items: readonly Word[]): Wor
     return parts.map((item, part) => ({
       ...item,
       text: (part === 0 ? before : '') + item.text + (part === parts.length - 1 ? after : ''),
+      bare: true,
       splits: item.splits || word.splits,
     }));
   });

@@ -21,6 +21,11 @@ export interface JudgeContext {
   readonly paths: PathContext;
   /** Tells whether a literal path names an existing file, relative to where the command runs. */
   readonly exists: (file: string) => boolean;
+  /**
+   * A quoted search pattern is no file name (ADR-0023, 4.2). Never on Windows, where some programs expand a wildcard
+   * after the quotes are gone, nor in a line that may replace grep, nor in text piped into a shell.
+   */
+  readonly searches: boolean;
 }
 
 /** A guard rule: a verdict on one parsed command, or null when it has nothing to say. */

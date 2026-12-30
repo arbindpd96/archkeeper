@@ -9,6 +9,7 @@ import { parseOptions } from './cli-options.js';
 import { globMatches } from './glob-match.js';
 import { HUSKY_OFF } from './git-rules.js';
 import { type JudgeContext, type Rule, SAFETY_MODULE } from './judge-context.js';
+import { isSearchPattern } from './search-pattern.js';
 import { ask, deny, type Verdict } from './verdicts.js';
 
 const UNKNOWN_PROGRAM = ask('The command name comes from an unquoted expansion.');
@@ -89,11 +90,16 @@ function isEnvFile(word: string): boolean {
 
 /**
  * Asks before any command that names a `.env`, `.env.*` or `.envrc` file at any depth, templates aside, and before
- * a bare assignment of one, since later commands can use the variable.
+ * a bare assignment of one, since later commands can use the variable. A search pattern that only matches such a name
+ * as a glob is no file name.
  */
-export const secretsFileRule: Rule = ({ program, args, redirects, assignments }) => {
+export const secretsFileRule: Rule = (command, { searches }) => {
+  const { program, args, redirects, assignments } = command;
+  const named = args.some(
+    (arg, index) => isEnvFile(arg) && !(searches && isSearchPattern(command, index + 1)),
+  );
   const assigned = program === '' ? assignments : [];
-  return [...args, ...redirects, ...assigned].some(isEnvFile) ? SECRETS_FILE : null;
+  return named || [...redirects, ...assigned].some(isEnvFile) ? SECRETS_FILE : null;
 };
 
 /** Asks before sudo, doas and su. */

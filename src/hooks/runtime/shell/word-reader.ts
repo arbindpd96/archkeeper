@@ -132,7 +132,7 @@ export abstract class WordReader {
 
   /** Reads the word at the cursor. */
   readWord(seq: Sequence): Word {
-    const word: Word = { text: '', quoted: false, braces: [], splits: false, expands: false };
+    const word: Word = { text: '', quoted: false, bare: false, braces: [], splits: false, expands: false };
     const before = this.expansions;
     while (!this.atWordEnd()) word.text += this.readWordPart(seq, word);
     word.expands = this.expansions > before;
@@ -143,6 +143,7 @@ export abstract class WordReader {
     const { char } = this;
     const reader = WORD_PARTS.get(char);
     if (QUOTING_CHARACTERS.has(char)) word.quoted = true;
+    if (char !== "'" && char !== '"') word.bare = true;
     if (reader) return reader(this, seq, word);
     if (BRACE_SYNTAX.has(char)) word.braces.push(word.text.length);
     this.pos += 1;
