@@ -1,6 +1,5 @@
-import { BRAND } from '../../../core/brand.js';
 import { escapeUnprintable } from '../../../core/text.js';
-import { isEnvFileName, isEnvTemplateName } from '../env-files.js';
+import { isEnvFileName } from '../env-files.js';
 import { configFile } from '../options.js';
 import type { Command } from '../shell/commands.js';
 import { hasExpansion, takes, wordList, wordSet } from '../shell/syntax.js';
@@ -81,9 +80,7 @@ function isEnvFile(word: string): boolean {
   const file = word.replace(/\/+$/, '');
   const name = file.slice(Math.max(file.lastIndexOf('/'), file.lastIndexOf(':'), file.lastIndexOf('=')) + 1);
   const lower = name.toLowerCase();
-  if (isEnvTemplateName(lower)) return false;
-  if (isEnvFileName(lower)) return true;
-  return lower.startsWith('.') && /[*?[]/.test(lower) && envGlobMatches(lower);
+  return isEnvFileName(lower) || (lower.startsWith('.') && /[*?[]/.test(lower) && envGlobMatches(lower));
 }
 
 /**
@@ -123,5 +120,5 @@ export function denyCommandsRule(command: Command, { options }: JudgeContext): V
   const denied = options.denyCommands.find((entry) => matchesDenied(command, entry));
   if (denied === undefined) return null;
   const shown = escapeUnprintable(denied.trim());
-  return deny(`"${shown}" is denied by options.${SAFETY_MODULE}.denyCommands in ${configFile(BRAND)}.`);
+  return deny(`"${shown}" is denied by options.${SAFETY_MODULE}.denyCommands in ${configFile()}.`);
 }
