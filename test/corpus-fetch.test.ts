@@ -32,14 +32,15 @@ ${script}
 
 // Windows starts no script by the name git, so the stand-in cannot take its place there.
 describe.skipIf(process.platform === 'win32')('the fetch of one repository', () => {
+  // The limit holds for the quick git calls too, so it leaves a busy machine time to start them.
   it('stops a download that takes too long', async () => {
-    const problem = await fetchWith('setTimeout(() => {}, 20_000);', { fetchSeconds: 1 });
-    expect(problem).toBe('the download took over 1 s');
+    const problem = await fetchWith('setTimeout(() => {}, 50_000);', { fetchSeconds: 10 });
+    expect(problem).toBe('the download took over 10 s');
   });
 
   it('stops a git that takes too long after the download', async () => {
-    const script = "if (command === 'ls-tree') setTimeout(() => {}, 20_000);";
-    expect(await fetchWith(script, { fetchSeconds: 1 })).toBe(
+    const script = "if (command === 'ls-tree') setTimeout(() => {}, 50_000);";
+    expect(await fetchWith(script, { fetchSeconds: 10 })).toBe(
       'git could not list its files within the limits',
     );
   });
