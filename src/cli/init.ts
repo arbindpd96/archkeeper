@@ -50,6 +50,7 @@ import { initValues } from './init-values.js';
 import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';
 import { planProject, previousLock } from './install.js';
 import { treeToWrite } from './kit-tree.js';
+import { presetWarnings, rulesKeptWarnings } from './permission-warnings.js';
 import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
@@ -130,7 +131,15 @@ async function planInit(
   const { dropped } = resolution;
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
   const lockFormat = lock?.lockfileVersion;
-  return { ...planned, agents: agents ?? [], lockFormat, hooksKept, ...risks, lintLeft: lint.left };
+  return {
+    ...planned,
+    previousLock: lock,
+    agents: agents ?? [],
+    lockFormat,
+    hooksKept,
+    ...risks,
+    lintLeft: lint.left,
+  };
 }
 
 function planListing(run: InitRun, planned: InitPlanned): string[] {
@@ -151,6 +160,8 @@ function hookWarnings(run: InitRun, planned: Planned, agreement: StopAgreement |
   const byFlag = run.flags.stopCheck === true && agreement?.detected === true;
   const asks = (run.asking.interactive || byFlag) && run.flags.dryRun !== true;
   return [
+    ...presetWarnings(run, planned),
+    ...rulesKeptWarnings(run, planned),
     ...ownHooksWarnings(run, planned),
     ...shownCommandWarnings(planned, run.brand, agreement),
     ...agreementWarnings(agreement, { asks, brand: run.brand }),

@@ -36,7 +36,7 @@ interface ModuleRender {
   readonly context: RenderContext;
   readonly scope: TemplateScope;
   readonly brand: Brand;
-  /** The hook scripts registered so that Claude Code refuses a call when one cannot run. */
+  /** The hook scripts registered with `onFailure: "block"`. */
   readonly failClosed: ReadonlySet<string>;
 }
 

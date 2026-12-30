@@ -19,6 +19,7 @@ import { catalogOwnable } from '../core/ownable.js';
 import { pendingSidecars } from '../core/plan-summary.js';
 import { withStateBlock } from '../core/plan.js';
 import { projectValues } from '../core/project-values.js';
+import { hookScriptPath } from '../core/render-json.js';
 import { renderTemplate } from '../core/template.js';
 import { repositoryRoot } from '../hooks/runtime/git.js';
 import { baseFolder } from './blob-store.js';
@@ -29,6 +30,7 @@ import { isOuterGit } from './doctor-repository.js';
 import { STOP_CHECK_OFF, stopCheckFindings } from './doctor-stop-check.js';
 import { baseTexts, readProjectLock } from './install.js';
 import { lstatOrUndefined, readConfined } from './project-files.js';
+import { ignoredPresetFindings } from './permission-warnings.js';
 import { isReject } from './update-conflicts.js';
 import { stateFolder } from './update-legacy.js';
 import { planUpdateRun } from './update-project.js';
@@ -179,6 +181,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
   const { brand, kit } = run;
   const planned = planUpdateRun(run);
   const settings = textOf(view, SETTINGS_FILE);
+  const failClosed = failClosedIn(run, planned);
   const install: Install = {
     view,
     state: (file) => readConfined(rootReal, file, ''),
@@ -193,6 +196,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
     held: planned.plan.held ?? new Map(),
     // Settings that are there and cannot be read lack nothing for sure; INS-11 says they are not checked.
     gaps: isUnread(view, SETTINGS_FILE) ? [] : gapsIn(run, planned, settings, lock),
+    refusing: new Set([...failClosed].map((script) => hookScriptPath(script, brand))),
     selfTest: programs.selfTest,
   };
   const hooks = registeredHooks(install);
@@ -217,9 +221,10 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
     ...hookFindings(install, hooks),
     ...skills,
     ...safetyFindings(planned, install, run),
+    ...ignoredPresetFindings(planned, brand),
     ...stopCheckFindings(run, planned),
   ];
-  return { found, strict: failClosedIn(run, planned).size > 0 };
+  return { found, strict: failClosed.size > 0 };
 }
 
 /** What doctor compares nothing for: a lock that names a private file, or a JSON file too large to plan with. */
@@ -304,7 +309,7 @@ export function doctorInstall(session: Session, place: InstallPlace): InstallRep
   const { ignored } = view.ignored([...new Set(all.map(({ file }) => file))]);
   return {
     findings: [
-      ...nodeFindings(programs.version('node')),
+      ...nodeFindings(programs.version('node'), strict),
       ...claudeFindings(programs.version('claude'), strict),
       ...all.map((one) => ({ ...one, local: one.id === STOP_CHECK_OFF || ignored.has(one.file) })),
     ],

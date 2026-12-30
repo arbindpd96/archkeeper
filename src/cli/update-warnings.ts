@@ -7,6 +7,7 @@ import { moduleOptions } from '../core/options.js';
 import { type SafetyGap, safetyGaps } from '../core/safety-gaps.js';
 import { confirmApply, goOnWithoutGuards, guardsLeftOut } from './init-answers.js';
 import { configCommandWarnings, goOnWithCommands, shownCommandWarnings } from './init-config-commands.js';
+import { presetWarnings } from './permission-warnings.js';
 import type { StopAgreement } from './stop-agreement.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
@@ -67,7 +68,7 @@ export function gapsIn(
   return safetyGaps({ safety, options, failClosed, settings, lock }, run.brand);
 }
 
-/** The guards the planned modules register so that Claude Code refuses a call when one cannot run (ADR-0023). */
+/** The guards the planned modules register with `onFailure: "block"` (ADR-0023). */
 export function failClosedIn(run: UpdateRun, planned: UpdatePlanned): ReadonlySet<string> {
   const kits = planned.modules.flatMap((id) => run.session.catalog.modules.get(id) ?? []);
   return failClosedScripts(
@@ -122,6 +123,7 @@ export function updateWarnings(
 ): string[] {
   return [
     ...leftOutWarnings(run, planned),
+    ...(run.flags.restore === undefined ? presetWarnings(run, planned) : []),
     ...gapWarnings(run, planned),
     ...shownCommandWarnings(planned, run.brand, agreement),
   ];

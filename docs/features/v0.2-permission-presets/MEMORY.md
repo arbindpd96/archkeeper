@@ -4,7 +4,7 @@ Status: in progress | Branch: feat/v0.2-permission-presets
 
 ## Goal
 
-Build steps B3, B2 and B1 of ADR-0023: a project can choose `strict`, which asks before the common push, publish and release commands and refuses a call when a guard cannot run. `normal`, the default, changes nothing.
+Build steps B3, B2 and B1 of ADR-0023: a project can choose `strict`, which asks before the common push, publish and release commands and asks Claude Code to refuse a call when a guard cannot run (live test T8 has not confirmed that yet). `normal`, the default, changes nothing.
 
 ## Decisions (never undo without asking)
 
@@ -17,16 +17,18 @@ Build steps B3, B2 and B1 of ADR-0023: a project can choose `strict`, which asks
 ## Done
 
 - [x] B3, B2 and B1 with their hostile twins as tests
+- [x] The review's findings: words that promise nothing before T8, warnings when strict is turned on, half left or ignored, and stricter `failClosed` conditions
 
 ## Next step
 
-An independent review. Then live test T8, which the promise of `strict` waits for, and the shared-file edits in the PR text.
+The reviewer looks again. Then live test T8, which the promise of `strict` waits for, and the shared-file edits in the PR text.
 
 ## Gotchas / don't try again
 
 - `vitest run -u <file>` takes the first file name as the value of `-u` and skips that file. Put `-u` at the end.
-- `init` removes nothing, so after `init --permissions normal` the strict rules stay until `update`.
+- `init` removes nothing, so after `init --permissions normal` the ask rules stay until `update`, while `onFailure` goes at once. Init says so.
 
 ## Open questions
 
-- After T8: do `doctor`'s words for a missing `node` and a failing hook change in a strict project? They say that Claude Code goes on without the hook.
+- T8: does a Claude Code from 2.1.277 to 2.1.294 ignore only the unknown key, or drop the hook entry or the whole settings file? In the last case the deny rules go too, and the warning of `doctor` must be an error with other words.
+- After T8: can `doctor` and the changeset say "refuses" instead of "may refuse"?

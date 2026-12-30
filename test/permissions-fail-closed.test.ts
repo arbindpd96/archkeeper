@@ -110,6 +110,8 @@ describe('what a manifest may let fail closed', () => {
     ['no hook', { failClosed: { hooks: [], when } }],
     ['a guard in every preset', { failClosed: { hooks: [guard] } }],
     ['a condition on an unknown option', { failClosed: { hooks: [guard], when: { options: { x: true } } } }],
+    ['a condition without an option', { failClosed: { hooks: [guard], when: { options: {} } } }],
+    ['a misspelled value', { failClosed: { hooks: [guard], when: { options: { preset: 'strickt' } } } }],
     ['the key on a Stop hook', hook('Stop', 'block')],
     ['the key on a PostToolUse hook', hook('PostToolUse', 'block')],
     ['the key with the value continue', hook('PreToolUse', 'continue')],
@@ -137,7 +139,10 @@ describe('doctor on a strict project', () => {
     expect(rows('2.1.294', true)).toEqual([`warn this is Claude Code 2.1.294, ${needs}`]);
     expect(rows('2.1.294', false)).toEqual([]);
     expect(rows('2.1.295', true)).toEqual([]);
-    expect(rows('2.1.276', true)[0]).toMatch(/^error .* the kit needs 2\.1\.277 or later\.$/);
+    expect(rows('2.1.276', false)[0]).toMatch(/^error .* the kit needs 2\.1\.277 or later\.$/);
+    expect(rows('2.1.276', true)).toEqual([
+      'error this is Claude Code 2.1.276, but the kit needs 2.1.277 or later, and the strict permission preset needs 2.1.295 or later.',
+    ]);
     expect(claudeFindings({ without: 'none' }, true)[0]?.why).toContain('2.1.295');
   });
 

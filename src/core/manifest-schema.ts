@@ -203,7 +203,7 @@ export const moduleManifestSchema = z
     hooks: listOf(hook, 'Hooks registered in exec form in .claude/settings.json (ADR-0015).'),
     failClosed: described(
       z.optional(failClosed),
-      'Guards, of any module, registered with onFailure: "block" while every listed option of this module has its value, so that Claude Code refuses a call when one cannot run (ADR-0023).',
+      'Guards, of any module, registered with onFailure: "block" while every listed option of this module has its value (ADR-0023).',
     ),
     permissions: described(z._default(permissions, {}), 'Permission rules added to .claude/settings.json.'),
     gitignore: listOf(

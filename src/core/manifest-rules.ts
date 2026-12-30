@@ -1,11 +1,9 @@
 import { BRAND } from './brand.js';
 import type { Finding } from './errors.js';
-import { jsonPath } from './issues.js';
+import { finding, type Rule, whenOptions } from './manifest-when-rules.js';
 import { GITIGNORE_FILE, MCP_FILE, type ModuleManifest, SETTINGS_FILE } from './manifest-schema.js';
 import { foldedPath } from './paths.js';
 import { type KitFolders, reservedTarget, type TargetProblem } from './targets.js';
-
-type Rule = (manifest: ModuleManifest) => Finding | undefined;
 
 const PLUGIN_FOLDERS = ['.claude/skills/', '.claude/agents/'];
 const HOOK_FOLDER = '{{brand.hookDir}}';
@@ -19,10 +17,6 @@ const TEMPLATED_FOLDERS: KitFolders = {
   sidecarSuffix: '{{brand.sidecarSuffix}}',
   legacySlugs: [],
 };
-
-function finding(path: readonly PropertyKey[], problem: string, hint: string): Finding {
-  return { location: jsonPath(path), problem, hint };
-}
 
 function firstDuplicate(values: readonly string[]): { index: number; first: number } | undefined {
   const seen = new Map<string, number>();
@@ -250,54 +244,6 @@ const gitignoreDeclared: Rule = (manifest) => {
     'is the block the gitignore lines go to',
     'give this block another id',
   );
-};
-
-function whenOptionFinding(
-  manifest: ModuleManifest,
-  when: ModuleManifest['when'],
-  path: readonly PropertyKey[],
-): Finding | undefined {
-  for (const [name, value] of Object.entries(when?.options ?? {})) {
-    const spec = Object.hasOwn(manifest.options, name) ? manifest.options[name] : undefined;
-    const location = [...path, 'options', name];
-    if (spec === undefined) {
-      const known = Object.keys(manifest.options).join(', ') || 'none yet';
-      return finding(
-        location,
-        'is not an option of this module',
-        `declare it in options (declared: ${known})`,
-      );
-    }
-    if (spec.type !== 'boolean' && spec.type !== 'string') {
-      return finding(
-        location,
-        `is a ${spec.type} option`,
-        'compare a boolean or string option: a when can compare only those',
-      );
-    }
-    if (spec.type !== typeof value) {
-      return finding(
-        location,
-        `is compared with a ${typeof value}`,
-        `compare it with a ${spec.type}, its option type`,
-      );
-    }
-  }
-  return undefined;
-}
-
-const whenOptions: Rule = (manifest) => {
-  const own = whenOptionFinding(manifest, manifest.when, ['when']);
-  if (own !== undefined) return own;
-  const closed = whenOptionFinding(manifest, manifest.failClosed?.when, ['failClosed', 'when']);
-  if (closed !== undefined) return closed;
-  for (const field of ['files', 'blocks'] as const) {
-    for (const [index, entry] of manifest[field].entries()) {
-      const result = whenOptionFinding(manifest, entry.when, [field, index, 'when']);
-      if (result !== undefined) return result;
-    }
-  }
-  return undefined;
 };
 
 const RULES: readonly Rule[] = [

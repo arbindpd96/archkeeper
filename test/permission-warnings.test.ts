@@ -1,0 +1,125 @@
+import { rmSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { NoVersion } from '../src/cli/doctor-programs.js';
+import { fixtureCopy } from './helpers.js';
+import { runDoctor, runInit, runModules, runUpdate } from './init-helpers.js';
+import { configure, read, SETTINGS } from './update-helpers.js';
+
+const TEAM = 'strict applies to everyone who uses this project: each person needs Node.js';
+const KEPT = 'the ask rules of the strict preset stay in .claude/settings.json until you run update';
+const IGNORED = 'options.permissions.preset is strict, but modules.remove leaves out the permissions module';
+const STRICT = { options: { permissions: { preset: 'strict' } } };
+const IGNORED_CONFIG = { ...STRICT, modules: { add: [], remove: ['permissions'] } };
+
+async function initialised(...args: string[]): Promise<{ dir: string; stderr: string }> {
+  const { dir } = fixtureCopy('ts-app');
+  const { code, stderr } = await runInit(dir, ['--yes', ...args]);
+  expect(code, stderr).toBe(0);
+  return { dir, stderr };
+}
+
+async function doctorSays(dir: string, node: string | NoVersion = '99.0.0'): Promise<string> {
+  const programs = {
+    version: (name: string) => (name === 'node' ? node : '99.0.0'),
+    selfTest: () => 0,
+  };
+  return (await runDoctor(dir, [], { programs })).stdout.replaceAll(/\s+/g, ' ');
+}
+
+describe('a run that turns strict on', () => {
+  it('says once that it binds the whole team, from init', async () => {
+    const { dir, stderr } = await initialised('--permissions', 'strict');
+    expect(stderr).toContain(TEAM);
+    expect(stderr).toContain('Claude Code 2.1.295 or later');
+    expect((await runInit(dir, ['--yes'])).stderr).not.toContain(TEAM);
+    expect((await runUpdate(dir, ['--yes'])).stderr).not.toContain(TEAM);
+  });
+
+  it('says so from update, and again when init turns it back on after normal', async () => {
+    const { dir, stderr } = await initialised();
+    expect(stderr).not.toContain(TEAM);
+    configure(dir, STRICT);
+    expect((await runUpdate(dir, ['--yes'])).stderr).toContain(TEAM);
+    expect((await runInit(dir, ['--yes', '--permissions', 'normal'])).stderr).not.toContain(TEAM);
+    expect((await runInit(dir, ['--yes', '--permissions', 'strict'])).stderr).toContain(TEAM);
+  });
+});
+
+describe('init --permissions normal in a strict project', () => {
+  it('takes onFailure off both guards, keeps the ask rules and says so until update', async () => {
+    const { dir } = await initialised('--permissions', 'strict');
+    expect(read(dir, SETTINGS).match(/"onFailure": "block"/g)).toHaveLength(2);
+    const switched = await runInit(dir, ['--yes', '--permissions', 'normal']);
+    expect(switched.stderr).toContain(KEPT);
+    expect(read(dir, SETTINGS)).not.toContain('onFailure');
+    expect(read(dir, SETTINGS)).toContain('Bash(git push *)');
+    expect((await runUpdate(dir, ['--yes'])).stderr).not.toContain(KEPT);
+    expect(read(dir, SETTINGS)).not.toContain('Bash(git push *)');
+    expect((await runInit(dir, ['--yes'])).stderr).not.toContain(KEPT);
+  });
+});
+
+describe('a strict config that leaves the permissions module out', () => {
+  it('is reported by update, init and doctor', async () => {
+    const { dir } = await initialised('--permissions', 'strict');
+    configure(dir, IGNORED_CONFIG);
+    const updated = await runUpdate(dir, ['--yes']);
+    expect(updated.code).toBe(0);
+    expect(updated.stderr).toContain(IGNORED);
+    expect(updated.stderr).toContain('run modules enable permissions, or delete the option');
+    expect((await runInit(dir, ['--yes'])).stderr).toContain(IGNORED);
+    expect(await doctorSays(dir)).toContain(IGNORED);
+  });
+
+  it('is reported by modules disable, and gone after modules enable', async () => {
+    const { dir } = await initialised('--permissions', 'strict');
+    expect((await runModules(dir, ['disable', 'permissions', '--yes'])).stderr).toContain(IGNORED);
+    const enabled = await runModules(dir, ['enable', 'permissions', '--yes']);
+    expect(enabled.stderr).not.toContain(IGNORED);
+    expect(enabled.stderr).toContain(TEAM);
+    expect(await doctorSays(dir)).not.toContain(IGNORED);
+  });
+
+  it('is no finding while the config says normal', async () => {
+    const { dir } = await initialised('--modules', '-permissions');
+    expect(await doctorSays(dir)).not.toContain('options.permissions.preset');
+  });
+});
+
+describe('doctor on a guard that cannot run', () => {
+  const GOES_ON = 'goes on without a hook that fails';
+
+  it.each([
+    ['strict', 'may refuse every shell command and every edit', GOES_ON],
+    ['normal', GOES_ON, 'may refuse'],
+  ])('says for %s what a missing node means', async (preset, says, never) => {
+    const { dir } = await initialised('--permissions', preset);
+    const said = await doctorSays(dir, { without: 'none' });
+    expect(said).toContain('node is not on PATH');
+    expect(said).toContain(says);
+    expect(said).not.toContain(never);
+  });
+
+  it.each([
+    ['strict', 'may refuse every call this guard checks', GOES_ON],
+    ['normal', GOES_ON, 'may refuse'],
+  ])('says for %s what a guard whose file is gone means', async (preset, says, never) => {
+    const { dir } = await initialised('--permissions', preset);
+    const script = /[^"]*\/(\.claude\/hooks\/[^"]*guard-bash\.mjs)/.exec(read(dir, SETTINGS))?.[1] ?? '';
+    rmSync(path.join(dir, script));
+    const said = await doctorSays(dir);
+    expect(said).toContain('the settings run this hook, but the file is gone');
+    expect(said).toContain(says);
+    expect(said).not.toContain(never);
+  });
+});
+
+describe('the texts that ship before live test T8 has run', () => {
+  it.each(['schema/module.schema.json', 'modules/permissions/module.json'])(
+    '%s promises no refusal',
+    (file) => {
+      expect(read(path.join(import.meta.dirname, '..'), file)).not.toMatch(/refuses (a|the) call/);
+    },
+  );
+});

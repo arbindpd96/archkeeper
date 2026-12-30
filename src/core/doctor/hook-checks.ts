@@ -9,6 +9,9 @@ import type { Found, Install } from './install.js';
 import { UPDATE } from './kit-fix.js';
 import { isUnread, textOf, treeOf } from './project-settings.js';
 
+const REFUSES =
+  'this project uses the strict permission preset, so Claude Code may refuse every call this guard checks.';
+
 type Told = Pick<Found, 'severity' | 'problem' | 'why' | 'fix'>;
 
 function textAt({ state }: Install, path: string): string | undefined {
@@ -77,7 +80,7 @@ function hookProblem(install: Install, path: string): Told | undefined {
     return {
       severity: 'error',
       problem: 'the settings run this hook, but the file is gone.',
-      why: 'Claude Code goes on without a hook that fails.',
+      why: install.refusing.has(path) ? REFUSES : 'Claude Code goes on without a hook that fails.',
       fix: `run ${UPDATE} --restore ${shown(path)}.`,
     };
   }

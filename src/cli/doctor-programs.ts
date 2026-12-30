@@ -125,10 +125,13 @@ const WITHOUT: Record<NoVersion['without'], string> = {
   silent: 'on PATH gave no version',
 };
 
-/** INS-01: the Node.js on PATH, which runs the hooks. */
-export function nodeFindings(version: string | NoVersion): DoctorFinding[] {
-  const why =
-    'Claude Code starts each kit hook with the node on PATH, and goes on without a hook that fails.';
+const NODE_RUNS = 'Claude Code starts each kit hook with the node on PATH';
+const NODE_WHY = `${NODE_RUNS}, and goes on without a hook that fails.`;
+const STRICT_NODE_WHY = `${NODE_RUNS}. This project uses the strict permission preset, so without it Claude Code may refuse every shell command and every edit.`;
+
+/** INS-01: the Node.js on PATH, which runs the hooks; `strict` says that the strict preset is on. */
+export function nodeFindings(version: string | NoVersion, strict = false): DoctorFinding[] {
+  const why = strict ? STRICT_NODE_WHY : NODE_WHY;
   const install = 'install a supported LTS release from https://nodejs.org.';
   if (typeof version !== 'string') {
     const { without } = version;
@@ -142,6 +145,8 @@ export function nodeFindings(version: string | NoVersion): DoctorFinding[] {
 }
 
 const STRICT_NEEDS = `the strict permission preset needs ${STRICT_CLAUDE} or later.`;
+
+const andStrict = (strict: boolean): string => (strict ? `, and ${STRICT_NEEDS}` : '.');
 
 function strictFindings(version: string): DoctorFinding[] {
   if (compareVersions(version, STRICT_CLAUDE) >= 0) return [];
@@ -164,7 +169,7 @@ export function claudeFindings(version: string | NoVersion, strict = false): Doc
   if (compareVersions(version, CURRENT_CLAUDE) >= 0) return [];
   const wanted = isTooOld ? `needs ${OLDEST_CLAUDE}` : `is made for ${CURRENT_CLAUDE}`;
   return machine('INS-02', isTooOld ? 'error' : 'warn', {
-    problem: `this is Claude Code ${version}, but the kit ${wanted} or later.`,
+    problem: `this is Claude Code ${version}, but the kit ${wanted} or later${andStrict(strict)}`,
     why: isTooOld ? 'it never reads AGENTS.md by itself.' : 'settings and hooks may work otherwise there.',
     fix: 'run claude update.',
   });
