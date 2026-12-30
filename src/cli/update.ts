@@ -5,6 +5,7 @@ import { escapeUnprintable, quoted } from '../core/text.js';
 import type { CommandSetup, Session } from './context.js';
 import { presetLine } from './init-answers.js';
 import { droppedLines, type Reporter, reporterFor } from './init-report.js';
+import { newModuleLines } from './module-news.js';
 import { projectRoot } from './project-root.js';
 import { conflictStyle } from './update-conflicts.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
@@ -105,7 +106,7 @@ function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreeme
   say(presetLine(planned.next.config.preset));
   say(`Stack: ${planned.stack.join(', ') || 'none'}`);
   say(`Modules: ${planned.modules.join(', ')}`);
-  for (const line of droppedLines(planned.dropped)) say(line);
+  for (const line of [...droppedLines(planned.dropped), ...newModuleLines(run, planned)]) say(line);
   say();
   say(paint('bold', 'Plan:'));
   for (const line of updatePlanLines(run, planned)) say(line);
