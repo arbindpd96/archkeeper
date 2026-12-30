@@ -111,6 +111,10 @@
 "plugin"
 ]
 },
+"offerPlugin": {
+"description": "Whether .claude/settings.json offers the plugin to everyone, where skills is plugin.",
+"type": "boolean"
+},
 "compose": {
 "default": {
 "superpowers": false,

@@ -57,7 +57,7 @@ ADR-0002's status line now notes "Decision 2 partly superseded by ADR-0016".
 - Marketplace installs follow the repo's default branch rather than a pinned version, which is why `plugin/` changes only in release PRs.
 - Switching `--skills` changes how users invoke a skill (`/<skill>` or `/archkeeper:<skill>`).
 - The stop check runs project scripts, so it can only ever arrive through `init` in the full preset ([ADR-0015](0015-hook-runtime.md)), never silently through a plugin update.
-- A team that wants the plugin for every contributor commits `extraKnownMarketplaces` and `enabledPlugins` through an opt-in `init` step (v0.3 M1), which still waits for workspace trust.
+- A team that wants the plugin for every contributor commits `extraKnownMarketplaces` and `enabledPlugins` through an opt-in `init` step (v0.3 M1), which still waits for workspace trust. It adds the marketplace after trust; each person still installs the plugin with one command. `/reload-plugins` loads it for one session without that, and a `-p` or CI run in a trusted folder can load it too.
 
 ## Alternatives considered
 

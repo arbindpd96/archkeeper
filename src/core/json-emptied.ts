@@ -1,5 +1,6 @@
 import { findNodeAtLocation, type Node } from 'jsonc-parser';
 import { parseDocument, withoutNode } from './json-entries.js';
+import { NAMED_ENTRIES } from './json-keys.js';
 import { HOOK_EVENTS } from './manifest-schema.js';
 import { PERMISSION_LISTS } from './render-json.js';
 
@@ -9,7 +10,7 @@ const CONTAINERS: readonly (readonly string[])[] = [
   ...HOOK_EVENTS.map((event) => ['hooks', event]),
   ['permissions'],
   ['hooks'],
-  ['mcpServers'],
+  ...NAMED_ENTRIES.map((name) => [name]),
 ];
 
 function childCount(node: Node | undefined): number {
@@ -17,10 +18,10 @@ function childCount(node: Node | undefined): number {
 }
 
 /**
- * The text without each kit container (`permissions.<list>`, `hooks.<event>`, `permissions`, `hooks`, `mcpServers`)
- * that held an entry in `original`, the document as the run read it, and holds none in `text`, deepest first: the
- * run's own removals emptied it, so it held only kit entries (#41). One that holds a comment stays, as does every
- * container that was already empty.
+ * The text without each kit container (`permissions.<list>`, `hooks.<event>`, `permissions`, `hooks`, and the objects
+ * of `NAMED_ENTRIES`) that held an entry in `original`, the document as the run read it, and holds none in `text`,
+ * deepest first: the run's own removals emptied it, so it held only kit entries (#41). One that holds a comment stays,
+ * as does every container that was already empty.
  */
 export function withoutEmptied(path: string, text: string, original: Node): string {
   let result = text;

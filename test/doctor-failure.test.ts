@@ -79,6 +79,26 @@ describe('INS-03 for an error (#42)', () => {
     expect(fix).toBe('fix the JSON at that spot and run again.');
   });
 
+  it.each(['\n', '\r\n'])(
+    'names the git conflict that repeats a kit block, with line ends %j',
+    async (end) => {
+      const dir = await installed();
+      edit(dir, 'AGENTS.md', (text) =>
+        `<<<<<<< HEAD\n${text}=======\n${text}>>>>>>> other\n`.replaceAll('\n', end),
+      );
+      const found = onlyFinding(dir, 'INS-03');
+      expect(found.problem).toContain('repeats block');
+      expect(found.fix).toMatch(/^resolve the git conflict that starts on line 1, /);
+      expect(found.fix).not.toContain('marker');
+    },
+  );
+
+  it('names the marker line where a kit block is repeated outside a conflict', async () => {
+    const dir = await installed();
+    edit(dir, 'AGENTS.md', (text) => `<<<<<<< HEAD\na\n=======\nb\n>>>>>>> other\n${text}${text}`);
+    expect(onlyFinding(dir, 'INS-03').fix).toMatch(/^fix or remove that marker line/);
+  });
+
   it('refuses to plan with a settings file far larger than any real one', async () => {
     const dir = await installed();
     edit(dir, SETTINGS, (text) => text + ' '.repeat(1_048_577));

@@ -1,5 +1,6 @@
 import type { Lock } from '../../lock.js';
 import type { CheckContext, Draft } from '../check-context.js';
+import { withoutConflictCommands } from '../conflict-checks.js';
 import type { DoctorFinding } from '../finding.js';
 import { heuristicDrafts } from '../heuristics/heuristics.js';
 import { withKitFix } from '../kit-fix.js';
@@ -41,7 +42,7 @@ export function auditFindings(
   // The audit has matched the patterns that this MEM-19 calls unmatched; one without a line is about a broken file.
   const isAnswered = ({ id, file, line }: Draft): boolean =>
     id === 'MEM-19' && line !== null && excludes.matched.has(file);
-  const drafts = [
+  const drafts = withoutConflictCommands(context, [
     ...memoryDrafts(context, { lock: install?.lock, auditImport }).filter((draft) => !isAnswered(draft)),
     ...excludes.drafts,
     ...ruleAudit(context),
@@ -49,7 +50,7 @@ export function auditFindings(
     ...commandAudit(context),
     ...reachAudit(context),
     ...heuristicDrafts(context, today).map((draft, index) => (ungrouped ? alone(draft, index) : draft)),
-  ];
+  ]);
   return settledFindings(
     context,
     install === undefined ? drafts : drafts.map((draft) => withKitFix(context, draft, install.lock)),

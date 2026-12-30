@@ -23,12 +23,15 @@ import { lacksPlugin, pluginFeatureSteps, pluginSteps } from './init-skills.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
 import { autoModeSteps } from './permission-warnings.js';
+import { designSteps } from './tokens-table.js';
 import { settleAgreement, type StopAnswer } from './stop-agreement.js';
+import { waitingAfter, waitingLines } from './update-conflicts.js';
 
-// The steps after the usual ones: a new linter config's, the stop check's, then each chosen tool's install commands and
-// warning.
+// The steps after the usual ones: the first design token's, a new linter config's, the stop check's, auto mode's, then
+// each chosen tool's install commands and warning.
 function moreSteps(run: InitRun, planned: Planned): string[] {
   return [
+    ...designSteps(run, planned),
     ...lintSteps(run.rootReal, planned),
     ...stopCheckSteps(planned, run.brand),
     ...autoModeSteps(run, planned),
@@ -40,7 +43,7 @@ function moreSteps(run: InitRun, planned: Planned): string[] {
 // a colleague's does who cloned the project.
 function lonePluginSteps(run: InitRun, planned: Planned): string[] {
   if (run.flags.skills === undefined && !lacksPlugin(run, planned)) return [];
-  const adding = pluginSteps(planned, run.brand);
+  const adding = pluginSteps(planned, run);
   if (adding.length === 0) return [];
   return [...adding, 'Restart Claude Code to load the plugin.', ...pluginFeatureSteps(planned, run.brand)];
 }
@@ -67,7 +70,7 @@ function commitSteps(run: InitRun, planned: Planned): string[] {
 // the chosen tools', which plain init prints as well. The plugin comes first, so that one restart loads all.
 function doneSteps(run: InitRun, planned: Planned): string[] {
   const guided = guidedSteps(run, planned);
-  const adding = pluginSteps(planned, run.brand);
+  const adding = pluginSteps(planned, run);
   const more = moreSteps(run, planned);
   const commit = commitSteps(run, planned);
   if (guided !== undefined) return [...adding, ...more, ...guided, ...commit];
@@ -138,15 +141,22 @@ function chosenHeading(run: InitRun, planned: Planned): string {
   return onlyTools ? 'To add what --with chose:' : 'To add what you chose:';
 }
 
-// A run that changed nothing says so, lists the sidecars still waiting for review, and prints the chosen steps.
+// A run that changed nothing says so, lists the sidecars still waiting for review and the conflicts an update left
+// open, in update's words, and prints the chosen steps.
 function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[]): readonly string[] {
   const { say } = run.asking.report;
-  if (sidecars.length > 0) {
-    say(`Nothing to change, but sidecars still wait for review (${SIDECAR_MEANING}):`);
-    for (const line of sidecarLines(sidecars, run.brand)) say(line);
-  } else {
-    say('Nothing to change: the project already matches the plan.');
-  }
+  const conflicts = { ...waitingAfter(planned, run.brand), sidecars: [] };
+  const waiting = [
+    ...(sidecars.length === 0
+      ? []
+      : [
+          `Nothing to change, but sidecars still wait for review (${SIDECAR_MEANING}):`,
+          ...sidecarLines(sidecars, run.brand),
+        ]),
+    ...waitingLines(conflicts, run.brand, 'Nothing to change, but'),
+  ];
+  if (waiting.length === 0) say('Nothing to change: the project already matches the plan.');
+  for (const line of waiting) say(line);
   const chosen = chosenSteps(run, planned);
   if (chosen.length > 0) say(chosenHeading(run, planned));
   for (const line of numberedSteps(chosen)) say(line);

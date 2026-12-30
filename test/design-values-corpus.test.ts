@@ -45,9 +45,10 @@ function hintsFor({ file, text }: SeededEdit): string[][] {
 // The numbers the hint reaches on edits written before it was first run on them, pinned so that a change which moves
 // them is seen. It was not tuned on them: a round it has been tuned on says nothing about new edits. The first run
 // named 49; the violet of the badge went when OKLCH was left out to save bytes of the package, and the two of the theme
-// when .css.ts was, since that is where many projects define their tokens.
+// when .css.ts was, since that is where many projects define their tokens. The offset of the toast went, and four false
+// hints with it, when a size came to need a property of the token's own use, which a user test asked for.
 describe('the hint for fixed design values on seeded edits (v0.3 M4)', () => {
-  it('names the token of 46 of 59 fixed values, and once a token that is not the one meant', () => {
+  it('names the token of 45 of 59 fixed values, and never one that is not meant', () => {
     const seeded = editsIn('seeded.txt').map((edit) => ({ ...edit, hints: hintsFor(edit) }));
     const isNamed = (hints: readonly string[][], name: string): boolean =>
       hints.some((hint) => hint.includes(name));
@@ -72,20 +73,15 @@ describe('the hint for fixed design values on seeded edits (v0.3 M4)', () => {
       'src/Quote.tsx: color.border',
       'src/hero.css: color.brand.primary',
       'src/Toast.tsx: motion.slow',
+      'src/Toast.tsx: space.6',
     ]);
-    expect(wrong).toEqual([['text-size.base']]);
+    expect(wrong).toEqual([]);
   });
 
-  it('gives a false hint on 5 of 100 ordinary edits: four sizes equal to a token by chance, and a font face', () => {
+  it('gives a false hint on 1 of 100 ordinary edits, a font face', () => {
     const ordinary = editsIn('ordinary.txt');
     expect(ordinary).toHaveLength(100);
     const hinted = ordinary.filter((edit) => hintsFor(edit).length > 0);
-    expect(hinted.map(({ file }) => file)).toEqual([
-      'src/avatar.css',
-      'src/icon.css',
-      'src/skeleton.css',
-      'src/fonts.css',
-      'src/scrollbar.css',
-    ]);
+    expect(hinted.map(({ file }) => file)).toEqual(['src/fonts.css']);
   });
 });

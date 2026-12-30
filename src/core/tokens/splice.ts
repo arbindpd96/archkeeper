@@ -1,4 +1,11 @@
 import type { Node } from 'jsonc-parser';
+import type { Work } from './misread.js';
+
+/** A text to take slices from, and what counts the work of it. */
+export interface Source {
+  readonly text: string;
+  readonly work: Work;
+}
 
 /** A part of a text and what replaces it. */
 export interface Edit {
@@ -45,7 +52,7 @@ export function separatorAfter(text: string, { offset }: Node): string {
  * line break, so white space at the start of a line is never part of a value.
  */
 export function sliceOf(
-  text: string,
+  { text, work }: Source,
   { offset, length }: Node,
   indent: string,
   edits: readonly Edit[] = [],
@@ -53,6 +60,8 @@ export function sliceOf(
   const own = indentAt(text, offset);
   const moved = edits.map((edit) => ({ ...edit, from: edit.from - offset, to: edit.to - offset }));
   const [first = '', ...rest] = edited(text.slice(offset, offset + length), moved).split('\n');
+  // Millions of blank lines with a long indentation each would not fit in one string.
+  work.spend(rest.length * indent.length);
   return [first, ...rest.map((line) => indent + line.slice(line.startsWith(own) ? own.length : 0))].join(
     '\n',
   );

@@ -1,7 +1,9 @@
 import path from 'node:path';
+import { conflictAround } from '../core/doctor/conflict-checks.js';
 import { shown } from '../core/doctor/fix-text.js';
 import type { Found } from '../core/doctor/install.js';
 import { ApplyError, ArchkeeperError, PathSafetyError } from '../core/errors.js';
+import { toLf } from '../core/text.js';
 import { isInside } from '../hooks/runtime/project.js';
 
 /** Whether an error is the system's own, such as a folder this user may not read, not a defect in the kit. */
@@ -37,6 +39,15 @@ export function failure(error: unknown, rootReal: string, lockFile: string): Fou
   if (isSystemError(error)) return systemFailure(error, rootReal, lockFile);
   if (!(error instanceof ArchkeeperError)) throw error;
   return kitFailure(error);
+}
+
+/** The finding, with the git conflict as what to fix where its line is in one, since the conflict caused it. */
+export function namingConflict(found: Found, read: (file: string) => string | undefined): Found {
+  if (found.line === null) return found;
+  const first = conflictAround(toLf(read(found.file) ?? ''), found.line);
+  if (first === undefined) return found;
+  const fix = `resolve the git conflict that starts on line ${String(first)}, keep one copy of what both sides hold, and run again.`;
+  return { ...found, fix };
 }
 
 function kitFailure(error: ArchkeeperError): Found {

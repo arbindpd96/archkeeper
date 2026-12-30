@@ -2,7 +2,7 @@ import type { Brand } from '../brand.js';
 import type { DoctorFinding } from './finding.js';
 
 /** The version of the weights, which goes up with any change that can give the same project another score. */
-export const SCORE_VERSION = 1;
+export const SCORE_VERSION = 2;
 
 /** What an error or an unsafe text leaves of the points, and what any other warning leaves. */
 const HEAVY = 0.8;

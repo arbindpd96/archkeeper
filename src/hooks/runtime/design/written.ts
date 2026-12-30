@@ -3,6 +3,8 @@ export interface WrittenValue {
   readonly key: string;
   readonly text: string;
   readonly index: number;
+  /** The property, attribute, constant or Tailwind class it belongs to: `gap:`, `fill=`, `size =`, `p-[`; or ''. */
+  readonly property: string;
 }
 
 function hexKey(hex: string): string {
@@ -39,14 +41,35 @@ function keyOf([, hex, space, inside = '', amount, unit = '', font = '']: Groups
  */
 export function writtenValues(source: string): WrittenValue[] {
   // Comments, the text between two tags, the fallback of a variable that is in use, and the declaration of a CSS, SCSS
-  // or Less variable, which is where a token's own value is written. Line breaks stay, so a value keeps its line.
+  // or Less variable, which is where a token's own value is written: up to the end of its line, or of a Less map or
+  // brackets three deep that go on over lines. Line breaks stay, so a value keeps its line.
   const text = source.replace(
-    /\/\*[^]*?(?:\*\/|$)|<!--[^]*?(?:-->|$)|(?<![:\w"'(])\/\/[^\n]*|>[^<>{}=;]*(?=<)|,(?<=var\(\s{0,9}--[\w-]{1,99}\s{0,9},)(?:[^(){};]|\([^()]*\))*|(?<![\w&$@-])(?:--|\$|@)[\w-]+["']?\s*:[^;{}\n]*/g,
+    /\/\*[^]*?(?:\*\/|$)|<!--[^]*?(?:-->|$)|(?<![:\w"'(])\/\/[^\n]*|>[^<>{}=;]*(?=<)|,(?<=var\(\s{0,9}--[\w-]{1,99}\s{0,9},)(?:[^(){};]|\([^()]*\))*|(?<![\w&$@-])(?:@[\w-]+\s*:\s*\{[^{}]*\}|(?:--|\$|@)[\w-]+["']?\s*:(?:[^;{}\n()]*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*[^;{}\n]*)/g,
     (run) => run.replace(/[^\n]/g, ' '),
   );
-  // A hex colour, a colour function with what is inside it, a number with its unit, or a font.
-  const values = text.matchAll(
-    /(?<![\w&#$.-]|\/(?=#))(?:#((?:[\da-f]{2}){3,4}|[\da-f]{3,4})(?![\w-])|(rgb|hsl)a?\(([^()]{1,99})\)|(\d{1,6}(?:\.\d{1,6})?|\.\d{1,6})(px|rem|ms|s)(?![\w%-])|font(?:-?family["']?\s{0,9}[:=]\s{0,9}|-\[)([^;,}\]\n]{1,200})\]?)/gi,
+  // A hex colour, a colour function with what is inside it, a number with its unit, or a font. Then the name of a
+  // property and its sign, and the end of one.
+  const found = text.matchAll(
+    /(?<![\w&#$.-]|\/(?=#))(?:#((?:[\da-f]{2}){3,4}|[\da-f]{3,4})(?![\w-])|(rgb|hsl)a?\(([^()]{1,99})\)|(\d{1,6}(?:\.\d{1,6})?|\.\d{1,6})(px|rem|ms|s)(?![\w%-])|font(?:-?family["']?\s{0,9}[:=]\s{0,9}|-\[)([^;,}\]\n]{1,200})\]?|([a-z][\w-]{0,50})(?:["']?\s{0,9}([:=])(?![=>])|(?<=-)(\[)))|[;}]/gi,
   );
-  return [...values].map((match) => ({ key: keyOf(match), text: match[0], index: match.index }));
+  let property = '';
+  return [...found].flatMap((match) => {
+    const [run, , , , , , , name, sign = '['] = match;
+    if (name !== undefined) property = name + (/\s=$/.test(run) ? ' =' : sign);
+    else if (/^[;}]/.test(run)) property = '';
+    else {
+      // The size after a slash in `font: 14px/24px` is a line height.
+      const isLineHeight =
+        /^font:/i.test(property) && /\/\s*$/.test(text.slice(match.index - 3, match.index));
+      return [
+        {
+          key: keyOf(match),
+          text: run,
+          index: match.index,
+          property: isLineHeight ? 'line-height:' : property,
+        },
+      ];
+    }
+    return [];
+  });
 }

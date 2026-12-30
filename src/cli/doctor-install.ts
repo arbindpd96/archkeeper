@@ -26,12 +26,13 @@ import { repositoryRoot } from '../hooks/runtime/git.js';
 import { agentNoteFindings, untrackAdvice } from './agent-notes.js';
 import { baseFolder } from './blob-store.js';
 import type { Session } from './context.js';
-import { failure, lockFinding } from './doctor-failure.js';
+import { failure, lockFinding, namingConflict } from './doctor-failure.js';
 import { claudeFindings, nodeFindings } from './doctor-programs.js';
 import { isOuterGit } from './doctor-repository.js';
 import { type SkillPlace, skillSourceFindings } from './doctor-skills.js';
 import { STOP_CHECK_OFF, stopCheckFindings } from './doctor-stop-check.js';
 import { baseTexts, readProjectLock } from './install.js';
+import { hasForeignMarketplace, offerFindings } from './plugin-offer.js';
 import { lstatOrUndefined, readConfined } from './project-files.js';
 import { ignoredPresetFindings } from './permission-warnings.js';
 import { isReject } from './update-conflicts.js';
@@ -205,6 +206,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
   };
   const hooks = registeredHooks(install);
   const skills = skillFindings(install);
+  const skillPlace = { ...place, foreign: hasForeignMarketplace(run) };
   const reported = new Set([...hooks, ...skills.map(({ file }) => file)]);
   const values = projectValues(planned.profile, planned.stack);
   const pending = {
@@ -222,7 +224,8 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
     ...hookFindings(install, hooks),
     ...skills,
     ...overlapFindings(install, planned.next.config.compose, run.session.catalog.compose),
-    ...skillSourceFindings(planned.next.config.skills, install, place, brand),
+    ...skillSourceFindings(planned.next.config.skills, install, skillPlace, brand),
+    ...offerFindings(run, planned.next.config),
     ...safetyFindings(planned, install, run),
     ...ignoredPresetFindings(planned, brand),
     ...stopCheckFindings(run, planned),
@@ -265,7 +268,8 @@ function kitFindings(
     const { found, strict } = comparedFindings(run, place, lock ?? emptyLock(run.kit));
     return { found: lock === undefined ? [none, ...found] : found, lock, strict };
   } catch (error) {
-    return { found: [failure(error, rootReal, lockFilePath(run.brand))], lock };
+    const failed = failure(error, rootReal, lockFilePath(run.brand));
+    return { found: [namingConflict(failed, (file) => place.view.read(file))], lock };
   }
 }
 
@@ -295,9 +299,9 @@ function localFindings({ context }: Session, rootReal: string): Found[] {
  * Checks the kit's install in a project (#42): INS-01 and INS-02 for the programs on this machine, INS-03 to INS-10
  * for the lock, the kit's files and its guards against what the running kit would write, INS-11 to INS-14 for the
  * settings, the MCP servers, CLAUDE.md and the state folder, INS-15 for a skill name that a chosen tool uses too,
- * INS-16 for the plugin that brings the skills, INS-17 for a stop check nobody agreed to here, and INS-18 for notes of
- * the user's agents that git shares. It writes nothing and starts only git, `node --version`, `claude --version` and
- * the self-test of each hook that is exactly the running kit's.
+ * INS-16 for the plugin that brings the skills, INS-17 for a stop check nobody agreed to here, INS-18 for notes of the
+ * user's agents that git shares, and INS-19 for settings that stand against the plugin. It writes nothing and starts
+ * only git, `node --version`, `claude --version` and the self-test of each hook that is exactly the running kit's.
  */
 export function doctorInstall(session: Session, place: InstallPlace): InstallReport {
   const { view, programs, rootReal } = place;
