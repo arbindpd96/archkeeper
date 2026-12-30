@@ -5,7 +5,7 @@ Instructions for AI coding agents (Claude Code, Codex, Cursor, Gemini CLI, Copil
 ## Project
 
 archkeeper is an npx CLI plus a Claude Code plugin. It scaffolds a modular, merge-safe Claude Code setup into any project.
-Status: pre-release, v0.1 in progress. Plan: `docs/ROADMAP.md`. Decisions: `docs/decisions.md`.
+Status: v0.1 released, v0.2 in progress. Plan: `docs/ROADMAP.md`. Decisions: `docs/decisions.md`.
 
 ## Working here
 

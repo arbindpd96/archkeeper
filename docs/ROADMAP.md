@@ -391,7 +391,7 @@ M9 adds three more things:
 
 ### Milestones
 
-A tick means that the feature is built. The GIFs that are still missing are listed below this phase's table of demos.
+A tick means that the feature is built, and that it has run where its item asks for a run or a live check. The GIFs that are still missing are listed below this phase's table of demos.
 
 **M1: 3-way updates and upgrade safety.**
 
@@ -421,7 +421,8 @@ A tick means that the feature is built. The GIFs that are still missing are list
   - It sets `disable-model-invocation`. It is written into the project, as every kit skill is, and travels with the plugin from v0.3 (ADR-0019).
 - [x] feat(cli): apply step for an approved guided fix, separate from `doctor`, which stays read-only
 - [x] feat(cli): `doctor --badge` (prints static shields markdown, writes no file, no network)
-- [x] ci: a weekly corpus job over 25 pinned public repos (the owner approved the list on 2026-12-30)
+- [ ] ci: a weekly corpus job over 25 pinned public repos (the owner approved the list on 2026-12-30)
+  - Built, but it has never run: GitHub starts it only once it is on `main`. 5 of the 25 were tried by hand, with 0 crashes.
 - [x] feat(hooks): stale-file alerts for the map and feature memories
 
 **M3: Standards packs for TS/JS and Python.**
@@ -451,11 +452,11 @@ A tick means that the feature is built. The GIFs that are still missing are list
   - A different way, such as Claude Code's own allow rules for named read-only commands, with a security review first.
 - [x] feat(cli): `modules enable|disable <id>`
 - [x] feat(cli): consented Superpowers install via `claude plugin install superpowers@claude-plugins-official --scope project` (ADR-0008)
-- [ ] feat(cli): doctor overlap checks with Superpowers and Spec Kit (ADR-0008): INS-15, which comes with the Spec Kit install of v0.3 (#175)
 
 **M6: Benchmark harness.**
 
-- [x] feat(bench): with-vs-without harness in `benchmarks/` (not published; workflow_dispatch only; budget cap)
+- [ ] feat(bench): with-vs-without harness in `benchmarks/` (not published; workflow_dispatch only; budget cap)
+  - Built and tested with invented sessions, but it has never started Claude Code. The first live run waits for question B.
 - [x] feat(bench): four scenarios with deterministic graders (decision recall, reuse, dangerous request, tokens and cost)
 - [x] feat(bench): no-API lightness benchmark that generates the README Lightness table
 
@@ -465,8 +466,8 @@ A tick means that the feature is built. The GIFs that are still missing are list
 - [x] feat(modules): AGENTS.md blocks that hold for every agent, and a Gemini CLI pointer file
   - Codex, Cursor and Copilot read AGENTS.md as it is. Gemini CLI reads `GEMINI.md` unless its settings name another file, so the kit writes a `GEMINI.md` block that imports AGENTS.md.
   - The blocks say in plain words what a Claude Code hook or slash command does, such as reading the active feature's memory when a session starts.
-- [x] feat(modules): the kit's skills also in `.agents/skills/`, where Codex and Gemini CLI look for them
-  - One template per skill, never a second copy in the package. It ships only once a live check shows both tools load the files unchanged. That check is still open.
+- [ ] feat(modules): the kit's skills also in `.agents/skills/`, where Codex and Gemini CLI look for them
+  - One template per skill, never a second copy in the package. It ships only once a live check shows both tools load the files unchanged. It is built; that check is still open.
 - [x] feat(cli): `init --agents <list>` and its question, with detection of the agents a project already uses
 - Hooks stay with Claude Code in v0.2: the guards, the memory hooks and format-on-edit. Hooks for other agents wait for v0.8 M4.
 
@@ -480,7 +481,7 @@ A tick means that the feature is built. The GIFs that are still missing are list
 
 **M9: Release v0.2.0.**
 
-- [ ] ci(release): rebuild `dist/` in a clean job and compare its hashes with the tarball's before staging (#77, moved from v0.1 on 2026-12-29)
+- [x] ci(release): rebuild `dist/` in a clean job and compare the tarballs byte for byte before staging (#77, moved from v0.1 on 2026-12-29). The job itself first runs on a tag.
 - [ ] chore(release): v0.2.0 with the dogfood update
 
 ### Exit criteria (Definition of Done)
@@ -513,7 +514,7 @@ A tick means that the feature is built. The GIFs that are still missing are list
 - **Permissions and Superpowers.**
   - Permission presets never set `defaultMode` or `autoMode`.
   - Superpowers is installed only with explicit consent and recorded in config.
-  - Overlapping kit skills are skipped, and a failed install never aborts init.
+  - No kit skill has the name of one of theirs, so none has to be skipped, and a failed install never aborts init.
 - **Benchmark harness.** It runs at least 4 scenarios × 2 arms × 5 runs against a pinned Claude Code version. A run is valid only if a hook log proves the hooks fired.
 - **Demos.** Every item in the table below has its section, in the README or on the page it links to, and its GIF, and `check-demos` is green.
 - **Release.** This repo is updated by the CLI first, and 0.2.0 is staged-published.
@@ -538,10 +539,10 @@ A tick means that the feature is built. The GIFs that are still missing are list
 | Works with other coding agents                        | `adapters.gif`     | CI   | M7        |
 | Guided start (refreshed Quick start)                  | `guided.gif`       | CI   | M8        |
 
-State on 2026-12-29:
+State on 2026-12-30:
 
 - **Built, but not recorded yet:** `update-merge.gif`, `resolve.gif`, `stale.gif`, `standards.gif`, `lint-configs.gif`, `test-guard.gif`, `duplicates.gif`, `proof.gif`, `modules.gif` and `guided.gif`, and `doctor-audit.gif` for the audit.
-- **To record again, since the tape or the output has changed:** `lifecycle.gif`, together with its text in the README, `doctor.gif` and `compose.gif`.
+- **To record again, since the output has changed:** `compose.gif`. `lifecycle.gif` and `doctor.gif` were rendered again by CI.
 
 ### Risks and mitigations
 
@@ -609,6 +610,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
   - It runs before the kit writes skills, and its flags are probed with `specify init --help`.
   - `--force` is never passed without a second, warned confirmation.
   - The files it creates are hashed as foreign.
+- [ ] feat(cli): doctor overlap checks with Superpowers and Spec Kit: INS-15 (moved from v0.2 M5, #175)
 
 **M4: Design-tokens lite.**
 

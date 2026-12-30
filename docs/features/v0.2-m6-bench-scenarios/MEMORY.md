@@ -1,6 +1,6 @@
 # Feature: v0.2-m6-bench-scenarios
 
-Status: in progress | Branch: build/bench-scenarios
+Status: done, merged into v0.2 (#168) | Branch: build/bench-scenarios
 
 ## Goal
 

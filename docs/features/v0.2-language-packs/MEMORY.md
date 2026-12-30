@@ -1,6 +1,6 @@
 # Feature: v0.2-language-packs
 
-Status: in progress | Branch: feat/v0.2-language-packs
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-language-packs
 
 ## Goal
 

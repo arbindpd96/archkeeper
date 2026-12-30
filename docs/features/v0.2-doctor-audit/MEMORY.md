@@ -1,6 +1,6 @@
 # Feature: v0.2-doctor-audit
 
-Status: in progress | Branch: feat/v0.2-doctor-audit
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-doctor-audit
 
 ## Goal
 
