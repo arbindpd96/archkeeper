@@ -54,14 +54,27 @@ function placeOf({ file, line }: { readonly file: string; readonly line: number 
 }
 
 function findingLines(finding: ListedFinding): string[] {
-  const { text, cut, hidesCommand, problem, why, fix, kit } = finding;
+  const { text, cut, hidesCommand, problem, kit } = finding;
   const shown = { text: text ?? '', cut, ...(hidesCommand ? { hidesCommand } : {}) };
   return [
     `${placeOf(finding)} ${problem}${kit ? " (the kit's own, byte for byte)" : ''}`,
     ...(text === null ? [] : [`  text: ${inQuotes(shown)}`]),
-    `  Why: ${why}`,
-    `  Try: ${fix}`,
   ];
+}
+
+function adviceLines(found: readonly ListedFinding[]): string[] {
+  const all = found.length === 1 ? '' : ` (all ${String(found.length)})`;
+  return found.slice(0, 1).flatMap(({ why, fix }) => [`  Why${all}: ${why}`, `  Try${all}: ${fix}`]);
+}
+
+// Findings with the same reason and advice stand together, where the first of them is, and say both once.
+function kindLines(findings: readonly ListedFinding[]): string[] {
+  const groups = new Map<string, ListedFinding[]>();
+  for (const finding of findings) {
+    const advice = `${finding.why}\n${finding.fix}`;
+    groups.set(advice, [...(groups.get(advice) ?? []), finding]);
+  }
+  return [...groups.values()].flatMap((found) => [...found.flatMap(findingLines), ...adviceLines(found)]);
 }
 
 function group(title: string, lines: readonly string[]): string[] {
@@ -97,7 +110,7 @@ export function inspectLines(
     ...HEADINGS.flatMap(([kind, title, style]) =>
       group(
         paint(style, `${title} (${String(counts[kind])}):`),
-        findings.filter((finding) => finding.kind === kind).flatMap(findingLines),
+        kindLines(findings.filter((finding) => finding.kind === kind)),
       ),
     ),
     ...group(
