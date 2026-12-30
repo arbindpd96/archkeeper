@@ -142,7 +142,7 @@ async function planInit(
   const modules = kits.map((kit) => kit.manifest.id);
   const lock = previousLock(run.rootReal, run.kit, run.brand);
   const source = next.config.skills;
-  const values = initValues(run, profile, stack, { kits, lock });
+  const values = initValues(run, profile, stack, { kits, lock, skills: source });
   const rendered = renderedTree(kits, { stack, options, tools, values }, source, run.brand);
   const lint = settleLint(run.rootReal, profile, lock, rendered);
   const tree = offeredTree(run, treeToWrite(run, lint.tree), next.config);
