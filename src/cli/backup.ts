@@ -1,9 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { readdirSync, readlinkSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import type { Brand } from '../core/brand.js';
 import { ApplyError, PathSafetyError } from '../core/errors.js';
 import { exactHash } from '../core/hash.js';
+import { MEMORY_FILE_BYTES } from '../core/memory-imports.js';
 import { foldedPath } from '../core/paths.js';
 import type { PathState } from '../core/plan-types.js';
 import { compareText, quoted, toLf } from '../core/text.js';
@@ -33,12 +35,25 @@ export interface Backup {
 
 /** The mode of every file in a backup run: readable and writable by its owner alone. */
 export const PRIVATE_FILE = 0o600;
-const PRIVATE_FOLDER = 0o700;
+/** The mode of a folder that holds such files. */
+export const PRIVATE_FOLDER = 0o700;
 const STATE_SOURCE = 'the kit state folder';
+// Gzip adds a few bytes per block to data it cannot shrink.
+const GZIP_SLACK_BYTES = 65_536;
+const UNREADABLE_BLOB: ReadonlyMap<string, string> = new Map([
+  ['ENOENT', 'it is gone'],
+  ['ELOOP', 'it is a symlink'],
+  ['ERR_BUFFER_TOO_LARGE', 'it holds more than 4 MiB'],
+]);
 
 /** The project folder that holds every backup run. */
 export function backupsFolder(brand: Brand): string {
   return `${brand.stateDir}/local/backup`;
+}
+
+/** The project folder that holds an agent's proposal and the drafts waiting for `fix` (ADR-0019). */
+export function fixFolder(brand: Brand): string {
+  return `${brand.stateDir}/local/fix`;
 }
 
 function stateRefused(relative: string, problem: string, hint: string): PathSafetyError {
@@ -46,7 +61,7 @@ function stateRefused(relative: string, problem: string, hint: string): PathSafe
 }
 
 function stateFolders(brand: Brand): string[] {
-  const folders = [backupsFolder(brand), baseFolder(brand)];
+  const folders = [backupsFolder(brand), fixFolder(brand), baseFolder(brand)];
   const prefixes = folders.flatMap((folder) =>
     folder.split('/').map((_, index, parts) => parts.slice(0, index + 1).join('/')),
   );
@@ -73,7 +88,7 @@ function localIgnoreFile(brand: Brand): string {
 }
 
 /**
- * Refuses a kit state folder (`<state dir>`, `local/`, `local/backup/` or `base/`) that is a symlink, a junction,
+ * Refuses a kit state folder (`<state dir>`, `local/`, its `backup/` and `fix/`, or `base/`) that is a symlink, a junction,
  * not a folder or spelled otherwise on disk, and a `local/.gitignore` spelled otherwise, before the kit reads or
  * writes there: a link would put backups, which can hold copies of ignored files with tokens, where neither ignore
  * covers them, and let pruning delete files through it, and another spelling would show them in git status and let
@@ -128,12 +143,14 @@ export function ensureLocalFolder(rootReal: string, brand: Brand): void {
   }
 }
 
-function runId(): string {
-  const stamp = new Date().toISOString().replace(/[-:.]/g, '');
+/** A new run ID for a time, `<yyyymmdd>T<hhmmssmmm>Z-<8 hex>` in UTC, so IDs sort by age. */
+export function runId(at = new Date()): string {
+  const stamp = at.toISOString().replace(/[-:.]/g, '');
   return `${stamp}-${randomBytes(4).toString('hex')}`;
 }
 
-function held(absolute: string): Saved {
+/** What a path holds now, read without following a symlink. */
+export function held(absolute: string): Saved {
   const stats = lstatOrUndefined(absolute);
   if (stats === undefined) return { type: 'absent' };
   if (stats.isSymbolicLink()) return { type: 'symlink', target: readlinkSync(absolute) };
@@ -210,4 +227,41 @@ export function restore({ absolute, saved }: SavedPath): void {
   const current = lstatOrUndefined(absolute);
   if (current !== undefined && !current.isDirectory()) unlinkSync(absolute);
   if (saved.type === 'symlink') symlinkSync(saved.target, absolute);
+}
+
+function badBackup(relative: string, why: string): ApplyError {
+  return new ApplyError({
+    file: quoted(relative),
+    location: '',
+    problem: `cannot be restored from: ${why}`,
+    hint: 'restore the file from git or a backup of your own instead',
+  });
+}
+
+function unreadableWhy(error: unknown): string {
+  const code = (error as NodeJS.ErrnoException).code ?? String(error);
+  if (code.startsWith('Z_')) return 'it is not valid gzip';
+  return UNREADABLE_BLOB.get(code) ?? `it could not be read (${code})`;
+}
+
+function unzippedBlob(absolute: string, relative: string): Buffer {
+  try {
+    const gzip = readFileBytes(absolute, MEMORY_FILE_BYTES + GZIP_SLACK_BYTES);
+    if (gzip !== undefined) return gunzipSync(gzip, { maxOutputLength: MEMORY_FILE_BYTES });
+  } catch (error) {
+    throw badBackup(relative, unreadableWhy(error));
+  }
+  throw badBackup(relative, 'it is not a regular file of at most 4 MiB');
+}
+
+/**
+ * The exact bytes of one blob in the backup folder `backup`. A repository can bring a backup folder, so output is
+ * capped at doctor's limit for a memory file, and a blob that is missing, not gzip, larger or not the bytes
+ * its name is the sha256 of throws ApplyError.
+ */
+export function readBackupBlob(rootReal: string, backup: string, blob: string): Buffer {
+  const relative = `${backup}/${blob}`;
+  const bytes = unzippedBlob(confinedPath(rootReal, relative, 'the kit backup folder'), relative);
+  if (exactHash(bytes) !== blob) throw badBackup(relative, 'it does not hash to its name');
+  return bytes;
 }

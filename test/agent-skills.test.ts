@@ -31,10 +31,12 @@ function sharedFiles(dir: string): string[] {
 }
 
 describe('the skills for Codex and Gemini CLI', () => {
-  // /resolve writes and deletes files, and nobody knows yet whether these agents let only the user start a skill.
-  it('come from the one template of each kit skill but /resolve, whichever module owns it', () => {
-    const modules = [...KIT.modules.values()].filter(({ manifest }) => manifest.id !== 'resolve');
-    expect(modules).toHaveLength(KIT.modules.size - 1);
+  // /resolve writes and deletes files, /doctor-fix drafts changes to memory files, and nobody knows yet whether these
+  // agents let only the user start a skill.
+  it('come from the one template of each kit skill but /resolve and /doctor-fix, whichever module owns it', () => {
+    const claudeOnly = ['resolve', 'doctor-fix'];
+    const modules = [...KIT.modules.values()].filter(({ manifest }) => !claudeOnly.includes(manifest.id));
+    expect(modules).toHaveLength(KIT.modules.size - claudeOnly.length);
     for (const { manifest } of modules) {
       const sources = (folder: string): (string | undefined)[] =>
         manifest.files.filter((file) => file.to.startsWith(folder)).map((file) => file.from);

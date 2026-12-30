@@ -2,7 +2,7 @@ import { isPrivateFileName, LOCAL_SETTINGS_FILE } from '../../targets.js';
 import { lastName } from '../check-context.js';
 import { shown } from '../fix-text.js';
 import { type CheckedImport, type ImportCheck, rewrittenFinding } from '../import-checks.js';
-import { isSecretName } from '../import-target.js';
+import { isSecretFile } from '../import-target.js';
 
 type Finding = ReturnType<ImportCheck>;
 
@@ -54,9 +54,10 @@ function binaryFinding({ import: { path } }: CheckedImport): Finding {
 function isPrivateFile({ context, target }: CheckedImport): boolean {
   const real = context.view.real(target.path);
   const settings = lastName(LOCAL_SETTINGS_FILE);
-  return [target.path, 'path' in real ? real.path : '']
-    .map((path) => lastName(path))
-    .some((name) => isPrivateFileName(name) || isSecretName(name) || name.toLowerCase() === settings);
+  return [target.path, 'path' in real ? real.path : ''].some((path) => {
+    const name = lastName(path);
+    return isSecretFile(path) || isPrivateFileName(name) || name.toLowerCase() === settings;
+  });
 }
 
 function privateFinding(checked: CheckedImport): Finding {

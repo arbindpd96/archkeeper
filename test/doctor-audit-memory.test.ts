@@ -57,6 +57,24 @@ describe('MEM-21, an import of a private file', () => {
     },
   );
 
+  it.each([
+    '.aws/config',
+    '.ssh/config',
+    '.kube/config',
+    '.docker/config.json',
+    'terraform.tfstate',
+    'terraform.tfstate.backup',
+  ])('reports @%s, which holds an account or a key', (name) => {
+    expect(audited({ 'CLAUDE.md': `@${name}\n`, [name]: '{}' })).toEqual(['MEM-21 warn CLAUDE.md:1']);
+  });
+
+  it('says nothing of another file called config, or of a guide in such a folder', () => {
+    const files = { 'docs/config.json': '{}', '.docker/README.md': 'Text.\n' };
+    expect(audited({ 'CLAUDE.md': '@docs/config.json\n\n@.docker/README.md\n', ...files })).not.toContain(
+      'MEM-21 warn CLAUDE.md:1',
+    );
+  });
+
   it('says nothing more than MEM-19 of a guide in a folder called secrets', () => {
     expect(audited({ 'CLAUDE.md': '@docs/secrets/guide.md\n', 'docs/secrets/guide.md': '' })).toEqual([
       'MEM-19 info CLAUDE.md:1',
