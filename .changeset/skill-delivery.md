@@ -8,6 +8,6 @@ With the plugin, the skills have longer names, such as `/archkeeper:handoff`, an
 
 `doctor` warns when a kit skill is there twice, from the project and from the plugin, and, in a project that takes its skills from the plugin, when this machine has no plugin or one older than archkeeper (INS-16). For that it reads Claude Code's own list of installed plugins. `uninstall` says how to remove the plugin.
 
-**In a team:** a project that takes its skills from the plugin needs archkeeper 0.3.0 or later for everyone, since an older one refuses its config. `init --skills local` goes back. Every other project keeps its config format.
+**In a team, update together.** Once one person has updated a project with 0.3.0 and shared it, an older archkeeper stops there with an error and changes nothing. Everyone then uses `npx archkeeper@latest`. This holds with and without the plugin.
 
 In every project, `update` brings small text changes to `/new-feature`, `/handoff`, `/adr` and `/why`, and merges them where you changed the skill. When `update` or `init` removes a kit file, a sidecar beside it that you did not edit goes too.

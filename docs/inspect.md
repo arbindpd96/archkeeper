@@ -11,7 +11,7 @@ npx archkeeper inspect Downloads/some-project
 
 `inspect` only reads and prints. It starts no program, not even git, opens no connection and writes nothing.
 
-**Then, before you open the project:** open each file the report names, at its line. If you don't understand what an entry does, or something was not checked, don't trust the folder: ask somebody, or open it only in a container or a virtual machine.
+**Then, before you open the project:** open each file the report names, at its line. For a line with characters no editor shows, do what the report says after `Try:`. If you don't understand what an entry does, or something was not checked, don't trust the folder: ask somebody, or open it only in a container or a virtual machine.
 
 ## What the report says
 
@@ -33,9 +33,9 @@ Would run (1):
 | Not checked                    | What could not be read in full: a link out of the folder, a huge file, JSON with comments |
 
 - Text after `text:` comes from the folder. It is cut at 200 characters, and secrets, values of variables and the paths of web addresses are left out. The report says how much is missing: open the file to see the rest.
-- A long list ends at 100 entries. The numbers in the headings count everything, and the report says which files hold more.
+- A long list ends at 100 entries. The numbers in the headings count everything, and the report names up to 100 files that hold more and counts the others.
 - "The kit's own, byte for byte" marks a hook that is the same as in the version you run. It is still listed, since it runs too.
-- It looks for characters no editor shows in the instruction files that Claude Code reads by itself. It does not follow their imports, so read an imported file yourself.
+- It looks for characters no editor shows only in `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/loop.md` and the Markdown files of `.claude/` that instruct Claude, such as rules, skills, commands and agents. It does not follow their imports: read an imported file yourself.
 
 ## What it does not promise
 
