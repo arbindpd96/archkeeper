@@ -66,7 +66,7 @@ function quietRun(session: Session, { root, rootReal }: InstallPlace): UpdateRun
   const { context, info } = session;
   const quiet = { home: rootReal, trackedFiles: () => undefined, trackedFolders: () => [] };
   const nothing = (): void => undefined;
-  const report = { say: nothing, warn: nothing, paint: (_format: unknown, text: string) => text };
+  const plain = { paint: (_format: unknown, text: string) => text, fold: (text: string) => text };
   return {
     session: { ...session, context: { ...context, ...quiet } },
     command: 'update',
@@ -75,7 +75,13 @@ function quietRun(session: Session, { root, rootReal }: InstallPlace): UpdateRun
     rootReal,
     brand: context.brand,
     kit: { name: context.brand.npmName, version: info.version },
-    asking: { interactive: false, yes: false, json: true, prompter: context.prompter, report },
+    asking: {
+      interactive: false,
+      yes: false,
+      json: true,
+      prompter: context.prompter,
+      report: { say: nothing, warn: nothing, ...plain },
+    },
     json: true,
     warnings: [],
   };

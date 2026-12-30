@@ -80,7 +80,11 @@ function closingLine({ counts, exitCode }: InspectReport): string {
  * The report as text (ADR-0020, R8 and R10). Each line starts with a word of the kit's, and what comes from the folder
  * follows a label and is escaped already, so that no name or command can pass for a line of the report.
  */
-export function inspectLines(report: InspectReport, brand: Brand, paint: Reporter['paint']): string[] {
+export function inspectLines(
+  report: InspectReport,
+  brand: Brand,
+  { paint, fold }: Pick<Reporter, 'paint' | 'fold'>,
+): string[] {
   const { counts, findings, notChecked, leftOut, filesNotNamed } = report;
   const root = shownPath(report.root, INSPECT_LIMITS.pathLength);
   const inside = `Started inside this folder or from a copy in it, so its code may have run. Next time: cd ~, then npx ${brand.npmName} inspect <folder>.`;
@@ -104,8 +108,10 @@ export function inspectLines(report: InspectReport, brand: Brand, paint: Reporte
       ...leftOut.map(({ file, count }) => `- at ${file}: ${String(count)} more`),
       ...(filesNotNamed > 0 ? [`- in files not named here: ${String(filesNotNamed)}`] : []),
     ]),
-    `Sandbox: ${SANDBOX[report.sandbox.user]}${FOLDER_SANDBOX[report.sandbox.folder]} It is no boundary against this folder: hooks and local MCP servers run outside it.`,
-    `Not looked at: ${report.notLookedAt.join(', ')}.`,
+    fold(
+      `Sandbox: ${SANDBOX[report.sandbox.user]}${FOLDER_SANDBOX[report.sandbox.folder]} It is no boundary against this folder: hooks and local MCP servers run outside it.`,
+    ),
+    fold(`Not looked at: ${report.notLookedAt.join(', ')}.`),
     closingLine(report),
   ];
 }
