@@ -12,7 +12,9 @@ const GATE_FILES = new Set([
 
 /** The macOS jobs of platforms.yml that ci.yml calls, as GitHub names them after the calling job's own name. */
 export const MACOS_JOBS = [
-  'Test (macos-26-intel, Node 24)',
+  'Test (macos-26-intel, Node 24, part 1/3)',
+  'Test (macos-26-intel, Node 24, part 2/3)',
+  'Test (macos-26-intel, Node 24, part 3/3)',
   'Install smoke (macos-26-intel)',
   'End-to-end (macos-26-intel, Node 24)',
 ];

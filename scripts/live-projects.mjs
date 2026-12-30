@@ -59,6 +59,9 @@ function configureGit(project) {
   projectGit(project, 'config', 'user.name', 'Demo');
   projectGit(project, 'config', 'user.email', 'demo@example.com');
   projectGit(project, 'config', 'commit.gpgsign', 'false');
+  // A commit starts maintenance in the background, whose files come and go in .git while prepareProjects copies it.
+  projectGit(project, 'config', 'maintenance.auto', 'false');
+  projectGit(project, 'config', 'gc.auto', '0');
 }
 
 function commitAll(project, message) {

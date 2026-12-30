@@ -93,7 +93,8 @@ jobs:
         run: node scripts/macos-mode.mjs origin/main "$HEAD_SHA"
 
   # The macOS jobs here and in release.yml run on Intel: GitHub is short of Macs with Apple chips, and the package
-  # holds no machine code. Only macos-nightly.yml tests on Apple chips.
+  # holds no machine code. Only macos-nightly.yml tests on Apple chips. The tests run in three parts, which makes five
+  # jobs, as many Macs as GitHub gives this account at once. scripts/macos-rules.mjs names each of them.
   macos:
     name: macOS
     needs: macos-mode
@@ -101,6 +102,9 @@ jobs:
     uses: ./.github/workflows/platforms.yml
     with:
       targets: '[{ "os": "macos-26-intel", "node": 24 }]'
+      test-targets: >-
+        [{ "os": "macos-26-intel", "node": 24, "part": "1/3" }, { "os": "macos-26-intel", "node": 24, "part": "2/3" },
+        { "os": "macos-26-intel", "node": 24, "part": "3/3" }]
       smoke-os: '["macos-26-intel"]'
 
   # Not in the needs of ci-ok, which would wait hours for a machine: macos-wait judges these jobs instead.
@@ -111,6 +115,9 @@ jobs:
     uses: ./.github/workflows/platforms.yml
     with:
       targets: '[{ "os": "macos-26-intel", "node": 24 }]'
+      test-targets: >-
+        [{ "os": "macos-26-intel", "node": 24, "part": "1/3" }, { "os": "macos-26-intel", "node": 24, "part": "2/3" },
+        { "os": "macos-26-intel", "node": 24, "part": "3/3" }]
       smoke-os: '["macos-26-intel"]'
 
   macos-wait:

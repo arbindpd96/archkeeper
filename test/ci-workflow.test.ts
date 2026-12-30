@@ -27,11 +27,15 @@ const PULL_REQUEST_JOBS = NEEDED.filter((job) =>
   JOBS.get(job)?.includes("\n    if: github.event_name == 'pull_request'\n"),
 );
 const INTEL = 'macos-26-intel';
-const macosCall = (machine: string): string => `
+const INTEL_PARTS = `      test-targets: >-
+        [{ "os": "${INTEL}", "node": 24, "part": "1/3" }, { "os": "${INTEL}", "node": 24, "part": "2/3" },
+        { "os": "${INTEL}", "node": 24, "part": "3/3" }]
+`;
+const macosCall = (machine: string, parts = ''): string => `
     uses: ./.github/workflows/platforms.yml
     with:
       targets: '[{ "os": "${machine}", "node": 24 }]'
-      smoke-os: '["${machine}"]'
+${parts}      smoke-os: '["${machine}"]'
 `;
 
 /** Runs the gate's own script, as `shell: node {0}` does, on each needed job's result: success unless given. */
@@ -180,10 +184,25 @@ interface Target {
   part?: string;
 }
 
-/** A list of machines that a job of ci.yml passes to platforms.yml. */
+/** A list of machines that a job of ci.yml passes to platforms.yml, on one line or several. */
 function targetsOf(job: string, input: string): Target[] {
-  const list = new RegExp(`^ {6}${input}: >-\\n((?: {8}.*\\n)+)`, 'm').exec(JOBS.get(job) ?? '')?.[1];
-  return JSON.parse(list ?? '[]') as Target[];
+  const list = new RegExp(`^ {6}${input}: (?:>-\\n((?: {8}.*\\n)+)|'(.*)'$)`, 'm').exec(JOBS.get(job) ?? '');
+  const targets = JSON.parse(list?.[1] ?? list?.[2] ?? '[]') as (Target | string)[];
+  return targets.map((target) => (typeof target === 'string' ? { os: target, node: 24 } : target));
+}
+
+/** The names GitHub gives the jobs of platforms.yml when a job of ci.yml calls it. */
+function calledJobs(caller: string): string[] {
+  return [...jobsOf(readWorkflow('platforms.yml')).values()].flatMap((job) => {
+    const name = /^ {4}name: (.+)$/m.exec(job)?.[1] ?? '';
+    const input = /fromJSON\(inputs\.([\w-]+)/.exec(job)?.[1] ?? '';
+    return targetsOf(caller, input).map(({ os, node, part }) =>
+      name
+        .replace('${{ matrix.os }}', os)
+        .replace('${{ matrix.node }}', String(node))
+        .replace("${{ matrix.part && format(', part {0}', matrix.part) }}", part ? `, part ${part}` : ''),
+    );
+  });
 }
 
 const machineOf = ({ os, node }: Target): string => `${os}, Node ${String(node)}`;
@@ -235,23 +254,13 @@ describe('the tests in parts', () => {
 });
 
 describe('the macOS jobs', () => {
-  it('run all tests in one job, the only one that macos-rules.mjs waits for', () => {
-    const callers = [
-      JOBS.get('macos'),
-      JOBS.get('macos-when-available'),
-      readWorkflow('release.yml'),
-      NIGHTLY,
-    ];
-    for (const caller of callers) expect(caller).not.toContain('test-targets');
+  it('run the full set on Intel in CI and a release, with the tests in three parts', () => {
+    expect(JOBS.get('macos')).toContain(macosCall(INTEL, INTEL_PARTS));
+    expect(JOBS.get('macos-when-available')).toContain(macosCall(INTEL, INTEL_PARTS));
+    expect(jobsOf(readWorkflow('release.yml')).get('macos')).toContain(macosCall(INTEL, INTEL_PARTS));
   });
 
-  it('run the full set on Intel in CI and a release', () => {
-    expect(JOBS.get('macos')).toContain(macosCall(INTEL));
-    expect(JOBS.get('macos-when-available')).toContain(macosCall(INTEL));
-    expect(jobsOf(readWorkflow('release.yml')).get('macos')).toContain(macosCall(INTEL));
-  });
-
-  it('run the full set on Apple chips in the nightly run, the only one that does', () => {
+  it('run the full set on Apple chips in the nightly run, the only one that does, with the tests whole', () => {
     expect(jobsOf(NIGHTLY).get('macos')).toContain(macosCall('macos-latest'));
   });
 
@@ -264,14 +273,9 @@ describe('the macOS jobs', () => {
     expect(conditions).toEqual([`    if: needs.macos-mode.outputs.mode == '${mode}'`]);
   });
 
-  it('are the jobs of platforms.yml that macos-rules.mjs names', () => {
-    const names = [...jobsOf(readWorkflow('platforms.yml')).values()].map((job) =>
-      (/^ {4}name: (.+)$/m.exec(job)?.[1] ?? '')
-        .replace('${{ matrix.os }}', INTEL)
-        .replace('${{ matrix.node }}', '24')
-        .replace("${{ matrix.part && format(', part {0}', matrix.part) }}", ''),
-    );
-    expect(names.toSorted()).toEqual([...MACOS_JOBS].toSorted());
+  it('are the jobs that macos-rules.mjs names, every part of the tests too, and no more than GitHub has Macs for', () => {
+    expect(calledJobs('macos-when-available').toSorted()).toEqual([...MACOS_JOBS].toSorted());
+    expect(MACOS_JOBS).toHaveLength(5);
   });
 
   it('are waited for under the name the calling job has', () => {
