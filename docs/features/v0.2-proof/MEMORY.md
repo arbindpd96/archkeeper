@@ -20,6 +20,8 @@ Every agent ends a task with a short proof report, and Claude Code asks for it o
 - 2026-12-28: proof-stop's failure policy is `PROOF_POLICY` in its own folder, passed to `launch`. Why: every bundle holds `FAILURE_POLICY`, and one more line would put format-on-edit over its 30,000 bytes. An unlisted hook would get `ask`.
 - 2026-12-28: The state file holds the bare hash, with no JSON. Why: there is one value, and nothing to parse means nothing to get wrong.
 - 2026-12-30: While the repository has no commit, the hook stays silent and records nothing (the owner). Why: every file is new then, so the hook cannot tell what this turn changed.
+- 2026-12-30 (read of v0.2 as a whole): When the stop check's tests fail, it clears what proof-stop and memory-stop recorded, and its reason asks for the report again. Why: all three answer the same stop, so a report that said "all passed" was the last one asked for. They still never block while a Stop hook keeps Claude working (ADR-0015), so without a new report they ask at the first stop of the next turn.
+- 2026-12-30 (read of v0.2 as a whole): Files that appear while the stop check runs join the change set proof-stop settled. Why: a `coverage/` folder made it ask in a turn without an edit. Cost: a file the user adds during the run is not asked about either.
 
 ## Done
 

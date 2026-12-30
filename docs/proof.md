@@ -13,7 +13,7 @@ In Claude Code a hook also asks for the report when both are true:
 - Files changed since your last commit, other than docs and the kit's own.
 - Claude's last message has none of the three labels.
 
-It asks once for each set of changed files.
+It asks once for each set of changed files, and again when the stop check's tests fail after a report.
 
 ## Known limits
 
