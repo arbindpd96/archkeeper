@@ -155,5 +155,5 @@ export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const lockFormat = project.lock?.lockfileVersion;
   const risks = toolRisks(run, { modules, hooksKept, next });
   const settings = settingsAfter(plan, project);
-  return { ...planned, lockFormat, hooksKept, options, from, settings, ...risks };
+  return { ...planned, previousLock: project.lock, lockFormat, hooksKept, options, from, settings, ...risks };
 }

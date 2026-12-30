@@ -32,7 +32,7 @@ Read the story in three parts: [why AI coding agents forget](https://arbindprasa
 
 ## Quick start
 
-You need Claude Code 2.1.277 or later and Node.js 22.17.1+, 24.4.1+ or 26+ on your PATH. **Without Node.js the safety guards do not run.** It works on macOS, Linux and Windows, for TypeScript, JavaScript and Python.
+You need Claude Code 2.1.277 or later and Node.js 22.17.1+, 24.4.1+ or 26+ on your PATH. **Without Node.js the safety guards do not run.** The [strict permission preset](docs/guards.md#permission-presets) needs Claude Code 2.1.295 or later. archkeeper works on macOS, Linux and Windows, for TypeScript, JavaScript and Python.
 
 **1. Set up your project.** Run this in its root folder:
 
@@ -110,11 +110,11 @@ Format on edit needs a formatter in your project. In a script, choose with `--pr
 
 |                                     | Now                | Limit        |
 | ----------------------------------- | ------------------ | ------------ |
-| npm package                         | about 333 kB       | 350 kB       |
+| npm package                         | about 334 kB       | 350 kB       |
 | Runtime dependencies                | 0                  | 0            |
-| Loaded into every session, `small`  | about 1,405 tokens | 1,500 tokens |
-| Loaded into every session, `medium` | about 2,153 tokens | 3,000 tokens |
-| Loaded into every session, `full`   | about 2,403 tokens | 4,500 tokens |
+| Loaded into every session, `small`  | about 1,480 tokens | 1,500 tokens |
+| Loaded into every session, `medium` | about 2,228 tokens | 3,000 tokens |
+| Loaded into every session, `full`   | about 2,478 tokens | 4,500 tokens |
 
 CI fails when a limit is passed. Tokens are an estimate, not a measurement: characters divided by 4, on the example project where the preset is largest, with the session-start text counted at its cap. The descriptions of the plugin's agents count too, though only the plugin loads them. Your own CLAUDE.md and rules come on top.
 

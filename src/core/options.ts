@@ -5,7 +5,7 @@ import { ConfigError, type ProblemReport } from './errors.js';
 import { jsonPath } from './issues.js';
 import type { Catalog } from './loader.js';
 import type { ModuleManifest, OptionSpec } from './manifest-schema.js';
-import { isCommandList, isStringList } from './text.js';
+import { isCommandList, isStringList, quoted } from './text.js';
 
 /** One module's option values, defaults included. */
 export type ModuleOptions = Readonly<Record<string, OptionValue>>;
@@ -41,6 +41,22 @@ function typeHint(name: string, spec: OptionSpec): string {
   return `set ${name} to ${EXPECTED[spec.type]} (default ${JSON.stringify(spec.default)}): ${spec.description}`;
 }
 
+/** Why a string option refuses `value`, and what to set instead, or undefined when the option takes it. */
+export function choiceProblem(
+  spec: OptionSpec,
+  value: OptionValue,
+): { readonly problem: string; readonly hint: string } | undefined {
+  if (spec.type !== 'string' || spec.choices === undefined || typeof value !== 'string') return undefined;
+  if (spec.choices.includes(value)) return undefined;
+  const isLater = spec.later?.includes(value) === true;
+  return {
+    problem: isLater
+      ? `${value} comes later: this version does not have it yet`
+      : `${quoted(value)} is not one of its values`,
+    hint: `use one of: ${spec.choices.join(', ')}`,
+  };
+}
+
 function warning(file: string, path: readonly string[], problem: string, hint: string): ProblemReport {
   return { file, location: jsonPath(['options', ...path]), problem, hint };
 }
@@ -74,6 +90,10 @@ function moduleValues(
         problem: `must be ${EXPECTED[spec.type]}`,
         hint: typeHint(name, spec),
       });
+    }
+    const refused = choiceProblem(spec, value);
+    if (refused !== undefined) {
+      throw new ConfigError({ file, location: jsonPath(['options', manifest.id, name]), ...refused });
     }
     values[name] = value;
   }
