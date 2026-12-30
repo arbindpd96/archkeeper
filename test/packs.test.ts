@@ -188,7 +188,7 @@ describe('packs in a project', () => {
     const plain = await runInit(fixtureCopy('ts-app').dir, ['--yes']);
     expect(plain.stdout).not.toContain('python-rules');
     const asked = await runInit(fixtureCopy('ts-app').dir, ['--yes', '--modules', '+python-rules']);
-    expect(asked.stdout).toContain('Left out: python-rules (needs the python stack');
+    expect(asked.stdout).toContain('Left out: python-rules (needs Python,');
   });
 
   it('small has none, and --modules leaves one out for good', async () => {

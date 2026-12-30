@@ -196,7 +196,7 @@ Run `/resolve` in Claude Code to settle the conflicts: it explains both sides, p
 
 Not using the kit? Run `npx archkeeper doctor` in any project. It checks the memory files Claude Code loads there, changes nothing and stays offline.
 
-To fix what it finds in your memory files, type `/doctor-fix` in Claude Code and then run `npx archkeeper fix` in your own terminal. Your yes counts only in your own terminal: the kit never takes an agent's word for it. [How guided fixes work](docs/doctor.md#fix-what-it-finds).
+To fix what it finds in your memory files, type `/doctor-fix` in Claude Code and then run `npx archkeeper fix` in your own terminal. Without a terminal, in CI or in Claude Code's shell, `fix` only shows the diffs, and an agent gains nothing through it that it could not do with its own edit tool. [How guided fixes work](docs/doctor.md#fix-what-it-finds).
 
 ## Questions
 
