@@ -19,7 +19,7 @@ It asks once for each set of changed files.
 
 **archkeeper asks for proof; it does not check it.** The hook looks only for the labels, so a report can still be incomplete or wrong. Run the "Check it yourself" step.
 
-The hook needs a git repository, and stays quiet where the repository's own config makes git run a filter. It does not see:
+The hook needs a git repository with at least one commit, and stays quiet where the repository's own config makes git run a filter. It does not see:
 
 - work Claude committed before it stopped
 - most edits inside a folder git does not track yet
