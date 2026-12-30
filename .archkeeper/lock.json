@@ -2,7 +2,7 @@
   "lockfileVersion": 1,
   "kit": {
     "name": "archkeeper",
-    "version": "0.1.0-rc.0"
+    "version": "0.1.0"
   },
   "modules": [
     "base",

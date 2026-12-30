@@ -12,16 +12,12 @@
   <a href="https://github.com/arbindpd96/archkeeper/actions/workflows/ci.yml"><img src="https://github.com/arbindpd96/archkeeper/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2f80ed" alt="License: MIT"></a>
   <a href="docs/adr/0011-single-package.md"><img src="https://img.shields.io/badge/runtime%20deps-0-2ea043" alt="Zero runtime dependencies"></a>
-  <a href="docs/ROADMAP.md"><img src="https://img.shields.io/badge/status-pre--release-f59e0b" alt="Status: pre-release"></a>
 </p>
 
 <p align="center">
   One command adds plain text files to your project.<br>
   You can read and edit all of them, and your own edits are never overwritten.
 </p>
-
-> [!NOTE]
-> **archkeeper is not released yet.** Until **v0.1**, `npx archkeeper` only prints a notice. Watch the repository to hear when it lands.
 
 ## Why archkeeper
 
