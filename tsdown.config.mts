@@ -95,6 +95,7 @@ const cliBuild = {
   outputOptions: {
     ...shared.outputOptions,
     codeSplitting: true,
+    comments: { legal: true, annotation: false, jsdoc: false },
     // npm packs by base name: `main.mjs` would part the hooks, whose shared code gzip only finds within 32 kB.
     chunkFileNames: ({ name }) => `${name === 'main' ? 'app' : name}.mjs`,
   },

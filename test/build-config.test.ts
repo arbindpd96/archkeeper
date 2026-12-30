@@ -33,6 +33,7 @@ describe('the builds', () => {
     expect(program.split('\n').length).toBeLessThan(1_000);
     expect(program).toContain('CommanderError=class extends Error');
     expect(program).not.toContain('function printError(');
+    expect(program).not.toContain('__NO_SIDE_EFFECTS__');
   });
 
   it('refuse a package the CLI does not list, such as a YAML parser', async () => {
