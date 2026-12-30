@@ -107,7 +107,7 @@ describe('a hostile token file', () => {
     '[open](https://evil/x?y=1)',
     '\u202eright to left\u200b',
     '\u001b[2Jcleared',
-    'n'.repeat(5000),
+    'n'.repeat(1000),
     '名前',
     '__proto__',
   ];

@@ -62,12 +62,12 @@ describe('the design-system module', () => {
     expect(skill.indexOf('Only a clear yes counts')).toBeLessThan(skill.indexOf('`--yes`'));
   });
 
-  it('adds at most 85 tokens to every session', async () => {
+  it('adds at most 60 tokens to every session', async () => {
     const without = fixtureCopy('ts-app').dir;
     await runInit(without, ['--yes', '--preset', 'small']);
     const added = alwaysOnContext(await designProject(), 0).tokens - alwaysOnContext(without, 0).tokens;
     expect(added).toBeGreaterThan(0);
-    expect(added).toBeLessThanOrEqual(85);
+    expect(added).toBeLessThanOrEqual(60);
     expect(CHARS_PER_TOKEN).toBe(4);
   });
 
@@ -87,7 +87,7 @@ describe('the design-system module', () => {
     for (const dir of [agents, await designProject()]) {
       const text = read(dir, 'AGENTS.md');
       expect(text).toContain(`<!-- ${TEST_BRAND.markerPrefix}:begin design-system -->\n\n## Design tokens\n`);
-      expect(text).toContain(`\`${TOKENS}\``);
+      expect(text).toContain(`\`${DESIGN}\``);
     }
   });
 });
