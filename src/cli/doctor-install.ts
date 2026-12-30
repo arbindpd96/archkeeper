@@ -30,7 +30,7 @@ import { isOuterGit } from './doctor-repository.js';
 import { type SkillPlace, skillSourceFindings } from './doctor-skills.js';
 import { STOP_CHECK_OFF, stopCheckFindings } from './doctor-stop-check.js';
 import { baseTexts, readProjectLock } from './install.js';
-import { offerFindings } from './plugin-offer.js';
+import { hasForeignMarketplace, offerFindings } from './plugin-offer.js';
 import { lstatOrUndefined, readConfined } from './project-files.js';
 import { isReject } from './update-conflicts.js';
 import { stateFolder } from './update-legacy.js';
@@ -195,6 +195,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
   };
   const hooks = registeredHooks(install);
   const skills = skillFindings(install);
+  const skillPlace = { ...place, foreign: hasForeignMarketplace(run) };
   const reported = new Set([...hooks, ...skills.map(({ file }) => file)]);
   const pending = {
     written: planned.written,
@@ -215,7 +216,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
     ...hookFindings(install, hooks),
     ...skills,
     ...overlapFindings(install, planned.next.config.compose, run.session.catalog.compose),
-    ...skillSourceFindings(planned.next.config.skills, install, place, brand),
+    ...skillSourceFindings(planned.next.config.skills, install, skillPlace, brand),
     ...offerFindings(run, planned.next.config),
     ...safetyFindings(planned, install, run),
     ...stopCheckFindings(run, planned),

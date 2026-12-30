@@ -215,6 +215,15 @@ describe('INS-19 in doctor', () => {
     expect(found(dir)[0]?.problem).toContain(`names another source for the marketplace ${NAME_HERE}`);
   });
 
+  it('keeps INS-16 from naming the install commands then', async () => {
+    const dir = await installed();
+    await runInit(dir, TO_PLUGIN, { brand: BRAND });
+    const missing = (): DoctorFinding[] => installAt(dir).findings.filter(({ id }) => id === 'INS-16');
+    expect(missing()).toHaveLength(1);
+    change(dir, { extraKnownMarketplaces: { [NAME_HERE]: FOREIGN } });
+    expect(missing()).toEqual([]);
+  });
+
   it('notes an offer that someone switched off, and says nothing of one that stands', async () => {
     const dir = await installed();
     await runInit(dir, OFFER, { brand: BRAND });
