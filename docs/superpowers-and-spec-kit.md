@@ -39,7 +39,7 @@ If the install fails, `init` still finishes with its usual exit code, and prints
 
 On a machine where Claude Code has never been opened, open `claude` once first, so that it knows Anthropic's plugin marketplace. `init` starts only a `claude` that is a real program on your PATH, outside the project; with an npm install on Windows, run the command yourself.
 
-`npx archkeeper uninstall` leaves Superpowers on; to turn it off for everyone in the project, run `claude plugin uninstall superpowers@claude-plugins-official --scope project` and commit `.claude/settings.json`.
+`npx archkeeper uninstall` leaves Superpowers on; to turn it off for everyone in the project, run `claude plugin disable superpowers@claude-plugins-official --scope project`, then commit `.claude/settings.json`.
 
 ## Installing Spec Kit
 

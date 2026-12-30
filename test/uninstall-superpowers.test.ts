@@ -6,7 +6,8 @@ import { CONFIG, edit, read, SETTINGS } from './update-helpers.js';
 const PLUGIN = 'superpowers@claude-plugins-official';
 const STAYS =
   `Superpowers stays on in ${SETTINGS}. ` +
-  `To turn it off, run: claude plugin uninstall ${PLUGIN} --scope project\n`;
+  `To turn it off for everyone in this project, run ` +
+  `"claude plugin disable ${PLUGIN} --scope project", then commit that file.\n`;
 
 function turnOn(dir: string, value = 'true'): void {
   edit(dir, SETTINGS, (text) =>

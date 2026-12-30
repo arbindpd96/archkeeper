@@ -110,7 +110,8 @@ export function installPlanLine({ name, knownGood }: ComposeTool): string {
 
 /**
  * The line in uninstall's plan where the config chose Superpowers and the project's settings turn it on, since that
- * entry is Claude Code's and stays; undefined elsewhere, and where one of the two files cannot be read.
+ * entry is Claude Code's and stays; undefined elsewhere, and where one of the two files cannot be read. It names
+ * `disable`, since `claude plugin uninstall` fails for a teammate who never installed the plugin.
  */
 export function superpowersStaysLine({
   rootReal,
@@ -121,7 +122,10 @@ export function superpowersStaysLine({
   const isOn =
     holds(configPath(brand), 'compose', 'superpowers') && holds(SETTINGS_FILE, 'enabledPlugins', PLUGIN);
   if (!isOn) return undefined;
-  return `Superpowers stays on in ${SETTINGS_FILE}. To turn it off, run: claude plugin uninstall ${PLUGIN} --scope project`;
+  return (
+    `Superpowers stays on in ${SETTINGS_FILE}. To turn it off for everyone in this project, run ` +
+    `"claude plugin disable ${PLUGIN} --scope project", then commit that file.`
+  );
 }
 
 function question({ name, repository, commands, knownGood }: ComposeTool): string {
