@@ -33,7 +33,10 @@ export const isColor = (key: string): boolean => /^(?:rgb|hsl) /.test(key);
  * colour or duration needs a style, class or attribute that takes one: anything else may be text a visitor reads.
  */
 export function fits({ key, property }: WrittenValue, token: string, isStyleSheet: boolean): boolean {
-  if (/^[\d.]+(?:px|rem)$/.test(key)) return useOfProperty(property) === useOfToken(token);
+  if (/^[\d.]+(?:px|rem)$/.test(key)) {
+    const use = useOfProperty(property);
+    return use !== '' && use === useOfToken(token);
+  }
   if (isStyleSheet || key.startsWith('font ')) return true;
   return (isColor(key) ? COLORED : /transition|animation|duration|delay/i).test(property);
 }
