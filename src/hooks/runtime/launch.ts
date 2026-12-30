@@ -172,13 +172,12 @@ export async function launch(
   policies: Readonly<Record<string, FailurePolicy>> = FAILURE_POLICY,
 ): Promise<number> {
   const policy = policies[name] ?? 'ask';
-  const isSelfTest = io.argv.includes('--self-test');
   try {
     const hook = await load();
-    if (isSelfTest) return selfTest(name, hook, io);
+    if (io.argv.includes('--self-test')) return selfTest(name, hook, io);
     return respond(hook.answer(io.input(), io.context()), io.streams);
   } catch (error) {
-    if (isSelfTest) {
+    if (io.argv.includes('--self-test')) {
       io.streams.stdout(`FAIL ${name}: the hook could not run its samples\n`);
       return 1;
     }
