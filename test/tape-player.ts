@@ -103,6 +103,14 @@ function linesOf(text: string): string[] {
   return text === '' ? [] : text.replace(/\n$/u, '').split('\n');
 }
 
+/** Wraps a line as `fold -s` does: after the last space that fits. */
+export function folded(line: string, width: number): string[] {
+  if (line.length <= width) return [line];
+  const space = line.lastIndexOf(' ', width - 1);
+  const at = space === -1 ? width : space + 1;
+  return [line.slice(0, at), ...folded(line.slice(at), width)];
+}
+
 /** What a command did: by default it printed nothing and exited 0. */
 export function ranOf(command: string, lines: readonly string[] = [], more: Partial<Ran> = {}): Ran {
   return { command, code: 0, lines, named: false, clears: false, ...more };

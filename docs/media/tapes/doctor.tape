@@ -14,7 +14,7 @@ Type "{{brand.binName}} init --yes --preset small"
 Sleep 400ms
 Enter
 Wait+Screen /Commit the new files/
-Sleep 1500ms
+Sleep 500ms
 Type "echo '@docs/style-guide.md' >> CLAUDE.md"
 Sleep 400ms
 Enter
@@ -22,7 +22,7 @@ Type "clear && {{brand.binName}} doctor"
 Sleep 400ms
 Enter
 Wait+Screen /score 80 of 100/
-Sleep 6s
+Sleep 7s
 Type "echo 'Use named exports.' > docs/style-guide.md && clear && {{brand.binName}} doctor"
 Sleep 400ms
 Enter

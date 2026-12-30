@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import { runInit } from './init-helpers.js';
 import {
+  folded,
   MAX_TYPED_AND_SLEPT,
   playTape,
   type Player,
@@ -22,14 +23,6 @@ function grepAfter(text: string, wanted: string, after: string): string[] {
   const lines = text.split('\n');
   const first = lines.findIndex((line) => line.includes(wanted));
   return first === -1 ? [] : lines.slice(first, first + 1 + Number(after));
-}
-
-/** Wraps a line as `fold -s` does: after the last space that fits. */
-function folded(line: string, width: number): string[] {
-  if (line.length <= width) return [line];
-  const space = line.lastIndexOf(' ', width - 1);
-  const at = space === -1 ? width : space + 1;
-  return [line.slice(0, at), ...folded(line.slice(at), width)];
 }
 
 const initSteps: Player = async (dir, [command, args = '', after = '', wanted = '', width = ''], setup) => {

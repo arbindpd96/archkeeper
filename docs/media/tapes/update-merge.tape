@@ -19,10 +19,10 @@ Enter
 Type "echo '# ts-app' > README.md && clear && {{brand.binName}} update --yes"
 Enter
 Wait+Screen /Restart Claude Code/
-Sleep 3500ms
+Sleep 5s
 Type "clear && grep -A 9 '<<<<<<<' AGENTS.md"
 Enter
-Sleep 3s
+Sleep 3500ms
 Type "perl -ni -e 'print unless /^[<|=>]{7}/' AGENTS.md"
 Enter
 Type "clear && {{brand.binName}} update --check"

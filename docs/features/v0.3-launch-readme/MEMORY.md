@@ -17,6 +17,7 @@ The README a stranger reads at the public launch: what it does for them in 20 se
 - 2026-12-30 (second reading): `--dry-run` stands beside the first command, and the page says to commit the new files. Why: a stranger wants to look first, and a setup that is not committed helps only one person.
 - 2026-12-30 (third reading, replaces two decisions above): One of the three blog posts is linked, how archkeeper works. The owner still has to update it on release day, since it says not to install. On Windows the page says to install Git Bash, and that nobody has tried it in Claude Code there yet. Why: without Git Bash no command is checked, and no live session is on record.
 - 2026-12-30 (third reading): The presets table has no row for tokens, and its test is gone. Why: the Lightness table has the same limits, and its own test holds them to `budgets.json`.
+- 2026-12-30 (GIFs read screen by screen): The main screens of `doctor`, `lifecycle`, `modules`, `update-merge`, `permissions`, `inspect` and `doctor-audit` stay longer, and `modules` and `permissions` wrap with `fold -s`. Why: up to 22 lines stood for 4 s, and words broke in the middle. The 20 s cap leaves no more.
 
 ## Done
 
@@ -25,7 +26,9 @@ The README a stranger reads at the public launch: what it does for them in 20 se
 
 ## Next step
 
-After the next push of the collecting branch: put its real numbers into the Lightness table. When a GIF of #212 is committed, put its line under its heading in `docs/features.md`, not before, since the page would show a broken picture:
+After the next push of the collecting branch: put its real numbers into the Lightness table.
+
+The GIFs: render them only once `feat/v0.2-integration` is in the collecting branch, that is in here, and the version is 0.3.0. Its words for the stack, the kit's records and the next steps differ, and `update-merge` shows the version. Then `npm run gifs:pull -- <run-id>` brings all CI GIFs at once. Put the line of a GIF under its heading in the same commit as the GIF, not before, since the page would show a broken picture:
 
 - Agents: `<p align="center"><img src="media/agents.gif" alt="The plugin's reviewer names the line that lets in only people over 18, though the goal says 18 and over" width="100%"></p>`
 - Team settings: `<p align="center"><img src="media/team-settings.gif" alt="archkeeper init --skills plugin --offer-plugin names the file to commit, then shows the two entries it wrote" width="100%"></p>`
