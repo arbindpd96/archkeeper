@@ -23,6 +23,8 @@ const MEMBERSHIP: Record<string, readonly string[]> = {
   'first-task': [],
   // v0.2 M1: wherever update can leave a conflict.
   resolve: ['small', 'medium', 'full'],
+  // v0.2 M5: normal, its default, writes nothing (ADR-0023).
+  permissions: ['small', 'medium', 'full'],
   // v0.2 M4
   'duplicate-check': ['full'],
 };

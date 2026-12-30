@@ -29,6 +29,8 @@ export interface InitFlags {
   readonly installSuperpowers?: boolean;
   /** The other coding agents to set up for, read from `--agents` as the flags are parsed. */
   readonly agents?: readonly Agent[];
+  /** The permission preset, `strict` or `normal`, which the config records (ADR-0023). */
+  readonly permissions?: string;
   /** Ask a newcomer's plain questions instead of the usual ones, and add a guided first task. */
   readonly guided?: boolean;
 }

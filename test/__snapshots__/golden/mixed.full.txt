@@ -28,7 +28,7 @@ fbfbbcd1bdc7eaa7def18333d54775b7a97d33c72d3a7f18773fa75572c358cb  state        .
 fe1721800f3f4292278488098be54191fc15636dd7574389132107706faa09e0  state        .acmekit/base/fe1721800f3f4292278488098be54191fc15636dd7574389132107706faa09e0
 ae8e7086893fe61ef6f2bb83d1a21f1687a1e56352086e1959d035df13595fd8  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-844591242bcf33dabe24c624ab0047887958c488a3d9b4bded650602a0d37b23  state        .acmekit/lock.json
+4c304e42b77cffd2621cfe0b1f52af3db27f11dea8139a3bdd130cd74e0cde71  state        .acmekit/lock.json
 848c2c2068b114f710134e4e76d7fc6b7ed0c997b8aadfa5f560d6620959c493  owned        .claude/hooks/acmekit/duplicates.mjs
 9f26d35d9f3f9fb8eb08f2aca9d13eda706c0376bcad2fc62cb4b82cdff63d56  owned        .claude/hooks/acmekit/format-on-edit.mjs
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs

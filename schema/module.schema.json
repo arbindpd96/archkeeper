@@ -656,7 +656,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^[A-Za-z][\\w-]*(?:\\(.+\\))?$"
+            "pattern": "^Bash\\([a-z0-9][\\w.-]*(?: [\\w.-]+)*(?: \\*|:\\*)?\\)$"
           }
         },
         "deny": {
@@ -741,6 +741,24 @@
               },
               "default": {
                 "type": "string"
+              },
+              "choices": {
+                "description": "The only values the option takes; any text when not given.",
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\S[^\\r\\n]*$"
+                }
+              },
+              "later": {
+                "description": "Values a later kit version will take, refused until then with a sentence that says so.",
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\S[^\\r\\n]*$"
+                }
               },
               "description": {
                 "type": "string",

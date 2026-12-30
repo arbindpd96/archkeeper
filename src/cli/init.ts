@@ -42,6 +42,7 @@ import {
   warnProblems,
 } from './init-report.js';
 import { ownHooksWarnings } from './init-own-hooks.js';
+import { permissionOptions } from './init-permissions.js';
 import { lintHint, lintLines, settleLint, withoutKitLint } from './init-lint.js';
 import type { InitFlags, InitPlanned, InitRun, Planned } from './init-run.js';
 import { settleModules } from './init-tools.js';
@@ -74,13 +75,18 @@ function startRun(session: Session, flags: InitFlags): InitRun {
 }
 
 // One object for all that is recorded as module options: a second spread of `options` would drop the first. The guided
-// answers and the agents never set the same module.
+// answers, the agents and the permission preset never set the same module.
 function optionAnswers(
   run: InitRun,
   agents: readonly Agent[] | undefined,
   existing: ExistingConfig | undefined,
+  remove: readonly string[],
 ): Pick<ConfigAnswers, 'options'> {
-  const options = { ...run.options, ...agentOptions(run, agents, existing).options };
+  const options = {
+    ...run.options,
+    ...agentOptions(run, agents, existing).options,
+    ...permissionOptions(run.flags.permissions, remove),
+  };
   return Object.keys(options).length === 0 ? {} : { options };
 }
 
@@ -95,7 +101,12 @@ async function planInit(
   const agents = await chooseAgents(run, existing);
   if (agents === null) return undefined;
   const stackAnswer = stackGiven === undefined ? {} : { stack: stackGiven };
-  const answers = { preset, ...changes, ...stackAnswer, ...optionAnswers(run, agents, existing) };
+  const answers = {
+    preset,
+    ...changes,
+    ...stackAnswer,
+    ...optionAnswers(run, agents, existing, changes.remove),
+  };
   const settled = await settleModules(run, profile, existing, answers);
   if (settled === undefined) return undefined;
   const { next, stack, tools, options, resolution } = settled;
@@ -232,6 +243,10 @@ export const setupInit: CommandSetup = (command, session) => {
     .option('--with <list>', 'Print how to add superpowers, speckit or both, and record it')
     .option('--install-superpowers', 'Also install the Superpowers plugin, without asking; needs the network')
     .option('--agents <list>', 'Other coding agents you use: codex, cursor, copilot, gemini', agentsFlag)
+    .option(
+      '--permissions <preset>',
+      'strict asks before a push, publish or release; normal (default) does not',
+    )
     .option('--guided', 'New to this? Answer plain questions, then start with a small guided task')
     .action(async (flags: InitFlags) => {
       session.finish(await runInit(startRun(session, flags)));

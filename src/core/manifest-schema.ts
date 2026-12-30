@@ -50,7 +50,19 @@ const command = z.array(z.string()).check(z.minLength(1));
 const option = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('boolean'), default: z.boolean(), description: oneLine }),
   z.strictObject({ type: z.literal('number'), default: z.number(), description: oneLine }),
-  z.strictObject({ type: z.literal('string'), default: z.string(), description: oneLine }),
+  z.strictObject({
+    type: z.literal('string'),
+    default: z.string(),
+    choices: described(
+      z.optional(z.array(oneLine).check(z.minLength(1))),
+      'The only values the option takes; any text when not given.',
+    ),
+    later: described(
+      z.optional(z.array(oneLine).check(z.minLength(1))),
+      'Values a later kit version will take, refused until then with a sentence that says so.',
+    ),
+    description: oneLine,
+  }),
   z.strictObject({ type: z.literal('string-list'), default: z.array(z.string()), description: oneLine }),
   z.strictObject({ type: z.literal('command-list'), default: z.array(command), description: oneLine }),
 ]);
@@ -99,6 +111,13 @@ const rule = z.string().check(
     error: 'write a permission rule such as Bash(git push --force:*) or Read(**/.env)',
   }),
 );
+// A bare Bash rule would ask about every command, and an operator inside a rule never matches what it seems to.
+const ASK_RULE = /^Bash\([a-z0-9][\w.-]*(?: [\w.-]+)*(?: \*|:\*)?\)$/;
+const askRule = z.string().check(
+  z.regex(ASK_RULE, {
+    error: 'ask about one plain command, such as Bash(git push *): no bare tool, operator or other tool',
+  }),
+);
 const SCRIPT_HINT = 'name a bundle under dist/hooks/, such as dist/hooks/guard-bash.mjs (ADR-0015)';
 const HOOK_SCRIPT = new RegExp(String.raw`^dist\/hooks\/${KEBAB_ID.source.slice(1, -1)}\.mjs$`);
 const hookFields = {
@@ -123,7 +142,7 @@ const hook = z.discriminatedUnion('event', [
 
 const permissions = z.strictObject({
   allow: z.optional(z.array(rule)),
-  ask: z.optional(z.array(rule)),
+  ask: z.optional(z.array(askRule)),
   deny: z.optional(z.array(rule)),
 });
 

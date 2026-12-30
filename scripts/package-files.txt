@@ -40,6 +40,7 @@ modules/knowledge/files/glossary.md
 modules/knowledge/files/skill-adr.md
 modules/knowledge/files/skill-why.md
 modules/knowledge/module.json
+modules/permissions/module.json
 modules/presets.json
 modules/proof/files/agents-proof.md
 modules/proof/module.json
