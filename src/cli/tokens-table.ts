@@ -65,8 +65,10 @@ export function designSteps(
   const file = readTokens(state?.content ?? '{}');
   if (!file.ok || !isEmptyDesign(file)) return [];
   const command = skillCommand('sync-design', next.config.skills, brand);
+  // No comma after the example: copied with it, the file would be no JSON.
+  const byHand = `by hand, replace the {} in ${TOKENS_FILE} with one, such as ${EXAMPLE_TOKENS} and then run npx ${brand.npmName} update`;
   return [
-    `For your first design token, run ${command} in Claude Code with an export of your design tool, or put one into ${TOKENS_FILE} by hand, such as ${EXAMPLE_TOKENS}`,
+    `For your first design token, run ${command} in Claude Code with an export of your design tool, or, ${byHand}`,
   ];
 }
 

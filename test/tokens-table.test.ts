@@ -112,7 +112,7 @@ describe('the first steps in an empty table', () => {
     JSON.stringify(designValues(text, TEST_BRAND, skills));
 
   it('show a token that passes the check, and is in the table once it is in the file', () => {
-    const example = /`(\{.*\})`/.exec(blockOf('{}'))?.[1] ?? '';
+    const example = /such as `(\{.*\})`/.exec(blockOf('{}'))?.[1] ?? '';
     expect(readTokens(example)).toMatchObject({ ok: true, problems: [] });
     expect(cellsOf(example)).toEqual([['`space.small`', 'dimension', '`8px`']]);
   });

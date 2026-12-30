@@ -95,9 +95,9 @@ export function isEmptyDesign({ tokens, misread, problems }: TokenFile): boolean
   return tokens.length + misread.size + problems.length === 0;
 }
 
-function firstSteps(command: string): string {
-  const byHand = `put a first token into that file by hand, such as \`${EXAMPLE_TOKENS}\``;
-  return `No tokens yet. To start, run \`${command}\` in Claude Code with an export of your design tool, or ${byHand}. Until then, write values as the project does.`;
+function firstSteps(command: string, { npmName }: Brand): string {
+  const byHand = `by hand, replace the \`{}\` in that file with a first token, such as \`${EXAMPLE_TOKENS}\`, then run \`npx ${npmName} update\``;
+  return `No tokens yet. To start, run \`${command}\` in Claude Code with an export of your design tool, or, ${byHand}. Until then, write values as the project does.`;
 }
 
 function reason({ binName }: Brand): string {
@@ -131,6 +131,6 @@ export function designValues(text: string, brand: Brand, skills: SkillSource = '
 function designLines(text: string, brand: Brand, skills: SkillSource): string[] {
   const file = readTokens(text);
   if (!file.ok) return [`The token file cannot be read. ${reason(brand)}`];
-  if (isEmptyDesign(file)) return [firstSteps(skillCommand('sync-design', skills, brand))];
+  if (isEmptyDesign(file)) return [firstSteps(skillCommand('sync-design', skills, brand), brand)];
   return [...tableLines(file.tokens, brand), ...notUnderstood(file, brand)];
 }
