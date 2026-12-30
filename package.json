@@ -1,7 +1,6 @@
 {
   "name": "archkeeper",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-rc.0",
   "description": "Help Claude Code remember your project and avoid dangerous commands.",
   "license": "MIT",
   "type": "module",
