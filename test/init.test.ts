@@ -11,7 +11,7 @@ import { TEST_BRAND } from './kit-fixtures.js';
 const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
 const COMMIT = 'Commit what init wrote, so your team gets it too, then restart Claude Code.';
 const IGNORED =
-  'Git ignores .claude/. To give a team its settings, hooks and skills, take it out of .gitignore.';
+  'Git ignores .claude/. To share its hooks and skills, take it out of .gitignore, then commit.';
 
 function read(dir: string, file: string): string {
   return readFileSync(path.join(dir, file), 'utf8');
