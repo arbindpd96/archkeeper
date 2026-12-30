@@ -7,7 +7,7 @@
 
 <h3 align="center">Help Claude Code remember your project and avoid dangerous commands.</h3>
 
-<p align="center">One command adds rules, notes and safety checks to your project, as files you can read.</p>
+<p align="center">One command adds rules, notes and safety checks to your project.</p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/archkeeper"><img src="https://img.shields.io/npm/v/archkeeper?label=npm&color=cb3837" alt="npm version"></a>
@@ -18,7 +18,7 @@
 - **It remembers.** Your goals, decisions and next step stay in the project, and a new session starts with them.
 - **It guards.** It blocks many dangerous commands, such as `rm -rf ~` or a plain force-push, which can erase your team's work, and edits that seem to put a secret key into your code. It is [a safety net, not full protection](docs/guards.md#known-limits).
 - **It asks for proof.** When a task is done, Claude is asked what it changed, what it ran and what you can check yourself.
-- **It keeps your words.** Rules and notes are plain text in your project, and [your own edits are never overwritten](docs/update-and-uninstall.md#files-you-already-have).
+- **It keeps your words.** Rules and notes are plain text that you can read and change, and [your own edits are never overwritten](docs/update-and-uninstall.md#files-you-already-have).
 
 ## Quick start
 
@@ -54,7 +54,7 @@ Start Claude Code, or restart it. Start a feature with `/new-feature checkout-fl
 
 ## Pick a preset
 
-`init` asks which one you want; the default is `medium`. You can [turn single parts on or off](docs/update-and-uninstall.md#turn-parts-on-or-off) later.
+A preset decides how much you get. `init` asks which one you want; the default is `medium`. You can [turn single parts on or off](docs/update-and-uninstall.md#turn-parts-on-or-off) later.
 
 |                                                       | `small` | `medium` | `full` |
 | ----------------------------------------------------- | :-----: | :------: | :----: |
@@ -66,7 +66,7 @@ Decisions keep your reasons, the map lists what exists and where, and standards 
 
 ## More it can do
 
-- **[Check a downloaded project](docs/inspect.md)** before you open it: `npx archkeeper inspect <folder>`, started outside it, lists what its Claude Code setup would run, allow or send.
+- **[Check a downloaded project](docs/inspect.md)** before you open it: `npx archkeeper inspect <folder>`, started outside it, lists what its Claude Code setup would run, allow or send. It does not check the code itself or its install scripts.
 - **[Commands](docs/features.md#commands-and-other-tools):** `/adr` and `/why` for decisions (from `medium`), `/doctor-fix` for memory files, `/resolve` for update conflicts.
 - **[Agents](docs/features.md#agents):** five helpers that plan, review, test and document, in a separate Claude Code plugin. You can [offer it to your team](docs/features.md#team-settings).
 - **[Design tokens](docs/features.md#design-tokens):** keep your colours, sizes and fonts in one file, and Claude gets [a hint](docs/features.md#hardcoded-design-values) to use them.
