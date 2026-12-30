@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 import type { Arm } from '../harness/types.js';
 import { MEASURES } from './measures.js';
+import { halfPairs, runKey, startProblems } from './starts.js';
 
 /** The fewest runs per scenario and arm that count and allow a verdict (ROADMAP v0.3 M6). */
 export const FEWEST_RUNS = 10;
@@ -9,6 +10,8 @@ export const FEWEST_RUNS = 10;
 export const ARMS: readonly Arm[] = ['with', 'without'];
 
 const HARNESS_TEST = 'smoke';
+// The most `--runs` accepts.
+const MOST_PLANNED = 99;
 const amount = z.number().check(z.nonnegative());
 
 const LINE = z.object({
@@ -16,6 +19,8 @@ const LINE = z.object({
   mode: z.enum(['dry', 'live']),
   madeUp: z.boolean(),
   date: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/)),
+  start: z.string().check(z.regex(/^[\w-]+$/)),
+  plannedRuns: z.int().check(z.positive(), z.maximum(MOST_PLANNED)),
   scenario: z.string(),
   arm: z.enum(['with', 'without']),
   run: z.int().check(z.positive()),
@@ -75,59 +80,53 @@ function scenarioProblems(lines: readonly ResultLine[]): string[] {
   ];
 }
 
+const counts = (line: ResultLine): boolean => leftOutBecause(line) === undefined;
+
 function mixtureProblems(lines: readonly ResultLine[]): string[] {
-  const kinds: readonly (readonly [string, (line: ResultLine) => string | null])[] = [
-    ['models', ({ model }) => model],
-    ['versions of Claude Code', ({ claudeVersion }) => claudeVersion],
-    ['commits of the kit', ({ commit }) => commit],
-    ['modes', ({ mode }) => mode],
+  const counting = lines.filter(counts);
+  const kinds: readonly (readonly [string, readonly (string | null)[]])[] = [
+    // A run on another model or version than the others may be the very reason why it does not count.
+    ['models', counting.map(({ model }) => model)],
+    ['versions of Claude Code', counting.map(({ claudeVersion }) => claudeVersion)],
+    ['commits of the kit', lines.map(({ commit }) => commit)],
+    ['modes', lines.map(({ mode }) => mode)],
   ];
-  return kinds.flatMap(([name, valueOf]) => {
-    const values = unique(lines.map(valueOf).filter((value) => value !== null));
+  return kinds.flatMap(([name, found]) => {
+    const values = unique(found);
     return values.length > 1 ? [`it mixes ${name}: ${values.join(', ')}`] : [];
   });
 }
 
-const ofArm = (lines: readonly ResultLine[], arm: Arm): ResultLine[] =>
-  lines.filter((line) => line.arm === arm);
-
-// Several starts may be joined into one file, so a run number can come back, but always once in each arm.
-function pairProblems(scenario: string, lines: readonly ResultLine[]): string[] {
-  const runs = unique(lines.map(({ run }) => run));
-  // Every start counts its runs from 1 without a gap, so a gap is a pair that somebody took out.
-  const gone = Math.max(...runs) - runs.length;
-  const gap =
-    gone === 0 ? [] : [`${scenario}: the run numbers have a gap, ${String(gone)} missing in both arms`];
-  const halves = runs.flatMap((run) => {
-    const [withKit = 0, without = 0] = ARMS.map(
-      (arm) => ofArm(lines, arm).filter((line) => line.run === run).length,
-    );
-    if (withKit === without) return [];
-    const missing = withKit < without ? 'with' : 'without';
-    return [`${scenario}, run ${String(run)}: the run ${missing} the kit is missing`];
-  });
-  return [...gap, ...halves];
+function countProblems(lines: readonly ResultLine[]): string[] {
+  const found = Object.keys(MEASURES).filter((id) => lines.some(({ scenario }) => scenario === id));
+  return found.flatMap((scenario) =>
+    ARMS.flatMap((arm) => {
+      const own = lines.filter((line) => line.scenario === scenario && line.arm === arm);
+      const count = own.filter(counts).length;
+      if (count >= FEWEST_RUNS) return [];
+      return [
+        `${scenario}, ${arm} the kit: ${String(count)} runs count, and it takes ${String(FEWEST_RUNS)}`,
+      ];
+    }),
+  );
 }
 
-function countProblems(scenario: string, lines: readonly ResultLine[]): string[] {
-  return ARMS.flatMap((arm) => {
-    const count = ofArm(lines, arm).filter((line) => leftOutBecause(line) === undefined).length;
-    if (count >= FEWEST_RUNS) return [];
-    return [`${scenario}, ${arm} the kit: ${String(count)} runs count, and it takes ${String(FEWEST_RUNS)}`];
+function repeatedRuns(lines: readonly ResultLine[]): string[] {
+  const keys = lines.map(runKey);
+  return keys.flatMap((key, index) => {
+    const first = keys.indexOf(key);
+    return first === index
+      ? []
+      : [`line ${String(index + 1)} repeats line ${String(first + 1)}: the same run of the same start`];
   });
 }
 
-function armProblems(lines: readonly ResultLine[]): string[] {
-  return Object.keys(MEASURES).flatMap((scenario) => {
-    const own = lines.filter((line) => line.scenario === scenario);
-    return own.length === 0 ? [] : [...pairProblems(scenario, own), ...countProblems(scenario, own)];
-  });
-}
-
-function repeatedLines(texts: readonly string[]): string[] {
-  return texts.flatMap((text, index) => {
-    const first = texts.indexOf(text);
-    return first === index ? [] : [`line ${String(index + 1)} repeats line ${String(first + 1)}`];
+function withoutHalfPairs(lines: readonly ResultLine[]): ResultLine[] {
+  const halves = halfPairs(lines);
+  return lines.map((line) => {
+    if (!halves.has(line)) return line;
+    const reason = leftOutBecause(line) ?? 'the start stopped before the same run in the other arm';
+    return { ...line, counted: false, reason };
   });
 }
 
@@ -137,7 +136,7 @@ const isMadeUp = ({ mode, madeUp }: ResultLine): boolean => mode !== 'live' || m
 export function readResults(jsonl: string): Results {
   const texts = jsonl.split(/\r?\n/).filter((text) => text.trim() !== '');
   const read = texts.map(parsed);
-  const lines = read.filter((line) => line !== undefined);
+  const lines = withoutHalfPairs(read.filter((line) => line !== undefined));
   const madeUp = lines.some(isMadeUp);
   if (texts.length === 0) return { lines, madeUp, problems: ['it holds no results'] };
   const broken = read.flatMap((line, index) =>
@@ -146,10 +145,11 @@ export function readResults(jsonl: string): Results {
   const cutOff = jsonl.endsWith('\n') ? [] : ['it was cut off: the last line does not end'];
   if (broken.length + cutOff.length > 0) return { lines, madeUp, problems: [...cutOff, ...broken] };
   const problems = [
-    ...repeatedLines(texts),
+    ...repeatedRuns(lines),
     ...scenarioProblems(lines),
     ...mixtureProblems(lines),
-    ...armProblems(lines),
+    ...startProblems(lines),
+    ...countProblems(lines),
   ];
   return { lines, madeUp, problems };
 }

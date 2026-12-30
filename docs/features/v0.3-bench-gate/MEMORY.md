@@ -15,21 +15,25 @@ Before the first paid run, fix in public how the arms are compared. Done means a
 - 2026-12-30: All four scenarios must be in the file, with 10 runs per arm that count. Why: a verdict without one could hide a bad result, and 10 is the number in the roadmap.
 - 2026-12-30: Every results line carries `madeUp` and `date`, and a line without them is refused. A dry run is made up too, whatever its session id says. No real run exists, so no old file breaks.
 - 2026-12-30: The runs of the trial start are published but never judged. Why: it is there to find faults in the harness, and deciding that later would be a choice after the results.
+- 2026-12-30: Every results line also names its start and the planned runs per arm, and the verdict checks each start against the harness's fixed order. Why: with all starts taken together, one could fill the gaps of another. A half pair at the end of a start is left out with its reason; anything missing earlier refuses the file.
+- 2026-12-30: More than 2 runs of an arm that do not count, over all starts, and the scenario has no verdict (the manager). Why: a kit that makes sessions hang would lose its worst runs and look better for it.
+- 2026-12-30: A start that planned 1 run per arm is the trial and is refused. Why: no extra switch that somebody could forget. A start that makes up for lost runs therefore needs at least 2.
 
 ## Done
 
 - [x] `npm run bench -- verdict <file> [--chart <file.svg>]`: report, chart and refusals
 - [x] The method in `benchmarks/scenarios/README.md`
+- [x] The findings of the first review: starts, half pairs, left-out runs, exit code 2, the chart's margin and marks
 
 ## Next step
 
-A reviewer reads the statistics and looks at a chart in a browser, in light and dark mode. Then the owner answers the question below, before the first paid run.
+A reviewer checks the difference and looks at a chart in a browser, in light and dark mode. Then the owner answers the question below, before the first paid run.
 
 ## Gotchas / don't try again
 
 - Dry runs of every scenario at once took a Mac to a load of 134. Use `--scenario <id>` and `--runs 1` there.
 - The workflow always runs `smoke`, and the verdict refuses its lines: take them out of a copy.
-- The script cannot see that a whole start was left out of a joined file. Only publishing every start shows that.
+- The script cannot see that a whole start was left out of a joined file, and lines taken off the end of a start look like one that ended early. Only publishing every start shows that.
 
 ## Open questions
 

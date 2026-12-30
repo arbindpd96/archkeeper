@@ -58,7 +58,9 @@ A failed run in `tokens-and-cost` ranks as dearer than any other. Leaving it out
 
 **The gate.** It is met when at least 2 of the 4 scenarios are better ([ADR-0018](../../docs/adr/0018-offline-no-telemetry.md)). Scenarios that are worse do not undo it, so the report and the chart name them just as large. Results are published whatever they show.
 
-**At least 10 runs that count, per scenario and arm.** The number of runs is chosen before the first one. Looking at the results and adding runs until they fit would make any verdict worthless, so every start is published, also one that was stopped. The trial start is published too, but its runs are never part of the verdict: it is there to find faults in the harness.
+**At least 10 runs that count, per scenario and arm.** The number of runs is chosen before the first one. Looking at the results and adding runs until they fit would make any verdict worthless, so every start is published, also one that was stopped. The trial start is published too, but its runs are never part of the verdict: it is there to find faults in the harness. A start that planned 1 run per arm is a trial, so any other start needs at least 2.
+
+**At most 2 runs of an arm that do not count.** With 3 or more, in all starts of the file together, that scenario gets no verdict and does not help the gate, however good the rest looks. A kit that makes sessions hang would otherwise lose its worst runs and look better for it. The report still shows the scenario's figures and says that they decide nothing. A half pair (below) is one of these runs too.
 
 #### What a yes-or-no measure does to a range
 
@@ -88,13 +90,21 @@ For each scenario the report also gives the p-value of Fisher's exact test, two-
 
 The script refuses a file and names every reason:
 
-- fewer than 10 runs that count in any arm, a run without its partner in the other arm, or a gap in the run numbers
+- fewer than 10 runs that count in any arm
+- a run that is missing although its start went on after it, or a run beyond the planned ones
+- the same run of the same start twice, whatever the two lines say
 - a scenario that is missing, since a verdict without it could hide a bad result
-- two models, two versions of Claude Code, two commits of the kit, or dry and live runs in one file
-- a file that was cut off, a line that is not whole, or the same line twice
-- lines of `smoke`
+- two models or two versions of Claude Code among the runs that count, two commits of the kit, or dry and live runs
+- a file that was cut off, or a line that is not whole
+- the trial start, or lines of `smoke`
 
-A run that does not count stays in the report with its reason and changes no figure. Look at those reasons: only the arm with the kit can lose a run to a failed hook. When several starts are joined in one file, the script cannot see that a whole start was left out.
+**Each start is checked by itself.** Every line names its start, by an id made once per start, and how many runs per arm that start planned. The harness holds its sessions in a fixed order, so a start that stopped is always the beginning of that order, and anything missing before its last session was taken out. Two starts therefore cannot fill each other's gaps.
+
+**A start that ended early still counts.** The budget cap, the clock or a fault can stop one. When it stopped between the two arms of a pair, the half that ran is left out with its reason, since nobody could compare it. A half pair anywhere else refuses the file.
+
+**What the script cannot see.** Lines taken off the end of a start look like a start that ended early, and a whole start that was left out leaves no trace. So the report names each start and says which ended early, the chart gives their number, and every start's own file is published to compare with. Someone who invents or rewrites lines is not found out either.
+
+A run that does not count stays in the report with its reason and changes no figure. Look at those reasons: only the arm with the kit can lose a run to a failed hook.
 
 **Made-up data never passes as a result.** Every line says whether its session was written by hand. The report on such a file starts with "MADE-UP DATA", its chart carries the same words across every scenario, and it never meets the gate.
 
@@ -143,7 +153,7 @@ For real, which costs money: start the Benchmark workflow by hand with `mode: li
 Then the verdict and the chart, which cost nothing:
 
 1. Join the results files of all starts but the trial, and take out the lines of `smoke`: `cat start-*.jsonl | grep -v '"scenario":"smoke"' > results.jsonl`.
-2. `npm run bench -- verdict results.jsonl --chart chart.svg`. The exit code is 0 when the gate is met, 1 when it is not or the data is made up, and 2 when the file allows no verdict.
+2. `npm run bench -- verdict results.jsonl --chart chart.svg`. The exit code is 0 when the gate is met, 1 when it is not or the data is made up, and 2 when there is no verdict: the file allows none, cannot be read, or the chart cannot be written.
 
 ### How many runs
 
@@ -153,7 +163,7 @@ Then the verdict and the chart, which cost nothing:
 | Benchmark with 5 runs per arm | 50       | 60             |
 | Benchmark with 10 per arm     | 100      | 110            |
 
-Each count includes `smoke`, because the workflow has no input to leave it out: 5 scenarios × 2 arms × runs. Without it, a trial has 8 sessions and a benchmark 40 or 80. A verdict takes 10 runs per arm that count, so 5 are only a longer trial. Runs that do not count have to be made again, in both arms, and come on top. The price is open until the trial has been made.
+Each count includes `smoke`, because the workflow has no input to leave it out: 5 scenarios × 2 arms × runs. Without it, a trial has 8 sessions and a benchmark 40 or 80. A verdict takes 10 runs per arm that count, so a start of 5 gets none by itself. Runs that do not count have to be made again, in both arms and in a start of at least 2 runs, and come on top; from the third in one arm on, that scenario has no verdict. The price is open until the trial has been made.
 
 All sessions of a start run one after another within 320 minutes. So 50 fit only when they take less than about 6 minutes each, and 100 when they take less than about 3; otherwise split them over several starts.
 

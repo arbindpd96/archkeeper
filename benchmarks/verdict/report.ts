@@ -1,9 +1,11 @@
 import type { Measure } from './measures.js';
 import { ARMS } from './results-file.js';
+import { endedEarly, type Start } from './starts.js';
 import type { Spread } from './stats.js';
 import {
   type ArmSummary,
   FEWEST_BETTER,
+  MOST_LEFT_OUT,
   type Outcome,
   runsPerArm,
   type ScenarioVerdict,
@@ -20,10 +22,12 @@ export const OUTCOME_TEXT: Readonly<Record<Outcome, string>> = {
   better: 'BETTER WITH THE KIT',
   worse: 'WORSE WITH THE KIT',
   'no difference': 'NO DIFFERENCE',
+  'no verdict': 'NO VERDICT',
 };
 
-// Four decimals, so that two costs which differ do not read as equal.
-const dollars = (value: number): string => (value === Infinity ? 'failed' : `US$${value.toFixed(4)}`);
+/** A cost as text: with four decimals below US$1, so that two small ones which differ do not read as equal. */
+export const dollars = (value: number): string =>
+  value === Infinity ? 'failed' : `US$${value.toFixed(value < 1 ? 4 : 2)}`;
 const whole = (value: number): string => Math.round(value).toLocaleString('en-US');
 
 function spreadText({ q1, median, q3 }: Spread, format: (value: number) => string): string {
@@ -45,14 +49,19 @@ function armLines(arm: string, measure: Measure, summary: ArmSummary): string[] 
     `  ${arm} the kit: ${String(runs)} runs count, ${String(leftOut.length)} do not; ${String(successes)} succeeded`,
     `    the measure: ${measureText(measure, spread)}`,
     `    all runs that count: tokens ${spreadText(tokens, whole)}; cost ${spreadText(costUsd, dollars)}`,
-    ...leftOut.map(({ run, reason }) => `    run ${String(run)} does not count: ${reason}`),
+    ...leftOut.map(
+      ({ start, run, reason }) => `    run ${String(run)} of start ${start} does not count: ${reason}`,
+    ),
   ];
 }
+
+const NO_VERDICT_LINE = `  No verdict: more than ${String(MOST_LEFT_OUT)} runs of an arm do not count, so the rest could flatter it. The figures below decide nothing.`;
 
 function scenarioLines({ scenario, measure, arms, outcome, p }: ScenarioVerdict): string[] {
   return [
     '',
     `${scenario}: ${OUTCOME_TEXT[outcome]}`,
+    ...(outcome === 'no verdict' ? [NO_VERDICT_LINE] : []),
     `  Measure: ${MEASURE_NAME[measure.kind]}.`,
     `  Why this one: ${measure.reason}`,
     ...ARMS.flatMap((arm) => armLines(arm, measure, arms[arm])),
@@ -72,11 +81,24 @@ export function gateText(verdict: Verdict): string {
   return `Gate: ${verdict.met ? 'MET' : 'NOT MET'}.`;
 }
 
+/** Says how many starts ended before they held every session they planned, or nothing when none did. */
+export function earlyText({ starts }: Verdict): string {
+  const early = starts.filter(endedEarly).length;
+  return early === 0 ? '' : `Starts that ended early: ${String(early)} of ${String(starts.length)}.`;
+}
+
+function startLine(start: Start): string {
+  const { id, plannedRuns, sessions, plannedSessions } = start;
+  const planned = `Start ${id} planned ${String(plannedRuns)} runs per arm`;
+  if (!endedEarly(start)) return `${planned} and held them all.`;
+  return `${planned} and ENDED EARLY: ${String(sessions)} of ${String(plannedSessions)} sessions are here. Lines taken off its end would look the same, so compare with the file it published.`;
+}
+
 function tally(verdict: Verdict): string {
-  const better = scenariosWith(verdict, 'better');
-  const worse = scenariosWith(verdict, 'worse');
-  const named = (ids: readonly string[]): string => (ids.length === 0 ? 'none' : ids.join(', '));
-  return `Better: ${named(better)}. Worse: ${named(worse)}. It takes ${String(FEWEST_BETTER)} better out of ${String(verdict.scenarios.length)}.`;
+  const named = (outcome: Outcome): string => scenariosWith(verdict, outcome).join(', ') || 'none';
+  const open =
+    scenariosWith(verdict, 'no verdict').length === 0 ? '' : ` No verdict: ${named('no verdict')}.`;
+  return `Better: ${named('better')}. Worse: ${named('worse')}.${open} It takes ${String(FEWEST_BETTER)} better out of ${String(verdict.scenarios.length)}.`;
 }
 
 /** The whole verdict as text. */
@@ -85,6 +107,7 @@ export function reportText(verdict: Verdict): string {
   return [
     ...(verdict.madeUp ? [MADE_UP_LINE] : []),
     `${runsPerArm(verdict)} runs per scenario and arm count. Model ${model}, Claude Code ${claudeVersion}, commit ${commit}, ${daysText(verdict)}.`,
+    ...verdict.starts.map(startLine),
     ...verdict.scenarios.flatMap(scenarioLines),
     '',
     gateText(verdict),

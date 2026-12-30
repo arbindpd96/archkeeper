@@ -1,16 +1,21 @@
 import type { Arm } from '../harness/types.js';
 import { type Measure, MEASURES, succeeded } from './measures.js';
 import { leftOutBecause, type ResultLine, type Results } from './results-file.js';
+import { type Start, startsOf } from './starts.js';
 import { fisherP, type Spread, spreadOf } from './stats.js';
 
 /** The fewest scenarios that must be better for the public launch (gate G4, ADR-0018). */
 export const FEWEST_BETTER = 2;
 
-/** How the arm with the kit did against the one without it. */
-export type Outcome = 'better' | 'worse' | 'no difference';
+/** The most runs of one arm that may not count: with more, what is left could flatter that arm. */
+export const MOST_LEFT_OUT = 2;
+
+/** How the arm with the kit did against the one without it, or that nobody can say. */
+export type Outcome = 'better' | 'worse' | 'no difference' | 'no verdict';
 
 /** A run that does not count, and why. */
 export interface LeftOut {
+  readonly start: string;
   readonly run: number;
   readonly reason: string;
 }
@@ -43,6 +48,7 @@ export interface Verdict {
   readonly commit: string;
   readonly firstDay: string;
   readonly lastDay: string;
+  readonly starts: readonly Start[];
   readonly scenarios: readonly ScenarioVerdict[];
   readonly met: boolean;
 }
@@ -70,7 +76,7 @@ function summaryOf(lines: readonly ResultLine[], measure: Measure): ArmSummary {
     runs: counting.length,
     leftOut: lines.flatMap((line) => {
       const reason = leftOutBecause(line);
-      return reason === undefined ? [] : [{ run: line.run, reason }];
+      return reason === undefined ? [] : [{ start: line.start, run: line.run, reason }];
     }),
     successes: counting.filter(succeeded).length,
     values,
@@ -81,10 +87,12 @@ function summaryOf(lines: readonly ResultLine[], measure: Measure): ArmSummary {
 }
 
 // Ranges that touch overlap: only a gap between them counts.
-function outcomeOf(better: Measure['better'], withKit: Spread, without: Spread): Outcome {
+function outcomeOf(better: Measure['better'], arms: ScenarioVerdict['arms']): Outcome {
+  const { with: withKit, without } = arms;
+  if (Math.max(withKit.leftOut.length, without.leftOut.length) > MOST_LEFT_OUT) return 'no verdict';
   const [above, below]: [Outcome, Outcome] = better === 'higher' ? ['better', 'worse'] : ['worse', 'better'];
-  if (withKit.q1 > without.q3) return above;
-  return withKit.q3 < without.q1 ? below : 'no difference';
+  if (withKit.spread.q1 > without.spread.q3) return above;
+  return withKit.spread.q3 < without.spread.q1 ? below : 'no difference';
 }
 
 function judgeScenario(scenario: string, measure: Measure, lines: readonly ResultLine[]): ScenarioVerdict {
@@ -99,7 +107,7 @@ function judgeScenario(scenario: string, measure: Measure, lines: readonly Resul
     scenario,
     measure,
     arms,
-    outcome: outcomeOf(measure.better, arms.with.spread, arms.without.spread),
+    outcome: outcomeOf(measure.better, arms),
     p: fisherP(arms.with, arms.without),
   };
 }
@@ -119,6 +127,7 @@ export function judge({ lines, madeUp, problems }: Results): Verdict {
     commit: known?.commit ?? 'unknown',
     firstDay: days[0] ?? 'unknown',
     lastDay: days.at(-1) ?? 'unknown',
+    starts: startsOf(lines),
     scenarios,
     met: scenarios.filter(({ outcome }) => outcome === 'better').length >= FEWEST_BETTER,
   };

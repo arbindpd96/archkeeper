@@ -1,7 +1,7 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { SCENARIOS } from '../scenarios/index.js';
-import { verdictCommand } from '../verdict/command.js';
+import { VERDICT_EXIT, verdictCommand } from '../verdict/command.js';
 import { claudeSession, liveClock, liveKey } from './claude.js';
 import { publishProblems } from './leaks.js';
 import { headCommit } from './project.js';
@@ -19,7 +19,7 @@ const USAGE = [
   '      Fails when a results file may not be published.',
   '  npm run bench -- verdict <file> [--chart <file.svg>]',
   '      Says who did better in each scenario. Exit code 0: the gate is met; 1: it is not, or the data is made up;',
-  '      2: the file allows no verdict.',
+  '      2: there is no verdict, since the file allows none or something went wrong.',
 ].join('\n');
 
 const DRY_LIMITS = { capUsd: 5, perRunUsd: 1 };
@@ -171,6 +171,7 @@ export function main(args: readonly string[], io: Io): number {
     throw new Error(`Unknown command: ${positionals.join(' ')}`);
   } catch (error) {
     io.stderr(`bench: ${error instanceof Error ? error.message : String(error)}\n\n${USAGE}\n`);
-    return 1;
+    // For `verdict`, 1 is an answer: the gate is not met.
+    return args.includes('verdict') ? VERDICT_EXIT.none : 1;
   }
 }

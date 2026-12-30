@@ -1,16 +1,23 @@
 import type { Measure } from './measures.js';
-import { daysText, gateText, measureText, OUTCOME_TEXT } from './report.js';
+import { daysText, dollars, earlyText, gateText, measureText, OUTCOME_TEXT } from './report.js';
 import { ARMS } from './results-file.js';
-import { type ArmSummary, runsPerArm, type ScenarioVerdict, scenariosWith, type Verdict } from './verdict.js';
+import {
+  type ArmSummary,
+  type Outcome,
+  runsPerArm,
+  type ScenarioVerdict,
+  scenariosWith,
+  type Verdict,
+} from './verdict.js';
 
 const WIDTH = 900;
 const HEADER = 104;
 const PANEL = 142;
 const FOOTER = 48;
 const LEFT = 28;
-const PLOT = { from: 160, to: 520 };
-const FAILED_LANE = { from: 536, to: 580 };
-const TEXT_AT = 604;
+const PLOT = { from: 160, to: 496 };
+const FAILED_LANE = { from: 512, to: 556 };
+const TEXT_AT = 580;
 const MARK = 14;
 
 // An image cannot see GitHub's theme, only the system's, so it brings its own background in both.
@@ -20,7 +27,8 @@ const STYLE = [
   '.title{font-size:20px;font-weight:600}',
   '.name{font-size:15px;font-weight:600}',
   '.small{font-size:12px;fill:#59636e}',
-  '.done{fill:#0969da}',
+  // The edge in the card's colour keeps marks apart that lie close together.
+  '.done{fill:#0969da;stroke:#ffffff}',
   '.failed{fill:none;stroke:#1f2328;stroke-width:1.5}',
   '.range{fill:#1f2328}',
   '.rule{stroke:#d1d9e0}',
@@ -29,7 +37,7 @@ const STYLE = [
   'text{fill:#f0f6fc}',
   '.card{fill:#0d1117;stroke:#3d444d}',
   '.small{fill:#9198a1}',
-  '.done{fill:#4493f8}',
+  '.done{fill:#4493f8;stroke:#0d1117}',
   '.failed{stroke:#f0f6fc}',
   '.range{fill:#f0f6fc}',
   '.rule{stroke:#3d444d}',
@@ -116,7 +124,7 @@ function costScale(y: number, verdict: ScenarioVerdict): string[] {
   if (verdict.measure.kind !== 'cost') return [];
   return [
     text(PLOT.from, y, 'US$0', 'small'),
-    text(PLOT.to - 60, y, `US$${dearestRun(verdict).toFixed(4)}`, 'small'),
+    text(PLOT.to - 60, y, dollars(dearestRun(verdict)), 'small'),
     text(FAILED_LANE.from + 4, y, 'failed', 'small'),
   ];
 }
@@ -155,9 +163,9 @@ function stamps(count: number): string[] {
 }
 
 function headline(verdict: Verdict): string {
-  const count = (outcome: 'better' | 'worse' | 'no difference'): string =>
-    String(scenariosWith(verdict, outcome).length);
-  const outcomes = `${count('better')} better, ${count('worse')} worse, ${count('no difference')} without a difference`;
+  const count = (outcome: Outcome): number => scenariosWith(verdict, outcome).length;
+  const open = count('no verdict') === 0 ? '' : `, ${String(count('no verdict'))} no verdict`;
+  const outcomes = `${String(count('better'))} better, ${String(count('worse'))} worse, ${String(count('no difference'))} no difference${open}`;
   return `${verdict.madeUp ? 'Made-up data: ' : ''}${String(verdict.scenarios.length)} tasks with the kit: ${outcomes}`;
 }
 
@@ -167,15 +175,16 @@ export function chartSvg(verdict: Verdict): string {
   const height = HEADER + scenarios.length * PANEL + FOOTER;
   const setup = `${runsPerArm(verdict)} runs per task and arm, ${model}, Claude Code ${claudeVersion}, ${daysText(verdict)}, commit ${commit.slice(0, 8)}`;
   const summary = scenarios.map(({ scenario, outcome }) => `${scenario}: ${outcome}`).join('; ');
+  const gate = [gateText(verdict), earlyText(verdict)].join(' ').trimEnd();
   const lines = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${at(WIDTH)}" height="${at(height)}" viewBox="0 0 ${at(WIDTH)} ${at(height)}" role="img" aria-labelledby="t d">`,
     `<title id="t">${escaped(headline(verdict))}</title>`,
-    `<desc id="d">${escaped(`${setup}. ${summary}. ${gateText(verdict)}`)}</desc>`,
+    `<desc id="d">${escaped(`${setup}. ${summary}. ${gate}`)}</desc>`,
     `<style>\n${STYLE}\n</style>`,
     `<rect x="0.5" y="0.5" width="${at(WIDTH - 1)}" height="${at(height - 1)}" rx="8" class="card"/>`,
     text(LEFT, 36, headline(verdict), 'title'),
     text(LEFT, 60, setup, 'small'),
-    text(LEFT, 82, gateText(verdict)),
+    text(LEFT, 82, gate),
     ...scenarios.flatMap(panel),
     ...legend(height - 18),
     ...(madeUp ? stamps(scenarios.length) : []),

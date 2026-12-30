@@ -34,6 +34,8 @@ export const lineOf = (overrides: Partial<ResultLine> = {}): ResultLine => ({
   mode: 'live',
   madeUp: false,
   date: '2027-01-10',
+  start: 'start-a',
+  plannedRuns: 10,
   scenario: 'reuse',
   arm: 'with',
   run: 1,
@@ -58,6 +60,26 @@ export const linesOf = (plans: Readonly<Record<string, ScenarioPlan>> = {}): Res
   Object.entries({ ...EVEN, ...plans }).flatMap(([scenario, plan]) =>
     plan.flatMap((arm, index) => armLines(scenario, ARM_NAMES[index] ?? 'with', arm)),
   );
+
+/** A whole start with its own id and number of runs per arm; the last runs of each arm succeed. */
+export const startOf = (
+  start: string,
+  runs: number,
+  plans: Readonly<Record<string, readonly [number, number]>> = {},
+): ResultLine[] => {
+  const costs = Array.from({ length: runs }, (_, index) => (20 + index) / 100);
+  const all = Object.keys(EVEN).map((scenario) => {
+    const [withKit, without] = plans[scenario] ?? [0, 0];
+    return [
+      scenario,
+      [
+        { successes: withKit, costs },
+        { successes: without, costs },
+      ],
+    ] as const;
+  });
+  return linesOf(Object.fromEntries(all)).map((line) => ({ ...line, start, plannedRuns: runs }));
+};
 
 export const jsonl = (lines: readonly ResultLine[]): string =>
   lines.map((line) => `${JSON.stringify(line)}\n`).join('');

@@ -10,7 +10,15 @@ import { MADE_UP_LINE, reportText } from '../benchmarks/verdict/report.js';
 import { readResults, type ResultLine } from '../benchmarks/verdict/results-file.js';
 import { fisherP, spreadOf } from '../benchmarks/verdict/stats.js';
 import { judge } from '../benchmarks/verdict/verdict.js';
-import { jsonl, lineOf, linesOf, verdictOn, verdictOnScenario, wins } from './bench-verdict-helpers.js';
+import {
+  jsonl,
+  lineOf,
+  linesOf,
+  startOf,
+  verdictOn,
+  verdictOnScenario,
+  wins,
+} from './bench-verdict-helpers.js';
 import { tempDir, writeFiles } from './helpers.js';
 
 const problemsOf = (lines: readonly ResultLine[]): readonly string[] => readResults(jsonl(lines)).problems;
@@ -120,14 +128,15 @@ describe('a file that allows no verdict', () => {
     TWO_WINS.map((line, at) => (at === LAST ? { ...line, ...overrides } : line));
 
   it.each<[string, readonly ResultLine[], string]>([
-    ['a run that is missing', without(LAST), 'tokens-and-cost, run 10: the run without the kit is missing'],
+    [
+      'a run that is missing',
+      without(LAST),
+      'start start-a: tokens-and-cost without the kit lacks run 10, though the start went on after that',
+    ],
     [
       'a pair taken out of both arms, though enough runs are left',
-      [
-        ...TWO_WINS.filter(({ scenario, run }) => scenario !== 'reuse' || run !== 3),
-        ...(['with', 'without'] as const).map((arm) => lineOf({ arm, run: 11 })),
-      ],
-      'reuse: the run numbers have a gap, 1 missing in both arms',
+      startOf('a', 11).filter(({ scenario, run }) => scenario !== 'reuse' || run !== 3),
+      'start a: reuse with the kit lacks run 3, though the start went on after that',
     ],
     ['too few runs', without(LAST), 'tokens-and-cost, without the kit: 9 runs count, and it takes 10'],
     [
@@ -158,7 +167,11 @@ describe('a file that allows no verdict', () => {
       [...TWO_WINS, lineOf({ scenario: 'smoke' })],
       'it holds lines of smoke, which tests the harness only: judge a copy without them, and publish the whole file',
     ],
-    ['the same line twice', [...TWO_WINS, ...TWO_WINS.slice(0, 1)], 'line 81 repeats line 1'],
+    [
+      'the same line twice',
+      [...TWO_WINS, ...TWO_WINS.slice(0, 1)],
+      'line 81 repeats line 1: the same run of the same start',
+    ],
     [
       'runs that count but name no cost',
       withLast({ costUsd: null }),
@@ -189,24 +202,22 @@ describe('a file that allows no verdict', () => {
 });
 
 describe('a run that does not count', () => {
-  const extra = (['with', 'without'] as const).map((arm) => lineOf({ scenario: 'reuse', arm, run: 11 }));
-  const lines = [
-    ...TWO_WINS,
-    ...extra.map((line) =>
-      line.arm === 'with' ? { ...line, counted: false, reason: 'a hook failed' } : line,
-    ),
-  ];
+  const lines = startOf('start-a', 11, { reuse: [9, 3] }).map((line) =>
+    line.scenario === 'reuse' && line.arm === 'with' && line.run === 11
+      ? { ...line, counted: false, reason: 'a hook failed' }
+      : line,
+  );
 
   it('stays in the report with its reason and changes no figure', () => {
     const reuse = verdictOn(lines).scenarios.find(({ scenario }) => scenario === 'reuse');
     expect(reuse?.arms.with).toMatchObject({
       runs: 10,
       successes: 8,
-      leftOut: [{ run: 11, reason: 'a hook failed' }],
+      leftOut: [{ start: 'start-a', run: 11, reason: 'a hook failed' }],
     });
     expect(reuse?.arms.without).toMatchObject({ runs: 11, successes: 3 });
     const text = reportText(verdictOn(lines));
-    expect(text).toContain('run 11 does not count: a hook failed');
+    expect(text).toContain('run 11 of start start-a does not count: a hook failed');
     expect(text).toContain('10 to 11 runs per scenario and arm count.');
   });
 });
@@ -230,7 +241,18 @@ describe('npm run bench -- verdict', () => {
     expect(verdict(jsonl(linesOf())).code).toBe(1);
     const refused = verdict(jsonl(TWO_WINS.slice(1)));
     expect(refused).toMatchObject({ code: 2, stdout: '' });
-    expect(refused.stderr).toContain('- decision-recall, run 1: the run with the kit is missing\n');
+    expect(refused.stderr).toContain('- start start-a: decision-recall with the kit lacks run 1, though');
+  });
+
+  it('exits with 2, never with the 1 of a gate that is not met, when something goes wrong', () => {
+    const dir = tempDir();
+    const io = { env: {}, stdout: () => undefined, stderr: () => undefined };
+    expect(main(['verdict', path.join(dir, 'not-there.jsonl')], io)).toBe(2);
+    expect(main(['verdict'], io)).toBe(2);
+    expect(main(['verdict', 'results.jsonl', '--chrat', 'c.svg'], io)).toBe(2);
+    expect(verdict(jsonl(TWO_WINS), '--chart', 'chart.png').code).toBe(2);
+    const unwritable = path.join(dir, 'no-folder', 'chart.svg');
+    expect(verdict(jsonl(TWO_WINS), '--chart', unwritable)).toMatchObject({ code: 2, stdout: '' });
   });
 
   it.each<[string, Partial<ResultLine>]>([
@@ -264,12 +286,14 @@ describe('the harness', () => {
     expect(parseTranscript('{"type":"result","session_id":"7d1c"}').madeUp).toBe(false);
   });
 
-  it('writes lines the verdict can read, marked as made up and dated', () => {
+  it('writes lines the verdict can read, marked as made up, dated and with their start', () => {
     let stdout = '';
     const io = { env: {}, stdout: (text: string) => (stdout += text), stderr: () => undefined };
     expect(main(['--scenario', 'reuse'], io)).toBe(0);
     const { lines, madeUp } = readResults(stdout);
     expect(lines).toHaveLength(2);
+    expect(lines.map(({ plannedRuns }) => plannedRuns)).toEqual([1, 1]);
+    expect(new Set(lines.map(({ start }) => start)).size).toBe(1);
     expect(madeUp).toBe(true);
     const [first] = stdout
       .split('\n')

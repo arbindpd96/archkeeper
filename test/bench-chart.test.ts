@@ -29,7 +29,28 @@ describe('the benchmark chart', () => {
     expect(place(outcomeOf('BETTER WITH THE KIT'))).toBeDefined();
     expect(place(outcomeOf('WORSE WITH THE KIT'))).toBe(place(outcomeOf('BETTER WITH THE KIT')));
     expect(place(outcomeOf('NO DIFFERENCE'))).toBe(place(outcomeOf('BETTER WITH THE KIT')));
-    expect(CHART).toContain('4 tasks with the kit: 1 better, 1 worse, 2 without a difference');
+    expect(CHART).toContain('4 tasks with the kit: 1 better, 1 worse, 2 no difference<');
+  });
+
+  it('keeps the text on costs inside the margin, whatever a run costs', () => {
+    // Seen in the Mac's system font: 44 characters of this text are 287 wide.
+    const perCharacter = 287 / 44;
+    const ends = [0.01, 0.1, 1, 4, 40].flatMap((factor) => {
+      const costs = Array.from({ length: 10 }, (_, index) => factor * (index + 1.2345));
+      const arm = { successes: 10, costs };
+      const chart = chartOf(linesOf({ 'tokens-and-cost': [arm, arm] }));
+      const texts = [...chart.matchAll(/<text x="(\d+)"[^>]*>(median US[^<]+)</g)];
+      return texts.map(([, x, words = '']) => Number(x) + words.length * perCharacter);
+    });
+    expect(ends).toHaveLength(10);
+    expect(Math.max(...ends)).toBeLessThanOrEqual(900 - 28);
+  });
+
+  it('draws an edge in the colour of the card around each mark, so that marks side by side stay apart', () => {
+    const colours = [...CHART.matchAll(/\.card\{fill:(#\w+)/g)].map(([, colour]) => colour);
+    const edges = [...CHART.matchAll(/\.done\{fill:#\w+;stroke:(#\w+)\}/g)].map(([, colour]) => colour);
+    expect(colours).toHaveLength(2);
+    expect(edges).toEqual(colours);
   });
 
   it('draws one mark per run, and a failed run in another shape, not only another colour', () => {
