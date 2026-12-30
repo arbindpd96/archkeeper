@@ -5,6 +5,7 @@ import type { Arm, Check, RunRecord, Scenario, Transcript } from './types.js';
 export interface EndedRun {
   readonly mode: RunRecord['mode'];
   readonly commit: string;
+  readonly date: string;
   readonly scenario: Scenario;
   readonly arm: Arm;
   readonly run: number;
@@ -26,10 +27,12 @@ function measured(result: Transcript['result']): Measured {
 
 /** The results line of a run, as an object. */
 export function recordOf(ended: EndedRun): RunRecord {
-  const { mode, commit, scenario, arm, run, transcript, reason, checks, chargedUsd } = ended;
+  const { mode, commit, date, scenario, arm, run, transcript, reason, checks, chargedUsd } = ended;
   return {
     schema: 1,
     mode,
+    madeUp: transcript.madeUp,
+    date,
     scenario: scenario.id,
     arm,
     run,

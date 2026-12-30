@@ -102,7 +102,8 @@ function runSlot({ plan, session, sink, budget }: Bench, slot: Slot): RunRecord 
     const { reason, checks } =
       invalid === undefined ? grades(scenario, project.dir, transcript) : { reason: invalid, checks: [] };
     const { mode, commit } = plan;
-    const record = recordOf({ mode, commit, ...slot, transcript, reason, checks, chargedUsd });
+    const date = new Date().toISOString().slice(0, 10);
+    const record = recordOf({ mode, commit, date, ...slot, transcript, reason, checks, chargedUsd });
     const { line, leak } = savedLine(record, plan.key);
     sink.result(line);
     if (leak !== undefined) {

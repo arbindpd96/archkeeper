@@ -46,6 +46,8 @@ export interface Transcript {
   readonly model: string | undefined;
   readonly hooks: readonly HookEntry[];
   readonly toolUses: readonly ToolUse[];
+  /** Whether a session id says that a person wrote the stream by hand, so nothing in it is a result. */
+  readonly madeUp: boolean;
   readonly finalText: string;
   readonly result: RunResult | undefined;
 }
@@ -107,6 +109,10 @@ export type Session = (request: SessionRequest) => SessionEnd;
 export interface RunRecord {
   readonly schema: 1;
   readonly mode: 'dry' | 'live';
+  /** Whether the session was written by hand: such a line may never pass as a result. */
+  readonly madeUp: boolean;
+  /** The day the session ended, in UTC, such as 2027-01-10. */
+  readonly date: string;
   readonly scenario: string;
   readonly arm: Arm;
   readonly run: number;
