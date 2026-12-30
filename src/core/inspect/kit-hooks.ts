@@ -60,18 +60,28 @@ const TOOL = {
   why: "It takes the one in this folder's own `node_modules` or `.venv` first.",
 } as const;
 
+// A guard has two forms, plain and with `onFailure: "block"` (ADR-0023). Both count, since the config is never asked.
+function groupsOf(hook: KitModule['manifest']['hooks'][number], brand: Brand, guards: Set<string>): Node[] {
+  const groups = [hookGroup(hook, brand, new Set())];
+  if (guards.has(hook.script)) groups.push(hookGroup(hook, brand, guards));
+  return groups.flatMap((group) => parseTree(JSON.stringify(group)) ?? []);
+}
+
 /** The hooks of the kit's own modules, to compare a folder's hooks with (ADR-0020, R7). */
 export function kitHooksOf(modules: Iterable<KitModule>, brand: Brand): KitHooks {
+  const kits = [...modules];
+  const guards = new Set<string>(kits.flatMap(({ manifest }) => manifest.failClosed?.hooks ?? []));
   const scripts = new Map<string, KitScript>();
-  for (const { manifest, sources } of modules) {
+  for (const { manifest, sources } of kits) {
     for (const hook of manifest.hooks) {
-      const group = parseTree(JSON.stringify(hookGroup(hook, brand)));
       const source = sources.get(hook.script);
-      if (group === undefined || source === undefined) continue;
+      if (source === undefined) continue;
       const bytes = asLfText(source);
       const size = new TextEncoder().encode(bytes).length;
       const script = { path: hookScriptPath(hook.script, brand), bytes, size };
-      scripts.set(`${hook.event} ${entryHash(group)}`, script);
+      for (const group of groupsOf(hook, brand, guards)) {
+        scripts.set(`${hook.event} ${entryHash(group)}`, script);
+      }
     }
   }
   return { brand, scripts };

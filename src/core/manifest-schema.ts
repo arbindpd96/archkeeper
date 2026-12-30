@@ -50,7 +50,19 @@ const command = z.array(z.string()).check(z.minLength(1));
 const option = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('boolean'), default: z.boolean(), description: oneLine }),
   z.strictObject({ type: z.literal('number'), default: z.number(), description: oneLine }),
-  z.strictObject({ type: z.literal('string'), default: z.string(), description: oneLine }),
+  z.strictObject({
+    type: z.literal('string'),
+    default: z.string(),
+    choices: described(
+      z.optional(z.array(oneLine).check(z.minLength(1))),
+      'The only values the option takes; any text when not given.',
+    ),
+    later: described(
+      z.optional(z.array(oneLine).check(z.minLength(1))),
+      'Values a later kit version will take, refused until then with a sentence that says so.',
+    ),
+    description: oneLine,
+  }),
   z.strictObject({ type: z.literal('string-list'), default: z.array(z.string()), description: oneLine }),
   z.strictObject({ type: z.literal('command-list'), default: z.array(command), description: oneLine }),
 ]);
@@ -91,12 +103,19 @@ const file = z.discriminatedUnion('strategy', [
   }),
 ]);
 
-const block = z.strictObject({ file: relativePath, id: kebabId, template: relativePath });
+const block = z.strictObject({ file: relativePath, id: kebabId, template: relativePath, when: whenField });
 
 const PERMISSION_RULE = /^[A-Za-z][\w-]*(?:\(.+\))?$/;
 const rule = z.string().check(
   z.regex(PERMISSION_RULE, {
     error: 'write a permission rule such as Bash(git push --force:*) or Read(**/.env)',
+  }),
+);
+// A bare Bash rule would ask about every command, and an operator inside a rule never matches what it seems to.
+const ASK_RULE = /^Bash\([a-z0-9][\w.-]*(?: [\w.-]+)*(?: \*|:\*)?\)$/;
+const askRule = z.string().check(
+  z.regex(ASK_RULE, {
+    error: 'ask about one plain command, such as Bash(git push *): no bare tool, operator or other tool',
   }),
 );
 const SCRIPT_HINT = 'name a bundle under dist/hooks/, such as dist/hooks/guard-bash.mjs (ADR-0015)';
@@ -121,9 +140,18 @@ const hook = z.discriminatedUnion('event', [
   }),
 ]);
 
+/** The hooks that may refuse a call when they cannot run: the guards, while every other hook lets work go on (ADR-0015). */
+export const GUARD_SCRIPTS = ['dist/hooks/guard-bash.mjs', 'dist/hooks/guard-secrets.mjs'] as const;
+const failClosed = z.strictObject({
+  hooks: z
+    .array(z.enum(GUARD_SCRIPTS, { error: `only a guard may fail closed: ${GUARD_SCRIPTS.join(', ')}` }))
+    .check(z.minLength(1)),
+  when: z.strictObject({ options: z.record(optionName, z.union([z.boolean(), z.string()])) }),
+});
+
 const permissions = z.strictObject({
   allow: z.optional(z.array(rule)),
-  ask: z.optional(z.array(rule)),
+  ask: z.optional(z.array(askRule)),
   deny: z.optional(z.array(rule)),
 });
 
@@ -173,6 +201,10 @@ export const moduleManifestSchema = z
       'Managed blocks rendered from templates into files declared with the blocks strategy.',
     ),
     hooks: listOf(hook, 'Hooks registered in exec form in .claude/settings.json (ADR-0015).'),
+    failClosed: described(
+      z.optional(failClosed),
+      'Guards, of any module, registered with onFailure: "block" while every listed option of this module has its value (ADR-0023).',
+    ),
     permissions: described(z._default(permissions, {}), 'Permission rules added to .claude/settings.json.'),
     gitignore: listOf(
       z.string().check(

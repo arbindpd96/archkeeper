@@ -3,7 +3,6 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Answer } from '../src/hooks/runtime/io.js';
 import { designValues } from '../src/hooks/runtime/design/design-values.js';
-import { DESIGN_POLICY } from '../src/hooks/runtime/design/policy.js';
 import { writtenValues } from '../src/hooks/runtime/design/written.js';
 import { tempDir, writeFiles } from './helpers.js';
 import { HOME, injectedContext } from './hook-helpers.js';
@@ -200,7 +199,6 @@ describe('the hint for fixed design values (v0.3 M4)', () => {
 
   it('lets the launcher answer a token file that is no JSON, which fails open', () => {
     expect(() => write(projectWith('{ "a": '), 'a.css', 'a { gap: 12px }')).toThrow(SyntaxError);
-    expect(DESIGN_POLICY).toEqual({ 'design-values': 'open' });
   });
 
   it.each([

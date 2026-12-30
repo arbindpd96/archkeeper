@@ -22,9 +22,9 @@ const hooksOf = (root: string): readonly ListedFinding[] =>
 const isKits = (root: string): boolean | undefined =>
   hooksOf(root).find(({ text }) => text?.includes('guard-bash') === true)?.kit;
 
-async function installed(preset = 'full'): Promise<string> {
+async function installed(preset = 'full', more: readonly string[] = []): Promise<string> {
   const root = realTemp({ 'package.json': '{ "devDependencies": { "prettier": "3.0.0" } }' });
-  const { code, stderr } = await runInit(root, ['--yes', '--preset', preset], { brand: BRAND });
+  const { code, stderr } = await runInit(root, ['--yes', '--preset', preset, ...more], { brand: BRAND });
   if (code !== 0) throw new Error(stderr);
   return root;
 }
@@ -49,6 +49,26 @@ describe("the kit's own hooks (ADR-0020, R7)", () => {
     const hooks = hooksOf(root);
     expect(hooks).toHaveLength(groups.length);
     expect(hooks.every(({ kit, kind }) => kit && kind === 'runs')).toBe(true);
+  });
+
+  it('are the kit’s in the strict permission preset too, where only the guards refuse on failure', async () => {
+    const root = await installed('full', ['--permissions', 'strict']);
+    const text = readFileSync(path.join(root, SETTINGS), 'utf8');
+    expect(text.match(/"onFailure": "block"/g)).toHaveLength(2);
+    expect(hooksOf(root).every(({ kit }) => kit)).toBe(true);
+    edit(root, (settings) => settings.replaceAll('"onFailure": "block"', '"onFailure": "allow"'));
+    expect(isKits(root)).toBe(false);
+  });
+
+  it('are not the kit’s when another hook of the kit refuses on failure', async () => {
+    const root = await installed();
+    const settings = readSettings(root);
+    const [group] = settings.hooks.PreCompact ?? [];
+    Object.assign(group?.hooks[0] ?? {}, { onFailure: 'block' });
+    edit(root, () => JSON.stringify(settings));
+    expect(hooksOf(root).filter(({ kit }) => !kit)).toMatchObject([
+      { text: expect.stringContaining('pre-compact') as string },
+    ]);
   });
 
   it('are not the kit’s once their script differs in one byte, or is missing', async () => {

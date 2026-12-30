@@ -1,0 +1,49 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "schemaVersion": 1,
+  "id": "permissions",
+  "description": "How often Claude Code asks; strict asks before a push or a release.",
+  "presets": ["small", "medium", "full"],
+  "requires": ["base"],
+  "files": [
+    {
+      "to": ".claude/settings.json",
+      "strategy": "json",
+      "target": "project",
+      "when": { "options": { "preset": "strict" } }
+    }
+  ],
+  "failClosed": {
+    "hooks": ["dist/hooks/guard-bash.mjs", "dist/hooks/guard-secrets.mjs"],
+    "when": { "options": { "preset": "strict" } }
+  },
+  "permissions": {
+    "ask": [
+      "Bash(git push *)",
+      "Bash(npm publish *)",
+      "Bash(pnpm publish *)",
+      "Bash(yarn publish *)",
+      "Bash(bun publish *)",
+      "Bash(cargo publish *)",
+      "Bash(twine upload *)",
+      "Bash(docker push *)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh release *)",
+      "Bash(gh workflow run *)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean *)",
+      "Bash(sudo *)"
+    ]
+  },
+  "options": {
+    "preset": {
+      "type": "string",
+      "default": "normal",
+      "choices": ["strict", "normal"],
+      "later": ["relaxed"],
+      "description": "normal adds no permission rule; strict asks before the common push, publish and release commands, git reset --hard, git clean and sudo."
+    }
+  },
+  "internal": true
+}

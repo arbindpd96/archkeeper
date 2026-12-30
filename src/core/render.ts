@@ -1,5 +1,6 @@
 import { BRAND, type Brand } from './brand.js';
 import { RenderError } from './errors.js';
+import { failClosedScripts } from './fail-closed.js';
 import { type KitModule, templatePath } from './loader.js';
 import { GITIGNORE_FILE, ignoreLineProblem, MCP_FILE, type ModuleManifest } from './manifest-schema.js';
 import { moduleOptions, type ResolvedOptions } from './options.js';
@@ -14,7 +15,7 @@ import { findSecret } from './secrets.js';
 import { reservedTarget } from './targets.js';
 import { brandScope, renderTemplate, type TemplateScope, unsafeValue } from './template.js';
 import { asLfText, quoted, UNPRINTABLE } from './text.js';
-import { whenMismatch } from './when.js';
+import { type When, whenMismatch } from './when.js';
 
 /** What a render depends on besides the modules and the brand: the stack, option values and template values. */
 export interface RenderContext {
@@ -35,6 +36,8 @@ interface ModuleRender {
   readonly context: RenderContext;
   readonly scope: TemplateScope;
   readonly brand: Brand;
+  /** The hook scripts registered with `onFailure: "block"`. */
+  readonly failClosed: ReadonlySet<string>;
 }
 
 function source(kit: KitModule, path: string): string {
@@ -150,7 +153,7 @@ function jsonDrafts(job: ModuleRender, file: ManifestFile, path: string): Draft[
     module: manifest.id,
     content: asLfText(source(job.kit, script)),
   }));
-  const settings = settingsPart(manifest, job.brand);
+  const settings = settingsPart(manifest, job.brand, job.failClosed);
   return settings.keys.length === 0 ? scripts : [jsonDraft(manifest.id, path, settings), ...scripts];
 }
 
@@ -170,12 +173,13 @@ function fileDrafts(job: ModuleRender, file: ManifestFile, index: number): Draft
 // The rules and hooks a project's optOut lists are left out, so the kit never writes them (ADR-0014).
 function moduleDrafts(job: ModuleRender): Draft[] {
   const options = moduleOptions(job.context.options, job.kit.manifest);
-  const manifest = withoutOptedOut(job.kit.manifest, options);
-  const scoped = { ...job, kit: { ...job.kit, manifest } };
   const { stack, tools = [] } = job.context;
-  return manifest.files.flatMap((file, index) =>
-    whenMismatch(file.when, stack, options, tools) === undefined ? fileDrafts(scoped, file, index) : [],
-  );
+  const holds = ({ when }: { when?: When }): boolean =>
+    whenMismatch(when, stack, options, tools) === undefined;
+  const kept = withoutOptedOut(job.kit.manifest, options);
+  const manifest = { ...kept, blocks: kept.blocks.filter(holds) };
+  const scoped = { ...job, kit: { ...job.kit, manifest } };
+  return manifest.files.flatMap((file, index) => (holds(file) ? fileDrafts(scoped, file, index) : []));
 }
 
 // The schema keeps literal values out of env, headers and URL queries and refuses key-like text in URLs and stdio
@@ -292,8 +296,10 @@ export function render(
 ): RenderTree {
   checkValues(context.values, brand);
   const scope: TemplateScope = { ...context.values, brand: brandScope(brand) };
+  const manifests = modules.map((kit) => kit.manifest);
+  const failClosed = failClosedScripts(manifests, context.options);
   const drafts = modules.flatMap((kit) =>
-    moduleDrafts({ kit, context, scope: moduleScope(kit, context, scope, brand), brand }),
+    moduleDrafts({ kit, context, scope: moduleScope(kit, context, scope, brand), brand, failClosed }),
   );
   const tree = collectEntries(drafts);
   refuseSecrets(tree);

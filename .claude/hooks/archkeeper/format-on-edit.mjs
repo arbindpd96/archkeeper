@@ -203,16 +203,6 @@ init_brand();
 init_io();
 init_text();
 init_project();
-const FAILURE_POLICY = {
-	duplicates: "open",
-	"format-on-edit": "open",
-	"guard-bash": "ask",
-	"guard-secrets": "ask",
-	"memory-stop": "open",
-	"pre-compact": "open",
-	"session-start": "open",
-	"stop-check": "open"
-};
 function homeFolder() {
 	try {
 		return homedir();
@@ -296,8 +286,7 @@ function failure(name, policy, error) {
 	if (policy === "open") return noAnswer(note);
 	return withNote(permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`), note);
 }
-async function launch(name, load, io = processIo(), policies = FAILURE_POLICY) {
-	const policy = policies[name] ?? "ask";
+async function launch(name, policy, load, io = processIo()) {
 	try {
 		const hook = await load();
 		if (io.argv.includes("--self-test")) return selfTest(name, hook, io);
@@ -836,5 +825,5 @@ var init_format_on_edit = __esmMin((() => {
 		]
 	};
 }));
-process.exitCode = await launch("format-on-edit", async () => (await Promise.resolve().then(() => (init_format_on_edit(), format_on_edit_exports))).formatOnEdit);
+process.exitCode = await launch("format-on-edit", "open", async () => (await Promise.resolve().then(() => (init_format_on_edit(), format_on_edit_exports))).formatOnEdit);
 export {};
