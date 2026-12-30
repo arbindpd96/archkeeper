@@ -8,11 +8,15 @@ import { ask, type Verdict } from './verdicts.js';
 
 const UNCONFIRMED = ask('This check was confirmed only for its folders, without xargs or a variable.');
 
+const SETTERS: ReadonlySet<string> = new Set([...EXPORTERS, 'source', '.', 'emulate', 'read']);
+// Variables that npm, node, python or `cd` read.
+const SETTINGS = /^(?:HOME|PWD|CDPATH|CLAUDE_PROJECT_DIR|(?:NODE|npm|PYTHON|PYTEST)_\w+)$/i;
+
 // A variable, a function or an alias set anywhere on the line may change what the check runs, or where.
 const mayChangeCheck = (command: Command): boolean =>
   command.wrappers.includes('xargs') ||
-  EXPORTERS.includes(command.program) ||
-  command.raw.words.some(({ text }) => isAssignment(text)) ||
+  SETTERS.has(command.program) ||
+  command.raw.words.some(({ text }) => isAssignment(text) || SETTINGS.test(text)) ||
   maySwapProgram(command);
 
 /**

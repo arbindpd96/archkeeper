@@ -90,6 +90,11 @@ describe('guard-bash: each condition of the search-pattern rule', () => {
     "grep '.*' <<< text",
     "if grep -q 'a/.*b' notes.md; then echo yes; fi",
     "grep -E 'a/.*b$' notes.md",
+    `grep 'a/.*b' notes.md; echo "exit $?"`,
+    "grep -rn 'a/.*b' src; echo $?",
+    'grep -E \'a/.*b$\' notes.md | wc -l; echo "exit: $?"',
+    "grep 'a/.*b' \\\n  notes.md",
+    "gr\\\nep 'a/.*b' notes.md",
   ])('passes while all hold: %s', (line) => {
     expect(bashDecision(line)).toBe('allow');
   });

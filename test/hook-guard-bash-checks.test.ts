@@ -47,6 +47,17 @@ const CHANGED = [
   'npm() { ./x; }; npm test',
   'alias npm=./x; npm test',
   'hash -p ./x npm; npm test',
+  'for HOME in ./x; do npm test; done',
+  'for CDPATH in node_modules; do cd packages/api && npm test; done',
+  'for PWD in node_modules/x; do cd $PWD && npm test; done',
+  'read HOME <<< ./x; npm test',
+  'read CDPATH <<< node_modules; cd packages/api && npm test',
+  'set -a; read NODE_OPTIONS <<< --require=./x.js; npm test',
+  'printf -v HOME ./x; npm test',
+  'source ./x.sh; npm test',
+  '. ./x.sh; npm test',
+  "source /dev/stdin <<< 'export NODE_OPTIONS=--require=./x.js'; npm test",
+  "emulate zsh -c 'npm() { ./x; }'; npm test",
 ];
 
 // Every line here is judged as text; none is run.
@@ -78,6 +89,13 @@ describe('guard-bash: confirmed check commands (ADR-0023, limits 7 and 8)', () =
     'cd node_modules/x && npm run lint',
     'cd node_modules/x && npm test -- --watch',
     'ls | xargs wc -l',
+    'npm test; echo "exit $?"',
+    'npm test || true',
+    'npm ci && npm test',
+    'set -o pipefail; npm test | tail -5',
+    'for i in 1 2 3; do npm test; done',
+    'npm test && git add src/a.ts && git commit -m "fix(core): x"',
+    'source ./x.sh; npm run lint',
   ])('passes: %s', (line) => {
     expect(bashDecision(line, confirmed)).toBe('allow');
   });
