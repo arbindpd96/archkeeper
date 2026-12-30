@@ -81,12 +81,6 @@ function noAnswer(note) {
 		note
 	};
 }
-function withNote(answer, note) {
-	return answer.kind === "done" ? {
-		...answer,
-		note
-	} : answer;
-}
 function permission(decision, reason) {
 	return {
 		kind: "done",
@@ -183,11 +177,10 @@ function readProjectFile(projectDir, relative, maxBytes, head = false) {
 		return { problem: "it could not be read" };
 	}
 }
-var optional, NO_FOLLOW, NON_BLOCKING, SAFE_READ;
+var NO_FOLLOW, NON_BLOCKING, SAFE_READ;
 var init_project = __esmMin((() => {
-	optional = constants;
-	NO_FOLLOW = optional.O_NOFOLLOW ?? 0;
-	NON_BLOCKING = optional.O_NONBLOCK ?? 0;
+	NO_FOLLOW = constants.O_NOFOLLOW ?? 0;
+	NON_BLOCKING = constants.O_NONBLOCK ?? 0;
 	SAFE_READ = constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING;
 }));
 init_brand();
@@ -275,7 +268,10 @@ function selfTest(name, hook, io) {
 function failure(name, policy, error) {
 	const note = `${name}: could not do its job (${error instanceof Error ? error.name : typeof error})`;
 	if (policy === "open") return noAnswer(note);
-	return withNote(permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`), note);
+	return {
+		...permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`),
+		note
+	};
 }
 async function launch(name, policy, load, io = processIo()) {
 	try {
@@ -359,7 +355,7 @@ function seek(tokens, from, wanted, stop = () => false) {
 }
 function paramsAt(tokens, from) {
 	if (tokens[from]?.kind === "word" && isOp(tokens[from + 1], "=>")) return [from, from + 1];
-	const open = isOp(tokens[from], "<") ? step(tokens, from, LESS, GREATER) : from;
+	const open = isOp(tokens[from], "<") ? step(tokens, from, setOf("<"), setOf(">")) : from;
 	return isOp(tokens[open], "(") ? [open + 1, step(tokens, open) - 1] : void 0;
 }
 function jsBody(tokens, end, isArrow) {
@@ -379,26 +375,18 @@ function jsFunctionAt(tokens, index) {
 	const name = isOp(tokens[index + 1], "*") ? index + 2 : index + 1;
 	const value = DECLARES.has(tokens[index]?.text ?? "") ? valueAt(tokens, name + 1) : index;
 	const isArrow = !isWord(tokens[value], "function");
-	if (value < index || isArrow && value === index) return [name];
-	const params = paramsAt(tokens, isArrow ? value : seek(tokens, value, startsParams));
-	return [
-		name,
-		params,
-		params && jsBody(tokens, params[1], isArrow)
-	];
+	if (value < index || isArrow && value === index) return [name, []];
+	const params = paramsAt(tokens, isArrow ? value : seek(tokens, value, (token) => isOp(token, "(") || isOp(token, "<")));
+	return [name, params ? [params, jsBody(tokens, params[1], isArrow)] : []];
 }
 function pyFunctionAt(tokens, index) {
 	const def = isWord(tokens[index], "async") ? index + 1 : index;
-	if (tokens[index]?.first !== true || !isWord(tokens[def], "def")) return [def];
+	if (tokens[index]?.first !== true || !isWord(tokens[def], "def")) return [def, []];
 	const params = paramsAt(tokens, def + 2);
-	if (params === void 0) return [def];
+	if (params === void 0) return [def, []];
 	const colon = seek(tokens, params[1] + 1, (token) => isOp(token, ":"), isFirst);
 	const start = tokens[colon + 1]?.kind === "string" ? colon + 2 : colon + 1;
-	return [
-		def + 1,
-		params,
-		colon === -1 ? void 0 : [start, seek(tokens, start, isFirst)]
-	];
+	return [def + 1, [params, colon === -1 ? void 0 : [start, seek(tokens, start, isFirst)]]];
 }
 function functionsIn(source, language) {
 	const tokens = tokenize(source, language);
@@ -407,7 +395,7 @@ function functionsIn(source, language) {
 	let declarations = 0;
 	while (index < tokens.length && declarations < MAX_DECLARATIONS) {
 		declarations += Number(DECLARATIONS.has(tokens[index]?.text ?? ""));
-		const [at, params, body] = (language === "js" ? jsFunctionAt : pyFunctionAt)(tokens, index);
+		const [at, [params, body]] = (language === "js" ? jsFunctionAt : pyFunctionAt)(tokens, index);
 		const name = tokens[at];
 		if (name?.kind === "word" && params !== void 0 && body !== void 0) {
 			const { text, line } = name;
@@ -422,7 +410,7 @@ function functionsIn(source, language) {
 	}
 	return functions;
 }
-var setOf, MEMBER, OPENERS, CLOSERS, KINDS, QUOTED, REST, PATTERNS, REGEX, TEMPLATE, QUOTES, BEFORE_REGEX, TYPE_GOES_ON, ARROW_STARTS, isWord, isFirst, endsStatement, LESS, GREATER, DECLARES, startsParams, DECLARATIONS, MAX_DECLARATIONS;
+var setOf, MEMBER, OPENERS, CLOSERS, KINDS, QUOTED, REST, PATTERNS, REGEX, TEMPLATE, QUOTES, BEFORE_REGEX, TYPE_GOES_ON, ARROW_STARTS, isWord, isFirst, endsStatement, DECLARES, DECLARATIONS, MAX_DECLARATIONS;
 var init_functions = __esmMin((() => {
 	setOf = (list) => new Set(list.split(" "));
 	MEMBER = setOf(". ?.");
@@ -444,10 +432,7 @@ var init_functions = __esmMin((() => {
 	isWord = (token, text) => token?.kind === "word" && token.text === text;
 	isFirst = (token) => token.first;
 	endsStatement = (token) => isOp(token, ";") || token.first && !isOneOf(token, CLOSERS);
-	LESS = setOf("<");
-	GREATER = setOf(">");
 	DECLARES = setOf("const let var");
-	startsParams = (token) => isOp(token, "(") || isOp(token, "<");
 	DECLARATIONS = setOf("const let var function def");
 	MAX_DECLARATIONS = 500;
 }));
@@ -543,7 +528,6 @@ var init_git = __esmMin((() => {
 	init_project();
 	init_tools();
 	SAFE = "--no-optional-locks -c core.fsmonitor=false".split(" ");
-	String.raw`^(filter\..*\.(clean|process)|remote\..*\.promisor|.*\.partialclone(filter)?)$`;
 	CALLER_VARIABLES = /^(?:GIT_(?!CEILING_DIRECTORIES$)|PATH$)/i;
 }));
 function refused(folder, problem) {
@@ -559,6 +543,11 @@ function ensureRealFolder(folder, rootReal, create) {
 	if (stats.isSymbolicLink()) refused(folder, "is a symlink");
 	if (!stats.isDirectory()) refused(folder, "is not a folder");
 	if (!isInside(rootReal, realpathSync.native(folder))) refused(folder, "resolves outside the project");
+}
+function hasFile(file) {
+	const stats = lstatSync(file, { throwIfNoEntry: false });
+	if (stats !== void 0 && !stats.isFile()) refused(file, "is not a regular file");
+	return stats !== void 0;
 }
 function writeExclusively(file, content, rootReal) {
 	const temp = path.join(path.dirname(file), `.${path.basename(file)}.${randomBytes(6).toString("hex")}.tmp`);
@@ -578,9 +567,7 @@ function writeExclusively(file, content, rootReal) {
 }
 function ensureIgnoreAll(local, rootReal, create) {
 	const ignore = path.join(local, IGNORE_FILE);
-	const stats = lstatSync(ignore, { throwIfNoEntry: false });
-	if (stats !== void 0 && !stats.isFile()) refused(ignore, "is not a regular file");
-	if ((stats === void 0 ? null : readRegularFile(ignore, MAX_STATE_BYTES))?.replaceAll("\r", "").trim() === "*") return;
+	if ((hasFile(ignore) ? readRegularFile(ignore, MAX_STATE_BYTES) : null)?.replaceAll("\r", "").trim() === "*") return;
 	if (!create) refused(ignore, "does not ignore everything");
 	writeExclusively(ignore, IGNORE_ALL, rootReal);
 }
@@ -590,14 +577,11 @@ function localFolder(projectDir, brand, create) {
 	ensureRealFolder(path.dirname(local), rootReal, create);
 	ensureRealFolder(local, rootReal, create);
 	ensureIgnoreAll(local, rootReal, create);
-	return {
-		local,
-		rootReal
-	};
+	return [local, rootReal];
 }
 function stateFile(projectDir, name, brand, create) {
 	if (!STATE_NAME.test(name) || name === IGNORE_FILE) refused(name, "is not a plain relative state name");
-	const { local, rootReal } = localFolder(projectDir, brand, create);
+	const [local, rootReal] = localFolder(projectDir, brand, create);
 	const parts = name.split("/");
 	let folder = local;
 	for (const part of parts.slice(0, -1)) {
@@ -605,16 +589,12 @@ function stateFile(projectDir, name, brand, create) {
 		ensureRealFolder(folder, rootReal, create);
 	}
 	const file = path.join(folder, parts.at(-1) ?? "");
-	const stats = lstatSync(file, { throwIfNoEntry: false });
-	if (stats !== void 0 && !stats.isFile()) refused(file, "is not a regular file");
-	return {
-		file,
-		rootReal
-	};
+	hasFile(file);
+	return [file, rootReal];
 }
 function writeState(projectDir, name, content, brand = BRAND) {
 	try {
-		const { file, rootReal } = stateFile(projectDir, name, brand, true);
+		const [file, rootReal] = stateFile(projectDir, name, brand, true);
 		writeExclusively(file, content, rootReal);
 		return { written: true };
 	} catch (error) {
@@ -626,7 +606,7 @@ function writeState(projectDir, name, content, brand = BRAND) {
 }
 function readState(projectDir, name, brand = BRAND) {
 	try {
-		return readRegularFile(stateFile(projectDir, name, brand, false).file, MAX_STATE_BYTES);
+		return readRegularFile(stateFile(projectDir, name, brand, false)[0], MAX_STATE_BYTES);
 	} catch {
 		return null;
 	}
@@ -655,8 +635,8 @@ function hashOfNameWord(word) {
 	return hashOf(`name ${word}`);
 }
 function nameWords(name) {
-	const words = name.replace(/([\p{Ll}\d])(\p{Lu})/gu, "$1 $2").replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, "$1 $2").toLowerCase().split(/[\s_$]+/).filter((word) => word !== "").map(stem);
-	return [...new Set(words.map((word) => SYNONYMS.get(word) ?? word))];
+	const words = name.replace(/([\p{Ll}\d])(\p{Lu})/gu, "$1 $2").replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, "$1 $2").toLowerCase().match(/[^\s_$]+/g);
+	return [...new Set(words?.map((word) => SYNONYMS.get(singular(word)) ?? STEMS.get(stem(word)) ?? stem(word)))];
 }
 function wordsOf(tokens) {
 	return tokens.filter((token, index) => token.kind === "word" && !isOneOf(tokens[index - 1], MEMBER)).map((token) => token.text);
@@ -688,14 +668,6 @@ function pyLocalsAt(tokens, index) {
 	if (token.text === "as") return wordsOf(tokens.slice(index + 1, index + 2));
 	return isOneOf(tokens[index + 1], PY_ASSIGNS) && !isOneOf(tokens[index - 1], NOT_ASSIGNED) ? [token.text] : [];
 }
-function localNames({ name, params, body }, language) {
-	const localsAt = language === "js" ? jsLocalsAt : pyLocalsAt;
-	return /* @__PURE__ */ new Set([
-		name,
-		...wordsOf(params),
-		...body.flatMap((_token, index) => localsAt(body, index))
-	]);
-}
 function readWord(text, locals) {
 	if (locals.has(text)) return ["$"];
 	const shape = SAME.get(text) ?? text;
@@ -707,9 +679,13 @@ function readToken({ kind, text }, isProperty, locals) {
 	if (DROPPED.has(text)) return [];
 	return [kind === "op" ? [SAME.get(text) ?? text] : readWord(text, locals)];
 }
-function profileOf(code, language) {
-	const { name, body } = code;
-	const locals = localNames(code, language);
+function profileOf({ name, params, body }, language) {
+	const localsAt = language === "js" ? jsLocalsAt : pyLocalsAt;
+	const locals = /* @__PURE__ */ new Set([
+		name,
+		...wordsOf(params),
+		...body.flatMap((_, index) => localsAt(body, index))
+	]);
 	const read = body.flatMap((token, index) => readToken(token, isOneOf(body[index - 1], MEMBER), locals));
 	const uses = read.flatMap(([, use]) => use === void 0 ? [] : hashOf(use));
 	return {
@@ -719,11 +695,13 @@ function profileOf(code, language) {
 		useKeys: [...new Set(uses)]
 	};
 }
-var stem, SYNONYMS, NEAR, JS_DECLARES, JS_NAME_ENDS, PY_ASSIGNS, NOT_ASSIGNED, DROPPED, KEYWORDS, SAME;
+var singular, stem, SYNONYMS, STEMS, NEAR, JS_DECLARES, JS_NAME_ENDS, PY_ASSIGNS, NOT_ASSIGNED, DROPPED, KEYWORDS, SAME;
 var init_profile = __esmMin((() => {
 	init_functions();
-	stem = (word) => word.replace(/(?<=\w{3}[^s])s$/, "").slice(0, 5);
-	SYNONYMS = new Map("get fetch load read retrieve find lookup obtain query|make create build generate new construct|remove delete drop strip clear erase|is has check validate ensure verify assert test can should|to as convert into transform from|format fmt render stringify normalize clean sanitize|parse decode extract|calculate compute|str string text|num number count|arr array list items collection|avg mean|sum total|dir folder|file path|msg notification|err exception|uniq dedupe distinct duplicate|truncate shorten ellipsize|merge combine join concat|sleep delay wait pause|run execute invoke call|send notify post emit mail|setup init|save write store persist dump|update set change modify|walk traverse visit|copy clone|hash checksum digest|config settings options|auth login".split("|").flatMap((group) => group.split(" ").map((word, _index, [first = word]) => [stem(word), first])));
+	singular = (word) => word.replace(/(?<=\w{3}[^s])s$/, "");
+	stem = (word) => singular(word).slice(0, 5);
+	SYNONYMS = new Map("country|extra|confirm|transaction|transfer|changelog|optional|get fetch load read retrieve find lookup obtain query|make create build generate new construct|remove delete drop strip clear erase|is has check validate ensure verify assert test can should|to as convert into transform from|format fmt render stringify normalize clean sanitize|parse decode extract|calculate compute|str string text|num number count|arr array list items collection|avg mean|sum total|dir folder|file path|msg notification|err exception|uniq dedupe distinct duplicate|truncate shorten ellipsize|merge combine join concat|sleep delay wait pause|run execute invoke call|send notify post emit mail|setup init|save write store persist dump|update set change modify|walk traverse visit|copy clone|hash checksum digest|config settings options|auth login".split("|").flatMap((group) => group.split(" ").map((word, _index, [first = word]) => [word, first])));
+	STEMS = new Map([...SYNONYMS].map(([word, first]) => [stem(word), first]));
 	NEAR = 100;
 	JS_DECLARES = setOf("const let var catch");
 	JS_NAME_ENDS = setOf("= : ; {");
@@ -741,7 +719,7 @@ function languageOf(relative) {
 function sourceFilesOf(projectDir, edited) {
 	const listed = gitRunner(projectDir, 1e3, 16e6)?.("ls-files -z --cached --others --exclude-standard".split(" "));
 	if (listed?.status !== 0) return [];
-	const files = [...new Set(listed.stdout.split("\0"))].filter((file) => languageOf(file) !== void 0);
+	const files = [...new Set(listed.stdout.split("\0"))].filter(languageOf);
 	const top = edited.slice(0, edited.indexOf("/") + 1);
 	const isNear = (file) => Number(file === edited) + Number(file.startsWith(top));
 	return files.sort((a, b) => isNear(b) - isNear(a)).slice(0, MAX_FILES);
@@ -818,22 +796,25 @@ var init_index_store = __esmMin((() => {
 	SKIPPED_FOLDER = /(?:^|\/)(?:\.[^/]*|node_modules|bower_components|vendor|third_party|dist|build|out|target|coverage|_*generated_*|__pycache__|venv|env|site-packages|migrations|_*tests?_*|__mocks__|spec|e2e|fixtures|examples)\//i;
 	SKIPPED_FILE = /(?:\.d\.[cm]?ts|\.min\.[cm]?js|[._-](?:generated|gen|test|spec|stories)\.\w+|_pb2(?:_grpc)?\.py|(?:^|\/)(?:test_[^/]*|conftest|secrets?|credentials?)\.\w+)$/i;
 	GENERATED_MARK = /@generated|DO NOT EDIT|auto-?generated/i;
-	FORMAT = 1;
+	FORMAT = 2;
 	SHARDS = 8;
 	MAX_SHARD_LENGTH = 1e6;
 	shardName = (shard) => `duplicates/index-${String(shard)}.json`;
 	shardOf = (file) => hashOf(file) % SHARDS;
 	isEntry = (value) => Array.isArray(value) && Array.isArray(value[1]) && value[1].every((item) => Array.isArray(item) && Array.isArray(item[1]) && Array.isArray(item[2]));
 }));
-function rarity(functions) {
+function countsOf(keys) {
 	const counts = /* @__PURE__ */ new Map();
-	for (const { nameKeys, useKeys } of functions) for (const key of [...nameKeys, ...useKeys]) counts.set(key, (counts.get(key) ?? 0) + 1);
+	for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
+	return counts;
+}
+function rarity(functions) {
+	const counts = countsOf(functions.flatMap(({ nameKeys, useKeys }) => [...nameKeys, ...useKeys]));
 	const scale = Math.log(functions.length + 20);
 	return (key) => Math.max(.05, 1 - Math.log(counts.get(key) ?? 1) / scale) * (GENERIC.has(key) ? .4 : 1);
 }
 function overlap(left, right, weight) {
-	const counts = /* @__PURE__ */ new Map();
-	for (const key of right) counts.set(key, (counts.get(key) ?? 0) + 1);
+	const counts = countsOf(right);
 	const shared = left.filter((key) => {
 		const count = counts.get(key) ?? 0;
 		counts.set(key, count - 1);
@@ -852,10 +833,7 @@ function scoreOf(left, right, weight) {
 function candidates(written, functions, weight) {
 	const uses = new Set(written.useKeys);
 	const rankOf = ({ nameKeys, useKeys }) => overlap(written.nameKeys, nameKeys, weight) + 2 * overlap(written.useKeys, useKeys, weight);
-	return functions.filter(({ useKeys }) => useKeys.some((key) => uses.has(key))).map((other) => ({
-		other,
-		rank: rankOf(other)
-	})).sort((a, b) => b.rank - a.rank).slice(0, MAX_CANDIDATES).map(({ other }) => other);
+	return functions.filter(({ useKeys }) => useKeys.some((key) => uses.has(key))).map((other) => [rankOf(other), other]).sort(([a], [b]) => b - a).slice(0, MAX_CANDIDATES).map(([, other]) => other);
 }
 function isProtocolName(name, functions) {
 	const files = new Set(functions.filter((other) => other.name === name).map(({ file }) => file));
@@ -953,7 +931,7 @@ var init_duplicates = __esmMin((() => {
 	MAX_CONTEXT = 1500;
 	SAMPLE = "const add = (a, b) => a + b;";
 	duplicates = {
-		answer: (input, context) => checkEdit(input, context),
+		answer: checkEdit,
 		samples: [{
 			name: "a function in a folder without git",
 			payload: { tool_input: {
