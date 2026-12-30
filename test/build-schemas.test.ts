@@ -68,6 +68,7 @@ describe('the command report schema (#40, #41, #42)', () => {
     preset: 'medium',
     stack: ['ts'],
     modules: ['base', 'safety'],
+    newModules: [{ id: 'safety', description: 'Guard hooks.' }],
     dropped: [{ id: 'stop-check', reason: 'the medium preset leaves it out' }],
     plan: [
       {

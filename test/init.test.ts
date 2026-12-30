@@ -1,14 +1,18 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { RESTART_STEP } from '../src/cli/init-report.js';
 import { BRAND } from '../src/core/brand.js';
 import { configVersionFor } from '../src/core/config-schema.js';
-import { fixtureCopy, runCliProcess, tempDir, withEnv, writeFiles } from './helpers.js';
+import { fixtureCopy, git, runCliProcess, stubEnv, tempDir, withEnv, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
 const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
+const COMMIT = 'Commit what init wrote, so your team gets it too, then restart Claude Code.';
+const IGNORED =
+  'Git ignores .claude/. To share its hooks and skills, take it out of .gitignore, then commit.';
 
 function read(dir: string, file: string): string {
   return readFileSync(path.join(dir, file), 'utf8');
@@ -76,6 +80,31 @@ describe('init, scripted', () => {
     expect(result.stderr).toContain('has uncommitted changes');
   });
 
+  it.each([
+    ['dirty', COMMIT],
+    ['not-a-repo', RESTART_STEP],
+    ['ignored', RESTART_STEP],
+  ] as const)('says to commit what it wrote only where git sees it: %s', async (git, first) => {
+    const result = await runInit(fixtureCopy('ts-app').dir, ['--yes'], { git });
+    expect(result.stdout).toContain(`Next steps:\n  1. ${first}\n  2. In Claude Code, run /new-feature`);
+  });
+
+  it.each([
+    ['nothing', 'README.md', '# App\n', [COMMIT]],
+    ['.gitignore', '.gitignore', '.claude/\n', [RESTART_STEP, IGNORED]],
+    ['.git/info/exclude', '.git/info/exclude', '.claude/\n', [RESTART_STEP]],
+  ])('tells a team what git leaves out of .claude: ignored by %s', async (_by, file, text, steps) => {
+    stubEnv('HOME', tempDir());
+    const { dir } = fixtureCopy('ts-app');
+    git(dir, 'init', '-q');
+    writeFiles(dir, { [file]: text });
+    const { stdout } = await runInit(dir, ['--yes'], { git: 'real' });
+    const [, printed = ''] = stdout.split('Next steps:\n');
+    const all = [...steps, 'In Claude Code, run /new-feature <name> to start your first feature.'];
+    expect(printed).toBe(all.map((step, index) => `  ${String(index + 1)}. ${step}\n`).join(''));
+    expect(Math.max(...printed.split('\n').map((line) => line.length))).toBeLessThanOrEqual(100);
+  });
+
   it('prints a unified diff of every file with --dry-run --verbose and writes nothing', async () => {
     const { dir } = fixtureCopy('py-app');
     const before = projectText(dir);
@@ -96,9 +125,8 @@ describe('init, scripted', () => {
     expect(result.stdout).not.toContain('.claude/settings.json');
     const hint =
       "Your ESLint setup stays as it is. Add --verbose to list every file and see the kit's settings.";
-    expect(result.stdout).toContain(
-      `  and ${CONFIG}, and its own records in ${TEST_BRAND.stateDir}/\n  ${hint}\n`,
-    );
+    const records = `the kit's own records in ${TEST_BRAND.stateDir}/`;
+    expect(result.stdout).toContain(`  and ${CONFIG} and ${records}\n  ${hint}\n`);
   });
 
   it('lists every path of the plan on its own line with --verbose, without the hint', async () => {
@@ -169,26 +197,6 @@ describe('init, scripted', () => {
       expect(result.stdout).toContain('run /new-feature <name>');
     },
   );
-
-  it.each(['clean', 'dirty', 'filters'] as const)('ends with the commit where git is %s', async (git) => {
-    const result = await runInit(fixtureCopy('ts-app').dir, ['--json', '--yes'], { git });
-    const { nextSteps } = JSON.parse(result.stdout) as { nextSteps: string[] };
-    expect(nextSteps.at(-1)).toBe('Commit the new files, so that everyone on the project has them.');
-  });
-
-  it.each(['not-a-repo', 'ignored', 'unknown'] as const)('names no commit where git is %s', async (git) => {
-    const result = await runInit(fixtureCopy('ts-app').dir, ['--yes'], { git });
-    expect(result.stdout).toContain('Next steps:');
-    expect(result.stdout).not.toContain('Commit the new files');
-  });
-
-  it('names no commit when a later run creates no file', async () => {
-    const { dir } = fixtureCopy('ts-app');
-    await runInit(dir, ['--yes']);
-    const newer = await runInit(dir, ['--yes'], { version: '1.0.1' });
-    expect(newer.stdout).toContain('Next steps:');
-    expect(newer.stdout).not.toContain('Commit the new files');
-  });
 
   it('suggests no /new-feature when the feature-memory module is left out', async () => {
     const result = await runInit(fixtureCopy('ts-app').dir, ['--yes', '--modules', '-feature-memory']);

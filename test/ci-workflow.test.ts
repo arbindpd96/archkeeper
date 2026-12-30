@@ -174,7 +174,77 @@ describe('the macOS mode', () => {
   });
 });
 
+interface Target {
+  os: string;
+  node: number;
+  part?: string;
+}
+
+/** A list of machines that a job of ci.yml passes to platforms.yml. */
+function targetsOf(job: string, input: string): Target[] {
+  const list = new RegExp(`^ {6}${input}: >-\\n((?: {8}.*\\n)+)`, 'm').exec(JOBS.get(job) ?? '')?.[1];
+  return JSON.parse(list ?? '[]') as Target[];
+}
+
+const machineOf = ({ os, node }: Target): string => `${os}, Node ${String(node)}`;
+
+/** The parts each machine runs, in order: "1/1" for one that runs all the tests in one job. */
+function partsByMachine(targets: readonly Target[]): Map<string, string[]> {
+  const parts = new Map<string, string[]>();
+  for (const target of targets) {
+    const machine = machineOf(target);
+    parts.set(machine, [...(parts.get(machine) ?? []), target.part ?? '1/1'].toSorted());
+  }
+  return parts;
+}
+
+describe('the tests in parts', () => {
+  const parts = partsByMachine(targetsOf('platforms', 'test-targets'));
+  const test = jobsOf(readWorkflow('platforms.yml')).get('test') ?? '';
+
+  it('run on every machine that the end-to-end test runs on', () => {
+    const machines = targetsOf('platforms', 'targets').map(machineOf);
+    expect(machines).toHaveLength(4);
+    expect([...parts.keys()].toSorted()).toEqual(machines.toSorted());
+  });
+
+  it('hold every part of a machine exactly once, so no test is left out or runs twice', () => {
+    for (const [machine, listed] of parts) {
+      const whole = listed.map((_, index) => `${String(index + 1)}/${String(listed.length)}`);
+      expect(listed, machine).toEqual(whole);
+    }
+    expect(parts.get('windows-latest, Node 24')).toHaveLength(3);
+  });
+
+  it('are told apart by name, and fall back to the whole for a caller that names no parts', () => {
+    expect(test).toContain("${{ matrix.part && format(', part {0}', matrix.part) }})\n");
+    expect(test).toContain('\n        include: ${{ fromJSON(inputs.test-targets || inputs.targets) }}\n');
+  });
+
+  // On Windows `bash` can be WSL's, not the one GitHub's runner uses.
+  it.skipIf(process.platform === 'win32').each([
+    ['2/3', 'test -- --shard=2/3'],
+    ['', 'test --'],
+  ])('hand the part "%s" to vitest', (part, expected) => {
+    expect(test).toContain('\n        shell: bash\n        env:\n          PART: ${{ matrix.part }}\n');
+    const command = /^ {8}run: (npm test.*)$/m.exec(test)?.[1] ?? '';
+    const script = `npm() { echo "$*"; }\n${command}\n`;
+    const { stdout } = spawnSync('bash', ['-c', script], { encoding: 'utf8', env: withEnv({ PART: part }) });
+    expect(stdout.trim()).toBe(expected);
+  });
+});
+
 describe('the macOS jobs', () => {
+  it('run all tests in one job, the only one that macos-rules.mjs waits for', () => {
+    const callers = [
+      JOBS.get('macos'),
+      JOBS.get('macos-when-available'),
+      readWorkflow('release.yml'),
+      NIGHTLY,
+    ];
+    for (const caller of callers) expect(caller).not.toContain('test-targets');
+  });
+
   it('run the full set on Intel in CI and a release', () => {
     expect(JOBS.get('macos')).toContain(macosCall(INTEL));
     expect(JOBS.get('macos-when-available')).toContain(macosCall(INTEL));
@@ -198,7 +268,8 @@ describe('the macOS jobs', () => {
     const names = [...jobsOf(readWorkflow('platforms.yml')).values()].map((job) =>
       (/^ {4}name: (.+)$/m.exec(job)?.[1] ?? '')
         .replace('${{ matrix.os }}', INTEL)
-        .replace('${{ matrix.node }}', '24'),
+        .replace('${{ matrix.node }}', '24')
+        .replace("${{ matrix.part && format(', part {0}', matrix.part) }}", ''),
     );
     expect(names.toSorted()).toEqual([...MACOS_JOBS].toSorted());
   });

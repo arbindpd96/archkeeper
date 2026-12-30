@@ -72,7 +72,7 @@ describe('resolveModules', () => {
     expect(resolution.modules.map((kit) => kit.manifest.id)).not.toContain('python-rules');
     expect(resolution.dropped).toEqual([
       { id: 'python-lint', reason: 'requires python-rules, which was left out' },
-      { id: 'python-rules', reason: 'needs the python stack, and the project stack is ts' },
+      { id: 'python-rules', reason: 'needs Python, and the project stack is TypeScript/JavaScript' },
     ]);
   });
 
@@ -92,9 +92,9 @@ describe('resolveModules', () => {
     expect(resolution.dropped).toEqual([
       {
         id: 'formatting',
-        reason: 'needs prettier, biome or ruff, and none was detected for the ts and python stacks',
+        reason: 'needs prettier, biome or ruff, and none was detected for TypeScript/JavaScript and Python',
       },
-      { id: 'typing', reason: 'needs mypy, which was not detected for the ts and python stacks' },
+      { id: 'typing', reason: 'needs mypy, which was not detected for TypeScript/JavaScript and Python' },
     ]);
     expect(resolveModules({ ...request, tools: ['ruff'] }, catalog).dropped.map(({ id }) => id)).toEqual([
       'typing',
@@ -116,7 +116,7 @@ describe('resolveModules', () => {
     expect(resolution.modules.map((kit) => kit.manifest.id)).toEqual(['base']);
     expect(resolution.dropped).toEqual([
       { id: 'python-helper', reason: 'only left-out modules need it, such as python-only' },
-      { id: 'python-only', reason: 'needs the python stack, and the project stack is ts' },
+      { id: 'python-only', reason: 'needs Python, and the project stack is TypeScript/JavaScript' },
     ]);
   });
 
@@ -160,7 +160,7 @@ describe('resolveModules', () => {
 
   it('says the project has no stack when a stack-specific module is left out', () => {
     expect(resolveModules({ preset: 'medium', stack: [] }, CATALOG).dropped).toEqual([
-      { id: 'python-rules', reason: 'needs the python stack, and the project stack is none' },
+      { id: 'python-rules', reason: 'needs Python, and the project stack is none' },
     ]);
   });
 });

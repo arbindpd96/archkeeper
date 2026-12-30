@@ -37,7 +37,7 @@ describe('the shell parser guard-bash judges with', () => {
     expect(programs('echo $((1 << 2)); arr=(rm -rf ~)')).toEqual([['echo', '$((1 << 2))'], ['']]);
   });
 
-  it.each(['echo "unterminated', "echo 'x", 'cat <<EOF\nx', 'echo $(( 1 + 2', 'ls *(e:x:)'])(
+  it.each(['echo "unterminated', "echo 'x", 'cat <<EOF', 'echo $(( 1 + 2', 'ls *(e:x:)'])(
     'refuses %j, which every shell may not read alike',
     (source) => {
       expect(() => parseCommands(source)).toThrow(ShellSyntaxError);

@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { gitRunner, unsafeForStatus } from '../hooks/runtime/git.js';
 
 const LIST_BUDGET_MS = 5_000;
@@ -29,6 +30,20 @@ export function gitState(root: string): GitState {
   const ignored = git(['check-ignore', '-q', '--', '.']).status;
   if (ignored === 0) return 'ignored';
   return ignored === 1 ? 'clean' : 'unknown';
+}
+
+/** Whose rule makes git ignore a file: a `.gitignore` of the project, or a list that only this person has. */
+export type IgnoredBy = 'project' | 'person';
+
+/**
+ * Whose rule makes git ignore `file` of `root`, undefined when git tracks or sees it or gives no answer. Git names a
+ * `.gitignore` of the repository by its path inside it, and the global list, which may have the same name, in full.
+ */
+export function ignoredBy(root: string, file: string): IgnoredBy | undefined {
+  const asked = gitRunner(root)?.(['-c', 'core.quotePath=false', 'check-ignore', '-v', '--', file]);
+  const [, source, pattern] = /^(.+?):\d+:(.*)\t/.exec(asked?.status === 0 ? asked.stdout : '') ?? [];
+  if (source === undefined || pattern?.startsWith('!') === true) return undefined;
+  return !path.isAbsolute(source) && path.basename(source) === '.gitignore' ? 'project' : 'person';
 }
 
 // `--stage` prints `<mode> <object> <stage>\t<path>`; a gitlink, mode 160000, is a submodule, which is a folder.

@@ -18,8 +18,7 @@ const CLOSING =
   'Next steps:\n' +
   '  1. Open Claude Code in this folder: claude (close it first if it is already open)\n' +
   '  2. Say: start\n' +
-  `  3. Your notes are in ${FIRST_TASK_FILE}\n` +
-  '  4. Commit the new files, so that everyone on the project has them.\n';
+  `  3. Your notes are in ${FIRST_TASK_FILE}\n`;
 
 interface Config {
   readonly preset: string;
@@ -121,7 +120,7 @@ describe('init --guided on a terminal', () => {
     );
     expect(ran.asked[1]).toContain('even code the agent writes or downloads; they must end on their own');
     expect(ran.stdout).toContain('The stop check runs "pytest" before Claude stops');
-    expect(ran.stdout).toMatch(/Say: start\n.*Your notes are in \S+\n.*Commit the new files, .*\n$/);
+    expect(ran.stdout).toMatch(/Say: start\n.*Your notes are in \S+\n$/);
     expect(configOf(dir).options?.['stop-check']).toEqual({ 'checks.stop': ['pytest'] });
   });
 
@@ -158,6 +157,16 @@ describe('init --guided on a terminal', () => {
     const ran = await runInit(dir, ['--guided', '--preset', 'small'], setup);
     expect(ran.asked).toEqual([BUILDING, 'Continue anyway?', 'Apply this plan?']);
     expect(configOf(dir).preset).toBe('small');
+  });
+
+  it('says in one sentence how to get git before it asks to go on without, which a plain init does not', async () => {
+    const setup = { interactive: true, git: 'not-a-repo', answers: ['', false] } as const;
+    const ran = await runInit(tempDir(), ['--guided', '--preset', 'small'], setup);
+    const sentence = 'To be able to undo any change, answer No, run git init here, ';
+    expect(ran.transcript).toMatch(new RegExp(`\\n${sentence}[^\\n]+\\.\\n\\[\\? Continue anyway\\?\\]`));
+    expect([ran.code, ran.asked]).toEqual([1, [BUILDING, 'Continue anyway?']]);
+    const plain = await runInit(tempDir(), ['--preset', 'small'], { ...setup, answers: [false] });
+    expect(plain.stdout).not.toContain('git init');
   });
 
   it('takes --stop-check as the answer to the tracking question, and does what it does with full', async () => {

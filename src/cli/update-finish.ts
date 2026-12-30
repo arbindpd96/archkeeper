@@ -6,6 +6,7 @@ import { lintSteps } from './init-lint.js';
 import { pluginSteps } from './init-skills.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
+import { staysOffLines } from './module-news.js';
 import { autoModeSteps } from './permission-warnings.js';
 import { isReject, updateStepLines, type Waiting, waitingAfter, waitingLines } from './update-conflicts.js';
 import { settleAgreement, type StopAnswer } from './stop-agreement.js';
@@ -58,6 +59,7 @@ export function finishUpdateDryRun(run: UpdateRun, planned: UpdatePlanned): numb
   sayDiffs(run, planned.plan.writes);
   run.asking.report.say();
   run.asking.report.say('Dry run: nothing was written.');
+  for (const line of staysOffLines(run, planned)) run.asking.report.say(line);
   printUpdateJson(run, planned, null, { exitCode: 0, nextSteps: [] });
   return 0;
 }
@@ -111,6 +113,7 @@ export function applyUpdate(run: UpdateRun, plannedBefore: UpdatePlanned, answer
   } else {
     say('Nothing to change: the project already matches the kit.');
   }
+  for (const line of staysOffLines(run, planned)) say(line);
   const exitCode = waits(waiting) ? 2 : 0;
   printUpdateJson(run, planned, applied, { exitCode, nextSteps: applied.changed ? steps : [] });
   return exitCode;

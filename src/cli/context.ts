@@ -3,7 +3,7 @@ import type { Brand } from '../core/brand.js';
 import type { Catalog } from '../core/loader.js';
 import type { ClaudePlugins } from './compose-install.js';
 import type { Programs } from './doctor-programs.js';
-import type { GitState } from './git-state.js';
+import type { GitState, IgnoredBy } from './git-state.js';
 import type { CliOutput } from './output.js';
 import type { Prompter } from './prompts.js';
 import type { SpecKit } from './spec-kit.js';
@@ -28,6 +28,8 @@ export interface CliContext {
   readonly interactive: boolean;
   readonly prompter: Prompter;
   readonly gitState: (root: string) => GitState;
+  /** Whose rule makes git ignore a file of a project folder, or undefined when none does or git gives no answer. */
+  readonly ignoredBy: (root: string, file: string) => IgnoredBy | undefined;
   /** The files git tracks in a project folder, relative to it, or undefined when git gives no list. */
   readonly trackedFiles: (root: string) => readonly string[] | undefined;
   /** Which of these folders of a project folder hold a file git tracks, or undefined when git gives no answer. */

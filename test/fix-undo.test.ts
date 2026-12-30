@@ -174,7 +174,7 @@ describe('a run that cannot be taken back', () => {
     for (const other of [
       text.replace('"runVersion": 1', '"runVersion": 2'),
       text.replace(/"run": "/, '"run": "../'),
-      text.replace('{', '{ "why": 1,'),
+      `{ "why": 1,${text.slice(1)}`,
       '{',
     ]) {
       writeFileSync(file, other);

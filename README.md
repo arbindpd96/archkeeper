@@ -16,7 +16,7 @@
 
 <p align="center">
   One command adds rules, notes, skills and safety hooks to your project.<br>
-  The rules, notes and skills are plain text, and your own edits are never overwritten.
+  The rules, notes and skills are plain text you can read and edit, and your own edits are never overwritten.
 </p>
 
 ## Why archkeeper
@@ -40,7 +40,7 @@ You need Claude Code 2.1.277 or later and Node.js 22.17.1+, 24.4.1+ or 26+ on yo
 npx archkeeper init
 ```
 
-It shows the plan and asks before it writes anything. Add `--dry-run` to only look: it prints the plan and what would change in the files you have.
+It shows the plan and asks before it writes anything. Add `--dry-run` to only look: it prints the plan and what would change in the files you have. Commit what it wrote, so your team gets it too.
 
 <p align="center"><img src="docs/media/init.gif" alt="archkeeper init --yes detects a TypeScript project, shows the plan and writes the setup, then the AGENTS.md it wrote" width="100%"></p>
 
@@ -58,7 +58,7 @@ It shows the plan and asks before it writes anything. Add `--dry-run` to only lo
 
 ### New to coding agents?
 
-Run `npx archkeeper init --guided` instead. It asks [up to three plain questions](docs/features.md#the-guided-start), shows the plan and asks before writing.
+In a new folder, run `git init` first, so you can undo any change. Then run `npx archkeeper init --guided` instead. It asks [up to three plain questions](docs/features.md#the-guided-start), shows the plan and asks before writing.
 
 Then open Claude Code in the folder and say `start`. Claude walks you through one small change and saves your notes. Steps 2 and 3 come after that.
 
@@ -104,7 +104,9 @@ When a guard blocks a call, Claude sees the reason and can try another way:
 | Duplicate check, and tests before done if you say yes |             |           |      ✓      |
 | Loaded into every session, at most                    | 1.5k tokens | 3k tokens | 4.5k tokens |
 
-Format on edit needs a formatter in your project. In a script, choose with `--preset small|medium|full`, and add or leave out single parts with `--modules +knowledge,-format-on-edit`.
+Every preset also has `/resolve`, `/doctor-fix` and the [permission presets](docs/guards.md#permission-presets). Format on edit needs a formatter in your project.
+
+In a script, choose with `--preset small|medium|full`. Add or leave out single parts with `--modules=+knowledge,-format-on-edit`.
 
 ## Lightness
 
@@ -141,7 +143,7 @@ It names the file and line of each problem in your setup and memory files, sugge
 
 **To fix what it finds** in your memory files, type `/doctor-fix` in Claude Code, then run `npx archkeeper fix` in your own terminal. It writes only the diffs you approve, and `--undo` takes them back.
 
-The kit never takes an agent's word for your yes, but it can't stop an agent from editing those files with its own tools. [How guided fixes work](docs/doctor.md#fix-what-it-finds).
+Without a terminal, in CI or in Claude Code's shell, `fix` only shows the diffs, and an agent gains nothing through it that it could not do with its own edit tool. [How guided fixes work](docs/doctor.md#fix-what-it-finds).
 
 ## Inspect a downloaded project
 

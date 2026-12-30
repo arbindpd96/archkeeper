@@ -1,6 +1,6 @@
 import type { ModuleManifest } from './manifest-schema.js';
 import type { ModuleOptions } from './options.js';
-import type { Stack } from './schema-parts.js';
+import { type Stack, STACK_NAMES } from './schema-parts.js';
 
 /** A `when` predicate from a manifest: on the module itself or on one of its files. */
 export type When = ModuleManifest['when'];
@@ -16,7 +16,7 @@ function toolsMismatch(
     wanted.length === 1 ? wanted.join('') : `${wanted.slice(0, -1).join(', ')} or ${wanted.at(-1) ?? ''}`;
   if (stack.length === 0) return `needs ${needs}, and the project stack is none`;
   const none = wanted.length === 1 ? 'which was not detected' : 'and none was detected';
-  return `needs ${needs}, ${none} for the ${stack.join(' and ')} stack${stack.length === 1 ? '' : 's'}`;
+  return `needs ${needs}, ${none} for ${stack.map((name) => STACK_NAMES[name]).join(' and ')}`;
 }
 
 /**
@@ -31,8 +31,9 @@ export function whenMismatch(
 ): string | undefined {
   if (when === undefined) return undefined;
   if (when.stack !== undefined && !when.stack.some((name) => stack.includes(name))) {
-    const project = stack.length === 0 ? 'none' : stack.join(', ');
-    return `needs the ${when.stack.join(' or ')} stack, and the project stack is ${project}`;
+    const project = stack.length === 0 ? 'none' : stack.map((name) => STACK_NAMES[name]).join(', ');
+    const wanted = when.stack.map((name) => STACK_NAMES[name]).join(' or ');
+    return `needs ${wanted}, and the project stack is ${project}`;
   }
   const missing = when.tools === undefined ? undefined : toolsMismatch(when.tools, tools, stack);
   if (missing !== undefined) return missing;
