@@ -25,7 +25,7 @@ import { setupUninstall } from './uninstall.js';
 import { setupUpdate } from './update.js';
 
 export type { PackageInfo } from './context.js';
-export type { CliOutput } from './output.js';
+export { type CliOutput, outliveClosedPipes } from './output.js';
 
 /** The options and action of each command in the registry, by name. */
 const SETUPS: ReadonlyMap<string, CommandSetup> = new Map([

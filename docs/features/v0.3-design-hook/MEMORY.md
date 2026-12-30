@@ -14,7 +14,7 @@ DES-4 (ROADMAP v0.3 M4, ADR-0022): a PostToolUse hook, `design-values`, that tel
 - 2026-12-30: OKLCH, `color()` and comparing HSL with hex were built and taken out again. Why: they took the hook to 4.7 kB of the package, against the 3 kB it was given.
 - 2026-12-30: px is never compared with rem. Why: the root size is the project's, so 16px and 1rem are not surely the same.
 - 2026-12-30: The declaration of a CSS, SCSS or Less variable gets no hint. Why: that is where a token's own value is written.
-- 2026-12-30: The failure policy sits in `src/hooks/runtime/design/policy.ts`, as proof-stop's does. Why: every bundle holds the shared table, and some have no room.
+- 2026-12-30: The hook's entry passes its failure policy, `open`, to `launch`, as every hook does since #207. Before the merge it sat in its own file.
 - 2026-12-30 (review): A token gets a hint only when its name holds nothing but the letters a to z, digits, `-`, `_` and dots. Why: a name reaches Claude as context, and a design file may come from anyone. The price: no hint for names with a space or an accent, or for `$root`.
 - 2026-12-30 (review): A Write counts only when `tool_response.type` is `create`, as in the duplicate check. Why: over an older file nothing tells which values are new.
 - 2026-12-30 (review): No hint for the fallback in `var(--name, …)`, which already uses a token, or in `.css.ts` files, where many projects define theirs. The hint says "equals the token", since a match can be chance.
@@ -34,13 +34,9 @@ DES-4 (ROADMAP v0.3 M4, ADR-0022): a PostToolUse hook, `design-values`, that tel
 
 ## Next step
 
-A second look at the review's fixes. The module `design-system` (#214) registers the hook; until then nothing runs it.
+In #185 since 2026-12-30, registered by the module `design-system` (#214). Open: which properties a size hint fits (`fix/v0.3-design-hint-quality`), and `hardcoded.gif`.
 
 ## Gotchas / don't try again
 
 - JSON.parse keeps the last of a key given twice, where the full reader refuses the file. The hook counts the colons in the text to notice it.
 - Measure the package after `npm run build`. `npx tsdown` alone leaves out the licence file, so the size looks smaller.
-
-## Open questions
-
-- The package has no room for this hook until the work that frees some is in.

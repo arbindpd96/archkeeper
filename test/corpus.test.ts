@@ -53,6 +53,14 @@ describe('the corpus run', () => {
     expect(stdout).toContain('| MEM-13 | 0 | 0 | 1 | 1 |');
   });
 
+  it('names a run over the target, and passes', () => {
+    const { status, stdout } = new Corpus().add('late', { mode: 'ok' }).run({
+      limits: { targetSeconds: 0.001 },
+    });
+    expect(status).toBe(0);
+    expect(stdout).toContain('| late | ok: over the target of 0.001 s |');
+  });
+
   it('passes when one repository cannot be fetched, and fails when too many or all cannot', () => {
     const corpus = new Corpus().add('fine', { mode: 'ok' });
     corpus.entries.push(entry('gone', 'a'.repeat(40)));
@@ -102,6 +110,19 @@ describe('the corpus run', () => {
     const corpus = new Corpus().add('fine', { mode: 'ok' }).add('broken', { mode: 'crash' });
     corpus.run();
     expect(readdirSync(path.join(corpus.dir, 'temp'))).toEqual(['.keep']);
+  });
+
+  it('leaves the repositories in the new folder --keep names, and refuses one that is there', () => {
+    const corpus = new Corpus().add('fine', { mode: 'ok' });
+    const kept = path.join(corpus.dir, 'kept');
+    const args = ['--keep', kept, '--reports', path.join(kept, 'reports')];
+    expect(corpus.run({ args }).status).toBe(0);
+    expect(corpus.read('kept/fine/mode')).toBe('ok');
+    expect(existsSync(path.join(kept, 'reports', 'fine.json'))).toBe(true);
+    const again = corpus.run({ args });
+    expect(again.status).toBe(2);
+    expect(again.stderr).toContain('is there already');
+    expect(corpus.read('kept/fine/mode')).toBe('ok');
   });
 });
 

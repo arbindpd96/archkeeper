@@ -5,6 +5,7 @@
     "files": 100000,
     "checkoutMb": 1500,
     "doctorSeconds": 60,
+    "targetSeconds": 3,
     "slowSeconds": 10,
     "unchecked": 5
   },

@@ -235,6 +235,19 @@ describe('tokens import', () => {
     expect(tokensIn(dir)).not.toContain('none');
   });
 
+  it('tells which tokens it does not write get a new value', async () => {
+    const [one, two] = [1, 2].map(($value) => ({ $type: 'number', $value }));
+    const dir = project({
+      ...{ [FILE]: json({ brand: one, hand: { $value: '{brand}' }, other: one }) },
+      'export.json': json({ brand: two }),
+    });
+    const { code, stdout } = await runTokens(dir, ['import', 'export.json', '--yes']);
+    expect(code).toBe(0);
+    expect(stdout).toMatch(
+      /Kept as they are in the file \(1\):\n {2}other\n[^\n]*new value[^\n]*\(1\):\n {2}hand\n/,
+    );
+  });
+
   it('prints 50 problems and how many more there are, and all of them for validate', async () => {
     const bad = Object.fromEntries(
       Array.from({ length: 60 }, (_, index) => [`t${String(index)}`, { $value: 1 }]),

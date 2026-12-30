@@ -65,7 +65,7 @@ jobs:
         run: |
           smoke="${RUNNER_TEMP//\\//}/install smoke"
           mkdir -p "$smoke/project"
-          tarball="$(npm pack --ignore-scripts --json --pack-destination "$smoke" | node -p "JSON.parse(require('node:fs').readFileSync(0, 'utf8'))[0].filename")"
+          tarball="$(node scripts/pack-tight.mjs "$smoke")"
           bin="$(node -p "Object.keys(require('./package.json').bin)[0]")"
           version="$(node -p "require('./package.json').version")"
           cd "$smoke/project"

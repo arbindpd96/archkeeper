@@ -26,6 +26,7 @@ export function namesIn(node: Node, names: Names = []): Names[] {
 export class Outline {
   readonly root: Node;
   readonly #members = new Map<Node, ReadonlyMap<string, Node>>();
+  readonly #groups = new Map<Node, boolean>();
 
   constructor(root: Node) {
     this.root = root;
@@ -39,12 +40,19 @@ export class Outline {
     return members;
   }
 
+  /** Whether an object holds tokens and is none itself, found out once for each. */
+  isGroup(node: Node): boolean {
+    const known = this.#groups.get(node) ?? isGroup(node, this.membersOf(node));
+    this.#groups.set(node, known);
+    return known;
+  }
+
   /** The path of the first token on the way along a path. */
   tokenOn(names: Names): Names | undefined {
     const paths = names.map((_, index) => names.slice(0, index + 1));
     return paths.find((path) => {
       const node = this.at(path);
-      return node !== undefined && !isGroup(node, this.membersOf(node));
+      return node !== undefined && !this.isGroup(node);
     });
   }
 

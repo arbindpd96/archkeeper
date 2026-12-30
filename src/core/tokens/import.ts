@@ -6,6 +6,7 @@ import { readStrictJson } from '../inspect/strict-json.js';
 import { asLfText, toLf, withoutBom } from '../text.js';
 import { causesOf, without } from './leave-out.js';
 import { GroupMerge, type Written } from './merge.js';
+import { TooMuch, Work } from './misread.js';
 import { isGroup, type Names, namesIn, Outline } from './outline.js';
 import { type DesignToken, readTokens, type TokenFile } from './read.js';
 import { isReserved } from './references.js';
@@ -22,6 +23,8 @@ export interface ImportPlan {
   readonly changed: readonly Names[];
   /** Tokens of the file that the export does not hold, and types of groups that it gives another one; they stay. */
   readonly kept: readonly Names[];
+  /** Tokens that stay as they are written, and have a new value since they refer to or inherit a changed one. */
+  readonly following: readonly Names[];
   /** What is a token in one of the two and a group in the other, or holds another token; the file's stays. */
   readonly clashes: readonly Names[];
   /** What the import leaves out, since a token would have another type or value than the export or the file gives it. */
@@ -39,13 +42,16 @@ interface Side extends Written {
   readonly file: TokenFile;
 }
 
-type Merged = Omit<ImportPlan, 'ok' | 'unfit'>;
+type Merged = Omit<ImportPlan, 'ok' | 'following' | 'unfit'>;
 
 // Leaving one token out can take the meaning of another, as far as references lead on. Few exports need a third round.
 const MAX_ROUNDS = 12;
 
-function sideOf(text: string): Side | Unread {
-  const file = readTokens(text);
+// Both files, the result, and in a second round what is left of the export and the result again.
+const FILES_READ = 5;
+
+function sideOf(text: string, work: Work): Side | Unread {
+  const file = readTokens(text, work);
   if (!file.ok) return file;
   const json = readStrictJson(text);
   return json.ok ? { text, root: json.root, outline: new Outline(json.root), file } : json;
@@ -73,6 +79,10 @@ function lacksType(token: Node | undefined): boolean {
 const byPath = (tokens: readonly DesignToken[]): Map<string, DesignToken> =>
   new Map(tokens.map((token) => [token.path, token]));
 
+/** The type of each token by its path, as far as it is known. */
+const typesOf = ({ tokens, misread }: TokenFile): Map<string, string | undefined> =>
+  new Map([...misread, ...tokens.map(({ path, type }) => [path, type] as const)]);
+
 /** What is left of the export in a round. */
 interface Left {
   /** The paths of its tokens, inherited ones and those not understood included. */
@@ -85,20 +95,18 @@ interface Left {
 class Comparison {
   readonly #mine: Side;
   readonly #theirs: Side;
-  readonly #said: ReadonlyMap<string, DesignToken>;
+  readonly #work: Work;
 
-  constructor(mine: Side, theirs: Side) {
+  constructor(mine: Side, theirs: Side, work: Work) {
     this.#mine = mine;
     this.#theirs = theirs;
-    this.#said = byPath(theirs.file.tokens);
+    this.#work = work;
   }
 
   /** The tokens of the export that need a `$type` of their own to keep the type they have there. */
   untyped(result: TokenFile, left: Left): [key: string, type: string][] {
-    const { tokens, misread } = this.#theirs.file;
-    const now = new Map([...result.misread, ...result.tokens.map(({ path, type }) => [path, type] as const)]);
-    const types = [...misread, ...tokens.map(({ path, type }) => [path, type] as const)];
-    return types.flatMap(([path, type]): [string, string][] => {
+    const now = typesOf(result);
+    return [...typesOf(this.#theirs.file)].flatMap(([path, type]): [string, string][] => {
       if (type === undefined || now.get(path) === type || !this.#isTheirs(path, left)) return [];
       const names = path.split('.');
       return lacksType(this.#theirs.outline.at(names)) ? [[tokenKey(names), type]] : [];
@@ -111,18 +119,35 @@ class Comparison {
    */
   mismatches(result: TokenFile, left: Left): Names[] {
     const now = byPath(result.tokens);
-    const { misread } = this.#theirs.file;
-    const other = [...this.#said].filter(([path, { type, value }]) => {
+    const types = typesOf(result);
+    const { tokens, misread } = this.#theirs.file;
+    const mine = this.#mine.file;
+    const other = tokens.filter(({ path, type, value }) => {
       const found = now.get(path);
       const isSame = found?.type === type && isDeepStrictEqual(found.value, value);
       return !isSame && this.#isTheirs(path, left);
     });
-    const guessed = [...now].filter(([path]) => misread.has(path) && this.#isTheirs(path, left));
-    const lost = this.#mine.file.tokens.filter(({ path, type }) => {
+    const guessed = [...misread].filter(([path, type]) => {
+      return (now.has(path) || types.get(path) !== type) && this.#isTheirs(path, left);
+    });
+    const lost = mine.tokens.filter(({ path, type }) => {
       return now.get(path)?.type !== type && !this.#isTheirs(path, left);
     });
-    const paths = [...other, ...guessed].map(([path]) => path).concat(lost.map(({ path }) => path));
-    return paths.map((path) => path.split('.'));
+    const retyped = [...mine.misread].filter(([path, type]) => {
+      return type !== undefined && types.get(path) !== type && !this.#isTheirs(path, left);
+    });
+    const unread = [...guessed, ...retyped].map(([path]) => path);
+    return [...[...other, ...lost].map(({ path }) => path), ...unread].map((path) => path.split('.'));
+  }
+
+  /** The tokens of the file that have another value in the result, though the import does not write them. */
+  following(result: TokenFile, left: Left): Names[] {
+    const now = byPath(result.tokens);
+    return this.#mine.file.tokens
+      .filter(({ path, value }) => {
+        return !isDeepStrictEqual(now.get(path)?.value, value) && !this.#isTheirs(path, left);
+      })
+      .map(({ path }) => path.split('.'));
   }
 
   /** Whether the import wrote the token at a path: no own one of the file comes before it, and it was not left out. */
@@ -131,43 +156,46 @@ class Comparison {
     const names = path.split('.');
     const isInherited = this.#theirs.outline.at(names) === undefined;
     if (isInherited && this.#mine.outline.at(names) !== undefined) return false;
+    if (out.size === 0) return true;
+    this.#work.spend(path.length * names.length);
     return !names.some((_, index) => out.has(tokenKey(names.slice(0, index + 1))));
   }
 }
 
 /** Runs the rounds of one import: merge, read the result, then write types or leave tokens out until it is right. */
 class Import {
+  readonly #work: Work;
   readonly #ours: string;
   readonly #mine: Side;
   readonly #theirs: Side;
   readonly #types = new Map<string, string>();
   readonly #out = new Map<string, Names>();
 
-  constructor(ours: string, mine: Side, theirs: Side) {
+  constructor(work: Work, ours: string, mine: Side, theirs: Side) {
+    this.#work = work;
     this.#ours = ours;
     this.#mine = mine;
     this.#theirs = theirs;
   }
 
   plan(): ImportPlan | Unread {
-    const comparison = new Comparison(this.#mine, this.#theirs);
+    const comparison = new Comparison(this.#mine, this.#theirs, this.#work);
     for (let round = 0; round < MAX_ROUNDS; round += 1) {
       const theirs = this.#exportLeft();
       if (!('file' in theirs)) return theirs;
       const merged = this.#merged(theirs);
-      const result = readTokens(merged.text);
+      const result = readTokens(merged.text, this.#work);
       // Each file may be within the caps and the two together past them; a line of the result would name neither.
       if (!result.ok) return { ...result, line: null };
-      const { tokens, misread } = theirs.file;
       const left = {
-        paths: new Set([...tokens.map(({ path }) => path), ...misread.keys()]),
+        paths: new Set(typesOf(theirs.file).keys()),
         out: new Set([...this.#out.keys(), ...merged.clashes.map(tokenKey)]),
       };
       const untyped = comparison.untyped(result, left).filter(([key]) => !this.#types.has(key));
       for (const [key, type] of untyped) this.#types.set(key, type);
       if (untyped.length > 0) continue;
       const wrong = comparison.mismatches(result, left);
-      if (wrong.length === 0) return { ok: true, ...merged, unfit: [...this.#out.values()] };
+      if (wrong.length === 0) return this.#planOf(merged, comparison.following(result, left));
       // A plan that is known to be wrong is never shown as one to write.
       if (!this.#leaveOut(wrong, theirs.outline)) break;
     }
@@ -176,14 +204,21 @@ class Import {
     return { ok: false, line: null, reason: 'too-much', problem };
   }
 
+  #planOf(merged: Merged, following: readonly Names[]): ImportPlan {
+    const moved = new Set(following.map(tokenKey));
+    const kept = merged.kept.filter((names) => !moved.has(tokenKey(names)));
+    return { ok: true, ...merged, kept, following, unfit: [...this.#out.values()] };
+  }
+
   #exportLeft(): Side | Unread {
     const { text, root } = this.#theirs;
-    return this.#out.size === 0 ? this.#theirs : sideOf(without(text, root, new Set(this.#out.keys())));
+    if (this.#out.size === 0) return this.#theirs;
+    return sideOf(without(text, root, new Set(this.#out.keys())), this.#work);
   }
 
   /** Leaves out what makes these tokens wrong, and says whether there was anything. */
   #leaveOut(wrong: readonly Names[], theirs: Outline): boolean {
-    const causes = wrong.flatMap((names) => causesOf(names, [this.#mine.outline, theirs]));
+    const causes = wrong.flatMap((names) => causesOf(names, [this.#mine.outline, theirs], this.#work));
     for (const names of causes) this.#out.set(tokenKey(names), names);
     return causes.length > 0;
   }
@@ -217,10 +252,17 @@ class Import {
  * CRLF in it gets CRLF throughout, and one with a byte-order mark loses it, once anything is imported.
  */
 export function planImport(ours: string | undefined, theirs: string): ImportPlan | ImportRefusal {
-  const exported = sideOf(asLfText(withoutBom(theirs)));
+  const work = new Work(undefined, FILES_READ);
+  const exported = sideOf(asLfText(withoutBom(theirs)), work);
   if (!('file' in exported)) return { ...exported, side: 'theirs' };
-  const mine = sideOf(toLf(withoutBom(ours ?? '{}')));
+  const mine = sideOf(toLf(withoutBom(ours ?? '{}')), work);
   if (!('file' in mine)) return { ...mine, side: 'ours' };
-  const plan = new Import(ours ?? '', mine, exported).plan();
-  return plan.ok ? plan : { ...plan, side: 'theirs' };
+  try {
+    const plan = new Import(work, ours ?? '', mine, exported).plan();
+    return plan.ok ? plan : { ...plan, side: 'theirs' };
+  } catch (error) {
+    if (!(error instanceof TooMuch)) throw error;
+    const problem = 'together with the token file it stands for more than the kit works through.';
+    return { ok: false, line: null, reason: 'too-much', problem, side: 'theirs' };
+  }
 }

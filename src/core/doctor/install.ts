@@ -29,6 +29,8 @@ export interface Install {
   /** Why update keeps each hook script that the kit no longer writes. */
   readonly held: ReadonlyMap<string, string>;
   readonly gaps: readonly SafetyGap[];
+  /** The installed hooks this project registers with `onFailure: "block"` (ADR-0023). */
+  readonly refusing: ReadonlySet<string>;
   /** Runs an installed hook's own samples: its exit code, or null when it did not finish. */
   readonly selfTest: (script: string) => number | null;
 }

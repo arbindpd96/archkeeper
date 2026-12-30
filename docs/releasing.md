@@ -24,7 +24,7 @@ The runbook for [ADR-0013](adr/0013-release-process.md). The maintainer follows 
    git push origin vX.Y.Z
    ```
 
-4. **Approve.** Nothing is staged until the macOS jobs of the `Release` workflow have passed. If GitHub had no machine for them, choose **Re-run failed jobs** later. The build job holds no secret. It checks npm 11.15+, the tag against `package.json`, the `CHANGELOG.md` section, `private`, that the version is not below npm's `latest`, and that the tagged commit is on `main`. It removes the dev-only `prepare` script, runs every check, and packs the tarball. The rebuild job, on a machine of its own and with no secret, only installs, builds and packs the same commit, and stops the release unless its tarball is the same byte for byte. If it fails, compare the Node.js versions in both logs. Re-run all jobs only when they differ. Otherwise release nothing until you know why; if the version is already on npm, follow [Rollback](#rollback). The stage job, in the `npm-stage` environment, installs nothing: it stages that tarball with an explicit dist-tag (`next` for prereleases, `latest` otherwise), and its job summary prints the tarball's shasum and the exact commands. In a normal terminal, log in, only for the approval, and look at the stage. Put the stage id where the commands say `STAGE_ID`:
+4. **Approve.** Nothing is staged until the macOS jobs of the `Release` workflow have passed. If GitHub had no machine for them, choose **Re-run failed jobs** later. The build job holds no secret. It checks npm 11.15+, the tag against `package.json`, the `CHANGELOG.md` section, `private`, that the version is not below npm's `latest`, and that the tagged commit is on `main`. It removes the dev-only `prepare` script, runs every check, and packs the tarball. The rebuild job, on a machine of its own and with no secret, only installs, builds and packs the same commit, and stops the release unless its tarball is the same byte for byte. If it fails, compare the Node.js versions in both logs. Re-run all jobs only when they differ. Otherwise release nothing until you know why; if the version is already on npm, follow [Rollback](#rollback). The update job, also with no secret, sets projects up with the version npm tags `latest`, edits them as a user would, updates them with the new tarball, and stops the release if a byte of the user's is lost. When `latest` is the `0.0.1` placeholder, the version being released, or newer, it takes the last stable release before this one in `CHANGELOG.md` and says so in a notice. It passes without a test only when there is none. If that release never reached npm, or is too broken to update from, the job fails: add its version to `UNTESTABLE` in `scripts/previous-release.mjs` with a pull request. It tests that one step, on ubuntu: to test an update that skips a version, see [Updates that skip a version](#updates-that-skip-a-version). The stage job, in the `npm-stage` environment, installs nothing: it stages that tarball with an explicit dist-tag (`next` for prereleases, `latest` otherwise), and its job summary prints the tarball's shasum and the exact commands. Take the shasum and the commands only from the summary of the job **Stage on npm**: other jobs run code that could write on the same page. In a normal terminal, log in, only for the approval, and look at the stage. Put the stage id where the commands say `STAGE_ID`:
 
    ```sh
    npm login
@@ -44,6 +44,23 @@ The runbook for [ADR-0013](adr/0013-release-process.md). The maintainer follows 
 5. **Verify.** The workflow polls the registry for an hour. Once you approve, it checks that npm serves exactly the tarball it built, runs `init --yes` from `archkeeper@X.Y.Z` on a copy of each example project on ubuntu (Node.js 22, 24 and 26), macOS and Windows (`scripts/registry-smoke.mjs`), and creates the GitHub Release from the CHANGELOG section. If you approved later, re-run only the **Wait for the approved publish** job. Re-running the whole workflow before you approve would stage the version a second time.
 
    If a **Registry smoke** job fails, choose **Re-run failed jobs** first: npm can take a few minutes to list a new version everywhere. Follow [Rollback](#rollback) only if it fails again on a package that installs but is broken.
+
+## The tighter tarball
+
+A release does not upload the file `npm pack` writes. `scripts/tight-tarball.mjs` compresses the same content again with [libdeflate](https://github.com/ebiggers/libdeflate), about 10 kB smaller, and stops unless Node.js's own zlib reads exactly npm's bytes from the result. The size limit, the end-to-end tests, the clean rebuild and the stage all use that file, so its size and shasum differ from what a plain `npm pack` prints. To get the file yourself, run `node scripts/pack-tight.mjs <folder>` after a build.
+
+## Updates that skip a version
+
+The update job starts from one version only, normally npm's `latest`. Before a minor release, test the update from each older minor by hand too, such as 0.1 to 0.3, since users may skip one. On the release commit, with the older version in place of `0.1.0`:
+
+```sh
+npm ci --ignore-scripts
+previous="$(mktemp -d)"
+node scripts/previous-release.mjs "$(node -p "require('./package.json').version")" "$previous" --from 0.1.0
+KIT_E2E_FROM="$previous/archkeeper-0.1.0.tgz" npm run e2e -- test/e2e/upgrade.e2e.ts
+```
+
+Without `KIT_E2E_TO` the test packs this checkout, under the version after the old one.
 
 ## Release candidates
 
@@ -109,7 +126,7 @@ The name is reserved by a notice-only `0.0.1` placeholder on `latest`, so the fi
    git checkout -- package.json
    ```
 
-5. Tag the commit and push the tag, or, if it is already pushed, re-run all jobs of its `Release` run. The workflow finds the version on npm and skips staging. It still checks that npm serves the package it builds from the tag, compared as uncompressed tar files, since your laptop compresses them differently, then runs the registry smoke test and the GitHub Release, which carries the source map of `dist/app.mjs`.
+5. Tag the commit and push the tag, or, if it is already pushed, re-run all jobs of its `Release` run. The workflow finds the version on npm and skips staging. It still checks that npm serves the package it builds from the tag, compared as uncompressed tar files if the compressed ones differ, then runs the registry smoke test and the GitHub Release, which carries the source map of `dist/app.mjs`.
 
 After the first approval, check `npm view archkeeper dist-tags`.
 

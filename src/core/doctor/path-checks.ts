@@ -5,11 +5,21 @@ import { type CheckContext, type Draft, filesWithin, lastName } from './check-co
 import { exemptIn } from './exempt.js';
 import { named } from './fix-text.js';
 import { MAX_HOPS } from './load-graph.js';
-import { type NamedPath, pathFinding, PLACEHOLDER, startsInFolder, type Wording } from './named-path.js';
+import {
+  isFound,
+  type NamedPath,
+  pathFinding,
+  PLACEHOLDER,
+  startsInFolder,
+  type Wording,
+} from './named-path.js';
 import type { Piece } from './pieces.js';
 
 const NO_PATH = /^(?:[/~@-]|\.git\/)|[\s:]/;
 const GLOB = /[*?[\]{}!]/;
+const NOT_IN_PATH = /[^\w./@-]+/;
+/** How many folders of one line are looked up, so that a very long line costs no more than a short one. */
+const MOST_FOLDERS = 50;
 const PATHS = /^paths[ \t]*:[ \t]*(.*)((?:\n[ \t]*(?:-[ \t].*|#.*)?)*)/m;
 const GONE: Wording = {
   id: 'MEM-14',
@@ -48,8 +58,25 @@ function pathIn({ kind, text }: Piece): Omit<NamedPath, 'file'> | undefined {
   return { path, isLink: kind === 'link', isVague: path === whole && !lastName(path).includes('.') };
 }
 
+/** The words of a line that may name a folder: each one with a slash, and each one in a code span. */
+function foldersOn(line: string): string[] {
+  const inCode = [...line.matchAll(/`([^`]+)`/g)].flatMap(([, code = '']) => code.split(NOT_IN_PATH));
+  const withSlash = line.split(NOT_IN_PATH).filter((word) => word.includes('/'));
+  const folders = [...inCode, ...withSlash].map((word) => word.replace(/\/?\.?$/, ''));
+  return [...new Set(folders)].filter((folder) => folder !== '').slice(0, MOST_FOLDERS);
+}
+
+/** Whether the path is there below a folder its line names, as in "put it in `src/a.ts`, then build from `app/`". */
+function namesFolderOf({ graph }: CheckContext, { path, isLink }: NamedPath, line = ''): boolean {
+  // A reader follows a link's address alone, whatever the text beside it says.
+  if (isLink === true) return false;
+  return foldersOn(line).some((folder) => isFound(graph.find('', `${folder}/${path}`)));
+}
+
 function goneFindings(context: CheckContext, file: string): Draft[] {
-  const isExempt = exemptIn(context.graph.file(file).lfText);
+  const { lfText } = context.graph.file(file);
+  const lines = lfText.split('\n');
+  const isExempt = exemptIn(lfText);
   const seen = new Set<string>();
   return context.pieces(file).flatMap((piece): Draft[] => {
     const found = pathIn(piece);
@@ -62,7 +89,7 @@ function goneFindings(context: CheckContext, file: string): Draft[] {
     const named = { file, ...found };
     if (!startsInFolder(context, named)) return [];
     const finding = pathFinding(context, named, GONE);
-    if (finding === undefined) return [];
+    if (finding === undefined || namesFolderOf(context, named, lines[line - 1])) return [];
     return [{ ...finding, severity: exemption === 'note' ? 'info' : finding.severity, file, line }];
   });
 }

@@ -171,7 +171,7 @@ What it costs either way: the question that would have shown a person the attemp
 1. **Not on Windows (G1).** Some native Windows programs expand wildcards in their own arguments when they start, after the quotes are gone, so the argument below does not hold there. On Windows the rule never applies.
 2. **The word as typed (G2).** The command's first word is exactly `grep`, `egrep` or `rg`: no path before it, no other letter case. Nothing stands before that word: no wrapper of any kind and no assignment. The test is on the typed word and on an empty wrapper list, not on the parser's lower-cased base name, to which `./grep` and `/x/GREP` also reduce.
 3. The line defines no function and no alias, and no word of it names `PATH`, `GREP_OPTIONS` or `RIPGREP_CONFIG_PATH`.
-4. **Every word is literal, redirect targets included (G3):** no variable and no substitution anywhere in that command.
+4. **Every word is literal, redirect targets included (G3):** no variable and no substitution anywhere in that command. The rest of the line holds no expansion either, other than `$?` and `$#`, which give only a number.
 5. Every option is on a short closed list: the letters `i v n c l L o q s w x h H r E G P`, and `-e`, `-A`, `-B`, `-C` and `-m` with their value. In a cluster such as `-rn` every letter must be on the list (G3). With any other option the rule does not apply: `-f`, `-F`, `-g`, `--include`, `--` and every long option included.
 6. The word is the pattern: the value of an `-e`, or the first operand when there is no `-e`. It is fully quoted.
 7. Only the glob comparison is skipped. A pattern that is a `.env` name as it stands, such as `".env"` or `".env*"`, still asks.

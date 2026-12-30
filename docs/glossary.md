@@ -13,3 +13,4 @@
 | **Architecture map** | `docs/architecture.md`: a living map of the codebase, so agents reuse code instead of rewriting it.                              |
 | **Dogfooding**       | Using archkeeper's own conventions to build archkeeper.                                                                          |
 | **DTCG**             | The Design Tokens Community Group's format for design tokens; the project's file is `docs/design/design.tokens.json` (ADR-0022). |
+| **Token table**      | The managed block of `docs/design/DESIGN.md` that lists the design tokens that pass the check.                                   |
