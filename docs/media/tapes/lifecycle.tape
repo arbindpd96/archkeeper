@@ -19,6 +19,7 @@ Sleep 500ms
 Type "perl -pi -e 's/Never duplicate it/Never copy-paste it/' AGENTS.md && echo '# ts-app' > README.md"
 Sleep 400ms
 Enter
+Sleep 400ms
 Type "clear && {{brand.binName}} update --yes"
 Sleep 400ms
 Enter
