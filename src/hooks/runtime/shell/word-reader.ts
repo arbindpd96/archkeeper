@@ -227,16 +227,17 @@ export abstract class WordReader {
     const start = this.pos;
     this.pos += 3;
     this.nested(seq, null, () => {
-      while (this.pos < end - 2) this.readArithmeticPart(seq);
+      while (this.pos < end - 2) this.readExpansionPart(seq, null);
     });
     if (this.pos !== end - 2) this.fail('an arithmetic expansion that reads differently across shells');
     this.pos = end;
     return this.src.slice(start, end);
   }
 
-  private readArithmeticPart(seq: Sequence): void {
+  // One quoted string, substitution, escape or character inside `$((…))` or `${…}`.
+  private readExpansionPart(seq: Sequence, word: Word | null): void {
     const { char } = this;
-    if (char === '$') this.readDollar(seq, null);
+    if (char === '$') this.readDollar(seq, word);
     else if (char === '`') this.readBackticks(seq, null);
     else if (char === '"') this.readDoubleQuoted(seq);
     else if (char === "'") this.readSingleQuoted();
@@ -291,11 +292,7 @@ export abstract class WordReader {
     const { char } = this;
     // Inside "${...}" bash honours single quotes but zsh and dash do not, so the closing brace is ambiguous.
     if (char === "'" && !word) this.fail('a single quote inside a double-quoted ${...}');
-    if (char === "'") this.readSingleQuoted();
-    else if (char === '"') this.readDoubleQuoted(seq);
-    else if (char === '`') this.readBackticks(seq, null);
-    else if (char === '$') this.readDollar(seq, word);
-    else this.pos += char === '\\' ? 2 : 1;
+    this.readExpansionPart(seq, word);
     return BRACE_DEPTH.get(char) ?? 0;
   }
 
