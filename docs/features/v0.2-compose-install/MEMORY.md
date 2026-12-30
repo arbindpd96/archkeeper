@@ -17,6 +17,7 @@ v0.2 milestone M5, COMPOSE-1: `init` offers to install Superpowers and does it o
 - 2026-12-29: The time limit is 4 minutes. Why: Claude Code gives one clone 2 minutes, and an install may need the marketplace's and the plugin's.
 - 2026-12-29 (review): `CLAUDE_CODE_PLUGIN_CACHE_DIR`, then `CLAUDE_CONFIG_DIR`, says where the install record is, and an empty one counts as unset. Why: joined into a path, an empty value names the current folder, where a project could plant a record.
 - 2026-12-29 (review): "Could not start" and "did not finish in time" are two reasons, and the warning reads "Installing Superpowers failed", not "was not installed". Why: the time limit stops `claude` but not what it started, so a clone may still finish.
+- 2026-12-30: `uninstall`'s plan says that Superpowers stays on where the config chose it and `.claude/settings.json` turns it on, not where this machine's record has it. Why: the kit never records who installed it, the entry stays for the whole team, and a config that cannot be read must not stop `uninstall`.
 
 ## Facts checked on 2026-12-29
 

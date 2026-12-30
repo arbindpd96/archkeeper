@@ -1,11 +1,14 @@
 import path from 'node:path';
 import type { ComposeTool } from '../core/compose-schema.js';
+import { configPath } from '../core/config.js';
+import { isTrueAt } from '../core/json.js';
+import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { isRecord } from '../core/text.js';
 import { compareVersions, SEMVER } from '../core/version.js';
 import { realOrUndefined } from '../hooks/runtime/project.js';
 import { type InstallOutcome, startProgram } from './compose-program.js';
 import type { InitRun, Planned } from './init-run.js';
-import { readFileBytes } from './project-files.js';
+import { readFileBytes, settingsTextThroughLinks } from './project-files.js';
 
 const PLUGIN = 'superpowers@claude-plugins-official';
 /** What a yes runs, fixed here: test/compose-install.test.ts holds it equal to the command init shows. */
@@ -103,6 +106,22 @@ export function installPlanLine({ name, knownGood }: ComposeTool): string {
     `${name}: installed after the files are written, unless you have it already. It is downloaded, and its version ` +
     `may differ from the last one checked, ${knownGood.version}.`
   );
+}
+
+/**
+ * The line in uninstall's plan where the config chose Superpowers and the project's settings turn it on, since that
+ * entry is Claude Code's and stays; undefined elsewhere, and where one of the two files cannot be read.
+ */
+export function superpowersStaysLine({
+  rootReal,
+  brand,
+}: Pick<InitRun, 'rootReal' | 'brand'>): string | undefined {
+  const holds = (file: string, ...keys: readonly string[]): boolean =>
+    isTrueAt(settingsTextThroughLinks(path.join(rootReal, file)), ...keys);
+  const isOn =
+    holds(configPath(brand), 'compose', 'superpowers') && holds(SETTINGS_FILE, 'enabledPlugins', PLUGIN);
+  if (!isOn) return undefined;
+  return `Superpowers stays on in ${SETTINGS_FILE}. To turn it off, run: claude plugin uninstall ${PLUGIN} --scope project`;
 }
 
 function question({ name, repository, commands, knownGood }: ComposeTool): string {

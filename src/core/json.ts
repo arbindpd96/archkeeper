@@ -1,5 +1,6 @@
 import {
   createScanner,
+  findNodeAtLocation,
   type Node,
   parse,
   type ParseError,
@@ -105,4 +106,10 @@ export function lenientRoot(text: string | undefined): Node | undefined {
   const body = text?.startsWith(BYTE_ORDER_MARK) === true ? text.slice(1) : text;
   const root = body === undefined ? undefined : parseTree(body);
   return root?.type === 'object' ? root : undefined;
+}
+
+/** Whether a JSON text, read as {@link lenientRoot} reads it, holds `true` at a path of keys. */
+export function isTrueAt(text: string | undefined, ...keys: readonly string[]): boolean {
+  const root = lenientRoot(text);
+  return root !== undefined && findNodeAtLocation(root, [...keys])?.value === true;
 }
