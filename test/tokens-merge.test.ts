@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { type ImportPlan, planImport } from '../src/core/tokens/import.js';
 import { readTokens } from '../src/core/tokens/read.js';
-import type { ImportRule } from '../src/core/tokens/rules.js';
 
-function planOf(ours: string | undefined, theirs: string, rules?: readonly ImportRule[]): ImportPlan {
-  const plan = planImport(ours, theirs, rules);
+function planOf(ours: string | undefined, theirs: string): ImportPlan {
+  const plan = planImport(ours, theirs);
   if (!plan.ok) throw new Error(`expected a plan: ${plan.problem}`);
   return plan;
 }
@@ -45,7 +44,7 @@ describe('an import into a token file', () => {
         ],
         changed: [['size', 'small']],
       },
-      ...{ kept: [['size', 'own']], clashes: [], rewritten: [] },
+      ...{ kept: [['size', 'own']], clashes: [], unfit: [] },
     });
     expect(plan.text).toBe(`{
   "size": {
@@ -74,7 +73,12 @@ describe('an import into a token file', () => {
     const ours = json({ a: { $type: 'number', b: { $value: 1 } }, hand: number(5) });
     const theirs = json({ a: { $type: 'dimension', b: { $value: { unit: 'px', value: 2 } } }, c: number(1) });
     const { text } = planOf(ours, theirs);
-    expect(planOf(text, theirs)).toMatchObject({ text, added: [], changed: [], kept: [['hand']] });
+    expect(planOf(text, theirs)).toMatchObject({
+      text,
+      added: [],
+      changed: [],
+      kept: [['hand'], ['a', '$type']],
+    });
     const turned = '{"hand": {"$value": 5, "$type": "number"}}';
     expect(planOf(ours, turned)).toMatchObject({ text: ours, changed: [] });
   });
@@ -156,24 +160,144 @@ describe('an import into a token file', () => {
   });
 });
 
-describe('an import rule', () => {
-  const seconds: ImportRule = {
-    type: 'duration',
-    form: 'invented for this test: a number of seconds',
-    rewrite: (value) => (typeof value === 'number' ? { value, unit: 's' } : undefined),
-  };
+/** Plans an import, checks that a second one changes nothing more, and gives the plan. */
+function settled(ours: unknown, theirs: unknown): ImportPlan {
+  const plan = planOf(json(ours), json(theirs));
+  expect(planOf(plan.text, json(theirs))).toMatchObject({ text: plan.text, added: [], changed: [] });
+  return plan;
+}
 
-  it('puts a value of its type in the form of the format, and is told', () => {
-    const theirs = json({
-      a: { $type: 'duration', fast: { $value: 0.5 }, odd: { $value: 'soon' } },
-      n: number(1),
+describe('an import never gives a token another type or value', () => {
+  const weights = { $type: 'fontWeight', hand: { $value: 1 } };
+
+  it('when it refers to a part of a value by $ref', () => {
+    const plan = settled(
+      { n: weights },
+      {
+        size: { $type: 'dimension', $value: { value: 400, unit: 'px' } },
+        n: {
+          $type: 'number',
+          part: { $ref: '#/size/$value/value' },
+          inside: { $value: { $ref: '#/n/part/$value' } },
+        },
+      },
+    );
+    expect(plan.unfit).toEqual([]);
+    expect(meaning(plan.text)).toMatchObject({ 'n.part': ['number', 400], 'n.hand': ['fontWeight', 1] });
+  });
+
+  it('when a group in its group extends another', () => {
+    const theirs = {
+      base: { $type: 'number', a: { $value: 400 } },
+      g: { $type: 'fontWeight', sub: { $extends: '{base}', c: { $value: 5 } } },
+    };
+    const plan = settled({ g: { hand: number(1) } }, theirs);
+    expect(plan.unfit).toEqual([]);
+    expect(meaning(plan.text)).toEqual({ ...meaning(json(theirs)), 'g.hand': ['number', 1] });
+  });
+
+  it('when the export has its group extend another one, and a person wrote the token', () => {
+    const plan = settled(
+      { $type: 'number', g: { hand: { $value: 400 } } },
+      { base: { $type: 'fontWeight', a: { $value: 300 } }, g: { $extends: '{base}' } },
+    );
+    expect(plan).toMatchObject({ unfit: [['g', '$extends']], added: [['base', 'a']] });
+    expect(meaning(plan.text)).toEqual({ 'g.hand': ['number', 400], 'base.a': ['fontWeight', 300] });
+  });
+
+  it('when it has no type in the export, and its group in the file has one', () => {
+    const plan = settled({ g: weights }, { g: { none: { $value: 400 }, typed: number(2) } });
+    expect(plan).toMatchObject({ unfit: [['g', 'none']], added: [['g', 'typed']] });
+    expect(plan.text).not.toContain('none');
+  });
+
+  it('when what it refers to was left out, or changes its type', () => {
+    const chain = settled(
+      { g: weights },
+      { g: { none: { $value: 400 } }, x: { $type: 'fontWeight', $value: '{g.none}' } },
+    );
+    expect(chain.unfit).toEqual([['g', 'none'], ['x']]);
+    const alias = settled(
+      { size: number(4), hand: { $value: '{size}' } },
+      { size: { $type: 'fontWeight', $value: 4 } },
+    );
+    expect(alias).toMatchObject({ unfit: [['size']], changed: [] });
+  });
+
+  it('when it stands where a group of the file inherits a group, or far along a circle of groups', () => {
+    const ours = { a: { b: { c: number(1) } }, g: { $extends: '{a}' } };
+    expect(settled(ours, { g: { b: number(2) } })).toMatchObject({ unfit: [['g', 'b']], text: json(ours) });
+    const circle = { c: { $ref: '#/b/a' }, b: { $extends: '{c}', a: { $ref: '#/a' } }, a: { a: number(1) } };
+    expect(settled(circle, { a: { a: { $value: '{a}' } } })).toMatchObject({ unfit: [['a', 'a']] });
+  });
+
+  it('when a group that the file extends comes with a type, whose own tokens keep it', () => {
+    const ours = { $type: 'number', g: { $extends: '{base}', hand: { x: { $value: 400 } } } };
+    const theirs = { base: { $type: 'fontWeight', hand: { y: { $value: 300 } } } };
+    const plan = settled(ours, theirs);
+    expect(plan).toMatchObject({ unfit: [['base', '$type']], added: [['base', 'hand', 'y']] });
+    expect(meaning(plan.text)).toMatchObject({
+      'g.hand.x': ['number', 400],
+      'base.hand.y': ['fontWeight', 300],
     });
-    const plan = planOf(undefined, theirs, [seconds]);
-    expect(plan.rewritten).toEqual([['a', 'fast']]);
-    expect(meaning(plan.text)).toEqual({
-      'a.fast': ['duration', { value: 0.5, unit: 's' }],
-      n: ['number', 1],
+  });
+
+  it('but a token follows the new value of one it refers to', () => {
+    const plan = settled({ brand: number(1), hand: { $value: '{brand}' } }, { brand: number(2) });
+    expect(plan).toMatchObject({ changed: [['brand']], unfit: [] });
+    expect(meaning(plan.text)).toEqual({ brand: ['number', 2], hand: ['number', 2] });
+  });
+
+  it('and leaves out the first, the last or every member of a group with its comma', () => {
+    const none = { $value: 400 };
+    const theirs = { g: { a: none, b: none, c: number(3), d: none }, h: { x: none } };
+    const plan = settled({ g: { $type: 'fontWeight' }, h: { $type: 'fontWeight' } }, theirs);
+    expect(plan.unfit).toHaveLength(4);
+    expect(JSON.parse(plan.text)).toEqual({
+      g: { $type: 'fontWeight', c: number(3) },
+      h: { $type: 'fontWeight' },
     });
-    expect(plan.text).toContain('"soon"');
+  });
+});
+
+describe('an import keeps what a person wrote', () => {
+  it('in a token of theirs, though no token may hold one', () => {
+    const ours = { a: { ...number(1), hand: number(7) } };
+    const plan = settled(ours, { a: number(2) });
+    expect(plan).toMatchObject({ clashes: [['a']], changed: [], text: json(ours) });
+  });
+
+  it('beside the value: a description, and the extensions of other tools', () => {
+    const mine = { $description: 'by hand', $extensions: { 'com.me': { deep: [1] }, 'com.tool': 1 } };
+    const same = settled({ a: { ...number(1), ...mine } }, { a: number(1) });
+    expect(same).toMatchObject({ changed: [], added: [] });
+    const plan = settled(
+      { a: { ...number(1), ...mine } },
+      { a: { ...number(2), $extensions: { 'com.tool': 2 } } },
+    );
+    expect(plan.changed).toEqual([['a']]);
+    expect(JSON.parse(plan.text)).toEqual({
+      a: { ...number(2), $description: 'by hand', $extensions: { 'com.me': { deep: [1] }, 'com.tool': 2 } },
+    });
+    const empty = settled(
+      { g: { $extensions: { me: 1, you: 2 }, a: number(1) } },
+      { g: { $extensions: {} } },
+    );
+    expect(empty.changed).toEqual([]);
+  });
+
+  it('as the type of a group, and says so', () => {
+    const plan = settled(
+      { g: { $type: 'number', a: { $value: 1 } } },
+      { g: { $type: 'fontWeight', b: { $value: 2 } } },
+    );
+    expect(plan.kept).toEqual([
+      ['g', 'a'],
+      ['g', '$type'],
+    ]);
+  });
+
+  it('and refuses a token file past the limit before it parses it', () => {
+    expect(planImport(' '.repeat(4_000_001), '{}')).toMatchObject({ side: 'ours', reason: 'too-much' });
   });
 });

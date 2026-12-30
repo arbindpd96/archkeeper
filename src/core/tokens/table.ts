@@ -69,9 +69,11 @@ function reason({ binName }: Brand): string {
   return `\`${binName} tokens validate\` says why.`;
 }
 
-function notUnderstood({ tokens, problems }: TokenFile, brand: Brand): string[] {
-  const understood = new Set(tokens.map(({ path }) => shownPath(path)));
-  const names = [...new Set(problems.map(({ path }) => path))].filter((path) => !understood.has(path));
+function notUnderstood({ tokens, misread, problems }: TokenFile, brand: Brand): string[] {
+  const failed = Array.from(misread.keys(), (path) => shownPath(path));
+  const known = new Set([...failed, ...tokens.map(({ path }) => shownPath(path))]);
+  const elsewhere = new Set(problems.map(({ path }) => path).filter((path) => !known.has(path)));
+  const names = [...failed, ...elsewhere];
   if (names.length === 0) return [];
   const listed = names
     .slice(0, MAX_NAMED)

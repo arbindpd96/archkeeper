@@ -5,9 +5,10 @@ import {
   checkedTokens,
   finished,
   hasError,
+  problemLines,
   projectTokens,
   refuseFile,
-  sayChecked,
+  sayCount,
   TOKENS_FILE,
 } from './tokens-file.js';
 import { type ImportFlags, runImport } from './tokens-import.js';
@@ -21,7 +22,9 @@ function runValidate(session: Session): number {
     return refuseFile(TOKENS_FILE, 'is not there', hint);
   }
   const checked = checkedTokens(text);
-  sayChecked(reporterFor(context.output, flags().json === true), checked);
+  const report = reporterFor(context.output, flags().json === true);
+  for (const line of problemLines(report, checked)) report.say(line);
+  sayCount(report, checked);
   const exitCode = hasError(checked) ? 1 : 0;
   return finished(session, {
     command: 'tokens validate',
@@ -49,6 +52,10 @@ export const setupTokens: CommandSetup = (command, session) => {
     .description(`Add and change tokens in ${TOKENS_FILE}, and remove none; exit 2 when it needs a review`)
     .argument('<file>', "A design tool's export in the DTCG format, of one mode")
     .option('--dry-run', 'Print the plan and a diff, and write nothing')
+    .addHelpText(
+      'after',
+      '\nA file with CRLF line ends gets them throughout, and a byte-order mark is dropped.',
+    )
     .action(async (file: string, flags: ImportFlags) => {
       session.finish(await runImport(session, file, flags));
     });

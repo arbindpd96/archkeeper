@@ -52,6 +52,12 @@ export class ValueReader {
     return { type, value: TYPES.has(type) ? this.#valueAt(this.#valueNode(token), type) : undefined };
   }
 
+  /** The type that a token or its group declares. It follows no reference, so that a broken chain is not walked again. */
+  declaredType({ node, groupType }: PlacedToken): string | undefined {
+    const own: unknown = this.#tree.membersOf(node).get('$type')?.value;
+    return typeof own === 'string' ? own : groupType;
+  }
+
   /** Takes a step at a node, whose text or that of its `$ref` is read there, and refuses to come there again inside it. */
   #within<Result>(node: Node, step: () => Result, read = node): Result {
     const written = this.#tree.membersOf(read).get('$ref') ?? read;

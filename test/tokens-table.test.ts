@@ -72,6 +72,17 @@ describe('the token table', () => {
     expect(block).not.toMatch(/987px|hello/);
   });
 
+  it('counts each token that did not pass, also when its cut name reads like another one', () => {
+    const long = 'n'.repeat(900);
+    const block = blockOf({
+      [`${long}1`]: number(1),
+      [`${long}2`]: { $value: 1 },
+      [`${long}3`]: { $value: 1 },
+    });
+    expect(rowsOf(block)).toHaveLength(1);
+    expect(block).toContain('Not understood (2): ');
+  });
+
   it('counts a token with only a warning as understood', () => {
     const block = blockOf({ a: { ...number(1), $later: true } });
     expect(rowsOf(block)).toHaveLength(1);
