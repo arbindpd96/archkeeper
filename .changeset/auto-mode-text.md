@@ -2,4 +2,4 @@
 'archkeeper': minor
 ---
 
-A run that turns the strict permission preset on ends with a rule for Claude Code's auto mode, to add to `~/.claude/settings.json`: pushing, publishing, releasing or sending files to another machine needs an explicit request. It tells auto mode to be careful with the forms of a command that strict does not ask about. It is no guarantee: pushes to the project's own repository may still go through. The kit only prints it and never writes your own settings.
+When a run turns the strict preset on, it also prints a rule for people who use Claude Code's auto mode. The rule asks for a clear request before Claude pushes, publishes, releases or sends files to another machine. You add it to your own `~/.claude/settings.json`, where it holds in all your projects; the kit never writes that file. It is an extra layer, not a guarantee.
