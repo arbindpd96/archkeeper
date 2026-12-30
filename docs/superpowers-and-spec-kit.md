@@ -2,7 +2,7 @@
 
 archkeeper works alongside both tools and replaces neither. None of its skills shares a name with theirs.
 
-- [Superpowers](https://github.com/obra/superpowers) is a Claude Code plugin of planning, TDD and code review skills.
+- [Superpowers](https://github.com/obra/superpowers) is a Claude Code plugin of planning, TDD and code review skills. Its README describes [its own network use](https://github.com/obra/superpowers#visual-companion-telemetry).
 - [Spec Kit](https://github.com/github/spec-kit) is for spec-driven development.
 
 <p align="center"><img src="media/compose.gif" alt="archkeeper init --yes --with superpowers,speckit records the choice and prints the Superpowers and Spec Kit install commands, then the warning to commit first; nothing is installed" width="100%"></p>

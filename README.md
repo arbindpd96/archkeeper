@@ -14,7 +14,7 @@
 </p>
 
 - **It remembers.** Your goals, decisions and next step stay in the project, and every new session starts with them.
-- **It guards.** It stops commands such as `rm -rf ~` or a plain force-push, and edits that would write a key into your code. It is [a safety net, not a sandbox](docs/guards.md#known-limits).
+- **It guards.** It blocks many dangerous commands, such as `rm -rf ~` or a plain force-push, and edits that would write a key into your code. It is [a safety net, not a sandbox](docs/guards.md#known-limits).
 - **It asks for proof.** When a task is done, Claude is asked what it changed, what it ran and what you can check yourself.
 - **It keeps your words.** Rules and notes are plain text in your project, and your own edits are never overwritten.
 
@@ -30,13 +30,13 @@ npx archkeeper init
 
 Then restart Claude Code. Start a feature with `/new-feature checkout-flow`, and type `/handoff` before you stop. The next session continues from there.
 
-**You need** Claude Code 2.1.277 or later and Node.js 22.17.1+, 24.4.1+ or 26+ on your PATH. **Without Node.js the safety guards do not run.** It works on macOS, Linux and Windows, for TypeScript, JavaScript and Python.
+**You need** Claude Code 2.1.277 or later and Node.js 22.17.1+, 24.4.1+ or 26+ on your PATH. **Without Node.js the safety guards do not run.** It works on macOS, Linux and Windows, for any project, with extra rules for TypeScript, JavaScript and Python.
 
-**New to coding agents?** Run `npx archkeeper init --guided` instead. It asks [up to three plain questions](docs/features.md#the-guided-start).
+**New to coding agents?** Run `npx archkeeper init --guided`. It asks [up to three plain questions](docs/features.md#the-guided-start).
 
 ## Doctor
 
-`npx archkeeper doctor` finds problems in your setup and memory files, names the line and suggests a fix. It works in any project and changes nothing. [See what it checks, and how to fix what it finds](docs/doctor.md).
+`npx archkeeper doctor` finds problems in your setup and memory files, names the line and suggests a fix. It works in any project and changes nothing. [What it checks, and how to fix it](docs/doctor.md).
 
 <p align="center"><img src="docs/media/doctor.gif" alt="archkeeper doctor reports that CLAUDE.md imports a style guide that does not exist, with the line and a fix; once the file is there, it finds no errors" width="100%"></p>
 
@@ -57,16 +57,17 @@ Then restart Claude Code. Start a feature with `/new-feature checkout-flow`, and
 | Duplicate check, and tests before done if you say yes |             |           |      ✓      |
 | Loaded into every session, at most                    | 1.5k tokens | 3k tokens | 4.5k tokens |
 
+Format on edit needs Prettier, Biome or Ruff. TypeScript, JavaScript and Python projects without a linter also get [a small config for one](docs/standards.md#linter-config).
+
 ## More it can do
 
 - **[Check a downloaded project](docs/inspect.md)** before you open it: `inspect`, started from outside its folder, lists what its Claude Code setup would run, allow or send.
-- **[Agents](docs/features.md#agents):** five helpers that plan, review, test and document, from the Claude Code plugin.
-- **[Team settings](docs/features.md#team-settings):** offer that plugin to everyone who works on the project.
-- **[Design tokens](docs/features.md#design-tokens):** keep your colours, sizes and fonts in one file, then check it or import an export.
-- **[Hardcoded design values](docs/features.md#hardcoded-design-values):** Claude gets a hint when it types a value that already has a name.
-- **[Superpowers and Spec Kit](docs/superpowers-and-spec-kit.md):** it works with both, and `init` offers to install them.
+- **[Commands](docs/features.md#commands-and-other-tools):** `/adr` and `/why` for decisions, `/doctor-fix` for memory files, `/resolve` for update conflicts.
+- **[Agents](docs/features.md#agents):** five helpers that plan, review, test and document, in a separate Claude Code plugin. You can [offer it to your team](docs/features.md#team-settings).
+- **[Design tokens](docs/features.md#design-tokens):** keep your colours, sizes and fonts in one file. Claude gets [a hint](docs/features.md#hardcoded-design-values) when it types a value that already has a name.
+- **[Superpowers and Spec Kit](docs/superpowers-and-spec-kit.md):** it works with both, and `init` can install them.
 
-[Everything it adds](docs/features.md) lists all the parts and files.
+[Everything it adds](docs/features.md)
 
 ## Lightness
 
@@ -86,7 +87,7 @@ Measured on 30 December 2026, without extra modules. CI fails when a limit is pa
 
 - **The guards miss some commands,** and block some harmless ones, such as `rm -rf dist`. [What they see, and how to change them](docs/guards.md).
 - **The format and test hooks run your project's tools with full access,** outside Claude Code's sandbox. [Read what to trust](docs/format-and-tests.md#trust-and-known-limits) first.
-- **The guards are made for Claude Code.** Codex, Cursor and Gemini CLI should be able to share the rules and notes, but we have not tested it. GitHub Copilot's commands and edits may be blocked by the hooks. [What works where](docs/other-agents.md).
+- **The guards are made for Claude Code.** Codex, Cursor and Gemini CLI should be able to share the rules and notes, but that is untested. The hooks may block GitHub Copilot's commands and edits. [What works where](docs/other-agents.md).
 
 ## Questions
 
@@ -99,19 +100,13 @@ No. It adds its own marked blocks and settings entries, and leaves your lines an
 <details>
 <summary><b>Does it send my code anywhere?</b></summary>
 <br>
-No. archkeeper itself makes no network calls. Its hooks can start your own tools and tests, which may. Superpowers (<a href="https://github.com/obra/superpowers#visual-companion-telemetry">its network use</a>) and Spec Kit are downloaded only if you say yes.
+No. archkeeper sends nothing and has no telemetry. <code>npx</code> downloads it from npm; Superpowers and Spec Kit come only if you say yes. Its hooks can start your own tools and tests, which may use the network.
 </details>
 
 <details>
 <summary><b>Does it make Claude's work better?</b></summary>
 <br>
-We have not measured that yet. The <a href="benchmarks/README.md">benchmark</a> is built, and we will publish its result, whatever it shows.
-</details>
-
-<details>
-<summary><b>Can I run it in CI?</b></summary>
-<br>
-Yes. Add <code>--yes</code> so it asks no questions. The <a href="docs/update-and-uninstall.md#exit-codes-and-ci">exit codes</a> tell your CI what happened.
+Not measured yet. The <a href="benchmarks/README.md">benchmark</a> is built, and we will publish its result, whatever it shows.
 </details>
 
 ## Read more

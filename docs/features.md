@@ -45,7 +45,12 @@ When you then say `start` in Claude Code, Claude walks you through one small cha
 
 ## Agents
 
-The [Claude Code plugin](plugin.md) brings five agents. `init` does not write them into your project.
+The [Claude Code plugin](plugin.md) brings five agents. `init` does not write them into your project, so install the plugin yourself:
+
+```bash
+claude plugin marketplace add arbindpd96/archkeeper
+claude plugin install archkeeper@archkeeper --scope project
+```
 
 | Agent               | What it does                                                 | What it can use                   |
 | ------------------- | ------------------------------------------------------------ | --------------------------------- |
@@ -92,18 +97,19 @@ To let Claude use the tokens, turn the module on. It is in no preset, and adds a
 npx archkeeper modules enable design-system
 ```
 
-You get a table of your tokens in `docs/design/DESIGN.md`, a rule for user interface files, the hint below, and `/sync-design`, which imports an export together with you.
+You get a table of your tokens in `docs/design/DESIGN.md`, a rule for user interface files, the hint below, and `/sync-design`, which imports an export together with you. The token file starts empty. If you write tokens by hand, run `npx archkeeper update` afterwards to renew the table.
 
 ## Hardcoded design values
 
 With the `design-system` module on, a hook looks at what Claude adds to a style sheet or a component. When a colour, size, duration or font equals one of your tokens, it tells Claude the token's name:
 
 ```text
-"#3366ff" in "button.css:2" is the token "color.brand"
+"#3366ff" in "button.css:2" equals the token "color.brand"
 ```
 
 - **It only advises.** It blocks nothing, and Claude decides.
 - **It misses some.** On edits we wrote ourselves, it found the right token for 46 of 59 fixed values, and named a wrong one once. It gave a needless hint on 5 of 100 ordinary edits.
+- **It gives no hint** when Claude writes an existing file again as a whole, in `.css.ts` files, for the fallback in `var(--name, …)`, or for a token whose name holds a space or an accent.
 - **It compares only the same notation.** A size in `px` does not match a token in `rem`, for example.
 
 ## Files
