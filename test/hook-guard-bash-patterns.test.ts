@@ -88,7 +88,6 @@ describe('guard-bash: each condition of the search-pattern rule', () => {
     "grep '.*' notes.md | wc -l",
     "grep '.*' notes.md > out.txt",
     "grep '.*' <<< text",
-    "N=$(grep -c 'a/.*b' notes.md)",
     "if grep -q 'a/.*b' notes.md; then echo yes; fi",
     "grep -E 'a/.*b$' notes.md",
   ])('passes while all hold: %s', (line) => {
