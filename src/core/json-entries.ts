@@ -193,10 +193,13 @@ export function formattingOf(text: string): FormattingOptions {
 
 /**
  * Sets the value at `path` through jsonc-parser, keeping comments and formatting. A removal goes through
- * {@link removeEntry} instead, since jsonc-parser's removal takes the comments beside the entry with it.
+ * {@link removeEntry} instead, since jsonc-parser's removal takes the comments beside the entry with it. With `first` a
+ * new property goes before the others of its object, unless that object is new too.
  */
 export function editDocument(text: string, path: JSONPath, value: unknown, first = false): string {
-  const options = { formattingOptions: formattingOf(text), ...(first ? { getInsertionIndex: () => 0 } : {}) };
+  const root = first ? parseTree(text) : undefined;
+  const isThere = root !== undefined && findNodeAtLocation(root, path.slice(0, -1)) !== undefined;
+  const options = { formattingOptions: formattingOf(text), ...(isThere && { getInsertionIndex: () => 0 }) };
   return applyEdits(text, modify(text, path, value, options));
 }
 

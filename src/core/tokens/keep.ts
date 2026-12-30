@@ -1,11 +1,10 @@
 import type { Node } from 'jsonc-parser';
 import { entriesOf, valueAt } from '../inspect/json-nodes.js';
 import { isReserved } from './references.js';
-import { type Edit, indentAt, separatorAfter, sliceOf } from './splice.js';
+import { type Edit, indentAt, separatorAfter, sliceOf, type Source } from './splice.js';
 
 /** A node and the text it is in. */
-interface Part {
-  readonly text: string;
+interface Part extends Source {
   readonly node: Node;
 }
 
@@ -22,7 +21,7 @@ function missingMembers(ours: Part, theirs: Part, isKept: (key: string) => boole
   const separator = last === undefined ? ', ' : separatorAfter(theirs.text, last);
   const indent = indentAt(theirs.text, at);
   const texts = missing.map(
-    ({ name, value }) => `${sliceOf(ours.text, name, '')}: ${sliceOf(ours.text, value, indent)}`,
+    ({ name, value }) => `${sliceOf(ours, name, '')}: ${sliceOf(ours, value, indent)}`,
   );
   return [{ from: at, to: at, text: (last === undefined ? '' : separator) + texts.join(separator) }];
 }

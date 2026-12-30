@@ -2,4 +2,4 @@
 'archkeeper': patch
 ---
 
-`doctor` now also warns (INS-09) about an edited kit skill that runs a command when Claude Code loads it through a code fence opened with `!`; it knew only the inline form.
+`doctor` finds more edited kit skills that run a command as soon as Claude Code loads them (INS-09). It is a warning, so `doctor --strict` can fail where it passed before.

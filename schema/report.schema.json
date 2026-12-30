@@ -494,7 +494,7 @@
 "properties": {
 "version": {
 "type": "number",
-"const": 1,
+"const": 2,
 "description": "The version of the weights. Scores of two versions do not compare."
 },
 "value": {

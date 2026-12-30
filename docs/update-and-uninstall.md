@@ -18,7 +18,7 @@ If your project already has hooks of its own, they stay and run beside archkeepe
 
 With `--conflict rej`, your lines stay as they are and the kit's go to a `.rej` file beside yours. Take what you want from it, then delete it.
 
-`/resolve` in Claude Code does either with you: it explains both sides, proposes one result, lists each line of yours it would leave out, and writes only after your yes. It does not handle sidecars.
+`/resolve` in Claude Code settles both kinds with you, a marked conflict and a `.rej` file, and lists each line of yours it would leave out. It does not handle sidecars.
 
 ### When git left a conflict
 
@@ -51,7 +51,7 @@ Where `.claude/settings.json` is a symlink or not a UTF-8 text file, the kit's e
 
 ## Turn parts on or off
 
-`npx archkeeper modules` lists the parts of your setup, and `modules enable <id>` or `modules disable <id>` turns one on or off. If your archkeeper is newer than the one that set up the project, this brings its other updates along too; the plan shows them before anything is written.
+`npx archkeeper modules` lists the parts of your setup, and `modules enable <id>` or `modules disable <id>` turns one on or off. If your archkeeper is newer than the one that set up the project, this brings its other updates along too; the plan shows them before anything is written. `disable` keeps what you changed and the documents you write in, such as decisions and memories.
 
 ## Uninstall
 
@@ -68,6 +68,8 @@ A hook of your own in the same group as one of the kit's in `.claude/settings.js
 The kit's `.gitignore` block stays, even with `--force`, while a file it ignores is there, such as `CLAUDE.local.md` or `.claude/settings.local.json`, so that file never shows in `git status`. Delete the block once you ignore the file elsewhere.
 
 Notes that your own agents wrote in `.claude/agent-memory/` or `.claude/agent-memory-local/` stay too, and `uninstall` says so. If the block goes, `git status` shows them.
+
+If you installed archkeeper's Claude Code plugin, it stays too. `uninstall` prints the command that removes it.
 
 A backup of every file it touched, your `.archkeeper/config.json` included, stays in `.archkeeper/local/backup/`. That folder holds the three newest backups of `init`, `update` and `uninstall`; each new one removes the oldest. Copy one elsewhere if you want to keep it.
 

@@ -63,7 +63,7 @@ describe('the memory files of an install get every check', () => {
     await runInit(dir, ['--yes', '--preset', preset], { brand: BRAND });
     const report = await doctorAt(dir);
     expect(memoryRows(report).filter((row) => !row.startsWith('MEM-13 info'))).toEqual([]);
-    expect(report.score).toEqual({ version: 1, value: 100, partial: false });
+    expect(report.score).toEqual({ version: 2, value: 100, partial: false });
   });
 
   it.each(TABLE)('and the score they have without the kit: %s, %s', async (_name, preset, make) => {

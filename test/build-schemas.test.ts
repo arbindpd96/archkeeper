@@ -121,7 +121,7 @@ describe('the command report schema (#40, #41, #42)', () => {
     strict: false,
     kit: { lock: null, running: '1.1.0' },
     grammar: '2.1.295',
-    score: { version: 1, value: 80, partial: false },
+    score: { version: 2, value: 80, partial: false },
     findings: [finding, { ...finding, id: 'node', file: null, line: null }],
     exitCode: 1,
   };

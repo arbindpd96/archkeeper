@@ -10,6 +10,25 @@ import { type CheckContext, type Draft, errorIf, filesWithin, type ReadFile } fr
 import { kitBlockAt } from './kit-fix.js';
 import { MAX_HOPS } from './load-graph.js';
 
+/** The first line of the git conflict that a line of a text with LF endings is in, both counted from 1. */
+export function conflictAround(lfText: string, line: number): number | undefined {
+  return markedConflicts(lfText.split('\n')).find(({ first, last }) => first <= line && line <= last)?.first;
+}
+
+// The checks of the scripts and commands that a line names. Whoever resolves the conflict may delete that line.
+const COMMAND_CHECKS: ReadonlySet<string> = new Set(['MEM-16', 'MEM-17', 'MEM-28', 'MEM-29']);
+
+/** Leaves out the commands in an unresolved conflict, whose two sides MEM-18 already reports as one fault. */
+export function withoutConflictCommands({ graph }: CheckContext, drafts: readonly Draft[]): Draft[] {
+  const conflicts = new Set(
+    drafts.filter(({ id }) => id === 'MEM-18').map(({ file, line }) => `${String(line)} ${file}`),
+  );
+  return drafts.filter(({ id, file, line }) => {
+    if (conflicts.size === 0 || line === null || !COMMAND_CHECKS.has(id)) return true;
+    return !conflicts.has(`${String(conflictAround(graph.file(file).lfText, line))} ${file}`);
+  });
+}
+
 function resolution({ base, theirs }: MarkedConflict): string {
   if (base === undefined) return 'keep one side, delete the <<<<<<<, ======= and >>>>>>> lines, and commit.';
   const old = theirs - base < 2 ? '' : ` with the old text (${linesBetween(base, theirs)})`;
