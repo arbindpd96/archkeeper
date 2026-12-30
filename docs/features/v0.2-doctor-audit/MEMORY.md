@@ -9,7 +9,7 @@ v0.2 milestone M2, two items: `doctor`'s audit mode for a project without the ki
 ## Decisions (never undo without asking)
 
 - 2026-12-29: the audit runs only where neither config nor lock is there, no folder above in the repository is set up, and the kit's state and hook folders are absent. Why: an install that lost its config and its lock must not pass for a plain project, whose report says nothing about hooks. Such a project is refused as before.
-- 2026-12-29: an installed project gets none of the new checks yet. Why: the task says `doctor` there behaves exactly as today. Turning them on for installs is a question for the owner below.
+- 2026-12-29: an installed project gets none of the new checks yet. Why: the task says `doctor` there behaves exactly as today. Turning them on for installs is a question for the owner below. Answered 2026-12-30: yes, and built (v0.2-doctor-install-checks).
 - 2026-12-29: the audit gives MEM-01 to MEM-19 unchanged, and these. An error stays what Claude Code certainly loads wrongly, so none of them is one.
 
   | ID     | Finds                                                                       | Severity                                                              |
