@@ -119,6 +119,18 @@ describe('proof-stop lets Claude stop', () => {
     expect(stop(dir)).toEqual(SILENT);
   });
 
+  it('before the first commit, recording nothing, and asks once there is one', () => {
+    const dir = tempDir();
+    git(dir, 'init', '-q', '-b', 'main');
+    writeFiles(dir, { 'src/total.ts': 'export {};\n' });
+    expect(stop(dir)).toEqual(SILENT);
+    expect(stop(dir, payload(REPORT))).toEqual(SILENT);
+    expect(existsSync(path.join(dir, STATE))).toBe(false);
+    commitFiles(dir, {}, { message: 'first' });
+    writeFiles(dir, { 'src/total.ts': 'export const total = 1;\n' });
+    expect(blockReason(stop(dir))).toBe(REASON);
+  });
+
   it('when only files the kit writes changed, sidecars and the skills folder of other agents included', () => {
     const dir = repo(false);
     writeFiles(dir, {

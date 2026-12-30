@@ -69,10 +69,11 @@ The first three budgets are enforced from v0.0 by `scripts/check-package.mjs` (i
   - Chosen: fully minified with class names kept. The 0.3 kB keeps every error's `name`, which commander takes from its class. Hook bundles stay byte for byte as they are, unminified, since users commit and review them; `dist/main.mjs` is never committed.
   - Why 350 kB: v0.2 is estimated to end near 297 kB (289 to 309) and v0.3 near 322 kB (310 to 341). These are estimates, not measurements.
   - Why 40,000 bytes: format-on-edit is at 29,999 of its 30,000 bytes, stop-check at 29,996 and session-start at 28,279, so under the old cap a security fix in the runtime they share failed the build. guard-bash keeps its 120,000.
-  - Cost: a `--debug` stack trace names functions as `Ji` and `DE`. Its message, error name and exit code are the same. The source map decodes each frame to its file and line. It is 2.3 MB (0.6 MB gzipped), so it would be an asset of the GitHub Release, never in the tarball; whether releases carry it is still open. Building it leaves `dist/main.mjs` the same byte for byte, so it can also be rebuilt from a release's tag.
+  - Cost: a `--debug` stack trace names functions as `Ji` and `DE`. Its message, error name and exit code are the same. The source map decodes each frame to its file and line. It is 2.3 MB (0.6 MB gzipped), so when 0.2.0 comes out, the release is to attach the source map of `dist/main.mjs` to its GitHub Release as an asset, and so is each later one; it is not in the tarball (the owner, 2026-12-30). Building it leaves `dist/main.mjs` the same byte for byte, so it can also be rebuilt from a release's tag.
   - Alternatives, not taken:
     - **Keep function names.** Traces name functions as they do today, for 8.0 kB more. v0.3 is estimated to end near 334 kB (321 to 353), so 350 kB may not hold.
     - **Keep every name.** 34.1 kB more, and a cap near 400 kB.
     - **Keep 300 kB and minify fully.** v0.2's last merges may stop on size again, and v0.3's would.
     - **Change nothing.** The four drafts alone go over 300 kB.
     - **Keep 30,000 bytes per hook.** The next change to the shared hook runtime needs a decision first.
+- **2026-12-30: the descriptions of the plugin's agents count as always-on context** (approved by the owner), as the descriptions of model-invocable skills do; `scripts/context-budget.mjs` counts them and the README's Lightness table shows them. They are 498 characters, 125 tokens in each preset, and no budget changes.

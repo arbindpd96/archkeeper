@@ -9,7 +9,7 @@ v0.2 milestone M2, two items: `doctor`'s audit mode for a project without the ki
 ## Decisions (never undo without asking)
 
 - 2026-12-29: the audit runs only where neither config nor lock is there, no folder above in the repository is set up, and the kit's state and hook folders are absent. Why: an install that lost its config and its lock must not pass for a plain project, whose report says nothing about hooks. Such a project is refused as before.
-- 2026-12-29: an installed project gets none of the new checks yet. Why: the task says `doctor` there behaves exactly as today. Turning them on for installs is a question for the owner below.
+- 2026-12-29: an installed project gets none of the new checks yet. Why: the task says `doctor` there behaves exactly as today. Turning them on for installs is a question for the owner below. Answered 2026-12-30: yes, and built (v0.2-doctor-install-checks).
 - 2026-12-29: the audit gives MEM-01 to MEM-19 unchanged, and these. An error stays what Claude Code certainly loads wrongly, so none of them is one.
 
   | ID     | Finds                                                                       | Severity                                                              |
@@ -74,8 +74,8 @@ For the merge slot's last commit:
 
 ## Open questions
 
-For the owner, each built as recommended:
+Answered by the owner on 2026-12-30:
 
-- The IDs MEM-20 to MEM-29 and MEM-31, and their severities (launch plan, owner item 11). Recommended: as in the table.
-- Should an installed project get these checks too? Recommended: yes, in v0.2, as a change of its own with its own changeset, since `--strict` may then fail where it passes today.
-- Should `--json` say that a run was an audit? `kit.lock` is null there, and also for an install without a lock. A field for it raises `reportVersion` once 0.1.0 is out.
+- Signed off: the IDs MEM-20 to MEM-29 and MEM-31 with their severities; MEM-30 stays free.
+- An installed project gets these checks too, from 0.2.0. Built in [v0.2-doctor-install-checks](../v0.2-doctor-install-checks/MEMORY.md).
+- `--json` says whether a run checked an install or audited a project without one, on the one rise of `reportVersion` to 2. **Not built yet:** `doctor.ts` knows the mode, and the report has no field for it.

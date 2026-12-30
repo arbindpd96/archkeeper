@@ -86,5 +86,5 @@ describe.skipIf(process.platform === 'win32')("the hooks' git runner", () => {
     const elapsed = performance.now() - start;
     expect(elapsed).toBeGreaterThan(2_900);
     expect(elapsed).toBeLessThan(timeLimit(4_500, UNDER_TEN_SECONDS));
-  }, 15_000);
+  });
 });

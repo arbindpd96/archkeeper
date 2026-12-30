@@ -11,6 +11,8 @@ Try: correct the path, or delete the line.
 
 It works in any project, set up with `init` or not. The memory files get the same checks and the same score in both. The checks of the install run only where there is one. "The kit" is what archkeeper installs.
 
+<p align="center"><img src="media/doctor.gif" alt="archkeeper doctor reports that CLAUDE.md imports a style guide that does not exist, with the line and a fix; once the file is there, it finds no errors" width="100%"></p>
+
 ## What it checks
 
 The code in brackets, such as `MEM-01`, names the check. `INS` checks are about the install, `MEM` checks about your memory files.

@@ -13,7 +13,10 @@ export function stopCheckFindings(run: UpdateRun, planned: UpdatePlanned): Found
   const agreement = stopAgreement(run, planned);
   if (agreement === undefined || agreement.agreed) return [];
   const { command, problem } = agreement;
-  const why = problem === undefined ? 'nobody has agreed to it in this folder' : escapeUnprintable(problem);
+  const why =
+    problem === undefined
+      ? 'nobody has agreed to it in this folder as it stands now; a changed script needs a new yes'
+      : escapeUnprintable(problem);
   const first = problem === undefined ? '' : 'fix that, then ';
   return [
     {

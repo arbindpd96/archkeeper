@@ -2,7 +2,7 @@
   "lockfileVersion": 1,
   "kit": {
     "name": "archkeeper",
-    "version": "0.0.0"
+    "version": "0.1.0-rc.0"
   },
   "modules": [
     "base",
@@ -52,7 +52,7 @@
     ".claude/hooks/archkeeper/proof-stop.mjs": {
       "module": "proof",
       "strategy": "owned",
-      "base": "824fe75afd87fd1b115e63d70abb105ae728ad8a57b98af8b8d655f4e35d435d"
+      "base": "886b7b75346276b527718bb0ae337dd117ead8fdeb41a65b28f0e28117c3faf8"
     },
     ".claude/hooks/archkeeper/session-start.mjs": {
       "module": "feature-memory",
@@ -78,6 +78,11 @@
       "module": "knowledge",
       "strategy": "owned",
       "base": "d3f0039083d42765446936179d1b449f8c303918f10cee5a69a3f0becde5be9f"
+    },
+    ".claude/skills/doctor-fix/SKILL.md": {
+      "module": "doctor-fix",
+      "strategy": "owned",
+      "base": "831849c4350f30d1e2d4455ae4abab486927551f2466fc1e9633628fc3f463c4"
     },
     ".claude/skills/doctor-fix/SKILL.md": {
       "module": "doctor-fix",

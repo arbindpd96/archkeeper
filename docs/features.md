@@ -21,7 +21,7 @@ Most parts are modules you can leave out: `npx archkeeper modules` lists them. T
 | Format on edit    | Formats and lints each file Claude edits, with your own tools                                                                 | [Formatting](format-and-tests.md#format-on-edit)  |
 | Standards         | Short rules for TypeScript, JavaScript and Python, loaded only with matching files                                            | [Standards](standards.md)                         |
 | Tests before done | Runs the test command you agreed to before Claude finishes, and sends a failure back up to three times; off until you say yes | [Tests](format-and-tests.md#tests-before-done)    |
-| Duplicate check   | Tells Claude when a function it just wrote already exists; a hint that never blocks, in the `full` preset only                | [Duplicates](format-and-tests.md#duplicate-check) |
+| Duplicate check   | Tells Claude when a function it just wrote already exists (59% found in our test); a hint that never blocks, in `full` only   | [Duplicates](format-and-tests.md#duplicate-check) |
 
 ## Commands and other tools
 

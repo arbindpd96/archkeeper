@@ -4,7 +4,7 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import budgets from '../budgets.json' with { type: 'json' };
 import { alwaysOnContext, importsOf } from '../scripts/context-rules.mjs';
 import { BRAND } from '../src/core/brand.js';
-import { fixtureCopy, runScript, tempDir, writeFiles } from './helpers.js';
+import { fixtureCopy, REPO_ROOT, runScript, tempDir, writeFiles } from './helpers.js';
 import { memoryText } from './hook-helpers.js';
 import { doneCode, existingClaudeSetup, KIT, runInit } from './init-helpers.js';
 
@@ -13,6 +13,8 @@ const BUDGETS = new Map(
     (entry): entry is [string, number] => typeof entry[1] === 'number',
   ),
 );
+
+const AGENTS = path.join(REPO_ROOT, 'modules', 'agents', 'files');
 
 describe('alwaysOnContext', () => {
   it('counts CLAUDE.md and the project files it imports once, without markers, code spans or outside files', () => {
@@ -56,6 +58,17 @@ describe('alwaysOnContext', () => {
     const measured = alwaysOnContext(dir, 0);
     expect(measured.rules).toBe('Always.\n'.length);
     expect(measured.skills).toBe('Explain a decision.'.length);
+  });
+
+  it('counts the descriptions of the agents in the folder it is given, and none without one', () => {
+    const dir = tempDir();
+    writeFiles(dir, {
+      'agents/docs.md': '---\nname: docs\ndescription: Updates the docs.\n---\n\nLong body.\n',
+      'agents/tester.md': '---\nname: tester\ndescription: Writes tests.\n---\n',
+    });
+    const chars = 'Updates the docs.Writes tests.'.length;
+    expect(alwaysOnContext(dir, 0, path.join(dir, 'agents'))).toMatchObject({ agents: chars, chars });
+    expect(alwaysOnContext(dir, 0)).toMatchObject({ agents: 0, chars: 0 });
   });
 
   it('reads imports after a space or an emphasis opener, but not after a bracket, in a word, a code span or a fence', () => {
@@ -110,7 +123,9 @@ describe('the always-on context budget (ADR-0017)', () => {
       const dir = fixture === 'existing-claude-setup' ? existingClaudeSetup() : fixtureCopy(fixture).dir;
       expect((await runInit(dir, ['--yes', '--preset', name])).code).toBe(doneCode(fixture, name));
       const cap = KIT.presets.find((preset) => preset.name === name)?.defaults.sessionStartCap ?? Infinity;
-      expect(alwaysOnContext(dir, cap).tokens).toBeLessThanOrEqual(BUDGETS.get(name) ?? 0);
+      const measured = alwaysOnContext(dir, cap, AGENTS);
+      expect(measured.agents).toBeGreaterThan(0);
+      expect(measured.tokens).toBeLessThanOrEqual(BUDGETS.get(name) ?? 0);
     },
   );
 
@@ -145,7 +160,7 @@ describe('the always-on context budget (ADR-0017)', () => {
       const injected = output.hookSpecificOutput.additionalContext.length;
       const cap = KIT.presets.find((preset) => preset.name === name)?.defaults.sessionStartCap;
       expect(injected).toBe(cap);
-      expect(alwaysOnContext(dir, injected).tokens).toBeLessThanOrEqual(BUDGETS.get(name) ?? 0);
+      expect(alwaysOnContext(dir, injected, AGENTS).tokens).toBeLessThanOrEqual(BUDGETS.get(name) ?? 0);
     },
   );
 

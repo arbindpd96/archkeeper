@@ -1,7 +1,7 @@
 # ADR-0019: Guided fixes to text the user wrote
 
-- Status: proposed
-- Date: 2026-12-29
+- Status: accepted
+- Date: 2026-12-30
 - Deciders: arbindpd96 (owner)
 - Supersedes: none
 
@@ -37,8 +37,8 @@ What shapes the answer:
 ### Approval of the exact diff
 
 - **`fix` makes the diff itself.** It computes each diff from the file as it is on disk at that moment and the draft's new text, prints it and asks. What it then writes is that new text, byte for byte. The person approves bytes that the CLI holds, not a description of them.
-- **The yes comes only from a terminal.** `fix` asks only when stdin and stdout are terminals, as `init` does. No flag, environment variable, config key or file stands for the yes. Without a terminal it prints the diffs, says to run it in a terminal, writes nothing and exits 1.
-  - So the kit never takes an agent's word for your yes, and through `fix` an agent gains nothing it could not do with its own edit tool. The skill ends by asking the person to run `npx archkeeper fix` in their own terminal.
+- **The yes comes only from a terminal.** `fix` asks only when stdin and stdout are terminals, as `init` does. No flag, environment variable, config key or file stands for the yes. Without a terminal it prints the diffs, says to run it in a terminal, writes nothing and exits 1. And `fix` refuses in a shell that carries an agent's mark.
+  - So the kit never takes an agent's word for the person's yes, and through `fix` an agent gains nothing it could not do with its own edit tool. The skill ends by asking the person to run `npx archkeeper fix` in their own terminal.
 - **Only the diff comes from the agent.** Beside each diff, `fix` prints the finding in `doctor`'s own words: its ID, place, problem and why. It prints no explanation the agent wrote.
 - **Nothing is hidden.** Every character a terminal could hide or act on is printed escaped. A draft whose new text adds a control, bidirectional or zero-width character is refused: nobody can approve text they cannot see.
 - **One answer per diff.** The person answers yes, no or quit to each. Nothing is written before the last answer. Then every approved change is written in one apply, all or nothing.
@@ -88,7 +88,7 @@ A fix edits only a memory file inside the project: `CLAUDE.md`, `CLAUDE.local.md
 - The person leaves the agent for a terminal to approve. That is one more step, and it is what makes the approval theirs.
 - The kit cannot stop an agent from editing a memory file with its own tools. The rule covers what the kit's code writes and what the kit's skill tells an agent to do. The README must say so.
 - A project without the kit gains an ignored `.archkeeper/local/` folder that holds drafts and backups. Deleting it is the user's call.
-- A backup run goes once three later runs exist. For a committed file git is the longer memory. No command restores a backup run today (see Open).
+- A backup run goes once three later runs exist. For a committed file git is the longer memory. `fix --undo` restores only the newest run of `fix`.
 - Fixes that need no model, such as a corrected import path, can later come from the CLI through the same drafts and the same approval.
 - Each refusal above needs a test that fails without it. `doctor-fix.gif` shows both steps: the skill drafting, then the terminal approving.
 - Estimated cost: about 3 kB for `fix` and 1.5 kB for the skill in the tarball, and no always-on context.
@@ -106,20 +106,21 @@ A fix edits only a memory file inside the project: `CLAUDE.md`, `CLAUDE.local.md
 - **Waiting for the plugin (question F).** Guided fixes would slip to v0.3, and nothing in the skill needs the plugin.
 - **Guided fixes to settings and `.mcp.json`.** Those files run commands and approve tools. `doctor`'s finding and an edit by hand stay the way.
 
-## Open for the owner
+## Decided by the owner on 2026-12-30
 
-1. **Approval only in a terminal.** This costs a switch from the agent to a terminal for each batch of fixes. The other way is the agent's own prompt, which does not ask in auto mode. Proposed: terminal only.
-2. **Backups in a project without the kit.** Proposed: the same `.archkeeper/local/backup/`, as the launch plan recommends (question E).
-3. **Where the skill lives.** Proposed: in the project in v0.2, also in the plugin from v0.3 (question F).
-4. **Undo.** No command restores a backup run today, and its blobs are compressed, so a person cannot simply copy a file back. A file git ignores, such as `CLAUDE.local.md`, has no other undo. Should `fix` get an `--undo` for its newest run? Proposed: yes, restoring only files that are still as that run left them.
-5. **The files a fix may edit.** Proposed: the list above, with `CLAUDE.local.md` and imported docs in it.
-6. **Names.** The command `fix`, its `propose` subcommand and the skill's name are hard to change once shipped. Proposed: `fix`, `fix propose` and `/doctor-fix`.
+1. Approval only in a terminal.
+2. Backups under `<state dir>/local/backup/`, also in a project without the kit (question E).
+3. The skill is written into the project in v0.2 and travels with the plugin from v0.3 (question F).
+4. `fix --undo` restores the newest run, and only files that are still as that run left them.
+5. The list of files as written above.
+6. The names `fix`, `fix propose` and `/doctor-fix`.
 
 ## Notes
 
-- **2026-12-29, v0.2 M2: what the build settled** ([the CLI](../features/v0.2-fix-apply/MEMORY.md), [the rules for a draft](../features/v0.2-fix-b/MEMORY.md), [the skill](../features/v0.2-doctor-fix/MEMORY.md)). It follows the proposed answers to the six points above, which stay the owner's.
+- **2026-12-29, v0.2 M2: what the build settled** ([the CLI](../features/v0.2-fix-apply/MEMORY.md), [the rules for a draft](../features/v0.2-fix-b/MEMORY.md), [the skill](../features/v0.2-doctor-fix/MEMORY.md)). The owner accepted it with the six points above on 2026-12-30.
   - **`fix propose` takes the file's hash, not the agent**, which cannot hash. A draft names the exact lines it changes, and they must occur once in the file, which covers the seconds between reading and proposing.
   - **The promise is worded as above.** An earlier text said that an agent cannot approve its own draft in any permission mode. `fix` and `fix --undo` also refuse to ask in the shell of a coding agent that marks it as its own. That mark only ever refuses; nothing approves.
   - **The files are fewer.** Of the imported files only `.md` ones take a fix, and none in `node_modules`: a file such as `requirements.txt` is installed or run.
   - **More drafts are refused**: one for a likely secret or for hidden characters, which a person takes out by hand, and one that changes a line with a likely secret, since the kit would keep the secret in the stored draft. At most 100 drafts wait.
   - **`fix --undo` exists.** It shows the diffs, asks once in a terminal and puts back each file that is still as the last run left it.
+  - **No `--json`** for `fix`, `fix propose` and `fix --undo` in v0.2.

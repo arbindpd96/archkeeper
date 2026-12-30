@@ -57,10 +57,10 @@ PR #140 merges after 0.1.0, #129 and #128. Then, in the merge slot, make the sha
 
 Each is built as proposed, and each choice is in one place.
 
-- For the owner: the conflict text, in `src/core/merge3/conflict-text.ts`. Proposed, as ADR-0014 words it: `<<<<<<< yours`, `||||||| base`, `=======`, `>>>>>>> archkeeper@<version>`.
-- For the owner: the `.rej` format, in `src/core/merge3/reject-text.ts`. Proposed: a unified diff of the kit's change at each conflict, with the line of the user's text and the block id. It is for reading; `patch` was not tested on it.
+- Signed off by the owner on 2026-12-30: the conflict text, in `src/core/merge3/conflict-text.ts`, as ADR-0014 words it: `<<<<<<< yours`, `||||||| base`, `=======`, `>>>>>>> archkeeper@<version>`.
+- Signed off by the owner on 2026-12-30: the `.rej` format, in `src/core/merge3/reject-text.ts`: a unified diff of the kit's change at each conflict, with the line of the user's text and the block id. It is for reading; `patch` was not tested on it.
 - For the owner: node-diff3 or our own code? A prototype of the part we need is 870 bytes gzipped against 2,441 (minified 621 against 1,572), and the library's licence text adds more. ADR-0014 names node-diff3, so it stays unless the owner changes that. Our own would refuse texts of more than about 2,000 changed lines.
-- For the owner: a conflict in `.gitignore` or `.gitattributes` leaves a sidecar, since git reads each line and both sides would be active. With `--conflict rej` it goes to a `.rej` file, as elsewhere. A clean merge is written there. The choice is in `src/core/merge3/merge-step.ts`.
+- Signed off by the owner on 2026-12-30: no markers in `.gitignore` or `.gitattributes`; a conflict there leaves a sidecar, since git reads each line and both sides would be active. With `--conflict rej` it goes to a `.rej` file, as elsewhere. A clean merge is written there. The choice is in `src/core/merge3/merge-step.ts`.
 - For the owner: the report has two new operation kinds, `merge` and `conflict`, and a list `conflicts`, in `src/core/report-schema.ts`.
 - For the manager: the owner decided on 2026-12-29 that any change to the `--json` format raises `reportVersion`. This change to the report needs that, and it is still 1. One raise can cover every report change of v0.2, so it is not done here.
 

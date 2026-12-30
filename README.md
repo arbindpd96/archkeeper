@@ -32,6 +32,8 @@
 | One bad command deletes your files or leaks a key.        | Checks commands and edits before they run.              |
 | Setup tools overwrite the instructions you wrote by hand. | Keeps your text and puts its own version in a new file. |
 
+Read the story in three parts: [why AI coding agents forget](https://arbindprasad.dev/blogs/why-ai-coding-agents-forget), [how archkeeper works](https://arbindprasad.dev/blogs/how-archkeeper-works) and [the thinking behind it](https://arbindprasad.dev/blogs/the-architecture-behind-archkeeper).
+
 ## Quick start
 
 You need Claude Code 2.1.277 or later and Node.js 22.17.1+, 24.4.1+ or 26+ on your PATH. **Without Node.js the safety guards do not run.** It works on macOS, Linux and Windows, for TypeScript, JavaScript and Python.
@@ -66,14 +68,14 @@ Then open Claude Code in the folder and say `start`. Claude walks you through on
 
 ## What you get
 
-| Part            | What it does                                                                                                                |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Shared rules    | `AGENTS.md` holds your project's rules and commands                                                                         |
-| Safety guards   | [Block or ask](docs/guards.md) before dangerous commands and leaked secrets                                                 |
-| Project memory  | [Keeps](docs/memory-and-decisions.md) goals, decisions, next steps and a map of the code                                    |
-| Proof and tests | Asks for [proof](docs/proof.md) that a task is done; can [run your tests](docs/format-and-tests.md#tests-before-done) first |
-| Clean code      | [Formats and lints](docs/format-and-tests.md) each edit, with your own tools and short [standards](docs/standards.md)       |
-| Health checks   | [Finds problems](docs/doctor.md) in your setup, and [lists](docs/inspect.md) what a downloaded project would run            |
+| Part            | What it does                                                                                                                                                                                                               |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared rules    | `AGENTS.md` holds your project's rules and commands                                                                                                                                                                        |
+| Safety guards   | [Block or ask](docs/guards.md) before dangerous commands and leaked secrets                                                                                                                                                |
+| Project memory  | [Keeps](docs/memory-and-decisions.md) goals, decisions, next steps and a map of the code                                                                                                                                   |
+| Proof and tests | Asks for [proof](docs/proof.md) that a task is done; can [run your tests](docs/format-and-tests.md#tests-before-done) first                                                                                                |
+| Clean code      | [Formats and lints](docs/format-and-tests.md) each edit, with your own tools and short [standards](docs/standards.md); `full` also [hints at duplicates](docs/format-and-tests.md#duplicate-check) (59% found in our test) |
+| Health checks   | [Finds problems](docs/doctor.md) in your setup, and [lists](docs/inspect.md) what a downloaded project would run                                                                                                           |
 
 [Everything it adds](docs/features.md) lists all the parts and files. The skills can also come [from a Claude Code plugin](docs/plugin.md), but the plugin alone has no guards, hooks, rules or settings.
 
@@ -114,11 +116,11 @@ Format on edit needs a formatter in your project. In a script, choose with `--pr
 | ----------------------------------- | ------------------ | ------------ |
 | npm package                         | about 341 kB       | 350 kB       |
 | Runtime dependencies                | 0                  | 0            |
-| Loaded into every session, `small`  | about 1,281 tokens | 1,500 tokens |
-| Loaded into every session, `medium` | about 2,028 tokens | 3,000 tokens |
-| Loaded into every session, `full`   | about 2,278 tokens | 4,500 tokens |
+| Loaded into every session, `small`  | about 1,405 tokens | 1,500 tokens |
+| Loaded into every session, `medium` | about 2,153 tokens | 3,000 tokens |
+| Loaded into every session, `full`   | about 2,403 tokens | 4,500 tokens |
 
-CI fails when a limit is passed. Tokens are an estimate, not a measurement: characters divided by 4, on the example project where the preset is largest, with the session-start text counted at its cap. Your own CLAUDE.md and rules come on top.
+CI fails when a limit is passed. Tokens are an estimate, not a measurement: characters divided by 4, on the example project where the preset is largest, with the session-start text counted at its cap. The descriptions of the plugin's agents count too, though only the plugin loads them. Your own CLAUDE.md and rules come on top.
 
 ## Update and uninstall
 
@@ -140,8 +142,6 @@ npx archkeeper doctor
 ```
 
 It names the file and line of each problem in your setup and memory files, suggests a fix, and scores the memory files from 0 to 100. It works in any project, changes nothing and stays offline. [See what it checks](docs/doctor.md).
-
-<p align="center"><img src="docs/media/doctor.gif" alt="archkeeper doctor names the line of a broken import in CLAUDE.md and a fix, then finds no errors" width="100%"></p>
 
 **To fix what it finds** in your memory files, type `/doctor-fix` in Claude Code, then run `npx archkeeper fix` in your own terminal. It writes only the diffs you approve, and `--undo` takes them back.
 

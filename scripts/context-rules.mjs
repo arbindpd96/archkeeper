@@ -90,25 +90,36 @@ function ruleChars(root) {
     .reduce((sum, text) => sum + loadedText(text).length, 0);
 }
 
+const descriptionChars = (texts) =>
+  texts.reduce((sum, text) => sum + (frontmatterValue(text, 'description') ?? '').length, 0);
+
 /** Characters of the descriptions of skills Claude may invoke on its own, which sit in every session's index. */
 function skillChars(root) {
-  return markdownFiles(path.join(root, '.claude', 'skills'))
+  const skills = markdownFiles(path.join(root, '.claude', 'skills'))
     .filter((file) => path.basename(file) === 'SKILL.md')
     .map((file) => readText(file) ?? '')
-    .filter((text) => frontmatterValue(text, 'disable-model-invocation') !== 'true')
-    .reduce((sum, text) => sum + (frontmatterValue(text, 'description') ?? '').length, 0);
+    .filter((text) => frontmatterValue(text, 'disable-model-invocation') !== 'true');
+  return descriptionChars(skills);
+}
+
+/** Characters of the descriptions of the agents in a folder, or 0 without one. */
+function agentChars(folder) {
+  if (folder === undefined) return 0;
+  return descriptionChars(markdownFiles(folder).map((file) => readText(file) ?? ''));
 }
 
 /**
  * Estimates the context Claude Code loads in every session of the project at `root`, as ADR-0017 counts it:
- * CLAUDE.md with its imports, rules without `paths:`, the descriptions of model-invocable skills and the
- * SessionStart output at the preset's cap, in characters and in tokens (characters / 4, rounded up).
+ * CLAUDE.md with its imports, rules without `paths:`, the descriptions of model-invocable skills and of the
+ * plugin's agents in `agentsFolder`, and the SessionStart output at the preset's cap, in characters and in
+ * tokens (characters / 4, rounded up).
  */
-export function alwaysOnContext(root, sessionStartCap) {
+export function alwaysOnContext(root, sessionStartCap, agentsFolder) {
   const parts = {
     instructions: instructionChars(root),
     rules: ruleChars(root),
     skills: skillChars(root),
+    agents: agentChars(agentsFolder),
     sessionStart: sessionStartCap,
   };
   const chars = Object.values(parts).reduce((sum, value) => sum + value, 0);
