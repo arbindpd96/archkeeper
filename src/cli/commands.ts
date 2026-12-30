@@ -53,4 +53,9 @@ export const COMMANDS: readonly CommandInfo[] = [
     summary: 'List the parts of the setup, or turn one on or off',
     internal: true,
   },
+  {
+    name: 'tokens',
+    summary: "Check the project's design tokens, or import them from a design tool's export",
+    internal: true,
+  },
 ];

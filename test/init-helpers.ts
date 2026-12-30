@@ -299,6 +299,15 @@ export async function runModules(
   return runCommand('modules', dir, args, setup);
 }
 
+/** Runs `tokens --cwd <dir> ...args` in-process with the test brand, as a terminal or as CI, only in a temp folder. */
+export async function runTokens(
+  dir: string,
+  args: readonly string[],
+  setup: InitSetup = {},
+): Promise<InitRan> {
+  return runCommand('tokens', dir, args, setup);
+}
+
 /** Runs `doctor --cwd <dir> ...args` in-process with the test brand, or the setup's, and the setup's programs. */
 export async function runDoctor(
   dir: string,
