@@ -29,6 +29,12 @@ modules/base/files/claude-import.md
 modules/base/files/gemini-import.md
 modules/base/module.json
 modules/compose.json
+modules/design-system/files/agents.md
+modules/design-system/files/design.md
+modules/design-system/files/design.tokens.json
+modules/design-system/files/rule.md
+modules/design-system/files/skill.md
+modules/design-system/module.json
 modules/doctor-fix/files/skill-doctor-fix.md
 modules/doctor-fix/module.json
 modules/duplicate-check/module.json

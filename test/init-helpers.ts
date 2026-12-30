@@ -73,6 +73,7 @@ export const EMPTY_VALUES = {
   project: { reference: [] },
   map: { stack: 'not detected', layout: [], entryPoints: [] },
   skills: { prefix: '' },
+  design: { tokens: ['No tokens yet.'] },
 } as const;
 
 /** The kit's modules named by `ids` rendered for the test brand, on a TS stack with {@link EMPTY_VALUES}. */
