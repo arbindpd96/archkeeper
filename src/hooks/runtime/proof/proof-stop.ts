@@ -2,11 +2,12 @@ import { BRAND } from '../../../core/brand.js';
 import { type Answer, block, type HookInput, noAnswer, stringField } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
 import { readState, writeState } from '../state.js';
+import { PROOF_ASKED } from '../stop/asked.js';
 import { proofChangeSet } from './change-set.js';
 import { hasProofReport } from './report.js';
 
-// Holds only the hash of the last change set that was reported or asked about.
-const STATE = 'proof-stop';
+// Holds only the hash of the last change set that was reported or asked about, and nothing after a failed test run.
+const STATE = PROOF_ASKED;
 
 // Fixed text: it names no file and quotes no message, since Claude reads a Stop hook's reason as the user's words.
 const REASON = `${BRAND.displayName} proof: files changed, so before you stop add the report "What changed:", "What I ran:" (each command and what it showed, or "not run" and why) and "Check it yourself:"; if you changed nothing or are not done, say that instead.`;

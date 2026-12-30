@@ -13,7 +13,7 @@ In Claude Code a hook also asks for the report when both are true:
 - Files changed since your last commit, other than docs and the kit's own.
 - Claude's last message has none of the three labels.
 
-It asks once for each set of changed files. The [memory hook](memory-and-decisions.md#feature-memory) and the [test check](format-and-tests.md#tests-before-done) can speak up at the same moment; that is normal.
+It asks once for each set of changed files. When the [test check](format-and-tests.md#tests-before-done) then finds failing tests, Claude is asked for the report again, also when you said no before. The [memory hook](memory-and-decisions.md#feature-memory) and the test check can speak up at the same moment; that is normal.
 
 ## Known limits
 
