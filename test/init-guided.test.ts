@@ -208,11 +208,11 @@ describe('init --guided without questions', () => {
     expect(hasFirstTask(dir)).toBe(false);
   });
 
-  it('gives the three closing lines and the commit as nextSteps with --json', async () => {
+  it('gives the three closing lines as nextSteps with --json', async () => {
     const { dir } = fixtureCopy('ts-app');
     const ran = await runInit(dir, ['--guided', '--yes', '--json']);
     const { nextSteps } = JSON.parse(ran.stdout) as { nextSteps: string[] };
-    expect(nextSteps).toHaveLength(4);
+    expect(nextSteps).toHaveLength(3);
     expect(nextSteps[1]).toBe('Say: start');
   });
 });
