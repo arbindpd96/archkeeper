@@ -42,6 +42,10 @@ The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never c
 
    If a **Registry smoke** job fails, choose **Re-run failed jobs** first: npm can take a few minutes to list a new version everywhere. Follow [Rollback](#rollback) only if it fails again on a package that installs but is broken.
 
+## The tighter tarball
+
+A release does not upload the file `npm pack` writes. `scripts/tight-tarball.mjs` compresses the same content again with [libdeflate](https://github.com/ebiggers/libdeflate), about 10 kB smaller, and stops unless Node.js's own zlib reads exactly npm's bytes from the result. The size limit, the end-to-end tests, the clean rebuild and the stage all use that file, so its size and shasum differ from what a plain `npm pack` prints. To get the file yourself, run `node scripts/pack-tight.mjs <folder>` after a build.
+
 ## Updates that skip a version
 
 The update job starts from npm's `latest` only. Before a minor release, test the update from each older minor by hand too, such as 0.1 to 0.3, since users may skip one. On the release commit, with the older version in place of `0.1.0`:
@@ -117,7 +121,7 @@ The name is reserved by a notice-only `0.0.1` placeholder on `latest`, so the fi
    git checkout -- package.json
    ```
 
-5. Tag the commit and push the tag, or, if it is already pushed, re-run all jobs of its `Release` run. The workflow finds the version on npm and skips staging. It still checks that npm serves the package it builds from the tag, compared as uncompressed tar files, since your laptop compresses them differently, then runs the registry smoke test and the GitHub Release, which carries the source map of `dist/main.mjs`.
+5. Tag the commit and push the tag, or, if it is already pushed, re-run all jobs of its `Release` run. The workflow finds the version on npm and skips staging. It still checks that npm serves the package it builds from the tag, compared as uncompressed tar files if the compressed ones differ, then runs the registry smoke test and the GitHub Release, which carries the source map of `dist/main.mjs`.
 
 After the first approval, check `npm view archkeeper dist-tags`.
 

@@ -9,12 +9,12 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
-  statSync,
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
+import { tightenTarball } from '../../scripts/tight-tarball.mjs';
 import { BRAND } from '../../src/core/brand.js';
 import { withEnv } from '../helpers.js';
 
@@ -165,7 +165,7 @@ export class Runner {
       throw new Error(`npm pack left no single file in ${destination}`);
     }
     const tarball = path.join(destination, name);
-    return { tarball, bytes: statSync(tarball).size };
+    return { tarball, bytes: tightenTarball(tarball).size };
   }
 
   /** Installs a tarball into the new folder `name`, offline, from an empty npm cache and without its scripts. */

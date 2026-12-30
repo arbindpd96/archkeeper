@@ -292,8 +292,8 @@ jobs:
         with:
           name: release-tarball
           path: ${{ runner.temp }}/built
-      # A version that was on npm before this run, such as a laptop publish, was compressed by another Node.js or
-      # machine, which gives other bytes for the same package. So there the uncompressed tar must be the same.
+      # A version that was on npm before this run, such as a laptop publish, may have been compressed by another tool,
+      # which gives other bytes for the same package. So there the uncompressed tar must be the same.
       - name: Require npm to serve the tarball this run built from the tag, byte for byte
         if: steps.poll.outputs.published == 'true'
         working-directory: ${{ runner.temp }}
