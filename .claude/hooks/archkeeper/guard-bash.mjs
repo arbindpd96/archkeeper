@@ -1874,6 +1874,11 @@ var init_search_pattern = __esmMin((() => {
 	SWAPS = /\bPATH\b|GREP_(?:OPTIONS|CONFIG)|^(?:alias|hash|enable|path|functions|aliases|commands|BASH_\w+)(?:\+?=|$)|^\w+\[|(?<!\w)_(?!\w)/m;
 	textOf = ({ raw }) => raw.words.map(({ text }) => text).concat(raw.redirects, raw.heredocs).join("\n");
 }));
+function mayChangeCheck(command) {
+	const words = command.raw.words.map(({ text }) => text);
+	const has = (pattern) => words.some((word) => pattern.test(word));
+	return command.wrappers.includes("xargs") || SETTERS.has(command.program) && !ACTIVATES.test(words.join(" ")) || words.some(isAssignment) || has(SETTINGS) || has(SETS_FOLDER) && has(NOT_AS_WRITTEN) || maySwapProgram(command);
+}
 function checksVerdict(commands, { options, paths }) {
 	const folders = [".", ...options.checkFolders].map((folder) => resolveFolder(folder, paths.project, paths));
 	if (paths.cwds?.every((cwd) => folders.includes(resolveFolder(".", cwd, paths))) && !commands.some(mayChangeCheck)) return null;
@@ -1883,7 +1888,7 @@ function checksVerdict(commands, { options, paths }) {
 		return checks.has(words.join(" "));
 	}) ? UNCONFIRMED : null;
 }
-var UNCONFIRMED, SETTERS, SETTINGS, ACTIVATES, setsVariables, mayChangeCheck;
+var UNCONFIRMED, SETTERS, SETTINGS, ACTIVATES, SETS_FOLDER, NOT_AS_WRITTEN;
 var init_check_rules = __esmMin((() => {
 	init_syntax();
 	init_dangerous_paths();
@@ -1900,8 +1905,8 @@ var init_check_rules = __esmMin((() => {
 	]);
 	SETTINGS = /^(?:HOME|PWD|CDPATH|cdpath|CLAUDE_PROJECT_DIR|(?:NODE|PYTHON|PYTEST)_\w+|[nN][pP][mM]_\w+)$/;
 	ACTIVATES = /^(?:source|\.) (?:\.?venv|env)\/bin\/activate$/;
-	setsVariables = ({ program, raw }) => SETTERS.has(program) && !ACTIVATES.test(raw.words.map(({ text }) => text).join(" "));
-	mayChangeCheck = (command) => command.wrappers.includes("xargs") || setsVariables(command) || command.raw.words.some(({ text }) => isAssignment(text) || SETTINGS.test(text)) || maySwapProgram(command);
+	SETS_FOLDER = /^(?:cd|chdir|pushd|set|setopt)$/;
+	NOT_AS_WRITTEN = /^-\w*p|^(?:-\w*o)?(?:physical|chase_*(?:links|dots))$|\\/i;
 }));
 function readLongOption(arg, next, spec, parsed) {
 	const [name, value] = splitAtEquals(arg);
@@ -2844,19 +2849,23 @@ function isEnvFile(word) {
 	const lower = file.slice(Math.max(file.lastIndexOf("/"), file.lastIndexOf(":"), file.lastIndexOf("=")) + 1).toLowerCase();
 	return isEnvFileName(lower) || lower.startsWith(".") && /[*?[]/.test(lower) && envGlobMatches(lower);
 }
-function matchesDenied(command, denied) {
-	const [program = "", ...words] = denied.trim().split(/\s+/);
-	if (program === "" || command.program !== commandName(program)) return false;
-	let next = 0;
-	for (const arg of command.args) if (arg === words[next]) next += 1;
+function wordsOf(entry) {
+	const words = splitEntries.get(entry) ?? wordList(entry);
+	splitEntries.set(entry, words);
+	return words;
+}
+function matchesDenied({ program, args }, words) {
+	if (program !== commandName(words[0] ?? "")) return false;
+	let next = 1;
+	for (const arg of args) if (arg === words[next]) next += 1;
 	return next >= words.length;
 }
 function denyCommandsRule(command, { options }) {
-	const denied = options.denyCommands.find((entry) => matchesDenied(command, entry));
+	const denied = options.denyCommands.find((entry) => matchesDenied(command, wordsOf(entry)));
 	if (denied === void 0) return null;
 	return deny(`"${escapeUnprintable(denied.trim())}" is denied by options.${SAFETY_MODULE}.denyCommands in ${configFile()}.`);
 }
-var UNKNOWN_PROGRAM, ARRAY_PROGRAM, UNCHECKED, GITHUB_DELETE, WORLD_WRITABLE, SECRETS_FILE, PUBLISH, SUDO, PUBLISH_COMMANDS, STAGE_ACTIONS, PRIVILEGED, ENV_FILE_NAMES, GH_VALUES, chmodRule, ghRule, publishRule, environmentRule, secretsFileRule, sudoRule, unknownProgramRule;
+var UNKNOWN_PROGRAM, ARRAY_PROGRAM, UNCHECKED, GITHUB_DELETE, WORLD_WRITABLE, SECRETS_FILE, PUBLISH, SUDO, PUBLISH_COMMANDS, STAGE_ACTIONS, PRIVILEGED, ENV_FILE_NAMES, GH_VALUES, chmodRule, ghRule, publishRule, environmentRule, secretsFileRule, sudoRule, unknownProgramRule, splitEntries;
 var init_program_rules = __esmMin((() => {
 	init_text();
 	init_env_files();
@@ -2925,6 +2934,7 @@ var init_program_rules = __esmMin((() => {
 		if (splitProgram) return UNKNOWN_PROGRAM;
 		return arrayProgram ? ARRAY_PROGRAM : null;
 	};
+	splitEntries = /* @__PURE__ */ new Map();
 }));
 function folderChange({ program, args }) {
 	const optionCount = args.findIndex((arg) => !OPTION.test(arg));
@@ -3055,22 +3065,32 @@ var guard_exports = /* @__PURE__ */ __exportAll({
 	guardBash: () => guardBash,
 	judgeCommand: () => judgeCommand
 });
+function faultOf(entries) {
+	if (entries.length > MAX_ENTRIES) return `more than ${String(MAX_ENTRIES)} entries`;
+	if (entries.some((entry) => entry.trim() === "")) return "an empty entry";
+	return entries.some((entry) => entry.length > MAX_ENTRY_LENGTH) ? `an entry of more than ${String(MAX_ENTRY_LENGTH)} characters` : void 0;
+}
 function bashOptions(projectDir) {
 	const read = readModuleOptions(projectDir, SAFETY_MODULE);
-	if ("problem" in read) return `${configFile()} could not be read: ${read.problem}`;
-	const blockAiAttribution = booleanOption(read.values, "blockAiAttribution", false);
-	const blockNoVerify = booleanOption(read.values, "blockNoVerify", false);
-	const denyCommands = stringListOption(read.values, "denyCommands");
-	const checkCommands = stringListOption(read.values, "checkCommands");
-	const checkFolders = stringListOption(read.values, "checkFolders");
-	if (blockAiAttribution === void 0 || blockNoVerify === void 0 || !(denyCommands && checkCommands && checkFolders)) return `options.${SAFETY_MODULE} in ${configFile()} has a value of the wrong type`;
-	if (denyCommands.some((entry) => entry.trim() === "")) return `options.${SAFETY_MODULE}.denyCommands in ${configFile()} has an entry that names no command`;
+	const values = "values" in read ? read.values : {};
+	let problem = "problem" in read ? `${configFile()} could not be read: ${read.problem}` : void 0;
+	const usable = (name, value, unset, fault) => {
+		if (value !== void 0 && fault === void 0) return value;
+		problem ??= `options.${SAFETY_MODULE}.${name} in ${configFile()} has ${fault ?? "a value of the wrong type"}`;
+		return unset;
+	};
+	const flag = (name) => usable(name, booleanOption(values, name, false), false);
+	const list = (name) => {
+		const entries = stringListOption(values, name);
+		return usable(name, entries, [], entries && faultOf(entries));
+	};
 	return {
-		blockAiAttribution,
-		blockNoVerify,
-		denyCommands,
-		checkCommands,
-		checkFolders
+		blockAiAttribution: flag("blockAiAttribution"),
+		blockNoVerify: flag("blockNoVerify"),
+		denyCommands: list("denyCommands"),
+		checkCommands: list("checkCommands"),
+		checkFolders: list("checkFolders"),
+		problem
 	};
 }
 function judgeCommand(command, context) {
@@ -3100,14 +3120,14 @@ function verdictFor(input, hook) {
 	const command = stringField(input.payload.tool_input, "command");
 	if (command === void 0) return unreadable("the call names no command");
 	const options = bashOptions(hook.projectDir);
-	if (typeof options === "string") return unreadable(options);
-	return judgeCommand(command, judgeContext(input, hook, options));
+	const verdict = judgeCommand(command, judgeContext(input, hook, options));
+	return options.problem === void 0 || verdict?.decision === "deny" ? verdict : unreadable(options.problem);
 }
 function answer(input, hook) {
 	const verdict = verdictFor(input, hook);
 	return verdict === null ? noAnswer() : permission(verdict.decision, verdict.reason);
 }
-var MAX_COMMAND_LENGTH, WRITES_AUTHORED_TEXT, AI_ATTRIBUTION, TOO_LONG, AI_AUTHORED, unreadable, sample, SAMPLES, guardBash;
+var MAX_COMMAND_LENGTH, MAX_ENTRIES, MAX_ENTRY_LENGTH, WRITES_AUTHORED_TEXT, AI_ATTRIBUTION, TOO_LONG, AI_AUTHORED, unreadable, sample, SAMPLES, guardBash;
 var init_guard = __esmMin((() => {
 	init_io();
 	init_options();
@@ -3118,6 +3138,8 @@ var init_guard = __esmMin((() => {
 	init_rules();
 	init_verdicts();
 	MAX_COMMAND_LENGTH = 8e3;
+	MAX_ENTRIES = 500;
+	MAX_ENTRY_LENGTH = 200;
 	WRITES_AUTHORED_TEXT = /\bgit\b[\s\S]*\b(?:commit|tag|notes|merge)\b|\bgh\s+(?:pr|issue|release)\b/;
 	AI_ATTRIBUTION = /co-authored-by:[^\n]*(?:claude|noreply@anthropic\.com)|generated\s+(?:with|by)\s+\[?claude\s+code/i;
 	TOO_LONG = ask("This command is too long to inspect safely.");
