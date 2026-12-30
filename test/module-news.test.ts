@@ -69,8 +69,8 @@ describe('modules enable for a module that stays off', () => {
   const PYTHON = { 'pyproject.toml': '[project]\nname = "app"\nversion = "1.0.0"\n' };
 
   it.each([
-    ['format-on-edit', { 'package.json': '{ "name": "app" }\n' }, 'needs prettier, biome or ruff'],
-    ['nextjs-rules', PYTHON, 'needs the ts stack'],
+    ['format-on-edit', { 'package.json': '{ "name": "app" }\n' }, 'it needs prettier, biome or ruff'],
+    ['nextjs-rules', PYTHON, 'it needs the ts stack'],
   ])('ends with it and why, for %s', async (id, files, reason) => {
     const dir = tempDir();
     writeFiles(dir, files);
@@ -83,7 +83,7 @@ describe('modules enable for a module that stays off', () => {
       expect(code).toBe(0);
       expect(lines.some((line) => line.startsWith(start))).toBe(true);
       expect(lines.at(-2)).toContain(`${id} stays off: ${reason}`);
-      expect(lines.at(-1)).toContain('The config keeps your choice');
+      expect(lines.at(-1)).toContain('Your choice is saved');
       expect(lines.at(-1)).toContain(`modules disable ${id}.`);
     }
     const config = JSON.parse(read(dir, CONFIG)) as { modules: { add: string[] } };

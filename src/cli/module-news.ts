@@ -41,11 +41,11 @@ export function staysOffLines({ choice, flags, brand }: UpdateRun, { dropped }: 
   const off = dropped.filter(({ id }) => choice.ids.includes(id));
   if (off.length === 0) return [];
   const kept =
-    'The config keeps your choice, so the first update that finds what it needs turns it on. ' +
+    'Your choice is saved: once the project has that, the next update turns it on. ' +
     `To keep it off, run npx ${brand.npmName} modules disable ${choice.ids[0] ?? ''}.`;
   return [
     '',
-    ...off.map(({ id, reason }) => escapeUnprintable(`${id} stays off: ${reason}.`)),
+    ...off.map(({ id, reason }) => escapeUnprintable(`${id} stays off: it ${reason}.`)),
     ...(flags.dryRun === true ? [] : [kept]),
   ];
 }
