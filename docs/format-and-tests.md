@@ -82,20 +82,17 @@ To turn one off: `npx archkeeper modules disable format-on-edit` or `modules dis
 
 ## Trust and known limits
 
-Trust these commands as you trust your `package.json` scripts: the hooks run them as written, and the programs they refuse only catch mistakes. format-on-edit's tools load your project's own configs and plugins, such as `eslint.config.js`, and the stop check runs whatever your test command collects, without asking. The same goes for a repository Claude clones or downloads into the project: the tools load its configs, such as `lib/prettier.config.mjs`, when Claude edits a file there, and the test command collects its tests, such as a `conftest.py`.
+**Use both hooks only in a project whose code you trust.** They run your tools and tests as written, with your full access and outside Claude Code's sandbox, and they don't ask first. The programs they refuse only catch mistakes.
 
-When the config `init` or `update` reads already names such commands, as a cloned repository's may, the command lists them under the plan and, on a terminal, asks before it applies. It does the same when git tracks files in `node_modules` or `.venv`, where the hooks would find the repository's own copies of the tools rather than yours, and when either folder exists where git cannot say, as in a copy downloaded without `.git`. That check sees only what git tracks: where git answers, a folder the repository's `.git` leaves untracked or ignored, as a downloaded archive's may, gets no warning.
+- **Your yes is to a command, not to the code it runs.** Whoever can change your tests, their config, the scripts of workspace packages, the installed tools, Claude Code's settings for the project or the hooks decides what runs next, with no new yes.
+- **Other people's code in your project counts too.** The tools load the configs of a repository Claude clones or downloads into it, and your test command may collect its tests.
+- **Claude's own edits count too.** A config, a plugin, a test or a tool that Claude or a sandboxed command changes runs at the next edit or stop. In `acceptEdits` and auto mode nothing asks before such a change, nor in Manual mode while the sandbox allows commands by itself. `init` and `update` warn while the sandbox is on.
+- **[guard-secrets](guards.md#guard-secrets)** asks before some edits to the installed tools, not before a shell command that changes them.
 
-`init` and `update` check all of this only when they run, while the hooks read the config and look up their tools again on every run. So a later pull, merge or checkout that adds a format-on-edit command to `.archkeeper/config.json`, or files to `node_modules/` or `.venv/`, takes effect at Claude's next edit or stop with no warning. A changed `checks.stop`, script in the project's own `package.json` or `.npmrc` does not: the stop check waits for your new yes. After you take a teammate's changes, or any from someone you do not fully trust, run `update`: like `init`, it warns on every run while the config sets commands or git tracks files in either folder, and on a terminal asks before it writes. `update --dry-run` shows the same warnings and writes nothing.
+If that is too much for you, [turn either one off](#options).
 
-Your yes is to a command, not to all the code it runs, and no such check can protect you from that code. Whoever can change one of these decides what runs at Claude's next stop, with no new yes:
+### After you take someone's changes
 
-- the tests, their config files, and any file they load;
-- the scripts of workspace packages, when your script runs them, as `npm test --workspaces` does;
-- the installed tools, which include everything in `node_modules/.bin`, even a program named like your shell, and `.venv`;
-- the environment Claude Code starts hooks with, such as `NODE_OPTIONS`, which a project's `.claude/settings.json` can set;
-- the hook file itself, or its registration in `.claude/settings.json`.
+Run `npx archkeeper update`, or `update --dry-run`, which only shows the warnings. Like `init`, it lists the commands the config sets, warns when `node_modules` or `.venv` came with the repository, and on a terminal asks before it writes. It goes by what git tracks, or by whether the folder is there when git cannot say, so it can miss a folder that came another way, such as in an archive.
 
-[guard-secrets](guards.md#guard-secrets) asks before some edits to the installed tools, not before a shell command that changes them.
-
-Hooks run outside Claude Code's sandbox, with your full access. So whatever a sandboxed command writes in the project for them to run, such as a tool config or plugin, a package in `node_modules`, a program in `.venv`, a test, or the config's `commands`, runs unsandboxed at Claude's next edit or stop. None of it waits for a prompt in `acceptEdits` mode, in auto mode (Claude Code's default since 2.1.283, which approves edits in the working folder without its classifier) or, for a Bash command that writes the file, in Manual mode while the sandbox auto-allows commands; `init` and `update` warn while the sandbox is on. Leave either module out if that matters to you.
+Until you run it, a pull, merge or checkout that adds a format-on-edit command or changes the installed tools takes effect at Claude's next edit or stop, with no warning. A changed `checks.stop`, `package.json` script or `.npmrc` does not: the stop check waits for your new yes.

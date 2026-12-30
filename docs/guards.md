@@ -64,8 +64,6 @@ Set them under `options.safety` in `.archkeeper/config.json`; the repository pol
 | `denyCommands`       | Denies the commands you list, such as `terraform destroy`: the program, then its words in order, through wrappers and chains          |
 | `optOut`             | Leaves out the deny rules (by exact string) and guards (`guard-bash`, `guard-secrets`) you list, once you run `npx archkeeper update` |
 
-`checkCommands`, `checkFolders`: for a later version; leave them empty.
-
 ```json
 {
   "options": {
@@ -76,7 +74,7 @@ Set them under `options.safety` in `.archkeeper/config.json`; the repository pol
 
 To turn all of it off: `npx archkeeper modules disable safety`. In a new project, `init --modules -safety` leaves it out from the start.
 
-While an option has the wrong type, or a list of commands or folders has an empty entry, one of more than 200 characters or more than 500 entries, guard-bash asks before every command it does not deny and names the config, so a typo never silently drops a rule.
+While an option has the wrong type, or `denyCommands` has an empty entry, one of more than 200 characters or more than 500 entries, guard-bash asks before every command it does not deny and names the config, so a typo never silently drops a rule.
 
 ## Permission presets
 
