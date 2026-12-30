@@ -11,3 +11,12 @@ const DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
 export function isWorkFile(file: string): boolean {
   return !file.startsWith('docs/') && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
 }
+
+// What init and update write, apart from the docs and state isWorkFile leaves out. Git lists a folder it does not
+// track yet as one entry, such as `.claude/`, so each folder counts as a whole.
+const KIT_FILE = /^\.(?:(?:claude|agents)(?:\/|$)|git(?:ignore|attributes)$)/;
+
+/** Whether a path is work that a report or a feature's memory is about: a work file that init and update never write. */
+export function isFeatureWork(file: string): boolean {
+  return isWorkFile(file) && !KIT_FILE.test(file) && !file.endsWith(BRAND.sidecarSuffix);
+}

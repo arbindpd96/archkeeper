@@ -26,7 +26,7 @@ import { repositoryRoot } from '../hooks/runtime/git.js';
 import { agentNoteFindings, untrackAdvice } from './agent-notes.js';
 import { baseFolder } from './blob-store.js';
 import type { Session } from './context.js';
-import { failure, lockFinding } from './doctor-failure.js';
+import { failure, lockFinding, namingConflict } from './doctor-failure.js';
 import { claudeFindings, nodeFindings } from './doctor-programs.js';
 import { isOuterGit } from './doctor-repository.js';
 import { type SkillPlace, skillSourceFindings } from './doctor-skills.js';
@@ -265,7 +265,8 @@ function kitFindings(
     const { found, strict } = comparedFindings(run, place, lock ?? emptyLock(run.kit));
     return { found: lock === undefined ? [none, ...found] : found, lock, strict };
   } catch (error) {
-    return { found: [failure(error, rootReal, lockFilePath(run.brand))], lock };
+    const failed = failure(error, rootReal, lockFilePath(run.brand));
+    return { found: [namingConflict(failed, (file) => place.view.read(file))], lock };
   }
 }
 

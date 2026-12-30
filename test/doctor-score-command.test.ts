@@ -56,6 +56,13 @@ describe('the score of a project', () => {
     expect(await scoreAt(dir)).toBe(100);
   });
 
+  it('falls once for a git conflict, whatever scripts its two sides name, and for each script around it', async () => {
+    const sides = '<<<<<<< HEAD\nRun `npm run a`.\n=======\nRun `npm run b`.\n>>>>>>> other\n';
+    const files = { 'package.json': '{ "scripts": {} }', 'CLAUDE.md': sides };
+    expect(await scoreAt(realTemp(files))).toBe(80);
+    expect(await scoreAt(realTemp({ ...files, 'CLAUDE.md': `${sides}Run \`npm run c\`.\n` }))).toBe(76);
+  });
+
   it('is in --json with its version, and null without a memory file', async () => {
     const score = async (files: Record<string, string>): Promise<object> =>
       reportOf((await doctor(realTemp(files), '--json')).stdout).score;
