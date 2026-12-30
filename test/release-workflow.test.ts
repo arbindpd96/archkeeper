@@ -119,7 +119,7 @@ describe('the release workflow', () => {
 
   it('gives the clean build no secret, no environment and only read rights', () => {
     const rebuild = WORKFLOW.slice(WORKFLOW.indexOf('\n  rebuild:\n'), WORKFLOW.indexOf('\n  macos:\n'));
-    expect(rebuild).toContain('\n    permissions:\n      contents: read\n    steps:\n');
+    expect(rebuild).toContain('\n    permissions:\n      contents: read\n');
     expect(rebuild).not.toMatch(/secrets\.|github\.token|environment:|: write/);
   });
 

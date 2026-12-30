@@ -92,6 +92,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    outputs:
+      source-map-sha256: ${{ steps.source-map.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -111,7 +113,7 @@ jobs:
         with:
           name: release-tarball
           path: ${{ runner.temp }}/release
-      - name: Compare every file of both tarballs
+      - name: Compare the tarballs byte for byte
         env:
           TARBALL: ${{ needs.build.outputs.tarball }}
           INTEGRITY: ${{ needs.build.outputs.integrity }}
@@ -124,10 +126,16 @@ jobs:
             echo "::error title=Tarball changed::The downloaded tarball is not the one the build job packed."
             exit 1
           fi
-          if ! node scripts/compare-builds.mjs "$RUNNER_TEMP/release/$TARBALL" "$RUNNER_TEMP/rebuilt/$TARBALL"; then
-            echo "::error title=The release is not its own build::A clean build of $GITHUB_REF_NAME gives other files than the tarball. Nothing was staged; find out why before you release."
+          # The digest decides; the list of files only explains a difference.
+          rebuilt="sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/rebuilt/$TARBALL" | base64 -w0)"
+          if [ "$rebuilt" != "$INTEGRITY" ]; then
+            node scripts/compare-builds.mjs "$RUNNER_TEMP/release/$TARBALL" "$RUNNER_TEMP/rebuilt/$TARBALL" || true
+            echo "::error title=The release is not its own build::A clean build of $GITHUB_REF_NAME differs from the tarball, and this run stages nothing. Compare the Node.js versions in the logs of both jobs. If they differ, choose Re-run all jobs. If they are the same, do not release: a tool of the build job may have changed the package. See docs/releasing.md."
             exit 1
           fi
+      - name: Record the source map's sha256 for the job that publishes it
+        id: source-map
+        run: echo "sha256=$(openssl dgst -sha256 -r dist/main.mjs.map | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: source-map
@@ -232,10 +240,13 @@ jobs:
         with:
           name: release-tarball
           path: ${{ runner.temp }}/built
-      - name: Require npm to serve the files this run built from the tag
+      # A version that was on npm before this run, such as a laptop publish, was compressed by another Node.js or
+      # machine, which gives other bytes for the same package. So there the uncompressed tar must be the same.
+      - name: Require npm to serve the tarball this run built from the tag, byte for byte
         if: steps.poll.outputs.published == 'true'
         working-directory: ${{ runner.temp }}
         env:
+          ALREADY_PUBLISHED: ${{ needs.build.outputs.published }}
           SPEC: ${{ needs.build.outputs.name }}@${{ needs.build.outputs.version }}
           TARBALL: ${{ needs.build.outputs.tarball }}
           INTEGRITY: ${{ needs.build.outputs.integrity }}
@@ -260,12 +271,15 @@ jobs:
             fi
             sleep 30
           done
-          tar -xzf "built/$TARBALL" -C built-files
-          tar -xzf "registry/$TARBALL" -C registry-files
-          if ! diff -r built-files registry-files; then
-            echo "::error title=npm serves other files::$SPEC on npm differs from the tarball built from $GITHUB_REF_NAME. Do not announce it; see Rollback in docs/releasing.md."
-            exit 1
-          fi
+          if [ "sha512-$(openssl dgst -sha512 -binary "registry/$TARBALL" | base64 -w0)" = "$INTEGRITY" ]; then exit 0; fi
+          if [ "$ALREADY_PUBLISHED" = true ] && gzip -dc "built/$TARBALL" > built.tar \
+            && gzip -dc "registry/$TARBALL" > registry.tar && cmp built.tar registry.tar; then exit 0; fi
+          # Only explains the difference; the comparison above decides.
+          tar -xzf "built/$TARBALL" -C built-files || true
+          tar -xzf "registry/$TARBALL" -C registry-files || true
+          diff -r built-files registry-files || true
+          echo "::error title=npm serves another package::$SPEC on npm differs from the tarball built from $GITHUB_REF_NAME. Do not announce it; see Rollback in docs/releasing.md."
+          exit 1
 
   # A laptop publish skips the stage job, and a skipped ancestor makes GitHub skip every later job whose
   # condition has no status function. So this job and the next use !cancelled() and name the result they need.
@@ -301,7 +315,7 @@ jobs:
 
   github-release:
     name: GitHub Release
-    needs: [build, smoke]
+    needs: [build, rebuild, smoke]
     if: ${{ !cancelled() && needs.smoke.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -318,19 +332,32 @@ jobs:
           check-latest: true
       - name: Release notes from the CHANGELOG section
         run: node scripts/check-release.mjs --tag "$GITHUB_REF_NAME" --notes "$RUNNER_TEMP/notes.md"
+      # Before the download, so a late re-run does not need an artifact that has expired.
+      - name: Check whether the GitHub Release already exists
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::notice title=Release exists::The GitHub Release $GITHUB_REF_NAME already exists."
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
       # Decodes a --debug stack trace of the minified dist/main.mjs (ADR-0017); the tarball leaves it out.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.existing.outputs.found != 'true'
         with:
           name: source-map
           path: ${{ runner.temp }}/source-map
       - name: Create the GitHub Release (a release, never a commit)
+        if: steps.existing.outputs.found != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PRERELEASE: ${{ needs.build.outputs.prerelease }}
+          MAP_SHA256: ${{ needs.rebuild.outputs.source-map-sha256 }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            echo "::notice title=Release exists::The GitHub Release $GITHUB_REF_NAME already exists."
-            exit 0
+          if [ "$(openssl dgst -sha256 -r "$RUNNER_TEMP/source-map/main.mjs.map" | cut -d' ' -f1)" != "$MAP_SHA256" ]; then
+            echo "::error title=Source map changed::The downloaded source map is not the one the clean build made."
+            exit 1
           fi
           prerelease_args=()
           if [ "$PRERELEASE" = true ]; then prerelease_args=(--prerelease); fi

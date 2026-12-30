@@ -258,15 +258,22 @@ jobs:
         id: pack
         run: node scripts/pack-release.mjs "$RUNNER_TEMP/release"
       # release.yml does this in a job of its own, on a clean machine.
-      - name: Pack a clean build of the same commit, then compare every file of both tarballs
+      - name: Pack a clean build of the same commit, then compare the tarballs byte for byte
         env:
           TARBALL: ${{ steps.pack.outputs.tarball }}
+          INTEGRITY: ${{ steps.pack.outputs.integrity }}
         run: |
           rebuild="$RUNNER_TEMP/rebuild elsewhere"
           git worktree add --detach "$rebuild" HEAD
           (cd "$rebuild" && npm ci --ignore-scripts && npm pkg delete scripts.prepare && npm run build \
             && node scripts/pack-release.mjs "$RUNNER_TEMP/rebuilt")
-          node scripts/compare-builds.mjs "$RUNNER_TEMP/release/$TARBALL" "$RUNNER_TEMP/rebuilt/$TARBALL"
+          # The digest decides; the list of files only explains a difference.
+          rebuilt="sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/rebuilt/$TARBALL" | base64 -w0)"
+          if [ "$rebuilt" != "$INTEGRITY" ]; then
+            node scripts/compare-builds.mjs "$RUNNER_TEMP/release/$TARBALL" "$RUNNER_TEMP/rebuilt/$TARBALL" || true
+            echo "::error title=The package is not its own build::A clean build of the same commit differs from the packed tarball, so a release of it would stop. Find the step that changes the package or makes its build differ."
+            exit 1
+          fi
       # A version already on npm would only be verified by a release, and npm refuses even a dry run of it.
       - name: Stage publish dry run (with the explicit dist-tag a release passes)
         if: steps.registry.outputs.published != 'true'

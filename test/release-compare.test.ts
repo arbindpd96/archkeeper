@@ -1,0 +1,152 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { describe, expect, it } from 'vitest';
+import { fakeBin, REPO_ROOT, tempDir, withEnv, writeFiles, type RunResult } from './helpers.js';
+
+const TARBALL = 'kit-1.0.0.tgz';
+const FILES = ['package/dist/cli.mjs', 'package/package.json'];
+
+const readWorkflow = (name: string): string =>
+  readFileSync(path.join(REPO_ROOT, '.github/workflows', name), 'utf8');
+
+/** The script of the one step whose name starts with `name`, as GitHub hands it to bash. */
+function stepScript(workflow: string, name: string): string {
+  const steps = readWorkflow(workflow)
+    .split(/^ {6}- /m)
+    .filter((step) => step.startsWith(`name: ${name}`));
+  expect(steps).toHaveLength(1);
+  const script = /^ {8}run: \|\n((?: {10}.*\n|\n)+)/m.exec(steps[0] ?? '')?.[1] ?? '';
+  return script.replace(/^ {10}/gm, '');
+}
+
+function runStep(script: string, options: { cwd: string; env: NodeJS.ProcessEnv }): RunResult {
+  const file = path.join(tempDir(), 'step.sh');
+  writeFileSync(file, script);
+  const env = withEnv({ GITHUB_REF_NAME: 'v1.0.0', ...options.env });
+  const run = spawnSync('bash', ['-e', file], { cwd: options.cwd, env, encoding: 'utf8' });
+  return { status: run.status, stdout: run.stdout, stderr: run.stderr };
+}
+
+const integrity = (file: string): string =>
+  `sha512-${createHash('sha512').update(readFileSync(file)).digest('base64')}`;
+
+/** One package packed three times: as built, compressed at another level, and with its files in another order. */
+function packs(): { built: string; recompressed: string; reordered: string } {
+  const source = tempDir();
+  writeFiles(source, { 'package/dist/cli.mjs': 'export {};\n'.repeat(500), 'package/package.json': '{}\n' });
+  const tar = (files: string[]): Buffer => execFileSync('tar', ['-cf', '-', ...files], { cwd: source });
+  const save = (name: string, bytes: Buffer): string => {
+    const file = path.join(source, name);
+    writeFileSync(file, bytes);
+    return file;
+  };
+  const built = tar(FILES);
+  return {
+    built: save('built.tgz', gzipSync(built, { level: 9 })),
+    recompressed: save('recompressed.tgz', gzipSync(built, { level: 1 })),
+    reordered: save('reordered.tgz', gzipSync(tar(FILES.toReversed()), { level: 9 })),
+  };
+}
+
+// The steps run on ubuntu, with its bash, openssl and tar.
+describe.skipIf(process.platform === 'win32')('the clean build in the release', () => {
+  const compare = (built: string, rebuilt: string): RunResult => {
+    const temp = tempDir();
+    writeFiles(temp, { 'release/.keep': '', 'rebuilt/.keep': '' });
+    copyFileSync(built, path.join(temp, 'release', TARBALL));
+    copyFileSync(rebuilt, path.join(temp, 'rebuilt', TARBALL));
+    const env = { RUNNER_TEMP: temp, TARBALL, INTEGRITY: integrity(built) };
+    return runStep(stepScript('release.yml', 'Compare the tarballs byte for byte'), { cwd: REPO_ROOT, env });
+  };
+
+  it('passes a tarball that is the same byte for byte', () => {
+    const { built } = packs();
+    expect(compare(built, built)).toMatchObject({ status: 0, stdout: '' });
+  });
+
+  it.each(['recompressed', 'reordered'] as const)(
+    'fails a %s tarball, though its files are the same',
+    (kind) => {
+      const made = packs();
+      const result = compare(made.built, made[kind]);
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain('2 files are the same in both');
+      expect(result.stdout).toContain('::error title=The release is not its own build::');
+    },
+  );
+});
+
+describe.skipIf(process.platform === 'win32')('the check of what npm serves', () => {
+  const check = (built: string, served: string, alreadyPublished: boolean): RunResult => {
+    const cwd = tempDir();
+    writeFiles(cwd, { 'built/.keep': '' });
+    copyFileSync(built, path.join(cwd, 'built', TARBALL));
+    const npm = fakeBin('npm', '#!/bin/sh\ncp "$SERVED" "registry/$TARBALL"\n');
+    const env = {
+      PATH: [npm, process.env.PATH ?? ''].join(path.delimiter),
+      ...{ SERVED: served, SPEC: 'kit@1.0.0', TARBALL, INTEGRITY: integrity(built) },
+      ALREADY_PUBLISHED: String(alreadyPublished),
+    };
+    return runStep(stepScript('release.yml', 'Require npm to serve the tarball'), { cwd, env });
+  };
+
+  it.each([
+    ['the same tarball after a stage', 'built', false, 0],
+    ['the same tarball after a laptop publish', 'built', true, 0],
+    ['one compressed otherwise after a laptop publish', 'recompressed', true, 0],
+    ['one compressed otherwise after a stage', 'recompressed', false, 1],
+    ['another tar of the same files after a stage', 'reordered', false, 1],
+    ['another tar of the same files after a laptop publish', 'reordered', true, 1],
+  ] as const)('given %s', (_name, kind, alreadyPublished, status) => {
+    const made = packs();
+    const result = check(made.built, made[kind], alreadyPublished);
+    expect(result.status).toBe(status);
+    expect(result.stdout.includes('::error title=npm serves another package::')).toBe(status === 1);
+  });
+});
+
+describe('the release dry run', () => {
+  it('compares the digests with the lines the release uses', () => {
+    const lines = (workflow: string, step: string): string[] => {
+      const script = stepScript(workflow, step).split('\n');
+      const start = script.findIndex((line) => line.startsWith('rebuilt='));
+      return script.slice(start, start + 3);
+    };
+    const release = lines('release.yml', 'Compare the tarballs byte for byte');
+    expect(release[1]).toBe('if [ "$rebuilt" != "$INTEGRITY" ]; then');
+    expect(lines('ci.yml', 'Pack a clean build of the same commit')).toEqual(release);
+  });
+});
+
+describe('the source map', () => {
+  it('is attached only if its sha256 is the one the clean build recorded', () => {
+    const release = readWorkflow('release.yml');
+    expect(release).toContain('source-map-sha256: ${{ steps.source-map.outputs.sha256 }}\n');
+    expect(release).toContain('MAP_SHA256: ${{ needs.rebuild.outputs.source-map-sha256 }}\n');
+    const script = stepScript('release.yml', 'Create the GitHub Release');
+    expect(script.indexOf('!= "$MAP_SHA256"')).toBeGreaterThan(-1);
+    expect(script.indexOf('gh release create')).toBeGreaterThan(script.indexOf('!= "$MAP_SHA256"'));
+  });
+
+  it.skipIf(process.platform === 'win32')('stops the release when it changed on the way', () => {
+    const temp = tempDir();
+    writeFiles(temp, { 'source-map/main.mjs.map': '{}\n' });
+    const gh = fakeBin('gh', '#!/bin/sh\necho "gh $*"\n');
+    const attach = (sha256: string): RunResult =>
+      runStep(stepScript('release.yml', 'Create the GitHub Release'), {
+        cwd: temp,
+        env: {
+          PATH: [gh, process.env.PATH ?? ''].join(path.delimiter),
+          ...{ RUNNER_TEMP: temp, GITHUB_REPOSITORY: 'o/r', PRERELEASE: 'true', MAP_SHA256: sha256 },
+        },
+      });
+    const right = attach(createHash('sha256').update('{}\n').digest('hex'));
+    expect(right.stdout).toContain('gh release create v1.0.0');
+    const wrong = attach('');
+    expect(wrong.status).toBe(1);
+    expect(wrong.stdout).not.toContain('gh release create');
+  });
+});
