@@ -79,6 +79,10 @@ export const configSchema = z
       z._default(z.enum(SKILL_SOURCES, { error: SKILLS_HINT }), 'local'),
       "Where the kit's skills come from: local, files in the project, or plugin, the kit's Claude Code plugin, which each person installs.",
     ),
+    offerPlugin: described(
+      z.optional(z.boolean({ error: 'set offerPlugin to true or false' })),
+      "Whether .claude/settings.json offers the kit's plugin to everyone who works on the project; it counts only where skills is plugin.",
+    ),
     compose: described(
       z._default(z.object(composeShape), { superpowers: false, specKit: false }),
       'Tools init offered to compose with (ADR-0008); nothing is installed because of this.',

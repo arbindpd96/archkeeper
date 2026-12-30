@@ -1,6 +1,8 @@
 import { configPath } from '../core/config.js';
 import { detectStack } from '../core/detect.js';
 import type { SkillSource } from '../core/config-schema.js';
+import { offerKeys } from '../core/json-keys.js';
+import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { type OptedOut, optOutOwnable } from '../core/opt-out.js';
 import type { Ownable } from '../core/plan-types.js';
 import { skillsOwnable } from '../core/skill-delivery.js';
@@ -53,6 +55,7 @@ import { initValues } from './init-values.js';
 import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';
 import { planProject, previousLock } from './install.js';
 import { renderedTree, treeToWrite } from './kit-tree.js';
+import { chooseOffer, offeredTree } from './plugin-offer.js';
 import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
@@ -88,12 +91,16 @@ function optionAnswers(
   return Object.keys(options).length === 0 ? {} : { options };
 }
 
-// Init removes only what the config itself says: an optOut entry, or the skill copies once the plugin brings the skills.
+// Init removes only what the config itself says: an optOut entry, the skill copies once the plugin brings the skills, or
+// an offer of the plugin that is taken back.
 function ownableBy(run: InitRun, optOuts: readonly OptedOut[], source: SkillSource): Ownable {
   const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
   const optedOut = optOutOwnable(optOuts);
   const skillCopy = skillsOwnable(manifests, source, run.brand);
-  return (path, entry) => optedOut(path, entry) || skillCopy(path, entry);
+  const offer = offerKeys(run.brand);
+  const isOffer: Ownable = (path, entry) =>
+    path === SETTINGS_FILE && entry !== undefined && offer.includes(entry);
+  return (path, entry) => optedOut(path, entry) || skillCopy(path, entry) || isOffer(path, entry);
 }
 
 async function planInit(
@@ -106,9 +113,11 @@ async function planInit(
   const changes = moduleChanges(run.flags.modules, existing?.config, run.session.catalog);
   const agents = await chooseAgents(run, existing);
   if (agents === null) return 'cancelled';
+  const offerPlugin = await chooseOffer(run, existing);
+  if (offerPlugin === null) return 'cancelled';
   const stackAnswer = stackGiven === undefined ? {} : { stack: stackGiven };
-  const { skills } = run.flags;
-  const answers = { preset, ...changes, ...stackAnswer, ...optionAnswers(run, agents, existing), skills };
+  const plugin = { skills: run.flags.skills, offerPlugin };
+  const answers = { preset, ...changes, ...stackAnswer, ...optionAnswers(run, agents, existing), ...plugin };
   const settled = await settleModules(run, profile, existing, answers);
   if (settled === undefined) return 'cancelled';
   const { next, stack, tools, options, resolution } = settled;
@@ -124,7 +133,7 @@ async function planInit(
   const values = initValues(run, profile, stack, { kits, lock });
   const rendered = renderedTree(kits, { stack, options, tools, values }, source, run.brand);
   const lint = settleLint(run.rootReal, profile, lock, rendered);
-  const tree = treeToWrite(run, lint.tree);
+  const tree = offeredTree(run, treeToWrite(run, lint.tree), next.config);
   const optOuts = optOutsOf(kits, options, run.brand);
   const ownable = ownableBy(run, optOuts, source);
   const installPlan = planProject(run.rootReal, tree, { kit: run.kit, modules, brand: run.brand, ownable });
@@ -258,6 +267,8 @@ export const setupInit: CommandSetup = (command, session) => {
       'Where the skills come from: local (default) or plugin; kept in the config',
       skillsFlag,
     )
+    .option('--offer-plugin', 'With --skills plugin: offer the plugin to everyone who works on the project')
+    .option('--no-offer-plugin', 'Take that offer back')
     .option('--guided', 'New to this? Answer plain questions, then start with a small guided task')
     .action(async (flags: InitFlags) => {
       session.finish(await runInit(startRun(session, flags)));

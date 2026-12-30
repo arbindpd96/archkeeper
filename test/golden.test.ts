@@ -83,6 +83,21 @@ describe.each(['ts-app', 'existing-claude-setup'] as const)('init --skills plugi
   );
 });
 
+describe('init --offer-plugin', () => {
+  it.each(['ts-app', 'existing-claude-setup'] as const)(
+    'on %s writes its golden tree, and nothing on a second run',
+    async (fixture) => {
+      const dir = projectOf(fixture);
+      const args = ['--yes', '--preset', 'small', '--skills', 'plugin', '--offer-plugin'];
+      expect((await runInit(dir, args)).code).toBe(0);
+      await expect(goldenText(dir)).toMatchFileSnapshot(`__snapshots__/golden/${fixture}.small.offer.txt`);
+      const before = projectText(dir);
+      expect((await runInit(dir, ['--yes'])).code).toBe(0);
+      expect(projectText(dir)).toBe(before);
+    },
+  );
+});
+
 describe.each(FIXTURES)('init on %s (#29)', (fixture) => {
   it.each(PRESETS)(
     'with the %s preset writes its golden tree and passes the static rules',

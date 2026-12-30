@@ -127,7 +127,7 @@
         "type": "object",
         "propertyNames": {
           "type": "string",
-          "pattern": "^(?:\\$schema|(?:permissions\\.(?:allow|ask|deny)|hooks\\.(?:SessionStart|PreToolUse|PostToolUse|PreCompact|Stop)|mcpServers) [^\\s\\p{Cc}\\p{Cf}\\u2028\\u2029][^\\p{Cc}\\p{Cf}\\u2028\\u2029]*)$"
+          "pattern": "^(?:\\$schema|(?:permissions\\.(?:allow|ask|deny)|hooks\\.(?:SessionStart|PreToolUse|PostToolUse|PreCompact|Stop)|mcpServers|extraKnownMarketplaces|enabledPlugins) [^\\s\\p{Cc}\\p{Cf}\\u2028\\u2029][^\\p{Cc}\\p{Cf}\\u2028\\u2029]*)$"
         },
         "additionalProperties": {
           "type": "string",
@@ -177,7 +177,7 @@
               },
               "key": {
                 "type": "string",
-                "pattern": "^(?:\\$schema|(?:permissions\\.(?:allow|ask|deny)|hooks\\.(?:SessionStart|PreToolUse|PostToolUse|PreCompact|Stop)|mcpServers) [^\\s\\p{Cc}\\p{Cf}\\u2028\\u2029][^\\p{Cc}\\p{Cf}\\u2028\\u2029]*)$"
+                "pattern": "^(?:\\$schema|(?:permissions\\.(?:allow|ask|deny)|hooks\\.(?:SessionStart|PreToolUse|PostToolUse|PreCompact|Stop)|mcpServers|extraKnownMarketplaces|enabledPlugins) [^\\s\\p{Cc}\\p{Cf}\\u2028\\u2029][^\\p{Cc}\\p{Cf}\\u2028\\u2029]*)$"
               }
             },
             "required": [
