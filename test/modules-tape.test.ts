@@ -13,14 +13,17 @@ import {
   typedAndSlept,
 } from './tape-player.js';
 
-const LIST = new RegExp(`^${BRAND.binName} modules \\| grep -vE '\\[a-z\\]-rules\\|agents {2}'$`, 'u');
+const LIST = new RegExp(
+  `^${BRAND.binName} modules \\| grep -vE '\\[a-z\\]-rules\\|agents {2}\\|design-s'$`,
+  'u',
+);
 
 const shortList: Player = async (dir, [command], setup) => {
   const { stdout, code } = await runModules(dir, [], setup);
   const lines = stdout.trimEnd().split('\n');
   return ranOf(
     command,
-    lines.filter((line) => !/[a-z]-rules|agents {2}/u.test(line)),
+    lines.filter((line) => !/[a-z]-rules|agents {2}|design-s/u.test(line)),
     { code },
   );
 };
