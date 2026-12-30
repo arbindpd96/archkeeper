@@ -30,9 +30,23 @@ After the next push of the collecting branch: put its real numbers into the Ligh
 
 The GIFs: render them only once `feat/v0.2-integration` is in the collecting branch, that is in here, and the version is 0.3.0. Its words for the stack, the kit's records and the next steps differ, and `update-merge` shows the version. Then `npm run gifs:pull -- <run-id>` brings all CI GIFs at once. Put the line of a GIF under its heading in the same commit as the GIF, not before, since the page would show a broken picture:
 
-- Agents: `<p align="center"><img src="media/agents.gif" alt="The plugin's reviewer names the line that lets in only people over 18, though the goal says 18 and over" width="100%"></p>`
-- Team settings: `<p align="center"><img src="media/team-settings.gif" alt="archkeeper init --skills plugin --offer-plugin names the file to commit, then shows the two entries it wrote" width="100%"></p>`
-- Design tokens: `<p align="center"><img src="media/design-tokens.gif" alt="archkeeper tokens validate names the line of a mistyped token; tokens import lists what it adds, changes and keeps" width="100%"></p>`
-- Hardcoded design values: `<p align="center"><img src="media/hardcoded.gif" alt="Claude writes a button in #3366ff and says that the hook named the token color.brand" width="100%"></p>`
+With the CI run, all nine in one commit. `init`, `doctor`, `lifecycle` and `adapters` have their lines already:
+
+- `docs/features.md`, end of "The guided start": `<p align="center"><img src="media/guided.gif" alt="archkeeper init --guided sets the project up and says to open Claude Code and say start; then the four steps Claude will follow" width="100%"></p>`
+- `docs/features.md`, end of "Team settings": `<p align="center"><img src="media/team-settings.gif" alt="archkeeper init --skills plugin --offer-plugin names the file to commit, then shows the two entries it wrote" width="100%"></p>`
+- `docs/features.md`, "Design tokens", below the list: `<p align="center"><img src="media/design-tokens.gif" alt="archkeeper tokens validate names the line of a mistyped token; tokens import lists what it adds, changes and keeps" width="100%"></p>`
+- `docs/inspect.md`, above "What the report says": `<p align="center"><img src="media/inspect.gif" alt="A project brings a hook that calls curl; archkeeper inspect names its file, line and command, and runs nothing" width="100%"></p>`
+- `docs/update-and-uninstall.md`, end of "When both changed the same lines": `<p align="center"><img src="media/update-merge.gif" alt="archkeeper update marks a conflict in AGENTS.md; with the marker lines deleted, update --check finds nothing to change" width="100%"></p>`
+- `docs/update-and-uninstall.md`, end of "Turn parts on or off": `<p align="center"><img src="media/modules.gif" alt="archkeeper modules lists the parts and which are on; modules disable takes one out, and modules enable brings it back" width="100%"></p>`
+- `docs/standards.md`, end of "Linter config": `<p align="center"><img src="media/lint-configs.gif" alt="With an ESLint config there, archkeeper only shows its own settings as a diff; without one, init writes eslint.config.mjs" width="100%"></p>`
+- `docs/guards.md`, end of "Permission presets": `<p align="center"><img src="media/permissions.gif" alt="archkeeper init --permissions strict warns that it applies to everyone on the project; then the fifteen commands it asks about" width="100%"></p>`
+- `docs/doctor.md`, below `doctor.gif`: `<p align="center"><img src="media/doctor-audit.gif" alt="In a project without archkeeper, doctor finds that CLAUDE.md imports a folder; with one file imported instead, no warning is left" width="100%"></p>`
+
+Each with its own recording by the maintainer. Compare the alt text with what the recording shows:
+
+- `docs/features.md`, "Your project's memory", below the table: `<p align="center"><img src="media/memory.gif" alt="/new-feature writes a feature's goal and next step down; after /compact, Claude says where to go on" width="100%"></p>`
+- `docs/features.md`, "Safety and quality", below the table: `<p align="center"><img src="media/guard.gif" alt="Claude is asked to force-push to main, and archkeeper's guard blocks the command before it runs" width="100%"></p>`
+- `docs/features.md`, end of "Agents": `<p align="center"><img src="media/agents.gif" alt="The plugin's reviewer names the line that lets in only people over 18, though the goal says 18 and over" width="100%"></p>`
+- `docs/features.md`, end of "Hardcoded design values": `<p align="center"><img src="media/hardcoded.gif" alt="Claude writes a button in #3366ff and says that the hook named the token color.brand" width="100%"></p>`
 
 Then `internal: true` of the `tokens` command and of the modules `agents` and `design-system` can become a `demo`. Before the launch: the benchmark chart after the Lightness table.
