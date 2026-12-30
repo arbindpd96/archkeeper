@@ -1,6 +1,6 @@
 # ADR-0020: Threat model of `inspect`, the check of a downloaded project
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-29
 - Deciders: arbindpd96 (owner)
 - Supersedes: none
@@ -99,6 +99,7 @@ INS-2 measures these and may tune them, each with a test. A cap that is hit is a
 - In each it reads `settings.json`, `settings.local.json`, skills, agents and commands. A `settings.local.json` that came with the folder is the repository's.
 - Every entry of an `env` block is listed by name. A variable can redirect traffic, as `ANTHROPIC_BASE_URL` does, or make programs load code, as `NODE_OPTIONS` and `PATH` do.
 - Files that let other agents run commands are listed by name and not analysed: `.cursor/hooks.json`, `.codex/hooks.json`, `.codex/config.toml`, `.gemini/settings.json` and `.github/hooks/`.
+- It runs `doctor`'s hidden-character check (MEM-27) on `CLAUDE.md`, `AGENTS.md` and the rules; a hit is a finding. What those files tell an agent stays not checked (R10).
 - It never judges a command harmless. It lists each one and says why it matters. Judging harmlessness from a command's text failed two security reviews ([mistakes](../mistakes.md), 2026-12-28).
 
 ### R7. A hook is the kit's own only byte for byte (A7)
@@ -169,17 +170,32 @@ INS-2 measures these and may tune them, each with a test. A cap that is hit is a
 - **Hostile fixtures as real project trees.** The repository would carry live hostile configuration for the agents that work in it.
 - **Printing whole command lines.** One line of several megabytes would flood the report.
 
-## Open for the owner
+## Decided by the owner on 2026-12-30
 
-1. **Exit codes and `--json`.** Proposed: 0 and 1 as above, with `complete` in `--json`. The other way is three codes: 0, 1 for an unfinished check, 2 for findings. This is hard to change once shipped.
-2. **Instruction files.** `inspect` does not read what `CLAUDE.md`, `AGENTS.md` and the rules tell an agent to do, and that is where a hostile project speaks to the agent. Proposed for v0.3: name them as not checked. Whether `inspect` should run `doctor`'s hidden-text checks on them can be decided once v0.2's audit checks exist.
-3. **Question K.** Proposed: a command of its own that only prints.
-4. **Other agents' files.** Proposed: a file such as `.cursor/hooks.json` makes the exit code 1, though it is only named.
-5. **`.git/` in an unpacked archive.** Its hooks and config can run programs when git runs. Proposed: named as not checked, not analysed.
-6. **The one read outside the folder.** Proposed: the `sandbox` key of the user's own settings, as above.
-7. **The caps.** Proposed values are in R4.
-8. **Not verified yet.** How a repository ships a plugin of its own (the documentation's `@skills-dir`) was not read for this ADR; INS-3 reads it before it writes the plugin findings. Whether a project's `sandbox.enabled` wins over the user's is inferred, not stated ([reference](../research/claude-code-reference.md), section 12), so the report words it as what each file says.
+1. Exit 0 or 1, with `complete` in `--json`.
+2. What instruction files tell an agent is named as not checked, and `inspect` runs `doctor`'s hidden-character check (MEM-27) on them.
+3. A command of its own that only prints (question K).
+4. Another agent's file makes the exit code 1.
+5. `.git/` is named as not checked.
+6. The one read outside the folder is the `sandbox` key.
+7. The caps of R4, which INS-2 may tune with a test each.
+8. Two facts stay to verify in INS-3: how a repository ships a plugin of its own (the documentation's `@skills-dir`), and whether a project's `sandbox.enabled` wins over the user's. The second is inferred, not stated ([reference](../research/claude-code-reference.md), section 12), so the report words it as what each file says.
 
 ## Notes
+
+- **2026-12-30, v0.3 M5: thirteen additions to the rules.** Approved by the owner with this ADR. They fill gaps that the plan for INS-2 to INS-4 found. All thirteen are built; a line in brackets says where the build differs from the plan's words.
+  1. R4: all configuration files together may hold 32 MiB; past that a file is "not checked". A folder is read entry by entry, up to the cap on entries. Where the depth cap stops the walk, that folder is named.
+  2. R2: a running copy of the kit that lies inside the folder counts as a start inside it, and `startedInside` is true.
+  3. R5: JSON with comments or a trailing comma is "not checked", since readers differ on it. A leading byte-order mark is fine.
+  4. R5: plain frontmatter is `key: value` at the start of a line, with an empty, plain or quoted value or a block of text. Indented lines belong to the key above. A key given twice, a tab as indent or a value in another YAML form is "not checked". (Built: a simple list on one line is read too, as R5 says.)
+  5. R5: a `hooks` or `mcpServers` key in frontmatter is the finding, at its line. The block below it is not read, and the advice is to open the file there.
+  6. R3, R6: a link to nothing under the name of a configuration file is "not checked", never absent. Where the file system takes two spellings for one name, it is asked for each known name.
+  7. R10: when the user's own settings cannot be read, the sandbox is "unknown"; the exit code and `complete` stay as they are. Each `sandbox` key in the folder's own settings is an `allows` finding.
+  8. R5: the ids of findings in `--json` are words, such as `hook-command`. A recipe lists the findings that must be there, and there are none where its exit code is 0.
+  9. R7: a hook is compared within the folder that holds its `.claude/`. Only this version's names count, and only a regular file. (Built stricter: a script in the place of one of the kit's that differs, in any folder of the project, means that no hook of that script counts as the kit's.)
+  10. R8: the first 200 characters are counted after escaping, and the number left out is given. A text with the shape of a token is replaced whole. A URL shows its scheme and host, also inside a command.
+  11. R9: the report never says that nothing was found when something was not checked. Counts, `complete` and the exit code come from all findings, not only those listed.
+  12. R6: `extraKnownMarketplaces` and `enabledPlugins` are `runs` findings. A `.claude-plugin/` folder, `.cursor/mcp.json` and `.vscode/mcp.json` are notes, named and not read. (Built: a plugin that the folder switches off is a note, and a plugin in a skill folder, which Claude Code loads by itself, is a `runs` finding.)
+  13. R6: the hidden-character check covers `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, the rules, skills, agents and commands at any depth, with one note for each line. (Built: output styles, agent memory and `.claude/loop.md` too.)
 
 - **2026-12-29, v0.3 M5: one exception to "the same in `--json`" (R8).** Proposed, pending the owner's sign-off. `root` in `--json` is the inspected folder's own path as it is, neither escaped nor cut, since a script needs it to find the folder again; the text report shows it escaped.

@@ -1,6 +1,6 @@
 # ADR-0022: Design tokens live in one DTCG file, filled by import
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-29
 - Deciders: arbindpd96 (owner)
 - Supersedes: none
@@ -94,12 +94,12 @@ Neither command opens a connection, and neither reads a design tool's API.
 - **Replacing the whole file on each import.** Tokens written by hand would be lost.
 - **Export to Figma in v0.3.** Figma accepts only part of the format, so it needs a profile with its own rules and tests. That is v0.4 M2.
 
-## Open for the owner
+## Decided by the owner on 2026-12-30
 
-1. **A file that holds errors after an import.** Proposed: keep each token the import cannot express, unchanged, and report it, so `tokens validate` fails until a person decides. The other way is to leave such tokens out and list them. This is the question that most needs you.
-2. **The path.** Proposed: `docs/design/design.tokens.json`, fixed, as the roadmap words it. It is hard to move once projects have it.
-3. **One real export.** DES-2 needs a file exported from Figma's Variables view (one collection, with a colour, a number, a string, a boolean and a reference), free of private names. Without it the import has no rules.
-4. **Tokens gone from the design tool.** Proposed: kept and listed, never removed by the import.
-5. **One mode in v0.3.** Proposed: yes; themes come with the Resolver Module in v0.4.
-6. **Names.** Proposed: `tokens validate` and `tokens import <file>`.
-7. **A command that writes a `create-only` file.** [ADR-0014](0014-on-disk-contract.md) says such a file is written once and then never touched. `tokens import` would be the first exception. Proposed: allowed, because it runs only on the user's command, shows the change first, asks, and backs up.
+1. A token the import cannot express is kept and is an error.
+2. The path is `docs/design/design.tokens.json`, fixed.
+3. **Still open: one real export.** DES-2 needs a file exported from Figma's Variables view (one collection, with a colour, a number, a string, a boolean and a reference), free of private names. Without it the import has no rules.
+4. Tokens gone from the design tool are kept and listed.
+5. One mode in v0.3.
+6. The names are `tokens validate` and `tokens import <file>`.
+7. `tokens import` may write the `create-only` token file ([ADR-0014](0014-on-disk-contract.md#notes), note of 2026-12-30).
