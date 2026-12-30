@@ -167,16 +167,6 @@ init_brand();
 init_io();
 init_text();
 init_project();
-const FAILURE_POLICY = {
-	duplicates: "open",
-	"format-on-edit": "open",
-	"guard-bash": "ask",
-	"guard-secrets": "ask",
-	"memory-stop": "open",
-	"pre-compact": "open",
-	"session-start": "open",
-	"stop-check": "open"
-};
 function homeFolder() {
 	try {
 		return homedir();
@@ -260,8 +250,7 @@ function failure(name, policy, error) {
 	if (policy === "open") return noAnswer(note);
 	return withNote(permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`), note);
 }
-async function launch(name, load, io = processIo(), policies = FAILURE_POLICY) {
-	const policy = policies[name] ?? "ask";
+async function launch(name, policy, load, io = processIo()) {
 	try {
 		const hook = await load();
 		if (io.argv.includes("--self-test")) return selfTest(name, hook, io);
@@ -274,7 +263,6 @@ async function launch(name, load, io = processIo(), policies = FAILURE_POLICY) {
 		return respond(failure(name, policy, error), io.streams);
 	}
 }
-const PROOF_POLICY = { "proof-stop": "open" };
 function refused(folder, problem) {
 	throw new Error(`${folder} ${problem}`);
 }
@@ -622,5 +610,5 @@ var init_proof_stop = __esmMin((() => {
 		samples: SAMPLES
 	};
 }));
-process.exitCode = await launch("proof-stop", async () => (await Promise.resolve().then(() => (init_proof_stop(), proof_stop_exports))).proofStop, void 0, PROOF_POLICY);
+process.exitCode = await launch("proof-stop", "open", async () => (await Promise.resolve().then(() => (init_proof_stop(), proof_stop_exports))).proofStop);
 export {};

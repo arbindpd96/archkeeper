@@ -1,6 +1,8 @@
 import { configPath } from '../core/config.js';
 import { detectStack } from '../core/detect.js';
 import type { SkillSource } from '../core/config-schema.js';
+import { offerKeys } from '../core/json-keys.js';
+import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { type OptedOut, optOutOwnable } from '../core/opt-out.js';
 import type { Ownable } from '../core/plan-types.js';
 import { skillsOwnable } from '../core/skill-delivery.js';
@@ -46,18 +48,22 @@ import {
   warnProblems,
 } from './init-report.js';
 import { ownHooksWarnings } from './init-own-hooks.js';
+import { permissionOptions } from './init-permissions.js';
 import { lintHint, lintLines, settleLint, withoutKitLint } from './init-lint.js';
 import type { InitFlags, InitPlanned, InitRun, Planned } from './init-run.js';
-import { skillsFlag, skillWarnings } from './init-skills.js';
+import { offerKeptWarnings, skillsFlag, skillWarnings } from './init-skills.js';
 import { leftBySpecKit, offerSpecKit, type SpecKitCancelled } from './init-spec-kit.js';
 import { settleModules } from './init-tools.js';
 import { initValues } from './init-values.js';
 import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';
 import { planProject, previousLock } from './install.js';
 import { renderedTree, treeToWrite } from './kit-tree.js';
+import { presetWarnings, rulesKeptWarnings } from './permission-warnings.js';
+import { chooseOffer, offeredTree } from './plugin-offer.js';
 import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
+import { tableWarnings } from './tokens-table.js';
 
 function startRun(session: Session, flags: InitFlags): InitRun {
   const { context, info, catalog } = session;
@@ -80,22 +86,32 @@ function startRun(session: Session, flags: InitFlags): InitRun {
 }
 
 // One object for all that is recorded as module options: a second spread of `options` would drop the first. The guided
-// answers and the agents never set the same module.
+// answers, the agents and the permission preset never set the same module.
 function optionAnswers(
   run: InitRun,
   agents: readonly Agent[] | undefined,
   existing: ExistingConfig | undefined,
+  remove: readonly string[],
 ): Pick<ConfigAnswers, 'options'> {
-  const options = { ...run.options, ...agentOptions(run, agents, existing).options };
+  const options = {
+    ...run.options,
+    ...agentOptions(run, agents, existing).options,
+    ...permissionOptions(run.flags.permissions, remove),
+  };
   return Object.keys(options).length === 0 ? {} : { options };
 }
 
-// Init removes only what the config itself says: an optOut entry, or the skill copies once the plugin brings the skills.
+// Init removes only what the config itself says: an optOut entry, the skill copies once the plugin brings the skills, or
+// an offer of the plugin that is taken back.
 function ownableBy(run: InitRun, optOuts: readonly OptedOut[], source: SkillSource): Ownable {
   const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
   const optedOut = optOutOwnable(optOuts);
   const skillCopy = skillsOwnable(manifests, source, run.brand);
-  return (path, entry) => optedOut(path, entry) || skillCopy(path, entry);
+  const offer = offerKeys(run.brand);
+  return (path, entry) =>
+    optedOut(path, entry) ||
+    skillCopy(path, entry) ||
+    (path === SETTINGS_FILE && offer.includes(entry ?? ''));
 }
 
 async function planInit(
@@ -108,9 +124,12 @@ async function planInit(
   const changes = moduleChanges(run.flags.modules, existing?.config, run.session.catalog);
   const agents = await chooseAgents(run, existing);
   if (agents === null) return 'cancelled';
+  const offerPlugin = await chooseOffer(run, existing);
+  if (offerPlugin === null) return 'cancelled';
   const stackAnswer = stackGiven === undefined ? {} : { stack: stackGiven };
-  const { skills } = run.flags;
-  const answers = { preset, ...changes, ...stackAnswer, ...optionAnswers(run, agents, existing), skills };
+  const plugin = { skills: run.flags.skills, offerPlugin };
+  const recorded = { ...optionAnswers(run, agents, existing, changes.remove), ...plugin };
+  const answers = { preset, ...changes, ...stackAnswer, ...recorded };
   const settled = await settleModules(run, profile, existing, answers);
   if (settled === undefined) return 'cancelled';
   const { next, stack, tools, options, resolution } = settled;
@@ -126,7 +145,7 @@ async function planInit(
   const values = initValues(run, profile, stack, { kits, lock });
   const rendered = renderedTree(kits, { stack, options, tools, values }, source, run.brand);
   const lint = settleLint(run.rootReal, profile, lock, rendered);
-  const tree = treeToWrite(run, lint.tree);
+  const tree = offeredTree(run, treeToWrite(run, lint.tree), next.config);
   const optOuts = optOutsOf(kits, options, run.brand);
   const ownable = ownableBy(run, optOuts, source);
   const installPlan = planProject(run.rootReal, tree, { kit: run.kit, modules, brand: run.brand, ownable });
@@ -137,8 +156,8 @@ async function planInit(
   const risks = toolRisks(run, { modules, hooksKept, next });
   const { dropped } = resolution;
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
-  const found = { agents: agents ?? [], lockFormat: lock?.lockfileVersion, hooksKept, lintLeft: lint.left };
-  return { ...planned, ...found, ...risks, ...composed };
+  const before = { previousLock: lock, lockFormat: lock?.lockfileVersion, hooksKept };
+  return { ...planned, ...before, agents: agents ?? [], lintLeft: lint.left, ...risks, ...composed };
 }
 
 function planListing(run: InitRun, planned: InitPlanned): string[] {
@@ -159,6 +178,8 @@ function hookWarnings(run: InitRun, planned: Planned, agreement: StopAgreement |
   const byFlag = run.flags.stopCheck === true && agreement?.detected === true;
   const asks = (run.asking.interactive || byFlag) && run.flags.dryRun !== true;
   return [
+    ...presetWarnings(run, planned),
+    ...rulesKeptWarnings(run, planned),
     ...ownHooksWarnings(run, planned),
     ...shownCommandWarnings(planned, run.brand, agreement),
     ...agreementWarnings(agreement, { asks, brand: run.brand }),
@@ -186,8 +207,10 @@ function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement |
   }
   const warnings = [
     ...skillWarnings(planned, run),
+    ...offerKeptWarnings(planned, run.brand),
     ...hookWarnings(run, planned, agreement),
     ...agentNoteWarnings(run, planned),
+    ...tableWarnings(run, planned),
   ];
   for (const warning of warnings) run.asking.report.warn(warning);
 }
@@ -264,6 +287,12 @@ export const setupInit: CommandSetup = (command, session) => {
       '--skills <from>',
       'Where the skills come from: local (default) or plugin; kept in the config',
       skillsFlag,
+    )
+    .option('--offer-plugin', 'With --skills plugin: offer it to everyone on the project')
+    .option('--no-offer-plugin', 'Take the offer back')
+    .option(
+      '--permissions <preset>',
+      'strict asks before a push, publish or release; normal (default) does not',
     )
     .option('--guided', 'New to this? Answer plain questions, then start with a small guided task')
     .action(async (flags: InitFlags) => {

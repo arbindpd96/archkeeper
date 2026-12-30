@@ -1,8 +1,7 @@
-import { arrayNamesProgram } from './arrays.js';
 import { expandBraces } from './braces.js';
-import { expandCommands } from './expansions.js';
+import { arrayNamesProgram, expandCommands } from './expansions.js';
 import { readFindExpression } from './find-expression.js';
-import { hasExpansion, isShell, SHELL_VALUE_OPTIONS, ShellSyntaxError } from './syntax.js';
+import { hasExpansion, isShell, SHELL_VALUE_OPTIONS, ShellSyntaxError, splitAtEquals } from './syntax.js';
 import type { PipePosition, RawCommand, Word } from './types.js';
 import { newCommand, tokenize } from './words.js';
 import { commandName, unwrap } from './wrappers.js';
@@ -52,7 +51,8 @@ export interface Command {
 export type Outer = Pick<Command, 'assignments' | 'wrappers' | 'pipes'>;
 type Charge = (kind: 'text' | 'braces', amount: number) => void;
 
-const TOP_LEVEL: Outer = { assignments: [], wrappers: [], pipes: [] };
+/** The `outer` of a command written on the line itself, not in a script, an alias or a `find -exec`. */
+export const TOP_LEVEL: Outer = { assignments: [], wrappers: [], pipes: [] };
 
 function shellOptionsEnd(args: readonly string[]): number {
   let index = 0;
@@ -167,8 +167,8 @@ function aliasDefinitions(commands: readonly Command[]): [name: string, value: s
     .filter(({ program, definesFunction }) => program === 'alias' && !definesFunction)
     .flatMap(({ args }) => args.filter((arg) => arg.includes('=')))
     .map((definition) => {
-      const equals = definition.indexOf('=');
-      return [commandName(definition.slice(0, equals)), definition.slice(equals + 1)];
+      const [name, value = ''] = splitAtEquals(definition);
+      return [commandName(name), value];
     });
 }
 

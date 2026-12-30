@@ -38,9 +38,11 @@ function stackLine(profile: StackProfile): string {
   return `${summary}${frameworks}`;
 }
 
-// The names a line quotes, each short and plain, then the line as render checks it: no control character, block
-// marker or refused @ import in a value, and no likely secret in the file.
-function writable(names: readonly string[], line: string, brand: Brand): boolean {
+/**
+ * Whether the names a line quotes are short and plain, and the line passes what render checks: no control character,
+ * block marker or refused `@` import in a value, and no likely secret in the file.
+ */
+export function writable(names: readonly string[], line: string, brand: Brand): boolean {
   const plain = names.every(
     (name) => name.length <= MAX_NAME && !BREAKS_MARKDOWN.test(name) && !UNPRINTABLE_CHARACTER.test(name),
   );

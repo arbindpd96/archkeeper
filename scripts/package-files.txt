@@ -3,6 +3,7 @@ README.md
 dist/THIRD_PARTY_LICENSES.md
 dist/app.mjs
 dist/cli.mjs
+dist/hooks/design-values.mjs
 dist/hooks/duplicates.mjs
 dist/hooks/format-on-edit.mjs
 dist/hooks/guard-bash.mjs
@@ -29,6 +30,12 @@ modules/base/files/claude-import.md
 modules/base/files/gemini-import.md
 modules/base/module.json
 modules/compose.json
+modules/design-system/files/agents.md
+modules/design-system/files/design.md
+modules/design-system/files/design.tokens.json
+modules/design-system/files/rule.md
+modules/design-system/files/skill.md
+modules/design-system/module.json
 modules/doctor-fix/files/skill-doctor-fix.md
 modules/doctor-fix/module.json
 modules/duplicate-check/module.json
@@ -48,11 +55,13 @@ modules/knowledge/files/glossary.md
 modules/knowledge/files/skill-adr.md
 modules/knowledge/files/skill-why.md
 modules/knowledge/module.json
+modules/permissions/module.json
 modules/presets.json
 modules/proof/files/agents-proof.md
 modules/proof/module.json
 modules/resolve/files/skill-resolve.md
 modules/resolve/module.json
+modules/safety/files/agents-attribution.md
 modules/safety/files/agents-safety.md
 modules/safety/module.json
 modules/stop-check/module.json

@@ -1,5 +1,5 @@
 import type { Brand } from '../core/brand.js';
-import type { KitId } from '../core/lock.js';
+import type { KitId, Lock } from '../core/lock.js';
 import type { Plan } from '../core/plan.js';
 import type { RenderTree } from '../core/render.js';
 import type { DroppedModule } from '../core/resolve.js';
@@ -33,6 +33,10 @@ export interface InitFlags {
   readonly agents?: readonly Agent[];
   /** Where Claude Code gets the kit's skills, read from `--skills` as the flags are parsed. */
   readonly skills?: SkillSource;
+  /** Whether to offer the plugin to everyone who works on the project: the answer to init's question, from a script too. */
+  readonly offerPlugin?: boolean;
+  /** The permission preset, `strict` or `normal`, which the config records (ADR-0023). */
+  readonly permissions?: string;
   /** Ask a newcomer's plain questions instead of the usual ones, and add a guided first task. */
   readonly guided?: boolean;
 }
@@ -75,6 +79,8 @@ export interface Planned {
    * lock when its text changes and missing base blobs. Any of them needs a yes (#27).
    */
   readonly written: readonly string[];
+  /** The lock as this run found it, undefined without one. */
+  readonly previousLock: Lock | undefined;
   /** The format of the lock on disk, undefined without one. */
   readonly lockFormat: number | undefined;
   /** The optOut entries the lock does not record yet, as `<module>: <entry>`, which init warns about once. */

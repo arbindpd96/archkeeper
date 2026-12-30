@@ -73,6 +73,7 @@ export const EMPTY_VALUES = {
   project: { reference: [] },
   map: { stack: 'not detected', layout: [], entryPoints: [] },
   skills: { prefix: '' },
+  design: { tokens: ['No tokens yet.'] },
 } as const;
 
 /** The kit's modules named by `ids` rendered for the test brand, on a TS stack with {@link EMPTY_VALUES}. */
@@ -297,6 +298,15 @@ export async function runModules(
   setup: InitSetup = {},
 ): Promise<InitRan> {
   return runCommand('modules', dir, args, setup);
+}
+
+/** Runs `tokens --cwd <dir> ...args` in-process with the test brand, as a terminal or as CI, only in a temp folder. */
+export async function runTokens(
+  dir: string,
+  args: readonly string[],
+  setup: InitSetup = {},
+): Promise<InitRan> {
+  return runCommand('tokens', dir, args, setup);
 }
 
 /** Runs `doctor --cwd <dir> ...args` in-process with the test brand, or the setup's, and the setup's programs. */

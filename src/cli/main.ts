@@ -20,11 +20,12 @@ import { setupModules } from './modules.js';
 import { PROCESS_OUTPUT, printError, styled } from './output.js';
 import { CLACK_PROMPTER } from './prompts.js';
 import { specKitFor } from './spec-kit.js';
+import { setupTokens } from './tokens.js';
 import { setupUninstall } from './uninstall.js';
 import { setupUpdate } from './update.js';
 
 export type { PackageInfo } from './context.js';
-export type { CliOutput } from './output.js';
+export { type CliOutput, outliveClosedPipes } from './output.js';
 
 /** The options and action of each command in the registry, by name. */
 const SETUPS: ReadonlyMap<string, CommandSetup> = new Map([
@@ -35,6 +36,7 @@ const SETUPS: ReadonlyMap<string, CommandSetup> = new Map([
   ['fix', setupFix],
   ['inspect', setupInspect],
   ['modules', setupModules],
+  ['tokens', setupTokens],
 ]);
 
 // Every run registers every command, so a registry entry without a setup fails the first test that runs main.

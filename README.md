@@ -75,11 +75,11 @@ Decisions keep the reasons for your choices, the map lists what exists and where
 
 |                                     | Now                | Limit        |
 | ----------------------------------- | ------------------ | ------------ |
-| npm package                         | about 332 kB       | 350 kB       |
+| npm package                         | about 342 kB       | 350 kB       |
 | Runtime dependencies                | 0                  | 0            |
-| Loaded into every session, `small`  | about 1,405 tokens | 1,500 tokens |
-| Loaded into every session, `medium` | about 2,153 tokens | 3,000 tokens |
-| Loaded into every session, `full`   | about 2,403 tokens | 4,500 tokens |
+| Loaded into every session, `small`  | about 1,480 tokens | 1,500 tokens |
+| Loaded into every session, `medium` | about 2,228 tokens | 3,000 tokens |
+| Loaded into every session, `full`   | about 2,478 tokens | 4,500 tokens |
 
 Measured on 30 December 2026, without extra modules; CI fails above a limit. Tokens are estimated as characters divided by 4. Your own rules come on top.
 

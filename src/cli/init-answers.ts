@@ -10,6 +10,7 @@ import { quoted } from '../core/text.js';
 import type { GitState } from './git-state.js';
 import type { Choice, Prompter } from './prompts.js';
 import { composeFlag } from './init-compose.js';
+import { checkPermissionsFlag } from './init-permissions.js';
 import type { Reporter } from './init-report.js';
 import type { InitFlags } from './init-run.js';
 
@@ -77,7 +78,7 @@ export function moduleChanges(
 
 /** Checks init's own flags before anything is read or asked, so a typo fails at once with the flag to fix (#27). */
 export function checkInitFlags(
-  flags: Pick<InitFlags, 'preset' | 'modules' | 'stack' | 'with'>,
+  flags: Pick<InitFlags, 'preset' | 'modules' | 'stack' | 'with' | 'permissions'>,
   catalog: Catalog,
 ): void {
   const names = catalog.presets.map((preset) => preset.name);
@@ -93,6 +94,7 @@ export function checkInitFlags(
   stackFlag(flags.stack);
   moduleChanges(flags.modules, undefined, catalog);
   composeFlag(flags.with);
+  checkPermissionsFlag(flags.permissions, catalog);
 }
 
 const GIT_PROBLEMS: Readonly<Record<Exclude<GitState, 'clean'>, readonly [problem: string, fix: string]>> = {

@@ -5,7 +5,7 @@
     "name": "Superpowers",
     "repository": "obra/superpowers",
     "description": "a Claude Code plugin of brainstorming, planning, TDD and code review skills",
-    "knownGood": { "version": "7.0.2", "released": "2026-11-03" },
+    "knownGood": { "version": "7.1.0", "released": "2026-12-12" },
     "commands": ["claude plugin install superpowers@claude-plugins-official --scope project"],
     "skills": [
       "brainstorming",

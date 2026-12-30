@@ -22,6 +22,7 @@ import type { InitRun, Planned } from './init-run.js';
 import { lacksPlugin, pluginFeatureSteps, pluginSteps } from './init-skills.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
+import { autoModeSteps } from './permission-warnings.js';
 import { settleAgreement, type StopAnswer } from './stop-agreement.js';
 
 // The steps after the usual ones: a new linter config's, the stop check's, then each chosen tool's install commands and
@@ -30,6 +31,7 @@ function moreSteps(run: InitRun, planned: Planned): string[] {
   return [
     ...lintSteps(run.rootReal, planned),
     ...stopCheckSteps(planned, run.brand),
+    ...autoModeSteps(run, planned),
     ...composeSteps(planned, run.session.catalog.compose),
   ];
 }
@@ -38,7 +40,7 @@ function moreSteps(run: InitRun, planned: Planned): string[] {
 // a colleague's does who cloned the project.
 function lonePluginSteps(run: InitRun, planned: Planned): string[] {
   if (run.flags.skills === undefined && !lacksPlugin(run, planned)) return [];
-  const adding = pluginSteps(planned, run.brand);
+  const adding = pluginSteps(planned, run);
   if (adding.length === 0) return [];
   return [...adding, 'Restart Claude Code to load the plugin.', ...pluginFeatureSteps(planned, run.brand)];
 }
@@ -65,7 +67,7 @@ function commitSteps(run: InitRun, planned: Planned): string[] {
 // the chosen tools', which plain init prints as well. The plugin comes first, so that one restart loads all.
 function doneSteps(run: InitRun, planned: Planned): string[] {
   const guided = guidedSteps(run, planned);
-  const adding = pluginSteps(planned, run.brand);
+  const adding = pluginSteps(planned, run);
   const more = moreSteps(run, planned);
   const commit = commitSteps(run, planned);
   if (guided !== undefined) return [...adding, ...more, ...guided, ...commit];

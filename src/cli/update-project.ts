@@ -22,6 +22,7 @@ import { warnProblems } from './init-report.js';
 import { initValues } from './init-values.js';
 import { baseTexts } from './install.js';
 import { renderedTree, treeToWrite, withoutLinkedCopies } from './kit-tree.js';
+import { offeredTree } from './plugin-offer.js';
 import { presentIgnoreTargets } from './project-files.js';
 import { projectView } from './project-view.js';
 import { updateSettled } from './update-config.js';
@@ -138,7 +139,8 @@ export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const { skills } = next.config;
   const values = initValues(run, profile, stack, { kits, lock });
   const rendered = renderedTree(kits, { stack, options, tools, values }, skills, run.brand);
-  const tree = treeToWrite(run, settleLint(run.rootReal, profile, lock, rendered).tree);
+  const linted = settleLint(run.rootReal, profile, lock, rendered).tree;
+  const tree = offeredTree(run, treeToWrite(run, linted), next.config);
   refuseDelivered(run.flags.restore, skills);
   refuseOffModule(run, tree, resolution);
   const project = readProject(run, tree, state);
@@ -153,5 +155,5 @@ export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const lockFormat = project.lock?.lockfileVersion;
   const risks = toolRisks(run, { modules, hooksKept, next });
   const settings = settingsAfter(plan, project);
-  return { ...planned, lockFormat, hooksKept, options, from, settings, ...risks };
+  return { ...planned, previousLock: project.lock, lockFormat, hooksKept, options, from, settings, ...risks };
 }

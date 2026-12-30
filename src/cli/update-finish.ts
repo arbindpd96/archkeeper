@@ -6,6 +6,7 @@ import { lintSteps } from './init-lint.js';
 import { pluginSteps } from './init-skills.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
+import { autoModeSteps } from './permission-warnings.js';
 import { isReject, updateStepLines, type Waiting, waitingAfter, waitingLines } from './update-conflicts.js';
 import { settleAgreement, type StopAnswer } from './stop-agreement.js';
 import { printUpdateJson } from './update-report.js';
@@ -70,10 +71,11 @@ function updateSteps(run: UpdateRun, planned: UpdatePlanned, waiting: Waiting): 
   );
   const moved = removedCopies(planned.plan.ops, planned.next.config.skills).length > 0;
   return [
-    ...(moved ? pluginSteps(planned, run.brand) : []),
+    ...(moved ? pluginSteps(planned, run) : []),
     ...(loaded ? [RESTART_STEP] : []),
     ...lintSteps(run.rootReal, planned),
     ...stopCheckSteps(planned, run.brand, true),
+    ...(run.flags.restore === undefined ? autoModeSteps(run, planned) : []),
   ];
 }
 

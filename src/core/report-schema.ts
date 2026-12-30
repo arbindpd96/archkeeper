@@ -6,6 +6,7 @@ import { PLAN_GROUPS } from './plan-summary.js';
 import { OP_KINDS } from './plan-types.js';
 import { REPORT_VERSION } from './report-version.js';
 import { described, STACKS } from './schema-parts.js';
+import { tokensReport } from './tokens/report.js';
 
 const reportVersion = described(
   z.literal(REPORT_VERSION),
@@ -240,11 +241,11 @@ const inspect = z.strictObject({
  * both. `modules enable` and `disable` print update's.
  */
 export const reportSchema = z
-  .discriminatedUnion('command', [update, uninstall, doctor, inspect, modules])
+  .discriminatedUnion('command', [update, uninstall, doctor, inspect, modules, tokensReport])
   .register(z.globalRegistry, {
     title: 'Command report',
     description:
-      'What update, modules enable, modules disable or uninstall did, what doctor or inspect found, or the modules there are, as the one JSON line --json prints.',
+      'What update, modules enable, modules disable or uninstall did, what doctor or inspect found, the modules there are, or what tokens validate or import says, as the one JSON line --json prints.',
   });
 
 /** One command report. */
