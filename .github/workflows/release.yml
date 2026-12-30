@@ -151,7 +151,9 @@ jobs:
       smoke-os: '["macos-26-intel"]'
 
   # Sets projects up with the version users have now, edits them as a user would, and updates them with the release
-  # tarball. It runs a package from npm, so it holds no secret, and no later job takes a file from it.
+  # tarball. It runs a package from npm, so it holds no secret, and no later job takes a file from it. A green job
+  # shows that we broke nothing. It proves nothing about a hostile old version, which could fake its own pass, and
+  # the sha512 only shows that npm's two answers agree, not that the package is ours.
   upgrade:
     name: Update from npm's latest
     needs: build
@@ -169,7 +171,7 @@ jobs:
           node-version-file: .nvmrc
           check-latest: true
       - run: npm ci --ignore-scripts
-      - name: Fetch the version npm tags latest, unless there is nothing to update from
+      - name: Fetch the version npm tags latest, or else the last release in the changelog
         id: previous
         env:
           VERSION: ${{ needs.build.outputs.version }}

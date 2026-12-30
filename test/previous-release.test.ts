@@ -15,7 +15,8 @@ const { appendFileSync, readFileSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
 const args = process.argv.slice(2);
 appendFileSync(path.join(__dirname, 'calls.log'), JSON.stringify(args) + '\\n');
-const answer = readFileSync(path.join(__dirname, 'answer.txt'), 'utf8');
+const file = args[1].endsWith('@latest') ? 'answer.txt' : 'named.txt';
+const answer = readFileSync(path.join(__dirname, file), 'utf8');
 if (answer.startsWith('E')) {
   console.error('npm error code ' + answer);
   process.exitCode = 1;
@@ -35,16 +36,29 @@ interface Fetched extends RunResult {
 const lists = (version: string, integrity = SHA512): string =>
   JSON.stringify({ version, 'dist.integrity': integrity });
 
-function previousRelease(answer: string, version = '0.2.0', more: string[] = []): Fetched {
+/** What npm answers for a version asked by its number, when that differs from its answer for `latest`. */
+interface Surroundings {
+  readonly changelog?: string;
+  readonly named?: string;
+}
+
+function previousRelease(
+  answer: string,
+  version = '0.2.0',
+  more: string[] = [],
+  { changelog = '# kit\n', named = answer }: Surroundings = {},
+): Fetched {
   const dir = tempDir();
-  writeFiles(dir, { 'npm-cli.js': STAND_IN, 'answer.txt': answer, 'calls.log': '', outputs: '' });
+  writeFiles(dir, { 'npm-cli.js': STAND_IN, 'answer.txt': answer, 'named.txt': named });
+  writeFiles(dir, { 'CHANGELOG.md': changelog, 'calls.log': '', outputs: '' });
   const destination = path.join(dir, 'previous');
   const env = {
     npm_execpath: path.join(dir, 'npm-cli.js'),
     GITHUB_OUTPUT: path.join(dir, 'outputs'),
     GITHUB_ACTIONS: 'true',
   };
-  const result = runScript('scripts/previous-release.mjs', { args: [version, destination, ...more], env });
+  const args = [version, destination, ...more];
+  const result = runScript('scripts/previous-release.mjs', { args, env, cwd: dir });
   const log = readFileSync(path.join(dir, 'calls.log'), 'utf8').split('\n').filter(Boolean);
   return {
     ...result,
@@ -78,13 +92,67 @@ describe('previous-release', () => {
     ['the version being released', '0.2.0', '0.2.0', '0.2.0 is the version being released'],
     ['newer, as after a fix of an older line', '0.2.0', '0.1.1', '0.2.0 is newer than 0.1.1'],
     ['newer than a candidate of it', '0.2.0', '0.2.0-rc.1', '0.2.0 is newer than 0.2.0-rc.1'],
-  ])('says so and passes when latest is %s', (_name, latest, version, reason) => {
-    const result = previousRelease(lists(latest), version);
+  ])('says so and passes when the changelog has no older release and latest is %s', (...row) => {
+    const [, latest, version, reason] = row;
+    const changelog = `# kit\n\n## ${version}\n\n## 0.1.0-rc.0\n\n## 0.0.1\n\n## 9.0.0\n\n### 0.0.9\n`;
+    const result = previousRelease(lists(latest), version, [], { changelog });
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('::notice title=No upgrade tested::');
     expect(result.stdout).toContain(reason);
+    expect(result.stdout).toContain('CHANGELOG.md has no older release');
     expect(result.outputs).toBe('skipped=true\n');
     expect(result.calls).toHaveLength(1);
+  });
+
+  const CHANGELOG = '# kit\n\n## 0.3.0\n\n## 0.3.0-rc.0\n\n## 0.2.0\n\n## 0.10.0\n\n## 0.1.0\n';
+
+  it.each([
+    ['the placeholder, as after a rollback', '0.0.1'],
+    ['the version being released', '0.3.0'],
+    ['far newer', '99.0.0'],
+  ])('takes the last release in the changelog when latest is %s', (_name, latest) => {
+    const named = lists('0.2.0');
+    const result = previousRelease(lists(latest), '0.3.0', [], { changelog: CHANGELOG, named });
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+    expect(result.outputs).toMatch(/^skipped=false\ntarball=.+-0\.2\.0\.tgz\n$/);
+    expect(result.stdout).toContain('::notice title=Upgrade tested from the changelog::');
+    expect(result.stdout).toContain('Taking 0.2.0.');
+    expect(result.calls.map((call) => call[1])).toEqual(
+      ['latest', '0.2.0', '0.2.0'].map((version) => `${BRAND.npmName}@${version}`),
+    );
+  });
+
+  it('orders the releases in the changelog as versions, not as text', () => {
+    const named = lists('0.10.0');
+    const result = previousRelease(lists('0.0.1'), '0.11.0', [], { changelog: CHANGELOG, named });
+    expect(result.stdout).toContain('Taking 0.10.0.');
+  });
+
+  it.each([
+    ['npm does not have it', 'E404', 'npm view failed'],
+    ['npm answers with another version', lists('0.0.1'), 'no version with a sha512'],
+    ['npm serves other bytes', lists('0.2.0', OTHER), `but npm lists ${OTHER}`],
+  ])('fails when the changelog names the release and %s', (_name, named, problem) => {
+    const result = previousRelease(lists('0.0.1'), '0.3.0', [], { changelog: CHANGELOG, named });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(problem);
+    expect(result.outputs).toBe('');
+  });
+
+  it('fails without a changelog, since then nothing says whether there is an older release', () => {
+    const dir = tempDir();
+    writeFiles(dir, { 'npm-cli.js': STAND_IN, 'answer.txt': lists('0.0.1') });
+    const env = { npm_execpath: path.join(dir, 'npm-cli.js') };
+    const args = ['0.3.0', path.join(dir, 'previous')];
+    const result = runScript('scripts/previous-release.mjs', { args, env, cwd: dir });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('CHANGELOG.md is missing');
+  });
+
+  it('keeps to the version that was named, whatever the changelog says', () => {
+    const result = previousRelease(lists('0.3.0'), '0.3.0', ['--from', '0.3.0'], { changelog: CHANGELOG });
+    expect(result.outputs).toBe('skipped=true\n');
   });
 
   it('upgrades from a candidate to its final release', () => {
