@@ -55,6 +55,9 @@ function isRecord(value) {
 function isStringList(value) {
 	return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
+function withoutBom(text) {
+	return text.startsWith(BYTE_ORDER_MARK) ? text.slice(BYTE_ORDER_MARK.length) : text;
+}
 function toLf(text) {
 	return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
 }
@@ -308,7 +311,7 @@ function readConfig(projectDir, brand) {
 	const read = readProjectFile(projectDir, configFile(brand), MAX_CONFIG_BYTES);
 	if (!("text" in read)) return read;
 	try {
-		return { config: JSON.parse(withoutByteOrderMark(read.text)) };
+		return { config: JSON.parse(withoutBom(read.text)) };
 	} catch {
 		return { problem: "it is not valid JSON" };
 	}
@@ -330,13 +333,12 @@ function readModuleOptions(projectDir, moduleId, brand = BRAND) {
 	if (values === void 0) return { values: {} };
 	return isRecord(values) ? { values } : { problem: `options.${moduleId} is not an object` };
 }
-var MAX_CONFIG_BYTES, withoutByteOrderMark;
+var MAX_CONFIG_BYTES;
 var init_options = __esmMin((() => {
 	init_brand();
 	init_text();
 	init_project();
 	MAX_CONFIG_BYTES = 256e3;
-	withoutByteOrderMark = (text) => text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
 }));
 function refused(folder, problem) {
 	throw new Error(`${folder} ${problem}`);
