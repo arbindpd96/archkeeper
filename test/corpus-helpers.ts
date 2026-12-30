@@ -8,6 +8,7 @@ const LIMITS = {
   files: 100,
   checkoutMb: 5,
   doctorSeconds: 60,
+  targetSeconds: 60,
   slowSeconds: 60,
   unchecked: 1,
 };

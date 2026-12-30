@@ -27,6 +27,7 @@ const LIMITS = [
   'files',
   'checkoutMb',
   'doctorSeconds',
+  'targetSeconds',
   'slowSeconds',
   'unchecked',
 ];
@@ -138,7 +139,8 @@ function judged(run, limits) {
   if (seconds > limits.slowSeconds) {
     return { result: 'slow', detail: `over ${limits.slowSeconds} s`, seconds, findings };
   }
-  return { result: 'ok', detail: '', seconds, findings };
+  const detail = seconds > limits.targetSeconds ? `over the target of ${limits.targetSeconds} s` : '';
+  return { result: 'ok', detail, seconds, findings };
 }
 
 /** Whether a project has the kit's state or hooks, so that doctor would check an install, or refuse a broken one. */
@@ -235,8 +237,8 @@ const options = readOptions();
 const { limits, repositories } = readList(options);
 const cli = path.resolve(options.cli);
 if (!existsSync(cli)) exitWith(`corpus: ${cli} is not there. Run npm run build first.`, 2);
-if (options.reports !== undefined) mkdirSync(options.reports, { recursive: true });
 const work = workFolder(options.keep);
+if (options.reports !== undefined) mkdirSync(options.reports, { recursive: true });
 // No repository can take this name, since none in the list starts with a dot.
 const home = path.join(work, '.home');
 mkdirSync(home);
