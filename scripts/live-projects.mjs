@@ -14,7 +14,7 @@ const SETTINGS = '.claude/settings.json';
 // Without it, Claude would first ask which feature is active, and its reminders would mix with what a step must show.
 const NO_MEMORY = '--modules=-feature-memory';
 
-/** A design tool's export, with one token the kit's starter file has not and one it has with another value. */
+/** A design tool's export with two tokens, both new to the kit's empty starter file. */
 export const EXPORT = 'design-export.json';
 /** The colour of the new token as the table and a style sheet write it. */
 export const COLOUR = '#3366ff';

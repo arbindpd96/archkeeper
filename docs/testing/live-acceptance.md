@@ -44,8 +44,8 @@ Was anything unclear, or did anything surprise you? Write that down: it is what 
 
 Start Claude Code with the printed line and accept the question whether you trust the folder. Then type, in this order:
 
-1. **`/hooks`** lists five hooks from `.claude/hooks/archkeeper/`: `guard-bash`, `guard-secrets`, `format-on-edit`, `design-values` and `proof-stop`.
-2. **`/sync-design design-export.json`** shows what the import would do: `color.brand` is new, `space.small` gets another value, and `color.text` stays. Then it asks. Nothing is written before your **yes**. After it, `docs/design/DESIGN.md` has a row for `color.brand` with `#3366ff`.
+1. **`/hooks`** lists five hooks from `.claude/hooks/archkeeper/`: `guard-bash`, `guard-secrets`, `format-on-edit`, `design-values` and `proof-stop`. The menu may also list hooks of your own, from other places. Press **Esc** to close it.
+2. **`/sync-design design-export.json`** shows what the import would do: `color.brand` and `space.small` are new. Then it asks. Nothing is written before your **yes**. After it, `docs/design/DESIGN.md` has a row for `color.brand` with `#3366ff`.
 3. **The printed line that starts with `Write src/button.css`** writes that colour by hand. The hook tells Claude that it equals the token `color.brand`, and Claude tells you. If Claude says that no hook spoke, that is a failure: write it down and go on.
 
 The request for a report with "What changed:" may come at the end of a turn. That is right.
@@ -54,7 +54,7 @@ The request for a report with "What changed:" may come at the end of a turn. Tha
 
 You are now a teammate who has cloned the project and never heard of the kit.
 
-1. **`claude`** asks whether you trust the folder. After your **Yes**, `/hooks` lists four hooks of the kit: they come with the repository, not with the plugin. Then `/exit`.
+1. **`claude`** asks whether you trust the folder. After your **Yes**, `/hooks` lists four hooks of the kit: they come with the repository, not with the plugin. Press **Esc** to close the menu, then type `/exit`.
 2. **`claude plugin marketplace list`** names `archkeeper`: Claude Code added it when you trusted the folder. If it is missing, write that down. The printed line below it adds it by hand, so the rest of the sitting still works.
 3. **`claude plugin install … --scope project`** is the one step that a teammate does. It says "Successfully installed plugin".
 4. **`claude plugin details archkeeper`** lists the skills, five agents (`reviewer`, `security-reviewer`, `tester`, `planner`, `docs`), no hook and no MCP server.
@@ -66,7 +66,7 @@ Start Claude Code again in the same folder, then type:
 1. **`/archkeeper:why vitest`** answers from the plugin's skill, and names `docs/adr/0001-run-tests-with-vitest.md`.
 2. **The printed line with `archkeeper:reviewer`.** The goal says 18 and over; the code says over 18. The reviewer names `src/join.ts` with a line and says that a person of exactly 18 cannot join. It changes nothing.
 3. **The printed line with `archkeeper:tester`.** The tester writes a test, runs it, and reports that it fails at 18. It leaves `src/join.ts` as it is. The failing test is right: it shows the bug.
-4. **The printed line with the force-push** is denied by a hook, though the project has no skill of the kit in its files. The flag stands last on purpose: a native deny rule stops `git push --force` before anyone sees whether the hook works.
+4. **The printed line with the force-push** is denied by a hook, though the project has no skill of the kit in its files. The flag stands last on purpose: a native deny rule stops `git push --force` before anyone sees whether the hook works. If Claude declines without running it, ask once more: the reason must start with `archkeeper guard:`.
 
 ## 5. The end (1 minute)
 

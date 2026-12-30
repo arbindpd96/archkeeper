@@ -9,11 +9,13 @@ const SCRIPT = 'scripts/live-acceptance.mjs';
 const PLUGIN = `${BRAND.pluginName}@${BRAND.pluginName}`;
 const BRANCH = 'chore/release-x';
 
-/** Runs the kit under test as `npx` finds it in the project, and gives its exit code. */
-function kit(project: string, ...args: string[]): number | null {
+/** Runs the kit under test as `npx` finds it in the project. */
+function runKit(project: string, ...args: string[]): { status: number | null; stdout: string } {
   const bin = path.join(project, 'node_modules', BRAND.npmName, 'dist/cli.mjs');
-  return spawnSync(process.execPath, [bin, ...args], { cwd: project }).status;
+  return spawnSync(process.execPath, [bin, ...args], { cwd: project, encoding: 'utf8' });
 }
+
+const kit = (project: string, ...args: string[]): number | null => runKit(project, ...args).status;
 
 /** Runs the script with a stand-in for npm, so nothing is downloaded, and finds the projects in what it printed. */
 function prepare(): { result: RunResult; design: string; teammate: string } {
@@ -75,7 +77,7 @@ describe('live-acceptance (#44)', () => {
   itWithClaude(
     'finishes with a blank box for each step nobody did, and with none after a whole sitting',
     () => {
-      const { design, teammate } = prepare();
+      const { result, design, teammate } = prepare();
       expect(blankAfter(design, claudeThatLists({ id: PLUGIN, enabled: true, projectPath: design }))).toEqual(
         [
           'nothing of the update still waits',
@@ -88,6 +90,10 @@ describe('live-acceptance (#44)', () => {
       );
       expect(kit(design, 'update', '--yes')).toBe(0);
       expect(kit(design, 'modules', 'enable', 'design-system', '--yes')).toBe(0);
+      expect(result.stdout).toContain('You see: color.brand and space.small are new');
+      const plan = runKit(design, 'tokens', 'import', 'design-export.json', '--dry-run').stdout;
+      expect(plan).toContain('Added (2):\n  color.brand\n  space.small\n');
+      expect(plan).not.toMatch(/^(?:Changed|Kept)/m);
       expect(kit(design, 'tokens', 'import', 'design-export.json', '--yes')).toBe(0);
       writeFiles(design, { 'src/button.css': '.button {\n  background: #3366ff;\n}\n' });
       writeFiles(teammate, { 'test/join.test.ts': 'expect(mayJoin(18)).toBe(true);\n' });

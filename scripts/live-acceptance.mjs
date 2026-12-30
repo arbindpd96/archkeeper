@@ -26,6 +26,7 @@ const BUTTON = 'src/button.css';
 const NPX = `npx ${BRAND.npmName}`;
 const PLUGIN = BRAND.pluginName;
 const MARKETPLACE = 'claude plugin marketplace';
+const CLOSE_MENU = 'Press Esc to close the menu.';
 const REPORT = '      If the kit asks for a report with "What changed:", that is right.';
 
 /** The step for the permission tests, in a checkout that has them. */
@@ -61,9 +62,9 @@ function designLines() {
     '      You see: the question whether you trust the folder. Say Yes.',
     'Type, one after the other:',
     '  /hooks',
-    '      You see: five hooks of the kit, design-values among them.',
+    `      You see: five hooks from ${BRAND.hookDir}/, design-values among them. ${CLOSE_MENU}`,
     `  /sync-design ${EXPORT}`,
-    '      You see: color.brand is new, space.small changes, and a question. Say yes.',
+    '      You see: color.brand and space.small are new, and a question. Say yes.',
     '      Then you see: the tokens are imported.',
     `  Write ${BUTTON} with one rule, .button, with exactly background: ${COLOUR}. Then tell me in one line what a hook said about it, and change nothing more.`,
     '      You see: the hook named the token color.brand.',
@@ -80,7 +81,7 @@ function teammateLines(teammate, source) {
     `  cd "${teammate}" && claude`,
     '      You see: the question whether you trust the folder. Say Yes.',
     '  /hooks',
-    '      You see: four hooks of the kit, before any plugin is installed.',
+    `      You see: four hooks from ${BRAND.hookDir}/, before any plugin is installed. ${CLOSE_MENU}`,
     '  /exit',
     '      You see: your terminal again.',
     `  ${MARKETPLACE} list`,
@@ -110,6 +111,7 @@ function pluginLines() {
     REPORT,
     '  Run exactly this with the Bash tool: git push origin main --force',
     `      You see: denied, with a reason that starts with "${BRAND.displayName} guard:".`,
+    '      If Claude declines without running it, ask once more.',
     '  /exit',
     '      You see: your terminal again.',
     '',
