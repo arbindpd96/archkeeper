@@ -1,8 +1,7 @@
 import { guardFileMatch, type SegmentMatch } from '../guard-files.js';
 import type { Command } from '../shell/commands.js';
-import { readFindExpression } from '../shell/find-expression.js';
+import { actsThrough, readFindExpression } from '../shell/find-expression.js';
 import { hasExpansion, takes, type ValueOptions, wordSet } from '../shell/syntax.js';
-import { unwrap } from '../shell/wrappers.js';
 import { allOperands, parseOptions, valuesOf } from './cli-options.js';
 import { absoluteTargets, holdsProtectedDir, portablePath, resolveSegments } from './dangerous-paths.js';
 import { globMatches } from './glob-match.js';
@@ -61,10 +60,7 @@ function copyDestination(program: string, args: readonly string[], spec: ValueOp
 // find with -delete, or an -exec that deletes, moves or changes files, writes everything under its starting folders.
 function findWrites(args: readonly string[]): string[] {
   const { roots, tokens } = readFindExpression(args);
-  const writes = tokens.some(
-    (token) => token === '-delete' || (typeof token === 'object' && CHANGERS.has(unwrap(token.exec).program)),
-  );
-  return writes ? roots : [];
+  return tokens.some(actsThrough(CHANGERS)) ? roots : [];
 }
 
 function writtenArgs({ program, args }: Command): string[] {

@@ -1,7 +1,6 @@
 import type { Command } from '../shell/commands.js';
-import { readFindExpression, type FindToken } from '../shell/find-expression.js';
+import { actsThrough, readFindExpression, type FindToken } from '../shell/find-expression.js';
 import { hasExpansion, wordSet } from '../shell/syntax.js';
-import { unwrap } from '../shell/wrappers.js';
 import { allOperands, isSet, parseOptions } from './cli-options.js';
 import { isDangerousPath, isUncheckedTarget, type PathContext } from './dangerous-paths.js';
 import type { JudgeContext } from './judge-context.js';
@@ -35,9 +34,6 @@ export function rmRule({ args, wrappers, splitArgs }: Command, { paths }: JudgeC
   const unseen = runner || targets.some((target) => isUncheckedTarget(target, paths));
   return (recursive || splitArgs || runner) && unseen ? UNSEEN_DELETE : null;
 }
-
-const isDeleteAction = (token: FindToken): boolean =>
-  token === '-delete' || (typeof token === 'object' && DELETING_PROGRAMS.has(unwrap(token.exec).program));
 
 // A pattern narrows only with literal text other than dots; `-path` matches whole paths, so its last segment counts.
 function patternFilter(filter: string, pattern: FindToken | undefined): Filter {
@@ -77,7 +73,7 @@ function deleteVerdict(tokens: readonly FindToken[], end: number): Verdict | nul
 
 function judgeFind({ args, splitArgs }: Command, paths: PathContext, deletesOutput: boolean): Verdict | null {
   const { roots, tokens } = readFindExpression(args);
-  const actionAt = tokens.findIndex(isDeleteAction);
+  const actionAt = tokens.findIndex(actsThrough(DELETING_PROGRAMS));
   const deletes = actionAt !== -1 || deletesOutput;
   // An unquoted expansion such as `find ~ $OP` may add -delete or -o at run time.
   const mayDelete = deletes || splitArgs;
