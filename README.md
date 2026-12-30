@@ -68,14 +68,14 @@ Then open Claude Code in the folder and say `start`. Claude walks you through on
 
 ## What you get
 
-| Part            | What it does                                                                                                                |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Shared rules    | `AGENTS.md` holds your project's rules and commands                                                                         |
-| Safety guards   | [Block or ask](docs/guards.md) before dangerous commands and leaked secrets                                                 |
-| Project memory  | [Keeps](docs/memory-and-decisions.md) goals, decisions, next steps and a map of the code                                    |
-| Proof and tests | Asks for [proof](docs/proof.md) that a task is done; can [run your tests](docs/format-and-tests.md#tests-before-done) first |
-| Clean code      | [Formats and lints](docs/format-and-tests.md) each edit, with your own tools and short [standards](docs/standards.md)       |
-| Health checks   | [Finds problems](docs/doctor.md) in your setup, and [lists](docs/inspect.md) what a downloaded project would run            |
+| Part            | What it does                                                                                                                                                                                                               |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared rules    | `AGENTS.md` holds your project's rules and commands                                                                                                                                                                        |
+| Safety guards   | [Block or ask](docs/guards.md) before dangerous commands and leaked secrets                                                                                                                                                |
+| Project memory  | [Keeps](docs/memory-and-decisions.md) goals, decisions, next steps and a map of the code                                                                                                                                   |
+| Proof and tests | Asks for [proof](docs/proof.md) that a task is done; can [run your tests](docs/format-and-tests.md#tests-before-done) first                                                                                                |
+| Clean code      | [Formats and lints](docs/format-and-tests.md) each edit, with your own tools and short [standards](docs/standards.md); `full` also [hints at duplicates](docs/format-and-tests.md#duplicate-check) (59% found in our test) |
+| Health checks   | [Finds problems](docs/doctor.md) in your setup, and [lists](docs/inspect.md) what a downloaded project would run                                                                                                           |
 
 [Everything it adds](docs/features.md) lists all the parts and files. The skills can also come [from a Claude Code plugin](docs/plugin.md), but the plugin alone has no guards, hooks, rules or settings.
 

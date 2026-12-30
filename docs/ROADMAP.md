@@ -25,12 +25,12 @@ The slug lives only in `src/core/brand.ts` (ADR-0012). The state dir `.archkeepe
   - The `security-reviewer` agent has reviewed the full diff.
   - Every finding from either agent is fixed, or answered in the PR.
 - **Feature memory.** Each milestone starts with `/new-feature <name>`, which creates `docs/features/<name>/MEMORY.md`, and ends with `/handoff`.
-- **The demo ships with the feature.** Every user-facing feature lands in the same PR as two things: a README section of five lines or fewer, and a GIF from `docs/media/tapes/<feature>.tape`.
+- **The demo ships with the feature.** Every user-facing feature lands in the same PR as two things: a short README section, or a row in its table that links to a page under `docs/`, and a GIF there or in the README, from `docs/media/tapes/<feature>.tape`.
   - Tapes use `{{brand.*}}` placeholders. They always go through `scripts/render-tapes.mjs`, never through `vhs` directly, so GIFs show the current command.
   - CI renders every tape against the packed CLI and uploads the GIFs as artifacts.
   - Tapes marked `# live` need a real Claude Code session. The maintainer records them locally with `/demo-gif`, using the VHS version and settings that CI pins.
   - The maintainer commits every GIF.
-  - `check-demos` fails a PR when a feature's tape, GIF or README section is missing, or when a GIF is over its size or duration limit.
+  - `check-demos` fails a PR when a feature's tape, GIF or section (in the README or on the page it links to) is missing, or when a GIF is over its size or duration limit.
 - **Decisions are ADRs.** To change an accepted decision, write a new ADR that supersedes it and update the old ADR's status line.
 - **Lightness is measured.** `budgets.json` holds every size, dependency, latency and context budget, including context that hooks inject. CI fails when one is exceeded, and raising a budget needs an ADR note.
 - **Dogfood.** From v0.1 M8 this repo runs on kit-generated files. CI fails on drift, and every release updates this repo first.
@@ -514,7 +514,7 @@ A tick means that the feature is built. The GIFs that are still missing are list
   - Superpowers is installed only with explicit consent and recorded in config.
   - Overlapping kit skills are skipped, and a failed install never aborts init.
 - **Benchmark harness.** It runs at least 4 scenarios × 2 arms × 5 runs against a pinned Claude Code version. A run is valid only if a hook log proves the hooks fired.
-- **Demos.** Every item in the table below has its README section and GIF, and `check-demos` is green.
+- **Demos.** Every item in the table below has its section, in the README or on the page it links to, and its GIF, and `check-demos` is green.
 - **Release.** This repo is updated by the CLI first, and 0.2.0 is staged-published.
 
 ### README and demo
@@ -558,7 +558,7 @@ State on 2026-12-29:
 | A kit skill shows twice in a tool that reads both skill folders             | The second folder is written only for the agents the user names; the research note lists which tools read both                                 |
 | The proof report becomes a ritual, or the nudge annoys                      | At most one nudge per change set; the block asks for "not run" where nothing ran; the hook never judges whether a report is true               |
 | The guided start hides choices an expert wants                              | It is opt-in; plain `init` and every flag stay as they are                                                                                     |
-| The new items outgrow the size budgets                                      | Each states its tarball and always-on cost before it is built; where the room comes from is question G of the five additions                   |
+| The new items outgrow the size budgets                                      | Each states its tarball and always-on cost before it is built; where the room comes from is settled (G, under Resolved)                        |
 
 ---
 
@@ -1219,10 +1219,9 @@ Why: archkeeper should be useful to everyone who starts with coding agents today
 
 Questions these additions raise, each with the plan's proposal:
 
-| #   | Question                                                                                                                                                                  | Proposed                                                                                                                                                                                                           | Needed by         |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
-| G   | Size: 0.1.0 is expected to leave 3 to 8 kB of the tarball's 300 kB, and the four later additions need about 16 kB before the rest of v0.2. Where does the room come from? | Minify `dist/main.mjs` with names kept, which measured 17.6 kB smaller on 2026-12-28, and keep the cap. That file is never written into a user's project; hook bundles stay readable. An ADR-0017 note records it. | v0.2, first merge |
-| K   | Safety check: a command of its own, `inspect`, or a mode of `doctor`? May a later version turn the sandbox on, not only print how?                                        | Its own command, run from outside the folder, and print-only in v0.3.                                                                                                                                              | v0.3 M5           |
+| #   | Question                                                                                                                           | Proposed                                                              | Needed by |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------- |
+| K   | Safety check: a command of its own, `inspect`, or a mode of `doctor`? May a later version turn the sandbox on, not only print how? | Its own command, run from outside the folder, and print-only in v0.3. | v0.3 M5   |
 
 ### Resolved
 
@@ -1240,6 +1239,7 @@ Questions these additions raise, each with the plan's proposal:
   - The soft launch asks 5 to 10 developers the owner knows directly. At least 5 external installs reporting back stays the bar for the public launch.
 - **E.** Guided fixes: the approval of the exact diff comes only from a terminal, through `fix`, and the backup goes under `.archkeeper/local/backup/`, also in a project without the kit ([ADR-0019](adr/0019-guided-fixes.md); the owner, 2026-12-30).
 - **F.** The guided-fix skill is written into the project in v0.2 and travels with the plugin from v0.3 (ADR-0019; the owner, 2026-12-30).
+- **G.** The CLI build is minified with class names kept, and the tarball cap is 350 kB (the owner, 2026-12-29).
 - **H.** In v0.2 `init` sets up no project without `.claude/` files; Claude Code stays the base, and other agents share its AGENTS.md, feature memory and skills (the owner, 2026-12-30).
 - **I.** The README says "tested" only for a tool the owner ran; Copilot is "may block, not tested" (the owner, 2026-12-30).
 - **J.** Proof is in every preset, and `proof-stop` is a bundle of its own (the owner, 2026-12-30).
