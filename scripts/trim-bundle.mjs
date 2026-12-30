@@ -22,3 +22,36 @@ export function onlyMarkedLexer() {
     },
   };
 }
+
+const CORE_SOURCE = /[\\/]src[\\/]core[\\/].*\.ts$/;
+const DESCRIBING = new Set(['described', 'listOf']);
+
+/** Lists the descriptions that `described` and `listOf` calls below a syntax node give as a plain string. */
+function descriptionsIn(node) {
+  if (typeof node !== 'object' || node === null) return [];
+  const inside = Object.values(node).flatMap(descriptionsIn);
+  if (node.type !== 'CallExpression' || !DESCRIBING.has(node.callee.name)) return inside;
+  const text = node.arguments[1];
+  return typeof text?.value === 'string' ? [...inside, text] : inside;
+}
+
+/**
+ * Empties the descriptions of schema fields. Only `npm run schema` uses them, and it reads the sources; the CLI never
+ * shows one. Blanks take their place, so a source map of the bundle stays right.
+ */
+export function noSchemaDescriptions() {
+  return {
+    name: 'no-schema-descriptions',
+    transform: {
+      filter: { id: CORE_SOURCE, code: /\b(?:described|listOf)\(/ },
+      handler(code) {
+        const emptied = descriptionsIn(this.parse(code, { lang: 'ts' })).reduce(
+          (text, { start, end }) =>
+            `${text.slice(0, start)}''${' '.repeat(end - start - 2)}${text.slice(end)}`,
+          code,
+        );
+        return { code: emptied, map: null };
+      },
+    },
+  };
+}

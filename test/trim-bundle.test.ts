@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { Lexer } from 'marked';
 import { build, type Rolldown } from 'tsdown';
 import { describe, expect, it } from 'vitest';
-import { onlyMarkedLexer } from '../scripts/trim-bundle.mjs';
+import { noSchemaDescriptions, onlyMarkedLexer } from '../scripts/trim-bundle.mjs';
 import { REPO_ROOT, tempDir } from './helpers.js';
 
 /** Bundles one source file with a plugin, and returns the path of the bundle. */
@@ -16,6 +16,19 @@ async function bundled(entry: string, plugin: Rolldown.Plugin): Promise<string> 
   });
   return path.join(outDir, 'out.mjs');
 }
+
+describe('the schemas that the CLI bundles', () => {
+  it('drop the description of a field and nothing else', async () => {
+    const entry = path.join(REPO_ROOT, 'src/core/manifest-schema.ts');
+    const program = readFileSync(await bundled(entry, noSchemaDescriptions()), 'utf8');
+    expect(program).not.toContain('Options users set in the project config');
+    expect(program).toContain('use kebab-case: lowercase letters, digits, single hyphens');
+    expect(program).toContain('stay under the 10,000-character hook output limit');
+    const count = (text: string): number => text.match(/\b(?:described|listOf)\(/g)?.length ?? 0;
+    const whole = readFileSync(await bundled(entry, { name: 'nothing' }), 'utf8');
+    expect(count(program)).toBe(count(whole));
+  });
+});
 
 describe('the marked that the CLI bundles', () => {
   const texts = ['README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'docs/architecture.md', 'docs/guards.md'];
