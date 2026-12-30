@@ -1,6 +1,6 @@
 import { BRAND } from '../../../core/brand.js';
 import { isRecord, isStringList } from '../../../core/text.js';
-import { projectStatus, type StatusEntry } from '../git-status.js';
+import { headerValue, type ProjectStatus, projectStatus, type StatusEntry } from '../git-status.js';
 import { readState, type StateWrite, writeState } from '../state.js';
 
 /** The snapshot's state name under `<state dir>/local/` (ADR-0014). */
@@ -21,9 +21,16 @@ export interface Snapshot {
   readonly more: number;
 }
 
-function shortLine(entry: StatusEntry): string {
-  const name = entry.from === undefined ? entry.path : `${entry.from} -> ${entry.path}`;
-  return `${entry.code} ${name}`;
+/** An entry as `git status --short` shows it, with its two-letter code. */
+export function shortLine({ record, path, from }: StatusEntry): string {
+  const kind = record.slice(0, 1);
+  const code = kind === '?' || kind === '!' ? `${kind}${kind}` : record.slice(2, 4).replaceAll('.', ' ');
+  return `${code} ${from === undefined ? path : `${from} -> ${path}`}`;
+}
+
+/** The current branch, or null on a detached HEAD. */
+export function branchOf({ records }: ProjectStatus): string | null {
+  return headerValue(records, '# branch.head ', '(detached)') ?? null;
 }
 
 /** Takes a project's snapshot at `now`: the branch and `git status --short`, untracked files included. */
@@ -32,7 +39,7 @@ export function takeSnapshot(projectDir: string, now: Date): Snapshot {
   const lines = status?.entries.map(shortLine) ?? [];
   return {
     savedAt: now.toISOString(),
-    branch: status?.branch ?? null,
+    branch: status === undefined ? null : branchOf(status),
     status: status === undefined ? null : lines.slice(0, MAX_STATUS_LINES),
     more: Math.max(0, lines.length - MAX_STATUS_LINES),
   };
