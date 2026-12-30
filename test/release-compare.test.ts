@@ -154,6 +154,40 @@ describe.skipIf(process.platform === 'win32')('a folder in place of the tarball'
   });
 });
 
+describe.skipIf(process.platform === 'win32')('the update from the previous release', () => {
+  const update = (changes: NodeJS.ProcessEnv, files: Record<string, string> = {}): RunResult => {
+    const temp = tempDir();
+    writeFiles(temp, { 'previous.tgz': 'old', [`release/${TARBALL}`]: 'new', ...files });
+    const npm = fakeBin('npm', '#!/bin/sh\necho "npm $*"\necho "$KIT_E2E_FROM $KIT_E2E_TO"\n');
+    const env = {
+      PATH: [npm, process.env.PATH ?? ''].join(path.delimiter),
+      ...{ RUNNER_TEMP: temp, KIT_E2E_FROM: path.join(temp, 'previous.tgz'), TARBALL },
+      INTEGRITY: integrity(path.join(temp, 'release', TARBALL)),
+      ...changes,
+    };
+    return runStep(stepScript('release.yml', 'Update to the release tarball'), { cwd: temp, env });
+  };
+
+  it('runs the upgrade test with the two tarballs', () => {
+    const { status, stdout } = update({});
+    expect(status).toBe(0);
+    expect(stdout).toContain('npm run e2e -- test/e2e/upgrade.e2e.ts\n');
+    expect(stdout).toMatch(/\/previous\.tgz \S+\/release\/kit-1\.0\.0\.tgz\n$/);
+  });
+
+  it.each([
+    ['there is no old version', { KIT_E2E_FROM: '' }, 'No tarball'],
+    ['the release tarball is missing', { TARBALL: 'gone.tgz', INTEGRITY: 'sha512-' }, 'No tarball'],
+    ['the release tarball changed on the way', { INTEGRITY: 'sha512-other' }, 'Tarball changed'],
+    ['the name leaves its folder', { TARBALL: '../previous.tgz' }, 'Unexpected release outputs'],
+  ])('fails before any test when %s', (_name, changes, title) => {
+    const { status, stdout } = update(changes);
+    expect(status).toBe(1);
+    expect(stdout).toContain(`::error title=${title}::`);
+    expect(stdout).not.toContain('npm run');
+  });
+});
+
 describe('the source map', () => {
   it('is attached only if its sha256 is the one the clean build recorded', () => {
     const release = readWorkflow('release.yml');

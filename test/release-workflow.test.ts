@@ -86,6 +86,7 @@ describe('the release workflow', () => {
       build: 'success',
       rebuild: 'success',
       macos: 'success',
+      upgrade: 'success',
       stage,
       'wait-for-publish': 'success',
       smoke: 'success',
@@ -98,6 +99,7 @@ describe('the release workflow', () => {
     ['a clean build differs', { ...LAPTOP, rebuild: { result: 'failure' }, 'wait-for-publish': PUBLISHED }],
     ['macOS fails', { ...LAPTOP, macos: { result: 'failure' }, 'wait-for-publish': PUBLISHED }],
     ['macOS gets no machine', { ...TAG, macos: { result: 'cancelled' }, 'wait-for-publish': PUBLISHED }],
+    ['the update fails', { ...LAPTOP, upgrade: { result: 'failure' }, 'wait-for-publish': PUBLISHED }],
     ['staging fails', { ...TAG, stage: { result: 'failure' } }],
     ['the stage is never approved', { ...TAG, 'wait-for-publish': { outputs: { published: 'false' } } }],
     ['npm serves other files', { ...LAPTOP, 'wait-for-publish': { ...PUBLISHED, result: 'failure' } }],
@@ -117,10 +119,26 @@ describe('the release workflow', () => {
     expect(play({ ...TAG, rebuild: { result } }).stage).toBe('skipped');
   });
 
-  it('gives the clean build no secret, no environment and only read rights', () => {
-    const rebuild = WORKFLOW.slice(WORKFLOW.indexOf('\n  rebuild:\n'), WORKFLOW.indexOf('\n  macos:\n'));
-    expect(rebuild).toContain('\n    permissions:\n      contents: read\n');
-    expect(rebuild).not.toMatch(/secrets\.|github\.token|environment:|: write/);
+  it.each<Result>(['failure', 'cancelled'])(
+    'stages nothing when the update from latest ends in %s',
+    (result) => {
+      expect(play({ ...TAG, upgrade: { result } }).stage).toBe('skipped');
+    },
+  );
+
+  it.each([
+    ['the clean build', 'rebuild', 'macos'],
+    ['the update from latest', 'upgrade', 'stage'],
+  ])('gives %s no secret, no environment and only read rights', (_name, job, next) => {
+    const text = WORKFLOW.slice(WORKFLOW.indexOf(`\n  ${job}:\n`), WORKFLOW.indexOf(`\n  ${next}:\n`));
+    expect(text).toContain('\n    permissions:\n      contents: read\n');
+    expect(text).not.toMatch(/secrets\.|github\.token|environment:|: write/);
+  });
+
+  it('hands nothing on from the job that runs an older package from npm', () => {
+    const upgrade = WORKFLOW.slice(WORKFLOW.indexOf('\n  upgrade:\n'), WORKFLOW.indexOf('\n  stage:\n'));
+    expect(upgrade).not.toMatch(/upload-artifact|\n +cache: |\n {4}outputs:/);
+    expect(WORKFLOW).not.toContain('needs.upgrade.outputs');
   });
 
   it('builds before it fetches the tarball, so nothing of the build job can reach the clean build', () => {

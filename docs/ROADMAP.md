@@ -399,7 +399,7 @@ A tick means that the feature is built, and that it has run where its item asks 
   - Conflicts are written diff3-style with the base section inline (labels: yours / base / `archkeeper@<ver>`), or as `.rej` files with `--conflict rej`.
   - JSON never gets markers, and `.mjs` files keep sidecars.
 - [x] feat(modules): resolve skill for guided conflict resolution. It works from the inline base and never reads `.archkeeper/base/`.
-- [ ] test(e2e): N-1 upgrade from the npm `latest` release, required by `release.yml`
+- [x] test(e2e): N-1 upgrade from the npm `latest` release, required by `release.yml`. The job itself first runs on a tag.
 - [x] feat(core): config and lock migration chain
 
 **M2: Doctor score, audit mode, badge, content heuristics, guided fixes and stale alerts.**

@@ -97,14 +97,16 @@ function makeClaudeStandIn(work: string): void {
 
 /**
  * The environment of every run: HOME, npm's cache and its config moved under `work`, no `npm_*` variable of the
- * npm that runs the tests, no token, a PATH that finds the stand-in `claude` and this Node.js first, and the network
- * stub in every Node.js, which logs to `log`.
+ * npm that runs the tests, no `GITHUB_*` variable and no token, a PATH that finds the stand-in `claude` and this
+ * Node.js first, and the network stub in every Node.js, which logs to `log`.
  */
 function isolatedEnv(work: string, log: string): NodeJS.ProcessEnv {
   const home = path.join(work, 'home');
   const folders = [path.dirname(claudeStandIn(work)), path.dirname(process.execPath), process.env.PATH ?? ''];
   const inherited = withEnv({ PATH: folders.join(path.delimiter) });
-  const kept = Object.entries(inherited).filter(([name]) => !/^npm_|token|secret|^claude/i.test(name));
+  const kept = Object.entries(inherited).filter(
+    ([name]) => !/^(npm|github)_|token|secret|^claude/i.test(name),
+  );
   return {
     ...Object.fromEntries(kept),
     HOME: home,
@@ -168,12 +170,13 @@ export class Runner {
     return { tarball, bytes: statSync(tarball).size };
   }
 
-  /** Installs a tarball into the new folder `name`, offline and from an empty npm cache. */
+  /** Installs a tarball into the new folder `name`, offline, from an empty npm cache and without its scripts. */
   async install(tarball: string, name: string): Promise<InstalledKit> {
     const project = path.join(this.work, name);
     mkdirSync(project);
     writeJson(path.join(project, 'package.json'), { name: 'e2e', private: true });
-    await this.npm(['install', '--offline', '--no-audit', '--no-fund', tarball], project);
+    const options = ['--offline', '--ignore-scripts', '--no-audit', '--no-fund'];
+    await this.npm(['install', ...options, tarball], project);
     const folder = path.join(project, 'node_modules', BRAND.npmName);
     const { version, bin } = readJson(path.join(folder, 'package.json')) as PackageJson;
     return { folder, version, bin: path.join(folder, bin[BRAND.binName] ?? '') };
