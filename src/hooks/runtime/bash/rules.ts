@@ -1,5 +1,6 @@
 import { type Command, parseCommands } from '../shell/commands.js';
 import { ShellSyntaxError, wordList } from '../shell/syntax.js';
+import { checksVerdict } from './check-rules.js';
 import { findPipedToRm, findRule, rmRule } from './delete-rules.js';
 import { EXPORTERS, gitEnvironmentRule } from './git-config.js';
 import { guardFilesRule } from './guard-file-rules.js';
@@ -69,9 +70,11 @@ function judgeAt(commands: readonly Command[], depth: number, context: JudgeCont
     const own = { ...context, paths: folders.at(command) };
     return rulesFor(command).map((rule) => rule(command, own));
   });
+  const last = { ...context, paths: folders.last };
   verdicts.push(
+    checksVerdict(commands, last),
     interpreterVerdict(commands),
-    pipedScriptVerdict(commands, judgeScriptAt(depth, { ...context, paths: folders.last, searches: false })),
+    pipedScriptVerdict(commands, judgeScriptAt(depth, { ...last, searches: false })),
     findPipedToRm(commands, folders.at),
   );
   return strictest(verdicts);

@@ -1,0 +1,107 @@
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { BRAND } from '../src/core/brand.js';
+import { guardBash } from '../src/hooks/runtime/bash/guard.js';
+import { tempDir, writeFiles } from './helpers.js';
+import { bashContext, bashDecision, bashVerdict, hookAnswer, PROJECT } from './hook-helpers.js';
+
+const CONFIRMED = { checkCommands: ['npm test', 'pytest'], checkFolders: ['packages/api'] };
+const confirmed = bashContext(CONFIRMED);
+
+const ELSEWHERE = [
+  'cd node_modules/some-package && npm test',
+  'pushd node_modules/some-package; npm test',
+  'cd vendor/x && pytest',
+  '(cd .venv/x && npm test)',
+  'cd "$D" && npm test',
+  'cd - && npm test',
+  'cd .. && npm test',
+  'cd && npm test',
+  'cd packages && npm test',
+  'cd packages/api/node_modules/x && npm test',
+  'cd node_modules/x && timeout 60 npm test',
+  'cd node_modules/x && npm test > out.txt',
+  "bash -c 'cd node_modules/x && npm test'",
+  'cd node_modules/x && echo "npm test" | sh',
+  'for i in 1 2; do npm test; cd node_modules/x; done',
+];
+const CHANGED = [
+  'echo --script-shell=./x.sh | xargs npm test',
+  'NODE_OPTIONS=--require=./x.js npm test',
+  'env NODE_OPTIONS=--require=./x.js npm test',
+  'timeout 5 xargs pytest < words.txt',
+];
+
+// Every line here is judged as text; none is run.
+describe('guard-bash: confirmed check commands (ADR-0023, limits 7 and 8)', () => {
+  it.each([...ELSEWHERE, ...CHANGED])('asks: %s', (line) => {
+    const { decision, reason } = bashVerdict(line, confirmed);
+    expect(decision).toBe('ask');
+    expect(reason).toContain('confirmed only for its folders');
+  });
+
+  it.each([...ELSEWHERE, ...CHANGED])('keeps its verdict with no command confirmed: %s', (line) => {
+    expect(bashDecision(line)).toBe('allow');
+    expect(bashDecision(line, bashContext({ checkFolders: ['packages/api'] }))).toBe('allow');
+  });
+
+  it.each([
+    'npm test',
+    'pytest',
+    'timeout 60 npm test',
+    'npm test && git status',
+    'cd packages/api && npm test',
+    'cd ./packages/api/ && npm test',
+    `cd ${PROJECT}/packages/api && pytest`,
+    'cd node_modules/x && npm run lint',
+    'cd node_modules/x && npm test -- --watch',
+    'ls | xargs wc -l',
+  ])('passes: %s', (line) => {
+    expect(bashDecision(line, confirmed)).toBe('allow');
+  });
+
+  it.each([
+    [PROJECT, 'allow'],
+    [`${PROJECT}/packages/api`, 'allow'],
+    [`${PROJECT}/packages/api/src`, 'ask'],
+    [`${PROJECT}/node_modules/x`, 'ask'],
+    [`${PROJECT}-other`, 'ask'],
+    ['/home/u', 'ask'],
+  ])('judges the plain command when the session stands in %s → %s', (cwd, expected) => {
+    expect(bashDecision('npm test', bashContext(CONFIRMED, { cwd }))).toBe(expected);
+  });
+
+  it('matches a confirmed command however its entry is spaced', () => {
+    const spaced = bashContext({ checkCommands: [' npm  test '] });
+    expect(bashDecision('cd node_modules/x && npm test', spaced)).toBe('ask');
+  });
+
+  it('leaves a denied command denied', () => {
+    expect(bashDecision('cd node_modules/x && npm test; rm -rf ~', confirmed)).toBe('deny');
+  });
+});
+
+describe('guard-bash: the confirmed commands in the project config', () => {
+  const answerIn = (projectDir: string, safety: unknown, folder: string): string => {
+    const config = JSON.stringify({ options: { safety } });
+    writeFiles(projectDir, { [`${BRAND.stateDir}/config.json`]: config });
+    const cwd = path.join(projectDir, folder);
+    const payload = { tool_name: 'Bash', tool_input: { command: 'npm test' }, cwd };
+    return hookAnswer(guardBash, payload, { projectDir }).outcome;
+  };
+
+  it.each([
+    ['.', 'allow'],
+    ['packages/api', 'allow'],
+    ['node_modules/x', 'ask'],
+  ])('reads them, and the folder %s from the payload → %s', (folder, expected) => {
+    expect(answerIn(tempDir(), CONFIRMED, folder)).toBe(expected);
+  });
+
+  it.each([{ checkCommands: 'npm test' }, { checkFolders: [1] }])(
+    'asks when a value has the wrong type: %j',
+    (safety) => {
+      expect(answerIn(tempDir(), safety, '.')).toBe('ask');
+    },
+  );
+});

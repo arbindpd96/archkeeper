@@ -13,6 +13,10 @@ export interface BashOptions {
   readonly blockNoVerify: boolean;
   /** Commands to deny, each as its program and leading words, such as `terraform destroy`. */
   readonly denyCommands: readonly string[];
+  /** The check commands the person confirmed, which an allow rule lets run unasked (ADR-0023). */
+  readonly checkCommands: readonly string[];
+  /** The package folders confirmed with them, relative to the project. */
+  readonly checkFolders: readonly string[];
 }
 
 /** Everything a rule may know besides the command: the options, the protected paths and the file system. */
@@ -30,10 +34,3 @@ export interface JudgeContext {
 
 /** A guard rule: a verdict on one parsed command, or null when it has nothing to say. */
 export type Rule = (command: Command, context: JudgeContext) => Verdict | null;
-
-/** The options when the project config sets none. */
-export const DEFAULT_OPTIONS: BashOptions = Object.freeze({
-  blockAiAttribution: false,
-  blockNoVerify: false,
-  denyCommands: Object.freeze([]),
-});

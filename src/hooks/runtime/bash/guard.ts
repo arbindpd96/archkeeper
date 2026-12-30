@@ -28,13 +28,16 @@ function bashOptions(projectDir: string): BashOptions | string {
   const blockAiAttribution = booleanOption(read.values, 'blockAiAttribution', false);
   const blockNoVerify = booleanOption(read.values, 'blockNoVerify', false);
   const denyCommands = stringListOption(read.values, 'denyCommands');
-  if (blockAiAttribution === undefined || blockNoVerify === undefined || denyCommands === undefined) {
+  const checkCommands = stringListOption(read.values, 'checkCommands');
+  const checkFolders = stringListOption(read.values, 'checkFolders');
+  const listed = denyCommands && checkCommands && checkFolders;
+  if (blockAiAttribution === undefined || blockNoVerify === undefined || !listed) {
     return `options.${MODULE} in ${configFile()} has a value of the wrong type`;
   }
   if (denyCommands.some((entry) => entry.trim() === '')) {
     return `options.${MODULE}.denyCommands in ${configFile()} has an entry that names no command`;
   }
-  return { blockAiAttribution, blockNoVerify, denyCommands };
+  return { blockAiAttribution, blockNoVerify, denyCommands, checkCommands, checkFolders };
 }
 
 /**
