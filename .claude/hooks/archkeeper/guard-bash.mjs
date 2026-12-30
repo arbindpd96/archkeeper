@@ -46,9 +46,6 @@ function isRecord(value) {
 function isStringList(value) {
 	return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
-function withoutBom(text) {
-	return text.startsWith(BYTE_ORDER_MARK) ? text.slice(BYTE_ORDER_MARK.length) : text;
-}
 var UNPRINTABLE, UNPRINTABLE_CHARACTER, unicodeEscape, BYTE_ORDER_MARK;
 var init_text = __esmMin((() => {
 	UNPRINTABLE = String.raw`\p{Cc}\p{Cf}\u2028\u2029`;
@@ -283,7 +280,7 @@ function readConfig(projectDir, brand) {
 	const read = readProjectFile(projectDir, configFile(brand), MAX_CONFIG_BYTES);
 	if (!("text" in read)) return read;
 	try {
-		return { config: JSON.parse(withoutBom(read.text)) };
+		return { config: JSON.parse(withoutByteOrderMark(read.text)) };
 	} catch {
 		return { problem: "it is not valid JSON" };
 	}
@@ -306,13 +303,14 @@ function stringListOption(values, name) {
 	if (value === void 0) return [];
 	return isStringList(value) ? value : void 0;
 }
-var SAFETY_MODULE, MAX_CONFIG_BYTES;
+var SAFETY_MODULE, MAX_CONFIG_BYTES, withoutByteOrderMark;
 var init_options = __esmMin((() => {
 	init_brand();
 	init_text();
 	init_project();
 	SAFETY_MODULE = "safety";
 	MAX_CONFIG_BYTES = 256e3;
+	withoutByteOrderMark = (text) => text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
 }));
 function wordList(text) {
 	return text.trim().split(/\s+/);

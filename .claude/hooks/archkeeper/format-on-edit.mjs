@@ -57,9 +57,6 @@ function isStringList(value) {
 function isCommandList(value) {
 	return Array.isArray(value) && value.every((item) => isStringList(item) && item.length > 0);
 }
-function withoutBom(text) {
-	return text.startsWith(BYTE_ORDER_MARK) ? text.slice(BYTE_ORDER_MARK.length) : text;
-}
 function toLf(text) {
 	return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
 }
@@ -309,7 +306,7 @@ function readConfig(projectDir, brand) {
 	const read = readProjectFile(projectDir, configFile(brand), MAX_CONFIG_BYTES);
 	if (!("text" in read)) return read;
 	try {
-		return { config: JSON.parse(withoutBom(read.text)) };
+		return { config: JSON.parse(withoutByteOrderMark(read.text)) };
 	} catch {
 		return { problem: "it is not valid JSON" };
 	}
@@ -332,12 +329,13 @@ function commandListOption(values, name) {
 	if (value === void 0) return [];
 	return isCommandList(value) ? value : void 0;
 }
-var MAX_CONFIG_BYTES;
+var MAX_CONFIG_BYTES, withoutByteOrderMark;
 var init_options = __esmMin((() => {
 	init_brand();
 	init_text();
 	init_project();
 	MAX_CONFIG_BYTES = 256e3;
+	withoutByteOrderMark = (text) => text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
 }));
 function isEnvFileName(name) {
 	return ENV_FILE.test(name) && !ENV_TEMPLATE.test(name);

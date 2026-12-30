@@ -468,15 +468,22 @@ function pathAfter(record, fields) {
 	const words = record.split(" ");
 	return words.length > fields ? words.slice(fields).join(" ") : void 0;
 }
+function shortCode(record) {
+	const kind = record.slice(0, 1);
+	return kind === "?" || kind === "!" ? `${kind}${kind}` : record.slice(2, 4).replaceAll(".", " ");
+}
 function entryOf(record, from, prefix) {
 	const fields = FIELDS_BEFORE_PATH[record.slice(0, 1)];
 	const file = fields === void 0 || record.slice(1, 2) !== " " ? void 0 : pathAfter(record, fields);
 	if (file === void 0) return void 0;
 	const inProject = (name) => name.startsWith(prefix) ? name.slice(prefix.length) : name;
-	return {
-		record,
-		path: inProject(file),
-		from: from === void 0 ? from : inProject(from)
+	const entry = {
+		code: shortCode(record),
+		path: inProject(file)
+	};
+	return from === void 0 ? entry : {
+		...entry,
+		from: inProject(from)
 	};
 }
 function entriesOf(records, prefix) {
@@ -493,9 +500,9 @@ function entriesOf(records, prefix) {
 function parseStatus(stdout, prefix) {
 	const records = stdout.split("\0");
 	return {
+		branch: headerValue(records, "# branch.head ", "(detached)"),
 		head: headerValue(records, "# branch.oid ", "(initial)"),
-		entries: entriesOf(records, prefix),
-		records
+		entries: entriesOf(records, prefix)
 	};
 }
 function projectStatus(projectDir, untracked) {
@@ -520,26 +527,28 @@ var init_git_status = __esmMin((() => {
 function isWorkFile(file) {
 	return !file.startsWith("docs/") && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
 }
-function isFeatureWork(file) {
-	return isWorkFile(file) && !KIT_FILE.test(file) && !file.endsWith(BRAND.sidecarSuffix);
-}
-var DOC_FILE, KIT_FILE;
+var DOC_FILE;
 var init_work_files = __esmMin((() => {
 	init_brand();
 	DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
-	KIT_FILE = /^\.(?:(?:claude|agents)(?:\/|$)|git(?:ignore|attributes)$)/;
 }));
+function isProofWork(file) {
+	return isWorkFile(file) && !KIT_FILE.test(file) && !file.endsWith(BRAND.sidecarSuffix);
+}
 function proofChangeSet(projectDir) {
 	const status = projectStatus(projectDir, true);
 	if (status === void 0) return null;
 	if (status.head === void 0) return void 0;
-	const files = status.entries.map((entry) => entry.path).filter(isFeatureWork);
+	const files = status.entries.map((entry) => entry.path).filter(isProofWork);
 	if (files.length === 0) return void 0;
 	return createHash("sha256").update([status.head, ...files.sort()].join("\0")).digest("hex");
 }
+var KIT_FILE;
 var init_change_set = __esmMin((() => {
+	init_brand();
 	init_git_status();
 	init_work_files();
+	KIT_FILE = /^\.(?:(?:claude|agents)(?:\/|$)|git(?:ignore|attributes)$)/;
 }));
 function hasProofReport(message) {
 	return LABEL.test(message);

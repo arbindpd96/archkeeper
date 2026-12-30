@@ -49,9 +49,6 @@ function escapeUnprintable(text) {
 function isRecord(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-function withoutBom(text) {
-	return text.startsWith(BYTE_ORDER_MARK) ? text.slice(BYTE_ORDER_MARK.length) : text;
-}
 function toLf(text) {
 	return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
 }
@@ -398,15 +395,22 @@ function pathAfter(record, fields) {
 	const words = record.split(" ");
 	return words.length > fields ? words.slice(fields).join(" ") : void 0;
 }
+function shortCode(record) {
+	const kind = record.slice(0, 1);
+	return kind === "?" || kind === "!" ? `${kind}${kind}` : record.slice(2, 4).replaceAll(".", " ");
+}
 function entryOf(record, from, prefix) {
 	const fields = FIELDS_BEFORE_PATH[record.slice(0, 1)];
 	const file = fields === void 0 || record.slice(1, 2) !== " " ? void 0 : pathAfter(record, fields);
 	if (file === void 0) return void 0;
 	const inProject = (name) => name.startsWith(prefix) ? name.slice(prefix.length) : name;
-	return {
-		record,
-		path: inProject(file),
-		from: from === void 0 ? from : inProject(from)
+	const entry = {
+		code: shortCode(record),
+		path: inProject(file)
+	};
+	return from === void 0 ? entry : {
+		...entry,
+		from: inProject(from)
 	};
 }
 function entriesOf(records, prefix) {
@@ -423,9 +427,9 @@ function entriesOf(records, prefix) {
 function parseStatus(stdout, prefix) {
 	const records = stdout.split("\0");
 	return {
+		branch: headerValue(records, "# branch.head ", "(detached)"),
 		head: headerValue(records, "# branch.oid ", "(initial)"),
-		entries: entriesOf(records, prefix),
-		records
+		entries: entriesOf(records, prefix)
 	};
 }
 function projectStatus(projectDir, untracked) {
@@ -551,7 +555,7 @@ function readConfig(projectDir, brand) {
 	const read = readProjectFile(projectDir, configFile(brand), MAX_CONFIG_BYTES);
 	if (!("text" in read)) return read;
 	try {
-		return { config: JSON.parse(withoutBom(read.text)) };
+		return { config: JSON.parse(withoutByteOrderMark(read.text)) };
 	} catch {
 		return { problem: "it is not valid JSON" };
 	}
@@ -560,24 +564,21 @@ function skillCommand(projectDir, skill, brand = BRAND) {
 	const read = readConfig(projectDir, brand);
 	return "config" in read && isRecord(read.config) && read.config.skills === "plugin" ? `/${brand.pluginName}:${skill}` : `/${skill}`;
 }
-var MAX_CONFIG_BYTES;
+var MAX_CONFIG_BYTES, withoutByteOrderMark;
 var init_options = __esmMin((() => {
 	init_brand();
 	init_text();
 	init_project();
 	MAX_CONFIG_BYTES = 256e3;
+	withoutByteOrderMark = (text) => text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
 }));
 function isWorkFile(file) {
 	return !file.startsWith("docs/") && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
 }
-function isFeatureWork(file) {
-	return isWorkFile(file) && !KIT_FILE.test(file) && !file.endsWith(BRAND.sidecarSuffix);
-}
-var DOC_FILE, KIT_FILE;
+var DOC_FILE;
 var init_work_files = __esmMin((() => {
 	init_brand();
 	DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
-	KIT_FILE = /^\.(?:(?:claude|agents)(?:\/|$)|git(?:ignore|attributes)$)/;
 }));
 function confirmFirst(action) {
 	return `Unless the user chose or confirmed this feature in this session, confirm it with them before ${action}.`;
@@ -658,7 +659,7 @@ function unsavedWork(projectDir, memory) {
 	const savedAt = modifiedAt(projectDir, memory.file);
 	const status = savedAt === void 0 ? void 0 : projectStatus(projectDir, false);
 	if (savedAt === void 0 || status === void 0) return void 0;
-	const work = status.entries.map((entry) => entry.path).filter(isFeatureWork).sort(compareText);
+	const work = status.entries.map((entry) => entry.path).filter(isWorkFile).sort(compareText);
 	const files = work.filter((file) => (modifiedAt(projectDir, file) ?? 0) > savedAt);
 	if (files.length === 0) return void 0;
 	return {

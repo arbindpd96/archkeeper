@@ -357,15 +357,22 @@ function pathAfter(record, fields) {
 	const words = record.split(" ");
 	return words.length > fields ? words.slice(fields).join(" ") : void 0;
 }
+function shortCode(record) {
+	const kind = record.slice(0, 1);
+	return kind === "?" || kind === "!" ? `${kind}${kind}` : record.slice(2, 4).replaceAll(".", " ");
+}
 function entryOf(record, from, prefix) {
 	const fields = FIELDS_BEFORE_PATH[record.slice(0, 1)];
 	const file = fields === void 0 || record.slice(1, 2) !== " " ? void 0 : pathAfter(record, fields);
 	if (file === void 0) return void 0;
 	const inProject = (name) => name.startsWith(prefix) ? name.slice(prefix.length) : name;
-	return {
-		record,
-		path: inProject(file),
-		from: from === void 0 ? from : inProject(from)
+	const entry = {
+		code: shortCode(record),
+		path: inProject(file)
+	};
+	return from === void 0 ? entry : {
+		...entry,
+		from: inProject(from)
 	};
 }
 function entriesOf(records, prefix) {
@@ -382,9 +389,9 @@ function entriesOf(records, prefix) {
 function parseStatus(stdout, prefix) {
 	const records = stdout.split("\0");
 	return {
+		branch: headerValue(records, "# branch.head ", "(detached)"),
 		head: headerValue(records, "# branch.oid ", "(initial)"),
-		entries: entriesOf(records, prefix),
-		records
+		entries: entriesOf(records, prefix)
 	};
 }
 function projectStatus(projectDir, untracked) {
@@ -496,19 +503,16 @@ var init_state = __esmMin((() => {
 	STATE_NAME = /^(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/;
 	CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
 }));
-function shortLine({ record, path, from }) {
-	const kind = record.slice(0, 1);
-	return `${kind === "?" || kind === "!" ? `${kind}${kind}` : record.slice(2, 4).replaceAll(".", " ")} ${from === void 0 ? path : `${from} -> ${path}`}`;
-}
-function branchOf({ records }) {
-	return headerValue(records, "# branch.head ", "(detached)") ?? null;
+function shortLine(entry) {
+	const name = entry.from === void 0 ? entry.path : `${entry.from} -> ${entry.path}`;
+	return `${entry.code} ${name}`;
 }
 function takeSnapshot(projectDir, now) {
 	const status = projectStatus(projectDir, true);
 	const lines = status?.entries.map(shortLine) ?? [];
 	return {
 		savedAt: now.toISOString(),
-		branch: status === void 0 ? null : branchOf(status),
+		branch: status?.branch ?? null,
 		status: status === void 0 ? null : lines.slice(0, MAX_STATUS_LINES),
 		more: Math.max(0, lines.length - MAX_STATUS_LINES)
 	};

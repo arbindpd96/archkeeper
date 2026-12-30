@@ -35,9 +35,6 @@ function isStringList(value) {
 	return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
 const BYTE_ORDER_MARK = String.fromCodePoint(65279);
-function withoutBom(text) {
-	return text.startsWith(BYTE_ORDER_MARK) ? text.slice(BYTE_ORDER_MARK.length) : text;
-}
 const unread = (problem) => ({
 	payload: {},
 	problem
@@ -266,6 +263,7 @@ async function launch(name, policy, load, io = processIo()) {
 	}
 }
 const MAX_CONFIG_BYTES = 256e3;
+const withoutByteOrderMark = (text) => text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
 function configFile(brand = BRAND) {
 	return `${brand.stateDir}/config.json`;
 }
@@ -273,7 +271,7 @@ function readConfig(projectDir, brand) {
 	const read = readProjectFile(projectDir, configFile(brand), MAX_CONFIG_BYTES);
 	if (!("text" in read)) return read;
 	try {
-		return { config: JSON.parse(withoutBom(read.text)) };
+		return { config: JSON.parse(withoutByteOrderMark(read.text)) };
 	} catch {
 		return { problem: "it is not valid JSON" };
 	}
@@ -406,15 +404,22 @@ function pathAfter(record, fields) {
 	const words = record.split(" ");
 	return words.length > fields ? words.slice(fields).join(" ") : void 0;
 }
+function shortCode(record) {
+	const kind = record.slice(0, 1);
+	return kind === "?" || kind === "!" ? `${kind}${kind}` : record.slice(2, 4).replaceAll(".", " ");
+}
 function entryOf(record, from, prefix) {
 	const fields = FIELDS_BEFORE_PATH[record.slice(0, 1)];
 	const file = fields === void 0 || record.slice(1, 2) !== " " ? void 0 : pathAfter(record, fields);
 	if (file === void 0) return void 0;
 	const inProject = (name) => name.startsWith(prefix) ? name.slice(prefix.length) : name;
-	return {
-		record,
-		path: inProject(file),
-		from: from === void 0 ? from : inProject(from)
+	const entry = {
+		code: shortCode(record),
+		path: inProject(file)
+	};
+	return from === void 0 ? entry : {
+		...entry,
+		from: inProject(from)
 	};
 }
 function entriesOf(records, prefix) {
@@ -431,9 +436,9 @@ function entriesOf(records, prefix) {
 function parseStatus(stdout, prefix) {
 	const records = stdout.split("\0");
 	return {
+		branch: headerValue(records, "# branch.head ", "(detached)"),
 		head: headerValue(records, "# branch.oid ", "(initial)"),
-		entries: entriesOf(records, prefix),
-		records
+		entries: entriesOf(records, prefix)
 	};
 }
 function projectStatus(projectDir, untracked) {
@@ -562,9 +567,8 @@ function readState(projectDir, name, brand = BRAND) {
 }
 const STATE$1 = "stop-agreed";
 const MAX_BYTES = 1e6;
-const NPM = /^npm(?:\.exe)?$/i;
 function scriptsOf(text) {
-	const manifest = JSON.parse(withoutBom(text));
+	const manifest = JSON.parse(text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text);
 	return isRecord(manifest) && isRecord(manifest.scripts) ? manifest.scripts : {};
 }
 function npmSettings(folder) {
@@ -573,7 +577,7 @@ function npmSettings(folder) {
 	return [readProjectFile(folder, ".npmrc", MAX_BYTES)].concat(last ? [] : npmSettings(parent));
 }
 function commandMeaning(projectDir, command) {
-	if (!NPM.test(command[0] ?? "")) return { id: sha256(JSON.stringify(command)) };
+	if (!/^npm(?:\.exe)?$/i.test(command[0] ?? "")) return { id: sha256(JSON.stringify(command)) };
 	const manifest = readProjectFile(projectDir, "package.json", MAX_BYTES);
 	const settings = npmSettings(realpathSync.native(projectDir));
 	if ("text" in manifest && !settings.some((read) => "problem" in read)) try {
@@ -628,19 +632,58 @@ function withBlocks(memory, session, count) {
 	};
 }
 const SECRET_PATTERNS = [
-	["AWS access key", /\b(AKIA|ASIA)[0-9A-Z]{16}\b/],
-	["AWS secret key", /aws_secret_access_key\s*[=:]\s*['"]?[A-Za-z0-9/+=]{40}/i],
-	["GitHub token", /\b(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{60,})/],
-	["Anthropic API key", /\bsk-ant-[A-Za-z0-9_-]{20,}/],
-	["OpenAI API key", /\bsk-(proj-)?[A-Za-z0-9_-]{32,}/],
-	["Slack token", /\b(xox[abprs]-[A-Za-z0-9-]{10,}|xapp-\d-[A-Za-z0-9-]{10,})/],
-	["Slack webhook", /https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9/]{20,}/],
-	["Stripe secret", /\b([sr]k_live_[0-9a-zA-Z]{24,}|whsec_[A-Za-z0-9]{24,})/],
-	["Google API key", /\bAIza[0-9A-Za-z_-]{35}/],
-	["npm token", /\bnpm_[A-Za-z0-9]{36}|_authToken\s*=\s*[^\s$]{8,}/],
-	["private key", /-----BEGIN ([A-Z]+ )*PRIVATE KEY( BLOCK)?-----/],
-	["JWT", /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/],
-	["credentialed URL", /(?<![a-z0-9+.-])[a-z][a-z0-9+.-]{0,31}:\/\/[^\s:/@]+:(?![$<{]|(password|pass|secret|changeme)@)[^\s@/]{3,}@/i]
+	{
+		name: "AWS access key",
+		pattern: /\b(AKIA|ASIA)[0-9A-Z]{16}\b/
+	},
+	{
+		name: "AWS secret key",
+		pattern: /aws_secret_access_key\s*[=:]\s*['"]?[A-Za-z0-9/+=]{40}/i
+	},
+	{
+		name: "GitHub token",
+		pattern: /\b(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{60,})/
+	},
+	{
+		name: "Anthropic API key",
+		pattern: /\bsk-ant-[A-Za-z0-9_-]{20,}/
+	},
+	{
+		name: "OpenAI API key",
+		pattern: /\bsk-(proj-)?[A-Za-z0-9_-]{32,}/
+	},
+	{
+		name: "Slack token",
+		pattern: /\b(xox[abprs]-[A-Za-z0-9-]{10,}|xapp-\d-[A-Za-z0-9-]{10,})/
+	},
+	{
+		name: "Slack webhook",
+		pattern: /https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9/]{20,}/
+	},
+	{
+		name: "Stripe secret",
+		pattern: /\b([sr]k_live_[0-9a-zA-Z]{24,}|whsec_[A-Za-z0-9]{24,})/
+	},
+	{
+		name: "Google API key",
+		pattern: /\bAIza[0-9A-Za-z_-]{35}/
+	},
+	{
+		name: "npm token",
+		pattern: /\bnpm_[A-Za-z0-9]{36}|_authToken\s*=\s*[^\s$]{8,}/
+	},
+	{
+		name: "private key",
+		pattern: /-----BEGIN ([A-Z]+ )*PRIVATE KEY( BLOCK)?-----/
+	},
+	{
+		name: "JWT",
+		pattern: /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/
+	},
+	{
+		name: "credentialed URL",
+		pattern: /(?<![a-z0-9+.-])[a-z][a-z0-9+.-]{0,31}:\/\/[^\s:/@]+:(?![$<{]|(password|pass|secret|changeme)@)[^\s@/]{3,}@/i
+	}
 ];
 const ASSIGNED_SECRET = "high-entropy value assigned to a key, secret, token or password";
 const ASSIGNMENT = /(?<![\w-])([A-Za-z_][\w-]*)["']?\s*(?::=|[=:])\s*["']?([A-Za-z0-9+/=_-]+)/g;
@@ -663,7 +706,7 @@ function hasAssignedSecret(line) {
 	return false;
 }
 function secretKinds(line) {
-	const kinds = SECRET_PATTERNS.filter(([, pattern]) => pattern.test(line)).map(([name]) => name);
+	const kinds = SECRET_PATTERNS.filter(({ pattern }) => pattern.test(line)).map(({ name }) => name);
 	return hasAssignedSecret(line) ? [...kinds, ASSIGNED_SECRET] : kinds;
 }
 const WIDTH = 200;
@@ -751,7 +794,11 @@ function killQuietly(pid) {
 	} catch {}
 }
 function descendants(root) {
-	const listed = spawnSync("/bin/ps", "-A -o pid=,ppid=".split(" "), {
+	const listed = spawnSync("/bin/ps", [
+		"-A",
+		"-o",
+		"pid=,ppid="
+	], {
 		encoding: "utf8",
 		timeout: 2e3
 	});
@@ -849,7 +896,7 @@ function npmCommand(projectDir, args) {
 }
 function stopCommand(projectDir, argv) {
 	const [first = "", ...rest] = argv;
-	if (NPM.test(first)) return npmCommand(projectDir, rest);
+	if (/^npm(?:\.exe)?$/i.test(first)) return npmCommand(projectDir, rest);
 	const found = programTool(projectDir, first);
 	return "tool" in found ? {
 		tool: found.tool,
@@ -864,14 +911,16 @@ function runSupervised(command, cwd, timeoutMs) {
 		String(timeoutMs),
 		...command
 	];
-	const options = {
-		cwd,
+	const limits = {
 		timeoutMs: timeoutMs + 8e3,
 		maxBuffer: MAX_ANSWER,
 		detached: true
 	};
 	try {
-		return JSON.parse(runNodeTool(supervisor, watched, options).stdout);
+		return JSON.parse(runNodeTool(supervisor, watched, {
+			cwd,
+			...limits
+		}).stdout);
 	} catch {
 		return NEVER_RAN;
 	}
@@ -987,16 +1036,18 @@ function answer(input, { projectDir }) {
 	if (fingerprint === null) return noAnswer("stop-check: git could not say what changed, so nothing ran");
 	const session = stringField(input.payload, "session_id") ?? "";
 	const memory = memoryFor(projectDir, session, stopHookActive(input.payload));
-	const blocks = blocksOf(memory, session);
+	const turn = {
+		session,
+		memory,
+		blocks: blocksOf(memory, session)
+	};
 	return judged({
 		projectDir,
 		command,
 		name: quoted(command.join(" ")),
 		seconds,
 		fingerprint,
-		session,
-		memory,
-		blocks
+		...turn
 	});
 }
 const stopCheck = {
