@@ -58,6 +58,8 @@ To share the notes with your team anyway, add this line below the kit's block, a
 !.claude/agent-memory/
 ```
 
+Above the block the line does nothing, since git goes by the last line that matches. `init` and `update` warn you when git tracks such notes and the line is missing, or when it stands above the block.
+
 ## Architecture map
 
 The medium and full presets add `docs/architecture.md`, a map of your project that Claude checks before it creates anything.

@@ -22,7 +22,7 @@ import { withStateBlock } from '../core/plan.js';
 import { projectValues } from '../core/project-values.js';
 import { renderTemplate } from '../core/template.js';
 import { repositoryRoot } from '../hooks/runtime/git.js';
-import { agentNoteFindings } from './agent-notes.js';
+import { agentNoteFindings, untrackAdvice } from './agent-notes.js';
 import { baseFolder } from './blob-store.js';
 import type { Session } from './context.js';
 import { failure, lockFinding } from './doctor-failure.js';
@@ -274,7 +274,7 @@ function localFindings({ context }: Session, rootReal: string): Found[] {
         ? 'git did not say whether this folder is committed.'
         : 'git tracks files in this folder, which is for this machine only.',
       why: 'its backups of your files may hold tokens.',
-      fix: unknown ? `run git ls-files ${file}.` : `run git rm -r --cached ${file} and commit.`,
+      fix: unknown ? `run git ls-files ${file}.` : `${untrackAdvice(file)}.`,
     },
   ];
 }

@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { trackedFolders } from '../src/cli/git-state.js';
 import { installAt, installed, installRows, onlyFinding } from './doctor-install-helpers.js';
 import { fixtureCopy, git, writeFiles } from './helpers.js';
 import { runInit, runUninstall, runUpdate } from './init-helpers.js';
@@ -12,6 +13,10 @@ const SHARE_LINE = `!${SHARED}/`;
 const NOTES = { [`${SHARED}/tester/MEMORY.md`]: 'hunter2\n', [`${LOCAL}/tester/MEMORY.md`]: 'hunter2\n' };
 const NOTES_STAY = `The notes of your own agents in ${SHARED}/ and ${LOCAL}/ stay: they are yours`;
 const KIT_LINES = `${SHARED}/\n${LOCAL}/\n`;
+const NEW_NOTE_FILE = `${SHARED}/new-agent/MEMORY.md`;
+const NEW_NOTE = { [NEW_NOTE_FILE]: 'hunter2\n' };
+const VOID_LINE = `${SHARE_LINE} stands above the kit's .gitignore block, so git ignores new notes`;
+const REAL_GIT = { trackedFolders };
 
 /** The kit before it ignored the notes. */
 const EARLIER = {
@@ -24,6 +29,10 @@ const EARLIER = {
 
 const share = (dir: string): void => {
   edit(dir, '.gitignore', (text) => `${text}\n${SHARE_LINE}\n`);
+};
+
+const shareAbove = (dir: string): void => {
+  edit(dir, '.gitignore', (text) => `${SHARE_LINE}\n${text}`);
 };
 
 const isIgnored = (dir: string, folder: string): boolean =>
@@ -57,6 +66,49 @@ describe("the kit's .gitignore block and the notes of the user's agents (ADR-002
   });
 });
 
+describe("init and update where a team shares its agents' notes (ADR-0021)", () => {
+  it('update warns that new notes are ignored now, until the line stands below the block', async () => {
+    const dir = await initialised(EARLIER);
+    git(dir, 'add', SHARED);
+    const { code, stderr } = await runUpdate(dir, ['--yes'], REAL_GIT);
+    expect(code).toBe(0);
+    expect(stderr).toContain(
+      `git tracks notes of your agents in ${SHARED}/, and the kit's .gitignore block now`,
+    );
+    expect(stderr).toContain(`To keep sharing them, add ${SHARE_LINE} below the block.`);
+    writeFiles(dir, NEW_NOTE);
+    expect(isIgnored(dir, NEW_NOTE_FILE)).toBe(true);
+    share(dir);
+    expect((await runUpdate(dir, ['--yes'], REAL_GIT)).stderr).not.toContain('notes of your agents');
+    expect(isIgnored(dir, NEW_NOTE_FILE)).toBe(false);
+  });
+
+  it('init warns too, with --json as well', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    git(dir, 'init', '-q');
+    writeFiles(dir, NOTES);
+    git(dir, 'add', SHARED);
+    const { code, stderr } = await runInit(dir, ['--yes', '--json'], REAL_GIT);
+    expect(code).toBe(0);
+    expect(stderr).toContain(`git tracks notes of your agents in ${SHARED}/`);
+  });
+
+  it("warns where the team's own line to share them ends up above the block", async () => {
+    const { dir } = fixtureCopy('ts-app');
+    git(dir, 'init', '-q');
+    writeFiles(dir, { ...NOTES, '.gitignore': `.claude/*\n${SHARE_LINE}\n` });
+    expect(isIgnored(dir, SHARED)).toBe(false);
+    expect((await runInit(dir, ['--yes'], REAL_GIT)).stderr).toContain(VOID_LINE);
+    expect(isIgnored(dir, SHARED)).toBe(true);
+    expect((await runUpdate(dir, ['--yes'], REAL_GIT)).stderr).toContain(VOID_LINE);
+  });
+
+  it('says nothing of notes that git does not track', async () => {
+    const dir = await initialised(EARLIER);
+    expect((await runUpdate(dir, ['--yes'], REAL_GIT)).stderr).not.toContain('notes of your agents');
+  });
+});
+
 describe("INS-18: notes of the user's agents that git shares (ADR-0021)", () => {
   it('is silent while git ignores them', async () => {
     const dir = await installed();
@@ -70,8 +122,12 @@ describe("INS-18: notes of the user's agents that git shares (ADR-0021)", () => 
     git(dir, 'add', '-f', SHARED);
     const found = onlyFinding(dir, 'INS-18');
     expect(found).toMatchObject({ severity: 'info', file: SHARED, line: null, local: false });
-    expect(found.problem).toBe('git tracks notes that your agents wrote in this folder.');
-    expect(found.fix).toContain(`run git rm -r --cached ${SHARED} and commit`);
+    expect(found.problem).toBe(
+      'git tracks notes that your agents wrote in this folder, and may ignore new ones.',
+    );
+    expect(found.fix).toContain(
+      `run git rm -r --cached ${SHARED} and commit; a teammate who pulls that loses their copy`,
+    );
     expect(JSON.stringify(installAt(dir))).not.toContain('hunter2');
   });
 
@@ -92,6 +148,28 @@ describe("INS-18: notes of the user's agents that git shares (ADR-0021)", () => 
     share(dir);
     git(dir, 'add', '-f', SHARED, LOCAL);
     expect(installRows(dir)).toEqual([`INS-18 info ${LOCAL}:-`]);
+  });
+
+  it.each([
+    ['above', 'tracked'],
+    ['above', 'not tracked'],
+    ['below', 'tracked'],
+    ['below', 'not tracked'],
+  ])("goes by git for a line to share them %s the kit's block, the notes %s", async (where, state) => {
+    const dir = await installed();
+    writeFiles(dir, { [`${SHARED}/tester/MEMORY.md`]: 'hunter2\n' });
+    if (where === 'above') shareAbove(dir);
+    else share(dir);
+    if (state === 'tracked') git(dir, 'add', '-f', SHARED);
+    writeFiles(dir, NEW_NOTE);
+    expect(isIgnored(dir, NEW_NOTE_FILE)).toBe(where === 'above');
+    if (where === 'below') {
+      expect(installRows(dir)).toEqual([]);
+      return;
+    }
+    const found = onlyFinding(dir, 'INS-18');
+    expect(found).toMatchObject({ severity: 'info', file: SHARED });
+    expect(found.fix).toBe(`move ${SHARE_LINE} below the kit's block; above it, git ignores the notes.`);
   });
 
   it('is silent for an empty folder', async () => {
@@ -139,6 +217,7 @@ describe("uninstall and the notes of the user's agents (ADR-0021)", () => {
     expect(stdout).toContain(`${NOTES_STAY}.\n`);
     const { dir: other } = fixtureCopy('ts-app');
     await runInit(other, ['--yes']);
+    mkdirSync(path.join(other, SHARED), { recursive: true });
     expect((await runUninstall(other, ['--yes'])).stdout).not.toContain('notes of your own agents');
   });
 });

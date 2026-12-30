@@ -7,6 +7,7 @@ import { skillsOwnable } from '../core/skill-delivery.js';
 import { condensePlan, summarizePlan } from '../core/plan-summary.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
+import { agentNoteWarnings } from './agent-notes.js';
 import type { CommandSetup, Session } from './context.js';
 import { type Agent, agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
 import {
@@ -181,7 +182,11 @@ function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement |
         'off for everyone who runs init with this config',
     );
   }
-  const warnings = [...skillWarnings(planned, run), ...hookWarnings(run, planned, agreement)];
+  const warnings = [
+    ...skillWarnings(planned, run),
+    ...hookWarnings(run, planned, agreement),
+    ...agentNoteWarnings(run, planned),
+  ];
   for (const warning of warnings) run.asking.report.warn(warning);
 }
 

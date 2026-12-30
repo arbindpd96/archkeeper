@@ -15,7 +15,8 @@ The plugin carries five agents that help in any project, and ADR-0021 settles ag
 - 2026-12-29: A module whose files are all for the plugin is left out by init with that reason, also with `--modules=+agents`. Why: nothing in core acted on `target` before, so init would have written the agents into the project.
 - 2026-12-29: A module's files are all for the project or all for the plugin; `manifest-rules.ts` refuses a mix. Why: init leaves out whole modules, so it would write a mixed module's plugin file, and update and uninstall would then leave it behind.
 - 2026-12-29: A plugin file's path is not one the kit owns in a project. Why: otherwise a lock that names the user's own `.claude/agents/reviewer.md` would let uninstall delete it.
-- 2026-12-30: `doctor` gives its note on agent notes (INS-18) by the folder and by what git says, never by their text, and is silent where `.gitignore` has the `!` line. Why: ADR-0021; the line is how a team says that it shares them on purpose.
+- 2026-12-30: `doctor` gives its note on agent notes (INS-18) by the folder and by what git says, never by their text, and is silent where `.gitignore` has the `!` line below the kit's block. Why: ADR-0021; the line is how a team says that it shares them on purpose, and above the block git ignores the notes all the same.
+- 2026-12-30 (review of #198): `init` and `update` warn when git tracks notes in `.claude/agent-memory/` and no such line stands below the block, or when it stands above. They ask git only where the folder holds something. Why: the new ignore lines would otherwise end a team's sharing without a word.
 - 2026-12-30: `uninstall` says in a line of its own that the notes stay. They are no entry of the plan, so its exit code and `--json` stay as they were. Why: the plan lists what the kit wrote, and these files never were the kit's.
 - 2026-12-30: The rules for a kit agent refuse `memory` with any value, for an agent that may write too. `doctor` has no check for a kit agent with such a line in a project. Why: `init` writes no agents into a project, so one there is the user's.
 
@@ -66,6 +67,7 @@ From `security-reviewer.md`, for a path-scoped rule on `modules/`, `packs/`, `sr
 - [x] The five descriptions: 498 characters, 125 tokens as the context budget counts them. The budget script does not count agents yet (question 8 of the launch plan).
 - [x] ADR-0021, accepted by the owner on 2026-12-30.
 - [x] The follow-up it names: the two ignore lines, INS-18, `uninstall`'s line and the static rule. With four of its guards disabled, 4 tests fail.
+- [x] The review of #198, points 1 to 6.
 
 ## Next step
 
