@@ -17,6 +17,19 @@ updates:
       # marked is pinned to the version the Claude Code binary bundles, not npm's latest (reference §2.1).
       - dependency-name: marked
     groups:
+      # What decides the published files: tsdown and the libraries it inlines. It stays first, since Dependabot
+      # puts a dependency in the first group that matches. Each update needs `npm run dogfood`.
+      shipped:
+        patterns:
+          - '@clack/*'
+          - commander
+          - jsonc-parser
+          - node-diff3
+          - package-manager-detector
+          - smol-toml
+          - tsdown
+          - zod
+        update-types: [minor, patch]
       dev-dependencies:
         dependency-type: development
         update-types: [minor, patch]
@@ -26,6 +39,10 @@ updates:
       interval: weekly
     commit-message:
       prefix: 'ci(deps)'
+    ignore:
+      # From v3 on it needs VHS 2, and scripts/render-tapes.mjs pins VHS 0.12.1.
+      - dependency-name: charmbracelet/vhs-action
+        update-types: ['version-update:semver-major']
     groups:
       actions:
         patterns: ['*']
