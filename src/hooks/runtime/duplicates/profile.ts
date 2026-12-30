@@ -116,13 +116,6 @@ function pyLocalsAt(tokens: Tokens, index: number): string[] {
   return assigned ? [token.text] : [];
 }
 
-// The names a function gives its own parameters and variables, which another author would choose differently, and its
-// own name: one that calls itself does so under whatever name it has.
-function localNames({ name, params, body }: FunctionCode, language: Language): ReadonlySet<string> {
-  const localsAt = language === 'js' ? jsLocalsAt : pyLocalsAt;
-  return new Set([name, ...wordsOf(params), ...body.flatMap((_token, index) => localsAt(body, index))]);
-}
-
 // Tokens that differ between two ways to write the same code.
 const DROPPED = setOf(
   '; , ( ) { } : -> => const let var await async return function def pass as string number boolean unknown void any never str int bool',
@@ -151,9 +144,11 @@ function readToken({ kind, text }: Token, isProperty: boolean, locals: ReadonlyS
 }
 
 /** Reads what is compared of a function, so that new names for its locals and another layout change nothing. */
-export function profileOf(code: FunctionCode, language: Language): Profile {
-  const { name, body } = code;
-  const locals = localNames(code, language);
+export function profileOf({ name, params, body }: FunctionCode, language: Language): Profile {
+  const localsAt = language === 'js' ? jsLocalsAt : pyLocalsAt;
+  // Its parameters and variables, which another author would name differently, and its own name: one that calls itself
+  // does so under whatever name it has.
+  const locals = new Set([name, ...wordsOf(params), ...body.flatMap((_, index) => localsAt(body, index))]);
   const read = body.flatMap((token, index) => readToken(token, isOneOf(body[index - 1], MEMBER), locals));
   const uses = read.flatMap(([, use]) => (use === undefined ? [] : hashOf(use)));
   return {

@@ -166,10 +166,10 @@ function jsBody(tokens: Tokens, end: number, isArrow: boolean): Span | undefined
     : [start, seek(tokens, start, endsStatement)];
 }
 
-type Found = readonly [name: number, params?: Span | undefined, body?: Span | undefined];
+/** The index of a declaration's name, then where its parameters and body are, both only when it is a function. */
+type Found = readonly [name: number, spans: readonly [params?: Span, body?: Span | undefined]];
 
 const DECLARES = setOf('const let var');
-const startsParams = (token: Token): boolean => isOp(token, '(') || isOp(token, '<');
 
 // The index of the value a declaration gives its name, after any `async`; 0 or 1 when it gives none.
 function valueAt(tokens: Tokens, from: number): number {
@@ -182,20 +182,21 @@ function jsFunctionAt(tokens: Tokens, index: number): Found {
   const name = isOp(tokens[index + 1], '*') ? index + 2 : index + 1;
   const value = DECLARES.has(tokens[index]?.text ?? '') ? valueAt(tokens, name + 1) : index;
   const isArrow = !isWord(tokens[value], 'function');
-  if (value < index || (isArrow && value === index)) return [name];
-  const params = paramsAt(tokens, isArrow ? value : seek(tokens, value, startsParams));
-  return [name, params, params && jsBody(tokens, params[1], isArrow)];
+  if (value < index || (isArrow && value === index)) return [name, []];
+  const open = isArrow ? value : seek(tokens, value, (token) => isOp(token, '(') || isOp(token, '<'));
+  const params = paramsAt(tokens, open);
+  return [name, params ? [params, jsBody(tokens, params[1], isArrow)] : []];
 }
 
 // `def name(): ...`, its body running to the next statement at column 0, without its docstring.
 function pyFunctionAt(tokens: Tokens, index: number): Found {
   const def = isWord(tokens[index], 'async') ? index + 1 : index;
-  if (tokens[index]?.first !== true || !isWord(tokens[def], 'def')) return [def];
+  if (tokens[index]?.first !== true || !isWord(tokens[def], 'def')) return [def, []];
   const params = paramsAt(tokens, def + 2);
-  if (params === undefined) return [def];
+  if (params === undefined) return [def, []];
   const colon = seek(tokens, params[1] + 1, (token) => isOp(token, ':'), isFirst);
   const start = tokens[colon + 1]?.kind === 'string' ? colon + 2 : colon + 1;
-  return [def + 1, params, colon === -1 ? undefined : [start, seek(tokens, start, isFirst)]];
+  return [def + 1, [params, colon === -1 ? undefined : [start, seek(tokens, start, isFirst)]]];
 }
 
 const DECLARATIONS = setOf('const let var function def');
@@ -210,7 +211,7 @@ export function functionsIn(source: string, language: Language): FunctionCode[] 
   let declarations = 0;
   while (index < tokens.length && declarations < MAX_DECLARATIONS) {
     declarations += Number(DECLARATIONS.has(tokens[index]?.text ?? ''));
-    const [at, params, body] = (language === 'js' ? jsFunctionAt : pyFunctionAt)(tokens, index);
+    const [at, [params, body]] = (language === 'js' ? jsFunctionAt : pyFunctionAt)(tokens, index);
     const name = tokens[at];
     if (name?.kind === 'word' && params !== undefined && body !== undefined) {
       const { text, line } = name;
