@@ -1,8 +1,10 @@
 import type { Node } from 'jsonc-parser';
+import type { Work } from './misread.js';
 import { isGroup, type Names, type Outline } from './outline.js';
 import { isReserved, targetNames } from './references.js';
 import { type Edit, edited } from './splice.js';
 import { tokenKey } from './values.js';
+import { pathLength } from './walk.js';
 
 /** The properties by which a group takes in another one. */
 const LINKS: readonly string[] = ['$extends', '$ref'];
@@ -24,27 +26,34 @@ function linkAt(file: Outline, names: Names): Link | undefined {
     const node = file.membersOf(holder).get(key);
     if (node?.type !== 'string') continue;
     const text = String(node.value);
-    return { text, target: targetNames(node), holder: isGroup(holder) ? [...names, key] : names };
+    return { text, target: targetNames(node), holder: file.isGroup(holder) ? [...names, key] : names };
   }
   return undefined;
 }
 
 /** The paths of the tokens that a value refers to. */
-function targetsIn(node: Node | undefined): Names[] {
+function targetsIn(node: Node | undefined, work: Work): Names[] {
   if (node === undefined) return [];
+  work.spend();
   const names = node.type === 'string' ? targetNames(node) : [];
-  return [...(names.length === 0 ? [] : [names]), ...(node.children ?? []).flatMap(targetsIn)];
+  const inside = (node.children ?? []).flatMap((child) => targetsIn(child, work));
+  return [...(names.length === 0 ? [] : [names]), ...inside];
+}
+
+/** What it takes to follow a path: its text, and at each depth a look at every name before it. */
+function costOf(names: Names): number {
+  return pathLength(names) + 8 * names.length ** 2;
 }
 
 interface Origins {
-  /** The links on the way to a path that only the export has. */
+  /** The links on the way to a path, its own included, that only the export has. */
   readonly links: readonly Names[];
   /** Where all links on the way lead: the paths the token may be inherited from. */
   readonly inherited: readonly Names[];
 }
 
 function originsOf(names: Names, [ours, theirs]: readonly [Outline, Outline]): Origins {
-  const found = [...names.keys()].map((depth) => {
+  const found = [...names.keys(), names.length].map((depth) => {
     const above = names.slice(0, depth);
     return { mine: linkAt(ours, above), other: linkAt(theirs, above), rest: names.slice(depth) };
   });
@@ -62,20 +71,26 @@ function originsOf(names: Names, [ours, theirs]: readonly [Outline, Outline]): O
  * Finds what an export brings that gives the token at a path its meaning: the token itself, else what a group on the
  * way extends only in the export, else the same for what the token inherits from or refers to.
  */
-export function causesOf(names: Names, files: readonly [Outline, Outline]): Names[] {
+export function causesOf(names: Names, files: readonly [Outline, Outline], work: Work): Names[] {
   const causes: Names[] = [];
   const types: Names[] = [];
+  const groups: Names[] = [];
   const reached = new Map([[tokenKey(names), names]]);
+  work.spend(costOf(names));
   // The nearest paths come first: a group that extends one inside itself leads to ever longer ones, without an end.
   for (const path of reached.values()) {
-    const { found, next } = stepFrom(path, files);
+    const { found, next } = stepFrom(path, files, work);
     causes.push(...found);
     types.push(...newTypesOn(path, files));
+    // A `$ref` that led nowhere makes a token, and one to a group makes a group.
+    if (files[0].at(path) === undefined && files[1].at(path) !== undefined) groups.push(path);
+    for (const target of next) work.spend(costOf(target));
+    if (causes.length > 0) continue;
     for (const target of next) {
       if (target.length > 0 && reached.size < MAX_REACHED) reached.set(tokenKey(target), target);
     }
   }
-  return causes.length > 0 ? causes : types;
+  return [causes, types, groups].find((found) => found.length > 0) ?? [];
 }
 
 /** The types of the groups on the way to a path that only the export has members in, so that they come along. */
@@ -92,6 +107,7 @@ function newTypesOn(names: Names, [ours, theirs]: readonly [Outline, Outline]): 
 function stepFrom(
   names: Names,
   files: readonly [Outline, Outline],
+  work: Work,
 ): Record<'found' | 'next', readonly Names[]> {
   const [ours, theirs] = files;
   // A token on the way hides the group that the file inherits there, with all its tokens.
@@ -100,9 +116,8 @@ function stepFrom(
   const { links, inherited } = originsOf(names, files);
   if (links.length > 0) return { found: links, next: [] };
   const mine = ours.at(names);
-  const members = mine === undefined ? undefined : ours.membersOf(mine);
-  const targets = [members?.get('$value'), members?.get('$ref')].flatMap(targetsIn);
-  return { found: [], next: [...inherited, ...targets] };
+  const value = mine === undefined ? undefined : ours.membersOf(mine).get('$value');
+  return { found: [], next: [...inherited, ...targetsIn(value, work)] };
 }
 
 interface Rest {

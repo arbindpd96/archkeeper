@@ -242,10 +242,33 @@ describe('an import never gives a token another type or value', () => {
     });
   });
 
-  it('but a token follows the new value of one it refers to', () => {
-    const plan = settled({ brand: number(1), hand: { $value: '{brand}' } }, { brand: number(2) });
-    expect(plan).toMatchObject({ changed: [['brand']], unfit: [] });
-    expect(meaning(plan.text)).toEqual({ brand: ['number', 2], hand: ['number', 2] });
+  it('when the type is not in the format', () => {
+    const acme = { $type: 'acme', hand: { $value: 1 } };
+    const base = { $type: 'number', a: { $value: 2 } };
+    const extended = settled(
+      { $type: 'acme', g: { hand: { $value: 1 } } },
+      { base, g: { $extends: '{base}' } },
+    );
+    expect(extended).toMatchObject({ unfit: [['g', '$extends']], kept: [['g', 'hand']] });
+    const ours = { brand: { $type: 'acme', $value: 1 }, hand: { $value: '{brand}' } };
+    expect(settled(ours, { brand: number(1) })).toMatchObject({ unfit: [['brand']], text: json(ours) });
+    expect(settled({ g: acme }, { g: { n: { $value: 1 } } })).toMatchObject({ unfit: [['g', 'n']] });
+    const own = settled({ g: acme }, { g: { n: { $type: 'other', $value: 1 } } });
+    expect(own).toMatchObject({ unfit: [], added: [['g', 'n']] });
+  });
+
+  it('when it refers to nothing yet, and the export has a group there', () => {
+    const ours = { hand: { $type: 'acme', $ref: '#/c' } };
+    expect(settled(ours, { c: { d: number(1) } })).toMatchObject({ unfit: [['c']], text: json(ours) });
+  });
+
+  it('but a token follows the new value of one it refers to, and is told of', () => {
+    const plan = settled(
+      { brand: number(1), hand: { $value: '{brand}' }, other: number(3) },
+      { brand: number(2), other2: number(4) },
+    );
+    expect(plan).toMatchObject({ changed: [['brand']], following: [['hand']], kept: [['other']], unfit: [] });
+    expect(meaning(plan.text)).toMatchObject({ brand: ['number', 2], hand: ['number', 2] });
   });
 
   it('and leaves out the first, the last or every member of a group with its comma', () => {

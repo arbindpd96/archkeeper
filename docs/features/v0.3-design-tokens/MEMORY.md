@@ -17,6 +17,9 @@ DES-2 (ADR-0022): `tokens validate` checks `docs/design/design.tokens.json` agai
 - 2026-12-30: There is no code for import rules until the first real export needs one. Why: ADR-0022 allows no rule without one, and an empty table only takes room.
 - 2026-12-30: The import reads its result with the same reader. A token of the export must mean there what it means in the export, a token of the file keeps its type, and what is to blame otherwise is left out and listed. When nothing alone is to blame, the import refuses. Why: types reach a token through groups, `$extends` and references, so no rule on the edits alone covers every case.
 - 2026-12-30: A token of the file that refers to a changed one follows its new value, but never to another type. Why: that is what a reference is for.
+- 2026-12-30: The plan lists such a token as following a changed one, not as kept. Why: its text stays, but its value does not.
+- 2026-12-30: Types are also compared for tokens that do not pass, such as those with a type outside the format. Why: they are valid with a warning, and their type is all the kit knows of them.
+- 2026-12-30: One counter bounds a whole import, over all its rounds, at five times the caps of one file. Why: each file can be cheap to read and still expensive to plan.
 - 2026-12-30: What a person wrote beside a value (`$description`, entries of `$extensions`) stays when the export does not hold it. Why: the import removes nothing.
 - 2026-12-30: Names are capped at 1,000 characters and the text a file makes the reader walk at 20 million. Why: long names multiplied by extended groups took minutes within the other caps.
 
@@ -35,10 +38,11 @@ Second look at the fixes by the reviewer. Then the integrator takes the shared-f
 
 - A `$ref` to a group extends it, and one to a token makes an alias; only the target tells which.
 - Never follow references a second time for a token that failed: a chain of thousands then passes the cap on work.
-- `test/tokens-import-any.test.ts` counts the pairs that prove something. Its first version made almost none and passed.
+- `test/tokens-import-any.test.ts` counts the pairs that prove something. Its first version made almost none and passed. It has a fixed seed, since a count of random cases fails by chance; after a change to the import, run it without the seed and with 20,000 pairs.
+- Search for what is to blame nearest first. Going deep first, an endless path used up the limit before the short one was tried.
 - A group and a group in it may extend the same one. Only a group that holds itself again is a circle.
 
 ## Open questions
 
 - The first import rules need a real Figma export in `test/fixtures/tokens/` (the owner supplies it).
-- The package is at 350.5 of 350 kB with this alone, so it can only be merged together with the room of #205 (9.5 kB).
+- The package is at 342.8 of 350 kB with this and the room of #205.

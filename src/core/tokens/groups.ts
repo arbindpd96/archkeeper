@@ -1,6 +1,6 @@
 import type { Node } from 'jsonc-parser';
 import { entriesOf } from '../inspect/json-nodes.js';
-import { CIRCLE, MAX_CHAIN, MAX_STEPS, MAX_WORK, Misread, mustBeShort, TooMuch } from './misread.js';
+import { CIRCLE, MAX_CHAIN, Misread, mustBeShort, type Work } from './misread.js';
 import { isReserved, referenceAt } from './references.js';
 
 type Members = ReadonlyMap<string, Node>;
@@ -22,20 +22,16 @@ export class TokenTree {
   readonly #members = new Map<Node, Members>();
   readonly #places = new Map<Node, Place>();
   readonly #open = new Set<Node>();
-  #steps = 0;
-  #work = 0;
+  readonly #work: Work;
 
-  constructor(root: Node) {
+  constructor(root: Node, work: Work) {
     this.root = { kind: 'group', layers: [root] };
+    this.#work = work;
   }
 
-  /** Counts one step and what it goes through, and throws {@link TooMuch} when the file takes too much. */
-  spend(work = 0): void {
-    this.#steps += 1;
-    this.#work += work;
-    if (this.#steps > MAX_STEPS || this.#work > MAX_WORK) {
-      throw new TooMuch('its groups and references stand for more than the kit reads.');
-    }
+  /** Counts one step and what it goes through. */
+  spend(size = 0): void {
+    this.#work.spend(size);
   }
 
   /** The members of an object by name; none for any other value. */

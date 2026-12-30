@@ -11,8 +11,17 @@ export const tokensReport = z.strictObject({
   root: z.string(),
   file: z.string(),
   changes: described(
-    z.nullable(z.strictObject({ added: paths, changed: paths, kept: paths, clashes: paths, unfit: paths })),
-    'Paths of tokens, escaped and cut, or null for validate. The file keeps the kept ones as they are. Clashes and unfit ones were not imported: a clash is a token in one file and a group in the other, or holds another token; an unfit one would get another type or value in this file.',
+    z.nullable(
+      z.strictObject({
+        added: paths,
+        changed: paths,
+        kept: paths,
+        following: paths,
+        clashes: paths,
+        unfit: paths,
+      }),
+    ),
+    'Paths of tokens, escaped and cut, or null for validate. The file keeps the kept ones as they are; the following ones too, but they have a new value, since they refer to or inherit a changed one. Clashes and unfit ones were not imported: a clash is a token in one file and a group in the other, or holds another token; an unfit one would get another type or value in this file.',
   ),
   understood: described(z.int(), 'How many tokens pass the check, for import after it.'),
   problems: z.array(
