@@ -86,7 +86,7 @@ To turn one off: `npx archkeeper modules disable format-on-edit` or `modules dis
 
 - **Your yes is to a command, not to the code it runs.** Whoever can change your tests, their config, the scripts of workspace packages, the installed tools, Claude Code's settings for the project or the hooks decides what runs next, with no new yes.
 - **Other people's code in your project counts too.** The tools load the configs of a repository Claude clones or downloads into it, and your test command may collect its tests.
-- **Claude's own edits count too.** A config, a plugin, a test or a tool that Claude or a sandboxed command changes runs at the next edit or stop. In `acceptEdits` and auto mode nothing asks before such a change, nor in Manual mode while the sandbox allows commands by itself. `init` and `update` warn while the sandbox is on.
+- **Claude's own edits count too.** A config, a plugin, a test or a tool that Claude or a sandboxed command changes runs at the next edit or stop. In `acceptEdits` and auto mode almost nothing asks before such a change, nor in Manual mode while the sandbox allows commands by itself. `init` and `update` warn while the sandbox is on.
 - **[guard-secrets](guards.md#guard-secrets)** asks before some edits to the installed tools, not before a shell command that changes them.
 
 If that is too much for you, [turn either one off](#options).
@@ -95,4 +95,4 @@ If that is too much for you, [turn either one off](#options).
 
 Run `npx archkeeper update`, or `update --dry-run`, which only shows the warnings. Like `init`, it lists the commands the config sets, warns when `node_modules` or `.venv` came with the repository, and on a terminal asks before it writes. It goes by what git tracks, or by whether the folder is there when git cannot say, so it can miss a folder that came another way, such as in an archive.
 
-Until you run it, a pull, merge or checkout that adds a format-on-edit command or changes the installed tools takes effect at Claude's next edit or stop, with no warning. A changed `checks.stop`, `package.json` script or `.npmrc` does not: the stop check waits for your new yes.
+Until you run it, a pull, merge or checkout that adds a format-on-edit command or changes the installed tools takes effect at Claude's next edit or stop, with no warning. A changed `checks.stop`, `.npmrc` or script in the project's own `package.json` does not: the stop check waits for your new yes. A changed script of a workspace package needs none.

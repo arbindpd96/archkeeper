@@ -12,7 +12,7 @@ guard-bash runs before every shell command Claude starts with its Bash tool:
 | ------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | A recursive delete of `/`, `~`, your home, the project or a folder above | `git reset --hard`, `git clean -f`, `git checkout -- .`, `git restore .`    |
 | A plain force-push, wherever the flag is, and any force-push to main     | `git branch -D`, `git stash drop` or `clear`, `sudo`                        |
-| A download piped into a shell or interpreter, or run once downloaded     | `npm publish`, `unpublish`, `deprecate`, `dist-tag`, `npm stage approve`    |
+| A download piped into a shell or interpreter, or given to one afterwards | `npm publish`, `unpublish`, `deprecate`, `dist-tag`, `npm stage approve`    |
 | `chmod 777` and other world-writable modes                               | Any command that names a `.env`, `.env.*` or `.envrc` file, templates aside |
 | `gh repo delete`, `gh release delete` and API `DELETE` calls             | git config or `GIT_*` variables through which git runs a program            |
 |                                                                          | Text a program such as `base64 -d`, `xxd -r`, `tr` or `rev` feeds a shell   |
@@ -72,7 +72,7 @@ Set them under `options.safety` in `.archkeeper/config.json`; the repository pol
 }
 ```
 
-To turn all of it off: `npx archkeeper modules disable safety`. In a new project, `init --modules -safety` leaves it out from the start.
+To turn all of it off, for everyone who uses the project: `npx archkeeper modules disable safety`. In a new project, `init --modules -safety` leaves it out from the start.
 
 While an option has the wrong type, or `denyCommands` has an empty entry, one of more than 200 characters or more than 500 entries, guard-bash asks before every command it does not deny and names the config, so a typo never silently drops a rule.
 
@@ -99,7 +99,7 @@ The guards are a safety net, not a sandbox. A guard judges the text of a command
 - `git checkout` with a single name can mean a branch or a file, and the text does not say which. guard-bash goes by whether a file or folder of that name exists in the session's folder, so it does not ask before every checkout that discards a file's edits. With `--ours` or `--theirs` a name is always a path, and it asks. A list of paths from a file or an array asks too.
 - A value from a variable is checked only where it decides something security-relevant, so an option that comes from a variable can pass. For `gh api`, a variable or command output that is a word of its own asks. Setting a variable to a `.env` file asks too, unless it is set for one command only. A secrets file name that is put together from parts, typed in at run time or taken from an array item by item is not recognised.
 - It doesn't read what goes to an interpreter outside its list, such as that of Deno, Bun, R, Lua, Julia or PowerShell. A download that `awk` hands to a shell only asks. A downloaded file that is run as a program of its own, or read through a file descriptor, passes.
-- Code written inside a command for Python, Node.js or Perl is checked only for downloads, so a delete in it passes. GNU `parallel` is not unwrapped. The `Bash(rm -rf:*)` rule does not match these either.
+- Code written inside a command for Python, Node.js or Perl is checked only for downloads, so anything else in it passes, a delete too. GNU `parallel` is not unwrapped. The `Bash(rm -rf:*)` rule does not match these either.
 - `blockAiAttribution` matches the whole command line, not the parsed message arguments, so it also denies a line that commits and writes an attribution elsewhere, and it never reads a message file.
 - Commands that erase a whole disk pass guard-bash. Writing a raw disk needs root on macOS and Linux, and `sudo` asks.
 - guard-bash and the `Bash(…)` deny rules see only Claude Code's Bash tool. On Windows, Claude Code can run commands through its PowerShell tool instead, for example when Git Bash is missing, and nothing here checks that tool. Rules for PowerShell are planned ([#87](https://github.com/arbindpd96/archkeeper/issues/87)).
