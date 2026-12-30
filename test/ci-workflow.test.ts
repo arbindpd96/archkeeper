@@ -208,6 +208,12 @@ describe('the macOS jobs', () => {
     expect(JOBS.get('macos-wait')).toContain(`run: node scripts/macos-wait.mjs '${name}' 15\n`);
   });
 
+  it('are judged with the rights to read the jobs and what GitHub wrote on them, and no others', () => {
+    const rights =
+      '    permissions:\n      contents: read\n      actions: read\n      checks: read\n    steps:\n';
+    expect(JOBS.get('macos-wait')).toContain(rights);
+  });
+
   it('never hide a failure from the run', () => {
     for (const name of ['ci.yml', 'platforms.yml', 'macos-nightly.yml']) {
       expect(readWorkflow(name)).not.toContain('continue-on-error');

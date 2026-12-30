@@ -9,7 +9,13 @@ export interface ListedJob {
   readonly conclusion: string | null;
   readonly runner_id: number | null;
   readonly steps?: readonly unknown[];
+  readonly check_run_url?: string;
+  /** The messages GitHub left on the job, which the list itself does not hold. */
+  readonly annotations?: readonly string[];
 }
+
+/** Whether a job was cancelled before it got a machine, by GitHub or by somebody: only its annotations say by whom. */
+export declare function endedWithoutMachine(job: ListedJob): boolean;
 
 /** What a macOS job counts as: `no-machine` is excused, `wait` is not decided yet. */
 export interface MacosJobResult {
@@ -27,8 +33,8 @@ export declare function whyMacosIsRequired(change: {
 
 /**
  * Judges the macOS jobs called by `caller` in this `attempt` of a run, from GitHub's list of the jobs of every attempt.
- * Only a job without a machine is excused, once `timeUp` is true also one still waiting for it, and never when it
- * failed the last time it had one; a job that has started is always waited for.
+ * Only a job without a machine is excused, once `timeUp` is true also one still waiting for it, and never when somebody
+ * cancelled it or it failed the last time it had one; a job that has started is always waited for.
  */
 export declare function judgeMacosJobs(
   jobs: readonly ListedJob[],
