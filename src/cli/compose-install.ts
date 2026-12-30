@@ -90,26 +90,26 @@ export function claudePlugins(rootReal: string, home: string, timeoutMs = TIMEOU
   };
 }
 
-function versionNote({ knownGood }: ComposeTool): string {
-  return `The version may differ from the last one checked, ${knownGood.version}`;
+/** The plan's line for `--install-superpowers`, so that the download is named before the yes and in a dry run. */
+export function installPlanLine({ name, knownGood }: ComposeTool): string {
+  return (
+    `${name}: installed after the files are written, unless you have it already. It is downloaded, and its version ` +
+    `may differ from the last one checked, ${knownGood.version}.`
+  );
 }
 
-function question(tool: ComposeTool): string {
-  const { name, repository, commands } = tool;
+function question({ name, repository, commands, knownGood }: ComposeTool): string {
   return (
     `Install ${name} now? This runs: ${commands.join(' && ')}. It downloads the plugin (${repository} on GitHub, ` +
     "from Anthropic's plugin marketplace), whose hooks and skills then run in Claude Code, and turns it on in " +
-    `.claude/settings.json. ${versionNote(tool)}`
+    `.claude/settings.json. The version may differ from the last one checked, ${knownGood.version}`
   );
 }
 
 // `--install-superpowers` is a yes of its own. Otherwise only a terminal asks, and only in the run that chose
 // Superpowers: a choice someone committed in the config never leads to the question.
 async function mayInstall(run: InitRun, tool: ComposeTool, chosenNow: boolean): Promise<boolean> {
-  if (run.flags.installSuperpowers === true) {
-    run.asking.report.say(`${versionNote(tool)}.`);
-    return true;
-  }
+  if (run.flags.installSuperpowers === true) return true;
   if (!run.asking.interactive || !chosenNow) return false;
   return (await run.asking.prompter.confirm(question(tool), false)) === true;
 }
