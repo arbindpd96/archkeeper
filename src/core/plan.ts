@@ -72,7 +72,7 @@ export interface Plan {
   readonly held?: ReadonlyMap<string, string>;
   /** The files that wait for the user to resolve a conflict, as `openConflicts` lists them; only where it merges. */
   readonly conflicts?: readonly string[];
-  /** The files that stay with a conflict in what the kit no longer writes, as `leftConflicts` lists them, if any. */
+  /** The files `leftConflicts` lists, if any, without those that `openConflicts` lists too, so each is named once. */
   readonly leftConflicts?: readonly string[];
 }
 
@@ -282,9 +282,10 @@ function conflictsAfter(
   merge: MergeContext | undefined,
 ): Pick<Plan, 'conflicts' | 'leftConflicts'> {
   const after = { ...plan, bases: merge?.bases ?? new Map<string, string>() };
-  const left = leftConflicts(after);
+  const conflicts = openConflicts(after);
+  const left = leftConflicts(after).filter((file) => !conflicts.includes(file));
   return {
-    ...(merge === undefined ? {} : { conflicts: openConflicts(after) }),
+    ...(merge === undefined ? {} : { conflicts }),
     ...(left.length === 0 ? {} : { leftConflicts: left }),
   };
 }

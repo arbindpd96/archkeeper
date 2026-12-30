@@ -7,10 +7,13 @@ import { WHY } from './update-merge-paths.js';
 const LEFT = 'still holds a conflict in text the kit no longer writes';
 const TO_DO = 'keep what you want of it and delete the <<<<<<<, |||||||, ======= and >>>>>>> lines';
 const HEADING = '## Decisions';
+const MAP_HEADING = '## Architecture map';
 const NEXT_BLOCK = {
   version: '1.1.0',
   catalog: kitWith({
     'modules/knowledge/files/agents-knowledge.md': (text) => text.replace(HEADING, `${HEADING} so far`),
+    'modules/architecture-map/files/agents-architecture-map.md': (text) =>
+      text.replace(MAP_HEADING, `${MAP_HEADING} today`),
   }),
 };
 
@@ -59,6 +62,25 @@ describe('a conflict in a file the kit stops writing', () => {
     edit(dir, 'AGENTS.md', (text) => text.replace(HEADING, '## Our decisions'));
     expect((await runUpdate(dir, ['--yes'], NEXT_BLOCK)).code).toBe(2);
     const { stderr } = await runModules(dir, ['disable', 'knowledge', '--yes'], NEXT_BLOCK);
+    expect(stderr).toContain(`AGENTS.md ${LEFT}`);
+  });
+
+  it('is named only once the conflict in a block that is still written is resolved', async () => {
+    const dir = await project();
+    edit(dir, 'AGENTS.md', (text) =>
+      text.replace(HEADING, '## Our decisions').replace(MAP_HEADING, '## Our map'),
+    );
+    expect((await runUpdate(dir, ['--yes'], NEXT_BLOCK)).code).toBe(2);
+    const disabled = await runModules(dir, ['disable', 'knowledge', '--yes'], NEXT_BLOCK);
+    const updated = await runUpdate(dir, ['--yes'], NEXT_BLOCK);
+    for (const { code, stdout, stderr } of [disabled, updated]) {
+      expect(code).toBe(2);
+      expect(stdout).toContain('waits     AGENTS.md: a conflict from before, to resolve');
+      expect(stderr).not.toContain(LEFT);
+    }
+    edit(dir, 'AGENTS.md', (text) => text.replace(/<{7} yours\n(## Our map\n)[^]*?\n>{7}.*\n/u, '$1'));
+    const { code, stderr } = await runUpdate(dir, ['--yes'], NEXT_BLOCK);
+    expect(code).toBe(0);
     expect(stderr).toContain(`AGENTS.md ${LEFT}`);
   });
 
