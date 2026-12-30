@@ -82,7 +82,7 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
 - Keep personal notes in CLAUDE.local.md, which git ignores.
-- Claude Code applies permission and hook edits while running: restart it only if it missed one.
+- Restart Claude Code after changing these instructions; permission and hook edits apply while it runs.
 
 === docs/adr/0000-template.md (create-only, knowledge)
 # ADR-NNNN: <title>
@@ -205,7 +205,7 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
 - Keep personal notes in CLAUDE.local.md, which git ignores.
-- Claude Code applies permission and hook edits while running: restart it only if it missed one.
+- Restart Claude Code after changing these instructions; permission and hook edits apply while it runs.
 
 === docs/adr/0000-template.md (create-only, knowledge)
 # ADR-NNNN: <title>
