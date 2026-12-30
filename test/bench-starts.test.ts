@@ -68,12 +68,15 @@ describe('runs taken out of a file or repeated in it', () => {
 
   it('refuses a run that comes twice, with its keys in another order or another result', () => {
     const lines = startOf('a', 10);
-    const [first] = lines;
-    if (first === undefined) throw new Error('The start holds no lines.');
-    const turned = Object.fromEntries(Object.entries(first).reverse()) as ResultLine;
-    const repeated = 'line 81 repeats line 1: the same run of the same start';
-    expect(problemsOf([...lines, turned])).toEqual([repeated]);
-    expect(problemsOf([...lines, { ...first, costUsd: 9 }])).toEqual([repeated]);
+    // Repeated in both arms, so that the arms stay even: line 1 is the first run with the kit, line 11 the one without.
+    const pair = lines.filter((line) => isRecall(line) && line.run === 1);
+    const turned = pair.map((line) => Object.fromEntries(Object.entries(line).reverse()) as ResultLine);
+    const repeated = [
+      'line 81 repeats line 1: the same run of the same start',
+      'line 82 repeats line 11: the same run of the same start',
+    ];
+    expect(problemsOf([...lines, ...turned])).toEqual(repeated);
+    expect(problemsOf([...lines, ...pair.map((line) => ({ ...line, costUsd: 9 }))])).toEqual(repeated);
   });
 });
 
