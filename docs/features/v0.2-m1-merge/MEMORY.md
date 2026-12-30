@@ -1,6 +1,6 @@
 # Feature: v0.2 M1, 3-way merge (MERGE-1)
 
-Status: in progress | Branch: feat/v0.2-merge-update (step b, stacked on feat/v0.2-merge-core, step a)
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-merge-update (step b, stacked on feat/v0.2-merge-core, step a)
 
 ## Goal
 

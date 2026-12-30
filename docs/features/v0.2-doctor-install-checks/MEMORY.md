@@ -1,6 +1,6 @@
 # Feature: v0.2-doctor-install-checks
 
-Status: in progress | Branch: feat/v0.2-doctor-install-checks (stacked on feat/v0.2-doctor-score, #152)
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-doctor-install-checks (stacked on feat/v0.2-doctor-score, #152)
 
 ## Goal
 

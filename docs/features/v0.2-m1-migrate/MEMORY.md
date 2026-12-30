@@ -1,6 +1,6 @@
 # Feature: v0.2 M1, config and lock migration chain (MERGE-3)
 
-Status: in progress | Branch: feat/v0.2-migrate (stacked on feat/v0.2-merge-update, #140)
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-migrate (stacked on feat/v0.2-merge-update, #140)
 
 ## Goal
 

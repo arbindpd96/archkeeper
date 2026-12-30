@@ -186,6 +186,7 @@ function runDoctor(session: Session, strict: boolean): number {
     reportVersion: REPORT_VERSION,
     command: 'doctor',
     root,
+    mode,
     strict,
     kit: { lock: lock === undefined ? null : shown(lock.kit.version), running: info.version },
     grammar: IMPORT_GRAMMAR_VERSION,

@@ -1,6 +1,6 @@
 # Feature: v0.2 M2, guided fixes, slice A (apply without a lock)
 
-Status: in progress | Branch: feat/v0.2-fix-a, against feat/v0.2-integration
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-fix-a, against feat/v0.2-integration
 
 ## Goal
 

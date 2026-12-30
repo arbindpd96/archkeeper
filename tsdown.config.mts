@@ -86,9 +86,11 @@ const CLI_PACKAGES = [
   'zod',
 ];
 
-// Node.js links static imports before code runs, so the program is a chunk behind the bin's version check.
+// Node.js links static imports before code runs, so the program is a chunk behind the bin's version check. Hidden maps
+// change no bundle; a GitHub Release carries main.mjs.map, and package.json `files` keeps maps out (ADR-0017).
 const cliBuild = {
   ...shared,
+  sourcemap: 'hidden',
   minify: { compress: { keepNames: KEEP_CLASS_NAMES }, mangle: { keepNames: KEEP_CLASS_NAMES } },
   entry: { cli: 'src/cli/bin.ts' },
   deps: { onlyBundle: CLI_PACKAGES, onlyImport: [] },

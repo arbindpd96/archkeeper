@@ -1,6 +1,6 @@
 # Feature: v0.2-proof
 
-Status: in progress | Branch: feat/v0.2-proof
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-proof
 
 ## Goal
 
@@ -48,5 +48,5 @@ None left: since 2026-12-29 the text is `docs/proof.md`, and `README.md` has a r
 
 ## Open questions
 
-- Answered 2026-12-30 (the owner): while the repository has no commit, the hook stays silent and records nothing. Not built yet: today it still asks there.
+- Answered 2026-12-30 (the owner): while the repository has no commit, the hook stays silent and records nothing. Built in #195.
 - Should a stop that only asks the user a question be told apart from a finished task? The hook cannot tell; its sentence lets Claude say it is not done.

@@ -454,6 +454,14 @@
         "root": {
           "type": "string"
         },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "install",
+            "audit"
+          ],
+          "description": "Whether doctor checked an install, or audited the memory files of a project without one."
+        },
         "strict": {
           "type": "boolean"
         },
@@ -598,6 +606,7 @@
         "reportVersion",
         "command",
         "root",
+        "mode",
         "strict",
         "kit",
         "grammar",

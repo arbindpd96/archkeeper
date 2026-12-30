@@ -1,6 +1,6 @@
 # Feature: v0.2-doctor-score
 
-Status: in progress | Branch: feat/v0.2-doctor-score (stacked on feat/v0.2-doctor-heuristics, #147)
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-doctor-score (stacked on feat/v0.2-doctor-heuristics, #147)
 
 ## Goal
 

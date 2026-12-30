@@ -110,6 +110,10 @@ const doctor = z.strictObject({
   reportVersion,
   command: z.literal('doctor'),
   root: z.string(),
+  mode: described(
+    z.enum(['install', 'audit']),
+    'Whether doctor checked an install, or audited the memory files of a project without one.',
+  ),
   strict: z.boolean(),
   kit: described(
     z.strictObject({ lock: z.nullable(z.string()), running: z.string() }),
