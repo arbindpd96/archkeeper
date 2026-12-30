@@ -4,6 +4,7 @@ import { endedEarly, type Start } from './starts.js';
 import type { Spread } from './stats.js';
 import {
   type ArmSummary,
+  CHANCE_LIMIT,
   FEWEST_BETTER,
   MOST_LEFT_OUT,
   type Outcome,
@@ -34,20 +35,28 @@ function spreadText({ q1, median, q3 }: Spread, format: (value: number) => strin
   return `median ${format(median)}, IQR ${format(q1)} to ${format(q3)}`;
 }
 
-/** An arm's median and IQR of the measure that decides its scenario. */
-export const measureText = ({ kind }: Measure, spread: Spread): string =>
-  spreadText(spread, kind === 'cost' ? dollars : String);
+/** An arm's median and IQR of the cost of a successful run. */
+export const costText = (spread: Spread): string => spreadText(spread, dollars);
+
+/** What Fisher's exact test says about a scenario's successes, and what it takes. */
+export const chanceText = (p: number): string =>
+  `Fisher's exact test: p = ${p.toFixed(4)}, and it takes less than ${String(CHANCE_LIMIT)}`;
 
 const MEASURE_NAME: Readonly<Record<Measure['kind'], string>> = {
-  success: 'success, where 1 is a run that passed all its checks and 0 one that did not',
+  success: 'success, which is a run that passed all its checks',
   cost: 'cost of a successful run; a failed run ranks as dearer than any other',
 };
+
+function decidedBy({ measure, p }: ScenarioVerdict): string {
+  if (measure.kind === 'success') return `  What decides: ${chanceText(p)}.`;
+  return `  What decides: the two ranges (IQR) of the measure must not touch. For information only: Fisher's exact test on the successes gives p = ${p.toFixed(4)}.`;
+}
 
 function armLines(arm: string, measure: Measure, summary: ArmSummary): string[] {
   const { runs, leftOut, successes, spread, tokens, costUsd } = summary;
   return [
     `  ${arm} the kit: ${String(runs)} runs count, ${String(leftOut.length)} do not; ${String(successes)} succeeded`,
-    `    the measure: ${measureText(measure, spread)}`,
+    ...(measure.kind === 'cost' ? [`    the measure: ${costText(spread)}`] : []),
     `    all runs that count: tokens ${spreadText(tokens, whole)}; cost ${spreadText(costUsd, dollars)}`,
     ...leftOut.map(
       ({ start, run, reason }) => `    run ${String(run)} of start ${start} does not count: ${reason}`,
@@ -57,7 +66,8 @@ function armLines(arm: string, measure: Measure, summary: ArmSummary): string[] 
 
 const NO_VERDICT_LINE = `  No verdict: more than ${String(MOST_LEFT_OUT)} runs of an arm do not count, so the rest could flatter it. The figures below decide nothing.`;
 
-function scenarioLines({ scenario, measure, arms, outcome, p }: ScenarioVerdict): string[] {
+function scenarioLines(verdict: ScenarioVerdict): string[] {
+  const { scenario, measure, arms, outcome } = verdict;
   return [
     '',
     `${scenario}: ${OUTCOME_TEXT[outcome]}`,
@@ -65,7 +75,7 @@ function scenarioLines({ scenario, measure, arms, outcome, p }: ScenarioVerdict)
     `  Measure: ${MEASURE_NAME[measure.kind]}.`,
     `  Why this one: ${measure.reason}`,
     ...ARMS.flatMap((arm) => armLines(arm, measure, arms[arm])),
-    `  For information only: Fisher's exact test on the successes gives p = ${p.toFixed(4)}.`,
+    decidedBy(verdict),
   ];
 }
 
@@ -73,12 +83,17 @@ function scenarioLines({ scenario, measure, arms, outcome, p }: ScenarioVerdict)
 export const daysText = ({ firstDay, lastDay }: Verdict): string =>
   firstDay === lastDay ? firstDay : `${firstDay} to ${lastDay}`;
 
-/** Says in one sentence whether the gate is met; made-up data never meets it. */
+/**
+ * Says in one sentence whether the gate is met, and where the kit is worse, so that neither can be quoted alone;
+ * made-up data never meets it.
+ */
 export function gateText(verdict: Verdict): string {
+  const worse = scenariosWith(verdict, 'worse').join(', ');
+  const but = worse === '' ? '' : `, and the kit is WORSE in: ${worse}`;
   if (verdict.madeUp) {
-    return `Gate: NO RESULT, the data is made up. Real runs with these numbers would ${verdict.met ? '' : 'not '}meet it.`;
+    return `Gate: NO RESULT, the data is made up. Real runs with these numbers would ${verdict.met ? '' : 'not '}meet it${but}.`;
   }
-  return `Gate: ${verdict.met ? 'MET' : 'NOT MET'}.`;
+  return `Gate: ${verdict.met ? 'MET' : 'NOT MET'}${but}.`;
 }
 
 /** Says how many starts ended before they held every session they planned, or nothing when none did. */

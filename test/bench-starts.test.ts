@@ -25,7 +25,8 @@ const stoppedInsideReuse10 = (lines: readonly ResultLine[]): ResultLine[] =>
 
 describe('runs taken out of a file or repeated in it', () => {
   it('refuses a start that lacks the last pair of one scenario', () => {
-    const whole = startOf('a', 11, { 'decision-recall': [8, 2] });
+    // 6 against 1 of 11 is no difference (p = 0.06); without the last pair, 5 against 0 of 10 would be better.
+    const whole = startOf('a', 11, { 'decision-recall': [6, 1] });
     expect(recallOf(whole)?.outcome).toBe('no difference');
     expect(problemsOf(whole.filter((line) => !isRecall(line) || line.run !== 11))).toEqual([
       'start a: decision-recall with the kit lacks run 11, though the start went on after that',

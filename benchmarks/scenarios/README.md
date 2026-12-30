@@ -41,7 +41,7 @@ A run is a success only when all its checks pass. There is no partial credit, th
 
 ### How the arms are compared
 
-This was fixed on 2026-12-30, before the first real run, so that nobody can pick the method that fits the results. A change after that run needs a new benchmark, not a new verdict on the old one.
+This was fixed before the first real run, so that nobody can pick the method that fits the results. The rule for the yes-or-no scenarios was changed once, also before that run: [ADR-0018's notes](../../docs/adr/0018-offline-no-telemetry.md#notes) say when and why. A change after the first real run needs a new benchmark, not a new verdict on the old one.
 
 **One measure decides each scenario.** The report shows the others, but they decide nothing.
 
@@ -54,37 +54,46 @@ This was fixed on 2026-12-30, before the first real run, so that nobody can pick
 
 A failed run in `tokens-and-cost` ranks as dearer than any other. Leaving it out would compare different kinds of runs, and failing cheaply is no saving.
 
-**Better, worse or no difference.** For each arm the script takes the median and the middle half of the runs, the interquartile range (IQR). Its ends are the medians of the lower and the upper half of the sorted runs; with 10 runs they are the third lowest and the third highest. The kit is better when its whole range lies on the good side of the other arm's, and worse when it lies on the bad side. Ranges that overlap, or only touch, are no difference.
+**Better, worse or no difference, for success.** Fisher's exact test, two-sided, on the number of successes decides. Its p-value says how often chance alone would give a gap at least as unlikely as this one. Below 0.05 the arm with the larger share of successes did better; otherwise there is no difference.
 
-**The gate.** It is met when at least 2 of the 4 scenarios are better ([ADR-0018](../../docs/adr/0018-offline-no-telemetry.md)). Scenarios that are worse do not undo it, so the report and the chart name them just as large. Results are published whatever they show.
+**Better, worse or no difference, for cost.** For each arm the script takes the median and the middle half of the runs, the interquartile range (IQR). Its ends are the medians of the lower and the upper half of the sorted runs; with 10 runs they are the third lowest and the third highest. The kit is better when its whole range lies below the other arm's, and worse when it lies above. Ranges that overlap, or only touch, are no difference. The report also gives Fisher's p-value for the successes of this scenario, as information only.
+
+**The gate.** It is met when at least 2 of the 4 scenarios are better ([ADR-0018](../../docs/adr/0018-offline-no-telemetry.md)). Scenarios that are worse do not undo it, so the sentence that says whether it is met also names each of them, in the report and in the chart. Anyone who quotes the gate has to quote them too. Results are published whatever they show.
 
 **At least 10 runs that count, per scenario and arm.** The number of runs is chosen before the first one. Looking at the results and adding runs until they fit would make any verdict worthless, so every start is published, also one that was stopped. The trial start is published too, but its runs are never part of the verdict: it is there to find faults in the harness. A start that planned 1 run per arm is a trial, so any other start needs at least 2.
 
 **At most 2 runs of an arm that do not count.** With 3 or more, in all starts of the file together, that scenario gets no verdict and does not help the gate, however good the rest looks. A kit that makes sessions hang would otherwise lose its worst runs and look better for it. The report still shows the scenario's figures and says that they decide nothing. A half pair (below) is one of these runs too.
 
-#### What a yes-or-no measure does to a range
+#### What it takes in a yes-or-no scenario
 
-Every run is a 1 or a 0, so each end of a range is one too, or halfway between with some numbers of runs. With 10 runs per arm the ranges come apart in one case only: **at least 8 successes in one arm and at most 2 in the other.** 8 against 3 is no difference, and neither is 10 against 5. The median says little here, so read the number of successes.
+With 10 runs per arm that count:
 
-That makes the gate strict, and blind to real but smaller gains:
+| Successes without the kit | The kit is better from |
+| ------------------------- | ---------------------- |
+| 0                         | 5 successes            |
+| 1                         | 7                      |
+| 2                         | 8                      |
+| 3                         | 9                      |
+| 4 or 5                    | 10                     |
+| 6 or more                 | never                  |
+
+"Worse" takes the same the other way round. 10 runs find a large gain and often miss a smaller one:
 
 | True success rate, with and without the kit | How often 10 runs per arm say "better" |
 | ------------------------------------------- | -------------------------------------- |
-| 90% and 10%                                 | 86 in 100                              |
-| 90% and 20%                                 | 63 in 100                              |
-| 90% and 30%                                 | 36 in 100                              |
-| 90% and 50%                                 | 5 in 100                               |
-| The same, whatever it is                    | at most 3 in 1,000                     |
+| 90% and 10%                                 | 96 in 100                              |
+| 90% and 20%                                 | 84 in 100                              |
+| 90% and 30%                                 | 67 in 100                              |
+| 90% and 50%                                 | 30 in 100                              |
+| The same, whatever it is                    | at most 7 in 1,000                     |
 
-So "no difference" does not mean that there is none. If Claude Code without the kit already succeeds in more than a few of 10 runs, the scenario cannot come out better, however well the kit does.
+When 11 or 12 runs count in one arm, the last figure is at most 18 in 1,000. So "no difference" does not mean that there is none. If Claude Code without the kit already succeeds in 6 of 10 runs, the scenario cannot come out better, however well the kit does.
+
+**Why not the ranges here too.** Every run is a 1 or a 0, so with 10 runs per arm two ranges come apart in one case only: at least 8 successes in one arm and at most 2 in the other. 10 against 5 would be no difference, and a true 90% against 50% would come out better in 5 of 100 benchmarks. Everything the ranges would call better or worse, Fisher's test does too. It also accepts weaker proof, such as 9 against 3.
 
 For cost, when the arms are really alike, about 12 in 1,000 benchmarks would still say "better" and as many "worse".
 
 **`tokens-and-cost` can hardly come out better.** The kit adds text to every session and does nothing in particular for this task, so the honest expectation is "no difference" or "worse". In practice the gate therefore asks for 2 of the other 3.
-
-#### Fisher's exact test, beside the verdict
-
-For each scenario the report also gives the p-value of Fisher's exact test, two-sided, on the number of successes. It says how often chance alone would give a gap at least as unlikely as this one. It is information and decides nothing. It can disagree with the ranges: 10 against 5 gives p = 0.03 and is still "no difference" here.
 
 #### What gets no verdict
 
