@@ -251,7 +251,7 @@ describe('init with a closed stdin', () => {
   it('never waits on a prompt: without --yes it exits 1 at once with the flags to pass', () => {
     const dir = tempDir();
     writeFiles(dir, { 'package.json': '{"scripts":{"test":"vitest"}}\n' });
-    const result = runCliProcess(['init', '--cwd', dir], { env: withEnv({ CI: '' }), timeoutMs: 20_000 });
+    const result = runCliProcess(['init', '--cwd', dir], { env: withEnv({ CI: '' }) });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('--yes');
     expect(existsSync(path.join(dir, BRAND.stateDir))).toBe(false);
@@ -259,7 +259,7 @@ describe('init with a closed stdin', () => {
 
   it('applies the plan with --yes', () => {
     const dir = tempDir();
-    const result = runCliProcess(['init', '--cwd', dir, '--yes'], { timeoutMs: 20_000 });
+    const result = runCliProcess(['init', '--cwd', dir, '--yes']);
     expect(result.stderr).not.toContain('Error:');
     expect(result.status).toBe(0);
     expect(existsSync(path.join(dir, 'CLAUDE.md'))).toBe(true);
