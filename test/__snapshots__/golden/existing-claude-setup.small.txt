@@ -2,6 +2,7 @@
 1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21  state        .acmekit/base/1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21
 2ecd7b7e8c91b9de25f187116c872e4ed3d06ee855dcb9ba511d5cff93066422  state        .acmekit/base/2ecd7b7e8c91b9de25f187116c872e4ed3d06ee855dcb9ba511d5cff93066422
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  state        .acmekit/base/343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703
+3b40412f8bd00f48750d031ea5925cd294363ad2aa4bd8b6862bf86e693eeee1  state        .acmekit/base/3b40412f8bd00f48750d031ea5925cd294363ad2aa4bd8b6862bf86e693eeee1
 3b95affc97d8f9572700113ec22891892ffd0957690dd5a5153b59063667378f  state        .acmekit/base/3b95affc97d8f9572700113ec22891892ffd0957690dd5a5153b59063667378f
 3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428  state        .acmekit/base/3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428
 78aa3291b646c9377145ceeffa2db3e32dd432c8d1b69ba7ec8d5b95083270d7  state        .acmekit/base/78aa3291b646c9377145ceeffa2db3e32dd432c8d1b69ba7ec8d5b95083270d7
@@ -12,11 +13,10 @@
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  state        .acmekit/base/afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e
 b3662da844952d584551f323386a223445811b1962920457141d3957ecd95c8a  state        .acmekit/base/b3662da844952d584551f323386a223445811b1962920457141d3957ecd95c8a
 e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a  state        .acmekit/base/e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a
-f1aedc665546537c8e765f443abc343d3b60e22dd12ed03fb5217962091f88ff  state        .acmekit/base/f1aedc665546537c8e765f443abc343d3b60e22dd12ed03fb5217962091f88ff
 f9fa98b3f6f17b53f3e9dc6eef925cc86f230e431016c05663586b5fff88cdd2  state        .acmekit/base/f9fa98b3f6f17b53f3e9dc6eef925cc86f230e431016c05663586b5fff88cdd2
 e2e410aaa403c11a6a46ee154c6c1d8582d22fefa27dd4f9b9d173da37be2f1c  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-97486cc0d2e45ddaec07193d0cc8c7fa3f745abb140269dafaab9cf7d7a8517a  state        .acmekit/lock.json
+545fdc42f5b426e58656dc5f6eea31fd5f4e01f844c5e804eebfcb491386bc46  state        .acmekit/lock.json
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  owned        .claude/hooks/acmekit/guard-secrets.mjs
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  owned        .claude/hooks/acmekit/memory-stop.mjs
@@ -31,7 +31,7 @@ f9fa98b3f6f17b53f3e9dc6eef925cc86f230e431016c05663586b5fff88cdd2  owned        .
 cd7366ce9cbf42d295cad1b0bfc1900a96028d33afe15008be380ab9bba0265c  blocks       .gitattributes
 491e2e47d3979f026ba67314885071414ac11c06d84e74857f6ba84cc6c98f0b  blocks       .gitignore
 37055c98043228133ffcc5cad7bba5ef6c8f24698a551cae547b90f51d22e519  user         .prettierrc.json
-4c83feb728e3178bd3a36e06a414e59691a737dc2987a295c3b1e4ad1aaf2b32  blocks       AGENTS.md
+39f61116eadfaff8b8ae94e5326c354c20d4a00f732d06903fd1f4466f641fed  blocks       AGENTS.md
 582b6de9c54905e8607ac697a1200ca0f279ae43a32f4c0536b05c2adb2ad40b  blocks       CLAUDE.md
 47af7278c6ea424f8f729f267c28847e13e200f7183c591d3d0f84de4fdab083  user         docs/adr/0001-run-tests-with-vitest.md
 4e63c485c075be179b03e75f99367ef85473980862ed524c8ddc8afc1d7b2d24  create-only  docs/features/_template/MEMORY.md
@@ -128,6 +128,9 @@ Ask the user before any destructive or irreversible shell command, and before re
 - Claude Code's deny rules back the guards and still apply when a hook cannot run, such as when Node.js is missing.
 - Claude Code's deny rules match on the command prefix only, so the guards are the fine-grained layer. Unless opted out, `Bash(rm -rf:*)` denies every command that starts with `rm -rf`, safe ones such as `rm -rf dist` included: ask the user to run those.
 - Unless opted out, Claude Code's `Read(**/.env.*)` rule also blocks reading templates such as `.env.example`.
+- Claude Code's guards ask when a loop, variable or `$(…)` picks the program, a file, a push target, an API path or a file mode: write the value out.
+- Put long text in a file, not in the command.
+- In a search pattern, group a dot-star at the start or after a slash: `grep -E 'dist/(.*)kB'`.
 - Never write a secret into a file git tracks: keep it in an environment variable. A test fixture that needs a token-like value takes `acmekit:allow-secret` on its line, and the user confirms each new one.
 
 <!-- acmekit:end safety -->

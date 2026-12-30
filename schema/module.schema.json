@@ -513,6 +513,57 @@
           },
           "template": {
             "type": "string"
+          },
+          "when": {
+            "description": "Render only when the project stack is one of `stack`, detection found one of `tools` for the stacks in effect, and every listed option of this module has its value.",
+            "type": "object",
+            "properties": {
+              "stack": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "ts",
+                    "python"
+                  ]
+                }
+              },
+              "tools": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "prettier",
+                    "biome",
+                    "ruff",
+                    "black",
+                    "eslint",
+                    "tsc",
+                    "mypy",
+                    "pyright",
+                    "vitest",
+                    "jest",
+                    "pytest"
+                  ]
+                }
+              },
+              "options": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-z][A-Za-z0-9]*(?:\\.[a-z][A-Za-z0-9]*)*$"
+                },
+                "additionalProperties": {
+                  "type": [
+                    "boolean",
+                    "string"
+                  ]
+                }
+              }
+            },
+            "additionalProperties": false
           }
         },
         "required": [

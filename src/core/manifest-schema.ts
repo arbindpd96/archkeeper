@@ -103,7 +103,7 @@ const file = z.discriminatedUnion('strategy', [
   }),
 ]);
 
-const block = z.strictObject({ file: relativePath, id: kebabId, template: relativePath });
+const block = z.strictObject({ file: relativePath, id: kebabId, template: relativePath, when: whenField });
 
 const PERMISSION_RULE = /^[A-Za-z][\w-]*(?:\(.+\))?$/;
 const rule = z.string().check(

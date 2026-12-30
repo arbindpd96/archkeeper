@@ -14,7 +14,7 @@ import { findSecret } from './secrets.js';
 import { reservedTarget } from './targets.js';
 import { brandScope, renderTemplate, type TemplateScope, unsafeValue } from './template.js';
 import { asLfText, quoted, UNPRINTABLE } from './text.js';
-import { whenMismatch } from './when.js';
+import { type When, whenMismatch } from './when.js';
 
 /** What a render depends on besides the modules and the brand: the stack, option values and template values. */
 export interface RenderContext {
@@ -170,12 +170,13 @@ function fileDrafts(job: ModuleRender, file: ManifestFile, index: number): Draft
 // The rules and hooks a project's optOut lists are left out, so the kit never writes them (ADR-0014).
 function moduleDrafts(job: ModuleRender): Draft[] {
   const options = moduleOptions(job.context.options, job.kit.manifest);
-  const manifest = withoutOptedOut(job.kit.manifest, options);
-  const scoped = { ...job, kit: { ...job.kit, manifest } };
   const { stack, tools = [] } = job.context;
-  return manifest.files.flatMap((file, index) =>
-    whenMismatch(file.when, stack, options, tools) === undefined ? fileDrafts(scoped, file, index) : [],
-  );
+  const holds = ({ when }: { when?: When }): boolean =>
+    whenMismatch(when, stack, options, tools) === undefined;
+  const kept = withoutOptedOut(job.kit.manifest, options);
+  const manifest = { ...kept, blocks: kept.blocks.filter(holds) };
+  const scoped = { ...job, kit: { ...job.kit, manifest } };
+  return manifest.files.flatMap((file, index) => (holds(file) ? fileDrafts(scoped, file, index) : []));
 }
 
 // The schema keeps literal values out of env, headers and URL queries and refuses key-like text in URLs and stdio
