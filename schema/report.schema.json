@@ -964,8 +964,186 @@
         "modules"
       ],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "reportVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "tokens validate",
+            "tokens import"
+          ]
+        },
+        "root": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "changes": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "added": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "changed": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "kept": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "clashes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "rewritten": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "added",
+                "changed",
+                "kept",
+                "clashes",
+                "rewritten"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Paths of tokens, escaped and cut, or null for validate. The export does not hold the kept ones; a clash is a token in one file and a group in the other; a rewritten value is in the form of the format now."
+        },
+        "understood": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many tokens pass the check, for import after it."
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "line": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "error",
+                  "warning"
+                ]
+              },
+              "problem": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "line",
+              "severity",
+              "problem"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "applied": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "changed": {
+                  "type": "boolean"
+                },
+                "backup": {
+                  "type": "string"
+                },
+                "warnings": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "changed",
+                "warnings"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the apply did, or null when nothing was applied."
+        },
+        "exitCode": {
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            },
+            {
+              "type": "number",
+              "const": 2
+            }
+          ],
+          "description": "1 when validate finds an error; 2 when import leaves an error or a clash to review; else 0."
+        }
+      },
+      "required": [
+        "reportVersion",
+        "command",
+        "root",
+        "file",
+        "changes",
+        "understood",
+        "problems",
+        "applied",
+        "exitCode"
+      ],
+      "additionalProperties": false
     }
   ],
   "title": "Command report",
-  "description": "What update, modules enable, modules disable or uninstall did, what doctor or inspect found, or the modules there are, as the one JSON line --json prints."
+  "description": "What update, modules enable, modules disable or uninstall did, what doctor or inspect found, the modules there are, or what tokens validate or import says, as the one JSON line --json prints."
 }

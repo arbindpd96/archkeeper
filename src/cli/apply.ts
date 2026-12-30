@@ -99,7 +99,7 @@ export function applyPlan(root: string, plan: Applicable, brand: Brand = BRAND):
 }
 
 // The two refusals only a caller's mistake reaches, so neither blames the user's files or names the lock.
-function assertWritable(relative: string, expected: ReadonlyMap<string, string>): void {
+function assertWritable(relative: string, expected: ReadonlyMap<string, string | null>): void {
   const problem = pathSafetyProblem(relative);
   if (problem !== undefined) {
     throw new PathSafetyError({
@@ -121,7 +121,7 @@ function assertWritable(relative: string, expected: ReadonlyMap<string, string>)
 function listedWrites(
   rootReal: string,
   writes: ReadonlyMap<string, Buffer | string>,
-  expected: ReadonlyMap<string, string>,
+  expected: ReadonlyMap<string, string | null>,
 ): Change[] {
   return [...writes].map(([relative, data]) => {
     assertWritable(relative, expected);
@@ -139,14 +139,15 @@ export function checkWrites(
 }
 
 /**
- * Rewrites existing files all-or-nothing, as {@link applyPlan} does, but without a lock: it leaves the lock and the
- * base blobs alone, so it also works in a project never set up. `expected` gives the sha256 of the exact bytes each
- * file held when its new content was made; a file that holds others, is gone or has no such hash refuses the whole run.
+ * Writes files all-or-nothing, as {@link applyPlan} does, but without a lock: it leaves the lock and the base blobs
+ * alone, so it also works in a project never set up. `expected` gives the sha256 of the exact bytes each file held
+ * when its new content was made, null for a new file; one that holds others, is gone or is there now, or has no entry,
+ * refuses the whole run.
  */
 export function applyWrites(
   root: string,
   writes: ReadonlyMap<string, Buffer | string>,
-  expected: ReadonlyMap<string, string>,
+  expected: ReadonlyMap<string, string | null>,
   brand: Brand = BRAND,
 ): ApplyResult {
   if (writes.size === 0) return { changed: false, warnings: [] };
