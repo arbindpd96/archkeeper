@@ -88,7 +88,8 @@ export function agentNoteFindings(
   const tracked = isOuterGit(rootReal) ? [] : (context.trackedFolders(rootReal, folders) ?? []);
   const { ignored, unanswered } = view.ignored(folders);
   const wordsFor = (folder: string): Words | undefined => {
-    if (lineFor(folder) === 'void') return voidLineWords(folder);
+    // The local folder is meant for one computer, so nobody is told how to share it.
+    if (folder === SHAREABLE && lineFor(folder) === 'void') return voidLineWords(folder);
     const isTracked = tracked.includes(folder);
     const isKeptOut = ignored.has(folder) || unanswered.has(folder);
     return isTracked || !isKeptOut ? sharedWords(folder, isTracked) : undefined;

@@ -67,7 +67,7 @@ From `security-reviewer.md`, for a path-scoped rule on `modules/`, `packs/`, `sr
 - [x] The five descriptions: 498 characters, 125 tokens as the context budget counts them. The budget script counts them since 2026-12-30 (the owner; ADR-0017's note).
 - [x] ADR-0021, accepted by the owner on 2026-12-30.
 - [x] The follow-up it names: the two ignore lines, INS-18, `uninstall`'s line and the static rule. With four of its guards disabled, 4 tests fail.
-- [x] The review of #198, points 1 to 6.
+- [x] The review of #198, points 1 to 6, and the second look's point: no advice to share the folder that is for one computer.
 
 ## Next step
 
