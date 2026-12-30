@@ -159,6 +159,16 @@ describe('init --guided on a terminal', () => {
     expect(configOf(dir).preset).toBe('small');
   });
 
+  it('says in one sentence how to get git before it asks to go on without, which a plain init does not', async () => {
+    const setup = { interactive: true, git: 'not-a-repo', answers: ['', false] } as const;
+    const ran = await runInit(tempDir(), ['--guided', '--preset', 'small'], setup);
+    const sentence = 'To be able to undo any change, answer No, run git init here, ';
+    expect(ran.transcript).toMatch(new RegExp(`\\n${sentence}[^\\n]+\\.\\n\\[\\? Continue anyway\\?\\]`));
+    expect([ran.code, ran.asked]).toEqual([1, [BUILDING, 'Continue anyway?']]);
+    const plain = await runInit(tempDir(), ['--preset', 'small'], { ...setup, answers: [false] });
+    expect(plain.stdout).not.toContain('git init');
+  });
+
   it('takes --stop-check as the answer to the tracking question, and does what it does with full', async () => {
     const { dir } = fixtureCopy('py-app');
     const ran = await guided(dir, ['', true], ['--stop-check']);

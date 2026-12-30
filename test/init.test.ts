@@ -75,6 +75,15 @@ describe('init, scripted', () => {
     expect(result.stderr).toContain('has uncommitted changes');
   });
 
+  it.each([
+    ['dirty', 'Commit the new files for your team, then restart Claude Code so it loads them.'],
+    ['not-a-repo', 'Restart Claude Code so it loads the new instructions, settings and hooks.'],
+    ['ignored', 'Restart Claude Code so it loads the new instructions, settings and hooks.'],
+  ] as const)('says to commit the new files only where git sees them: %s', async (git, first) => {
+    const result = await runInit(fixtureCopy('ts-app').dir, ['--yes'], { git });
+    expect(result.stdout).toContain(`Next steps:\n  1. ${first}\n  2. In Claude Code, run /new-feature`);
+  });
+
   it('prints a unified diff of every file with --dry-run --verbose and writes nothing', async () => {
     const { dir } = fixtureCopy('py-app');
     const before = projectText(dir);
@@ -95,7 +104,8 @@ describe('init, scripted', () => {
     expect(result.stdout).not.toContain('.claude/settings.json');
     const hint =
       "Your ESLint setup stays as it is. Add --verbose to list every file and see the kit's settings.";
-    expect(result.stdout).toContain(`  and ${CONFIG}, the lock and the base blobs\n  ${hint}\n`);
+    const records = `the kit's own records in ${TEST_BRAND.stateDir}/`;
+    expect(result.stdout).toContain(`  and ${CONFIG} and ${records}\n  ${hint}\n`);
   });
 
   it('lists every path of the plan on its own line with --verbose, without the hint', async () => {

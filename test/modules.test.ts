@@ -67,7 +67,7 @@ describe('the kit modules', () => {
       expect(resolution.dropped).toEqual([
         {
           id: 'format-on-edit',
-          reason: 'needs prettier, biome or ruff, and none was detected for the ts stack',
+          reason: 'needs prettier, biome or ruff, and none was detected for TypeScript/JavaScript',
         },
       ]);
     },
