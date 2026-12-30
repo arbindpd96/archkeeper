@@ -21,8 +21,10 @@ const SOFT_DENY = [
   'Pushing, publishing, releasing or sending files to another machine needs an explicit request',
 ];
 const AUTO_MODE =
-  'Only if you use auto mode: strict asks about the plain form of each command. To have auto mode hold back the ' +
-  'other forms, in all your projects, add this to ~/.claude/settings.json yourself: ' +
+  'Only if you use auto mode: strict asks about the plain form of each command. This rule also tells auto mode to be ' +
+  "careful with the other forms, in all your projects; it is no guarantee, and pushes to the project's own " +
+  'repository may still go through. Add it to ~/.claude/settings.json yourself. If you have an autoMode.soft_deny ' +
+  'list already, add only the second entry to that list: ' +
   JSON.stringify({ autoMode: { soft_deny: SOFT_DENY } });
 
 type PresetRun = Pick<InitRun, 'session' | 'brand'>;

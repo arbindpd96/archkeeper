@@ -13,6 +13,7 @@ Build steps B3, B2 and B1 of ADR-0023: a project can choose `strict`, which asks
 - 2026-12-30: `preset` takes only its listed values, and `relaxed` is refused with "comes later". Why: a misspelled `strict` would otherwise mean `normal` without a word, and relaxed waits for the owner's live tests.
 - 2026-12-30: The module is in every preset and requires only `base`. Why: `normal` writes nothing, and requiring `safety` would add a message in projects that leave safety out.
 - 2026-12-30: `doctor` warns about a Claude Code older than 2.1.295 in a strict project. It becomes an error if T8 shows that an older one ignores the key.
+- 2026-12-30: The `autoMode` text promises nothing about `git push`. Why: Claude Code's built-in `allow` entry for pushes to the session's own repository stays in force with `"$defaults"`, and `allow` overrides `soft_deny`. Nobody has tried it live: if a `git -C . push` in auto mode is held back with the snippet, the stronger words may return. Not `hard_deny`, which also refuses what the person clearly asks for.
 
 ## Done
 

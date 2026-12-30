@@ -47,7 +47,7 @@ describe('a run that turns strict on', () => {
 });
 
 describe('the auto mode text (ADR-0023, section 3)', () => {
-  const STEP = /add this to ~\/\.claude\/settings\.json yourself: (\{.+\})$/m;
+  const STEP = /Add it to ~\/\.claude\/settings\.json yourself\. .+ to that list: (\{.+\})$/m;
   const snippetOf = (stdout: string): unknown => JSON.parse(STEP.exec(stdout)?.[1] ?? 'null') as unknown;
 
   it('is one rule after the built-in ones, with no allow and no environment entry', async () => {
@@ -56,6 +56,15 @@ describe('the auto mode text (ADR-0023, section 3)', () => {
     expect(snippetOf(stdout)).toEqual({
       autoMode: { soft_deny: ['$defaults', expect.stringContaining('needs an explicit request')] },
     });
+  });
+
+  it('promises nothing about pushes, and keeps the rules a person already has', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    const { stdout } = await runInit(dir, ['--yes', '--permissions', 'strict']);
+    expect(stdout).toContain(
+      "it is no guarantee, and pushes to the project's own repository may still go through",
+    );
+    expect(stdout).toContain('autoMode.soft_deny list already, add only the second entry to that list');
   });
 
   it('is printed by the run that turns strict on, never by another, and never written', async () => {
