@@ -422,7 +422,7 @@ A tick means that the feature is built, and that it has run where its item asks 
 - [x] feat(cli): apply step for an approved guided fix, separate from `doctor`, which stays read-only
 - [x] feat(cli): `doctor --badge` (prints static shields markdown, writes no file, no network)
 - [ ] ci: a weekly corpus job over 25 pinned public repos (the owner approved the list on 2026-12-30)
-  - Built, but it has never run: GitHub starts it only once it is on `main`. 5 of the 25 were tried by hand, with 0 crashes.
+  - Built, but the job has never run: GitHub starts it only once it is on `main`. All 25 were checked by hand on 2026-12-30, with 0 crashes.
 - [x] feat(hooks): stale-file alerts for the map and feature memories
 
 **M3: Standards packs for TS/JS and Python.**

@@ -19,7 +19,7 @@ import { fetchRepository } from './corpus-fetch.mjs';
 import { exitWith } from './lib.mjs';
 
 const USAGE =
-  'Usage: node scripts/corpus.mjs [--only <name>]... [--reports <folder>] [--list <file>] [--mirror <folder>] [--cli <file>]';
+  'Usage: node scripts/corpus.mjs [--only <name>]... [--reports <folder>] [--keep <new folder>] [--list <file>] [--mirror <folder>] [--cli <file>]';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const LIMITS = [
   'fetchMb',
@@ -27,6 +27,7 @@ const LIMITS = [
   'files',
   'checkoutMb',
   'doctorSeconds',
+  'targetSeconds',
   'slowSeconds',
   'unchecked',
 ];
@@ -50,6 +51,7 @@ function readOptions() {
       options: {
         only: { type: 'string', multiple: true, default: [] },
         reports: { type: 'string' },
+        keep: { type: 'string' },
         list: { type: 'string', default: path.join(ROOT, 'scripts', 'corpus.json') },
         mirror: { type: 'string' },
         cli: { type: 'string', default: path.join(ROOT, 'dist', 'cli.mjs') },
@@ -137,7 +139,8 @@ function judged(run, limits) {
   if (seconds > limits.slowSeconds) {
     return { result: 'slow', detail: `over ${limits.slowSeconds} s`, seconds, findings };
   }
-  return { result: 'ok', detail: '', seconds, findings };
+  const detail = seconds > limits.targetSeconds ? `over the target of ${limits.targetSeconds} s` : '';
+  return { result: 'ok', detail, seconds, findings };
 }
 
 /** Whether a project has the kit's state or hooks, so that doctor would check an install, or refuse a broken one. */
@@ -162,7 +165,19 @@ async function checkIn(project, repository, { limits, cli, mirror, reports, home
   return judged(run, limits);
 }
 
-/** Fetches one repository, runs doctor on it and deletes it again; an error in one never stops the others. */
+/** Makes the folder the repositories go into: the new one `--keep` names, else one that is deleted at the end. */
+function workFolder(keep) {
+  if (keep === undefined) {
+    const work = mkdtempSync(path.join(tmpdir(), 'corpus-'));
+    process.on('exit', () => rmSync(work, { recursive: true, force: true, maxRetries: 5 }));
+    return work;
+  }
+  if (existsSync(keep)) return exitWith(`corpus: ${keep} is there already. Name a new folder for --keep.`, 2);
+  mkdirSync(keep, { recursive: true });
+  return path.resolve(keep);
+}
+
+/** Fetches one repository, runs doctor on it and, without `--keep`, deletes it; an error never stops the others. */
 async function checkRepository(repository, setup) {
   const { name } = repository;
   const project = path.join(setup.work, name);
@@ -171,7 +186,7 @@ async function checkRepository(repository, setup) {
   } catch (error) {
     return { name, ...unchecked(`this script failed on it (${error.code ?? error.name})`) };
   } finally {
-    rmSync(project, { recursive: true, force: true, maxRetries: 5 });
+    if (setup.keep === undefined) rmSync(project, { recursive: true, force: true, maxRetries: 5 });
   }
 }
 
@@ -222,9 +237,8 @@ const options = readOptions();
 const { limits, repositories } = readList(options);
 const cli = path.resolve(options.cli);
 if (!existsSync(cli)) exitWith(`corpus: ${cli} is not there. Run npm run build first.`, 2);
+const work = workFolder(options.keep);
 if (options.reports !== undefined) mkdirSync(options.reports, { recursive: true });
-const work = mkdtempSync(path.join(tmpdir(), 'corpus-'));
-process.on('exit', () => rmSync(work, { recursive: true, force: true, maxRetries: 5 }));
 // No repository can take this name, since none in the list starts with a dot.
 const home = path.join(work, '.home');
 mkdirSync(home);

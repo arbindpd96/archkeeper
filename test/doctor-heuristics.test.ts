@@ -105,6 +105,11 @@ describe('MEM-34, no command that checks a change', () => {
     expect(finding?.problem).toContain('test, lint');
   });
 
+  it('is not quiet for an AGENTS.md that only points at CLAUDE.md, of which MEM-09 says nothing', () => {
+    const files = { 'CLAUDE.md': 'Use tabs.\n', 'AGENTS.md': 'See CLAUDE.md and README.md.\n' };
+    expect(audited({ ...SCRIPTS, ...files })).toEqual(['MEM-34 info CLAUDE.md:-']);
+  });
+
   it.each(['Run `npm run dev` to start.', 'Run `npm run build:web` first.', 'Handlers are in `src/api`.'])(
     'is not quiet for %s',
     (text) => {
@@ -158,6 +163,10 @@ describe('MEM-34, no command that checks a change', () => {
         '.claude/settings.json':
           '{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"cat .claude/instructions.md"}]}]}}',
       },
+    ],
+    [
+      'an AGENTS.md that names it and does not load, which MEM-09 reports',
+      { 'CLAUDE.md': 'See [AGENTS.md](./AGENTS.md).\n', 'AGENTS.md': 'Run `npm test`.\n' },
     ],
     [
       'settings that leave out files',
