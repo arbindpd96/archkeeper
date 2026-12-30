@@ -116,11 +116,11 @@ Format on edit needs a formatter in your project. In a script, choose with `--pr
 | ----------------------------------- | ------------------ | ------------ |
 | npm package                         | about 341 kB       | 350 kB       |
 | Runtime dependencies                | 0                  | 0            |
-| Loaded into every session, `small`  | about 1,281 tokens | 1,500 tokens |
-| Loaded into every session, `medium` | about 2,028 tokens | 3,000 tokens |
-| Loaded into every session, `full`   | about 2,278 tokens | 4,500 tokens |
+| Loaded into every session, `small`  | about 1,405 tokens | 1,500 tokens |
+| Loaded into every session, `medium` | about 2,153 tokens | 3,000 tokens |
+| Loaded into every session, `full`   | about 2,403 tokens | 4,500 tokens |
 
-CI fails when a limit is passed. Tokens are an estimate, not a measurement: characters divided by 4, on the example project where the preset is largest, with the session-start text counted at its cap. Your own CLAUDE.md and rules come on top.
+CI fails when a limit is passed. Tokens are an estimate, not a measurement: characters divided by 4, on the example project where the preset is largest, with the session-start text counted at its cap. The descriptions of the plugin's agents count too, though only the plugin loads them. Your own CLAUDE.md and rules come on top.
 
 ## Update and uninstall
 
