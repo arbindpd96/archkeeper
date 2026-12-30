@@ -15,8 +15,7 @@ import type { JudgeContext } from './judge-context.js';
 import { DISCARDS_WORK, UNCHECKED_GIT, ask, deny, type Verdict } from './verdicts.js';
 
 const NO_VERIFY = deny('--no-verify skips the quality gates. Fix the failing check instead.');
-/** Verdict for turning husky off with HUSKY=0, under the `blockNoVerify` option. */
-export const HUSKY_OFF = deny('HUSKY=0 skips the quality gates. Fix the failing check instead.');
+const HUSKY_OFF = deny('HUSKY=0 skips the quality gates. Fix the failing check instead.');
 const FORCE_PUSH = deny('Plain force-push is blocked. Use --force-with-lease on a feature branch.');
 const FORCE_MAIN = deny('Force-pushing main/master is blocked.');
 const LEASE_UNNAMED = ask(
@@ -121,13 +120,15 @@ const judgeSendPack: GitJudge = (options) => {
   return forced ? FORCE_PUSH : null;
 };
 
+/** Denies a setting that turns husky off, and gives `unchecked` for one whose value an expansion decides. */
+export function huskyVerdict(settings: readonly string[], unchecked: Verdict): Verdict | null {
+  if (settings.includes('HUSKY=0')) return HUSKY_OFF;
+  return settings.some((setting) => setting.startsWith('HUSKY=') && hasExpansion(setting)) ? unchecked : null;
+}
+
 const judgeCommit: GitJudge = (options, command, { options: { blockNoVerify } }) => {
   if (!blockNoVerify) return null;
-  if (options.short.has('n')) return NO_VERIFY;
-  if (command.assignments.includes('HUSKY=0')) return HUSKY_OFF;
-  const huskyFromExpansion = (assignment: string): boolean =>
-    assignment.startsWith('HUSKY=') && hasExpansion(assignment);
-  return command.assignments.some(huskyFromExpansion) ? UNCHECKED_GIT : null;
+  return options.short.has('n') ? NO_VERIFY : huskyVerdict(command.assignments, UNCHECKED_GIT);
 };
 
 // `git config <key> <value>`, `git config set <key> <value>` and `--add` set a key; a read names only a key.

@@ -7,7 +7,7 @@ import { hasExpansion, takes, wordList, wordSet } from '../shell/syntax.js';
 import { commandName } from '../shell/wrappers.js';
 import { parseOptions, valuesOf } from './cli-options.js';
 import { globMatches } from './glob-match.js';
-import { HUSKY_OFF } from './git-rules.js';
+import { huskyVerdict } from './git-rules.js';
 import { type JudgeContext, type Rule, SAFETY_MODULE } from './judge-context.js';
 import { isSearchPattern } from './search-pattern.js';
 import { ask, deny, type Verdict } from './verdicts.js';
@@ -69,10 +69,7 @@ export const publishRule: Rule = ({ args }) => {
 
 /** Judges variable assignments: with `blockNoVerify`, turning husky off is denied. */
 export const environmentRule: Rule = ({ args, assignments }, { options }) => {
-  if (!options.blockNoVerify) return null;
-  const settings = [...args, ...assignments];
-  if (settings.includes('HUSKY=0')) return HUSKY_OFF;
-  return settings.some((setting) => setting.startsWith('HUSKY=') && hasExpansion(setting)) ? UNCHECKED : null;
+  return options.blockNoVerify ? huskyVerdict([...args, ...assignments], UNCHECKED) : null;
 };
 
 function envGlobMatches(name: string): boolean {
