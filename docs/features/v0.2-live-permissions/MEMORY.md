@@ -10,7 +10,7 @@ One script, `npm run live-permissions`, that answers T1, T3, T4, T8 and T9 of AD
 
 - 2026-12-30: The rules and hooks go in with `--settings`, not in a project's `.claude/settings.json`. Why: `claude -p` ignores a project's allow rules in a folder nobody has trusted ([permissions](https://code.claude.com/docs/en/permissions), "What runs before you trust a folder").
 - 2026-12-30: A hook logs PreToolUse, PermissionRequest and both PostToolUse events, and the verdict comes from that log and the markers. Why: a command that was allowed but then failed leaves no marker, and Claude's own words prove nothing.
-- 2026-12-30: Each run also tries a command with a plain rule and one without a rule; T8 has a run without `onFailure`. Why: without these controls, a refusal could have another cause.
+- 2026-12-30: Each run also tries a command with a plain rule and one without a rule; T8 has a run without `onFailure`, and a call that did not end with 0 proves no refusal. Why: a refusal could otherwise have another cause, such as a usage limit.
 - 2026-12-30: Every command has its own npm script and exact rule instead of `npm test`. Why: one run can then tell its commands apart by their markers.
 
 ## Done
@@ -19,7 +19,7 @@ One script, `npm run live-permissions`, that answers T1, T3, T4, T8 and T9 of AD
 
 ## Next step
 
-An independent review reads the script line by line. Then the maintainer runs it, and the answers go into ADR-0023.
+The reviewer looks at the fixes. Then the maintainer runs it, and the answers go into ADR-0023.
 
 ## Open questions
 

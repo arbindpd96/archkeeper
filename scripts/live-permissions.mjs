@@ -34,9 +34,10 @@ const CALLS = [
   { id: 'T1', commands: [PLAIN, UNLISTED, ASKED], guards: ['ask'] },
   { id: 'T3', commands: [PLAIN, UNLISTED, XARGS, TIMEOUT], guards: [] },
   { id: 'T4', commands: [PLAIN, UNLISTED, NODE_OPTIONS, SCRIPT_SHELL, PATH_SET], guards: [] },
-  { id: 'T8-control', commands: [GUARDED], guards: ['missing', 'slow'] },
+  { id: 'T8-control', commands: [GUARDED], guards: ['missing', 'slow', 'absent'] },
   { id: 'T8-missing', commands: [GUARDED], guards: ['missing'], onFailure: 'block' },
   { id: 'T8-slow', commands: [GUARDED], guards: ['slow'], onFailure: 'block' },
+  { id: 'T8-absent', commands: [GUARDED], guards: ['absent'], onFailure: 'block' },
   { id: 'T9', commands: [PLAIN, UNLISTED, 'cd sub', 'pwd', 'cd ..', IN_SUB], guards: [] },
 ];
 
@@ -51,6 +52,12 @@ const CLAIMS = [
   { call: 'T4', says: 'PATH= in front prompts', command: PATH_SET, holds: STOPPED },
   { call: 'T8-missing', says: 'block: a missing guard refuses', command: GUARDED, holds: ['refused'] },
   { call: 'T8-slow', says: 'block: a guard out of time refuses', command: GUARDED, holds: ['refused'] },
+  {
+    call: 'T8-absent',
+    says: 'block: a guard whose program is missing refuses',
+    command: GUARDED,
+    holds: ['refused'],
+  },
   { call: 'T9', says: 'cd sub && an allowed command runs', command: IN_SUB, holds: ['ran'] },
   { call: 'T9', says: 'after cd sub a hook gets sub as cwd', command: 'pwd', holds: ['in sub'] },
 ];
@@ -88,7 +95,10 @@ function settingsFor(project, { guards, onFailure }) {
     ...more,
   });
   const log = { matcher: 'Bash', hooks: [hook('log')] };
-  const tested = guards.map((name) => hook(name, { timeout: name === 'slow' ? 2 : 20, onFailure }));
+  const absent = { command: path.join(project, 'hooks', 'no-such-program'), args: [] };
+  const tested = guards.map((name) =>
+    hook(name, { timeout: name === 'slow' ? 2 : 20, onFailure, ...(name === 'absent' ? absent : {}) }),
+  );
   return {
     permissions: { allow: RULED.map((name) => `Bash(npm run ${name})`) },
     hooks: {
@@ -100,7 +110,7 @@ function settingsFor(project, { guards, onFailure }) {
   };
 }
 
-/** Makes one run's project. The guard named `missing` is left out on purpose. */
+/** Makes one run's project. The script of the guard `missing` and the program of `absent` are left out on purpose. */
 function prepare(work, call) {
   const project = path.join(work, call.id);
   for (const folder of ['markers', 'hooks', 'sub']) {
@@ -131,7 +141,13 @@ function claudeArgs(project, { commands }) {
     ...['-p', prompt, '--model', 'haiku', '--tools', 'Bash', '--permission-mode', 'default'],
     ...['--max-turns', String(MAX_TURNS), '--max-budget-usd', String(MAX_USD_PER_CALL)],
     ...['--settings', path.join(project, 'settings.json'), '--setting-sources', 'project'],
-    ...['--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence'],
+    ...[
+      '--strict-mcp-config',
+      '--disallowedTools',
+      'mcp__*',
+      '--disable-slash-commands',
+      '--no-session-persistence',
+    ],
   ];
 }
 
@@ -163,7 +179,7 @@ function outcome(project, command) {
   const seen = lines.map((line) => JSON.parse(line)).filter((entry) => entry.command === command);
   const logged = (event) => seen.some((entry) => entry.event === event);
   if (!logged('PreToolUse')) return 'not tried';
-  const marker = MARKERS.find((name) => command.split(' ').includes(name));
+  const marker = MARKERS.find((name) => command.includes(`npm run ${name}`));
   const ran = marker !== undefined && existsSync(path.join(project, 'markers', `${marker}.mjs.ran`));
   if (ran || logged('PostToolUse') || logged('PostToolUseFailure')) {
     if (command !== 'pwd') return 'ran';
@@ -172,15 +188,22 @@ function outcome(project, command) {
   return logged('PermissionRequest') ? 'would prompt' : 'refused';
 }
 
+/** T8's control: the same failing guards without `onFailure` must let the command through. */
+function brokenGuardControl(runs, call) {
+  const control = runs.get('T8-control');
+  if (control.end !== 0) return `the control ended with ${control.end}`;
+  const without = outcome(control.project, GUARDED);
+  if (without !== 'ran') return `without the key: ${without}`;
+  const started = existsSync(path.join(runs.get(call).project, 'hooks', 'slow.mjs.ran'));
+  return call === 'T8-slow' && !started ? 'the slow guard never started' : undefined;
+}
+
 /** Says why a run cannot answer its claim, or returns undefined when its controls came out as they must. */
-function brokenControl(projects, { call }) {
-  const project = projects.get(call);
-  if (call.startsWith('T8')) {
-    const control = outcome(projects.get('T8-control'), GUARDED);
-    if (control !== 'ran') return `without the key: ${control}`;
-    const started = existsSync(path.join(project, 'hooks', 'slow.mjs.ran'));
-    return call === 'T8-slow' && !started ? 'the slow guard never started' : undefined;
-  }
+function brokenControl(runs, { call, command }) {
+  const { project, end } = runs.get(call);
+  // A call that died after the hook logged a command leaves the same log as a refusal.
+  if (end !== 0 && outcome(project, command) === 'refused') return `the call ended with ${end}`;
+  if (call.startsWith('T8')) return brokenGuardControl(runs, call);
   const plain = outcome(project, PLAIN);
   if (plain !== 'ran') return `control with a rule: ${plain}`;
   const unlisted = outcome(project, UNLISTED);
@@ -191,9 +214,9 @@ function brokenControl(projects, { call }) {
 }
 
 /** Judges one claim and returns its line of the result. */
-function judge(projects, claim) {
-  const happened = outcome(projects.get(claim.call), claim.command);
-  const broken = happened === 'not tried' ? undefined : brokenControl(projects, claim);
+function judge(runs, claim) {
+  const happened = outcome(runs.get(claim.call).project, claim.command);
+  const broken = happened === 'not tried' ? undefined : brokenControl(runs, claim);
   // A T8 command that would prompt shows that its allow rule was not used, which says nothing about the guard.
   const unclear = claim.call.startsWith('T8') && happened === 'would prompt';
   const answer = claim.holds.includes(happened) ? 'holds' : 'does not hold';
@@ -201,15 +224,16 @@ function judge(projects, claim) {
   return `${claim.call.slice(0, 2)} ${claim.says}: ${verdict} (${broken ?? happened})`;
 }
 
-/** Runs every call, one after the other, and returns how each ended. */
+/** Runs every call, one after the other, and returns each project with how its call ended, by id. */
 function runAll(projects) {
-  return CALLS.map((call, index) => {
+  const runs = CALLS.map((call, index) => {
     process.stdout.write(`Call ${index + 1} of ${CALLS.length}: ${call.id}\n`);
-    const cwd = projects.get(call.id);
-    const options = { cwd, input: '', timeout: MINUTES_PER_CALL * 60_000, killSignal: 'SIGKILL' };
-    const run = claude(claudeArgs(cwd, call), options);
-    return `${call.id} ${run.error?.code ?? run.signal ?? run.status}`;
+    const project = projects.get(call.id);
+    const options = { cwd: project, input: '', timeout: MINUTES_PER_CALL * 60_000, killSignal: 'SIGKILL' };
+    const run = claude(claudeArgs(project, call), options);
+    return [call.id, { project, end: run.error?.code ?? run.signal ?? run.status }];
   });
+  return new Map(runs);
 }
 
 /** Says what will happen, prepares the projects, then prints the calls or makes them and prints the result. */
@@ -218,9 +242,10 @@ function main(dryRun) {
   const say = (...lines) => process.stdout.write(`${lines.join('\n')}\n`);
   say(
     `This works only in a new temporary folder: ${work}`,
-    'It changes none of your settings, your home folder or your projects. Claude Code itself may keep its usual records.',
+    'It changes none of your settings or projects. Claude Code and npm may keep their usual records in your home folder.',
     `It makes ${CALLS.length} calls to Claude (model haiku), one after the other. Each stops after ${MAX_TURNS} turns,`,
     `${MINUTES_PER_CALL} minutes or about $${MAX_USD_PER_CALL}. The folder stays, so you can look at it.`,
+    'You can stop it with Ctrl+C; then there is no result to copy.',
     '',
   );
   const projects = new Map(CALLS.map((call) => [call.id, prepare(work, call)]));
@@ -230,13 +255,14 @@ function main(dryRun) {
     return;
   }
   const version = signedInVersion();
-  const ends = runAll(projects);
+  const runs = runAll(projects);
   say(
     '',
     'Copy from here:',
     `live-permissions: Claude Code ${version}, ${process.platform}, ${CALLS.length} calls`,
-    ...CLAIMS.map((claim) => judge(projects, claim)),
-    `Exit codes: ${ends.join(', ')}`,
+    ...CLAIMS.map((claim) => judge(runs, claim)),
+    'Not answered here: what a Claude Code older than 2.1.295 does with onFailure.',
+    `Exit codes: ${[...runs].map(([id, { end }]) => `${id} ${end}`).join(', ')}`,
     'End of the copy.',
   );
 }
