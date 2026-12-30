@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { NoVersion } from '../src/cli/doctor-programs.js';
@@ -43,6 +43,42 @@ describe('a run that turns strict on', () => {
     expect((await runUpdate(dir, ['--yes'])).stderr).toContain(TEAM);
     expect((await runInit(dir, ['--yes', '--permissions', 'normal'])).stderr).not.toContain(TEAM);
     expect((await runInit(dir, ['--yes', '--permissions', 'strict'])).stderr).toContain(TEAM);
+  });
+});
+
+describe('the auto mode text (ADR-0023, section 3)', () => {
+  const STEP = /add this to ~\/\.claude\/settings\.json yourself: (\{.+\})$/m;
+  const snippetOf = (stdout: string): unknown => JSON.parse(STEP.exec(stdout)?.[1] ?? 'null') as unknown;
+
+  it('is one rule after the built-in ones, with no allow and no environment entry', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    const { stdout } = await runInit(dir, ['--yes', '--permissions', 'strict']);
+    expect(snippetOf(stdout)).toEqual({
+      autoMode: { soft_deny: ['$defaults', expect.stringContaining('needs an explicit request')] },
+    });
+  });
+
+  it('is printed by the run that turns strict on, never by another, and never written', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    expect((await runInit(dir, ['--yes'])).stdout).not.toContain('autoMode');
+    configure(dir, STRICT);
+    expect((await runUpdate(dir, ['--dry-run'])).stdout).not.toContain('autoMode');
+    expect(snippetOf((await runUpdate(dir, ['--yes'])).stdout)).not.toBeNull();
+    expect((await runUpdate(dir, ['--yes'])).stdout).not.toContain('autoMode');
+    const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) =>
+      entry.isFile(),
+    );
+    expect(files.length).toBeGreaterThan(20);
+    for (const { parentPath, name } of files) {
+      expect(readFileSync(path.join(parentPath, name), 'utf8'), name).not.toContain('soft_deny');
+    }
+  });
+
+  it('is in the steps of --json too', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    const { stdout } = await runInit(dir, ['--yes', '--json', '--permissions', 'strict']);
+    const { nextSteps } = JSON.parse(stdout) as { nextSteps: string[] };
+    expect(nextSteps.filter((step) => STEP.test(step))).toHaveLength(1);
   });
 });
 

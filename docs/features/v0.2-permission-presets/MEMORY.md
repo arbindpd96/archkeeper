@@ -17,6 +17,7 @@ Build steps B3, B2 and B1 of ADR-0023: a project can choose `strict`, which asks
 ## Done
 
 - [x] B3, B2 and B1 with their hostile twins as tests
+- [x] The `autoMode` text, printed by the run that turns strict on and never written, and `permissions.tape`
 - [x] The review's findings: words that promise nothing before T8, warnings when strict is turned on, half left or ignored, and stricter `failClosed` conditions
 
 ## Next step
