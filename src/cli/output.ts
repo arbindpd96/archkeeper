@@ -30,6 +30,21 @@ export const PROCESS_OUTPUT: CliOutput = {
   style: (format, text, stream) => styleText(format, text, { stream: process[stream] }),
 };
 
+// Windows reports some closed pipes as EOF.
+const CLOSED_PIPE = new Set<string | undefined>(['EPIPE', 'EOF']);
+
+/**
+ * Lets a run finish after the reader of a stream has gone, as `| head` does: the rest of the text is dropped, and
+ * the exit code stays that of the work. Any other error of a stream still ends the process.
+ */
+export function outliveClosedPipes(streams: readonly NodeJS.EventEmitter[]): void {
+  for (const stream of streams) {
+    stream.on('error', (error: NodeJS.ErrnoException) => {
+      if (!CLOSED_PIPE.has(error.code)) throw error;
+    });
+  }
+}
+
 const UNPRINTABLE_IN_JSON = new RegExp(`[${UNPRINTABLE}]`, 'gu');
 
 // A character past U+FFFF, such as a tag character, is two UTF-16 code units; each gets its own escape.

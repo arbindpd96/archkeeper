@@ -249,7 +249,7 @@ describe('bin', () => {
     vi.resetModules();
     vi.doMock('../src/cli/main.js', () => {
       loaded = true;
-      return { main: () => 0 };
+      return { main: () => 0, outliveClosedPipes: () => undefined };
     });
     vi.spyOn(process.stderr, 'write').mockImplementation((text) => {
       stderr += String(text);
