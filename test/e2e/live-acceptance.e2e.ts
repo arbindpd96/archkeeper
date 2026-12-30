@@ -1,32 +1,13 @@
-import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../../src/core/brand.js';
-import { fakeBin, realTemp, REPO_ROOT, runScript, type RunResult, writeFiles } from '../helpers.js';
+import { fakeBin, realTemp, REPO_ROOT, runScript, writeFiles } from '../helpers.js';
+import { BRANCH, prepareSitting, runKit, SCRIPT } from './live-sitting.js';
 
-const SCRIPT = 'scripts/live-acceptance.mjs';
 const PLUGIN = `${BRAND.pluginName}@${BRAND.pluginName}`;
-const BRANCH = 'chore/release-x';
-
-/** Runs the kit under test as `npx` finds it in the project. */
-function runKit(project: string, ...args: string[]): { status: number | null; stdout: string } {
-  const bin = path.join(project, 'node_modules', BRAND.npmName, 'dist/cli.mjs');
-  return spawnSync(process.execPath, [bin, ...args], { cwd: project, encoding: 'utf8' });
-}
 
 const kit = (project: string, ...args: string[]): number | null => runKit(project, ...args).status;
-
-/** Runs the script with a stand-in for npm, so nothing is downloaded, and finds the projects in what it printed. */
-function prepare(): { result: RunResult; design: string; teammate: string } {
-  const folder = realTemp();
-  const npm = path.join(REPO_ROOT, 'test/e2e/fixtures/npm-cli.cjs');
-  const env = { npm_execpath: npm, TMPDIR: folder, TEMP: folder, TMP: folder };
-  const result = runScript(SCRIPT, { args: ['--plugin-ref', BRANCH], env, timeoutMs: 120_000 });
-  expect(result).toMatchObject({ status: 0, stderr: '' });
-  const design = /cd "(.+)" && npx \S+ update/.exec(result.stdout)?.[1] ?? '';
-  return { result, design, teammate: path.join(path.dirname(design), 'live teammate') };
-}
 
 /** A PATH on which `claude` answers every command with `listed`. */
 function claudeThatLists(...listed: object[]): NodeJS.ProcessEnv {
@@ -49,8 +30,8 @@ const itWithClaude = it.skipIf(process.platform === 'win32');
 
 describe('live-acceptance (#44)', () => {
   it('prepares a project that waits for its update, and the clone of one that offers the plugin', () => {
-    const { result, design, teammate } = prepare();
-    expect(readFileSync(path.join(path.dirname(design), 'sitting.txt'), 'utf8')).toBe(result.stdout);
+    const { list, design, teammate } = prepareSitting();
+    expect(readFileSync(path.join(path.dirname(design), 'sitting.txt'), 'utf8')).toBe(list);
     expect(kit(design, 'update', '--check')).toBe(1);
     const settings: unknown = JSON.parse(readFileSync(path.join(teammate, '.claude/settings.json'), 'utf8'));
     expect(settings).toMatchObject({
@@ -60,11 +41,11 @@ describe('live-acceptance (#44)', () => {
     const { scripts } = JSON.parse(readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as {
       scripts: Record<string, string>;
     };
-    expect(result.stdout.includes('npm run live-permissions')).toBe('live-permissions' in scripts);
+    expect(list.includes('npm run live-permissions')).toBe('live-permissions' in scripts);
   });
 
   it('says after every line to type what must appear', () => {
-    const lines = prepare().result.stdout.split('\n');
+    const lines = prepareSitting().list.split('\n');
     const typed = lines.flatMap((line, index) => (/^ {2}\S/.test(line) ? [index] : []));
     expect(typed.length).toBeGreaterThan(15);
     const silent = typed.filter((index) => {
@@ -77,7 +58,7 @@ describe('live-acceptance (#44)', () => {
   itWithClaude(
     'finishes with a blank box for each step nobody did, and with none after a whole sitting',
     () => {
-      const { result, design, teammate } = prepare();
+      const { list, design, teammate } = prepareSitting();
       expect(blankAfter(design, claudeThatLists({ id: PLUGIN, enabled: true, projectPath: design }))).toEqual(
         [
           'nothing of the update still waits',
@@ -90,7 +71,7 @@ describe('live-acceptance (#44)', () => {
       );
       expect(kit(design, 'update', '--yes')).toBe(0);
       expect(kit(design, 'modules', 'enable', 'design-system', '--yes')).toBe(0);
-      expect(result.stdout).toContain('You see: color.brand and space.small are new');
+      expect(list).toContain('You see: color.brand and space.small are new');
       const plan = runKit(design, 'tokens', 'import', 'design-export.json', '--dry-run').stdout;
       expect(plan).toContain('Added (2):\n  color.brand\n  space.small\n');
       expect(plan).not.toMatch(/^(?:Changed|Kept)/m);
