@@ -43,15 +43,19 @@ export function hashOfNameWord(word: string): number {
   return hashOf(`name ${word}`);
 }
 
+const singular = (word: string): string => word.replace(/(?<=\w{3}[^s])s$/, '');
 // A word's first five letters without a plural's s, so memo and memoize, or config and configuration, are nearly one.
-const stem = (word: string): string => word.replace(/(?<=\w{3}[^s])s$/, '').slice(0, 5);
+const stem = (word: string): string => singular(word).slice(0, 5);
 
-// Words that say the same thing in a function's name; each stands for the first of its group.
+// Words that say the same thing in a function's name; each stands for the first of its group. The ones alone would
+// otherwise count for a group by their first five letters, such as country for count.
 const SYNONYMS = new Map(
-  'get fetch load read retrieve find lookup obtain query|make create build generate new construct|remove delete drop strip clear erase|is has check validate ensure verify assert test can should|to as convert into transform from|format fmt render stringify normalize clean sanitize|parse decode extract|calculate compute|str string text|num number count|arr array list items collection|avg mean|sum total|dir folder|file path|msg notification|err exception|uniq dedupe distinct duplicate|truncate shorten ellipsize|merge combine join concat|sleep delay wait pause|run execute invoke call|send notify post emit mail|setup init|save write store persist dump|update set change modify|walk traverse visit|copy clone|hash checksum digest|config settings options|auth login'
+  'country|extra|confirm|transaction|transfer|changelog|optional|get fetch load read retrieve find lookup obtain query|make create build generate new construct|remove delete drop strip clear erase|is has check validate ensure verify assert test can should|to as convert into transform from|format fmt render stringify normalize clean sanitize|parse decode extract|calculate compute|str string text|num number count|arr array list items collection|avg mean|sum total|dir folder|file path|msg notification|err exception|uniq dedupe distinct duplicate|truncate shorten ellipsize|merge combine join concat|sleep delay wait pause|run execute invoke call|send notify post emit mail|setup init|save write store persist dump|update set change modify|walk traverse visit|copy clone|hash checksum digest|config settings options|auth login'
     .split('|')
-    .flatMap((group) => group.split(' ').map((word, _index, [first = word]) => [stem(word), first] as const)),
+    .flatMap((group) => group.split(' ').map((word, _index, [first = word]) => [word, first] as const)),
 );
+// The same by stem, for other forms of a word. Listed words can share one, such as check and checksum: the last has it.
+const STEMS = new Map([...SYNONYMS].map(([word, first]) => [stem(word), first]));
 
 // The words of a function's name in lower case, shortened, words that mean the same as one, none twice.
 function nameWords(name: string): string[] {
@@ -60,7 +64,9 @@ function nameWords(name: string): string[] {
     .replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, '$1 $2')
     .toLowerCase()
     .match(/[^\s_$]+/g);
-  return [...new Set(words?.map(stem).map((word) => SYNONYMS.get(word) ?? word))];
+  return [
+    ...new Set(words?.map((word) => SYNONYMS.get(singular(word)) ?? STEMS.get(stem(word)) ?? stem(word))),
+  ];
 }
 
 type Tokens = readonly Token[];

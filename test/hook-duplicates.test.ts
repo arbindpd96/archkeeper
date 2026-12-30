@@ -206,8 +206,8 @@ describe("the duplicate checker's index", () => {
   });
 
   it.each([
-    ['damaged', '{"format":1,"files":'],
-    ['of another shape', '{"format":1,"files":{"a.ts":{"version":"x","functions":[[1,2,3]]}}}'],
+    ['damaged', '{"format":2,"files":'],
+    ['of another shape', '{"format":2,"files":{"a.ts":{"version":"x","functions":[[1,2,3]]}}}'],
     ['a list', '[]'],
   ])('is built again when a part is %s', (_name, text) => {
     const dir = gitProject({ 'a.ts': SLUGIFY });
