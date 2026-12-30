@@ -321,26 +321,18 @@ function guardFileMatch(segments, same = equal) {
 	}
 	return found;
 }
-var GUARD_FILES, equal;
+var guardFile, GUARD_FILES, equal;
 var init_guard_files = __esmMin((() => {
 	init_brand();
+	guardFile = (file, folder = false) => ({
+		segments: file.split("/"),
+		folder
+	});
 	GUARD_FILES = [
-		{
-			segments: [".claude", "hooks"],
-			folder: true
-		},
-		{
-			segments: [".claude", "settings.json"],
-			folder: false
-		},
-		{
-			segments: [".claude", "settings.local.json"],
-			folder: false
-		},
-		{
-			segments: [...BRAND.stateDir.toLowerCase().split("/"), "config.json"],
-			folder: false
-		}
+		guardFile(".claude/hooks", true),
+		guardFile(".claude/settings.json"),
+		guardFile(".claude/settings.local.json"),
+		guardFile(`${BRAND.stateDir.toLowerCase()}/config.json`)
 	];
 	equal = (actual, protectedSegment) => actual === protectedSegment;
 }));

@@ -33,12 +33,12 @@
     ".claude/hooks/archkeeper/guard-bash.mjs": {
       "module": "safety",
       "strategy": "owned",
-      "base": "17c169ffcaf29bb52d520aaf8ce03144fc0e8161e6553beedbd0b4ddade14f9f"
+      "base": "f5e72e3c13c9feed887eaf4f495e8244a258ced29474493ae53e6610feeb5c39"
     },
     ".claude/hooks/archkeeper/guard-secrets.mjs": {
       "module": "safety",
       "strategy": "owned",
-      "base": "8b5e652e216076f0bbf36d8d68fdd778fb143ea54fd669993b112623d179a343"
+      "base": "54d677481a0872ccadd4ae4146ed47dd823c31c6d303de61e98f6df166107b07"
     },
     ".claude/hooks/archkeeper/memory-stop.mjs": {
       "module": "feature-memory",
@@ -147,7 +147,7 @@
     },
     "CLAUDE.md": {
       "claude-code": {
-        "base": "3b95affc97d8f9572700113ec22891892ffd0957690dd5a5153b59063667378f"
+        "base": "e38e889fbf621e34d08d4e994c36f7f1da5720aa7be33604a155f4544aefa02a"
       }
     }
   },
