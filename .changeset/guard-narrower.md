@@ -2,4 +2,4 @@
 'archkeeper': patch
 ---
 
-guard-bash asks before, or denies, a few more command lines that shells do not all read the same way.
+guard-bash asks before, or denies, more risky commands than in 0.1.0.
