@@ -2,7 +2,7 @@
   "$schema": "../../schema/module.schema.json",
   "schemaVersion": 1,
   "id": "permissions",
-  "description": "How often Claude Code asks; strict asks before a push or a release.",
+  "description": "Lets you choose how often Claude Code asks; strict asks before a push or a release.",
   "presets": ["small", "medium", "full"],
   "requires": ["base"],
   "files": [
