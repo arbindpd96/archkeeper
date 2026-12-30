@@ -297,7 +297,7 @@ export const RESTART_STEP = 'Restart Claude Code so it loads the new instruction
 const COMMIT_STEP = 'Commit what init wrote, so your team gets it too, then restart Claude Code.';
 
 const IGNORED_STEP =
-  'Git ignores .claude/. To give a team its settings, hooks and skills, take it out of .gitignore.';
+  'Git ignores .claude/. To share its hooks and skills, take it out of .gitignore, then commit.';
 
 /**
  * What init says about the user's team: to `commit` what it wrote, that the project's .gitignore leaves `.claude/` out
