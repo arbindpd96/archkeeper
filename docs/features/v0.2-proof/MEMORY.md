@@ -19,6 +19,7 @@ Every agent ends a task with a short proof report, and Claude Code asks for it o
 - 2026-12-28: It asks only when `stop_hook_active` is exactly `false`, unlike the shared `stopHookActive`. Why: a missing field is doubt, and doubt lets Claude stop.
 - 2026-12-28: proof-stop's failure policy is `PROOF_POLICY` in its own folder, passed to `launch`. Why: every bundle holds `FAILURE_POLICY`, and one more line would put format-on-edit over its 30,000 bytes. An unlisted hook would get `ask`.
 - 2026-12-28: The state file holds the bare hash, with no JSON. Why: there is one value, and nothing to parse means nothing to get wrong.
+- 2026-12-30: While the repository has no commit, the hook stays silent and records nothing (the owner). Why: every file is new then, so the hook cannot tell what this turn changed.
 
 ## Done
 
