@@ -72,7 +72,7 @@ describe('INS-08: kit hooks (#42, ADR-0014)', () => {
     const programs = calmPrograms();
     const found = onlyFinding(dir, 'INS-08', { ...NEXT, programs });
     expect(found).toMatchObject({ severity: 'warn', file: GUARD });
-    expect(found.why).toContain('someone changed along with the lock');
+    expect(found.why).toContain('the lock, which a commit can change');
     expect(programs.tested).not.toContain(GUARD);
   });
 
@@ -84,7 +84,7 @@ describe('INS-08: kit hooks (#42, ADR-0014)', () => {
     const setup = { version: '9.9.9', programs };
     const found = onlyFinding(dir, 'INS-08', setup);
     expect(found).toMatchObject({ severity: 'warn', file: BRAND.hookDir });
-    expect(found.problem).toMatch(/^3 hooks are from \S+, as the lock says, and this kit is 9\.9\.9,/);
+    expect(found.problem).toMatch(/^3 hooks are from version \S+, and this is 9\.9\.9,/);
     for (const file of older) expect(found.why).toContain(path.basename(file));
     for (const file of older) expect(programs.tested).not.toContain(file);
     writeFiles(dir, { [GUARD]: WEAK });

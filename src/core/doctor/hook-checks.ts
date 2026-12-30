@@ -79,10 +79,10 @@ function isFromOtherVersion(install: Install, path: string): boolean {
 function otherVersion({ lock, running, hookDir }: Install, paths: readonly string[]): Found[] {
   const [only] = paths;
   if (only === undefined) return [];
-  const from = `from ${shown(lock.kit.version)}, as the lock says, and this kit is ${running}`;
+  const from = `from version ${shown(lock.kit.version)}, and this is ${running}`;
   const told = {
     severity: 'warn',
-    why: 'doctor cannot tell an older hook from one that someone changed along with the lock.',
+    why: 'this is normal until you run update. The version comes from the lock, which a commit can change, so doctor runs no such hook.',
     fix: `run ${UPDATE}, then doctor again.`,
   } as const;
   const place = { id: 'INS-08', line: null };
@@ -91,7 +91,7 @@ function otherVersion({ lock, running, hookDir }: Install, paths: readonly strin
   }
   const names = paths.map((path) => shown(path.slice(path.lastIndexOf('/') + 1))).join(', ');
   const problem = `${String(paths.length)} hooks are ${from}, so doctor did not run them.`;
-  return [{ ...place, ...told, file: hookDir, problem, why: `${told.why} These are ${names}.` }];
+  return [{ ...place, ...told, file: hookDir, problem, why: `${told.why} They are ${names}.` }];
 }
 
 // The lock is committed, so a change that moves the lock's hash along with a script must be reported too (ADR-0014).
