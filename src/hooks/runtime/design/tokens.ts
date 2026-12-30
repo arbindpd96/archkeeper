@@ -93,15 +93,12 @@ export function tokensByValue(text: string): ReadonlyMap<string, readonly string
   for (const [name, token] of tokens) {
     const key = writtenValues(cssOf(resolve(token, tokens)))[0]?.key ?? '';
     // Nobody needs a hint for black, white, what nobody sees, 0, a hairline or a generic font.
-    if (
-      /^(?:|rgb (?:0 0 0|255 255 255) 255|hsl .* (?:0|100) 255|[rh].* 0|0\D+|1px|font (?:(?:sans-)?serif|monospace|system-ui))$/.test(
+    const isCommon =
+      /^(?:|rgb (0|255) \1 \1 255|hsl .* (?:0|100) 255|[rh].* 0|0\D+|1px|font (?:(?:sans-)?serif|monospace|system-ui))$/.test(
         key,
-      )
-    ) {
-      continue;
-    }
+      );
     // Three names of one value are enough to say.
-    byValue.set(key, [...(byValue.get(key) ?? []), name].slice(0, 3));
+    if (!isCommon) byValue.set(key, [...(byValue.get(key) ?? []), name].slice(0, 3));
   }
   return byValue;
 }
