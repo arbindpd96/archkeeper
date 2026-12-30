@@ -9,6 +9,7 @@ import type { TemplateScope } from '../core/template.js';
 import type { InitRun } from './init-run.js';
 import { lstatOrUndefined } from './project-files.js';
 import { projectView } from './project-view.js';
+import { projectDesign } from './tokens-table.js';
 
 const MAP_MODULE = 'architecture-map';
 
@@ -33,7 +34,7 @@ function seedsMap(rootReal: string, { kits, lock }: MapState): boolean {
  * The template values init renders with: AGENTS.md's commands and docs (#28) and the architecture map's seed
  * (#36), whose folder table comes from the files git tracks, listed before planning, `--dry-run` included, and only
  * while init may still write the map: its module is among the kits, nothing is at its create-only path yet, and the
- * previous lock records that path neither as written nor as removed.
+ * previous lock records that path neither as written nor as removed. The design-system module adds its token table.
  */
 export function initValues(
   run: InitRun,
@@ -45,5 +46,6 @@ export function initValues(
   return {
     ...projectValues(profile, stack),
     ...mapValues(profile, projectView(run.rootReal), tracked, run.brand),
+    ...projectDesign(run.rootReal, map.kits, map.lock, run.brand),
   };
 }

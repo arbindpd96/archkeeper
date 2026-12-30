@@ -1,0 +1,36 @@
+# Feature: v0.3-design-hook
+
+Status: in progress | Branch: feat/v0.3-design-hook
+
+## Goal
+
+DES-4 (ROADMAP v0.3 M4, ADR-0022): a PostToolUse hook, `design-values`, that tells Claude when a fixed value it just wrote into a UI file is one of the project's design tokens. Only advice: it never blocks, never asks, and lets the edit stand on any problem of its own.
+
+## Decisions (never undo without asking)
+
+- 2026-12-30: The hook has its own small reader of the token file. Why: `understoodTokens` is built on jsonc-parser, and a hook bundle may hold no npm package (ADR-0015). A test changes every place of a token file in turn and checks that the small reader takes no token the full one refuses.
+- 2026-12-30: It leaves out groups with `$extends` or `$ref`, `$ref` values, deprecated tokens, colours other than sRGB and HSL, and a whole file with any text of 1,000 characters or more. Why: a missed hint costs nothing, and the hook has 3 kB of the package.
+- 2026-12-30: A value over 500 characters or a group path over 200 is left out, and the reader counts no nesting. Why: a committed file runs in every teammate's session, and one large value with 15,000 names took 11 seconds. A deep file is a matter of time, not of what a token means.
+- 2026-12-30: OKLCH, `color()` and comparing HSL with hex were built and taken out again. Why: they took the hook to 4.7 kB of the package, against the 3 kB it was given.
+- 2026-12-30: px is never compared with rem. Why: the root size is the project's, so 16px and 1rem are not surely the same.
+- 2026-12-30: The declaration of a CSS, SCSS or Less variable gets no hint. Why: that is where a token's own value is written.
+- 2026-12-30: The hook's entry passes its failure policy, `open`, to `launch`, as every hook does since #207. Before the merge it sat in its own file.
+- 2026-12-30 (review): A token gets a hint only when its name holds nothing but the letters a to z, digits, `-`, `_` and dots. Why: a name reaches Claude as context, and a design file may come from anyone. The price: no hint for names with a space or an accent, or for `$root`.
+- 2026-12-30 (review): A Write counts only when `tool_response.type` is `create`, as in the duplicate check. Why: over an older file nothing tells which values are new.
+- 2026-12-30 (review): No hint for the fallback in `var(--name, …)`, which already uses a token, or in `.css.ts` files, where many projects define theirs. The hint says "equals the token", since a match can be chance.
+- 2026-12-30: The seeded edits were written before the hint first ran on them, and it was not tuned on them. Why: tuned on, they would say nothing about new edits.
+
+## Done
+
+- [x] The hook, its reader and their tests
+- [x] Seeded edits: 46 of 59 fixed values named, 1 wrong token, false hints on 5 of 100 ordinary edits (49 of 59 on the first run, with OKLCH and `.css.ts`)
+- [x] The fixes of the security review
+
+## Next step
+
+In #185 since 2026-12-30, registered by the module `design-system` (#214). Open: which properties a size hint fits (`fix/v0.3-design-hint-quality`), and `hardcoded.gif`.
+
+## Gotchas / don't try again
+
+- JSON.parse keeps the last of a key given twice, where the full reader refuses the file. The hook counts the colons in the text to notice it.
+- Measure the package after `npm run build`. `npx tsdown` alone leaves out the licence file, so the size looks smaller.
