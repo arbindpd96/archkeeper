@@ -10,6 +10,7 @@ DES-4 (ROADMAP v0.3 M4, ADR-0022): a PostToolUse hook, `design-values`, that tel
 
 - 2026-12-30: The hook has its own small reader of the token file. Why: `understoodTokens` is built on jsonc-parser, and a hook bundle may hold no npm package (ADR-0015). A test changes every place of a token file in turn and checks that the small reader takes no token the full one refuses.
 - 2026-12-30: It leaves out groups with `$extends` or `$ref`, `$ref` values, deprecated tokens, colours other than sRGB and HSL, and a whole file with any text of 1,000 characters or more. Why: a missed hint costs nothing, and the hook has 3 kB of the package.
+- 2026-12-30: A value over 500 characters or a group path over 200 is left out, and the reader counts no nesting. Why: a committed file runs in every teammate's session, and one large value with 15,000 names took 11 seconds. A deep file is a matter of time, not of what a token means.
 - 2026-12-30: OKLCH, `color()` and comparing HSL with hex were built and taken out again. Why: they took the hook to 4.7 kB of the package, against the 3 kB it was given.
 - 2026-12-30: px is never compared with rem. Why: the root size is the project's, so 16px and 1rem are not surely the same.
 - 2026-12-30: The declaration of a CSS, SCSS or Less variable gets no hint. Why: that is where a token's own value is written.

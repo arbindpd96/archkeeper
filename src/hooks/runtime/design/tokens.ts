@@ -44,17 +44,16 @@ export function cssOf([type, given]: readonly unknown[]): string {
 
 /** Adds the tokens of a group and of the groups in it, by their path. */
 function place(group: Members, path: string, typeAbove: unknown, found: Map<string, Token>): void {
-  // What a group inherits needs the full reader, so nothing in such a group is taken.
-  if ('$extends' in group || '$ref' in group) return;
+  // What a group inherits needs the full reader. A long path would be copied for each token under it.
+  if (path.length > 200 || ['$extends', '$ref'].some((key) => key in group)) return;
   const groupType = typeof group.$type === 'string' ? group.$type : typeAbove;
   for (const [name, node] of Object.entries(group)) {
     if (!isRecord(node) || !/^(?:\$root|(?!\$)[^{}.]*)$/.test(name)) continue;
     if ('$value' in node) {
-      // Each name with the start of its value as JSON. A deprecated token is left out: nobody should be sent to it.
+      // Each name with its value as JSON, a short one: thousands of tokens may stand for it. A deprecated token is left
+      // out, as nobody should be sent to it.
       const isSound = Object.entries(node).every(([key, value]) =>
-        /^\$(?:value .|(?:type|description) "|extensions \{)$/.test(
-          `${key} ${JSON.stringify(value).charAt(0)}`,
-        ),
+        /^\$(?:value .{1,500}$|(?:type|description) "|extensions \{)/.test(`${key} ${JSON.stringify(value)}`),
       );
       if (isSound) found.set(path + name, { node, groupType });
     } else if (name !== '$root') place(node, `${path}${name}.`, groupType, found);
@@ -83,9 +82,9 @@ function resolve(
 export function tokensByValue(text: string): ReadonlyMap<string, readonly string[]> {
   const byValue = new Map<string, string[]>();
   const root: unknown = JSON.parse(withoutBom(text));
-  const again = JSON.stringify(root, null, 1);
-  // The full reader refuses a file that nests more than 500 levels deep, or has a name of more than 1,000 characters.
-  if (!isRecord(root) || /\n {400}|"(?:[^"\\]|\\.){1000}/.test(again) || colons(again) !== colons(text)) {
+  const again = JSON.stringify(root);
+  // The full reader refuses a file that has a name of more than 1,000 characters.
+  if (!isRecord(root) || /"(?:[^"\\]|\\.){1000}/.test(again) || colons(again) !== colons(text)) {
     return byValue;
   }
   const tokens = new Map<string, Token>();

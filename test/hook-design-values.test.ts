@@ -50,6 +50,20 @@ const hintsIn = (result: Answer): string[] =>
 const isQuiet = (result: Answer): boolean =>
   result.kind === 'done' && result.output === undefined && result.note === undefined;
 
+/** A group with many members of the same value. */
+const members = (count: number, value: string): string =>
+  `{${Array.from({ length: count }, (_, index) => `"${String(index)}":${value}`).join(',')}}`;
+
+/** The text inside groups in each other, each with a name of the same length. */
+const nested = (depth: number, length: number, inside: string): string =>
+  `{"${'n'.repeat(length)}":`.repeat(depth) + inside + ',"$description":"d"}'.repeat(depth);
+
+/** Members that each refer to the next, and the last to nothing. */
+const chain = (count: number): string =>
+  Array.from({ length: count }, (_, index) => `"${String(index)}":{"$value":"{${String(index + 1)}}"}`).join(
+    ',',
+  );
+
 describe('the hint for fixed design values (v0.3 M4)', () => {
   it('names the value, the file with its line, and the token', () => {
     const button = `export const Button = () => (\n  <button style={{ color: '#3b82f6' }}>Go</button>\n);\n`;
@@ -194,6 +208,23 @@ describe('the hint for fixed design values (v0.3 M4)', () => {
     const result = write(dir, 'a.css', 'a { gap: 1999px }');
     expect(processorTime() - start).toBeLessThan(timeLimit(50));
     expect(hintsIn(result)[0]).toContain('is the token "space.step-1997"');
+  });
+
+  // A committed token file runs in the session of everyone in the team, so no file under 1 MB may hold a session up.
+  it.each([
+    ['many tokens under a long path', nested(390, 900, members(20_000, '{"$value":1}'))],
+    ['a long list nested deep', nested(390, 1, `{"$extensions":{"a":[${'"",'.repeat(300_000)}0]}}`)],
+    [
+      'many names for one large value',
+      `{"a":{"$type":"dimension","$value":{"z":[${'"",'.repeat(130_000)}0]}},"b":${members(15_000, '{"$value":"{a}"}')}}`,
+    ],
+    ['long chains of references', `{"$type":"dimension",${chain(20_000)}}`],
+  ])('answers a hostile token file in time: %s', (_, design) => {
+    expect(design.length).toBeLessThan(1_000_000);
+    const dir = projectWith(design);
+    const start = processorTime();
+    expect(isQuiet(write(dir, 'a.css', 'a { gap: 12px }'))).toBe(true);
+    expect(processorTime() - start).toBeLessThan(timeLimit(100));
   });
 
   // Each run is as long as the hook reads, and would take minutes if a pattern read it again from every character.
