@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
@@ -109,15 +109,48 @@ describe.skipIf(process.platform === 'win32')('the check of what npm serves', ()
 });
 
 describe('the release dry run', () => {
-  it('compares the digests with the lines the release uses', () => {
+  it('compares the tarballs with the lines the release uses', () => {
     const lines = (workflow: string, step: string): string[] => {
       const script = stepScript(workflow, step).split('\n');
-      const start = script.findIndex((line) => line.startsWith('rebuilt='));
-      return script.slice(start, start + 3);
+      const start = script.findIndex((line) => line.startsWith('if ! cmp '));
+      return script.slice(start, start + 2);
     };
     const release = lines('release.yml', 'Compare the tarballs byte for byte');
-    expect(release[1]).toBe('if [ "$rebuilt" != "$INTEGRITY" ]; then');
+    expect(release[0]).toBe('if ! cmp "$RUNNER_TEMP/release/$TARBALL" "$RUNNER_TEMP/rebuilt/$TARBALL"; then');
     expect(lines('ci.yml', 'Pack a clean build of the same commit')).toEqual(release);
+  });
+});
+
+describe.skipIf(process.platform === 'win32')('a folder in place of the tarball', () => {
+  const FOLDER = { TARBALL, TARBALL_NAME: TARBALL, INTEGRITY: 'sha512-' };
+
+  it('fails the comparison with the clean build', () => {
+    const temp = tempDir();
+    writeFiles(temp, { [`release/${TARBALL}/package.json`]: '{}\n', 'rebuilt/.keep': '' });
+    const script = stepScript('release.yml', 'Compare the tarballs byte for byte');
+    expect(runStep(script, { cwd: REPO_ROOT, env: { ...FOLDER, RUNNER_TEMP: temp } }).status).toBe(1);
+  });
+
+  it('never reaches npm in the stage job', () => {
+    const temp = tempDir();
+    writeFiles(temp, { [`release/${TARBALL}/package.json`]: '{}\n' });
+    const npm = fakeBin('npm', '#!/bin/sh\ntouch reached\n');
+    const env = { ...FOLDER, DIST_TAG: 'next', PATH: [npm, process.env.PATH ?? ''].join(path.delimiter) };
+    const result = runStep(stepScript('release.yml', 'Stage the tarball'), { cwd: temp, env });
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('::error title=No tarball::');
+    expect(existsSync(path.join(temp, 'reached'))).toBe(false);
+  });
+
+  it('fails the check of what npm serves', () => {
+    const temp = tempDir();
+    writeFiles(temp, { [`built/${TARBALL}/package.json`]: '{}\n' });
+    const npm = fakeBin('npm', '#!/bin/sh\nexit 0\n');
+    const env = { ...FOLDER, SPEC: 'kit@1.0.0', PATH: [npm, process.env.PATH ?? ''].join(path.delimiter) };
+    const script = stepScript('release.yml', 'Require npm to serve the tarball');
+    for (const already of ['true', 'false']) {
+      expect(runStep(script, { cwd: temp, env: { ...env, ALREADY_PUBLISHED: already } }).status).toBe(1);
+    }
   });
 });
 

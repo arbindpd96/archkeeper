@@ -126,9 +126,8 @@ jobs:
             echo "::error title=Tarball changed::The downloaded tarball is not the one the build job packed."
             exit 1
           fi
-          # The digest decides; the list of files only explains a difference.
-          rebuilt="sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/rebuilt/$TARBALL" | base64 -w0)"
-          if [ "$rebuilt" != "$INTEGRITY" ]; then
+          # The bytes decide; the list of files only explains a difference.
+          if ! cmp "$RUNNER_TEMP/release/$TARBALL" "$RUNNER_TEMP/rebuilt/$TARBALL"; then
             node scripts/compare-builds.mjs "$RUNNER_TEMP/release/$TARBALL" "$RUNNER_TEMP/rebuilt/$TARBALL" || true
             echo "::error title=The release is not its own build::A clean build of $GITHUB_REF_NAME differs from the tarball, and this run stages nothing. Compare the Node.js versions in the logs of both jobs. If they differ, choose Re-run all jobs. If they are the same, do not release: a tool of the build job may have changed the package. See docs/releasing.md."
             exit 1
@@ -198,6 +197,7 @@ jobs:
             exit 1
           fi
           tarball="release/$TARBALL_NAME"
+          if ! [ -f "$tarball" ]; then echo "::error title=No tarball::$tarball is not a file."; exit 1; fi
           actual="sha512-$(openssl dgst -sha512 -binary "$tarball" | base64 -w0)"
           if [ "$actual" != "$INTEGRITY" ]; then
             echo "::error title=Tarball changed::The downloaded tarball is not the one the build job packed."
@@ -271,7 +271,7 @@ jobs:
             fi
             sleep 30
           done
-          if [ "sha512-$(openssl dgst -sha512 -binary "registry/$TARBALL" | base64 -w0)" = "$INTEGRITY" ]; then exit 0; fi
+          if cmp "built/$TARBALL" "registry/$TARBALL"; then exit 0; fi
           if [ "$ALREADY_PUBLISHED" = true ] && gzip -dc "built/$TARBALL" > built.tar \
             && gzip -dc "registry/$TARBALL" > registry.tar && cmp built.tar registry.tar; then exit 0; fi
           # Only explains the difference; the comparison above decides.
