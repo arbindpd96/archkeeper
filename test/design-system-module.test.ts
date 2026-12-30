@@ -82,6 +82,16 @@ describe('the design-system module', () => {
     expect(await planned(dir)).toEqual([]);
   });
 
+  it('registers the hint for fixed values, which goes again with uninstall', async () => {
+    const dir = await designProject();
+    const settings = (): string => read(dir, '.claude/settings.json');
+    expect(settings()).toContain('design-values.mjs');
+    await runUninstall(dir, ['--yes']);
+    expect(existsSync(path.join(dir, '.claude/settings.json')) ? settings() : '').not.toContain(
+      'design-values',
+    );
+  });
+
   it('gives every agent that reads AGENTS.md the same block', async () => {
     const agents = await designProject(['--agents', 'codex,cursor,copilot,gemini']);
     for (const dir of [agents, await designProject()]) {
@@ -219,10 +229,12 @@ describe('tokens import with the design-system module', () => {
 });
 
 describe('the files of the design-system module', () => {
-  it('are one create-only file, two blocks, one rule and one skill', () => {
+  it('are one create-only file, two blocks, one rule, one skill and the settings of the hook', () => {
     const tree = renderedKit(['base', 'design-system']);
     expect(moduleEntries(tree, 'design-system')).toEqual([
+      [`${TEST_BRAND.hookDir}/design-values.mjs`, 'owned', ''],
       [RULE, 'owned', ''],
+      ['.claude/settings.json', 'json', ''],
       [SKILL, 'owned', ''],
       ['AGENTS.md', 'blocks', 'design-system'],
       [DESIGN, 'blocks', 'design-tokens'],

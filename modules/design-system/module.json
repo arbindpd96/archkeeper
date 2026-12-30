@@ -14,6 +14,7 @@
     },
     { "to": "docs/design/DESIGN.md", "strategy": "blocks", "target": "project" },
     { "to": "AGENTS.md", "strategy": "blocks", "target": "project" },
+    { "to": ".claude/settings.json", "strategy": "json", "target": "project" },
     {
       "from": "rule.md",
       "to": "{{brand.rulesDir}}/design-system.md",
@@ -30,6 +31,14 @@
   "blocks": [
     { "file": "docs/design/DESIGN.md", "id": "design-tokens", "template": "design.md" },
     { "file": "AGENTS.md", "id": "design-system", "template": "agents.md" }
+  ],
+  "hooks": [
+    {
+      "event": "PostToolUse",
+      "matcher": "Edit|Write|MultiEdit",
+      "script": "dist/hooks/design-values.mjs",
+      "timeout": 10
+    }
   ],
   "internal": true
 }
