@@ -83,6 +83,29 @@ describe('check-plugin-changes (ADR-0016)', () => {
     expect(result.stdout).toContain('no final release');
   });
 
+  it.each(['chore: release v0.4.0', 'chore(release): v0.5.0', 'chore(release): v0.4.0 (#12)'])(
+    'fails a new final version whose commit is named %j, though it leaves the plugin alone',
+    (message) => {
+      const result = check(packageAt('0.4.0'), message);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('none of its commits is chore(release): v0.4.0');
+      expect(result.output).toBe('');
+    },
+  );
+
+  it('takes a branch that merged a released main for no release', () => {
+    const repo = tempRepo(packageAt('0.3.0'));
+    git(repo, 'switch', '-q', '-c', 'feat');
+    commitFiles(repo, { 'a.txt': 'a\n' }, { message: 'feat: a' });
+    git(repo, 'switch', '-q', 'main');
+    commitFiles(repo, packageAt('0.4.0'), { message: 'chore(release): v0.4.0' });
+    git(repo, 'switch', '-q', 'feat');
+    git(repo, 'merge', '-q', '--no-edit', 'main');
+    const result = runScript('scripts/check-plugin-changes.mjs', { args: ['main', 'feat'], cwd: repo });
+    expect(result.stderr).toBe('');
+    expect(result.stdout).toContain('no final release');
+  });
+
   it('refuses an option in place of a commit', () => {
     const result = runScript('scripts/check-plugin-changes.mjs', { args: ['--output=x', 'main'] });
     expect(result.status).toBe(2);
@@ -103,6 +126,20 @@ describe('the plugin workflow', () => {
     expect(stepWith('build-plugin.mjs --check')).toContain("if: steps.changes.outputs.release == 'true'");
     expect(stepWith('plugin validate --strict "$RUNNER_TEMP')).not.toContain('continue-on-error');
     expect(steps.filter((step) => step.includes('continue-on-error'))).toEqual([stepWith('id: claude\n')]);
+  });
+
+  it('fails a release that Claude Code did not validate, and only warns about any other change', () => {
+    const unvalidated = WORKFLOW.split(/^ {6}- /mu).filter((step) =>
+      step.includes("if: steps.claude.outcome != 'success'"),
+    );
+    expect(unvalidated).toHaveLength(2);
+    const [warning, failure] = unvalidated;
+    expect(warning).toContain("if: steps.claude.outcome != 'success'\n");
+    expect(warning).not.toContain('exit 1');
+    expect(failure).toContain(
+      "if: steps.claude.outcome != 'success' && steps.changes.outputs.release == 'true'\n",
+    );
+    expect(failure).toContain('          exit 1\n');
   });
 
   it('puts no expression inside a run script, where its value would be read as code', () => {

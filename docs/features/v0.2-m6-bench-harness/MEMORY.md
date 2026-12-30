@@ -23,6 +23,9 @@ v0.2 M6, package BENCH-1: the with-versus-without harness of ADR-0018, in dry mo
 - 2026-12-29: Each run's line is saved before its project is removed. A grader that throws makes the run not count; a line that would hold a secret keeps its numbers only and stops the benchmark. Why: a paid result must not be lost.
 - 2026-12-29: The two arms start only as a pair, with money and time left for both. Why: a stop must leave the arms even.
 - 2026-12-29: With the kit, any failed hook makes the run not count, and a command or file change needs a guard hook in the log. The guards are not asked for when Claude used no tool they watch. Why: leaving out runs in which Claude did nothing would flatter the kit.
+- 2026-12-30: The benchmark stops when, after two pairs or more, one arm has no run that counts. Why: a fault of the setup spoils every run of an arm, and the rest would cost money for nothing. One arm is enough, since hooks that do not start spoil only the runs with the kit.
+- 2026-12-30: A benchmark that stopped early ends with exit code 1, so its workflow run is red; its results are kept as before.
+- 2026-12-30: The live job installs the package that holds only the program, with `--ignore-scripts`, as the plugin workflow does.
 
 ## Done
 

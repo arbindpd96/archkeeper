@@ -16,22 +16,26 @@ function versionAt(commit) {
 }
 
 /**
- * Whether the pull request is a final release: it changes the version, and one of its commits is that version's
- * `chore(release): vX.Y.Z` (ADR-0013). A prerelease is none: main is the plugin's only channel, so a candidate there
+ * The final version the pull request changes package.json to, if it does: compared with where the branch left its base,
+ * so a release merged from main is none. Nor is a prerelease: main is the plugin's only channel, so a candidate there
  * would reach every user.
  */
-function isFinalRelease(base, head) {
+function newFinalVersion(base, head) {
   const version = versionAt(head);
-  if (version.includes('-')) return false;
-  if (version === versionAt(ask(['merge-base', base, head], `find where ${head} left ${base}`).trim())) {
-    return false;
-  }
+  if (version.includes('-')) return undefined;
+  const start = ask(['merge-base', base, head], `find where ${head} left ${base}`).trim();
+  return version === versionAt(start) ? undefined : version;
+}
+
+/** Whether one of the pull request's commits is the version's `chore(release): vX.Y.Z` (ADR-0013). */
+function hasReleaseCommit(base, head, version) {
   const subjects = ask(['log', '--format=%s', `${base}..${head}`, '--'], 'list the commits').split('\n');
   return subjects.includes(`chore(release): v${version}`);
 }
 
 const [base, head] = [process.argv[2], process.argv[3]].map((value) => gitRevision(value, USAGE));
-const release = isFinalRelease(base, head);
+const version = newFinalVersion(base, head);
+const release = version !== undefined && hasReleaseCommit(base, head, version);
 const range = `${base}...${head}`;
 const changed = ask(
   ['diff', '--name-only', '--no-renames', '-z', range, '--', 'plugin', '.claude-plugin'],
@@ -45,6 +49,14 @@ if (!release && changed.length > 0) {
       `changes ${changed.join(', ')}.\nmain serves the plugin to its users, so it changes with the version, and a ` +
       'prerelease leaves it alone. Leave these files as they are on main: the final release commit, ' +
       'chore(release): vX.Y.Z, builds them again.',
+    1,
+  );
+}
+if (version !== undefined && !release) {
+  exitWith(
+    `check-plugin-changes: this pull request changes the version to ${version}, but none of its commits is ` +
+      `chore(release): v${version} (ADR-0013).\nGive the release commit exactly that subject. If this is no release, ` +
+      'leave the version as it is on the base branch.',
     1,
   );
 }

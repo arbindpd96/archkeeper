@@ -75,10 +75,14 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run build
+      # This package holds only the program and has no install script, as in plugin.yml.
       - name: Install the pinned Claude Code
+        env:
+          CLAUDE_CODE: '@anthropic-ai/claude-code-linux-x64'
         run: |
-          npm install --global "@anthropic-ai/claude-code@$CLAUDE_VERSION"
-          claude --version
+          npm install --prefix "$RUNNER_TEMP/claude-code" --ignore-scripts --no-audit --no-fund "$CLAUDE_CODE@$CLAUDE_VERSION"
+          "$RUNNER_TEMP/claude-code/node_modules/$CLAUDE_CODE/claude" --version
+          echo "$RUNNER_TEMP/claude-code/node_modules/$CLAUDE_CODE" >> "$GITHUB_PATH"
       # The harness starts nothing it cannot finish within LIVE_MINUTES (benchmarks/harness/claude.ts). This step's
       # limit is above that and ends the step before the job's own limit would end the job, uploads included.
       - name: Run the benchmark

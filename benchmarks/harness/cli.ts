@@ -145,7 +145,7 @@ function bench(values: Values, io: Io): number {
   const { plan, session } = values.live ? liveRun(values, base, io.env) : dryRun(values, base);
   const summary = runBenchmark(plan, session, sinkFor(values.out, io));
   io.stderr(`${report(summary, plan.mode)}\n`);
-  return summary.records.some(({ counted }) => counted) ? 0 : 1;
+  return summary.stopped === undefined && summary.records.some(({ counted }) => counted) ? 0 : 1;
 }
 
 function check(file: string, io: Io): number {
@@ -158,7 +158,7 @@ function check(file: string, io: Io): number {
   return 1;
 }
 
-/** Runs `npm run bench` and returns its exit code: 0 when at least one run counted, or when `check` finds nothing. */
+/** Runs `npm run bench` and returns its exit code: 0 when nothing stopped it and a run counted, or `check` finds nothing. */
 export function main(args: readonly string[], io: Io): number {
   try {
     const { values, positionals } = parse(args);
