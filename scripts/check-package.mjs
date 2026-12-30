@@ -102,6 +102,12 @@ function snapshotProblems(root, files, update) {
   ];
 }
 
+/** Fails on a source map, also one the snapshot lists: a GitHub Release carries it instead. */
+function sourceMapProblems(files) {
+  const maps = files.filter((file) => file.endsWith('.map'));
+  return maps.map((file) => `${file} is a source map; keep it out of the tarball with package.json files`);
+}
+
 /** Measures the tarball and the bundles against the budgets, returning summary rows and problems. */
 function measure(pack, runtime, budgets) {
   const rows = [
@@ -204,6 +210,7 @@ const problems = [
   ...manifestProblems(manifest, runtime, budgets, args.includes('--release')),
   ...(args.includes('--release') ? publishSettingsProblems(root, manifest) : []),
   ...snapshotProblems(root, files, args.includes('--update')),
+  ...sourceMapProblems(files),
   ...budgetProblems,
   ...staleNumber(root, 'npm package', Math.round(pack.size / 1000)),
   ...staleNumber(root, 'Runtime dependencies', runtime.length),
