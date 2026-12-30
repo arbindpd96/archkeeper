@@ -59,10 +59,8 @@ function nameWords(name: string): string[] {
     .replace(/([\p{Ll}\d])(\p{Lu})/gu, '$1 $2')
     .replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, '$1 $2')
     .toLowerCase()
-    .split(/[\s_$]+/)
-    .filter((word) => word !== '')
-    .map(stem);
-  return [...new Set(words.map((word) => SYNONYMS.get(word) ?? word))];
+    .match(/[^\s_$]+/g);
+  return [...new Set(words?.map(stem).map((word) => SYNONYMS.get(word) ?? word))];
 }
 
 type Tokens = readonly Token[];
