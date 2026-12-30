@@ -1178,7 +1178,7 @@ function tokenize(source) {
 	new Parser(source, context).parseSequence(null);
 	return context.commands;
 }
-var MAX_NESTING, OPERATORS, REDIRECTS, OUTPUT_REDIRECTS, RESERVED_WORDS, COMPOUND_ENDS, EMPTY_PARENS_END, MATH, ARRAY_INDEX, ARRAY_BLANKS, Parser;
+var MAX_NESTING, OPERATORS, REDIRECTS, OUTPUT_REDIRECTS, RESERVED_WORDS, COMPOUND_ENDS, EMPTY_PARENS_END, MATH, ARRAY_INDEX, Parser;
 var init_words = __esmMin((() => {
 	init_syntax();
 	init_word_reader();
@@ -1196,7 +1196,6 @@ var init_words = __esmMin((() => {
 	EMPTY_PARENS_END = /[ \t]*\)/y;
 	MATH = /^[\w\s+*/%<>=!&|^?:,()-]*$/;
 	ARRAY_INDEX = /^\[[^\]]*\]\+?=/;
-	ARRAY_BLANKS = /* @__PURE__ */ new Set(" 	\n");
 	Parser = class Parser extends WordReader {
 		pendingHeredocs = [];
 		lastWordEnd = -1;
@@ -1245,10 +1244,8 @@ var init_words = __esmMin((() => {
 		operatorAt() {
 			return OPERATORS.find((operator) => this.src.startsWith(operator, this.pos)) ?? this.fail("an unknown operator");
 		}
-		skipBlanks() {
-			for (;;) if (this.char === " " || this.char === "	") this.pos += 1;
-			else if (this.src.startsWith("\\\n", this.pos)) this.pos += 2;
-			else return;
+		skipBlanks(blank = /[ \t]/) {
+			while (blank.test(this.char) || this.src.startsWith("\\\n", this.pos)) this.pos += this.char === "\\" ? 2 : 1;
 		}
 		lineEnd() {
 			const end = this.src.indexOf("\n", this.pos);
@@ -1275,7 +1272,11 @@ var init_words = __esmMin((() => {
 			if (words.length + redirects.length === 0) {
 				const end = this.char === "(" ? arithmeticEnd(this.src, this.pos + 1) : void 0;
 				if (end !== void 0 && MATH.test(this.src.slice(this.pos, end))) this.mathEnd = end;
-			} else if (!plain && this.pos >= this.mathEnd) this.record({
+			} else if (!plain && this.pos >= this.mathEnd) this.recordUnnamed(pipe);
+			return false;
+		}
+		recordUnnamed(pipe) {
+			this.record({
 				...newCommand(),
 				words: [{
 					...newWord(),
@@ -1283,7 +1284,6 @@ var init_words = __esmMin((() => {
 					splits: true
 				}]
 			}, pipe);
-			return false;
 		}
 		emptyParensFollow() {
 			EMPTY_PARENS_END.lastIndex = this.pos;
@@ -1371,16 +1371,20 @@ var init_words = __esmMin((() => {
 				else this.pos += char === "\\" ? 2 : 1;
 			}
 		}
-		readHeredoc({ delimiter, stripTabs }) {
-			const lines = [];
+		readHeredoc({ delimiter, stripTabs, expands, pipe }) {
+			const start = this.pos;
+			const pattern = expands ? /(?:\\[^]|[^\n])*/y : /[^\n]*/y;
 			while (this.pos < this.src.length) {
-				const end = this.lineEnd();
-				const line = this.src.slice(this.pos, end);
-				this.pos = Math.min(end + 1, this.src.length);
-				if ((stripTabs ? line.replace(/^\t+/, "") : line) === delimiter) return lines.join("\n");
-				lines.push(line);
+				const from = this.pos;
+				pattern.lastIndex = from;
+				const raw = pattern.exec(this.src)?.[0] ?? "";
+				this.pos += raw.length + 1;
+				if (raw.replace(/(\\[^\n])|\\\n/g, "$1").replace(stripTabs ? /^\t+/ : "", "") !== delimiter) continue;
+				if (raw.includes("\n")) this.recordUnnamed(pipe);
+				return this.src.slice(start, from - 1);
 			}
-			return this.fail("an unterminated here-document");
+			this.recordUnnamed(pipe);
+			return this.src.slice(start);
 		}
 		addWord(seq) {
 			const word = this.readWord(seq);
@@ -1401,7 +1405,7 @@ var init_words = __esmMin((() => {
 			const before = this.expansions;
 			this.pos += 1;
 			for (;;) {
-				this.skipArrayBlanks();
+				this.skipBlanks(/[ \t\n]/);
 				const { char } = this;
 				if (char === "") this.fail("an unterminated array assignment");
 				if (char === ")") break;
@@ -1417,9 +1421,6 @@ var init_words = __esmMin((() => {
 			const start = this.pos;
 			this.readWord(seq);
 			return this.src.slice(start, this.pos).replace(ARRAY_INDEX, "");
-		}
-		skipArrayBlanks() {
-			while (ARRAY_BLANKS.has(this.char) || this.src.startsWith("\\\n", this.pos)) this.pos += 1;
 		}
 		addReservedWord(seq, word) {
 			const end = COMPOUND_ENDS.get(word);
@@ -1894,7 +1895,7 @@ var init_check_rules = __esmMin((() => {
 	init_verdicts();
 	UNCONFIRMED = ask("This check was confirmed only for its folders, without xargs or a variable.");
 	SETTERS = /* @__PURE__ */ new Set([...EXPORTERS, ...wordList("source . emulate read")]);
-	SETTINGS = /^(?:HOME|PWD|CDPATH|cdpath|CLAUDE_PROJECT_DIR|(?:NODE_|PYT)\w+|[nN][pP][mM]_\w+)$/;
+	SETTINGS = /^(?:HOME|PWD|CDPATH|cdpath|CLAUDE_PROJECT_DIR|(?:NODE_|PYT(?:HON|EST))\w+|[nN][pP][mM]_\w+)$/;
 	ACTIVATES = /^(?:source|\.) (?:\.?venv|env)\/bin\/activate$/;
 	SETS_FOLDER = /^(?:cd|chdir|pushd|set|setopt)$/;
 	NOT_AS_WRITTEN = /^-\w*p|^(?:-\w*o)?(?:physical|chase_*(?:links|dots))$|\\/i;

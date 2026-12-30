@@ -555,6 +555,17 @@ var init_work_files = __esmMin((() => {
 	init_brand();
 	DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
 }));
+var init_change_set = __esmMin((() => {
+	init_brand();
+	init_git_status();
+	init_work_files();
+}));
+var MEMORY_ASKED;
+var init_asked = __esmMin((() => {
+	init_change_set();
+	init_state();
+	MEMORY_ASKED = "memory-stop.json";
+}));
 function confirmFirst(action) {
 	return `Unless the user chose or confirmed this feature in this session, confirm it with them before ${action}.`;
 }
@@ -682,9 +693,10 @@ var init_memory_stop = __esmMin((() => {
 	init_io();
 	init_project();
 	init_state();
+	init_asked();
 	init_work_files();
 	init_active_feature();
-	STATE = "memory-stop.json";
+	STATE = MEMORY_ASKED;
 	NAMES_SHOWN = 3;
 	MEMORY = "# Feature: self-test\n\nStatus: in progress | Branch: main\n\n## Next step\n\nRun the self-test.\n";
 	FEATURE = {
