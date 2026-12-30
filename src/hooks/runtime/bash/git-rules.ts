@@ -61,8 +61,10 @@ function configOf(option: string, next: string | undefined): ConfigEntry | undef
   return fromEnvironment === undefined ? undefined : configEntry(fromEnvironment, true);
 }
 
-const joinFolder = (folder: string, next: string): string =>
-  folder === '' || next.startsWith('/') ? next : `${folder}/${next}`;
+/** A path as seen from `folder`, which is empty for the folder the command itself runs in. */
+export function joinFolder(folder: string, next: string): string {
+  return folder === '' || next.startsWith('/') ? next : `${folder}/${next}`;
+}
 
 /** Splits a git invocation's arguments into its global options, its subcommand and the subcommand's arguments. */
 export function globalOptions(args: readonly string[]): GlobalOptions {

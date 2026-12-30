@@ -3,7 +3,13 @@ import type { Command } from '../shell/commands.js';
 import { actsThrough, readFindExpression } from '../shell/find-expression.js';
 import { hasExpansion, takes, type ValueOptions, wordSet } from '../shell/syntax.js';
 import { allOperands, parseOptions, valuesOf } from './cli-options.js';
-import { absoluteTargets, holdsProtectedDir, portablePath, resolveSegments } from './dangerous-paths.js';
+import {
+  absoluteTargets,
+  holdsProtectedDir,
+  lowered,
+  portablePath,
+  resolveSegments,
+} from './dangerous-paths.js';
 import { globMatches } from './glob-match.js';
 import { gitWrittenPaths } from './guard-file-git.js';
 import type { JudgeContext } from './judge-context.js';
@@ -84,7 +90,7 @@ function replacedFolders({ program, args }: Command): string[] {
 
 function namesGuardFile(word: string, context: JudgeContext): boolean {
   if (hasExpansion(word)) return false;
-  const own = resolveSegments(portablePath(word)).map((segment) => segment.toLowerCase());
+  const own = lowered(resolveSegments(portablePath(word)));
   return [own, ...absoluteTargets(word, context.paths)].some(
     (segments) => guardFileMatch(segments, segmentMatches) !== null,
   );
