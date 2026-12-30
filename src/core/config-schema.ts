@@ -80,8 +80,8 @@ export const configSchema = z
       "Where the kit's skills come from: local, files in the project, or plugin, the kit's Claude Code plugin, which each person installs.",
     ),
     offerPlugin: described(
-      z.optional(z.boolean({ error: 'set offerPlugin to true or false' })),
-      "Whether .claude/settings.json offers the kit's plugin to everyone who works on the project; it counts only where skills is plugin.",
+      z.optional(z.boolean({ error: 'set it to true or false' })),
+      'Whether .claude/settings.json offers the plugin to everyone, where skills is plugin.',
     ),
     compose: described(
       z._default(z.object(composeShape), { superpowers: false, specKit: false }),

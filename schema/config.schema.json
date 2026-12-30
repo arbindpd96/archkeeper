@@ -112,7 +112,7 @@
 ]
 },
 "offerPlugin": {
-"description": "Whether .claude/settings.json offers the kit's plugin to everyone who works on the project; it counts only where skills is plugin.",
+"description": "Whether .claude/settings.json offers the plugin to everyone, where skills is plugin.",
 "type": "boolean"
 },
 "compose": {

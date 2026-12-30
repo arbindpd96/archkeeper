@@ -51,7 +51,7 @@ export function duplicateSkillFindings(
 }
 
 /** INS-16: the config takes the skills from the plugin, and Claude Code has no record of it on this machine. */
-export function missingPluginFinding(file: string): Found {
+export function missingPluginFinding(file: string, isOffered: boolean): Found {
   return {
     id: ID,
     severity: 'warn',
@@ -59,7 +59,7 @@ export function missingPluginFinding(file: string): Found {
     line: null,
     problem: 'the skills come from the plugin, and Claude Code does not have it on this machine.',
     why: `the project's texts and hooks name skills, such as /${BRAND.pluginName}:why, that you don't have.`,
-    fix: `run ${pluginCommands().join(', then ')}, and restart Claude Code.`,
+    fix: `run ${pluginCommands(BRAND, isOffered).join(', then ')}, and restart Claude Code.`,
   };
 }
 

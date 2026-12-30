@@ -8,6 +8,7 @@ import {
   olderPluginFindings,
   projectSkills,
 } from '../core/doctor/skill-copies.js';
+import { hasOffer } from '../core/plugin-offer.js';
 import { skillsPluginId } from '../core/skill-delivery.js';
 import type { ClaudePlugins } from './compose-install.js';
 import type { Programs } from './doctor-programs.js';
@@ -43,7 +44,7 @@ export function skillSourceFindings(
   const config = configPath(brand);
   if (plugin === undefined) {
     const missed = source === 'plugin' && place.foreign !== true && hasClaude(place);
-    return missed ? [missingPluginFinding(config)] : [];
+    return missed ? [missingPluginFinding(config, hasOffer(install.tree))] : [];
   }
   const older = source === 'plugin' ? olderPluginFindings(config, plugin, install.running) : [];
   return [...duplicateSkillFindings(skills, source, plugin.scope), ...older];

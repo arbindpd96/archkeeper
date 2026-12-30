@@ -50,7 +50,7 @@ import {
 import { ownHooksWarnings } from './init-own-hooks.js';
 import { lintHint, lintLines, settleLint, withoutKitLint } from './init-lint.js';
 import type { InitFlags, InitPlanned, InitRun, Planned } from './init-run.js';
-import { skillsFlag, skillWarnings } from './init-skills.js';
+import { offerKeptWarnings, skillsFlag, skillWarnings } from './init-skills.js';
 import { leftBySpecKit, offerSpecKit, type SpecKitCancelled } from './init-spec-kit.js';
 import { settleModules } from './init-tools.js';
 import { initValues } from './init-values.js';
@@ -100,9 +100,10 @@ function ownableBy(run: InitRun, optOuts: readonly OptedOut[], source: SkillSour
   const optedOut = optOutOwnable(optOuts);
   const skillCopy = skillsOwnable(manifests, source, run.brand);
   const offer = offerKeys(run.brand);
-  const isOffer: Ownable = (path, entry) =>
-    path === SETTINGS_FILE && entry !== undefined && offer.includes(entry);
-  return (path, entry) => optedOut(path, entry) || skillCopy(path, entry) || isOffer(path, entry);
+  return (path, entry) =>
+    optedOut(path, entry) ||
+    skillCopy(path, entry) ||
+    (path === SETTINGS_FILE && offer.includes(entry ?? ''));
 }
 
 async function planInit(
@@ -195,6 +196,7 @@ function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement |
   }
   const warnings = [
     ...skillWarnings(planned, run),
+    ...offerKeptWarnings(planned, run.brand),
     ...hookWarnings(run, planned, agreement),
     ...agentNoteWarnings(run, planned),
   ];
@@ -274,8 +276,8 @@ export const setupInit: CommandSetup = (command, session) => {
       'Where the skills come from: local (default) or plugin; kept in the config',
       skillsFlag,
     )
-    .option('--offer-plugin', 'With --skills plugin: offer the plugin to everyone who works on the project')
-    .option('--no-offer-plugin', 'Take that offer back')
+    .option('--offer-plugin', 'With --skills plugin: offer it to everyone on the project')
+    .option('--no-offer-plugin', 'Take the offer back')
     .option('--guided', 'New to this? Answer plain questions, then start with a small guided task')
     .action(async (flags: InitFlags) => {
       session.finish(await runInit(startRun(session, flags)));
