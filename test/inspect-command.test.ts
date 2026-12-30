@@ -185,8 +185,8 @@ describe('the report', () => {
     expect(findings).toHaveLength(27);
     for (const name of allow) expect(stdout).toContain(name);
     expect(lines.filter((line) => /^ {2}(?:Why|Try)/.test(line))).toEqual([
-      `  Why (all 27): ${findings[0]?.why ?? ''}`,
-      `  Try (all 27): ${findings[0]?.fix ?? ''}`,
+      `  Why (these 27): ${findings[0]?.why ?? ''}`,
+      `  Try (these 27): ${findings[0]?.fix ?? ''}`,
     ]);
     expect(lines.slice(-2).map((line) => line.slice(0, 5))).toEqual(['  Why', '  Try']);
   });
@@ -208,9 +208,22 @@ describe('the report', () => {
     const wanted = findings.map(({ file, line, problem, why, fix }) => {
       return { place: `${file}:${String(line)}: ${problem}`, why, fix };
     });
-    expect(blocks).toHaveLength(new Set(whys).size);
-    expect(printed).toHaveLength(wanted.length);
-    expect(printed).toEqual(expect.arrayContaining(wanted));
+    expect(blocks).toHaveLength(whys.filter((why, index) => why !== whys[index - 1]).length);
+    expect(printed).toEqual(wanted);
+  });
+
+  it('keeps a hook of the root before the findings of 90 folders below, whatever their advice', async () => {
+    const variable = { env: { PATH: 'a' } };
+    const hook = JSON.parse(hookFor('echo root')) as object;
+    const below = Array.from({ length: 90 }, (_, index) => `p${String(index)}/${SETTINGS}`);
+    const root = realTemp({
+      [SETTINGS]: JSON.stringify({ ...variable, ...hook }),
+      ...Object.fromEntries(below.map((name) => [name, JSON.stringify(variable)])),
+    });
+    const { stdout } = await runInspect([root]);
+    expect(stdout.match(/^- at p\d+\//gm)).toHaveLength(90);
+    expect(stdout.indexOf('text: "echo root"')).toBeGreaterThan(0);
+    expect(stdout.indexOf('text: "echo root"')).toBeLessThan(stdout.search(/^- at p\d+\//m));
   });
 
   it("names what the kit's hooks would run by the config of a folder without a .claude", async () => {

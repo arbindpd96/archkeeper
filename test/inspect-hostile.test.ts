@@ -48,7 +48,7 @@ const WRITES =
 const WRITE_FLAGS = fs.constants.O_WRONLY | fs.constants.O_RDWR | fs.constants.O_CREAT;
 /** How every line of the report starts; nothing else may start one. */
 const LINE_STARTS =
-  /^(?:$|- at | {2}(?:text: "|(?:Why|Try)(?: \(all \d+\))?: )|(?:Would (?:run|allow|send)|Not recognised by this version|Notes|Not checked) \(\d+\):$|More than the lists above hold:$|\S+ inspect of |Read as Claude Code's |File names and quoted |Sandbox: |Not looked at: |Found )/;
+  /^(?:$|- at | {2}(?:text: "|(?:Why|Try)(?: \(these \d+\))?: )|(?:Would (?:run|allow|send)|Not recognised by this version|Notes|Not checked) \(\d+\):$|More than the lists above hold:$|\S+ inspect of |Read as Claude Code's |File names and quoted |Sandbox: |Not looked at: |Found )/;
 
 /** Fails on a program, a connection, a write, or a file opened outside the project (ADR-0020, R1 and R3). */
 function expectOnlyReadsIn(root: string, network: ReturnType<typeof refusingNetwork>): void {

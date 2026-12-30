@@ -63,18 +63,21 @@ function findingLines(finding: ListedFinding): string[] {
 }
 
 function adviceLines(found: readonly ListedFinding[]): string[] {
-  const all = found.length === 1 ? '' : ` (all ${String(found.length)})`;
-  return found.slice(0, 1).flatMap(({ why, fix }) => [`  Why${all}: ${why}`, `  Try${all}: ${fix}`]);
+  const these = found.length === 1 ? '' : ` (these ${String(found.length)})`;
+  return found.slice(0, 1).flatMap(({ why, fix }) => [`  Why${these}: ${why}`, `  Try${these}: ${fix}`]);
 }
 
-// Findings with the same reason and advice stand together, where the first of them is, and say both once.
+// Findings that follow each other with the same reason and advice say both once. None of them moves, since the root's
+// come first and must not end up behind those of the folders below.
 function kindLines(findings: readonly ListedFinding[]): string[] {
-  const groups = new Map<string, ListedFinding[]>();
+  const runs: ListedFinding[][] = [];
   for (const finding of findings) {
-    const advice = `${finding.why}\n${finding.fix}`;
-    groups.set(advice, [...(groups.get(advice) ?? []), finding]);
+    const run = runs.at(-1);
+    const first = run?.[0];
+    if (run !== undefined && first?.why === finding.why && first.fix === finding.fix) run.push(finding);
+    else runs.push([finding]);
   }
-  return [...groups.values()].flatMap((found) => [...found.flatMap(findingLines), ...adviceLines(found)]);
+  return runs.flatMap((found) => [...found.flatMap(findingLines), ...adviceLines(found)]);
 }
 
 function group(title: string, lines: readonly string[]): string[] {
