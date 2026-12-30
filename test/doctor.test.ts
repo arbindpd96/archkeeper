@@ -7,7 +7,6 @@ import { readPackageInfo } from '../src/cli/main.js';
 import { BRAND } from '../src/core/brand.js';
 import type { DoctorFinding } from '../src/core/doctor/finding.js';
 import { IMPORT_GRAMMAR_VERSION } from '../src/core/memory-imports.js';
-import { type CommandReport, reportSchema } from '../src/core/report-schema.js';
 import {
   calmPrograms,
   CONFIG,
@@ -15,7 +14,8 @@ import {
   installAt,
   installed,
   LOCK,
-  rowOf,
+  reportOf,
+  serious,
   treeOf,
   WHY,
 } from './doctor-install-helpers.js';
@@ -34,24 +34,10 @@ import { doneCode, existingClaudeSetup, type InitRan, runDoctor, runInit } from 
 import { SECRET_SAMPLES } from './secret-samples.js';
 import { edit } from './update-helpers.js';
 
-type DoctorReport = Extract<CommandReport, { command: 'doctor' }>;
-
 const CONFLICT = '<<<<<<< HEAD\nOurs.\n=======\nTheirs.\n>>>>>>> branch\n';
 
 function doctor(dir: string, ...args: string[]): Promise<InitRan> {
   return runDoctor(dir, args, { brand: BRAND, programs: calmPrograms() });
-}
-
-/** The one line `doctor --json` printed, checked against the published schema. */
-function reportOf(stdout: string): DoctorReport {
-  expect(stdout.split('\n')).toHaveLength(2);
-  const report = reportSchema.parse(JSON.parse(stdout));
-  if (report.command !== 'doctor') throw new Error(`expected a doctor report, got ${report.command}`);
-  return report;
-}
-
-function serious({ findings }: DoctorReport): string[] {
-  return findings.filter(({ severity }) => severity !== 'info').map(rowOf);
 }
 
 describe('doctor on a fresh init (#42)', () => {
@@ -88,7 +74,9 @@ describe('what doctor prints', () => {
     expect(stdout).toContain(`Claude Code ${IMPORT_GRAMMAR_VERSION}`);
     expect(stdout).toMatch(/\nErrors:\nCLAUDE\.md:\d+: .+ \(MEM-01\)\nWhy: .+\nTry: .+\n\nWarnings:\n/);
     expect(stdout).toMatch(/\nCLAUDE\.local\.md:1: .+ \(MEM-14\) \(local\)\nWhy: .+\nTry: .+\n\nNotes:\n/);
-    expect(stdout).toMatch(/\nFound 1 error, 1 warning, 1 note\.\n$/);
+    expect(stdout).toMatch(
+      /\nFound 1 error, 1 warning, 1 note\. Memory files score 80 of 100; fix CLAUDE\.md:\d+ first for 100\. Problems that come from files only you have do not count\.\n$/,
+    );
   });
 
   it('prints one valid report and nothing else with --json', async () => {
@@ -137,6 +125,18 @@ describe('what doctor prints', () => {
     expect((await doctor(dir)).stdout).not.toContain('\u001b');
   });
 
+  it('gives the size of the memory files one line, and all three once a file is too long', () => {
+    const place = { file: 'CLAUDE.md', line: null, local: false };
+    const words = { problem: 'about 9 tokens.', why: 'it costs.', fix: 'nothing.' };
+    const size: DoctorFinding = { id: 'MEM-13', severity: 'info', ...place, ...words };
+    const long: DoctorFinding = { ...size, id: 'MEM-12', severity: 'warn' };
+    const report = (...findings: DoctorFinding[]): string[] =>
+      findingReport(findings, (_style, text) => text, 'Score.');
+    const line = 'CLAUDE.md: about 9 tokens. (MEM-13)';
+    expect(report(size).slice(0, -1)).toEqual(['Notes:', line, '']);
+    expect(report(long, size).slice(-5, -1)).toEqual([line, 'Why: it costs.', 'Try: nothing.', '']);
+  });
+
   it('escapes every line of a finding, whatever a check put in it', () => {
     const words = { problem: 'a\u001bb', why: 'c\nd', fix: 'e\u202ef' };
     const finding = {
@@ -147,13 +147,13 @@ describe('what doctor prints', () => {
       local: false,
       ...words,
     } as const;
-    expect(findingReport([finding], (_style, text) => text)).toEqual([
+    expect(findingReport([finding], (_style, text) => text, 'Score.')).toEqual([
       'Notes:',
       String.raw`a\u001bb (MEM-00)`,
       String.raw`Why: c\u000ad`,
       String.raw`Try: e\u202ef`,
       '',
-      'Found 0 errors, 0 warnings, 1 note.',
+      'Found 0 errors, 0 warnings, 1 note. Score.',
     ]);
   });
 });
@@ -243,12 +243,14 @@ describe('a claude that is slow to answer', () => {
 });
 
 describe('a project without an install', () => {
-  it('is refused, and init is named', async () => {
-    const dir = realTemp({ 'CLAUDE.md': '@gone.md\n' });
-    const { code, stdout, stderr } = await doctor(dir, '--json');
-    expect([code, stdout]).toEqual([1, '']);
-    expect(stderr).toContain(`Error: ${CONFIG}: is missing`);
-    expect(stderr).toContain(`Try: run npx ${BRAND.npmName} init`);
+  it('is refused while a folder of the kit is there, and init is named', async () => {
+    for (const folder of [`${BRAND.stateDir}/base`, BRAND.hookDir]) {
+      const dir = realTemp({ 'CLAUDE.md': '@gone.md\n', [`${folder}/a.txt`]: '' });
+      const { code, stdout, stderr } = await doctor(dir, '--json');
+      expect([code, stdout]).toEqual([1, '']);
+      expect(stderr).toContain(`Error: ${CONFIG}: is missing`);
+      expect(stderr).toContain(`Try: run npx ${BRAND.npmName} init`);
+    }
   });
 
   it('is refused with the folder above that is set up, within the repository', async () => {
@@ -258,7 +260,8 @@ describe('a project without an install', () => {
     expect(code).toBe(1);
     expect(stderr).toContain(`Try: run doctor in ${path.join('..', '..')}, which is set up`);
     git(path.join(dir, 'packages'), 'init', '-q');
-    expect((await doctor(path.join(dir, 'packages/app'))).stderr).toContain('Try: run npx ');
+    const nested = await doctor(path.join(dir, 'packages/app'));
+    expect([nested.code, nested.stderr]).toEqual([0, '']);
   });
 
   it('is checked while the config or the lock is there', async () => {

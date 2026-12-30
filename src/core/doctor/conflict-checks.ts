@@ -1,14 +1,16 @@
 import { BASE, END, OURS, THEIRS } from '../lock.js';
-import { type CheckContext, type Draft, errorIf, filesWithin } from './check-context.js';
+import { exampleTest } from '../merge3/conflict-example.js';
+import { leftMarkers } from '../merge3/unresolved.js';
+import { type CheckContext, type Draft, errorIf, filesWithin, type ReadFile } from './check-context.js';
 import { kitBlockAt } from './kit-fix.js';
 import { MAX_HOPS } from './load-graph.js';
 
-/** The marker lines of one git conflict, counted from 1; `base` is there only in git's diff3 styles. */
+/** The marker lines of one conflict, counted from 1; `base` is there only in git's diff3 styles, which update writes. */
 interface Conflict {
-  readonly ours: number;
+  readonly first: number;
   readonly base?: number;
   readonly theirs: number;
-  readonly end: number;
+  readonly last: number;
 }
 
 function conflictsIn(lines: readonly string[]): Conflict[] {
@@ -16,13 +18,13 @@ function conflictsIn(lines: readonly string[]): Conflict[] {
   let open: Partial<Conflict> = {};
   for (const [index, line] of lines.entries()) {
     const at = index + 1;
-    const { ours, theirs } = open;
-    if (OURS.test(line)) open = { ours: at };
-    else if (ours === undefined) continue;
+    const { first, theirs } = open;
+    if (OURS.test(line)) open = { first: at };
+    else if (first === undefined) continue;
     else if (theirs === undefined && BASE.test(line)) open = { ...open, base: at };
     else if (theirs === undefined && THEIRS.test(line)) open = { ...open, theirs: at };
     else if (theirs !== undefined && END.test(line)) {
-      found.push({ ...open, ours, theirs, end: at });
+      found.push({ ...open, first, theirs, last: at });
       open = {};
     }
   }
@@ -34,29 +36,60 @@ function between(first: number, last: number): string {
   return last - first === 2 ? `line ${String(first + 1)}` : `lines ${String(first + 1)}-${String(last - 1)}`;
 }
 
-/** MEM-18: a git conflict left in a file Claude Code loads, unless a code block shows all of it as an example. */
-export function conflictFindings(context: CheckContext): Draft[] {
+function resolution({ base, theirs }: Conflict): string {
+  if (base === undefined) return 'keep one side, delete the <<<<<<<, ======= and >>>>>>> lines, and commit.';
+  const old = theirs - base < 2 ? '' : ` with the old text (${between(base, theirs)})`;
+  return `keep what you want of both sides, delete the ||||||| line${old} and the <<<<<<<, ======= and >>>>>>> lines, and commit.`;
+}
+
+type Words = Pick<Draft, 'problem' | 'why' | 'fix'>;
+
+function wholeWords(conflict: Conflict, where: string): Words {
+  const { first, base, theirs, last } = conflict;
+  return {
+    problem: `an unresolved conflict is left in ${where} (yours: ${between(first, base ?? theirs)}, theirs: ${between(theirs, last)}), so Claude reads both sides' instructions and the marker lines.`,
+    why: 'the two sides may contradict each other.',
+    fix: resolution(conflict),
+  };
+}
+
+function leftWords(count: number, where: string): Words {
+  const more = count === 1 ? '' : ` and ${String(count - 1)} more`;
+  return {
+    problem: `a marker line${more} of a conflict that update wrote is left in ${where}.`,
+    why: 'Claude reads it as text, and update counts the conflict as unresolved.',
+    fix: 'keep what you want of the lines around it, delete every marker line, and commit.',
+  };
+}
+
+function findingsIn(context: CheckContext, { path, certain }: ReadFile): Draft[] {
   const { graph } = context;
-  return filesWithin(context, MAX_HOPS).flatMap(({ path, certain }): Draft[] => {
-    const { lfText, reading } = graph.file(path);
-    if (reading?.kind === 'skipped' || !lfText.includes('<<<<<<<')) return [];
-    const code = context.pieces(path).filter(({ kind }) => kind === 'code');
-    const isExample = ({ ours, end }: Conflict): boolean =>
-      code.some((piece) => piece.line <= ours && end < piece.line + piece.text.split('\n').length);
-    return conflictsIn(lfText.split('\n'))
+  const { text, lfText, reading, lex } = graph.file(path);
+  if (reading?.kind === 'skipped') return [];
+  const lines = lfText.split('\n');
+  const whole = conflictsIn(lines);
+  const left = leftMarkers(lines, whole);
+  if (whole.length + left.length === 0) return [];
+  const isExample = exampleTest(text, lex);
+  const draft = (line: number, words: (where: string) => Words): Draft => {
+    const block = kitBlockAt(context, path, line);
+    const where = block === undefined ? 'this file' : `the kit's block "${block.id}"`;
+    const severity = errorIf(certain || graph.roots.uncertain.includes(path));
+    return { id: 'MEM-18', severity, file: path, line, ...words(where) };
+  };
+  const [firstLeft] = left;
+  return [
+    ...whole
       .filter((one) => !isExample(one))
-      .map(({ ours, base, theirs, end }) => {
-        const block = kitBlockAt(context, path, ours);
-        const where = block === undefined ? 'this file' : `the kit's block "${block.id}"`;
-        return {
-          id: 'MEM-18',
-          severity: errorIf(certain || graph.roots.uncertain.includes(path)),
-          file: path,
-          line: ours,
-          problem: `a git conflict is left in ${where} (yours: ${between(ours, base ?? theirs)}, theirs: ${between(theirs, end)}), so Claude reads both sides' instructions and the marker lines.`,
-          why: 'the two sides may contradict each other.',
-          fix: 'keep one side, delete the <<<<<<<, ======= and >>>>>>> lines, and commit.',
-        };
-      });
-  });
+      .map((one) => draft(one.first, (where) => wholeWords(one, where))),
+    ...(firstLeft === undefined ? [] : [draft(firstLeft, (where) => leftWords(left.length, where))]),
+  ];
+}
+
+/**
+ * MEM-18: a conflict that git or an update left in a file Claude Code loads, unless a code block shows all of it as an
+ * example, and what is left of one that update wrote.
+ */
+export function conflictFindings(context: CheckContext): Draft[] {
+  return filesWithin(context, MAX_HOPS).flatMap((file) => findingsIn(context, file));
 }

@@ -1,12 +1,14 @@
 import * as z from 'zod/mini';
 import { SEVERITIES } from './doctor/finding.js';
+import { SCORE_VERSION } from './doctor/score.js';
 import { PLAN_GROUPS } from './plan-summary.js';
 import { OP_KINDS } from './plan-types.js';
+import { REPORT_VERSION } from './report-version.js';
 import { described, STACKS } from './schema-parts.js';
 
 const reportVersion = described(
-  z.literal(1),
-  'The format of this report. It goes up with every change to this schema.',
+  z.literal(REPORT_VERSION),
+  'The format of the --json reports. It goes up in a release that changes any of them, the one init prints included.',
 );
 
 const op = z.strictObject({
@@ -18,7 +20,7 @@ const op = z.strictObject({
 
 const plan = described(
   z.array(z.strictObject({ path: z.string(), group: z.enum(PLAN_GROUPS), ops: z.array(op) })),
-  'Each path the run plans, grouped as create, modify, conflict (a sidecar) or skip, with its operations and why.',
+  'Each path the run plans, grouped as create, modify, conflict (a sidecar, or a merge the user has to finish) or skip, with its operations and why.',
 );
 
 const applied = described(
@@ -34,7 +36,7 @@ const applied = described(
 
 const exitCode = described(
   z.union([z.literal(0), z.literal(1), z.literal(2)]),
-  '0 done, a dry run or nothing to change; 1 only from update --check, when the apply would change something; 2 done with sidecars to review, or with what uninstall kept. On an error --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1.',
+  '0 done, a dry run or nothing to change; 1 only from update --check, when the apply would change something; 2 done with sidecars to review or conflicts to resolve, or with what uninstall kept. On an error --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1.',
 );
 
 const update = z.strictObject({
@@ -51,6 +53,10 @@ const update = z.strictObject({
   preset: z.string(),
   stack: z.array(z.enum(STACKS)),
   modules: z.array(z.string()),
+  newModules: described(
+    z.array(z.strictObject({ id: z.string(), description: z.string() })),
+    'Each module that moving to this kit version turns on, with what it does.',
+  ),
   dropped: described(
     z.array(z.strictObject({ id: z.string(), reason: z.string() })),
     'Each module the resolver leaves out, with why.',
@@ -60,6 +66,10 @@ const update = z.strictObject({
   sidecars: described(
     z.array(z.string()),
     'Every sidecar waiting for review, from this run or an earlier one.',
+  ),
+  conflicts: described(
+    z.array(z.string()),
+    'Every file with a conflict to resolve, from this run or before: the file it is marked in, or the .rej file that holds the kit changes.',
   ),
   warnings: z.array(z.string()),
   applied,
@@ -103,6 +113,10 @@ const doctor = z.strictObject({
   reportVersion,
   command: z.literal('doctor'),
   root: z.string(),
+  mode: described(
+    z.enum(['install', 'audit']),
+    'Whether doctor checked an install, or audited the memory files of a project without one.',
+  ),
   strict: z.boolean(),
   kit: described(
     z.strictObject({ lock: z.nullable(z.string()), running: z.string() }),
@@ -112,6 +126,20 @@ const doctor = z.strictObject({
     z.string(),
     'The Claude Code version whose import grammar the memory-file checks model.',
   ),
+  score: described(
+    z.strictObject({
+      version: described(
+        z.literal(SCORE_VERSION),
+        'The version of the weights. Scores of two versions do not compare.',
+      ),
+      value: described(
+        z.nullable(z.int().check(z.minimum(0), z.maximum(100))),
+        'From 0 to 100, or null where no memory file that git shares loads at launch and can be read.',
+      ),
+      partial: described(z.boolean(), 'Whether a part could not be checked, so the score may be too high.'),
+    }),
+    'How healthy the memory files are. Notes, local findings and the checks of the install never lower it.',
+  ),
   findings: z.array(finding),
   exitCode: described(
     z.union([z.literal(0), z.literal(1)]),
@@ -119,15 +147,34 @@ const doctor = z.strictObject({
   ),
 });
 
+const modules = z.strictObject({
+  reportVersion,
+  command: z.literal('modules'),
+  root: z.string(),
+  modules: described(
+    z.array(
+      z.strictObject({
+        id: z.string(),
+        on: z.boolean(),
+        description: z.string(),
+        reason: z.optional(z.string()),
+      }),
+    ),
+    'Every module, whether it is on here, and why the resolver leaves it out where it does.',
+  ),
+});
+
 /**
- * The one JSON line `update --json`, `uninstall --json` and `doctor --json` print (#40, #41, #42), discriminated by `command`, exported
- * to `schema/report.schema.json`, which ships; #43's end-to-end test reads both.
+ * The one JSON line `update --json`, `uninstall --json`, `doctor --json` and the `modules --json` list print (#40, #41,
+ * #42), discriminated by `command`, exported to `schema/report.schema.json`, which ships; #43's end-to-end test reads
+ * both. `modules enable` and `disable` print update's.
  */
 export const reportSchema = z
-  .discriminatedUnion('command', [update, uninstall, doctor])
+  .discriminatedUnion('command', [update, uninstall, doctor, modules])
   .register(z.globalRegistry, {
     title: 'Command report',
-    description: 'What update or uninstall did, or what doctor found, as the one JSON line --json prints.',
+    description:
+      'What update, modules enable, modules disable or uninstall did, what doctor found, or the modules there are, as the one JSON line --json prints.',
   });
 
 /** One command report. */

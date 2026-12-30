@@ -72,8 +72,26 @@ describe('INS-08: kit hooks (#42, ADR-0014)', () => {
     const programs = calmPrograms();
     const found = onlyFinding(dir, 'INS-08', { ...NEXT, programs });
     expect(found).toMatchObject({ severity: 'warn', file: GUARD });
-    expect(found.why).toContain('or someone changed both');
+    expect(found.why).toContain('the lock, which a commit can change');
     expect(programs.tested).not.toContain(GUARD);
+  });
+
+  it('gives one finding for all hooks that are only from another version, and names a changed one by itself', async () => {
+    const dir = await installed();
+    const older = [GUARD, FORMAT, `${BRAND.hookDir}/guard-secrets.mjs`];
+    for (const file of older) vouch(dir, file, '// an older version\n');
+    const programs = calmPrograms();
+    const setup = { version: '9.9.9', programs };
+    const found = onlyFinding(dir, 'INS-08', setup);
+    expect(found).toMatchObject({ severity: 'warn', file: BRAND.hookDir });
+    expect(found.problem).toMatch(/^3 hooks are from version \S+, and this is 9\.9\.9,/);
+    for (const file of older) expect(found.why).toContain(path.basename(file));
+    for (const file of older) expect(programs.tested).not.toContain(file);
+    writeFiles(dir, { [GUARD]: WEAK });
+    expect(hookRows(dir, setup).toSorted()).toEqual([
+      `INS-08 error ${GUARD}:-`,
+      `INS-08 warn ${BRAND.hookDir}:-`,
+    ]);
   });
 
   it('reports a registered hook whose file is gone', async () => {

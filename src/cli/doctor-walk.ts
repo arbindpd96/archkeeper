@@ -2,7 +2,7 @@ import { type Dirent, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { BRAND } from '../core/brand.js';
 import type { IgnoreAnswer, ProjectWalk } from '../core/doctor/view.js';
-import { LEFT_OUT_FOLDERS } from '../core/map-seed.js';
+import { LEFT_OUT_FOLDERS } from '../core/left-out-folders.js';
 import { compareText } from '../core/text.js';
 import { type Git, gitRunner, repositoryRoot, unsafeForStatus } from '../hooks/runtime/git.js';
 import { realOrUndefined } from '../hooks/runtime/project.js';

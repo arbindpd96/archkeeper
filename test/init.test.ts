@@ -1,13 +1,17 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { RESTART_STEP } from '../src/cli/init-report.js';
 import { BRAND } from '../src/core/brand.js';
-import { fixtureCopy, runCliProcess, tempDir, withEnv, writeFiles } from './helpers.js';
+import { fixtureCopy, git, runCliProcess, stubEnv, tempDir, withEnv, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
 const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
+const COMMIT = 'Commit what init wrote, so your team gets it too, then restart Claude Code.';
+const IGNORED =
+  'Git ignores .claude/. To share its hooks and skills, take it out of .gitignore, then commit.';
 
 function read(dir: string, file: string): string {
   return readFileSync(path.join(dir, file), 'utf8');
@@ -75,6 +79,31 @@ describe('init, scripted', () => {
     expect(result.stderr).toContain('has uncommitted changes');
   });
 
+  it.each([
+    ['dirty', COMMIT],
+    ['not-a-repo', RESTART_STEP],
+    ['ignored', RESTART_STEP],
+  ] as const)('says to commit what it wrote only where git sees it: %s', async (git, first) => {
+    const result = await runInit(fixtureCopy('ts-app').dir, ['--yes'], { git });
+    expect(result.stdout).toContain(`Next steps:\n  1. ${first}\n  2. In Claude Code, run /new-feature`);
+  });
+
+  it.each([
+    ['nothing', 'README.md', '# App\n', [COMMIT]],
+    ['.gitignore', '.gitignore', '.claude/\n', [RESTART_STEP, IGNORED]],
+    ['.git/info/exclude', '.git/info/exclude', '.claude/\n', [RESTART_STEP]],
+  ])('tells a team what git leaves out of .claude: ignored by %s', async (_by, file, text, steps) => {
+    stubEnv('HOME', tempDir());
+    const { dir } = fixtureCopy('ts-app');
+    git(dir, 'init', '-q');
+    writeFiles(dir, { [file]: text });
+    const { stdout } = await runInit(dir, ['--yes'], { git: 'real' });
+    const [, printed = ''] = stdout.split('Next steps:\n');
+    const all = [...steps, 'In Claude Code, run /new-feature <name> to start your first feature.'];
+    expect(printed).toBe(all.map((step, index) => `  ${String(index + 1)}. ${step}\n`).join(''));
+    expect(Math.max(...printed.split('\n').map((line) => line.length))).toBeLessThanOrEqual(100);
+  });
+
   it('prints a unified diff of every file with --dry-run --verbose and writes nothing', async () => {
     const { dir } = fixtureCopy('py-app');
     const before = projectText(dir);
@@ -93,9 +122,10 @@ describe('init, scripted', () => {
     expect(result.stdout).toContain('Plan:\n  create    .gitattributes, .gitignore, AGENTS.md, CLAUDE.md\n');
     expect(result.stdout).toMatch(/^ {2}create {4}\d+ files in \.claude\/$/m);
     expect(result.stdout).not.toContain('.claude/settings.json');
-    expect(result.stdout).toContain(
-      `  and ${CONFIG}, the lock and the base blobs\n  Add --verbose to list every file.\n`,
-    );
+    const hint =
+      "Your ESLint setup stays as it is. Add --verbose to list every file and see the kit's settings.";
+    const records = `the kit's own records in ${TEST_BRAND.stateDir}/`;
+    expect(result.stdout).toContain(`  and ${CONFIG} and ${records}\n  ${hint}\n`);
   });
 
   it('lists every path of the plan on its own line with --verbose, without the hint', async () => {
@@ -121,7 +151,7 @@ describe('init, scripted', () => {
     'starts the --json report of %s with its format version',
     async (flag) => {
       const { stdout } = await runInit(fixtureCopy('ts-app').dir, ['--json', flag]);
-      expect(Object.entries(jsonOf(stdout))[0]).toEqual(['reportVersion', 1]);
+      expect(Object.entries(jsonOf(stdout))[0]).toEqual(['reportVersion', 2]);
     },
   );
 
@@ -142,7 +172,7 @@ describe('init, scripted', () => {
     });
     expect(read(dir, 'AGENTS.md')).not.toContain('npm run');
     expect(result.stdout).toContain(
-      'Modules: base, architecture-map, feature-memory, format-on-edit, safety, stop-check',
+      'Modules: base, architecture-map, doctor-fix, feature-memory, format-on-edit, permissions, proof, python-rules, resolve, safety, stop-check',
     );
   });
 
@@ -251,7 +281,7 @@ describe('init with a closed stdin', () => {
   it('never waits on a prompt: without --yes it exits 1 at once with the flags to pass', () => {
     const dir = tempDir();
     writeFiles(dir, { 'package.json': '{"scripts":{"test":"vitest"}}\n' });
-    const result = runCliProcess(['init', '--cwd', dir], { env: withEnv({ CI: '' }), timeoutMs: 20_000 });
+    const result = runCliProcess(['init', '--cwd', dir], { env: withEnv({ CI: '' }) });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('--yes');
     expect(existsSync(path.join(dir, BRAND.stateDir))).toBe(false);
@@ -259,7 +289,7 @@ describe('init with a closed stdin', () => {
 
   it('applies the plan with --yes', () => {
     const dir = tempDir();
-    const result = runCliProcess(['init', '--cwd', dir, '--yes'], { timeoutMs: 20_000 });
+    const result = runCliProcess(['init', '--cwd', dir, '--yes']);
     expect(result.stderr).not.toContain('Error:');
     expect(result.status).toBe(0);
     expect(existsSync(path.join(dir, 'CLAUDE.md'))).toBe(true);

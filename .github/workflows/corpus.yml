@@ -1,0 +1,38 @@
+name: Corpus
+
+# Runs doctor's audit on the public repositories in scripts/corpus.json, each at its pinned commit. It fails when
+# doctor crashes or is slow, never on a finding, and its summary holds counts, no text of a repository. Nothing of a
+# repository runs, and nothing is ever posted to one. It is not part of CI: no pull request starts or waits for it.
+on:
+  schedule:
+    - cron: '41 5 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: 0
+
+jobs:
+  corpus:
+    name: doctor on public repositories
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No package cache: a job that downloads others' repositories leaves nothing behind for another job.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - name: Run doctor on each repository
+        run: node scripts/corpus.mjs

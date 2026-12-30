@@ -1,0 +1,74 @@
+import { lstatSync, realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
+import path from 'node:path';
+import { BRAND, type Brand } from '../../../core/brand.js';
+import { BYTE_ORDER_MARK, isRecord } from '../../../core/text.js';
+import { type ProjectRead, readProjectFile, realOrUndefined } from '../project.js';
+import { sha256 } from './fingerprint.js';
+import { prepareLocalState, readState, type StateWrite, writeState } from '../state.js';
+
+const STATE = 'stop-agreed';
+const MAX_BYTES = 1_000_000;
+
+/** What a test command runs as the project's files stand: a hash to agree to and npm's script, or why it cannot be read. */
+export type CommandMeaning = { readonly id: string; readonly script?: string } | { readonly problem: string };
+
+function scriptsOf(text: string): Readonly<Record<string, unknown>> {
+  const manifest: unknown = JSON.parse(text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text);
+  return isRecord(manifest) && isRecord(manifest.scripts) ? manifest.scripts : {};
+}
+
+// In a workspace package npm takes the .npmrc of the workspace root above, also when a script starts npm again, which
+// --no-workspaces on the first npm would not stop. The one in the home folder is the user's own, not a project's.
+function npmSettings(folder: string): ProjectRead[] {
+  const parent = path.dirname(folder);
+  const last = parent === folder || parent === realOrUndefined(homedir());
+  return [readProjectFile(folder, '.npmrc', MAX_BYTES)].concat(last ? [] : npmSettings(parent));
+}
+
+/**
+ * What agreeing to a test command covers. For npm that is every script in package.json, since one runs another, and
+ * the `.npmrc` here and in each folder above, up to the home folder, whose `script-shell` names the program npm runs
+ * them with; for any other program, the command alone. Scripts of workspace packages are not covered. Without a
+ * package.json here npm would take a parent folder's, so there is nothing to agree to.
+ */
+export function commandMeaning(projectDir: string, command: readonly string[]): CommandMeaning {
+  if (!/^npm(?:\.exe)?$/i.test(command[0] ?? '')) return { id: sha256(JSON.stringify(command)) };
+  const manifest = readProjectFile(projectDir, 'package.json', MAX_BYTES);
+  const settings = npmSettings(realpathSync.native(projectDir));
+  if ('text' in manifest && !settings.some((read) => 'problem' in read)) {
+    try {
+      const scripts = scriptsOf(manifest.text);
+      const script = scripts[command[1] === 'test' ? 'test' : (command[2] ?? '')];
+      const id = sha256(JSON.stringify([command, scripts, settings]));
+      return typeof script === 'string' ? { id, script } : { id };
+    } catch {
+      // A package.json that is no JSON is a problem the user hears of, as below.
+    }
+  }
+  return { problem: 'package.json or .npmrc cannot be read' };
+}
+
+// Bound to this folder on this disk by its path and inode, so an agreement that arrives with the project's files, in a
+// commit or an archive, is none.
+function sealed(projectDir: string, meaning: string, brand: Brand): string {
+  const local = path.join(projectDir, brand.stateDir, 'local');
+  const place = `${realpathSync.native(projectDir)}\0${String(lstatSync(local, { bigint: true }).ino)}`;
+  return sha256(`${place}\0${meaning}`);
+}
+
+/** Whether the user agreed, in this folder on this computer, to exactly what the command now means. */
+export function isAgreed(projectDir: string, meaning: string, brand: Brand = BRAND): boolean {
+  try {
+    return readState(projectDir, STATE, brand)?.trim() === sealed(projectDir, meaning, brand);
+  } catch {
+    return false;
+  }
+}
+
+/** Records the user's yes to what a test command means, which init and update do and no hook ever does. */
+export function recordAgreement(projectDir: string, meaning: string, brand: Brand = BRAND): StateWrite {
+  const prepared = prepareLocalState(projectDir, brand);
+  if (!prepared.written) return prepared;
+  return writeState(projectDir, STATE, `${sealed(projectDir, meaning, brand)}\n`, brand);
+}

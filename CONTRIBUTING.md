@@ -19,6 +19,8 @@ npm run check      # everything CI runs
 4. Open a PR using the template. The PR title must also be a conventional commit (it becomes the squash-merge message).
 5. CI must be green. PRs merge by **rebase** (to keep atomic commits) or **squash** (for noisy histories). `main` has a linear history.
 
+To add coding rules for a framework or a language, follow [Write a standards pack](docs/packs.md): it needs no code.
+
 Commits are authored by people. Do not add AI co-author trailers or "generated with" lines. commitlint rejects them.
 
 The `Commit authors` CI job checks every commit in a PR. It fails on a bot author or co-author, an AI coding tool's address, or an AI attribution line. Human contributors keep their own authorship. Dependabot is the one bot exception: its dependency bumps keep `dependabot[bot]` authorship, but only on its own PRs, which merge by rebase once `CI passed` is green.
@@ -41,6 +43,7 @@ The `Commit authors` CI job checks every commit in a PR. It fails on a bot autho
 | Package        | `npm run package`            | publint, pack snapshot, 0 runtime deps, no install scripts, budgets; CI adds publish dry run                         |
 | End-to-end     | `npm run e2e`                | The packed tarball from init to uninstall, offline, updating to a synthetic next kit; not in `npm run check`         |
 | Dogfood        | `npm run dogfood`            | CI fails on a pending kit change, a `doctor` error or a kit file edited by hand; the command applies what is pending |
+| Benchmark      | `npm run bench`              | Not a CI job. Plays the benchmark's recorded sessions; no key, no cost                                               |
 | Release        | CI only                      | Dry run: release guards (reported), prepare strip, release package checks, `npm stage publish`                       |
 | Install smoke  | CI only                      | The packed tarball installs under a path with a space and runs on ubuntu, macOS (Intel) and Windows                  |
 | Node.js gate   | CI only                      | The built bin rejects Node.js 18, 20, 22.17.0 and 23 and runs on 22.17.1                                             |
@@ -49,6 +52,14 @@ The `Commit authors` CI job checks every commit in a PR. It fails on a bot autho
 | Changeset      | CI only                      | A PR touching a published folder adds a changeset, unless it is labelled `no-release`                                |
 | PR title       | action-semantic-pull-request | Conventional Commits title (it becomes the squash message)                                                           |
 | Security       | CodeQL, dependency review    | Code scanning; no new dependency with a known vulnerability of moderate severity or higher                           |
+
+**macOS.** GitHub sometimes has no macOS machine for hours, so on a normal PR `CI passed` does not depend on getting one ([ADR-0009's note](docs/adr/0009-toolchain-and-quality-gates.md#notes)):
+
+- `macOS result` starts once Linux and Windows have passed. A macOS job that ran must have passed. One without a machine after 15 more minutes is excused, and a warning on the run names it, unless it failed in an earlier attempt of the same run and has not passed since.
+- An excused job can still get its machine later. Before you merge, look at the `macOS when available` jobs too: a red one is a real failure, even beside a green `CI passed`. Don't use auto-merge on such a PR: it would merge before anyone sees the red job.
+- macOS stays required on a push to `main`, before a release is staged, and on a PR that changes the `version` in `package.json`, the CI or release workflows, `scripts/macos-*.mjs` or `scripts/lib.mjs`. The PR is compared with `main`, so a stacked PR counts what its base branch changes too. Title, labels and branch name play no part. If such a PR got no machine, re-run the failed jobs later.
+- A draft PR runs no macOS tests, so its `CI passed` is always red: mark it as ready for review, which starts a new run with them.
+- `macOS nightly` tests `main` every night, on Apple chips; every other macOS job runs on Intel. It is red when a job failed or got no machine.
 
 The pre-commit hook runs Prettier, ESLint and the comment check on staged files, and commit-msg runs commitlint. Types and tests run in CI (and in `npm run check`), not in the hook, to keep commits fast.
 
@@ -111,11 +122,11 @@ Shell writes are not checked for secrets, so review fixtures that a command adds
 
 - Added a package, module or shared util? Update `docs/architecture.md` in the same PR.
 - Made a project-wide decision? Add an ADR (`docs/adr/`, copy the template) and a row in `docs/decisions.md`.
-- Shipped a user-facing feature? Add its README section and a demo GIF (`docs/media/tapes/<feature>.tape`, see [Demo GIFs](#demo-gifs)).
+- Shipped a user-facing feature? Add it to the README, with a section there or a page under `docs/` that the README links to, and a demo GIF (`docs/media/tapes/<feature>.tape`, see [Demo GIFs](#demo-gifs)).
 
 ## Demo GIFs
 
-Every user-facing feature ships a README section and a GIF recorded with [VHS](https://github.com/charmbracelet/vhs) from `docs/media/tapes/<feature>.tape`.
+Every user-facing feature ships a section, in the README or on a page under `docs/` that the README links to, and a GIF recorded with [VHS](https://github.com/charmbracelet/vhs) from `docs/media/tapes/<feature>.tape`.
 
 - **Brand placeholders.** Write commands as `Type "{{brand.binName}} init"`, never with the product name. `scripts/render-tapes.mjs` fills `{{brand.*}}` from `src/core/brand.ts` into a temp copy, so a tape never runs through `vhs` directly and GIFs always show the current command.
 - **Tape header.** A `# fixture: <name>` line names the `examples/` project the tape runs in. A `# repo` line makes the fixture copy a git repository with one commit, as a real project is: made without your `GIT_*` variables, git config or templates, and with an empty `core.hooksPath` folder of its own, so none of your global git hooks run in it. Font, size and theme come from `docs/media/tapes/_settings.tape`, and the script adds the output path, so tapes contain no `Output`, `Source` or settings other than `Set TypingSpeed` and, where a command prints more than 22 rows, `Set Height`.
@@ -123,7 +134,7 @@ Every user-facing feature ships a README section and a GIF recorded with [VHS](h
 - **CI tapes.** The `demo-gifs` workflow renders every tape not marked `# live` against the packed CLI and uploads the GIFs as the `demo-gifs` artifact. It never commits: the maintainer runs `npm run gifs:pull -- <run-id>` and commits the GIFs. `gifs:pull` accepts only a successful run of this repository that neither a fork nor Dependabot started, and prints the run's commit and branch.
 - **Live tapes.** A tape marked `# live` needs a real Claude Code session, so the maintainer records it with `node scripts/render-tapes.mjs --live <feature>` after `npm run build`. It runs in your real shell with your real `HOME`, so record only tapes you wrote or reviewed, preferably in a throwaway VM or container (VHS ships a Docker image, `ghcr.io/charmbracelet/vhs`) that holds only a narrowly scoped key. `--live` refuses a tape when anyone but you (the repo-local `git config user.email`) committed to it, to `_settings.tape` or to its fixture. Before it records, it opens Claude Code in the new example folder: choose Yes when it asks whether you trust the folder, then type `/exit`. It also refuses any VHS other than the 0.12.1 that CI pins. Homebrew has only 2.x, a new renderer our tapes have not been tried with, so take 0.12.1 from its [release page](https://github.com/charmbracelet/vhs/releases/tag/v0.12.1), and install ttyd, ffmpeg and JetBrains Mono too.
 - **Limits.** A GIF is at most 2 MB and 20 s, or 30 s for a tape marked `# hero` or `# live`, since a live GIF also records the wait for Claude's answers. `npm run demos` checks committed GIFs, and the workflow checks rendered ones.
-- **Modules.** Every `modules/<id>/module.json` declares `demo: {tape, section}` or `internal: true`. A demo needs `docs/media/tapes/<tape>.tape`, a committed `docs/media/<tape>.gif` and a README heading named `section` whose section shows the GIF; `npm run demos` checks all three.
+- **Modules.** Every `modules/<id>/module.json` declares `demo: {tape, section}` or `internal: true`. A demo needs `docs/media/tapes/<tape>.tape`, a committed `docs/media/<tape>.gif` and a heading named `section`, in the README or on a page under `docs/` that the README links to, whose section shows the GIF; `npm run demos` checks all three.
 - **New workflow files.** Pushing `.github/workflows/*` over HTTPS needs the `workflow` scope: `gh auth refresh -h github.com -s workflow`.
 
 ## Changesets

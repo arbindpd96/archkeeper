@@ -9,12 +9,12 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
-  statSync,
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
+import { tightenTarball } from '../../scripts/tight-tarball.mjs';
 import { BRAND } from '../../src/core/brand.js';
 import { withEnv } from '../helpers.js';
 
@@ -97,14 +97,16 @@ function makeClaudeStandIn(work: string): void {
 
 /**
  * The environment of every run: HOME, npm's cache and its config moved under `work`, no `npm_*` variable of the
- * npm that runs the tests, no token, a PATH that finds the stand-in `claude` and this Node.js first, and the network
- * stub in every Node.js, which logs to `log`.
+ * npm that runs the tests, no `GITHUB_*` variable and no token, a PATH that finds the stand-in `claude` and this
+ * Node.js first, and the network stub in every Node.js, which logs to `log`.
  */
 function isolatedEnv(work: string, log: string): NodeJS.ProcessEnv {
   const home = path.join(work, 'home');
   const folders = [path.dirname(claudeStandIn(work)), path.dirname(process.execPath), process.env.PATH ?? ''];
   const inherited = withEnv({ PATH: folders.join(path.delimiter) });
-  const kept = Object.entries(inherited).filter(([name]) => !/^npm_|token|secret|^claude/i.test(name));
+  const kept = Object.entries(inherited).filter(
+    ([name]) => !/^(npm|github)_|token|secret|^claude/i.test(name),
+  );
   return {
     ...Object.fromEntries(kept),
     HOME: home,
@@ -165,15 +167,16 @@ export class Runner {
       throw new Error(`npm pack left no single file in ${destination}`);
     }
     const tarball = path.join(destination, name);
-    return { tarball, bytes: statSync(tarball).size };
+    return { tarball, bytes: tightenTarball(tarball).size };
   }
 
-  /** Installs a tarball into the new folder `name`, offline and from an empty npm cache. */
+  /** Installs a tarball into the new folder `name`, offline, from an empty npm cache and without its scripts. */
   async install(tarball: string, name: string): Promise<InstalledKit> {
     const project = path.join(this.work, name);
     mkdirSync(project);
     writeJson(path.join(project, 'package.json'), { name: 'e2e', private: true });
-    await this.npm(['install', '--offline', '--no-audit', '--no-fund', tarball], project);
+    const options = ['--offline', '--ignore-scripts', '--no-audit', '--no-fund'];
+    await this.npm(['install', ...options, tarball], project);
     const folder = path.join(project, 'node_modules', BRAND.npmName);
     const { version, bin } = readJson(path.join(folder, 'package.json')) as PackageJson;
     return { folder, version, bin: path.join(folder, bin[BRAND.binName] ?? '') };
@@ -208,13 +211,13 @@ function editManifest(folder: string, module: string, change: (manifest: Manifes
   writeJson(file, manifest);
 }
 
-/** Takes the entry `matches` finds out of a manifest list, and fails when there is none. */
-function takeOne<T>(list: T[], matches: (entry: T) => boolean, what: string): T {
-  const at = list.findIndex(matches);
-  const [taken] = at === -1 ? [] : list.splice(at, 1);
-  if (taken === undefined) {
+/** Takes every entry `matches` finds out of a manifest list, and fails when there is none. */
+function takeAll<T>(list: T[], matches: (entry: T) => boolean, what: string): T[] {
+  const taken = list.filter(matches);
+  if (taken.length === 0) {
     throw new Error(`fixtures/kit-next retires ${what}, which this kit does not have.`);
   }
+  for (const entry of taken) list.splice(list.indexOf(entry), 1);
   return taken;
 }
 
@@ -222,8 +225,8 @@ function retire(folder: string, overlay: Overlay): void {
   for (const [module, templates] of Object.entries(overlay.retireFiles)) {
     for (const template of templates) {
       editManifest(folder, module, (manifest) => {
-        const { to } = takeOne(manifest.files, (file) => file.from === template, template);
-        manifest.retired = [...(manifest.retired ?? []), to];
+        const taken = takeAll(manifest.files, (file) => file.from === template, template);
+        manifest.retired = [...(manifest.retired ?? []), ...taken.map(({ to }) => to)];
       });
       rmSync(path.join(folder, 'modules', module, 'files', template));
     }
@@ -232,7 +235,7 @@ function retire(folder: string, overlay: Overlay): void {
     for (const hook of hooks) {
       const script = `dist/hooks/${hook}.mjs`;
       editManifest(folder, module, (manifest) => {
-        takeOne(manifest.hooks, (entry) => entry.script === script, script);
+        takeAll(manifest.hooks, (entry) => entry.script === script, script);
         manifest.retired = [...(manifest.retired ?? []), `{{brand.hookDir}}/${hook}.mjs`];
       });
       rmSync(path.join(folder, script));
@@ -244,6 +247,13 @@ function retire(folder: string, overlay: Overlay): void {
 function nextVersion(version: string): string {
   const [major = '0', minor = '0'] = version.split('.');
   return `${major}.${String(Number(minor) + 1)}.0`;
+}
+
+/** Copies the installed package to `folder` as the version after `old`, since a kit refuses a project of a newer one. */
+export function makeKitAfter(old: InstalledKit, kit: InstalledKit, folder: string): void {
+  cpSync(kit.folder, folder, { recursive: true });
+  const manifest = path.join(folder, 'package.json');
+  writeJson(manifest, { ...(readJson(manifest) as PackageJson), version: nextVersion(old.version) });
 }
 
 /**

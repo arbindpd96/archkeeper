@@ -1,7 +1,8 @@
-import { closeSync, constants, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
+import { constants as constants$1, homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
+import { spawnSync } from "node:child_process";
 var __defProp = Object.defineProperty;
 var __esmMin = (fn, res, err) => () => {
 	if (err) throw err[0];
@@ -147,6 +148,13 @@ function projectDirOf(env, cwd) {
 function slashed(file) {
 	return file.replaceAll("\\", "/");
 }
+function realOrUndefined(file) {
+	try {
+		return realpathSync.native(file);
+	} catch {
+		return;
+	}
+}
 function isInside(root, real) {
 	const relative = path.relative(root, real);
 	return relative === "" || relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
@@ -196,15 +204,6 @@ init_brand();
 init_io();
 init_text();
 init_project();
-const FAILURE_POLICY = {
-	"format-on-edit": "open",
-	"guard-bash": "ask",
-	"guard-secrets": "ask",
-	"memory-stop": "open",
-	"pre-compact": "open",
-	"session-start": "open",
-	"stop-check": "open"
-};
 function homeFolder() {
 	try {
 		return homedir();
@@ -288,8 +287,7 @@ function failure(name, policy, error) {
 	if (policy === "open") return noAnswer(note);
 	return withNote(permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`), note);
 }
-async function launch(name, load, io = processIo(), policies = FAILURE_POLICY) {
-	const policy = policies[name] ?? "ask";
+async function launch(name, policy, load, io = processIo()) {
 	try {
 		const hook = await load();
 		if (io.argv.includes("--self-test")) return selfTest(name, hook, io);
@@ -318,6 +316,14 @@ function configPreset(projectDir, brand = BRAND) {
 	const read = readConfig(projectDir, brand);
 	const preset = "config" in read && isRecord(read.config) ? read.config.preset : void 0;
 	return typeof preset === "string" ? preset : void 0;
+}
+function readModuleOptions(projectDir, moduleId, brand = BRAND) {
+	const read = readConfig(projectDir, brand);
+	if ("problem" in read) return { problem: read.problem };
+	const options = "config" in read && isRecord(read.config) ? read.config.options : void 0;
+	const values = isRecord(options) ? options[moduleId] : void 0;
+	if (values === void 0) return { values: {} };
+	return isRecord(values) ? { values } : { problem: `options.${moduleId} is not an object` };
 }
 var MAX_CONFIG_BYTES, withoutByteOrderMark;
 var init_options = __esmMin((() => {
@@ -573,14 +579,105 @@ var init_markdown = __esmMin((() => {
 	init_text();
 	LIST_ITEM = /^(?:[-*+]|\d{1,9}[.)])[ \t]/;
 }));
+function isProgram(file) {
+	try {
+		accessSync(file, constants.X_OK);
+		return statSync(file).isFile();
+	} catch {
+		return false;
+	}
+}
+function runProgram(file, args, options) {
+	if (!path.isAbsolute(file) || SHIM.test(file)) throw new Error(`${path.basename(file)} is not an absolute path to a real program`);
+	const spawned = {
+		cwd: options.cwd,
+		detached: options.detached,
+		encoding: "utf8",
+		stdio: ["ignore"],
+		timeout: options.timeoutMs ?? 1e4,
+		killSignal: "SIGKILL",
+		windowsHide: true,
+		env: options.env ?? {
+			...process.env,
+			FORCE_COLOR: "0",
+			NO_COLOR: "1"
+		},
+		maxBuffer: options.maxBuffer ?? 1048576
+	};
+	const run = spawnSync(file, args, spawned);
+	return {
+		status: run.error?.code === "ENOBUFS" ? null : !run.error && run.signal ? 128 + constants$1.signals[run.signal] : run.status,
+		stdout: run.stdout,
+		stderr: run.stderr
+	};
+}
+function absoluteFolders(pathValue) {
+	return pathValue.split(path.delimiter).map((entry) => entry.replace(/^"(.*)"$/, "$1")).filter((entry) => path.isAbsolute(entry) && !/[\\/]node_modules([\\/]|$)/i.test(entry));
+}
+function findProgram(name, projectDir, pathValue = process.env.PATH ?? "") {
+	const rootReal = realOrUndefined(projectDir) ?? projectDir;
+	const file = process.platform === "win32" ? `${name}.exe` : name;
+	return absoluteFolders(pathValue).map((folder) => path.join(folder, file)).find((candidate) => {
+		const real = realOrUndefined(candidate);
+		return real !== void 0 && !isInside(rootReal, real) && isProgram(candidate);
+	});
+}
+var SHIM;
 var init_tools = __esmMin((() => {
 	init_project();
+	SHIM = /\.(?:cmd|bat)$/i;
 }));
+function repositoryRoot(folder) {
+	if (existsSync(path.join(folder, ".git"))) return folder;
+	const parent = path.dirname(folder);
+	return parent === folder ? void 0 : repositoryRoot(parent);
+}
+function trustedPath(root) {
+	return absoluteFolders(process.env.PATH ?? "").filter((entry) => {
+		const real = realOrUndefined(entry) ?? root;
+		return !isInside(root, real) && absoluteFolders(real).length > 0;
+	}).join(path.delimiter);
+}
+function gitRunner(root, budgetMs, maxBuffer) {
+	const real = realOrUndefined(root) ?? root;
+	const repository = repositoryRoot(real) ?? real;
+	const folders = trustedPath(repository);
+	const git = findProgram("git", repository, folders);
+	if (git === void 0) return void 0;
+	const env = {
+		...Object.fromEntries(Object.entries(process.env).filter(([name]) => !CALLER_VARIABLES.test(name))),
+		PATH: folders,
+		LC_ALL: "C",
+		GIT_NO_LAZY_FETCH: "1"
+	};
+	const deadline = Date.now() + (budgetMs ?? 1e400);
+	return (args) => {
+		const timeoutMs = Math.min(deadline - Date.now(), 1e4);
+		if (timeoutMs <= 0) return {
+			status: null,
+			stdout: "",
+			stderr: ""
+		};
+		return runProgram(git, [...SAFE, ...args], {
+			cwd: root,
+			env,
+			timeoutMs,
+			maxBuffer
+		});
+	};
+}
+function unsafeForStatus(git) {
+	const config = git([..."config --show-scope --get-regexp".split(" "), STATUS_HAZARDS]);
+	if (config.status === 1) return false;
+	return config.status === 0 ? /^(?:local|worktree)\t/m.test(config.stdout) : void 0;
+}
+var SAFE, STATUS_HAZARDS, CALLER_VARIABLES;
 var init_git = __esmMin((() => {
 	init_project();
 	init_tools();
-	"--no-optional-locks -c core.fsmonitor=false".split(" ");
-	String.raw`^(filter\..*\.(clean|process)|remote\..*\.promisor|.*\.partialclone(filter)?)$`;
+	SAFE = "--no-optional-locks -c core.fsmonitor=false".split(" ");
+	STATUS_HAZARDS = String.raw`^(filter\..*\.(clean|process)|remote\..*\.promisor|.*\.partialclone(filter)?)$`;
+	CALLER_VARIABLES = /^(?:GIT_(?!CEILING_DIRECTORIES$)|PATH$)/i;
 }));
 var init_git_status = __esmMin((() => {
 	init_git();
@@ -622,6 +719,161 @@ var init_snapshot = __esmMin((() => {
 	MAX_AGE_MS = 9e5;
 	isTime = (value) => typeof value === "string" && !Number.isNaN(Date.parse(value));
 	isCount = (value) => typeof value === "number" && Number.isInteger(value) && value >= 0;
+}));
+var LEFT_OUT_FOLDERS;
+var init_left_out_folders = __esmMin((() => {
+	LEFT_OUT_FOLDERS = /* @__PURE__ */ new Set([
+		"node_modules",
+		".yarn",
+		"bower_components",
+		"jspm_packages",
+		"vendor",
+		"dist",
+		"build",
+		"out",
+		"coverage",
+		"target",
+		".venv",
+		"venv",
+		"__pycache__",
+		".next",
+		".turbo",
+		".cache"
+	]);
+}));
+function isWorkFile(file) {
+	return !file.startsWith("docs/") && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
+}
+var DOC_FILE;
+var init_work_files = __esmMin((() => {
+	init_brand();
+	DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
+}));
+function commitsOf(log) {
+	return log.split(/^@/m).slice(1).map((text) => {
+		const [hash = "", ...changes] = text.split("\n");
+		return {
+			hash,
+			changes: changes.filter((line) => line !== "")
+		};
+	});
+}
+function pathsWith(status, { commits }) {
+	return commits.flatMap((commit) => commit.changes).filter((line) => line.startsWith(status)).map((line) => line.slice(2));
+}
+function deletedPaths(since) {
+	const paths = /* @__PURE__ */ new Map();
+	for (const file of pathsWith("D", since).filter(({ length }) => length <= 300)) {
+		paths.set(file, file);
+		let folder = path.posix.dirname(file);
+		while (folder.includes("/")) {
+			paths.set(folder, file);
+			folder = path.posix.dirname(folder);
+		}
+	}
+	return paths;
+}
+function goneNames(markdown, since) {
+	const deleted = deletedPaths(since);
+	const spans = [...markdown.matchAll(/`([^`\n]+)`/g)].map(([, span = ""]) => span.replace(/^\.\/|:\d+$|\/$/g, ""));
+	const gone = [...new Set(spans)].filter((name) => deleted.has(name) && !existsSync(path.join(since.projectDir, name))).slice(0, 50);
+	if (gone.length === 0) return [];
+	const files = gone.map((name) => deleted.get(name) ?? name);
+	const { status, stdout } = since.git([
+		"check-ignore",
+		"--",
+		...files
+	]);
+	const ignored = stdout.split("\n");
+	return status === 0 || status === 1 ? gone.filter((_, index) => !ignored.includes(files[index] ?? "")) : [];
+}
+function isBuilt(file) {
+	return file.split("/").slice(0, -1).some((folder) => LEFT_OUT_FOLDERS.has(folder));
+}
+function newFolders(markdown, since) {
+	const folders = pathsWith("A", since).filter((file) => isWorkFile(file) && !isBuilt(file)).flatMap((file) => [/^[^/]+(?=\/)/, /^[^/]+\/[^/]+(?=\/)/].flatMap((folder) => folder.exec(file)?.[0] ?? []));
+	const asked = [...new Set(folders)].slice(0, 1e3).filter((folder) => !/(?:^|\/)[."]/.test(folder) && !markdown.includes(path.posix.basename(folder)) && existsSync(path.join(since.projectDir, folder))).slice(0, 50);
+	if (asked.length === 0) return [];
+	const before = since.git([
+		"ls-tree",
+		"-d",
+		"--name-only",
+		since.base,
+		"--",
+		...asked
+	]);
+	const old = before.stdout.split("\n");
+	return before.status === 0 ? asked.filter((folder) => !old.includes(folder)) : [];
+}
+function shown(words, names, end = "") {
+	const [first] = names;
+	if (first === void 0) return [];
+	return [`${words} ${PLAIN_PATH.test(first) ? `\`${first}\`` : "a path with an unusual name"}${names.length > 1 ? ` and ${String(names.length - 1)} more` : ""}${end}`];
+}
+function mapProblem({ file, text }, since) {
+	const markdown = readableMarkdown(text);
+	const parts = [...shown("still names", goneNames(markdown, since), ", now deleted"), ...shown("lacks the new folder", newFolders(markdown, since))];
+	return parts.length === 0 ? [] : [`${file} ${parts.join(" and ")}; offer /update-map.`];
+}
+function memoryProblem({ file, text }, since) {
+	const next = sectionText(readableMarkdown(text), "Next step") ?? "";
+	const check = "; check it against the code.";
+	const gone = shown("the Next step names", goneNames(next, since), `, now deleted${check}`);
+	const isWork = (line) => isWorkFile(line.slice(2));
+	const busy = since.commits.filter(({ changes }) => changes.some(isWork)).length;
+	if (gone.length > 0 || busy < MANY_COMMITS) return gone;
+	const status = since.git([
+		"status",
+		"--porcelain",
+		"--ignored",
+		"--",
+		file
+	]);
+	if (status.status !== 0 || status.stdout !== "") return [];
+	return [`at least ${String(busy)} commits changed code since the Next step was saved${check}`];
+}
+function staleLine(projectDir, map, memory) {
+	if (map === void 0 && memory === void 0) return void 0;
+	const git = gitRunner(projectDir, 1e3, 4e6);
+	if (git === void 0 || unsafeForStatus(git) !== false) return void 0;
+	const log = git(LOG.split(" "));
+	const commits = log.status === 0 ? commitsOf(log.stdout) : [];
+	const since = ({ file }) => {
+		const saved = commits.findIndex(({ changes }) => changes.some((line) => line.slice(2) === file));
+		const base = commits.at(saved)?.hash ?? "";
+		if (saved !== -1) return {
+			projectDir,
+			git,
+			base,
+			commits: commits.slice(0, saved)
+		};
+		const old = git([
+			"ls-tree",
+			"--name-only",
+			base,
+			"--",
+			file
+		]).stdout !== "";
+		return {
+			projectDir,
+			git,
+			base,
+			commits: old ? commits : []
+		};
+	};
+	const problems = [...map === void 0 ? [] : mapProblem(map, since(map)), ...memory === void 0 ? [] : memoryProblem(memory, since(memory))];
+	return problems.length === 0 ? void 0 : `${BRAND.displayName} stale check: ${problems.join(" Also, ")}`;
+}
+var LOG, MANY_COMMITS, PLAIN_PATH;
+var init_stale = __esmMin((() => {
+	init_brand();
+	init_left_out_folders();
+	init_git();
+	init_work_files();
+	init_markdown();
+	LOG = "log --first-parent --max-count=300 --format=tformat:@%H --name-status --no-renames --relative --no-show-signature --no-color";
+	MANY_COMMITS = 20;
+	PLAIN_PATH = /^[\w.@+/-]{1,60}$/;
 }));
 var session_start_exports = /* @__PURE__ */ __exportAll({
 	OVERVIEW_PRESETS: () => OVERVIEW_PRESETS,
@@ -677,26 +929,48 @@ function snapshotSection(snapshot) {
 	if (snapshot === void 0) return [];
 	return [`## Before compaction (${SNAPSHOT_FILE})\n${snapshotLines(snapshot).join("\n")}`];
 }
-function overviewSection(projectDir) {
+function architectureMap(projectDir, preset) {
+	if (!OVERVIEW_PRESETS.includes(preset)) return void 0;
 	const read = readProjectFile(projectDir, ARCHITECTURE, MAX_DOC_BYTES);
-	const overview = "text" in read ? sectionText(readableMarkdown(read.text), "Overview") : void 0;
+	return "text" in read ? {
+		file: ARCHITECTURE,
+		text: read.text
+	} : void 0;
+}
+function overviewSection(map) {
+	const overview = map === void 0 ? void 0 : sectionText(readableMarkdown(map.text), "Overview");
 	return overview === void 0 || overview === "" ? [] : [`## Architecture overview (${ARCHITECTURE})\n${overview}`];
 }
 function contextText(projectDir, compact, preset) {
 	const found = activeFeature(projectDir);
+	const memory = "memory" in found ? found.memory : void 0;
+	const map = architectureMap(projectDir, preset);
+	const stale = !compact && wantsAlerts(projectDir) ? staleLine(projectDir, map, memory) : void 0;
+	const alert = stale === void 0 ? [] : [stale];
 	const snapshot = compact ? snapshotSection(readSnapshot(projectDir, Date.now())) : [];
-	if (!("memory" in found)) return [askLine(found.inProgress), ...snapshot].join("\n\n");
-	const overview = OVERVIEW_PRESETS.includes(preset) ? overviewSection(projectDir) : [];
-	return [
-		memoryHeader(found.memory),
+	if (!("memory" in found)) return [
+		askLine(found.inProgress),
+		...alert,
+		...snapshot
+	].join("\n\n");
+	const sections = [
 		...memorySections(found.memory),
 		...snapshot,
-		...overview
+		...overviewSection(map)
+	];
+	return [
+		memoryHeader(found.memory),
+		...alert,
+		...sections
 	].join("\n\n");
 }
 function presetOf(projectDir) {
 	const preset = configPreset(projectDir);
 	return isPreset(preset) ? preset : FALLBACK_PRESET;
+}
+function wantsAlerts(projectDir) {
+	const read = readModuleOptions(projectDir, "feature-memory");
+	return !("values" in read) || read.values.staleAlerts !== false;
 }
 function answer(input, context) {
 	const preset = presetOf(context.projectDir);
@@ -716,6 +990,7 @@ var init_session_start = __esmMin((() => {
 	init_active_feature();
 	init_markdown();
 	init_snapshot();
+	init_stale();
 	SESSION_START_CAPS = {
 		small: 1200,
 		medium: 3e3,
@@ -783,6 +1058,16 @@ var init_session_start = __esmMin((() => {
 			name: "a payload with no source",
 			payload: {},
 			expect: "context"
+		},
+		{
+			name: "a map and a memory to judge where git has no repository",
+			payload: { source: "startup" },
+			expect: "context",
+			files: {
+				...MEMORY_FILES,
+				[configFile()]: "{\"preset\":\"full\"}",
+				[ARCHITECTURE]: "`src/gone/`\n"
+			}
 		}
 	];
 	sessionStart = {
@@ -790,5 +1075,5 @@ var init_session_start = __esmMin((() => {
 		samples: SAMPLES
 	};
 }));
-process.exitCode = await launch("session-start", async () => (await Promise.resolve().then(() => (init_session_start(), session_start_exports))).sessionStart);
+process.exitCode = await launch("session-start", "open", async () => (await Promise.resolve().then(() => (init_session_start(), session_start_exports))).sessionStart);
 export {};

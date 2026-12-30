@@ -11,7 +11,7 @@ const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
 const SETTINGS = '.claude/settings.json';
 const GUARD_BASH = `${TEST_BRAND.hookDir}/guard-bash.mjs`;
 const WARNING = 'leaves out safety: Bash(rm -rf:*), safety: guard-bash';
-const MEMORY_HOOKS = ['memory-stop.mjs', 'pre-compact.mjs', 'session-start.mjs'];
+const OPEN_HOOKS = ['memory-stop.mjs', 'pre-compact.mjs', 'proof-stop.mjs', 'session-start.mjs'];
 
 interface Settings {
   readonly permissions?: { readonly deny?: readonly string[] };
@@ -122,13 +122,13 @@ describe('init with the safety module left out (#33)', () => {
     expect(settingsOf(dir).permissions).toBeUndefined();
     expect(settingsOf(dir).hooks?.PreToolUse).toBeUndefined();
     const hooks = readdirSync(path.join(dir, TEST_BRAND.hookDir)).sort();
-    expect(hooks).toEqual(['format-on-edit.mjs', ...MEMORY_HOOKS]);
+    expect(hooks).toEqual(['format-on-edit.mjs', ...OPEN_HOOKS]);
     expect(readFileSync(path.join(dir, 'AGENTS.md'), 'utf8')).not.toContain('Safety guards');
   });
 
-  it('writes no settings or hook scripts at all once feature memory and format-on-edit are left out too', async () => {
+  it('writes no settings or hook scripts at all once feature memory, proof and format-on-edit are left out too', async () => {
     const { dir } = fixtureCopy('ts-app');
-    const modules = '-safety,-feature-memory,-format-on-edit';
+    const modules = '-safety,-feature-memory,-proof,-format-on-edit';
     expect((await runInit(dir, ['--yes', '--modules', modules])).code).toBe(0);
     expect(existsSync(path.join(dir, SETTINGS))).toBe(false);
     expect(existsSync(path.join(dir, TEST_BRAND.hookDir))).toBe(false);

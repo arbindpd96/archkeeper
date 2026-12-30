@@ -6,7 +6,7 @@ import { fixtureCopy, runCliProcess, tempDir, withEnv } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { CONFIG, changesIn, edit, NEXT, read, reportOf } from './update-helpers.js';
+import { CONFIG, changesIn, dropBases, edit, NEXT, read, reportOf } from './update-helpers.js';
 
 const OPTIONS = /,\n {2}"options": \{[^]*\n {2}\}/;
 
@@ -41,7 +41,7 @@ describe('update --check (#40)', () => {
     edit(dir, CONFIG, (text) => text.replace(/"\$schema": "[^"]+"/, '"$schema": "./config.schema.json"'));
     const result = await checked(dir, { version: '1.0.1' });
     expect(result.code).toBe(1);
-    expect(result.stdout).toContain('\n  and the lock\n');
+    expect(result.stdout).toContain(`\n  and the kit's own records in ${TEST_BRAND.stateDir}/\n`);
     expect(result.stdout).toContain('Check: update would change 1 path.');
   });
 
@@ -56,6 +56,7 @@ describe('update --check (#40)', () => {
   it('exits 2 while a sidecar waits for review, then 1 for the lock once it is deleted, then 0', async () => {
     const dir = await initialised();
     edit(dir, 'AGENTS.md', (text) => text.replace('Think before coding.', 'Think hard before coding.'));
+    dropBases(dir);
     expect((await runUpdate(dir, ['--yes'], NEXT)).code).toBe(2);
     const waiting = await checked(dir, NEXT);
     expect(waiting.code).toBe(2);
@@ -128,19 +129,27 @@ describe('update without a terminal (#40, #43)', () => {
   it('never waits on a prompt with stdin closed: without --yes it exits 1 at once, with --yes it applies', () => {
     const { dir } = fixtureCopy('ts-app');
     const env = withEnv({ CI: '' });
-    expect(runCliProcess(['init', '--cwd', dir, '--yes'], { env, timeoutMs: 20_000 }).status).toBe(0);
+    expect(runCliProcess(['init', '--cwd', dir, '--yes'], { env }).status).toBe(0);
     const config = path.join(BRAND.stateDir, 'config.json');
     edit(dir, config, (text) => text.replace('"preset": "medium"', '"preset": "small"'));
-    const asked = runCliProcess(['update', '--cwd', dir], { env, timeoutMs: 20_000 });
+    const asked = runCliProcess(['update', '--cwd', dir], { env });
     expect(asked.status).toBe(1);
     expect(asked.stderr).toContain('--yes');
     expect(existsSync(path.join(dir, '.claude/skills/why'))).toBe(true);
-    const applied = runCliProcess(['update', '--cwd', dir, '--yes'], { env, timeoutMs: 20_000 });
+    const applied = runCliProcess(['update', '--cwd', dir, '--yes'], { env });
     expect(applied.stderr).not.toContain('Error:');
     expect(applied.status).toBe(0);
     expect(existsSync(path.join(dir, '.claude/skills/why'))).toBe(false);
     const lock = JSON.parse(read(dir, path.join(BRAND.stateDir, 'lock.json'))) as { modules: string[] };
-    expect(lock.modules).toEqual(['base', 'feature-memory', 'safety']);
+    expect(lock.modules).toEqual([
+      'base',
+      'doctor-fix',
+      'feature-memory',
+      'permissions',
+      'proof',
+      'resolve',
+      'safety',
+    ]);
   });
 });
 
@@ -150,7 +159,7 @@ describe('update --help', () => {
     expect(result.code).toBe(0);
     const help = result.stdout.replaceAll('\n', ' ');
     expect(help).toContain(
-      'With --check it writes nothing, and exits 1 when it would change anything, else 2 while a sidecar waits, else 0.',
+      'With --check it writes nothing, and exits 1 when it would change anything, else 2 while a sidecar or a conflict waits, else 0.',
     );
     expect(help).toContain(
       'With --dry-run, or a --restore with nothing to put back, it writes nothing and exits 0.',

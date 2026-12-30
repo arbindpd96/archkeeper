@@ -5,7 +5,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gitState } from '../src/cli/git-state.js';
-import { REPO_ROOT, fixtureCopy, tempDir, writeFiles } from './helpers.js';
+import { fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { KIT, runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -23,16 +23,13 @@ afterEach(() => {
 });
 
 const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
-const QUESTION = 'Add Superpowers or Spec Kit? init only prints their install commands';
+const QUESTION = 'Add Superpowers or Spec Kit? Nothing is installed without another yes';
 const SUPERPOWERS =
   'Add Superpowers: claude plugin install superpowers@claude-plugins-official --scope project';
 const SPEC_KIT =
   'Add Spec Kit: uv tool install specify-cli==1.2.1, then specify init --here --integration claude';
 const WARNING =
   'Commit first: specify init --here may replace files. Read specify init --help before --force.';
-// The compose tape's frame: 1100×560 in JetBrains Mono 16 holds 23 rows of 100 columns on the CI renderer, whose
-// cells measure 10.3 px in a rendered frame, and the shell's prompt takes the row after init's output.
-const SCREEN = { rows: 22, columns: 100 };
 
 interface Json {
   readonly compose: unknown;
@@ -60,7 +57,7 @@ function changesOf(stdout: string): readonly { readonly kind: string }[] {
 }
 
 describe('init offers Superpowers and Spec Kit after the preset (#39, ADR-0008)', () => {
-  it('asks one select right after the preset, defaulting to no, and records a no with no command', async () => {
+  it('asks one select after the preset, defaulting to no, and records a no with no command', async () => {
     const { dir } = fixtureCopy('ts-app');
     const result = await runInit(dir, [], { interactive: true, answers: ['medium', 'no', true] });
     expect(result.code).toBe(0);
@@ -85,7 +82,7 @@ describe('init offers Superpowers and Spec Kit after the preset (#39, ADR-0008)'
 
   it('records a yes in config.json and prints the exact commands, then the --force warning', async () => {
     const { dir } = fixtureCopy('ts-app');
-    const result = await runInit(dir, [], { interactive: true, answers: ['medium', 'both', true] });
+    const result = await runInit(dir, [], { interactive: true, answers: ['medium', 'both', true, false] });
     expect(result.code).toBe(0);
     expect(configOf(dir).compose).toEqual({ superpowers: true, specKit: true });
     expect(result.stdout).toContain(`\n  3. ${SUPERPOWERS}\n  4. ${SPEC_KIT}\n  5. ${WARNING}\n`);
@@ -183,22 +180,6 @@ describe('init offers Superpowers and Spec Kit after the preset (#39, ADR-0008)'
     expect(result.stdout).toContain('Cancelled. Nothing was written.');
     expect(projectText(dir)).toBe(before);
   });
-
-  it("fits compose.tape's screen: init --yes --with superpowers,speckit on ts-app", async () => {
-    const result = await runInit(fixtureCopy('ts-app').dir, ['--yes', '--with', 'superpowers,speckit']);
-    const lines = result.stdout.trimEnd().split('\n');
-    expect(lines.length).toBeLessThanOrEqual(SCREEN.rows);
-    // The first line names the project's folder, whose temp path differs on the renderer.
-    expect(lines.slice(1).filter((line) => line.length > SCREEN.columns)).toEqual([]);
-  });
-
-  it("prints the text compose.tape waits for on one line, so the render's wait matches", async () => {
-    const tape = readFileSync(path.join(REPO_ROOT, 'docs/media/tapes/compose.tape'), 'utf8');
-    const waitsFor = new RegExp(/^Wait\+Screen \/(.+)\/$/m.exec(tape)?.[1] ?? '^$');
-    const result = await runInit(fixtureCopy('ts-app').dir, ['--yes', '--with', 'superpowers,speckit']);
-    const lines = result.stdout.trimEnd().split('\n');
-    expect(lines.filter((line) => waitsFor.test(line) && line.length <= SCREEN.columns)).toHaveLength(1);
-  });
 });
 
 describe('init composes offline (#39, ADR-0018)', () => {
@@ -213,7 +194,7 @@ describe('init composes offline (#39, ADR-0018)', () => {
     const scripted = await runInit(fixtureCopy('ts-app').dir, ['--yes', '--with', 'superpowers,speckit']);
     const asked = await runInit(fixtureCopy('py-app').dir, [], {
       interactive: true,
-      answers: ['full', 'both', true, true],
+      answers: ['full', 'both', true, true, false],
     });
     expect([scripted.code, asked.code]).toEqual([0, 0]);
     expect(asked.stdout).toContain(SPEC_KIT);

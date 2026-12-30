@@ -12,8 +12,11 @@ import {
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { plannedWrites } from '../src/cli/apply-changes.js';
-import { install, planProject } from '../src/cli/install.js';
+import { compressed } from '../src/cli/blob-store.js';
+import { baseTexts, blobNames, install, planProject } from '../src/cli/install.js';
 import { PathSafetyError } from '../src/core/errors.js';
+import { contentHash } from '../src/core/hash.js';
+import { blobHashes } from '../src/core/lock.js';
 import { canSymlink, foldsCase, tempDir, writeFiles } from './helpers.js';
 import { filesUnder, fixtureTree, OPTIONS } from './install-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -114,5 +117,23 @@ describe('the kit state folders on disk', () => {
     expect(applied.warnings).toEqual([]);
     expect(readdirSync(path.join(dir, '.claude')).sort()).toEqual(['hooks', 'rules', 'settings.json']);
     expect(readdirSync(path.join(dir, STATE, 'local/backup'))).toHaveLength(2);
+  });
+});
+
+describe('the base copies', () => {
+  it('are read only where the lock names them, however many others are planted', () => {
+    const dir = tempDir();
+    const { plan } = install(dir, fixtureTree(), OPTIONS);
+    const planted = Array.from({ length: 300 }, (_, index) => `planted ${String(index)}\n`);
+    for (const text of planted) {
+      writeFileSync(path.join(dir, STATE, 'base', contentHash(text)), compressed(text));
+    }
+    const root = realpathSync.native(dir);
+    const named = [...blobHashes(plan.lock)].sort();
+    expect(named.length).toBeGreaterThan(0);
+    expect([...baseTexts(root, TEST_BRAND, plan.lock).keys()].sort()).toEqual(named);
+    expect(baseTexts(root, TEST_BRAND, undefined).size).toBe(0);
+    // The rebuild of a conflicted lock still knows each valid copy, by its name alone.
+    expect(blobNames(root, TEST_BRAND).size).toBe(named.length + planted.length);
   });
 });

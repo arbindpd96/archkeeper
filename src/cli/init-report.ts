@@ -1,18 +1,21 @@
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
+import { CONFIG_VERSION } from '../core/config-schema.js';
 import type { ProblemReport } from '../core/errors.js';
 import { currentName } from '../core/legacy.js';
 import { lockFilePath } from '../core/lock.js';
+import { LOCKFILE_VERSION } from '../core/lock-schema.js';
 import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
 import type { OpKind } from '../core/plan-types.js';
 import type { PathSummary, PlanGroup, PlanRow } from '../core/plan-summary.js';
 import type { DroppedModule } from '../core/resolve.js';
+import { type Stack, STACK_NAMES } from '../core/schema-parts.js';
 import { sidecarPath } from '../core/sidecar.js';
 import { type StackProfile, stackSummary } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
 import { baseFolder } from './blob-store.js';
-import { textAt } from './init-run.js';
+import { type Planned, textAt } from './init-run.js';
 import { type CliOutput, type StyleFormat, styled } from './output.js';
 
 /** What init prints: lines on stdout unless --json is set, warnings on stderr always. */
@@ -85,6 +88,11 @@ export function detectedLines(profile: StackProfile): string[] {
   return [`Detected: ${found}`, ...toolLine(profile), ...extrasLine(profile)];
 }
 
+/** The stack in effect, by the names of its languages, as init and update print it. */
+export function stackLine(stack: readonly Stack[]): string {
+  return `Stack: ${stack.map((name) => STACK_NAMES[name]).join(', ') || 'none'}`;
+}
+
 const GROUP_STYLE: Readonly<Record<PlanGroup, StyleFormat>> = {
   create: 'green',
   modify: 'yellow',
@@ -97,6 +105,8 @@ const OP_WORDS: Readonly<Record<OpKind, string>> = {
   insertBlock: 'add block',
   replaceBlock: 'update block',
   mergeJson: 'add',
+  merge: 'merge',
+  conflict: 'conflict',
   sidecar: 'sidecar',
   adopt: 'adopt',
   skip: 'keep',
@@ -106,8 +116,10 @@ const OP_WORDS: Readonly<Record<OpKind, string>> = {
 
 function detail(summary: PathSummary): string {
   if (summary.group === 'conflict') {
+    const conflict = summary.ops.find((op) => op.kind === 'conflict');
     const sidecar = summary.ops.find((op) => op.kind === 'sidecar');
-    return sidecar === undefined ? '' : `: ${sidecar.reason}`;
+    const reasons = [conflict, sidecar].flatMap((op) => (op === undefined ? [] : [op.reason]));
+    return `: ${reasons.join('; ')}`;
   }
   if (summary.group !== 'modify') return '';
   const changes = summary.ops.filter((op) => !['skip', 'adopt'].includes(op.kind));
@@ -122,6 +134,10 @@ function planLine(group: PlanGroup, text: string, paint: Reporter['paint']): str
 }
 
 function pathLine(summary: PathSummary, paint: Reporter['paint']): string {
+  const goes = summary.ops.some((op) => op.kind === 'delete' && op.entry === undefined);
+  if (summary.group === 'modify' && goes) {
+    return `  ${paint('red', 'removes'.padEnd(8))}  ${escapeUnprintable(summary.path)}`;
+  }
   return planLine(summary.group, `${summary.path}${detail(summary)}`, paint);
 }
 
@@ -143,18 +159,32 @@ export function condensedPlanLines(rows: readonly PlanRow[], paint: Reporter['pa
   return rows.map((row) => rowLine(row, paint));
 }
 
-/** The line after the plan naming the kit's own files in `written`, the apply's writes: config, lock, base blobs. */
+/** A line under the plan for the config and the lock when the plan moves its format, which an older kit refuses. */
+export function formatLines(
+  { written, existing, lockFormat }: Pick<Planned, 'written' | 'existing' | 'lockFormat'>,
+  brand: Brand,
+): string[] {
+  const formats: [file: string, from: number | undefined, to: number][] = [
+    [configPath(brand), existing?.format, CONFIG_VERSION],
+    [lockFilePath(brand), lockFormat, LOCKFILE_VERSION],
+  ];
+  return formats
+    .filter(([file, from, to]) => from !== undefined && from < to && written.includes(file))
+    .map(
+      ([file, from, to]) =>
+        `  ${file} moves from format ${String(from)} to ${String(to)}; an older ${brand.displayName} can't read it afterwards`,
+    );
+}
+
+/** The line after the plan for the kit's own files in `written`, the apply's writes: the config, then its records. */
 export function stateLines(written: readonly string[], brand: Brand): string[] {
   const blobs = `${baseFolder(brand)}/`;
+  const isRecord = (file: string): boolean => file === lockFilePath(brand) || file.startsWith(blobs);
   const names = [
     ...(written.includes(configPath(brand)) ? [configPath(brand)] : []),
-    ...(written.includes(lockFilePath(brand)) ? ['the lock'] : []),
-    ...(written.some((file) => file.startsWith(blobs)) ? ['the base blobs'] : []),
+    ...(written.some(isRecord) ? [`the kit's own records in ${brand.stateDir}/`] : []),
   ];
-  if (names.length === 0) return [];
-  const listed =
-    names.length === 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
-  return [`  and ${escapeUnprintable(listed)}`];
+  return names.length === 0 ? [] : [`  and ${escapeUnprintable(names.join(' and '))}`];
 }
 
 /** The line after a short plan whose folder rows hide files, which `--verbose` lists one by one. */
@@ -263,13 +293,27 @@ const NEW_FEATURE_SKILL = '.claude/skills/new-feature/SKILL.md';
 /** The step after an apply that changed what Claude Code loads when it starts. */
 export const RESTART_STEP = 'Restart Claude Code so it loads the new instructions, settings and hooks.';
 
+// One step, not two, since the demo tapes' frames have no row left under init's output.
+const COMMIT_STEP = 'Commit what init wrote, so your team gets it too, then restart Claude Code.';
+
+const IGNORED_STEP =
+  'Git ignores .claude/. To share its hooks and skills, take it out of .gitignore, then commit.';
+
 /**
- * The steps to take once init has applied its plan (#27): restart Claude Code, start a feature when one of the
- * `files` the modules write is the /new-feature skill, then any `more`, such as the stop check's and compose's.
+ * What init says about the user's team: to `commit` what it wrote, that the project's .gitignore leaves `.claude/` out
+ * (`ignored`), or nothing.
  */
-export function nextSteps(files: readonly string[], more: readonly string[] = []): string[] {
+export type TeamAdvice = 'commit' | 'ignored' | 'none';
+
+/**
+ * The steps to take once init has applied its plan (#27): what `team` says, with the restart of Claude Code, start a
+ * feature when one of the `files` the modules write is the /new-feature skill, then any `more`, such as the stop
+ * check's and compose's.
+ */
+export function nextSteps(files: readonly string[], more: readonly string[], team: TeamAdvice): string[] {
   return [
-    RESTART_STEP,
+    team === 'commit' ? COMMIT_STEP : RESTART_STEP,
+    ...(team === 'ignored' ? [IGNORED_STEP] : []),
     ...(files.includes(NEW_FEATURE_SKILL)
       ? ['In Claude Code, run /new-feature <name> to start your first feature.']
       : []),
@@ -280,16 +324,6 @@ export function nextSteps(files: readonly string[], more: readonly string[] = []
 /** Steps as init prints them: numbered from 1, indented and escaped. */
 export function numberedSteps(steps: readonly string[]): string[] {
   return steps.map((step, index) => `  ${String(index + 1)}. ${escapeUnprintable(step)}`);
-}
-
-/** init's Next steps once it has applied its plan: any sidecars to review, then {@link nextSteps}, numbered. */
-export function nextStepLines(
-  sidecars: readonly string[],
-  files: readonly string[],
-  brand: Brand,
-  more: readonly string[] = [],
-): string[] {
-  return stepLines(sidecars, nextSteps(files, more), brand);
 }
 
 /** Next steps as init and update print them: any sidecars to review, then `steps`, numbered. */

@@ -19,17 +19,6 @@ import { projectDirOf, slashed } from './project.js';
 /** What a hook does when it cannot do its job (ADR-0015): `ask`, which fails closed, or `open`, which lets the action go on. */
 export type FailurePolicy = 'ask' | 'open';
 
-/** ADR-0015's failure policy of every hook the kit ships, by bundle name: both guards fail closed, the rest open. */
-export const FAILURE_POLICY: Readonly<Record<string, FailurePolicy>> = {
-  'format-on-edit': 'open',
-  'guard-bash': 'ask',
-  'guard-secrets': 'ask',
-  'memory-stop': 'open',
-  'pre-compact': 'open',
-  'session-start': 'open',
-  'stop-check': 'open',
-};
-
 /** Where a hook runs: the project folder Claude Code names and the user's home folder. */
 export interface HookContext {
   readonly projectDir: string;
@@ -165,15 +154,14 @@ function failure(name: string, policy: FailurePolicy, error: unknown): Answer {
 /**
  * Runs a hook under its failure policy (ADR-0015): loads its logic, answers the payload on stdin (or runs its
  * samples with `--self-test`) and returns the exit code. A hook that cannot load or throws asks or lets the
- * action go on, as FAILURE_POLICY says, so a crash never silently allows what a guard should check.
+ * action go on, as its policy says, so a crash never silently allows what a guard should check.
  */
 export async function launch(
   name: string,
+  policy: FailurePolicy,
   load: () => Promise<HookModule>,
   io: LaunchIo = processIo(),
-  policies: Readonly<Record<string, FailurePolicy>> = FAILURE_POLICY,
 ): Promise<number> {
-  const policy = policies[name] ?? 'ask';
   try {
     const hook = await load();
     if (io.argv.includes('--self-test')) return selfTest(name, hook, io);

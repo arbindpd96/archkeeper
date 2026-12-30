@@ -38,4 +38,14 @@ export const COMMANDS: readonly CommandInfo[] = [
     summary: 'Check the install and the memory files Claude Code loads, changing nothing',
     demo: { tape: 'doctor', section: 'Doctor' },
   },
+  {
+    name: 'fix',
+    summary: 'Show each fix /doctor-fix drafted, and write the ones you approve',
+    internal: true,
+  },
+  {
+    name: 'modules',
+    summary: 'List the parts of the setup, or turn one on or off',
+    internal: true,
+  },
 ];

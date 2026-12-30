@@ -6,7 +6,7 @@ import { kitFolders, type UninstallInput } from '../core/uninstall-plan.js';
 import { uninstallSnapshotPaths } from '../core/uninstall-sidecar.js';
 import { assertRealStateFolders, backupsFolder } from './backup.js';
 import type { InitRun } from './init-run.js';
-import { blobNames, readProjectLock } from './install.js';
+import { baseTexts, blobNames, readProjectLock } from './install.js';
 import { presentIgnoreTargets, readSnapshot, regularFiles } from './project-files.js';
 import { type StateFolder, stateFolder } from './update-legacy.js';
 
@@ -99,5 +99,6 @@ export function readUninstallState(run: UninstallRun, catalog: UninstallCatalog)
     regularFiles(rootReal, inner, SOURCE),
   );
   const present = presentIgnoreTargets(rootReal, lock, snapshot, brand);
-  return { input: { lock, snapshot, state, folders: [...new Set(folders)], ignored: present }, hash };
+  const bases = baseTexts(rootReal, brand, lock);
+  return { input: { lock, snapshot, state, folders: [...new Set(folders)], ignored: present, bases }, hash };
 }

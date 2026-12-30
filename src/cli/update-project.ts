@@ -1,19 +1,25 @@
 import { detectStack } from '../core/detect.js';
+import { UsageError } from '../core/errors.js';
 import { emptyLock, lockFilePath } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
+import { openConflicts } from '../core/merge3/open-conflicts.js';
 import { catalogCreateOnly, catalogOwnable } from '../core/ownable.js';
-import type { Plan } from '../core/plan.js';
+import { type Plan, withStateBlock } from '../core/plan.js';
 import { render, type RenderTree } from '../core/render.js';
+import type { Resolution } from '../core/resolve.js';
 import { planRestore } from '../core/restore-plan.js';
+import { quoted } from '../core/text.js';
 import { planUpdate } from '../core/update-plan.js';
 import { plannedWrites } from './apply-changes.js';
 import { ownedHooks } from './init-answers.js';
 import { type NextConfig, withConfig } from './init-config.js';
 import { toolRisks } from './init-config-commands.js';
+import { settleLint, withoutKitLint } from './init-lint.js';
 import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';
 import { warnProblems } from './init-report.js';
 import { initValues } from './init-values.js';
-import { treeToWrite } from './kit-tree.js';
+import { baseTexts } from './install.js';
+import { treeToWrite, withoutLinkedCopies } from './kit-tree.js';
 import { presentIgnoreTargets } from './project-files.js';
 import { projectView } from './project-view.js';
 import { updateSettled } from './update-config.js';
@@ -47,18 +53,42 @@ function updatePlan(run: UpdateRun, { tree, project, modules, state, next }: Pla
   const context = { kit: run.kit, modules, brand: run.brand };
   const { restore } = run.flags;
   const { snapshot, legacyFiles } = project;
+  const bases = baseTexts(run.rootReal, state.folder.reading, project.lock);
   if (restore !== undefined) {
     const lock = project.lock ?? emptyLock(run.kit, modules);
-    return withLockRead(planRestore(restore, { tree, snapshot, lock }, context), run, state);
+    const plan = planRestore(restore, { tree, snapshot, lock }, context);
+    const after = { snapshot, writes: plan.writes, lock: plan.lock, bases, brand: run.brand };
+    const conflicts = openConflicts({ ...after, tree: withStateBlock(tree, run.brand) });
+    return withLockRead({ ...plan, conflicts }, run, state);
   }
   const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
   const ownable = catalogOwnable(manifests, run.brand);
   const ignored = presentIgnoreTargets(run.rootReal, project.lock, snapshot, state.folder.reading);
   const createOnly = catalogCreateOnly(manifests, run.brand);
-  const input = { tree, snapshot, lock: project.lock, ownable, legacyFiles, ignored };
-  const plan = planUpdate(input, { ...context, createOnly });
+  const merge = { bases, conflicts: run.flags.conflict ?? 'markers' };
+  const lock = withoutLinkedCopies(run.rootReal, tree, project.lock);
+  const input = { tree, snapshot, lock, ownable, legacyFiles, ignored };
+  const plan = planUpdate(input, { ...context, createOnly, merge });
   const configured = withLockRead(withConfig(plan, next, state.existing, run.brand), run, state);
   return withLegacyState(configured, plan.left, state, run.brand);
+}
+
+// A path only a module that is off writes comes back with the module; one a missing tool leaves out would not.
+function refuseOffModule(run: UpdateRun, tree: RenderTree, { modules, dropped }: Resolution): void {
+  const { restore } = run.flags;
+  if (restore === undefined || tree.has(restore)) return;
+  const known = new Set([...modules.map((kit) => kit.manifest.id), ...dropped.map(({ id }) => id)]);
+  const brand = { ...run.brand, legacySlugs: [] };
+  const owner = [...run.session.catalog.modules.values()]
+    .map((kit) => kit.manifest)
+    .find((one) => !known.has(one.id) && catalogOwnable([{ ...one, retired: [] }], brand)(restore));
+  if (owner === undefined) return;
+  throw new UsageError({
+    file: '--restore',
+    location: quoted(restore),
+    problem: `belongs to ${owner.id}, a module that is off`,
+    hint: `run modules enable ${owner.id}`,
+  });
 }
 
 // A restore with nothing to put back writes nothing, not even a lock whose bases it would refresh.
@@ -83,7 +113,8 @@ function settingsAfter(plan: Plan, project: UpdateProject): string | undefined {
 export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const state = readUpdateState(run);
   const { report } = run.asking;
-  const profile = detectStack(projectView(run.rootReal));
+  const lock = lockAsRead(state);
+  const profile = detectStack(withoutKitLint(projectView(run.rootReal), lock));
   warnProblems(report, profile.warnings);
   const settled = updateSettled(run, profile, state.existing);
   const { next, stack, tools, options, resolution } = settled;
@@ -91,8 +122,10 @@ export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const kits = resolution.modules;
   warnProblems(report, unknownOptOutReports(kits, options, run.brand));
   const modules = kits.map((kit) => kit.manifest.id);
-  const values = initValues(run, profile, stack, { kits, lock: lockAsRead(state) });
-  const tree = treeToWrite(run, render(kits, { stack, options, tools, values }, run.brand));
+  const values = initValues(run, profile, stack, { kits, lock });
+  const rendered = render(kits, { stack, options, tools, values }, run.brand);
+  const tree = treeToWrite(run, settleLint(run.rootReal, profile, lock, rendered).tree);
+  refuseOffModule(run, tree, resolution);
   const project = readProject(run, tree, state);
   const plan = updatePlan(run, { tree, project, modules, state, next });
   const optedOut = unrecordedOptOuts(optOutsOf(kits, options, run.brand), project.lock, plan.ops);
@@ -102,6 +135,8 @@ export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const written = writtenBy(run, plan);
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
   const from = project.lock?.kit.version ?? null;
+  const lockFormat = project.lock?.lockfileVersion;
   const risks = toolRisks(run, { modules, hooksKept, next });
-  return { ...planned, hooksKept, options, from, settings: settingsAfter(plan, project), ...risks };
+  const settings = settingsAfter(plan, project);
+  return { ...planned, previousLock: project.lock, lockFormat, hooksKept, options, from, settings, ...risks };
 }

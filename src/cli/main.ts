@@ -7,19 +7,22 @@ import { ArchkeeperError } from '../core/errors.js';
 import type { Catalog } from '../core/loader.js';
 import { escapeUnprintable } from '../core/text.js';
 import { COMMANDS } from './commands.js';
+import { claudePlugins } from './compose-install.js';
 import type { CliContext, CommandSetup, GlobalFlags, PackageInfo, Session } from './context.js';
 import { setupDoctor } from './doctor.js';
 import { programsFor } from './doctor-programs.js';
-import { gitState, trackedFiles, trackedFolders } from './git-state.js';
+import { setupFix } from './fix.js';
+import { gitState, ignoredBy, trackedFiles, trackedFolders } from './git-state.js';
 import { setupInit } from './init.js';
 import { packageRoot, readKit } from './kit.js';
+import { setupModules } from './modules.js';
 import { PROCESS_OUTPUT, printError, styled } from './output.js';
 import { CLACK_PROMPTER } from './prompts.js';
 import { setupUninstall } from './uninstall.js';
 import { setupUpdate } from './update.js';
 
 export type { PackageInfo } from './context.js';
-export type { CliOutput } from './output.js';
+export { type CliOutput, outliveClosedPipes } from './output.js';
 
 /** The options and action of each command in the registry, by name. */
 const SETUPS: ReadonlyMap<string, CommandSetup> = new Map([
@@ -27,6 +30,8 @@ const SETUPS: ReadonlyMap<string, CommandSetup> = new Map([
   ['update', setupUpdate],
   ['uninstall', setupUninstall],
   ['doctor', setupDoctor],
+  ['fix', setupFix],
+  ['modules', setupModules],
 ]);
 
 // Every run registers every command, so a registry entry without a setup fails the first test that runs main.
@@ -73,9 +78,11 @@ function defaultContext(): CliContext {
     interactive: process.stdin.isTTY && process.stdout.isTTY && !inCi(process.env),
     prompter: CLACK_PROMPTER,
     gitState,
+    ignoredBy,
     trackedFiles,
     trackedFolders,
     programsFor,
+    pluginsFor: claudePlugins,
   };
 }
 

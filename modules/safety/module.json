@@ -9,7 +9,15 @@
     { "to": ".claude/settings.json", "strategy": "json", "target": "project" },
     { "to": "AGENTS.md", "strategy": "blocks", "target": "project" }
   ],
-  "blocks": [{ "file": "AGENTS.md", "id": "safety", "template": "agents-safety.md" }],
+  "blocks": [
+    { "file": "AGENTS.md", "id": "safety", "template": "agents-safety.md" },
+    {
+      "file": "AGENTS.md",
+      "id": "attribution",
+      "template": "agents-attribution.md",
+      "when": { "options": { "blockAiAttribution": true } }
+    }
+  ],
   "hooks": [
     { "event": "PreToolUse", "matcher": "Bash", "script": "dist/hooks/guard-bash.mjs", "timeout": 10 },
     {

@@ -1,0 +1,185 @@
+import { detectStack } from '../core/detect.js';
+import { UsageError } from '../core/errors.js';
+import type { Catalog } from '../core/loader.js';
+import type { CommandReport } from '../core/report-schema.js';
+import { REPORT_VERSION } from '../core/report-version.js';
+import type { StackProfile } from '../core/stack-profile.js';
+import { quoted } from '../core/text.js';
+import type { CommandSetup, Session } from './context.js';
+import { moduleChanges } from './init-answers.js';
+import { type ExistingConfig, readExistingConfig } from './init-config.js';
+import { withoutKitLint } from './init-lint.js';
+import { stopCheckOptions } from './init-stop-check.js';
+import { settle } from './init-tools.js';
+import { previousLock } from './install.js';
+import { jsonLine } from './output.js';
+import { projectView } from './project-view.js';
+import { cancelled, runUpdate, startUpdate } from './update.js';
+import { moduleWords } from './update-config.js';
+import { stateFolder } from './update-legacy.js';
+import type { ModuleChoice, UpdateFlags, UpdateRun } from './update-run.js';
+
+type ModulesReport = Extract<CommandReport, { command: 'modules' }>;
+
+const COMMAND = 'modules';
+const BASE = 'base';
+const HELP = `
+Without words it lists every module and whether it is on, and writes nothing. enable and disable change modules.add and
+modules.remove in the config, then do what update does: show the plan, ask, back up and write. A newer kit brings its
+other updates along. disable keeps what you changed and the documents you write in, such as decisions and memories.
+base stays on; uninstall takes the whole setup out. The exit codes are update's.`;
+
+function refuse(problem: string, hint: string): never {
+  throw new UsageError({ file: COMMAND, location: '', problem, hint });
+}
+
+// The fewest letters to add, take out or change to turn one word into the other.
+function editsBetween(from: string, to: string): number {
+  let row = Array.from({ length: to.length + 1 }, (_, index) => index);
+  for (let at = 0; at < from.length; at += 1) {
+    const next = [at + 1];
+    for (let index = 0; index < to.length; index += 1) {
+      const changed = (row[index] ?? 0) + (to[index] === from[at] ? 0 : 1);
+      next.push(Math.min(changed, (row[index + 1] ?? 0) + 1, (next[index] ?? 0) + 1));
+    }
+    row = next;
+  }
+  return row.at(-1) ?? 0;
+}
+
+function checkId(id: string, catalog: Catalog): void {
+  if (catalog.modules.has(id)) return;
+  const near = [...catalog.modules.keys()]
+    .map((name) => [editsBetween(id, name), name] as const)
+    .sort(([left], [right]) => left - right)
+    .slice(0, 3);
+  const names = near.map(([, name]) => name).join(', ');
+  refuse(`${quoted(id)} is not a module`, `the closest are ${names}; run ${COMMAND} to list them all`);
+}
+
+// Every module `id` needs, through others too.
+function needsOf(id: string, catalog: Catalog, found = new Set<string>()): Set<string> {
+  for (const need of catalog.modules.get(id)?.manifest.requires ?? []) {
+    if (found.has(need)) continue;
+    found.add(need);
+    needsOf(need, catalog, found);
+  }
+  return found;
+}
+
+async function agrees(run: UpdateRun, id: string, needed: readonly string[]): Promise<boolean> {
+  if (needed.length === 0) return true;
+  const { asking, flags } = run;
+  const names = needed.join(', ');
+  const problem = `${id} needs ${names}, left out until now`;
+  if (asking.interactive) {
+    return (await asking.prompter.confirm(`${problem}. Turn on ${names} too?`, false)) === true;
+  }
+  if (!asking.yes && flags.dryRun !== true) refuse(problem, `pass --yes to turn on ${names} too`);
+  asking.report.say(`${problem}, so this turns on ${names} too.`);
+  return true;
+}
+
+// The stack as update detects it, so the list agrees with what update would install.
+function profileOf(run: UpdateRun): StackProfile {
+  const { reading } = stateFolder(run.rootReal, run.brand);
+  return detectStack(withoutKitLint(projectView(run.rootReal), previousLock(run.rootReal, run.kit, reading)));
+}
+
+// The stop check runs the project's own commands, so turning its module on asks what init asks.
+async function withStopCheck(
+  run: UpdateRun,
+  existing: ExistingConfig,
+  choice: ModuleChoice,
+): Promise<ModuleChoice | undefined> {
+  const { config } = existing;
+  const profile = profileOf(run);
+  const lists = moduleChanges(moduleWords(choice), config, run.session.catalog);
+  const settled = settle(run, profile, existing, { preset: config.preset, ...lists });
+  const options = await stopCheckOptions({ ...run, flags: {} }, settled, profile);
+  if (options === null) return undefined;
+  return options === undefined ? choice : { ...choice, options };
+}
+
+function configOf(run: UpdateRun): ExistingConfig | undefined {
+  return readExistingConfig(run.rootReal, stateFolder(run.rootReal, run.brand).reading);
+}
+
+async function change(run: UpdateRun, id: string, isOn: boolean): Promise<number> {
+  const existing = configOf(run);
+  // update says how to get a missing config back.
+  if (existing === undefined) return runUpdate(run);
+  if (!isOn) return runUpdate({ ...run, choice: { ids: [id], isOn } });
+  const { remove } = existing.config.modules;
+  const needed = [...needsOf(id, run.session.catalog)].filter((need) => remove.includes(need));
+  if (!(await agrees(run, id, needed))) return cancelled(run);
+  const choice = await withStopCheck(run, existing, { ids: [id, ...needed], isOn });
+  return choice === undefined ? cancelled(run) : runUpdate({ ...run, choice });
+}
+
+// Each module, on while the config and the detected tools keep it, with the resolver's reason where it leaves one out.
+function moduleRows(run: UpdateRun, existing: ExistingConfig | undefined): ModulesReport['modules'] {
+  const resolution =
+    existing === undefined
+      ? { modules: [], dropped: [] }
+      : settle(run, profileOf(run), existing, {
+          preset: existing.config.preset,
+          ...existing.config.modules,
+        }).resolution;
+  const on = new Set(resolution.modules.map((kit) => kit.manifest.id));
+  const why = new Map(resolution.dropped.map(({ id, reason }) => [id, reason]));
+  return [...run.session.catalog.modules.values()].map(({ manifest: { id, description } }) => {
+    const reason = why.get(id);
+    return { id, on: on.has(id), description, ...(reason === undefined ? {} : { reason }) };
+  });
+}
+
+function list(run: UpdateRun): number {
+  const { say, paint } = run.asking.report;
+  const existing = configOf(run);
+  const modules = moduleRows(run, existing);
+  const width = Math.max(...modules.map(({ id }) => id.length));
+  for (const { id, on, description, reason } of modules) {
+    const state = on ? paint('green', 'on ') : paint('yellow', 'off');
+    const leftOut = reason === undefined ? '' : ` Left out: ${reason}.`;
+    say(`  ${state}  ${id.padEnd(width)}  ${description}${leftOut}`);
+  }
+  if (existing === undefined) say(`Not set up here yet: run ${run.brand.binName} init.`);
+  const report: ModulesReport = { reportVersion: REPORT_VERSION, command: COMMAND, root: run.root, modules };
+  if (run.json) run.session.context.output.stdout(jsonLine(report));
+  return 0;
+}
+
+async function runModules(session: Session, flags: UpdateFlags, words: readonly string[]): Promise<number> {
+  const [action, id] = words;
+  if (action === undefined) return list(startUpdate(session, flags, COMMAND));
+  if ((action !== 'enable' && action !== 'disable') || id === undefined) {
+    refuse(
+      'takes enable or disable and one module',
+      `run ${COMMAND} to list them, or ${COMMAND} enable <id>`,
+    );
+  }
+  checkId(id, session.catalog);
+  if (action === 'disable' && id === BASE) {
+    const hint = `to take the whole setup out, run ${session.context.brand.binName} uninstall`;
+    refuse(`${BASE} stays on, since every other module needs it`, hint);
+  }
+  return change(startUpdate(session, flags, COMMAND), id, action === 'enable');
+}
+
+/**
+ * `modules` lists the modules; `modules enable <id>` and `modules disable <id>` change the config's lists and hand
+ * over to update, whose plan, questions, backup and report they share.
+ */
+export const setupModules: CommandSetup = (command, session) => {
+  command
+    .argument('[action]', 'enable or disable')
+    .argument('[id]', 'The module, such as knowledge')
+    .option('--dry-run', 'Print the plan and a diff of the files you have, and write nothing')
+    .option('--verbose', 'List every file in the plan, and print every diff with --dry-run')
+    .addHelpText('after', HELP)
+    .action(async (action: string | undefined, id: string | undefined, flags: UpdateFlags) => {
+      const words = [action, id].filter((word) => word !== undefined);
+      session.finish(await runModules(session, flags, words));
+    });
+};

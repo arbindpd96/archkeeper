@@ -9,6 +9,8 @@ import {
 import { ConfigError, type ProblemReport } from './errors.js';
 import { checkSchema, jsonPath } from './issues.js';
 import { isRecord, parseJson } from './json.js';
+import { migrateText } from './migrate/chain.js';
+import { CONFIG_STEPS } from './migrate/steps.js';
 import { SEMVER } from './version.js';
 
 const CONFIG_SCHEMA = 'schema/config.schema.json';
@@ -16,6 +18,12 @@ const SCHEMA_CDN = 'https://cdn.jsdelivr.net/npm/';
 
 /** A project config together with the warnings about keys the kit does not know. */
 export interface ParsedConfig {
+  /** The format of the text as read, older than `CONFIG_VERSION` while a migration is due. */
+  readonly format: number;
+  /** The text in the current format, which is the text as read unless a migration is due. */
+  readonly current: string;
+  /** The object `current` holds, every key the user wrote included. */
+  readonly raw: Readonly<Record<string, unknown>>;
   readonly config: ProjectConfig;
   readonly warnings: readonly ProblemReport[];
 }
@@ -79,24 +87,34 @@ function refuseNewerVersion(raw: Record<string, unknown>, file: string, brand: B
   });
 }
 
+function rawConfig(text: string, file: string): Record<string, unknown> {
+  const parsed = parseJson(text);
+  if (!parsed.ok) throw new ConfigError({ file, ...parsed.finding });
+  if (isRecord(parsed.value)) return parsed.value;
+  throw new ConfigError({
+    file,
+    location: '',
+    problem: 'must be a JSON object',
+    hint: `see ${CONFIG_SCHEMA}`,
+  });
+}
+
 /**
- * Parses and validates the project config (#19, ADR-0014). Invalid JSON, an invalid value or a config written
- * by a newer kit throws ConfigError with the fix; unknown keys are returned as warnings.
+ * Parses and validates the project config (#19, ADR-0014), an older format migrated in memory first. Invalid JSON,
+ * an invalid value or a config written by a newer kit throws ConfigError with the fix; unknown keys are returned as
+ * warnings.
  */
 export function parseConfig(text: string, brand: Brand = BRAND): ParsedConfig {
   const file = configPath(brand);
-  const parsed = parseJson(text);
-  if (!parsed.ok) throw new ConfigError({ file, ...parsed.finding });
-  if (!isRecord(parsed.value)) {
-    throw new ConfigError({
-      file,
-      location: '',
-      problem: 'must be a JSON object',
-      hint: `see ${CONFIG_SCHEMA}`,
-    });
-  }
-  refuseNewerVersion(parsed.value, file, brand);
-  const checked = checkSchema(configSchema, parsed.value, CONFIG_SCHEMA);
+  const written = rawConfig(text, file);
+  refuseNewerVersion(written, file, brand);
+  const { version = 1 } = written;
+  const migrated = migrateText(text, version, { versionKey: 'version', steps: CONFIG_STEPS });
+  if (!migrated.ok) throw new ConfigError({ file, ...migrated.finding });
+  const current = migrated.text;
+  const raw = current === text ? written : rawConfig(current, file);
+  const checked = checkSchema(configSchema, raw, CONFIG_SCHEMA);
   if (!checked.ok) throw new ConfigError({ file, ...checked.finding });
-  return { config: checked.data, warnings: unknownKeyWarnings(parsed.value, file) };
+  const format = version as number;
+  return { format, current, raw, config: checked.data, warnings: unknownKeyWarnings(raw, file) };
 }

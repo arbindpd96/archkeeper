@@ -6,8 +6,8 @@
       "properties": {
         "reportVersion": {
           "type": "number",
-          "const": 1,
-          "description": "The format of this report. It goes up with every change to this schema."
+          "const": 2,
+          "description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
         },
         "command": {
           "type": "string",
@@ -68,6 +68,26 @@
             "type": "string"
           }
         },
+        "newModules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "description"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Each module that moving to this kit version turns on, with what it does."
+        },
         "dropped": {
           "type": "array",
           "items": {
@@ -117,6 +137,8 @@
                         "insertBlock",
                         "replaceBlock",
                         "mergeJson",
+                        "merge",
+                        "conflict",
                         "sidecar",
                         "adopt",
                         "skip",
@@ -150,7 +172,7 @@
             ],
             "additionalProperties": false
           },
-          "description": "Each path the run plans, grouped as create, modify, conflict (a sidecar) or skip, with its operations and why."
+          "description": "Each path the run plans, grouped as create, modify, conflict (a sidecar, or a merge the user has to finish) or skip, with its operations and why."
         },
         "config": {
           "type": "object",
@@ -174,6 +196,13 @@
             "type": "string"
           },
           "description": "Every sidecar waiting for review, from this run or an earlier one."
+        },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Every file with a conflict to resolve, from this run or before: the file it is marked in, or the .rej file that holds the kit changes."
         },
         "warnings": {
           "type": "array",
@@ -232,7 +261,7 @@
               "const": 2
             }
           ],
-          "description": "0 done, a dry run or nothing to change; 1 only from update --check, when the apply would change something; 2 done with sidecars to review, or with what uninstall kept. On an error --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1."
+          "description": "0 done, a dry run or nothing to change; 1 only from update --check, when the apply would change something; 2 done with sidecars to review or conflicts to resolve, or with what uninstall kept. On an error --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1."
         }
       },
       "required": [
@@ -246,10 +275,12 @@
         "preset",
         "stack",
         "modules",
+        "newModules",
         "dropped",
         "plan",
         "config",
         "sidecars",
+        "conflicts",
         "warnings",
         "applied",
         "nextSteps",
@@ -262,8 +293,8 @@
       "properties": {
         "reportVersion": {
           "type": "number",
-          "const": 1,
-          "description": "The format of this report. It goes up with every change to this schema."
+          "const": 2,
+          "description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
         },
         "command": {
           "type": "string",
@@ -308,6 +339,8 @@
                         "insertBlock",
                         "replaceBlock",
                         "mergeJson",
+                        "merge",
+                        "conflict",
                         "sidecar",
                         "adopt",
                         "skip",
@@ -341,7 +374,7 @@
             ],
             "additionalProperties": false
           },
-          "description": "Each path the run plans, grouped as create, modify, conflict (a sidecar) or skip, with its operations and why."
+          "description": "Each path the run plans, grouped as create, modify, conflict (a sidecar, or a merge the user has to finish) or skip, with its operations and why."
         },
         "kept": {
           "type": "array",
@@ -411,7 +444,7 @@
               "const": 2
             }
           ],
-          "description": "0 done, a dry run or nothing to change; 1 only from update --check, when the apply would change something; 2 done with sidecars to review, or with what uninstall kept. On an error --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1."
+          "description": "0 done, a dry run or nothing to change; 1 only from update --check, when the apply would change something; 2 done with sidecars to review or conflicts to resolve, or with what uninstall kept. On an error --json prints no line: stdout stays empty, the error goes to stderr, and the exit code is 1."
         }
       },
       "required": [
@@ -432,8 +465,8 @@
       "properties": {
         "reportVersion": {
           "type": "number",
-          "const": 1,
-          "description": "The format of this report. It goes up with every change to this schema."
+          "const": 2,
+          "description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
         },
         "command": {
           "type": "string",
@@ -441,6 +474,14 @@
         },
         "root": {
           "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "install",
+            "audit"
+          ],
+          "description": "Whether doctor checked an install, or audited the memory files of a project without one."
         },
         "strict": {
           "type": "boolean"
@@ -468,6 +509,40 @@
         "grammar": {
           "type": "string",
           "description": "The Claude Code version whose import grammar the memory-file checks model."
+        },
+        "score": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": "number",
+              "const": 1,
+              "description": "The version of the weights. Scores of two versions do not compare."
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "From 0 to 100, or null where no memory file that git shares loads at launch and can be read."
+            },
+            "partial": {
+              "type": "boolean",
+              "description": "Whether a part could not be checked, so the score may be too high."
+            }
+          },
+          "required": [
+            "version",
+            "value",
+            "partial"
+          ],
+          "additionalProperties": false,
+          "description": "How healthy the memory files are. Notes, local findings and the checks of the install never lower it."
         },
         "findings": {
           "type": "array",
@@ -552,15 +627,68 @@
         "reportVersion",
         "command",
         "root",
+        "mode",
         "strict",
         "kit",
         "grammar",
+        "score",
         "findings",
         "exitCode"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "reportVersion": {
+          "type": "number",
+          "const": 2,
+          "description": "The format of the --json reports. It goes up in a release that changes any of them, the one init prints included."
+        },
+        "command": {
+          "type": "string",
+          "const": "modules"
+        },
+        "root": {
+          "type": "string"
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "on": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "on",
+              "description"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Every module, whether it is on here, and why the resolver leaves it out where it does."
+        }
+      },
+      "required": [
+        "reportVersion",
+        "command",
+        "root",
+        "modules"
       ],
       "additionalProperties": false
     }
   ],
   "title": "Command report",
-  "description": "What update or uninstall did, or what doctor found, as the one JSON line --json prints."
+  "description": "What update, modules enable, modules disable or uninstall did, what doctor found, or the modules there are, as the one JSON line --json prints."
 }

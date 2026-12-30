@@ -1,7 +1,8 @@
 import path from 'node:path';
 import { type CommandLookup, isRegularFile, programTool } from '../project-tools.js';
 import { realOrUndefined } from '../project.js';
-import { findProgram } from '../tools.js';
+import { findProgram, runNodeTool } from '../tools.js';
+import { MAX_ANSWER, NEVER_RAN, type SupervisedRun, SUPERVISOR } from './supervise.js';
 
 const NPM_CLI = 'node_modules/npm/bin/npm-cli.js';
 
@@ -42,4 +43,21 @@ export function stopCommand(projectDir: string, argv: readonly string[]): Comman
   if (/^npm(?:\.exe)?$/i.test(first)) return npmCommand(projectDir, rest);
   const found = programTool(projectDir, first);
   return 'tool' in found ? { tool: found.tool, args: rest } : found;
+}
+
+/**
+ * Runs a program by its absolute path with an argument array and no shell, under a supervisor process that outlives
+ * this hook just long enough to end the run: at the deadline, once the command has exited, or when the hook itself is
+ * killed, it kills what the command started, so no test process stays behind (ADR-0015).
+ */
+export function runSupervised(command: readonly string[], cwd: string, timeoutMs: number): SupervisedRun {
+  const [supervisor, flag] = SUPERVISOR;
+  const watched = [flag, String(process.pid), String(timeoutMs), ...command];
+  // The supervisor keeps the time itself and then cleans up, so its own deadline only covers one that hangs.
+  const limits = { timeoutMs: timeoutMs + 8000, maxBuffer: MAX_ANSWER, detached: true };
+  try {
+    return JSON.parse(runNodeTool(supervisor, watched, { cwd, ...limits }).stdout) as SupervisedRun;
+  } catch {
+    return NEVER_RAN;
+  }
 }

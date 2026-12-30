@@ -23,13 +23,18 @@ async function initialised(args: readonly string[] = [], brand?: Brand): Promise
 }
 
 describe('uninstall and the kit folders (#41, ADR-0014)', () => {
-  it('lists every deny rule it removes by name, and each file with --verbose', async () => {
+  it('lists every deny rule it removes by name on two rows, and each file with --verbose', async () => {
     const dir = await initialised();
     const result = await runUninstall(dir, ['--yes', '--verbose']);
     expect(RULES).toHaveLength(6);
-    for (const rule of RULES) {
-      expect(result.stdout).toContain(`  removes   .claude/settings.json permissions.deny ${rule}\n`);
-    }
+    const start = '  removes   .claude/settings.json permissions.deny: ';
+    const lines = result.stdout.split('\n');
+    const at = lines.findIndex((line) => line.startsWith(start));
+    const [first = '', second = ''] = lines.slice(at, at + 2);
+    expect(second).toMatch(/^ {12}\S/);
+    expect(Math.max(first.length, second.length)).toBeLessThanOrEqual(100);
+    const listed = `${first.slice(start.length)} ${second.trim()}`.split(', ');
+    expect(listed.sort()).toEqual([...RULES].sort());
     expect(result.stdout).toContain(`  removes   ${TEST_BRAND.hookDir}/guard-bash.mjs\n`);
     expect(result.stdout).not.toContain('Add --verbose');
   });
@@ -75,7 +80,7 @@ describe('uninstall and the kit folders (#41, ADR-0014)', () => {
     expect(projectText(dir)).toBe(before);
     expect(result.stdout).toContain('--- a/AGENTS.md\n+++ b/AGENTS.md\n');
     expect(result.stdout).toContain(`-<!-- ${TEST_BRAND.markerPrefix}:begin safety -->`);
-    expect(result.stdout).toContain('  modify    AGENTS.md (takes out 5 kit blocks)\n');
+    expect(result.stdout).toContain('  modify    AGENTS.md (takes out 6 kit blocks)\n');
     expect(result.stdout).toContain('\nDry run: nothing was written.\n');
   });
 

@@ -8,12 +8,12 @@
     },
     {
       "name": "medium",
-      "description": "Small plus decision records, the architecture map and format-on-edit.",
+      "description": "Small plus decision records, the architecture map, format-on-edit and coding standards.",
       "defaults": { "sessionStartCap": 3000 }
     },
     {
       "name": "full",
-      "description": "Medium plus an opt-in test check before Claude stops.",
+      "description": "Medium plus a duplicate check and an opt-in test check before Claude stops.",
       "defaults": { "sessionStartCap": 4000 }
     }
   ]

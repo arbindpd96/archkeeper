@@ -18,6 +18,8 @@ export const OP_KINDS = [
   'insertBlock',
   'replaceBlock',
   'mergeJson',
+  'merge',
+  'conflict',
   'sidecar',
   'adopt',
   'skip',
@@ -44,6 +46,8 @@ export interface PathOutcome {
   readonly content?: string | null;
   /** The content of the path's sidecar to write; absent leaves the sidecar as it is. */
   readonly sidecar?: string;
+  /** The content of the path's `.rej` file to write; absent leaves it as it is. */
+  readonly reject?: string;
   readonly file?: FileEntry;
   readonly blocks?: ReadonlyMap<string, BlockEntry>;
   readonly json?: ReadonlyMap<string, string>;

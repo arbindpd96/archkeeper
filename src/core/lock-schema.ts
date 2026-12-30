@@ -1,13 +1,14 @@
 import * as z from 'zod/mini';
 import { HASH } from './hash.js';
 import { JSON_KEY } from './json-keys.js';
+import { LOCK_STEPS } from './migrate/steps.js';
 import { pathSafetyProblem } from './path-safety.js';
 import { described, kebabId, refusing } from './schema-parts.js';
 import { UNPRINTABLE } from './text.js';
 import { SEMVER } from './version.js';
 
-/** The lock format this kit writes and reads (ADR-0014). */
-export const LOCKFILE_VERSION = 1;
+/** The lock format this kit writes (ADR-0014), and reads after its migration. */
+export const LOCKFILE_VERSION = LOCK_STEPS.length + 1;
 
 const hash = z.string().check(z.regex(HASH, { error: 'write a sha256 as 64 lowercase hex digits' }));
 const base = described(
@@ -46,7 +47,7 @@ const removal = z.union([
 export const lockSchema = z
   .strictObject({
     lockfileVersion: z.literal(LOCKFILE_VERSION, {
-      error: `set lockfileVersion to ${String(LOCKFILE_VERSION)}`,
+      error: 'only the kit raises lockfileVersion',
     }),
     kit: z.strictObject({
       name: z.string().check(

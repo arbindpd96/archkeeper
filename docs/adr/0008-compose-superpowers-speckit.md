@@ -12,3 +12,7 @@
 
 - We must not ship commands that clash in name or behaviour with theirs, and `doctor` detects overlaps.
 - We track their install commands and pin known-good versions.
+
+## Notes
+
+- **2026-12-30: for Superpowers, known-good means last checked (approved by the owner).** `claude plugin install` takes no version, so a consented install gets the version Anthropic's marketplace pins that day. `modules/compose.json` records the version last checked, and the question and the docs page say that the version may differ. Spec Kit stays pinned.

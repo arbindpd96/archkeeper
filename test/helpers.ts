@@ -18,7 +18,8 @@ import { BRAND } from '../src/core/brand.js';
 
 export const REPO_ROOT = path.resolve(import.meta.dirname, '..');
 
-const SCRIPT_TIMEOUT_MS = 15_000;
+/** Only ends a script that hangs, so a slow CI machine passes; tests of speed set their own limits with timeLimit. */
+export const SCRIPT_TIMEOUT_MS = 60_000;
 const ISOLATED_GIT_ENV = {
   GIT_CONFIG_GLOBAL: path.join(tmpdir(), `${BRAND.npmName}-empty-gitconfig`),
   GIT_CONFIG_NOSYSTEM: '1',
@@ -122,7 +123,7 @@ export function runCliProcess(
     stdio: ['ignore', 'pipe', 'pipe'],
     encoding: 'utf8',
     env: options.env ?? withEnv(),
-    timeout: options.timeoutMs ?? 30_000,
+    timeout: options.timeoutMs ?? SCRIPT_TIMEOUT_MS,
   });
   return { status: run.status, stdout: run.stdout, stderr: run.stderr };
 }
@@ -131,7 +132,8 @@ export function runCliProcess(
 export function tempDir(): string {
   const dir = mkdtempSync(path.join(tmpdir(), `${BRAND.npmName}-test-`));
   onTestFinished(() => {
-    rmSync(dir, { recursive: true, force: true });
+    // Windows holds a folder for a moment after the process that worked in it was killed.
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
   });
   return dir;
 }

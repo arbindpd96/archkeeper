@@ -5,7 +5,9 @@ import { condensePlan, summarizePlan } from '../core/plan-summary.js';
 import { render } from '../core/render.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
+import { installPlanLine } from './compose-install.js';
 import type { CommandSetup, Session } from './context.js';
+import { type Agent, agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
 import {
   checkInitFlags,
   choosePreset,
@@ -19,29 +21,41 @@ import {
   presetLine,
   stackFlag,
 } from './init-answers.js';
-import { type ExistingConfig, readExistingConfig, withConfig } from './init-config.js';
-import { configCommandWarnings, goOnWithCommands, toolRisks } from './init-config-commands.js';
+import { type ConfigAnswers, type ExistingConfig, readExistingConfig, withConfig } from './init-config.js';
+import {
+  configCommandWarnings,
+  goOnWithCommands,
+  shownCommandWarnings,
+  toolRisks,
+} from './init-config-commands.js';
 import { plannedWrites } from './apply-changes.js';
 import { applyPlanned, finishDryRun } from './init-finish.js';
+import { guidedRun } from './init-guided.js';
 import {
   condensedPlanLines,
   detectedLines,
   droppedLines,
   planLines,
   reporterFor,
+  formatLines,
+  stackLine,
   stateLines,
   verboseHintLines,
   warnProblems,
 } from './init-report.js';
 import { ownHooksWarnings } from './init-own-hooks.js';
-import type { InitFlags, InitRun, Planned } from './init-run.js';
+import { permissionOptions } from './init-permissions.js';
+import { lintHint, lintLines, settleLint, withoutKitLint } from './init-lint.js';
+import type { InitFlags, InitPlanned, InitRun, Planned } from './init-run.js';
 import { settleModules } from './init-tools.js';
 import { initValues } from './init-values.js';
 import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';
 import { planProject, previousLock } from './install.js';
 import { treeToWrite } from './kit-tree.js';
+import { presetWarnings, rulesKeptWarnings } from './permission-warnings.js';
 import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
+import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 
 function startRun(session: Session, flags: InitFlags): InitRun {
   const { context, info, catalog } = session;
@@ -63,15 +77,39 @@ function startRun(session: Session, flags: InitFlags): InitRun {
   };
 }
 
+// One object for all that is recorded as module options: a second spread of `options` would drop the first. The guided
+// answers, the agents and the permission preset never set the same module.
+function optionAnswers(
+  run: InitRun,
+  agents: readonly Agent[] | undefined,
+  existing: ExistingConfig | undefined,
+  remove: readonly string[],
+): Pick<ConfigAnswers, 'options'> {
+  const options = {
+    ...run.options,
+    ...agentOptions(run, agents, existing).options,
+    ...permissionOptions(run.flags.permissions, remove),
+  };
+  return Object.keys(options).length === 0 ? {} : { options };
+}
+
 async function planInit(
   run: InitRun,
   profile: StackProfile,
   existing: ExistingConfig | undefined,
   preset: string,
-): Promise<Planned | undefined> {
+): Promise<InitPlanned | undefined> {
   const stackGiven = stackFlag(run.flags.stack);
   const changes = moduleChanges(run.flags.modules, existing?.config, run.session.catalog);
-  const answers = { preset, ...changes, ...(stackGiven === undefined ? {} : { stack: stackGiven }) };
+  const agents = await chooseAgents(run, existing);
+  if (agents === null) return undefined;
+  const stackAnswer = stackGiven === undefined ? {} : { stack: stackGiven };
+  const answers = {
+    preset,
+    ...changes,
+    ...stackAnswer,
+    ...optionAnswers(run, agents, existing, changes.remove),
+  };
   const settled = await settleModules(run, profile, existing, answers);
   if (settled === undefined) return undefined;
   const { next, stack, tools, options, resolution } = settled;
@@ -81,7 +119,9 @@ async function planInit(
   const modules = kits.map((kit) => kit.manifest.id);
   const lock = previousLock(run.rootReal, run.kit, run.brand);
   const values = initValues(run, profile, stack, { kits, lock });
-  const tree = treeToWrite(run, render(kits, { stack, options, tools, values }, run.brand));
+  const rendered = render(kits, { stack, options, tools, values }, run.brand);
+  const lint = settleLint(run.rootReal, profile, lock, rendered);
+  const tree = treeToWrite(run, lint.tree);
   const optOuts = optOutsOf(kits, options, run.brand);
   const ownable = optOutOwnable(optOuts);
   const installPlan = planProject(run.rootReal, tree, { kit: run.kit, modules, brand: run.brand, ownable });
@@ -92,27 +132,54 @@ async function planInit(
   const risks = toolRisks(run, { modules, hooksKept, next });
   const { dropped } = resolution;
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
-  return { ...planned, hooksKept, ...risks };
+  const lockFormat = lock?.lockfileVersion;
+  return {
+    ...planned,
+    previousLock: lock,
+    agents: agents ?? [],
+    lockFormat,
+    hooksKept,
+    ...risks,
+    lintLeft: lint.left,
+  };
 }
 
-function planListing(run: InitRun, planned: Planned): string[] {
+function planListing(run: InitRun, planned: InitPlanned): string[] {
   const { paint } = run.asking.report;
   const summaries = summarizePlan(planned.plan);
-  const state = stateLines(planned.written, run.brand);
-  if (run.flags.verbose === true) return [...planLines(summaries, paint), ...state];
+  const state = [...stateLines(planned.written, run.brand), ...formatLines(planned, run.brand)];
+  const { lintLeft } = planned;
+  if (run.flags.verbose === true) {
+    return [...planLines(summaries, paint), ...state, ...lintLines(run, lintLeft)];
+  }
   const rows = condensePlan(summaries);
-  return [...condensedPlanLines(rows, paint), ...state, ...verboseHintLines(rows)];
+  const short = [...condensedPlanLines(rows, paint), ...state];
+  return [...short, ...lintHint(verboseHintLines(rows), lintLeft)];
 }
 
-function showPlan(run: InitRun, planned: Planned): void {
+// --stop-check is a yes too, to the command init detects.
+function hookWarnings(run: InitRun, planned: Planned, agreement: StopAgreement | undefined): string[] {
+  const byFlag = run.flags.stopCheck === true && agreement?.detected === true;
+  const asks = (run.asking.interactive || byFlag) && run.flags.dryRun !== true;
+  return [
+    ...presetWarnings(run, planned),
+    ...rulesKeptWarnings(run, planned),
+    ...ownHooksWarnings(run, planned),
+    ...shownCommandWarnings(planned, run.brand, agreement),
+    ...agreementWarnings(agreement, { asks, brand: run.brand }),
+  ];
+}
+
+function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement | undefined): void {
   const { say, paint } = run.asking.report;
   say(presetLine(planned.next.config.preset));
-  say(`Stack: ${planned.stack.join(', ') || 'none'}`);
+  say(stackLine(planned.stack));
   say(`Modules: ${planned.modules.join(', ')}`);
   for (const line of droppedLines(planned.dropped)) say(line);
   say();
   say(paint('bold', 'Plan:'));
   for (const line of planListing(run, planned)) say(line);
+  if (run.flags.installSuperpowers === true) say(installPlanLine(run.session.catalog.compose.superpowers));
   const guards = guardsLeftOut(planned.next.config);
   const installed = planned.hooksKept.length > 0;
   if (guards.length > 0) run.asking.report.warn(guardsOffWarning(guards, installed, run.brand));
@@ -122,8 +189,7 @@ function showPlan(run: InitRun, planned: Planned): void {
         'off for everyone who runs init with this config',
     );
   }
-  const warnings = [...ownHooksWarnings(run, planned), ...configCommandWarnings(planned, run.brand)];
-  for (const warning of warnings) run.asking.report.warn(warning);
+  for (const warning of hookWarnings(run, planned, agreement)) run.asking.report.warn(warning);
 }
 
 function cancelled(run: InitRun): number {
@@ -135,7 +201,8 @@ function cancelled(run: InitRun): number {
 function detect(run: InitRun): StackProfile {
   const { say, paint } = run.asking.report;
   say(paint('bold', `${run.brand.displayName} init in ${escapeUnprintable(run.root)}`));
-  const profile = detectStack(projectView(run.rootReal));
+  const lock = previousLock(run.rootReal, run.kit, run.brand);
+  const profile = detectStack(withoutKitLint(projectView(run.rootReal), lock));
   for (const line of detectedLines(profile)) say(escapeUnprintable(line));
   warnProblems(run.asking.report, profile.warnings);
   return profile;
@@ -148,16 +215,19 @@ async function goAhead(run: InitRun, planned: Planned): Promise<boolean> {
   if (!(await goOnWithoutGuards(run.asking, leftOut))) return false;
   if (!(await goOnWithCommands(run.asking, configCommandWarnings(planned, run.brand)))) return false;
   const git = run.session.context.gitState(run.rootReal);
-  return (await goOnWithoutGit(run.asking, git, run.root)) && confirmApply(run.asking);
+  const guided = run.flags.guided === true;
+  return (await goOnWithoutGit(run.asking, git, run.root, guided)) && confirmApply(run.asking);
 }
 
-async function runInit(run: InitRun): Promise<number> {
-  const { asking, session } = run;
-  const profile = detect(run);
-  const existing = readExistingConfig(run.rootReal, run.brand);
+async function runInit(started: InitRun): Promise<number> {
+  const { asking, session } = started;
+  const profile = detect(started);
+  const existing = readExistingConfig(started.rootReal, started.brand);
   if (existing !== undefined) {
-    asking.report.say(`Using ${escapeUnprintable(configPath(run.brand))}, as update would.`);
+    asking.report.say(`Using ${escapeUnprintable(configPath(started.brand))}, as update would.`);
   }
+  const run = started.flags.guided === true ? await guidedRun(started, profile, existing) : started;
+  if (run === undefined) return cancelled(started);
   const preset = await choosePreset(asking, session.catalog, {
     flag: run.flags.preset,
     configured: existing?.config.preset,
@@ -165,10 +235,13 @@ async function runInit(run: InitRun): Promise<number> {
   if (preset === undefined) return cancelled(run);
   const planned = await planInit(run, profile, existing, preset);
   if (planned === undefined) return cancelled(run);
-  showPlan(run, planned);
+  const agreement = stopAgreement(run, planned);
+  showPlan(run, planned, agreement);
   if (run.flags.dryRun === true) return finishDryRun(run, planned);
-  if (planned.written.length > 0 && !(await goAhead(run, planned))) return cancelled(run);
-  return applyPlanned(run, planned);
+  const writes = planned.written.length > 0;
+  if (writes && !(await goAhead(run, planned))) return cancelled(run);
+  const given = { byFlag: run.flags.stopCheck === true, byPlan: writes };
+  return applyPlanned(run, planned, { agreement, yes: await agrees(run, agreement, given) });
 }
 
 /** `init` (#27): detect the stack, show the plan, ask, then write it; scripted with flags, --yes or no terminal. */
@@ -182,7 +255,14 @@ export const setupInit: CommandSetup = (command, session) => {
     .option('--dry-run', 'Print the plan and a diff of the files you have, and write nothing')
     .option('--verbose', 'List every file in the plan, and print every diff with --dry-run')
     .option('--stop-check', 'Turn on the stop check (full preset) with the detected test command')
-    .option('--with <list>', 'Print how to add superpowers, speckit or both, and record it; installs nothing')
+    .option('--with <list>', 'Print how to add superpowers, speckit or both, and record it')
+    .option('--install-superpowers', 'Also install the Superpowers plugin, without asking; needs the network')
+    .option('--agents <list>', 'Other coding agents you use: codex, cursor, copilot, gemini', agentsFlag)
+    .option(
+      '--permissions <preset>',
+      'strict asks before a push, publish or release; normal (default) does not',
+    )
+    .option('--guided', 'New to this? Answer plain questions, then start with a small guided task')
     .action(async (flags: InitFlags) => {
       session.finish(await runInit(startRun(session, flags)));
     });

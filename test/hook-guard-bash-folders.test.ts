@@ -78,6 +78,8 @@ describe('guard-bash: cd and pushd before a delete', () => {
     'cd src/* && rm -rf build',
     '"$TOOL" .. && rm -rf build',
     'cd "$DIR" && find build -delete',
+    'cd a b && rm -rf build',
+    'pushd a b && rm -rf build',
   ])('asks when a folder decided at run time comes before a relative recursive delete: %s', (command) => {
     expect(bashVerdict(command).decision).toBe('ask');
   });

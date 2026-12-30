@@ -72,8 +72,10 @@ describe('doctor.tape shows a broken memory file found and fixed, within its fra
     expect([broken?.code, fixed?.code]).toEqual([1, 0]);
     const found = broken?.lines.filter((line) => /^CLAUDE\.md:\d+: @docs\/style-guide\.md /u.test(line));
     expect(found).toHaveLength(1);
-    expect(broken?.lines.at(-1)).toBe('Found 1 error, 0 warnings, 2 notes.');
-    expect(fixed?.lines.at(-1)).toBe('Found 0 errors, 0 warnings, 2 notes.');
+    expect(broken?.lines.at(-1)).toMatch(
+      /^Found 1 error, 0 warnings, 2 notes\. Memory files score 80 of 100; fix CLAUDE\.md:\d+ first for 100\.$/u,
+    );
+    expect(fixed?.lines.at(-1)).toBe('Found 0 errors, 0 warnings, 2 notes. Memory files score 100 of 100.');
   });
 
   it('types and sleeps for at most 18 s, so the GIF, with its three runs, stays within the 20 s cap', () => {

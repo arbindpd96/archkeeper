@@ -6,6 +6,7 @@ import type { Lock } from '../lock.js';
 import { toLf } from '../text.js';
 import type { CheckContext, Draft } from './check-context.js';
 import { shown } from './fix-text.js';
+import { UNSAFE } from './score.js';
 
 /** The command that a fix for the kit's own text names. */
 export const UPDATE = `npx ${BRAND.npmName} update`;
@@ -61,21 +62,25 @@ function isEdited(
   return (block?.hash ?? contentHash(graph.file(file).text)) !== base;
 }
 
+// The advice on an unsafe text always stays, since the user may have added it to the kit's.
+function kitFix({ id, fix }: Draft, edited: boolean | undefined, restore: string): string {
+  const own = fix.replace(/\.$/, '');
+  if (edited === true) return `${own}; or, for the kit's own text, ${restore}.`;
+  const changed = edited === false ? '' : `; if you changed it, which update keeps, ${restore}`;
+  const start = UNSAFE.has(id) ? `${own}; for the kit's own text, also` : 'the kit wrote this text:';
+  return `${start} run ${UPDATE}, which writes the current one${changed}.`;
+}
+
 /**
  * A finding with the fix that fits text the kit wrote (#42, rule 5): `update` replaces what the user left alone, and
  * `--restore` only puts back what is gone.
  */
 export function withKitFix(context: CheckContext, draft: Draft, lock?: Lock): Draft {
-  const { file, line, fix } = draft;
+  const { file, line } = draft;
   if (line === null || file.endsWith('.json')) return draft;
   const block = kitBlockAt(context, file, line);
   if (block === undefined && lock?.files.get(file)?.strategy !== 'owned') return draft;
-  const edited = isEdited(context, file, block, lock);
   const what = block === undefined ? 'this file' : `the block "${block.id}", markers included,`;
   const restore = `delete ${what} and run ${UPDATE} --restore ${shown(file)}`;
-  if (edited === true) {
-    return { ...draft, fix: `${fix.replace(/\.$/, '')}; or, for the kit's own text, ${restore}.` };
-  }
-  const changed = edited === false ? '' : `; if you changed it, which update keeps, ${restore}`;
-  return { ...draft, fix: `the kit wrote this text: run ${UPDATE}, which writes the current one${changed}.` };
+  return { ...draft, fix: kitFix(draft, isEdited(context, file, block, lock), restore) };
 }

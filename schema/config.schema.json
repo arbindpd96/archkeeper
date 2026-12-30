@@ -104,7 +104,7 @@
         "superpowers": false,
         "specKit": false
       },
-      "description": "Tools init offered to compose with (ADR-0008); v0.1 prints their install commands only.",
+      "description": "Tools init offered to compose with (ADR-0008); nothing is installed because of this.",
       "type": "object",
       "properties": {
         "superpowers": {

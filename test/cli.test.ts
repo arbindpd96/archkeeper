@@ -211,7 +211,7 @@ describe('readKit', () => {
     writeFiles(root, {
       'modules/presets.json': readFileSync(path.join(REPO_ROOT, 'modules/presets.json'), 'utf8'),
     });
-    writeFiles(root, { 'modules/base/module.json': '{"id": "base"}' });
+    writeFiles(root, { 'modules/base/module.json': '{"id": "base"}', 'packs/README.md': 'No pack.\n' });
     expect(() => readKit(root)).toThrow(ManifestError);
   });
 
@@ -249,7 +249,7 @@ describe('bin', () => {
     vi.resetModules();
     vi.doMock('../src/cli/main.js', () => {
       loaded = true;
-      return { main: () => 0 };
+      return { main: () => 0, outliveClosedPipes: () => undefined };
     });
     vi.spyOn(process.stderr, 'write').mockImplementation((text) => {
       stderr += String(text);

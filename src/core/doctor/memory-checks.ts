@@ -1,19 +1,18 @@
+import { LEFT_OUT_FOLDERS } from '../left-out-folders.js';
 import type { Lock } from '../lock.js';
-import { LEFT_OUT_FOLDERS } from '../map-seed.js';
 import { compareText } from '../text.js';
 import { agentsFindings } from './agents-checks.js';
-import { checkContext, type Draft, lastName, LOCAL_MEMORY } from './check-context.js';
+import { type CheckContext, type Draft, lastName, LOCAL_MEMORY } from './check-context.js';
 import { commandFindings } from './command-checks.js';
 import { conflictFindings } from './conflict-checks.js';
 import { fileFindings } from './file-checks.js';
 import type { DoctorFinding } from './finding.js';
 import { hopFindings } from './hop-checks.js';
-import { importFindings } from './import-checks.js';
-import { withKitFix } from './kit-fix.js';
+import { type ImportCheck, importFindings } from './import-checks.js';
 import { pathFindings } from './path-checks.js';
 import { placementFindings } from './placement-checks.js';
 import { sizeFindings } from './size-checks.js';
-import type { IgnoreAnswer, MemoryView } from './view.js';
+import type { IgnoreAnswer } from './view.js';
 
 /** Why a file that is missing here may exist on another machine, or undefined when it surely belongs in the project. */
 function missingElsewhere(path: string, answer: IgnoreAnswer): string | undefined {
@@ -72,20 +71,21 @@ function inOrder(left: DoctorFinding, right: DoctorFinding): number {
   );
 }
 
-/**
- * Checks the memory files Claude Code loads in a project and the files they import (#42): MEM-01 to MEM-18, and MEM-19
- * for what could not be checked. The findings come by file, line and check. The lock only chooses the fix for text the
- * kit wrote.
- */
-export function memoryFindings(view: MemoryView, lock?: Lock): DoctorFinding[] {
-  const context = checkContext(view);
+/** What changes the drafts of the memory-file checks: the lock of an install, or what the audit says of an import. */
+export interface DraftChoices {
+  readonly lock?: Lock | undefined;
+  readonly auditImport?: ImportCheck;
+}
+
+/** What MEM-01 to MEM-19 find in a project's memory files, before git is asked about their paths. */
+export function memoryDrafts(context: CheckContext, { lock, auditImport }: DraftChoices): Draft[] {
   const commands = commandFindings(context);
   const checked = commands.map(
     ({ file, line, problem }) => `${file} ${String(line)} ${problem.split(' ', 1)[0] ?? ''}`,
   );
-  const drafts = [
+  return [
     ...fileFindings(context),
-    ...importFindings(context),
+    ...importFindings(context, auditImport),
     ...placementFindings(context),
     ...hopFindings(context),
     ...agentsFindings(context, lock),
@@ -93,12 +93,35 @@ export function memoryFindings(view: MemoryView, lock?: Lock): DoctorFinding[] {
     ...pathFindings(context, new Set(checked)),
     ...commands,
     ...conflictFindings(context),
-  ]
-    .map((draft) => capped(draft, context.graph.excluding))
-    .map((draft) => withKitFix(context, draft, lock));
-  if (drafts.length === 0) return [];
+  ];
+}
+
+/** The findings of each draft with one for each group, counted only now that git has said which of them stand. */
+function gathered(drafts: readonly Draft[], answer: IgnoreAnswer): DoctorFinding[] {
+  const counts = new Map<string, number>();
+  const kept = drafts.flatMap(({ group, ...draft }) =>
+    settled(draft, answer).flatMap((finding) => {
+      const count = group === undefined ? 0 : (counts.get(group.key) ?? 0);
+      if (group !== undefined) counts.set(group.key, count + 1);
+      return count === 0 ? [{ finding, group }] : [];
+    }),
+  );
+  return kept.map(({ finding, group }) => {
+    const more = group === undefined ? 0 : (counts.get(group.key) ?? 1) - 1;
+    if (group === undefined || more === 0) return finding;
+    return {
+      ...finding,
+      problem: `${finding.problem} The same goes for ${String(more)} more of the ${group.others}.`,
+    };
+  });
+}
+
+/** The findings that drafts come to once git is asked about their paths, by file, line and check. */
+export function settledFindings({ view, graph }: CheckContext, found: readonly Draft[]): DoctorFinding[] {
+  if (found.length === 0) return [];
+  const drafts = found.map((draft) => capped(draft, graph.excluding));
   const files = drafts.map(({ file }) => file);
   const missing = drafts.flatMap((draft) => (draft.missing === undefined ? [] : [draft.missing]));
   const answer = view.ignored([...new Set([...files, ...missing])]);
-  return [...drafts.flatMap((draft) => settled(draft, answer)), ...unanswered(files, answer)].sort(inOrder);
+  return [...gathered(drafts, answer), ...unanswered(files, answer)].sort(inOrder);
 }

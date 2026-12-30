@@ -4,6 +4,8 @@ import { type Finding, LockError } from './errors.js';
 import { checkSchema } from './issues.js';
 import { isRecord, parseJson } from './json.js';
 import { LOCKFILE_VERSION, lockSchema } from './lock-schema.js';
+import { migrateText } from './migrate/chain.js';
+import { LOCK_STEPS } from './migrate/steps.js';
 import { compareText, toLf } from './text.js';
 import { compareVersions, SEMVER } from './version.js';
 
@@ -36,7 +38,8 @@ export interface Removal {
 
 /** `<state dir>/lock.json` in memory (ADR-0014): every record is a map by project path. */
 export interface Lock {
-  readonly lockfileVersion: typeof LOCKFILE_VERSION;
+  /** The format on disk, older than `LOCKFILE_VERSION` while a migration is due; `serializeLock` writes the current one. */
+  readonly lockfileVersion: number;
   readonly kit: KitId;
   readonly modules: readonly string[];
   readonly files: ReadonlyMap<string, FileEntry>;
@@ -96,9 +99,9 @@ function withPending(base: string | null, pending: string | undefined): BlockEnt
 }
 
 // Built from the JSON.parse output once the schema accepts it: JSON.parse keeps a `__proto__` key as data.
-function toLock(json: LockJson): Lock {
+function toLock(json: LockJson, lockfileVersion: number): Lock {
   return {
-    lockfileVersion: LOCKFILE_VERSION,
+    lockfileVersion,
     kit: json.kit,
     modules: json.modules,
     files: mapOf(json.files, ({ module, strategy, base, pending }) => ({
@@ -147,10 +150,14 @@ function refuseNewer(raw: Record<string, unknown>, kit: KitId, file: string, bra
   throw upgrade(file, 'kit.version', problem, brand);
 }
 
-function validated(raw: Record<string, unknown>, file: string): Lock {
-  const checked = checkSchema(lockSchema, raw, LOCK_SCHEMA);
-  if (!checked.ok) throw invalid(file, checked.finding);
-  return toLock(raw as LockJson);
+// The lock `raw`, parsed from `text`, holds, its format migrated in memory first; or why the schema refuses it.
+function checkedLock(raw: Record<string, unknown>, text: string, file: string): Lock | Finding {
+  const { lockfileVersion: version } = raw;
+  const migrated = migrateText(text, version, { versionKey: 'lockfileVersion', steps: LOCK_STEPS });
+  if (!migrated.ok) return { ...migrated.finding, hint: '' };
+  const json = migrated.text === text ? raw : rawLock(migrated.text, file);
+  const checked = checkSchema(lockSchema, json, LOCK_SCHEMA);
+  return checked.ok ? toLock(json as LockJson, version as number) : checked.finding;
 }
 
 /** The line that opens a git conflict, before our side, without its line end. */
@@ -195,14 +202,15 @@ function readableSide(text: string, kit: KitId, file: string, brand: Brand): Loc
   const parsed = parseJson(text);
   if (!parsed.ok || !isRecord(parsed.value)) return [];
   refuseNewer(parsed.value, kit, file, brand);
-  return checkSchema(lockSchema, parsed.value, LOCK_SCHEMA).ok ? [toLock(parsed.value as LockJson)] : [];
+  const lock = checkedLock(parsed.value, text, file);
+  return 'problem' in lock ? [] : [lock];
 }
 
 /**
  * Reads the lock (ADR-0014). The lock is committed, so it is untrusted: it must match `schema/lock.schema.json`,
- * whose paths pass the same safety checks as every write. A newer `lockfileVersion`, or a lock written by a
- * newer kit than `kit`, throws LockError asking to upgrade. A lock with git conflict markers comes back as its
- * readable sides, for `rebuildLock`.
+ * whose paths pass the same safety checks as every write, once an older format is migrated in memory. A newer
+ * `lockfileVersion`, or a lock written by a newer kit than `kit`, throws LockError asking to upgrade. A lock with
+ * git conflict markers comes back as its readable sides, for `rebuildLock`.
  */
 export function readLock(text: string, kit: KitId, brand: Brand = BRAND): LockRead {
   const file = lockFilePath(brand);
@@ -210,7 +218,9 @@ export function readLock(text: string, kit: KitId, brand: Brand = BRAND): LockRe
   if (sides === undefined) {
     const raw = rawLock(text, file);
     refuseNewer(raw, kit, file, brand);
-    return { conflicted: false, lock: validated(raw, file) };
+    const lock = checkedLock(raw, text, file);
+    if ('problem' in lock) throw invalid(file, lock);
+    return { conflicted: false, lock };
   }
   return { conflicted: true, sides: sides.flatMap((side) => readableSide(side, kit, file, brand)) };
 }
@@ -250,10 +260,13 @@ export function sameLock(text: string, planned: string): boolean {
   return read.ok && wanted.ok && canonical(read.value) === canonical(wanted.value);
 }
 
-/** Serialises a lock with sorted keys and a trailing newline, so the same lock is always the same bytes. */
+/**
+ * Serialises a lock in the current format with sorted keys and a trailing newline, so the same lock is always the
+ * same bytes.
+ */
 export function serializeLock(lock: Lock): string {
   const json = {
-    lockfileVersion: lock.lockfileVersion,
+    lockfileVersion: LOCKFILE_VERSION,
     kit: { name: lock.kit.name, version: lock.kit.version },
     modules: lock.modules,
     files: sortedRecord(lock.files, ({ module, strategy, base, pending }) => ({

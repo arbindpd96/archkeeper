@@ -3,13 +3,13 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { doctorView } from '../src/cli/doctor-view.js';
 import { BRAND } from '../src/core/brand.js';
-import { memoryFindings } from '../src/core/doctor/memory-checks.js';
 import {
   brokenMemoryProject,
   findingsAt,
   findingsIn,
   line,
   lookBrokenProject,
+  memoryFindings,
   rowsOf,
   watchedView,
 } from './doctor-projects.js';

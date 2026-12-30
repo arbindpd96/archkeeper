@@ -58,7 +58,7 @@ describe('build-schemas', () => {
 
 describe('the command report schema (#40, #41, #42)', () => {
   const update = {
-    reportVersion: 1,
+    reportVersion: 2,
     command: 'update',
     root: '/work/app',
     dryRun: false,
@@ -68,6 +68,7 @@ describe('the command report schema (#40, #41, #42)', () => {
     preset: 'medium',
     stack: ['ts'],
     modules: ['base', 'safety'],
+    newModules: [{ id: 'safety', description: 'Guard hooks.' }],
     dropped: [{ id: 'stop-check', reason: 'the medium preset leaves it out' }],
     plan: [
       {
@@ -85,13 +86,14 @@ describe('the command report schema (#40, #41, #42)', () => {
     ],
     config: { path: '.acmekit/config.json', changed: false },
     sidecars: ['AGENTS.md.acmekit-new'],
+    conflicts: ['CLAUDE.md'],
     warnings: [],
     applied: { changed: true, backup: '.acmekit/local/backup/run', warnings: [] },
     nextSteps: ['Commit AGENTS.md.acmekit-new with .acmekit/lock.json.'],
     exitCode: 2,
   };
   const uninstall = {
-    reportVersion: 1,
+    reportVersion: 2,
     command: 'uninstall',
     root: '/work/app',
     dryRun: true,
@@ -113,12 +115,14 @@ describe('the command report schema (#40, #41, #42)', () => {
     local: false,
   };
   const doctor = {
-    reportVersion: 1,
+    reportVersion: 2,
     command: 'doctor',
     root: '/work/app',
+    mode: 'audit',
     strict: false,
     kit: { lock: null, running: '1.1.0' },
     grammar: '2.1.295',
+    score: { version: 1, value: 80, partial: false },
     findings: [finding, { ...finding, id: 'node', file: null, line: null }],
     exitCode: 1,
   };
@@ -137,7 +141,7 @@ describe('the command report schema (#40, #41, #42)', () => {
     'refuses a $command report without its version or of another',
     (report) => {
       expect(z.safeParse(reportSchema, { ...report, reportVersion: undefined }).success).toBe(false);
-      expect(z.safeParse(reportSchema, { ...report, reportVersion: 2 }).success).toBe(false);
+      expect(z.safeParse(reportSchema, { ...report, reportVersion: 3 }).success).toBe(false);
     },
   );
 
@@ -151,6 +155,7 @@ describe('the command report schema (#40, #41, #42)', () => {
     ['an exit code no command gives', { ...update, exitCode: 3 }],
     ['a missing field', { ...update, warnings: undefined }],
     ['an exit code doctor never gives', { ...doctor, exitCode: 2 }],
+    ['a mode doctor has not', { ...doctor, mode: 'fix' }],
     ['a severity doctor has not', { ...doctor, findings: [{ ...finding, severity: 'fatal' }] }],
     ['a line before the first', { ...doctor, findings: [{ ...finding, line: 0 }] }],
   ])('refuses %s', (_name, report) => {

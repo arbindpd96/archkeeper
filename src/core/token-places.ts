@@ -124,6 +124,13 @@ export function visitPlaced(lexed: LexedText, visit: VisitPlaced): void {
   }
 }
 
+/** From the first to the last character of a token that was found, or the span it is in. */
+export function extentOf(offsets: Offsets, span: Span): Span {
+  const from = offsets.find((offset) => offset !== undefined);
+  const to = offsets.findLast((offset) => offset !== undefined);
+  return from === undefined || to === undefined ? span : { from, to: to + 1 };
+}
+
 /** The line, counted from 1, that each of these ascending offsets of a text with LF line ends is on. */
 export function linesAt(source: string, offsets: readonly number[]): number[] {
   let line = 1;

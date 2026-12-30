@@ -10,6 +10,7 @@ import { quoted } from '../core/text.js';
 import type { GitState } from './git-state.js';
 import type { Choice, Prompter } from './prompts.js';
 import { composeFlag } from './init-compose.js';
+import { checkPermissionsFlag } from './init-permissions.js';
 import type { Reporter } from './init-report.js';
 import type { InitFlags } from './init-run.js';
 
@@ -77,7 +78,7 @@ export function moduleChanges(
 
 /** Checks init's own flags before anything is read or asked, so a typo fails at once with the flag to fix (#27). */
 export function checkInitFlags(
-  flags: Pick<InitFlags, 'preset' | 'modules' | 'stack' | 'with'>,
+  flags: Pick<InitFlags, 'preset' | 'modules' | 'stack' | 'with' | 'permissions'>,
   catalog: Catalog,
 ): void {
   const names = catalog.presets.map((preset) => preset.name);
@@ -93,6 +94,7 @@ export function checkInitFlags(
   stackFlag(flags.stack);
   moduleChanges(flags.modules, undefined, catalog);
   composeFlag(flags.with);
+  checkPermissionsFlag(flags.permissions, catalog);
 }
 
 const GIT_PROBLEMS: Readonly<Record<Exclude<GitState, 'clean'>, readonly [problem: string, fix: string]>> = {
@@ -123,11 +125,20 @@ export function gitFix(state: Exclude<GitState, 'clean'>): string {
   return GIT_PROBLEMS[state][1];
 }
 
+const GIT_FOR_BEGINNERS =
+  'To be able to undo any change, answer No, run git init here, commit any files you have, and start again.';
+
 /**
- * Warns when the project is not a clean git repository and asks whether to go on (#27). --yes goes on; without a
- * terminal the run stops with the flag to pass. Init keeps a backup of every file it changes either way.
+ * Warns when the project is not a clean git repository and asks whether to go on (#27); a `guided` run without a
+ * repository first says in one sentence how to get one. --yes goes on; without a terminal the run stops with the flag
+ * to pass. Init keeps a backup of every file it changes either way.
  */
-export async function goOnWithoutGit(asking: Asking, state: GitState, root: string): Promise<boolean> {
+export async function goOnWithoutGit(
+  asking: Asking,
+  state: GitState,
+  root: string,
+  guided = false,
+): Promise<boolean> {
   if (state === 'clean') return true;
   const [problem, fix] = GIT_PROBLEMS[state];
   if (!asking.yes && !asking.interactive) {
@@ -140,6 +151,7 @@ export async function goOnWithoutGit(asking: Asking, state: GitState, root: stri
   }
   asking.report.warn(`${root} ${problem}.`);
   if (asking.yes) return true;
+  if (guided && state === 'not-a-repo') asking.report.say(GIT_FOR_BEGINNERS);
   return (await asking.prompter.confirm('Continue anyway?', false)) === true;
 }
 

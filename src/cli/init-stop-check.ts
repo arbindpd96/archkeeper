@@ -5,7 +5,7 @@ import { detectedTools } from '../core/format-tools.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { HELD_REASONS } from '../core/ownable.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
-import { type Stack, STACKS } from '../core/schema-parts.js';
+import { type Stack, STACK_NAMES, STACKS } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { isStringList, quoted } from '../core/text.js';
 import { gitFix } from './init-answers.js';
@@ -59,10 +59,11 @@ function refuseWithoutCommand(profile: StackProfile, stack: readonly Stack[], wh
   if (leftOut.length > 0) {
     const commands = leftOut.map(([command]) => quoted(command)).join(' and ');
     const owners = leftOut.map(([, owner]) => owner);
-    const [is, stacks] = leftOut.length === 1 ? ['is', 'stack'] : ['are', 'stacks'];
+    const is = leftOut.length === 1 ? 'is' : 'are';
+    const languages = owners.map((owner) => STACK_NAMES[owner]).join(' and ');
     const flag = STACKS.filter((name) => stack.includes(name) || owners.includes(name)).join(',');
     refuseFlag(
-      `found no test command: the detected ${commands} ${is} for the ${owners.join(' and ')} ${stacks}, which --stack or the config's stack leaves out`,
+      `found no test command: the detected ${commands} ${is} for ${languages}, which --stack or the config's stack leaves out`,
       `pass --stack ${flag}, or set ${where}`,
     );
   }
@@ -122,8 +123,9 @@ function warnWithoutGit(run: InitRun): void {
 /**
  * The stop check's command init records in the config (#38, ADR-0015), while the stop-check module is selected:
  * `--stop-check` sets the detected one; else, while the config has no `checks.stop`, an interactive run asks with the
- * exact command, defaulting to no, and records a no as `[]`, so it never asks again, and a scripted run records
- * nothing. Turning it on where git cannot list the folder's changes warns. Null when the user cancels the question.
+ * exact command, defaulting to no, and records a no as `[]`, so it never asks again, and a scripted run, or a guided
+ * one, whose own question sets the flag, records nothing. Turning it on where git cannot list the folder's changes
+ * warns. Null when the user cancels the question.
  */
 export async function stopCheckOptions(
   run: InitRun,
@@ -139,6 +141,7 @@ export async function stopCheckOptions(
   const proposed = proposedStopCommand(profile, settled);
   if (
     !run.asking.interactive ||
+    run.flags.guided === true ||
     !isSelected(settled, MODULE) ||
     Object.hasOwn(own, OPTION) ||
     proposed === undefined
@@ -152,11 +155,14 @@ export async function stopCheckOptions(
   return { [MODULE]: { [OPTION]: proposed } };
 }
 
+/** The test command detection finds for a plan's stack, which is the one `--stop-check` stands for. */
+export function detectedStopCommand({ profile, stack }: Planned): string[] | undefined {
+  return proposedStopCommand(profile, { stack, tools: detectedTools(profile, stack) });
+}
+
 // The step for a check with no command offers --stop-check only where init finds one for the flag to set.
 function offStep(planned: Planned, where: string): string {
-  const tools = detectedTools(planned.profile, planned.stack);
-  const proposed = proposedStopCommand(planned.profile, { stack: planned.stack, tools });
-  const flag = proposed === undefined ? '' : ', or run init with --stop-check';
+  const flag = detectedStopCommand(planned) === undefined ? '' : ', or run init with --stop-check';
   return `The stop check is off: set ${where}${flag}.`;
 }
 
@@ -208,6 +214,7 @@ export function stopCheckSteps(planned: Planned, brand: Brand, updating = false)
   if (!hookRuns(planned, MODULE, brand)) return [];
   if (selected && command === undefined) return [offStep(planned, where)];
   if (!isStringList(command) || command.length === 0) return [];
+  if (planned.stopCheckOff !== undefined) return [planned.stopCheckOff];
   const runs = quoted(command.join(' '));
   return selected
     ? [`The stop check runs ${runs} before Claude stops (${OPTION} in ${configPath(brand)}).`]

@@ -1,3 +1,4 @@
+import { directDependencies } from '../core/direct-dependencies.js';
 import type { ProblemReport } from '../core/errors.js';
 import { detectedTools, formatTools } from '../core/format-tools.js';
 import { resolveOptions, type ResolvedOptions } from '../core/options.js';
@@ -8,6 +9,7 @@ import { chooseCompose } from './init-compose.js';
 import { type ConfigAnswers, type ExistingConfig, nextConfig, type NextConfig } from './init-config.js';
 import { type InitRun, isSelected } from './init-run.js';
 import { stopCheckOptions } from './init-stop-check.js';
+import { projectView } from './project-view.js';
 
 const FORMAT_ON_EDIT = 'format-on-edit';
 
@@ -28,7 +30,7 @@ export interface Settled {
  * detected tools, the options over each module's defaults, and the modules the resolver keeps and leaves out.
  */
 export function settle(
-  run: Pick<InitRun, 'session' | 'kit' | 'brand'>,
+  run: Pick<InitRun, 'session' | 'kit' | 'brand' | 'rootReal'>,
   profile: StackProfile,
   existing: ExistingConfig | undefined,
   answers: ConfigAnswers,
@@ -39,7 +41,8 @@ export function settle(
   const tools = detectedTools(profile, stack);
   const { options, warnings } = resolveOptions(next.config, catalog, run.brand);
   const { add, remove } = next.config.modules;
-  const request = { preset: answers.preset, stack, add, remove, options, tools };
+  const dependencies = directDependencies(projectView(run.rootReal));
+  const request = { preset: answers.preset, stack, add, remove, options, tools, dependencies };
   const resolution = resolveModules(request, catalog, run.brand);
   return { next, stack, tools, options, resolution, warnings: [...next.warnings, ...warnings] };
 }

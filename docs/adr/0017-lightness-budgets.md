@@ -15,9 +15,9 @@ Always-on context comes from more than instruction files. SessionStart `addition
 
 `budgets.json` is the single source for these budgets:
 
-- tarball 300 kB or less
+- tarball 300 kB or less (350 kB from v0.2, see the note of 2026-12-29)
 - 0 runtime dependencies
-- each hook bundle 30 kB or less
+- each hook bundle 30 kB or less (40 kB from v0.2, see the same note; guard-bash has its own)
 - hook p95 latency 200 ms or less on ubuntu CI (Windows is reported, not gated)
 - warm `init` under 2 s
 - always-on context per preset, counted as chars/4: 1.5k tokens for small, 3k for medium and 4.5k for full
@@ -55,3 +55,25 @@ The first three budgets are enforced from v0.0 by `scripts/check-package.mjs` (i
 - **2026-12-28, v0.1 M7: the CLI bundle drops JSDoc too**, as the hook bundles have since M4. No budget changes.
   - Measured: the tarball goes from 290.6 kB to 248.6 kB of its 300 kB, and `dist/main.mjs` from 770.0 kB to 645.0 kB (202.2 kB to 160.4 kB gzipped). Most of it was the JSDoc of inlined libraries, such as commander.
   - The code is the same with comments left out, and stays unminified for readable stack traces. Comments marked as legal (`/*!`, `@license`) stay. marked's copyright header has no such mark and goes, but `dist/THIRD_PARTY_LICENSES.md`, which ships and is byte for byte the same, holds its full license.
+- **2026-12-29, v0.2: the CLI is minified, the tarball may be 350 kB and each hook bundle but guard-bash 40,000 bytes.** Proposed on 2026-12-28 and approved by the owner on 2026-12-29, for v0.2 only: 0.1.0 keeps 300 kB and 30 kB. Why: with `doctor` in, the v0.2 features no longer fit in 300 kB, and the shared hook runtime had no room for a security fix ([v0.2-smaller-cli memory](../features/v0.2-smaller-cli/MEMORY.md)).
+  - Measured on macOS at 64c06ac, with `doctor` in. CI has measured about 1.4 kB more. "Drafts" is what #120, #122, #124 and #126 add together, each built against its own base. Startup is the p50 of 40 runs of `--version`; the last row was not timed.
+
+    | `dist/main.mjs`                  | Tarball  | Raw      | Gzipped  | Drafts  | With drafts | Startup |
+    | -------------------------------- | -------- | -------- | -------- | ------- | ----------- | ------- |
+    | As it is                         | 293.4 kB | 797.6 kB | 205.3 kB | +8.7 kB | 302.2 kB    | 73 ms   |
+    | Minified, every name kept        | 272.7 kB | 647.0 kB | 183.6 kB | +8.2 kB | 280.9 kB    | 73 ms   |
+    | Minified, function names kept    | 246.5 kB | 512.1 kB | 157.4 kB | +7.6 kB | 254.2 kB    | 72 ms   |
+    | Fully minified, class names kept | 238.6 kB | 468.6 kB | 149.4 kB | +7.4 kB | 246.0 kB    | 71 ms   |
+    | Fully minified                   | 238.3 kB | 467.0 kB | 149.1 kB | +7.4 kB | 245.7 kB    | –       |
+
+  - Chosen: fully minified with class names kept. The 0.3 kB keeps every error's `name`, which commander takes from its class. Hook bundles stay byte for byte as they are, unminified, since users commit and review them; `dist/main.mjs` is never committed.
+  - Why 350 kB: v0.2 is estimated to end near 297 kB (289 to 309) and v0.3 near 322 kB (310 to 341). These are estimates, not measurements.
+  - Why 40,000 bytes: format-on-edit is at 29,999 of its 30,000 bytes, stop-check at 29,996 and session-start at 28,279, so under the old cap a security fix in the runtime they share failed the build. guard-bash keeps its 120,000.
+  - Cost: a `--debug` stack trace names functions as `Ji` and `DE`. Its message, error name and exit code are the same. The source map decodes each frame to its file and line. It was 2.3 MB (0.6 MB gzipped) then and is 2.7 MB on 2026-12-30, so from v0.2 each GitHub Release carries the source map of `dist/main.mjs` as an asset; it is not in the tarball (the owner, 2026-12-30). Building it leaves `dist/main.mjs` the same byte for byte, so it can also be rebuilt from a release's tag.
+  - Alternatives, not taken:
+    - **Keep function names.** Traces name functions as they do today, for 8.0 kB more. v0.3 is estimated to end near 334 kB (321 to 353), so 350 kB may not hold.
+    - **Keep every name.** 34.1 kB more, and a cap near 400 kB.
+    - **Keep 300 kB and minify fully.** v0.2's last merges may stop on size again, and v0.3's would.
+    - **Change nothing.** The four drafts alone go over 300 kB.
+    - **Keep 30,000 bytes per hook.** The next change to the shared hook runtime needs a decision first.
+- **2026-12-30: the size limit applies to the tarball a release uploads.** `scripts/tight-tarball.mjs` compresses npm's tarball again with libdeflate, about 10 kB smaller, and stops unless Node.js's zlib reads the same bytes from it. Only the tool's WebAssembly file is loaded, so it can change the size but never the content. The limit stays.

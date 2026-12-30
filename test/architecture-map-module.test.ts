@@ -2,7 +2,7 @@ import { existsSync, readFileSync, renameSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseBlocks } from '../src/core/blocks-file.js';
-import { LEFT_OUT_FOLDERS } from '../src/core/map-seed.js';
+import { LEFT_OUT_FOLDERS } from '../src/core/left-out-folders.js';
 import { markdownTable } from '../src/core/markdown-table.js';
 import { frontmatterOf, skillProblems } from '../src/core/skill-rules.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
@@ -111,7 +111,7 @@ describe('the architecture-map module (#36)', () => {
     expect(block).toContain('`docs/architecture.md`');
     expect(block).toContain('Before creating anything new, check the map');
     expect(block).toContain(
-      'After adding or removing a module, package, command or shared util, update the map with `/update-map`.',
+      'After adding or removing a module, package, command or shared util, update the map to match (in Claude Code, `/update-map`).',
     );
   });
 });

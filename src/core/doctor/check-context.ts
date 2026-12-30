@@ -19,6 +19,8 @@ export type Draft = Pick<DoctorFinding, 'id' | 'severity' | 'problem' | 'why' | 
   readonly missing?: string;
   /** Whether a finding whose `missing` path git ignores, or that is built, says nothing at all, not less. */
   readonly elsewhere?: 'drop' | 'keep';
+  /** Of the findings with one key only the first is given, with the number of the others, such as `lines in this file`. */
+  readonly group?: { readonly key: string; readonly others: string };
 };
 
 /** What the memory-file checks share: the load graph, and what they look up only when a finding needs it. */
@@ -131,8 +133,8 @@ function lazyRoutes(view: MemoryView, graph: LoadGraph): Routes {
   );
 }
 
-/** Reads the project's memory files for the checks. */
-export function checkContext(view: MemoryView): CheckContext {
+/** Reads the project's memory files for the checks; `forScore` as in {@link loadGraph}. */
+export function checkContext(view: MemoryView, forScore = false): CheckContext {
   const names = once(() => byName(view));
   const manifest = memo((folder) => manifestIn(view, folder));
   const isWorkspace = once(() => {
@@ -143,7 +145,7 @@ export function checkContext(view: MemoryView): CheckContext {
       WORKSPACE_FILES.some((file) => files.includes(file))
     );
   });
-  const graph = loadGraph(view);
+  const graph = loadGraph(view, forScore);
   const lazy = once(() => lazyRoutes(view, graph));
   return {
     view,

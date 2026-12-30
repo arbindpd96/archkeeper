@@ -2,8 +2,8 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { CliContext, PackageInfo } from '../src/cli/context.js';
 import type { Programs } from '../src/cli/doctor-programs.js';
-import type { GitState } from '../src/cli/git-state.js';
-import { kitReader } from '../src/cli/kit.js';
+import { type GitState, gitState, ignoredBy } from '../src/cli/git-state.js';
+import { kitReader, readPacks } from '../src/cli/kit.js';
 import { main } from '../src/cli/main.js';
 import type { Prompter } from '../src/cli/prompts.js';
 import type { Brand } from '../src/core/brand.js';
@@ -51,8 +51,13 @@ const MODULE_IDS = readdirSync(path.join(REPO_ROOT, 'modules'), { withFileTypes:
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
 
+/** This repository's modules and packs, with every file read through `read`. */
+export function kitFrom(read: ReadKitFile): Catalog {
+  return loadCatalog(MODULE_IDS, read, readPacks(REPO_ROOT, read));
+}
+
 /** The kit as this repository ships it, loaded once, with stand-ins for its hook bundles. */
-export const KIT = loadCatalog(MODULE_IDS, standInReader(REPO_ROOT));
+export const KIT = kitFrom(standInReader(REPO_ROOT));
 
 /**
  * init's exit code on `fixture` with `preset`: 2, done with a sidecar to review, on existing-claude-setup wherever
@@ -115,7 +120,14 @@ export interface InitSetup {
   readonly interactive?: boolean;
   /** Answers in the order the questions come; undefined cancels, as Ctrl+C does. */
   readonly answers?: readonly (string | boolean | undefined)[];
-  readonly git?: GitState;
+  /**
+   * The answer to plain init's question about other coding agents, such as `codex,gemini`, or null to cancel it.
+   * Without one, the question gets a no and is left out of `asked`, since test/init-agents.test.ts covers it. A
+   * `--guided` run hides nothing: there the question takes its answer from `answers`, like every other.
+   */
+  readonly agents?: string | null;
+  /** What git says of the project, which ignores no file then, or `real` to ask it. */
+  readonly git?: GitState | 'real';
   /** The files git tracks, or null for no list; by default every file in the project when init lists them. */
   readonly tracked?: readonly string[] | null;
   /** Runs each time init lists the files git tracks, so a test can count the listings. */
@@ -133,13 +145,22 @@ export interface InitSetup {
   readonly brand?: Brand;
   /** The programs doctor starts besides git; without them any use throws, so no test starts the real `claude`. */
   readonly programs?: Programs;
+  /** Claude Code's plugins; without them none is installed and an install throws, so no test starts the real `claude`. */
+  readonly plugins?: CliContext['pluginsFor'];
 }
 
 function noPrograms(): never {
   throw new Error('this test gave no programs to start');
 }
 
-function scriptedPrompter(setup: InitSetup, log: (question: string, initial: unknown) => void): Prompter {
+/** How init's question about other coding agents starts. */
+export const AGENTS_QUESTION = 'Do you use another coding agent here?';
+
+function scriptedPrompter(
+  setup: InitSetup,
+  guided: boolean,
+  log: (question: string, initial: unknown) => void,
+): Prompter {
   const answers = [...(setup.answers ?? [])];
   const answer = (question: string, initial: unknown): unknown => {
     log(question, initial);
@@ -151,10 +172,16 @@ function scriptedPrompter(setup: InitSetup, log: (question: string, initial: unk
   const refuse = (question: string, given: unknown): never => {
     throw new Error(`init asked "${question}", which cannot take the answer ${JSON.stringify(given)}`);
   };
+  const agentsAnswer = (question: string, initial: unknown): unknown => {
+    if (setup.agents === undefined) return 'none';
+    log(question, initial);
+    return setup.agents ?? undefined;
+  };
   return {
     select: (message, choices, initial) => {
       const question = `${message}: ${choices.map((choice) => `${choice.label} (${choice.hint ?? ''})`).join(' | ')}`;
-      const given = answer(question, initial);
+      const asksAgents = !guided && message.startsWith(AGENTS_QUESTION);
+      const given = asksAgents ? agentsAnswer(question, initial) : answer(question, initial);
       const choice = choices.find(({ value }) => value === given);
       if (given !== undefined && choice === undefined) refuse(question, given);
       return Promise.resolve(choice?.value);
@@ -163,6 +190,11 @@ function scriptedPrompter(setup: InitSetup, log: (question: string, initial: unk
       const given = answer(message, initial);
       if (given !== undefined && typeof given !== 'boolean') refuse(message, given);
       return Promise.resolve(given as boolean | undefined);
+    },
+    text: (message) => {
+      const given = answer(message, '');
+      if (given !== undefined && typeof given !== 'string') refuse(message, given);
+      return Promise.resolve(given as string | undefined);
     },
   };
 }
@@ -193,12 +225,13 @@ async function runCommand(
     cwd: dir,
     home: setup.home ?? tempDir(),
     interactive: setup.interactive ?? false,
-    prompter: scriptedPrompter(setup, (question, initial) => {
+    prompter: scriptedPrompter(setup, args.includes('--guided'), (question, initial) => {
       asked.push(question);
       defaults.push(initial);
       written.transcript += `[? ${question}]\n`;
     }),
-    gitState: () => setup.git ?? 'clean',
+    gitState: (root) => (setup.git === 'real' ? gitState(root) : (setup.git ?? 'clean')),
+    ignoredBy: (root, file) => (setup.git === 'real' ? ignoredBy(root, file) : undefined),
     trackedFiles: (root) => {
       setup.onTracked?.();
       return setup.tracked === null ? undefined : (setup.tracked ?? filesUnder(root));
@@ -208,6 +241,7 @@ async function runCommand(
       return shipped === null ? undefined : folders.filter((folder) => shipped?.includes(folder) === true);
     },
     programsFor: () => setup.programs ?? noPrograms(),
+    pluginsFor: setup.plugins ?? (() => ({ hasSuperpowers: () => false, installSuperpowers: noPrograms })),
   };
   const code = await main([command, '--cwd', dir, ...args], context);
   return { code, ...written, asked, defaults };
@@ -238,6 +272,15 @@ export async function runUninstall(
   setup: InitSetup = {},
 ): Promise<InitRan> {
   return runCommand('uninstall', dir, args, setup);
+}
+
+/** Runs `modules --cwd <dir> ...args` in-process with the test brand, as a terminal or as CI, only in a temp folder. */
+export async function runModules(
+  dir: string,
+  args: readonly string[] = [],
+  setup: InitSetup = {},
+): Promise<InitRan> {
+  return runCommand('modules', dir, args, setup);
 }
 
 /** Runs `doctor --cwd <dir> ...args` in-process with the test brand, or the setup's, and the setup's programs. */

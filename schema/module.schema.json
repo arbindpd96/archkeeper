@@ -513,6 +513,57 @@
           },
           "template": {
             "type": "string"
+          },
+          "when": {
+            "description": "Render only when the project stack is one of `stack`, detection found one of `tools` for the stacks in effect, and every listed option of this module has its value.",
+            "type": "object",
+            "properties": {
+              "stack": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "ts",
+                    "python"
+                  ]
+                }
+              },
+              "tools": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "prettier",
+                    "biome",
+                    "ruff",
+                    "black",
+                    "eslint",
+                    "tsc",
+                    "mypy",
+                    "pyright",
+                    "vitest",
+                    "jest",
+                    "pytest"
+                  ]
+                }
+              },
+              "options": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-z][A-Za-z0-9]*(?:\\.[a-z][A-Za-z0-9]*)*$"
+                },
+                "additionalProperties": {
+                  "type": [
+                    "boolean",
+                    "string"
+                  ]
+                }
+              }
+            },
+            "additionalProperties": false
           }
         },
         "required": [
@@ -640,6 +691,50 @@
         ]
       }
     },
+    "failClosed": {
+      "description": "Guards, of any module, registered with onFailure: \"block\" while every listed option of this module has its value (ADR-0023).",
+      "type": "object",
+      "properties": {
+        "hooks": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "dist/hooks/guard-bash.mjs",
+              "dist/hooks/guard-secrets.mjs"
+            ]
+          }
+        },
+        "when": {
+          "type": "object",
+          "properties": {
+            "options": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[a-z][A-Za-z0-9]*(?:\\.[a-z][A-Za-z0-9]*)*$"
+              },
+              "additionalProperties": {
+                "type": [
+                  "boolean",
+                  "string"
+                ]
+              }
+            }
+          },
+          "required": [
+            "options"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "hooks",
+        "when"
+      ],
+      "additionalProperties": false
+    },
     "permissions": {
       "default": {},
       "description": "Permission rules added to .claude/settings.json.",
@@ -656,7 +751,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^[A-Za-z][\\w-]*(?:\\(.+\\))?$"
+            "pattern": "^Bash\\([a-z0-9][\\w.-]*(?: [\\w.-]+)*(?: \\*|:\\*)?\\)$"
           }
         },
         "deny": {
@@ -741,6 +836,24 @@
               },
               "default": {
                 "type": "string"
+              },
+              "choices": {
+                "description": "The only values the option takes; any text when not given.",
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\S[^\\r\\n]*$"
+                }
+              },
+              "later": {
+                "description": "Values a later kit version will take, refused until then with a sentence that says so.",
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\S[^\\r\\n]*$"
+                }
               },
               "description": {
                 "type": "string",
