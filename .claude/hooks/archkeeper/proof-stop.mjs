@@ -535,8 +535,8 @@ var init_work_files = __esmMin((() => {
 function isProofWork(file) {
 	return isWorkFile(file) && !KIT_FILE.test(file) && !file.endsWith(BRAND.sidecarSuffix);
 }
-function proofChangeSet(projectDir, untracked = true) {
-	const status = projectStatus(projectDir, untracked);
+function proofChangeSet(projectDir) {
+	const status = projectStatus(projectDir, true);
 	if (status === void 0) return null;
 	if (status.head === void 0) return void 0;
 	const files = status.entries.map((entry) => entry.path).filter(isProofWork);
@@ -549,12 +549,6 @@ var init_change_set = __esmMin((() => {
 	init_git_status();
 	init_work_files();
 	KIT_FILE = /^\.(?:(?:claude|agents)(?:\/|$)|git(?:ignore|attributes)$)/;
-}));
-var PROOF_ASKED;
-var init_asked = __esmMin((() => {
-	init_change_set();
-	init_state();
-	PROOF_ASKED = "proof-stop";
 }));
 function hasProofReport(message) {
 	return LABEL.test(message);
@@ -582,10 +576,9 @@ var init_proof_stop = __esmMin((() => {
 	init_brand();
 	init_io();
 	init_state();
-	init_asked();
 	init_change_set();
 	init_report();
-	STATE = PROOF_ASKED;
+	STATE = "proof-stop";
 	REASON = `${BRAND.displayName} proof: files changed, so before you stop add the report "What changed:", "What I ran:" (each command and what it showed, or "not run" and why) and "Check it yourself:"; if you changed nothing or are not done, say that instead.`;
 	DONE = "Done, everything works.";
 	SAMPLES = [

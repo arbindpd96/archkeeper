@@ -33,7 +33,7 @@
     ".claude/hooks/archkeeper/guard-bash.mjs": {
       "module": "safety",
       "strategy": "owned",
-      "base": "435cb4350031a670b17c3bf5a2faad6196dffdae7edf7a9c314dfc639998db1f"
+      "base": "9cafbfb024c6787d011fdd693b94f9539432d6fb614873b88980ff71e861ed02"
     },
     ".claude/hooks/archkeeper/guard-secrets.mjs": {
       "module": "safety",
@@ -43,7 +43,7 @@
     ".claude/hooks/archkeeper/memory-stop.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "90732c73d65c20d02003e01f5febf1eeaed15f3a50447ad976b8aac39d63d2e3"
+      "base": "f736ec5b3fa29d415e234e2a05539248c4efb7d130675d37765bff907227da5e"
     },
     ".claude/hooks/archkeeper/pre-compact.mjs": {
       "module": "feature-memory",
@@ -53,7 +53,7 @@
     ".claude/hooks/archkeeper/proof-stop.mjs": {
       "module": "proof",
       "strategy": "owned",
-      "base": "1da8dcf57d81f9905b1a659857d6f3f69c9010466d457869f850c5580f1ee285"
+      "base": "38577d46c64bf88b634b953f8a9aa00e9c1104e189334dd05c77e0c5346cdf8b"
     },
     ".claude/hooks/archkeeper/session-start.mjs": {
       "module": "feature-memory",
@@ -63,7 +63,7 @@
     ".claude/hooks/archkeeper/stop-check.mjs": {
       "module": "stop-check",
       "strategy": "owned",
-      "base": "cc82674e304aa0e0515ba47e926eec7c10abf1f6e72fc201bab803c50fc81ea9"
+      "base": "cb2e14912620560b05f6481f9bcacfbdb07e2b4b99fde491f4c947a9a702d7f4"
     },
     ".claude/rules/archkeeper/javascript.md": {
       "module": "typescript-rules",
