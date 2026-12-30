@@ -62,14 +62,18 @@ function lastInChangelog(version) {
   if (!existsSync('CHANGELOG.md')) {
     return exitWith('previous-release: CHANGELOG.md is missing. Run it from the release checkout.', 1);
   }
-  const sections = readFileSync('CHANGELOG.md', 'utf8').matchAll(/^## (\S+)\s*$/gm);
+  const headings = readFileSync('CHANGELOG.md', 'utf8').matchAll(/^## (.*)$/gm);
+  const names = [...headings].map(([, name]) => name.trim());
+  const unknown = names.find((name) => !SEMVER.test(name));
+  if (unknown !== undefined) {
+    return exitWith(
+      `previous-release: "## ${unknown}" in CHANGELOG.md must be a version such as "## 0.1.0".`,
+      1,
+    );
+  }
   const isOlderRelease = (name) =>
-    SEMVER.test(name) && !/[-+]/.test(name) && !UNTESTABLE.has(name) && compareVersions(name, version) < 0;
-  return [...sections]
-    .map(([, name]) => name)
-    .filter(isOlderRelease)
-    .sort(compareVersions)
-    .at(-1);
+    !/[-+]/.test(name) && !UNTESTABLE.has(name) && compareVersions(name, version) < 0;
+  return names.filter(isOlderRelease).sort(compareVersions).at(-1);
 }
 
 /** Prints `text`, on GitHub as a notice on the page of the run. */

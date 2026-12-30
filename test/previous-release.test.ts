@@ -150,6 +150,23 @@ describe('previous-release', () => {
     expect(result.stderr).toContain('CHANGELOG.md is missing');
   });
 
+  it.each(['v0.2.0', '[0.2.0] - 2027-01-20', '0.2.0 (broken)', 'Unreleased', ''])(
+    'fails, and never skips, at the changelog heading "## %s", which is no version',
+    (heading) => {
+      const changelog = `# kit\n\n## 0.3.0\n\n## ${heading}\n`;
+      const result = previousRelease(lists('0.0.1'), '0.3.0', [], { changelog });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(`"## ${heading}" in CHANGELOG.md must be a version`);
+      expect(result.outputs).toBe('');
+    },
+  );
+
+  it('reads a changelog with Windows line ends', () => {
+    const changelog = CHANGELOG.replaceAll('\n', '\r\n');
+    const result = previousRelease(lists('0.0.1'), '0.3.0', [], { changelog, named: lists('0.2.0') });
+    expect(result.stdout).toContain('Taking 0.2.0.');
+  });
+
   it('keeps to the version that was named, whatever the changelog says', () => {
     const result = previousRelease(lists('0.3.0'), '0.3.0', ['--from', '0.3.0'], { changelog: CHANGELOG });
     expect(result.outputs).toBe('skipped=true\n');

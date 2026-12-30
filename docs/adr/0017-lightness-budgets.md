@@ -76,3 +76,4 @@ The first three budgets are enforced from v0.0 by `scripts/check-package.mjs` (i
     - **Keep 300 kB and minify fully.** v0.2's last merges may stop on size again, and v0.3's would.
     - **Change nothing.** The four drafts alone go over 300 kB.
     - **Keep 30,000 bytes per hook.** The next change to the shared hook runtime needs a decision first.
+- **2026-12-30: the size limit applies to the tarball a release uploads.** `scripts/tight-tarball.mjs` compresses npm's tarball again with libdeflate, about 10 kB smaller, and stops unless Node.js's zlib reads the same bytes from it. Only the tool's WebAssembly file is loaded, so it can change the size but never the content. The limit stays.
