@@ -2,7 +2,9 @@
 
 A pack is a folder with short rules for one language or framework. Claude Code loads a rule only when it works on a matching file, so a pack adds nothing to other sessions. You write no code: a pack is one JSON file and some Markdown.
 
-This guide adds a pack for Astro. The test `test/framework-packs.test.ts` builds the pack from the two blocks below, so the example works as written.
+Packs are part of archkeeper: you add one in a copy of its repository and send a pull request. For rules that only your project needs, put a file in your own `.claude/rules/` instead.
+
+This guide adds a pack for Astro.
 
 ## 1. Make the folder
 
@@ -65,5 +67,7 @@ Every line costs tokens each time a matching file is opened, so each has to earn
 3. Add the two new files to `scripts/package-files.txt`, which lists everything the package ships.
 4. Try it on a project that uses the framework: `npm run build`, then `node dist/cli.mjs init --dry-run --cwd <project>`. The `Modules` line should list your pack, here `astro-rules`.
 5. Run `npx changeset`, choose a minor change, and open a pull request.
+
+The example works as written: `test/framework-packs.test.ts` builds the pack from the two blocks above.
 
 Nothing in `src/` changes. `init`, `update`, `uninstall` and `doctor` treat the new rules like the kit's other files.
