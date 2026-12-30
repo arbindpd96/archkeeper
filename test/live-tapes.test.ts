@@ -7,8 +7,8 @@ import { playTape, ranOf, rowLimit, rowsOf } from './tape-player.js';
 
 const TAPES = 'docs/media/tapes';
 const TAPE = /^(.+)\.tape$/u;
-// agents runs no init; test/compose-install.test.ts covers compose; hardcoded waits for the design-system module.
-const NOT_PLAYED = new Set(['agents', 'compose', 'hardcoded']);
+// agents runs no init; test/compose-install.test.ts covers compose.
+const NOT_PLAYED = new Set(['agents', 'compose']);
 const live = readdirSync(path.join(REPO_ROOT, TAPES)).flatMap((file) => {
   const name = TAPE.exec(file)?.[1];
   const text = readFileSync(path.join(REPO_ROOT, TAPES, file), 'utf8');

@@ -5,13 +5,13 @@
 # then passes the name on. Claude Code does not show a hint itself, so the prompt asks for it. The prompt asks for the
 # colour as typed, since the module's rule would otherwise make Claude look for a token first, and it does not name the
 # token, so the last wait can only match an answer. acceptEdits lets Claude write the file without a prompt.
-# Nobody has recorded this yet: check each wait against what Claude Code prints, and that Claude does not first ask
-# which feature the session is for. The frame is taller than the shared one, since init adds a 4-row warning where
-# ~/.claude/settings.json turns the sandbox on.
+# Feature memory is left out, since Claude would first ask which feature the session is for. Nobody has recorded this
+# yet: check each wait against what Claude Code prints. The frame is taller than the shared one, since init adds a
+# 4-row warning where ~/.claude/settings.json turns the sandbox on.
 # fixture: design-app
 Set Height 700
 Set TypingSpeed 15ms
-Type "{{brand.binName}} init --yes --preset small --modules=+design-system"
+Type "{{brand.binName}} init --yes --preset small --modules=+design-system,-feature-memory"
 Enter
 Wait+Screen /Next steps/
 Sleep 1s
