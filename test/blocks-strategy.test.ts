@@ -178,6 +178,20 @@ describe('the blocks strategy', () => {
     expect(outcome.content).toBe('mine\n');
   });
 
+  it('removes a file with the last block the kit wrote, when nothing else is in it', () => {
+    const lock = { old: base('Old.\n'), mine: base('Kit.\n') };
+    const dropped = (text: string): ReturnType<typeof plan> =>
+      plan([], { state: file(text), lock, ownable: () => true });
+    const outcome = dropped(block('old', 'Old.\n'));
+    expect(outcome.content).toBeNull();
+    expect(outcome.ops.at(-1)).toMatchObject({ kind: 'delete', path: 'AGENTS.md' });
+    expect(outcome.ops.at(-1)).not.toHaveProperty('entry');
+    const edited = block('mine', 'Mine.\n');
+    expect(dropped(`${block('old', 'Old.\n')}\n${edited}`).content).toBe(edited);
+    expect(dropped(`\n\n${block('old', 'Old.\n')}`).content).toBe('\n');
+    expect(dropped('').content).toBeUndefined();
+  });
+
   it('leaves a block the kit no longer writes when no current module could own it', () => {
     const outcome = plan([], { state: file(block('old', 'Old.\n')), lock: { old: base('Old.\n') } });
     expect(outcome.ops[0]?.kind).toBe('skip');

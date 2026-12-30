@@ -24,6 +24,7 @@ const TOKENS = 'docs/design/design.tokens.json';
 const DESIGN = 'docs/design/DESIGN.md';
 const RULE = `${TEST_BRAND.rulesDir}/design-system.md`;
 const SKILL = '.claude/skills/sync-design/SKILL.md';
+const UNREAD = `${TOKENS} cannot be read, so the table in ${DESIGN} is empty: run ${TEST_BRAND.binName} tokens validate`;
 const NEW = JSON.stringify({ brand: { $type: 'number', $value: 7 } });
 const OURS = JSON.stringify({ space: { small: { $type: 'dimension', $value: { value: 8, unit: 'px' } } } });
 
@@ -144,11 +145,16 @@ describe('the token table over time', () => {
   it('says that the token file has errors or is gone, and never writes the file again', async () => {
     const { dir } = fixtureCopy('ts-app');
     await runInit(dir, ['--yes', '--modules=+design-system']);
-    writeFiles(dir, { [TOKENS]: '{ oops' });
-    expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
+    writeFiles(dir, { [TOKENS]: '<<<<<<< ours\n{}\n' });
+    const broken = await runUpdate(dir, ['--yes']);
+    expect(broken.code).toBe(0);
+    expect(broken.stderr).toContain(UNREAD);
+    expect((await runInit(dir, ['--yes'])).stderr).toContain(UNREAD);
     expect(read(dir, DESIGN)).toContain('The token file cannot be read.');
     renameSync(path.join(dir, TOKENS), path.join(dir, 'old.json'));
-    expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
+    const gone = await runUpdate(dir, ['--yes']);
+    expect(gone.code).toBe(0);
+    expect(gone.stderr).not.toContain('cannot be read');
     expect(read(dir, DESIGN)).toContain('No tokens yet.');
     expect(existsSync(path.join(dir, TOKENS))).toBe(false);
     expect(await planned(dir)).toEqual([]);
@@ -161,6 +167,17 @@ describe('the token table over time', () => {
     expect((await runUpdate(dir, ['--yes'])).code).toBe(2);
     expect(read(dir, DESIGN)).toContain('`9px, ours`');
     expect(read(dir, DESIGN)).toContain('`brand`');
+  });
+
+  it('goes with modules disable, and with it the file when nothing else is in it', async () => {
+    for (const notes of ['', '\nOur notes.\n']) {
+      const dir = await designProject();
+      edit(dir, DESIGN, (text) => text + notes);
+      expect((await runModules(dir, ['disable', 'design-system', '--yes'])).code).toBe(0);
+      expect(existsSync(path.join(dir, DESIGN)) ? read(dir, DESIGN).trim() : '').toBe(notes.trim());
+      expect(existsSync(path.join(dir, DESIGN))).toBe(notes !== '');
+      expect(await planned(dir)).toEqual([]);
+    }
   });
 
   it('goes with uninstall, while the tokens and the text of the user stay', async () => {
@@ -179,6 +196,25 @@ describe('tokens import with the design-system module', () => {
     writeFiles(dir, { 'export.json': NEW });
     return runTokens(dir, ['import', path.join(dir, 'export.json'), ...args]);
   }
+
+  it('needs no kit in the project, where modules enable could not add the table', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    expect((await importing(dir)).code).toBe(0);
+    expect(read(dir, TOKENS)).toContain('"brand"');
+    expect(existsSync(path.join(dir, DESIGN))).toBe(false);
+    expect((await runModules(dir, ['enable', 'design-system', '--yes'])).code).toBe(1);
+  });
+
+  it('works where the user deleted DESIGN.md, which only update --restore brings back', async () => {
+    const dir = await designProject();
+    renameSync(path.join(dir, DESIGN), path.join(dir, 'old.md'));
+    expect((await importing(dir)).code).toBe(0);
+    await runModules(dir, ['enable', 'design-system', '--yes']);
+    await runUpdate(dir, ['--yes']);
+    expect(existsSync(path.join(dir, DESIGN))).toBe(false);
+    expect((await runUpdate(dir, ['--restore', DESIGN, '--yes'])).code).toBe(0);
+    expect(read(dir, DESIGN)).toMatch(/\| `brand` +\| number +\| `7`/);
+  });
 
   it('renews the table in the same write, so that update has nothing to do', async () => {
     const dir = await designProject();

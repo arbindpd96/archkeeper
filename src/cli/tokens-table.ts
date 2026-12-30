@@ -5,8 +5,10 @@ import type { Lock } from '../core/lock.js';
 import type { Plan } from '../core/plan.js';
 import { render } from '../core/render.js';
 import type { TemplateScope } from '../core/template.js';
+import { readTokens } from '../core/tokens/read.js';
 import { designValues } from '../core/tokens/table.js';
 import type { Session } from './context.js';
+import type { InitRun, Planned } from './init-run.js';
 import { planProject, previousLock } from './install.js';
 import { readConfined } from './project-files.js';
 import { TOKENS_FILE } from './tokens-file.js';
@@ -42,6 +44,19 @@ export function projectDesign(
 ): TemplateScope {
   const kit = kits.find(({ manifest }) => manifest.id === DESIGN_MODULE);
   return kit === undefined ? {} : designValues(tokensText(rootReal, kit, lock), brand);
+}
+
+/** What init and update warn of when the token file cannot be read, since the table they leave holds no token then. */
+export function tableWarnings(
+  { rootReal, brand }: Pick<InitRun, 'rootReal' | 'brand'>,
+  { modules, plan }: Pick<Planned, 'modules' | 'plan'>,
+): string[] {
+  if (!modules.includes(DESIGN_MODULE) || !plan.lock.blocks.has(DESIGN_FILE)) return [];
+  const state = readConfined(rootReal, TOKENS_FILE, 'the design tokens');
+  if (state === undefined || (state.kind === 'file' && readTokens(state.content).ok)) return [];
+  return [
+    `${TOKENS_FILE} cannot be read, so the table in ${DESIGN_FILE} is empty: run ${brand.binName} tokens validate`,
+  ];
 }
 
 /**
