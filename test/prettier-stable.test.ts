@@ -138,10 +138,10 @@ describe('Prettier around the kit blocks', () => {
 
   it('leaves a project that prettier --write reformatted with nothing to change on the next init', async () => {
     const { dir } = fixtureCopy('mixed');
-    // Prettier joins the lock's list of modules only while it fits in 80 columns, so one module stays out.
-    await runInit(dir, ['--yes', '--preset', 'small', '--modules=-resolve']);
+    await runInit(dir, ['--yes', '--preset', 'small']);
     const lock = readText(dir, LOCK);
-    await prettierWrite(dir, [...kitMarkdown(dir), ...STATE_FILES], {});
+    // Prettier joins the lock's list of modules only while it fits on one line, which takes more than 80 columns.
+    await prettierWrite(dir, [...kitMarkdown(dir), ...STATE_FILES], { printWidth: 120 });
     expect(readText(dir, LOCK)).not.toBe(lock);
     const before = projectText(dir);
     const again = await runInit(dir, ['--json']);

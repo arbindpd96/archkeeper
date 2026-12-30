@@ -1,5 +1,6 @@
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
+import { failClosedScripts } from '../core/fail-closed.js';
 import { type Lock, lockFilePath } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { moduleOptions } from '../core/options.js';
@@ -7,6 +8,7 @@ import { type SafetyGap, safetyGaps } from '../core/safety-gaps.js';
 import { agentNoteWarnings } from './agent-notes.js';
 import { confirmApply, goOnWithoutGuards, guardsLeftOut } from './init-answers.js';
 import { configCommandWarnings, goOnWithCommands, shownCommandWarnings } from './init-config-commands.js';
+import { presetWarnings } from './permission-warnings.js';
 import type { StopAgreement } from './stop-agreement.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
@@ -62,7 +64,18 @@ export function gapsIn(
 ): SafetyGap[] {
   const safety = run.session.catalog.modules.get(SAFETY)?.manifest;
   if (safety === undefined || !planned.modules.includes(SAFETY)) return [];
-  return safetyGaps({ safety, options: moduleOptions(planned.options, safety), settings, lock }, run.brand);
+  const options = moduleOptions(planned.options, safety);
+  const failClosed = failClosedIn(run, planned);
+  return safetyGaps({ safety, options, failClosed, settings, lock }, run.brand);
+}
+
+/** The guards the planned modules register with `onFailure: "block"` (ADR-0023). */
+export function failClosedIn(run: UpdateRun, planned: UpdatePlanned): ReadonlySet<string> {
+  const kits = planned.modules.flatMap((id) => run.session.catalog.modules.get(id) ?? []);
+  return failClosedScripts(
+    kits.map((kit) => kit.manifest),
+    planned.options,
+  );
 }
 
 // Leaving the whole module out has its own warning. Only a --restore of another path leaves a registration that an
@@ -111,6 +124,7 @@ export function updateWarnings(
 ): string[] {
   return [
     ...leftOutWarnings(run, planned),
+    ...(run.flags.restore === undefined ? presetWarnings(run, planned) : []),
     ...gapWarnings(run, planned),
     ...shownCommandWarnings(planned, run.brand, agreement),
     ...agentNoteWarnings(run, planned),

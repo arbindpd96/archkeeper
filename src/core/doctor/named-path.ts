@@ -37,6 +37,9 @@ function moved(context: CheckContext, named: NamedPath): Pick<Finding, 'severity
   const plain = named.path.replace(/^(?:\.\/)+/, '');
   const nested = fileBelow(plain);
   if (nested !== undefined) {
+    if (named.isLink === true) {
+      return { severity: 'info', fix: `point the link at ${written(named, nested)}.` };
+    }
     const folder = shown(nested.slice(0, -plain.length));
     return { severity: 'info', fix: `if it means the one in ${folder}, name that folder on the line.` };
   }
@@ -50,11 +53,14 @@ function moved(context: CheckContext, named: NamedPath): Pick<Finding, 'severity
   return { severity: named.isVague === true ? 'info' : severity, fix };
 }
 
+/** Whether a file or folder is there under exactly the name looked up. */
+export function isFound({ kind, misspelled }: Target): boolean {
+  return /^(?:file|not-text|private)$/.test(kind) && !misspelled;
+}
+
 // `src/lib/utils` names utils.ts as code does, and a package of a larger repository may name a path from its root.
 function isThere({ view, shortNames }: CheckContext, { file, path }: NamedPath, targets: readonly Target[]) {
-  if (targets.some(({ kind, misspelled }) => /^(?:file|not-text|private)$/.test(kind) && !misspelled)) {
-    return true;
-  }
+  if (targets.some(isFound)) return true;
   const isShort = [folderOf(file), ''].some((folder) => {
     const at = resolved(folder, path);
     return at !== undefined && shortNames(folderOf(at)).has(lastName(at));
