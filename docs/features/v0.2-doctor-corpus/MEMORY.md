@@ -15,7 +15,9 @@ v0.2 milestone M2, the weekly corpus job (package DOC-4). Done means `doctor`'s 
 - 2026-12-29: the number and size of the files are read from the commit before any file is written.
 - 2026-12-29: `doctor` runs under Node.js's permission model with no write allowed, a throwaway home, and only PATH and the temp and system folders as environment. The model does not cover git, the one program an audit starts.
 - 2026-12-29: a repository that has the kit's state folder or hook folder is left out. Why: `doctor` would check an install there and run its hooks' self-tests, or refuse a broken one, which looked like a crash.
-- 2026-12-29: the run fails on a crash, on a slow run (over 10 s, stopped at 60 s), when more than 5 repositories were not checked (`limits.unchecked`), and when none was. A finding never fails it, nor do a few repositories that could not be fetched; the summary names them.
+- 2026-12-30: "slow" is over 3 s, not 10. Why: v0.2 promises a run in 3 s or less, and the slowest of all 25 took 1.5 s on a busy Mac. Not measured on GitHub's runner yet: if a repository is slow only there, look at the time before the limit.
+- 2026-12-30: `--keep <new folder>` leaves the repositories there, to read a finding beside its file. It refuses a folder that exists.
+- 2026-12-29: the run fails on a crash, on a slow run (first over 10 s, now 3, stopped at 60 s), when more than 5 repositories were not checked (`limits.unchecked`), and when none was. A finding never fails it, nor do a few repositories that could not be fetched; the summary names them.
 - 2026-12-29 (review): each row is written when its repository is done, so a job that hits its 60 minutes keeps what it found.
 - 2026-12-29: the summary holds names from the list, results, times and counts per check ID. No text of a repository gets in; an ID that does not look like one counts as a crash. `--reports <folder>` writes the findings to files, for reading on one's own machine. Nothing is ever posted to a project.
 
@@ -31,6 +33,18 @@ v0.2 milestone M2, the weekly corpus job (package DOC-4). Done means `doctor`'s 
 - **False alarm, MEM-34 on react**: "no memory file names a command that checks a change". Its settings have a SessionStart hook that loads `.claude/instructions.md`, which names them. A fix for `check-command-heuristic.ts`: stay quiet where the project's settings have a SessionStart hook.
 - MEM-13 speaks in all five, also for 90 tokens in react. True, but of no use for a small file.
 - MEM-31 names `base-action/CLAUDE.md` and `compiler/CLAUDE.md`. True; the folders are parts with instructions of their own, so there is nothing to do.
+
+## What all 25 showed on 2026-12-30
+
+No crash, no error, 0.2 to 1.5 s each, 9 warnings and 28 notes before the two fixes. Five were read beside their files: material-ui, workers-sdk, aspire, deno and playwright.
+
+- Fixed, MEM-14 on aspire: a path under `extension/` was "gone", though its line names `extension/`.
+- Fixed, MEM-34 on material-ui: "no memory file names a command", though AGENTS.md names several and only does not load, which MEM-09 says.
+- Right and useful: MEM-14 on workers-sdk (a template in another letter case) and MEM-09 on material-ui (CLAUDE.md only links to AGENTS.md).
+- Left for the owner, since they are choices and no mistakes:
+  - MEM-12 warns at exactly 200 lines (playwright) and at 202 (rails), and each costs 5 points of the score. A file of 180 long lines gets nothing.
+  - MEM-12 advises `.claude/rules/` for a long AGENTS.md too, where the other tools that read AGENTS.md would lose the text.
+  - MEM-13 and MEM-31 say "nothing is required", so a reader has nothing to do.
 
 ## Next step
 
@@ -54,5 +68,4 @@ For the merge slot's last commit:
 
 ## Open questions
 
-- The list is approved (see Decisions). Only the five above were run; for airflow, material-ui, aspire, deno and langchain the size was read from GitHub, at most 41,701 files and 277 MB, well within the limits.
-- Is over 10 s the right line for "slow"? The slowest of the five took 1.4 s here.
+- Are the three choices under "What all 25 showed" right as they are?
