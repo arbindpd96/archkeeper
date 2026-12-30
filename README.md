@@ -12,7 +12,6 @@
   <a href="https://github.com/arbindpd96/archkeeper/actions/workflows/ci.yml"><img src="https://github.com/arbindpd96/archkeeper/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2f80ed" alt="License: MIT"></a>
   <a href="docs/adr/0011-single-package.md"><img src="https://img.shields.io/badge/runtime%20deps-0-2ea043" alt="Zero runtime dependencies"></a>
-  <a href="docs/ROADMAP.md"><img src="https://img.shields.io/badge/status-pre--release-f59e0b" alt="Status: pre-release"></a>
 </p>
 
 <p align="center">
@@ -20,17 +19,14 @@
   The rules, notes and skills are plain text, and your own edits are never overwritten.
 </p>
 
-> [!NOTE]
-> **archkeeper is not released yet.** Until **v0.1**, `npx archkeeper` only prints a notice. Watch the repository for the release.
-
 ## Why archkeeper
 
-| The problem                                               | What archkeeper does                                    |
-| --------------------------------------------------------- | ------------------------------------------------------- |
-| A new session forgets your decisions and progress.        | Saves them in your project and loads them again.        |
-| The agent writes a second copy of code you already have.  | Gives it a map of the project to check first.           |
-| One bad command deletes your files or leaks a key.        | Checks commands and edits before they run.              |
-| Setup tools overwrite the instructions you wrote by hand. | Keeps your text and puts its own version in a new file. |
+| The problem                                               | What archkeeper does                                  |
+| --------------------------------------------------------- | ----------------------------------------------------- |
+| A new session forgets your decisions and progress.        | Saves them in your project and loads them again.      |
+| The agent writes a second copy of code you already have.  | Gives it a map of the project to check first.         |
+| One bad command deletes your files or leaks a key.        | Checks commands and edits before they run.            |
+| Setup tools overwrite the instructions you wrote by hand. | Keeps your text and merges its own changes around it. |
 
 Read the story in three parts: [why AI coding agents forget](https://arbindprasad.dev/blogs/why-ai-coding-agents-forget), [how archkeeper works](https://arbindprasad.dev/blogs/how-archkeeper-works) and [the thinking behind it](https://arbindprasad.dev/blogs/the-architecture-behind-archkeeper).
 
@@ -114,13 +110,13 @@ Format on edit needs a formatter in your project. In a script, choose with `--pr
 
 |                                     | Now                | Limit        |
 | ----------------------------------- | ------------------ | ------------ |
-| npm package                         | about 341 kB       | 350 kB       |
+| npm package                         | about 333 kB       | 350 kB       |
 | Runtime dependencies                | 0                  | 0            |
-| Loaded into every session, `small`  | about 1,281 tokens | 1,500 tokens |
-| Loaded into every session, `medium` | about 2,028 tokens | 3,000 tokens |
-| Loaded into every session, `full`   | about 2,278 tokens | 4,500 tokens |
+| Loaded into every session, `small`  | about 1,405 tokens | 1,500 tokens |
+| Loaded into every session, `medium` | about 2,153 tokens | 3,000 tokens |
+| Loaded into every session, `full`   | about 2,403 tokens | 4,500 tokens |
 
-CI fails when a limit is passed. Tokens are an estimate, not a measurement: characters divided by 4, on the example project where the preset is largest, with the session-start text counted at its cap. Your own CLAUDE.md and rules come on top.
+CI fails when a limit is passed. Tokens are an estimate, not a measurement: characters divided by 4, on the example project where the preset is largest, with the session-start text counted at its cap. The descriptions of the plugin's agents count too, though only the plugin loads them. Your own CLAUDE.md and rules come on top.
 
 ## Update and uninstall
 
@@ -131,7 +127,7 @@ CI fails when a limit is passed. Tokens are an estimate, not a measurement: char
 | `npx archkeeper modules`        | Lists the parts of your setup. `modules enable <id>` or `modules disable <id>` switches one. |
 | `npx archkeeper uninstall`      | Removes what archkeeper added, but keeps what you changed. Saves a backup.                   |
 
-<p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init sets up a project; update keeps an edit to a kit block and writes the kit version beside it; uninstall removes the rest" width="100%"></p>
+<p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init sets up a project; update merges the kit's change into an edited kit block; uninstall removes the rest" width="100%"></p>
 
 To settle conflicts an update left, run `/resolve` in Claude Code: it proposes a result and writes only after your yes. [More on updates, files you already had and exit codes](docs/update-and-uninstall.md).
 

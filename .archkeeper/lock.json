@@ -84,11 +84,6 @@
       "strategy": "owned",
       "base": "831849c4350f30d1e2d4455ae4abab486927551f2466fc1e9633628fc3f463c4"
     },
-    ".claude/skills/doctor-fix/SKILL.md": {
-      "module": "doctor-fix",
-      "strategy": "owned",
-      "base": "831849c4350f30d1e2d4455ae4abab486927551f2466fc1e9633628fc3f463c4"
-    },
     ".claude/skills/handoff/SKILL.md": {
       "module": "feature-memory",
       "strategy": "owned",
@@ -123,7 +118,7 @@
     },
     ".gitignore": {
       "base": {
-        "base": "4bc91018d6f6954dd68d56bd7b05bd0a25be60e6e6bcf1c8b396efccf5595042"
+        "base": "7f20283c53185138dd77b78f320251ed065d00adc1fccd06c43abd9fb887e20c"
       }
     },
     "AGENTS.md": {

@@ -110,7 +110,9 @@ describe('INS-10 and INS-14: protections', () => {
     writeFiles(dir, { [file]: 'x\n' });
     expect(installRows(dir)).toEqual([]);
     git(dir, 'add', '-f', file);
-    expect(onlyFinding(dir, 'INS-14').severity).toBe('warn');
+    const found = onlyFinding(dir, 'INS-14');
+    expect(found.severity).toBe('warn');
+    expect(found.fix).toContain('a teammate who pulls that loses their copy, so tell them to save it first.');
     writeFiles(dir, { '.git/index': 'broken' });
     expect(onlyFinding(dir, 'INS-14').severity).toBe('info');
   });

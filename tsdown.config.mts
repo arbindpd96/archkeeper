@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { defineConfig, type Rolldown, type UserConfig } from 'tsdown';
+import { noSchemaDescriptions, onlyMarkedLexer } from './scripts/trim-bundle.mjs';
 
 const ROOT = import.meta.dirname;
 const HOOK_SOURCES = path.join(ROOT, 'src/hooks');
@@ -86,13 +87,22 @@ const CLI_PACKAGES = [
   'zod',
 ];
 
-// Node.js links static imports before code runs, so the program is a chunk behind the bin's version check.
+// Node.js links static imports before code runs, so the program is a chunk behind the bin's version check. Hidden maps
+// change no bundle; a GitHub Release carries app.mjs.map, and package.json `files` keeps maps out (ADR-0017).
 const cliBuild = {
   ...shared,
+  sourcemap: 'hidden',
   minify: { compress: { keepNames: KEEP_CLASS_NAMES }, mangle: { keepNames: KEEP_CLASS_NAMES } },
+  plugins: [...shared.plugins, onlyMarkedLexer(), noSchemaDescriptions()],
   entry: { cli: 'src/cli/bin.ts' },
   deps: { onlyBundle: CLI_PACKAGES, onlyImport: [] },
-  outputOptions: { ...shared.outputOptions, codeSplitting: true, chunkFileNames: '[name].mjs' },
+  outputOptions: {
+    ...shared.outputOptions,
+    codeSplitting: true,
+    comments: { legal: true, annotation: false, jsdoc: false },
+    // npm packs by base name: `main.mjs` would part the hooks, whose shared code gzip only finds within 32 kB.
+    chunkFileNames: ({ name }) => `${name === 'main' ? 'app' : name}.mjs`,
+  },
 } satisfies UserConfig;
 
 export default defineConfig([cliBuild, ...hookBuilds]);

@@ -21,9 +21,13 @@ const SCHEMAS = {
   'schema/report.schema.json': reportSchema,
 };
 
-/** Renders one schema as JSON Schema draft 7, which editors support best, describing the input a user writes. */
+/**
+ * Renders one schema as JSON Schema draft 7, which editors support best, describing the input a user writes. The
+ * lines keep a diff readable and have no indentation, since the package ships these files.
+ */
 function render(schema) {
-  return `${JSON.stringify(z.toJSONSchema(schema, { io: 'input', target: 'draft-7' }), null, 2)}\n`;
+  const json = JSON.stringify(z.toJSONSchema(schema, { io: 'input', target: 'draft-7' }), null, 1);
+  return `${json.replace(/^ +/gm, '')}\n`;
 }
 
 const args = process.argv.slice(2);

@@ -28,6 +28,7 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 - `.claude/settings.json` sets nothing that Claude Code ignores there, and each MCP server in `.mcp.json` has its `type`.
 - No kit skill is there twice, from the project as `/why` and from the plugin as `/archkeeper:why`.
 - No settings file of the project has another marketplace under the kit's name, and an [offer of the plugin](plugin.md#offer-it-to-everyone-on-the-project) is not switched off there.
+- Notes that your own agents keep in `.claude/agent-memory/` or `.claude/agent-memory-local/` stay out of git, unless you [share them on purpose](memory-and-decisions.md#notes-of-your-own-agents). doctor never opens them. It takes only the line `!.claude/agent-memory/` below the kit's block as your yes to sharing, not another pattern that does the same.
 
 **Your memory files**
 
@@ -114,7 +115,7 @@ Drafts and backups stay in `.archkeeper/local/`, which git ignores. To get a fil
 npx archkeeper doctor --strict
 ```
 
-`--strict` makes warnings exit 1 too. `--json` prints the result as one line of JSON, which `schema/report.schema.json` in the package describes. doctor also exits 1 when it cannot run, such as in a project that lost its config and lock but still has a folder of the kit; the message then goes to stderr.
+`--strict` makes warnings exit 1 too. `--json` prints the result as one line of JSON, which `schema/report.schema.json` in the package describes. Its `mode` is `install` when doctor checked an install, and `audit` when it checked only the memory files of a project without one. doctor also exits 1 when it cannot run, such as in a project that lost its config and lock but still has a folder of the kit; the message then goes to stderr.
 
 ## What it reads and runs
 

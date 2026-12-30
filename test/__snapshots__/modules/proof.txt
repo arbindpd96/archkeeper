@@ -23,6 +23,8 @@
 === .gitignore (blocks, base, block base)
 CLAUDE.local.md
 .claude/settings.local.json
+.claude/agent-memory/
+.claude/agent-memory-local/
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)
@@ -100,6 +102,8 @@ Never say that something works unless you ran it in this session.
 === .gitignore (blocks, base, block base)
 CLAUDE.local.md
 .claude/settings.local.json
+.claude/agent-memory/
+.claude/agent-memory-local/
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)

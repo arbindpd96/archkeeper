@@ -150,8 +150,12 @@ export function agentOptions(
   return changed.length === 0 ? {} : { options: Object.fromEntries(changed) };
 }
 
-// A file as the run leaves it: what the plan writes, else the text on disk.
-function textAfter(run: InitRun, { plan }: Planned, file: string): string | undefined {
+/** A file as the run leaves it: what the plan writes, else the text on disk. */
+export function textAfter(
+  run: Pick<InitRun, 'rootReal'>,
+  { plan }: Pick<Planned, 'plan'>,
+  file: string,
+): string | undefined {
   return plan.writes.get(file) ?? textAt(run.rootReal, file);
 }
 

@@ -1,11 +1,11 @@
 {
-  "checked": "2026-10-19",
+  "checked": "2026-12-30",
   "checkedWith": "gh release view and gh api, on each tool's release tag",
   "superpowers": {
     "name": "Superpowers",
     "repository": "obra/superpowers",
     "description": "a Claude Code plugin of brainstorming, planning, TDD and code review skills",
-    "knownGood": { "version": "7.0.0", "released": "2026-10-10" },
+    "knownGood": { "version": "7.0.2", "released": "2026-11-03" },
     "commands": ["claude plugin install superpowers@claude-plugins-official --scope project"],
     "skills": [
       "brainstorming",

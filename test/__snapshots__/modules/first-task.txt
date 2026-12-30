@@ -90,6 +90,8 @@ Only when the user asks for it, start the feature named in `$ARGUMENTS`. If no n
 === .gitignore (blocks, base, block base)
 CLAUDE.local.md
 .claude/settings.local.json
+.claude/agent-memory/
+.claude/agent-memory-local/
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)
@@ -303,6 +305,8 @@ Only when the user asks for it, start the feature named in `$ARGUMENTS`. If no n
 === .gitignore (blocks, base, block base)
 CLAUDE.local.md
 .claude/settings.local.json
+.claude/agent-memory/
+.claude/agent-memory-local/
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)

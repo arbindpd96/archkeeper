@@ -116,6 +116,15 @@ describe('check-package', () => {
     expect(checkPackage(root).status).toBe(0);
   });
 
+  it('fails on a source map in the tarball, even one --update put in the snapshot', () => {
+    const root = fixture({}, { 'dist/main.mjs.map': '{}\n' });
+    checkPackage(root, '--update');
+    const result = checkPackage(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('dist/main.mjs.map is a source map');
+    expect(result.stderr).not.toContain('published files differ');
+  });
+
   it('fails when the tarball is over its budget', () => {
     const budgets = JSON.stringify({ ...BUDGETS, tarball: { maxBytes: 10 } });
     const result = checkPackage(fixture({}, { 'budgets.json': budgets }));

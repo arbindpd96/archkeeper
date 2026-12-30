@@ -12,6 +12,8 @@ import { staleNumber } from './readme-numbers.mjs';
 const FIXTURES = ['ts-app', 'py-app', 'mixed'];
 const root = process.cwd();
 const bin = path.join(root, 'dist', 'cli.mjs');
+// The agents ship in the plugin only, so no init writes them; whoever adds the plugin loads their descriptions.
+const AGENTS = path.join(root, 'modules', 'agents', 'files');
 
 /** Reads a JSON file of the repository, or exits naming it. */
 function readJson(file) {
@@ -49,7 +51,7 @@ function initCopy(work, preset, fixture) {
 function measurePreset(work, { name, defaults }) {
   const measured = FIXTURES.map((fixture) => ({
     fixture,
-    ...alwaysOnContext(initCopy(work, name, fixture), defaults.sessionStartCap),
+    ...alwaysOnContext(initCopy(work, name, fixture), defaults.sessionStartCap, AGENTS),
   }));
   return measured.reduce((worst, next) => (next.tokens > worst.tokens ? next : worst));
 }
@@ -57,8 +59,8 @@ function measurePreset(work, { name, defaults }) {
 /** Prints the table and the warm init line, and appends both to the GitHub job summary when one is available. */
 function report(rows, initLine) {
   const table = [
-    '| Preset | Always-on tokens | Budget | Largest on | CLAUDE.md and imports | Rules | Skills | SessionStart cap |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| Preset | Always-on tokens | Budget | Largest on | CLAUDE.md and imports | Rules | Skills | Agents | SessionStart cap |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...rows.map((row) => `| ${row.join(' | ')} |`),
   ];
   process.stdout.write(`${table.join('\n')}\n\n${initLine}\n`);
@@ -95,8 +97,9 @@ for (const preset of presets) {
     );
   }
   problems.push(...staleNumber(root, `Loaded into every session, \`${preset.name}\``, worst.tokens));
-  const { instructions, rules, skills, sessionStart } = worst;
-  const chars = [instructions, rules, skills, sessionStart].map((value) => `${value} chars`);
+  if (worst.agents === 0) problems.push('modules/agents/files has no agent with a description to count.');
+  const { instructions, rules, skills, agents, sessionStart } = worst;
+  const chars = [instructions, rules, skills, agents, sessionStart].map((value) => `${value} chars`);
   rows.push([preset.name, String(worst.tokens), String(budget), worst.fixture, ...chars]);
 }
 report(rows, checkInitTime(allBudgets.warmInit?.maxMs, problems));

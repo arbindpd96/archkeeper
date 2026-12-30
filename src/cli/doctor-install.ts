@@ -22,6 +22,7 @@ import { withStateBlock } from '../core/plan.js';
 import { projectValues } from '../core/project-values.js';
 import { renderTemplate } from '../core/template.js';
 import { repositoryRoot } from '../hooks/runtime/git.js';
+import { agentNoteFindings, untrackAdvice } from './agent-notes.js';
 import { baseFolder } from './blob-store.js';
 import type { Session } from './context.js';
 import { failure, lockFinding } from './doctor-failure.js';
@@ -276,7 +277,7 @@ function localFindings({ context }: Session, rootReal: string): Found[] {
         ? 'git did not say whether this folder is committed.'
         : 'git tracks files in this folder, which is for this machine only.',
       why: 'its backups of your files may hold tokens.',
-      fix: unknown ? `run git ls-files ${file}.` : `run git rm -r --cached ${file} and commit.`,
+      fix: unknown ? `run git ls-files ${file}.` : `${untrackAdvice(file)}.`,
     },
   ];
 }
@@ -285,9 +286,9 @@ function localFindings({ context }: Session, rootReal: string): Found[] {
  * Checks the kit's install in a project (#42): INS-01 and INS-02 for the programs on this machine, INS-03 to INS-10
  * for the lock, the kit's files and its guards against what the running kit would write, INS-11 to INS-14 for the
  * settings, the MCP servers, CLAUDE.md and the state folder, INS-15 for a skill name that a chosen tool uses too,
- * INS-16 for the plugin that brings the skills, INS-17 for a stop check nobody agreed to here, and INS-19 for settings
- * that stand against the plugin. It writes nothing and starts only git, `node --version`, `claude --version` and the
- * self-test of each hook that is exactly the running kit's.
+ * INS-16 for the plugin that brings the skills, INS-17 for a stop check nobody agreed to here, INS-18 for notes of the
+ * user's agents that git shares, and INS-19 for settings that stand against the plugin. It writes nothing and starts
+ * only git, `node --version`, `claude --version` and the self-test of each hook that is exactly the running kit's.
  */
 export function doctorInstall(session: Session, place: InstallPlace): InstallReport {
   const { view, programs, rootReal } = place;
@@ -306,6 +307,7 @@ export function doctorInstall(session: Session, place: InstallPlace): InstallRep
       ...nodeFindings(programs.version('node')),
       ...claudeFindings(programs.version('claude')),
       ...all.map((one) => ({ ...one, local: HERE_ONLY.has(one.id) || ignored.has(one.file) })),
+      ...agentNoteFindings(session.context, view, rootReal),
     ],
     lock,
   };

@@ -48,6 +48,18 @@ The medium and full presets keep a decision log, so Claude can say why your code
 
 When the records have no answer, `/why` searches the commit history and cites the commit, or says that nothing is recorded and offers `/adr`. Claude can also use `/why` on its own before it changes an established pattern. `/adr` runs only when you ask.
 
+## Notes of your own agents
+
+An agent of yours with a `memory` line keeps notes for itself in `.claude/agent-memory/` or `.claude/agent-memory-local/`. Nobody reviews them, and they can hold whatever the agent read, so the kit's `.gitignore` block keeps both folders out of git. Move a finding worth sharing into your decisions, your mistakes log or a feature's memory.
+
+To share the notes with your team anyway, add this line below the kit's block, and review them like instructions:
+
+```gitignore
+!.claude/agent-memory/
+```
+
+Above the block the line does nothing, since git goes by the last line that matches. `init` and `update` warn you when git tracks such notes and the line is missing, or when it stands above the block.
+
 ## Architecture map
 
 The medium and full presets add `docs/architecture.md`, a map of your project that Claude checks before it creates anything.

@@ -1,6 +1,6 @@
 # Feature: v0.2 M2, guided fixes, slice F (the /doctor-fix skill)
 
-Status: in progress | Branch: feat/v0.2-fix-f, against feat/v0.2-integration
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-fix-f, against feat/v0.2-integration
 
 ## Goal
 

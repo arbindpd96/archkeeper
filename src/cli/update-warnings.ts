@@ -4,6 +4,7 @@ import { type Lock, lockFilePath } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { moduleOptions } from '../core/options.js';
 import { type SafetyGap, safetyGaps } from '../core/safety-gaps.js';
+import { agentNoteWarnings } from './agent-notes.js';
 import { confirmApply, goOnWithoutGuards, guardsLeftOut } from './init-answers.js';
 import { configCommandWarnings, goOnWithCommands, shownCommandWarnings } from './init-config-commands.js';
 import type { StopAgreement } from './stop-agreement.js';
@@ -101,7 +102,7 @@ function leftOutWarnings(run: UpdateRun, planned: UpdatePlanned): string[] {
  * out and optOut entries the lock does not record yet, unless `--restore` runs; each safety deny rule or guard the
  * settings lack, turn off or change, or removed[] lists, unless optOut names it; then init's warnings about what the
  * hooks would run without asking: the config's commands, the tools a repository ships in `node_modules` or `.venv`,
- * and the sandbox.
+ * and the sandbox; then the one about agents' notes that the kit's `.gitignore` block stops a team from sharing.
  */
 export function updateWarnings(
   run: UpdateRun,
@@ -112,6 +113,7 @@ export function updateWarnings(
     ...leftOutWarnings(run, planned),
     ...gapWarnings(run, planned),
     ...shownCommandWarnings(planned, run.brand, agreement),
+    ...agentNoteWarnings(run, planned),
   ];
 }
 
