@@ -76,3 +76,6 @@ The first three budgets are enforced from v0.0 by `scripts/check-package.mjs` (i
     - **Keep 300 kB and minify fully.** v0.2's last merges may stop on size again, and v0.3's would.
     - **Change nothing.** The four drafts alone go over 300 kB.
     - **Keep 30,000 bytes per hook.** The next change to the shared hook runtime needs a decision first.
+
+- **2026-12-30: the descriptions of the plugin's agents count as always-on context** (approved by the owner), as the descriptions of model-invocable skills do; `scripts/context-budget.mjs` counts them and the README's Lightness table shows them.
+  - Still to build on this date: the script and the table leave the agents out. The five descriptions are 498 characters, 125 tokens by the script's estimate.

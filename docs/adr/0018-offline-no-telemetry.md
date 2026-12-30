@@ -88,3 +88,7 @@ Plain `doctor` stays offline.
 - **LLM-judge grading.** Non-deterministic.
 - **Benchmarks on every PR.** Costly and noisy, and fork PRs would need access to the API key.
 - **Launch claims without data.**
+
+## Notes
+
+- **2026-12-30: the benchmark's scenarios use projects of their own (approved by the owner).** They live in `benchmarks/scenarios/<id>/fixtures/project`, not in `examples/` as the Benchmarks section says: tests and tapes use `examples/`, and each scenario needs a project made for its task. Each has a short, ordinary `CLAUDE.md` with its commands; both arms start from it and the kit adds its own text, so the arms differ only by the kit.
