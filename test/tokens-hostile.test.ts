@@ -50,6 +50,45 @@ describe('a hostile token file', () => {
     expect(reasonOf(text)).toBe('too-much');
   });
 
+  /** Groups that each hold the next one twice, so that the last one stands there 2^count times. */
+  const doubled = (count: number, last: unknown): string =>
+    numbered(
+      count,
+      (index) => {
+        const next = { $extends: `{t${String(index + 1)}}` };
+        return { left: next, right: next };
+      },
+      last,
+    );
+  const long = (length: number): string => 'x'.repeat(length);
+
+  it.each<[string, unknown]>([
+    ['reference', { x: { $value: `{${long(10_000)}}` } }],
+    ['pointer', { x: { $ref: `#/${long(10_000)}` } }],
+    ['name', { [long(10_000)]: { $type: 'number', $value: 1 } }],
+    ['type', { x: { $type: long(10_000), $value: 1 } }],
+  ])('is refused for a %s past the limit, however often it stands there', (_, last) => {
+    const file = readTokens(doubled(12, last));
+    expect(file).toMatchObject({ ok: false, problem: expect.stringContaining('1,000 characters') as string });
+  });
+
+  it.each<[string, unknown]>([
+    ['paths', { [long(1000)]: { [long(999)]: { $type: 'number', $value: 1 } } }],
+    ['references', { x: { $value: `{${long(990)}}` } }],
+    ['texts', { x: { $type: 'fontFamily', $value: long(300_000) } }],
+    ['lists', { x: { $type: 'fontFamily', $value: Array.from({ length: 10_000 }, () => 'x') } }],
+    [
+      'properties',
+      {
+        x: { $value: 1, ...Object.fromEntries(Array.from({ length: 5000 }, (_, i) => [`$${String(i)}`, 1])) },
+      },
+    ],
+  ])('is refused in time when its %s are long and stand there thousands of times', (_, last) => {
+    const start = performance.now();
+    expect(reasonOf(doubled(14, last))).toBe('too-much');
+    expect(performance.now() - start).toBeLessThan(5000);
+  });
+
   it('is refused when a few values stand for millions of others', () => {
     const text = numbered(
       40,
@@ -93,7 +132,7 @@ describe('a hostile token file', () => {
   });
 
   it('is told of with control characters escaped and long text cut', () => {
-    const name = `\u001b[2J\u202e\n${'x'.repeat(5000)}`;
+    const name = `\u001b[2J\u202e\n${'x'.repeat(900)}`;
     const text = JSON.stringify({
       [name]: { $type: 'color', $value: `{${name}}` },
       b: { $type: name, $value: 1 },

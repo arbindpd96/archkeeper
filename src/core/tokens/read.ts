@@ -5,7 +5,7 @@ import { TokenTree } from './groups.js';
 import { MAX_TOKEN_TEXT, Misread, TooMuch } from './misread.js';
 import { TYPES } from './types.js';
 import { type PlacedToken, tokenKey, type TokenValue, ValueReader } from './values.js';
-import { type Report, TokenWalk } from './walk.js';
+import { pathLength, type Report, TokenWalk } from './walk.js';
 
 /** A token that passes the check. */
 export interface DesignToken extends TokenValue {
@@ -28,9 +28,14 @@ export interface TokenFile {
   readonly ok: true;
   /** The tokens that pass; each other one has an error, or the warning that its type is not in the format. */
   readonly tokens: readonly DesignToken[];
+  /** The paths of the other tokens, not escaped, each with the type that it or its group declares. */
+  readonly misread: ReadonlyMap<string, string | undefined>;
   /** In the order of their lines. */
   readonly problems: readonly TokenProblem[];
 }
+
+/** What one problem costs besides its path: it is escaped, and searched for secrets. */
+const REPORT_WORK = 200;
 
 function valueOf(reader: ValueReader, token: PlacedToken, report: Report): TokenValue | undefined {
   const { names, node } = token;
@@ -49,20 +54,25 @@ function valueOf(reader: ValueReader, token: PlacedToken, report: Report): Token
 function readTree({ root, lineOf }: StrictJson): TokenFile {
   const problems: TokenProblem[] = [];
   const failed = new Set<string>();
+  const tree = new TokenTree(root);
   const report: Report = (names, node, problem, isWarning = false) => {
+    tree.spend(REPORT_WORK + pathLength(names));
     if (!isWarning) failed.add(tokenKey(names));
     const path = names.length === 0 ? '(top level)' : shownPath(names.join('.'));
     problems.push({ path, line: lineOf(node), severity: isWarning ? 'warning' : 'error', problem });
   };
-  const tree = new TokenTree(root);
   const { tokens: placed } = new TokenWalk(tree, report);
   const reader = new ValueReader(tree, placed);
-  const tokens = placed.flatMap((token): DesignToken[] => {
+  const tokens: DesignToken[] = [];
+  const misread = new Map<string, string | undefined>();
+  for (const token of placed) {
     const found = valueOf(reader, token, report);
-    if (found === undefined || failed.has(tokenKey(token.names))) return [];
-    return [{ path: token.names.join('.'), line: lineOf(token.node), ...found }];
-  });
-  return { ok: true, tokens, problems: problems.sort((left, right) => left.line - right.line) };
+    const path = token.names.join('.');
+    if (found === undefined || failed.has(tokenKey(token.names))) {
+      misread.set(path, reader.declaredType(token));
+    } else tokens.push({ path, line: lineOf(token.node), ...found });
+  }
+  return { ok: true, tokens, misread, problems: problems.sort((left, right) => left.line - right.line) };
 }
 
 /**

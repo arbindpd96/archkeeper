@@ -218,6 +218,34 @@ describe('tokens import', () => {
     expect(readFileSync(outside, 'utf8')).toBe(GOOD);
   });
 
+  it('shows a new file in a dry run, and names no flag that it refuses', async () => {
+    const { stdout } = await runTokens(project(), ['import', 'export.json', '--dry-run']);
+    expect(stdout).toContain('+  "a": {');
+    expect(stdout).not.toContain('--verbose');
+  });
+
+  it('exits 2 for a token it leaves out, and says why', async () => {
+    const dir = project({
+      ...{ [FILE]: json({ $type: 'fontWeight', hand: { $value: 1 } }) },
+      'export.json': json({ none: { $value: 400 } }),
+    });
+    const { code, stdout } = await runTokens(dir, ['import', 'export.json', '--yes']);
+    expect(code).toBe(2);
+    expect(stdout).toContain('would get another type or value in this file (1):\n  none\n');
+    expect(tokensIn(dir)).not.toContain('none');
+  });
+
+  it('prints 50 problems and how many more there are, and all of them for validate', async () => {
+    const bad = Object.fromEntries(
+      Array.from({ length: 60 }, (_, index) => [`t${String(index)}`, { $value: 1 }]),
+    );
+    const dir = project({ 'export.json': json(bad) });
+    const { stdout } = await runTokens(dir, ['import', 'export.json', '--yes']);
+    expect(stdout.match(/: error: /g)).toHaveLength(50);
+    expect(stdout).toContain('and 10 more; --json lists all');
+    expect((await runTokens(dir, ['validate'])).stdout.match(/: error: /g)).toHaveLength(60);
+  });
+
   it('needs a word it knows', async () => {
     const { code } = await runTokens(tempDir(), ['export']);
     expect(code).toBe(1);

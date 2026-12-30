@@ -20,6 +20,11 @@ const PROPERTIES: ReadonlyMap<string, readonly [needed: string, accepts: (node: 
 ]);
 const SOURCES = ['$value', '$extends', '$ref'];
 
+/** How many characters a path takes, with a dot after each name. */
+export function pathLength(names: readonly string[]): number {
+  return names.reduce((sum, name) => sum + name.length + 1, 0);
+}
+
 /** Visits every token below the root, those a group inherits included, and reports what is wrong with the groups. */
 export class TokenWalk {
   readonly tokens: PlacedToken[] = [];
@@ -43,7 +48,9 @@ export class TokenWalk {
       this.#report(same, node, 'extends a group that it is in itself');
       return;
     }
-    const members = new Set(place.layers.flatMap((layer) => [...this.#tree.membersOf(layer).keys()]));
+    const layers = place.layers.map((layer) => this.#tree.membersOf(layer));
+    this.#tree.spend(layers.reduce((sum, { size }) => sum + size, layers.length));
+    const members = new Set(layers.flatMap((layer) => [...layer.keys()]));
     const children = [...members].filter((name) => !isReserved(name));
     this.#checkGroup(place, names, children.length === 0 && members.has('$type'));
     const groupType = this.#typeOf(place) ?? typeAbove;
@@ -58,6 +65,7 @@ export class TokenWalk {
   #visitChild(place: Place, names: readonly string[], groupType: string | undefined): void {
     const [node] = place.layers;
     const name = names.at(-1) ?? '';
+    this.#tree.spend(pathLength(names) + this.#tree.membersOf(node).size);
     if (/[{}.]/.test(name)) {
       this.#report(names, node, 'has a name with a dot or a brace, which no reference can write');
     } else if (place.kind === 'other') this.#report(names, node, 'is neither a token nor a group');

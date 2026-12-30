@@ -1,15 +1,16 @@
-import { type Node, parseTree } from 'jsonc-parser';
+import { isDeepStrictEqual } from 'node:util';
+import type { Node } from 'jsonc-parser';
 import type { Unread } from '../inspect/finding.js';
 import { entriesOf, valueAt } from '../inspect/json-nodes.js';
 import { readStrictJson } from '../inspect/strict-json.js';
-import { entryHash } from '../json-entries.js';
 import { asLfText, toLf, withoutBom } from '../text.js';
+import { causesOf, without } from './leave-out.js';
+import { GroupMerge, type Written } from './merge.js';
+import { isGroup, type Names, namesIn, Outline } from './outline.js';
+import { type DesignToken, readTokens, type TokenFile } from './read.js';
 import { isReserved } from './references.js';
-import { IMPORT_RULES, type ImportRule } from './rules.js';
-import { type Edit, edited, indentAt, separatorAfter, sliceOf } from './splice.js';
+import { edited } from './splice.js';
 import { tokenKey } from './values.js';
-
-type Names = readonly string[];
 
 /** What an import would do to the token file; each path is the names on the way to a token. */
 export interface ImportPlan {
@@ -19,160 +20,12 @@ export interface ImportPlan {
   readonly added: readonly Names[];
   /** Tokens, and properties of groups, that hold something else after the import. */
   readonly changed: readonly Names[];
-  /** Tokens of the file that the export does not hold; they stay. */
+  /** Tokens of the file that the export does not hold, and types of groups that it gives another one; they stay. */
   readonly kept: readonly Names[];
-  /** What is a token in one of the two and a group in the other; the file's stays. */
+  /** What is a token in one of the two and a group in the other, or holds another token; the file's stays. */
   readonly clashes: readonly Names[];
-  /** Tokens of the export whose value a rule put in the format's form. */
-  readonly rewritten: readonly Names[];
-}
-
-interface Types {
-  /** The `$type` that holds in a group of the token file. */
-  readonly ourType: unknown;
-  /** The one that holds in the same group of the export. */
-  readonly theirType: unknown;
-}
-
-interface Pair extends Types {
-  readonly names: Names;
-  readonly ours: Node;
-  readonly theirs: Node;
-}
-
-/** A token, or whatever stands in its place, with the `$type` its groups give it. */
-interface Leaf {
-  readonly names: Names;
-  readonly node: Node;
-  readonly groupType: unknown;
-}
-
-function isGroup(node: Node): boolean {
-  const keys = entriesOf(node).map(({ key }) => key);
-  const isAlias = keys.includes('$ref') && keys.every(isReserved);
-  return node.type === 'object' && !keys.includes('$value') && !isAlias;
-}
-
-function typeIn(node: Node, above: unknown): unknown {
-  return valueAt(node, '$type')?.value ?? above;
-}
-
-function leavesOf(node: Node, names: Names, typeAbove?: unknown): Leaf[] {
-  const groupType = typeIn(node, typeAbove);
-  const children = isGroup(node) ? entriesOf(node).filter(({ key }) => !isReserved(key)) : [];
-  if (children.length === 0) return names.length === 0 ? [] : [{ names, node, groupType }];
-  return children.flatMap(({ key, value }) => leavesOf(value, [...names, key], groupType));
-}
-
-const namesIn = (node: Node, names: Names = []): Names[] => leavesOf(node, names).map((leaf) => leaf.names);
-
-/** Whether an object has the type of the group it is in: it names none, and is no alias, which has its target's. */
-function takesType(node: Node): boolean {
-  const members = new Map(entriesOf(node).map(({ key, value }) => [key, value]));
-  const value = members.get('$value');
-  const isReference = typeof value?.value === 'string' && value.value.startsWith('{');
-  const isAlias = isReference || valueAt(value, '$ref') !== undefined || members.has('$ref');
-  return members.size > 0 && !members.has('$type') && !isAlias;
-}
-
-/** Merges the groups of an export into those of the token file, as edits of the file's text. */
-class GroupMerge {
-  readonly edits: Edit[] = [];
-  readonly added: Names[] = [];
-  readonly changed: Names[] = [];
-  readonly clashes: Names[] = [];
-  readonly #ourText: string;
-  readonly #theirText: string;
-
-  constructor(ourText: string, theirText: string) {
-    this.#ourText = ourText;
-    this.#theirText = theirText;
-  }
-
-  merge({ names, ours, theirs, ourType, theirType }: Pair): void {
-    const mine = new Map(entriesOf(ours).map(({ key, value }) => [key, value]));
-    const types = { ourType: typeIn(ours, ourType), theirType: typeIn(theirs, theirType) };
-    // A group without members is replaced and not merged, so there is a last one.
-    const last = ours.children?.at(-1) ?? ours;
-    const separator = separatorAfter(this.#ourText, last);
-    const indent = indentAt(this.#ourText, last.offset);
-    const fresh: string[] = [];
-    for (const { key, name, value } of entriesOf(theirs)) {
-      const old = mine.get(key);
-      const path = [...names, key];
-      // The type of a group also holds for tokens a person wrote there, so an imported token brings its own instead.
-      if (key === '$type') continue;
-      if (old !== undefined) this.#replace({ names: path, ours: old, theirs: value, ...types });
-      else {
-        const text = `${sliceOf(this.#theirText, name, '')}: ${this.#textOf(key, value, indent, types)}`;
-        fresh.push(separator + text);
-        this.added.push(...(isReserved(key) ? [path] : namesIn(value, path)));
-      }
-    }
-    const end = last.offset + last.length;
-    if (fresh.length > 0) this.edits.push({ from: end, to: end, text: fresh.join('') });
-  }
-
-  #replace(pair: Pair): void {
-    const { names, ours, theirs } = pair;
-    const key = names.at(-1) ?? '';
-    const isGroupHere = !isReserved(key) && isGroup(ours);
-    if (!isReserved(key) && isGroup(ours) !== isGroup(theirs)) {
-      this.clashes.push(names);
-      return;
-    }
-    if (isGroupHere && entriesOf(ours).length > 0) {
-      this.merge(pair);
-      return;
-    }
-    const text = this.#textOf(key, theirs, indentAt(this.#ourText, ours.offset), pair);
-    if (entryHash(parseTree(text) ?? theirs) === entryHash(ours)) return;
-    if (isGroupHere) this.added.push(...namesIn(theirs, names));
-    else this.changed.push(names);
-    this.edits.push({ from: ours.offset, to: ours.offset + ours.length, text });
-  }
-
-  // The export's own text, with the type its groups give it there when the group it goes to gives it another.
-  #textOf(key: string, node: Node, indent: string, { ourType, theirType }: Types): string {
-    const text = sliceOf(this.#theirText, node, indent);
-    if (isReserved(key) || theirType === undefined || theirType === ourType || !takesType(node)) return text;
-    const type = JSON.stringify(theirType);
-    return text.replace(/^\{(\s*)/, (_, space: string) => `{${space}"$type": ${type},${space || ' '}`);
-  }
-}
-
-interface Rewritten {
-  readonly text: string;
-  readonly names: readonly Names[];
-}
-
-function withRules(text: string, root: Node, rules: readonly ImportRule[]): Rewritten {
-  const names: Names[] = [];
-  const edits = leavesOf(root, []).flatMap((leaf): Edit[] => {
-    const value = valueAt(leaf.node, '$value');
-    if (value === undefined) return [];
-    const { offset: from, length } = value;
-    const written: unknown = JSON.parse(text.slice(from, from + length));
-    const found = rules
-      .filter(({ type }) => type === leaf.groupType)
-      .map(({ rewrite }) => rewrite(written))
-      .find((form) => form !== undefined);
-    if (found === undefined) return [];
-    names.push(leaf.names);
-    return [{ from, to: from + length, text: JSON.stringify(found) }];
-  });
-  return { text: edited(text, edits), names };
-}
-
-function merged(ourText: string, theirText: string, [ours, theirs]: readonly [Node, Node]): GroupMerge {
-  const merge = new GroupMerge(ourText, theirText);
-  merge.merge({ names: [], ours, theirs, ourType: undefined, theirType: undefined });
-  return merge;
-}
-
-function withLineEndsOf(ours: string, text: string, edits: readonly Edit[]): string {
-  if (edits.length === 0) return ours;
-  return ours.includes('\r\n') ? text.replaceAll('\n', '\r\n') : text;
+  /** What the import leaves out, since a token would have another type or value than the export or the file gives it. */
+  readonly unfit: readonly Names[];
 }
 
 /** A file the import cannot read exactly, and which of the two it is. */
@@ -180,29 +33,194 @@ export interface ImportRefusal extends Unread {
   readonly side: 'ours' | 'theirs';
 }
 
+/** One of the two files: as it is written, and what the reader makes of it. */
+interface Side extends Written {
+  readonly outline: Outline;
+  readonly file: TokenFile;
+}
+
+type Merged = Omit<ImportPlan, 'ok' | 'unfit'>;
+
+// Leaving one token out can take the meaning of another, as far as references lead on. Few exports need a third round.
+const MAX_ROUNDS = 12;
+
+function sideOf(text: string): Side | Unread {
+  const file = readTokens(text);
+  if (!file.ok) return file;
+  const json = readStrictJson(text);
+  return json.ok ? { text, root: json.root, outline: new Outline(json.root), file } : json;
+}
+
+function withLineEndsOf(ours: string, text: string): string {
+  return ours.includes('\r\n') ? text.replaceAll('\n', '\r\n') : text;
+}
+
+/** Whether a reference is to a whole token, whose type it takes, and not to a part of a value. */
+function isWhole(reference: Node | undefined): boolean {
+  if (reference?.type !== 'string') return false;
+  const text = String(reference.value).replace(/\/\$value$/, '');
+  return text.startsWith('{') || (text.startsWith('#') && !text.split('/').some(isReserved));
+}
+
+/** Whether a token can take a `$type` of its own: it has none, and none comes from a token it refers to. */
+function lacksType(token: Node | undefined): boolean {
+  if (token?.type !== 'object' || isGroup(token) || valueAt(token, '$type') !== undefined) return false;
+  const value = valueAt(token, '$value');
+  const isAlias = value?.type === 'string' && String(value.value).startsWith('{');
+  return !isAlias && !isWhole(valueAt(token, '$ref') ?? valueAt(value, '$ref'));
+}
+
+const byPath = (tokens: readonly DesignToken[]): Map<string, DesignToken> =>
+  new Map(tokens.map((token) => [token.path, token]));
+
+/** What is left of the export in a round. */
+interface Left {
+  /** The paths of its tokens, inherited ones and those not understood included. */
+  readonly paths: ReadonlySet<string>;
+  /** The keys of what was left out, and of what clashes with the file. */
+  readonly out: ReadonlySet<string>;
+}
+
+/** Compares the result of an import with both files, by what the reader makes of each. */
+class Comparison {
+  readonly #mine: Side;
+  readonly #theirs: Side;
+  readonly #said: ReadonlyMap<string, DesignToken>;
+
+  constructor(mine: Side, theirs: Side) {
+    this.#mine = mine;
+    this.#theirs = theirs;
+    this.#said = byPath(theirs.file.tokens);
+  }
+
+  /** The tokens of the export that need a `$type` of their own to keep the type they have there. */
+  untyped(result: TokenFile, left: Left): [key: string, type: string][] {
+    const { tokens, misread } = this.#theirs.file;
+    const now = new Map([...result.misread, ...result.tokens.map(({ path, type }) => [path, type] as const)]);
+    const types = [...misread, ...tokens.map(({ path, type }) => [path, type] as const)];
+    return types.flatMap(([path, type]): [string, string][] => {
+      if (type === undefined || now.get(path) === type || !this.#isTheirs(path, left)) return [];
+      const names = path.split('.');
+      return lacksType(this.#theirs.outline.at(names)) ? [[tokenKey(names), type]] : [];
+    });
+  }
+
+  /**
+   * The tokens that do not mean in the result what the export says, or what the file said for those the export does
+   * not hold. A token of the file may have another value then, when it refers to one that the export changed.
+   */
+  mismatches(result: TokenFile, left: Left): Names[] {
+    const now = byPath(result.tokens);
+    const { misread } = this.#theirs.file;
+    const other = [...this.#said].filter(([path, { type, value }]) => {
+      const found = now.get(path);
+      const isSame = found?.type === type && isDeepStrictEqual(found.value, value);
+      return !isSame && this.#isTheirs(path, left);
+    });
+    const guessed = [...now].filter(([path]) => misread.has(path) && this.#isTheirs(path, left));
+    const lost = this.#mine.file.tokens.filter(({ path, type }) => {
+      return now.get(path)?.type !== type && !this.#isTheirs(path, left);
+    });
+    const paths = [...other, ...guessed].map(([path]) => path).concat(lost.map(({ path }) => path));
+    return paths.map((path) => path.split('.'));
+  }
+
+  /** Whether the import wrote the token at a path: no own one of the file comes before it, and it was not left out. */
+  #isTheirs(path: string, { paths, out }: Left): boolean {
+    if (!paths.has(path)) return false;
+    const names = path.split('.');
+    const isInherited = this.#theirs.outline.at(names) === undefined;
+    if (isInherited && this.#mine.outline.at(names) !== undefined) return false;
+    return !names.some((_, index) => out.has(tokenKey(names.slice(0, index + 1))));
+  }
+}
+
+/** Runs the rounds of one import: merge, read the result, then write types or leave tokens out until it is right. */
+class Import {
+  readonly #ours: string;
+  readonly #mine: Side;
+  readonly #theirs: Side;
+  readonly #types = new Map<string, string>();
+  readonly #out = new Map<string, Names>();
+
+  constructor(ours: string, mine: Side, theirs: Side) {
+    this.#ours = ours;
+    this.#mine = mine;
+    this.#theirs = theirs;
+  }
+
+  plan(): ImportPlan | Unread {
+    const comparison = new Comparison(this.#mine, this.#theirs);
+    for (let round = 0; round < MAX_ROUNDS; round += 1) {
+      const theirs = this.#exportLeft();
+      if (!('file' in theirs)) return theirs;
+      const merged = this.#merged(theirs);
+      const result = readTokens(merged.text);
+      // Each file may be within the caps and the two together past them; a line of the result would name neither.
+      if (!result.ok) return { ...result, line: null };
+      const { tokens, misread } = theirs.file;
+      const left = {
+        paths: new Set([...tokens.map(({ path }) => path), ...misread.keys()]),
+        out: new Set([...this.#out.keys(), ...merged.clashes.map(tokenKey)]),
+      };
+      const untyped = comparison.untyped(result, left).filter(([key]) => !this.#types.has(key));
+      for (const [key, type] of untyped) this.#types.set(key, type);
+      if (untyped.length > 0) continue;
+      const wrong = comparison.mismatches(result, left);
+      if (wrong.length === 0) return { ok: true, ...merged, unfit: [...this.#out.values()] };
+      // A plan that is known to be wrong is never shown as one to write.
+      if (!this.#leaveOut(wrong, theirs.outline)) break;
+    }
+    const problem =
+      'its groups and references would give tokens another type here, and no part of it is to blame alone.';
+    return { ok: false, line: null, reason: 'too-much', problem };
+  }
+
+  #exportLeft(): Side | Unread {
+    const { text, root } = this.#theirs;
+    return this.#out.size === 0 ? this.#theirs : sideOf(without(text, root, new Set(this.#out.keys())));
+  }
+
+  /** Leaves out what makes these tokens wrong, and says whether there was anything. */
+  #leaveOut(wrong: readonly Names[], theirs: Outline): boolean {
+    const causes = wrong.flatMap((names) => causesOf(names, [this.#mine.outline, theirs]));
+    for (const names of causes) this.#out.set(tokenKey(names), names);
+    return causes.length > 0;
+  }
+
+  #merged(theirs: Written): Merged {
+    const added = namesIn(theirs.root);
+    if (entriesOf(this.#mine.root).length === 0) {
+      return { text: theirs.text, added, changed: [], kept: [], clashes: [] };
+    }
+    const merge = new GroupMerge(this.#mine, theirs, this.#types);
+    const held = new Set(added.map(tokenKey));
+    const kept = namesIn(this.#mine.root).filter((names) => !held.has(tokenKey(names)));
+    const text =
+      merge.edits.length === 0
+        ? this.#ours
+        : withLineEndsOf(this.#ours, edited(this.#mine.text, merge.edits));
+    return {
+      text,
+      added: merge.added,
+      changed: merge.changed,
+      kept: [...kept, ...merge.keptTypes],
+      clashes: merge.clashes,
+    };
+  }
+}
+
 /**
  * Plans the import of a design tool's export into the token file, undefined when there is none yet (ADR-0022). Tokens
  * are matched by path: each one the export holds is added or replaced as it is written there, and none is removed.
+ * The plan is read again before anyone sees it, and what would give a token another meaning is left out. A file with
+ * CRLF in it gets CRLF throughout, and one with a byte-order mark loses it, once anything is imported.
  */
-export function planImport(
-  ours: string | undefined,
-  theirs: string,
-  rules: readonly ImportRule[] = IMPORT_RULES,
-): ImportPlan | ImportRefusal {
-  const exported = asLfText(withoutBom(theirs));
-  const read = readStrictJson(exported);
-  if (!read.ok) return { ...read, side: 'theirs' };
-  const { text: theirText, names: rewritten } = withRules(exported, read.root, rules);
-  const theirRoot = parseTree(theirText) ?? read.root;
-  const ourText = toLf(withoutBom(ours ?? '{}'));
-  const our = readStrictJson(ourText);
-  if (!our.ok) return { ...our, side: 'ours' };
-  const theirNames = namesIn(theirRoot);
-  const none = { ok: true, changed: [], kept: [], clashes: [], rewritten } as const;
-  if (entriesOf(our.root).length === 0) return { ...none, text: theirText, added: theirNames };
-  const { added, changed, clashes, edits } = merged(ourText, theirText, [our.root, theirRoot]);
-  const held = new Set(theirNames.map(tokenKey));
-  const kept = namesIn(our.root).filter((names) => !held.has(tokenKey(names)));
-  const text = edited(ourText, edits);
-  return { ...none, text: withLineEndsOf(ours ?? '', text, edits), added, changed, kept, clashes };
+export function planImport(ours: string | undefined, theirs: string): ImportPlan | ImportRefusal {
+  const exported = sideOf(asLfText(withoutBom(theirs)));
+  if (!('file' in exported)) return { ...exported, side: 'theirs' };
+  const mine = sideOf(toLf(withoutBom(ours ?? '{}')));
+  if (!('file' in mine)) return { ...mine, side: 'ours' };
+  const plan = new Import(ours ?? '', mine, exported).plan();
+  return plan.ok ? plan : { ...plan, side: 'theirs' };
 }

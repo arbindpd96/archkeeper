@@ -14,24 +14,31 @@ DES-2 (ADR-0022): `tokens validate` checks `docs/design/design.tokens.json` agai
 - 2026-12-30: The import edits the file's text and takes tokens as the export writes them. Why: "kept exactly" also holds for numbers, spacing and `$extensions`, and the diff stays small.
 - 2026-12-30: The import never writes a `$type` on a group the file already has; an imported token that needs one brings its own. Why: the group's type also holds for tokens a person wrote there.
 - 2026-12-30: A token in one file and a group in the other is a clash: the file's stays, and the import exits 2. Why: either way round, a token would be lost.
-- 2026-12-30: The table of import rules is empty. Why: ADR-0022 allows no rule without a real export.
+- 2026-12-30: There is no code for import rules until the first real export needs one. Why: ADR-0022 allows no rule without one, and an empty table only takes room.
+- 2026-12-30: The import reads its result with the same reader. A token of the export must mean there what it means in the export, a token of the file keeps its type, and what is to blame otherwise is left out and listed. When nothing alone is to blame, the import refuses. Why: types reach a token through groups, `$extends` and references, so no rule on the edits alone covers every case.
+- 2026-12-30: A token of the file that refers to a changed one follows its new value, but never to another type. Why: that is what a reference is for.
+- 2026-12-30: What a person wrote beside a value (`$description`, entries of `$extensions`) stays when the export does not hold it. Why: the import removes nothing.
+- 2026-12-30: Names are capped at 1,000 characters and the text a file makes the reader walk at 20 million. Why: long names multiplied by extended groups took minutes within the other caps.
 
 ## Done
 
 - [x] The reader, `src/core/tokens/read.ts`; `understoodTokens` gives only the tokens that pass
 - [x] `tokens validate`
 - [x] `tokens import <file>`, with `--dry-run`
+- [x] The fixes of the security review
 
 ## Next step
 
-Independent review of the PR. Then the integrator takes the shared-file edits from its text.
+Second look at the fixes by the reviewer. Then the integrator takes the shared-file edits from its text.
 
 ## Gotchas / don't try again
 
 - A `$ref` to a group extends it, and one to a token makes an alias; only the target tells which.
+- Never follow references a second time for a token that failed: a chain of thousands then passes the cap on work.
+- `test/tokens-import-any.test.ts` counts the pairs that prove something. Its first version made almost none and passed.
 - A group and a group in it may extend the same one. Only a group that holds itself again is a circle.
 
 ## Open questions
 
-- The first import rules need a real Figma export in `test/fixtures/tokens/` (the owner supplies it). `test/tokens-rules.test.ts` then checks each rule.
-- The package is at 348.5 of 350 kB with this, so the rest of v0.3 needs room from elsewhere.
+- The first import rules need a real Figma export in `test/fixtures/tokens/` (the owner supplies it).
+- The package is at 350.5 of 350 kB with this alone, so it can only be merged together with the room of #205 (9.5 kB).

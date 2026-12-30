@@ -39,12 +39,24 @@ export function hasError({ problems }: Checked): boolean {
   return problems.some(({ severity }) => severity === 'error');
 }
 
-/** Prints each problem with its file, line and path, and how many tokens pass. */
-export function sayChecked({ say, paint }: Reporter, { understood, problems }: Checked): void {
-  for (const { line, path, severity, problem } of problems) {
+const MAX_LISTED = 50;
+
+/** Prints the first lines of a list, so that a question after it stays on the screen. */
+export function sayFirst(say: Reporter['say'], lines: readonly string[]): void {
+  for (const line of lines.slice(0, MAX_LISTED)) say(line);
+  if (lines.length > MAX_LISTED) say(`  and ${String(lines.length - MAX_LISTED)} more; --json lists all`);
+}
+
+/** The lines that name each problem with its file, line and path. */
+export function problemLines({ paint }: Reporter, { problems }: Checked): string[] {
+  return problems.map(({ line, path, severity, problem }) => {
     const label = paint(severity === 'error' ? 'red' : 'yellow', severity);
-    say(`${TOKENS_FILE}${line === null ? '' : `:${String(line)}`}: ${label}: ${path} ${problem}`);
-  }
+    return `${TOKENS_FILE}${line === null ? '' : `:${String(line)}`}: ${label}: ${path} ${problem}`;
+  });
+}
+
+/** Prints how many tokens pass. */
+export function sayCount({ say }: Reporter, { understood, problems }: Checked): void {
   say(`Tokens understood: ${String(understood)}. Problems: ${String(problems.length)}.`);
 }
 
