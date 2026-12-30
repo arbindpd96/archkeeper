@@ -12,7 +12,6 @@
   <a href="https://github.com/arbindpd96/archkeeper/actions/workflows/ci.yml"><img src="https://github.com/arbindpd96/archkeeper/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2f80ed" alt="License: MIT"></a>
   <a href="docs/adr/0011-single-package.md"><img src="https://img.shields.io/badge/runtime%20deps-0-2ea043" alt="Zero runtime dependencies"></a>
-  <a href="docs/ROADMAP.md"><img src="https://img.shields.io/badge/status-pre--release-f59e0b" alt="Status: pre-release"></a>
 </p>
 
 <p align="center">
@@ -20,17 +19,14 @@
   You can read and edit all of them, and your own edits are never overwritten.
 </p>
 
-> [!NOTE]
-> **archkeeper is not released yet.** Until **v0.1**, `npx archkeeper` only prints a notice. Watch the repository to hear when it lands.
-
 ## Why archkeeper
 
-| The problem                                               | What archkeeper does                                    |
-| --------------------------------------------------------- | ------------------------------------------------------- |
-| A new session forgets your decisions and progress.        | Saves them in your project and loads them again.        |
-| The agent writes a second copy of code you already have.  | Gives it a map of the project to check first.           |
-| One bad command deletes your files or leaks a key.        | Checks commands and edits before they run.              |
-| Setup tools overwrite the instructions you wrote by hand. | Keeps your text and puts its own version in a new file. |
+| The problem                                               | What archkeeper does                                  |
+| --------------------------------------------------------- | ----------------------------------------------------- |
+| A new session forgets your decisions and progress.        | Saves them in your project and loads them again.      |
+| The agent writes a second copy of code you already have.  | Gives it a map of the project to check first.         |
+| One bad command deletes your files or leaks a key.        | Checks commands and edits before they run.            |
+| Setup tools overwrite the instructions you wrote by hand. | Keeps your text and merges its own changes around it. |
 
 Read the story in three parts: [why AI coding agents forget](https://arbindprasad.dev/blogs/why-ai-coding-agents-forget), [how archkeeper works](https://arbindprasad.dev/blogs/how-archkeeper-works) and [the thinking behind it](https://arbindprasad.dev/blogs/the-architecture-behind-archkeeper).
 
@@ -184,7 +180,7 @@ CI fails when a limit is passed. Tokens are an estimate, not a measurement: char
 | `npx archkeeper fix`            | Shows each fix `/doctor-fix` drafted and writes only what you approve. `--undo` takes it back.    |
 | `npx archkeeper uninstall`      | Removes what archkeeper added, but keeps what you changed. Saves a backup.                        |
 
-<p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init sets up a TypeScript project; after an edit to a kit block in AGENTS.md, update keeps the block and writes the kit's version to a sidecar, and uninstall removes the rest of what the kit added, so git status lists only AGENTS.md and README.md" width="100%"></p>
+<p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init sets up a TypeScript project; after an edit to a kit block in AGENTS.md, update merges the kit's change into the edited block, and uninstall removes the rest of what the kit added, so git status lists only AGENTS.md and README.md" width="100%"></p>
 
 Run `/resolve` in Claude Code to settle the conflicts: it explains both sides, proposes one result, lists each line of yours it would leave out, and writes only after your yes.
 
@@ -236,8 +232,6 @@ Yes. Add <code>--yes</code> so it asks no questions. The <a href="docs/update-an
 
 | Phase           | Planned                                                            |
 | --------------- | ------------------------------------------------------------------ |
-| **v0.1**        | First release, with everything on this page                        |
-| **v0.2**        | Smarter updates, a health score, support for other coding agents   |
 | **v0.3**        | A Claude Code plugin, ready-made agents, design tokens             |
 | **v0.4**        | Figma and Storybook sync, accessibility checks                     |
 | **v0.5 – v1.0** | Deeper code maps, a local dashboard, more languages, team features |
