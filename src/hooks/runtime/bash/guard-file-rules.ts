@@ -27,18 +27,17 @@ const CHANGERS: ReadonlySet<string> = wordSet(
 const RSYNC_VALUES: ValueOptions = takes(
   'efTBM',
   `
-  --rsh --exclude --include --filter --exclude-from --include-from --files-from --temp-dir
-  --backup-dir --log-file --partial-dir --compare-dest --copy-dest --link-dest --suffix --rsync-path
-  --remote-option --block-size --password-file --out-format --log-file-format --chmod --chown
-  --usermap --groupmap --max-size --min-size --timeout --contimeout --bwlimit --port --sockopts
+  rsh exclude include filter exclude-from include-from files-from temp-dir backup-dir log-file partial-dir
+  compare-dest copy-dest link-dest suffix rsync-path remote-option block-size password-file out-format
+  log-file-format chmod chown usermap groupmap max-size min-size timeout contimeout bwlimit port sockopts
 `,
 );
-const COPY_VALUES: ValueOptions = takes('tS', '--target-directory --suffix');
+const COPY_VALUES: ValueOptions = takes('tS', 'target-directory suffix');
 // Copiers write only their destination: the last operand, or the folder -t names.
 const COPIERS: ReadonlyMap<string, ValueOptions> = new Map([
   ['cp', COPY_VALUES],
   ['ln', COPY_VALUES],
-  ['install', takes('tSmog', '--target-directory --suffix --mode --owner --group')],
+  ['install', takes('tSmog', 'target-directory suffix mode owner group')],
   ['rsync', RSYNC_VALUES],
 ]);
 const IN_PLACE_EDITORS: ReadonlySet<string> = wordSet('sed gsed perl ruby');
@@ -81,7 +80,7 @@ function writtenArgs({ program, args }: Command): string[] {
 // mv takes its sources away, and rsync makes its destination match the source, so either may take the project's
 // .claude folder with it.
 function replacedFolders({ program, args }: Command): string[] {
-  if (program === 'rsync') return copyDestination(program, args, COPIERS.get('rsync') ?? {});
+  if (program === 'rsync') return copyDestination(program, args, RSYNC_VALUES);
   if (program !== 'mv') return [];
   const options = parseOptions(args, COPY_VALUES);
   const operands = allOperands(options);

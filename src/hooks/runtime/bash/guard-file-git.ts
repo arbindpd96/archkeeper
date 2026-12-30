@@ -4,9 +4,9 @@ import { globalOptions, joinFolder } from './git-rules.js';
 import type { PathContext } from './dangerous-paths.js';
 
 const GIT_WRITERS: ReadonlyMap<string, ValueOptions> = new Map([
-  ['rm', { long: ['--pathspec-from-file'] }],
+  ['rm', takes('', 'pathspec-from-file')],
   ['mv', {}],
-  ['stash', takes('m', '--message --pathspec-from-file')],
+  ['stash', takes('m', 'message pathspec-from-file')],
 ]);
 const TOP = ':/';
 
