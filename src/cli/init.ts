@@ -58,6 +58,7 @@ import { renderedTree, treeToWrite } from './kit-tree.js';
 import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
+import { tableWarnings } from './tokens-table.js';
 
 function startRun(session: Session, flags: InitFlags): InitRun {
   const { context, info, catalog } = session;
@@ -188,6 +189,7 @@ function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement |
     ...skillWarnings(planned, run),
     ...hookWarnings(run, planned, agreement),
     ...agentNoteWarnings(run, planned),
+    ...tableWarnings(run, planned),
   ];
   for (const warning of warnings) run.asking.report.warn(warning);
 }
