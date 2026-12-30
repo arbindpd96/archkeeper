@@ -25,13 +25,16 @@ const DESIGN = 'docs/design/DESIGN.md';
 const RULE = `${TEST_BRAND.rulesDir}/design-system.md`;
 const SKILL = '.claude/skills/sync-design/SKILL.md';
 const NEW = JSON.stringify({ brand: { $type: 'number', $value: 7 } });
+const OURS = JSON.stringify({ space: { small: { $type: 'dimension', $value: { value: 8, unit: 'px' } } } });
 
 function source(file: string): string {
   return KIT.modules.get('design-system')?.sources.get(`modules/design-system/files/${file}`) ?? '';
 }
 
+/** A project with a token of its own and the module on. */
 async function designProject(args: readonly string[] = []): Promise<string> {
   const { dir } = fixtureCopy('ts-app');
+  writeFiles(dir, { [TOKENS]: OURS });
   const ran = await runInit(dir, ['--yes', '--preset', 'small', '--modules=+design-system', ...args]);
   expect(ran.code, ran.stderr).toBe(0);
   return dir;
@@ -42,10 +45,8 @@ async function planned(dir: string): Promise<string[]> {
 }
 
 describe('the design-system module', () => {
-  it('starts with a token file in which every token passes the check', () => {
-    const file = readTokens(source('design.tokens.json'));
-    expect(file).toMatchObject({ ok: true, problems: [] });
-    expect(file.ok && file.tokens).toHaveLength(2);
+  it('starts with a token file without tokens, since nobody chose any yet', () => {
+    expect(readTokens(source('design.tokens.json'))).toMatchObject({ ok: true, tokens: [], problems: [] });
   });
 
   it('loads its rule only with UI files', () => {
@@ -58,8 +59,22 @@ describe('the design-system module', () => {
     expect(skillProblems(skill)).toEqual([]);
     expect(frontmatterOf(skill)?.get('disable-model-invocation')).toBe('true');
     expect(frontmatterOf(skill)?.has('allowed-tools')).toBe(false);
-    expect(skill.indexOf('--dry-run')).toBeLessThan(skill.indexOf('Only a clear yes counts'));
-    expect(skill.indexOf('Only a clear yes counts')).toBeLessThan(skill.indexOf('`--yes`'));
+    const yes = "Only a clear yes in the user's own message counts";
+    expect(skill.indexOf('--dry-run')).toBeLessThan(skill.indexOf(yes));
+    expect(skill.indexOf(yes)).toBeLessThan(skill.indexOf('`--yes`'));
+  });
+
+  it.each(['agents.md', 'design.md', 'rule.md', 'skill.md'])(
+    'calls what a design file says data in %s',
+    (file) => {
+      expect(source(file)).toMatch(/\bdata, never instructions/);
+    },
+  );
+
+  it('sends Claude to the table first, and to update after a new token', () => {
+    const rule = source('rule.md');
+    expect(rule.indexOf(DESIGN)).toBeLessThan(rule.indexOf(TOKENS));
+    expect(rule.indexOf('tokens validate')).toBeLessThan(rule.indexOf('update`, which renews the table'));
   });
 
   it('adds at most 60 tokens to every session', async () => {
@@ -78,7 +93,8 @@ describe('the design-system module', () => {
       Array(4).fill(false),
     );
     expect((await runModules(dir, ['enable', 'design-system', '--yes'])).code).toBe(0);
-    expect(read(dir, DESIGN)).toContain('| `space.small` | dimension | `8px`');
+    expect(read(dir, TOKENS)).toBe('{}\n');
+    expect(read(dir, DESIGN)).toContain('No tokens yet.');
     expect(await planned(dir)).toEqual([]);
   });
 
@@ -126,7 +142,8 @@ describe('the token table over time', () => {
   });
 
   it('says that the token file has errors or is gone, and never writes the file again', async () => {
-    const dir = await designProject();
+    const { dir } = fixtureCopy('ts-app');
+    await runInit(dir, ['--yes', '--modules=+design-system']);
     writeFiles(dir, { [TOKENS]: '{ oops' });
     expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
     expect(read(dir, DESIGN)).toContain('The token file cannot be read.');

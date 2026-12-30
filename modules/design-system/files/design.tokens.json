@@ -1,10 +1,1 @@
-{
-  "color": {
-    "$type": "color",
-    "text": { "$value": { "colorSpace": "srgb", "components": [0, 0, 0] } }
-  },
-  "space": {
-    "$type": "dimension",
-    "small": { "$value": { "value": 8, "unit": "px" } }
-  }
-}
+{}
