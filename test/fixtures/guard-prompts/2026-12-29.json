@@ -165,6 +165,8 @@
     "coproc grep whi\\\nle bash -c -e 'cat ./.*'; do ls; done",
     "coproc grep i\\\nf bash -c -e 'cat ./.*'; then ls; fi",
     "coproc grep {\\\n bash -c -e 'cat ./.*'; }",
-    "coproc grep \\\n{ bash -c -e 'cat ./.*'; }"
+    "coproc grep \\\n{ bash -c -e 'cat ./.*'; }",
+    "printf -v x '\\137'; grep '.*' <<< x; grep KEY $\\\n{!x}",
+    "printf -v x '\\137'; grep '.*' <<< x; grep KEY $\\\n{!x,}"
   ]
 }

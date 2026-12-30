@@ -10,18 +10,23 @@ const UNCONFIRMED = ask('This check was confirmed only for its folders, without 
 
 const SETTERS: ReadonlySet<string> = new Set([...EXPORTERS, 'source', '.', 'emulate', 'read']);
 // Variables that npm, node, python or `cd` read.
-const SETTINGS = /^(?:HOME|PWD|CDPATH|CLAUDE_PROJECT_DIR|(?:NODE|npm|PYTHON|PYTEST)_\w+)$/i;
+const SETTINGS =
+  /^(?:HOME|PWD|CDPATH|cdpath|CLAUDE_PROJECT_DIR|(?:NODE|PYTHON|PYTEST)_\w+|[nN][pP][mM]_\w+)$/;
+// Python projects start nearly every line with it, so its usual relative paths are trusted unread.
+const ACTIVATES = /^(?:source|\.) (?:\.?venv|env)\/bin\/activate$/;
 const SETS_FOLDER = /^(?:cd|chdir|pushd|set|setopt)$/;
 const NOT_AS_WRITTEN = /^-\w*p|physical|chase|\\/i;
 
 // A variable, a function or an alias set anywhere on the line may change what the check runs, or where.
 function mayChangeCheck(command: Command): boolean {
   const words = command.raw.words.map(({ text }) => text);
+  const has = (pattern: RegExp): boolean => words.some((word) => pattern.test(word));
   return (
     command.wrappers.includes('xargs') ||
-    SETTERS.has(command.program) ||
-    words.some((word) => isAssignment(word) || SETTINGS.test(word)) ||
-    (words.some((word) => SETS_FOLDER.test(word)) && words.some((word) => NOT_AS_WRITTEN.test(word))) ||
+    (SETTERS.has(command.program) && !ACTIVATES.test(words.join(' '))) ||
+    words.some(isAssignment) ||
+    has(SETTINGS) ||
+    (has(SETS_FOLDER) && has(NOT_AS_WRITTEN)) ||
     maySwapProgram(command)
   );
 }

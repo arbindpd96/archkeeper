@@ -1,6 +1,6 @@
 import { isAssignment, wordList, wordSet } from './syntax.js';
 import type { RawCommand, Word } from './types.js';
-import { type ParseContext, type Pipe, type Sequence, WordReader } from './word-reader.js';
+import { arithmeticEnd, type ParseContext, type Pipe, type Sequence, WordReader } from './word-reader.js';
 
 const MAX_NESTING = 32;
 
@@ -17,8 +17,8 @@ const COMPOUND_ENDS: ReadonlyMap<string, string> = new Map([
   ...wordList('for select while until').map((word): [string, string] => [word, 'done']),
 ]);
 const EMPTY_PARENS_END = /[ \t]*\)/y;
-// The rest of `((…))` when it holds only plain arithmetic.
-const MATH = /\([\w\s+*/%<>=!&|^?:,()-]*?\)\)/y;
+// What `((…))` holds when it is only plain arithmetic.
+const MATH = /^[\w\s+*/%<>=!&|^?:,()-]*$/;
 const ARRAY_INDEX = /^\[[^\]]*\]\+?=/;
 const ARRAY_BLANKS: ReadonlySet<string> = new Set(' \t\n');
 
@@ -151,8 +151,8 @@ class Parser extends WordReader {
     const line = words.map(({ text }) => text).join(' ');
     const plain = caseSubject || /^(?:\[\[(?: |$)|time$)/.test(line);
     if (words.length + redirects.length === 0) {
-      MATH.lastIndex = this.pos;
-      if (MATH.test(this.src)) this.mathEnd = MATH.lastIndex;
+      const end = this.char === '(' ? arithmeticEnd(this.src, this.pos + 1) : undefined;
+      if (end !== undefined && MATH.test(this.src.slice(this.pos, end))) this.mathEnd = end;
       return false;
     }
     if (plain || this.pos < this.mathEnd) return false;
