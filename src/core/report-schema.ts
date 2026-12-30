@@ -53,6 +53,10 @@ const update = z.strictObject({
   preset: z.string(),
   stack: z.array(z.enum(STACKS)),
   modules: z.array(z.string()),
+  newModules: described(
+    z.array(z.strictObject({ id: z.string(), description: z.string() })),
+    'Each module that moving to this kit version turns on, with what it does.',
+  ),
   dropped: described(
     z.array(z.strictObject({ id: z.string(), reason: z.string() })),
     'Each module the resolver leaves out, with why.',
