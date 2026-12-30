@@ -21,7 +21,7 @@ const SAFE_KEYS: ReadonlySet<string> = wordSet(`
   pull.rebase pull.ff merge.ff push.default push.autosetupremote fetch.prune log.decorate diff.renames
   status.showuntrackedfiles rebase.autostash gc.auto
 `);
-const SAFE_PREFIXES: readonly string[] = ['color.', 'advice.'];
+const SAFE_SECTION = /^(?:color|advice)\./;
 // A pager or editor that runs nothing else: `GIT_PAGER=cat git log`, `GIT_EDITOR=true git rebase --continue`.
 const PAGERS = wordSet('core.pager GIT_PAGER');
 const EDITORS = wordSet('core.editor sequence.editor GIT_EDITOR GIT_SEQUENCE_EDITOR');
@@ -57,8 +57,7 @@ function isSafeProgram(name: string, value: string | null | undefined): boolean 
 /** Tells whether git may run a program because of this config entry, unless its key is on the safe allowlist. */
 export function mayRunProgram({ key, value }: ConfigEntry): boolean {
   const lower = key.toLowerCase();
-  if (SAFE_KEYS.has(lower) || SAFE_PREFIXES.some((prefix) => lower.startsWith(prefix))) return false;
-  return !isSafeProgram(lower, value);
+  return !SAFE_KEYS.has(lower) && !SAFE_SECTION.test(lower) && !isSafeProgram(lower, value);
 }
 
 /**
