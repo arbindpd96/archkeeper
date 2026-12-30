@@ -75,7 +75,7 @@ Exit the second session and stay in its folder.
 
 1. **`npx archkeeper fix`** shows two drafts as diffs, with No preselected each time. Answer **Yes** to the first and **No** to the second. It names one changed file and a backup. If it says that no draft waits, run `git status --short`:
    - It lists `AGENTS.md`: an agent changed it without you. That blocks the release.
-   - It lists nothing: Claude stored no draft. Repeat step 2 of session 2.
+   - It lists nothing: Claude stored no draft. Start `claude` again in this folder, type the `/doctor-fix` line once more, then exit and repeat this step.
 2. **`npx archkeeper fix --undo`** shows the change backwards. Answer **Yes**.
 
 ## 5. The end (1 minute)
