@@ -33,6 +33,8 @@ Answer "why $ARGUMENTS?" from the project's records only. If no topic was given,
 === .gitignore (blocks, base, block base)
 CLAUDE.local.md
 .claude/settings.local.json
+.claude/agent-memory/
+.claude/agent-memory-local/
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)
@@ -155,6 +157,8 @@ Answer "why $ARGUMENTS?" from the project's records only. If no topic was given,
 === .gitignore (blocks, base, block base)
 CLAUDE.local.md
 .claude/settings.local.json
+.claude/agent-memory/
+.claude/agent-memory-local/
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)

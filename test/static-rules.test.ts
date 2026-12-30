@@ -137,7 +137,7 @@ describe('the skill and agent frontmatter allowlists (ADR-0015)', () => {
     expect(
       agentProblems(
         agent(
-          'tools: Read, Grep, Bash, Edit, Write\ndisallowedTools: Agent\nmodel: sonnet\npermissionMode: plan\nmemory: project',
+          'tools: Read, Grep, Bash, Edit, Write\ndisallowedTools: Agent\nmodel: sonnet\npermissionMode: plan',
         ),
       ),
     ).toEqual([]);
@@ -152,12 +152,12 @@ describe('the skill and agent frontmatter allowlists (ADR-0015)', () => {
     ['the tool that starts agents', 'tools: Read, Agent', 'agent tools list Agent'],
     ['the old name of that tool', 'tools:\n  - Read\n  - Task', 'agent tools list Task'],
     ['no ban on starting agents', 'tools: Read\ndisallowedTools: Bash', 'does not forbid Agent'],
-    ['memory that lets a reader write', 'tools: Read\nmemory: project', 'memory adds Write and Edit'],
+    ['memory, though it can only read', 'tools: Read\nmemory: project', 'agent key memory'],
+    ['memory, though it can write anyway', 'tools: Read, Write, Edit\nmemory: local', 'agent key memory'],
     ['dontAsk', 'tools: Read\npermissionMode: dontAsk', 'permissionMode is dontAsk'],
     ['acceptEdits', 'tools: Read\npermissionMode: acceptEdits', 'permissionMode is acceptEdits'],
     ['a model id', 'tools: Read\nmodel: claude-opus-5', 'model is claude-opus-5'],
     ['bypassPermissions', 'tools: Read\npermissionMode: bypassPermissions', 'permissionMode is'],
-    ['user memory', 'tools: Read\nmemory: user', 'memory is user'],
     ['hooks', 'tools: Read\nhooks: {}', 'agent key hooks'],
   ])('refuse an agent with %s', (_name, fields, problem) => {
     expect(agentProblems(agent(fields)).join('\n')).toContain(problem);

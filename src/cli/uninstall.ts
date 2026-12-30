@@ -4,6 +4,7 @@ import { catalogCreateOnly, catalogOwnable } from '../core/ownable.js';
 import { pluginUninstallCommand, skillsPluginId } from '../core/skill-delivery.js';
 import { escapeUnprintable } from '../core/text.js';
 import { planUninstall, type UninstallPlan } from '../core/uninstall-plan.js';
+import { agentNotesLine } from './agent-notes.js';
 import { applyPlan } from './apply.js';
 import type { CommandSetup, Session } from './context.js';
 import { type Asking, confirmApply } from './init-answers.js';
@@ -137,6 +138,8 @@ async function runUninstall(run: UninstallRun): Promise<number> {
   say(paint('bold', 'Plan:'));
   const unforced = force ? 0 : forcible(planned);
   for (const line of uninstallPlanLines(run, shown, planned.state.input.lock, unforced)) say(line);
+  const notes = agentNotesLine(run.rootReal, shown.ops);
+  if (notes !== undefined) say(notes);
   if (run.flags.dryRun === true) return finishDryRun(run, shown, force);
   const plan = await chosenPlan(run, planned);
   if (plan === undefined || !(await confirmApply(run.asking, 'uninstall'))) {

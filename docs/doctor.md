@@ -25,6 +25,7 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 - No skill of the kit has a name that Superpowers or Spec Kit uses too, if you chose that tool.
 - `.claude/settings.json` sets nothing that Claude Code ignores there, and each MCP server in `.mcp.json` has its `type`.
 - No kit skill is there twice, from the project as `/why` and from the plugin as `/archkeeper:why`.
+- Notes that your own agents keep in `.claude/agent-memory/` or `.claude/agent-memory-local/` stay out of git, unless you [share them on purpose](memory-and-decisions.md#notes-of-your-own-agents). doctor never opens them.
 
 **Your memory files**
 
