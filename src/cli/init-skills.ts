@@ -141,7 +141,7 @@ export function pluginSteps({ next, tree }: Pick<Planned, 'next' | 'tree'>, run:
     `Each person adds the plugin with the skills: ${add}, then ${install}`,
     ...(offered
       ? [
-          `Commit ${SETTINGS_FILE}: once a teammate has trusted this folder, Claude Code adds the marketplace for them. The second command installs the plugin; /reload-plugins loads it for a session`,
+          `With ${SETTINGS_FILE} committed, Claude Code adds the marketplace for a teammate once they have trusted this folder. The second command installs the plugin; /reload-plugins loads it for a session`,
         ]
       : []),
   ];
