@@ -5,6 +5,10 @@ import { shownPath } from '../inspect/shown.js';
 export const MAX_TOKEN_TEXT = 4_000_000;
 /** The most steps one file may take: a few lines of groups that extend each other can stand for millions of tokens. */
 export const MAX_STEPS = 500_000;
+/** The most characters, members and layers those steps may go through, since each copy of a token goes through its own. */
+export const MAX_WORK = 20_000_000;
+/** The most characters of one name, type or reference. */
+export const MAX_NAME = 1000;
 /** The most values or groups that lead on to each other, far more than a design system chains. */
 export const MAX_CHAIN = 100;
 /** The problem of a chain of references without an end, or past {@link MAX_CHAIN}. */
@@ -27,6 +31,12 @@ export class Misread extends Error {
 /** Stops the reading of a whole file that stands for more than the kit works through. */
 export class TooMuch extends Error {
   override readonly name = 'TooMuch';
+}
+
+/** Refuses the whole file for a name, type or reference longer than {@link MAX_NAME}. */
+export function mustBeShort(text: string): void {
+  if (text.length <= MAX_NAME) return;
+  throw new TooMuch('it holds a name or reference of more than 1,000 characters.');
 }
 
 /** The key a value stands under, a list's own key for its items. */

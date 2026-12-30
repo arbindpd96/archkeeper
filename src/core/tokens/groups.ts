@@ -1,6 +1,6 @@
 import type { Node } from 'jsonc-parser';
 import { entriesOf } from '../inspect/json-nodes.js';
-import { CIRCLE, MAX_CHAIN, MAX_STEPS, Misread, TooMuch } from './misread.js';
+import { CIRCLE, MAX_CHAIN, MAX_STEPS, MAX_WORK, Misread, mustBeShort, TooMuch } from './misread.js';
 import { isReserved, referenceAt } from './references.js';
 
 type Members = ReadonlyMap<string, Node>;
@@ -23,15 +23,17 @@ export class TokenTree {
   readonly #places = new Map<Node, Place>();
   readonly #open = new Set<Node>();
   #steps = 0;
+  #work = 0;
 
   constructor(root: Node) {
     this.root = { kind: 'group', layers: [root] };
   }
 
-  /** Counts one step of work, and throws {@link TooMuch} when the file takes too many. */
-  spend(): void {
+  /** Counts one step and what it goes through, and throws {@link TooMuch} when the file takes too much. */
+  spend(work = 0): void {
     this.#steps += 1;
-    if (this.#steps > MAX_STEPS) {
+    this.#work += work;
+    if (this.#steps > MAX_STEPS || this.#work > MAX_WORK) {
       throw new TooMuch('its groups and references stand for more than the kit reads.');
     }
   }
@@ -42,6 +44,8 @@ export class TokenTree {
     const known = this.#members.get(node);
     if (known !== undefined) return known;
     const members = new Map(entriesOf(node).map(({ key, value }) => [key, value]));
+    for (const name of members.keys()) mustBeShort(name);
+    mustBeShort(String(members.get('$type')?.value));
     this.#members.set(node, members);
     return members;
   }
@@ -60,6 +64,7 @@ export class TokenTree {
       const item = /^(?:0|[1-9]\d*)$/.test(name) ? own.children?.[Number(name)] : undefined;
       return item === undefined ? undefined : this.#placeOf(item);
     }
+    this.spend(layers.length);
     const [first, ...rest] = layers
       .flatMap((layer) => this.membersOf(layer).get(name) ?? [])
       .map((node) => this.#placeOf(node));
@@ -106,7 +111,7 @@ export class TokenTree {
       const target = this.locate(names);
       if (target?.problem !== undefined) throw target.problem;
       if (target?.kind === 'group' && !names.some(isReserved)) return target.layers;
-      throw new Misread(node, `extends ${shown}, which is no group of this file`);
+      throw new Misread(node, `extends ${shown()}, which is no group of this file`);
     } finally {
       this.#open.delete(node);
     }

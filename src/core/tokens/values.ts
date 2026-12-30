@@ -31,7 +31,7 @@ function behind<Result>({ node, shown }: Reference, step: () => Result): Result 
     return step();
   } catch (error) {
     if (!(error instanceof Misread) || error.circular) throw error;
-    throw new Misread(node, `refers to ${shown}, which is not understood or does not fit there`);
+    throw new Misread(node, `refers to ${shown()}, which is not understood or does not fit there`);
   }
 }
 
@@ -52,8 +52,10 @@ export class ValueReader {
     return { type, value: TYPES.has(type) ? this.#valueAt(this.#valueNode(token), type) : undefined };
   }
 
-  #within<Result>(node: Node, step: () => Result): Result {
-    this.#tree.spend();
+  /** Takes a step at a node, whose text or that of its `$ref` is read there, and refuses to come there again inside it. */
+  #within<Result>(node: Node, step: () => Result, read = node): Result {
+    const written = this.#tree.membersOf(read).get('$ref') ?? read;
+    this.#tree.spend(String(written.value ?? '').length + (read.children?.length ?? 0));
     if (this.#active.has(node) || this.#active.size >= MAX_CHAIN) throw new Misread(node, CIRCLE, true);
     this.#active.add(node);
     try {
@@ -72,17 +74,19 @@ export class ValueReader {
   }
 
   #typeOf(token: PlacedToken): string {
-    return this.#within(token.node, () => {
+    const value = this.#valueNode(token);
+    const step = (): string => {
       const own: unknown = this.#tree.membersOf(token.node).get('$type')?.value;
       if (typeof own === 'string') return own;
-      const reference = referenceIn(this.#valueNode(token));
+      const reference = referenceIn(value);
       const target = reference === undefined ? undefined : this.#targetOf(reference);
       if (reference !== undefined && target !== undefined) {
         return behind(reference, () => this.#typeOf(target));
       }
       if (token.groupType !== undefined) return token.groupType;
       throw new Misread(token.node, 'has no $type, and neither has a group it is in or a token it refers to');
-    });
+    };
+    return this.#within(token.node, step, value);
   }
 
   #valueAt(node: Node, type: string | undefined, shape = TYPES.get(type ?? '')): unknown {
@@ -97,7 +101,7 @@ export class ValueReader {
   #follow(reference: Reference, type: string | undefined, shape: Shape | undefined): unknown {
     const { node, shown, isPointer, names } = reference;
     if (type === undefined && !isPointer) {
-      throw new Misread(node, `refers to ${shown} where only a value or a $ref can stand`);
+      throw new Misread(node, `refers to ${shown()} where only a value or a $ref can stand`);
     }
     const target = this.#targetOf(reference);
     if (target !== undefined) {
@@ -106,13 +110,13 @@ export class ValueReader {
     }
     const at = isPointer ? this.#tree.locate(names)?.layers[0] : undefined;
     if (at !== undefined) return behind(reference, () => this.#valueAt(at, type, shape));
-    throw new Misread(node, `refers to ${shown}, which is no token of this file`);
+    throw new Misread(node, `refers to ${shown()}, which is no token of this file`);
   }
 
   #checkType(reference: Reference, target: PlacedToken, type: string): void {
     const found = behind(reference, () => this.#typeOf(target));
     if (found === type) return;
-    const problem = `refers to ${reference.shown}, whose type is ${shownPath(found)} and not ${type}`;
+    const problem = `refers to ${reference.shown()}, whose type is ${shownPath(found)} and not ${type}`;
     throw new Misread(reference.node, problem);
   }
 }

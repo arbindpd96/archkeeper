@@ -5,7 +5,7 @@ import { TokenTree } from './groups.js';
 import { MAX_TOKEN_TEXT, Misread, TooMuch } from './misread.js';
 import { TYPES } from './types.js';
 import { type PlacedToken, tokenKey, type TokenValue, ValueReader } from './values.js';
-import { type Report, TokenWalk } from './walk.js';
+import { pathLength, type Report, TokenWalk } from './walk.js';
 
 /** A token that passes the check. */
 export interface DesignToken extends TokenValue {
@@ -32,6 +32,9 @@ export interface TokenFile {
   readonly problems: readonly TokenProblem[];
 }
 
+/** What one problem costs besides its path: it is escaped, and searched for secrets. */
+const REPORT_WORK = 200;
+
 function valueOf(reader: ValueReader, token: PlacedToken, report: Report): TokenValue | undefined {
   const { names, node } = token;
   try {
@@ -49,12 +52,13 @@ function valueOf(reader: ValueReader, token: PlacedToken, report: Report): Token
 function readTree({ root, lineOf }: StrictJson): TokenFile {
   const problems: TokenProblem[] = [];
   const failed = new Set<string>();
+  const tree = new TokenTree(root);
   const report: Report = (names, node, problem, isWarning = false) => {
+    tree.spend(REPORT_WORK + pathLength(names));
     if (!isWarning) failed.add(tokenKey(names));
     const path = names.length === 0 ? '(top level)' : shownPath(names.join('.'));
     problems.push({ path, line: lineOf(node), severity: isWarning ? 'warning' : 'error', problem });
   };
-  const tree = new TokenTree(root);
   const { tokens: placed } = new TokenWalk(tree, report);
   const reader = new ValueReader(tree, placed);
   const tokens = placed.flatMap((token): DesignToken[] => {
