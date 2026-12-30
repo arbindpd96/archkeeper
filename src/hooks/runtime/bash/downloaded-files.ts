@@ -1,6 +1,6 @@
 import { takes, type ValueOptions } from '../shell/syntax.js';
 import type { Command } from '../shell/commands.js';
-import { hasLong, parseOptions, type ParsedOptions } from './cli-options.js';
+import { hasLong, isSet, parseOptions, type ParsedOptions } from './cli-options.js';
 
 interface Downloader {
   readonly values: ValueOptions;
@@ -15,7 +15,7 @@ const CURL: Downloader = {
   ),
   output: ['-o', '--output'],
   savesUnderUrlName: (options) =>
-    options.short.has('O') || hasLong(options, '--remote-name', 10) || hasLong(options, '--remote-name-all'),
+    isSet(options, 'O', '--remote-name', 10) || hasLong(options, '--remote-name-all'),
 };
 const WGET: Downloader = {
   values: takes(

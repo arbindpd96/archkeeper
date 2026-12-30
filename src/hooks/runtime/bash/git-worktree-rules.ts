@@ -1,13 +1,12 @@
 import type { Command } from '../shell/commands.js';
 import { hasExpansion } from '../shell/syntax.js';
-import { forces, hasLong, type ParsedOptions } from './cli-options.js';
+import { forces, hasLong, isSet, type ParsedOptions } from './cli-options.js';
 import type { JudgeContext } from './judge-context.js';
 import { DISCARDS_WORK, type Verdict } from './verdicts.js';
 
 // The first operand may be a branch, except with `--ours` (`-2`) or `--theirs` (`-3`), which only go with paths.
 function hasPathOperand(options: ParsedOptions): boolean {
-  const byLetter = options.short.has('2') || options.short.has('3');
-  const takesOneSide = byLetter || hasLong(options, '--ours', 4) || hasLong(options, '--theirs', 4);
+  const takesOneSide = isSet(options, '2', '--ours', 4) || isSet(options, '3', '--theirs', 4);
   return options.operands.length > (takesOneSide ? 0 : 1);
 }
 
@@ -34,15 +33,15 @@ export function judgeCheckout(
 
 /** Judges `git restore`: anything but restoring the index alone discards edits in the working tree. */
 export function judgeRestore(options: ParsedOptions): Verdict | null {
-  const staged = options.short.has('S') || hasLong(options, '--staged', 5);
-  const worktree = options.short.has('W') || hasLong(options, '--worktree', 4);
+  const staged = isSet(options, 'S', '--staged', 5);
+  const worktree = isSet(options, 'W', '--worktree', 4);
   return staged && !worktree ? null : DISCARDS_WORK;
 }
 
 /** Judges `git switch`: discarding changes or recreating a branch loses work. */
 export function judgeSwitch(options: ParsedOptions): Verdict | null {
   const discards = forces(options) || hasLong(options, '--discard-changes', 4);
-  const recreates = options.short.has('C') || hasLong(options, '--force-create', 9);
+  const recreates = isSet(options, 'C', '--force-create', 9);
   return discards || recreates ? DISCARDS_WORK : null;
 }
 

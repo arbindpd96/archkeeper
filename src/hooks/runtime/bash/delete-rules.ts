@@ -2,7 +2,7 @@ import type { Command } from '../shell/commands.js';
 import { readFindExpression, type FindToken } from '../shell/find-expression.js';
 import { hasExpansion, wordSet } from '../shell/syntax.js';
 import { unwrap } from '../shell/wrappers.js';
-import { allOperands, hasLong, parseOptions, type ParsedOptions } from './cli-options.js';
+import { allOperands, isSet, parseOptions } from './cli-options.js';
 import { isDangerousPath, isUncheckedTarget, type PathContext } from './dangerous-paths.js';
 import type { JudgeContext } from './judge-context.js';
 import { ask, deny, strictest, type Verdict } from './verdicts.js';
@@ -21,13 +21,10 @@ const FILTER_STRENGTH = ['none', 'unknown', 'narrowed'] as const;
 
 type Filter = (typeof FILTER_STRENGTH)[number];
 
-const isRecursive = (options: ParsedOptions): boolean =>
-  options.short.has('r') || options.short.has('R') || hasLong(options, '--recursive', 3);
-
 /** Judges `rm`: a dangerous target is denied; targets chosen at run time ask. */
 export function rmRule({ args, wrappers, splitArgs }: Command, { paths }: JudgeContext): Verdict | null {
   const options = parseOptions(args);
-  const recursive = isRecursive(options);
+  const recursive = isSet(options, 'rR', '--recursive', 3);
   const targets = allOperands(options);
   // An unquoted expansion such as `rm $FLAGS /` may supply -r at run time, so a dangerous target is enough.
   if ((recursive || splitArgs) && targets.some((target) => isDangerousPath(target, paths))) {

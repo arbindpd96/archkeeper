@@ -81,3 +81,8 @@ export function allOperands({ operands, afterDashes }: ParsedOptions): string[] 
 export function hasLong(options: ParsedOptions, name: string, shortest = name.length): boolean {
   return [...options.long].some((given) => given.length >= shortest && name.startsWith(given));
 }
+
+/** Tells whether an option was given as one of its letters or, as `hasLong` reads it, by its long name. */
+export function isSet(options: ParsedOptions, letters: string, name: string, shortest: number): boolean {
+  return [...options.short].some((given) => letters.includes(given)) || hasLong(options, name, shortest);
+}

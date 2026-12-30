@@ -1,5 +1,5 @@
 import { takes, type ValueOptions } from '../shell/syntax.js';
-import { allOperands, hasLong, parseOptions, type ParsedOptions } from './cli-options.js';
+import { allOperands, hasLong, isSet, parseOptions, type ParsedOptions } from './cli-options.js';
 import { globalOptions } from './git-rules.js';
 import type { PathContext } from './dangerous-paths.js';
 
@@ -14,11 +14,7 @@ const TOP = ':/';
 // with none named, every one, the tree's `.claude` folder included.
 function stashedPaths(options: ParsedOptions): string[] {
   const [action = 'push', ...named] = options.operands;
-  const untracked =
-    options.short.has('u') ||
-    options.short.has('a') ||
-    hasLong(options, '--include-untracked', 5) ||
-    hasLong(options, '--all', 4);
+  const untracked = isSet(options, 'u', '--include-untracked', 5) || isSet(options, 'a', '--all', 4);
   if (!untracked || !['push', 'save'].includes(action)) return [];
   const paths = action === 'push' ? [...named, ...options.afterDashes] : options.afterDashes;
   return paths.length > 0 ? paths : [`${TOP}.claude`];

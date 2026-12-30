@@ -1,6 +1,6 @@
 import type { Command } from '../shell/commands.js';
 import { hasExpansion, takes, type ValueOptions, wordSet } from '../shell/syntax.js';
-import { allOperands, forces, hasLong, parseOptions, type ParsedOptions } from './cli-options.js';
+import { allOperands, forces, hasLong, isSet, parseOptions, type ParsedOptions } from './cli-options.js';
 import { type ConfigEntry, configEntry, configVerdict } from './git-config.js';
 import { judgeBranch, judgeCheckout, judgeRestore, judgeSwitch } from './git-worktree-rules.js';
 import type { JudgeContext } from './judge-context.js';
@@ -95,8 +95,7 @@ function leasedPushVerdict(options: ParsedOptions, refspecs: readonly string[]):
 }
 
 function deletesRemote(options: ParsedOptions, refspecs: readonly string[]): boolean {
-  const deleting =
-    options.short.has('d') || hasLong(options, '--delete', 4) || hasLong(options, '--mirror', 4);
+  const deleting = isSet(options, 'd', '--delete', 4) || hasLong(options, '--mirror', 4);
   return deleting || refspecs.some((refspec) => refspec.startsWith(':'));
 }
 
@@ -136,14 +135,13 @@ const judgeConfig: GitJudge = ({ operands }, _command, context) => {
 };
 
 const judgeReset: GitJudge = (options) => (hasLong(options, '--hard', 4) ? DISCARDS_WORK : null);
-const judgeClean: GitJudge = (options) =>
-  options.short.has('f') || hasLong(options, '--force', 3) ? DISCARDS_WORK : null;
+const judgeClean: GitJudge = (options) => (isSet(options, 'f', '--force', 3) ? DISCARDS_WORK : null);
 const judgeStash: GitJudge = ({ operands }) =>
   ['drop', 'clear'].includes(operands[0] ?? '') ? DISCARDS_WORK : null;
 const judgeOutput: GitJudge = (options) =>
   options.long.has('--output') || options.long.has('--no-index') ? OUTSIDE_REPO : null;
 const judgeGrep: GitJudge = (options) =>
-  options.short.has('O') || hasLong(options, '--open-files-in-pager', 4) ? RUNS_PAGER : null;
+  isSet(options, 'O', '--open-files-in-pager', 4) ? RUNS_PAGER : null;
 const judgeRm: GitJudge = (options) => (forces(options) ? DISCARDS_WORK : null);
 const judgeWorktree: GitJudge = (options) =>
   options.operands[0] === 'remove' && forces(options) ? DISCARDS_WORK : null;
