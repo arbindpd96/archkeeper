@@ -162,6 +162,14 @@ describe('a hostile token file', () => {
     expect(block).toContain('… and 1 more, not shown');
   });
 
+  it('cuts a value at 50 characters, since every row is as wide as the longest one', () => {
+    const color = { colorSpace: 'srgb', components: [0, 0, 0], alpha: 0.5 };
+    const length = (value: number): object => ({ value, unit: 'px' });
+    const shadow = { color, offsetX: length(0), offsetY: length(4), blur: length(12), spread: length(0) };
+    const [cells] = cellsOf({ card: { $type: 'shadow', $value: shadow } });
+    expect(cells?.[2]).toBe('`color #000000 / 0.5; offsetX 0px; offsetY 4px; blu…`');
+  });
+
   it('cuts a cell at 100 characters as written, and never inside an escape', () => {
     const [cells] = cellsOf({ [`a${'@'.repeat(500)}`]: number(1) });
     expect(cells?.[0]).toMatch(/^`"a(?:\\u\{40\})+…`$/);

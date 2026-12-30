@@ -9,6 +9,8 @@ import { type DesignToken, readTokens, type TokenFile } from './read.js';
 const MAX_ROWS = 200;
 const MAX_NAMED = 10;
 const MAX_CELL = 100;
+// Every row is as wide as the longest value.
+const MAX_VALUE = 50;
 // What ends a code span, a table cell or a comment, or starts an import.
 const STRUCTURE = /[`|<>@]/;
 const PROSE_WORDS = 5;
@@ -21,11 +23,11 @@ function plain(character: string): string {
 }
 
 /** Text of the token file as one code span that it cannot leave, cut by its escaped length and never inside an escape. */
-function cell(text: string): string {
+function cell(text: string, max = MAX_CELL): string {
   let shown = '';
   for (const character of text) {
     const next = plain(character);
-    if (shown.length + next.length > MAX_CELL) return `\`${shown}…\``;
+    if (shown.length + next.length > max) return `\`${shown}…\``;
     shown += next;
   }
   return `\`${shown}\``;
@@ -61,7 +63,7 @@ function valueText(value: unknown): string {
 }
 
 function rowOf({ path, type, value }: DesignToken): string[] {
-  return [cell(shownPath(path)), type, cell(valueText(value))];
+  return [cell(shownPath(path)), type, cell(valueText(value), MAX_VALUE)];
 }
 
 // Render refuses a whole run over a block marker or a likely secret, and a design file must not be able to stop one.
