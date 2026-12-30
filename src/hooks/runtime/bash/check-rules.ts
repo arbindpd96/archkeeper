@@ -8,6 +8,9 @@ import { ask, type Verdict } from './verdicts.js';
 
 const UNCONFIRMED = ask('This check was confirmed only for its folders, without xargs or a variable.');
 
+const SETTERS: ReadonlySet<string> = new Set([...EXPORTERS, 'source', '.', 'emulate', 'read']);
+// Variables that npm, node, python or `cd` read.
+const SETTINGS = /^(?:HOME|PWD|CDPATH|CLAUDE_PROJECT_DIR|(?:NODE|npm|PYTHON|PYTEST)_\w+)$/i;
 const SETS_FOLDER = /^(?:cd|chdir|pushd|set|setopt)$/;
 const NOT_AS_WRITTEN = /^-\w*p|physical|chase|\\/i;
 
@@ -16,8 +19,8 @@ function mayChangeCheck(command: Command): boolean {
   const words = command.raw.words.map(({ text }) => text);
   return (
     command.wrappers.includes('xargs') ||
-    EXPORTERS.includes(command.program) ||
-    words.some(isAssignment) ||
+    SETTERS.has(command.program) ||
+    words.some((word) => isAssignment(word) || SETTINGS.test(word)) ||
     (words.some((word) => SETS_FOLDER.test(word)) && words.some((word) => NOT_AS_WRITTEN.test(word))) ||
     maySwapProgram(command)
   );

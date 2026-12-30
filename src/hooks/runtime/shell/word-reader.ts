@@ -142,7 +142,8 @@ export abstract class WordReader {
   private readWordPart(seq: Sequence, word: Word): string {
     const { char } = this;
     const reader = WORD_PARTS.get(char);
-    if (QUOTING_CHARACTERS.has(char)) word.quoted = true;
+    // An escaped newline joins two lines and quotes nothing.
+    if (QUOTING_CHARACTERS.has(char) && !this.src.startsWith('\\\n', this.pos)) word.quoted = true;
     if (char !== "'" && char !== '"') word.bare = true;
     if (reader) return reader(this, seq, word);
     if (BRACE_SYNTAX.has(char)) word.braces.push(word.text.length);

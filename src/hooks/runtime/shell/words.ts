@@ -17,7 +17,8 @@ const COMPOUND_ENDS: ReadonlyMap<string, string> = new Map([
   ...wordList('for select while until').map((word): [string, string] => [word, 'done']),
 ]);
 const EMPTY_PARENS_END = /[ \t]*\)/y;
-const FILE_GROUP = /[^)]*\./y;
+// The rest of `((…))` when it holds only plain arithmetic.
+const MATH = /\([\w\s+*/%<>=!&|^?:,()-]*?\)\)/y;
 const ARRAY_INDEX = /^\[[^\]]*\]\+?=/;
 const ARRAY_BLANKS: ReadonlySet<string> = new Set(' \t\n');
 
@@ -64,6 +65,7 @@ function opensArray(word: Word, next: string): boolean {
 class Parser extends WordReader {
   private readonly pendingHeredocs: PendingHeredoc[] = [];
   private lastWordEnd = -1;
+  private mathEnd = 0;
 
   protected child(source: string): Parser {
     return new Parser(source, this.context);
@@ -133,7 +135,7 @@ class Parser extends WordReader {
       seq.cmd = newCommand();
     } else {
       const [name] = seq.cmd.words;
-      const defines = operator === '(' && this.namesFunction(seq.cmd);
+      const defines = operator === '(' && this.namesFunction(seq);
       seq.cmd.definesFunction ||= defines;
       this.finishCommand(seq);
       if (defines) seq.functionName = name?.text ?? '';
@@ -142,13 +144,21 @@ class Parser extends WordReader {
   }
 
   // Called just after a `(`. Besides a function's name, only `time`, `[[` and a case pattern take one in every shell.
-  private namesFunction({ words, redirects, caseSubject }: RawCommand): boolean {
+  // For any other, a command nobody can name is recorded: it asks, and the rest of the line is still judged.
+  private namesFunction({ cmd, pipe }: Sequence): boolean {
+    const { words, redirects, caseSubject } = cmd;
     if (words.length === 1 && this.emptyParensFollow()) return true;
-    const first = words[0]?.text;
-    const plain = first === '[[' || (first === 'time' && words.length === 1);
-    if (caseSubject || plain || words.length + redirects.length === 0) return false;
-    FILE_GROUP.lastIndex = this.pos;
-    return FILE_GROUP.test(this.src) && this.fail('a "(" that shells read differently');
+    const line = words.map(({ text }) => text).join(' ');
+    const plain = caseSubject || /^(?:\[\[(?: |$)|time$)/.test(line);
+    if (words.length + redirects.length === 0) {
+      MATH.lastIndex = this.pos;
+      if (MATH.test(this.src)) this.mathEnd = MATH.lastIndex;
+      return false;
+    }
+    if (plain || this.pos < this.mathEnd) return false;
+    const unknown = { text: '(', quoted: false, bare: true, braces: [], splits: true, expands: true };
+    this.record({ ...newCommand(), words: [unknown] }, pipe);
+    return false;
   }
 
   // Called just after a `(`: `name()` and `name ( )` define a function.

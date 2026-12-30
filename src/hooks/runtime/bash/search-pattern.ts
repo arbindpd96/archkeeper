@@ -1,11 +1,11 @@
 import { type Command, TOP_LEVEL } from '../shell/commands.js';
-import { hasExpansion } from '../shell/syntax.js';
 
 // A plain command has no reserved word among its operands.
 const LISTED =
   /^(?!.* (?:in|if|for|do|while|until|\{) )(?:e?grep|rg)(?: -[ivnclLoqswxhHrEGP]+| -[ABCm] ?\d+| (?:-e )?[^-$`(\s][^$`(\s]*)*$/;
 const PATTERN = / -e '|^(?!.* -e )\S+(?: -(?:[ABCm] \d+|\S+))* '/;
-const SEARCH = /^(?:e?grep|rg)$/;
+// A `$` that ends a pattern expands nothing, and `$?` and `$#` give only a number.
+const EXPANDS = /`|\$[\w({@*=~^+[]/;
 // zsh ties `path` to PATH, and keeps its functions, aliases and command paths in arrays.
 const SWAPS =
   /\bPATH\b|GREP_(?:OPTIONS|CONFIG)|^(?:alias|hash|enable|path|functions|aliases|commands|BASH_\w+)(?:\+?=|$)|^\w+\[|(?<!\w)_(?!\w)/m;
@@ -23,10 +23,7 @@ export function maySwapProgram(command: Command): boolean {
 
 /** Tells whether a line may make `grep` run something else, or holds an expansion outside its searches. */
 export function mayReplaceSearch(commands: readonly Command[]): boolean {
-  return commands.some((command) => {
-    const searches = SEARCH.test(command.raw.words[0]?.text ?? '');
-    return maySwapProgram(command) || (!searches && hasExpansion(textOf(command)));
-  });
+  return commands.some((command) => maySwapProgram(command) || EXPANDS.test(textOf(command)));
 }
 
 /** Tells whether grep, egrep or rg can only read the word at `index` as a search pattern (ADR-0023, 4.2). */
