@@ -26,6 +26,7 @@ DES-4 (ROADMAP v0.3 M4, ADR-0022): a PostToolUse hook, `design-values`, that tel
 - 2026-12-30 (review of #236): `m:` and `p:` alone give no hint, nor does a short prop with a space before its `=`. Why: `{ s, m, l }` is a scale of sizes, and `const p = '16px'` a constant. The price: none for `sx={{ p: '16px' }}`.
 - 2026-12-30 (review of #236): An edit is not looked up, so its hint names no line, when its length times the file's length times the number of edits passes 1e9. Why: a search can take as long as both lengths multiplied, 0.15 s at that border, and 20 edits just below a border for one edit took 2.9 s. A new file is its own edit and needs no search.
 - 2026-12-30: The tests allow 250 ms for a hostile token file and 100 ms for 2,000 tokens. Why: GitHub's Linux needed 104 to 132 ms and 51 ms for what takes this Mac about 50 ms. The price: a hook twice as slow passes them.
+- 2026-12-30 (whole read of 0.3.0): A token with a name of more than 80 characters gets no hint. Why: it was cut without a sign, so Claude read a name that no token has. A name that looks like a secret still shows, a known limit: it already stands in the committed token file.
 - 2026-12-30: The seeded edits were written before the hint first ran on them, and it was not tuned on them. Why: tuned on, they would say nothing about new edits.
 
 ## Done

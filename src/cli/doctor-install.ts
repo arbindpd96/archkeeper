@@ -66,7 +66,7 @@ function quietRun(session: Session, { root, rootReal }: InstallPlace): UpdateRun
   const { context, info } = session;
   const quiet = { home: rootReal, trackedFiles: () => undefined, trackedFolders: () => [] };
   const nothing = (): void => undefined;
-  const report = { say: nothing, warn: nothing, paint: (_format: unknown, text: string) => text };
+  const plain = { paint: (_format: unknown, text: string) => text, fold: (text: string) => text };
   return {
     session: { ...session, context: { ...context, ...quiet } },
     command: 'update',
@@ -75,7 +75,13 @@ function quietRun(session: Session, { root, rootReal }: InstallPlace): UpdateRun
     rootReal,
     brand: context.brand,
     kit: { name: context.brand.npmName, version: info.version },
-    asking: { interactive: false, yes: false, json: true, prompter: context.prompter, report },
+    asking: {
+      interactive: false,
+      yes: false,
+      json: true,
+      prompter: context.prompter,
+      report: { say: nothing, warn: nothing, ...plain },
+    },
     json: true,
     warnings: [],
   };
@@ -154,12 +160,14 @@ function safetyFindings(planned: UpdatePlanned, { gaps }: Install, run: UpdateRu
   }
   const found = gaps.map((gap): Found => {
     const [problem, fix] = gapWords(gap, run.brand);
+    const isShared = gap.why === 'shared';
     const words = {
       problem: `${problem.replace(`${SETTINGS_FILE} `, 'this file ')}.`,
-      why,
+      why: isShared ? 'a later fix to how the kit registers the guard would not reach that group.' : why,
       fix: `${fix.replaceAll('run update', `run ${UPDATE}`)}.`,
     };
-    return { id: 'INS-10', severity: 'warn', file: SETTINGS_FILE, line: null, ...words };
+    const severity = isShared ? 'info' : 'warn';
+    return { id: 'INS-10', severity, file: SETTINGS_FILE, line: null, ...words };
   });
   return [...found, ...optOutFindings(planned, run, why)];
 }

@@ -175,7 +175,8 @@ export async function playTape(tape: string, own: Players, more: InitSetup = {})
   const { dir } = fixtureCopy(fixtureOf(tape));
   git(dir, 'init', '-q', '-b', 'main');
   commitFiles(dir, {}, { message: 'Start' });
-  const setup: InitSetup = { brand: BRAND, tracked: linesOf(git(dir, 'ls-files')), ...more };
+  const tracked = linesOf(git(dir, 'ls-files'));
+  const setup: InitSetup = { brand: BRAND, tracked, columns: SCREEN.columns, ...more };
   const screens: Row[][] = [[]];
   const runs: Ran[] = [];
   const waits: Wait[] = [];

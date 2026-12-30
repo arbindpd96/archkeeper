@@ -74,12 +74,6 @@ function noAnswer(note) {
 		note
 	};
 }
-function withNote(answer, note) {
-	return answer.kind === "done" ? {
-		...answer,
-		note
-	} : answer;
-}
 function permission(decision, reason) {
 	return {
 		kind: "done",
@@ -156,11 +150,10 @@ function readRegularFile(file, maxBytes, head = false) {
 		closeSync(descriptor);
 	}
 }
-var optional, NO_FOLLOW, NON_BLOCKING, SAFE_READ;
+var NO_FOLLOW, NON_BLOCKING, SAFE_READ;
 var init_project = __esmMin((() => {
-	optional = constants;
-	NO_FOLLOW = optional.O_NOFOLLOW ?? 0;
-	NON_BLOCKING = optional.O_NONBLOCK ?? 0;
+	NO_FOLLOW = constants.O_NOFOLLOW ?? 0;
+	NON_BLOCKING = constants.O_NONBLOCK ?? 0;
 	SAFE_READ = constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING;
 }));
 init_brand();
@@ -248,7 +241,10 @@ function selfTest(name, hook, io) {
 function failure(name, policy, error) {
 	const note = `${name}: could not do its job (${error instanceof Error ? error.name : typeof error})`;
 	if (policy === "open") return noAnswer(note);
-	return withNote(permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`), note);
+	return {
+		...permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`),
+		note
+	};
 }
 async function launch(name, policy, load, io = processIo()) {
 	try {
@@ -277,6 +273,11 @@ function ensureRealFolder(folder, rootReal, create) {
 	if (!stats.isDirectory()) refused(folder, "is not a folder");
 	if (!isInside(rootReal, realpathSync.native(folder))) refused(folder, "resolves outside the project");
 }
+function hasFile(file) {
+	const stats = lstatSync(file, { throwIfNoEntry: false });
+	if (stats !== void 0 && !stats.isFile()) refused(file, "is not a regular file");
+	return stats !== void 0;
+}
 function writeExclusively(file, content, rootReal) {
 	const temp = path.join(path.dirname(file), `.${path.basename(file)}.${randomBytes(6).toString("hex")}.tmp`);
 	const descriptor = openSync(temp, CREATE_FLAGS, PRIVATE_FILE);
@@ -295,9 +296,7 @@ function writeExclusively(file, content, rootReal) {
 }
 function ensureIgnoreAll(local, rootReal, create) {
 	const ignore = path.join(local, IGNORE_FILE);
-	const stats = lstatSync(ignore, { throwIfNoEntry: false });
-	if (stats !== void 0 && !stats.isFile()) refused(ignore, "is not a regular file");
-	if ((stats === void 0 ? null : readRegularFile(ignore, MAX_STATE_BYTES))?.replaceAll("\r", "").trim() === "*") return;
+	if ((hasFile(ignore) ? readRegularFile(ignore, MAX_STATE_BYTES) : null)?.replaceAll("\r", "").trim() === "*") return;
 	if (!create) refused(ignore, "does not ignore everything");
 	writeExclusively(ignore, IGNORE_ALL, rootReal);
 }
@@ -307,14 +306,11 @@ function localFolder(projectDir, brand, create) {
 	ensureRealFolder(path.dirname(local), rootReal, create);
 	ensureRealFolder(local, rootReal, create);
 	ensureIgnoreAll(local, rootReal, create);
-	return {
-		local,
-		rootReal
-	};
+	return [local, rootReal];
 }
 function stateFile(projectDir, name, brand, create) {
 	if (!STATE_NAME.test(name) || name === IGNORE_FILE) refused(name, "is not a plain relative state name");
-	const { local, rootReal } = localFolder(projectDir, brand, create);
+	const [local, rootReal] = localFolder(projectDir, brand, create);
 	const parts = name.split("/");
 	let folder = local;
 	for (const part of parts.slice(0, -1)) {
@@ -322,16 +318,12 @@ function stateFile(projectDir, name, brand, create) {
 		ensureRealFolder(folder, rootReal, create);
 	}
 	const file = path.join(folder, parts.at(-1) ?? "");
-	const stats = lstatSync(file, { throwIfNoEntry: false });
-	if (stats !== void 0 && !stats.isFile()) refused(file, "is not a regular file");
-	return {
-		file,
-		rootReal
-	};
+	hasFile(file);
+	return [file, rootReal];
 }
 function writeState(projectDir, name, content, brand = BRAND) {
 	try {
-		const { file, rootReal } = stateFile(projectDir, name, brand, true);
+		const [file, rootReal] = stateFile(projectDir, name, brand, true);
 		writeExclusively(file, content, rootReal);
 		return { written: true };
 	} catch (error) {
@@ -343,7 +335,7 @@ function writeState(projectDir, name, content, brand = BRAND) {
 }
 function readState(projectDir, name, brand = BRAND) {
 	try {
-		return readRegularFile(stateFile(projectDir, name, brand, false).file, MAX_STATE_BYTES);
+		return readRegularFile(stateFile(projectDir, name, brand, false)[0], MAX_STATE_BYTES);
 	} catch {
 		return null;
 	}
@@ -448,16 +440,16 @@ function gitRunner(root, budgetMs, maxBuffer) {
 	};
 }
 function unsafeForStatus(git) {
-	const config = git([..."config --show-scope --get-regexp".split(" "), STATUS_HAZARDS]);
+	const hazards = String.raw`^(filter\..*\.(clean|process)|remote\..*\.promisor|.*\.partialclone(filter)?)$`;
+	const config = git([..."config --show-scope --get-regexp".split(" "), hazards]);
 	if (config.status === 1) return false;
 	return config.status === 0 ? /^(?:local|worktree)\t/m.test(config.stdout) : void 0;
 }
-var SAFE, STATUS_HAZARDS, CALLER_VARIABLES;
+var SAFE, CALLER_VARIABLES;
 var init_git = __esmMin((() => {
 	init_project();
 	init_tools();
 	SAFE = "--no-optional-locks -c core.fsmonitor=false".split(" ");
-	STATUS_HAZARDS = String.raw`^(filter\..*\.(clean|process)|remote\..*\.promisor|.*\.partialclone(filter)?)$`;
 	CALLER_VARIABLES = /^(?:GIT_(?!CEILING_DIRECTORIES$)|PATH$)/i;
 }));
 function headerValue(records, header, none) {

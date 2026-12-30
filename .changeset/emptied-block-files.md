@@ -2,4 +2,4 @@
 'archkeeper': patch
 ---
 
-`modules disable` and `update` now remove a file once they took the last block of the kit out of it and nothing else is in it. Until now an empty file stayed, which `uninstall` did not find later.
+When `modules disable` or `update` takes archkeeper's last block out of a file and nothing else is in it, the file now goes too. Before, an empty file stayed, which `uninstall` did not find later.

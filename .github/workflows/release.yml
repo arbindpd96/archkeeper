@@ -53,6 +53,10 @@ jobs:
             echo "::error title=Tag is not on main::$GITHUB_REF_NAME points at a commit that main does not contain. Tag a commit on main."
             exit 1
           fi
+      # A prerelease leaves the plugin as the last final release committed it (ADR-0016).
+      - name: Require the tagged commit's plugin to match its build
+        if: steps.guards.outputs.prerelease == 'false'
+        run: node scripts/build-plugin.mjs --check
       # A laptop publish, the fallback (ADR-0013), leaves the version on npm already; its tag push, like
       # a re-run after approval, then only verifies the package instead of staging it again.
       - name: Check whether this version is already on npm
@@ -148,6 +152,9 @@ jobs:
     uses: ./.github/workflows/platforms.yml
     with:
       targets: '[{ "os": "macos-26-intel", "node": 24 }]'
+      test-targets: >-
+        [{ "os": "macos-26-intel", "node": 24, "part": "1/3" }, { "os": "macos-26-intel", "node": 24, "part": "2/3" },
+        { "os": "macos-26-intel", "node": 24, "part": "3/3" }]
       smoke-os: '["macos-26-intel"]'
 
   # Sets projects up with the version users have now, edits them as a user would, and updates them with the release

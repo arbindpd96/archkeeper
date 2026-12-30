@@ -120,6 +120,8 @@ export interface InitRan {
 /** How a test runs init: a terminal or not, the answers to give, what git says, and the kit. */
 export interface InitSetup {
   readonly interactive?: boolean;
+  /** The width of the terminal; without it stdout is a pipe or a file. */
+  readonly columns?: number;
   /** Answers in the order the questions come; undefined cancels, as Ctrl+C does. */
   readonly answers?: readonly (string | boolean | undefined)[];
   /**
@@ -217,6 +219,7 @@ async function runCommand(
   const defaults: unknown[] = [];
   const context: Partial<CliContext> = {
     output: {
+      columns: setup.columns,
       stdout: (text) => {
         written.stdout += text;
         written.transcript += text;

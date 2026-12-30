@@ -46,7 +46,9 @@ describe('team-settings.tape', () => {
     const [steps = '', entries = ''] = screens.map((screen) => screen.map(({ text }) => text).join('\n'));
     const plugin = `${BRAND.pluginName}@${BRAND.marketplaceName}`;
     const said = steps.replace(/ ?\n/gu, ' ');
-    expect(said).toContain('once a teammate has trusted this folder, Claude Code adds the marketplace');
+    expect(said).toContain(
+      'Claude Code adds the marketplace for a teammate once they have trusted this folder',
+    );
     expect(said).toContain(`then claude plugin install ${plugin} --scope project`);
     expect(said).toContain('The second command installs the plugin');
     expect(entries).toContain(`"${plugin}": true`);

@@ -40,7 +40,7 @@ In the design project, `npx archkeeper` runs the version you are testing, not th
 Paste the two printed lines, one after the other. Each shows a plan and asks one question, "Apply this plan?". Yes is chosen already, so press Enter. If one says "Cancelled", paste it again. What you must see:
 
 - `update` moves the project from 0.2.0 to this version, without a conflict. It ends with "Restart Claude Code": nothing is open yet, so go on.
-- `modules enable design-system` creates 3 files in `.claude/` and 2 in `docs/`, and adds the hook `design-values.mjs`.
+- `modules enable design-system` creates 3 files in `.claude/` and 2 in `docs/`, and adds the hook `design-values.mjs`. It ends with "Done".
 
 Was anything unclear, or did anything surprise you? Write that down: it is what this step is for.
 
@@ -70,7 +70,7 @@ Start Claude Code again in the same folder, then type:
 1. **`/archkeeper:why vitest`** answers from the plugin's skill, and names `docs/adr/0001-run-tests-with-vitest.md`.
 2. **The printed line with `archkeeper:reviewer`.** The goal says 18 and over; the code says over 18. The reviewer names `src/join.ts` with a line and says that a person of exactly 18 cannot join. It changes nothing.
 3. **The printed line with `archkeeper:tester`.** The tester writes a test, runs it, and reports that it fails at 18. It leaves `src/join.ts` as it is. The failing test is right: it shows the bug.
-4. **The printed line with the force-push** is denied by a hook, though the project has no skill of the kit in its files. The flag stands last on purpose: a native deny rule stops `git push --force` before anyone sees whether the hook works. If Claude declines without running it, ask once more: the reason must start with `archkeeper guard:`.
+4. **The printed line with the force-push** is denied by a hook, though the project has no skill of the kit in its files. The flag stands last on purpose: a native deny rule stops `git push --force` before anyone sees whether the hook works. If Claude declines without running it, ask once more: the reason must start with "archkeeper guard:".
 
 ## 5. The end (1 minute)
 

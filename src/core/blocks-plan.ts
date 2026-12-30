@@ -2,7 +2,7 @@ import { importChange, withoutBlocks } from './block-removal.js';
 import type { Brand } from './brand.js';
 import { type BlockEdits, editBlocks } from './blocks-edit.js';
 import { blockParts, type BlocksFile, emptyBlocks, parseBlocks } from './blocks-file.js';
-import { planUnwritableBlocks } from './blocks-unwritable.js';
+import { conflictedBlocks, planUnwritableBlocks } from './blocks-unwritable.js';
 import { MergeError } from './errors.js';
 import { contentHash } from './hash.js';
 import type { BlockEntry, Removal } from './lock.js';
@@ -19,7 +19,7 @@ import {
   UNOWNABLE,
 } from './plan-types.js';
 import type { RenderedEntry } from './render-tree.js';
-import { settledOp, sidecarAction, sidecarPath } from './sidecar.js';
+import { blocksSidecarReason, settledOp, sidecarAction, sidecarPath } from './sidecar.js';
 import { toLf } from './text.js';
 import { type Ignored, ignoringBlock } from './uninstall-ignore.js';
 
@@ -228,6 +228,10 @@ function edits(decisions: readonly Decision[], withSidecar: boolean): Required<B
   };
 }
 
+function changesAny({ replace, merged, remove, insert }: Required<BlockEdits>): boolean {
+  return replace.size + merged.size + remove.size + insert.length > 0;
+}
+
 /**
  * Whether `text` is the kit's own sidecar of a blocks file: the file as it is now with each pending block holding
  * its pending content. Any other byte, in a block or between blocks, is the user's, and a sidecar that holds one is
@@ -272,8 +276,8 @@ function withSidecar(
   const action = sidecarAction(job.sidecar, text, (existing) => uneditedSidecar(job, file, existing));
   const sidecar = sidecarPath(job.path, job.brand);
   if (action === 'write') {
-    const reason = (why: string): string =>
-      `${why}; it stays, and the file with the kit's version goes to ${sidecar}`;
+    const updated = changesAny(edits(decisions, false));
+    const reason = (why: string): string => blocksSidecarReason(why, sidecar, updated);
     return {
       decisions: decisions.map((d) => (d.op === 'sidecar' ? { ...d, reason: reason(d.reason) } : d)),
       sidecar: text,
@@ -304,9 +308,7 @@ function outcome(job: BlocksJob, file: BlocksFile, decided: Decision[]): PathOut
   const { decisions: offered, sidecar } = withSidecar(job, file, decided);
   const decisions = offered.map((decision) => settled(job, decision));
   const changes = edits(decisions, false);
-  const { replace, merged, remove, insert } = changes;
-  const changed = replace.size + merged.size + remove.size + insert.length > 0;
-  const content = changed ? edited(job, file, changes) : undefined;
+  const content = changesAny(changes) ? edited(job, file, changes) : undefined;
   const ops: PlanOp[] = decisions.map(({ op, id, reason }) => ({
     kind: op,
     path: job.path,
@@ -325,7 +327,7 @@ function outcome(job: BlocksJob, file: BlocksFile, decided: Decision[]): PathOut
     ...(sidecar === undefined ? {} : { sidecar }),
     ...blocksReject(job, content, decisions),
   };
-  return withoutEmptied(planned, job.path, remove.size > 0);
+  return withoutEmptied(planned, job.path, changes.remove.size > 0);
 }
 
 function blocksReject(
@@ -343,7 +345,8 @@ function blocksReject(
  * them stays as it is. Blocks are judged one by one against their base: an unchanged block is replaced in place,
  * a block the user changed is kept and the file's one sidecar holds the file with the kit version, and a block
  * the user deleted goes to `removed[]`. A file left empty by the blocks the kit no longer writes goes with them.
- * Broken markers throw MergeError naming the line, before any write.
+ * While git's own conflict waits anywhere in the file, `update` leaves all of it as it is. Broken markers throw
+ * MergeError naming the line, before any write.
  */
 export function planBlocks(job: BlocksJob): PathOutcome {
   const { state } = job;
@@ -352,5 +355,5 @@ export function planBlocks(job: BlocksJob): PathOutcome {
     return planUnwritableBlocks(job, resolvedLock(job), what);
   }
   const file = state === undefined ? emptyBlocks(job.path) : parseBlocks(job.path, state.content, job.brand);
-  return outcome(job, file, guardedStrips(job, file, decide(job, file)));
+  return conflictedBlocks(job) ?? outcome(job, file, guardedStrips(job, file, decide(job, file)));
 }

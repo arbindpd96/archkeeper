@@ -10,7 +10,7 @@ Set TypingSpeed 25ms
 Type "{{brand.binName}} init --yes --skills plugin --offer-plugin | grep -A 2 'Next steps' | fold -s -w 98"
 Sleep 400ms
 Enter
-Wait+Screen /2. Commit .claude.settings.json/
+Wait+Screen /2. With .claude.settings.json/
 Sleep 7s
 Type "clear && grep -A 12 extraKnownMarketplaces .claude/settings.json"
 Sleep 400ms

@@ -131,7 +131,7 @@ describe('what doctor prints', () => {
     const size: DoctorFinding = { id: 'MEM-13', severity: 'info', ...place, ...words };
     const long: DoctorFinding = { ...size, id: 'MEM-12', severity: 'warn' };
     const report = (...findings: DoctorFinding[]): string[] =>
-      findingReport(findings, (_style, text) => text, 'Score.');
+      findingReport(findings, { paint: (_style, text) => text, fold: (text) => text }, 'Score.');
     const line = 'CLAUDE.md: about 9 tokens. (MEM-13)';
     expect(report(size).slice(0, -1)).toEqual(['Notes:', line, '']);
     expect(report(long, size).slice(-5, -1)).toEqual([line, 'Why: it costs.', 'Try: nothing.', '']);
@@ -147,7 +147,9 @@ describe('what doctor prints', () => {
       local: false,
       ...words,
     } as const;
-    expect(findingReport([finding], (_style, text) => text, 'Score.')).toEqual([
+    expect(
+      findingReport([finding], { paint: (_style, text) => text, fold: (text) => text }, 'Score.'),
+    ).toEqual([
       'Notes:',
       String.raw`a\u001bb (MEM-00)`,
       String.raw`Why: c\u000ad`,

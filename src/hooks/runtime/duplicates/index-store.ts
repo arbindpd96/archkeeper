@@ -36,7 +36,7 @@ export function sourceFilesOf(projectDir: string, edited: string): string[] {
   const git = gitRunner(projectDir, 1000, 16_000_000);
   const listed = git?.('ls-files -z --cached --others --exclude-standard'.split(' '));
   if (listed?.status !== 0) return [];
-  const files = [...new Set(listed.stdout.split('\0'))].filter((file) => languageOf(file) !== undefined);
+  const files = [...new Set(listed.stdout.split('\0'))].filter(languageOf);
   const top = edited.slice(0, edited.indexOf('/') + 1);
   const isNear = (file: string): number => Number(file === edited) + Number(file.startsWith(top));
   return files.sort((a, b) => isNear(b) - isNear(a)).slice(0, MAX_FILES);
@@ -69,7 +69,7 @@ type Entry = readonly [
 type Shard = Record<string, Entry | undefined>;
 
 // Raised whenever what a shard holds, or how code is read into it, changes, so an older one is built again.
-const FORMAT = 1;
+const FORMAT = 2;
 // State over 1 MB is not read back, so the index is split by path into parts that stay under it.
 const SHARDS = 8;
 const MAX_SHARD_LENGTH = 1_000_000;

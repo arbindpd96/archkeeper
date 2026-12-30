@@ -3,7 +3,7 @@ import { detectStack } from '../core/detect.js';
 import { UsageError } from '../core/errors.js';
 import { emptyLock, lockFilePath } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
-import { openConflicts } from '../core/merge3/open-conflicts.js';
+import { waitingConflicts } from '../core/merge3/open-conflicts.js';
 import { catalogCreateOnly, catalogOwnable } from '../core/ownable.js';
 import { type Plan, withStateBlock } from '../core/plan.js';
 import type { RenderTree } from '../core/render.js';
@@ -61,8 +61,8 @@ function updatePlan(run: UpdateRun, { tree, project, modules, state, next }: Pla
     const lock = project.lock ?? emptyLock(run.kit, modules);
     const plan = planRestore(restore, { tree, snapshot, lock }, context);
     const after = { snapshot, writes: plan.writes, lock: plan.lock, bases, brand: run.brand };
-    const conflicts = openConflicts({ ...after, tree: withStateBlock(tree, run.brand) });
-    return withLockRead({ ...plan, conflicts }, run, state);
+    const open = waitingConflicts({ ...after, tree: withStateBlock(tree, run.brand) });
+    return withLockRead({ ...plan, ...open }, run, state);
   }
   const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
   const ownable = catalogOwnable(manifests, run.brand);

@@ -78,11 +78,11 @@ Decisions keep your reasons, the map lists what exists and where, and standards 
 
 |                                     | Now                | Limit        |
 | ----------------------------------- | ------------------ | ------------ |
-| npm package                         | about 346 kB       | 350 kB       |
+| npm package                         | about 347 kB       | 350 kB       |
 | Runtime dependencies                | 0                  | 0            |
-| Loaded into every session, `small`  | about 1,480 tokens | 1,500 tokens |
-| Loaded into every session, `medium` | about 2,228 tokens | 3,000 tokens |
-| Loaded into every session, `full`   | about 2,478 tokens | 4,500 tokens |
+| Loaded into every session, `small`  | about 1,482 tokens | 1,500 tokens |
+| Loaded into every session, `medium` | about 2,229 tokens | 3,000 tokens |
+| Loaded into every session, `full`   | about 2,479 tokens | 4,500 tokens |
 
 Our tests fail above a limit. A token is about four characters. About 125 of the tokens are for the plugin's agents, which you have only with the plugin. Your own rules come on top.
 

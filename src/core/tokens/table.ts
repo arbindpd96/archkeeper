@@ -96,7 +96,7 @@ export function isEmptyDesign({ tokens, misread, problems }: TokenFile): boolean
 }
 
 function firstSteps(command: string, { npmName }: Brand): string {
-  const byHand = `by hand, replace the \`{}\` in that file with a first token, such as \`${EXAMPLE_TOKENS}\`, then run \`npx ${npmName} update\``;
+  const byHand = `by hand, save that file with a first token as its whole text, such as \`${EXAMPLE_TOKENS}\`, then run \`npx ${npmName} update\``;
   return `No tokens yet. To start, run \`${command}\` in Claude Code with an export of your design tool, or, ${byHand}. Until then, write values as the project does.`;
 }
 

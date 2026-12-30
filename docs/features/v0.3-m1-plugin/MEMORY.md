@@ -25,6 +25,12 @@ All of 2026-12-29:
 - `--check` accepts only regular files, with no link on the way. Why: Claude Code refuses a path that leaves the plugin through a link.
 - `build:plugin` removes `plugin/` only when its manifest has our name. Why: the script takes a folder, and one that holds somebody else's `plugin/` must keep it.
 
+Of 2026-12-30:
+
+- The release workflow compares the plugin of a final release with its build too, before it packs. Why: npm and the plugin then get the same release from the tagged commit.
+- A pull request that changes the version to a final one needs that version's release commit, whether or not it changes the plugin. The version is compared with where the branch left its base, so merging a released `main` is no release.
+- A final release fails when Claude Code could not be installed to validate it; any other pull request only gets the warning. This narrows the decision of 2026-12-29 above.
+
 ## Facts from the live docs (read 2026-12-29)
 
 - `version` in `plugin.json` pins a plugin with a relative source too: "a manifest that pins "version": "1.0.0" keeps every user on the cached copy until its author changes the string" ([loading](https://code.claude.com/docs/en/plugins/loading)). Without any version, the commit SHA of the installed directory counts.

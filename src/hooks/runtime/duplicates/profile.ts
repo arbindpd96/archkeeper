@@ -43,15 +43,19 @@ export function hashOfNameWord(word: string): number {
   return hashOf(`name ${word}`);
 }
 
+const singular = (word: string): string => word.replace(/(?<=\w{3}[^s])s$/, '');
 // A word's first five letters without a plural's s, so memo and memoize, or config and configuration, are nearly one.
-const stem = (word: string): string => word.replace(/(?<=\w{3}[^s])s$/, '').slice(0, 5);
+const stem = (word: string): string => singular(word).slice(0, 5);
 
-// Words that say the same thing in a function's name; each stands for the first of its group.
+// Words that say the same thing in a function's name; each stands for the first of its group. The ones alone would
+// otherwise count for a group by their first five letters, such as country for count.
 const SYNONYMS = new Map(
-  'get fetch load read retrieve find lookup obtain query|make create build generate new construct|remove delete drop strip clear erase|is has check validate ensure verify assert test can should|to as convert into transform from|format fmt render stringify normalize clean sanitize|parse decode extract|calculate compute|str string text|num number count|arr array list items collection|avg mean|sum total|dir folder|file path|msg notification|err exception|uniq dedupe distinct duplicate|truncate shorten ellipsize|merge combine join concat|sleep delay wait pause|run execute invoke call|send notify post emit mail|setup init|save write store persist dump|update set change modify|walk traverse visit|copy clone|hash checksum digest|config settings options|auth login'
+  'country|extra|confirm|transaction|transfer|changelog|optional|get fetch load read retrieve find lookup obtain query|make create build generate new construct|remove delete drop strip clear erase|is has check validate ensure verify assert test can should|to as convert into transform from|format fmt render stringify normalize clean sanitize|parse decode extract|calculate compute|str string text|num number count|arr array list items collection|avg mean|sum total|dir folder|file path|msg notification|err exception|uniq dedupe distinct duplicate|truncate shorten ellipsize|merge combine join concat|sleep delay wait pause|run execute invoke call|send notify post emit mail|setup init|save write store persist dump|update set change modify|walk traverse visit|copy clone|hash checksum digest|config settings options|auth login'
     .split('|')
-    .flatMap((group) => group.split(' ').map((word, _index, [first = word]) => [stem(word), first] as const)),
+    .flatMap((group) => group.split(' ').map((word, _index, [first = word]) => [word, first] as const)),
 );
+// The same by stem, for other forms of a word. Listed words can share one, such as check and checksum: the last has it.
+const STEMS = new Map([...SYNONYMS].map(([word, first]) => [stem(word), first]));
 
 // The words of a function's name in lower case, shortened, words that mean the same as one, none twice.
 function nameWords(name: string): string[] {
@@ -59,10 +63,10 @@ function nameWords(name: string): string[] {
     .replace(/([\p{Ll}\d])(\p{Lu})/gu, '$1 $2')
     .replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, '$1 $2')
     .toLowerCase()
-    .split(/[\s_$]+/)
-    .filter((word) => word !== '')
-    .map(stem);
-  return [...new Set(words.map((word) => SYNONYMS.get(word) ?? word))];
+    .match(/[^\s_$]+/g);
+  return [
+    ...new Set(words?.map((word) => SYNONYMS.get(singular(word)) ?? STEMS.get(stem(word)) ?? stem(word))),
+  ];
 }
 
 type Tokens = readonly Token[];
@@ -118,13 +122,6 @@ function pyLocalsAt(tokens: Tokens, index: number): string[] {
   return assigned ? [token.text] : [];
 }
 
-// The names a function gives its own parameters and variables, which another author would choose differently, and its
-// own name: one that calls itself does so under whatever name it has.
-function localNames({ name, params, body }: FunctionCode, language: Language): ReadonlySet<string> {
-  const localsAt = language === 'js' ? jsLocalsAt : pyLocalsAt;
-  return new Set([name, ...wordsOf(params), ...body.flatMap((_token, index) => localsAt(body, index))]);
-}
-
 // Tokens that differ between two ways to write the same code.
 const DROPPED = setOf(
   '; , ( ) { } : -> => const let var await async return function def pass as string number boolean unknown void any never str int bool',
@@ -153,9 +150,11 @@ function readToken({ kind, text }: Token, isProperty: boolean, locals: ReadonlyS
 }
 
 /** Reads what is compared of a function, so that new names for its locals and another layout change nothing. */
-export function profileOf(code: FunctionCode, language: Language): Profile {
-  const { name, body } = code;
-  const locals = localNames(code, language);
+export function profileOf({ name, params, body }: FunctionCode, language: Language): Profile {
+  const localsAt = language === 'js' ? jsLocalsAt : pyLocalsAt;
+  // Its parameters and variables, which another author would name differently, and its own name: one that calls itself
+  // does so under whatever name it has.
+  const locals = new Set([name, ...wordsOf(params), ...body.flatMap((_, index) => localsAt(body, index))]);
   const read = body.flatMap((token, index) => readToken(token, isOneOf(body[index - 1], MEMBER), locals));
   const uses = read.flatMap(([, use]) => (use === undefined ? [] : hashOf(use)));
   return {

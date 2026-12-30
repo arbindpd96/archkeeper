@@ -11,7 +11,7 @@ Every preset includes feature memory. Each feature you start gets a `MEMORY.md` 
 | You type `/new-feature <name>`    | Claude asks what "done" means, starts the feature's MEMORY.md from the template and makes it the active feature.                                                                       |
 | A session starts                  | Claude gets the active feature's next step, goal and last five decisions, and checks with you once that it is the right feature. With no active feature, it asks which one you are on. |
 | The conversation is compacted     | A hook first saves the branch and the list of uncommitted files. After `/compact` or an automatic compaction, Claude gets them back with the memory and resumes at the next step.      |
-| Claude finishes with code changed | When files git tracks, other than docs, changed after the memory was last saved, a hook asks Claude to run `/handoff`, once for each set of changes.                                   |
+| Claude finishes with code changed | When files git tracks, other than docs and the kit's own, changed after the memory was last saved, a hook asks Claude to run `/handoff`, once for each set of changes.                 |
 | You or Claude run `/handoff`      | Claude records what is done, the next step, new decisions and what failed, and keeps the file short.                                                                                   |
 
 What a session start adds is capped at 1,200 characters in the small preset, 3,000 in medium and 4,000 in full.

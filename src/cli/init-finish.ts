@@ -10,9 +10,9 @@ import { agentLines, agentNotes } from './init-agents.js';
 import { composeSteps } from './init-compose.js';
 import { guidedSteps } from './init-guided.js';
 import {
+  diffsOf,
   nextSteps,
   numberedSteps,
-  sayDiffs,
   SIDECAR_MEANING,
   sidecarLines,
   stepLines,
@@ -128,10 +128,17 @@ function sayAgents(run: InitRun, planned: Planned): void {
   if (lines.length > 0) run.asking.report.say();
 }
 
-/** `--dry-run` (#27): the diffs {@link sayDiffs} prints of the files the plan writes, and nothing written. */
-export function finishDryRun(run: InitRun, planned: Planned): number {
+/**
+ * `--dry-run` (#27): the diffs {@link diffsOf} gives of the files the plan writes, then the plan, which `showPlan`
+ * prints, so that a long diff never pushes it off the screen; nothing written.
+ */
+export function finishDryRun(run: InitRun, planned: Planned, showPlan: () => void): number {
   const { say } = run.asking.report;
-  sayDiffs(run, planned.plan.writes);
+  const { diffs, notShown } = diffsOf(run, planned.plan.writes);
+  for (const line of diffs) say(line);
+  if (diffs.length > 0) say();
+  showPlan();
+  for (const line of notShown) say(line);
   say();
   sayAgents(run, planned);
   say('Dry run: nothing was written.');

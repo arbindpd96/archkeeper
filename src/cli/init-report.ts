@@ -16,13 +16,15 @@ import { escapeUnprintable } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
 import { baseFolder } from './blob-store.js';
 import { type Planned, textAt } from './init-run.js';
-import { type CliOutput, type StyleFormat, styled } from './output.js';
+import { type CliOutput, folded, type StyleFormat, styled } from './output.js';
 
 /** What init prints: lines on stdout unless --json is set, warnings on stderr always. */
 export interface Reporter {
   readonly say: (text?: string) => void;
   readonly warn: (text: string) => void;
   readonly paint: (format: StyleFormat, text: string) => string;
+  /** Breaks a sentence between words where the terminal is full; never for a command or path someone copies. */
+  readonly fold: (sentence: string, whole?: number) => string;
 }
 
 /** A reporter over `output`; with `json` set, only warnings and the final JSON reach the terminal. */
@@ -35,6 +37,7 @@ export function reporterFor(output: CliOutput, json: boolean): Reporter {
       output.stderr(`${styled(output, 'yellow', 'Warning:', 'stderr')} ${escapeUnprintable(text)}\n`);
     },
     paint: (format, text) => styled(output, format, text),
+    fold: (sentence, whole) => folded(sentence, output.columns, whole),
   };
 }
 
@@ -241,13 +244,20 @@ function leftOutLines(created: number, kit: number): string[] {
   return ['', `${what} ${are} not shown. Add --verbose to read ${them}.`];
 }
 
+/** What a `--dry-run` prints of the files a plan writes: their diffs, and the line that counts those left out. */
+interface ShownDiffs {
+  readonly diffs: readonly string[];
+  readonly notShown: readonly string[];
+}
+
 /**
- * Prints a unified diff of each file `writes` changes, against the file as it is in the project, as `--dry-run` shows
- * them: a delete as the file's lines taken out, and nothing for a file the write leaves as it is. Without `--verbose`
- * it only counts, in a last line, the new files, which the plan names, and the kit's machine-made ones.
+ * A unified diff of each file `writes` changes, against the file as it is in the project, as `--dry-run` shows them: a
+ * delete as the file's lines taken out, and nothing for a file the write leaves as it is. Without `--verbose` it only
+ * counts the new files, which the plan names, and the kit's machine-made ones.
  */
-export function sayDiffs(run: DiffRun, writes: ReadonlyMap<string, string | null>): void {
-  const { say, paint } = run.asking.report;
+export function diffsOf(run: DiffRun, writes: ReadonlyMap<string, string | null>): ShownDiffs {
+  const { paint } = run.asking.report;
+  const diffs: string[] = [];
   const leftOut = { created: 0, kit: 0 };
   for (const [file, text] of writes) {
     const before = textAt(run.rootReal, file);
@@ -255,9 +265,15 @@ export function sayDiffs(run: DiffRun, writes: ReadonlyMap<string, string | null
     if (diff === '') continue;
     if (run.flags.verbose !== true && isMachineMade(file, run.brand)) leftOut.kit += 1;
     else if (run.flags.verbose !== true && before === undefined) leftOut.created += 1;
-    else for (const line of ['', ...diffLines(diff, paint)]) say(line);
+    else for (const line of ['', ...diffLines(diff, paint)]) diffs.push(line);
   }
-  for (const line of leftOutLines(leftOut.created, leftOut.kit)) say(line);
+  return { diffs, notShown: leftOutLines(leftOut.created, leftOut.kit) };
+}
+
+/** Prints what {@link diffsOf} gives, the count of the files left out last. */
+export function sayDiffs(run: DiffRun, writes: ReadonlyMap<string, string | null>): void {
+  const { diffs, notShown } = diffsOf(run, writes);
+  for (const line of [...diffs, ...notShown]) run.asking.report.say(line);
 }
 
 /** What a sidecar is, said where a person first meets the word. */

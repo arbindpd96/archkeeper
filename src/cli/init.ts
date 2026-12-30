@@ -65,6 +65,7 @@ import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
+import { leftConflictWarnings } from './update-conflicts.js';
 
 function startRun(session: Session, flags: InitFlags): InitRun {
   const { context, info, catalog } = session;
@@ -188,10 +189,10 @@ function hookWarnings(run: InitRun, planned: Planned, agreement: StopAgreement |
 }
 
 function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement | undefined): void {
-  const { say, paint } = run.asking.report;
+  const { say, paint, fold } = run.asking.report;
   say(presetLine(planned.next.config.preset));
   say(stackLine(planned.stack));
-  say(`Modules: ${planned.modules.join(', ')}`);
+  say(fold(`Modules: ${planned.modules.join(', ')}`));
   for (const line of droppedLines(planned.dropped)) say(line);
   say();
   say(paint('bold', 'Plan:'));
@@ -209,6 +210,7 @@ function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement |
   const warnings = [
     ...skillWarnings(planned, run),
     ...offerKeptWarnings(planned, run.brand),
+    ...leftConflictWarnings(planned.plan),
     ...hookWarnings(run, planned, agreement),
     ...agentNoteWarnings(run, planned),
     ...tableWarnings(run, planned),
@@ -263,8 +265,11 @@ async function runInit(started: InitRun): Promise<number> {
   const planned = await planInit(run, profile, existing, preset);
   if (typeof planned === 'string') return cancelled(run, planned);
   const agreement = stopAgreement(run, planned);
-  showPlan(run, planned, agreement);
-  if (run.flags.dryRun === true) return finishDryRun(run, planned);
+  const show = (): void => {
+    showPlan(run, planned, agreement);
+  };
+  if (run.flags.dryRun === true) return finishDryRun(run, planned, show);
+  show();
   const writes = planned.written.length > 0;
   if (writes && !(await goAhead(run, planned))) return cancelled(run, planned.specKit);
   const given = { byFlag: run.flags.stopCheck === true, byPlan: writes };

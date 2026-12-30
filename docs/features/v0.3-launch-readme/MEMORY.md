@@ -26,12 +26,13 @@ The README a stranger reads at the public launch: what it does for them in 20 se
 - [x] `feat/v0.3-integration` at b5296121 merged in, with the planned last state of 0.2.0. From its README came `git init` before the guided start and the package size; the launch text stays otherwise.
 - [x] The open README points of the newcomer test: only rules and notes are called readable text, since the hooks are bundled code; what a preset is; what `inspect` does not check. The long dry run it found is gone from the code: 17 lines, and only `--verbose` prints thousands.
 - [x] The last read as a newcomer: ten sentences, and the design hint's numbers in `docs/features.md` as its test holds them.
+- [x] The last wave merged in, `feat/v0.3-integration` at d64cc3dd. The Lightness table has its measured numbers: 346.9 kB, and 1,482, 2,229 and 2,479 tokens. The tape tests play the kit as a terminal of 100 columns, since it breaks long lines between words there.
 
 ## Next step
 
-After the next push of the collecting branch: put its real numbers into the Lightness table.
+Only if code still changes before the release: measure again and correct the Lightness table.
 
-The GIFs: render them only once `feat/v0.2-integration` is in the collecting branch, that is in here, and the version is 0.3.0. Its words for the stack, the kit's records and the next steps differ, and `update-merge` shows the version. Then `npm run gifs:pull -- <run-id>` brings all CI GIFs at once. Put the line of a GIF under its heading in the same commit as the GIF, not before, since the page would show a broken picture:
+The GIFs: render them only once the version is 0.3.0, since `update-merge` shows it. Then `npm run gifs:pull -- <run-id>` brings all CI GIFs at once. Put the line of a GIF under its heading in the same commit as the GIF, not before, since the page would show a broken picture:
 
 With the CI run, all nine in one commit. `init`, `doctor`, `lifecycle` and `adapters` have their lines already:
 

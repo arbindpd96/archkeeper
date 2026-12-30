@@ -32,6 +32,12 @@ export function keptSidecarReason(path: string, brand: Pick<Brand, 'sidecarSuffi
   return `${sidecarPath(path, brand)} was edited or is not the kit's, so it is left alone and the kit version is not offered; delete it once reviewed, and the next run offers the newest one`;
 }
 
+/** The reason a blocks file gets a sidecar, for the plan; `updated` when the kit's other changes go into the file. */
+export function blocksSidecarReason(why: string, sidecar: string, updated: boolean): string {
+  const stays = updated ? "that block stays, the kit's other blocks in the file are updated," : 'it stays,';
+  return `${why}; ${stays} and the file with the kit's version goes to ${sidecar}`;
+}
+
 /** A file's or a block's lock entry, as a plan compares it before and after. */
 type LockEntry = Partial<Pick<FileEntry, 'module' | 'strategy'>> & BlockEntry;
 

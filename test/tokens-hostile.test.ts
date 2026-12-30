@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readTokens, type TokenFile, understoodTokens } from '../src/core/tokens/read.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 const reasonOf = (text: string): string => {
   const file = readTokens(text);
@@ -84,9 +85,9 @@ describe('a hostile token file', () => {
       },
     ],
   ])('is refused in time when its %s are long and stand there thousands of times', (_, last) => {
-    const start = performance.now();
+    const start = processorTime();
     expect(reasonOf(doubled(14, last))).toBe('too-much');
-    expect(performance.now() - start).toBeLessThan(5000);
+    expect(processorTime() - start).toBeLessThan(timeLimit(5_000));
   });
 
   it('is refused when a few values stand for millions of others', () => {
