@@ -3,8 +3,6 @@ import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } fro
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { FAILURE_POLICY } from '../src/hooks/runtime/launch.js';
-import { PROOF_POLICY } from '../src/hooks/runtime/proof/policy.js';
 import { BRAND } from '../src/core/brand.js';
 import { REPO_ROOT, tempDir, withEnv, writeFiles } from './helpers.js';
 
@@ -12,7 +10,14 @@ const HOOK_SOURCES = readdirSync(path.join(REPO_ROOT, 'src/hooks'))
   .filter((file) => file.endsWith('.ts'))
   .map((file) => path.basename(file, '.ts'))
   .sort();
-const POLICIES = { ...FAILURE_POLICY, ...PROOF_POLICY };
+/** The policy each hook's entry gives `launch`, by the name it gives there. */
+const POLICIES = Object.fromEntries(
+  HOOK_SOURCES.map((hook) => {
+    const source = readFileSync(path.join(REPO_ROOT, 'src/hooks', `${hook}.ts`), 'utf8');
+    const [, name = '', policy = ''] = /launch\(\s*'([\w-]+)',\s*'(\w+)'/.exec(source) ?? [];
+    return [name, policy];
+  }),
+);
 const GUARDS = HOOK_SOURCES.filter((hook) => POLICIES[hook] === 'ask');
 const OPEN_HOOKS = HOOK_SOURCES.filter((hook) => POLICIES[hook] === 'open');
 // A bundle's static imports, one per line as tsdown writes them; its dynamic imports are inlined.
