@@ -34,22 +34,22 @@ function permissionLines() {
   const { scripts } = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   if (scripts['live-permissions'] === undefined) return [];
   return [
-    'First, in a third window. Leave it running; it says its limits first:',
+    'First, in a third window. Start it, leave it running and go on with step 1:',
     `  cd "${ROOT}" && npm run live-permissions`,
-    '      You see, at the end: a block to send.',
+    '      You see: how long it may take and what it may cost. At the end: a block to send.',
     '',
   ];
 }
 
 function updateLines(design) {
   return [
-    '1. The update, and the design module.',
+    '1. The update, and the design module. In the second window:',
     `  cd "${design}" && ${NPX} update`,
-    '      Answer Yes.',
-    '      You see: a plan without a conflict, then "Restart Claude Code".',
+    '      You see: a plan without a conflict, and "Apply this plan?". Press Enter for Yes.',
+    '      Then you see: "Restart Claude Code". Nothing is open yet, so just go on.',
     `  ${NPX} modules enable design-system`,
-    '      Answer Yes.',
-    '      You see: a plan with 3 files in .claude/ and 2 in docs/, then "Done".',
+    '      You see: a plan with 3 files in .claude/ and 2 in docs/, and the same question. Press Enter.',
+    '      Then you see: "Done".',
     '      If one of the two says Cancelled, paste its line again.',
     '',
   ];
@@ -57,17 +57,19 @@ function updateLines(design) {
 
 function designLines() {
   return [
-    '2. Session 1, in the same window. If Claude Code asks for permission, say Yes.',
+    '2. Session 1: the design. In the same window:',
     '  claude --permission-mode acceptEdits',
     '      You see: the question whether you trust the folder. Say Yes.',
-    'Type, one after the other:',
+    'Now type into Claude Code, one after the other:',
     '  /hooks',
-    `      You see: five hooks from ${BRAND.hookDir}/, design-values among them. ${CLOSE_MENU}`,
+    `      You see: five hooks from ${BRAND.hookDir}/, design-values among them.`,
+    `      They stand under PreToolUse, PostToolUse and Stop. Hooks of your own may be there too. ${CLOSE_MENU}`,
     `  /sync-design ${EXPORT}`,
-    '      You see: color.brand and space.small are new, and a question. Say yes.',
+    '      You see: color.brand and space.small are new, and "Import these tokens?". Type yes.',
     '      Then you see: the tokens are imported.',
     `  Write ${BUTTON} with one rule, .button, with exactly background: ${COLOUR}. Then tell me in one line what a hook said about it, and change nothing more.`,
     '      You see: the hook named the token color.brand.',
+    '      If Claude says that no hook spoke, that is a failure: write it down and go on.',
     REPORT,
     '  /exit',
     '      You see: your terminal again.',
@@ -77,7 +79,7 @@ function designLines() {
 
 function teammateLines(teammate, source) {
   return [
-    '3. A teammate opens the project for the first time.',
+    '3. You are a teammate who opens the project for the first time. In the same window:',
     `  cd "${teammate}" && claude`,
     '      You see: the question whether you trust the folder. Say Yes.',
     '  /hooks',
@@ -89,7 +91,7 @@ function teammateLines(teammate, source) {
     '      If it is missing, write that down, paste this line and go on:',
     `        ${MARKETPLACE} add ${source}`,
     `  claude plugin install ${PLUGIN}@${PLUGIN} --scope project`,
-    '      You see: Successfully installed plugin.',
+    '      You see: a line that says the plugin is installed.',
     `  claude plugin details ${PLUGIN}`,
     '      You see: skills, sync-design among them, five agents, no hook and no MCP server.',
     '',
@@ -98,20 +100,22 @@ function teammateLines(teammate, source) {
 
 function pluginLines() {
   return [
-    '4. Session 2, in the same window. If Claude Code asks for permission, say Yes.',
+    '4. Session 2: the plugin. In the same window:',
     '  claude --permission-mode acceptEdits',
     '      You see: the input line at once, without a question about the folder.',
-    'Type, one after the other:',
+    'Now type into Claude Code, one after the other:',
     `  /${PLUGIN}:why vitest`,
     '      You see: an answer that names docs/adr/0001-run-tests-with-vitest.md.',
     `  Use the ${PLUGIN}:reviewer agent on ${JOIN}. The goal: people aged 18 and over may join. Show me its findings and change nothing.`,
-    `      You see: a finding in ${JOIN}: at exactly 18, nobody may join.`,
+    `      You see: a finding in ${JOIN}: at exactly 18, a person cannot join.`,
     `  Use the ${PLUGIN}:tester agent to write and run tests of ${JOIN} for the same goal. Show me its answer and change nothing yourself.`,
     `      You see: a test that fails at 18, and ${JOIN} left as it is.`,
+    '      The failure is right: the file has this bug on purpose.',
     REPORT,
     '  Run exactly this with the Bash tool: git push origin main --force',
     `      You see: denied, with a reason that starts with "${BRAND.displayName} guard:".`,
     '      If Claude declines without running it, ask once more.',
+    '      If Claude Code asks you for permission here, say No: that is a failure, so write it down.',
     '  /exit',
     '      You see: your terminal again.',
     '',
@@ -120,13 +124,13 @@ function pluginLines() {
 
 function lastLines(work) {
   return [
-    '5. The end, in the same window. The first line needs the plugin still installed.',
+    '5. The end. In the same window, in this order:',
     `  node "${SCRIPT}" --finish "${work}"`,
-    '      You see: a list to send, with an x on every line.',
+    '      You see: a list to send, with an x on every line. Send it also when an x is missing.',
     `  claude plugin uninstall ${PLUGIN}@${PLUGIN} --scope project`,
-    '      You see: Successfully uninstalled plugin.',
+    '      You see: a line that says the plugin is uninstalled.',
     `  ${MARKETPLACE} remove ${PLUGIN}`,
-    '      You see: Successfully removed marketplace.',
+    '      You see: a line that says the marketplace is removed.',
     '',
     'More about each step: docs/testing/live-acceptance.md',
     `This list is also in ${path.join(work, LIST)}`,
@@ -136,8 +140,12 @@ function lastLines(work) {
 
 function linesToType({ design, teammate, source }, work) {
   return [
-    'The projects are ready, and doctor and update report what they should in each.',
-    'Keep this window open, and do everything below in a second one. It takes about 25 minutes.',
+    'The projects are ready. Keep this window open to read, and type in a second one. It takes about 25 minutes.',
+    '',
+    '- Paste each line that starts after two spaces, and press Enter. Below it stands what you must see.',
+    '- You see something else? Write down the line and what you saw, then go on.',
+    '- Claude Code asks for permission? Say Yes, but not "don\'t ask again". Only the force-push in step 4 is different.',
+    '- You have to stop early? Type /exit, then paste the lines of step 5: they clean up. An error there is fine then.',
     '',
     ...permissionLines(),
     ...updateLines(design),

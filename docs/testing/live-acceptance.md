@@ -5,12 +5,12 @@ One sitting of about 25 minutes in a real Claude Code, before a release. It catc
 - **Who:** the maintainer. It needs a signed-in Claude Code, 2.1.277 or later.
 - **Where:** throwaway projects that the command below makes in a temporary folder, never this repository.
 - **When:** on the final release commit, which holds `plugin/`, after its branch is pushed and before it is merged. Claude Code takes the plugin from that branch on GitHub.
-- **Result:** send the list of step 5, and anything that looked different from this page. The release pull request ([release.md](../../.github/PULL_REQUEST_TEMPLATE/release.md)) has a box for each. A step that fails blocks the release: open an issue with the version `claude --version` prints and what you saw.
+- **Result:** paste into the release pull request the list of step 5, the last block of the permission tests, and anything that looked different from this page. Its text ([release.md](../../.github/PULL_REQUEST_TEMPLATE/release.md)) has a box for each thing you must see. A step that fails blocks the release: open an issue with the version `claude --version` prints and what you saw.
 - **Not covered:** GitHub Copilot CLI is not tested. Do not claim in the README or the release notes that the kit was tried with it.
 
 ## Prepare
 
-From the root of the release commit, in a normal terminal:
+Open a terminal, outside Claude Code. Go to the folder of your clone of this repository, with the release branch checked out and up to date. Then paste:
 
 ```sh
 npm ci --ignore-scripts && npm run build && npm run live-acceptance
@@ -21,21 +21,25 @@ The last command downloads the published 0.2.0 and makes the projects:
 - **The design project** is set up with 0.2.0 and holds `design-export.json`, as a design tool exports it.
 - **The teammate's project** is a fresh clone of a project that takes the skills from the plugin and offers it to the team. `src/join.ts` in it has a bug on purpose.
 
-It checks them, then prints a list: every line you type, with its folders filled in, and what you must see after it. Follow that list; this page says more about each step. Keep the window with the list open and work in a second one. The list is also in a file, whose path it ends with.
+It checks them, then prints a list: every line you type, with its folders filled in, and what you must see after it. **Follow that list; you need this page only when something is unclear.** Keep the window with the list open and work in a second one. The list is also in a file, whose path it ends with.
 
-It stops with one sentence instead when something is missing: the branch is not pushed, the commit has no `plugin/`, or this machine knows the marketplace already, which would hide what step 3 shows.
+If something is missing, it stops and says what to do. That happens when the branch is not pushed, when the commit has no `plugin/`, or when this machine knows the plugin's marketplace already, which would hide what step 3 shows. A marketplace is a list of plugins that Claude Code can install from; ours is our GitHub repository.
 
 In the design project, `npx archkeeper` runs the version you are testing, not the one on npm. Both projects are without the feature memory, so that Claude does not first ask which feature you work on.
 
-**The permission tests** (`npm run live-permissions`) are part of this sitting where the repository has them. The printed list then starts with them: start them in a third window and leave them running. They say their limits in time and money first, and end with a block to send.
+**The permission tests** (`npm run live-permissions`) come first in the printed list. Start them in a third window, leave them running and go on with step 1. They first say how long they may take and what they may cost, and end with a block to send.
 
-**If Claude Code asks for permission** in the sessions, say Yes. Don't choose "don't ask again". Only the force-push must be denied without a question.
+**If Claude Code asks for permission** in the sessions, say Yes. Don't choose "don't ask again". Only the force-push in step 4 is different: it must be denied without a question. If you are asked there, say No and write it down as a failure.
+
+**If you see something else than the list says,** write down the line and what you saw, then go on with the next one.
+
+**If you have to stop early,** type `/exit` and paste the lines of step 5. They take the plugin off your machine; an error is fine when it was not installed yet.
 
 ## 1. The update and the design module (3 minutes)
 
-Paste the two printed lines, one after the other. Each shows a plan and asks one question, "Apply this plan?", with Yes preselected. If one says "Cancelled", paste it again. What you must see:
+Paste the two printed lines, one after the other. Each shows a plan and asks one question, "Apply this plan?". Yes is chosen already, so press Enter. If one says "Cancelled", paste it again. What you must see:
 
-- `update` moves the project from 0.2.0 to this version, without a conflict.
+- `update` moves the project from 0.2.0 to this version, without a conflict. It ends with "Restart Claude Code": nothing is open yet, so go on.
 - `modules enable design-system` creates 3 files in `.claude/` and 2 in `docs/`, and adds the hook `design-values.mjs`.
 
 Was anything unclear, or did anything surprise you? Write that down: it is what this step is for.
@@ -44,8 +48,8 @@ Was anything unclear, or did anything surprise you? Write that down: it is what 
 
 Start Claude Code with the printed line and accept the question whether you trust the folder. Then type, in this order:
 
-1. **`/hooks`** lists five hooks from `.claude/hooks/archkeeper/`: `guard-bash`, `guard-secrets`, `format-on-edit`, `design-values` and `proof-stop`. The menu may also list hooks of your own, from other places. Press **Esc** to close it.
-2. **`/sync-design design-export.json`** shows what the import would do: `color.brand` and `space.small` are new. Then it asks. Nothing is written before your **yes**. After it, `docs/design/DESIGN.md` has a row for `color.brand` with `#3366ff`.
+1. **`/hooks`** lists five hooks from `.claude/hooks/archkeeper/`: `guard-bash`, `guard-secrets`, `format-on-edit`, `design-values` and `proof-stop`. The menu groups them by event: look under `PreToolUse`, `PostToolUse` and `Stop`. If a line is cut off, select it to see the whole path. Hooks of your own may be listed too. Press **Esc** to close it.
+2. **`/sync-design design-export.json`** shows what the import would do: `color.brand` and `space.small` are new. Then it asks "Import these tokens?", and you type **yes**. Nothing is written before that. After it, `docs/design/DESIGN.md` has a row for `color.brand` with `#3366ff`.
 3. **The printed line that starts with `Write src/button.css`** writes that colour by hand. The hook tells Claude that it equals the token `color.brand`, and Claude tells you. If Claude says that no hook spoke, that is a failure: write it down and go on.
 
 The request for a report with "What changed:" may come at the end of a turn. That is right.
@@ -56,7 +60,7 @@ You are now a teammate who has cloned the project and never heard of the kit.
 
 1. **`claude`** asks whether you trust the folder. After your **Yes**, `/hooks` lists four hooks of the kit: they come with the repository, not with the plugin. Press **Esc** to close the menu, then type `/exit`.
 2. **`claude plugin marketplace list`** names `archkeeper`: Claude Code added it when you trusted the folder. If it is missing, write that down. The printed line below it adds it by hand, so the rest of the sitting still works.
-3. **`claude plugin install … --scope project`** is the one step that a teammate does. It says "Successfully installed plugin".
+3. **`claude plugin install … --scope project`** is the one step that a teammate does. It says that the plugin is installed; the exact words depend on your version of Claude Code.
 4. **`claude plugin details archkeeper`** lists the skills, five agents (`reviewer`, `security-reviewer`, `tester`, `planner`, `docs`), no hook and no MCP server.
 
 ## 4. Session 2: the plugin's skills and agents (10 minutes)
