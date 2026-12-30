@@ -68,12 +68,38 @@ function modifiedNotices(run: UninstallRun, plan: UninstallPlan, lock: Lock): No
   });
 }
 
-function opNotices(plan: UninstallPlan): Notice[] {
-  return plan.ops.flatMap((op): Notice[] => {
-    if (isForced(op)) return [['removes', 'red', `${named(op)}: ${op.reason}`]];
-    const rule = op.kind === 'delete' && DENY_OR_ASK_RULE.test(op.entry ?? '');
-    return rule ? [['removes', 'red', named(op)]] : [];
-  });
+/** The width of a plan row's text, which starts in column 13 of a terminal of 100. */
+const ROW_WIDTH = 88;
+
+function listRows(place: string, rules: readonly string[]): string[] {
+  const rows: string[] = [];
+  let row = `${place}:`;
+  for (const [at, rule] of rules.entries()) {
+    const item = at === rules.length - 1 ? rule : `${rule},`;
+    const longer = `${row} ${item}`;
+    if (longer.length > ROW_WIDTH) rows.push(row);
+    row = longer.length > ROW_WIDTH ? item : longer;
+  }
+  return [...rows, row];
+}
+
+// The deny and ask rules the run removes, by name: one list for each file and kind, over as few rows as it fits.
+function ruleNotices(plan: UninstallPlan): Notice[] {
+  const lists = new Map<string, string[]>();
+  for (const op of plan.ops) {
+    const entry = op.entry ?? '';
+    const [list] = DENY_OR_ASK_RULE.exec(entry) ?? [];
+    if (list === undefined || op.kind !== 'delete' || isForced(op)) continue;
+    const place = `${op.path} ${list.trimEnd()}`;
+    lists.set(place, [...(lists.get(place) ?? []), entry.slice(list.length)]);
+  }
+  return [...lists].flatMap(([place, rules]) =>
+    listRows(place, rules).map((row, at): Notice => [at === 0 ? 'removes' : '', 'red', row]),
+  );
+}
+
+function forcedNotices(plan: UninstallPlan): Notice[] {
+  return plan.ops.filter(isForced).map((op) => ['removes', 'red', `${named(op)}: ${op.reason}`]);
 }
 
 function keptNotices(plan: UninstallPlan): Notice[] {
@@ -94,7 +120,7 @@ function hintLines(rows: readonly PlanRow[], forcible: number): string[] {
 
 /**
  * The plan uninstall prints (#41, ADR-0014): the files it deletes by folder, or each with `--verbose`, the lock
- * included, and where the config's backup is; each file it edits and keeps; each deny or ask rule it removes, by name;
+ * included, and where the config's backup is; each file it edits and keeps; the deny and ask rules it removes, by name;
  * each change of the user's that `--force` removes; then what stays, each with why, labelled `left` for a lock entry no
  * manifest could own; last the hints, `--force` among them while the plan keeps `forcible` changes it would remove.
  */
@@ -109,7 +135,8 @@ export function uninstallPlanLines(
   const notices = [
     ...rows.map((row): Notice => ['removes', 'red', deletedText(row, plan, run.brand)]),
     ...modifiedNotices(run, plan, lock),
-    ...opNotices(plan),
+    ...ruleNotices(plan),
+    ...forcedNotices(plan),
     ...keptNotices(plan),
   ];
   return [...notices.map((notice) => noticeLine(notice, paint)), ...hintLines(rows, forcible)];

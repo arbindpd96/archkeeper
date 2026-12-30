@@ -1,6 +1,6 @@
 # Update and uninstall
 
-This page says what `init`, `update` and `uninstall` do with files you changed, and what their exit codes mean. "The kit" is what archkeeper installs. Add `--dry-run` to any of the three commands to see what would change in the files you have without writing anything, or `--verbose` to list every file. With both, `init` and `update` print the new files and the kit's own too.
+This page says what `init`, `update` and `uninstall` do with files you changed, and how a team moves to a new version. "The kit" is what archkeeper installs. To look first, add `--dry-run` to any of the three commands: it shows what would change and writes nothing.
 
 ## Files you already have
 
@@ -10,11 +10,15 @@ If your project already has hooks of its own, they stay and run beside archkeepe
 
 ## Update
 
-`npx archkeeper update` brings in a newer kit's fixes and your changes to `.archkeeper/config.json`. It never overwrites an edit. Where you and the kit both changed a skill or a block, such as one in `AGENTS.md`, it merges the two after a backup.
+`npx archkeeper update` brings in a newer kit's fixes and your changes to `.archkeeper/config.json`. Above the plan it lists each module the new version turns on, and how to turn one off. It never overwrites an edit. Where you and the kit both changed a skill or a block, such as one in `AGENTS.md`, it merges the two after a backup.
 
 ### When both changed the same lines
 
-`update` then marks a conflict in the file, with your lines, the old ones and the kit's, and exits 2. To finish, keep what you want of each conflict, delete its `<<<<<<<`, `|||||||`, `=======` and `>>>>>>>` lines, and commit the file together with `.archkeeper/lock.json`. You don't need to run `update` again.
+`update` then marks a conflict in the file, with your lines, the old ones and the kit's, and exits 2.
+
+The easy way: type `/resolve` in Claude Code. It explains both sides, proposes one result and writes only after your yes.
+
+By hand: keep what you want of each conflict, delete its `<<<<<<<`, `|||||||`, `=======` and `>>>>>>>` lines, and commit the file together with `.archkeeper/lock.json`. You don't need to run `update` again.
 
 With `--conflict rej`, your lines stay as they are and the kit's go to a `.rej` file beside yours. Take what you want from it, then delete it.
 
@@ -45,6 +49,10 @@ You may have a skill of your own with the name of one of the kit's, such as `why
 
 Where `.claude/settings.json` is a symlink or not a UTF-8 text file, the kit's entries wait in a sidecar. Either replace it with a regular UTF-8 file, delete the sidecar and run `update`, or keep the sidecar.
 
+### In a team
+
+One person runs `npx archkeeper@latest update` and commits the result. After that, `init`, `update` and `uninstall` of an older archkeeper stop in this project, change nothing and ask for the newer one. So everybody uses `npx archkeeper@latest` from then on.
+
 ### Put something back
 
 `npx archkeeper update --restore <path>` puts the kit's content back at one path, such as a block you deleted. It makes a backup first and changes nothing else.
@@ -71,7 +79,7 @@ Notes that your own agents wrote in `.claude/agent-memory/` or `.claude/agent-me
 
 If you installed archkeeper's Claude Code plugin, it stays too. `uninstall` prints the command that removes it.
 
-A backup of every file it touched, your `.archkeeper/config.json` included, stays in `.archkeeper/local/backup/`. That folder holds the three newest backups of `init`, `update` and `uninstall`; each new one removes the oldest. Copy one elsewhere if you want to keep it.
+A backup of every file it touched, your `.archkeeper/config.json` included, stays in `.archkeeper/local/backup/`. That folder holds the three newest backups, whichever command made them; each new one removes the oldest. Copy one elsewhere if you want to keep it.
 
 ## Exit codes and CI
 
@@ -84,7 +92,7 @@ With `--yes`, `init`, `update` and `uninstall` ask no questions. Without a termi
 | `update --check` | The project is current           | There is something to update, or an error | Nothing to update, but one of these waits            |
 | `uninstall`      | Everything the kit added is gone | An error, or you cancelled                | It kept something, which it lists                    |
 
-With `--dry-run`, each command writes nothing and exits 0 unless there is an error; `update --check --dry-run` keeps the codes of `--check`.
+With `--dry-run`, each command writes nothing and exits 0 unless there is an error; `update --check --dry-run` keeps the codes of `--check`. `--verbose` lists every file; with both, `init` and `update` also print the new files and the kit's own.
 
 `update --check` writes nothing, so a CI job can run it to keep a project current:
 

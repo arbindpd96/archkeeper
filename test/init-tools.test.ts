@@ -9,7 +9,7 @@ import { TEST_BRAND } from './kit-fixtures.js';
 
 const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
 const LEFT_OUT =
-  'Left out: format-on-edit (needs prettier, biome or ruff, and none was detected for the ts stack)';
+  'Left out: format-on-edit (needs prettier, biome or ruff, and none was detected for TypeScript/JavaScript)';
 
 interface Summary {
   readonly plan: readonly { readonly ops: readonly { readonly kind: string }[] }[];
@@ -51,13 +51,13 @@ describe('init records the tools format-on-edit runs (#37)', () => {
     expect(json.dropped).toEqual([
       {
         id: 'format-on-edit',
-        reason: 'needs prettier, biome or ruff, and none was detected for the ts stack',
+        reason: 'needs prettier, biome or ruff, and none was detected for TypeScript/JavaScript',
       },
     ]);
   });
 
   it.each([
-    ['python', 'none was detected for the python stack'],
+    ['python', 'none was detected for Python'],
     ['none', 'the project stack is none'],
   ])(
     'names the stack in effect when --stack %s leaves out the one prettier was found for',

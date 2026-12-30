@@ -107,6 +107,7 @@ function sessionOf({ version, catalog, onTracked }: InstallSetup): Session {
       interactive: false,
       prompter: { select: unused, confirm: unused, text: unused },
       gitState: unused,
+      ignoredBy: unused,
       trackedFiles: unused,
       trackedFolders: (root, folders) => {
         onTracked?.(folders);
