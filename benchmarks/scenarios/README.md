@@ -152,20 +152,20 @@ For real, which costs money: start the Benchmark workflow by hand with `mode: li
 
 Then the verdict and the chart, which cost nothing:
 
-1. Join the results files of all starts but the trial, and take out the lines of `smoke`: `cat start-*.jsonl | grep -v '"scenario":"smoke"' > results.jsonl`.
+1. Join the results files of all starts but the trial: `cat start-*.jsonl > results.jsonl`. With one start, its file is enough.
 2. `npm run bench -- verdict results.jsonl --chart chart.svg`. The exit code is 0 when the gate is met, 1 when it is not or the data is made up, and 2 when there is no verdict: the file allows none, cannot be read, or the chart cannot be written.
 
 ### How many runs
 
 | Start                         | Sessions | With the trial |
 | ----------------------------- | -------- | -------------- |
-| Trial, 1 run per arm          | 10       |                |
-| Benchmark with 5 runs per arm | 50       | 60             |
-| Benchmark with 10 per arm     | 100      | 110            |
+| Trial, 1 run per arm          | 8        |                |
+| Benchmark with 5 runs per arm | 40       | 48             |
+| Benchmark with 10 per arm     | 80       | 88             |
 
-Each count includes `smoke`, because the workflow has no input to leave it out: 5 scenarios × 2 arms × runs. Without it, a trial has 8 sessions and a benchmark 40 or 80. A verdict takes 10 runs per arm that count, so a start of 5 gets none by itself. Runs that do not count have to be made again, in both arms and in a start of at least 2 runs, and come on top; from the third in one arm on, that scenario has no verdict. The price is open until the trial has been made.
+That is 4 scenarios × 2 arms × runs. A live start leaves `smoke` out unless it is named, since no verdict takes its lines. A verdict takes 10 runs per arm that count, so a start of 5 gets none by itself. Runs that do not count have to be made again, in both arms and in a start of at least 2 runs, and come on top; from the third in one arm on, that scenario has no verdict. All starts have to run on the same commit, model and version of Claude Code. The price is open until the trial has been made: its last lines say what 10 runs per arm would cost and how long they would take.
 
-All sessions of a start run one after another within 320 minutes. So 50 fit only when they take less than about 6 minutes each, and 100 when they take less than about 3; otherwise split them over several starts.
+All sessions of a start run one after another, and the last pair has to begin within 280 minutes. So 80 fit only when they take less than about 3.5 minutes each, and 40 when they take less than about 7; otherwise split them over several starts.
 
 ## Files of a scenario
 
