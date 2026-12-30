@@ -2,4 +2,4 @@
 'archkeeper': patch
 ---
 
-guard-bash can now know the check commands a person confirmed, in the new `options.safety` lists `checkCommands` and `checkFolders`. It asks before one of them when the command line may run it outside the project folder and the confirmed package folders, through `xargs`, or with a variable set in front of it. Both lists are empty by default, and then nothing changes. No allow rule is written yet.
+guard-bash can now know the check commands a person confirmed, in the new `options.safety` lists `checkCommands` and `checkFolders`. It asks before one of them when the command line may run it outside the project folder and the confirmed package folders, through `xargs`, or on a line that sets a variable, a function or an alias. Both lists are empty by default, and then nothing changes. No allow rule is written yet.

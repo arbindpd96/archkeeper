@@ -1,10 +1,19 @@
 import type { Command } from '../shell/commands.js';
-import { wordList } from '../shell/syntax.js';
+import { isAssignment, wordList } from '../shell/syntax.js';
 import { resolveFolder } from './dangerous-paths.js';
+import { EXPORTERS } from './git-config.js';
 import type { JudgeContext } from './judge-context.js';
+import { maySwapProgram } from './search-pattern.js';
 import { ask, type Verdict } from './verdicts.js';
 
 const UNCONFIRMED = ask('This check was confirmed only for its folders, without xargs or a variable.');
+
+// A variable, a function or an alias set anywhere on the line may change what the check runs, or where.
+const mayChangeCheck = (command: Command): boolean =>
+  command.wrappers.includes('xargs') ||
+  EXPORTERS.includes(command.program) ||
+  command.raw.words.some(({ text }) => isAssignment(text)) ||
+  maySwapProgram(command);
 
 /**
  * Judges the check commands an allow rule lets run unasked (ADR-0023, limits 7 and 8). `paths` holds every folder
@@ -16,10 +25,11 @@ export function checksVerdict(
 ): Verdict | null {
   const folders = ['.', ...options.checkFolders].map((folder) => resolveFolder(folder, paths.project, paths));
   const inside = paths.cwds?.every((cwd) => folders.includes(resolveFolder('.', cwd, paths)));
-  const asks = commands.some(({ raw, programIndex, wrappers, assignments }) => {
-    if (inside && assignments.length === 0 && !wrappers.includes('xargs')) return false;
+  if (inside && !commands.some(mayChangeCheck)) return null;
+  const checks = new Set(options.checkCommands.map((entry) => wordList(entry).join(' ')));
+  const asks = commands.some(({ raw, programIndex }) => {
     const words = raw.words.slice(programIndex).map(({ text }) => text);
-    return options.checkCommands.some((entry) => wordList(entry).join(' ') === words.join(' '));
+    return checks.has(words.join(' '));
   });
   return asks ? UNCONFIRMED : null;
 }

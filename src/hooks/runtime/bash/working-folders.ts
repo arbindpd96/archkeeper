@@ -15,7 +15,9 @@ function folderChange({ program, args }: Command): FolderChange {
   const optionCount = args.findIndex((arg) => !OPTION.test(arg));
   const options = optionCount === -1 ? args : args.slice(0, optionCount);
   const operands = args.slice(options.length);
-  const target = operands[0] === '--' ? operands[1] : operands[0];
+  if (operands[0] === '--') operands.shift();
+  const [target, second] = operands;
+  if (second !== undefined) return 'unknown';
   const keepsFolder = options.some((option) => option.includes('n')) || target === undefined;
   if (program === 'pushd' && (keepsFolder || STACK_ROTATION.test(target))) return 'none';
   if (target === undefined) return { to: '~' };
