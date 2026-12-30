@@ -17,7 +17,9 @@ Projects get coding standards for TypeScript/JavaScript and Python that load onl
 - 2026-12-29: The CLI build lists the packages it may inline (`deps.onlyBundle`). Why: a YAML parser, or any other unplanned package, then fails the build.
 - 2026-12-29: The frontmatter opens with `# prettier-ignore`. Why: Prettier with `singleQuote` rewrites the globs' quotes, which update would read as the user's edit.
 - 2026-12-29: A preset does not select a pack for a stack the project lacks, so init does not list it under "Left out"; `modules.add` still gets the reason. Why: otherwise every project sees a line for every language it does not use.
-- 2026-12-29: Packs are in medium and full, not small. Why: small stays minimal, and full contains medium. The owner may choose otherwise.
+- 2026-12-29: Packs are in medium and full, not small. Why: small stays minimal, and full contains medium. Confirmed 2026-12-30: packs are in medium and full, not in small (the owner).
+- 2026-12-30: `init` prints no hint for a language found only in a subfolder; the README names `--stack` (the owner).
+- 2026-12-30: The owner signed off the ids `typescript-rules` and `python-rules`.
 
 ## Done
 
@@ -48,6 +50,4 @@ A short second look at the rule texts. Then the maintainer records the GIF with 
 
 ## Open questions
 
-- For the owner: should init print a line when a subfolder holds a language the root does not, instead of only the README saying so?
-- For the owner: packs in medium and full, as built, or also in small, where they would add nothing to every session?
-- For the owner: the pack ids `typescript-rules` and `python-rules`, which users write in their config.
+None: the owner answered all three on 2026-12-30 (see Decisions).

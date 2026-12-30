@@ -329,7 +329,7 @@ The first contact with existing user files loses nothing.
 
 ### README and demo
 
-Each section ships in its feature's PR. `live` tapes are recorded locally; CI renders the rest.
+Each section ships in its feature's PR: in the README, or on the page under `docs/` that the README links to, so the README stays short. `live` tapes are recorded locally; CI renders the rest.
 
 | Section                             | GIF              | Tape | Milestone |
 | ----------------------------------- | ---------------- | ---- | --------- |
@@ -412,16 +412,16 @@ A tick means that the feature is built. The GIFs that are still missing are list
   - They cover imports of folders, binary files or private files; rule frontmatter and file names Claude Code ignores; `paths:` frontmatter outside `.claude/rules`, which scopes nothing; `claudeMdExcludes` that drops a project file; secrets and hidden Unicode in loaded text; make and just targets; package-manager mismatches; and instruction files Claude Code loads late or never.
 - [x] feat(cli): doctor content heuristics for memory files (advisory, never an error)
   - They flag hand-drawn file trees with missing entries, dates that have passed, missing build, test or lint commands, lines repeated across files, must-hold rules that nothing enforces, and platitudes.
-  - Left out of v0.2, since a pattern cannot judge them: wording tied to a phase, contradicting instructions, instructions hidden in HTML comments, and memory files with no security rules (secrets, destructive commands) in a project without the safety module. Whether they are dropped for good is the owner's call.
-- [ ] docs(adr): guided fixes to user-written text (approval of the exact diff, the transactional apply with a backup, and where the backup goes once the v0.3 plugin brings the skill to a repo without the kit)
-- [ ] feat(modules): guided-fix skill for doctor findings in user-written text
+  - Dropped: instructions in HTML comments, since Claude Code strips block comments before it loads a file, and missing security rules, which would nag every small project. Wording tied to a phase and contradicting instructions are not `doctor` checks: the guided-fix skill points them out and asks (the owner, 2026-12-30).
+- [x] docs(adr): guided fixes to user-written text (approval of the exact diff, the transactional apply with a backup, and where the backup goes once the v0.3 plugin brings the skill to a repo without the kit)
+- [x] feat(modules): guided-fix skill for doctor findings in user-written text
   - It shows a diff for each fix and writes nothing until the user approves that exact diff.
   - The write goes through the transactional apply with a backup, which refuses a file changed since the diff was shown (ADR-0014).
   - It never writes in a kit block or a kit-owned file, even one the user edited; v0.1 M7 gives their fixes. It asks about the judgement calls rather than deciding them.
-  - It sets `disable-model-invocation`. Where it lives waits on question F: written into the project, as every kit skill is until the v0.3 plugin carries the kit's skills (ADR-0016), or shipped with that plugin.
-- [ ] feat(cli): apply step for an approved guided fix, separate from `doctor`, which stays read-only
+  - It sets `disable-model-invocation`. It is written into the project, as every kit skill is, and travels with the plugin from v0.3 (ADR-0019).
+- [x] feat(cli): apply step for an approved guided fix, separate from `doctor`, which stays read-only
 - [x] feat(cli): `doctor --badge` (prints static shields markdown, writes no file, no network)
-- [x] ci: a weekly corpus job over about 25 pinned public repos (the owner still has to approve the list)
+- [x] ci: a weekly corpus job over 25 pinned public repos (the owner approved the list on 2026-12-30)
 - [x] feat(hooks): stale-file alerts for the map and feature memories
 
 **M3: Standards packs for TS/JS and Python.**
@@ -434,7 +434,7 @@ A tick means that the feature is built. The GIFs that are still missing are list
 **M4: Quality hooks and the "prove it works" report.**
 
 - [x] feat(hooks): full test guard Stop hook (stack-derived default, diff fingerprint, block cap)
-- [x] feat(hooks): advisory duplicate checker PostToolUse hook (zero-dep index that skips `.archkeeper/`, never blocks); it finds 20 of 34 held-out duplicates (59%), short of the 80% below, which the owner still has to accept
+- [x] feat(hooks): advisory duplicate checker PostToolUse hook (zero-dep index that skips `.archkeeper/`, never blocks); it finds 20 of 34 held-out duplicates (59%), short of the 80% first planned, which the owner accepted on 2026-12-30
 - [x] feat(modules): proof module, in every preset: an AGENTS.md block that every agent reads
   - Before it calls a task done, the agent ends with three short parts: what changed, what it ran and what it saw, and one thing the person can check.
   - It writes "not run" where it ran nothing, and never says that something works unless it ran it in that session.
@@ -444,6 +444,7 @@ A tick means that the feature is built. The GIFs that are still missing are list
 
 **M5: Permissions, toggles and Superpowers.**
 
+- [x] docs(adr): permission presets, allow rules and fewer guard prompts ([ADR-0023](adr/0023-permission-presets-and-guard-prompts.md), accepted by the owner on 2026-12-30)
 - [ ] feat(modules): permission presets strict / normal / relaxed. They add allow, ask and deny rules only, and print an `autoMode` snippet with `$defaults` for user settings.
 - [ ] feat(modules): fewer guard prompts for plainly harmless commands (moved from 0.1.0 on 2026-12-28; see [Five additions](#five-additions-2026-12-28))
   - Not by judging a command from its text: that attempt was closed unmerged ([mistakes](mistakes.md)).
@@ -496,7 +497,7 @@ A tick means that the feature is built. The GIFs that are still missing are list
 - **Standards.** Rules have yaml-validated `paths:`, invalid YAML cannot be emitted, and linter configs are create-only.
 - **Quality hooks.**
   - The full preset adds the test guard and the duplicate checker.
-  - The duplicate checker flags at least 80% of seeded duplicates, with at most 1 false positive per 100 edits, and never blocks.
+  - The duplicate checker is an advisory hint: it flagged 59% of held-out seeded duplicates (20 of 34) at about 1 to 2 false alarms per 100 new functions, and never blocks (the owner, 2026-12-30).
 - **Proof.**
   - Every preset's AGENTS.md carries the proof block, inside its always-on context budget.
   - In Claude Code the proof hook asks at most once per change set, never when no code changed or the report is already there, and lets Claude stop whenever it cannot tell.
@@ -1221,9 +1222,6 @@ Questions these additions raise, each with the plan's proposal:
 | #   | Question                                                                                                                                                                  | Proposed                                                                                                                                                                                                           | Needed by         |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
 | G   | Size: 0.1.0 is expected to leave 3 to 8 kB of the tarball's 300 kB, and the four later additions need about 16 kB before the rest of v0.2. Where does the room come from? | Minify `dist/main.mjs` with names kept, which measured 17.6 kB smaller on 2026-12-28, and keep the cap. That file is never written into a user's project; hook bundles stay readable. An ADR-0017 note records it. | v0.2, first merge |
-| H   | Other agents: may `init` set up a project with no `.claude/` files, for someone who does not use Claude Code?                                                             | Not in v0.2. Claude Code stays the base, and other agents share its AGENTS.md, feature memory and skills.                                                                                                          | v0.2 M7           |
-| I   | Other agents: which of Codex, Cursor, Copilot and Gemini CLI can the owner run for the live check?                                                                        | The README says "tested" only for those, and "per its documentation" for the rest.                                                                                                                                 | v0.2 M7           |
-| J   | Proof: in every preset, at about 105 always-on tokens (small would be at about 1,230 of 1,500), with its Stop hook as a bundle of its own?                                | Yes if G gives the room. Otherwise the hook's logic joins the memory-stop bundle.                                                                                                                                  | v0.2 M4           |
 | K   | Safety check: a command of its own, `inspect`, or a mode of `doctor`? May a later version turn the sandbox on, not only print how?                                        | Its own command, run from outside the folder, and print-only in v0.3.                                                                                                                                              | v0.3 M5           |
 
 ### Resolved
@@ -1232,7 +1230,6 @@ Questions these additions raise, each with the plan's proposal:
 - **Name.** `archkeeper` for the product, package, CLI, plugin and marketplace (ADR-0010).
 - **Doctor and memory files.** The owner approved checks of the user's own memory files in `doctor` (2026-10-12). v0.1 M7 and v0.2 M2 list them.
   - The kit never rewrites user-written text without the user's approval of the exact diff. User-written text is everything ADR-0014 leaves to the user outside `.archkeeper/`: every byte outside the kit's markers in a blocks file, every JSON entry the kit does not own, and every file that is neither owned nor co-owned (a create-only doc is the user's once written). `.archkeeper/config.json` is not user-written text: users edit it by hand, but init writes it too (ADR-0014), and guided fixes never touch it.
-  - Where the guided-fix skill lives is open (question F). The approval named a plugin skill in v0.2, but the plugin ships in v0.3 (ADR-0016).
   - Why: these problems appear mid-project and most of them fail silently; deterministic, offline findings can gate CI, which a model-run audit cannot; and a kit that edited user text unasked would lose the trust its never-overwrite contract earns.
 - **Doctor's exit code and scope.** The owner settled question D (2026-12-27).
   - Warnings make `doctor` exit 1 only under `--strict`; errors always do.
@@ -1241,6 +1238,11 @@ Questions these additions raise, each with the plan's proposal:
   - v0.1 has no way to silence a finding. Adding an ignore list after 0.1.0 will need a config migration.
 - **Release decisions.** The owner settled the questions open before `0.1.0-rc.0`, question A among them (2026-12-29). The [decision log](decisions.md) lists them.
   - The soft launch asks 5 to 10 developers the owner knows directly. At least 5 external installs reporting back stays the bar for the public launch.
+- **E.** Guided fixes: the approval of the exact diff comes only from a terminal, through `fix`, and the backup goes under `.archkeeper/local/backup/`, also in a project without the kit ([ADR-0019](adr/0019-guided-fixes.md); the owner, 2026-12-30).
+- **F.** The guided-fix skill is written into the project in v0.2 and travels with the plugin from v0.3 (ADR-0019; the owner, 2026-12-30).
+- **H.** In v0.2 `init` sets up no project without `.claude/` files; Claude Code stays the base, and other agents share its AGENTS.md, feature memory and skills (the owner, 2026-12-30).
+- **I.** The README says "tested" only for a tool the owner ran; Copilot is "may block, not tested" (the owner, 2026-12-30).
+- **J.** Proof is in every preset, and `proof-stop` is a bundle of its own (the owner, 2026-12-30).
 
 ### Proposed defaults (we proceed with these unless the owner objects)
 
@@ -1265,12 +1267,10 @@ Questions these additions raise, each with the plan's proposal:
 
 ### Questions for the owner, asked when they become relevant
 
-| #   | Question                                                                                                                                                                      | Needed by |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| B   | Benchmark: which API key, what monthly cap, how many runs per arm, and may raw transcripts be published?                                                                      | v0.2 M6   |
-| C   | Launch publicly at v0.3 (plugin, benchmark, design-tokens lite), or wait for live design sync in v0.4?                                                                        | v0.3 M6   |
-| E   | Guided fixes: how is approval of the exact diff enforced, and where does the backup go once the v0.3 plugin brings the skill to a repo without the kit?                       | v0.2 M2   |
-| F   | Guided-fix skill: write it into the project in v0.2, as every kit skill is written until the v0.3 plugin, or wait for that plugin, which the approval's "plugin skill" names? | v0.2 M2   |
+| #   | Question                                                                                                 | Needed by |
+| --- | -------------------------------------------------------------------------------------------------------- | --------- |
+| B   | Benchmark: which API key, what monthly cap, how many runs per arm, and may raw transcripts be published? | v0.2 M6   |
+| C   | Launch publicly at v0.3 (plugin, benchmark, design-tokens lite), or wait for live design sync in v0.4?   | v0.3 M6   |
 
 ### Owner actions (tracked as `owner-action` issues)
 

@@ -141,8 +141,6 @@ npx archkeeper doctor
 
 It names the file and line of each problem in your setup and memory files, suggests a fix, and scores the memory files from 0 to 100. It works in any project, changes nothing and stays offline. [See what it checks](docs/doctor.md).
 
-<p align="center"><img src="docs/media/doctor.gif" alt="archkeeper doctor names the line of a broken import in CLAUDE.md and a fix, then finds no errors" width="100%"></p>
-
 **To fix what it finds** in your memory files, type `/doctor-fix` in Claude Code, then run `npx archkeeper fix` in your own terminal. It writes only the diffs you approve, and `--undo` takes them back.
 
 The kit never takes an agent's word for your yes, but it can't stop an agent from editing those files with its own tools. [How guided fixes work](docs/doctor.md#fix-what-it-finds).

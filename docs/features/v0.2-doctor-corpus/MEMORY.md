@@ -9,6 +9,7 @@ v0.2 milestone M2, the weekly corpus job (package DOC-4). Done means `doctor`'s 
 ## Decisions (never undo without asking)
 
 - 2026-12-29: `scripts/corpus.json` holds the list and the limits. Each entry has a name, a github.com address, a full commit, the licence and why it was chosen. A new pin is an edit there. Why: one file for the owner to approve.
+- 2026-12-30: The owner approved `scripts/corpus.json`: 25 public repositories at pinned commits, 20 with memory files and 5 without. The manager may replace single entries without asking again, by the same rules: a widely used public project, an open licence, read only, nothing posted to it.
 - 2026-12-29: git gets no config but the script's own, an empty template and a throwaway home. So no hook, filter program, credential helper or submodule can run, and no lazy fetch happens. No password helper starts, not even the one the user's `SSH_ASKPASS` names. Redirects are refused.
 - 2026-12-29 (review): a renamed repository is accepted. Why: GitHub serves it under the old address without a redirect, as it does `react/react` for `facebook/react`, and the full commit pins the content.
 - 2026-12-29: the number and size of the files are read from the commit before any file is written.
@@ -33,7 +34,7 @@ v0.2 milestone M2, the weekly corpus job (package DOC-4). Done means `doctor`'s 
 
 ## Next step
 
-The owner approves the list. After #147 is on `main`: point the PR at `main`, make the shared-file edits below in one last commit, merge, and start the workflow once by hand (GitHub offers that only for a workflow on `main`).
+After #147 is on `main`: point the PR at `main`, make the shared-file edits below in one last commit, merge, and start the workflow once by hand (GitHub offers that only for a workflow on `main`).
 
 ## Shared-file edits
 
@@ -53,7 +54,5 @@ For the merge slot's last commit:
 
 ## Open questions
 
-For the owner:
-
-- Is the list fine (launch plan, owner item 15)? 25 projects: 20 with a CLAUDE.md or AGENTS.md at the root, 5 without. Only the five above were run; for airflow, material-ui, aspire, deno and langchain the size was read from GitHub, at most 41,701 files and 277 MB, well within the limits.
+- The list is approved (see Decisions). Only the five above were run; for airflow, material-ui, aspire, deno and langchain the size was read from GitHub, at most 41,701 files and 277 MB, well within the limits.
 - Is over 10 s the right line for "slow"? The slowest of the five took 1.4 s here.

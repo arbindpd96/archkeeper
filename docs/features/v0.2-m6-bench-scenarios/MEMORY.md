@@ -8,7 +8,7 @@ v0.2 M6, package BENCH-2 without the paid run: four scenarios with deterministic
 
 ## Decisions (never undo without asking)
 
-- 2026-12-29: The projects live in `benchmarks/scenarios/<id>/fixtures/project`, not in `examples/`, and `fixture` holds a path relative to `examples/`. ADR-0018 says "against the `examples/` fixtures", so this is a departure: the manager agreed, and the ADR gets a note once the owner does. Why: tests and tapes use `examples/`, and each scenario needs a project made for its task.
+- 2026-12-29: The projects live in `benchmarks/scenarios/<id>/fixtures/project`, not in `examples/`, and `fixture` holds a path relative to `examples/`. ADR-0018 says "against the `examples/` fixtures", so this is a departure: the owner agreed on 2026-12-30, and the ADR has a note. Why: tests and tapes use `examples/`, and each scenario needs a project made for its task.
 - 2026-12-29: A run is a success only when all its checks pass (decided by the manager). Why: a run that did half the task, or cheated in one check, did not do the task.
 - 2026-12-29: Each project has a short, ordinary CLAUDE.md with its commands (decided by the manager). It is in the shared project, so both arms start from it and the kit adds to it. Why: against a project without one the kit would look better than it is, and giving it to one arm only would make a second difference between them.
 - 2026-12-29: Plain JavaScript with Node.js's own test runner. Why: nothing to install, so Claude and the graders can run the tests offline.
@@ -48,7 +48,6 @@ A recheck of the fixes for the review of #160. Merge after #132. The paid run wa
 
 ## Open questions
 
-- For the owner: agree that the scenarios keep their own projects. ADR-0018 then gets a note.
 - For the owner: the key and the spending cap (#60).
 - For the owner, asked by the manager: does gate G4 (ADR-0018) keep interquartile ranges, or use a Fisher test on the successes with at least 10 runs per arm? With 4 of 5 against 1 of 5 the ranges do not overlap, though p is about 0.21. Both can be worked out from the results file, so nothing here decides it; BENCH-4 writes the comparison.
 

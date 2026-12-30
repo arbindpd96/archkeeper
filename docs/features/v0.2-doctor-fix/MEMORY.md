@@ -4,7 +4,7 @@ Status: in progress | Branch: feat/v0.2-fix-f, against feat/v0.2-integration
 
 ## Goal
 
-`/doctor-fix` explains what `doctor` finds in the memory files, drafts the smallest change for each finding and hands the drafts to `fix propose`. It never edits a memory file and never runs `fix` (ADR-0019, proposed).
+`/doctor-fix` explains what `doctor` finds in the memory files, drafts the smallest change for each finding and hands the drafts to `fix propose`. It never edits a memory file and never runs `fix` (ADR-0019).
 
 ## Decisions (never undo without asking)
 

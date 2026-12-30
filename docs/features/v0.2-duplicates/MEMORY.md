@@ -36,7 +36,7 @@ A PostToolUse hook that tells Claude when a function it just wrote already exist
 ## Next step
 
 1. Read CI on draft PR #151; the review of 3be48f3 (pass after fixes) is worked in, its fixes not yet reviewed.
-2. The owner answers the open questions and records `duplicates.gif`; then the module's `internal` becomes its `demo`, with the README section.
+2. The owner records `duplicates.gif`; then the module's `internal` becomes its `demo`, with the README section.
 
 ## Shared-file edits
 
@@ -53,5 +53,5 @@ A PostToolUse hook that tells Claude when a function it just wrote already exist
 
 ## Open questions
 
-- For the owner: ship it at 59% found, as an advisory hint, or hold it until another signal reaches 80%? Recommended: ship it in the full preset only, as the plan says, and state the share in the README.
-- For the owner: 45 bytes are left under the hook cap, so nearly any growth of the shared runtime fails this build. The reviewer recommends a cap of its own, such as 44,000 bytes, with an ADR-0017 note, over cutting the detector. Two cuts outside this folder would give about 285: the `disclaimer` text in `BRAND` and a leftover pattern in `git.ts`.
+- Answered 2026-12-30 (the owner): it ships at 59% found, as an advisory hint in the full preset; the docs page states the share and that silence proves nothing.
+- No longer asked, since #167 freed room in every hook: 45 bytes were left under the hook cap, so nearly any growth of the shared runtime failed this build. The reviewer recommended a cap of its own, such as 44,000 bytes, with an ADR-0017 note, over cutting the detector. Two cuts outside this folder would give about 285: the `disclaimer` text in `BRAND` and a leftover pattern in `git.ts`.

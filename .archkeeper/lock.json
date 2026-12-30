@@ -84,6 +84,11 @@
       "strategy": "owned",
       "base": "831849c4350f30d1e2d4455ae4abab486927551f2466fc1e9633628fc3f463c4"
     },
+    ".claude/skills/doctor-fix/SKILL.md": {
+      "module": "doctor-fix",
+      "strategy": "owned",
+      "base": "831849c4350f30d1e2d4455ae4abab486927551f2466fc1e9633628fc3f463c4"
+    },
     ".claude/skills/handoff/SKILL.md": {
       "module": "feature-memory",
       "strategy": "owned",
