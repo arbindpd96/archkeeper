@@ -36,6 +36,7 @@ Why shares, not fixed points: with fixed points a project with many problems sit
 - 2026-12-29, decided by the manager after the review: a partial badge is never green.
 - 2026-12-29: MEM-34 is quiet where the project has a SessionStart hook, since the hook may name the command (found on facebook/react).
 - 2026-12-29: where a text was not checked (MEM-19, MEM-04, MEM-08, a file over 4 MiB or a dead link), the score is marked `partial`, and the text says that it may be too high. Why: a file nobody could read must not pass for a clean one.
+- 2026-12-30, decided by the manager after a review: `SCORE_VERSION` is 2, once for all of 0.3.0. Why: the weights are the same, but one fault now counts once, so the same project can get a higher score than with 0.2.0.
 
 ## Done
 

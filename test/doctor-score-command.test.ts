@@ -66,8 +66,8 @@ describe('the score of a project', () => {
   it('is in --json with its version, and null without a memory file', async () => {
     const score = async (files: Record<string, string>): Promise<object> =>
       reportOf((await doctor(realTemp(files), '--json')).stdout).score;
-    expect(await score({ 'CLAUDE.md': '@gone.md\n' })).toEqual({ version: 1, value: 80, partial: false });
-    expect(await score({ 'a.txt': '' })).toEqual({ version: 1, value: null, partial: false });
+    expect(await score({ 'CLAUDE.md': '@gone.md\n' })).toEqual({ version: 2, value: 80, partial: false });
+    expect(await score({ 'a.txt': '' })).toEqual({ version: 2, value: null, partial: false });
   });
 });
 
