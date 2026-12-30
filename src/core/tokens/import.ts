@@ -3,12 +3,12 @@ import type { Node } from 'jsonc-parser';
 import type { Unread } from '../inspect/finding.js';
 import { entriesOf, valueAt } from '../inspect/json-nodes.js';
 import { readStrictJson } from '../inspect/strict-json.js';
-import { entryHash } from '../json-entries.js';
 import { asLfText, toLf, withoutBom } from '../text.js';
-import { causesOf, sourcesOf, without } from './leave-out.js';
+import { causesOf, without } from './leave-out.js';
 import { GroupMerge, type Written } from './merge.js';
 import { MAX_TOKEN_TEXT, TooMuch, Work } from './misread.js';
 import { isGroup, type Names, namesIn, Outline } from './outline.js';
+import { RawValues } from './raw-values.js';
 import { type DesignToken, readTokens, type TokenFile } from './read.js';
 import { isReserved } from './references.js';
 import { edited } from './splice.js';
@@ -86,12 +86,6 @@ function lacksType(token: Node | undefined): boolean {
   return !isAlias && !isWhole(valueAt(token, '$ref') ?? valueAt(value, '$ref'));
 }
 
-/** The hash of what a token is written to hold, or undefined for what is no token. */
-function valueHash(token: Node | undefined): string | undefined {
-  const value = valueAt(token, '$value') ?? valueAt(token, '$ref');
-  return value === undefined ? undefined : entryHash(value);
-}
-
 const byPath = (tokens: readonly DesignToken[]): Map<string, DesignToken> =>
   new Map(tokens.map((token) => [token.path, token]));
 
@@ -157,7 +151,7 @@ class Comparison {
   }
 
   /** The tokens of the file that have another value in the result, though the import does not write them. */
-  following(result: TokenFile, left: Left): Names[] {
+  following(result: TokenFile, text: string, left: Left): Names[] {
     const now = byPath(result.tokens);
     const { tokens, misread } = this.#mine.file;
     const read = tokens
@@ -168,21 +162,16 @@ class Comparison {
     const unread = [...misread]
       .filter(([path, type]) => type !== undefined && !TYPES.has(type) && !this.#isTheirs(path, left))
       .map(([path]) => path.split('.'));
-    return [...read, ...unread.filter((names) => this.#hasNewSource(names, left))];
+    return [...read, ...this.#moved(unread, text)];
   }
 
-  /**
-   * Whether the export writes another value where a token of the file takes its own from. For a type outside the format,
-   * whose values the reader does not resolve.
-   */
-  #hasNewSource(names: Names, left: Left): boolean {
-    return sourcesOf(names, this.#mine.outline, this.#work).some((source) => {
-      const theirs = this.#theirs.outline.at(source);
-      if (theirs === undefined || !this.#isTheirs(source.join('.'), left)) return false;
-      const mine = this.#mine.outline.at(source);
-      this.#work.spend(theirs.length + (mine?.length ?? 0));
-      return valueHash(mine) !== valueHash(theirs);
-    });
+  /** Those of the paths, of types whose values the reader does not resolve, that stand for another value in a text. */
+  #moved(paths: readonly Names[], text: string): Names[] {
+    const json = paths.length === 0 ? undefined : readStrictJson(text);
+    if (json?.ok !== true) return [];
+    const before = new RawValues(this.#mine.root, this.#work);
+    const after = new RawValues(json.root, this.#work);
+    return paths.filter((names) => !isDeepStrictEqual(before.at(names), after.at(names)));
   }
 
   /** Whether the import wrote the token at a path: no own one of the file comes before it, and it was not left out. */
@@ -230,7 +219,7 @@ class Import {
       for (const [key, type] of untyped) this.#types.set(key, type);
       if (untyped.length > 0) continue;
       const wrong = comparison.mismatches(result, left);
-      if (wrong.length === 0) return this.#planOf(merged, comparison.following(result, left));
+      if (wrong.length === 0) return this.#planOf(merged, comparison.following(result, merged.text, left));
       // A plan that is known to be wrong is never shown as one to write.
       if (!this.#leaveOut(wrong, theirs.outline)) break;
     }
