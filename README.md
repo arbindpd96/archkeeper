@@ -26,7 +26,11 @@ Run this in your project's root folder. It shows the plan and asks before it wri
 npx archkeeper init
 ```
 
+**Just looking?** `npx archkeeper init --dry-run` shows the plan and writes nothing. In this recording, `--yes` skips the questions:
+
 <p align="center"><img src="docs/media/init.gif" alt="archkeeper init --yes detects a TypeScript project, shows the plan and writes the setup, then the AGENTS.md it wrote" width="100%"></p>
+
+**Commit the new files,** so that your team gets the same setup: `AGENTS.md`, `CLAUDE.md`, and what is in `.claude/`, `docs/` and `.archkeeper/` ([full list](docs/features.md#files)).
 
 Then restart Claude Code. Start a feature with `/new-feature checkout-flow`, and type `/handoff` before you stop. The next session continues from there.
 
@@ -42,7 +46,7 @@ Then restart Claude Code. Start a feature with `/new-feature checkout-flow`, and
 
 ## Update and uninstall
 
-`npx archkeeper update` merges a new version with your changes. Where both changed the same lines, you choose. `npx archkeeper uninstall` removes what it added and keeps what you changed. [More on both](docs/update-and-uninstall.md).
+`npx archkeeper update` merges a new version with your changes. Where both changed the same lines, it marks both versions in the file, and you choose. `npx archkeeper uninstall` removes what it added and keeps what you changed. [More on both](docs/update-and-uninstall.md).
 
 <p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init sets up a project; update merges the kit's change into an edited kit block; uninstall removes the rest" width="100%"></p>
 
@@ -57,17 +61,15 @@ Then restart Claude Code. Start a feature with `/new-feature checkout-flow`, and
 | Duplicate check, and tests before done if you say yes |             |           |      ✓      |
 | Loaded into every session, at most                    | 1.5k tokens | 3k tokens | 4.5k tokens |
 
-Format on edit needs Prettier, Biome or Ruff. TypeScript, JavaScript and Python projects without a linter also get [a small config for one](docs/standards.md#linter-config).
+Decisions keep the reasons for your choices, the map lists what exists and where, and standards are short coding rules: [everything it adds](docs/features.md). Format on edit needs Prettier, Biome or Ruff. TypeScript, JavaScript and Python projects without a linter also get [a small config for one](docs/standards.md#linter-config).
 
 ## More it can do
 
-- **[Check a downloaded project](docs/inspect.md)** before you open it: `inspect`, started from outside its folder, lists what its Claude Code setup would run, allow or send.
+- **[Check a downloaded project](docs/inspect.md)** before you open it: `npx archkeeper inspect <folder>`, started outside that folder, lists what its Claude Code setup would run, allow or send.
 - **[Commands](docs/features.md#commands-and-other-tools):** `/adr` and `/why` for decisions, `/doctor-fix` for memory files, `/resolve` for update conflicts.
 - **[Agents](docs/features.md#agents):** five helpers that plan, review, test and document, in a separate Claude Code plugin. You can [offer it to your team](docs/features.md#team-settings).
 - **[Design tokens](docs/features.md#design-tokens):** keep your colours, sizes and fonts in one file. Claude gets [a hint](docs/features.md#hardcoded-design-values) when it types a value that already has a name.
-- **[Superpowers and Spec Kit](docs/superpowers-and-spec-kit.md):** it works with both, and `init` can install them.
-
-[Everything it adds](docs/features.md)
+- **[Superpowers and Spec Kit](docs/superpowers-and-spec-kit.md):** `init` can install them after a yes. No skill names clash.
 
 ## Lightness
 
@@ -79,22 +81,21 @@ Format on edit needs Prettier, Biome or Ruff. TypeScript, JavaScript and Python 
 | Loaded into every session, `medium` | about 2,153 tokens | 3,000 tokens |
 | Loaded into every session, `full`   | about 2,403 tokens | 4,500 tokens |
 
-Measured on 30 December 2026, without extra modules. CI fails when a limit is passed. Tokens are an estimate: characters divided by 4. Your own CLAUDE.md and rules come on top.
-
-<!-- [benchmark]: the chart goes here after the first real run. -->
+Measured on 30 December 2026, without extra modules; CI fails above a limit. Tokens are estimated as characters divided by 4. Your own rules come on top.
 
 ## Good to know
 
 - **The guards miss some commands,** and block some harmless ones, such as `rm -rf dist`. [What they see, and how to change them](docs/guards.md).
+- **On Windows, the guards don't see Claude Code's PowerShell tool.** Claude Code may use it instead of Bash, for example when Git Bash is missing.
 - **The format and test hooks run your project's tools with full access,** outside Claude Code's sandbox. [Read what to trust](docs/format-and-tests.md#trust-and-known-limits) first.
-- **The guards are made for Claude Code.** Codex, Cursor and Gemini CLI should be able to share the rules and notes, but that is untested. The hooks may block GitHub Copilot's commands and edits. [What works where](docs/other-agents.md).
+- **The guards are made for Claude Code.** Codex, Cursor and Gemini CLI should be able to share the rules and notes, but that is untested. In GitHub Copilot, the hooks may block commands and edits. [What works where](docs/other-agents.md).
 
 ## Questions
 
 <details>
 <summary><b>Will it overwrite my CLAUDE.md or my settings?</b></summary>
 <br>
-No. It adds its own marked blocks and settings entries, and leaves your lines and hooks as they are. See <a href="docs/update-and-uninstall.md#files-you-already-have">files you already have</a>.
+No. It adds its own marked blocks and settings entries, and <a href="docs/update-and-uninstall.md#files-you-already-have">leaves your lines and hooks as they are</a>.
 </details>
 
 <details>
@@ -112,8 +113,8 @@ Not measured yet. The <a href="benchmarks/README.md">benchmark</a> is built, and
 ## Read more
 
 - **The story:** [why AI coding agents forget](https://arbindprasad.dev/blogs/why-ai-coding-agents-forget), [how archkeeper works](https://arbindprasad.dev/blogs/how-archkeeper-works) and [the thinking behind it](https://arbindprasad.dev/blogs/the-architecture-behind-archkeeper).
-- **What comes next:** Figma and Storybook sync, and accessibility checks. See the [roadmap](docs/ROADMAP.md).
-- **Help out:** read [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately, as [SECURITY.md](SECURITY.md) describes.
+- **What comes next:** the [roadmap](docs/ROADMAP.md).
+- **Help out:** [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately: [SECURITY.md](SECURITY.md).
 
 ## License
 
