@@ -1,13 +1,13 @@
 import { escapeUnprintable } from '../../../core/text.js';
 import { isEnvFileName } from '../env-files.js';
-import { configFile } from '../options.js';
+import { configFile, SAFETY_MODULE } from '../options.js';
 import type { Command } from '../shell/commands.js';
 import { hasExpansion, takes, wordList, wordSet } from '../shell/syntax.js';
 import { commandName } from '../shell/wrappers.js';
 import { parseOptions, valuesOf } from './cli-options.js';
 import { globMatches } from './glob-match.js';
 import { huskyVerdict } from './git-rules.js';
-import { type JudgeContext, type Rule, SAFETY_MODULE } from './judge-context.js';
+import type { JudgeContext, Rule } from './judge-context.js';
 import { isSearchPattern } from './search-pattern.js';
 import { ask, deny, type Verdict } from './verdicts.js';
 

@@ -2,12 +2,18 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { type Answer, type HookInput, noAnswer, permission, stringField } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
-import { booleanOption, configFile, readModuleOptions, stringListOption } from '../options.js';
+import {
+  booleanOption,
+  configFile,
+  readModuleOptions,
+  SAFETY_MODULE as MODULE,
+  stringListOption,
+} from '../options.js';
 import { realOrUndefined } from '../project.js';
 import { parseCommands } from '../shell/commands.js';
 import { ShellSyntaxError } from '../shell/syntax.js';
 import { pathContext } from './dangerous-paths.js';
-import { type BashOptions, type JudgeContext, SAFETY_MODULE as MODULE } from './judge-context.js';
+import type { BashOptions, JudgeContext } from './judge-context.js';
 import { judgeCommands } from './rules.js';
 import { ask, deny, type Verdict } from './verdicts.js';
 

@@ -1,6 +1,5 @@
-import { arrayNamesProgram } from './arrays.js';
 import { expandBraces } from './braces.js';
-import { expandCommands } from './expansions.js';
+import { arrayNamesProgram, expandCommands } from './expansions.js';
 import { readFindExpression } from './find-expression.js';
 import { hasExpansion, isShell, SHELL_VALUE_OPTIONS, ShellSyntaxError, splitAtEquals } from './syntax.js';
 import type { PipePosition, RawCommand, Word } from './types.js';
