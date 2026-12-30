@@ -14,16 +14,22 @@ const SETTINGS =
   /^(?:HOME|PWD|CDPATH|cdpath|CLAUDE_PROJECT_DIR|(?:NODE|PYTHON|PYTEST)_\w+|[nN][pP][mM]_\w+)$/;
 // Python projects start nearly every line with it, so its usual relative paths are trusted unread.
 const ACTIVATES = /^(?:source|\.) (?:\.?venv|env)\/bin\/activate$/;
-
-const setsVariables = ({ program, raw }: Command): boolean =>
-  SETTERS.has(program) && !ACTIVATES.test(raw.words.map(({ text }) => text).join(' '));
+const SETS_FOLDER = /^(?:cd|chdir|pushd|set|setopt)$/;
+const NOT_AS_WRITTEN = /^-\w*p|^(?:-\w*o)?(?:physical|chase_*(?:links|dots))$|\\/i;
 
 // A variable, a function or an alias set anywhere on the line may change what the check runs, or where.
-const mayChangeCheck = (command: Command): boolean =>
-  command.wrappers.includes('xargs') ||
-  setsVariables(command) ||
-  command.raw.words.some(({ text }) => isAssignment(text) || SETTINGS.test(text)) ||
-  maySwapProgram(command);
+function mayChangeCheck(command: Command): boolean {
+  const words = command.raw.words.map(({ text }) => text);
+  const has = (pattern: RegExp): boolean => words.some((word) => pattern.test(word));
+  return (
+    command.wrappers.includes('xargs') ||
+    (SETTERS.has(command.program) && !ACTIVATES.test(words.join(' '))) ||
+    words.some(isAssignment) ||
+    has(SETTINGS) ||
+    (has(SETS_FOLDER) && has(NOT_AS_WRITTEN)) ||
+    maySwapProgram(command)
+  );
+}
 
 /**
  * Judges the check commands an allow rule lets run unasked (ADR-0023, limits 7 and 8). `paths` holds every folder

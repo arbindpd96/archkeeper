@@ -27,7 +27,7 @@ A force-push to a named main or master is denied, `git send-pack --force` includ
 
 `git push --force-with-lease` to a feature branch, `rm -rf dist` and `cat .env.example` pass guard-bash. A pager or editor that runs nothing else, such as `GIT_PAGER=cat` or `GIT_EDITOR=true`, passes too.
 
-On macOS and Linux, a quoted search pattern of `grep`, `egrep` or `rg` is not compared with the secrets file names as a glob when the whole line is plain. A pattern that is itself such a name still asks. A search of a whole folder prints what it finds there, secrets files included.
+On macOS and Linux, a quoted search pattern of `grep`, `egrep` or `rg` is not compared with the secrets file names as a glob when the whole line is plain. A pattern that is itself such a name still asks.
 
 With confirmed check commands in the config, guard-bash asks before one of them when the line may run it outside the project folder and the confirmed package folders, through `xargs`, or on a line that sets a variable, a function or an alias, or reads in a script. A session opened through a linked spelling of the project folder asks before every confirmed check.
 
@@ -70,7 +70,7 @@ Set them under `options.safety` in `.archkeeper/config.json`; the repository pol
 
 `--modules -safety` leaves the whole module out.
 
-While an option has the wrong type, or a `denyCommands` entry names no command, guard-bash asks before every command and names the config, so a typo never silently drops a rule.
+While an option has the wrong type, or `denyCommands`, `checkCommands` or `checkFolders` has an empty entry, one of more than 200 characters or more than 500 entries, guard-bash asks before every command it does not deny and names the config, so a typo never silently drops a rule.
 
 ## Permission presets
 
@@ -85,14 +85,13 @@ In auto mode, strict's rules still ask about the plain forms. A run that turns s
 
 ## Known limits
 
-The guards are a safety net, not a sandbox.
+The guards are a safety net, not a sandbox. A guard judges the text of a command. It doesn't look into what a program or script then does, such as reading a whole folder.
 
 - guard-bash does not look inside runners it does not know: `npx`, `pnpm exec`, `make`, `ssh`, `docker run … sh -c`, `uv run -m`, and git commands that run a command they are given, such as `rebase --exec`, `bisect run` and `submodule foreach`.
 - It does not see git aliases from your git config, or `.env` reads through tools that never name the file, such as `grep -r`.
 - It checks the `GIT_*` variables through which git runs a program, but not the generic `EDITOR`, `VISUAL` and `PAGER` that git falls back on, since so many other tools read them.
 - `git checkout` with a single name can mean a branch or a file, and the text does not say which. guard-bash goes by whether a file or folder of that name exists in the session's folder, so it does not ask before every checkout that discards a file's edits. With `--ours` or `--theirs` a name is always a path, and it asks. A list of paths from a file or an array asks too.
 - A value from a variable is checked only where it decides something security-relevant, so `git commit $X` with `X=-n` passes. For `gh api`, a variable or command output that is a word of its own asks. Setting a variable to a `.env` file asks too, unless it is set for one command only, as in `ENV_FILE=.env npm test`. A secrets file name that is put together from parts, typed in at run time or taken from an array item by item is not recognised.
-- Activating a virtual environment with `source` or `.` from `.venv/bin/activate`, `venv/bin/activate` or `env/bin/activate` does not make a confirmed check ask, and guard-bash does not read that file, so whoever can change it can change what the check runs.
 - Interpreters outside its list (`deno run -`, `bun`, `Rscript -`, `lua`, `pwsh`, `julia`) are not read, `awk '{print | "sh"}'` fed by a download only asks, and a downloaded file run directly (`curl -o i.sh … && chmod +x i.sh && ./i.sh`) or through a descriptor (`exec 3< <(curl …); sh <&3`) passes.
 - Inline code for an interpreter it knows (`python3 -c`, `node -e`, `perl -e`) is checked only for downloads, so `shutil.rmtree`, `fs.rmSync` or `system("rm -rf …")` there passes, and GNU `parallel` is not unwrapped (`parallel rm -rf ::: /` passes). The `Bash(rm -rf:*)` rule does not match these either.
 - `blockAiAttribution` matches the whole command line, not the parsed message arguments, so it also denies a line that commits and writes an attribution elsewhere, and it never reads a message file (`git commit -F msg.txt`).
