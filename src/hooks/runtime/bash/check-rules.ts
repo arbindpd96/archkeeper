@@ -10,7 +10,8 @@ const UNCONFIRMED = ask('This check was confirmed only for its folders, without 
 
 const SETTERS: ReadonlySet<string> = new Set([...EXPORTERS, ...wordList('source . emulate read')]);
 // Variables that npm, node, python or `cd` read.
-const SETTINGS = /^(?:HOME|PWD|CDPATH|cdpath|CLAUDE_PROJECT_DIR|(?:NODE_|PYT)\w+|[nN][pP][mM]_\w+)$/;
+const SETTINGS =
+  /^(?:HOME|PWD|CDPATH|cdpath|CLAUDE_PROJECT_DIR|(?:NODE_|PYT(?:HON|EST))\w+|[nN][pP][mM]_\w+)$/;
 // Python projects start nearly every line with it, so its usual relative paths are trusted unread.
 const ACTIVATES = /^(?:source|\.) (?:\.?venv|env)\/bin\/activate$/;
 const SETS_FOLDER = /^(?:cd|chdir|pushd|set|setopt)$/;
