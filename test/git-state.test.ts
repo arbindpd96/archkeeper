@@ -1,7 +1,7 @@
 import { chmodSync, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { gitState, trackedFiles, trackedFolders } from '../src/cli/git-state.js';
+import { gitState, ignoredBy, trackedFiles, trackedFolders } from '../src/cli/git-state.js';
 import { compareText } from '../src/core/text.js';
 import { commitFiles, git, stubEnv, tempDir, tempRepo, writeFiles } from './helpers.js';
 
@@ -35,6 +35,42 @@ describe('gitState', () => {
     const repo = tempRepo({ 'README.md': '# App\n' });
     stubEnv('PATH', '');
     expect(gitState(repo)).toBe('unknown');
+  });
+});
+
+describe('ignoredBy', () => {
+  const FILE = '.claude/settings.json';
+
+  it.each([
+    ['no rule', {}, undefined],
+    ['a .gitignore', { '.gitignore': '.claude/*\n' }, 'project'],
+    ['a .gitignore below', { '.claude/.gitignore': '*\n' }, 'project'],
+    ['a rule that takes the file back', { '.gitignore': '.claude/*\n!.claude/settings.json\n' }, undefined],
+    ['the exclude file of one clone', { '.git/info/exclude': '.claude/\n' }, 'person'],
+  ] as const)('tells a rule of the project from one of the person: %s', (_rule, files, owner) => {
+    stubEnv('HOME', tempDir());
+    const repo = tempRepo();
+    writeFiles(repo, { [FILE]: '{}\n', ...files });
+    expect(ignoredBy(repo, FILE)).toBe(owner);
+  });
+
+  it('counts the global list as the person’s, though its name is .gitignore too', () => {
+    const home = tempDir();
+    writeFiles(home, {
+      '.gitconfig': '[core]\n\texcludesFile = ~/.gitignore\n',
+      '.gitignore': '.claude/\n',
+    });
+    stubEnv('HOME', home);
+    expect(ignoredBy(tempRepo(), FILE)).toBe('person');
+  });
+
+  it('finds the .gitignore above a project folder, and none for a file git tracks or outside a repository', () => {
+    stubEnv('HOME', tempDir());
+    const repo = tempRepo({ [`tracked/${FILE}`]: '{}\n', 'web é/package.json': '{}\n' });
+    writeFiles(repo, { '.gitignore': '.claude/\n' });
+    expect(ignoredBy(path.join(repo, 'web é'), FILE)).toBe('project');
+    expect(ignoredBy(path.join(repo, 'tracked'), FILE)).toBeUndefined();
+    expect(ignoredBy(tempDir(), FILE)).toBeUndefined();
   });
 });
 

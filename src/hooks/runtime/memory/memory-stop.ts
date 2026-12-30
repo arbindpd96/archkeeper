@@ -9,10 +9,11 @@ import type { HookContext, HookModule, Sample } from '../launch.js';
 import { slashed } from '../project.js';
 import { readState, writeState } from '../state.js';
 import { skillCommand } from '../options.js';
+import { MEMORY_ASKED } from '../stop/asked.js';
 import { isFeatureWork } from '../work-files.js';
 import { activeFeature, confirmFirst, type FeatureMemory, POINTER_FILE } from './active-feature.js';
 
-const STATE = 'memory-stop.json';
+const STATE = MEMORY_ASKED;
 const NAMES_SHOWN = 3;
 
 /** The work a Stop finds unsaved in the memory, and the change set it belongs to. */

@@ -20,6 +20,7 @@ import {
   verboseHintLines,
 } from './init-report.js';
 import { textAt } from './init-run.js';
+import { newModules } from './module-news.js';
 import { jsonLine, type StyleFormat } from './output.js';
 import { isReject, waitingAfter } from './update-conflicts.js';
 import { LEFT_REASONS } from './update-legacy.js';
@@ -223,6 +224,7 @@ export function printUpdateJson(
     preset: planned.next.config.preset,
     stack: [...planned.stack],
     modules: [...planned.modules],
+    newModules: newModules(run, planned),
     dropped: planned.dropped.map(({ id, reason }) => ({ id, reason })),
     plan: summarizePlan(planned.plan).map(({ path, group, ops }) => ({ path, group, ops: [...ops] })),
     config: { path: configPath(run.brand), changed: planned.written.includes(configPath(run.brand)) },

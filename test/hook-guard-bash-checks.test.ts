@@ -69,7 +69,10 @@ const CHANGED = [
   'for cdpath in node_modules; do cd packages/api && npm test; done',
   'for npm_config_script_shell in ./x.sh; do npm test; done',
   'for NPM_CONFIG_SCRIPT_SHELL in ./x.sh; do npm test; done',
-  'for PYTHONPATH in x PYTEST_ADDOPTS; do pytest; done',
+  'for PYTHONPATH in ./x; do pytest; done',
+  'for PYTHONHOME in ./x; do pytest; done',
+  'printf -v PYTHONSTARTUP ./x.py; pytest',
+  'for PYTEST_ADDOPTS in ./x; do pytest; done',
   'source ./.venv/bin/activate && pytest',
   'source /tmp/.venv/bin/activate && pytest',
   '. ../.venv/bin/activate && pytest',
@@ -100,6 +103,8 @@ const EVERYDAY = [
   'source venv/bin/activate && pytest',
   '. env/bin/activate; pytest',
   'cd packages/api && source .venv/bin/activate && pytest',
+  'which python3 && pytest',
+  'python -m pytest --version; pytest',
 ];
 
 // Every line here is judged as text; none is run.

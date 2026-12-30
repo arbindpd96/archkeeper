@@ -1,11 +1,11 @@
 import { configPath } from '../core/config.js';
+import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { pendingSidecars, summarizePlan } from '../core/plan-summary.js';
 import { REPORT_VERSION } from '../core/report-version.js';
 import { escapeUnprintable } from '../core/text.js';
 import { jsonLine } from './output.js';
 import type { ApplyResult } from './apply.js';
 import { offerSuperpowers } from './compose-install.js';
-import type { GitState } from './git-state.js';
 import { agentLines, agentNotes } from './init-agents.js';
 import { composeSteps } from './init-compose.js';
 import { guidedSteps } from './init-guided.js';
@@ -16,6 +16,7 @@ import {
   SIDECAR_MEANING,
   sidecarLines,
   stepLines,
+  type TeamAdvice,
 } from './init-report.js';
 import { lintSteps } from './init-lint.js';
 import type { InitRun, Planned } from './init-run.js';
@@ -57,31 +58,37 @@ function chosenSteps(run: InitRun, planned: Planned): string[] {
   ];
 }
 
-const IN_GIT: readonly GitState[] = ['clean', 'dirty', 'filters'];
-
-// The last step where git can take the files this run created.
-function commitSteps(run: InitRun, planned: Planned): string[] {
-  const created = summarizePlan(planned.plan).some((summary) => summary.group === 'create');
-  if (!created || !IN_GIT.includes(run.session.context.gitState(run.rootReal))) return [];
-  return ['Commit the new files, so that everyone on the project has them.'];
+// A commit without .claude/ gives a team no settings, hooks or skills. A person who left it out by a list of their own
+// wants it so, and gets no advice.
+function teamAdvice({ session, rootReal }: InitRun): TeamAdvice {
+  const state = session.context.gitState(rootReal);
+  if (state !== 'dirty' && state !== 'clean') return 'none';
+  const owner = session.context.ignoredBy(rootReal, SETTINGS_FILE);
+  if (owner !== undefined) return owner === 'project' ? 'ignored' : 'none';
+  return state === 'dirty' ? 'commit' : 'none';
 }
 
-// The Next steps of an apply that changed something. A guided run has its own three lines, after the stop check's and
-// the chosen tools', which plain init prints as well. The plugin comes first, so that one restart loads all.
+// The Next steps of an apply that changed something. A guided run ends with its own three lines, after the stop
+// check's and the chosen tools', which plain init prints as well. The plugin comes first, so that one restart loads all.
 function doneSteps(run: InitRun, planned: Planned): string[] {
   const guided = guidedSteps(run, planned);
   const adding = pluginSteps(planned, run);
   const more = moreSteps(run, planned);
-  const commit = commitSteps(run, planned);
-  if (guided !== undefined) return [...adding, ...more, ...guided, ...commit];
+  if (guided !== undefined) return [...adding, ...more, ...guided];
   const feature = pluginFeatureSteps(planned, run.brand);
-  return [...adding, ...nextSteps([...planned.tree.keys()], [...feature, ...more, ...commit])];
+  return [...adding, ...nextSteps([...planned.tree.keys()], [...feature, ...more], teamAdvice(run))];
 }
 
-/** How a run ended: its exit code, and the steps it printed. */
+// The steps the run printed: the Next steps of an apply that changed something, else what the run chose.
+function printedSteps(run: InitRun, planned: Planned, applied: ApplyResult): string[] {
+  return applied.changed ? doneSteps(run, planned) : chosenSteps(run, planned);
+}
+
+/** What applying did, null for a dry run, with the steps it printed and the exit code. */
 interface Ending {
+  readonly applied: ApplyResult | null;
+  readonly steps: readonly string[];
   readonly exitCode: number;
-  readonly nextSteps: readonly string[];
 }
 
 /**
@@ -89,7 +96,7 @@ interface Ending {
  * other agent it names, the detected stack, the plan, what applying did and the steps it printed: the Next steps,
  * or, when it changed nothing, only the commands `--skills` and `--with` asked for.
  */
-function printJson(run: InitRun, planned: Planned, applied: ApplyResult | null, ending: Ending): void {
+function printJson(run: InitRun, planned: Planned, { applied, steps, exitCode }: Ending): void {
   if (!run.json) return;
   const value = {
     reportVersion: REPORT_VERSION,
@@ -108,8 +115,8 @@ function printJson(run: InitRun, planned: Planned, applied: ApplyResult | null, 
     config: { path: configPath(run.brand), changed: planned.next.changed },
     sidecars: pendingSidecars(planned.plan, run.brand),
     applied,
-    nextSteps: ending.nextSteps,
-    exitCode: ending.exitCode,
+    nextSteps: steps,
+    exitCode,
   };
   run.session.context.output.stdout(jsonLine(value));
 }
@@ -128,7 +135,7 @@ export function finishDryRun(run: InitRun, planned: Planned): number {
   say();
   sayAgents(run, planned);
   say('Dry run: nothing was written.');
-  printJson(run, planned, null, { exitCode: 0, nextSteps: [] });
+  printJson(run, planned, { applied: null, steps: [], exitCode: 0 });
   return 0;
 }
 
@@ -141,9 +148,9 @@ function chosenHeading(run: InitRun, planned: Planned): string {
   return onlyTools ? 'To add what --with chose:' : 'To add what you chose:';
 }
 
-// A run that changed nothing says so, lists the sidecars still waiting for review and the conflicts an update left
-// open, in update's words, and prints the chosen steps.
-function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[]): readonly string[] {
+// A run that changed nothing says so, and lists the sidecars still waiting for review and the conflicts an update left
+// open, in update's words.
+function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[]): void {
   const { say } = run.asking.report;
   const conflicts = { ...waitingAfter(planned, run.brand), sidecars: [] };
   const waiting = [
@@ -157,16 +164,12 @@ function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[
   ];
   if (waiting.length === 0) say('Nothing to change: the project already matches the plan.');
   for (const line of waiting) say(line);
-  const chosen = chosenSteps(run, planned);
-  if (chosen.length > 0) say(chosenHeading(run, planned));
-  for (const line of numberedSteps(chosen)) say(line);
-  return chosen;
 }
 
-function sayDone(run: InitRun, planned: Planned, sidecars: readonly string[]): readonly string[] {
-  const steps = doneSteps(run, planned);
-  for (const line of stepLines(sidecars, steps, run.brand)) run.asking.report.say(line);
-  return steps;
+function sayChosen(run: InitRun, planned: Planned, chosen: readonly string[]): void {
+  const { say } = run.asking.report;
+  if (chosen.length > 0) say(chosenHeading(run, planned));
+  for (const line of numberedSteps(chosen)) say(line);
 }
 
 /**
@@ -193,8 +196,14 @@ export async function applyPlanned(
   const superpowers = await offerSuperpowers(run, plannedBefore, applied.changed);
   const planned: Planned = { ...plannedBefore, stopCheckOff: off, superpowers };
   sayAgents(run, planned);
-  const steps = (applied.changed ? sayDone : sayUnchanged)(run, planned, sidecars);
+  const steps = printedSteps(run, planned, applied);
+  if (applied.changed) {
+    for (const line of stepLines(sidecars, steps, run.brand)) say(line);
+  } else {
+    sayUnchanged(run, planned, sidecars);
+    sayChosen(run, planned, steps);
+  }
   const exitCode = sidecars.length > 0 ? 2 : 0;
-  printJson(run, planned, applied, { exitCode, nextSteps: steps });
+  printJson(run, planned, { applied, steps, exitCode });
   return exitCode;
 }
