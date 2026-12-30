@@ -4,6 +4,7 @@ import type { BlocksJob } from './blocks-plan.js';
 import { MergeError } from './errors.js';
 import { contentHash } from './hash.js';
 import type { BlockEntry } from './lock.js';
+import { conflictProblem, gitConflict } from './merge3/marked-conflict.js';
 import type { OpKind, PathOutcome } from './plan-types.js';
 import { keptSidecarReason, sidecarAction, sidecarPath } from './sidecar.js';
 import { toLf } from './text.js';
@@ -41,6 +42,18 @@ export function unwritableKitSidecar(job: Judged, text: string): boolean {
 
 function op(job: BlocksJob, kind: OpKind, reason: string): PathOutcome['ops'] {
   return [{ kind, path: job.path, reason }];
+}
+
+/**
+ * Plans a blocks file where git left a conflict, for `update`, and undefined where it left none: nothing in the file
+ * changes and its lock entries stay, since a block added, replaced or taken out could land between the markers.
+ */
+export function conflictedBlocks(job: BlocksJob): PathOutcome | undefined {
+  if (job.merge === undefined || job.state?.kind !== 'file') return undefined;
+  const conflict = gitConflict(job.state.content);
+  if (conflict === undefined) return undefined;
+  const reason = `${conflictProblem(conflict, 'this file')}, so update leaves the file as it is until you resolve it`;
+  return { ops: op(job, 'skip', reason), blocks: job.lock ?? new Map(), removed: [] };
 }
 
 function nothingNew(job: BlocksJob, lock: ReadonlyMap<string, BlockEntry>, why: string): PathOutcome {

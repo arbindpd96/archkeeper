@@ -4,6 +4,7 @@ import { MergeError } from '../errors.js';
 import type { Lock } from '../lock.js';
 import type { Snapshot } from '../plan-types.js';
 import type { RenderTree } from '../render-tree.js';
+import { gitConflict } from './marked-conflict.js';
 import { isKitReject, rejectPath } from './reject-text.js';
 import { holdsUnresolvedConflict } from './unresolved.js';
 
@@ -57,17 +58,26 @@ function holdsOpenConflict(after: AfterPlan, path: string, text: string): boolea
   });
 }
 
+// A block the config now leaves out is only in the lock, and its file waits all the same.
+function holdsGitConflict({ tree, lock }: AfterPlan, path: string, text: string): boolean {
+  const hasBlocks = tree.get(path)?.[0]?.strategy === 'blocks' || lock.blocks.has(path);
+  return hasBlocks && gitConflict(text) !== undefined;
+}
+
 /**
  * The files that wait for the user once a plan is applied, in the order of the tree: each kit file, or file with a
- * kit block, that holds a written conflict, and each `.rej` file the kit wrote, from this run or an earlier one.
+ * kit block, that holds a written conflict, each file with a kit block where git left one anywhere, and each `.rej`
+ * file the kit wrote, from this run or an earlier one.
  */
 export function openConflicts(after: AfterPlan): string[] {
-  return [...after.tree.keys()].flatMap((path) => {
+  return [...new Set([...after.tree.keys(), ...after.lock.blocks.keys()])].flatMap((path) => {
     const text = textAfter(after, path);
     const reject = rejectPath(path);
     const rejected = textAfter(after, reject);
+    const waits =
+      text !== undefined && (holdsGitConflict(after, path, text) || holdsOpenConflict(after, path, text));
     return [
-      ...(text !== undefined && holdsOpenConflict(after, path, text) ? [path] : []),
+      ...(waits ? [path] : []),
       ...(rejected !== undefined && isKitReject(path, rejected) ? [reject] : []),
     ];
   });
@@ -91,4 +101,13 @@ export function leftConflicts(after: AfterPlan): string[] {
     return left.some(([id, { base }]) => open(after, parts.get(id)?.body ?? '', '', base));
   });
   return [...files, ...blocks].map(([path]) => path);
+}
+
+/** What a plan records of the conflicts that wait: all of {@link openConflicts}, and those among them that git left. */
+export function waitingConflicts(after: AfterPlan): { conflicts: string[]; gitConflicts: string[] } {
+  const conflicts = openConflicts(after);
+  const gitConflicts = conflicts.filter((path) =>
+    holdsGitConflict(after, path, textAfter(after, path) ?? ''),
+  );
+  return { conflicts, gitConflicts };
 }

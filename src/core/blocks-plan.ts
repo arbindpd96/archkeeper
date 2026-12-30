@@ -2,7 +2,7 @@ import { importChange, withoutBlocks } from './block-removal.js';
 import type { Brand } from './brand.js';
 import { type BlockEdits, editBlocks } from './blocks-edit.js';
 import { blockParts, type BlocksFile, emptyBlocks, parseBlocks } from './blocks-file.js';
-import { planUnwritableBlocks } from './blocks-unwritable.js';
+import { conflictedBlocks, planUnwritableBlocks } from './blocks-unwritable.js';
 import { MergeError } from './errors.js';
 import { contentHash } from './hash.js';
 import type { BlockEntry, Removal } from './lock.js';
@@ -343,7 +343,8 @@ function blocksReject(
  * them stays as it is. Blocks are judged one by one against their base: an unchanged block is replaced in place,
  * a block the user changed is kept and the file's one sidecar holds the file with the kit version, and a block
  * the user deleted goes to `removed[]`. A file left empty by the blocks the kit no longer writes goes with them.
- * Broken markers throw MergeError naming the line, before any write.
+ * While git's own conflict waits anywhere in the file, `update` leaves all of it as it is. Broken markers throw
+ * MergeError naming the line, before any write.
  */
 export function planBlocks(job: BlocksJob): PathOutcome {
   const { state } = job;
@@ -352,5 +353,5 @@ export function planBlocks(job: BlocksJob): PathOutcome {
     return planUnwritableBlocks(job, resolvedLock(job), what);
   }
   const file = state === undefined ? emptyBlocks(job.path) : parseBlocks(job.path, state.content, job.brand);
-  return outcome(job, file, guardedStrips(job, file, decide(job, file)));
+  return conflictedBlocks(job) ?? outcome(job, file, guardedStrips(job, file, decide(job, file)));
 }

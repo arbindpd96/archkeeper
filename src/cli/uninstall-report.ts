@@ -1,3 +1,5 @@
+import type { Brand } from '../core/brand.js';
+import { configPath } from '../core/config.js';
 import type { Lock } from '../core/lock.js';
 import { lockFilePath } from '../core/lock.js';
 import { type PathSummary, type PlanRow, rowsByFolder, summarizePlan } from '../core/plan-summary.js';
@@ -9,6 +11,7 @@ import { jsonLine } from './output.js';
 import { UNINSTALL_REASONS, type Kept } from '../core/uninstall-outcome.js';
 import type { UninstallPlan } from '../core/uninstall-plan.js';
 import type { ApplyResult } from './apply.js';
+import { backupsFolder } from './backup.js';
 import { verboseHintLines } from './init-report.js';
 import type { UninstallRun } from './uninstall-state.js';
 import { DENY_OR_ASK_RULE, type Notice, noticeLine } from './update-report.js';
@@ -25,6 +28,16 @@ function rowText(row: PlanRow): string {
   if (row.kind === 'path') return row.summary.path;
   if (row.kind === 'root') return row.names.join(', ');
   return `${String(row.count)} files in ${row.folder}/`;
+}
+
+// The config holds the user's settings and goes even when edited, so the row it is in says where its backup is.
+function deletedText(row: PlanRow, plan: UninstallPlan, brand: Brand): string {
+  const text = rowText(row);
+  const config = configPath(brand);
+  const keeper = `${backupsFolder(brand)}/ keeps`;
+  if (text === config) return `${text}; ${keeper} a copy`;
+  const holdsConfig = row.kind === 'folder' && row.folder === brand.stateDir && plan.writes.has(config);
+  return holdsConfig ? `${text}; ${keeper} your config.json` : text;
 }
 
 // The files the run deletes, the lock last of all, by folder as init's short plan shows them, or each with --verbose;
@@ -81,9 +94,9 @@ function hintLines(rows: readonly PlanRow[], forcible: number): string[] {
 
 /**
  * The plan uninstall prints (#41, ADR-0014): the files it deletes by folder, or each with `--verbose`, the lock
- * included; each file it edits and keeps; each deny or ask rule it removes, by name; each change of the user's that
- * `--force` removes; then what stays, each with why, labelled `left` for a lock entry no manifest could own; last the
- * hints, `--force` among them while the plan keeps `forcible` changes it would remove.
+ * included, and where the config's backup is; each file it edits and keeps; each deny or ask rule it removes, by name;
+ * each change of the user's that `--force` removes; then what stays, each with why, labelled `left` for a lock entry no
+ * manifest could own; last the hints, `--force` among them while the plan keeps `forcible` changes it would remove.
  */
 export function uninstallPlanLines(
   run: UninstallRun,
@@ -94,7 +107,7 @@ export function uninstallPlanLines(
   const { paint } = run.asking.report;
   const rows = deletedRows(run, plan);
   const notices = [
-    ...rows.map((row): Notice => ['removes', 'red', rowText(row)]),
+    ...rows.map((row): Notice => ['removes', 'red', deletedText(row, plan, run.brand)]),
     ...modifiedNotices(run, plan, lock),
     ...opNotices(plan),
     ...keptNotices(plan),

@@ -1,6 +1,7 @@
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
+import { CONFLICT_LEFT } from '../core/merge3/marked-conflict.js';
 import { rejectPath } from '../core/merge3/reject-text.js';
 import { condensePlan, type PlanRow, summarizePlan } from '../core/plan-summary.js';
 import { type Move, type PlanOp, UNOWNABLE } from '../core/plan-types.js';
@@ -99,13 +100,16 @@ function waitingNotices(planned: UpdatePlanned, brand: Brand): Notice[] {
   const now = new Set(
     ops.filter((op) => op.kind === 'conflict').flatMap(({ path }) => [path, rejectPath(path)]),
   );
+  const fromGit = new Map(
+    ops.filter((op) => op.reason.startsWith(CONFLICT_LEFT)).map(({ path, reason }) => [path, reason]),
+  );
+  const why = (file: string): string =>
+    fromGit.get(file) ?? `${isReject(file) ? 'kit changes' : 'a conflict'} from before, to resolve`;
   return [
     ...sidecars
       .filter((sidecar) => !shown.has(sidecar))
       .map((sidecar) => `${sidecar}: the kit version from an earlier run, to review`),
-    ...conflicts
-      .filter((file) => !now.has(file))
-      .map((file) => `${file}: ${isReject(file) ? 'kit changes' : 'a conflict'} from before, to resolve`),
+    ...conflicts.filter((file) => !now.has(file)).map((file) => `${file}: ${why(file)}`),
   ].map((text): Notice => ['waits', 'red', text]);
 }
 
@@ -181,7 +185,9 @@ export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[
   const { moves } = planned.plan;
   const verbose = run.flags.verbose === true;
   const moved = new Set(moves.map((move) => move.from));
-  const summaries = summarizePlan(planned.plan).filter((summary) => !moved.has(summary.path));
+  // A file that git's conflict holds back has its row among those that wait.
+  const heldBack = new Set(planned.plan.gitConflicts);
+  const summaries = summarizePlan(planned.plan).filter(({ path }) => !moved.has(path) && !heldBack.has(path));
   const rows = condensePlan(summaries);
   const listed = verbose
     ? planLines(summaries, paint)
