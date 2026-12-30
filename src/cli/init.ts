@@ -64,6 +64,7 @@ import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
+import { leftConflictWarnings } from './update-conflicts.js';
 
 function startRun(session: Session, flags: InitFlags): InitRun {
   const { context, info, catalog } = session;
@@ -208,6 +209,7 @@ function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement |
   const warnings = [
     ...skillWarnings(planned, run),
     ...offerKeptWarnings(planned, run.brand),
+    ...leftConflictWarnings(planned.plan),
     ...hookWarnings(run, planned, agreement),
     ...agentNoteWarnings(run, planned),
     ...tableWarnings(run, planned),

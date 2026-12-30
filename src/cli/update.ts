@@ -7,7 +7,7 @@ import { presetLine } from './init-answers.js';
 import { skillWarnings } from './init-skills.js';
 import { droppedLines, type Reporter, reporterFor } from './init-report.js';
 import { projectRoot } from './project-root.js';
-import { conflictStyle } from './update-conflicts.js';
+import { conflictStyle, leftConflictWarnings } from './update-conflicts.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { applyUpdate, finishCheck, finishNoRestore, finishUpdateDryRun } from './update-finish.js';
 import { planUpdateRun } from './update-project.js';
@@ -113,6 +113,7 @@ function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreeme
   const warnings = [
     ...updateWarnings(run, planned, agreement),
     ...skillWarnings(planned, run),
+    ...(run.flags.check === true ? [] : leftConflictWarnings(planned.plan)),
     ...agreementWarnings(agreement, { asks: asksForYes(run, planned), brand: run.brand }),
   ];
   for (const warning of warnings) warn(warning);

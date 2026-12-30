@@ -40,6 +40,16 @@ export function waitingAfter(planned: Settled, brand: Brand): Waiting {
   };
 }
 
+/** The warning for files that keep a conflict once the kit stops writing what holds it, since no later check finds it. */
+export function leftConflictWarnings({ leftConflicts: files = [] }: UpdatePlanned['plan']): string[] {
+  if (files.length === 0) return [];
+  const [holds, each] = files.length === 1 ? ['holds', 'it'] : ['hold', 'each'];
+  return [
+    `${files.join(', ')} still ${holds} a conflict in text the kit no longer writes, so update --check does not ` +
+      `report it: keep what you want of ${each} and delete the <<<<<<<, |||||||, ======= and >>>>>>> lines`,
+  ];
+}
+
 /** Whether a waiting file is a `.rej` file, which Claude Code never loads, and not a file with markers in it. */
 export function isReject(file: string): boolean {
   return file.endsWith(REJECT_SUFFIX);
