@@ -866,7 +866,7 @@ Cross-collection aliases use `com.figma.aliasData`. Tokens that use `rem`, `ms`,
 - `doctor` validates that MCP hook matchers (`mcp__<server>__…`) match `.mcp.json` server names.
 
 **Design tokens**
-- Write `docs/design/design.tokens.json`, plus `design.resolver.json` when theming. This replaces the handoff's `tokens.json`, because the spec requires a `.tokens.json` extension.
+- Write `docs/design/design.tokens.json`, plus `design.resolver.json` when theming. This replaces the handoff's `tokens.json`, because the spec recommends a `.tokens` or `.tokens.json` extension.
 - Validate with our own zod schema for 2025.10.
 - Offer a Figma-compatible export profile: px, seconds, single fontFamily. Style Dictionary is an optional exporter only.
 
@@ -887,7 +887,7 @@ Cross-collection aliases use `com.figma.aliasData`. Tokens that use `rem`, `ms`,
 - Team onboarding: optionally write `extraKnownMarketplaces` and `enabledPlugins` into `.claude/settings.json`. These take effect only after workspace trust.
 
 **Agents**
-- Subagents (planner, reviewer, tester, designer, security, docs) get explicit `tools` / `disallowedTools`. `reviewer` uses `memory: project`. Decide whether `.claude/agent-memory/` is committed and say so in the README.
+- Subagents (planner, reviewer, tester, designer, security, docs) get explicit `tools` / `disallowedTools`. No agent of the kit sets `memory`, and `.claude/agent-memory/` stays out of git unless a team decides otherwise (ADR-0021).
 
 **Process and release**
 - The release process follows §7.3.

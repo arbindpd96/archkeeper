@@ -4,7 +4,7 @@ Status: in progress | Branch: feat/v0.3-inspect-a
 
 ## Goal
 
-Slice A of `inspect` (INS-2, ADR-0020 R1, R3, R4 and part of R5 and R6): a view of an untrusted folder that reads inside its bounds, and the loader that builds the hostile recipes. Done when the PR has passed its security review. It merges only after 0.2.0 and the owner's answer on ADR-0020.
+Slice A of `inspect` (INS-2, ADR-0020 R1, R3, R4 and part of R5 and R6): a view of an untrusted folder that reads inside its bounds, and the loader that builds the hostile recipes. Done when the PR has passed its security review. It merges only after 0.2.0. The owner accepted ADR-0020 on 2026-12-30.
 
 ## How to use the view
 

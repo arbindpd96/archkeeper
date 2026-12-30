@@ -597,9 +597,9 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 - [ ] feat(plugin): reviewer, security-reviewer, planner, tester and docs agents
   - Each has explicit `tools` and `disallowedTools`.
-  - The reviewer uses `memory: project`.
+  - No agent of the kit sets `memory` (ADR-0021).
   - They replace this repo's hand-written agents.
-- [ ] docs(adr): `.claude/agent-memory/` commit policy
+- [x] docs(adr): `.claude/agent-memory/` commit policy (ADR-0021)
 
 **M3: Spec Kit composition (ADR-0008).**
 
@@ -611,7 +611,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 **M4: Design-tokens lite.**
 
-- [ ] docs(adr): DTCG 2025.10 token file (`docs/design/design.tokens.json`) and import-first sync
+- [x] docs(adr): DTCG 2025.10 token file (`docs/design/design.tokens.json`) and import-first sync (ADR-0022)
 - [ ] feat(design): DTCG schema, `tokens validate`, and `tokens import` from Figma's native variable export
 - [ ] feat(design): design-system module with `design.tokens.json`, a DESIGN.md with a managed token table, a file-based `/sync-design` v1, and a path-scoped design rule
 - [ ] feat(hooks): advisory hardcoded design-value hook (UI files only, 50 ms or less, never blocks)
@@ -1224,7 +1224,6 @@ Questions these additions raise, each with the plan's proposal:
 | H   | Other agents: may `init` set up a project with no `.claude/` files, for someone who does not use Claude Code?                                                             | Not in v0.2. Claude Code stays the base, and other agents share its AGENTS.md, feature memory and skills.                                                                                                          | v0.2 M7           |
 | I   | Other agents: which of Codex, Cursor, Copilot and Gemini CLI can the owner run for the live check?                                                                        | The README says "tested" only for those, and "per its documentation" for the rest.                                                                                                                                 | v0.2 M7           |
 | J   | Proof: in every preset, at about 105 always-on tokens (small would be at about 1,230 of 1,500), with its Stop hook as a bundle of its own?                                | Yes if G gives the room. Otherwise the hook's logic joins the memory-stop bundle.                                                                                                                                  | v0.2 M4           |
-| K   | Safety check: a command of its own, `inspect`, or a mode of `doctor`? May a later version turn the sandbox on, not only print how?                                        | Its own command, run from outside the folder, and print-only in v0.3.                                                                                                                                              | v0.3 M5           |
 
 ### Resolved
 
@@ -1241,6 +1240,7 @@ Questions these additions raise, each with the plan's proposal:
   - v0.1 has no way to silence a finding. Adding an ignore list after 0.1.0 will need a config migration.
 - **Release decisions.** The owner settled the questions open before `0.1.0-rc.0`, question A among them (2026-12-29). The [decision log](decisions.md) lists them.
   - The soft launch asks 5 to 10 developers the owner knows directly. At least 5 external installs reporting back stays the bar for the public launch.
+- **Safety check.** The owner settled question K with ADR-0020 (2026-12-30): `inspect` is a command of its own, run from outside the folder, and it only prints in v0.3.
 
 ### Proposed defaults (we proceed with these unless the owner objects)
 
@@ -1258,7 +1258,7 @@ Questions these additions raise, each with the plan's proposal:
 | 10  | MCP reachability | Only under the opt-in `doctor --online` (v0.4). Plain `doctor` stays offline.                                                                                                                             |
 | 11  | Authorship       | The maintainer authors every commit. CI may create GitHub Releases (not commits). Dependabot bumps keep `dependabot[bot]` authorship. Human contributors keep their own. AI attribution is never allowed. |
 | 12  | Grouped demos    | Small related items may share one README section and GIF (v0.4 UI rules, v0.6 skill groups, v0.7 stats and doctor checks, v0.8 integrations).                                                             |
-| 13  | Agent memory     | `.claude/agent-memory/` is gitignored unless the v0.3 ADR decides otherwise.                                                                                                                              |
+| 13  | Agent memory     | `.claude/agent-memory/` and `.claude/agent-memory-local/` are gitignored (ADR-0021); a team may add `!.claude/agent-memory/` below the kit's block.                                                       |
 | 14  | Doctor scope     | `doctor` refuses in a project with neither config nor lock and names `init`. v0.2's audit mode lifts this.                                                                                                |
 | 15  | Claude version   | `doctor` runs `claude --version` with a timeout.                                                                                                                                                          |
 | 16  | Report format    | The `--json` reports of `init`, `update`, `uninstall` and `doctor` carry `reportVersion`, 1 in v0.1 (the owner, 2026-12-29).                                                                              |
