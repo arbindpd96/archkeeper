@@ -21,11 +21,13 @@ The four tapes the v0.3 demos table still wants: `agents` and `hardcoded` (live)
 - [x] `design-tokens.tape`, its example and its test
 - [x] `agents.tape`, not recorded yet
 - [x] `team-settings.tape` and its test
+- [x] Both GIFs CI rendered, looked at: 14.8 s and 16.9 s, nothing cut off. A longer token name now makes the error line of `design-tokens` wrap at a space.
+- [x] `hardcoded.tape`, not recorded yet. In a throwaway merge of #214 and #217, with the hook registered, init's screen fits and the built hook names `color.brand`.
 
 ## Next step
 
-Look at both GIFs CI renders. Then `hardcoded.tape`, once DES-4 is there.
+Once `modules/design-system` is in the base and registers the hook, take `hardcoded` out of `NOT_PLAYED` in `test/live-tapes.test.ts`. Take over #210's fixes and check `team-settings.tape` again.
 
 ## Open questions
 
-- Nobody has run `agents.tape` in a signed-in Claude Code: whether it ends within 30 s, and whether both waits match.
+- Nobody has run `agents.tape` or `hardcoded.tape` in a signed-in Claude Code: whether each ends within 30 s, and whether the waits match.
