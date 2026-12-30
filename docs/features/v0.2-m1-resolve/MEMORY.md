@@ -1,6 +1,6 @@
 # Feature: v0.2 M1, the resolve skill (MERGE-2)
 
-Status: in progress | Branch: feat/v0.2-resolve, stacked on feat/v0.2-merge-update (#140)
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-resolve, stacked on feat/v0.2-merge-update (#140)
 
 ## Goal
 
@@ -15,7 +15,7 @@ Status: in progress | Branch: feat/v0.2-resolve, stacked on feat/v0.2-merge-upda
 - 2026-12-29: It keeps out of the whole state folder, not only `base/`, the lock and the backups. Why: one rule is shorter and easier to test, and nothing in that folder is needed.
 - 2026-12-29: Where the two sides contradict each other, the proposal keeps the user's lines. Why: their edit was on purpose.
 - 2026-12-29: Sidecars are not handled. Why: the task names conflicts and `.rej` files; `update` already says what to do with a sidecar.
-- 2026-12-29: `update`'s advice on a conflict names `/resolve`, in its heading, only where the lock says the kit wrote the skill (decided by the manager). Why: a deleted skill or the user's own `/resolve` must not be advised, and a line of its own does not fit the frame of `update-merge.tape`.
+- 2026-12-29: `update`'s advice on a conflict names `/resolve`, in its heading, only where the lock says the kit wrote the skill (decided by the manager; confirmed by the owner on 2026-12-30: when the resolve module is on, `update`'s conflict advice names `/resolve`). Why: a deleted skill or the user's own `/resolve` must not be advised, and a line of its own does not fit the frame of `update-merge.tape`.
 - 2026-12-29: The skill takes only Markdown files, `.gitignore` and `.gitattributes`, and no `.rej` whose file is gone or a link. Why: a planted `.env.rej` would otherwise send it to a private file (security review of #155). It proves nothing about who wrote a file; the user's yes is the guard there.
 - 2026-12-29: An incomplete conflict is shown, never guessed, and the kit's dropped changes are listed too. Why: a missing end marker could swallow the user's lines, and `update` does not offer a dropped change again.
 

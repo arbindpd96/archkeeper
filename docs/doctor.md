@@ -11,6 +11,8 @@ Try: correct the path, or delete the line.
 
 It works in any project, set up with `init` or not. The memory files get the same checks and the same score in both. The checks of the install run only where there is one. "The kit" is what archkeeper installs.
 
+<p align="center"><img src="media/doctor.gif" alt="archkeeper doctor reports that CLAUDE.md imports a style guide that does not exist, with the line and a fix; once the file is there, it finds no errors" width="100%"></p>
+
 ## What it checks
 
 The code in brackets, such as `MEM-01`, names the check. `INS` checks are about the install, `MEM` checks about your memory files.
@@ -25,6 +27,7 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 - No skill of the kit has a name that Superpowers or Spec Kit uses too, if you chose that tool.
 - `.claude/settings.json` sets nothing that Claude Code ignores there, and each MCP server in `.mcp.json` has its `type`.
 - No kit skill is there twice, from the project as `/why` and from the plugin as `/archkeeper:why`.
+- Notes that your own agents keep in `.claude/agent-memory/` or `.claude/agent-memory-local/` stay out of git, unless you [share them on purpose](memory-and-decisions.md#notes-of-your-own-agents). doctor never opens them. It takes only the line `!.claude/agent-memory/` below the kit's block as your yes to sharing, not another pattern that does the same.
 
 **Your memory files**
 
@@ -111,7 +114,7 @@ Drafts and backups stay in `.archkeeper/local/`, which git ignores. To get a fil
 npx archkeeper doctor --strict
 ```
 
-`--strict` makes warnings exit 1 too. `--json` prints the result as one line of JSON, which `schema/report.schema.json` in the package describes. doctor also exits 1 when it cannot run, such as in a project that lost its config and lock but still has a folder of the kit; the message then goes to stderr.
+`--strict` makes warnings exit 1 too. `--json` prints the result as one line of JSON, which `schema/report.schema.json` in the package describes. Its `mode` is `install` when doctor checked an install, and `audit` when it checked only the memory files of a project without one. doctor also exits 1 when it cannot run, such as in a project that lost its config and lock but still has a folder of the kit; the message then goes to stderr.
 
 ## What it reads and runs
 

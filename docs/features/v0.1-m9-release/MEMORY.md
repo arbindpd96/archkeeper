@@ -26,6 +26,11 @@ Settled later that day, while preparing the candidate:
 
 - 2026-12-29: Without `--verbose`, `--dry-run` shows only what changes in files that exist, and counts the new files and the kit's own bundled hooks and lock in one line. Why: the plan scrolled away under thousands of lines of bundled code.
 
+Settled by the owner on 2026-12-30:
+
+- 2026-12-30: Agents may make the release commit, merge its PR and push the `v*` tag for releases up to 0.3.0, only after every check is green; the owner alone approves on npm with 2FA (ADR-0013's note).
+- 2026-12-30: The live acceptance runs once, on the tag `v0.1.0-rc.0`, and counts for 0.1.0 as long as no code changes in between; the six live GIFs come just before the public launch, no longer before 0.1.0.
+
 ## Done
 
 - [x] 2026-12-29: The version step rehearsed in a throwaway clone of 74ab0a3, for `0.1.0-rc.0` and then `0.1.0`: pre mode, version, guards, notes, local tag, package checks and pack. On the candidate the static checks, 4,822 tests (3 skipped), context and latency passed; on `0.1.0` the end-to-end test passed. Packing twice gave the same shasum, and a build of main on macOS with Node.js 26 had the same 21 file hashes as CI's on ubuntu.
@@ -39,10 +44,11 @@ Settled later that day, while preparing the candidate:
 - [x] 2026-12-29: The changelog comes from the generator built into changesets, with a commit hash per entry and no links to PRs and authors. Why: the GitHub one needs a token, and the text of 0.1.0 is written by hand anyway. Rehearsed after M8, `dogfood` included, for `0.1.0-rc.0` and `0.1.0`, up to local tags in a throwaway clone.
 - [x] 2026-12-29: `render-tapes --live` opens Claude Code in the example folder before it records, so the maintainer answers the trust question there. Why: Claude Code asks in every new repository, trusting a parent folder does not cover it, and its docs name neither the key nor the preselected answer, so a tape cannot answer safely. Not yet tried in a signed-in session.
 - [x] 2026-12-29: The VHS pin stays at 0.12.1, though Homebrew installs 2.0.1. Why: 2.0.0, from 2026-12-04, draws every frame with a new renderer, and CI rendered our GIFs with 0.12.1. Moving on is a change of its own, for CI and all tapes together.
+- [x] 2026-12-30: `0.1.0-rc.0` merged as #192 and tagged `v0.1.0-rc.0`.
 
 ## Next step
 
-Make the release commit for `0.1.0-rc.0` as `docs/releasing.md` says, run the live acceptance on it and tag it.
+The owner approves the candidate on npm and runs the live acceptance on the tag `v0.1.0-rc.0`. Then agents make the `0.1.0` commit as `docs/releasing.md` says.
 
 ## Gotchas / don't try again
 

@@ -1,12 +1,12 @@
 # Feature: v0.2-doctor-score
 
-Status: in progress | Branch: feat/v0.2-doctor-score (stacked on feat/v0.2-doctor-heuristics, #147)
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-doctor-score (stacked on feat/v0.2-doctor-heuristics, #147)
 
 ## Goal
 
 v0.2 milestone M2, `doctor`'s health score and `--badge` (package DOC-3). Done means `doctor` gives a project's memory files one score from 0 to 100 that is the same on every system, says what to fix first to raise it, and prints it as text for a README, with no exit code changed.
 
-## The weights (a proposal, for the owner to sign off)
+## The weights (accepted by the owner on 2026-12-30)
 
 The score is about the memory files that git shares and Claude Code loads: CLAUDE.md, AGENTS.md, the rules and what they import. It starts at 100. Each problem takes a share of the points that are left:
 
@@ -71,8 +71,8 @@ For the merge slot's last commit:
 
 ## Open questions
 
-For the owner, each built as recommended:
+Answered by the owner on 2026-12-30, and all of it built:
 
-- The weights above (launch plan, owner item 11). Recommended: a fifth and a twentieth.
-- The badge text (owner item 11), such as `archkeeper doctor | memory files 80/100`: bright green from 90, yellow from 60, red below, with "(partial)" where a part was not checked. Recommended: as built. It has no link, since the kit has no page about the score yet.
-- Installed projects should get the checks of #139 and #147 before the score ships, so that installing the kit never raises a score by checking less. Recommended: yes.
+- The weights: a fifth for an error, a likely secret, a private import or hidden text, and for a finding that keeps a whole memory file from Claude; a twentieth for any other warning; nothing for notes and local findings.
+- The badge's words and colours, and a partial score is never green: `archkeeper doctor | memory files 80/100`: bright green from 90, yellow from 60, red below, with "(partial)" where a part was not checked. It has no link, since the kit has no page about the score yet.
+- The score ships together with the audit's checks for installs, so that installing the kit never raises a score by checking less.

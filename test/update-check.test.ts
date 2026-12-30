@@ -127,14 +127,14 @@ describe('update without a terminal (#40, #43)', () => {
   it('never waits on a prompt with stdin closed: without --yes it exits 1 at once, with --yes it applies', () => {
     const { dir } = fixtureCopy('ts-app');
     const env = withEnv({ CI: '' });
-    expect(runCliProcess(['init', '--cwd', dir, '--yes'], { env, timeoutMs: 20_000 }).status).toBe(0);
+    expect(runCliProcess(['init', '--cwd', dir, '--yes'], { env }).status).toBe(0);
     const config = path.join(BRAND.stateDir, 'config.json');
     edit(dir, config, (text) => text.replace('"preset": "medium"', '"preset": "small"'));
-    const asked = runCliProcess(['update', '--cwd', dir], { env, timeoutMs: 20_000 });
+    const asked = runCliProcess(['update', '--cwd', dir], { env });
     expect(asked.status).toBe(1);
     expect(asked.stderr).toContain('--yes');
     expect(existsSync(path.join(dir, '.claude/skills/why'))).toBe(true);
-    const applied = runCliProcess(['update', '--cwd', dir, '--yes'], { env, timeoutMs: 20_000 });
+    const applied = runCliProcess(['update', '--cwd', dir, '--yes'], { env });
     expect(applied.stderr).not.toContain('Error:');
     expect(applied.status).toBe(0);
     expect(existsSync(path.join(dir, '.claude/skills/why'))).toBe(false);

@@ -1,6 +1,6 @@
 # Feature: v0.2-proof
 
-Status: in progress | Branch: feat/v0.2-proof
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-proof
 
 ## Goal
 
@@ -8,8 +8,8 @@ Every agent ends a task with a short proof report, and Claude Code asks for it o
 
 ## Decisions (never undo without asking)
 
-- 2026-12-28: `proof` is in every preset (question G/J, a working answer the maintainer has not confirmed). Why: it is v0.2's headline, and it costs about 89 always-on tokens.
-- 2026-12-28: The hook has a bundle of its own, with its logic in `src/hooks/runtime/proof/` (question J, a working answer too). Why: proof then works without feature-memory. `proofStop.answer` takes the same input as `memoryStop.answer`, so memory-stop could call it if the size budget needs that.
+- 2026-12-28: `proof` is in every preset (question J, signed off by the owner on 2026-12-30). Why: it is v0.2's headline, and it costs about 89 always-on tokens.
+- 2026-12-28: The hook has a bundle of its own, with its logic in `src/hooks/runtime/proof/` (question J, signed off by the owner on 2026-12-30). Why: proof then works without feature-memory. `proofStop.answer` takes the same input as `memoryStop.answer`, so memory-stop could call it if the size budget needs that.
 - 2026-12-28: The kit asks for a report and never judges it; one label at the start of a line is enough. Why: a hook cannot know what is true, and a stricter test would nag about good reports.
 - 2026-12-28: The reason is one fixed sentence. Why: Claude reads a Stop hook's reason as the user's words, so a file name or message text in it could carry an instruction.
 - 2026-12-29: A change set is HEAD and the names of the work files git lists, untracked ones included. It replaces the decision of 2026-12-28, which added each file's size and time. Why: a user who edited by hand between plain questions was asked on every turn, and the coordinator decided to ask at most once for the same set of changes; the hook cannot tell the user's edits from Claude's. Cost, the reason for the older decision: Claude's further work in the same files is not asked about until a commit or another file changes the set. The rule in AGENTS.md still asks for the report each time.
@@ -19,6 +19,7 @@ Every agent ends a task with a short proof report, and Claude Code asks for it o
 - 2026-12-28: It asks only when `stop_hook_active` is exactly `false`, unlike the shared `stopHookActive`. Why: a missing field is doubt, and doubt lets Claude stop.
 - 2026-12-28: proof-stop's failure policy is `PROOF_POLICY` in its own folder, passed to `launch`. Why: every bundle holds `FAILURE_POLICY`, and one more line would put format-on-edit over its 30,000 bytes. An unlisted hook would get `ask`.
 - 2026-12-28: The state file holds the bare hash, with no JSON. Why: there is one value, and nothing to parse means nothing to get wrong.
+- 2026-12-30: While the repository has no commit, the hook stays silent and records nothing (the owner). Why: every file is new then, so the hook cannot tell what this turn changed.
 
 ## Done
 
@@ -47,5 +48,5 @@ None left: since 2026-12-29 the text is `docs/proof.md`, and `README.md` has a r
 
 ## Open questions
 
-- Questions G (size) and J (every preset, own bundle), above.
+- Answered 2026-12-30 (the owner): while the repository has no commit, the hook stays silent and records nothing. Built in #195.
 - Should a stop that only asks the user a question be told apart from a finished task? The hook cannot tell; its sentence lets Claude say it is not done.

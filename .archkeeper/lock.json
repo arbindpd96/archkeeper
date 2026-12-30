@@ -2,7 +2,7 @@
   "lockfileVersion": 1,
   "kit": {
     "name": "archkeeper",
-    "version": "0.0.0"
+    "version": "0.1.0-rc.0"
   },
   "modules": [
     "base",
@@ -52,7 +52,7 @@
     ".claude/hooks/archkeeper/proof-stop.mjs": {
       "module": "proof",
       "strategy": "owned",
-      "base": "824fe75afd87fd1b115e63d70abb105ae728ad8a57b98af8b8d655f4e35d435d"
+      "base": "886b7b75346276b527718bb0ae337dd117ead8fdeb41a65b28f0e28117c3faf8"
     },
     ".claude/hooks/archkeeper/session-start.mjs": {
       "module": "feature-memory",
@@ -118,7 +118,7 @@
     },
     ".gitignore": {
       "base": {
-        "base": "4bc91018d6f6954dd68d56bd7b05bd0a25be60e6e6bcf1c8b396efccf5595042"
+        "base": "7f20283c53185138dd77b78f320251ed065d00adc1fccd06c43abd9fb887e20c"
       }
     },
     "AGENTS.md": {

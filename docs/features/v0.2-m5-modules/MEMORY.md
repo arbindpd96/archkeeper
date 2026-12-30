@@ -1,6 +1,6 @@
 # Feature: v0.2 M5, `modules enable|disable` (MOD-1)
 
-Status: in progress | Branch: feat/v0.2-modules-command (stacked on feat/v0.2-migrate, #154)
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-modules-command (stacked on feat/v0.2-migrate, #154)
 
 ## Goal
 
