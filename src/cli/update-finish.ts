@@ -71,7 +71,7 @@ function updateSteps(run: UpdateRun, planned: UpdatePlanned, waiting: Waiting): 
   );
   const moved = removedCopies(planned.plan.ops, planned.next.config.skills).length > 0;
   return [
-    ...(moved ? pluginSteps(planned, run.brand) : []),
+    ...(moved ? pluginSteps(planned, run) : []),
     ...(loaded ? [RESTART_STEP] : []),
     ...lintSteps(run.rootReal, planned),
     ...stopCheckSteps(planned, run.brand, true),
