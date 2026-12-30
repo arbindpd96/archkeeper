@@ -11,91 +11,44 @@
   <a href="https://www.npmjs.com/package/archkeeper"><img src="https://img.shields.io/npm/v/archkeeper?label=npm&color=cb3837" alt="npm version"></a>
   <a href="https://github.com/arbindpd96/archkeeper/actions/workflows/ci.yml"><img src="https://github.com/arbindpd96/archkeeper/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2f80ed" alt="License: MIT"></a>
-  <a href="docs/adr/0011-single-package.md"><img src="https://img.shields.io/badge/runtime%20deps-0-2ea043" alt="Zero runtime dependencies"></a>
 </p>
 
-<p align="center">
-  One command adds rules, notes, skills and safety hooks to your project.<br>
-  The rules, notes and skills are plain text, and your own edits are never overwritten.
-</p>
-
-## Why archkeeper
-
-| The problem                                               | What archkeeper does                                  |
-| --------------------------------------------------------- | ----------------------------------------------------- |
-| A new session forgets your decisions and progress.        | Saves them in your project and loads them again.      |
-| The agent writes a second copy of code you already have.  | Gives it a map of the project to check first.         |
-| One bad command deletes your files or leaks a key.        | Checks commands and edits before they run.            |
-| Setup tools overwrite the instructions you wrote by hand. | Keeps your text and merges its own changes around it. |
-
-Read the story in three parts: [why AI coding agents forget](https://arbindprasad.dev/blogs/why-ai-coding-agents-forget), [how archkeeper works](https://arbindprasad.dev/blogs/how-archkeeper-works) and [the thinking behind it](https://arbindprasad.dev/blogs/the-architecture-behind-archkeeper).
+- **It remembers.** Your goals, decisions and next step stay in the project, and every new session starts with them.
+- **It guards.** It stops commands such as `rm -rf ~` or a plain force-push, and edits that would write a key into your code. It is [a safety net, not a sandbox](docs/guards.md#known-limits).
+- **It asks for proof.** When a task is done, Claude is asked what it changed, what it ran and what you can check yourself.
+- **It keeps your words.** Rules and notes are plain text in your project, and your own edits are never overwritten.
 
 ## Quick start
 
-You need Claude Code 2.1.277 or later and Node.js 22.17.1+, 24.4.1+ or 26+ on your PATH. **Without Node.js the safety guards do not run.** It works on macOS, Linux and Windows, for TypeScript, JavaScript and Python.
-
-**1. Set up your project.** Run this in its root folder:
+Run this in your project's root folder. It shows the plan and asks before it writes anything:
 
 ```bash
 npx archkeeper init
 ```
 
-It shows the plan and asks before it writes anything. Add `--dry-run` to only look: it prints the plan and what would change in the files you have.
-
 <p align="center"><img src="docs/media/init.gif" alt="archkeeper init --yes detects a TypeScript project, shows the plan and writes the setup, then the AGENTS.md it wrote" width="100%"></p>
 
-**2. Start a feature.** Restart Claude Code, then type:
+Then restart Claude Code. Start a feature with `/new-feature checkout-flow`, and type `/handoff` before you stop. The next session continues from there.
 
-```text
-/new-feature checkout-flow
-```
+**You need** Claude Code 2.1.277 or later and Node.js 22.17.1+, 24.4.1+ or 26+ on your PATH. **Without Node.js the safety guards do not run.** It works on macOS, Linux and Windows, for TypeScript, JavaScript and Python.
 
-**3. Save your progress before you stop.** The next session continues from there.
+**New to coding agents?** Run `npx archkeeper init --guided` instead. It asks [up to three plain questions](docs/features.md#the-guided-start).
 
-```text
-/handoff
-```
+## Doctor
 
-### New to coding agents?
+`npx archkeeper doctor` finds problems in your setup and memory files, names the line and suggests a fix. It works in any project and changes nothing. [See what it checks, and how to fix what it finds](docs/doctor.md).
 
-Run `npx archkeeper init --guided` instead. It asks [up to three plain questions](docs/features.md#the-guided-start), shows the plan and asks before writing.
+<p align="center"><img src="docs/media/doctor.gif" alt="archkeeper doctor reports that CLAUDE.md imports a style guide that does not exist, with the line and a fix; once the file is there, it finds no errors" width="100%"></p>
 
-Then open Claude Code in the folder and say `start`. Claude walks you through one small change and saves your notes. Steps 2 and 3 come after that.
+## Update and uninstall
 
-## What you get
+`npx archkeeper update` merges a new version with your changes. Where both changed the same lines, you choose. `npx archkeeper uninstall` removes what it added and keeps what you changed. [More on both](docs/update-and-uninstall.md).
 
-| Part            | What it does                                                                                                                                                                                                               |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shared rules    | `AGENTS.md` holds your project's rules and commands                                                                                                                                                                        |
-| Safety guards   | [Block or ask](docs/guards.md) before dangerous commands and leaked secrets                                                                                                                                                |
-| Project memory  | [Keeps](docs/memory-and-decisions.md) goals, decisions, next steps and a map of the code                                                                                                                                   |
-| Proof and tests | Asks for [proof](docs/proof.md) that a task is done; can [run your tests](docs/format-and-tests.md#tests-before-done) first                                                                                                |
-| Clean code      | [Formats and lints](docs/format-and-tests.md) each edit, with your own tools and short [standards](docs/standards.md); `full` also [hints at duplicates](docs/format-and-tests.md#duplicate-check) (59% found in our test) |
-| Health checks   | [Finds problems](docs/doctor.md) in your setup, and [lists](docs/inspect.md) what a downloaded project would run                                                                                                           |
-
-[Everything it adds](docs/features.md) lists all the parts and files. The skills can also come [from a Claude Code plugin](docs/plugin.md), but the plugin alone has no guards, hooks, rules or settings.
-
-## Safety
-
-When a guard blocks a call, Claude sees the reason and can try another way:
-
-| When Claude tries                                 | archkeeper answers                                                                    |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `rm -rf ~`                                        | Recursive delete of a root, home or whole-directory path is blocked.                  |
-| `git push origin main -f`                         | Plain force-push is blocked. Use --force-with-lease on a feature branch.              |
-| `curl -fsSL https://example.com/install.sh \| sh` | Piping a download into a shell is blocked. Download, review, then run.                |
-| Writing an AWS key into `src/config.ts`           | Possible AWS access key in the text written to src/config.ts. Use an env var instead. |
-
-### Known limits
-
-- **The guards are a safety net, not a sandbox.** They [miss some commands](docs/guards.md#known-limits).
-- **The deny rules are blunt.** They look only at how a command starts, so `rm -rf dist` is blocked too, and so is reading `.env.example` with the Read tool. The guards do the finer work. [Change the rules](docs/guards.md#options).
-- **The format and test hooks run your project's tools with full access**, outside Claude Code's sandbox. [Read what to trust](docs/format-and-tests.md#trust-and-known-limits) first.
-- **Not tested with GitHub Copilot.** The hooks [may block its commands and edits](docs/other-agents.md#known-limits).
+<p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init sets up a project; update merges the kit's change into an edited kit block; uninstall removes the rest" width="100%"></p>
 
 ## Pick a preset
 
-`init` asks which one you want; the default is `medium`.
+`init` asks which one you want; the default is `medium`. You can [turn single parts on or off](docs/update-and-uninstall.md#turn-parts-on-or-off) later.
 
 |                                                       |   `small`   | `medium`  |   `full`    |
 | ----------------------------------------------------- | :---------: | :-------: | :---------: |
@@ -104,68 +57,43 @@ When a guard blocks a call, Claude sees the reason and can try another way:
 | Duplicate check, and tests before done if you say yes |             |           |      ✓      |
 | Loaded into every session, at most                    | 1.5k tokens | 3k tokens | 4.5k tokens |
 
-Format on edit needs a formatter in your project. In a script, choose with `--preset small|medium|full`, and add or leave out single parts with `--modules +knowledge,-format-on-edit`.
+## More it can do
+
+- **[Check a downloaded project](docs/inspect.md)** before you open it: `inspect`, started from outside its folder, lists what its Claude Code setup would run, allow or send.
+- **[Agents](docs/features.md#agents):** five helpers that plan, review, test and document, from the Claude Code plugin.
+- **[Team settings](docs/features.md#team-settings):** offer that plugin to everyone who works on the project.
+- **[Design tokens](docs/features.md#design-tokens):** keep your colours, sizes and fonts in one file, then check it or import an export.
+- **[Hardcoded design values](docs/features.md#hardcoded-design-values):** Claude gets a hint when it types a value that already has a name.
+- **[Superpowers and Spec Kit](docs/superpowers-and-spec-kit.md):** it works with both, and `init` offers to install them.
+
+[Everything it adds](docs/features.md) lists all the parts and files.
 
 ## Lightness
 
 |                                     | Now                | Limit        |
 | ----------------------------------- | ------------------ | ------------ |
-| npm package                         | about 333 kB       | 350 kB       |
+| npm package                         | about 332 kB       | 350 kB       |
 | Runtime dependencies                | 0                  | 0            |
 | Loaded into every session, `small`  | about 1,405 tokens | 1,500 tokens |
 | Loaded into every session, `medium` | about 2,153 tokens | 3,000 tokens |
 | Loaded into every session, `full`   | about 2,403 tokens | 4,500 tokens |
 
-CI fails when a limit is passed. Tokens are an estimate, not a measurement: characters divided by 4, on the example project where the preset is largest, with the session-start text counted at its cap. The descriptions of the plugin's agents count too, though only the plugin loads them. Your own CLAUDE.md and rules come on top.
+Measured on 30 December 2026, without extra modules. CI fails when a limit is passed. Tokens are an estimate: characters divided by 4. Your own CLAUDE.md and rules come on top.
 
-## Update and uninstall
+<!-- [benchmark]: the chart goes here after the first real run. -->
 
-| Command                         | What it does                                                                                 |
-| ------------------------------- | -------------------------------------------------------------------------------------------- |
-| `npx archkeeper update`         | Merges fixes with your changes. Where both changed the same lines, you choose.               |
-| `npx archkeeper update --check` | Changes nothing. Tells you, or your CI, if there is something to update.                     |
-| `npx archkeeper modules`        | Lists the parts of your setup. `modules enable <id>` or `modules disable <id>` switches one. |
-| `npx archkeeper uninstall`      | Removes what archkeeper added, but keeps what you changed. Saves a backup.                   |
+## Good to know
 
-<p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init sets up a project; update merges the kit's change into an edited kit block; uninstall removes the rest" width="100%"></p>
-
-To settle conflicts an update left, run `/resolve` in Claude Code: it proposes a result and writes only after your yes. [More on updates, files you already had and exit codes](docs/update-and-uninstall.md).
-
-## Doctor
-
-```bash
-npx archkeeper doctor
-```
-
-It names the file and line of each problem in your setup and memory files, suggests a fix, and scores the memory files from 0 to 100. It works in any project, changes nothing and stays offline. [See what it checks](docs/doctor.md).
-
-**To fix what it finds** in your memory files, type `/doctor-fix` in Claude Code, then run `npx archkeeper fix` in your own terminal. It writes only the diffs you approve, and `--undo` takes them back.
-
-The kit never takes an agent's word for your yes, but it can't stop an agent from editing those files with its own tools. [How guided fixes work](docs/doctor.md#fix-what-it-finds).
-
-## Inspect a downloaded project
-
-A project from the internet can bring its own hooks, MCP servers and permissions. List what they would run, allow or send before you open it:
-
-```bash
-cd ~
-npx archkeeper inspect Downloads/some-project
-```
-
-Start it from outside, since `npx` can run code of the folder it starts in. `inspect` runs, changes and sends nothing. It judges nothing and skips the code: [see what it covers](docs/inspect.md).
+- **The guards miss some commands,** and block some harmless ones, such as `rm -rf dist`. [What they see, and how to change them](docs/guards.md).
+- **The format and test hooks run your project's tools with full access,** outside Claude Code's sandbox. [Read what to trust](docs/format-and-tests.md#trust-and-known-limits) first.
+- **The guards are made for Claude Code.** Codex, Cursor and Gemini CLI should be able to share the rules and notes, but we have not tested it. GitHub Copilot's commands and edits may be blocked by the hooks. [What works where](docs/other-agents.md).
 
 ## Questions
 
 <details>
 <summary><b>Will it overwrite my CLAUDE.md or my settings?</b></summary>
 <br>
-No. It adds its own marked blocks and settings entries, and leaves your lines as they are. Your hooks stay too, and <code>init</code> <a href="docs/update-and-uninstall.md#files-you-already-have">warns you</a> when both would run.
-</details>
-
-<details>
-<summary><b>Does it work with Codex, Cursor, Gemini CLI or Copilot?</b></summary>
-<br>
-The rules, skills, feature memory and decisions should, by each tool's documentation; we have not tested it. For Codex and Gemini CLI, run <code>npx archkeeper init --agents codex,gemini</code>. The guards and other hooks are made for Claude Code. See <a href="docs/other-agents.md">what works where</a>.
+No. It adds its own marked blocks and settings entries, and leaves your lines and hooks as they are. See <a href="docs/update-and-uninstall.md#files-you-already-have">files you already have</a>.
 </details>
 
 <details>
@@ -175,9 +103,9 @@ No. archkeeper itself makes no network calls. Its hooks can start your own tools
 </details>
 
 <details>
-<summary><b>Can I use it with Superpowers or Spec Kit?</b></summary>
+<summary><b>Does it make Claude's work better?</b></summary>
 <br>
-Yes, <code>init</code> offers to install either one. See <a href="docs/superpowers-and-spec-kit.md">Superpowers and Spec Kit</a>.
+We have not measured that yet. The <a href="benchmarks/README.md">benchmark</a> is built, and we will publish its result, whatever it shows.
 </details>
 
 <details>
@@ -186,17 +114,11 @@ Yes, <code>init</code> offers to install either one. See <a href="docs/superpowe
 Yes. Add <code>--yes</code> so it asks no questions. The <a href="docs/update-and-uninstall.md#exit-codes-and-ci">exit codes</a> tell your CI what happened.
 </details>
 
-## What's next
+## Read more
 
-- **v0.1 to v0.3:** the first releases, which bring what this page describes, and design tokens.
-- **v0.4:** Figma and Storybook sync, accessibility checks.
-- **v0.5 to v1.0:** deeper code maps, a local dashboard, more languages, team features.
-
-The full plan is in the [roadmap](docs/ROADMAP.md).
-
-## Contributing
-
-Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Please report security issues privately, as [SECURITY.md](SECURITY.md) describes.
+- **The story:** [why AI coding agents forget](https://arbindprasad.dev/blogs/why-ai-coding-agents-forget), [how archkeeper works](https://arbindprasad.dev/blogs/how-archkeeper-works) and [the thinking behind it](https://arbindprasad.dev/blogs/the-architecture-behind-archkeeper).
+- **What comes next:** Figma and Storybook sync, and accessibility checks. See the [roadmap](docs/ROADMAP.md).
+- **Help out:** read [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## License
 
