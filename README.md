@@ -78,7 +78,7 @@ Decisions keep your reasons, the map lists what exists and where, and standards 
 
 |                                     | Now                | Limit        |
 | ----------------------------------- | ------------------ | ------------ |
-| npm package                         | about 347 kB       | 350 kB       |
+| npm package                         | about 346 kB       | 350 kB       |
 | Runtime dependencies                | 0                  | 0            |
 | Loaded into every session, `small`  | about 1,482 tokens | 1,500 tokens |
 | Loaded into every session, `medium` | about 2,229 tokens | 3,000 tokens |
