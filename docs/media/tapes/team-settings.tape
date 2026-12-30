@@ -1,9 +1,9 @@
 # repo
-# Team settings: init offers the plugin to everyone on the project. Its first two steps give the
-# two commands and say what a teammate is spared: once they trust the folder, Claude Code adds the marketplace, and only
-# the install is left. Then the entries init wrote, which the team commits. --offer-plugin gives the yes that init asks for on a terminal, since a prompt's
-# keypress can stall the CI renderer (docs/mistakes.md, 2026-10-10). grep keeps the plan off the screen, and fold wraps
-# at word breaks; the first wait names the start of a line, which no wrap splits.
+# Team settings: init offers the plugin to everyone on the project. Its first two steps give the two commands and say
+# what a teammate is spared: once they trust the folder, Claude Code adds the marketplace, and only the install is left.
+# Then the entries init wrote, which the team commits. --offer-plugin gives the yes that init asks for on a terminal,
+# since a prompt's keypress can stall the CI renderer (docs/mistakes.md, 2026-10-10). grep keeps the plan off the
+# screen, and fold wraps at word breaks; the first wait names the start of a line, which no wrap splits.
 # test/team-settings-tape.test.ts plays these lines in-process and holds each screen to its frame.
 # fixture: ts-app
 Set TypingSpeed 25ms

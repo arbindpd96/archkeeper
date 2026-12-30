@@ -28,7 +28,7 @@ The four tapes the v0.3 demos table still wants: `agents` and `hardcoded` (live)
 
 ## Next step
 
-Merge #210's last head once the manager names it. It also settles this branch's conflicts with the base, in `src/cli/init.ts` and `src/cli/init-run.ts`. Then renew the two `.small.offer` golden trees if they differ, and check `team-settings.tape` again. Look at the `design-tokens` GIF that CI renders.
+The branch holds #210 at 6fe72ac4 and the base with #214. Look at the `design-tokens` and `team-settings` GIFs once a run on the collecting branch has rendered them. Then the maintainer records `agents` and `hardcoded`.
 
 ## Open questions
 
