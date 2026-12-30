@@ -294,16 +294,26 @@ const NEW_FEATURE_SKILL = '.claude/skills/new-feature/SKILL.md';
 export const RESTART_STEP = 'Restart Claude Code so it loads the new instructions, settings and hooks.';
 
 // One step, not two, since the demo tapes' frames have no row left under init's output.
-const COMMIT_STEP = 'Commit the new files for your team, then restart Claude Code so it loads them.';
+const COMMIT_STEP = 'Commit what init wrote, so your team gets it too, then restart Claude Code.';
+
+const IGNORED_STEP =
+  'Git ignores .claude/. To give a team its settings, hooks and skills, take it out of .gitignore.';
 
 /**
- * The steps to take once init has applied its plan (#27): commit the new files where git sees them (`uncommitted`) and
- * restart Claude Code, start a feature when one of the `files` the modules write is the /new-feature skill, then any
- * `more`, such as the stop check's and compose's.
+ * What init says about the user's team: to `commit` what it wrote, that the project's .gitignore leaves `.claude/` out
+ * (`ignored`), or nothing.
  */
-export function nextSteps(files: readonly string[], more: readonly string[], uncommitted: boolean): string[] {
+export type TeamAdvice = 'commit' | 'ignored' | 'none';
+
+/**
+ * The steps to take once init has applied its plan (#27): what `team` says, with the restart of Claude Code, start a
+ * feature when one of the `files` the modules write is the /new-feature skill, then any `more`, such as the stop
+ * check's and compose's.
+ */
+export function nextSteps(files: readonly string[], more: readonly string[], team: TeamAdvice): string[] {
   return [
-    uncommitted ? COMMIT_STEP : RESTART_STEP,
+    team === 'commit' ? COMMIT_STEP : RESTART_STEP,
+    ...(team === 'ignored' ? [IGNORED_STEP] : []),
     ...(files.includes(NEW_FEATURE_SKILL)
       ? ['In Claude Code, run /new-feature <name> to start your first feature.']
       : []),

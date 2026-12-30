@@ -12,7 +12,7 @@ import type { CliContext, CommandSetup, GlobalFlags, PackageInfo, Session } from
 import { setupDoctor } from './doctor.js';
 import { programsFor } from './doctor-programs.js';
 import { setupFix } from './fix.js';
-import { gitState, trackedFiles, trackedFolders } from './git-state.js';
+import { gitState, ignoredBy, trackedFiles, trackedFolders } from './git-state.js';
 import { setupInit } from './init.js';
 import { packageRoot, readKit } from './kit.js';
 import { setupModules } from './modules.js';
@@ -78,6 +78,7 @@ function defaultContext(): CliContext {
     interactive: process.stdin.isTTY && process.stdout.isTTY && !inCi(process.env),
     prompter: CLACK_PROMPTER,
     gitState,
+    ignoredBy,
     trackedFiles,
     trackedFolders,
     programsFor,

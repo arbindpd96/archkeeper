@@ -8,7 +8,8 @@ The texts a first-time user of 0.2.0 stumbled over say what they mean. Found by 
 
 ## Decisions (never undo without asking)
 
-- 2026-12-30: "Commit the new files" shares one step with the restart. Why: the frames of doctor.tape and lifecycle.tape hold 22 rows, and init's output already fills them.
+- 2026-12-30: Where a `.gitignore` of the project ignores `.claude/settings.json`, init says so and how to change it, and doesn't say to commit; where only a list of the person's own does (`.git/info/exclude`, the global list), it says neither. Why: a commit without `.claude/` gives a team the lock but no settings, hooks or skills, and somebody who left it out for themselves wants it so. It is a row of its own, which no tape shows.
+- 2026-12-30: "Commit what init wrote" shares one step with the restart. Why: the frames of doctor.tape and lifecycle.tape hold 22 rows, and init's output already fills them.
 - 2026-12-30: init says to commit only when git reports uncommitted files after the apply. Why: without a repository, or in an ignored folder, nobody can follow the step.
 - 2026-12-30: The guided run keeps its three closing lines, with no word on committing. Why: they are for one person starting out, and the first task comes next.
 - 2026-12-30: The terminal says TypeScript/JavaScript for the stack `ts`, also in the reasons under `dropped` in `--json`. Flags, the config and the `stack` field keep `ts`. Why: a JavaScript project read "the ts stack" as a mistake.

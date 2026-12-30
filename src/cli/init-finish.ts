@@ -1,4 +1,5 @@
 import { configPath } from '../core/config.js';
+import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { pendingSidecars, summarizePlan } from '../core/plan-summary.js';
 import { REPORT_VERSION } from '../core/report-version.js';
 import { escapeUnprintable } from '../core/text.js';
@@ -8,7 +9,14 @@ import { offerSuperpowers } from './compose-install.js';
 import { agentLines, agentNotes } from './init-agents.js';
 import { composeSteps } from './init-compose.js';
 import { guidedSteps } from './init-guided.js';
-import { nextSteps, numberedSteps, sayDiffs, sidecarLines, stepLines } from './init-report.js';
+import {
+  nextSteps,
+  numberedSteps,
+  sayDiffs,
+  sidecarLines,
+  stepLines,
+  type TeamAdvice,
+} from './init-report.js';
 import { lintSteps } from './init-lint.js';
 import type { InitRun, Planned } from './init-run.js';
 import { stopCheckSteps } from './init-stop-check.js';
@@ -31,13 +39,22 @@ function chosenSteps(run: InitRun, planned: Planned): string[] {
   return run.flags.with === undefined ? [] : composeSteps(planned, run.session.catalog.compose);
 }
 
+// A commit without .claude/ gives a team no settings, hooks or skills. A person who left it out by a list of their own
+// wants it so, and gets no advice.
+function teamAdvice({ session, rootReal }: InitRun): TeamAdvice {
+  const state = session.context.gitState(rootReal);
+  if (state !== 'dirty' && state !== 'clean') return 'none';
+  const owner = session.context.ignoredBy(rootReal, SETTINGS_FILE);
+  if (owner !== undefined) return owner === 'project' ? 'ignored' : 'none';
+  return state === 'dirty' ? 'commit' : 'none';
+}
+
 // The Next steps of an apply that changed something. A guided run ends with its own three lines, after the stop
 // check's and the chosen tools', which plain init prints as well.
 function doneSteps(run: InitRun, planned: Planned): string[] {
   const guided = guidedSteps(run, planned);
   if (guided !== undefined) return [...moreSteps(run, planned), ...guided];
-  const uncommitted = run.session.context.gitState(run.rootReal) === 'dirty';
-  return nextSteps([...planned.tree.keys()], moreSteps(run, planned), uncommitted);
+  return nextSteps([...planned.tree.keys()], moreSteps(run, planned), teamAdvice(run));
 }
 
 // The steps the run printed: the Next steps of an apply that changed something, else what --with chose.
