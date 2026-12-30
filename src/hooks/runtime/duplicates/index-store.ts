@@ -69,7 +69,7 @@ type Entry = readonly [
 type Shard = Record<string, Entry | undefined>;
 
 // Raised whenever what a shard holds, or how code is read into it, changes, so an older one is built again.
-const FORMAT = 1;
+const FORMAT = 2;
 // State over 1 MB is not read back, so the index is split by path into parts that stay under it.
 const SHARDS = 8;
 const MAX_SHARD_LENGTH = 1_000_000;
