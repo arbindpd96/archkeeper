@@ -31,6 +31,25 @@ function conflictsIn(lines: readonly string[]): Conflict[] {
   return found;
 }
 
+/** The first line of the git conflict that a line of a text with LF endings is in, both counted from 1. */
+export function conflictAround(lfText: string, line: number): number | undefined {
+  return conflictsIn(lfText.split('\n')).find(({ first, last }) => first <= line && line <= last)?.first;
+}
+
+// The checks of the scripts and commands that a line names. Whoever resolves the conflict may delete that line.
+const COMMAND_CHECKS: ReadonlySet<string> = new Set(['MEM-16', 'MEM-17', 'MEM-28', 'MEM-29']);
+
+/** Leaves out the commands in an unresolved conflict, whose two sides MEM-18 already reports as one fault. */
+export function withoutConflictCommands({ graph }: CheckContext, drafts: readonly Draft[]): Draft[] {
+  const conflicts = new Set(
+    drafts.filter(({ id }) => id === 'MEM-18').map(({ file, line }) => `${String(line)} ${file}`),
+  );
+  return drafts.filter(({ id, file, line }) => {
+    if (conflicts.size === 0 || line === null || !COMMAND_CHECKS.has(id)) return true;
+    return !conflicts.has(`${String(conflictAround(graph.file(file).lfText, line))} ${file}`);
+  });
+}
+
 function between(first: number, last: number): string {
   if (last - first < 2) return 'nothing';
   return last - first === 2 ? `line ${String(first + 1)}` : `lines ${String(first + 1)}-${String(last - 1)}`;

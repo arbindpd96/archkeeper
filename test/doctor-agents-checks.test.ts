@@ -91,13 +91,18 @@ describe('MEM-09, an AGENTS.md that does not reach Claude', () => {
 });
 
 describe('MEM-10, the both-files mode in project settings', () => {
-  it('is a warning at its line while AGENTS.md is not reached, and else information', () => {
+  it('is a note at its line where MEM-09 warns or AGENTS.md is reached, so one fault lowers the score once', () => {
     const files = { 'CLAUDE.md': 'x\n', 'AGENTS.md': RULES, '.claude/settings.json': MODE };
-    expect(seen(files)).toEqual(['MEM-10 warn .claude/settings.json:3', 'MEM-09 warn CLAUDE.md:-']);
+    expect(seen(files)).toEqual(['MEM-10 info .claude/settings.json:3', 'MEM-09 warn CLAUDE.md:-']);
     expect(seen({ ...files, 'CLAUDE.md': '@AGENTS.md\n' })).toEqual(['MEM-10 info .claude/settings.json:3']);
     expect(seen({ '.claude/settings.local.json': MODE })).toEqual([
       'MEM-10 info .claude/settings.local.json:3',
     ]);
+  });
+
+  it('is a warning where AGENTS.md is not reached and MEM-09 only notes it', () => {
+    const files = { 'CLAUDE.md': RULES, 'AGENTS.md': RULES, '.claude/settings.json': MODE };
+    expect(seen(files)).toEqual(['MEM-10 warn .claude/settings.json:3', 'MEM-09 info CLAUDE.md:-']);
   });
 
   it('says nothing of other plugin settings', () => {
