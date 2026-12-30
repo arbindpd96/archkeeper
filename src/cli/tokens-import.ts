@@ -2,12 +2,13 @@ import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { exactHash } from '../core/hash.js';
 import { shownPath } from '../core/inspect/shown.js';
+import type { Plan } from '../core/plan.js';
 import { quoted } from '../core/text.js';
 import { type ImportPlan, planImport } from '../core/tokens/import.js';
 import { MAX_TOKEN_TEXT } from '../core/tokens/misread.js';
 import type { TokensReport } from '../core/tokens/report.js';
 import { isInside } from '../hooks/runtime/project.js';
-import { applyWrites } from './apply.js';
+import { applyPlan, type ApplyResult, applyWrites } from './apply.js';
 import type { Session } from './context.js';
 import { confirmApply } from './init-answers.js';
 import { type Reporter, reporterFor, sayDiffs } from './init-report.js';
@@ -24,6 +25,7 @@ import {
   sayFirst,
   TOKENS_FILE,
 } from './tokens-file.js';
+import { DESIGN_FILE, renewedTable, type TokensWrite } from './tokens-table.js';
 
 /** The flags of `tokens import` itself. */
 export interface ImportFlags {
@@ -48,11 +50,9 @@ interface Folders {
   readonly cwd: string;
 }
 
-/** The token file as it is and as the import would leave it. */
-interface Rewrite {
-  readonly rootReal: string;
-  readonly ours: string | undefined;
-  readonly text: string;
+/** The token file as it is and as the import would leave it, with the plan that also renews the table made from it. */
+interface Rewrite extends TokensWrite {
+  readonly plan: Plan | undefined;
 }
 
 function refuseExport(file: string, problem: string): never {
@@ -125,20 +125,39 @@ function sayChanges({ say, paint }: Reporter, changes: Changes): void {
   say(paint('bold', 'The token file after the import:'));
 }
 
-function dryRun({ context }: Session, report: Reporter, { rootReal, text }: Rewrite): null {
+function dryRun({ context }: Session, report: Reporter, { rootReal, text, plan }: Rewrite): null {
   const { brand } = context;
-  sayDiffs({ asking: { report }, rootReal, brand, flags: { verbose: true } }, new Map([[TOKENS_FILE, text]]));
+  const writes = plan?.writes ?? new Map([[TOKENS_FILE, text]]);
+  sayDiffs({ asking: { report }, rootReal, brand, flags: { verbose: true } }, writes);
   report.say('Dry run: nothing was written.');
   return null;
 }
 
+/** What the import writes, with a line about the table. */
+function rewriteOf(session: Session, { say, warn }: Reporter, write: TokensWrite): Rewrite {
+  const plan = write.text === write.ours ? undefined : renewedTable(session, write);
+  if (plan === 'stale') {
+    warn(`You changed the table in ${DESIGN_FILE}: run ${session.context.brand.binName} update`);
+    return { ...write, plan: undefined };
+  }
+  if (plan !== undefined) say(`${DESIGN_FILE} gets the new table.`);
+  return { ...write, plan };
+}
+
+function written({ context }: Session, { rootReal, ours, text, plan }: Rewrite): ApplyResult {
+  if (plan !== undefined) return applyPlan(rootReal, plan, context.brand);
+  const expected = new Map([[TOKENS_FILE, ours === undefined ? null : exactHash(ours)]]);
+  return applyWrites(rootReal, new Map([[TOKENS_FILE, text]]), expected, context.brand);
+}
+
 /** Asks, then writes with a backup; null when there is nothing to change, undefined after a no. */
 async function applyImport(
-  { context, flags }: Session,
+  session: Session,
   report: Reporter,
-  { rootReal, ours, text }: Rewrite,
+  rewrite: Rewrite,
 ): Promise<TokensReport['applied'] | undefined> {
-  if (text === ours) {
+  const { context, flags } = session;
+  if (rewrite.text === rewrite.ours) {
     report.say('Nothing to change.');
     return null;
   }
@@ -146,8 +165,7 @@ async function applyImport(
   const interactive = context.interactive && !yes && !json;
   const asking = { interactive, yes, json, prompter: context.prompter, report };
   if (!(await confirmApply(asking, 'tokens import'))) return undefined;
-  const expected = new Map([[TOKENS_FILE, ours === undefined ? null : exactHash(ours)]]);
-  const applied = applyWrites(rootReal, new Map([[TOKENS_FILE, text]]), expected, context.brand);
+  const applied = written(session, rewrite);
   for (const warning of applied.warnings) report.warn(warning);
   report.say(`Wrote ${TOKENS_FILE}. Backup: ${applied.backup ?? 'none'}`);
   return { ...applied, warnings: [...applied.warnings] };
@@ -166,7 +184,7 @@ export async function runImport(session: Session, file: string, flags: ImportFla
   sayChanges(report, changes);
   sayFirst(report.say, problemLines(report, checked));
   sayCount(report, checked);
-  const rewrite = { rootReal, ours, text: plan.text };
+  const rewrite = rewriteOf(session, report, { rootReal, ours, text: plan.text });
   const applied =
     flags.dryRun === true ? dryRun(session, report, rewrite) : await applyImport(session, report, rewrite);
   if (applied === undefined) {

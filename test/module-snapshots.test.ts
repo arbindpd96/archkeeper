@@ -2,6 +2,7 @@ import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { projectView } from '../src/cli/project-view.js';
+import { projectDesign } from '../src/cli/tokens-table.js';
 import { detectStack } from '../src/core/detect.js';
 import type { KitModule } from '../src/core/loader.js';
 import { mapValues } from '../src/core/map-seed.js';
@@ -48,6 +49,7 @@ function renderedOn(id: string, fixture: string): string {
     ...projectValues(profile, profile.stack),
     ...mapValues(profile, projectView(dir), filesUnder(dir), TEST_BRAND),
     ...skillValues('local', TEST_BRAND),
+    ...projectDesign(dir, withRequires(id), undefined, TEST_BRAND),
   };
   return `##### ${id} on examples/${fixture}\n${treeText(render(withRequires(id), { stack: profile.stack, values }, TEST_BRAND))}`;
 }

@@ -29,6 +29,8 @@ const MEMBERSHIP: Record<string, readonly string[]> = {
   permissions: ['small', 'medium', 'full'],
   // v0.2 M4
   'duplicate-check': ['full'],
+  // v0.3 M4: in no preset, since a project without a user interface has no use for it.
+  'design-system': [],
 };
 
 describe('the kit modules', () => {

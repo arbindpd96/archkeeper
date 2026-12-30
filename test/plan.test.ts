@@ -201,7 +201,7 @@ describe('planInstall', () => {
     expect(kept.writes.size).toBe(0);
     const owned = planInstall(smaller, state, first.lock, { ...CONTEXT, ownable: () => true });
     expect(owned.writes.get('.claude/rules/acmekit/a.md')).toBeNull();
-    expect(owned.writes.get('AGENTS.md')).toBe('');
+    expect(owned.writes.get('AGENTS.md')).toBeNull();
     expect(owned.writes.has('docs/notes.md')).toBe(false);
   });
 });
