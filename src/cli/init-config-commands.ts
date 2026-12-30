@@ -143,8 +143,22 @@ export function shownCommandWarnings(
 }
 
 /**
- * Asks whether to go on when the hooks would run commands or tools the user never chose (see
- * {@link configCommandWarnings}), defaulting to no; the plan has warned already, and only a terminal asks, as for
+ * The {@link configCommandWarnings} a terminal asks about: without the stop check's command while the user's recorded
+ * yes covers it as it stands, by the comparison its hook makes. Nothing else has such a record, so it asks each time.
+ */
+export function askedCommandWarnings(
+  planned: Planned,
+  brand: Brand,
+  agreement: StopAgreement | undefined,
+): string[] {
+  const isKnown = agreement?.agreed === true && !agreement.chosenNow;
+  const known = isKnown ? stopWarnings(planned, brand) : [];
+  return configCommandWarnings(planned, brand).filter((warning) => !known.includes(warning));
+}
+
+/**
+ * Asks whether to go on when the hooks would run commands or tools the user never agreed to (see
+ * {@link askedCommandWarnings}), defaulting to no; the plan has warned already, and only a terminal asks, as for
  * guards the config leaves out.
  */
 export async function goOnWithCommands(asking: Asking, warnings: readonly string[]): Promise<boolean> {

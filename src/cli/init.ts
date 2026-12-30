@@ -26,7 +26,7 @@ import {
 } from './init-answers.js';
 import { type ConfigAnswers, type ExistingConfig, readExistingConfig, withConfig } from './init-config.js';
 import {
-  configCommandWarnings,
+  askedCommandWarnings,
   goOnWithCommands,
   shownCommandWarnings,
   toolRisks,
@@ -226,10 +226,15 @@ function detect(run: InitRun): StackProfile {
 
 // Only a plan that writes asks: about guards the config leaves out, commands it has the hooks run, a folder git cannot
 // undo, then for the yes.
-async function goAhead(run: InitRun, planned: Planned): Promise<boolean> {
+async function goAhead(
+  run: InitRun,
+  planned: Planned,
+  agreement: StopAgreement | undefined,
+): Promise<boolean> {
   const leftOut = [...guardsLeftOut(planned.next.config), ...planned.optedOut];
   if (!(await goOnWithoutGuards(run.asking, leftOut))) return false;
-  if (!(await goOnWithCommands(run.asking, configCommandWarnings(planned, run.brand)))) return false;
+  const commands = askedCommandWarnings(planned, run.brand, agreement);
+  if (!(await goOnWithCommands(run.asking, commands))) return false;
   const git = planned.gitBefore ?? run.session.context.gitState(run.rootReal);
   return (await goOnWithoutGit(run.asking, git, run.root)) && confirmApply(run.asking);
 }
@@ -254,7 +259,7 @@ async function runInit(started: InitRun): Promise<number> {
   showPlan(run, planned, agreement);
   if (run.flags.dryRun === true) return finishDryRun(run, planned);
   const writes = planned.written.length > 0;
-  if (writes && !(await goAhead(run, planned))) return cancelled(run, planned.specKit);
+  if (writes && !(await goAhead(run, planned, agreement))) return cancelled(run, planned.specKit);
   const given = { byFlag: run.flags.stopCheck === true, byPlan: writes };
   return applyPlanned(run, planned, { agreement, yes: await agrees(run, agreement, given) });
 }
