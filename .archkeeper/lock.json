@@ -28,42 +28,42 @@
     ".claude/hooks/archkeeper/format-on-edit.mjs": {
       "module": "format-on-edit",
       "strategy": "owned",
-      "base": "7698a5dd57dfdfe491052347c3544f4a2fbdef7bce6e5f458d1e58f43d6919d0"
+      "base": "9b2e9fca802304bd43438841244b563d10bdd50b9bbb784dabb548fb9557b14c"
     },
     ".claude/hooks/archkeeper/guard-bash.mjs": {
       "module": "safety",
       "strategy": "owned",
-      "base": "64c290ffcc995c336f10b78ee7c0c4d5c2dd8309e1a75b3c60ed452e070cea08"
+      "base": "901b1b5a67e9291b1dace3a1890505475676dab2927a912f24fa0b737db3989c"
     },
     ".claude/hooks/archkeeper/guard-secrets.mjs": {
       "module": "safety",
       "strategy": "owned",
-      "base": "0f36f0e0a139820c637adbeacb8f0b7c6079dd4a0c11aebb97d0e77fe46567e2"
+      "base": "eb7e69a3b3b3dca5df6245e75d1293c1deab6aeee95aac7bf6291082ea03d5ee"
     },
     ".claude/hooks/archkeeper/memory-stop.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "55b7182e4f484ca7d5fa42f2fac9d3d3a83504d2516e4abb3e90f5b1b332c607"
+      "base": "7105ed5a51588dc444279b58fa9c5c70646a9d6975fce83f1d80a014fc661a71"
     },
     ".claude/hooks/archkeeper/pre-compact.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "dd5164412f8dced3888b436369fb822e2d34a12157c9a15b39e28751ff88f31e"
+      "base": "8742b2858b3a3d9c4348b81c9d72460ba8c647b8670f900ae007fe9d2b5f4780"
     },
     ".claude/hooks/archkeeper/proof-stop.mjs": {
       "module": "proof",
       "strategy": "owned",
-      "base": "38577d46c64bf88b634b953f8a9aa00e9c1104e189334dd05c77e0c5346cdf8b"
+      "base": "afe2a1764a3e630fe0c8d3652965fa1356ce1cbf1f8c3148192eff1a54e3c024"
     },
     ".claude/hooks/archkeeper/session-start.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "812d8d4075188bafd3e9de0e5f89c8134c7e32acdab3d7b313e8c2a38a30c520"
+      "base": "1530fb6af53e3400cab9ee2e076ecec42e0c513243d88dc09a4633d9021d5c09"
     },
     ".claude/hooks/archkeeper/stop-check.mjs": {
       "module": "stop-check",
       "strategy": "owned",
-      "base": "cb2e14912620560b05f6481f9bcacfbdb07e2b4b99fde491f4c947a9a702d7f4"
+      "base": "a34548fb6326f0474a915fb2021a60c99de3c42cb54a2d0b91a192e924e47e33"
     },
     ".claude/rules/archkeeper/javascript.md": {
       "module": "typescript-rules",
