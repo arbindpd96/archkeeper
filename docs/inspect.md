@@ -1,6 +1,6 @@
 # Inspect a downloaded project
 
-A project you download can bring its own Claude Code setup: hooks, MCP servers, permissions, skills. Some of it runs as soon as you trust the folder, and in a `claude -p` run even before. `inspect` lists it first.
+A project you download can bring its own Claude Code setup: programs that start by themselves (hooks, MCP servers), permissions and skills. Some of it runs as soon as you tell Claude Code that you trust the folder, and in a `claude -p` run, as scripts use it, even before. `inspect` lists it first.
 
 ```bash
 cd ~
@@ -10,6 +10,8 @@ npx archkeeper inspect Downloads/some-project
 **Start it from outside the folder.** `npx` reads settings of the folder it starts in and can run a program there. `inspect` warns you when you started it inside, but by then that code may have run.
 
 `inspect` only reads and prints. It starts no program, not even git, opens no connection and writes nothing.
+
+**Then, before you open the project:** open each file the report names, at its line. For a line with characters no editor shows, do what the report says after `Try:`. If you don't understand what an entry does, or something was not checked, don't trust the folder: ask somebody, or open it only in a container or a virtual machine.
 
 ## What the report says
 
@@ -30,10 +32,10 @@ Would run (1):
 | Notes                          | Files for other agents, which are only named, and lines with characters no editor shows   |
 | Not checked                    | What could not be read in full: a link out of the folder, a huge file, JSON with comments |
 
-- Text after `text:` comes from the folder. It is cut at 200 characters, and secrets, values of variables and the paths of web addresses are left out. Open the file to see the rest.
-- A list ends at 100 entries. The numbers count everything, and the report names up to 100 files that hold more and counts the others.
+- Text after `text:` comes from the folder. It is cut at 200 characters, and secrets, values of variables and the paths of web addresses are left out. The report says how much is missing: open the file to see the rest.
+- A long list ends at 100 entries. The numbers in the headings count everything, and the report names up to 100 files that hold more and counts the others.
 - "The kit's own, byte for byte" marks a hook that is the same as in the version you run. It is still listed, since it runs too.
-- Characters no editor shows are looked for in `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/loop.md`, and the Markdown files in the rules, skills, commands, agents, output styles and agent memory of `.claude/`. A file that one of them imports is not followed.
+- It looks for characters no editor shows only in `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/loop.md` and the Markdown files of `.claude/` that instruct Claude, such as rules, skills, commands and agents. It does not follow their imports: read an imported file yourself.
 
 ## What it does not promise
 
@@ -41,7 +43,7 @@ Would run (1):
 
 It describes the folder as it was when you ran it, by Claude Code's documentation of the day it names. Run it again after a pull.
 
-A project can be built to be slow to read. Caps on files, folders and bytes keep that to some seconds, up to about 20 on a busy computer, and what lies past a cap is listed as not checked.
+It reads up to fixed limits, which takes some seconds, up to about 20 on a busy computer. What lies past a limit is listed as not checked, and the exit code is then 1.
 
 It reads one thing outside the folder: whether your own settings turn on Claude Code's sandbox. Beside it, the report says when the folder's settings switch it on or off. The sandbox is no boundary against such a folder, since hooks and local MCP servers run outside it. For a project you do not trust, use a container or a virtual machine.
 

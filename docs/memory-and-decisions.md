@@ -50,7 +50,7 @@ When the records have no answer, `/why` searches the commit history and cites th
 
 ## Notes of your own agents
 
-An agent of yours with a `memory` line keeps notes for itself in `.claude/agent-memory/` or `.claude/agent-memory-local/`. Nobody reviews them, and they can hold whatever the agent read, so the kit's `.gitignore` block keeps both folders out of git. Move a finding worth sharing into your decisions, your mistakes log or a feature's memory.
+This is only for you if you write agents of your own for Claude Code, in `.claude/agents/`. An agent with a `memory` line at the top of its file keeps notes for itself in `.claude/agent-memory/` or `.claude/agent-memory-local/`. Nobody reviews them, and they can hold whatever the agent read, so the kit's `.gitignore` block keeps both folders out of git. Move a finding worth sharing into your decisions, your mistakes log or a feature's memory.
 
 To share the notes with your team anyway, add this line below the kit's block, and review them like instructions:
 
