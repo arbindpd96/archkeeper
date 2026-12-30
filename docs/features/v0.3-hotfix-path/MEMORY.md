@@ -19,6 +19,7 @@ v0.3 milestone M7, the rehearsed hotfix path. Done means `docs/releasing.md` has
   - `check-release` (tag, notes), `check-plugin-changes`, `build-plugin --check`, `check-commit-authors` and the package checks pass.
   - `check-changeset` fails on the single pull request and passes with the label.
   - The tests in `update.test.ts` and `uninstall-files.test.ts` show that an older kit refuses a newer project.
+- [x] The ten points of the independent review are in (2026-12-30).
 - [x] The times come from the runs of `0.1.0-rc.0`: CI 52766091309 and 52759925207, release 52760060609. The two hours are run 52474491869.
 
 ## Next step
@@ -33,6 +34,7 @@ The maintainer rehearses the npm part ("Rehearse it" in `docs/releasing.md`) and
 
 - That `npx archkeeper` goes back with `latest` was read in npm 11.17's own code (`libnpmexec`), not tried: it asks the registry each time the name stands alone.
 - The changelog names the fix by its hash on the branch. Merging by rebase gives it a new one on `main`.
+- An older kit's refusal advises `npx archkeeper@latest`, which is the older kit itself after a rollback. The runbook warns of it. A better cure is in the code: name the version that wrote the project (`src/core/lock.ts`, `src/cli/update-config.ts`). Not part of this change.
 
 ## Open questions
 

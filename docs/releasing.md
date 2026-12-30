@@ -127,11 +127,11 @@ The stage job reads `NPM_STAGE_TOKEN` from the `npm-stage` environment and refus
 
 For a version that is public and broken. A published version can't be replaced, so this path has two halves: **stop new installs** (steps 1 to 4, half an hour at most), then **release a fixed patch** (steps 5 to 8, without hurry, because npm already gives out the good version).
 
-A version that is only staged is not public: `npm stage reject STAGE_ID` ends it, and nothing below is needed.
+A version that is only staged is not public, and nothing below is needed. Run `npm login` and `npm stage list archkeeper`, then `npm stage reject STAGE_ID` with the id from the list. It asks for your 2FA code.
 
 It counts as broken when `init` or `update` fails on ordinary projects, when a file of the user's is lost or overwritten, when a hook blocks normal work, or when a guard lets through what it promises to stop. A wrong word or a problem in one unusual project is a normal patch.
 
-The commands use three versions. Put in the real ones: `BAD` is the broken version, `GOOD` the last one that worked, and `FIXED` the patch, one higher than `BAD`. Before a second stable release exists, `GOOD` can only be the last good candidate.
+The commands use three versions. Put in the real ones: `BAD` is the broken version, `GOOD` the last one that worked, and `FIXED` the patch, one higher than `BAD`. Before a second stable release exists, `GOOD` can only be the last good candidate, or else the `0.0.1` notice, which installs nothing.
 
 | #   | Step                                                 | Who                        | At most           |
 | --- | ---------------------------------------------------- | -------------------------- | ----------------- |
@@ -158,7 +158,9 @@ npm dist-tag add archkeeper@GOOD latest
 npm view archkeeper dist-tags
 ```
 
-npm lets its answers be cached for 5 minutes. After that, `npx archkeeper` runs `GOOD`, also for someone who ran `BAD` before. Use `next` in place of `latest` for a broken candidate.
+npm lets its answers be cached for 5 minutes. After that, `npx archkeeper` runs `GOOD`, also for someone who ran `BAD` before, unless archkeeper is installed in their project or globally: `npx` takes that copy first.
+
+For a broken candidate, use `next` in place of `latest`. If there is no good candidate to go back to, take the tag away instead: `npm dist-tag rm archkeeper next`.
 
 **3. Deprecate the broken version**, so that npm warns whoever installs it by number:
 
@@ -171,11 +173,22 @@ npm logout
 
 ```sh
 gh issue pin NUMBER
-gh release edit vBAD --notes-file notes.md
+gh release view vBAD --json body --jq .body > ../notes.md
+```
+
+If the second line finds no release, stop here: the workflow makes one only after the **Registry smoke** jobs pass, and the pinned issue is enough. Otherwise write the warning above the old text in `../notes.md`, since the next command replaces the whole text. The file lies outside the repository so that the hotfix can't pick it up.
+
+```sh
+gh release edit vBAD --notes-file ../notes.md
+```
+
+Only if `GOOD` is a final release, since GitHub refuses to mark a candidate as the latest:
+
+```sh
 gh release edit vGOOD --latest
 ```
 
-**Going back does not repair a project that `BAD` already set up.** An older archkeeper refuses such a project: its `update` and `uninstall` stop with "newer than this one" and change nothing. So the text must give these people one of two ways:
+**Going back does not repair a project that `BAD` already set up.** An older archkeeper refuses such a project: its `update` and `uninstall` stop with "newer than this one" and change nothing. Their message says to run `npx archkeeper@latest`, which is the older version now, so it leads in a circle until `FIXED` is out. Say that in the text, and give these people one of two ways:
 
 - Wait for the patch, then run `npx archkeeper@FIXED update`. If a hook gets in the way until then, `"disableAllHooks": true` in `.claude/settings.local.json` turns off every hook, **the guards included**.
 - Take it out now with the same version that put it in: `npx archkeeper@BAD uninstall`. Don't suggest this when `uninstall` is what is broken.
@@ -193,12 +206,21 @@ npm run version-packages
 npm run dogfood
 npm run build:plugin
 npm pkg get version
+git status --short
+```
+
+- `dogfood` writes in `.claude/`, so it needs a normal terminal, or a clone outside the folder the agent's session runs in.
+- Leave out `build:plugin` as long as no release has shipped the plugin.
+- The version must print `FIXED`. If not, another changeset is on `main`: go back to step 5.
+- `git status` may list only the files of the release: `package.json`, `package-lock.json`, `CHANGELOG.md`, and files in `.changeset/`, `.archkeeper/`, `.claude/`, `plugin/` and `.claude-plugin/`, or a kit block in a file such as `AGENTS.md`. Take anything else out first.
+
+```sh
 git add -A
 git commit -m "chore(release): vFIXED"
 node scripts/check-release.mjs --tag vFIXED
 ```
 
-Leave out `build:plugin` as long as no release has shipped the plugin. Then:
+Then open the pull request:
 
 - Title it `chore(release): vFIXED`, use the release template, and **add the label `no-release` when you open it**. The release commit uses up the changeset, so the `Changeset` job finds none and fails without the label.
 - Merge by rebase, not squash, so that the fix and the release stay two commits.
@@ -209,15 +231,15 @@ Leave out `build:plugin` as long as no release has shipped the plugin. Then:
 
 ### What can be undone
 
-| Action                          | Way back                                                                               |
-| ------------------------------- | -------------------------------------------------------------------------------------- |
-| `latest` moved                  | Move it again, at any time                                                             |
-| A version deprecated            | `npm deprecate archkeeper@BAD ""`                                                      |
-| A pinned issue, a release text  | Edit it                                                                                |
-| A version published             | **None.** Its number is used up for good, even after an unpublish                      |
-| A version unpublished           | **None.** npm allows it within 72 hours, and it breaks everyone who names that version |
-| What `BAD` did in a project     | Only there: the backup in `.archkeeper/local/backup/`, or the project's git history    |
-| A plugin update already fetched | Only a higher version replaces it                                                      |
+| Action                          | Way back                                                                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `latest` moved                  | Move it again, at any time                                                                                               |
+| A version deprecated            | `npm deprecate archkeeper@BAD ""`                                                                                        |
+| A pinned issue, a release text  | Edit it                                                                                                                  |
+| A version published             | **None.** Its number is used up for good, even after an unpublish                                                        |
+| A version unpublished           | **None.** npm allows it within 72 hours if no other package depends on it, and it breaks everyone who names that version |
+| What `BAD` did in a project     | Only there: the backup in `.archkeeper/local/backup/`, or the project's git history                                      |
+| A plugin update already fetched | Only a higher version replaces it                                                                                        |
 
 Unpublish only when the package holds something that must not stay public, such as a secret, and change that secret as well: others may have a copy.
 
@@ -226,7 +248,7 @@ Unpublish only when the package holds something that must not stay public, such 
 - Keep the report in its private [security advisory](../SECURITY.md), and answer within 72 hours.
 - Do steps 2 and 3 first. Write "Security problem, details follow" as the reason, and nothing about how it works.
 - The fix becomes public with its pull request. So open it only when the owner has time to approve the release the same day, and publish the advisory once `FIXED` is on npm.
-- If `NPM_STAGE_TOKEN` may have leaked, revoke it on npmjs.com first. It can only stage, so check `npm stage list archkeeper` and reject what you don't know.
+- If `NPM_STAGE_TOKEN` may have leaked, revoke it on npmjs.com first. It can only stage, so check `npm stage list archkeeper` and reject what you don't know. Then make [a new one](#the-stage-only-token-and-the-npm-stage-environment), or the patch can't be staged.
 
 ### Rehearse it
 
