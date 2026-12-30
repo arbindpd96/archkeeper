@@ -9,7 +9,8 @@ import { isOuterGit } from './doctor-repository.js';
 import { lstatOrUndefined } from './project-files.js';
 
 /** The folders where Claude Code lets a user's agents keep notes in a project; the kit never writes there (ADR-0021). */
-const FOLDERS = ['.claude/agent-memory', '.claude/agent-memory-local'];
+const SHAREABLE = '.claude/agent-memory';
+const FOLDERS = [SHAREABLE, '.claude/agent-memory-local'];
 
 // The line a team adds below the kit's block to share the notes on purpose.
 function sharesOnPurpose(view: MemoryView, folder: string): boolean {
@@ -24,6 +25,7 @@ function holdsNotes(view: MemoryView, folder: string): boolean {
 
 function finding(folder: string, tracked: boolean): DoctorFinding {
   const ignore = tracked ? `run git rm -r --cached ${folder} and commit` : `add ${folder}/ to .gitignore`;
+  const share = `; or, to share them, review them like instructions and add !${folder}/ below the kit's block in .gitignore`;
   return {
     id: 'INS-18',
     severity: 'info',
@@ -34,7 +36,7 @@ function finding(folder: string, tracked: boolean): DoctorFinding {
       ? 'git tracks notes that your agents wrote in this folder.'
       : 'git does not ignore the notes that your agents wrote in this folder.',
     why: "once shared, they go into the prompts of every teammate's agents, and nobody may have reviewed them.",
-    fix: `${ignore}; or, to share them, review them like instructions and add !${folder}/ below the kit's block in .gitignore.`,
+    fix: `${ignore}${folder === SHAREABLE ? share : ''}.`,
   };
 }
 

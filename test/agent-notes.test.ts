@@ -83,6 +83,7 @@ describe("INS-18: notes of the user's agents that git shares (ADR-0021)", () => 
     expect(found.map(({ file }) => file)).toEqual([SHARED, LOCAL]);
     expect(found[0]?.problem).toContain('git does not ignore');
     expect(found[0]?.fix).toMatch(/^add \.claude\/agent-memory\/ to \.gitignore; or, to share them, /);
+    expect(found[1]?.fix).toBe(`add ${LOCAL}/ to .gitignore.`);
   });
 
   it('is silent for a folder a team shares on purpose, and only for that one', async () => {
@@ -93,11 +94,14 @@ describe("INS-18: notes of the user's agents that git shares (ADR-0021)", () => 
     expect(installRows(dir)).toEqual([`INS-18 info ${LOCAL}:-`]);
   });
 
-  it('is silent for an empty folder and where there is no repository', async () => {
+  it('is silent for an empty folder', async () => {
     const dir = await installed();
     edit(dir, '.gitignore', (text) => text.replace(KIT_LINES, ''));
     mkdirSync(path.join(dir, SHARED), { recursive: true });
     expect(installRows(dir).filter((row) => row.startsWith('INS-18'))).toEqual([]);
+  });
+
+  it('is silent where there is no repository', () => {
     const { dir: bare } = fixtureCopy('ts-app');
     writeFiles(bare, NOTES);
     expect(installRows(bare).filter((row) => row.startsWith('INS-18'))).toEqual([]);
@@ -117,6 +121,15 @@ describe("uninstall and the notes of the user's agents (ADR-0021)", () => {
       for (const [file, text] of Object.entries(NOTES)) expect(read(dir, file)).toBe(text);
     },
   );
+
+  it("says that the lines go from the user's own .gitignore too", async () => {
+    const { dir } = fixtureCopy('ts-app');
+    writeFiles(dir, { ...NOTES, '.gitignore': 'dist/\n' });
+    await runInit(dir, ['--yes']);
+    const { stdout } = await runUninstall(dir, ['--yes']);
+    expect(stdout).toContain(`${NOTES_STAY}, and git status may show them`);
+    expect(read(dir, '.gitignore')).toBe('dist/\n');
+  });
 
   it('speaks of no lines that go while the block stays, and of no notes where there are none', async () => {
     const dir = await initialised();
