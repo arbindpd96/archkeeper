@@ -2,6 +2,7 @@ LICENSE
 README.md
 dist/THIRD_PARTY_LICENSES.md
 dist/cli.mjs
+dist/hooks/design-values.mjs
 dist/hooks/duplicates.mjs
 dist/hooks/format-on-edit.mjs
 dist/hooks/guard-bash.mjs

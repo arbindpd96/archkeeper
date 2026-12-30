@@ -36,6 +36,21 @@ const elsewhere = (project, payload) => ({ project, payload });
 const slug = (name) =>
   `export function ${name}(text) {\n  return text.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');\n}\n`;
 
+const STYLE_FILE = 'src/latency.css';
+const STYLES = Array.from(
+  { length: 500 },
+  (_, index) => `.rule-${index} {\n  color: rgb(${index % 256} 40 90);\n  gap: ${index + 2}px;\n}\n`,
+).join('');
+const TOKENS = {
+  color: { $type: 'color' },
+  space: { $type: 'dimension' },
+};
+for (let index = 0; index < 1_000; index += 1) {
+  const components = [(index % 256) / 255, 40 / 255, 90 / 255];
+  TOKENS.color[`shade-${index}`] = { $value: { colorSpace: 'srgb', components, alpha: 1 } };
+  TOKENS.space[`step-${index}`] = { $value: { value: index + 2, unit: 'px' } };
+}
+
 // What each hook answers while it is timed: a common call, one it blocks and the heaviest it accepts.
 const SAMPLES = {
   'guard-bash': [
@@ -77,6 +92,13 @@ const SAMPLES = {
     { tool_name: 'Edit', tool_input: { file_path: EDITED_FILE, old_string: 'line 1', new_string: 'line 2' } },
     { tool_name: 'Edit', tool_input: { file_path: MEMORY_FILE, old_string: 'a', new_string: 'b' } },
   ],
+  // A style sheet of 500 rules whose values are tokens, one without a fixed value, and a file that is no UI file, in a
+  // project with 2,000 design tokens (v0.3 M4).
+  'design-values': [
+    { tool_name: 'Write', tool_input: { file_path: STYLE_FILE, content: STYLES } },
+    { tool_name: 'Edit', tool_input: { file_path: STYLE_FILE, old_string: 'a', new_string: 'b' } },
+    { tool_name: 'Edit', tool_input: { file_path: EDITED_FILE, old_string: 'line 1', new_string: 'line 2' } },
+  ],
   // A command no runner takes, a stop a Stop hook caused, and checks.stop unset: no sample starts a test (ADR-0015).
   'stop-check': [
     { stop_hook_active: false },
@@ -115,6 +137,8 @@ const PROJECT_FILES = {
     'Measure.',
     '',
   ].join('\n'),
+  [STYLE_FILE]: STYLES,
+  'docs/design/design.tokens.json': `${JSON.stringify(TOKENS, null, 2)}\n`,
   'src/text.ts': slug('slugify'),
   'src/post.ts': slug('createSlug'),
   'docs/architecture.md': `# Map\n\n## Overview\n\n${'The app has layers. '.repeat(200)}\n`,
