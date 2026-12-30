@@ -49,7 +49,7 @@ They do not control the user's machine, home folder or terminal, or the kit's pa
 
 ## Decision
 
-`inspect` is a command of its own, not a mode of `doctor`. `doctor` is for a project its user owns: it starts git and `claude --version`, runs the self-test of the kit's hooks, and reads the kit's config and lock to know what is installed. None of that is acceptable here. `inspect` reads and prints. It changes no setting, so it never turns the sandbox on. That is the roadmap's proposal for question K.
+`inspect` is a command of its own, not a mode of `doctor`. `doctor` is for a project its user owns: it starts git and `claude --version`, runs the self-test of the kit's hooks, and reads the kit's config and lock to know what is installed. None of that is acceptable here. `inspect` reads and prints. It changes no setting, so it never turns the sandbox on. That answers the roadmap's question K.
 
 ### R1. Nothing from the folder runs or loads (A1, A5)
 
@@ -76,13 +76,14 @@ They do not control the user's machine, home folder or terminal, or the kit's pa
 
 ### R4. Every read has a cap (A3)
 
-| What                     | Proposed cap                  |
-| ------------------------ | ----------------------------- |
-| One configuration file   | 1 MiB                         |
-| Entries walked           | 50,000                        |
-| Folder depth             | 64                            |
-| JSON nesting             | 500 levels, as `parseJson`    |
-| Findings listed per kind | 100, then a count of the rest |
+| What                             | Cap                           |
+| -------------------------------- | ----------------------------- |
+| One configuration file           | 1 MiB                         |
+| All configuration files together | 32 MiB                        |
+| Entries walked                   | 50,000                        |
+| Folder depth                     | 64                            |
+| JSON nesting                     | 500 levels, as `parseJson`    |
+| Findings listed per kind         | 100, then a count of the rest |
 
 INS-2 measures these and may tune them, each with a test. A cap that is hit is a finding (R5), never a silent stop. Every hostile fixture must end in bounded time and memory.
 
@@ -179,12 +180,12 @@ INS-2 measures these and may tune them, each with a test. A cap that is hit is a
 5. `.git/` is named as not checked.
 6. The one read outside the folder is the `sandbox` key.
 7. The caps of R4, which INS-2 may tune with a test each.
-8. Two facts stay to verify in INS-3: how a repository ships a plugin of its own (the documentation's `@skills-dir`), and whether a project's `sandbox.enabled` wins over the user's. The second is inferred, not stated ([reference](../research/claude-code-reference.md), section 12), so the report words it as what each file says.
+8. Two facts stay to verify in INS-3: how a repository ships a plugin of its own (the documentation's `@skills-dir`), and whether a project's `sandbox.enabled` wins over the user's. The second is inferred, not stated ([reference](../research/claude-code-reference.md), section 12), so the report words it as what each file says. The first was read in the documentation on 2026-12-29 and is built (addition 12 below).
 
 ## Notes
 
-- **2026-12-30, v0.3 M5: thirteen additions to the rules.** Approved by the owner with this ADR. They fill gaps that the plan for INS-2 to INS-4 found. All thirteen are built; a line in brackets says where the build differs from the plan's words.
-  1. R4: all configuration files together may hold 32 MiB; past that a file is "not checked". A folder is read entry by entry, up to the cap on entries. Where the depth cap stops the walk, that folder is named.
+- **2026-12-30, v0.3 M5: thirteen additions to the rules.** Approved by the owner with this ADR, in the words of the plan for INS-2 to INS-4, whose gaps they fill. All thirteen are built. What stands in brackets came with the build; the owner has not been asked about it.
+  1. R4: all configuration files together may hold 32 MiB; past that a file is "not checked". A folder is read entry by entry, up to the cap on entries. Where the depth cap stops the walk, that folder is named. (Built: also at most 1,024 characters of a path and 500,000 names in the targets of links; past either, the place is "not checked".)
   2. R2: a running copy of the kit that lies inside the folder counts as a start inside it, and `startedInside` is true.
   3. R5: JSON with comments or a trailing comma is "not checked", since readers differ on it. A leading byte-order mark is fine.
   4. R5: plain frontmatter is `key: value` at the start of a line, with an empty, plain or quoted value or a block of text. Indented lines belong to the key above. A key given twice, a tab as indent or a value in another YAML form is "not checked". (Built: a simple list on one line is read too, as R5 says.)
@@ -192,10 +193,10 @@ INS-2 measures these and may tune them, each with a test. A cap that is hit is a
   6. R3, R6: a link to nothing under the name of a configuration file is "not checked", never absent. Where the file system takes two spellings for one name, it is asked for each known name.
   7. R10: when the user's own settings cannot be read, the sandbox is "unknown"; the exit code and `complete` stay as they are. Each `sandbox` key in the folder's own settings is an `allows` finding.
   8. R5: the ids of findings in `--json` are words, such as `hook-command`. A recipe lists the findings that must be there, and there are none where its exit code is 0.
-  9. R7: a hook is compared within the folder that holds its `.claude/`. Only this version's names count, and only a regular file. (Built stricter: a script in the place of one of the kit's that differs, in any folder of the project, means that no hook of that script counts as the kit's.)
+  9. R7: a hook is compared within the folder that holds its `.claude/`. Only this version's names count, and only a regular file. (Built stricter: a script in the place of one of the kit's that differs, in any folder of the project, means that no hook of that script counts as the kit's. Nor does a hook count as the kit's in personal settings, beside settings that could not be read or that set a variable which can choose a program, or where the folder holds a file that Windows can start as `node`.)
   10. R8: the first 200 characters are counted after escaping, and the number left out is given. A text with the shape of a token is replaced whole. A URL shows its scheme and host, also inside a command.
   11. R9: the report never says that nothing was found when something was not checked. Counts, `complete` and the exit code come from all findings, not only those listed.
-  12. R6: `extraKnownMarketplaces` and `enabledPlugins` are `runs` findings. A `.claude-plugin/` folder, `.cursor/mcp.json` and `.vscode/mcp.json` are notes, named and not read. (Built: a plugin that the folder switches off is a note, and a plugin in a skill folder, which Claude Code loads by itself, is a `runs` finding.)
+  12. R6: `extraKnownMarketplaces` and `enabledPlugins` are `runs` findings. A `.claude-plugin/` folder, `.cursor/mcp.json` and `.vscode/mcp.json` are notes, named and not read. (Built: a plugin that the folder switches off is a note, and a plugin in a skill folder, which Claude Code loads by itself, is a `runs` finding. `.cursor/permissions.json`, `.cursor/environment.json`, `.grok/config.toml` and `.grok/hooks/` are named too.)
   13. R6: the hidden-character check covers `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, the rules, skills, agents and commands at any depth, with one note for each line. (Built: output styles, agent memory and `.claude/loop.md` too.)
 
 - **2026-12-29, v0.3 M5: one exception to "the same in `--json`" (R8).** Proposed, pending the owner's sign-off. `root` in `--json` is the inspected folder's own path as it is, neither escaped nor cut, since a script needs it to find the folder again; the text report shows it escaped.

@@ -54,4 +54,4 @@ CI on the fixes. Then the maintainer pulls the GIF that CI renders; the README g
   - 50,000 files: 0.5 s. 50,000 empty folders: 2.9 to 5.4 s, 6 to 8 s before.
   - 25,000 folders with a file each: 4.0 s. 16,600 folders with a `.claude` that holds a file: 9.9 s, the slowest found. Most of it is the file system answering about 15 to 30 names in each folder.
   - 32 settings files of 1 MB: 8.6 s, all of it reading JSON.
-- For the owner, who accepted ADR-0020 on 2026-12-30 without having seen these: `root` in `--json` as it is, neither escaped nor cut (the ADR's note of 2026-12-29), and the fields beyond the plan, `hidesCommand`, `leftOut`, `filesNotNamed` and `sandbox.folder`.
+- For the owner, who accepted ADR-0020 on 2026-12-30 without having seen these: `root` in `--json` as it is, neither escaped nor cut (the ADR's note of 2026-12-29), and the fields beyond the plan, `hidesCommand`, `leftOut`, `filesNotNamed` and `sandbox.folder`, and what stands in brackets in the ADR's note of 2026-12-30.
