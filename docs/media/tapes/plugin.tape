@@ -20,7 +20,7 @@ Sleep 4s
 Type "clear && claude plugin marketplace add arbindpd96/{{brand.npmName}}"
 Enter
 Wait+Screen@60s /[Ss]uccessfully added/
-Type "claude plugin install {{brand.pluginName}}@{{brand.marketplaceName}} --scope project"
+Type "claude plugin install {{brand.pluginName}}@{{brand.marketplaceName}} --scope local"
 Enter
 Wait+Screen@60s /[Ss]uccessfully installed/
 Sleep 1s
