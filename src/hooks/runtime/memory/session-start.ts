@@ -1,6 +1,6 @@
 import { BRAND } from '../../../core/brand.js';
 import { escapeUnprintable, escapeUnprintableKeepingLines } from '../../../core/text.js';
-import { additionalContext, type Answer, type HookInput, stringField, withNote } from '../io.js';
+import { additionalContext, type Answer, type HookInput, stringField } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
 import { configFile, configPreset, readModuleOptions, skillCommand } from '../options.js';
 import { readProjectFile, slashed } from '../project.js';
@@ -140,7 +140,7 @@ function answer(input: HookInput, context: HookContext): Answer {
   const prepared = prepareLocalState(context.projectDir);
   const text = escapeUnprintableKeepingLines(contextText(context.projectDir, compact, preset));
   const answered = additionalContext('SessionStart', text, SESSION_START_CAPS[preset]);
-  return prepared.written ? answered : withNote(answered, `session-start: ${slashed(prepared.problem)}`);
+  return prepared.written ? answered : { ...answered, note: `session-start: ${slashed(prepared.problem)}` };
 }
 
 const SAMPLE_MEMORY = [

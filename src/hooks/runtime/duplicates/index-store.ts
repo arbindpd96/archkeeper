@@ -36,7 +36,7 @@ export function sourceFilesOf(projectDir: string, edited: string): string[] {
   const git = gitRunner(projectDir, 1000, 16_000_000);
   const listed = git?.('ls-files -z --cached --others --exclude-standard'.split(' '));
   if (listed?.status !== 0) return [];
-  const files = [...new Set(listed.stdout.split('\0'))].filter((file) => languageOf(file) !== undefined);
+  const files = [...new Set(listed.stdout.split('\0'))].filter(languageOf);
   const top = edited.slice(0, edited.indexOf('/') + 1);
   const isNear = (file: string): number => Number(file === edited) + Number(file.startsWith(top));
   return files.sort((a, b) => isNear(b) - isNear(a)).slice(0, MAX_FILES);

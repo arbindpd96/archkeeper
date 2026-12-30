@@ -2,10 +2,10 @@ import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, realpat
 import path from 'node:path';
 
 // Windows has neither flag, so callers there `lstat` a path before they open it.
-const optional: Partial<typeof constants> = constants;
+type Optional = Partial<typeof constants>;
 /** Opens a path without following a symlink where the platform supports it. */
-export const NO_FOLLOW = optional.O_NOFOLLOW ?? 0;
-const NON_BLOCKING = optional.O_NONBLOCK ?? 0;
+export const NO_FOLLOW = (constants as Optional).O_NOFOLLOW ?? 0;
+const NON_BLOCKING = (constants as Optional).O_NONBLOCK ?? 0;
 /** Opens a path for reading without following a symlink or waiting on a FIFO, where the platform supports it. */
 export const SAFE_READ = constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING;
 
