@@ -10,7 +10,7 @@ If your project already has hooks of its own, they stay and run beside archkeepe
 
 ## Update
 
-`npx archkeeper update` brings in a newer kit's fixes and your changes to `.archkeeper/config.json`. It never overwrites an edit. Where you and the kit both changed a skill or a block, such as one in `AGENTS.md`, it merges the two after a backup.
+`npx archkeeper update` brings in a newer kit's fixes and your changes to `.archkeeper/config.json`. Above the plan it lists each module the new version turns on, and how to turn one off. It never overwrites an edit. Where you and the kit both changed a skill or a block, such as one in `AGENTS.md`, it merges the two after a backup.
 
 ### When both changed the same lines
 
