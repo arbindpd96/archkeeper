@@ -1,10 +1,10 @@
 # Feature: v0.2-doctor-install-checks
 
-Status: in progress | Branch: feat/v0.2-doctor-install-checks (stacked on feat/v0.2-doctor-score, #152)
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-doctor-install-checks (stacked on feat/v0.2-doctor-score, #152)
 
 ## Goal
 
-A project with the kit gets the same checks of its memory files as one without it, so that installing the kit never raises a score by checking less. The owner still has to agree, so this is a draft of its own that can be left out.
+A project with the kit gets the same checks of its memory files as one without it, so that installing the kit never raises a score by checking less. The owner agreed on 2026-12-30.
 
 ## Decisions (never undo without asking)
 
@@ -22,7 +22,7 @@ A project with the kit gets the same checks of its memory files as one without i
 
 ## Next step
 
-Read the CI of the draft PR and wait for the owner's answer. After #152 is on `main`: point the PR at `main`, merge `main`, make the shared-file edits below and run the full check.
+Read the CI of the draft PR. After #152 is on `main`: point the PR at `main`, merge `main`, make the shared-file edits below and run the full check.
 
 ## Shared-file edits
 
@@ -40,4 +40,4 @@ For the merge slot's last commit:
 
 ## Open questions
 
-- For the owner: should installs get these checks? Recommended: yes, together with the score.
+- Answered 2026-12-30 (the owner): installs get these checks from 0.2.0, together with the score. `doctor --strict` may fail where it passed, and the release notes say so.

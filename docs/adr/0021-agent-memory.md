@@ -1,7 +1,7 @@
 # ADR-0021: Agent memory stays out of git, and the kit's agents have none
 
-- Status: proposed
-- Date: 2026-12-29
+- Status: accepted
+- Date: 2026-12-30
 - Deciders: arbindpd96 (owner)
 
 ## Context

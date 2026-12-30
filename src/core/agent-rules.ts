@@ -1,6 +1,7 @@
 import { frontmatterOf } from './skill-rules.js';
 
-// ADR-0015's allowlist of generated agent frontmatter; the skills' is in skill-rules.ts.
+// ADR-0015's allowlist of generated agent frontmatter; the skills' is in skill-rules.ts. It has no `memory`, which would
+// add Read, Write and Edit to an agent's tools, and those work on every file (ADR-0021).
 const AGENT_KEYS = new Set([
   'name',
   'description',
@@ -9,13 +10,11 @@ const AGENT_KEYS = new Set([
   'model',
   'permissionMode',
   'maxTurns',
-  'memory',
   'skills',
 ]);
 const AGENT_VALUES: Readonly<Record<string, readonly string[]>> = {
   permissionMode: ['default', 'plan'],
   model: ['inherit', 'sonnet', 'opus', 'haiku'],
-  memory: ['project', 'local'],
 };
 
 // Whole tools by exact name, so a wildcard, an MCP server or Agent, which starts other agents, is refused.
@@ -30,16 +29,13 @@ export function agentTools(fields: Fields, key: 'tools' | 'disallowedTools'): st
   return names.map((name) => name.trim()).filter(Boolean);
 }
 
-// Claude Code gives an agent without `tools` every tool, and one with `memory` Read, Write and Edit as well.
+// Claude Code gives an agent without `tools` every tool.
 function agentToolProblems(fields: Fields): string[] {
   const tools = agentTools(fields, 'tools');
-  const denied = agentTools(fields, 'disallowedTools');
   const problems = tools.filter((tool) => !AGENT_TOOLS.has(tool)).map((tool) => `agent tools list ${tool}`);
   if (tools.length === 0) problems.push('the agent lists no tools');
-  if (!denied.includes('Agent')) problems.push('the agent does not forbid Agent');
-  const gained = ['Write', 'Edit'].filter((tool) => !tools.includes(tool) && !denied.includes(tool));
-  if (fields.has('memory') && gained.length > 0) {
-    problems.push(`agent memory adds ${gained.join(' and ')}`);
+  if (!agentTools(fields, 'disallowedTools').includes('Agent')) {
+    problems.push('the agent does not forbid Agent');
   }
   return problems;
 }

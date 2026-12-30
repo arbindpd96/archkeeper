@@ -10,11 +10,15 @@ The plugin carries five agents that help in any project, and ADR-0021 settles ag
 
 - 2026-12-29: reviewer, security-reviewer and planner have only Read, Grep and Glob. Why: an agent with Bash can change any file, so a tool list with Bash is not read-only. The cost: they cannot run `git diff`, so whoever calls them passes the diff or the files, and their description says so.
 - 2026-12-29: The reviewers get no read-only git either. Why: the docs do not say that `Bash(git diff *)` in `tools` limits anything, and `git diff` can write a file and start programs from the project's git config. Without a diff they use the git status an agent gets at its start.
-- 2026-12-29: No agent sets `memory`, against the roadmap's line on the reviewer. Why: memory adds Write and Edit, and they work on every file (ADR-0021, proposed).
+- 2026-12-29: No agent sets `memory`, against the roadmap's line on the reviewer. Why: memory adds Write and Edit, and they work on every file (ADR-0021, accepted by the owner on 2026-12-30).
 - 2026-12-29: An agent's `tools` may hold only Read, Grep, Glob, Bash, Edit and Write, each by its exact name, and `disallowedTools` must name Agent. Why: a list of what is allowed also refuses wildcards, MCP servers and Task, the old name of Agent.
 - 2026-12-29: A module whose files are all for the plugin is left out by init with that reason, also with `--modules=+agents`. Why: nothing in core acted on `target` before, so init would have written the agents into the project.
 - 2026-12-29: A module's files are all for the project or all for the plugin; `manifest-rules.ts` refuses a mix. Why: init leaves out whole modules, so it would write a mixed module's plugin file, and update and uninstall would then leave it behind.
 - 2026-12-29: A plugin file's path is not one the kit owns in a project. Why: otherwise a lock that names the user's own `.claude/agents/reviewer.md` would let uninstall delete it.
+- 2026-12-30: `doctor` gives its note on agent notes (INS-18) by the folder and by what git says, never by their text, and is silent where `.gitignore` has the `!` line below the kit's block. Why: ADR-0021; the line is how a team says that it shares them on purpose, and above the block git ignores the notes all the same.
+- 2026-12-30 (review of #198): `init` and `update` warn when git tracks notes in `.claude/agent-memory/` and no such line stands below the block, or when it stands above. They ask git only where the folder holds something. Why: the new ignore lines would otherwise end a team's sharing without a word.
+- 2026-12-30: `uninstall` says in a line of its own that the notes stay. They are no entry of the plan, so its exit code and `--json` stay as they were. Why: the plan lists what the kit wrote, and these files never were the kit's.
+- 2026-12-30: The rules for a kit agent refuse `memory` with any value, for an agent that may write too. `doctor` has no check for a kit agent with such a line in a project. Why: `init` writes no agents into a project, so one there is the user's.
 
 ## What only the prompt holds
 
@@ -60,12 +64,14 @@ From `security-reviewer.md`, for a path-scoped rule on `modules/`, `packs/`, `sr
 
 - [x] The five agents, the rules for their tools, their tests and the changeset. With the rules disabled, 14 tests fail.
 - [x] The review of #163, points 1 to 9. With the new manifest rule and the `ownable` guard disabled, 4 tests fail.
-- [x] The five descriptions: 498 characters, 125 tokens as the context budget counts them. The budget script does not count agents yet (question 8 of the launch plan).
-- [x] ADR-0021, proposed.
+- [x] The five descriptions: 498 characters, 125 tokens as the context budget counts them. The budget script counts them since 2026-12-30 (the owner; ADR-0017's note).
+- [x] ADR-0021, accepted by the owner on 2026-12-30.
+- [x] The follow-up it names: the two ignore lines, INS-18, `uninstall`'s line and the static rule. With four of its guards disabled, 4 tests fail.
+- [x] The review of #198, points 1 to 6, and the second look's point: no advice to share the folder that is for one computer.
 
 ## Next step
 
-The owner decides on ADR-0021. Once this and the plugin build (#165) are together, run `claude plugin validate --strict` again: an agent whose frontmatter is not valid YAML loads with every field ignored, its tool list too, and #165 had no agents when it was checked.
+Now that this and the plugin build (#165) are together, run `claude plugin validate --strict` again: an agent whose frontmatter is not valid YAML loads with every field ignored, its tool list too, and #165 had no agents when it was checked.
 
 ## Shared-file edits
 
@@ -82,5 +88,4 @@ The owner decides on ADR-0021. Once this and the plugin build (#165) are togethe
 
 ## Open questions
 
-- For the owner: ADR-0021, above all that the reviewer has no memory.
 - Not tested: the agents in a live session. One run each should show that the caller really passes the diff to the reviewer.

@@ -8,8 +8,8 @@ v0.2 M7: the kit's rules, feature memory and skills are useful in Codex, Cursor,
 
 ## Decisions (never undo without asking)
 
-- 2026-12-28: Claude Code stays the base; there is no setup without it (question H). Why: presets, update and uninstall assume its files. A working answer, not yet confirmed by the maintainer.
-- 2026-12-28: The README says "Tested" only for a tool a person ran, else "Per its documentation" (question I). Why: a claim nobody checked must not read as checked. A working answer, not yet confirmed by the maintainer.
+- 2026-12-28: Claude Code stays the base; there is no setup without it (question H). Why: presets, update and uninstall assume its files. Confirmed by the owner on 2026-12-30.
+- 2026-12-28: The README says "Tested" only for a tool a person ran, else "Per its documentation" (question I). Why: a claim nobody checked must not read as checked. Confirmed by the owner on 2026-12-30; Copilot is "may block, not tested".
 - 2026-12-28: Every claim about a tool comes from its own documentation, with the page and the date, in `docs/research/other-agents.md`; the README table and init's notes follow it. Why: blog posts and compatibility lists disagree with the tools' own pages.
 - 2026-12-28: A block names a slash command only in an aside, "(in Claude Code, `/x`)", after the duty in words, and `test/agent-blocks.test.ts` holds every AGENTS.md block to it. Why: other agents have no such commands.
 - 2026-12-28: The safety block opens with a duty for any agent, to ask before a destructive command, and names the hooks and deny rules as Claude Code's. Why: elsewhere nothing enforces it.
@@ -52,8 +52,7 @@ None left: the README texts are in `README.md`, `docs/other-agents.md` and `docs
 
 ## Open questions
 
-- Questions H and I wait for the maintainer's word.
 - Do the kit's hooks deny every tool call in Copilot CLI? See "Not verified" in the research note; it concerns 0.1.0 too.
-- Should init ask a project set up before this version once?
+- Answered 2026-12-30 (the owner): a project that already has a config is not asked; `--agents` names them.
 - The live checks in `docs/research/other-agents.md`: nobody has run the kit in the four tools.
 - Neither PR merges before 0.1.0 is tagged.

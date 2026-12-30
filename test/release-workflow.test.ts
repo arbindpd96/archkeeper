@@ -84,6 +84,7 @@ describe('the release workflow', () => {
   ])('smoke-tests and releases after %s', (_name, start, stage) => {
     expect(play({ ...start, 'wait-for-publish': PUBLISHED })).toEqual({
       build: 'success',
+      rebuild: 'success',
       macos: 'success',
       stage,
       'wait-for-publish': 'success',
@@ -94,6 +95,7 @@ describe('the release workflow', () => {
 
   it.each<[string, Scenario]>([
     ['the build fails', { build: { result: 'failure' } }],
+    ['a clean build differs', { ...LAPTOP, rebuild: { result: 'failure' }, 'wait-for-publish': PUBLISHED }],
     ['macOS fails', { ...LAPTOP, macos: { result: 'failure' }, 'wait-for-publish': PUBLISHED }],
     ['macOS gets no machine', { ...TAG, macos: { result: 'cancelled' }, 'wait-for-publish': PUBLISHED }],
     ['staging fails', { ...TAG, stage: { result: 'failure' } }],
@@ -109,6 +111,28 @@ describe('the release workflow', () => {
 
   it.each<Result>(['failure', 'cancelled'])('stages nothing when the macOS jobs end in %s', (result) => {
     expect(play({ ...TAG, macos: { result } }).stage).toBe('skipped');
+  });
+
+  it.each<Result>(['failure', 'cancelled'])('stages nothing when the clean build ends in %s', (result) => {
+    expect(play({ ...TAG, rebuild: { result } }).stage).toBe('skipped');
+  });
+
+  it('gives the clean build no secret, no environment and only read rights', () => {
+    const rebuild = WORKFLOW.slice(WORKFLOW.indexOf('\n  rebuild:\n'), WORKFLOW.indexOf('\n  macos:\n'));
+    expect(rebuild).toContain('\n    permissions:\n      contents: read\n');
+    expect(rebuild).not.toMatch(/secrets\.|github\.token|environment:|: write/);
+  });
+
+  it('builds before it fetches the tarball, so nothing of the build job can reach the clean build', () => {
+    const rebuild = WORKFLOW.slice(WORKFLOW.indexOf('\n  rebuild:\n'), WORKFLOW.indexOf('\n  macos:\n'));
+    expect(rebuild.indexOf('pack-release.mjs')).toBeGreaterThan(rebuild.indexOf('- run: npm run build\n'));
+    expect(rebuild.indexOf('download-artifact@')).toBeGreaterThan(rebuild.indexOf('pack-release.mjs'));
+  });
+
+  it('attaches the source map of the clean build to the GitHub Release', () => {
+    const release = WORKFLOW.slice(WORKFLOW.indexOf('\n  github-release:\n'));
+    expect(WORKFLOW).toContain('name: source-map\n          path: dist/app.mjs.map\n');
+    expect(release).toContain('"$RUNNER_TEMP/source-map/app.mjs.map"');
   });
 
   it.each<Result>(['failure', 'cancelled'])('creates no release when the smoke test ends in %s', (result) => {
