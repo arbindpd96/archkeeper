@@ -5,7 +5,7 @@ import { configFile } from '../options.js';
 import type { Command } from '../shell/commands.js';
 import { hasExpansion, takes, wordList, wordSet } from '../shell/syntax.js';
 import { commandName } from '../shell/wrappers.js';
-import { parseOptions } from './cli-options.js';
+import { parseOptions, valuesOf } from './cli-options.js';
 import { globMatches } from './glob-match.js';
 import { HUSKY_OFF } from './git-rules.js';
 import { type JudgeContext, type Rule, SAFETY_MODULE } from './judge-context.js';
@@ -45,9 +45,10 @@ export const chmodRule: Rule = ({ args }) => {
 
 /** Judges `gh`: deleting a repository or release, or any DELETE through the API, is denied. */
 export const ghRule: Rule = ({ args }) => {
-  const { operands, values } = parseOptions(args, GH_VALUES);
+  const options = parseOptions(args, GH_VALUES);
+  const { operands } = options;
   const [group = '', action = ''] = operands;
-  const methods = values.filter(([name]) => name === '-X' || name === '--method').map(([, value]) => value);
+  const methods = valuesOf(options, ['-X', '--method']);
   const deletesResource = (group === 'repo' || group === 'release') && action === 'delete';
   const methodDelete = methods.some((method) => method.toUpperCase() === 'DELETE');
   if (deletesResource || (group === 'api' && methodDelete)) return GITHUB_DELETE;

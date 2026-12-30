@@ -1,6 +1,14 @@
 import type { Command } from '../shell/commands.js';
 import { hasExpansion, takes, type ValueOptions, wordSet } from '../shell/syntax.js';
-import { allOperands, forces, hasLong, isSet, parseOptions, type ParsedOptions } from './cli-options.js';
+import {
+  allOperands,
+  forces,
+  hasLong,
+  isSet,
+  parseOptions,
+  type ParsedOptions,
+  valuesOf,
+} from './cli-options.js';
 import { type ConfigEntry, configEntry, configVerdict } from './git-config.js';
 import { branchDiscards, checkoutDiscards, restoreDiscards, switchDiscards } from './git-worktree-rules.js';
 import type { JudgeContext } from './judge-context.js';
@@ -146,12 +154,8 @@ function discardsIf(discards: (...given: Parameters<GitJudge>) => boolean): GitJ
 // `git clone -c core.fsmonitor=<program>` sets config in the new repository, which its checkout then uses.
 const judgeClone: GitJudge = (options, _command, context) => {
   if (options.short.has('u')) return RUNS_ARGUMENT;
-  const configs = options.values.filter(([name]) => name === '-c' || name === '--config');
-  return configVerdict(
-    configs.map(([, value]) => configEntry(value, false)),
-    'clone',
-    context,
-  );
+  const configs = valuesOf(options, ['-c', '--config']).map((value) => configEntry(value, false));
+  return configVerdict(configs, 'clone', context);
 };
 
 const SUBCOMMANDS: ReadonlyMap<string, readonly [judge: GitJudge, values?: ValueOptions]> = new Map([

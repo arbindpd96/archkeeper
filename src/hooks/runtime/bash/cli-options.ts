@@ -76,6 +76,11 @@ export function allOperands({ operands, afterDashes }: ParsedOptions): string[] 
   return [...operands, ...afterDashes];
 }
 
+/** The values given to an option, under any of its names. */
+export function valuesOf({ values }: ParsedOptions, names: readonly string[]): string[] {
+  return values.filter(([name]) => names.includes(name)).map(([, value]) => value);
+}
+
 /** Tells whether a long option was given in full or as an abbreviation at least `shortest` characters long. */
 export function hasLong(options: ParsedOptions, name: string, shortest = name.length): boolean {
   return [...options.long].some((given) => given.length >= shortest && name.startsWith(given));

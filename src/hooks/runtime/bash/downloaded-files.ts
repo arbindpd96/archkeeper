@@ -1,6 +1,6 @@
 import { takes, type ValueOptions } from '../shell/syntax.js';
 import type { Command } from '../shell/commands.js';
-import { hasLong, isSet, parseOptions, type ParsedOptions } from './cli-options.js';
+import { hasLong, isSet, parseOptions, type ParsedOptions, valuesOf } from './cli-options.js';
 
 interface Downloader {
   readonly values: ValueOptions;
@@ -40,7 +40,7 @@ const urlName = (url: string): string => baseName(url.split(/[?#]/)[0] ?? '');
 
 function savedNames({ args, redirects }: Command, downloader: Downloader): string[] {
   const options = parseOptions(args, downloader.values);
-  const named = options.values.filter(([name]) => downloader.output.includes(name)).map(([, file]) => file);
+  const named = valuesOf(options, downloader.output);
   const fromUrls = downloader.savesUnderUrlName(options, named) ? options.operands.map(urlName) : [];
   return [...named.map(baseName), ...fromUrls, ...redirects.map(baseName)];
 }
