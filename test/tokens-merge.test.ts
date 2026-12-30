@@ -101,6 +101,14 @@ describe('an import into a token file', () => {
     });
   });
 
+  it('changes the last member of a group and adds one after it', () => {
+    const plan = planOf(
+      json({ g: { a: number(1) } }),
+      json({ g: { a: number(2), b: number(3) }, c: number(4) }),
+    );
+    expect(plan.text).toBe(json({ g: { a: number(2), b: number(3) }, c: number(4) }));
+  });
+
   it('never removes a token for a group, or a group for a token', () => {
     const ours = json({ a: number(1), b: { c: number(2) } });
     const plan = planOf(ours, json({ a: { x: number(3) }, b: number(4) }));
