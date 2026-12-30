@@ -1,4 +1,4 @@
-import { type ValueOptions } from '../shell/syntax.js';
+import { splitAtEquals, type ValueOptions } from '../shell/syntax.js';
 
 /** Arguments split GNU-style. */
 export interface ParsedOptions {
@@ -16,11 +16,10 @@ function readLongOption(
   spec: ValueOptions,
   parsed: ParsedOptions,
 ): number {
-  const equals = arg.indexOf('=');
-  const name = equals === -1 ? arg : arg.slice(0, equals);
+  const [name, value] = splitAtEquals(arg);
   parsed.long.add(name);
-  if (equals !== -1) parsed.values.push([name, arg.slice(equals + 1)]);
-  if (equals !== -1 || spec.long?.includes(name) !== true) return 0;
+  if (value !== undefined) parsed.values.push([name, value]);
+  if (value !== undefined || spec.long?.includes(name) !== true) return 0;
   parsed.values.push([name, next ?? '']);
   return 1;
 }

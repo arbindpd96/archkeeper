@@ -1,5 +1,5 @@
 import type { Command } from '../shell/commands.js';
-import { hasExpansion, wordList, wordSet } from '../shell/syntax.js';
+import { hasExpansion, splitAtEquals, wordList, wordSet } from '../shell/syntax.js';
 import type { JudgeContext } from './judge-context.js';
 import { DISCARDS_WORK, UNCHECKED_GIT, ask, deny, type Verdict } from './verdicts.js';
 
@@ -43,12 +43,11 @@ export interface ConfigEntry {
 
 /** Reads `key=value` from `-c`, or `key=ENV` from `--config-env`, whose value git takes from that variable. */
 export function configEntry(setting: string, fromEnvironment: boolean): ConfigEntry {
-  const equals = setting.indexOf('=');
-  if (equals === -1) return { key: setting, value: fromEnvironment ? null : 'true' };
-  return { key: setting.slice(0, equals), value: fromEnvironment ? null : setting.slice(equals + 1) };
+  const [key, value = 'true'] = splitAtEquals(setting);
+  return { key, value: fromEnvironment ? null : value };
 }
 
-function isSafeProgram(name: string, value: string | null): boolean {
+function isSafeProgram(name: string, value: string | null | undefined): boolean {
   const program = value?.trim() ?? 'unknown';
   return (
     (PAGERS.has(name) && /^(?:cat)?$/.test(program)) || (EDITORS.has(name) && /^(?:true|:)$/.test(program))
@@ -80,15 +79,8 @@ export function configVerdict(
   return entries.some(mayRunProgram) ? RUNS_PROGRAM : null;
 }
 
-function variableOf(setting: string): { name: string; value: string | null } {
-  const equals = setting.indexOf('=');
-  return equals === -1
-    ? { name: setting, value: null }
-    : { name: setting.slice(0, equals).replace(/\+$/, ''), value: setting.slice(equals + 1) };
-}
-
 function setsProgramVariable(setting: string): boolean {
-  const { name, value } = variableOf(setting);
+  const [name, value] = splitAtEquals(setting.replace(/^(\w+)\+=/, '$1='));
   if (!PROGRAM_VARIABLES.has(name) && !CONFIG_PAIR.test(name)) return false;
   return !isSafeProgram(name, value);
 }

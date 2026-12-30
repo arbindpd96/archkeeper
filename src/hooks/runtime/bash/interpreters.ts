@@ -1,4 +1,5 @@
 import type { Command } from '../shell/commands.js';
+import { splitAtEquals } from '../shell/syntax.js';
 import { resolveSegments } from './dangerous-paths.js';
 import { classifyCode, classifyModule, type CodeKind } from './inline-code.js';
 import { type InterpreterSpec, interpreterSpec } from './interpreter-specs.js';
@@ -75,13 +76,11 @@ function record(found: Found, role: LetterRole, { value }: Value, spec: Interpre
 }
 
 function readWordOption(args: readonly string[], index: number, spec: InterpreterSpec, found: Found): number {
-  const arg = args[index] ?? '';
-  const equals = arg.indexOf('=');
-  const name = equals === -1 ? arg : arg.slice(0, equals);
+  const [name, attached] = splitAtEquals(args[index] ?? '');
   if (spec.longStdin.includes(name)) found.stdin = true;
   const role = WORD_ROLES.find(([, list]) => spec[list].includes(name))?.[0];
   if (role === undefined) return 1;
-  const value = equals === -1 ? nextValue(args, index) : attachedValue(arg.slice(equals + 1), index);
+  const value = attached === undefined ? nextValue(args, index) : attachedValue(attached, index);
   record(found, role, value, spec);
   return value.width;
 }

@@ -2,7 +2,7 @@ import { arrayNamesProgram } from './arrays.js';
 import { expandBraces } from './braces.js';
 import { expandCommands } from './expansions.js';
 import { readFindExpression } from './find-expression.js';
-import { hasExpansion, isShell, SHELL_VALUE_OPTIONS, ShellSyntaxError } from './syntax.js';
+import { hasExpansion, isShell, SHELL_VALUE_OPTIONS, ShellSyntaxError, splitAtEquals } from './syntax.js';
 import type { PipePosition, RawCommand, Word } from './types.js';
 import { newCommand, tokenize } from './words.js';
 import { commandName, unwrap } from './wrappers.js';
@@ -168,8 +168,8 @@ function aliasDefinitions(commands: readonly Command[]): [name: string, value: s
     .filter(({ program, definesFunction }) => program === 'alias' && !definesFunction)
     .flatMap(({ args }) => args.filter((arg) => arg.includes('=')))
     .map((definition) => {
-      const equals = definition.indexOf('=');
-      return [commandName(definition.slice(0, equals)), definition.slice(equals + 1)];
+      const [name, value = ''] = splitAtEquals(definition);
+      return [commandName(name), value];
     });
 }
 
