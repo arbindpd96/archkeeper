@@ -43,7 +43,7 @@
     ".claude/hooks/archkeeper/memory-stop.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "163e342e5783bbaf56844b5f4cd77e9bd3e28198b3eb6d70ba5bd9a288f8f0f5"
+      "base": "55b7182e4f484ca7d5fa42f2fac9d3d3a83504d2516e4abb3e90f5b1b332c607"
     },
     ".claude/hooks/archkeeper/pre-compact.mjs": {
       "module": "feature-memory",
@@ -58,7 +58,7 @@
     ".claude/hooks/archkeeper/session-start.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "9efd10c498801091aafbe74b0005f2a6c5307b06a5789255222928e688c2f420"
+      "base": "812d8d4075188bafd3e9de0e5f89c8134c7e32acdab3d7b313e8c2a38a30c520"
     },
     ".claude/hooks/archkeeper/stop-check.mjs": {
       "module": "stop-check",
