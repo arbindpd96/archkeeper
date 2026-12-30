@@ -600,9 +600,9 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 - [ ] feat(plugin): reviewer, security-reviewer, planner, tester and docs agents
   - Each has explicit `tools` and `disallowedTools`.
-  - The reviewer uses `memory: project`.
+  - No agent of the kit sets `memory` (ADR-0021).
   - They replace this repo's hand-written agents.
-- [ ] docs(adr): `.claude/agent-memory/` commit policy
+- [x] docs(adr): `.claude/agent-memory/` commit policy (ADR-0021)
 
 **M3: Spec Kit composition (ADR-0008).**
 
@@ -614,7 +614,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 **M4: Design-tokens lite.**
 
-- [ ] docs(adr): DTCG 2025.10 token file (`docs/design/design.tokens.json`) and import-first sync
+- [x] docs(adr): DTCG 2025.10 token file (`docs/design/design.tokens.json`) and import-first sync (ADR-0022)
 - [ ] feat(design): DTCG schema, `tokens validate`, and `tokens import` from Figma's native variable export
 - [ ] feat(design): design-system module with `design.tokens.json`, a DESIGN.md with a managed token table, a file-based `/sync-design` v1, and a path-scoped design rule
 - [ ] feat(hooks): advisory hardcoded design-value hook (UI files only, 50 ms or less, never blocks)
@@ -1216,14 +1216,8 @@ Why: archkeeper should be useful to everyone who starts with coding agents today
 - 0.1.0 still comes first, and none of the additions joins it.
 - Why the first one moved: its first attempt judged harmlessness from the command text; two security reviews found commands that went from ask to allow, and the strictest safe rule removed no prompts. v0.2 looks for a different way, such as Claude Code's own allow rules for named read-only commands, with a security review first.
 - The lightness budgets hold (ADR-0017). Each item states its tarball and always-on context cost before it is built.
-- The milestones give each addition's smallest useful version. That scope is the plan's proposal, not yet the owner's decision: in v0.2 the hooks stay with Claude Code and the proof hook never judges whether a report is true, and in v0.3 the safety check reads and reports but changes no setting.
+- The milestones give each addition's smallest useful version. That scope was the plan's proposal until the owner answered G to K: in v0.2 the hooks stay with Claude Code and the proof hook never judges whether a report is true, and in v0.3 the safety check reads and reports but changes no setting.
 - In v0.3 the launch run and the public launch are now M6 and M7. Question C keeps "v0.3 M6": its answer is needed before the launch run is paid for.
-
-Questions these additions raise, each with the plan's proposal:
-
-| #   | Question                                                                                                                           | Proposed                                                              | Needed by |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------- |
-| K   | Safety check: a command of its own, `inspect`, or a mode of `doctor`? May a later version turn the sandbox on, not only print how? | Its own command, run from outside the folder, and print-only in v0.3. | v0.3 M5   |
 
 ### Resolved
 
@@ -1245,6 +1239,7 @@ Questions these additions raise, each with the plan's proposal:
 - **H.** In v0.2 `init` sets up no project without `.claude/` files; Claude Code stays the base, and other agents share its AGENTS.md, feature memory and skills (the owner, 2026-12-30).
 - **I.** The README says "tested" only for a tool the owner ran; Copilot is "may block, not tested" (the owner, 2026-12-30).
 - **J.** Proof is in every preset, and `proof-stop` is a bundle of its own (the owner, 2026-12-30).
+- **K.** `inspect` is a command of its own, run from outside the folder, and it only prints in v0.3 ([ADR-0020](adr/0020-inspect-threat-model.md); the owner, 2026-12-30).
 
 ### Proposed defaults (we proceed with these unless the owner objects)
 
@@ -1262,7 +1257,7 @@ Questions these additions raise, each with the plan's proposal:
 | 10  | MCP reachability | Only under the opt-in `doctor --online` (v0.4). Plain `doctor` stays offline.                                                                                                                             |
 | 11  | Authorship       | The maintainer authors every commit. CI may create GitHub Releases (not commits). Dependabot bumps keep `dependabot[bot]` authorship. Human contributors keep their own. AI attribution is never allowed. |
 | 12  | Grouped demos    | Small related items may share one README section and GIF (v0.4 UI rules, v0.6 skill groups, v0.7 stats and doctor checks, v0.8 integrations).                                                             |
-| 13  | Agent memory     | `.claude/agent-memory/` is gitignored unless the v0.3 ADR decides otherwise.                                                                                                                              |
+| 13  | Agent memory     | `.claude/agent-memory/` and `.claude/agent-memory-local/` are gitignored (ADR-0021); a team may add `!.claude/agent-memory/` below the kit's block.                                                       |
 | 14  | Doctor scope     | `doctor` refuses in a project with neither config nor lock and names `init`. v0.2's audit mode lifts this.                                                                                                |
 | 15  | Claude version   | `doctor` runs `claude --version` with a timeout.                                                                                                                                                          |
 | 16  | Report format    | The `--json` reports of `init`, `update`, `uninstall` and `doctor` carry `reportVersion`, 1 in v0.1 (the owner, 2026-12-29).                                                                              |
