@@ -13,6 +13,10 @@
       "when": { "options": { "preset": "strict" } }
     }
   ],
+  "failClosed": {
+    "hooks": ["dist/hooks/guard-bash.mjs", "dist/hooks/guard-secrets.mjs"],
+    "when": { "options": { "preset": "strict" } }
+  },
   "permissions": {
     "ask": [
       "Bash(git push *)",

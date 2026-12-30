@@ -289,6 +289,8 @@ function whenOptionFinding(
 const whenOptions: Rule = (manifest) => {
   const own = whenOptionFinding(manifest, manifest.when, ['when']);
   if (own !== undefined) return own;
+  const closed = whenOptionFinding(manifest, manifest.failClosed?.when, ['failClosed', 'when']);
+  if (closed !== undefined) return closed;
   for (const field of ['files', 'blocks'] as const) {
     for (const [index, entry] of manifest[field].entries()) {
       const result = whenOptionFinding(manifest, entry.when, [field, index, 'when']);

@@ -18,6 +18,8 @@ const SHIM_BYTES = 1_000_000;
 /** The first Claude Code that reads AGENTS.md by itself, and the one the kit is made for (reference §11). */
 const OLDEST_CLAUDE = '2.1.277';
 const CURRENT_CLAUDE = '2.1.283';
+/** The first Claude Code whose documentation has `onFailure` on a hook, which the strict preset rests on (ADR-0023). */
+const STRICT_CLAUDE = '2.1.295';
 
 /**
  * Why doctor has no version of a program: PATH holds `none`; the only one is `untrusted`, in the repository, a
@@ -139,15 +141,27 @@ export function nodeFindings(version: string | NoVersion): DoctorFinding[] {
   return problem === undefined ? [] : machine('INS-01', 'error', { problem, why, fix: install });
 }
 
-/** INS-02: the Claude Code version, where `claude` is on PATH. */
-export function claudeFindings(version: string | NoVersion): DoctorFinding[] {
+const STRICT_NEEDS = `the strict permission preset needs ${STRICT_CLAUDE} or later.`;
+
+function strictFindings(version: string): DoctorFinding[] {
+  if (compareVersions(version, STRICT_CLAUDE) >= 0) return [];
+  return machine('INS-02', 'warn', {
+    problem: `this is Claude Code ${version}, but ${STRICT_NEEDS}`,
+    why: 'an older one may let a call through when a guard cannot run.',
+    fix: 'run claude update.',
+  });
+}
+
+/** INS-02: the Claude Code version, where `claude` is on PATH; `strict` says that the strict preset is on. */
+export function claudeFindings(version: string | NoVersion, strict = false): DoctorFinding[] {
   if (typeof version !== 'string') {
     const problem = `claude ${WITHOUT[version.without]}; its version is not checked.`;
-    const why = `the kit needs ${OLDEST_CLAUDE} or later.`;
+    const why = strict ? STRICT_NEEDS : `the kit needs ${OLDEST_CLAUDE} or later.`;
     return machine('INS-02', 'info', { problem, why, fix: 'run claude --version yourself.' });
   }
-  if (compareVersions(version, CURRENT_CLAUDE) >= 0) return [];
   const isTooOld = compareVersions(version, OLDEST_CLAUDE) < 0;
+  if (strict && !isTooOld) return strictFindings(version);
+  if (compareVersions(version, CURRENT_CLAUDE) >= 0) return [];
   const wanted = isTooOld ? `needs ${OLDEST_CLAUDE}` : `is made for ${CURRENT_CLAUDE}`;
   return machine('INS-02', isTooOld ? 'error' : 'warn', {
     problem: `this is Claude Code ${version}, but the kit ${wanted} or later.`,

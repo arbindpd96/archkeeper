@@ -1,5 +1,6 @@
 import { BRAND, type Brand } from './brand.js';
 import { RenderError } from './errors.js';
+import { failClosedScripts } from './fail-closed.js';
 import { type KitModule, templatePath } from './loader.js';
 import { GITIGNORE_FILE, ignoreLineProblem, MCP_FILE, type ModuleManifest } from './manifest-schema.js';
 import { moduleOptions, type ResolvedOptions } from './options.js';
@@ -35,6 +36,8 @@ interface ModuleRender {
   readonly context: RenderContext;
   readonly scope: TemplateScope;
   readonly brand: Brand;
+  /** The hook scripts registered so that Claude Code refuses a call when one cannot run. */
+  readonly failClosed: ReadonlySet<string>;
 }
 
 function source(kit: KitModule, path: string): string {
@@ -150,7 +153,7 @@ function jsonDrafts(job: ModuleRender, file: ManifestFile, path: string): Draft[
     module: manifest.id,
     content: asLfText(source(job.kit, script)),
   }));
-  const settings = settingsPart(manifest, job.brand);
+  const settings = settingsPart(manifest, job.brand, job.failClosed);
   return settings.keys.length === 0 ? scripts : [jsonDraft(manifest.id, path, settings), ...scripts];
 }
 
@@ -293,8 +296,10 @@ export function render(
 ): RenderTree {
   checkValues(context.values, brand);
   const scope: TemplateScope = { ...context.values, brand: brandScope(brand) };
+  const manifests = modules.map((kit) => kit.manifest);
+  const failClosed = failClosedScripts(manifests, context.options);
   const drafts = modules.flatMap((kit) =>
-    moduleDrafts({ kit, context, scope: moduleScope(kit, context, scope, brand), brand }),
+    moduleDrafts({ kit, context, scope: moduleScope(kit, context, scope, brand), brand, failClosed }),
   );
   const tree = collectEntries(drafts);
   refuseSecrets(tree);

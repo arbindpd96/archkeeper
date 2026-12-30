@@ -202,6 +202,12 @@ const OTHER_PERMISSIONS = {
 };
 
 describe('what a preset may write (ADR-0023, N1)', () => {
+  // The one exception, `onFailure` on the two guards, is held by test/permissions-fail-closed.test.ts.
+  const withoutOnFailure = (hooks: unknown): unknown =>
+    JSON.parse(
+      JSON.stringify(hooks, (key, value: unknown) => (key === 'onFailure' ? undefined : value)),
+    ) as unknown;
+
   it.each(['strict', 'normal'])('is no key but the rule lists with %s', async (value) => {
     const before = { ...OTHER_KEYS, permissions: OTHER_PERMISSIONS };
     const { hooks, $schema, permissions, ...others } = settingsOf(
@@ -214,7 +220,7 @@ describe('what a preset may write (ADR-0023, N1)', () => {
     expect(ask).toEqual(value === 'strict' ? ASK : undefined);
     const plain = settingsOf(await initialised(['--yes', '--modules', '-permissions'], before));
     expect([deny, $schema]).toEqual([plain.permissions.deny, plain.$schema]);
-    expect(hooks).toEqual(plain.hooks);
+    expect(withoutOnFailure(hooks)).toEqual(plain.hooks);
   });
 });
 

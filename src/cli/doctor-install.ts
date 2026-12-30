@@ -33,7 +33,7 @@ import { isReject } from './update-conflicts.js';
 import { stateFolder } from './update-legacy.js';
 import { planUpdateRun } from './update-project.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
-import { gapsIn, gapWords, SAFETY } from './update-warnings.js';
+import { failClosedIn, gapsIn, gapWords, SAFETY } from './update-warnings.js';
 
 /** Planning parses a JSON file about ten times, so a far larger one than any real one would take many seconds. */
 const MOST_JSON_BYTES = 1_048_576;
@@ -168,7 +168,13 @@ function optOutFindings(planned: UpdatePlanned, run: UpdateRun, why: string): Fo
   return [{ id: 'INS-10', severity: 'info', file: configPath(run.brand), line: null, problem, why, fix }];
 }
 
-function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Found[] {
+/** What the checks of a kit's install found, and whether its guards are to refuse a call when one cannot run. */
+interface Compared {
+  readonly found: readonly Found[];
+  readonly strict: boolean;
+}
+
+function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Compared {
   const { rootReal, view, programs } = place;
   const { brand, kit } = run;
   const planned = planUpdateRun(run);
@@ -202,7 +208,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
     lacksHook: hooks.some((file) => install.state(file) === undefined),
     oldConfig: planned.existing.current !== planned.existing.text,
   };
-  return [
+  const found = [
     ...updateFindings(install, pending, brand),
     ...driftFindings(install, reported, lockFilePath(brand)),
     ...sidecarFindings(planned, install, run),
@@ -213,6 +219,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
     ...safetyFindings(planned, install, run),
     ...stopCheckFindings(run, planned),
   ];
+  return { found, strict: failClosedIn(run, planned).size > 0 };
 }
 
 /** What doctor compares nothing for: a lock that names a private file, or a JSON file too large to plan with. */
@@ -228,7 +235,10 @@ function refusal(view: MemoryView, lock: Lock | undefined, lockFile: string): Fo
   return lockFinding(large, 'error', 'this file is over 1 MiB.', fix);
 }
 
-function kitFindings(run: UpdateRun, place: InstallPlace): { found: Found[]; lock: Lock | undefined } {
+function kitFindings(
+  run: UpdateRun,
+  place: InstallPlace,
+): { readonly found: readonly Found[]; readonly lock: Lock | undefined; readonly strict?: boolean } {
   const { rootReal } = place;
   let lock: Lock | undefined;
   try {
@@ -244,8 +254,8 @@ function kitFindings(run: UpdateRun, place: InstallPlace): { found: Found[]; loc
     const refused = refusal(place.view, lock, file);
     if (refused !== undefined) return { found: [refused], lock };
     const none = lockFinding(file, 'warn', 'the project has no lock.', `run ${UPDATE}, which writes it.`);
-    const found = comparedFindings(run, place, lock ?? emptyLock(run.kit));
-    return { found: lock === undefined ? [none, ...found] : found, lock };
+    const { found, strict } = comparedFindings(run, place, lock ?? emptyLock(run.kit));
+    return { found: lock === undefined ? [none, ...found] : found, lock, strict };
   } catch (error) {
     return { found: [failure(error, rootReal, lockFilePath(run.brand))], lock };
   }
@@ -283,7 +293,7 @@ function localFindings({ context }: Session, rootReal: string): Found[] {
 export function doctorInstall(session: Session, place: InstallPlace): InstallReport {
   const { view, programs, rootReal } = place;
   const run = quietRun(session, place);
-  const { found, lock } = kitFindings(run, place);
+  const { found, lock, strict } = kitFindings(run, place);
   const all = [
     ...found,
     ...settingsFindings(view, run.brand.hookDir),
@@ -295,7 +305,7 @@ export function doctorInstall(session: Session, place: InstallPlace): InstallRep
   return {
     findings: [
       ...nodeFindings(programs.version('node')),
-      ...claudeFindings(programs.version('claude')),
+      ...claudeFindings(programs.version('claude'), strict),
       ...all.map((one) => ({ ...one, local: one.id === STOP_CHECK_OFF || ignored.has(one.file) })),
     ],
     lock,

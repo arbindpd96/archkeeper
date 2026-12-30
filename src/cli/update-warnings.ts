@@ -1,5 +1,6 @@
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
+import { failClosedScripts } from '../core/fail-closed.js';
 import { type Lock, lockFilePath } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { moduleOptions } from '../core/options.js';
@@ -61,7 +62,18 @@ export function gapsIn(
 ): SafetyGap[] {
   const safety = run.session.catalog.modules.get(SAFETY)?.manifest;
   if (safety === undefined || !planned.modules.includes(SAFETY)) return [];
-  return safetyGaps({ safety, options: moduleOptions(planned.options, safety), settings, lock }, run.brand);
+  const options = moduleOptions(planned.options, safety);
+  const failClosed = failClosedIn(run, planned);
+  return safetyGaps({ safety, options, failClosed, settings, lock }, run.brand);
+}
+
+/** The guards the planned modules register so that Claude Code refuses a call when one cannot run (ADR-0023). */
+export function failClosedIn(run: UpdateRun, planned: UpdatePlanned): ReadonlySet<string> {
+  const kits = planned.modules.flatMap((id) => run.session.catalog.modules.get(id) ?? []);
+  return failClosedScripts(
+    kits.map((kit) => kit.manifest),
+    planned.options,
+  );
 }
 
 // Leaving the whole module out has its own warning. Only a --restore of another path leaves a registration that an

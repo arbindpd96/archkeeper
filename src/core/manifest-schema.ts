@@ -140,6 +140,15 @@ const hook = z.discriminatedUnion('event', [
   }),
 ]);
 
+/** The hooks that may refuse a call when they cannot run: the guards, while every other hook lets work go on (ADR-0015). */
+export const GUARD_SCRIPTS = ['dist/hooks/guard-bash.mjs', 'dist/hooks/guard-secrets.mjs'] as const;
+const failClosed = z.strictObject({
+  hooks: z
+    .array(z.enum(GUARD_SCRIPTS, { error: `only a guard may fail closed: ${GUARD_SCRIPTS.join(', ')}` }))
+    .check(z.minLength(1)),
+  when: z.strictObject({ options: z.record(optionName, z.union([z.boolean(), z.string()])) }),
+});
+
 const permissions = z.strictObject({
   allow: z.optional(z.array(rule)),
   ask: z.optional(z.array(askRule)),
@@ -192,6 +201,10 @@ export const moduleManifestSchema = z
       'Managed blocks rendered from templates into files declared with the blocks strategy.',
     ),
     hooks: listOf(hook, 'Hooks registered in exec form in .claude/settings.json (ADR-0015).'),
+    failClosed: described(
+      z.optional(failClosed),
+      'Guards, of any module, registered with onFailure: "block" while every listed option of this module has its value, so that Claude Code refuses a call when one cannot run (ADR-0023).',
+    ),
     permissions: described(z._default(permissions, {}), 'Permission rules added to .claude/settings.json.'),
     gitignore: listOf(
       z.string().check(
