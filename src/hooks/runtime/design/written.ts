@@ -3,7 +3,7 @@ export interface WrittenValue {
   readonly key: string;
   readonly text: string;
   readonly index: number;
-  /** The property, attribute or Tailwind class it belongs to, with its sign: `gap:`, `fill=`, `p-[`; or ''. */
+  /** The property, attribute, constant or Tailwind class it belongs to: `gap:`, `fill=`, `size =`, `p-[`; or ''. */
   readonly property: string;
 }
 
@@ -55,7 +55,7 @@ export function writtenValues(source: string): WrittenValue[] {
   let property = '';
   return [...found].flatMap((match) => {
     const [run, , , , , , , name, sign = '['] = match;
-    if (name !== undefined) property = name + sign;
+    if (name !== undefined) property = name + (/\s=$/.test(run) ? ' =' : sign);
     else if (/^[;}]/.test(run)) property = '';
     else {
       // The size after a slash in `font: 14px/24px` is a line height.

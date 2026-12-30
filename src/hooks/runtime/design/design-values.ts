@@ -26,6 +26,14 @@ const MAX_TEXT = 200_000;
 // `isPlaced`: whether its index is one of the file, which gives its line.
 type Added = WrittenValue & { readonly isPlaced: boolean };
 
+// Where a text stands in the file; -1 when it does not, or more than once, since a wrong line is worse than none. Also
+// -1 for a long text in a large file, where the search can take seconds.
+function placeOf(text: string, source: string): number {
+  if (source.length > MAX_TEXT && text.length > 500) return -1;
+  const first = source.indexOf(text);
+  return first === -1 || source.includes(text, first + 1) ? -1 : first;
+}
+
 // The values an edit adds. Its text is read where it stands in the file, so that a tag or property before it counts.
 // The text of a Write counts only for a new file: over an older one, nothing tells which of its values are new.
 function addedValues(
@@ -38,9 +46,7 @@ function addedValues(
   const before = stringField(edit, 'old_string') ?? '';
   if (after === '' || before.length + after.length > MAX_TEXT) return [];
   const old = new Set(writtenValues(before).map(({ key }) => key));
-  // No line when the text is not in the file, or there more than once: a wrong one is worse than none.
-  const first = source.indexOf(after);
-  const at = source.includes(after, first + 1) ? -1 : first;
+  const at = placeOf(after, source);
   const values =
     at === -1 || source.length > MAX_TEXT
       ? writtenValues(after).map((value) => ({ ...value, index: value.index + at }))

@@ -28,7 +28,10 @@ describe('the property a size needs for a hint (v0.3 M4)', () => {
     ['a.tsx', '<a className="text-[16px]" />', 'fontSize.body'],
     ['a.html', '<a style="padding:16px">', 'space.md'],
     ['a.tsx', '<Box px="16px" />', 'space.md'],
+    ['a.tsx', '<Box p="16px" />', 'space.md'],
+    ['a.tsx', "<Box m={'16px'} />", 'space.md'],
     ['a.tsx', "<Box sx={{ mt: '16px' }} />", 'space.md'],
+    ['a.tsx', "<Box sx={{ px: '16px' }} />", 'space.md'],
   ])('names only a token that the property takes, in %s: %s', (file, text, token) => {
     const [hint, ...others] = hintsIn(write(projectWith(USES), file, text));
     expect(hint?.endsWith(` equals the token "${token}"`), hint).toBe(true);
@@ -42,6 +45,10 @@ describe('the property a size needs for a hint (v0.3 M4)', () => {
     ['a.css', 'a { padding: 0; } @media (min-width: 16px) { b { order: 1 } }'],
     ['a.tsx', '<a className="w-[16px] h-[16px] top-[16px] leading-[16px]" />'],
     ['a.tsx', "<a style={{ padding: 0, width: '16px' }} />"],
+    ['a.tsx', "const ICON = { s: '8px', m: '16px', l: '32px' }"],
+    ['a.tsx', "<Icon size={{ s: '8px', m: '16px' }} />"],
+    ['a.tsx', "const fontSizes = { h1: '32px', p: '16px' }"],
+    ['a.tsx', "const p = '16px'; const px = '16px'; const Box = ({ m = '16px' }) => m"],
   ])('gives no hint for any other size, in %s: %s', (file, text) => {
     expect(isQuiet(write(projectWith(USES), file, text))).toBe(true);
   });
@@ -188,6 +195,20 @@ describe('the hints of a longer edit (v0.3 M4)', () => {
     const start = processorTime();
     expect(isQuiet(answer(dir, { file_path: 'a.css', edits }))).toBe(true);
     expect(processorTime() - start).toBeLessThan(timeLimit(500));
+  });
+
+  it('answers in time for long edits that a large file nearly holds everywhere, without their lines', () => {
+    const dir = projectWith();
+    writeFiles(dir, { 'a.css': 'a'.repeat(990_000) });
+    const half = 'a'.repeat(5_000);
+    const edits = Array.from({ length: 4 }, () => ({
+      old_string: '',
+      new_string: `${half} #3b82f6 ${half}`,
+    }));
+    const start = processorTime();
+    const hints = hintsIn(answer(dir, { file_path: 'a.css', edits }));
+    expect(processorTime() - start).toBeLessThan(timeLimit(500));
+    expect(hints).toEqual(['- "#3b82f6" in "a.css" equals the token "color.brand.primary"']);
   });
 
   it('answers in time for a name that never ends before many colours', () => {

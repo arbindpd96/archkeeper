@@ -23,6 +23,8 @@ DES-4 (ROADMAP v0.3 M4, ADR-0022): a PostToolUse hook, `design-values`, that tel
 - 2026-12-30 (user test): No hint for any file in an `email` or `emails` folder. Why: mail programs know no variables. The price: a mail app that keeps its own components in such a folder gets none.
 - 2026-12-30 (review of #229): A definition of a variable goes on to the end of its brackets, three deep, or of its Less map. Why: a Sass map that defines the tokens over several lines got a hint for each colour.
 - 2026-12-30 (review of #229): The last part of a token's name decides first, so `container.padding` is a space and `heading.lg` a text size. Short props of Chakra and MUI, `p=`, `mt:`, `bg=`, count as the property they stand for, since no HTML attribute has these names; `gap=` still does not count.
+- 2026-12-30 (review of #236): `m:` and `p:` alone give no hint, nor does a short prop with a space before its `=`. Why: `{ s, m, l }` is a scale of sizes, and `const p = '16px'` a constant. The price: none for `sx={{ p: '16px' }}`.
+- 2026-12-30 (review of #236): An edit over 500 characters in a file over 200,000 is not looked up, so its hint names no line. Why: a search for 10 kB in 990 kB took 2.7 s, and one search instead of two still took 1.4 s.
 - 2026-12-30: The seeded edits were written before the hint first ran on them, and it was not tuned on them. Why: tuned on, they would say nothing about new edits.
 
 ## Done

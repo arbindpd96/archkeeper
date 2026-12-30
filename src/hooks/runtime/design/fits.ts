@@ -18,17 +18,17 @@ export function useOfToken(name: string): string {
 }
 
 // By a property of a style, the Tailwind class before a `[`, or a short prop such as `px=`, which only a style system
-// has. Any other attribute, such as `gap=`, is no style.
+// has. Any other attribute, such as `gap=`, is no style. `m:` is the medium of a scale, and `p =` a constant.
 function useOfProperty(property: string): string {
   if (/radius:|^rounded.*\[/i.test(property)) return 'radius';
   if (/^(?:font(?:-?size)?:|text-\[)/i.test(property)) return 'font';
   const isSpace =
-    /^(?:(?:scroll-?)?(?:padding|margin).*:|(?:(?:row|column|grid)-?)?gap:|[pm][xytrblse]?[:=]|(?:[pm][xytrblse]?|gap(?:-[xy])?|space-[xy])-\[)/i;
+    /^(?:(?:scroll-?)?(?:padding|margin).*:|(?:(?:row|column|grid)-?)?gap:|[pm](?:[xytrblse][:=]|=)|(?:[pm][xytrblse]?|gap(?:-[xy])?|space-[xy])-\[)/i;
   return isSpace.test(property) ? 'space' : '';
 }
 
 const COLORED =
-  /color|background|border|outline|shadow|fill|stroke|filter|image|mask|decoration|emphasis|rule|^bg[:=]|^(?:bg|text|from|via|to|ring|divide|accent|caret|placeholder)-/i;
+  /color|background|border|outline|shadow|fill|stroke|filter|image|mask|decoration|emphasis|rule|^bg ?[:=]|^(?:bg|text|from|via|to|ring|divide|accent|caret|placeholder)-/i;
 
 /** Whether a colour has the key of a value. */
 export const isColor = (key: string): boolean => /^(?:rgb|hsl) /.test(key);
