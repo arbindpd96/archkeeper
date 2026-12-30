@@ -18,8 +18,16 @@ The README a stranger reads at the public launch: what it does for them in 20 se
 
 ## Done
 
-- [x] README and `docs/features.md`, with the numbers measured by `benchmarks/lightness.mjs` on 2026-12-30.
+- [x] README and `docs/features.md`.
+- [x] #210 at 4b3418fa and #212 at 868076dc merged in. The numbers in the Lightness table are those of `feat/v0.3-integration` at 15333ff7, without #210.
 
 ## Next step
 
-Once #210 is in `feat/v0.3-integration`: merge that branch in once and measure the Lightness table again. Before the launch: add the GIFs of #212 to their sections in `docs/features.md`, and put the benchmark chart after the Lightness table.
+After the next push of the collecting branch: put its real numbers into the Lightness table. When a GIF of #212 is committed, put its line under its heading in `docs/features.md`, not before, since the page would show a broken picture:
+
+- Agents: `<p align="center"><img src="media/agents.gif" alt="The plugin's reviewer names the line that lets in only people over 18, though the goal says 18 and over" width="100%"></p>`
+- Team settings: `<p align="center"><img src="media/team-settings.gif" alt="archkeeper init --skills plugin --offer-plugin names the file to commit, then shows the two entries it wrote" width="100%"></p>`
+- Design tokens: `<p align="center"><img src="media/design-tokens.gif" alt="archkeeper tokens validate names the line of a mistyped token; tokens import lists what it adds, changes and keeps" width="100%"></p>`
+- Hardcoded design values: `<p align="center"><img src="media/hardcoded.gif" alt="Claude writes a button in #3366ff and says that the hook named the token color.brand" width="100%"></p>`
+
+Then `internal: true` of the `tokens` command and of the modules `agents` and `design-system` can become a `demo`. Before the launch: the benchmark chart after the Lightness table.

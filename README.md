@@ -28,13 +28,13 @@ npx archkeeper init
 
 **Just looking?** `npx archkeeper init --dry-run` shows the plan and writes nothing. In this recording, `--yes` skips the questions:
 
-<p align="center"><img src="docs/media/init.gif" alt="archkeeper init --yes detects a TypeScript project, shows the plan and writes the setup, then the AGENTS.md it wrote" width="100%"></p>
+<p align="center"><img src="docs/media/init.gif" alt="archkeeper init --yes shows the plan and writes the setup, then the AGENTS.md it wrote" width="100%"></p>
 
-**Commit the new files,** so that your team gets the same setup: `AGENTS.md`, `CLAUDE.md`, and what is in `.claude/`, `docs/` and `.archkeeper/` ([full list](docs/features.md#files)).
+**Commit [the new files](docs/features.md#files),** so that your team gets the same setup.
 
-Then restart Claude Code. Start a feature with `/new-feature checkout-flow`, and type `/handoff` before you stop. The next session continues from there.
+Restart Claude Code. Start a feature with `/new-feature checkout-flow`, and type `/handoff` before you stop. The next session continues from there.
 
-**You need** Claude Code 2.1.277 or later and Node.js 22.17.1+, 24.4.1+ or 26+ on your PATH. **Without Node.js the safety guards do not run.** It works on macOS, Linux and Windows, for any project, with extra rules for TypeScript, JavaScript and Python.
+**You need** Claude Code 2.1.277 or later and Node.js 22.17.1+, 24.4.1+ or 26+ on your PATH. **Without Node.js the safety guards do not run.** It works on macOS, Linux and Windows, in any project; TypeScript, JavaScript and Python get extra rules.
 
 **New to coding agents?** Run `npx archkeeper init --guided`. It asks [up to three plain questions](docs/features.md#the-guided-start).
 
@@ -42,13 +42,13 @@ Then restart Claude Code. Start a feature with `/new-feature checkout-flow`, and
 
 `npx archkeeper doctor` finds problems in your setup and memory files, names the line and suggests a fix. It works in any project and changes nothing. [What it checks, and how to fix it](docs/doctor.md).
 
-<p align="center"><img src="docs/media/doctor.gif" alt="archkeeper doctor reports that CLAUDE.md imports a style guide that does not exist, with the line and a fix; once the file is there, it finds no errors" width="100%"></p>
+<p align="center"><img src="docs/media/doctor.gif" alt="archkeeper doctor names the line in CLAUDE.md that imports a missing file, and a fix; with the file there, it finds no errors" width="100%"></p>
 
 ## Update and uninstall
 
 `npx archkeeper update` merges a new version with your changes. Where both changed the same lines, it marks both versions in the file, and you choose. `npx archkeeper uninstall` removes what it added and keeps what you changed. [More on both](docs/update-and-uninstall.md).
 
-<p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init sets up a project; update merges the kit's change into an edited kit block; uninstall removes the rest" width="100%"></p>
+<p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init, then an update that merges into an edited block, then uninstall" width="100%"></p>
 
 ## Pick a preset
 
@@ -61,15 +61,15 @@ Then restart Claude Code. Start a feature with `/new-feature checkout-flow`, and
 | Duplicate check, and tests before done if you say yes |             |           |      ✓      |
 | Loaded into every session, at most                    | 1.5k tokens | 3k tokens | 4.5k tokens |
 
-Decisions keep the reasons for your choices, the map lists what exists and where, and standards are short coding rules: [everything it adds](docs/features.md). Format on edit needs Prettier, Biome or Ruff. TypeScript, JavaScript and Python projects without a linter also get [a small config for one](docs/standards.md#linter-config).
+Decisions keep your reasons, the map lists what exists and where, and standards are short coding rules: [everything it adds](docs/features.md). Format on edit needs Prettier, Biome or Ruff. TypeScript, JavaScript and Python projects without a linter also get [a small config](docs/standards.md#linter-config).
 
 ## More it can do
 
-- **[Check a downloaded project](docs/inspect.md)** before you open it: `npx archkeeper inspect <folder>`, started outside that folder, lists what its Claude Code setup would run, allow or send.
+- **[Check a downloaded project](docs/inspect.md)** before you open it: `npx archkeeper inspect <folder>`, started outside it, lists what its Claude Code setup would run, allow or send.
 - **[Commands](docs/features.md#commands-and-other-tools):** `/adr` and `/why` for decisions, `/doctor-fix` for memory files, `/resolve` for update conflicts.
 - **[Agents](docs/features.md#agents):** five helpers that plan, review, test and document, in a separate Claude Code plugin. You can [offer it to your team](docs/features.md#team-settings).
 - **[Design tokens](docs/features.md#design-tokens):** keep your colours, sizes and fonts in one file. Claude gets [a hint](docs/features.md#hardcoded-design-values) when it types a value that already has a name.
-- **[Superpowers and Spec Kit](docs/superpowers-and-spec-kit.md):** `init` can install them after a yes. No skill names clash.
+- **[Superpowers and Spec Kit](docs/superpowers-and-spec-kit.md):** `init` can install them after a yes.
 
 ## Lightness
 
@@ -81,14 +81,14 @@ Decisions keep the reasons for your choices, the map lists what exists and where
 | Loaded into every session, `medium` | about 2,228 tokens | 3,000 tokens |
 | Loaded into every session, `full`   | about 2,478 tokens | 4,500 tokens |
 
-Measured on 30 December 2026, without extra modules; CI fails above a limit. Tokens are estimated as characters divided by 4. Your own rules come on top.
+CI fails above a limit. Tokens are estimated as characters divided by 4, the plugin's agents included. Your own rules come on top.
 
 ## Good to know
 
 - **The guards miss some commands,** and block some harmless ones, such as `rm -rf dist`. [What they see, and how to change them](docs/guards.md).
-- **On Windows, the guards don't see Claude Code's PowerShell tool.** Claude Code may use it instead of Bash, for example when Git Bash is missing.
+- **On Windows, the guards don't see Claude Code's PowerShell tool.** Claude Code may use it, for example when Git Bash is missing.
 - **The format and test hooks run your project's tools with full access,** outside Claude Code's sandbox. [Read what to trust](docs/format-and-tests.md#trust-and-known-limits) first.
-- **The guards are made for Claude Code.** Codex, Cursor and Gemini CLI should be able to share the rules and notes, but that is untested. In GitHub Copilot, the hooks may block commands and edits. [What works where](docs/other-agents.md).
+- **The guards are made for Claude Code.** Sharing the rules with Codex, Cursor and Gemini CLI is untested. In GitHub Copilot, the hooks may block commands and edits. [What works where](docs/other-agents.md).
 
 ## Questions
 
@@ -101,7 +101,7 @@ No. It adds its own marked blocks and settings entries, and <a href="docs/update
 <details>
 <summary><b>Does it send my code anywhere?</b></summary>
 <br>
-No. archkeeper sends nothing and has no telemetry. <code>npx</code> downloads it from npm; Superpowers and Spec Kit come only if you say yes. Its hooks can start your own tools and tests, which may use the network.
+No, and it has no telemetry. <code>npx</code> downloads it from npm; Superpowers and Spec Kit come only if you say yes. Its hooks can start your own tools and tests, which may use the network.
 </details>
 
 <details>

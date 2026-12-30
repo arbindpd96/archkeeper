@@ -41,15 +41,21 @@ When you then say `start` in Claude Code, Claude walks you through one small cha
 
 ## Choose parts in a script
 
-`init` takes the preset with `--preset small|medium|full`, and adds or leaves out single parts with `--modules +knowledge,-format-on-edit`. Format on edit needs a formatter or linter in your project. Add `--dry-run` to only look: it prints the plan and what would change in the files you have.
+For a new project, `init` takes the preset with `--preset small|medium|full`, and adds or leaves out single parts with `--modules +knowledge,-format-on-edit`. In a project that is set up, use [`modules enable` and `modules disable`](update-and-uninstall.md#turn-parts-on-or-off). Format on edit needs a formatter or linter in your project. Add `--dry-run` to only look: it prints the plan and what would change in the files you have.
 
 ## Agents
 
-The [Claude Code plugin](plugin.md) brings five agents. `init` does not write them into your project, so install the plugin yourself:
+The [Claude Code plugin](plugin.md) brings five agents. `init` does not write them into your project, so install the plugin yourself. These two commands install it for you alone, in this project:
 
 ```bash
 claude plugin marketplace add arbindpd96/archkeeper
-claude plugin install archkeeper@archkeeper --scope project
+claude plugin install archkeeper@archkeeper --scope local
+```
+
+Then start a session as one of them, and tell it what to look at:
+
+```bash
+claude --agent archkeeper:reviewer
 ```
 
 | Agent               | What it does                                                 | What it can use                   |
@@ -89,7 +95,7 @@ npx archkeeper tokens import export.json
 ```
 
 - **`validate`** names the file and line of each mistake, and changes nothing.
-- **`import`** takes an export from your design tool in the same format. It shows what it would add, change and keep, asks, and saves a backup. It never removes a token, and it lists what it does not understand.
+- **`import`** takes an export from your design tool in the same format. It shows what it would add, change and keep, asks, and saves a backup before it writes. It never removes a token, and it lists what it does not understand. We have not tried a real export from Figma yet.
 
 To let Claude use the tokens, turn the module on. It is in no preset, and adds at most 60 tokens to every session:
 
@@ -97,7 +103,7 @@ To let Claude use the tokens, turn the module on. It is in no preset, and adds a
 npx archkeeper modules enable design-system
 ```
 
-You get a table of your tokens in `docs/design/DESIGN.md`, a rule for user interface files, the hint below, and `/sync-design`, which imports an export together with you. The token file starts empty. If you write tokens by hand, run `npx archkeeper update` afterwards to renew the table.
+You get a table of your tokens in `docs/design/DESIGN.md`, a rule for user interface files, the hint below, and `/sync-design`, which imports an export together with you. The token file starts empty. If you write tokens by hand, run `npx archkeeper update` afterwards to renew the table. To turn it all off: `npx archkeeper modules disable design-system`.
 
 ## Hardcoded design values
 
