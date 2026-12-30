@@ -17,37 +17,37 @@
     ".claude/hooks/archkeeper/format-on-edit.mjs": {
       "module": "format-on-edit",
       "strategy": "owned",
-      "base": "2dabd901fdcf05be3c37025c951124fa29be2b95ebe54e18bc4ade9b6b9aa87a"
+      "base": "06791fc3000b6109426e707033cd5fc9df71ebb07d1aec54e3d32a9eec234f3a"
     },
     ".claude/hooks/archkeeper/guard-bash.mjs": {
       "module": "safety",
       "strategy": "owned",
-      "base": "5cae06b08c43af21a014645f67019abe38a45b7c5010a79e546bffe081f2d993"
+      "base": "23e931b8742afd21b22c9d7f937a55a930b58a0d699c7374ad5e362c24d729ee"
     },
     ".claude/hooks/archkeeper/guard-secrets.mjs": {
       "module": "safety",
       "strategy": "owned",
-      "base": "7ce133f25caf6107e5f65364e2e502f7f9cd039c90474240ac13764a57aa6918"
+      "base": "1438384700e51e1501bdcd73e9729251e6b15f6b8ca1e0143f09cb0703165e29"
     },
     ".claude/hooks/archkeeper/memory-stop.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "f1272d59d1b72eec9622e781d5b4559e3047425a983b22d9587c3bcee9e606ac"
+      "base": "c98c9864a5a30ed4899817c029f4742573281079172ccf9d83cc742059774efa"
     },
     ".claude/hooks/archkeeper/pre-compact.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "d55c0f3ee3ccda1cf016e2dd8bbc755a3b02123445682cdabcc9c0c0b3402144"
+      "base": "c33d751ecba98297923bf070646a952afd2dcdf3eb81f21253cb0e1a42b42861"
     },
     ".claude/hooks/archkeeper/session-start.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "177e9ecbbf96a06aa5bd160ec63f3c3fbe2736e2e5a9583e5a476a9be4955139"
+      "base": "542c9c27624e619441e30bc84c74a342a9e9b19def9a6acbfa979e40bcb7a2e8"
     },
     ".claude/hooks/archkeeper/stop-check.mjs": {
       "module": "stop-check",
       "strategy": "owned",
-      "base": "94bca72a56de313bbb8fea7b9944625f9918499bd252f439461b9cc3ce0248b9"
+      "base": "496f366b7f44c51cfaed57c5884da543169acfb0ae5ccb74589c237500eae455"
     },
     ".claude/skills/adr/SKILL.md": {
       "module": "knowledge",
