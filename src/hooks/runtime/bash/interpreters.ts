@@ -147,14 +147,13 @@ function readOptions(args: readonly string[], spec: InterpreterSpec, found: Foun
 }
 
 function takeOperand(args: readonly string[], index: number, spec: InterpreterSpec, found: Found): void {
-  const text = args[index];
-  const operand = text === undefined ? null : { text, at: index };
+  const operand = args.slice(index, index + 1).map((text) => ({ text, at: index }));
   const hasProgram = found.code.length + found.module.length + found.script.length > 0;
   if (found.wantsCode || (spec.programOperand === true && !hasProgram)) {
-    if (operand) found.code.push(operand);
+    found.code.push(...operand);
   } else if (!hasProgram) {
-    if (operand) found.script.push(operand);
-    else found.stdin ||= spec.noStdin !== true;
+    found.script.push(...operand);
+    found.stdin ||= operand.length === 0 && spec.noStdin !== true;
   }
 }
 
