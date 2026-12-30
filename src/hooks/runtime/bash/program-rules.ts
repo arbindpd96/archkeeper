@@ -1,14 +1,14 @@
-import { BRAND } from '../../../core/brand.js';
 import { escapeUnprintable } from '../../../core/text.js';
-import { isEnvFileName, isEnvTemplateName } from '../env-files.js';
-import { configFile } from '../options.js';
+import { isEnvFileName } from '../env-files.js';
+import { configFile, SAFETY_MODULE } from '../options.js';
 import type { Command } from '../shell/commands.js';
 import { hasExpansion, takes, wordList, wordSet } from '../shell/syntax.js';
 import { commandName } from '../shell/wrappers.js';
-import { parseOptions } from './cli-options.js';
+import { parseOptions, valuesOf } from './cli-options.js';
 import { globMatches } from './glob-match.js';
-import { HUSKY_OFF } from './git-rules.js';
-import { type JudgeContext, type Rule, SAFETY_MODULE } from './judge-context.js';
+import { huskyVerdict } from './git-rules.js';
+import type { JudgeContext, Rule } from './judge-context.js';
+import { isSearchPattern } from './search-pattern.js';
 import { ask, deny, type Verdict } from './verdicts.js';
 
 const UNKNOWN_PROGRAM = ask('The command name comes from an unquoted expansion.');
@@ -44,9 +44,10 @@ export const chmodRule: Rule = ({ args }) => {
 
 /** Judges `gh`: deleting a repository or release, or any DELETE through the API, is denied. */
 export const ghRule: Rule = ({ args }) => {
-  const { operands, values } = parseOptions(args, GH_VALUES);
+  const options = parseOptions(args, GH_VALUES);
+  const { operands } = options;
   const [group = '', action = ''] = operands;
-  const methods = values.filter(([name]) => name === '-X' || name === '--method').map(([, value]) => value);
+  const methods = valuesOf(options, ['-X', '--method']);
   const deletesResource = (group === 'repo' || group === 'release') && action === 'delete';
   const methodDelete = methods.some((method) => method.toUpperCase() === 'DELETE');
   if (deletesResource || (group === 'api' && methodDelete)) return GITHUB_DELETE;
@@ -67,10 +68,7 @@ export const publishRule: Rule = ({ args }) => {
 
 /** Judges variable assignments: with `blockNoVerify`, turning husky off is denied. */
 export const environmentRule: Rule = ({ args, assignments }, { options }) => {
-  if (!options.blockNoVerify) return null;
-  const settings = [...args, ...assignments];
-  if (settings.includes('HUSKY=0')) return HUSKY_OFF;
-  return settings.some((setting) => setting.startsWith('HUSKY=') && hasExpansion(setting)) ? UNCHECKED : null;
+  return options.blockNoVerify ? huskyVerdict([...args, ...assignments], UNCHECKED) : null;
 };
 
 function envGlobMatches(name: string): boolean {
@@ -82,18 +80,21 @@ function isEnvFile(word: string): boolean {
   const file = word.replace(/\/+$/, '');
   const name = file.slice(Math.max(file.lastIndexOf('/'), file.lastIndexOf(':'), file.lastIndexOf('=')) + 1);
   const lower = name.toLowerCase();
-  if (isEnvTemplateName(lower)) return false;
-  if (isEnvFileName(lower)) return true;
-  return lower.startsWith('.') && /[*?[]/.test(lower) && envGlobMatches(lower);
+  return isEnvFileName(lower) || (lower.startsWith('.') && /[*?[]/.test(lower) && envGlobMatches(lower));
 }
 
 /**
  * Asks before any command that names a `.env`, `.env.*` or `.envrc` file at any depth, templates aside, and before
- * a bare assignment of one, since later commands can use the variable.
+ * a bare assignment of one, since later commands can use the variable. A search pattern that only matches such a name
+ * as a glob is no file name.
  */
-export const secretsFileRule: Rule = ({ program, args, redirects, assignments }) => {
+export const secretsFileRule: Rule = (command, { searches }) => {
+  const { program, args, redirects, assignments } = command;
+  const named = args.some(
+    (arg, index) => isEnvFile(arg) && !(searches && isSearchPattern(command, index + 1)),
+  );
   const assigned = program === '' ? assignments : [];
-  return [...args, ...redirects, ...assigned].some(isEnvFile) ? SECRETS_FILE : null;
+  return named || [...redirects, ...assigned].some(isEnvFile) ? SECRETS_FILE : null;
 };
 
 /** Asks before sudo, doas and su. */
@@ -119,5 +120,5 @@ export function denyCommandsRule(command: Command, { options }: JudgeContext): V
   const denied = options.denyCommands.find((entry) => matchesDenied(command, entry));
   if (denied === undefined) return null;
   const shown = escapeUnprintable(denied.trim());
-  return deny(`"${shown}" is denied by options.${SAFETY_MODULE}.denyCommands in ${configFile(BRAND)}.`);
+  return deny(`"${shown}" is denied by options.${SAFETY_MODULE}.denyCommands in ${configFile()}.`);
 }

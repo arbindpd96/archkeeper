@@ -1,14 +1,21 @@
 import type { Command } from '../shell/commands.js';
 import { hasExpansion, takes, type ValueOptions, wordSet } from '../shell/syntax.js';
-import { allOperands, forces, hasLong, parseOptions, type ParsedOptions } from './cli-options.js';
+import {
+  allOperands,
+  forces,
+  hasLong,
+  isSet,
+  parseOptions,
+  type ParsedOptions,
+  valuesOf,
+} from './cli-options.js';
 import { type ConfigEntry, configEntry, configVerdict } from './git-config.js';
-import { judgeBranch, judgeCheckout, judgeRestore, judgeSwitch } from './git-worktree-rules.js';
+import { branchDiscards, checkoutDiscards, restoreDiscards, switchDiscards } from './git-worktree-rules.js';
 import type { JudgeContext } from './judge-context.js';
 import { DISCARDS_WORK, UNCHECKED_GIT, ask, deny, type Verdict } from './verdicts.js';
 
 const NO_VERIFY = deny('--no-verify skips the quality gates. Fix the failing check instead.');
-/** Verdict for turning husky off with HUSKY=0, under the `blockNoVerify` option. */
-export const HUSKY_OFF = deny('HUSKY=0 skips the quality gates. Fix the failing check instead.');
+const HUSKY_OFF = deny('HUSKY=0 skips the quality gates. Fix the failing check instead.');
 const FORCE_PUSH = deny('Plain force-push is blocked. Use --force-with-lease on a feature branch.');
 const FORCE_MAIN = deny('Force-pushing main/master is blocked.');
 const LEASE_UNNAMED = ask(
@@ -54,8 +61,10 @@ function configOf(option: string, next: string | undefined): ConfigEntry | undef
   return fromEnvironment === undefined ? undefined : configEntry(fromEnvironment, true);
 }
 
-const joinFolder = (folder: string, next: string): string =>
-  folder === '' || next.startsWith('/') ? next : `${folder}/${next}`;
+/** A path as seen from `folder`, which is empty for the folder the command itself runs in. */
+export function joinFolder(folder: string, next: string): string {
+  return folder === '' || next.startsWith('/') ? next : `${folder}/${next}`;
+}
 
 /** Splits a git invocation's arguments into its global options, its subcommand and the subcommand's arguments. */
 export function globalOptions(args: readonly string[]): GlobalOptions {
@@ -95,8 +104,7 @@ function leasedPushVerdict(options: ParsedOptions, refspecs: readonly string[]):
 }
 
 function deletesRemote(options: ParsedOptions, refspecs: readonly string[]): boolean {
-  const deleting =
-    options.short.has('d') || hasLong(options, '--delete', 4) || hasLong(options, '--mirror', 4);
+  const deleting = isSet(options, 'd', '--delete', 4) || hasLong(options, '--mirror', 4);
   return deleting || refspecs.some((refspec) => refspec.startsWith(':'));
 }
 
@@ -114,13 +122,15 @@ const judgeSendPack: GitJudge = (options) => {
   return forced ? FORCE_PUSH : null;
 };
 
+/** Denies a setting that turns husky off, and gives `unchecked` for one whose value an expansion decides. */
+export function huskyVerdict(settings: readonly string[], unchecked: Verdict): Verdict | null {
+  if (settings.includes('HUSKY=0')) return HUSKY_OFF;
+  return settings.some((setting) => setting.startsWith('HUSKY=') && hasExpansion(setting)) ? unchecked : null;
+}
+
 const judgeCommit: GitJudge = (options, command, { options: { blockNoVerify } }) => {
   if (!blockNoVerify) return null;
-  if (options.short.has('n')) return NO_VERIFY;
-  if (command.assignments.includes('HUSKY=0')) return HUSKY_OFF;
-  const huskyFromExpansion = (assignment: string): boolean =>
-    assignment.startsWith('HUSKY=') && hasExpansion(assignment);
-  return command.assignments.some(huskyFromExpansion) ? UNCHECKED_GIT : null;
+  return options.short.has('n') ? NO_VERIFY : huskyVerdict(command.assignments, UNCHECKED_GIT);
 };
 
 // `git config <key> <value>`, `git config set <key> <value>` and `--add` set a key; a read names only a key.
@@ -135,47 +145,40 @@ const judgeConfig: GitJudge = ({ operands }, _command, context) => {
   return setting === null ? null : configVerdict([setting], 'config', context);
 };
 
-const judgeReset: GitJudge = (options) => (hasLong(options, '--hard', 4) ? DISCARDS_WORK : null);
-const judgeClean: GitJudge = (options) =>
-  options.short.has('f') || hasLong(options, '--force', 3) ? DISCARDS_WORK : null;
-const judgeStash: GitJudge = ({ operands }) =>
-  ['drop', 'clear'].includes(operands[0] ?? '') ? DISCARDS_WORK : null;
 const judgeOutput: GitJudge = (options) =>
   options.long.has('--output') || options.long.has('--no-index') ? OUTSIDE_REPO : null;
 const judgeGrep: GitJudge = (options) =>
-  options.short.has('O') || hasLong(options, '--open-files-in-pager', 4) ? RUNS_PAGER : null;
-const judgeRm: GitJudge = (options) => (forces(options) ? DISCARDS_WORK : null);
-const judgeWorktree: GitJudge = (options) =>
-  options.operands[0] === 'remove' && forces(options) ? DISCARDS_WORK : null;
+  isSet(options, 'O', '--open-files-in-pager', 4) ? RUNS_PAGER : null;
+
+function discardsIf(discards: (...given: Parameters<GitJudge>) => boolean): GitJudge {
+  return (...given) => (discards(...given) ? DISCARDS_WORK : null);
+}
+
 // `git clone -c core.fsmonitor=<program>` sets config in the new repository, which its checkout then uses.
 const judgeClone: GitJudge = (options, _command, context) => {
   if (options.short.has('u')) return RUNS_ARGUMENT;
-  const configs = options.values.filter(([name]) => name === '-c' || name === '--config');
-  return configVerdict(
-    configs.map(([, value]) => configEntry(value, false)),
-    'clone',
-    context,
-  );
+  const configs = valuesOf(options, ['-c', '--config']).map((value) => configEntry(value, false));
+  return configVerdict(configs, 'clone', context);
 };
 
 const SUBCOMMANDS: ReadonlyMap<string, readonly [judge: GitJudge, values?: ValueOptions]> = new Map([
   ['push', [judgePush, PUSH_VALUES]],
   ['send-pack', [judgeSendPack, { long: ['--receive-pack', '--exec'] }]],
   ['commit', [judgeCommit, COMMIT_VALUES]],
-  ['reset', [judgeReset]],
-  ['clean', [judgeClean, takes('e')]],
-  ['checkout', [judgeCheckout, takes('bB', '--orphan')]],
-  ['restore', [judgeRestore, takes('s', '--source')]],
-  ['switch', [judgeSwitch, takes('cC', '--create --force-create --orphan')]],
-  ['branch', [judgeBranch, takes('u', '--set-upstream-to')]],
-  ['stash', [judgeStash]],
+  ['reset', [discardsIf((options) => hasLong(options, '--hard', 4))]],
+  ['clean', [discardsIf((options) => isSet(options, 'f', '--force', 3)), takes('e')]],
+  ['checkout', [discardsIf(checkoutDiscards), takes('bB', '--orphan')]],
+  ['restore', [discardsIf(restoreDiscards), takes('s', '--source')]],
+  ['switch', [discardsIf(switchDiscards), takes('cC', '--create --force-create --orphan')]],
+  ['branch', [discardsIf(branchDiscards), takes('u', '--set-upstream-to')]],
+  ['stash', [discardsIf(({ operands: [action = ''] }) => ['drop', 'clear'].includes(action))]],
   ['diff', [judgeOutput]],
   ['log', [judgeOutput]],
   ['show', [judgeOutput]],
   ['grep', [judgeGrep, GREP_VALUES]],
   ['config', [judgeConfig, CONFIG_VALUES]],
-  ['rm', [judgeRm]],
-  ['worktree', [judgeWorktree]],
+  ['rm', [discardsIf(forces)]],
+  ['worktree', [discardsIf((options) => options.operands[0] === 'remove' && forces(options))]],
   ['clone', [judgeClone, takes('obcju', '--origin --branch --config --jobs')]],
 ]);
 

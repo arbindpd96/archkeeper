@@ -8,6 +8,8 @@ export interface PipePosition {
 export interface Word {
   text: string;
   quoted: boolean;
+  /** Part of it stands outside `'…'` and `"…"`, or an expansion put it there. */
+  bare: boolean;
   /** The indexes of its unquoted brace syntax. */
   braces: number[];
   /** It holds an unquoted expansion, which the shell splits at run time. */
