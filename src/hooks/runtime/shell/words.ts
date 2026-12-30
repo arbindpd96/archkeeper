@@ -17,6 +17,7 @@ const COMPOUND_ENDS: ReadonlyMap<string, string> = new Map([
   ...wordList('for select while until').map((word): [string, string] => [word, 'done']),
 ]);
 const EMPTY_PARENS_END = /[ \t]*\)/y;
+const FILE_GROUP = /[^)]*\./y;
 const ARRAY_INDEX = /^\[[^\]]*\]\+?=/;
 const ARRAY_BLANKS: ReadonlySet<string> = new Set(' \t\n');
 
@@ -132,12 +133,22 @@ class Parser extends WordReader {
       seq.cmd = newCommand();
     } else {
       const [name] = seq.cmd.words;
-      const defines = operator === '(' && seq.cmd.words.length === 1 && this.emptyParensFollow();
+      const defines = operator === '(' && this.namesFunction(seq.cmd);
       seq.cmd.definesFunction ||= defines;
       this.finishCommand(seq);
       if (defines) seq.functionName = name?.text ?? '';
       this.afterCommand(seq, operator, adjacentToWord);
     }
+  }
+
+  // Called just after a `(`. Besides a function's name, only `time`, `[[` and a case pattern take one in every shell.
+  private namesFunction({ words, redirects, caseSubject }: RawCommand): boolean {
+    if (words.length === 1 && this.emptyParensFollow()) return true;
+    const first = words[0]?.text;
+    const plain = first === '[[' || (first === 'time' && words.length === 1);
+    if (caseSubject || plain || words.length + redirects.length === 0) return false;
+    FILE_GROUP.lastIndex = this.pos;
+    return FILE_GROUP.test(this.src) && this.fail('a "(" that shells read differently');
   }
 
   // Called just after a `(`: `name()` and `name ( )` define a function.
