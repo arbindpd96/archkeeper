@@ -141,7 +141,15 @@ describe('update without a terminal (#40, #43)', () => {
     expect(applied.status).toBe(0);
     expect(existsSync(path.join(dir, '.claude/skills/why'))).toBe(false);
     const lock = JSON.parse(read(dir, path.join(BRAND.stateDir, 'lock.json'))) as { modules: string[] };
-    expect(lock.modules).toEqual(['base', 'doctor-fix', 'feature-memory', 'proof', 'resolve', 'safety']);
+    expect(lock.modules).toEqual([
+      'base',
+      'doctor-fix',
+      'feature-memory',
+      'permissions',
+      'proof',
+      'resolve',
+      'safety',
+    ]);
   });
 });
 

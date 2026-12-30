@@ -58,26 +58,34 @@ function withoutUndefined(entries: Record<string, JsonValue | undefined>): Recor
   );
 }
 
-/** The group that registers one hook in exec form, as the kit writes it into `.claude/settings.json` (ADR-0015). */
-export function hookGroup(hook: Hook, brand: Brand): JsonValue {
+/**
+ * The group that registers one hook in exec form, as the kit writes it into `.claude/settings.json` (ADR-0015); a
+ * hook whose script is in `failClosed` gets `onFailure: "block"` (ADR-0023).
+ */
+export function hookGroup(hook: Hook, brand: Brand, failClosed: ReadonlySet<string>): JsonValue {
   const handler = withoutUndefined({
     type: 'command',
     command: 'node',
     args: [hookArgument(hookScriptPath(hook.script, brand))],
     timeout: hook.timeout,
     if: hook.if,
+    onFailure: failClosed.has(hook.script) ? 'block' : undefined,
   });
   return withoutUndefined({ matcher: hook.matcher, hooks: [handler] });
 }
 
 /** The `.claude/settings.json` entries of one module: exec-form hook registrations and permission rules. */
-export function settingsPart(manifest: ModuleManifest, brand: Brand): JsonPart {
+export function settingsPart(
+  manifest: ModuleManifest,
+  brand: Brand,
+  failClosed: ReadonlySet<string>,
+): JsonPart {
   const keys: string[] = [];
   const hooks: Record<string, JsonValue[]> = {};
   for (const event of HOOK_EVENTS) {
     const registered = manifest.hooks.filter((hook) => hook.event === event);
     if (registered.length === 0) continue;
-    hooks[event] = registered.map((hook) => hookGroup(hook, brand));
+    hooks[event] = registered.map((hook) => hookGroup(hook, brand, failClosed));
     keys.push(...registered.map((hook) => hookKey(event, hookScriptPath(hook.script, brand))));
   }
   const permissions: Record<string, readonly string[]> = {};

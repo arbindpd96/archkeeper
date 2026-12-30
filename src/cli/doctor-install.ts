@@ -19,6 +19,7 @@ import { catalogOwnable } from '../core/ownable.js';
 import { pendingSidecars } from '../core/plan-summary.js';
 import { withStateBlock } from '../core/plan.js';
 import { projectValues } from '../core/project-values.js';
+import { hookScriptPath } from '../core/render-json.js';
 import { renderTemplate } from '../core/template.js';
 import { repositoryRoot } from '../hooks/runtime/git.js';
 import { baseFolder } from './blob-store.js';
@@ -29,11 +30,12 @@ import { isOuterGit } from './doctor-repository.js';
 import { STOP_CHECK_OFF, stopCheckFindings } from './doctor-stop-check.js';
 import { baseTexts, readProjectLock } from './install.js';
 import { lstatOrUndefined, readConfined } from './project-files.js';
+import { ignoredPresetFindings } from './permission-warnings.js';
 import { isReject } from './update-conflicts.js';
 import { stateFolder } from './update-legacy.js';
 import { planUpdateRun } from './update-project.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
-import { gapsIn, gapWords, SAFETY } from './update-warnings.js';
+import { failClosedIn, gapsIn, gapWords, SAFETY } from './update-warnings.js';
 
 /** Planning parses a JSON file about ten times, so a far larger one than any real one would take many seconds. */
 const MOST_JSON_BYTES = 1_048_576;
@@ -168,11 +170,18 @@ function optOutFindings(planned: UpdatePlanned, run: UpdateRun, why: string): Fo
   return [{ id: 'INS-10', severity: 'info', file: configPath(run.brand), line: null, problem, why, fix }];
 }
 
-function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Found[] {
+/** What the checks of a kit's install found, and whether its guards are to refuse a call when one cannot run. */
+interface Compared {
+  readonly found: readonly Found[];
+  readonly strict: boolean;
+}
+
+function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Compared {
   const { rootReal, view, programs } = place;
   const { brand, kit } = run;
   const planned = planUpdateRun(run);
   const settings = textOf(view, SETTINGS_FILE);
+  const failClosed = failClosedIn(run, planned);
   const install: Install = {
     view,
     state: (file) => readConfined(rootReal, file, ''),
@@ -187,6 +196,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
     held: planned.plan.held ?? new Map(),
     // Settings that are there and cannot be read lack nothing for sure; INS-11 says they are not checked.
     gaps: isUnread(view, SETTINGS_FILE) ? [] : gapsIn(run, planned, settings, lock),
+    refusing: new Set([...failClosed].map((script) => hookScriptPath(script, brand))),
     selfTest: programs.selfTest,
   };
   const hooks = registeredHooks(install);
@@ -202,7 +212,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
     lacksHook: hooks.some((file) => install.state(file) === undefined),
     oldConfig: planned.existing.current !== planned.existing.text,
   };
-  return [
+  const found = [
     ...updateFindings(install, pending, brand),
     ...driftFindings(install, reported, lockFilePath(brand)),
     ...sidecarFindings(planned, install, run),
@@ -211,8 +221,10 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Foun
     ...hookFindings(install, hooks),
     ...skills,
     ...safetyFindings(planned, install, run),
+    ...ignoredPresetFindings(planned, brand),
     ...stopCheckFindings(run, planned),
   ];
+  return { found, strict: failClosed.size > 0 };
 }
 
 /** What doctor compares nothing for: a lock that names a private file, or a JSON file too large to plan with. */
@@ -228,7 +240,10 @@ function refusal(view: MemoryView, lock: Lock | undefined, lockFile: string): Fo
   return lockFinding(large, 'error', 'this file is over 1 MiB.', fix);
 }
 
-function kitFindings(run: UpdateRun, place: InstallPlace): { found: Found[]; lock: Lock | undefined } {
+function kitFindings(
+  run: UpdateRun,
+  place: InstallPlace,
+): { readonly found: readonly Found[]; readonly lock: Lock | undefined; readonly strict?: boolean } {
   const { rootReal } = place;
   let lock: Lock | undefined;
   try {
@@ -244,8 +259,8 @@ function kitFindings(run: UpdateRun, place: InstallPlace): { found: Found[]; loc
     const refused = refusal(place.view, lock, file);
     if (refused !== undefined) return { found: [refused], lock };
     const none = lockFinding(file, 'warn', 'the project has no lock.', `run ${UPDATE}, which writes it.`);
-    const found = comparedFindings(run, place, lock ?? emptyLock(run.kit));
-    return { found: lock === undefined ? [none, ...found] : found, lock };
+    const { found, strict } = comparedFindings(run, place, lock ?? emptyLock(run.kit));
+    return { found: lock === undefined ? [none, ...found] : found, lock, strict };
   } catch (error) {
     return { found: [failure(error, rootReal, lockFilePath(run.brand))], lock };
   }
@@ -283,7 +298,7 @@ function localFindings({ context }: Session, rootReal: string): Found[] {
 export function doctorInstall(session: Session, place: InstallPlace): InstallReport {
   const { view, programs, rootReal } = place;
   const run = quietRun(session, place);
-  const { found, lock } = kitFindings(run, place);
+  const { found, lock, strict } = kitFindings(run, place);
   const all = [
     ...found,
     ...settingsFindings(view, run.brand.hookDir),
@@ -294,8 +309,8 @@ export function doctorInstall(session: Session, place: InstallPlace): InstallRep
   const { ignored } = view.ignored([...new Set(all.map(({ file }) => file))]);
   return {
     findings: [
-      ...nodeFindings(programs.version('node')),
-      ...claudeFindings(programs.version('claude')),
+      ...nodeFindings(programs.version('node'), strict),
+      ...claudeFindings(programs.version('claude'), strict),
       ...all.map((one) => ({ ...one, local: one.id === STOP_CHECK_OFF || ignored.has(one.file) })),
     ],
     lock,

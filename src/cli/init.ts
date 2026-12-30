@@ -43,6 +43,7 @@ import {
   warnProblems,
 } from './init-report.js';
 import { ownHooksWarnings } from './init-own-hooks.js';
+import { permissionOptions } from './init-permissions.js';
 import { lintHint, lintLines, settleLint, withoutKitLint } from './init-lint.js';
 import type { InitFlags, InitPlanned, InitRun, Planned } from './init-run.js';
 import { settleModules } from './init-tools.js';
@@ -50,6 +51,7 @@ import { initValues } from './init-values.js';
 import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';
 import { planProject, previousLock } from './install.js';
 import { treeToWrite } from './kit-tree.js';
+import { presetWarnings, rulesKeptWarnings } from './permission-warnings.js';
 import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
@@ -75,13 +77,18 @@ function startRun(session: Session, flags: InitFlags): InitRun {
 }
 
 // One object for all that is recorded as module options: a second spread of `options` would drop the first. The guided
-// answers and the agents never set the same module.
+// answers, the agents and the permission preset never set the same module.
 function optionAnswers(
   run: InitRun,
   agents: readonly Agent[] | undefined,
   existing: ExistingConfig | undefined,
+  remove: readonly string[],
 ): Pick<ConfigAnswers, 'options'> {
-  const options = { ...run.options, ...agentOptions(run, agents, existing).options };
+  const options = {
+    ...run.options,
+    ...agentOptions(run, agents, existing).options,
+    ...permissionOptions(run.flags.permissions, remove),
+  };
   return Object.keys(options).length === 0 ? {} : { options };
 }
 
@@ -96,7 +103,12 @@ async function planInit(
   const agents = await chooseAgents(run, existing);
   if (agents === null) return undefined;
   const stackAnswer = stackGiven === undefined ? {} : { stack: stackGiven };
-  const answers = { preset, ...changes, ...stackAnswer, ...optionAnswers(run, agents, existing) };
+  const answers = {
+    preset,
+    ...changes,
+    ...stackAnswer,
+    ...optionAnswers(run, agents, existing, changes.remove),
+  };
   const settled = await settleModules(run, profile, existing, answers);
   if (settled === undefined) return undefined;
   const { next, stack, tools, options, resolution } = settled;
@@ -120,7 +132,15 @@ async function planInit(
   const { dropped } = resolution;
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
   const lockFormat = lock?.lockfileVersion;
-  return { ...planned, agents: agents ?? [], lockFormat, hooksKept, ...risks, lintLeft: lint.left };
+  return {
+    ...planned,
+    previousLock: lock,
+    agents: agents ?? [],
+    lockFormat,
+    hooksKept,
+    ...risks,
+    lintLeft: lint.left,
+  };
 }
 
 function planListing(run: InitRun, planned: InitPlanned): string[] {
@@ -141,6 +161,8 @@ function hookWarnings(run: InitRun, planned: Planned, agreement: StopAgreement |
   const byFlag = run.flags.stopCheck === true && agreement?.detected === true;
   const asks = (run.asking.interactive || byFlag) && run.flags.dryRun !== true;
   return [
+    ...presetWarnings(run, planned),
+    ...rulesKeptWarnings(run, planned),
     ...ownHooksWarnings(run, planned),
     ...shownCommandWarnings(planned, run.brand, agreement),
     ...agreementWarnings(agreement, { asks, brand: run.brand }),
@@ -234,6 +256,10 @@ export const setupInit: CommandSetup = (command, session) => {
     .option('--with <list>', 'Print how to add superpowers, speckit or both, and record it')
     .option('--install-superpowers', 'Also install the Superpowers plugin, without asking; needs the network')
     .option('--agents <list>', 'Other coding agents you use: codex, cursor, copilot, gemini', agentsFlag)
+    .option(
+      '--permissions <preset>',
+      'strict asks before a push, publish or release; normal (default) does not',
+    )
     .option('--guided', 'New to this? Answer plain questions, then start with a small guided task')
     .action(async (flags: InitFlags) => {
       session.finish(await runInit(startRun(session, flags)));

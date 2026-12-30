@@ -32,6 +32,8 @@ export interface SafetyGap {
 export interface SafetyState {
   readonly safety: ModuleManifest;
   readonly options: ModuleOptions;
+  /** The hook scripts the kit registers with `onFailure: "block"`, none when not given (ADR-0023). */
+  readonly failClosed?: ReadonlySet<string>;
   /** The text of `.claude/settings.json` as a plan leaves it, or undefined when there is none. */
   readonly settings: string | undefined;
   readonly lock: Lock;
@@ -58,12 +60,13 @@ function renderedHash(group: unknown): string | undefined {
 
 function wantedOf(state: SafetyState, brand: Brand): Wanted[] {
   const kept = withoutOptedOut(state.safety, state.options);
+  const failClosed = state.failClosed ?? new Set();
   return [
     ...(kept.permissions.deny ?? []).map((rule) => ({ name: rule, key: permissionKey('deny', rule) })),
     ...kept.hooks.map((hook) => ({
       name: hookName(hook),
       key: hookKey(hook.event, hookScriptPath(hook.script, brand)),
-      kit: renderedHash(hookGroup(hook, brand)),
+      kit: renderedHash(hookGroup(hook, brand, failClosed)),
     })),
   ];
 }
