@@ -91,4 +91,5 @@ Plain `doctor` stays offline.
 
 ## Notes
 
+- **2026-12-30: a consented install is the one time the kit starts a program that goes online** ([ADR-0008](0008-compose-superpowers-speckit.md); approved by the owner). `init` runs `claude plugin install superpowers@claude-plugins-official --scope project` only after an explicit yes on a terminal or `--install-superpowers`; from v0.3 the same holds for Spec Kit.
 - **2026-12-30: the benchmark's scenarios use projects of their own (approved by the owner).** They live in `benchmarks/scenarios/<id>/fixtures/project`, not in `examples/` as the Benchmarks section says: tests and tapes use `examples/`, and each scenario needs a project made for its task. Each has a short, ordinary `CLAUDE.md` with its commands; both arms start from it and the kit adds its own text, so the arms differ only by the kit.

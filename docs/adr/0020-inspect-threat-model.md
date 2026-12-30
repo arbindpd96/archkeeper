@@ -1,7 +1,7 @@
 # ADR-0020: Threat model of `inspect`, the check of a downloaded project
 
 - Status: accepted
-- Date: 2026-12-29
+- Date: 2026-12-30
 - Deciders: arbindpd96 (owner)
 - Supersedes: none
 

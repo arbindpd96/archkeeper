@@ -45,4 +45,4 @@ After 0.1.0 is tagged, #129, #122, #124 and #126 merge first; then merge `origin
 
 ## Open questions
 
-- The install gets the version that Anthropic's marketplace pins that day, not the 7.0.0 that `modules/compose.json` records as known good: `claude plugin install` takes no version. ADR-0008 asks for pinned known-good versions. Accept this for Superpowers? The reviewer recommends yes: note in ADR-0008 that known-good means "last checked" for Superpowers, and check the marketplace's version (7.0.2 on 2026-12-29) and refresh `modules/compose.json` before the release.
+- The install gets the version that Anthropic's marketplace pins that day, not the 7.0.0 that `modules/compose.json` records as known good: `claude plugin install` takes no version. ADR-0008 asks for pinned known-good versions. Accepted by the owner on 2026-12-30: known-good means "last checked" for Superpowers (ADR-0008's note). Still to do: the question says that the version may differ, as the docs page does, and before the release somebody checks the marketplace's version (7.0.2 on 2026-12-29) and refreshes `modules/compose.json`.

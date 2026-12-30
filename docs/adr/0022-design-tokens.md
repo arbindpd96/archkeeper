@@ -1,7 +1,7 @@
 # ADR-0022: Design tokens live in one DTCG file, filled by import
 
 - Status: accepted
-- Date: 2026-12-29
+- Date: 2026-12-30
 - Deciders: arbindpd96 (owner)
 - Supersedes: none
 
