@@ -1,9 +1,10 @@
 import { isRecord } from '../../../core/text.js';
 import { MAX_CHECKED_SIZE, type TargetText } from './target.js';
 
-// Characters the edits of one MultiEdit may scan, counted as they grow the text, so a replay stays far below the
-// 10-second hook timeout (ADR-0015).
+// Characters the edits of one MultiEdit may scan, counted as they grow the text, and the time after which no further
+// edit starts, both set with the 10-second hook timeout in mind (ADR-0015).
 const MAX_REPLAY_WORK = 50_000_000;
+const MAX_REPLAY_MS = 3_000;
 
 /** One edit as the Edit and MultiEdit tools give it; every field is checked before it is used. */
 export type Edit = unknown;
@@ -49,15 +50,18 @@ function oldLength(edit: Edit): number {
 
 /**
  * The text the edits leave behind, or why it cannot be known: early once the text is over the size cap, or the
- * characters the edits scan, counted as they grow the text, are over the work cap.
+ * characters the edits scan, counted as they grow the text, are over the work cap, or the time is up.
  */
 export function editedText(text: string, edits: readonly Edit[]): TargetText {
+  const deadline = performance.now() + MAX_REPLAY_MS;
   let result: TargetText = { text };
   let work = 0;
   for (const edit of edits) {
     if (!('text' in result)) return result;
     work += result.text.length + oldLength(edit);
-    if (work > MAX_REPLAY_WORK) return { cause: 'its edits are too many to replay in time' };
+    if (work > MAX_REPLAY_WORK || performance.now() > deadline) {
+      return { cause: 'its edits are too many to replay in time' };
+    }
     result = applyEdit(result.text, edit);
     if ('text' in result && result.text.length > MAX_CHECKED_SIZE) {
       return { cause: 'the edited file would be over 1 MB' };
