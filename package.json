@@ -12,6 +12,8 @@
     "coding-agent",
     "claude-code-hooks",
     "claude-code-skills",
+    "claude-code-plugin",
+    "design-tokens",
     "scaffolding",
     "developer-tools",
     "cli",
