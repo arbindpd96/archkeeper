@@ -1,5 +1,26 @@
 # archkeeper
 
+## 0.3.1
+
+In most projects, your own ESLint and Prettier checks no longer fail because of archkeeper's files. To move from 0.3.0:
+
+```sh
+npx archkeeper@latest update
+```
+
+It shows the plan and asks before it writes. Restart Claude Code afterwards. In a team, update together: once one person has updated a project and shared it, 0.3.0 stops there with an error and changes nothing.
+
+### Fixes
+
+- **`eslint .` and `prettier --check .`** no longer report the kit's files after `init` and `update`. Each hook turns ESLint off for itself. Where you use Prettier, a marked block in `.prettierignore` leaves out `.archkeeper/` and the kit's hook folder; `uninstall` takes it out again.
+- **`guard-secrets` asks you** when trying out the edits of one call takes longer than 3 seconds.
+
+### Good to know
+
+- **Some ESLint configs still report the hooks:** those whose rules read types or forbid disable comments, as the rules of `eslint-comments` and `unicorn` do. When `init` or `update` sees such a config, its Next steps name the one line to add.
+- **Some Prettier options,** such as `proseWrap: "always"`, can still report the kit's Markdown or `settings.json`.
+- **With Biome,** leave out `.archkeeper/` and `.claude/hooks/archkeeper/` in your `biome.json` yourself.
+
 ## 0.3.0
 
 Look at a downloaded project before you open it, get archkeeper's skills and five agents as a Claude Code plugin, and keep your design values in one file. To move from 0.2.0:
