@@ -60,11 +60,15 @@ function hookFiles(): string[] {
     .sort();
 }
 
+const RULE_EVERY_HOOK_BREAKS = '/* eslint max-lines: [2, 1] */';
+const LINT_OFF = `${RULE_EVERY_HOOK_BREAKS}\n/* eslint-disable */`;
+
 /** One build per hook keeps every hook bundle self-contained; vitest's global setup runs them before the tests. */
 export const hookBuilds: UserConfig[] = hookFiles().map((file): UserConfig => ({
   ...shared,
   entry: { [`hooks/${path.basename(file, '.ts')}`]: `src/hooks/${file}` },
   deps: { onlyBundle: [], onlyImport: [] },
+  banner: LINT_OFF,
 }));
 
 // Class names survive minifying because commander takes an error's `name` from its class.
