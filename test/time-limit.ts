@@ -21,3 +21,30 @@ export function processorTime(): number {
   const { user, system } = process.cpuUsage();
   return (user + system) / 1_000;
 }
+
+/** The processor time of a fixed piece of work, of the kind the kit does with untrusted text, but none of its code. */
+function referenceTime(): number {
+  const start = processorTime();
+  const lines = Array.from({ length: 50_000 }, (_, index) => {
+    let line = '';
+    for (const character of `group.${String(index)}.a name of some length`) {
+      line += /[\p{Z}\p{Cf}]/u.test(character) ? '?' : character;
+    }
+    return { index, line };
+  });
+  if (new Set(lines.map(({ line }) => line)).size !== lines.length) throw new Error('two lines are the same');
+  return processorTime() - start;
+}
+
+/**
+ * How many times as long as a fixed piece of work a step computes. A slow machine slows both, so unlike a time this
+ * grows only when the step itself gets slower. The work runs before and after the step, and the slower run counts,
+ * for a machine that slows down on the way.
+ */
+export function timesReference(step: () => void): number {
+  const before = referenceTime();
+  const start = processorTime();
+  step();
+  const took = processorTime() - start;
+  return took / Math.max(before, referenceTime());
+}
