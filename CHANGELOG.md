@@ -1,5 +1,47 @@
 # archkeeper
 
+## 0.1.0
+
+The first usable release. One command sets up Claude Code in a TypeScript, JavaScript or Python project, on macOS, Linux or Windows:
+
+```sh
+npx archkeeper init
+```
+
+It shows a plan and asks before it writes. Add `--dry-run` to only look. Everything it adds is a file in your repository, and your own text is never overwritten. Restart Claude Code afterwards.
+
+### What you get
+
+The default preset is `medium`. It has everything here but the last point.
+
+- **Memory for each feature.** `/new-feature` starts a file with the goal, decisions and next step. Claude gets these back in every new session and after `/compact`. `/handoff` saves your progress.
+- **Safety guards.** Destructive commands such as `rm -rf ~` or a plain force-push are blocked, and so are likely secrets that Claude writes into files. Before other risky commands, such as `git reset --hard`, Claude Code asks you.
+- **Decision records.** `/adr` records a decision, and `/why` answers from the records with file and line. (medium and full)
+- **A map of your project** in `docs/architecture.md`, which Claude checks before it creates something new. `/update-map` keeps it current. (medium and full)
+- **Format on edit** with your project's own prettier, biome or ruff. Errors from eslint or ruff go back to Claude. (medium and full)
+- **Tests before done.** Your tests run before Claude finishes. Off until you say yes. (full)
+
+`init` can also print the install commands for Superpowers and Spec Kit. It installs neither.
+
+### Living with it
+
+- `npx archkeeper update` brings in fixes. Where you changed a kit file, it keeps yours and puts the new version beside it.
+- `npx archkeeper doctor` checks the setup and your memory files, and changes nothing.
+- `npx archkeeper uninstall` removes what the kit added and you left unchanged, and keeps a backup.
+
+### Good to know
+
+- You need Node.js 22.17.1+, 24.4.1+ or 26+ on your PATH, and Claude Code 2.1.277 or later. Without Node.js the hooks, guards included, don't run.
+- The guards catch common mistakes. They are not a sandbox. On Windows they don't check commands that Claude Code runs through PowerShell.
+- Some safe actions are blocked too: every command that starts with `rm -rf`, such as `rm -rf dist`, and reading `.env.example` with Claude's Read tool. You can [change these rules](https://github.com/arbindpd96/archkeeper/blob/main/docs/guards.md#options).
+- Formatting and tests run your project's own tools with your full access, outside Claude Code's sandbox. Use them only in projects you trust.
+- `init`, `update` and `uninstall` exit with 2 when they finished but left something for you to review. `doctor` exits with 1 when it finds errors.
+- Codex, Cursor and Copilot can read the rules in `AGENTS.md`, and so can Gemini CLI once you name the file in its settings, but the hooks and commands are for Claude Code. We have not tested the kit with GitHub Copilot CLI, where the hooks may block commands and edits.
+- `update` does not merge your edits with new versions yet. That is planned for 0.2.
+- This release has no npm provenance, because of an open npm bug (npm/cli#9969).
+
+archkeeper makes no network calls of its own. Tell us what broke or helped with the "v0.1 feedback" form under Issues.
+
 ## 0.1.0-rc.0
 
 ### Minor Changes

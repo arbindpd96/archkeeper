@@ -1,6 +1,6 @@
 # Releasing
 
-The maintainer's runbook for [ADR-0013](adr/0013-release-process.md). CI never commits and never publishes by itself: a `v*` tag push stages the release on npm, and nothing is public until you approve it with 2FA.
+The runbook for [ADR-0013](adr/0013-release-process.md). The maintainer follows it; for releases up to 0.3.0, the maintainer's agents may do steps 2 and 3, except the live acceptance, and merge once every check is green ([note of 2026-12-30](adr/0013-release-process.md#notes)). The live acceptance stays the maintainer's; for 0.1.0 it runs once, on the tag `v0.1.0-rc.0`, and not again on the release commit as long as no code changes in between. CI never commits and never publishes by itself: a `v*` tag push stages the release on npm, and nothing is public until you approve it with 2FA.
 
 ## Every release
 
