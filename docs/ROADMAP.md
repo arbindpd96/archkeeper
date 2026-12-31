@@ -619,7 +619,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 **M4: Design-tokens lite.**
 
 - [x] docs(adr): DTCG 2025.10 token file (`docs/design/design.tokens.json`) and import-first sync (ADR-0022)
-- [x] feat(design): DTCG schema, `tokens validate`, and `tokens import` of an export in that format. The command is `internal` until its README section and GIF are here
+- [x] feat(design): DTCG schema, `tokens validate`, and `tokens import` of an export in that format
 - [x] feat(design): design-system module with `design.tokens.json`, a DESIGN.md with a managed token table, a file-based `/sync-design` v1, and a path-scoped design rule. In no preset, as a proposal, and `internal` until its README section and tapes are here
 - [x] feat(hooks): advisory hardcoded design-value hook (UI files only, 50 ms or less, never blocks)
 
