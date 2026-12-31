@@ -1,8 +1,8 @@
 import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { constants as constants$1, homedir, tmpdir } from "node:os";
 import path from "node:path";
-import { createHash, randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
 var __defProp = Object.defineProperty;
 var __esmMin = (fn, res, err) => () => {
 	if (err) throw err[0];
@@ -12,14 +12,14 @@ var __esmMin = (fn, res, err) => () => {
 		throw err = [e], e;
 	}
 };
-var __exportAll = (all, no_symbols) => {
-	let target = {};
+var __exportAll = (all, flags) => {
+	let target = Object.setPrototypeOf({}, null);
 	for (var name in all) __defProp(target, name, {
 		get: all[name],
 		enumerable: true
 	});
-	if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
-	return target;
+	if (!(flags & 1)) __defProp(target, Symbol.toStringTag, { value: "Module" });
+	return flags & 2 ? target : Object.preventExtensions(target);
 };
 var SLUG, BRAND;
 var init_brand = __esmMin((() => {
@@ -50,17 +50,16 @@ function isRecord(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function withoutBom(text) {
-	return text.startsWith(BYTE_ORDER_MARK) ? text.slice(BYTE_ORDER_MARK.length) : text;
+	return text.startsWith("﻿") ? text.slice(1) : text;
 }
 function toLf(text) {
 	return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
 }
-var UNPRINTABLE, UNPRINTABLE_CHARACTER, unicodeEscape, BYTE_ORDER_MARK;
+var UNPRINTABLE, UNPRINTABLE_CHARACTER, unicodeEscape;
 var init_text = __esmMin((() => {
 	UNPRINTABLE = String.raw`\p{Cc}\p{Cf}\u2028\u2029`;
 	UNPRINTABLE_CHARACTER = new RegExp(`[${UNPRINTABLE}]`, "gu");
 	unicodeEscape = (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`;
-	BYTE_ORDER_MARK = String.fromCodePoint(65279);
 }));
 function parseInput(text) {
 	if (text.trim() === "") return unread("stdin was empty");
@@ -357,7 +356,7 @@ function gitRunner(root, budgetMs, maxBuffer) {
 		LC_ALL: "C",
 		GIT_NO_LAZY_FETCH: "1"
 	};
-	const deadline = Date.now() + (budgetMs ?? Infinity);
+	const deadline = Date.now() + (budgetMs ?? 1e400);
 	return (args) => {
 		const timeoutMs = Math.min(deadline - Date.now(), 1e4);
 		if (timeoutMs <= 0) return {

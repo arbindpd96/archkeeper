@@ -12,14 +12,14 @@ var __esmMin = (fn, res, err) => () => {
 		throw err = [e], e;
 	}
 };
-var __exportAll = (all, no_symbols) => {
-	let target = {};
+var __exportAll = (all, flags) => {
+	let target = Object.setPrototypeOf({}, null);
 	for (var name in all) __defProp(target, name, {
 		get: all[name],
 		enumerable: true
 	});
-	if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
-	return target;
+	if (!(flags & 1)) __defProp(target, Symbol.toStringTag, { value: "Module" });
+	return flags & 2 ? target : Object.preventExtensions(target);
 };
 var SLUG, BRAND;
 var init_brand = __esmMin((() => {
@@ -58,17 +58,16 @@ function isCommandList(value) {
 	return Array.isArray(value) && value.every((item) => isStringList(item) && item.length > 0);
 }
 function withoutBom(text) {
-	return text.startsWith(BYTE_ORDER_MARK) ? text.slice(BYTE_ORDER_MARK.length) : text;
+	return text.startsWith("﻿") ? text.slice(1) : text;
 }
 function toLf(text) {
 	return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
 }
-var UNPRINTABLE, UNPRINTABLE_CHARACTER, unicodeEscape, BYTE_ORDER_MARK;
+var UNPRINTABLE, UNPRINTABLE_CHARACTER, unicodeEscape;
 var init_text = __esmMin((() => {
 	UNPRINTABLE = String.raw`\p{Cc}\p{Cf}\u2028\u2029`;
 	UNPRINTABLE_CHARACTER = new RegExp(`[${UNPRINTABLE}]`, "gu");
 	unicodeEscape = (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`;
-	BYTE_ORDER_MARK = String.fromCodePoint(65279);
 }));
 function parseInput(text) {
 	if (text.trim() === "") return unread("stdin was empty");

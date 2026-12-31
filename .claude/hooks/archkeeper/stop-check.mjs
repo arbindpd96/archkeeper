@@ -34,9 +34,8 @@ function isRecord(value) {
 function isStringList(value) {
 	return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
-const BYTE_ORDER_MARK = String.fromCodePoint(65279);
 function withoutBom(text) {
-	return text.startsWith(BYTE_ORDER_MARK) ? text.slice(BYTE_ORDER_MARK.length) : text;
+	return text.startsWith("﻿") ? text.slice(1) : text;
 }
 const unread = (problem) => ({
 	payload: {},
@@ -364,7 +363,7 @@ function gitRunner(root, budgetMs, maxBuffer) {
 		LC_ALL: "C",
 		GIT_NO_LAZY_FETCH: "1"
 	};
-	const deadline = Date.now() + (budgetMs ?? Infinity);
+	const deadline = Date.now() + (budgetMs ?? 1e400);
 	return (args) => {
 		const timeoutMs = Math.min(deadline - Date.now(), 1e4);
 		if (timeoutMs <= 0) return {
