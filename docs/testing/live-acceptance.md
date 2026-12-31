@@ -83,4 +83,11 @@ The projects stay in the temporary folder. The kit wrote nothing outside them; C
 
 ## What this list leaves out
 
-The list for 0.2.0 showed `/resolve`, `/new-feature`, `/compact`, `/doctor-fix`, `fix` and the stop hooks in a live session. Their tests in `test/` still run in CI. If one of these changes in how it works with Claude Code, put its step back; the old list is in this file's history.
+The list for 0.2.0 showed `/resolve`, `/new-feature`, `/compact`, `/doctor-fix`, `fix` and the stop hooks in a live session. Their tests in `test/` still run in CI. If one of these changes in how it works with Claude Code, put its step back; the old list is this file as of tag `v0.2.0`.
+
+Four lines of that old list were wrong when it was used again on 31 December 2026, with Claude Code 2.1.358. Correct them when you put their step back:
+
+- **`/context`** shows only how many memory files are loaded. Type `/context all` to see their names.
+- **`/new-feature greeting`** asks in a menu, not in text: type what done means, choose to stay on `main`, then choose Submit.
+- **The request for a report after `/compact`** comes again only if Claude gave no report together with the list of `live-checks.md`. If it gave one, nothing more comes, and that is right.
+- **"What do we do next?"** needs a next step that Claude saved itself: type `/handoff`, then `/compact`, then the question. In the one try so far, Claude named that step without opening the file first. Don't use `--next-step` for this: it changes the step behind Claude's back, so Claude has a reason to check the file before it answers.
