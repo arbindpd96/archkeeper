@@ -1,6 +1,6 @@
 {
   "name": "archkeeper",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Help Claude Code remember your project and avoid dangerous commands.",
   "keywords": [
     "claude-code",

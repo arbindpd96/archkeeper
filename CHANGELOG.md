@@ -1,5 +1,63 @@
 # archkeeper
 
+## 0.2.0
+
+Updates now merge with your changes, `doctor` helps you fix what it finds, and Claude is asked to show what it ran. To move from 0.1.0:
+
+```sh
+npx archkeeper@latest update
+```
+
+It shows the plan and asks before it writes. Restart Claude Code afterwards.
+
+### What is new
+
+- **Updates that merge.** Where you and the kit both changed a skill or a block, `update` combines the two. Where both changed the same lines, it marks a conflict, and `/resolve` helps you settle it. Settle it before you go on: the marks stay in the file, `AGENTS.md` included, until you do.
+- **A report when a task is done:** what changed, what Claude ran and what you can check yourself. If it is missing, a hook asks once for each set of changes, and again if your tests fail after the report.
+- **`doctor` in any project,** set up or not, with a score from 0 to 100 for your memory files.
+- **Guided fixes.** `/doctor-fix` drafts them, and you say yes or no to each with `npx archkeeper fix` in your own terminal.
+- **Coding rules** for TypeScript, JavaScript, Python and four frameworks, loaded only with matching files. (medium and full)
+- **Hints about old notes,** when your project map or feature memory no longer matches the code.
+- **A stronger test check.** While your tests fail, Claude is sent back up to three times, not once. (full)
+- **A hint about duplicates,** when Claude writes a function that already exists. (full)
+- **Easier setup.** `init --guided` asks at most three plain questions. The first `init` asks which other agents you use, and `init --agents` shares the rules with them later. `init` can install Superpowers, only after a clear yes. `modules` turns single parts on and off.
+- **More questions, if you want them.** `init --permissions strict` makes Claude Code ask before common push, publish and release commands, `git reset --hard`, `git clean` and `sudo`. It holds for everyone who uses the project: each person needs Node.js and Claude Code 2.1.295 or later.
+- **Fewer needless questions.** On macOS and Linux, a guard no longer takes some quoted search patterns for the name of a `.env` file.
+- **Guards that catch more.** They ask before, or deny, more risky commands than before.
+
+### What changes when you update
+
+**In a team, update together.** Once one person has updated a project and shared it, archkeeper 0.1.0 stops there with an error for everyone else, and so does a CI job that pins 0.1.0. Nothing is lost: everyone uses `npx archkeeper@latest`, and CI pins 0.2.0.
+
+**Agree once more to the test check.** If you use it, your tests no longer run before Claude finishes until you run `update` in a terminal and agree. Answer Yes to each question it asks, and read before you press Enter: the one about these commands has No preselected. Each person does this on their own computer, and again when the command, a script in `package.json` or an `.npmrc` file changes.
+
+**CI may turn red.** `doctor --strict` checks more, and it warns until you have run `update`. `update` exits with 2 while a conflict waits. All `--json` reports now have `reportVersion` 2, with new fields such as `mode` in `doctor`'s.
+
+**`update` adds these parts:**
+
+| Part | Presets | Name |
+| --- | --- | --- |
+| The report, with its Stop hook | all | `proof` |
+| `/resolve` and `/doctor-fix` | all | `resolve`, `doctor-fix` |
+| Rules for the languages and frameworks it finds, and an ESLint or Ruff config where no linter is set up | medium, full | such as `typescript-rules` |
+| The duplicate hint | full | `duplicate-check` |
+
+`update` lists the new parts above its plan.
+
+- **`update` also adds the module `permissions`,** in every preset. It adds no rule until you choose `strict`.
+- **To leave one out,** run `npx archkeeper@latest modules disable proof`, for example, instead of `update`. It brings in all the rest.
+- **Four of the kit's blocks in `AGENTS.md`** are reworded, so that other agents can follow them too. Where you changed a block, `update` merges.
+- **The safety block, one of them,** also gets three lines that tell agents to write commands plainly, so that the guards can check them without asking you. If you don't want them, delete them.
+- **A `denyCommands` list** may have at most 500 entries of at most 200 characters. Shorten a longer one first, or a guard asks before every command.
+
+### Good to know
+
+- The kit asks for the report but does not check it, so it can be incomplete or wrong.
+- The duplicate hint found 20 of the 34 copies we tested it on, 59%. Silence proves nothing.
+- With Next.js 15, a new ESLint config can make `next build` report errors. With a new `ruff.toml`, Ruff no longer uses the settings in your own user folder for that project.
+- Each session loads about 250 tokens more than with 0.1.0.
+- The guards and memory hooks are for Claude Code. We have not tested the kit in other agents, and the hooks may block Copilot's commands and edits.
+
 ## 0.1.0
 
 The first usable release. One command sets up Claude Code in a TypeScript, JavaScript or Python project, on macOS, Linux or Windows:
