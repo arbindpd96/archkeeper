@@ -11,9 +11,10 @@ afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  state        .
 be59780e5d0f682453311cac0cbe1748d2c2ea24957085e9ea461cf1bca03ea5  state        .acmekit/base/be59780e5d0f682453311cac0cbe1748d2c2ea24957085e9ea461cf1bca03ea5
 e38e889fbf621e34d08d4e994c36f7f1da5720aa7be33604a155f4544aefa02a  state        .acmekit/base/e38e889fbf621e34d08d4e994c36f7f1da5720aa7be33604a155f4544aefa02a
 e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a  state        .acmekit/base/e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a
+e9754ec2759475d1005b98e76693047d86f47c5a48c9ccae7e6f22ccf9af6296  state        .acmekit/base/e9754ec2759475d1005b98e76693047d86f47c5a48c9ccae7e6f22ccf9af6296
 13ef2e1c42b4b9f5a64bee4780e0cc22ab430d930c4c702b776ac9dc289235bf  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-82d6be35f54838657c96145bb7beb485af84511d673145d67a12e045b46f8a6f  state        .acmekit/lock.json
+15ae7337bd0d280ef1a9919b02aefc9ca5f05abe86613a360e8be9e3db07a18f  state        .acmekit/lock.json
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  owned        .claude/hooks/acmekit/guard-secrets.mjs
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  owned        .claude/hooks/acmekit/memory-stop.mjs
@@ -24,6 +25,7 @@ afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  owned        .
 8244dc2a6667ee91324c707423aa3992578ac192d36e9b1535424931e56db87f  user         .claude/skills/why/SKILL.md
 cd7366ce9cbf42d295cad1b0bfc1900a96028d33afe15008be380ab9bba0265c  blocks       .gitattributes
 19b9ca6c9c4111eddce0f6202437fb1df35740de8bf12cf31f9057660bd72ed9  blocks       .gitignore
+c2c00beac7e527a3973eb64aced0dd20f314be8b3d9cc37795bb41b3bf8d1eeb  blocks       .prettierignore
 37055c98043228133ffcc5cad7bba5ef6c8f24698a551cae547b90f51d22e519  user         .prettierrc.json
 6b3180fa2f76883ffdf4a862e22bff067760b61453e710441d4a6f24117c8b35  blocks       AGENTS.md
 546140635858b78e73a9a90344c5e3e7ac691f2cbec05399d9029158f788642d  blocks       CLAUDE.md

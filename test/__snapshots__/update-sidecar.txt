@@ -24,6 +24,7 @@
 .acmekit/base/<blob>
 .acmekit/base/<blob>
 .acmekit/base/<blob>
+.acmekit/base/<blob>
 .acmekit/config.json
 .acmekit/local/.gitignore
 .acmekit/lock.json
@@ -46,6 +47,7 @@
 .claude/skills/why/SKILL.md
 .gitattributes
 .gitignore
+.prettierignore
 .prettierrc.json
 AGENTS.md
 AGENTS.md.acmekit-new

@@ -28,6 +28,7 @@ modules/base/files/agents.md
 modules/base/files/claude-code.md
 modules/base/files/claude-import.md
 modules/base/files/gemini-import.md
+modules/base/files/prettierignore.txt
 modules/base/module.json
 modules/compose.json
 modules/design-system/files/agents.md

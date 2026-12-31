@@ -178,7 +178,12 @@ describe('memory-stop lets Claude stop when it should not or cannot tell (ADR-00
   });
 
   it('lets Claude stop when only files of the kit changed, as after an update', () => {
-    const kitFiles = ['.claude/settings.json', '.gitattributes', `src/x.ts${BRAND.sidecarSuffix}`];
+    const kitFiles = [
+      '.claude/settings.json',
+      '.gitattributes',
+      '.prettierignore',
+      `src/x.ts${BRAND.sidecarSuffix}`,
+    ];
     const texts = (text: string): Record<string, string> =>
       Object.fromEntries(kitFiles.map((file) => [file, text]));
     const dir = tempRepo({ [LOGIN]: memoryText(), 'src/auth.ts': 'export {};\n', ...texts('{}\n') });
