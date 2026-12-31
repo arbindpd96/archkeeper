@@ -6,7 +6,7 @@ import type { WrittenValue } from './written.js';
  * space, the most common scale.
  */
 export function useOfToken(name: string): string {
-  if (/^spac|(?:(?<!(?:letter|word|line)[-_]?)spac|gap|padding|margin|gutter)[^.]*$/i.test(name)) {
+  if (/(?:^spac)|(?:(?:(?<!(?:letter|word|line)[-_]?)spac|gap|padding|margin|gutter)[^.]*$)/i.test(name)) {
     return 'space';
   }
   if (/radi|round|corner/i.test(name)) return 'radius';

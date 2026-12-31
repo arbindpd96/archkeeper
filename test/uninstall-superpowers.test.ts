@@ -10,9 +10,8 @@ const STAYS =
   `"claude plugin disable ${PLUGIN} --scope project", then commit that file.\n`;
 
 function turnOn(dir: string, value = 'true'): void {
-  edit(dir, SETTINGS, (text) =>
-    text.replace('{', `{\n  // Ours.\n  "enabledPlugins": { "${PLUGIN}": ${value} },`),
-  );
+  const start = `{\n  // Ours.\n  "enabledPlugins": { "${PLUGIN}": ${value} },`;
+  edit(dir, SETTINGS, (text) => start + text.slice(text.indexOf('{') + 1));
 }
 
 /** A project where init installed Superpowers, which a stand-in turns on in the settings as Claude Code would. */
