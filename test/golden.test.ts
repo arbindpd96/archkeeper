@@ -1,16 +1,19 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readBlob } from '../src/cli/blob-store.js';
-import { fixtureCopy } from './helpers.js';
+import { fixtureCopy, REPO_ROOT, tempDir } from './helpers.js';
 import { filesUnder, projectText } from './install-helpers.js';
 import { doneCode, existingClaudeSetup, KIT, runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { generatedProblems } from './static-rules.js';
 
 const PRESETS = KIT.presets.map((preset) => preset.name);
-const FIXTURES = ['ts-app', 'py-app', 'mixed', 'existing-claude-setup'] as const;
+const EXAMPLES = ['ts-app', 'py-app', 'mixed', 'existing-claude-setup'] as const;
+// Framework projects, taken from detection's fixtures.
+const FRAMEWORK_PROJECTS = ['next', 'django'] as const;
+const FIXTURES = [...EXAMPLES, ...FRAMEWORK_PROJECTS] as const;
 const STATE = TEST_BRAND.stateDir;
 const CONTENT_FILES = ['CLAUDE.md', 'AGENTS.md', '.claude/settings.json'];
 
@@ -21,6 +24,11 @@ interface LockShape {
 }
 
 function projectOf(fixture: (typeof FIXTURES)[number]): string {
+  if (fixture === 'next' || fixture === 'django') {
+    const dir = tempDir();
+    cpSync(path.join(REPO_ROOT, 'test/fixtures/detect', fixture, 'project'), dir, { recursive: true });
+    return dir;
+  }
   return fixture === 'existing-claude-setup' ? existingClaudeSetup() : fixtureCopy(fixture).dir;
 }
 

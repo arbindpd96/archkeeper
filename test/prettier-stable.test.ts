@@ -140,7 +140,8 @@ describe('Prettier around the kit blocks', () => {
     const { dir } = fixtureCopy('mixed');
     await runInit(dir, ['--yes', '--preset', 'small']);
     const lock = readText(dir, LOCK);
-    await prettierWrite(dir, [...kitMarkdown(dir), ...STATE_FILES], {});
+    // Prettier joins the lock's list of modules only while it fits on one line, which takes more than 80 columns.
+    await prettierWrite(dir, [...kitMarkdown(dir), ...STATE_FILES], { printWidth: 120 });
     expect(readText(dir, LOCK)).not.toBe(lock);
     const before = projectText(dir);
     const again = await runInit(dir, ['--json']);

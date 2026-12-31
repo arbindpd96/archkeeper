@@ -9,6 +9,9 @@ import type { Found, Install } from './install.js';
 import { UPDATE } from './kit-fix.js';
 import { isUnread, textOf, treeOf } from './project-settings.js';
 
+const REFUSES =
+  'this project uses the strict permission preset, so Claude Code may refuse every call this guard checks.';
+
 type Told = Pick<Found, 'severity' | 'problem' | 'why' | 'fix'>;
 
 function textAt({ state }: Install, path: string): string | undefined {
@@ -55,14 +58,46 @@ function dropped({ held }: Install, path: string): Told {
   };
 }
 
-// The lock is committed, so a change that moves the lock's hash along with a script must be reported too (ADR-0014).
-function changed({ lock, running }: Install, path: string, hash: string | undefined): Told {
-  const isBase = hash !== undefined && lock.files.get(path)?.base === hash;
-  const problem = `this hook is not as this kit (${running}) writes it, so doctor did not run it.`;
-  if (isBase && lock.kit.version !== running) {
-    const why = `version ${shown(lock.kit.version)} may have written it, as the lock says, or someone changed both.`;
-    return { severity: 'warn', problem, why, fix: `run ${UPDATE}, then doctor again.` };
+function hashOf(install: Install, path: string): string | undefined {
+  const text = textAt(install, path);
+  return text === undefined ? undefined : contentHash(text);
+}
+
+function isAsLocked({ lock }: Install, path: string, hash: string | undefined): boolean {
+  return hash !== undefined && lock.files.get(path)?.base === hash;
+}
+
+/** Whether a hook differs from the running kit's only in the version that wrote it, as far as the lock can tell. */
+function isFromOtherVersion(install: Install, path: string): boolean {
+  const { lock, running, tree } = install;
+  const kit = tree.get(path)?.[0]?.content;
+  const hash = hashOf(install, path);
+  const differs = kit !== undefined && hash !== contentHash(kit);
+  return differs && lock.kit.version !== running && isAsLocked(install, path, hash);
+}
+
+function otherVersion({ lock, running, hookDir }: Install, paths: readonly string[]): Found[] {
+  const [only] = paths;
+  if (only === undefined) return [];
+  const from = `from version ${shown(lock.kit.version)}, and this is ${running}`;
+  const told = {
+    severity: 'warn',
+    why: 'this is normal until you run update. The version comes from the lock, which a commit can change, so doctor runs no such hook.',
+    fix: `run ${UPDATE}, then doctor again.`,
+  } as const;
+  const place = { id: 'INS-08', line: null };
+  if (paths.length === 1) {
+    return [{ ...place, ...told, file: only, problem: `this hook is ${from}, so doctor did not run it.` }];
   }
+  const names = paths.map((path) => shown(path.slice(path.lastIndexOf('/') + 1))).join(', ');
+  const problem = `${String(paths.length)} hooks are ${from}, so doctor did not run them.`;
+  return [{ ...place, ...told, file: hookDir, problem, why: `${told.why} They are ${names}.` }];
+}
+
+// The lock is committed, so a change that moves the lock's hash along with a script must be reported too (ADR-0014).
+function changed(install: Install, path: string, hash: string | undefined): Told {
+  const isBase = isAsLocked(install, path, hash);
+  const problem = `this hook is not as this kit (${install.running}) writes it, so doctor did not run it.`;
   const why = 'Claude Code runs it on every matching call, and a changed guard may let anything through.';
   const fix = isBase
     ? `the lock says the kit wrote it: see in git who changed both, then run ${UPDATE}.`
@@ -77,12 +112,11 @@ function hookProblem(install: Install, path: string): Told | undefined {
     return {
       severity: 'error',
       problem: 'the settings run this hook, but the file is gone.',
-      why: 'Claude Code goes on without a hook that fails.',
+      why: install.refusing.has(path) ? REFUSES : 'Claude Code goes on without a hook that fails.',
       fix: `run ${UPDATE} --restore ${shown(path)}.`,
     };
   }
-  const text = textAt(install, path);
-  const hash = text === undefined ? undefined : contentHash(text);
+  const hash = hashOf(install, path);
   return hash === contentHash(kit) ? tested(install, path) : changed(install, path, hash);
 }
 
@@ -108,15 +142,22 @@ function personalFinding({ view }: Install): Told | undefined {
 
 /**
  * INS-08: each kit hook that the settings run must be there, as the running kit writes it, and pass its self-test. One
- * that differs from the running kit's is reported and never started, whatever the lock says of it (ADR-0014). The
- * personal settings must be readable and must not turn all hooks off.
+ * that differs from the running kit's is reported and never started, whatever the lock says of it (ADR-0014); those
+ * that are only from another version share one finding. The personal settings must be readable and must not turn all
+ * hooks off.
  */
 export function hookFindings(install: Install, hooks: readonly string[]): Found[] {
+  const older = hooks.filter((file) => isFromOtherVersion(install, file));
   const all = [
-    ...hooks.map((file) => [file, hookProblem(install, file)] as const),
+    ...hooks
+      .filter((file) => !older.includes(file))
+      .map((file) => [file, hookProblem(install, file)] as const),
     [LOCAL_SETTINGS_FILE, personalFinding(install)] as const,
   ];
-  return all.flatMap(([file, told]) =>
-    told === undefined ? [] : [{ id: 'INS-08', file, line: null, ...told }],
-  );
+  return [
+    ...otherVersion(install, older),
+    ...all.flatMap(([file, told]) =>
+      told === undefined ? [] : [{ id: 'INS-08', file, line: null, ...told }],
+    ),
+  ];
 }

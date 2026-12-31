@@ -1,6 +1,7 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { withoutImportedBlocks, withoutRefusedImports } from '../core/import-blocks.js';
+import type { Lock } from '../core/lock.js';
 import type { RenderTree } from '../core/render.js';
 import { type InitRun, textAt } from './init-run.js';
 import { lstatOrUndefined } from './project-files.js';
@@ -36,6 +37,26 @@ function importRefusal(rootReal: string, target: string, file: string): string |
   return realRelative(rootReal, file) === real
     ? `${file} is a link to ${target}, which it loads already`
     : undefined;
+}
+
+/**
+ * The lock without the files the tree no longer holds that are, through a link in the project, the same file as one
+ * it does, such as in `.agents/skills` linked to `.claude/skills`: taking such a file out would take the other, whose
+ * own lock entry stands for both.
+ */
+export function withoutLinkedCopies<T extends Lock | undefined>(
+  rootReal: string,
+  tree: RenderTree,
+  lock: T,
+): T {
+  const gone = [...(lock?.files.keys() ?? [])].filter((file) => !tree.has(file));
+  if (lock === undefined || gone.length === 0) return lock;
+  const kept = new Set([...tree.keys()].map((file) => realRelative(rootReal, file)));
+  const isCopy = (file: string): boolean => {
+    const real = realRelative(rootReal, file);
+    return !tree.has(file) && real !== undefined && kept.has(real);
+  };
+  return { ...lock, files: new Map([...lock.files].filter(([file]) => !isCopy(file))) };
 }
 
 /**

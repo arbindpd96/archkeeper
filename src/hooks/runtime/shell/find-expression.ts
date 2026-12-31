@@ -1,4 +1,5 @@
 import { wordSet } from './syntax.js';
+import { unwrap } from './wrappers.js';
 
 const EXEC_ACTIONS: ReadonlySet<string> = wordSet('-exec -execdir -ok -okdir');
 // GNU takes -H -L -P -O<n> and -D <opts> before the paths; BSD also takes -E -X -d -s -x and -f <path>.
@@ -17,6 +18,12 @@ export type FindToken = string | ExecToken;
 export interface FindExpression {
   readonly roots: string[];
   readonly tokens: FindToken[];
+}
+
+/** Finds the tokens that act on what find matches: `-delete`, or an exec segment that runs one of `programs`. */
+export function actsThrough(programs: ReadonlySet<string>): (token: FindToken) => boolean {
+  return (token) =>
+    token === '-delete' || (typeof token === 'object' && programs.has(unwrap(token.exec).program));
 }
 
 const endsExec = (arg: string, segment: readonly string[]): boolean =>

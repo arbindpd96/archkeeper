@@ -1,6 +1,10 @@
 import type { Brand } from './brand.js';
 import { contentHash } from './hash.js';
 import type { FileEntry } from './lock.js';
+import { mergeStep, type PathMerge, USER_CHANGED } from './merge3/merge-step.js';
+import { mergeOwnedText } from './merge3/merge-text.js';
+import { isOwnText } from './merge3/own-text.js';
+import { rejectChange } from './merge3/reject-text.js';
 import { type OpKind, type PathOutcome, type PathState, UNOWNABLE } from './plan-types.js';
 import type { RenderedEntry } from './render-tree.js';
 import { keptSidecarReason, settledOp, sidecarAction, sidecarPath } from './sidecar.js';
@@ -19,6 +23,8 @@ export interface FileJob {
   readonly held?: string | undefined;
   /** Whether the catalog writes the path as a create-only doc, which stays once the kit stops writing it. */
   readonly createOnly?: boolean;
+  /** What to merge a changed file with; without it, the kit version goes to a sidecar. */
+  readonly merge?: PathMerge | undefined;
   readonly brand: Brand;
 }
 
@@ -31,6 +37,8 @@ interface KitFile {
   readonly base: string | null;
   readonly pending: string | undefined;
 }
+
+const OWN = "less than half of the kit's text is left in it, so it counts as the user's own";
 
 type Change = Omit<PathOutcome, 'ops' | 'removed'>;
 
@@ -99,10 +107,26 @@ function planExisting(file: KitFile, content: string): PathOutcome {
     const reason = 'the user changed it and the kit has nothing new';
     return outcome(job, 'skip', reason, { file: entryOf(file, kitHash, file.pending) });
   }
-  return toSidecar(
-    file,
-    base === null ? 'differs from the kit version, which never wrote it' : 'the user changed it',
+  if (base === null) return toSidecar(file, 'differs from the kit version, which never wrote it');
+  return bothChanged(file, base, content);
+}
+
+// Only Markdown is merged: a script merged line by line could run something neither side wrote. While a sidecar
+// waits, its kit version is not in the file yet, so a merge from the older base would offer it twice.
+function bothChanged(file: KitFile, base: string, yours: string): PathOutcome {
+  const { job, entry } = file;
+  if (file.pending !== undefined || !job.path.endsWith('.md')) return toSidecar(file, USER_CHANGED);
+  const baseText = job.merge?.bases.get(base);
+  if (baseText !== undefined && isOwnText(baseText, yours)) return toSidecar(file, OWN);
+  const step = mergeStep(job.merge, base, yours, (baseText) =>
+    mergeOwnedText({ base: baseText, yours, kit: entry.content }),
   );
+  if (step.op === 'sidecar') return toSidecar(file, step.reason);
+  return outcome(job, step.op, step.reason, {
+    file: entryOf(file, file.kitHash),
+    ...(step.text === undefined ? {} : { content: step.text }),
+    ...rejectChange(job.merge, step.rejected),
+  });
 }
 
 function planOwned(file: KitFile): PathOutcome {

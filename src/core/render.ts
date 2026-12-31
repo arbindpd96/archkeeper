@@ -1,5 +1,6 @@
 import { BRAND, type Brand } from './brand.js';
 import { RenderError } from './errors.js';
+import { failClosedScripts } from './fail-closed.js';
 import { type KitModule, templatePath } from './loader.js';
 import { GITIGNORE_FILE, ignoreLineProblem, MCP_FILE, type ModuleManifest } from './manifest-schema.js';
 import { moduleOptions, type ResolvedOptions } from './options.js';
@@ -13,8 +14,8 @@ import { markerIn, markerStyle } from './markers.js';
 import { findSecret } from './secrets.js';
 import { reservedTarget } from './targets.js';
 import { brandScope, renderTemplate, type TemplateScope, unsafeValue } from './template.js';
-import { asLfText, quoted } from './text.js';
-import { whenMismatch } from './when.js';
+import { asLfText, quoted, UNPRINTABLE } from './text.js';
+import { type When, whenMismatch } from './when.js';
 
 /** What a render depends on besides the modules and the brand: the stack, option values and template values. */
 export interface RenderContext {
@@ -35,6 +36,8 @@ interface ModuleRender {
   readonly context: RenderContext;
   readonly scope: TemplateScope;
   readonly brand: Brand;
+  /** The hook scripts registered with `onFailure: "block"`. */
+  readonly failClosed: ReadonlySet<string>;
 }
 
 function source(kit: KitModule, path: string): string {
@@ -150,7 +153,7 @@ function jsonDrafts(job: ModuleRender, file: ManifestFile, path: string): Draft[
     module: manifest.id,
     content: asLfText(source(job.kit, script)),
   }));
-  const settings = settingsPart(manifest, job.brand);
+  const settings = settingsPart(manifest, job.brand, job.failClosed);
   return settings.keys.length === 0 ? scripts : [jsonDraft(manifest.id, path, settings), ...scripts];
 }
 
@@ -170,12 +173,13 @@ function fileDrafts(job: ModuleRender, file: ManifestFile, index: number): Draft
 // The rules and hooks a project's optOut lists are left out, so the kit never writes them (ADR-0014).
 function moduleDrafts(job: ModuleRender): Draft[] {
   const options = moduleOptions(job.context.options, job.kit.manifest);
-  const manifest = withoutOptedOut(job.kit.manifest, options);
-  const scoped = { ...job, kit: { ...job.kit, manifest } };
   const { stack, tools = [] } = job.context;
-  return manifest.files.flatMap((file, index) =>
-    whenMismatch(file.when, stack, options, tools) === undefined ? fileDrafts(scoped, file, index) : [],
-  );
+  const holds = ({ when }: { when?: When }): boolean =>
+    whenMismatch(when, stack, options, tools) === undefined;
+  const kept = withoutOptedOut(job.kit.manifest, options);
+  const manifest = { ...kept, blocks: kept.blocks.filter(holds) };
+  const scoped = { ...job, kit: { ...job.kit, manifest } };
+  return manifest.files.flatMap((file, index) => (holds(file) ? fileDrafts(scoped, file, index) : []));
 }
 
 // The schema keeps literal values out of env, headers and URL queries and refuses key-like text in URLs and stdio
@@ -239,6 +243,45 @@ function checkValues(values: TemplateScope | undefined, brand: Brand): void {
   });
 }
 
+const MAX_OPTION_TEXT = 200;
+
+// Hidden text, an HTML comment that hides what follows it, or a very long line: none belongs in an option a person
+// reads in a file and Claude reads after them.
+function optionTextProblem(text: string): string | undefined {
+  if (new RegExp(`[${UNPRINTABLE}\\p{Default_Ignorable_Code_Point}]`, 'u').test(text)) {
+    return 'holds a character no one can see';
+  }
+  if (text.includes('<!--')) return 'opens an HTML comment';
+  return text.length > MAX_OPTION_TEXT ? `is longer than ${String(MAX_OPTION_TEXT)} characters` : undefined;
+}
+
+function checkOptionTexts(module: string, options: readonly (readonly [string, string])[]): void {
+  for (const [name, text] of options) {
+    const problem = optionTextProblem(text);
+    if (problem === undefined) continue;
+    const hint = `give options.${module}.${name} in the project config one short line of plain text`;
+    throw new RenderError({ file: 'template values', location: `options.${name}`, problem, hint });
+  }
+}
+
+// A template reads its own module's string options as `options.*`. A config can hold any text there, so each is
+// checked like every other value, and more strictly.
+function moduleScope(
+  kit: KitModule,
+  context: RenderContext,
+  scope: TemplateScope,
+  brand: Brand,
+): TemplateScope {
+  const strings = Object.entries(moduleOptions(context.options, kit.manifest)).filter(
+    (entry): entry is [string, string] => typeof entry[1] === 'string',
+  );
+  if (strings.length === 0) return scope;
+  const options = Object.fromEntries(strings);
+  checkValues({ options }, brand);
+  checkOptionTexts(kit.manifest.id, strings);
+  return { ...scope, options };
+}
+
 /**
  * Renders modules into a virtual tree of project paths (#20). The same modules, context and brand give the same
  * bytes on every run and OS and in any module order: output is LF, sorted, and reads no clock, path or
@@ -253,7 +296,11 @@ export function render(
 ): RenderTree {
   checkValues(context.values, brand);
   const scope: TemplateScope = { ...context.values, brand: brandScope(brand) };
-  const drafts = modules.flatMap((kit) => moduleDrafts({ kit, context, scope, brand }));
+  const manifests = modules.map((kit) => kit.manifest);
+  const failClosed = failClosedScripts(manifests, context.options);
+  const drafts = modules.flatMap((kit) =>
+    moduleDrafts({ kit, context, scope: moduleScope(kit, context, scope, brand), brand, failClosed }),
+  );
   const tree = collectEntries(drafts);
   refuseSecrets(tree);
   refuseImports(tree);

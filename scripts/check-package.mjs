@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { publint } from 'publint';
 import { formatMessage } from 'publint/utils';
-import { exitWith, npm } from './lib.mjs';
+import { exitWith } from './lib.mjs';
 import { staleNumber } from './readme-numbers.mjs';
+import { packTight } from './tight-tarball.mjs';
 
 const SNAPSHOT = 'scripts/package-files.txt';
 const RUNTIME_FIELDS = ['dependencies', 'optionalDependencies', 'peerDependencies'];
@@ -14,8 +16,8 @@ const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall', 'prepare'];
 // manifest with --release, so local and PR runs allow it.
 const DEV_ONLY_SCRIPTS = new Set(['prepare']);
 const HOOK_BUNDLE = /^dist\/hooks\/[^/]+\.mjs$/;
-// A bundle's static imports, one per line as tsdown writes them; a dynamic import() does not match.
-const STATIC_IMPORT = /^import\s(?:[^'"]*\sfrom\s*)?["']([^"']+)["']/gm;
+// A bundle's static imports, one per line or minified onto one (import{a}from"b";); a dynamic import() does not match.
+const STATIC_IMPORT = /(?:^|;)import\s*(?:[\w$*{][^'"()]*?\bfrom\s*)?["']([^"']+)["']/gm;
 const BUDGET_KEYS = [
   ['tarball', 'maxBytes'],
   ['runtimeDependencies', 'max'],
@@ -102,6 +104,12 @@ function snapshotProblems(root, files, update) {
   ];
 }
 
+/** Fails on a source map, also one the snapshot lists: a GitHub Release carries it instead. */
+function sourceMapProblems(files) {
+  const maps = files.filter((file) => file.endsWith('.map'));
+  return maps.map((file) => `${file} is a source map; keep it out of the tarball with package.json files`);
+}
+
 /** Measures the tarball and the bundles against the budgets, returning summary rows and problems. */
 function measure(pack, runtime, budgets) {
   const rows = [
@@ -182,21 +190,16 @@ function report(rows) {
 const args = process.argv.slice(2);
 const root = path.resolve(args.find((arg) => !arg.startsWith('--')) ?? '.');
 const manifest = readJson(path.join(root, 'package.json'));
-// npm 10 can print lifecycle-script output (with no trailing newline) before the JSON, so find where the array opens.
-function parsePackOutput(stdout) {
-  const start = stdout.search(/\[\s*[{\]]/);
-  if (start === -1) exitWith(`check-package: npm pack printed no JSON:\n${stdout.slice(0, 500)}`, 1);
-  return JSON.parse(stdout.slice(start));
-}
-
 const budgets = readBudgets(root);
 if (!existsSync(path.join(root, 'dist'))) {
   exitWith('check-package: dist/ is missing. Run npm run build first.', 1);
 }
 
 const runtime = RUNTIME_FIELDS.flatMap((field) => Object.keys(manifest[field] ?? {}));
-const packArgs = ['pack', '--dry-run', '--json', '--ignore-scripts'];
-const [pack] = parsePackOutput(npm(packArgs, { cwd: root, nextStep: 'Run it as npm run package.' }));
+// The tarball a release uploads, not npm's own, which is larger.
+const work = mkdtempSync(path.join(tmpdir(), 'check-package-'));
+process.on('exit', () => rmSync(work, { recursive: true, force: true, maxRetries: 5 }));
+const pack = packTight(root, work, 'Run it as npm run package.');
 const files = pack.files.map((entry) => entry.path).sort();
 const { rows, problems: budgetProblems } = measure(pack, runtime, budgets);
 report(rows);
@@ -204,6 +207,7 @@ const problems = [
   ...manifestProblems(manifest, runtime, budgets, args.includes('--release')),
   ...(args.includes('--release') ? publishSettingsProblems(root, manifest) : []),
   ...snapshotProblems(root, files, args.includes('--update')),
+  ...sourceMapProblems(files),
   ...budgetProblems,
   ...staleNumber(root, 'npm package', Math.round(pack.size / 1000)),
   ...staleNumber(root, 'Runtime dependencies', runtime.length),

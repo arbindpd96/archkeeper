@@ -1,40 +1,64 @@
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readKit } from '../src/cli/kit.js';
 import { templatePath } from '../src/core/loader.js';
 import { resolveModules } from '../src/core/resolve.js';
 import { frontmatterOf } from '../src/core/skill-rules.js';
+import { PAYLOADS, PRESET_HOOKS } from './e2e/project.js';
 import { REPO_ROOT } from './helpers.js';
 
 const catalog = readKit(REPO_ROOT);
 const SKILL_FILE = /^\.claude\/skills\/([a-z0-9-]+)\/SKILL\.md$/;
 
-// The v0.1 preset table in docs/ROADMAP.md and #19.
+// The v0.1 preset table in docs/ROADMAP.md and #19, v0.2's proof module, and first-task, which only init --guided adds.
 const MEMBERSHIP: Record<string, readonly string[]> = {
   base: ['small', 'medium', 'full'],
   safety: ['small', 'medium', 'full'],
   'feature-memory': ['small', 'medium', 'full'],
+  proof: ['small', 'medium', 'full'],
   knowledge: ['medium', 'full'],
   'architecture-map': ['medium', 'full'],
   'format-on-edit': ['medium', 'full'],
   'stop-check': ['full'],
+  'first-task': [],
+  // v0.2 M2: doctor checks the memory files in every preset.
+  'doctor-fix': ['small', 'medium', 'full'],
+  // v0.2 M1: wherever update can leave a conflict.
+  resolve: ['small', 'medium', 'full'],
+  // v0.2 M5: normal, its default, writes nothing (ADR-0023).
+  permissions: ['small', 'medium', 'full'],
+  // v0.2 M4
+  'duplicate-check': ['full'],
 };
 
-describe('the v0.1 modules', () => {
-  it('are exactly the seven modules of the v0.1 table, and every manifest loads', () => {
-    expect([...catalog.modules.keys()].sort()).toEqual(Object.keys(MEMBERSHIP).sort());
+describe('the kit modules', () => {
+  it('are exactly the modules of the table, and every manifest loads', () => {
+    const modules = [...catalog.modules.values()].filter((kit) => kit.pack === undefined);
+    expect(modules.map((kit) => kit.manifest.id).sort()).toEqual(Object.keys(MEMBERSHIP).sort());
   });
 
-  it.each(Object.entries(MEMBERSHIP))('%s lists the presets of the v0.1 table', (id, presets) => {
+  it.each(Object.entries(MEMBERSHIP))('%s lists the presets of the table', (id, presets) => {
     expect(catalog.modules.get(id)?.manifest.presets).toEqual(presets);
   });
 
   it.each(['small', 'medium', 'full'])('the %s preset resolves to its column of the table', (preset) => {
     const expected = Object.keys(MEMBERSHIP).filter((id) => MEMBERSHIP[id]?.includes(preset));
     const request = { preset, stack: ['ts'], tools: ['prettier', 'eslint'] } as const;
-    const resolved = resolveModules(request, catalog).modules.map((kit) => kit.manifest.id);
+    const { modules } = resolveModules(request, catalog);
+    const resolved = modules.filter((kit) => kit.pack === undefined).map((kit) => kit.manifest.id);
     expect([...resolved].sort()).toEqual(expected.sort());
     expect(resolved[0]).toBe('base');
   });
+
+  it.each(Object.entries(PRESET_HOOKS))(
+    'the %s preset registers the hooks the end-to-end test expects, each with a payload there',
+    (preset, hooks) => {
+      const { modules } = resolveModules({ preset, stack: ['ts'], tools: ['prettier'] }, catalog);
+      const scripts = modules.flatMap((kit) => kit.manifest.hooks.map(({ script }) => script));
+      expect(scripts.map((script) => path.basename(script, '.mjs')).sort()).toEqual([...hooks]);
+      expect(Object.keys(PAYLOADS)).toEqual(expect.arrayContaining([...hooks]));
+    },
+  );
 
   it.each(['medium', 'full'])(
     'the %s preset leaves format-on-edit out, saying why, where no formatter is found',
@@ -43,7 +67,7 @@ describe('the v0.1 modules', () => {
       expect(resolution.dropped).toEqual([
         {
           id: 'format-on-edit',
-          reason: 'needs prettier, biome or ruff, and none was detected for the ts stack',
+          reason: 'needs prettier, biome or ruff, and none was detected for TypeScript/JavaScript',
         },
       ]);
     },

@@ -1,4 +1,4 @@
-import { confirm, isCancel, select } from '@clack/prompts';
+import { confirm, isCancel, select, text } from '@clack/prompts';
 
 /** One answer a select prompt offers. */
 export interface Choice<Value extends string> {
@@ -15,6 +15,8 @@ export interface Prompter {
     initial: Value,
   ) => Promise<Value | undefined>;
   readonly confirm: (message: string, initial: boolean) => Promise<boolean | undefined>;
+  /** One line of free text, as typed; an empty answer is an empty string. */
+  readonly text: (message: string) => Promise<string | undefined>;
 }
 
 /**
@@ -34,6 +36,10 @@ export const CLACK_PROMPTER: Prompter = {
   },
   confirm: async (message, initial) => {
     const answer = await confirm({ message, initialValue: initial });
+    return isCancel(answer) ? undefined : answer;
+  },
+  text: async (message) => {
+    const answer = await text({ message, defaultValue: '' });
     return isCancel(answer) ? undefined : answer;
   },
 };

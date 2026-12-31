@@ -135,7 +135,7 @@ describe("init beside a project's own hooks (#45)", () => {
 
   it('warns when a later run adds a kit event the project already uses', async () => {
     const dir = project({ [SETTINGS]: settings({ Stop: [own] }) });
-    const without = '-safety,-feature-memory';
+    const without = '-safety,-feature-memory,-proof';
     expect((await runInit(dir, ['--yes', '--modules', without])).stderr).not.toContain(WARNING);
     const later = await runInit(dir, ['--yes', '--modules', '+safety,+feature-memory']);
     expect(later.stderr).toContain(`in ${SETTINGS} (Stop); init`);

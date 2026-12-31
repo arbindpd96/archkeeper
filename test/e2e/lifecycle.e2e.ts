@@ -6,7 +6,7 @@ import { BRAND } from '../../src/core/brand.js';
 import { git, REPO_ROOT } from '../helpers.js';
 import { reportOf, uninstallReportOf } from '../update-helpers.js';
 import { type InstalledKit, logged, makeKitNext, type Packed, Runner } from './kit.js';
-import { checkDoctor, checkHooks, checkOffline, errorsIn, Project } from './project.js';
+import { checkDoctor, checkHooks, checkOffline, errorsIn, PRESET_HOOKS, Project } from './project.js';
 import {
   applyUserEdits,
   AROUND,
@@ -29,12 +29,6 @@ const FIXTURES = ['ts-app', 'py-app', 'mixed'];
 const PRESETS = ['small', 'medium', 'full'] as const;
 type Preset = (typeof PRESETS)[number];
 
-const SMALL_HOOKS = ['guard-bash', 'guard-secrets', 'memory-stop', 'pre-compact', 'session-start'];
-const HOOKS: Readonly<Record<Preset, readonly string[]>> = {
-  small: SMALL_HOOKS,
-  medium: ['format-on-edit', ...SMALL_HOOKS],
-  full: ['format-on-edit', ...SMALL_HOOKS, 'stop-check'],
-};
 // What the next kit retires: a hook in every preset, and a skill of a module that small leaves out.
 const RETIRED_HOOK = 'pre-compact';
 const RETIRED_SKILL = '.claude/skills/update-map/SKILL.md';
@@ -42,22 +36,16 @@ const NEXT_SKILL = '.claude/skills/kit-next/SKILL.md';
 const NEXT_LINE = 'only the next kit has';
 
 const hookFile = (name: string): string => `${BRAND.hookDir}/${name}.mjs`;
-const sidecar = (file: string): string => `${file}${BRAND.sidecarSuffix}`;
 const LOCK = `${BRAND.stateDir}/lock.json`;
 const isState = (file: string): boolean => file.startsWith(`${BRAND.stateDir}/`);
 
 // What doctor finds at each step, by ID and file: always the size of the memory files (MEM-13), then each edit
-// (INS-05) and that update has something to record (INS-04), then the sidecars that wait (INS-06).
+// (INS-05) and that update has something to record (INS-04), then the conflict that waits (INS-06).
 const EDITED = ['INS-05 AGENTS.md', `INS-05 ${EDITED_SKILL}`];
 const FOUND = {
   afterInit: ['MEM-13 AGENTS.md'],
   afterEdits: ['MEM-13 AGENTS.md', ...EDITED, `INS-05 ${DELETED_SKILL}`, `INS-04 ${LOCK}`],
-  afterUpdate: [
-    'MEM-13 AGENTS.md',
-    ...EDITED,
-    `INS-06 ${sidecar('AGENTS.md')}`,
-    `INS-06 ${sidecar(EDITED_SKILL)}`,
-  ],
+  afterUpdate: ['MEM-13 AGENTS.md', ...EDITED, `INS-06 ${EDITED_SKILL}`],
 } as const;
 
 const work = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'kit e2e é ')));
@@ -81,7 +69,21 @@ afterAll(() => {
 const outsideState = (files: Map<string, string>): Map<string, string> =>
   new Map([...files].filter(([file]) => !isState(file)));
 
-/** Updates to the next kit: its changes arrive, and nothing the user wrote or deleted changes. */
+/**
+ * What the update merged: into the block the user edited elsewhere, cleanly, and into the skill both added a last line
+ * to, as a conflict whose first side is the user's text to the byte.
+ */
+function checkMerged(before: Map<string, string>, after: Map<string, string>): void {
+  const agents = after.get('AGENTS.md') ?? '';
+  const heading = Buffer.from(BLOCK_EDIT.to).toString('latin1');
+  expect(agents.split('\n')).toEqual(expect.arrayContaining(before.get('AGENTS.md')?.split('\n') ?? []));
+  expect(agents).toContain(`\n${heading}\n`);
+  const [yours, rest = ''] = (after.get(EDITED_SKILL) ?? '').split('||||||| base\n');
+  expect(yours?.replace('<<<<<<< yours\n', '')).toBe(before.get(EDITED_SKILL));
+  expect(rest).toMatch(/^=======\n[^<=>|]+\n>{7} \S+@\S+\n$/u);
+}
+
+/** Updates to the next kit: its changes arrive, and nothing the user wrote or deleted is lost. */
 async function checkUpdate(project: Project, preset: Preset): Promise<void> {
   const { dir } = project;
   const before = outsideState(snapshot(dir));
@@ -90,15 +92,16 @@ async function checkUpdate(project: Project, preset: Preset): Promise<void> {
   const report = reportOf(updated.stdout);
   expect(report.kit).toEqual({ from: v1.version, to: next.version });
   expect(report.exitCode).toBe(2);
-  const sidecars = [sidecar(EDITED_SKILL), sidecar('AGENTS.md')];
-  expect(report.sidecars.toSorted()).toEqual(sidecars);
-  // Every other file has the bytes it had: the edited block and skill, both memories and the user's own files.
-  expect(changesBetween(before, outsideState(snapshot(dir)))).toEqual({
-    added: [NEXT_SKILL, ...sidecars].sort(),
-    changed: [hookFile('guard-secrets'), SETTINGS, 'CLAUDE.md'],
+  expect(report).toMatchObject({ sidecars: [], conflicts: [EDITED_SKILL] });
+  // Every other file has the bytes it had: both memories and the user's own files.
+  const after = outsideState(snapshot(dir));
+  expect(changesBetween(before, after)).toEqual({
+    added: [NEXT_SKILL],
+    changed: [hookFile('guard-secrets'), SETTINGS, EDITED_SKILL, 'AGENTS.md', 'CLAUDE.md'],
     removed: [hookFile(RETIRED_HOOK), ...(preset === 'small' ? [] : [RETIRED_SKILL])],
   });
-  for (const file of [hookFile('guard-secrets'), NEXT_SKILL, ...sidecars, 'CLAUDE.md']) {
+  checkMerged(before, after);
+  for (const file of [hookFile('guard-secrets'), NEXT_SKILL, EDITED_SKILL, 'AGENTS.md', 'CLAUDE.md']) {
     expect(readText(dir, file), file).toContain(NEXT_LINE);
   }
   expect(before.has(DELETED_SKILL)).toBe(false);
@@ -110,7 +113,7 @@ async function checkUpdate(project: Project, preset: Preset): Promise<void> {
   expect(settings.hooks.Stop).toContainEqual(USER_SETTINGS.hooks.Stop[0]);
 }
 
-/** A second update finds nothing to do and still says that the sidecars wait. */
+/** A second update finds nothing to do and still says that the conflict waits. */
 async function checkSecondUpdate(project: Project): Promise<void> {
   const before = snapshot(project.dir);
   const again = await project.kit(next, 'update', '--yes', '--json');
@@ -156,14 +159,14 @@ async function lifecycle(project: Project, preset: Preset): Promise<void> {
   const example = snapshot(project.dir);
   const ran = await project.kit(v1, 'init', '--yes', '--preset', preset);
   expect(ran, ran.stderr).toMatchObject({ code: 0, stderr: '' });
-  await checkHooks(project, HOOKS[preset]);
+  await checkHooks(project, PRESET_HOOKS[preset]);
   expect(errorsIn(await checkDoctor(project, v1, FOUND.afterInit))).toEqual([]);
   applyUserEdits(project.dir);
   await checkDoctor(project, v1, FOUND.afterEdits);
   await checkUpdate(project, preset);
   await checkHooks(
     project,
-    HOOKS[preset].filter((hook) => hook !== RETIRED_HOOK),
+    PRESET_HOOKS[preset].filter((hook) => hook !== RETIRED_HOOK),
   );
   await checkDoctor(project, next, FOUND.afterUpdate);
   await checkSecondUpdate(project);

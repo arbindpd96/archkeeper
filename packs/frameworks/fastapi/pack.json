@@ -1,0 +1,7 @@
+{
+  "description": "Rules for FastAPI, loaded with Python files.",
+  "stack": ["python"],
+  "packages": ["fastapi"],
+  "presets": ["medium", "full"],
+  "rules": [{ "file": "fastapi.md", "paths": ["**/*.py"] }]
+}

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { BRAND, type Brand } from '../core/brand.js';
 import { LockError } from '../core/errors.js';
 import { exactHash, HASH } from '../core/hash.js';
-import { type KitId, type Lock, lockFilePath, type LockRead, readLock } from '../core/lock.js';
+import { blobHashes, type KitId, type Lock, lockFilePath, type LockRead, readLock } from '../core/lock.js';
 import { rebuildLock } from '../core/lock-rebuild.js';
 import { planKeepingRegistered } from '../core/ownable.js';
 import { type Plan, snapshotPaths } from '../core/plan.js';
@@ -12,6 +12,7 @@ import type { RenderTree } from '../core/render-tree.js';
 import { type ApplyResult, applyPlan } from './apply.js';
 import { assertRealStateFolders } from './backup.js';
 import { baseFolder, readBlob } from './blob-store.js';
+import { withoutLinkedCopies } from './kit-tree.js';
 import {
   confinedPath,
   lstatOrUndefined,
@@ -59,25 +60,47 @@ export function readProjectLock(rootReal: string, kit: KitId, brand: Brand): Pro
 
 // Blobs are committed and untrusted: a file counts as known kit content only once it decompresses, within the
 // size cap, to content that hashes to its name (ADR-0014), so a planted empty file vouches for nothing.
-function isValidBlob(folder: string, name: string, brand: Brand): boolean {
+function validBlob(folder: string, name: string, brand: Brand): string | undefined {
   const absolute = path.join(folder, name);
   const bytes = lstatOrUndefined(absolute)?.isFile() === true ? readFileBytes(absolute) : undefined;
-  if (bytes === undefined) return false;
+  if (bytes === undefined) return undefined;
   try {
-    readBlob(name, bytes, brand);
-    return true;
+    return readBlob(name, bytes, brand);
   } catch (error) {
-    if (error instanceof LockError) return false;
+    if (error instanceof LockError) return undefined;
     throw error;
   }
 }
 
-/** The blobs in `<state dir>/base/` that decompress to content hashing to their name, so they vouch for kit content. */
-export function blobNames(rootReal: string, brand: Brand): Set<string> {
+function blobFolder(rootReal: string, brand: Brand): string | undefined {
   const folder = confinedPath(rootReal, baseFolder(brand), 'the kit base folder');
-  if (lstatOrUndefined(folder)?.isDirectory() !== true) return new Set();
+  return lstatOrUndefined(folder)?.isDirectory() === true ? folder : undefined;
+}
+
+/**
+ * The content, by name, of each blob the lock names that decompresses to content hashing to its name. A commit can
+ * plant any number of others in `<state dir>/base/`, and none of those is read.
+ */
+export function baseTexts(rootReal: string, brand: Brand, lock: Lock | undefined): Map<string, string> {
+  const folder = blobFolder(rootReal, brand);
+  if (folder === undefined || lock === undefined) return new Map();
+  return new Map(
+    [...blobHashes(lock)].flatMap((name) => {
+      const text = validBlob(folder, name, brand);
+      return text === undefined ? [] : [[name, text] as const];
+    }),
+  );
+}
+
+/**
+ * The name of every blob that vouches for kit content, named by a lock or not, which only the rebuild of a conflicted
+ * lock needs. It reads one blob at a time and keeps none.
+ */
+export function blobNames(rootReal: string, brand: Brand): Set<string> {
+  const folder = blobFolder(rootReal, brand);
+  if (folder === undefined) return new Set();
   const names = readdirSync(folder).filter((name) => HASH.test(name));
-  return new Set(names.filter((name) => isValidBlob(folder, name, brand)));
+  return new Set(names.filter((name) => validBlob(folder, name, brand) !== undefined));
 }
 
 /**
@@ -108,7 +131,7 @@ export function planProject(root: string, tree: RenderTree, options: InstallOpti
     read?.conflicted === true
       ? rebuildLock(read.sides, snapshot, blobNames(rootReal, brand), brand)
       : read?.lock;
-  const plan = planKeepingRegistered(tree, snapshot, lock, {
+  const plan = planKeepingRegistered(tree, snapshot, withoutLinkedCopies(rootReal, tree, lock), {
     kit: options.kit,
     modules: options.modules,
     brand,

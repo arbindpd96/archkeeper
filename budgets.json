@@ -1,10 +1,10 @@
 {
   "$comment": "Lightness contract (ADR-0017). scripts/check-package.mjs enforces it in npm run check and CI. Raising a budget needs an ADR note. Sizes are bytes (1 kB = 1000 bytes, as npm reports them).",
-  "tarball": { "maxBytes": 300000 },
+  "tarball": { "maxBytes": 350000 },
   "runtimeDependencies": { "max": 0 },
   "hookBundle": {
     "$comment": "Each dist/hooks/<name>.mjs bundle; overrides gives a hook its own budget, each with an ADR-0017 note.",
-    "maxBytes": 30000,
+    "maxBytes": 40000,
     "overrides": { "guard-bash": 120000 }
   },
   "hookLatency": {

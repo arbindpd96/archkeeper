@@ -1,5 +1,6 @@
 import { type Command, parseCommands } from '../shell/commands.js';
 import { ShellSyntaxError, wordList } from '../shell/syntax.js';
+import { checksVerdict } from './check-rules.js';
 import { findPipedToRm, findRule, rmRule } from './delete-rules.js';
 import { EXPORTERS, gitEnvironmentRule } from './git-config.js';
 import { guardFilesRule } from './guard-file-rules.js';
@@ -17,6 +18,7 @@ import {
   sudoRule,
   unknownProgramRule,
 } from './program-rules.js';
+import { mayReplaceSearch } from './search-pattern.js';
 import { strictest, type Verdict } from './verdicts.js';
 import { workingFolders } from './working-folders.js';
 
@@ -68,9 +70,11 @@ function judgeAt(commands: readonly Command[], depth: number, context: JudgeCont
     const own = { ...context, paths: folders.at(command) };
     return rulesFor(command).map((rule) => rule(command, own));
   });
+  const last = { ...context, paths: folders.last };
   verdicts.push(
+    checksVerdict(commands, last),
     interpreterVerdict(commands),
-    pipedScriptVerdict(commands, judgeScriptAt(depth, { ...context, paths: folders.last })),
+    pipedScriptVerdict(commands, judgeScriptAt(depth, { ...last, searches: false })),
     findPipedToRm(commands, folders.at),
   );
   return strictest(verdicts);
@@ -78,5 +82,6 @@ function judgeAt(commands: readonly Command[], depth: number, context: JudgeCont
 
 /** Judges parsed commands and returns the strictest verdict (deny beats ask), or null when none applies. */
 export function judgeCommands(commands: readonly Command[], context: JudgeContext): Verdict | null {
-  return judgeAt(commands, 0, context);
+  const searches = context.searches && !mayReplaceSearch(commands);
+  return judgeAt(commands, 0, { ...context, searches });
 }

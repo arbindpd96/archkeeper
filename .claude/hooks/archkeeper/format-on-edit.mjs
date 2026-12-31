@@ -202,15 +202,6 @@ init_brand();
 init_io();
 init_text();
 init_project();
-const FAILURE_POLICY = {
-	"format-on-edit": "open",
-	"guard-bash": "ask",
-	"guard-secrets": "ask",
-	"memory-stop": "open",
-	"pre-compact": "open",
-	"session-start": "open",
-	"stop-check": "open"
-};
 function homeFolder() {
 	try {
 		return homedir();
@@ -294,8 +285,7 @@ function failure(name, policy, error) {
 	if (policy === "open") return noAnswer(note);
 	return withNote(permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`), note);
 }
-async function launch(name, load, io = processIo(), policies = FAILURE_POLICY) {
-	const policy = policies[name] ?? "ask";
+async function launch(name, policy, load, io = processIo()) {
 	try {
 		const hook = await load();
 		if (io.argv.includes("--self-test")) return selfTest(name, hook, io);
@@ -517,8 +507,9 @@ function isProgram(file) {
 }
 function runProgram(file, args, options) {
 	if (!path.isAbsolute(file) || SHIM.test(file)) throw new Error(`${path.basename(file)} is not an absolute path to a real program`);
-	const run = spawnSync(file, args, {
+	const spawned = {
 		cwd: options.cwd,
+		detached: options.detached,
 		encoding: "utf8",
 		stdio: ["ignore"],
 		timeout: options.timeoutMs ?? 1e4,
@@ -530,7 +521,8 @@ function runProgram(file, args, options) {
 			NO_COLOR: "1"
 		},
 		maxBuffer: options.maxBuffer ?? 1048576
-	});
+	};
+	const run = spawnSync(file, args, spawned);
 	return {
 		status: run.error?.code === "ENOBUFS" ? null : !run.error && run.signal ? 128 + constants$1.signals[run.signal] : run.status,
 		stdout: run.stdout,
@@ -832,5 +824,5 @@ var init_format_on_edit = __esmMin((() => {
 		]
 	};
 }));
-process.exitCode = await launch("format-on-edit", async () => (await Promise.resolve().then(() => (init_format_on_edit(), format_on_edit_exports))).formatOnEdit);
+process.exitCode = await launch("format-on-edit", "open", async () => (await Promise.resolve().then(() => (init_format_on_edit(), format_on_edit_exports))).formatOnEdit);
 export {};

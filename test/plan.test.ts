@@ -234,15 +234,18 @@ describe('the kit state block', () => {
 });
 
 describe('snapshotPaths', () => {
-  it('lists every tree and lock path with its sidecar, sorted', () => {
+  it('lists every tree and lock path with its sidecar and .rej file, sorted', () => {
     const lock: Lock = { ...emptyLock(TEST_KIT), blocks: new Map([['OLD.md', new Map()]]) };
     expect(snapshotPaths(treeOf(['a.md', fileEntry('A\n')]), [lock], TEST_BRAND)).toEqual([
       '.gitattributes',
       '.gitattributes.acmekit-new',
+      '.gitattributes.rej',
       'OLD.md',
       'OLD.md.acmekit-new',
+      'OLD.md.rej',
       'a.md',
       'a.md.acmekit-new',
+      'a.md.rej',
     ]);
   });
 });

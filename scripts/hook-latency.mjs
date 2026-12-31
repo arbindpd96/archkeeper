@@ -32,6 +32,9 @@ const RECORDED = { formatters: ['prettier'], linters: ['eslint'] };
 const STOP = { 'checks.stop': ['npx', 'vitest', 'run'] };
 /** A payload to answer in another timing project, such as one whose config sets no stop-check command. */
 const elsewhere = (project, payload) => ({ project, payload });
+/** A function that says enough for the duplicate checker to compare it. */
+const slug = (name) =>
+  `export function ${name}(text) {\n  return text.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');\n}\n`;
 
 // What each hook answers while it is timed: a common call, one it blocks and the heaviest it accepts.
 const SAMPLES = {
@@ -50,6 +53,12 @@ const SAMPLES = {
   ],
   'memory-stop': [{ stop_hook_active: false }, { stop_hook_active: true }],
   'pre-compact': [{ trigger: 'manual' }, { trigger: 'auto' }],
+  // A stop without the report, one with it and one a Stop hook caused; the first two read git and hash the changes.
+  'proof-stop': [
+    { stop_hook_active: false, last_assistant_message: 'Done.' },
+    { stop_hook_active: false, last_assistant_message: 'What I ran: npm test' },
+    { stop_hook_active: true, last_assistant_message: 'Done.' },
+  ],
   'session-start': [{ source: 'startup' }, { source: 'compact' }, { source: 'resume' }],
   // A recorded tool that is not installed, a file outside the project and a file no tool takes, so no formatter's
   // own time is timed (ADR-0015).
@@ -57,6 +66,16 @@ const SAMPLES = {
     { tool_name: 'Write', tool_input: { file_path: EDITED_FILE } },
     { tool_name: 'Edit', tool_input: { file_path: '../outside.ts' } },
     { tool_name: 'Edit', tool_input: { file_path: '.gitignore' } },
+  ],
+  // A second copy of a function, an edit that adds no function, and a file that is not source code (v0.2 M4).
+  duplicates: [
+    {
+      tool_name: 'Write',
+      tool_input: { file_path: 'src/post.ts', content: slug('createSlug') },
+      tool_response: { type: 'create' },
+    },
+    { tool_name: 'Edit', tool_input: { file_path: EDITED_FILE, old_string: 'line 1', new_string: 'line 2' } },
+    { tool_name: 'Edit', tool_input: { file_path: MEMORY_FILE, old_string: 'a', new_string: 'b' } },
   ],
   // A command no runner takes, a stop a Stop hook caused, and checks.stop unset: no sample starts a test (ADR-0015).
   'stop-check': [
@@ -96,6 +115,8 @@ const PROJECT_FILES = {
     'Measure.',
     '',
   ].join('\n'),
+  'src/text.ts': slug('slugify'),
+  'src/post.ts': slug('createSlug'),
   'docs/architecture.md': `# Map\n\n## Overview\n\n${'The app has layers. '.repeat(200)}\n`,
 };
 
@@ -155,6 +176,11 @@ function project(work) {
   projectGit(work, dir, ['init', '-q', '-b', 'main']);
   projectGit(work, dir, ['add', '-A']);
   projectGit(work, dir, ['commit', '-q', '-m', 'start']);
+  // A folder the map does not name, so session-start's stale check makes its ls-tree call too.
+  mkdirSync(path.join(dir, 'src/billing'));
+  writeFileSync(path.join(dir, 'src/billing/total.ts'), 'export {};\n');
+  projectGit(work, dir, ['add', '-A']);
+  projectGit(work, dir, ['commit', '-q', '-m', 'billing']);
   const hourAgo = new Date(Date.now() - 3_600_000);
   utimesSync(path.join(dir, MEMORY_FILE), hourAgo, hourAgo);
   appendFileSync(path.join(dir, EDITED_FILE), '// changed\n');

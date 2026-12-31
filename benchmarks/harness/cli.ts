@@ -1,0 +1,168 @@
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
+import { SCENARIOS } from '../scenarios/index.js';
+import { claudeSession, liveClock, liveKey } from './claude.js';
+import { publishProblems } from './leaks.js';
+import { headCommit } from './project.js';
+import { recordedSession } from './recorded.js';
+import { type Plan, runBenchmark, type Sink, type Summary } from './runs.js';
+import type { Scenario, Session } from './types.js';
+
+const USAGE = [
+  'Usage:',
+  '  npm run bench -- [--runs <n>] [--scenario <id>]... [--out <new file>]',
+  '      Dry run: plays recorded sessions. No key, no network, no cost.',
+  '  npm run bench -- --live --model <name> --claude-version <x.y.z> --cap-usd <n> --per-run-usd <n> --out <new file>',
+  '      Live run: costs money, and starts only from the Benchmark workflow.',
+  '  npm run bench -- check <file>',
+  '      Fails when a results file may not be published.',
+].join('\n');
+
+const DRY_LIMITS = { capUsd: 5, perRunUsd: 1 };
+
+const OPTIONS = {
+  live: { type: 'boolean', default: false },
+  runs: { type: 'string', default: '1' },
+  scenario: { type: 'string', multiple: true, default: [] as string[] },
+  'cap-usd': { type: 'string' },
+  'per-run-usd': { type: 'string' },
+  model: { type: 'string' },
+  'claude-version': { type: 'string' },
+  out: { type: 'string' },
+} as const;
+
+/** The parts of the process the command uses, so a test can pass its own. */
+export interface Io {
+  readonly env: NodeJS.ProcessEnv;
+  readonly stdout: (text: string) => void;
+  readonly stderr: (text: string) => void;
+}
+
+const parse = (args: readonly string[]) =>
+  parseArgs({ args: [...args], options: OPTIONS, allowPositionals: true });
+type Values = ReturnType<typeof parse>['values'];
+
+function amount(name: string, text: string): number {
+  if (!/^\d+(\.\d+)?$/.test(text)) throw new Error(`--${name} needs a plain number, not "${text}".`);
+  return Number(text);
+}
+
+function runCount(text: string): number {
+  if (!/^[1-9]\d?$/.test(text)) throw new Error(`--runs needs a whole number from 1 to 99, not "${text}".`);
+  return Number(text);
+}
+
+function chosenScenarios(ids: readonly string[]): readonly Scenario[] {
+  if (ids.length === 0) return SCENARIOS;
+  const unknown = ids.filter((id) => SCENARIOS.every((scenario) => scenario.id !== id));
+  if (unknown.length > 0) {
+    const known = SCENARIOS.map(({ id }) => id).join(', ');
+    throw new Error(`There is no scenario ${unknown.join(', ')}. Choose from: ${known}.`);
+  }
+  return SCENARIOS.filter(({ id }) => ids.includes(id));
+}
+
+function required(
+  values: Values,
+  name: 'cap-usd' | 'per-run-usd' | 'model' | 'claude-version' | 'out',
+): string {
+  const value = values[name];
+  if (value === undefined || value === '') throw new Error(`A live run needs --${name}.`);
+  return value;
+}
+
+interface Setup {
+  readonly plan: Plan;
+  readonly session: Session;
+}
+
+function dryRun(values: Values, base: Pick<Plan, 'scenarios' | 'runs' | 'commit'>): Setup {
+  const limits = {
+    capUsd: amount('cap-usd', values['cap-usd'] ?? String(DRY_LIMITS.capUsd)),
+    perRunUsd: amount('per-run-usd', values['per-run-usd'] ?? String(DRY_LIMITS.perRunUsd)),
+  };
+  return { plan: { ...base, mode: 'dry', limits }, session: recordedSession() };
+}
+
+function liveRun(
+  values: Values,
+  base: Pick<Plan, 'scenarios' | 'runs' | 'commit'>,
+  env: NodeJS.ProcessEnv,
+): Setup {
+  const key = liveKey(env);
+  const limits = {
+    capUsd: amount('cap-usd', required(values, 'cap-usd')),
+    perRunUsd: amount('per-run-usd', required(values, 'per-run-usd')),
+  };
+  required(values, 'out');
+  const claudeVersion = required(values, 'claude-version');
+  const session = claudeSession({ key, model: required(values, 'model'), perRunUsd: limits.perRunUsd });
+  return { plan: { ...base, mode: 'live', limits, claudeVersion, key, timeUp: liveClock() }, session };
+}
+
+function sinkFor(out: string | undefined, io: Io): Sink {
+  const progress = (text: string): void => {
+    io.stderr(`${text}\n`);
+  };
+  if (out === undefined) {
+    return {
+      progress,
+      result: (line) => {
+        io.stdout(`${line}\n`);
+      },
+    };
+  }
+  writeFileSync(out, '', { flag: 'wx' });
+  return {
+    progress,
+    result: (line) => {
+      appendFileSync(out, `${line}\n`);
+    },
+  };
+}
+
+function report({ planned, records, spentUsd, stopped }: Summary, mode: Plan['mode']): string {
+  const counted = records.filter((record) => record.counted).length;
+  const money =
+    mode === 'dry'
+      ? 'nothing spent (recorded sessions)'
+      : `US$${spentUsd.toFixed(2)} counted against the cap`;
+  const totals = `${String(records.length)} of ${String(planned)} runs done, ${String(counted)} counted, ${money}.`;
+  return stopped === undefined ? totals : `${totals} Stopped early: ${stopped}.`;
+}
+
+function bench(values: Values, io: Io): number {
+  const base = {
+    scenarios: chosenScenarios(values.scenario),
+    runs: runCount(values.runs),
+    commit: headCommit(),
+  };
+  const { plan, session } = values.live ? liveRun(values, base, io.env) : dryRun(values, base);
+  const summary = runBenchmark(plan, session, sinkFor(values.out, io));
+  io.stderr(`${report(summary, plan.mode)}\n`);
+  return summary.records.some(({ counted }) => counted) ? 0 : 1;
+}
+
+function check(file: string, io: Io): number {
+  const problems = publishProblems(readFileSync(file, 'utf8'));
+  if (problems.length === 0) {
+    io.stderr(`${file} holds no likely secret.\n`);
+    return 0;
+  }
+  io.stderr(`Do not publish ${file}:\n${problems.join('\n')}\n`);
+  return 1;
+}
+
+/** Runs `npm run bench` and returns its exit code: 0 when at least one run counted, or when `check` finds nothing. */
+export function main(args: readonly string[], io: Io): number {
+  try {
+    const { values, positionals } = parse(args);
+    const [command, file, ...rest] = positionals;
+    if (command === undefined) return bench(values, io);
+    if (command === 'check' && file !== undefined && rest.length === 0) return check(file, io);
+    throw new Error(`Unknown command: ${positionals.join(' ')}`);
+  } catch (error) {
+    io.stderr(`bench: ${error instanceof Error ? error.message : String(error)}\n\n${USAGE}\n`);
+    return 1;
+  }
+}

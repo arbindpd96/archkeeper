@@ -28,6 +28,8 @@ export interface ToolOptions {
   readonly env?: NodeJS.ProcessEnv | undefined;
   /** The most bytes stdout or stderr may hold; past it the program is stopped and its status is null. 1 MiB by default. */
   readonly maxBuffer?: number | undefined;
+  /** Whether it leads a process group of its own, so a signal to this process's group does not reach it. */
+  readonly detached?: boolean;
 }
 
 function isProgram(file: string): boolean {
@@ -49,16 +51,19 @@ export function runProgram(file: string, args: readonly string[], options: ToolO
   if (!path.isAbsolute(file) || SHIM.test(file)) {
     throw new Error(`${path.basename(file)} is not an absolute path to a real program`);
   }
-  const run = spawnSync(file, args, {
+  // Node.js takes `detached` here as spawn does, though its types leave it out of an object literal.
+  const spawned = {
     cwd: options.cwd,
-    encoding: 'utf8',
-    stdio: ['ignore'],
+    detached: options.detached,
+    encoding: 'utf8' as const,
+    stdio: ['ignore' as const],
     timeout: options.timeoutMs ?? 10_000,
-    killSignal: 'SIGKILL',
+    killSignal: 'SIGKILL' as const,
     windowsHide: true,
     env: options.env ?? { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' },
     maxBuffer: options.maxBuffer ?? 1_048_576,
-  });
+  };
+  const run = spawnSync(file, args, spawned);
   // spawnSync waits for the output pipes to close, so a process the program left holding them, such as a server a test
   // started, makes it wait out the deadline after the program exited; that exit status still counts. A signal with no
   // error ended the program on its own, such as a crash's SIGSEGV, so it exits as a shell reports it, 128 plus the

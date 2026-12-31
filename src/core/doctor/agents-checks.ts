@@ -19,8 +19,8 @@ function linesOf({ graph }: CheckContext, file: string): string[] {
   return lines.map((line) => line.trim()).filter((line) => line !== '');
 }
 
-// An AGENTS.md that only sends its reader to CLAUDE.md, or holds nothing, has nothing to load.
-function isStub(context: CheckContext, agents: string): boolean {
+/** Whether an AGENTS.md only sends its reader to CLAUDE.md, or holds nothing, so that it has nothing to load. */
+export function isStub(context: CheckContext, agents: string): boolean {
   if (context.graph.file(agents).problem !== undefined) return false;
   const lines = linesOf(context, agents).filter((line) => !line.startsWith('#'));
   return lines.length <= STUB_LINES && lines.every((line) => line.includes('CLAUDE.md'));

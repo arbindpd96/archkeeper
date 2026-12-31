@@ -5,7 +5,7 @@ disable-model-invocation: true
 argument-hint: <name>
 ---
 
-Start the feature named in `$ARGUMENTS`. If no name was given, ask for one.
+Only when the user asks for it, start the feature named in `$ARGUMENTS`. If no name was given, ask for one.
 
 1. Turn the name into a feature name: lowercase letters and digits joined by single hyphens or single dots, not starting with a Windows device name and a dot, such as `con.`. Keep the dots of a version, as in `v0.1-login`, and use hyphens elsewhere. If `docs/features/<name>/MEMORY.md` already exists, read it fully and resume that feature instead: set `Status: in progress` if it says otherwise, then go to step 4.
 2. Ask the user what "done" means for this feature, in one or two lines, unless the request already says. If the current git branch is the default branch, offer to create a branch for the feature first.

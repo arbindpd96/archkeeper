@@ -18,6 +18,8 @@ const OPTIONAL = words('optional|e\\.g|for example|if (?:it |they )?(?:exists?|p
  * what it names is still worth a note.
  */
 const UNSURE = words("not|no|cannot|[a-z]+n['’]t|like|such as|copy|name|rename");
+/** Words that forbid what follows them in their clause. */
+const NOT = words("not|cannot|[a-z]+n['’]t");
 /** A clause that asks for what follows it, as in "Avoid mistakes: run X" or "Run X; it will check the types". */
 const ASKED =
   /(?:^[\s>#*+-]*|[,:]\s+|\b(?:then|and|please|first|always|must|should)\s+)(?:run|read|see|use|open|follow)\s+(?:the\s+)?(?:\[[^\]]*\]\(|[`"'*_(]*)$/i;
@@ -37,6 +39,12 @@ function sentenceAround(text: string, { from, to }: Span): readonly [before: str
       .at(-1) ?? '';
   const [after = ''] = text.slice(to, to + REACH).split(BREAK, 1);
   return [before, after];
+}
+
+/** Whether a "not" before a place in a text is about it, as in "do not use X", and not in "if it does not work, use X". */
+export function followsNot(text: string, place: Span): boolean {
+  const [before] = sentenceAround(text, place);
+  return !TURNED.test(before) && NOT.test(before.split(/[,:]\s/).at(-1) ?? '');
 }
 
 /** What to say of something missing that a text names: nothing, a note at most, or what the check found. */

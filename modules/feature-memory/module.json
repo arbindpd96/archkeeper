@@ -25,6 +25,20 @@
       "strategy": "owned",
       "target": "project"
     },
+    {
+      "from": "skill-new-feature.md",
+      "to": ".agents/skills/new-feature/SKILL.md",
+      "strategy": "owned",
+      "target": "project",
+      "when": { "options": { "sharedSkills": true } }
+    },
+    {
+      "from": "skill-handoff.md",
+      "to": ".agents/skills/handoff/SKILL.md",
+      "strategy": "owned",
+      "target": "project",
+      "when": { "options": { "sharedSkills": true } }
+    },
     { "to": ".claude/settings.json", "strategy": "json", "target": "project" },
     { "to": "AGENTS.md", "strategy": "blocks", "target": "project" }
   ],
@@ -39,5 +53,17 @@
     { "event": "PreCompact", "script": "dist/hooks/pre-compact.mjs", "timeout": 10 },
     { "event": "Stop", "script": "dist/hooks/memory-stop.mjs", "timeout": 10 }
   ],
+  "options": {
+    "sharedSkills": {
+      "type": "boolean",
+      "default": false,
+      "description": "Also write the skills to .agents/skills/, where Codex and Gemini CLI look for them. init --agents sets it."
+    },
+    "staleAlerts": {
+      "type": "boolean",
+      "default": true,
+      "description": "session-start says in one line when docs/architecture.md or the active feature's MEMORY.md no longer matches the code, going by what git says changed since."
+    }
+  },
   "internal": true
 }

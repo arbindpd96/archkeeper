@@ -4,6 +4,7 @@ import {
   diffLines,
   droppedLines,
   planLines,
+  stackLine,
   stateLines,
   verboseHintLines,
 } from '../src/cli/init-report.js';
@@ -86,21 +87,31 @@ describe('verboseHintLines', () => {
   });
 });
 
+describe('stackLine', () => {
+  it('names JavaScript too for ts, and none without a stack', () => {
+    const lines = [['ts'], ['ts', 'python'], []] as const;
+    expect(lines.map((stack) => stackLine(stack))).toEqual([
+      'Stack: TypeScript/JavaScript',
+      'Stack: TypeScript/JavaScript, Python',
+      'Stack: none',
+    ]);
+  });
+});
+
 describe('stateLines', () => {
   const config = `${TEST_BRAND.stateDir}/config.json`;
   const lock = `${TEST_BRAND.stateDir}/lock.json`;
   const blob = `${TEST_BRAND.stateDir}/base/${'a'.repeat(64)}`;
+  const records = `the kit's own records in ${TEST_BRAND.stateDir}/`;
 
   it('names only the kit files the apply writes', () => {
-    expect(stateLines(['CLAUDE.md', lock], TEST_BRAND)).toEqual(['  and the lock']);
-    expect(stateLines([blob], TEST_BRAND)).toEqual(['  and the base blobs']);
+    expect(stateLines(['CLAUDE.md', lock], TEST_BRAND)).toEqual([`  and ${records}`]);
+    expect(stateLines([blob], TEST_BRAND)).toEqual([`  and ${records}`]);
     expect(stateLines([config, 'CLAUDE.md'], TEST_BRAND)).toEqual([`  and ${config}`]);
   });
 
-  it('lists several with commas and a final and', () => {
-    expect(stateLines([blob, config, lock], TEST_BRAND)).toEqual([
-      `  and ${config}, the lock and the base blobs`,
-    ]);
+  it('names the config first, then the lock and the base copies as one', () => {
+    expect(stateLines([blob, config, lock], TEST_BRAND)).toEqual([`  and ${config} and ${records}`]);
   });
 
   it('prints nothing when the apply writes none of them', () => {
@@ -113,12 +124,12 @@ describe('droppedLines', () => {
     const dropped = [
       {
         id: 'format-on-edit',
-        reason: 'needs prettier, biome or ruff, and none was detected for the ts stack',
+        reason: 'needs prettier, biome or ruff, and none was detected for Python',
       },
       { id: 'odd', reason: `needs ${RLO}x` },
     ];
     expect(droppedLines(dropped)).toEqual([
-      'Left out: format-on-edit (needs prettier, biome or ruff, and none was detected for the ts stack)',
+      'Left out: format-on-edit (needs prettier, biome or ruff, and none was detected for Python)',
       'Left out: odd (needs \\u202ex)',
     ]);
   });

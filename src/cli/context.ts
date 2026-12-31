@@ -1,8 +1,9 @@
 import type { Command } from 'commander';
 import type { Brand } from '../core/brand.js';
 import type { Catalog } from '../core/loader.js';
+import type { ClaudePlugins } from './compose-install.js';
 import type { Programs } from './doctor-programs.js';
-import type { GitState } from './git-state.js';
+import type { GitState, IgnoredBy } from './git-state.js';
 import type { CliOutput } from './output.js';
 import type { Prompter } from './prompts.js';
 
@@ -26,12 +27,16 @@ export interface CliContext {
   readonly interactive: boolean;
   readonly prompter: Prompter;
   readonly gitState: (root: string) => GitState;
+  /** Whose rule makes git ignore a file of a project folder, or undefined when none does or git gives no answer. */
+  readonly ignoredBy: (root: string, file: string) => IgnoredBy | undefined;
   /** The files git tracks in a project folder, relative to it, or undefined when git gives no list. */
   readonly trackedFiles: (root: string) => readonly string[] | undefined;
   /** Which of these folders of a project folder hold a file git tracks, or undefined when git gives no answer. */
   readonly trackedFolders: (root: string, folders: readonly string[]) => readonly string[] | undefined;
   /** The programs doctor starts besides git for a project, so that no test starts the real `claude`. */
   readonly programsFor: (rootReal: string) => Programs;
+  /** Claude Code's plugins for a project, so that no test installs one. */
+  readonly pluginsFor: (rootReal: string, home: string) => ClaudePlugins;
 }
 
 /** The global flags of every command (#26). */

@@ -3,16 +3,23 @@ import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } fro
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { FAILURE_POLICY } from '../src/hooks/runtime/launch.js';
 import { BRAND } from '../src/core/brand.js';
-import { REPO_ROOT, tempDir, withEnv, writeFiles } from './helpers.js';
+import { REPO_ROOT, SCRIPT_TIMEOUT_MS, tempDir, withEnv, writeFiles } from './helpers.js';
 
 const HOOK_SOURCES = readdirSync(path.join(REPO_ROOT, 'src/hooks'))
   .filter((file) => file.endsWith('.ts'))
   .map((file) => path.basename(file, '.ts'))
   .sort();
-const GUARDS = HOOK_SOURCES.filter((hook) => FAILURE_POLICY[hook] === 'ask');
-const OPEN_HOOKS = HOOK_SOURCES.filter((hook) => FAILURE_POLICY[hook] === 'open');
+/** The policy each hook's entry gives `launch`, by the name it gives there. */
+const POLICIES = Object.fromEntries(
+  HOOK_SOURCES.map((hook) => {
+    const source = readFileSync(path.join(REPO_ROOT, 'src/hooks', `${hook}.ts`), 'utf8');
+    const [, name = '', policy = ''] = /launch\(\s*'([\w-]+)',\s*'(\w+)'/.exec(source) ?? [];
+    return [name, policy];
+  }),
+);
+const GUARDS = HOOK_SOURCES.filter((hook) => POLICIES[hook] === 'ask');
+const OPEN_HOOKS = HOOK_SOURCES.filter((hook) => POLICIES[hook] === 'open');
 // A bundle's static imports, one per line as tsdown writes them; its dynamic imports are inlined.
 const STATIC_IMPORT = /^import\s(?:[^'"]*\sfrom\s*)?["']([^"']+)["']/gm;
 const NETWORK = /node:(?:net|http|https|http2|tls|dgram|dns)\b|\bfetch\(|\bWebSocket\b/;
@@ -53,14 +60,14 @@ function run(
     input,
     encoding: 'utf8',
     env: withEnv({ CLAUDE_PROJECT_DIR: project }),
-    timeout: 15_000,
+    timeout: SCRIPT_TIMEOUT_MS,
   });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
 describe('hook bundles (#30, ADR-0015)', () => {
   it('give every hook a failure policy, both guards failing closed with ask and the memory hooks open', () => {
-    expect(Object.keys(FAILURE_POLICY).sort()).toEqual(HOOK_SOURCES);
+    expect(Object.keys(POLICIES).sort()).toEqual(HOOK_SOURCES);
     expect(GUARDS).toEqual(['guard-bash', 'guard-secrets']);
     expect(OPEN_HOOKS).toEqual(HOOK_SOURCES.filter((hook) => !GUARDS.includes(hook)));
   });

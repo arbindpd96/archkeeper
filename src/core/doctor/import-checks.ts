@@ -22,12 +22,17 @@ const GUARDED = /^\/(?:\/|\?\?\/|(?:net|network|\.vol|\.file|\.nofollow|\.resolv
 const NEAR = 400;
 const MAX_WORDS = 8;
 
-interface Checked extends FoundImport {
+/** An import being checked, with the file that holds it. */
+export interface CheckedImport extends FoundImport {
   readonly context: CheckContext;
   readonly file: ReadFile;
 }
 
+type Checked = CheckedImport;
 type Finding = Omit<Draft, 'file' | 'line'>;
+
+/** A check of one import that comes before those of this file, which only have their say where it finds nothing. */
+export type ImportCheck = (checked: CheckedImport) => Finding | undefined;
 
 function outsideFinding({ import: { path }, file }: Checked): Finding | undefined {
   const mayBeAlias = /^\/[^/]/.test(path);
@@ -96,7 +101,8 @@ function rewrites(checked: Checked): string[] {
   return [...new Set(readings)].filter((reading) => reading !== '' && reading !== checked.import.path);
 }
 
-function rewrittenFinding(checked: Checked): Finding | undefined {
+/** MEM-02 for an import that Claude Code reads as another path than the file it was written for. */
+export function rewrittenFinding(checked: CheckedImport): Finding | undefined {
   const { context, file, import: found } = checked;
   const meant = rewrites(checked)
     .map((path) => context.graph.find(file.path, path))
@@ -183,10 +189,11 @@ function findingOf(checked: Checked): Finding | undefined {
 }
 
 /** MEM-01, MEM-02, MEM-06, MEM-07 and MEM-19 for each import Claude Code reads and may follow. */
-export function importFindings(context: CheckContext): Draft[] {
+export function importFindings(context: CheckContext, first?: ImportCheck): Draft[] {
   return filesWithin(context, MAX_HOPS - 1).flatMap((file) =>
     context.graph.file(file.path).imports.flatMap((found) => {
-      const finding = findingOf({ ...found, context, file });
+      const checked = { ...found, context, file };
+      const finding = first?.(checked) ?? findingOf(checked);
       return finding === undefined ? [] : [{ ...finding, file: file.path, line: found.import.line }];
     }),
   );

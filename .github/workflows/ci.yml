@@ -1,7 +1,9 @@
 name: CI
 
 on:
+  # ready_for_review because a draft runs no macOS tests; the other three are GitHub's defaults.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -51,30 +53,95 @@ jobs:
           REQUIRE_RIPGREP: '1'
         run: npm test
 
-  test:
-    name: Test (${{ matrix.os }}, Node ${{ matrix.node }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        # Every macOS job runs on Intel: GitHub is short of Macs with Apple chips, and the package holds no machine code.
-        include:
-          - { os: ubuntu-latest, node: 22 }
-          - { os: ubuntu-latest, node: 24 }
-          - { os: ubuntu-latest, node: 26 }
-          - { os: macos-26-intel, node: 24 }
-          - { os: windows-latest, node: 24 }
+  platforms:
+    name: Platforms
+    uses: ./.github/workflows/platforms.yml
+    with:
+      targets: >-
+        [{ "os": "ubuntu-latest", "node": 22 }, { "os": "ubuntu-latest", "node": 24 },
+        { "os": "ubuntu-latest", "node": 26 }, { "os": "windows-latest", "node": 24 }]
+      # The same machines, with the tests on Windows in three parts: whole, they take three times as long as on Linux.
+      test-targets: >-
+        [{ "os": "ubuntu-latest", "node": 22 }, { "os": "ubuntu-latest", "node": 24 },
+        { "os": "ubuntu-latest", "node": 26 }, { "os": "windows-latest", "node": 24, "part": "1/3" },
+        { "os": "windows-latest", "node": 24, "part": "2/3" }, { "os": "windows-latest", "node": 24, "part": "3/3" }]
+      smoke-os: '["ubuntu-latest", "windows-latest"]'
+
+  # Decides whether macOS is required, from what the pull request changes: a push, a version change (a release) and
+  # a change to the CI or release workflows require it, and a draft asks for no Mac (ADR-0009's note of 2026-12-29).
+  macos-mode:
+    name: macOS mode
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      # The script is dependency-free, so this job installs nothing. It compares with main, not with the pull request's
+      # base: a stacked pull request carries its base branch's changes too, and a new base starts no new run.
+      - name: Decide whether this run must pass on macOS
+        id: mode
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+        run: node scripts/macos-mode.mjs origin/main "$HEAD_SHA"
+
+  # The macOS jobs here and in release.yml run on Intel: GitHub is short of Macs with Apple chips, and the package
+  # holds no machine code. Only macos-nightly.yml tests on Apple chips. The tests run in three parts, which makes five
+  # jobs, as many Macs as GitHub gives this account at once. scripts/macos-rules.mjs names each of them.
+  macos:
+    name: macOS
+    needs: macos-mode
+    if: needs.macos-mode.outputs.mode == 'required'
+    uses: ./.github/workflows/platforms.yml
+    with:
+      targets: '[{ "os": "macos-26-intel", "node": 24 }]'
+      test-targets: >-
+        [{ "os": "macos-26-intel", "node": 24, "part": "1/3" }, { "os": "macos-26-intel", "node": 24, "part": "2/3" },
+        { "os": "macos-26-intel", "node": 24, "part": "3/3" }]
+      smoke-os: '["macos-26-intel"]'
+
+  # Not in the needs of ci-ok, which would wait hours for a machine: macos-wait judges these jobs instead.
+  macos-when-available:
+    name: macOS when available
+    needs: macos-mode
+    if: needs.macos-mode.outputs.mode == 'when-available'
+    uses: ./.github/workflows/platforms.yml
+    with:
+      targets: '[{ "os": "macos-26-intel", "node": 24 }]'
+      test-targets: >-
+        [{ "os": "macos-26-intel", "node": 24, "part": "1/3" }, { "os": "macos-26-intel", "node": 24, "part": "2/3" },
+        { "os": "macos-26-intel", "node": 24, "part": "3/3" }]
+      smoke-os: '["macos-26-intel"]'
+
+  macos-wait:
+    name: macOS result
+    # platforms is here so that the wait starts, and takes a runner, only once Linux and Windows have passed.
+    needs: [macos-mode, platforms]
+    if: needs.macos-mode.outputs.mode == 'when-available'
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: ${{ matrix.node }}
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm test
+          node-version-file: .nvmrc
+      # The script is dependency-free, so this job installs nothing.
+      - name: Fail if a macOS job failed; excuse one that GitHub gave no machine within 15 minutes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/macos-wait.mjs 'macOS when available' 15
 
   reproducible-build:
     name: Reproducible build
@@ -91,17 +158,13 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Build here and in a fresh copy elsewhere, then compare sha256 sums
         run: |
-          checksums() { (cd "$1/dist" && find . -type f -print0 | sort -z | xargs -0 sha256sum); }
           npm run build
-          checksums . > "$RUNNER_TEMP/first.sha256"
           rebuild="$RUNNER_TEMP/rebuild elsewhere"
           mkdir -p "$rebuild"
           git archive --format=tar --output "$RUNNER_TEMP/source.tar" HEAD
           tar -xf "$RUNNER_TEMP/source.tar" -C "$rebuild"
           (cd "$rebuild" && npm ci --ignore-scripts && npm run build)
-          checksums "$rebuild" > "$RUNNER_TEMP/second.sha256"
-          cat "$RUNNER_TEMP/first.sha256"
-          diff "$RUNNER_TEMP/first.sha256" "$RUNNER_TEMP/second.sha256"
+          node scripts/compare-builds.mjs dist "$rebuild/dist"
 
   node-gate:
     name: Node.js gate (Node ${{ matrix.node }})
@@ -206,6 +269,21 @@ jobs:
       - name: Pack the commit (only prepare removed)
         id: pack
         run: node scripts/pack-release.mjs "$RUNNER_TEMP/release"
+      # release.yml does this in a job of its own, on a clean machine.
+      - name: Pack a clean build of the same commit, then compare the tarballs byte for byte
+        env:
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+        run: |
+          rebuild="$RUNNER_TEMP/rebuild elsewhere"
+          git worktree add --detach "$rebuild" HEAD
+          (cd "$rebuild" && npm ci --ignore-scripts && npm pkg delete scripts.prepare && npm run build \
+            && node scripts/pack-release.mjs "$RUNNER_TEMP/rebuilt")
+          # The bytes decide; the list of files only explains a difference.
+          if ! cmp "$RUNNER_TEMP/release/$TARBALL" "$RUNNER_TEMP/rebuilt/$TARBALL"; then
+            node scripts/compare-builds.mjs "$RUNNER_TEMP/release/$TARBALL" "$RUNNER_TEMP/rebuilt/$TARBALL" || true
+            echo "::error title=The package is not its own build::A clean build of the same commit differs from the packed tarball, so a release of it would stop. Find the step that changes the package or makes its build differ."
+            exit 1
+          fi
       # A version already on npm would only be verified by a release, and npm refuses even a dry run of it.
       - name: Stage publish dry run (with the explicit dist-tag a release passes)
         if: steps.registry.outputs.published != 'true'
@@ -215,66 +293,6 @@ jobs:
         run: |
           npm stage publish "$TARBALL" --dry-run --access public --ignore-scripts --json --tag "$DIST_TAG" > "$RUNNER_TEMP/stage.json"
           node scripts/stage-summary.mjs "$RUNNER_TEMP/stage.json" --dist-tag "$DIST_TAG" --dry-run
-
-  install-smoke:
-    name: Install smoke (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-26-intel, windows-latest]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm run build
-      - name: Hook latency, reported on every OS (ADR-0015 gates it on ubuntu, in Package checks)
-        run: node scripts/hook-latency.mjs
-      - name: Install the packed tarball under a path with a space and run the bin
-        shell: bash
-        run: |
-          smoke="${RUNNER_TEMP//\\//}/install smoke"
-          mkdir -p "$smoke/project"
-          tarball="$(npm pack --ignore-scripts --json --pack-destination "$smoke" | node -p "JSON.parse(require('node:fs').readFileSync(0, 'utf8'))[0].filename")"
-          bin="$(node -p "Object.keys(require('./package.json').bin)[0]")"
-          version="$(node -p "require('./package.json').version")"
-          cd "$smoke/project"
-          npm init -y > /dev/null
-          npm install --no-audit --no-fund "$smoke/$tarball"
-          printed="$(npx --no-install "$bin" --version)"
-          echo "$bin --version printed $printed"
-          test "$printed" = "$version"
-
-  e2e:
-    name: End-to-end (${{ matrix.os }}, Node ${{ matrix.node }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-latest, node: 22 }
-          - { os: ubuntu-latest, node: 24 }
-          - { os: ubuntu-latest, node: 26 }
-          - { os: macos-26-intel, node: 24 }
-          - { os: windows-latest, node: 24 }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ matrix.node }}
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - name: Packed tarball from init to uninstall, with an update to a synthetic next kit (#43)
-        run: npm run e2e
 
   dogfood:
     name: Dogfood (this repo matches the kit)
@@ -392,13 +410,14 @@ jobs:
     if: always()
     needs:
       - quality
-      - test
+      - platforms
+      - macos-mode
+      - macos
+      - macos-wait
       - reproducible-build
       - node-gate
       - package
       - release-dry-run
-      - install-smoke
-      - e2e
       - dogfood
       - commits
       - commit-authors
@@ -409,18 +428,29 @@ jobs:
     steps:
       # A job that never gets a runner reaches this job as the undocumented result "abandoned", though the API
       # calls it cancelled. So name the results that pass, never the ones that fail.
-      - name: Require every job to succeed; only the pull request jobs may skip, and only on a push
+      # Of macos and macos-wait one always skips; macos may only on a pull request that macos-mode let off. On a draft
+      # both skip, so this job fails: else a draft marked as ready could merge before its new run has started.
+      - name: Require every job to succeed; the pull request jobs may skip on a push, and one of the two macOS jobs
         shell: node {0}
         env:
           NEEDS: ${{ toJSON(needs) }}
           EVENT: ${{ github.event_name }}
         run: |
+          const needs = JSON.parse(process.env.NEEDS);
+          const { EVENT } = process.env;
           const pullRequestJobs = ['commits', 'commit-authors', 'changeset', 'dependency-review'];
-          const maySkip = process.env.EVENT === 'push' ? pullRequestJobs : [];
-          const results = Object.entries(JSON.parse(process.env.NEEDS)).map(([job, { result }]) => ({ job, result }));
+          const mode = EVENT === 'pull_request' ? needs['macos-mode']?.outputs?.mode : 'required';
+          const isDraft = mode === 'draft';
+          const macosJobs = isDraft ? ['macos', 'macos-wait'] : [mode === 'when-available' ? 'macos' : 'macos-wait'];
+          const maySkip = [...(EVENT === 'push' ? pullRequestJobs : []), ...macosJobs];
+          const results = Object.entries(needs).map(([job, { result }]) => ({ job, result }));
           const passes = ({ job, result }) => result === 'success' || (result === 'skipped' && maySkip.includes(job));
           for (const entry of results) console.log(`${passes(entry) ? 'ok  ' : 'FAIL'} ${entry.job}: ${entry.result}`);
           if (results.length === 0 || !results.every(passes)) {
             console.log('::error title=CI did not pass::A job above failed, was cancelled or never ran. Re-run the failed jobs.');
+            process.exitCode = 1;
+          }
+          if (isDraft) {
+            console.log('::error title=This is a draft::This pull request is a draft, so no macOS tests ran. Mark it as ready for review to run them.');
             process.exitCode = 1;
           }

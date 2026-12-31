@@ -3,6 +3,8 @@ import { entryHash, findEntry } from '../json-entries.js';
 import { entryKey } from '../json-keys.js';
 import { lenientRoot } from '../json.js';
 import { lockFilePath } from '../lock.js';
+import { LOCKFILE_VERSION } from '../lock-schema.js';
+import { configPath } from '../config.js';
 import type { Brand } from '../brand.js';
 import type { RenderedEntry } from '../render-tree.js';
 import { toLf } from '../text.js';
@@ -18,6 +20,8 @@ export interface Pending {
   readonly fromProject: string;
   /** Whether a hook the settings run is gone, whose registration update would then remove. */
   readonly lacksHook: boolean;
+  /** Whether the config is in an older format, which update migrates. */
+  readonly oldConfig: boolean;
 }
 
 /** The lines the kit makes from the project's files: headings, a table, a list of docs, or that it found none. */
@@ -75,7 +79,18 @@ function isVouched(install: Install, file: string, fromProject: string): boolean
   return first.strategy === 'owned' && isBase && hash !== contentHash(first.content);
 }
 
-/** INS-04: what update would do, one line for all of it, naming first the text that only the lock vouches for. */
+function oldFormats({ lock }: Install, { oldConfig }: Pending, brand: Brand): string {
+  const old = [
+    ...(oldConfig ? [configPath(brand)] : []),
+    ...(lock.lockfileVersion < LOCKFILE_VERSION ? [lockFilePath(brand)] : []),
+  ];
+  return old.length === 0 ? '' : `in an older format: ${named(old)}; `;
+}
+
+/**
+ * INS-04: what update would do, one line for all of it, naming first each of the kit's records in an older format,
+ * then the text that only the lock vouches for.
+ */
 export function updateFindings(install: Install, pending: Pending, brand: Brand): Found[] {
   const { lock, running } = install;
   const { version } = lock.kit;
@@ -97,7 +112,7 @@ export function updateFindings(install: Install, pending: Pending, brand: Brand)
       severity: vouched.length > 0 ? 'warn' : 'info',
       file: lockFilePath(brand),
       line: null,
-      problem: `${older}update would change ${what}.`,
+      problem: `${older}${oldFormats(install, pending, brand)}update would change ${what}.`,
       why: 'the kit, its config or the project changed since the last update, or someone changed the kit’s text and the lock.',
       fix: `${first}run ${UPDATE} --dry-run to see the changes, then ${UPDATE}.`,
     },

@@ -10,6 +10,7 @@
   "files": [
     "dist",
     "!dist/**/*.inlined.json",
+    "!dist/**/*.map",
     "modules",
     "packs",
     "schema"
@@ -48,8 +49,10 @@
     "e2e": "npm run build && vitest run --config vitest.e2e.config.ts",
     "test:watch": "vitest",
     "live-acceptance": "node scripts/live-acceptance.mjs",
+    "live-permissions": "node scripts/live-permissions.mjs",
     "dogfood": "npm run build && node dist/cli.mjs update --yes && prettier --write .archkeeper/config.json .claude/settings.json",
     "coverage": "vitest run --coverage",
+    "bench": "node benchmarks/run.mjs",
     "check:quick": "npm run typecheck && npm test",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run comments && npm run brand && npm run schema:check && npm run demos && npm test && npm run build && npm run context && npm run latency && npm run package",
     "changeset": "changeset",
@@ -81,8 +84,10 @@
     "globals": "^17.15.1",
     "husky": "^9.1.7",
     "jsonc-parser": "^3.3.1",
+    "libdeflate-wasm": "1.0.0",
     "lint-staged": "^17.7.1",
     "marked": "15.0.6",
+    "node-diff3": "^4.0.0",
     "package-manager-detector": "^1.10.0",
     "prettier": "^3.10.3",
     "publint": "^0.3.25",
@@ -92,6 +97,7 @@
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.6",
     "vitest": "^5.0.3",
+    "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "allowScripts": {

@@ -5,7 +5,7 @@ import { sidecarLines } from '../src/cli/init-report.js';
 import { canSymlink, fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { existingClaudeSetup, type InitRan, type InitSetup, runInit, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
-import { edit, LOCK, NEXT, read, SETTINGS } from './update-helpers.js';
+import { dropBases, edit, LOCK, NEXT, read, SETTINGS } from './update-helpers.js';
 
 const SUFFIX = TEST_BRAND.sidecarSuffix;
 const WHY = '.claude/skills/why/SKILL.md';
@@ -69,6 +69,7 @@ describe('the sidecar advice, followed to the letter, leaves update --check pass
     await runInit(dir, ['--yes']);
     edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);
     edit(dir, 'AGENTS.md', (text) => text.replace('Think before coding.', 'Think hard before coding.'));
+    dropBases(dir);
     const ran = await runUpdate(dir, ['--yes'], NEXT);
     expect(ran.code).toBe(2);
     expect(ran.stdout).toContain(`  AGENTS.md${SUFFIX}\n`);

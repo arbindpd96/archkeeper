@@ -85,7 +85,7 @@ describe('init asks to turn on the stop check in full (#38, ADR-0015)', () => {
     const result = await runInit(dir, [], { interactive: true, answers: ['full', 'no', true] });
     expect(result.asked.slice(2)).toEqual(['Apply this plan?']);
     expect(result.stdout).toContain(
-      `\n  3. The stop check is off: set checks.stop under options.stop-check in ${CONFIG}.\n`,
+      `\n  4. The stop check is off: set checks.stop under options.stop-check in ${CONFIG}.\n`,
     );
     expect(result.stdout).not.toContain('--stop-check');
   });
@@ -206,12 +206,12 @@ describe('init sets the stop check in a scripted run only with --stop-check (#38
   const TEST_SCRIPT = { 'package.json': '{"scripts":{"test":"vitest run"}}' };
 
   it.each([
-    ['ts', '"pytest" is for the python stack', 'ts,python', PYTEST],
-    ['python', '"npm run test" is for the ts stack', 'ts,python', TEST_SCRIPT],
-    ['none', '"npm run test" is for the ts stack', 'ts', TEST_SCRIPT],
+    ['ts', '"pytest" is for Python', 'ts,python', PYTEST],
+    ['python', '"npm run test" is for TypeScript/JavaScript', 'ts,python', TEST_SCRIPT],
+    ['none', '"npm run test" is for TypeScript/JavaScript', 'ts', TEST_SCRIPT],
     [
       'none',
-      '"npm run test" and "pytest" are for the ts and python stacks',
+      '"npm run test" and "pytest" are for TypeScript/JavaScript and Python',
       'ts,python',
       { ...TEST_SCRIPT, ...PYTEST },
     ],

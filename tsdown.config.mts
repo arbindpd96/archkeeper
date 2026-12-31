@@ -37,9 +37,9 @@ export function inlinedModules(root: string): Rolldown.Plugin {
   };
 }
 
-// The target comes from engines.node, and onlyImport fails the build if a bundle would import anything but
-// node: built-ins. Output stays unminified, so a user's stack trace points at readable code, but drops JSDoc and the
-// `//#region` line of each source file for its size (ADR-0017); THIRD_PARTY_LICENSES.md holds every license.
+// The target comes from engines.node, and onlyImport fails a bundle that imports anything but node: built-ins. Bundles
+// drop JSDoc, whose licenses THIRD_PARTY_LICENSES.md holds, and the `//#region` line of each source file, for their
+// size. Hooks stay unminified: users commit them, and a stack trace points at readable code (ADR-0017).
 const shared = {
   platform: 'node',
   format: 'esm',
@@ -66,11 +66,34 @@ export const hookBuilds: UserConfig[] = hookFiles().map((file): UserConfig => ({
   deps: { onlyBundle: [], onlyImport: [] },
 }));
 
-// Node.js links static imports before code runs, so the program is a chunk behind the bin's version check.
+// Class names survive minifying because commander takes an error's `name` from its class.
+const KEEP_CLASS_NAMES = { class: true, function: false };
+
+// A package missing here fails the build, so none, such as a YAML parser, enters the bundle unnoticed.
+const CLI_PACKAGES = [
+  '@clack/core',
+  '@clack/prompts',
+  'commander',
+  'fast-string-truncated-width',
+  'fast-string-width',
+  'fast-wrap-ansi',
+  'jsonc-parser',
+  'marked',
+  'node-diff3',
+  'package-manager-detector',
+  'sisteransi',
+  'smol-toml',
+  'zod',
+];
+
+// Node.js links static imports before code runs, so the program is a chunk behind the bin's version check. Hidden maps
+// change no bundle; a GitHub Release carries main.mjs.map, and package.json `files` keeps maps out (ADR-0017).
 const cliBuild = {
   ...shared,
+  sourcemap: 'hidden',
+  minify: { compress: { keepNames: KEEP_CLASS_NAMES }, mangle: { keepNames: KEEP_CLASS_NAMES } },
   entry: { cli: 'src/cli/bin.ts' },
-  deps: { onlyImport: [] },
+  deps: { onlyBundle: CLI_PACKAGES, onlyImport: [] },
   outputOptions: { ...shared.outputOptions, codeSplitting: true, chunkFileNames: '[name].mjs' },
 } satisfies UserConfig;
 

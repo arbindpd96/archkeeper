@@ -2,8 +2,7 @@ import { chmodSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { doctorView } from '../src/cli/doctor-view.js';
-import { memoryFindings } from '../src/core/doctor/memory-checks.js';
-import { findingsAt, findingsIn, line, seen } from './doctor-projects.js';
+import { memoryFindings, findingsAt, findingsIn, line, seen } from './doctor-projects.js';
 import { canSymlink, git, realTemp, tempRepo } from './helpers.js';
 
 const TREE = { 'docs/guides/setup.md': '', 'src/lib/utils.ts': '', 'src/cli.ts': '', 'my docs/a b.md': '' };
@@ -12,11 +11,11 @@ function about(text: string, more: Record<string, string> = {}): string[] {
   return seen({ ...TREE, 'CLAUDE.md': text, ...more });
 }
 
-describe('MEM-14, a path that no longer exists', () => {
+describe('MEM-14, a path that does not exist', () => {
   it('is a warning at its line, with the one file of that name', () => {
     const [found] = findingsIn({ ...TREE, 'CLAUDE.md': 'One.\n\nRead `docs/setup.md` first.\n' });
     expect(found && line(found)).toBe('MEM-14 warn CLAUDE.md:3');
-    expect(found?.problem).toBe('docs/setup.md no longer exists.');
+    expect(found?.problem).toBe('docs/setup.md does not exist.');
     expect(found?.fix).toContain('change it to docs/guides/setup.md');
   });
 
@@ -121,7 +120,7 @@ describe('MEM-14, a path that no longer exists', () => {
       'pkg/AGENTS.md': '',
     });
     const found = findingsAt(path.join(repo, 'pkg')).filter(({ id }) => /^MEM-1[47]$/.test(id));
-    expect(found.map(({ problem }) => problem)).toEqual(['docs/gone.md no longer exists.']);
+    expect(found.map(({ problem }) => problem)).toEqual(['docs/gone.md does not exist.']);
   });
 
   it('looks from the folder of the file and from the root', () => {
@@ -132,6 +131,38 @@ describe('MEM-14, a path that no longer exists', () => {
   it('is only information in an imported document, and for a path under another folder', () => {
     expect(about('@docs/a.md\n', { 'docs/a.md': '`src/gone.ts`\n' })).toEqual(['MEM-14 info docs/a.md:1']);
     expect(about('`src/a.ts`\n', { 'packages/app/src/a.ts': '' })).toEqual(['MEM-14 info CLAUDE.md:1']);
+  });
+
+  it('says nothing of a path under another folder that the line names, as its advice asks', () => {
+    const files = { 'packages/app/src/a.ts': '' };
+    const text = (folder: string): string => `Put it in \`src/a.ts\`, then build from ${folder}.\n`;
+    for (const folder of ['`packages/app/`', 'packages/app', '`./packages/app/`', '`cd packages/app`']) {
+      expect(about(text(folder), files), folder).toEqual([]);
+    }
+    for (const folder of ['`packages/`', '`my-packages/app/`', 'the app\n\nin `packages/app/`']) {
+      expect(about(text(folder), files), folder).toEqual(['MEM-14 info CLAUDE.md:1']);
+    }
+  });
+
+  it('finds the folder a line names among several, for a folder too, and only in code without a slash', () => {
+    const files = { 'a/src/x/i.ts': '', 'b/src/x/i.ts': '', 'c/src/x/i.ts': '' };
+    for (const folder of ['a', 'b', 'c']) {
+      expect(about(`Edit \`src/x/i.ts\` in \`${folder}\`.\n`, files), folder).toEqual([]);
+      expect(about(`Edit \`src/x/\` in ${folder}/.\n`, files), folder).toEqual([]);
+    }
+    expect(about('Edit `src/x/i.ts` in c or b.\n', files)).toEqual(['MEM-14 info CLAUDE.md:1']);
+  });
+
+  it('still reports a link that leads nowhere, whatever folder the line names, and says where to point it', () => {
+    const files = { 'packages/app/src/a.ts': '', 'src/b.ts': '' };
+    const link = 'See [a](src/a.ts), all in `packages/app/`.\n';
+    expect(about(link, files)).toEqual(['MEM-14 info CLAUDE.md:1']);
+    const [found] = findingsAt(realTemp({ ...files, 'CLAUDE.md': link }));
+    expect(found?.fix).toBe('point the link at packages/app/src/a.ts.');
+    const misspelled = { 'packages/app/src/B.ts': '', 'src/b.ts': '' };
+    expect(about('See [b](src/B.ts), all in `packages/app/`.\n', misspelled)).toEqual([
+      'MEM-14 warn CLAUDE.md:1',
+    ]);
   });
 
   it('says nothing of an ignored path, and is information where git cannot say', () => {
@@ -169,7 +200,7 @@ describe('MEM-14, a path that no longer exists', () => {
     const found = findingsIn({ ...TREE, 'CLAUDE.md': text });
     const printed = JSON.stringify(found);
     expect(found).toHaveLength(3);
-    expect(found[0]?.problem).toMatch(/^src\/a.+c\.ts no longer exists\.$/);
+    expect(found[0]?.problem).toMatch(/^src\/a.+c\.ts does not exist\.$/);
     expect(found.map(({ problem }) => problem).join('')).not.toContain('\u001b');
     expect(printed).not.toContain(token);
     expect(printed.length).toBeLessThan(4_000);

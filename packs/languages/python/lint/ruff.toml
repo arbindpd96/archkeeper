@@ -1,0 +1,11 @@
+# Written once by {{brand.displayName}}, and yours to change.
+# Ruff's default rules stay on; these two are added.
+
+[lint]
+extend-select = [
+    "B904", # an error raised while handling another one names its cause
+    "C901", # a function that decides too much
+]
+
+[lint.mccabe]
+max-complexity = 15

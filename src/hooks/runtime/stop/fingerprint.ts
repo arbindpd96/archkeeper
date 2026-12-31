@@ -5,7 +5,8 @@ import { projectStatus } from '../git-status.js';
 import { readProjectFile } from '../project.js';
 import { isWorkFile } from '../work-files.js';
 
-function sha256(text: string): string {
+/** The sha256 of a text, in hex. */
+export function sha256(text: string): string {
   return createHash('sha256').update(text).digest('hex');
 }
 

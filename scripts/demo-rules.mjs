@@ -2,6 +2,9 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { markdownHeadings } from '../src/core/markdown-headings.ts';
 
+// A Markdown or HTML link to a page under docs/, with or without an anchor; no `..`, so it stays under docs/.
+const DOCS_PAGE = /(?:\]\(|href=")(docs\/(?:[\w-]+\/)*[\w-]+\.md)(?:#[\w-]*)?[)"]/g;
+
 /** Reads the module manifests under `modules`, each as `{ id, file, manifest }` or `{ id, file, error }`. */
 function readManifests(modules) {
   if (!existsSync(modules)) return [];
@@ -30,7 +33,15 @@ function sectionOf(readme, title) {
   return lines.slice(line + 1, end?.line).join('\n');
 }
 
-/** Lists what a declared demo is missing: its tape, its GIF, or a README section that shows the GIF. */
+/** Lists where a demo may be shown: the README, then the pages under docs/ it links to, which keep it short. */
+function demoPages(readme) {
+  if (!existsSync(readme)) return [];
+  const links = [...readFileSync(readme, 'utf8').matchAll(DOCS_PAGE)].map((match) => match[1]);
+  const pages = [...new Set(links)].map((page) => path.join(path.dirname(readme), page));
+  return [readme, ...pages.filter((page) => existsSync(page))];
+}
+
+/** Lists what a declared demo is missing: its tape, its GIF, or a section that shows the GIF. */
 function demoProblems(subject, demo, options) {
   const where = `${subject} demo "${demo.tape}"`;
   const problems = [];
@@ -42,14 +53,15 @@ function demoProblems(subject, demo, options) {
       `${where} has no GIF at ${path.join(options.gifs, `${demo.tape}.gif`)}; commit the rendered GIF.`,
     );
   }
-  const readme = existsSync(options.readme) ? readFileSync(options.readme, 'utf8') : '';
-  const section = sectionOf(readme, demo.section);
-  if (section === undefined) {
-    problems.push(`${where} needs a "${demo.section}" heading in ${options.readme}.`);
-  } else if (!section.includes(`${demo.tape}.gif`)) {
-    problems.push(
-      `${where}: the "${demo.section}" section of ${options.readme} does not show ${demo.tape}.gif.`,
-    );
+  const sections = demoPages(options.readme).map((file) =>
+    sectionOf(readFileSync(file, 'utf8'), demo.section),
+  );
+  const found = sections.filter((section) => section !== undefined);
+  const anywhere = `${options.readme}, or in a page under docs/ that it links to`;
+  if (found.length === 0) {
+    problems.push(`${where} needs a "${demo.section}" heading in ${anywhere}.`);
+  } else if (!found.some((section) => section.includes(`${demo.tape}.gif`))) {
+    problems.push(`${where}: no "${demo.section}" section shows ${demo.tape}.gif, in ${anywhere}.`);
   }
   return problems;
 }
@@ -63,14 +75,16 @@ function declarationProblems(kind, name, { demo, internal }, options) {
   if (demo !== undefined && internal !== undefined) return [`${subject} declares both demo and internal.`];
   if (demo === undefined) return [];
   if (typeof demo.tape !== 'string' || typeof demo.section !== 'string') {
-    return [`${subject} demo needs a tape and a README section, as {"tape": "...", "section": "..."}.`];
+    return [
+      `${subject} demo needs a tape and a README or docs/ section, as {"tape": "...", "section": "..."}.`,
+    ];
   }
   return demoProblems(subject, demo, options);
 }
 
 /**
  * Applies the #18 rule to every module: declare exactly one of `demo: {tape, section}` or `internal: true`,
- * and a demo needs its tape, its committed GIF and a README section that shows it.
+ * and a demo needs its tape, its committed GIF and a section that shows it, in the README or a linked docs/ page.
  */
 export function moduleDemoProblems(options) {
   return readManifests(options.modules).flatMap(({ id, file, manifest, error }) => {

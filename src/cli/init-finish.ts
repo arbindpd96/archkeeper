@@ -1,17 +1,38 @@
 import { configPath } from '../core/config.js';
+import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { pendingSidecars, summarizePlan } from '../core/plan-summary.js';
+import { REPORT_VERSION } from '../core/report-version.js';
 import { escapeUnprintable } from '../core/text.js';
 import { jsonLine } from './output.js';
 import type { ApplyResult } from './apply.js';
+import { offerSuperpowers } from './compose-install.js';
+import { agentLines, agentNotes } from './init-agents.js';
 import { composeSteps } from './init-compose.js';
-import { nextStepLines, nextSteps, numberedSteps, sayDiffs, sidecarLines } from './init-report.js';
+import { guidedSteps } from './init-guided.js';
+import {
+  nextSteps,
+  numberedSteps,
+  sayDiffs,
+  sidecarLines,
+  stepLines,
+  type TeamAdvice,
+} from './init-report.js';
+import { lintSteps } from './init-lint.js';
 import type { InitRun, Planned } from './init-run.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
+import { autoModeSteps } from './permission-warnings.js';
+import { settleAgreement, type StopAnswer } from './stop-agreement.js';
 
-// The steps after the usual ones: the stop check's, then each chosen tool's install commands and warning.
+// The steps after the usual ones: a new linter config's, the stop check's, then each chosen tool's install commands
+// and warning.
 function moreSteps(run: InitRun, planned: Planned): string[] {
-  return [...stopCheckSteps(planned, run.brand), ...composeSteps(planned, run.session.catalog.compose)];
+  return [
+    ...lintSteps(run.rootReal, planned),
+    ...stopCheckSteps(planned, run.brand),
+    ...autoModeSteps(run, planned),
+    ...composeSteps(planned, run.session.catalog.compose),
+  ];
 }
 
 // The install commands and warning --with asked for in this run, which a run that changes nothing still prints,
@@ -20,23 +41,45 @@ function chosenSteps(run: InitRun, planned: Planned): string[] {
   return run.flags.with === undefined ? [] : composeSteps(planned, run.session.catalog.compose);
 }
 
+// A commit without .claude/ gives a team no settings, hooks or skills. A person who left it out by a list of their own
+// wants it so, and gets no advice.
+function teamAdvice({ session, rootReal }: InitRun): TeamAdvice {
+  const state = session.context.gitState(rootReal);
+  if (state !== 'dirty' && state !== 'clean') return 'none';
+  const owner = session.context.ignoredBy(rootReal, SETTINGS_FILE);
+  if (owner !== undefined) return owner === 'project' ? 'ignored' : 'none';
+  return state === 'dirty' ? 'commit' : 'none';
+}
+
+// The Next steps of an apply that changed something. A guided run ends with its own three lines, after the stop
+// check's and the chosen tools', which plain init prints as well.
+function doneSteps(run: InitRun, planned: Planned): string[] {
+  const guided = guidedSteps(run, planned);
+  if (guided !== undefined) return [...moreSteps(run, planned), ...guided];
+  return nextSteps([...planned.tree.keys()], moreSteps(run, planned), teamAdvice(run));
+}
+
 // The steps the run printed: the Next steps of an apply that changed something, else what --with chose.
-function printedSteps(run: InitRun, planned: Planned, applied: ApplyResult | null): string[] {
-  if (applied === null) return [];
-  return applied.changed
-    ? nextSteps([...planned.tree.keys()], moreSteps(run, planned))
-    : chosenSteps(run, planned);
+function printedSteps(run: InitRun, planned: Planned, applied: ApplyResult): string[] {
+  return applied.changed ? doneSteps(run, planned) : chosenSteps(run, planned);
+}
+
+/** What applying did, null for a dry run, with the steps it printed and the exit code. */
+interface Ending {
+  readonly applied: ApplyResult | null;
+  readonly steps: readonly string[];
+  readonly exitCode: number;
 }
 
 /**
- * Prints the run as one JSON line for --json: the answers, the modules and those left out with why, the detected
- * stack, the plan, what applying did and the steps it printed: the Next steps, or, when it changed nothing, only the
- * commands `--with` asked for.
+ * Prints the run as one JSON line for --json: the answers, the modules and those left out with why, a note for each
+ * other agent it names, the detected stack, the plan, what applying did and the steps it printed: the Next steps,
+ * or, when it changed nothing, only the commands `--with` asked for.
  */
-function printJson(run: InitRun, planned: Planned, applied: ApplyResult | null, exitCode: number): void {
+function printJson(run: InitRun, planned: Planned, { applied, steps, exitCode }: Ending): void {
   if (!run.json) return;
   const value = {
-    reportVersion: 1,
+    reportVersion: REPORT_VERSION,
     command: 'init',
     root: run.root,
     dryRun: run.flags.dryRun === true,
@@ -45,15 +88,24 @@ function printJson(run: InitRun, planned: Planned, applied: ApplyResult | null, 
     modules: planned.modules,
     dropped: planned.dropped,
     compose: planned.next.config.compose,
+    superpowers: planned.superpowers ?? null,
+    agents: agentNotes(run, planned),
     detected: planned.profile,
     plan: summarizePlan(planned.plan),
     config: { path: configPath(run.brand), changed: planned.next.changed },
     sidecars: pendingSidecars(planned.plan, run.brand),
     applied,
-    nextSteps: printedSteps(run, planned, applied),
+    nextSteps: steps,
     exitCode,
   };
   run.session.context.output.stdout(jsonLine(value));
+}
+
+// What each other agent named in this run reads and gets, with a blank line after; nothing without one.
+function sayAgents(run: InitRun, planned: Planned): void {
+  const lines = agentLines(run, planned);
+  for (const line of lines) run.asking.report.say(line);
+  if (lines.length > 0) run.asking.report.say();
 }
 
 /** `--dry-run` (#27): the diffs {@link sayDiffs} prints of the files the plan writes, and nothing written. */
@@ -61,13 +113,14 @@ export function finishDryRun(run: InitRun, planned: Planned): number {
   const { say } = run.asking.report;
   sayDiffs(run, planned.plan.writes);
   say();
+  sayAgents(run, planned);
   say('Dry run: nothing was written.');
-  printJson(run, planned, null, 0);
+  printJson(run, planned, { applied: null, steps: [], exitCode: 0 });
   return 0;
 }
 
 // A run that changed nothing says so, lists the sidecars still waiting for review, and prints what --with chose.
-function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[]): void {
+function sayUnchanged(run: InitRun, chosen: readonly string[], sidecars: readonly string[]): void {
   const { say } = run.asking.report;
   if (sidecars.length > 0) {
     say('Nothing to change, but sidecars still wait for review:');
@@ -75,7 +128,6 @@ function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[
   } else {
     say('Nothing to change: the project already matches the plan.');
   }
-  const chosen = chosenSteps(run, planned);
   if (chosen.length === 0) return;
   say('To add what --with chose:');
   for (const line of numberedSteps(chosen)) say(line);
@@ -83,25 +135,37 @@ function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[
 
 /**
  * Applies the plan init showed through `install`, which refuses it when a file, the lock or the config changed
- * since (#27), then reports: exit 2 while any sidecar waits for review, from this run or an earlier one.
+ * since (#27), offers to install Superpowers where the run chose it, then reports: exit 2 while any sidecar waits for
+ * review, from this run or an earlier one, whatever became of that install.
  */
-export function applyPlanned(run: InitRun, planned: Planned): number {
+export async function applyPlanned(
+  run: InitRun,
+  plannedBefore: Planned,
+  answer: StopAnswer,
+): Promise<number> {
   const { say, warn } = run.asking.report;
-  const options = { kit: run.kit, modules: planned.modules, brand: run.brand };
-  const { applied } = install(run.rootReal, planned.tree, options, planned.plan);
+  const options = { kit: run.kit, modules: plannedBefore.modules, brand: run.brand };
+  const { applied } = install(run.rootReal, plannedBefore.tree, options, plannedBefore.plan);
+  const off = settleAgreement(run, answer.agreement, answer.yes);
   for (const warning of applied.warnings) warn(warning);
-  const sidecars = pendingSidecars(planned.plan, run.brand);
+  const sidecars = pendingSidecars(plannedBefore.plan, run.brand);
   say();
   if (applied.changed) {
     const backup = applied.backup === undefined ? '' : ` A backup of what changed is in ${applied.backup}.`;
     say(escapeUnprintable(`Done.${backup}`));
+  }
+  const superpowers = await offerSuperpowers(run, plannedBefore, applied.changed);
+  const planned: Planned = { ...plannedBefore, stopCheckOff: off, superpowers };
+  const steps = printedSteps(run, planned, applied);
+  if (applied.changed) {
     say();
-    const files = [...planned.tree.keys()];
-    for (const line of nextStepLines(sidecars, files, run.brand, moreSteps(run, planned))) say(line);
+    sayAgents(run, planned);
+    for (const line of stepLines(sidecars, steps, run.brand)) say(line);
   } else {
-    sayUnchanged(run, planned, sidecars);
+    sayAgents(run, planned);
+    sayUnchanged(run, steps, sidecars);
   }
   const exitCode = sidecars.length > 0 ? 2 : 0;
-  printJson(run, planned, applied, exitCode);
+  printJson(run, planned, { applied, steps, exitCode });
   return exitCode;
 }

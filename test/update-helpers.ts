@@ -1,12 +1,12 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Brand } from '../src/core/brand.js';
 import { entryHash, findEntry, parseDocument } from '../src/core/json-entries.js';
 import { entryKey } from '../src/core/json-keys.js';
-import { type Catalog, loadCatalog } from '../src/core/loader.js';
+import type { Catalog } from '../src/core/loader.js';
 import { type CommandReport, reportSchema } from '../src/core/report-schema.js';
 import { REPO_ROOT } from './helpers.js';
-import { KIT, standInReader } from './init-helpers.js';
+import { kitFrom, standInReader } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
 /** The report `update --json` prints. */
@@ -20,7 +20,7 @@ export const SETTINGS = '.claude/settings.json';
 /** The kit as this repository ships it, with each named kit file changed, as a later kit version would ship it. */
 export function kitWith(changes: Readonly<Record<string, (text: string) => string>>): Catalog {
   const read = standInReader(REPO_ROOT);
-  return loadCatalog([...KIT.modules.keys()], (file) => {
+  return kitFrom((file) => {
     const text = read(file);
     const change = changes[file];
     return text === undefined || change === undefined ? text : change(text);
@@ -47,6 +47,12 @@ export function read(dir: string, file: string): string {
 /** Changes a project file in place, as a user would. */
 export function edit(dir: string, file: string, change: (text: string) => string): void {
   writeFileSync(path.join(dir, file), change(read(dir, file)));
+}
+
+/** Deletes the kit's base copies, without which update merges nothing and offers its version in a sidecar. */
+export function dropBases(dir: string, brand: Brand = TEST_BRAND): void {
+  const folder = path.join(dir, brand.stateDir, 'base');
+  for (const name of readdirSync(folder)) unlinkSync(path.join(folder, name));
 }
 
 const neverMatching = (text: string): string => text.replace('"matcher": "Bash"', '"matcher": "Nothing"');

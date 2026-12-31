@@ -23,6 +23,7 @@ export interface LaunchRoots {
   readonly uncertain: readonly string[];
   /** The rules without `paths:` and that AGENTS.md, which themselves load at launch. */
   readonly atLaunch: ReadonlySet<string>;
+  readonly rules: RulePlaces;
   readonly unchecked: readonly Unchecked[];
   /** Files such as `claude.md`, which only a file system that ignores letter case opens as a memory file. */
   readonly misspelled: readonly string[];
@@ -35,6 +36,12 @@ export interface LaunchRoots {
 export interface Places {
   readonly paths: readonly string[];
   readonly unchecked: readonly Unchecked[];
+}
+
+/** What the folder of rules holds. */
+export interface RulePlaces extends Places {
+  /** The files in it that do not end in `.md`, by the path they are listed at. */
+  readonly others: readonly string[];
 }
 
 const RULES = '.claude/rules';
@@ -78,9 +85,10 @@ function mayHoldRules(view: MemoryView, path: string): boolean {
 }
 
 // Every rule in `.claude/rules` at any depth, each folder once however many links lead to it.
-function rulePlaces(view: MemoryView): Places {
+function rulePlaces(view: MemoryView): RulePlaces {
   const entered = new Set<string>();
   const files: string[] = [];
+  const others: string[] = [];
   const unchecked: Unchecked[] = [];
   const visit = (folder: string): void => {
     const listing = view.listing(folder);
@@ -91,12 +99,12 @@ function rulePlaces(view: MemoryView): Places {
     entered.add(real.path);
     for (const name of listing.names) {
       if (mayHoldRules(view, `${folder}/${name}`)) visit(`${folder}/${name}`);
-      else if (name.endsWith('.md')) files.push(`${folder}/${name}`);
+      else (name.endsWith('.md') ? files : others).push(`${folder}/${name}`);
     }
   };
   visit(RULES);
   const places = placesOf(view, files);
-  return { paths: places.paths, unchecked: [...unchecked, ...places.unchecked] };
+  return { paths: places.paths, unchecked: [...unchecked, ...places.unchecked], others };
 }
 
 /** Whether a rule's frontmatter scopes it to some paths, so that it does not load at launch. */
@@ -106,7 +114,7 @@ function isScoped(text: string): boolean {
 }
 
 /** Finds the {@link LaunchRoots} of a project, and what the memory files above it load there. */
-export function launchRoots(view: MemoryView, textOf: TextOf): LaunchRoots {
+export function launchRoots(view: MemoryView, textOf: TextOf, forScore = false): LaunchRoots {
   const above = aboveRoots(view.above());
   const own = placesOf(view, MEMORY_FILES);
   const present =
@@ -115,15 +123,17 @@ export function launchRoots(view: MemoryView, textOf: TextOf): LaunchRoots {
   const found = placesOf(view, AGENTS_FILES);
   const [agents, unusedAgents] = present ? [none, found] : [found, none];
   const misspelled = misspelledFiles(view);
+  const meant = placesOf(view, misspelled).paths;
   const rules = rulePlaces(view);
   const always = rules.paths.filter((path) => {
     const text = textOf(path);
     return typeof text === 'string' && !isScoped(text);
   });
   return {
-    certain: [...new Set([...above.linked, ...own.paths])],
-    uncertain: [...rules.paths, ...agents.paths, ...placesOf(view, misspelled).paths],
+    certain: [...new Set([...above.linked, ...own.paths, ...(forScore ? meant : [])])],
+    uncertain: [...rules.paths, ...agents.paths, ...meant],
     atLaunch: new Set([...always, ...agents.paths]),
+    rules,
     misspelled,
     unusedAgents,
     unchecked: [...own.unchecked, ...rules.unchecked, ...agents.unchecked],
