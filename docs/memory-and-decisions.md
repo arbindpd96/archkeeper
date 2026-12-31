@@ -11,7 +11,7 @@ Every preset includes feature memory. Each feature you start gets a `MEMORY.md` 
 | You type `/new-feature <name>`    | Claude asks what "done" means, starts the feature's MEMORY.md from the template and makes it the active feature.                                                                       |
 | A session starts                  | Claude gets the active feature's next step, goal and last five decisions, and checks with you once that it is the right feature. With no active feature, it asks which one you are on. |
 | The conversation is compacted     | A hook first saves the branch and the list of uncommitted files. After `/compact` or an automatic compaction, Claude gets them back with the memory and resumes at the next step.      |
-| Claude finishes with code changed | When files git tracks, other than docs, changed after the memory was last saved, a hook asks Claude to run `/handoff`, once for each set of changes.                                   |
+| Claude finishes with code changed | When files git tracks, other than docs and the kit's own, changed after the memory was last saved, a hook asks Claude to run `/handoff`, once for each set of changes.                 |
 | You or Claude run `/handoff`      | Claude records what is done, the next step, new decisions and what failed, and keeps the file short.                                                                                   |
 
 What a session start adds is capped at 1,200 characters in the small preset, 3,000 in medium and 4,000 in full.
@@ -47,6 +47,18 @@ The medium and full presets keep a decision log, so Claude can say why your code
 | `/adr <title>` | Writes the next numbered ADR from the template and adds it to the decision log. It sets `accepted` only once you agree, and marks any ADR it replaces as superseded. |
 
 When the records have no answer, `/why` searches the commit history and cites the commit, or says that nothing is recorded and offers `/adr`. Claude can also use `/why` on its own before it changes an established pattern. `/adr` runs only when you ask.
+
+## Notes of your own agents
+
+This is only for you if you write agents of your own for Claude Code, in `.claude/agents/`. An agent with a `memory` line at the top of its file keeps notes for itself in `.claude/agent-memory/` or `.claude/agent-memory-local/`. Nobody reviews them, and they can hold whatever the agent read, so the kit's `.gitignore` block keeps both folders out of git. Move a finding worth sharing into your decisions, your mistakes log or a feature's memory.
+
+To share the notes with your team anyway, add this line below the kit's block, and review them like instructions:
+
+```gitignore
+!.claude/agent-memory/
+```
+
+Above the block the line does nothing, since git goes by the last line that matches. `init` and `update` warn you when git tracks such notes and the line is missing, or when it stands above the block.
 
 ## Architecture map
 

@@ -25,6 +25,7 @@ const ALLOWED_FILES = new Set([
 ]);
 const ALLOWED_DIRECTORIES = [
   /^plugin\//,
+  /^\.claude-plugin\//,
   /^docs\//,
   /^\.claude\//,
   /^\.changeset\//,

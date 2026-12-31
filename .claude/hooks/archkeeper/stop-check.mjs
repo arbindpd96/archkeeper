@@ -34,6 +34,9 @@ function isRecord(value) {
 function isStringList(value) {
 	return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
+function withoutBom(text) {
+	return text.startsWith("﻿") ? text.slice(1) : text;
+}
 const unread = (problem) => ({
 	payload: {},
 	problem
@@ -69,12 +72,6 @@ function noAnswer(note) {
 		note
 	};
 }
-function withNote(answer, note) {
-	return answer.kind === "done" ? {
-		...answer,
-		note
-	} : answer;
-}
 function permission(decision, reason) {
 	return {
 		kind: "done",
@@ -109,9 +106,8 @@ function respond(answer, streams) {
 	if (answer.output !== void 0) streams.stdout(JSON.stringify(answer.output));
 	return 0;
 }
-const optional = constants;
-const NO_FOLLOW = optional.O_NOFOLLOW ?? 0;
-const NON_BLOCKING = optional.O_NONBLOCK ?? 0;
+const NO_FOLLOW = constants.O_NOFOLLOW ?? 0;
+const NON_BLOCKING = constants.O_NONBLOCK ?? 0;
 const SAFE_READ = constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING;
 function projectDirOf(env, cwd) {
 	const named = env.CLAUDE_PROJECT_DIR;
@@ -246,7 +242,10 @@ function selfTest(name, hook, io) {
 function failure$1(name, policy, error) {
 	const note = `${name}: could not do its job (${error instanceof Error ? error.name : typeof error})`;
 	if (policy === "open") return noAnswer(note);
-	return withNote(permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`), note);
+	return {
+		...permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`),
+		note
+	};
 }
 async function launch(name, policy, load, io = processIo()) {
 	try {
@@ -262,7 +261,6 @@ async function launch(name, policy, load, io = processIo()) {
 	}
 }
 const MAX_CONFIG_BYTES = 256e3;
-const withoutByteOrderMark = (text) => text.startsWith("﻿") ? text.slice(1) : text;
 function configFile(brand = BRAND) {
 	return `${brand.stateDir}/config.json`;
 }
@@ -270,7 +268,7 @@ function readConfig(projectDir, brand) {
 	const read = readProjectFile(projectDir, configFile(brand), MAX_CONFIG_BYTES);
 	if (!("text" in read)) return read;
 	try {
-		return { config: JSON.parse(withoutByteOrderMark(read.text)) };
+		return { config: JSON.parse(withoutBom(read.text)) };
 	} catch {
 		return { problem: "it is not valid JSON" };
 	}
@@ -341,7 +339,6 @@ function findProgram(name, projectDir, pathValue = process.env.PATH ?? "") {
 	});
 }
 const SAFE = "--no-optional-locks -c core.fsmonitor=false".split(" ");
-const STATUS_HAZARDS = String.raw`^(filter\..*\.(clean|process)|remote\..*\.promisor|.*\.partialclone(filter)?)$`;
 const CALLER_VARIABLES = /^(?:GIT_(?!CEILING_DIRECTORIES$)|PATH$)/i;
 function repositoryRoot(folder) {
 	if (existsSync(path.join(folder, ".git"))) return folder;
@@ -383,7 +380,8 @@ function gitRunner(root, budgetMs, maxBuffer) {
 	};
 }
 function unsafeForStatus(git) {
-	const config = git([..."config --show-scope --get-regexp".split(" "), STATUS_HAZARDS]);
+	const hazards = String.raw`^(filter\..*\.(clean|process)|remote\..*\.promisor|.*\.partialclone(filter)?)$`;
+	const config = git([..."config --show-scope --get-regexp".split(" "), hazards]);
 	if (config.status === 1) return false;
 	return config.status === 0 ? /^(?:local|worktree)\t/m.test(config.stdout) : void 0;
 }
@@ -403,22 +401,15 @@ function pathAfter(record, fields) {
 	const words = record.split(" ");
 	return words.length > fields ? words.slice(fields).join(" ") : void 0;
 }
-function shortCode(record) {
-	const kind = record.slice(0, 1);
-	return kind === "?" || kind === "!" ? `${kind}${kind}` : record.slice(2, 4).replaceAll(".", " ");
-}
 function entryOf(record, from, prefix) {
 	const fields = FIELDS_BEFORE_PATH[record.slice(0, 1)];
 	const file = fields === void 0 || record.slice(1, 2) !== " " ? void 0 : pathAfter(record, fields);
 	if (file === void 0) return void 0;
 	const inProject = (name) => name.startsWith(prefix) ? name.slice(prefix.length) : name;
-	const entry = {
-		code: shortCode(record),
-		path: inProject(file)
-	};
-	return from === void 0 ? entry : {
-		...entry,
-		from: inProject(from)
+	return {
+		record,
+		path: inProject(file),
+		from: from === void 0 ? from : inProject(from)
 	};
 }
 function entriesOf(records, prefix) {
@@ -435,9 +426,9 @@ function entriesOf(records, prefix) {
 function parseStatus(stdout, prefix) {
 	const records = stdout.split("\0");
 	return {
-		branch: headerValue(records, "# branch.head ", "(detached)"),
 		head: headerValue(records, "# branch.oid ", "(initial)"),
-		entries: entriesOf(records, prefix)
+		entries: entriesOf(records, prefix),
+		records
 	};
 }
 function projectStatus(projectDir, untracked) {
@@ -450,6 +441,10 @@ function projectStatus(projectDir, untracked) {
 const DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
 function isWorkFile(file) {
 	return !file.startsWith("docs/") && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
+}
+const KIT_FILE = /^\.(?:(?:claude|agents)(?:\/|$)|git(?:ignore|attributes)$)/;
+function isFeatureWork(file) {
+	return isWorkFile(file) && !KIT_FILE.test(file) && !file.endsWith(BRAND.sidecarSuffix);
 }
 function sha256(text) {
 	return createHash("sha256").update(text).digest("hex");
@@ -493,6 +488,11 @@ function ensureRealFolder(folder, rootReal, create) {
 	if (!stats.isDirectory()) refused(folder, "is not a folder");
 	if (!isInside(rootReal, realpathSync.native(folder))) refused(folder, "resolves outside the project");
 }
+function hasFile(file) {
+	const stats = lstatSync(file, { throwIfNoEntry: false });
+	if (stats !== void 0 && !stats.isFile()) refused(file, "is not a regular file");
+	return stats !== void 0;
+}
 function writeExclusively(file, content, rootReal) {
 	const temp = path.join(path.dirname(file), `.${path.basename(file)}.${randomBytes(6).toString("hex")}.tmp`);
 	const descriptor = openSync(temp, CREATE_FLAGS, PRIVATE_FILE);
@@ -511,9 +511,7 @@ function writeExclusively(file, content, rootReal) {
 }
 function ensureIgnoreAll(local, rootReal, create) {
 	const ignore = path.join(local, IGNORE_FILE);
-	const stats = lstatSync(ignore, { throwIfNoEntry: false });
-	if (stats !== void 0 && !stats.isFile()) refused(ignore, "is not a regular file");
-	if ((stats === void 0 ? null : readRegularFile(ignore, MAX_STATE_BYTES))?.replaceAll("\r", "").trim() === "*") return;
+	if ((hasFile(ignore) ? readRegularFile(ignore, MAX_STATE_BYTES) : null)?.replaceAll("\r", "").trim() === "*") return;
 	if (!create) refused(ignore, "does not ignore everything");
 	writeExclusively(ignore, IGNORE_ALL, rootReal);
 }
@@ -523,14 +521,11 @@ function localFolder(projectDir, brand, create) {
 	ensureRealFolder(path.dirname(local), rootReal, create);
 	ensureRealFolder(local, rootReal, create);
 	ensureIgnoreAll(local, rootReal, create);
-	return {
-		local,
-		rootReal
-	};
+	return [local, rootReal];
 }
 function stateFile(projectDir, name, brand, create) {
 	if (!STATE_NAME.test(name) || name === IGNORE_FILE) refused(name, "is not a plain relative state name");
-	const { local, rootReal } = localFolder(projectDir, brand, create);
+	const [local, rootReal] = localFolder(projectDir, brand, create);
 	const parts = name.split("/");
 	let folder = local;
 	for (const part of parts.slice(0, -1)) {
@@ -538,16 +533,12 @@ function stateFile(projectDir, name, brand, create) {
 		ensureRealFolder(folder, rootReal, create);
 	}
 	const file = path.join(folder, parts.at(-1) ?? "");
-	const stats = lstatSync(file, { throwIfNoEntry: false });
-	if (stats !== void 0 && !stats.isFile()) refused(file, "is not a regular file");
-	return {
-		file,
-		rootReal
-	};
+	hasFile(file);
+	return [file, rootReal];
 }
 function writeState(projectDir, name, content, brand = BRAND) {
 	try {
-		const { file, rootReal } = stateFile(projectDir, name, brand, true);
+		const [file, rootReal] = stateFile(projectDir, name, brand, true);
 		writeExclusively(file, content, rootReal);
 		return { written: true };
 	} catch (error) {
@@ -559,15 +550,16 @@ function writeState(projectDir, name, content, brand = BRAND) {
 }
 function readState(projectDir, name, brand = BRAND) {
 	try {
-		return readRegularFile(stateFile(projectDir, name, brand, false).file, MAX_STATE_BYTES);
+		return readRegularFile(stateFile(projectDir, name, brand, false)[0], MAX_STATE_BYTES);
 	} catch {
 		return null;
 	}
 }
 const STATE$1 = "stop-agreed";
 const MAX_BYTES = 1e6;
+const NPM = /^npm(?:\.exe)?$/i;
 function scriptsOf(text) {
-	const manifest = JSON.parse(text.startsWith("﻿") ? text.slice(1) : text);
+	const manifest = JSON.parse(withoutBom(text));
 	return isRecord(manifest) && isRecord(manifest.scripts) ? manifest.scripts : {};
 }
 function npmSettings(folder) {
@@ -576,7 +568,7 @@ function npmSettings(folder) {
 	return [readProjectFile(folder, ".npmrc", MAX_BYTES)].concat(last ? [] : npmSettings(parent));
 }
 function commandMeaning(projectDir, command) {
-	if (!/^npm(?:\.exe)?$/i.test(command[0] ?? "")) return { id: sha256(JSON.stringify(command)) };
+	if (!NPM.test(command[0] ?? "")) return { id: sha256(JSON.stringify(command)) };
 	const manifest = readProjectFile(projectDir, "package.json", MAX_BYTES);
 	const settings = npmSettings(realpathSync.native(projectDir));
 	if ("text" in manifest && !settings.some((read) => "problem" in read)) try {
@@ -605,15 +597,11 @@ function isAgreed(projectDir, meaning, brand = BRAND) {
 		return false;
 	}
 }
-const KIT_FILE = /^\.(?:(?:claude|agents)(?:\/|$)|git(?:ignore|attributes)$)/;
-function isProofWork(file) {
-	return isWorkFile(file) && !KIT_FILE.test(file) && !file.endsWith(BRAND.sidecarSuffix);
-}
 function proofChangeSet(projectDir, untracked = true) {
 	const status = projectStatus(projectDir, untracked);
 	if (status === void 0) return null;
 	if (status.head === void 0) return void 0;
-	const files = status.entries.map((entry) => entry.path).filter(isProofWork);
+	const files = status.entries.map((entry) => entry.path).filter(isFeatureWork);
 	if (files.length === 0) return void 0;
 	return createHash("sha256").update([status.head, ...files.sort()].join("\0")).digest("hex");
 }
@@ -656,58 +644,19 @@ function withBlocks(memory, session, count) {
 	};
 }
 const SECRET_PATTERNS = [
-	{
-		name: "AWS access key",
-		pattern: /\b(AKIA|ASIA)[0-9A-Z]{16}\b/
-	},
-	{
-		name: "AWS secret key",
-		pattern: /aws_secret_access_key\s*[=:]\s*['"]?[A-Za-z0-9/+=]{40}/i
-	},
-	{
-		name: "GitHub token",
-		pattern: /\b(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{60,})/
-	},
-	{
-		name: "Anthropic API key",
-		pattern: /\bsk-ant-[A-Za-z0-9_-]{20,}/
-	},
-	{
-		name: "OpenAI API key",
-		pattern: /\bsk-(proj-)?[A-Za-z0-9_-]{32,}/
-	},
-	{
-		name: "Slack token",
-		pattern: /\b(xox[abprs]-[A-Za-z0-9-]{10,}|xapp-\d-[A-Za-z0-9-]{10,})/
-	},
-	{
-		name: "Slack webhook",
-		pattern: /https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9/]{20,}/
-	},
-	{
-		name: "Stripe secret",
-		pattern: /\b([sr]k_live_[0-9a-zA-Z]{24,}|whsec_[A-Za-z0-9]{24,})/
-	},
-	{
-		name: "Google API key",
-		pattern: /\bAIza[0-9A-Za-z_-]{35}/
-	},
-	{
-		name: "npm token",
-		pattern: /\bnpm_[A-Za-z0-9]{36}|_authToken\s*=\s*[^\s$]{8,}/
-	},
-	{
-		name: "private key",
-		pattern: /-----BEGIN ([A-Z]+ )*PRIVATE KEY( BLOCK)?-----/
-	},
-	{
-		name: "JWT",
-		pattern: /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/
-	},
-	{
-		name: "credentialed URL",
-		pattern: /(?<![a-z0-9+.-])[a-z][a-z0-9+.-]{0,31}:\/\/[^\s:/@]+:(?![$<{]|(password|pass|secret|changeme)@)[^\s@/]{3,}@/i
-	}
+	["AWS access key", /\b(AKIA|ASIA)[0-9A-Z]{16}\b/],
+	["AWS secret key", /aws_secret_access_key\s*[=:]\s*['"]?[A-Za-z0-9/+=]{40}/i],
+	["GitHub token", /\b(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{60,})/],
+	["Anthropic API key", /\bsk-ant-[A-Za-z0-9_-]{20,}/],
+	["OpenAI API key", /\bsk-(proj-)?[A-Za-z0-9_-]{32,}/],
+	["Slack token", /\b(xox[abprs]-[A-Za-z0-9-]{10,}|xapp-\d-[A-Za-z0-9-]{10,})/],
+	["Slack webhook", /^[^]*https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9/]{20,}/],
+	["Stripe secret", /\b([sr]k_live_[0-9a-zA-Z]{24,}|whsec_[A-Za-z0-9]{24,})/],
+	["Google API key", /\bAIza[0-9A-Za-z_-]{35}/],
+	["npm token", /\bnpm_[A-Za-z0-9]{36}|_authToken\s*=\s*[^\s$]{8,}/],
+	["private key", /-----BEGIN ([A-Z]+ )*PRIVATE KEY( BLOCK)?-----/],
+	["JWT", /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/],
+	["credentialed URL", /(?<![a-z0-9+.-])[a-z][a-z0-9+.-]{0,31}:\/\/[^\s:/@]+:(?![$<{]|(password|pass|secret|changeme)@)[^\s@/]{3,}@/i]
 ];
 const ASSIGNED_SECRET = "high-entropy value assigned to a key, secret, token or password";
 const ASSIGNMENT = /(?<![\w-])([A-Za-z_][\w-]*)["']?\s*(?::=|[=:])\s*["']?([A-Za-z0-9+/=_-]+)/g;
@@ -730,7 +679,7 @@ function hasAssignedSecret(line) {
 	return false;
 }
 function secretKinds(line) {
-	const kinds = SECRET_PATTERNS.filter(({ pattern }) => pattern.test(line)).map(({ name }) => name);
+	const kinds = SECRET_PATTERNS.filter(([, pattern]) => pattern.test(line)).map(([name]) => name);
 	return hasAssignedSecret(line) ? [...kinds, ASSIGNED_SECRET] : kinds;
 }
 const WIDTH = 200;
@@ -818,11 +767,7 @@ function killQuietly(pid) {
 	} catch {}
 }
 function descendants(root) {
-	const listed = spawnSync("/bin/ps", [
-		"-A",
-		"-o",
-		"pid=,ppid="
-	], {
+	const listed = spawnSync("/bin/ps", "-A -o pid=,ppid=".split(" "), {
 		encoding: "utf8",
 		timeout: 2e3
 	});
@@ -920,7 +865,7 @@ function npmCommand(projectDir, args) {
 }
 function stopCommand(projectDir, argv) {
 	const [first = "", ...rest] = argv;
-	if (/^npm(?:\.exe)?$/i.test(first)) return npmCommand(projectDir, rest);
+	if (NPM.test(first)) return npmCommand(projectDir, rest);
 	const found = programTool(projectDir, first);
 	return "tool" in found ? {
 		tool: found.tool,
@@ -935,16 +880,14 @@ function runSupervised(command, cwd, timeoutMs) {
 		String(timeoutMs),
 		...command
 	];
-	const limits = {
+	const options = {
+		cwd,
 		timeoutMs: timeoutMs + 8e3,
 		maxBuffer: MAX_ANSWER,
 		detached: true
 	};
 	try {
-		return JSON.parse(runNodeTool(supervisor, watched, {
-			cwd,
-			...limits
-		}).stdout);
+		return JSON.parse(runNodeTool(supervisor, watched, options).stdout);
 	} catch {
 		return NEVER_RAN;
 	}
@@ -1061,18 +1004,16 @@ function answer(input, { projectDir }) {
 	if (fingerprint === null) return noAnswer("stop-check: git could not say what changed, so nothing ran");
 	const session = stringField(input.payload, "session_id") ?? "";
 	const memory = memoryFor(projectDir, session, stopHookActive(input.payload));
-	const turn = {
-		session,
-		memory,
-		blocks: blocksOf(memory, session)
-	};
+	const blocks = blocksOf(memory, session);
 	return judged({
 		projectDir,
 		command,
 		name: quoted(command.join(" ")),
 		seconds,
 		fingerprint,
-		...turn
+		session,
+		memory,
+		blocks
 	});
 }
 const stopCheck = {

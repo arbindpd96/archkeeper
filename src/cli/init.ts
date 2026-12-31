@@ -1,10 +1,15 @@
 import { configPath } from '../core/config.js';
 import { detectStack } from '../core/detect.js';
-import { optOutOwnable } from '../core/opt-out.js';
+import type { SkillSource } from '../core/config-schema.js';
+import { offerKeys } from '../core/json-keys.js';
+import { SETTINGS_FILE } from '../core/manifest-schema.js';
+import { type OptedOut, optOutOwnable } from '../core/opt-out.js';
+import type { Ownable } from '../core/plan-types.js';
+import { skillsOwnable } from '../core/skill-delivery.js';
 import { condensePlan, summarizePlan } from '../core/plan-summary.js';
-import { render } from '../core/render.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
+import { agentNoteWarnings } from './agent-notes.js';
 import { installPlanLine } from './compose-install.js';
 import type { CommandSetup, Session } from './context.js';
 import { type Agent, agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
@@ -23,7 +28,7 @@ import {
 } from './init-answers.js';
 import { type ConfigAnswers, type ExistingConfig, readExistingConfig, withConfig } from './init-config.js';
 import {
-  configCommandWarnings,
+  askedCommandWarnings,
   goOnWithCommands,
   shownCommandWarnings,
   toolRisks,
@@ -47,15 +52,21 @@ import { ownHooksWarnings } from './init-own-hooks.js';
 import { permissionOptions } from './init-permissions.js';
 import { lintHint, lintLines, settleLint, withoutKitLint } from './init-lint.js';
 import type { InitFlags, InitPlanned, InitRun, Planned } from './init-run.js';
+import { offerKeptWarnings, skillsFlag, skillWarnings } from './init-skills.js';
+import { leftBySpecKit, offerSpecKit, type SpecKitCancelled } from './init-spec-kit.js';
 import { settleModules } from './init-tools.js';
 import { initValues } from './init-values.js';
 import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';
 import { planProject, previousLock } from './install.js';
-import { treeToWrite } from './kit-tree.js';
+import { renderedTree, treeToWrite } from './kit-tree.js';
 import { presetWarnings, rulesKeptWarnings } from './permission-warnings.js';
+import { chooseOffer, offeredTree } from './plugin-offer.js';
 import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
+import { tableWarnings } from './tokens-table.js';
+import { kitSchema, movedSchema } from './update-config.js';
+import { leftConflictWarnings } from './update-conflicts.js';
 
 function startRun(session: Session, flags: InitFlags): InitRun {
   const { context, info, catalog } = session;
@@ -93,37 +104,54 @@ function optionAnswers(
   return Object.keys(options).length === 0 ? {} : { options };
 }
 
+// Init removes only what the config itself says: an optOut entry, the skill copies once the plugin brings the skills, or
+// an offer of the plugin that is taken back.
+function ownableBy(run: InitRun, optOuts: readonly OptedOut[], source: SkillSource): Ownable {
+  const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
+  const optedOut = optOutOwnable(optOuts);
+  const skillCopy = skillsOwnable(manifests, source, run.brand);
+  const offer = offerKeys(run.brand);
+  return (path, entry) =>
+    optedOut(path, entry) ||
+    skillCopy(path, entry) ||
+    (path === SETTINGS_FILE && offer.includes(entry ?? ''));
+}
+
 async function planInit(
   run: InitRun,
   profile: StackProfile,
   existing: ExistingConfig | undefined,
   preset: string,
-): Promise<InitPlanned | undefined> {
+): Promise<InitPlanned | SpecKitCancelled> {
   const stackGiven = stackFlag(run.flags.stack);
   const changes = moduleChanges(run.flags.modules, existing?.config, run.session.catalog);
   const agents = await chooseAgents(run, existing);
-  if (agents === null) return undefined;
+  if (agents === null) return 'cancelled';
+  const offerPlugin = await chooseOffer(run, existing);
+  if (offerPlugin === null) return 'cancelled';
   const stackAnswer = stackGiven === undefined ? {} : { stack: stackGiven };
-  const answers = {
-    preset,
-    ...changes,
-    ...stackAnswer,
-    ...optionAnswers(run, agents, existing, changes.remove),
-  };
+  const plugin = { skills: run.flags.skills, offerPlugin };
+  const recorded = { ...optionAnswers(run, agents, existing, changes.remove), ...plugin };
+  const answers = { preset, ...changes, ...stackAnswer, ...recorded };
   const settled = await settleModules(run, profile, existing, answers);
-  if (settled === undefined) return undefined;
-  const { next, stack, tools, options, resolution } = settled;
+  if (settled === undefined) return 'cancelled';
+  const { stack, tools, options, resolution } = settled;
+  const next = movedSchema(settled.next, run.kit.version, run.brand);
+  // Before the plan reads the project, so that Spec Kit's files are there first and count as the user's.
+  const composed = await offerSpecKit(run, existing, next);
+  if (typeof composed === 'string') return composed;
   warnProblems(run.asking.report, settled.warnings);
   const kits = resolution.modules;
   warnProblems(run.asking.report, unknownOptOutReports(kits, options, run.brand));
   const modules = kits.map((kit) => kit.manifest.id);
   const lock = previousLock(run.rootReal, run.kit, run.brand);
-  const values = initValues(run, profile, stack, { kits, lock });
-  const rendered = render(kits, { stack, options, tools, values }, run.brand);
+  const source = next.config.skills;
+  const values = initValues(run, profile, stack, { kits, lock, skills: source });
+  const rendered = renderedTree(kits, { stack, options, tools, values }, source, run.brand);
   const lint = settleLint(run.rootReal, profile, lock, rendered);
-  const tree = treeToWrite(run, lint.tree);
+  const tree = offeredTree(run, treeToWrite(run, lint.tree), next.config);
   const optOuts = optOutsOf(kits, options, run.brand);
-  const ownable = optOutOwnable(optOuts);
+  const ownable = ownableBy(run, optOuts, source);
   const installPlan = planProject(run.rootReal, tree, { kit: run.kit, modules, brand: run.brand, ownable });
   const optedOut = unrecordedOptOuts(optOuts, lock, installPlan.ops);
   const plan = withConfig(installPlan, next, existing, run.brand);
@@ -132,16 +160,8 @@ async function planInit(
   const risks = toolRisks(run, { modules, hooksKept, next });
   const { dropped } = resolution;
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
-  const lockFormat = lock?.lockfileVersion;
-  return {
-    ...planned,
-    previousLock: lock,
-    agents: agents ?? [],
-    lockFormat,
-    hooksKept,
-    ...risks,
-    lintLeft: lint.left,
-  };
+  const before = { previousLock: lock, lockFormat: lock?.lockfileVersion, hooksKept };
+  return { ...planned, ...before, agents: agents ?? [], lintLeft: lint.left, ...risks, ...composed };
 }
 
 function planListing(run: InitRun, planned: InitPlanned): string[] {
@@ -171,10 +191,10 @@ function hookWarnings(run: InitRun, planned: Planned, agreement: StopAgreement |
 }
 
 function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement | undefined): void {
-  const { say, paint } = run.asking.report;
+  const { say, paint, fold } = run.asking.report;
   say(presetLine(planned.next.config.preset));
   say(stackLine(planned.stack));
-  say(`Modules: ${planned.modules.join(', ')}`);
+  say(fold(`Modules: ${planned.modules.join(', ')}`));
   for (const line of droppedLines(planned.dropped)) say(line);
   say();
   say(paint('bold', 'Plan:'));
@@ -189,11 +209,22 @@ function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement |
         'off for everyone who runs init with this config',
     );
   }
-  for (const warning of hookWarnings(run, planned, agreement)) run.asking.report.warn(warning);
+  const warnings = [
+    ...skillWarnings(planned, run),
+    ...offerKeptWarnings(planned, run.brand),
+    ...leftConflictWarnings(planned.plan),
+    ...hookWarnings(run, planned, agreement),
+    ...agentNoteWarnings(run, planned),
+    ...tableWarnings(run, planned),
+  ];
+  for (const warning of warnings) run.asking.report.warn(warning);
 }
 
-function cancelled(run: InitRun): number {
-  run.asking.report.say('Cancelled. Nothing was written.');
+function cancelled(run: InitRun, specKit?: Planned['specKit'] | SpecKitCancelled): number {
+  const left = leftBySpecKit(specKit);
+  const wrote =
+    left === undefined ? 'Nothing was written.' : `${run.brand.displayName} wrote nothing. ${left}`;
+  run.asking.report.say(`Cancelled. ${wrote}`);
   return 1;
 }
 
@@ -210,11 +241,16 @@ function detect(run: InitRun): StackProfile {
 
 // Only a plan that writes asks: about guards the config leaves out, commands it has the hooks run, a folder git cannot
 // undo, then for the yes.
-async function goAhead(run: InitRun, planned: Planned): Promise<boolean> {
+async function goAhead(
+  run: InitRun,
+  planned: Planned,
+  agreement: StopAgreement | undefined,
+): Promise<boolean> {
   const leftOut = [...guardsLeftOut(planned.next.config), ...planned.optedOut];
   if (!(await goOnWithoutGuards(run.asking, leftOut))) return false;
-  if (!(await goOnWithCommands(run.asking, configCommandWarnings(planned, run.brand)))) return false;
-  const git = run.session.context.gitState(run.rootReal);
+  const commands = askedCommandWarnings(planned, run.brand, agreement);
+  if (!(await goOnWithCommands(run.asking, commands))) return false;
+  const git = planned.gitBefore ?? run.session.context.gitState(run.rootReal);
   const guided = run.flags.guided === true;
   return (await goOnWithoutGit(run.asking, git, run.root, guided)) && confirmApply(run.asking);
 }
@@ -224,6 +260,8 @@ async function runInit(started: InitRun): Promise<number> {
   const profile = detect(started);
   const existing = readExistingConfig(started.rootReal, started.brand);
   if (existing !== undefined) {
+    // Throws for a config of a newer kit, which must stop init before its first question.
+    kitSchema(existing.text, started.kit.version, started.brand);
     asking.report.say(`Using ${escapeUnprintable(configPath(started.brand))}, as update would.`);
   }
   const run = started.flags.guided === true ? await guidedRun(started, profile, existing) : started;
@@ -234,12 +272,15 @@ async function runInit(started: InitRun): Promise<number> {
   });
   if (preset === undefined) return cancelled(run);
   const planned = await planInit(run, profile, existing, preset);
-  if (planned === undefined) return cancelled(run);
+  if (typeof planned === 'string') return cancelled(run, planned);
   const agreement = stopAgreement(run, planned);
-  showPlan(run, planned, agreement);
-  if (run.flags.dryRun === true) return finishDryRun(run, planned);
+  const show = (): void => {
+    showPlan(run, planned, agreement);
+  };
+  if (run.flags.dryRun === true) return finishDryRun(run, planned, show);
+  show();
   const writes = planned.written.length > 0;
-  if (writes && !(await goAhead(run, planned))) return cancelled(run);
+  if (writes && !(await goAhead(run, planned, agreement))) return cancelled(run, planned.specKit);
   const given = { byFlag: run.flags.stopCheck === true, byPlan: writes };
   return applyPlanned(run, planned, { agreement, yes: await agrees(run, agreement, given) });
 }
@@ -258,6 +299,13 @@ export const setupInit: CommandSetup = (command, session) => {
     .option('--with <list>', 'Print how to add superpowers, speckit or both, and record it')
     .option('--install-superpowers', 'Also install the Superpowers plugin, without asking; needs the network')
     .option('--agents <list>', 'Other coding agents you use: codex, cursor, copilot, gemini', agentsFlag)
+    .option(
+      '--skills <from>',
+      'Where the skills come from: local (default) or plugin; kept in the config',
+      skillsFlag,
+    )
+    .option('--offer-plugin', 'With --skills plugin: offer it to everyone on the project')
+    .option('--no-offer-plugin', 'Take the offer back')
     .option(
       '--permissions <preset>',
       'strict asks before a push, publish or release; normal (default) does not',

@@ -21,6 +21,8 @@ describe('check-brand', () => {
       '.claude/hooks/guard.mjs': `export const label = '${SLUG} guard';\n`,
       '.changeset/brave-owls-sing.md': `---\n'${SLUG}': minor\n---\n\nAdd init.\n`,
       'src/cli/main.ts': 'export const ready = true;\n',
+      '.claude-plugin/marketplace.json': `{ "name": "${SLUG}" }\n`,
+      'plugin/.claude-plugin/plugin.json': `{ "name": "${SLUG}" }\n`,
     });
     expect(result.stderr).toBe('');
     expect(result.status).toBe(0);

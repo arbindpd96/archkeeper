@@ -1,29 +1,42 @@
 # Contributing to archkeeper
 
-Thanks for helping. This guide is short on purpose: most rules are enforced by tooling, so CI will tell you when something is off.
+Thanks for helping. Most rules are enforced by tooling, so CI will tell you when something is off.
 
-## Setup
+## Your first contribution, in 15 minutes
+
+You need git and Node.js 22.22.2, 24.15 or 26, or a later release of these. Pick a [good first issue](https://github.com/arbindpd96/archkeeper/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) and say in it that you take it. Fork this repository on GitHub, then get your fork and see what the kit does to a copy of an example project:
 
 ```bash
-git clone https://github.com/arbindpd96/archkeeper.git
+git clone https://github.com/<you>/archkeeper.git
 cd archkeeper
-npm install        # Node ^22.22.2 or >= 24.15; also installs the git hooks
-npm run check      # everything CI runs
+npm install
+git switch -c fix/my-change
+npm run build
+cp -r examples/ts-app ../try-app
+node dist/cli.mjs init --yes --cwd ../try-app
 ```
+
+Two messages are expected: npm's vulnerabilities are in development tools, not in our package, and `try-app` is no git repository.
+
+Make your change. To try it, run `npm run build` again and use a new copy, such as `../try-app-2`. A change in `src/`, `modules/`, `packs/` or `schema/` needs a changelog line: run `npm run changeset`, and choose patch for a fix or minor for something new. After a change in `modules/` or `src/hooks/`, also run `npm run dogfood`. Then run the test file your change belongs to, check the types and commit:
+
+```bash
+npx vitest run test/detect.test.ts
+npm run typecheck
+git add -A
+git commit -m "fix(core): say what changed"
+git push -u origin fix/my-change
+```
+
+The commit hook formats and checks your files. Open a pull request on GitHub, and CI runs everything else. To run it all yourself first, use `npm run check`.
 
 ## Workflow
 
-1. Open or pick an issue. For anything non-trivial, agree on the approach in the issue first.
-2. Branch from `main`: `feat/<short-name>`, `fix/<short-name>`, `docs/<short-name>`.
-3. Make small, atomic commits with [Conventional Commits](https://www.conventionalcommits.org) messages: `feat(core): add module loader`.
-4. Open a PR using the template. The PR title must also be a conventional commit (it becomes the squash-merge message).
-5. CI must be green. PRs merge by **rebase** (to keep atomic commits) or **squash** (for noisy histories). `main` has a linear history.
-
-To add coding rules for a framework or a language, follow [Write a standards pack](docs/packs.md): it needs no code.
-
-Commits are authored by people. Do not add AI co-author trailers or "generated with" lines. commitlint rejects them.
-
-The `Commit authors` CI job checks every commit in a PR. It fails on a bot author or co-author, an AI coding tool's address, or an AI attribution line. Human contributors keep their own authorship. Dependabot is the one bot exception: its dependency bumps keep `dependabot[bot]` authorship, but only on its own PRs, which merge by rebase once `CI passed` is green.
+- To add coding rules for a framework or a language, follow [Write a standards pack](docs/packs.md): it needs no code.
+- For anything that is not small, agree on the approach in the issue first.
+- Branch names and commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `feat/<short-name>`, `feat(core): add module loader`. So does the PR title, which becomes the squash-merge message.
+- CI must be green. PRs merge by **rebase** (to keep atomic commits) or **squash** (for noisy histories).
+- Commits are authored by people. Do not add AI co-author trailers or "generated with" lines; commitlint and CI reject them.
 
 ## What CI checks
 
@@ -55,9 +68,9 @@ The `Commit authors` CI job checks every commit in a PR. It fails on a bot autho
 
 **macOS.** GitHub sometimes has no macOS machine for hours, so on a normal PR `CI passed` does not depend on getting one ([ADR-0009's note](docs/adr/0009-toolchain-and-quality-gates.md#notes)):
 
-- `macOS result` starts once Linux and Windows have passed. A macOS job that ran must have passed. One without a machine after 15 more minutes is excused, and a warning on the run names it, unless it failed in an earlier attempt of the same run and has not passed since.
+- `macOS result` starts once Linux and Windows have passed. A macOS job that ran must have passed. One without a machine after 15 more minutes is excused, and a warning on the run names it, unless it failed in an earlier attempt of the same run and has not passed since. One that somebody cancelled while it waited is not excused: re-run the failed jobs.
 - An excused job can still get its machine later. Before you merge, look at the `macOS when available` jobs too: a red one is a real failure, even beside a green `CI passed`. Don't use auto-merge on such a PR: it would merge before anyone sees the red job.
-- macOS stays required on a push to `main`, before a release is staged, and on a PR that changes the `version` in `package.json`, the CI or release workflows, `scripts/macos-*.mjs` or `scripts/lib.mjs`. The PR is compared with `main`, so a stacked PR counts what its base branch changes too. Title, labels and branch name play no part. If such a PR got no machine, re-run the failed jobs later.
+- macOS stays required on a push to `main`, before a release is staged, and on a PR that changes the `version` in `package.json`, the CI or release workflows, `scripts/macos-*.mjs`, `scripts/lib.mjs`, or the scripts that check, pack and update-test a release (`check-release`, `pack-release`, `tight-tarball` and `previous-release`). The PR is compared with `main`, so a stacked PR counts what its base branch changes too. Title, labels and branch name play no part. If such a PR got no machine, re-run the failed jobs later.
 - A draft PR runs no macOS tests, so its `CI passed` is always red: mark it as ready for review, which starts a new run with them.
 - `macOS nightly` tests `main` every night, on Apple chips; every other macOS job runs on Intel. It is red when a job failed or got no machine.
 
@@ -100,16 +113,9 @@ retries += 1;
 retries += 1;
 ```
 
-```ts
-/** Resolves enabled modules and their dependencies in install order. */
-export function resolveModules(config: KitConfig): Module[] { ... }
-```
-
 ## Pragmas
 
-`// archkeeper:allow-secret` on the same line tells the secret guard that a line which looks like a credential is a deliberate fixture.
-Use it only in tests, and never on real secrets.
-The guard honours it only on a line that is already in the file, so an agent that writes a new marked line, or edits the secret on one, through the Write, Edit, MultiEdit or NotebookEdit tools has to ask you first.
+`// archkeeper:allow-secret` on the same line tells the secret guard that a line which looks like a credential is a deliberate fixture. Use it only in tests, and never on real secrets. The guard honours it only on a line that is already in the file, so an agent that writes a new marked line has to ask you first.
 Shell writes are not checked for secrets, so review fixtures that a command adds.
 
 ## Tests
@@ -132,26 +138,19 @@ Every user-facing feature ships a section, in the README or on a page under `doc
 - **Tape header.** A `# fixture: <name>` line names the `examples/` project the tape runs in. A `# repo` line makes the fixture copy a git repository with one commit, as a real project is: made without your `GIT_*` variables, git config or templates, and with an empty `core.hooksPath` folder of its own, so none of your global git hooks run in it. Font, size and theme come from `docs/media/tapes/_settings.tape`, and the script adds the output path, so tapes contain no `Output`, `Source` or settings other than `Set TypingSpeed` and, where a command prints more than 22 rows, `Set Height`.
 - **Tapes are shell scripts.** The script refuses `Env`, `Hide`, `Screenshot`, `Copy` and `Paste` anywhere on a line. It gives the tape's shell only `PATH`, terminal and locale variables, and, except for live tapes, a throwaway `HOME`.
 - **CI tapes.** The `demo-gifs` workflow renders every tape not marked `# live` against the packed CLI and uploads the GIFs as the `demo-gifs` artifact. It never commits: the maintainer runs `npm run gifs:pull -- <run-id>` and commits the GIFs. `gifs:pull` accepts only a successful run of this repository that neither a fork nor Dependabot started, and prints the run's commit and branch.
-- **Live tapes.** A tape marked `# live` needs a real Claude Code session, so the maintainer records it with `node scripts/render-tapes.mjs --live <feature>` after `npm run build`. It runs in your real shell with your real `HOME`, so record only tapes you wrote or reviewed, preferably in a throwaway VM or container (VHS ships a Docker image, `ghcr.io/charmbracelet/vhs`) that holds only a narrowly scoped key. `--live` refuses a tape when anyone but you (the repo-local `git config user.email`) committed to it, to `_settings.tape` or to its fixture. Before it records, it opens Claude Code in the new example folder: choose Yes when it asks whether you trust the folder, then type `/exit`. It also refuses any VHS other than the 0.12.1 that CI pins. Homebrew has only 2.x, a new renderer our tapes have not been tried with, so take 0.12.1 from its [release page](https://github.com/charmbracelet/vhs/releases/tag/v0.12.1), and install ttyd, ffmpeg and JetBrains Mono too.
+- **Live tapes.** A tape marked `# live` needs a real Claude Code session, so the maintainer records it: see [docs/testing/live-recording.md](docs/testing/live-recording.md). It runs in a real shell with a real `HOME`, so `--live` refuses until the maintainer has reviewed the tape, `_settings.tape` and the example project as they are now. You can change these files like any others.
 - **Limits.** A GIF is at most 2 MB and 20 s, or 30 s for a tape marked `# hero` or `# live`, since a live GIF also records the wait for Claude's answers. `npm run demos` checks committed GIFs, and the workflow checks rendered ones.
 - **Modules.** Every `modules/<id>/module.json` declares `demo: {tape, section}` or `internal: true`. A demo needs `docs/media/tapes/<tape>.tape`, a committed `docs/media/<tape>.gif` and a heading named `section`, in the README or on a page under `docs/` that the README links to, whose section shows the GIF; `npm run demos` checks all three.
 - **New workflow files.** Pushing `.github/workflows/*` over HTTPS needs the `workflow` scope: `gh auth refresh -h github.com -s workflow`.
 
 ## Changesets
 
-The maintainer versions releases locally with [changesets](https://github.com/changesets/changesets) (ADR-0013). No bot opens version PRs or commits.
-
 - Every user-facing PR adds a changeset: run `npm run changeset`, pick the bump, and write the changelog line. Commit the generated `.changeset/*.md` with the change.
 - CI fails a PR that changes `src/`, `modules/`, `packs/` or `schema/` without a changeset. If the change needs no release, the maintainer labels the PR `no-release` and re-runs the failed `Changeset` job.
-- Before tagging, the maintainer runs `npm run version-packages`, which applies the changesets to `package.json` and `CHANGELOG.md`.
-- Release candidates use pre mode: `npx changeset pre enter rc` first, and `npx changeset pre exit` before the final release.
-- Tagging, the staged publish and its 2FA approval are in the maintainer runbook, [docs/releasing.md](docs/releasing.md).
+- The maintainer versions and publishes releases by hand (ADR-0013): see [docs/releasing.md](docs/releasing.md).
 
 ## Working with AI agents
 
-This repo dogfoods its own Claude Code setup: the built CLI writes the kit's parts of `CLAUDE.md`, `AGENTS.md` and `.claude/`. AI-assisted contributions are welcome
-and are held to exactly the same standards. You are the author and you are responsible for every line.
+This repo dogfoods its own Claude Code setup: the built CLI writes the kit's parts of `CLAUDE.md`, `AGENTS.md` and `.claude/`. AI-assisted contributions are welcome and are held to exactly the same standards. You are the author and you are responsible for every line.
 
 After a change to `src/hooks/`, `modules/` or the kit version, run `npm run dogfood`, review what it changed and commit that in the same PR. The `Dogfood` CI job fails until you do. Restart Claude Code when hooks or settings changed.
-
-Every release updates this repo first: right after `npm run version-packages`, run `npm run dogfood` and commit both together, since the lock and the config name the kit version.

@@ -39,7 +39,7 @@ describe('planLines', () => {
       group: 'conflict',
       ops: [{ kind: 'sidecar', path: `docs/${RLO}evil.md`, reason: 'kept\u0007' }],
     };
-    expect(planLines([summary], paint)).toEqual(['  <red>conflict  docs/\\u202eevil.md: kept\\u0007']);
+    expect(planLines([summary], paint)).toEqual(['  <red>yours stays  docs/\\u202eevil.md: kept\\u0007']);
   });
 });
 

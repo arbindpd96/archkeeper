@@ -2,7 +2,7 @@ import { findNodeAtLocation, type Node } from 'jsonc-parser';
 import { BRAND, type Brand, slugNames } from './brand.js';
 import { findEntry } from './json-entries.js';
 import { lenientRoot } from './json.js';
-import { entryKey, SCHEMA_KEY } from './json-keys.js';
+import { entryKey, offerKeys, SCHEMA_KEY } from './json-keys.js';
 import type { Lock } from './lock.js';
 import { manifestPath } from './loader.js';
 import {
@@ -55,7 +55,8 @@ function addJsonKeys(owned: Owned, rules: Rules, servers: readonly string[]): vo
 function addModule(owned: Owned, manifest: ModuleManifest, brand: Brand): void {
   const scope = { brand: brandScope(brand) };
   const target = (path: string): string => renderTemplate(path, scope, manifestPath(manifest.id));
-  for (const entry of manifest.files) {
+  // A project file where the plugin has one, such as .claude/agents/reviewer.md, is the user's.
+  for (const entry of manifest.files.filter((file) => file.target === 'project')) {
     if (entry.strategy === 'owned' || entry.strategy === 'create-only') owned.files.add(target(entry.to));
     if (entry.strategy === 'create-only') owned.createOnly.add(target(entry.to));
   }
@@ -74,9 +75,9 @@ function addModule(owned: Owned, manifest: ModuleManifest, brand: Brand): void {
 /**
  * Whether the kit could own a path, block or JSON entry (ADR-0014: the lock is untrusted), from every module of the
  * catalog, selected or not: its owned and create-only targets, hook bundles, blocks, permission rules, MCP servers,
- * retired files and retired entries, each bundle's registration on any event, the kit's `$schema` and `base-blobs`
- * block, and the same under each legacy slug's names. update and uninstall delete or change nothing else the lock
- * lists.
+ * retired files and retired entries, each bundle's registration on any event, the offer of the plugin, the kit's
+ * `$schema` and `base-blobs` block, and the same under each legacy slug's names. update and uninstall delete or change
+ * nothing else the lock lists.
  */
 export function catalogOwnable(manifests: readonly ModuleManifest[], brand: Brand = BRAND): Ownable {
   const owned = catalogOwned(manifests, brand);
@@ -98,8 +99,11 @@ export function catalogCreateOnly(
 
 function catalogOwned(manifests: readonly ModuleManifest[], brand: Brand): Owned {
   const owned: Owned = { files: new Set(), createOnly: new Set(), entries: new Map() };
-  for (const named of [brand, ...brand.legacySlugs.map((slug) => ({ ...brand, ...slugNames(slug) }))]) {
+  const plugin = (slug: string): Partial<Brand> => ({ pluginName: slug, marketplaceName: slug });
+  const legacy = brand.legacySlugs.map((slug) => ({ ...brand, ...slugNames(slug), ...plugin(slug) }));
+  for (const named of [brand, ...legacy]) {
     for (const manifest of manifests) addModule(owned, manifest, named);
+    for (const key of offerKeys(named)) addEntry(owned, SETTINGS_FILE, key);
   }
   addEntry(owned, GITATTRIBUTES_FILE, STATE_BLOCK);
   addEntry(owned, SETTINGS_FILE, SCHEMA_KEY);

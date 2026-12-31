@@ -99,9 +99,10 @@ function reachFindings(context: CheckContext, lock?: Lock): Draft[] {
   return [...unread, ...silent];
 }
 
-function modeFindings(context: CheckContext): Draft[] {
+// Where MEM-09 already warns that AGENTS.md is not reached, a second warning would lower the score twice for one fault.
+function modeFindings(context: CheckContext, isWarned: boolean): Draft[] {
   const { settings, roots } = context.graph;
-  const unreached = roots.unusedAgents.paths.some((path) => !surelyLoads(context, path));
+  const unreached = !isWarned && roots.unusedAgents.paths.some((path) => !surelyLoads(context, path));
   return settings.flatMap(({ file, lineOf }): Draft[] => {
     const line = lineOf(...BOTH_FILES);
     if (line === undefined) return [];
@@ -121,5 +122,7 @@ function modeFindings(context: CheckContext): Draft[] {
 
 /** MEM-09, an AGENTS.md that a memory file keeps from Claude, and MEM-10, a mode set where it does nothing. */
 export function agentsFindings(context: CheckContext, lock?: Lock): Draft[] {
-  return [...reachFindings(context, lock), ...modeFindings(context)];
+  const reach = reachFindings(context, lock);
+  const isWarned = reach.some(({ id, severity }) => id === 'MEM-09' && severity === 'warn');
+  return [...reach, ...modeFindings(context, isWarned)];
 }

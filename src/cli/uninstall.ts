@@ -1,9 +1,12 @@
 import { UsageError } from '../core/errors.js';
 import { lockFilePath } from '../core/lock.js';
 import { catalogCreateOnly, catalogOwnable } from '../core/ownable.js';
+import { pluginUninstallCommand, skillsPluginId } from '../core/skill-delivery.js';
 import { escapeUnprintable } from '../core/text.js';
 import { planUninstall, type UninstallPlan } from '../core/uninstall-plan.js';
+import { agentNotesLine } from './agent-notes.js';
 import { applyPlan } from './apply.js';
+import { superpowersStaysLine } from './compose-install.js';
 import type { CommandSetup, Session } from './context.js';
 import { type Asking, confirmApply } from './init-answers.js';
 import { reporterFor, sayDiffs } from './init-report.js';
@@ -104,6 +107,14 @@ async function chosenPlan(run: UninstallRun, planned: Planned): Promise<Uninstal
   return answer === undefined ? undefined : answer ? planned.forced : planned.plain;
 }
 
+// The plugin and its line in the settings are the user's, who ran the command that installed it.
+function sayPluginLeft({ session: { context }, rootReal, brand, asking }: UninstallRun): void {
+  const plugin = context.pluginsFor(rootReal, context.home).installed(skillsPluginId(brand));
+  if (plugin === undefined) return;
+  const command = pluginUninstallCommand(plugin.scope, brand);
+  asking.report.say(`The Claude Code plugin stays installed. To remove it, run: ${command}`);
+}
+
 function applyUninstall(run: UninstallRun, plan: UninstallPlan, planned: Planned): number {
   const { say, warn } = run.asking.report;
   const expected = new Map(plan.expected).set(lockFilePath(run.brand), planned.state.hash);
@@ -112,6 +123,7 @@ function applyUninstall(run: UninstallRun, plan: UninstallPlan, planned: Planned
   const force = plan === planned.forced && run.flags.force === true;
   say();
   for (const line of doneLines(plan, applied)) say(line);
+  sayPluginLeft(run);
   const exitCode = plan.kept.length > 0 ? 2 : 0;
   printUninstallJson(run, plan, { applied, exitCode, force });
   return exitCode;
@@ -127,6 +139,10 @@ async function runUninstall(run: UninstallRun): Promise<number> {
   say(paint('bold', 'Plan:'));
   const unforced = force ? 0 : forcible(planned);
   for (const line of uninstallPlanLines(run, shown, planned.state.input.lock, unforced)) say(line);
+  const notes = agentNotesLine(run.rootReal, shown.ops);
+  if (notes !== undefined) say(notes);
+  const superpowers = superpowersStaysLine(run);
+  if (superpowers !== undefined) say(superpowers);
   if (run.flags.dryRun === true) return finishDryRun(run, shown, force);
   const plan = await chosenPlan(run, planned);
   if (plan === undefined || !(await confirmApply(run.asking, 'uninstall'))) {

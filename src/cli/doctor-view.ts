@@ -59,6 +59,12 @@ function isPersonal(root: string, file: string, { user }: PrivateFolders): boole
   return folders.slice(0, folders.indexOf(root)).some((folder) => isOneOf(folder, user));
 }
 
+/** Whether a folder is `top` or lies below it, whichever real paths name the two. */
+export function isAtOrBelow(folder: string, top: string): boolean {
+  const known = new Set(namesOf(top));
+  return withFoldersAbove(folder).some((one) => isOneOf(one, known));
+}
+
 /** Whether a folder, by its real path, is `~/.claude` or below it, where the files are the user's own. */
 export function isInUserFolder(rootReal: string, home: string): boolean {
   const { user } = privateFolders(home);
@@ -77,9 +83,11 @@ function relativeTo(root: string, absolute: string): string {
   return path.relative(root, absolute).split(path.sep).join('/');
 }
 
-// Whether the path still leads to the file that was opened, and not through a folder swapped for a link meanwhile. File
-// numbers are 64 bits wide on Windows, where two files can share one once it is rounded to a number.
-function stillAt(real: string, opened: BigIntStats): boolean {
+/**
+ * Whether the path still leads to the file that was opened, and not through a folder swapped for a link meanwhile. File
+ * numbers are 64 bits wide on Windows, where two files can share one once it is rounded to a number.
+ */
+export function stillAt(real: string, opened: BigIntStats): boolean {
   const now = lstatSync(real, { bigint: true, throwIfNoEntry: false });
   return now?.ino === opened.ino && now.dev === opened.dev && realOrUndefined(real) === real;
 }

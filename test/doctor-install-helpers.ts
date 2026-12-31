@@ -2,6 +2,7 @@ import { cpSync, lstatSync, mkdtempSync, readdirSync, readFileSync, realpathSync
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, expect } from 'vitest';
+import type { ClaudePlugins } from '../src/cli/compose-install.js';
 import type { Session } from '../src/cli/context.js';
 import { doctorInstall, type InstallReport } from '../src/cli/doctor-install.js';
 import type { Programs } from '../src/cli/doctor-programs.js';
@@ -70,6 +71,8 @@ export interface InstallSetup {
   /** The running kit's version, that of init by default. */
   readonly version?: string;
   readonly catalog?: typeof KIT;
+  /** The install of a plugin in Claude Code's record; none by default. */
+  readonly plugin?: ClaudePlugins['installed'];
   /** Called with the folders git is asked about. */
   readonly onTracked?: (folders: readonly string[]) => void;
 }
@@ -112,6 +115,7 @@ function sessionOf({ version, catalog, onTracked }: InstallSetup): Session {
       },
       programsFor: unused,
       pluginsFor: unused,
+      specKitFor: unused,
     },
     info: { ...INFO, version: version ?? INFO.version },
     catalog: catalog ?? KIT,
@@ -125,7 +129,13 @@ export function installAt(dir: string, setup: InstallSetup = {}): InstallReport 
   const rootReal = realpathSync.native(dir);
   const programs = { ...calmPrograms(), ...setup.programs };
   const view = doctorView(rootReal, realTemp());
-  return doctorInstall(sessionOf(setup), { root: dir, rootReal, view, programs });
+  return doctorInstall(sessionOf(setup), {
+    root: dir,
+    rootReal,
+    view,
+    programs,
+    installed: setup.plugin ?? (() => undefined),
+  });
 }
 
 /** `id severity file:line` of each finding of the install checks. */

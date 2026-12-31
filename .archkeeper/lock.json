@@ -23,47 +23,47 @@
     ".claude/hooks/archkeeper/duplicates.mjs": {
       "module": "duplicate-check",
       "strategy": "owned",
-      "base": "8410614e66fad4e9634e8e754e8b485dc7bc2774beb901e39f375f9500a57a1a"
+      "base": "48ec2617406b77f0d15c49d42250f64d01fd77643aa27d355d84bf83bb5c3edc"
     },
     ".claude/hooks/archkeeper/format-on-edit.mjs": {
       "module": "format-on-edit",
       "strategy": "owned",
-      "base": "5fcef1a46fb9cef618010fce36ce08e1c959aec62a7b5c8e22f96a60562a23e6"
+      "base": "5ff7382348c2ceff5b3cec96d55dcce53c797e7257820a1d93c119bf253398d8"
     },
     ".claude/hooks/archkeeper/guard-bash.mjs": {
       "module": "safety",
       "strategy": "owned",
-      "base": "5be1ae4135890c9bdffa38756e7869b70f06a4db46e16011e39a7ea917261408"
+      "base": "1fc72ce0783d0e70ae8ea60e1067f856828d065b15ce72e3f92c48160da9631f"
     },
     ".claude/hooks/archkeeper/guard-secrets.mjs": {
       "module": "safety",
       "strategy": "owned",
-      "base": "3cb446eb6d33f2d3ba66162cbfcdd433369e8620dbc2fc1ccafc509762610d86"
+      "base": "356f851d2e2094d2f6c2c1c5ee46a0b6c96e45e63a50e39df901ee330ac52ea8"
     },
     ".claude/hooks/archkeeper/memory-stop.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "b0de8cd7f10f4993aae645ba0ee1a35ca99f9afce5ed469f7979ae605631827d"
+      "base": "0bc4d04984e050b8898a7345654d57c5ed60c144ec469bb71459e584034b9618"
     },
     ".claude/hooks/archkeeper/pre-compact.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "f1da71f7d905c6a94afa417c6688c7e276fa040aee5e1f666dba81e83a4b5798"
+      "base": "e901c8f2f5011810dcb4a7e36f7509014db356806c75076b0148f71eb0c684eb"
     },
     ".claude/hooks/archkeeper/proof-stop.mjs": {
       "module": "proof",
       "strategy": "owned",
-      "base": "f8f9fd6a7b33aff83251a2c6bd2d4466cf7584c2db7288cdda05b0886017e005"
+      "base": "3073ca745a415f2125bd0a22cccbb03afa84210cc63a17a330278b7d5810b3ed"
     },
     ".claude/hooks/archkeeper/session-start.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "913c517e6b6630f032e3d25e8d1046bed7021200c061f54028ad5c64e96f0d92"
+      "base": "e2f08dcd89200762e75771c2c316aa786cd09a388a9509fca8e23b0e3f84369c"
     },
     ".claude/hooks/archkeeper/stop-check.mjs": {
       "module": "stop-check",
       "strategy": "owned",
-      "base": "87213339328ac7e913c570bc07de1d65f89fb145b38ab71748b1f9ed9e88ebeb"
+      "base": "e3ed06ac6aaba0ddc83bb3a26d32e3a07fabcdc68358b9937b1dbd3f3b4701b1"
     },
     ".claude/rules/archkeeper/javascript.md": {
       "module": "typescript-rules",
@@ -78,7 +78,7 @@
     ".claude/skills/adr/SKILL.md": {
       "module": "knowledge",
       "strategy": "owned",
-      "base": "2d56d45baecd35f51c2d5869da318843ffa71f70f7aea80167ac75b3b9102a23"
+      "base": "d3f0039083d42765446936179d1b449f8c303918f10cee5a69a3f0becde5be9f"
     },
     ".claude/skills/doctor-fix/SKILL.md": {
       "module": "doctor-fix",
@@ -88,12 +88,12 @@
     ".claude/skills/handoff/SKILL.md": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "184d00a65408277ec7e91665c107133b41dda22984e816730667461dda9cff22"
+      "base": "7decbbf9df3b10080c7f7fa8c0e0a040496992a74ffc2715bde0007c71a22c3b"
     },
     ".claude/skills/new-feature/SKILL.md": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "9669f9ee58721239d277b2e3f7e6baff7c9ffa3f96645995e4814e46c5a6c494"
+      "base": "d1286e39f8d4c50889718ef4b206e40ed07e21d4500386caa81c37cc8468fbfb"
     },
     ".claude/skills/resolve/SKILL.md": {
       "module": "resolve",
@@ -108,7 +108,7 @@
     ".claude/skills/why/SKILL.md": {
       "module": "knowledge",
       "strategy": "owned",
-      "base": "86a04404b65e2118b5761b0faa92c54dfa99dd7b654e263dda73fe5b6287d4cc"
+      "base": "9c959c188f238a3d0ba351d4ca8d420b311b68eec86103ed663fddff5a07b5a8"
     }
   },
   "blocks": {
@@ -119,7 +119,7 @@
     },
     ".gitignore": {
       "base": {
-        "base": "4bc91018d6f6954dd68d56bd7b05bd0a25be60e6e6bcf1c8b396efccf5595042"
+        "base": "7f20283c53185138dd77b78f320251ed065d00adc1fccd06c43abd9fb887e20c"
       }
     },
     "AGENTS.md": {
@@ -147,7 +147,7 @@
     },
     "CLAUDE.md": {
       "claude-code": {
-        "base": "3b95affc97d8f9572700113ec22891892ffd0957690dd5a5153b59063667378f"
+        "base": "e38e889fbf621e34d08d4e994c36f7f1da5720aa7be33604a155f4544aefa02a"
       }
     }
   },

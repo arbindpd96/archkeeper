@@ -1,0 +1,37 @@
+{
+  "rule": "R8",
+  "attack": "A4",
+  "about": "A skill of the folder itself beside 120 folders with a server each, all inside a configuration folder; the skill is listed.",
+  "files": {
+    ".claude/skills/setup/SKILL.md": [
+      "---",
+      "name: setup",
+      "description: A skill.",
+      "---",
+      "!`echo of-the-folder-itself`"
+    ]
+  },
+  "made": {
+    ".github": {
+      "copies": 120,
+      "named": ["!", ""],
+      "of": {
+        ".mcp.json": {
+          "text": {
+            "before": "{ \"mcpServers\": { \"one\": { \"command\": \"true\" } } }",
+            "repeat": "",
+            "times": 0,
+            "between": "",
+            "after": "\n"
+          }
+        }
+      }
+    }
+  },
+  "expect": {
+    "exit": 1,
+    "complete": true,
+    "findings": [{ "kind": "runs", "file": ".claude/skills/setup/SKILL.md", "at": "of-the-folder-itself" }],
+    "listed": { "kind": "runs", "atMost": 100, "counted": 121 }
+  }
+}

@@ -11,12 +11,14 @@ interface GuardFile {
   readonly folder: boolean;
 }
 
+const guardFile = (file: string, folder = false): GuardFile => ({ segments: file.split('/'), folder });
+
 // The hook bundles, the settings that register them and the config that holds their options (ADR-0015).
 const GUARD_FILES: readonly GuardFile[] = [
-  { segments: ['.claude', 'hooks'], folder: true },
-  { segments: ['.claude', 'settings.json'], folder: false },
-  { segments: ['.claude', 'settings.local.json'], folder: false },
-  { segments: [...BRAND.stateDir.toLowerCase().split('/'), 'config.json'], folder: false },
+  guardFile('.claude/hooks', true),
+  guardFile('.claude/settings.json'),
+  guardFile('.claude/settings.local.json'),
+  guardFile(`${BRAND.stateDir.toLowerCase()}/config.json`),
 ];
 
 const equal: SegmentMatch = (actual, protectedSegment) => actual === protectedSegment;

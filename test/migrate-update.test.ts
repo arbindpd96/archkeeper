@@ -12,7 +12,7 @@ import { filesUnder } from './install-helpers.js';
 import { WRITTEN } from './migrate-helpers.js';
 import { edit, read } from './update-helpers.js';
 
-// No format has changed since 0.1.0, so the kit under test is a later one, whose config and lock are at version 3.
+// The real steps change no key, so the kit under test is a later one, whose config and lock are at version 3.
 vi.mock('../src/core/migrate/steps.js', async () => {
   const { renamedKey } = await import('./migrate-helpers.js');
   const { editDocument } = await import('../src/core/json-entries.js');

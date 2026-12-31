@@ -38,7 +38,7 @@ describe('init on a project with its own Claude Code setup', () => {
     const dir = existingSetup();
     const result = await runInit(dir, ['--yes']);
     expect(result.code).toBe(2);
-    expect(result.stdout).toMatch(/conflict {2}\.claude\/skills\/why\/SKILL\.md: /);
+    expect(result.stdout).toMatch(/yours stays {2}\.claude\/skills\/why\/SKILL\.md: /);
     expect(read(dir, '.claude/skills/why/SKILL.md')).toBe(USER_SKILL);
     expect(read(dir, `.claude/skills/why/SKILL.md${TEST_BRAND.sidecarSuffix}`)).toContain('name: why\n');
   });
@@ -109,12 +109,16 @@ describe('init with a kit skill a user already has', () => {
     memoryReader(kitFiles([skills], { 'modules/skills/files/why.md': kitSkill })),
   );
 
-  it('writes a sidecar, reports the conflict and exits 2', async () => {
+  it('writes a sidecar, says that the user’s file stays and exits 2', async () => {
     const dir = existingSetup();
     const result = await runInit(dir, ['--yes'], { catalog });
     expect(result.code).toBe(2);
-    expect(result.stdout).toMatch(/conflict {2}\.claude\/skills\/why\/SKILL\.md: /);
-    expect(result.stdout).toContain(`SKILL.md${TEST_BRAND.sidecarSuffix}`);
+    const skill = '.claude/skills/why/SKILL.md';
+    expect(result.stdout).toContain(
+      `  yours stays  ${skill}: you already have this file; it stays, and the kit's version goes to ${skill}${TEST_BRAND.sidecarSuffix}\n`,
+    );
+    expect(result.stdout).not.toContain('conflict');
+    expect(result.stdout).toContain("Review each sidecar, the kit's version, saved beside yours:");
     expect(result.stdout).toContain(`${TEST_BRAND.stateDir}/lock.json`);
     expect(read(dir, '.claude/skills/why/SKILL.md')).toBe(USER_SKILL);
     expect(read(dir, `.claude/skills/why/SKILL.md${TEST_BRAND.sidecarSuffix}`)).toBe(kitSkill);

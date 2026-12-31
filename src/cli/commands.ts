@@ -40,12 +40,22 @@ export const COMMANDS: readonly CommandInfo[] = [
   },
   {
     name: 'fix',
-    summary: 'Show each fix /doctor-fix drafted, and write the ones you approve',
+    summary: 'Show each fix the doctor-fix skill drafted, and write the ones you approve',
+    internal: true,
+  },
+  {
+    name: 'inspect',
+    summary: 'List what a downloaded project would run, allow or send, before you open it',
     internal: true,
   },
   {
     name: 'modules',
     summary: 'List the parts of the setup, or turn one on or off',
+    internal: true,
+  },
+  {
+    name: 'tokens',
+    summary: "Check the project's design tokens, or import them from a design tool's export",
     internal: true,
   },
 ];

@@ -37,7 +37,7 @@ describe("update's plan rows say what the apply does (#40, ADR-0014)", () => {
     expect(read(dir, 'AGENTS.md')).toContain('Think hard before coding.');
     expect(read(dir, 'AGENTS.md')).not.toContain('acmekit:begin knowledge');
     expect(result.stdout).toContain(
-      `  conflict  AGENTS.md: updated but for your edits; the kit version goes to AGENTS.md${SIDECAR}\n`,
+      `  yours stays  AGENTS.md: updated but for your edits; the kit's version goes to AGENTS.md${SIDECAR}\n`,
     );
     expect(result.stdout).not.toContain('AGENTS.md: kept as it is');
   });

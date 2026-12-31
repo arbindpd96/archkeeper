@@ -49,6 +49,9 @@ function escapeUnprintable(text) {
 function isRecord(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+function withoutBom(text) {
+	return text.startsWith("﻿") ? text.slice(1) : text;
+}
 function toLf(text) {
 	return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
 }
@@ -83,12 +86,6 @@ function noAnswer(note) {
 		kind: "done",
 		note
 	};
-}
-function withNote(answer, note) {
-	return answer.kind === "done" ? {
-		...answer,
-		note
-	} : answer;
 }
 function permission(decision, reason) {
 	return {
@@ -179,11 +176,10 @@ function readProjectFile(projectDir, relative, maxBytes, head = false) {
 		return { problem: "it could not be read" };
 	}
 }
-var optional, NO_FOLLOW, NON_BLOCKING, SAFE_READ;
+var NO_FOLLOW, NON_BLOCKING, SAFE_READ;
 var init_project = __esmMin((() => {
-	optional = constants;
-	NO_FOLLOW = optional.O_NOFOLLOW ?? 0;
-	NON_BLOCKING = optional.O_NONBLOCK ?? 0;
+	NO_FOLLOW = constants.O_NOFOLLOW ?? 0;
+	NON_BLOCKING = constants.O_NONBLOCK ?? 0;
 	SAFE_READ = constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING;
 }));
 init_brand();
@@ -271,7 +267,10 @@ function selfTest(name, hook, io) {
 function failure(name, policy, error) {
 	const note = `${name}: could not do its job (${error instanceof Error ? error.name : typeof error})`;
 	if (policy === "open") return noAnswer(note);
-	return withNote(permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`), note);
+	return {
+		...permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`),
+		note
+	};
 }
 async function launch(name, policy, load, io = processIo()) {
 	try {
@@ -374,16 +373,16 @@ function gitRunner(root, budgetMs, maxBuffer) {
 	};
 }
 function unsafeForStatus(git) {
-	const config = git([..."config --show-scope --get-regexp".split(" "), STATUS_HAZARDS]);
+	const hazards = String.raw`^(filter\..*\.(clean|process)|remote\..*\.promisor|.*\.partialclone(filter)?)$`;
+	const config = git([..."config --show-scope --get-regexp".split(" "), hazards]);
 	if (config.status === 1) return false;
 	return config.status === 0 ? /^(?:local|worktree)\t/m.test(config.stdout) : void 0;
 }
-var SAFE, STATUS_HAZARDS, CALLER_VARIABLES;
+var SAFE, CALLER_VARIABLES;
 var init_git = __esmMin((() => {
 	init_project();
 	init_tools();
 	SAFE = "--no-optional-locks -c core.fsmonitor=false".split(" ");
-	STATUS_HAZARDS = String.raw`^(filter\..*\.(clean|process)|remote\..*\.promisor|.*\.partialclone(filter)?)$`;
 	CALLER_VARIABLES = /^(?:GIT_(?!CEILING_DIRECTORIES$)|PATH$)/i;
 }));
 function headerValue(records, header, none) {
@@ -394,22 +393,15 @@ function pathAfter(record, fields) {
 	const words = record.split(" ");
 	return words.length > fields ? words.slice(fields).join(" ") : void 0;
 }
-function shortCode(record) {
-	const kind = record.slice(0, 1);
-	return kind === "?" || kind === "!" ? `${kind}${kind}` : record.slice(2, 4).replaceAll(".", " ");
-}
 function entryOf(record, from, prefix) {
 	const fields = FIELDS_BEFORE_PATH[record.slice(0, 1)];
 	const file = fields === void 0 || record.slice(1, 2) !== " " ? void 0 : pathAfter(record, fields);
 	if (file === void 0) return void 0;
 	const inProject = (name) => name.startsWith(prefix) ? name.slice(prefix.length) : name;
-	const entry = {
-		code: shortCode(record),
-		path: inProject(file)
-	};
-	return from === void 0 ? entry : {
-		...entry,
-		from: inProject(from)
+	return {
+		record,
+		path: inProject(file),
+		from: from === void 0 ? from : inProject(from)
 	};
 }
 function entriesOf(records, prefix) {
@@ -426,9 +418,9 @@ function entriesOf(records, prefix) {
 function parseStatus(stdout, prefix) {
 	const records = stdout.split("\0");
 	return {
-		branch: headerValue(records, "# branch.head ", "(detached)"),
 		head: headerValue(records, "# branch.oid ", "(initial)"),
-		entries: entriesOf(records, prefix)
+		entries: entriesOf(records, prefix),
+		records
 	};
 }
 function projectStatus(projectDir, untracked) {
@@ -464,6 +456,11 @@ function ensureRealFolder(folder, rootReal, create) {
 	if (!stats.isDirectory()) refused(folder, "is not a folder");
 	if (!isInside(rootReal, realpathSync.native(folder))) refused(folder, "resolves outside the project");
 }
+function hasFile(file) {
+	const stats = lstatSync(file, { throwIfNoEntry: false });
+	if (stats !== void 0 && !stats.isFile()) refused(file, "is not a regular file");
+	return stats !== void 0;
+}
 function writeExclusively(file, content, rootReal) {
 	const temp = path.join(path.dirname(file), `.${path.basename(file)}.${randomBytes(6).toString("hex")}.tmp`);
 	const descriptor = openSync(temp, CREATE_FLAGS, PRIVATE_FILE);
@@ -482,9 +479,7 @@ function writeExclusively(file, content, rootReal) {
 }
 function ensureIgnoreAll(local, rootReal, create) {
 	const ignore = path.join(local, IGNORE_FILE);
-	const stats = lstatSync(ignore, { throwIfNoEntry: false });
-	if (stats !== void 0 && !stats.isFile()) refused(ignore, "is not a regular file");
-	if ((stats === void 0 ? null : readRegularFile(ignore, MAX_STATE_BYTES))?.replaceAll("\r", "").trim() === "*") return;
+	if ((hasFile(ignore) ? readRegularFile(ignore, MAX_STATE_BYTES) : null)?.replaceAll("\r", "").trim() === "*") return;
 	if (!create) refused(ignore, "does not ignore everything");
 	writeExclusively(ignore, IGNORE_ALL, rootReal);
 }
@@ -494,14 +489,11 @@ function localFolder(projectDir, brand, create) {
 	ensureRealFolder(path.dirname(local), rootReal, create);
 	ensureRealFolder(local, rootReal, create);
 	ensureIgnoreAll(local, rootReal, create);
-	return {
-		local,
-		rootReal
-	};
+	return [local, rootReal];
 }
 function stateFile(projectDir, name, brand, create) {
 	if (!STATE_NAME.test(name) || name === IGNORE_FILE) refused(name, "is not a plain relative state name");
-	const { local, rootReal } = localFolder(projectDir, brand, create);
+	const [local, rootReal] = localFolder(projectDir, brand, create);
 	const parts = name.split("/");
 	let folder = local;
 	for (const part of parts.slice(0, -1)) {
@@ -509,16 +501,12 @@ function stateFile(projectDir, name, brand, create) {
 		ensureRealFolder(folder, rootReal, create);
 	}
 	const file = path.join(folder, parts.at(-1) ?? "");
-	const stats = lstatSync(file, { throwIfNoEntry: false });
-	if (stats !== void 0 && !stats.isFile()) refused(file, "is not a regular file");
-	return {
-		file,
-		rootReal
-	};
+	hasFile(file);
+	return [file, rootReal];
 }
 function writeState(projectDir, name, content, brand = BRAND) {
 	try {
-		const { file, rootReal } = stateFile(projectDir, name, brand, true);
+		const [file, rootReal] = stateFile(projectDir, name, brand, true);
 		writeExclusively(file, content, rootReal);
 		return { written: true };
 	} catch (error) {
@@ -530,7 +518,7 @@ function writeState(projectDir, name, content, brand = BRAND) {
 }
 function readState(projectDir, name, brand = BRAND) {
 	try {
-		return readRegularFile(stateFile(projectDir, name, brand, false).file, MAX_STATE_BYTES);
+		return readRegularFile(stateFile(projectDir, name, brand, false)[0], MAX_STATE_BYTES);
 	} catch {
 		return null;
 	}
@@ -547,16 +535,42 @@ var init_state = __esmMin((() => {
 	STATE_NAME = /^(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/;
 	CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
 }));
+function configFile(brand = BRAND) {
+	return `${brand.stateDir}/config.json`;
+}
+function readConfig(projectDir, brand) {
+	const read = readProjectFile(projectDir, configFile(brand), MAX_CONFIG_BYTES);
+	if (!("text" in read)) return read;
+	try {
+		return { config: JSON.parse(withoutBom(read.text)) };
+	} catch {
+		return { problem: "it is not valid JSON" };
+	}
+}
+function skillCommand(projectDir, skill, brand = BRAND) {
+	const read = readConfig(projectDir, brand);
+	return "config" in read && isRecord(read.config) && read.config.skills === "plugin" ? `/${brand.pluginName}:${skill}` : `/${skill}`;
+}
+var MAX_CONFIG_BYTES;
+var init_options = __esmMin((() => {
+	init_brand();
+	init_text();
+	init_project();
+	MAX_CONFIG_BYTES = 256e3;
+}));
 function isWorkFile(file) {
 	return !file.startsWith("docs/") && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
 }
-var DOC_FILE;
+function isFeatureWork(file) {
+	return isWorkFile(file) && !KIT_FILE.test(file) && !file.endsWith(BRAND.sidecarSuffix);
+}
+var DOC_FILE, KIT_FILE;
 var init_work_files = __esmMin((() => {
 	init_brand();
 	DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
+	KIT_FILE = /^\.(?:(?:claude|agents)(?:\/|$)|git(?:ignore|attributes)$)/;
 }));
 var init_change_set = __esmMin((() => {
-	init_brand();
 	init_git_status();
 	init_work_files();
 }));
@@ -645,7 +659,7 @@ function unsavedWork(projectDir, memory) {
 	const savedAt = modifiedAt(projectDir, memory.file);
 	const status = savedAt === void 0 ? void 0 : projectStatus(projectDir, false);
 	if (savedAt === void 0 || status === void 0) return void 0;
-	const work = status.entries.map((entry) => entry.path).filter(isWorkFile).sort(compareText);
+	const work = status.entries.map((entry) => entry.path).filter(isFeatureWork).sort(compareText);
 	const files = work.filter((file) => (modifiedAt(projectDir, file) ?? 0) > savedAt);
 	if (files.length === 0) return void 0;
 	return {
@@ -667,10 +681,10 @@ function askedBefore(projectDir, changeSet) {
 		return false;
 	}
 }
-function reason(memory, files) {
+function reason(projectDir, memory, files) {
 	const more = files.length > NAMES_SHOWN ? ` and ${String(files.length - NAMES_SHOWN)} more` : "";
 	const changed = `${files.slice(0, NAMES_SHOWN).map(escapeUnprintable).join(", ")}${more}`;
-	const ask = "Run /handoff to record Done and Next step there, or tell the user why this needs no memory update.";
+	const ask = `Run ${skillCommand(projectDir, "handoff")} to record Done and Next step there, or tell the user why this needs no memory update.`;
 	const file = escapeUnprintable(memory.file);
 	return `${BRAND.displayName} feature memory: ${changed} changed after ${file} was last saved. ${ask} ${confirmFirst("editing that file")}`;
 }
@@ -683,7 +697,7 @@ function answer(input, context) {
 	if (unsaved === void 0 || askedBefore(context.projectDir, unsaved.changeSet)) return noAnswer();
 	const saved = writeState(context.projectDir, STATE, `${JSON.stringify({ askedFor: unsaved.changeSet })}\n`);
 	if (!saved.written) return noAnswer(`memory-stop: let Claude stop, since it could not record asking: ${slashed(saved.problem)}`);
-	return block(reason(found.memory, unsaved.files));
+	return block(reason(context.projectDir, found.memory, unsaved.files));
 }
 var STATE, NAMES_SHOWN, MEMORY, FEATURE, SAMPLES, memoryStop;
 var init_memory_stop = __esmMin((() => {
@@ -693,6 +707,7 @@ var init_memory_stop = __esmMin((() => {
 	init_io();
 	init_project();
 	init_state();
+	init_options();
 	init_asked();
 	init_work_files();
 	init_active_feature();

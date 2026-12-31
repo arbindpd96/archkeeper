@@ -171,8 +171,7 @@ export function driftFindings(install: Install, reported: ReadonlySet<string>, l
   return [...found, ...unowned(install, lockFile)];
 }
 
-function skillFinding(file: string, isBase: boolean, isBroken: boolean): Found {
-  const fix = isBase ? `run ${UPDATE}` : `delete it and run ${UPDATE} --restore ${shown(file)}`;
+function skillFinding(file: string, fix: string, isBroken: boolean): Found {
   return {
     id: 'INS-09',
     severity: 'warn',
@@ -186,17 +185,24 @@ function skillFinding(file: string, isBase: boolean, isBroken: boolean): Found {
   };
 }
 
+function changedSkill(install: Install, file: string, base: string, text: string): Found | undefined {
+  const { tree, lock, running, ownable } = install;
+  const [kit] = tree.get(file) ?? [];
+  const isBroken = skillProblems(text).length > 0;
+  // A copy that stayed once the plugin brings the skills is still a skill Claude Code loads.
+  if (kit === undefined) return isBroken && ownable(file) ? skillFinding(file, 'delete it', true) : undefined;
+  const hash = contentHash(text);
+  const isMoved = hash === base && lock.kit.version === running;
+  if (hash === contentHash(kit.content) || (!isBroken && !isMoved)) return undefined;
+  const fix = hash === base ? `run ${UPDATE}` : `delete it and run ${UPDATE} --restore ${shown(file)}`;
+  return skillFinding(file, fix, isBroken);
+}
+
 /** INS-09: a kit skill that breaks the kit's own rules for skills, or that the lock vouches for and the kit does not write. */
-export function skillFindings({ lock, state, tree, running }: Install): Found[] {
-  const skills = [...lock.files].filter(([file, { base }]) => file.endsWith('/SKILL.md') && base !== null);
-  return skills.flatMap(([file, { base }]): Found[] => {
-    const [kit] = tree.get(file) ?? [];
-    const found = state(file);
-    if (kit === undefined || found?.kind !== 'file') return [];
-    const hash = contentHash(found.content);
-    if (hash === contentHash(kit.content)) return [];
-    const isBroken = skillProblems(found.content).length > 0;
-    const isMoved = hash === base && lock.kit.version === running;
-    return isBroken || isMoved ? [skillFinding(file, hash === base, isBroken)] : [];
+export function skillFindings(install: Install): Found[] {
+  return [...install.lock.files].flatMap(([file, { base }]) => {
+    if (!file.endsWith('/SKILL.md') || base === null) return [];
+    const found = install.state(file);
+    return found?.kind === 'file' ? (changedSkill(install, file, base, found.content) ?? []) : [];
   });
 }

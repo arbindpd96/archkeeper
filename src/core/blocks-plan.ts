@@ -2,7 +2,7 @@ import { importChange, withoutBlocks } from './block-removal.js';
 import type { Brand } from './brand.js';
 import { type BlockEdits, editBlocks } from './blocks-edit.js';
 import { blockParts, type BlocksFile, emptyBlocks, parseBlocks } from './blocks-file.js';
-import { planUnwritableBlocks } from './blocks-unwritable.js';
+import { conflictedBlocks, planUnwritableBlocks } from './blocks-unwritable.js';
 import { MergeError } from './errors.js';
 import { contentHash } from './hash.js';
 import type { BlockEntry, Removal } from './lock.js';
@@ -19,7 +19,7 @@ import {
   UNOWNABLE,
 } from './plan-types.js';
 import type { RenderedEntry } from './render-tree.js';
-import { settledOp, sidecarAction, sidecarPath } from './sidecar.js';
+import { blocksSidecarReason, settledOp, sidecarAction, sidecarPath } from './sidecar.js';
 import { toLf } from './text.js';
 import { type Ignored, ignoringBlock } from './uninstall-ignore.js';
 
@@ -120,7 +120,7 @@ function presentBlock(job: BlocksJob, block: KitBlock, found: FoundBlock): Decis
     return { id, op: 'skip', reason, entry: entryOf(base, block.pending) };
   }
   if (base !== null) return bothChanged(job, block, base, found);
-  const reason = 'differs from the kit version, which never wrote it';
+  const reason = 'you already have this block';
   return { id, op: 'sidecar', reason, entry: entryOf(base, kitHash), body };
 }
 
@@ -228,6 +228,10 @@ function edits(decisions: readonly Decision[], withSidecar: boolean): Required<B
   };
 }
 
+function changesAny({ replace, merged, remove, insert }: Required<BlockEdits>): boolean {
+  return replace.size + merged.size + remove.size + insert.length > 0;
+}
+
 /**
  * Whether `text` is the kit's own sidecar of a blocks file: the file as it is now with each pending block holding
  * its pending content. Any other byte, in a block or between blocks, is the user's, and a sidecar that holds one is
@@ -272,8 +276,8 @@ function withSidecar(
   const action = sidecarAction(job.sidecar, text, (existing) => uneditedSidecar(job, file, existing));
   const sidecar = sidecarPath(job.path, job.brand);
   if (action === 'write') {
-    const reason = (why: string): string =>
-      `${why}, so it is kept and the file with the kit version goes to ${sidecar}`;
+    const updated = changesAny(edits(decisions, false));
+    const reason = (why: string): string => blocksSidecarReason(why, sidecar, updated);
     return {
       decisions: decisions.map((d) => (d.op === 'sidecar' ? { ...d, reason: reason(d.reason) } : d)),
       sidecar: text,
@@ -292,13 +296,19 @@ function withSidecar(
   };
 }
 
+// A file that held nothing but the blocks taken out goes, since the lock names it no more and no later run could take
+// it. One blank line of the user's keeps it, as every other byte outside the blocks stays.
+function withoutEmptied(outcome: PathOutcome, path: string, strips: boolean): PathOutcome {
+  if (!strips || outcome.content !== '') return outcome;
+  const reason = 'the kit took out every block it wrote, and nothing else is left in it, so it goes';
+  return { ...outcome, ops: [...outcome.ops, { kind: 'delete', path, reason }], content: null };
+}
+
 function outcome(job: BlocksJob, file: BlocksFile, decided: Decision[]): PathOutcome {
   const { decisions: offered, sidecar } = withSidecar(job, file, decided);
   const decisions = offered.map((decision) => settled(job, decision));
   const changes = edits(decisions, false);
-  const { replace, merged, remove, insert } = changes;
-  const changed = replace.size + merged.size + remove.size + insert.length > 0;
-  const content = changed ? edited(job, file, changes) : undefined;
+  const content = changesAny(changes) ? edited(job, file, changes) : undefined;
   const ops: PlanOp[] = decisions.map(({ op, id, reason }) => ({
     kind: op,
     path: job.path,
@@ -309,7 +319,7 @@ function outcome(job: BlocksJob, file: BlocksFile, decided: Decision[]): PathOut
   const removed: Removal[] = decisions
     .filter((d) => d.removal === true)
     .map((d) => ({ path: job.path, blockId: d.id }));
-  return {
+  const planned = {
     ops,
     removed,
     blocks,
@@ -317,6 +327,7 @@ function outcome(job: BlocksJob, file: BlocksFile, decided: Decision[]): PathOut
     ...(sidecar === undefined ? {} : { sidecar }),
     ...blocksReject(job, content, decisions),
   };
+  return withoutEmptied(planned, job.path, changes.remove.size > 0);
 }
 
 function blocksReject(
@@ -333,7 +344,9 @@ function blocksReject(
  * Plans a blocks file (#22, ADR-0014): the kit owns only the regions between its markers, and every byte outside
  * them stays as it is. Blocks are judged one by one against their base: an unchanged block is replaced in place,
  * a block the user changed is kept and the file's one sidecar holds the file with the kit version, and a block
- * the user deleted goes to `removed[]`. Broken markers throw MergeError naming the line, before any write.
+ * the user deleted goes to `removed[]`. A file left empty by the blocks the kit no longer writes goes with them.
+ * While git's own conflict waits anywhere in the file, `update` leaves all of it as it is. Broken markers throw
+ * MergeError naming the line, before any write.
  */
 export function planBlocks(job: BlocksJob): PathOutcome {
   const { state } = job;
@@ -342,5 +355,5 @@ export function planBlocks(job: BlocksJob): PathOutcome {
     return planUnwritableBlocks(job, resolvedLock(job), what);
   }
   const file = state === undefined ? emptyBlocks(job.path) : parseBlocks(job.path, state.content, job.brand);
-  return outcome(job, file, guardedStrips(job, file, decide(job, file)));
+  return conflictedBlocks(job) ?? outcome(job, file, guardedStrips(job, file, decide(job, file)));
 }

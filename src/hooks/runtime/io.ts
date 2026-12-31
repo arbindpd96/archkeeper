@@ -24,6 +24,7 @@ export type HookOutput = Readonly<Record<string, unknown>>;
 export type Answer =
   | { readonly kind: 'done'; readonly output?: HookOutput; readonly note?: string | undefined }
   | { readonly kind: 'refuse'; readonly message: string };
+type Done = Extract<Answer, { readonly kind: 'done' }>;
 
 /** Where a hook writes its answer. */
 export interface HookStreams {
@@ -70,17 +71,12 @@ export function stopHookActive(payload: Payload): boolean {
 }
 
 /** An answer with nothing to say: exit 0 and no output, which lets a tool call go on. */
-export function noAnswer(note?: string): Extract<Answer, { readonly kind: 'done' }> {
+export function noAnswer(note?: string): Done {
   return { kind: 'done', note };
 }
 
-/** The answer with a one-line note for stderr added; a refusal already says everything on stderr. */
-export function withNote(answer: Answer, note: string): Answer {
-  return answer.kind === 'done' ? { ...answer, note } : answer;
-}
-
 /** A PreToolUse permission decision whose reason names the guard, as Claude and the user see it. */
-export function permission(decision: Decision, reason: string): Answer {
+export function permission(decision: Decision, reason: string): Done {
   const output = {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
@@ -101,7 +97,7 @@ function cutAt(text: string, cap: number): string {
 }
 
 /** Context injected into Claude's session, cut to `cap` characters so it stays inside its budget (ADR-0017). */
-export function additionalContext(event: string, text: string, cap: number): Answer {
+export function additionalContext(event: string, text: string, cap: number): Done {
   const marked =
     cap >= TRUNCATED.length ? `${cutAt(text, cap - TRUNCATED.length)}${TRUNCATED}` : cutAt(text, cap);
   const cut = text.length <= cap ? text : marked;

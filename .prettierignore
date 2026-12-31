@@ -6,6 +6,7 @@ docs/HANDOFF.md
 docs/research/
 docs/media/
 plugin/
+.claude-plugin/
 examples/
 CHANGELOG.md
 .claude/worktrees/

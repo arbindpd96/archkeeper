@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import { parseConfig } from '../src/core/config.js';
-import { CONFIG_VERSION } from '../src/core/config-schema.js';
+import { CONFIG_VERSION, configVersionFor } from '../src/core/config-schema.js';
 import { editDocument } from '../src/core/json-entries.js';
 import { readLock, serializeLock } from '../src/core/lock.js';
 import { LOCKFILE_VERSION } from '../src/core/lock-schema.js';
@@ -17,8 +17,8 @@ describe('the files each release wrote', () => {
   it.each(WRITTEN)('reads the config of $release, $setup, in the current format', ({ config }) => {
     const parsed = parseConfig(config);
     expect(parsed.warnings).toEqual([]);
-    expect(versionIn(parsed.current, 'version')).toBe(CONFIG_VERSION);
-    if (versionIn(config, 'version') === CONFIG_VERSION) expect(parsed.current).toBe(config);
+    expect(versionIn(parsed.current, 'version')).toBe(configVersionFor('local'));
+    if (versionIn(config, 'version') === configVersionFor('local')) expect(parsed.current).toBe(config);
   });
 
   it.each(WRITTEN)('reads the lock of $release, $setup, and writes the current format', ({ lock }) => {

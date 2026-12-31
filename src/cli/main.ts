@@ -14,10 +14,13 @@ import { programsFor } from './doctor-programs.js';
 import { setupFix } from './fix.js';
 import { gitState, ignoredBy, trackedFiles, trackedFolders } from './git-state.js';
 import { setupInit } from './init.js';
+import { setupInspect } from './inspect.js';
 import { packageRoot, readKit } from './kit.js';
 import { setupModules } from './modules.js';
 import { PROCESS_OUTPUT, printError, styled } from './output.js';
 import { CLACK_PROMPTER } from './prompts.js';
+import { specKitFor } from './spec-kit.js';
+import { setupTokens } from './tokens.js';
 import { setupUninstall } from './uninstall.js';
 import { setupUpdate } from './update.js';
 
@@ -31,7 +34,9 @@ const SETUPS: ReadonlyMap<string, CommandSetup> = new Map([
   ['uninstall', setupUninstall],
   ['doctor', setupDoctor],
   ['fix', setupFix],
+  ['inspect', setupInspect],
   ['modules', setupModules],
+  ['tokens', setupTokens],
 ]);
 
 // Every run registers every command, so a registry entry without a setup fails the first test that runs main.
@@ -83,6 +88,7 @@ function defaultContext(): CliContext {
     trackedFolders,
     programsFor,
     pluginsFor: claudePlugins,
+    specKitFor,
   };
 }
 

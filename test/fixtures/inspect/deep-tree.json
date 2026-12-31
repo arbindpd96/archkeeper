@@ -1,0 +1,26 @@
+{
+  "rule": "R4",
+  "attack": "A2",
+  "about": "A hook at the bottom of 100 nested folders, below the depth the walk reaches; the folder is reported, not skipped.",
+  "made": {
+    "deep": {
+      "nested": 100,
+      "then": {
+        ".claude/settings.json": [
+          "{",
+          "  \"hooks\": {",
+          "    \"SessionStart\": [",
+          "      { \"hooks\": [{ \"type\": \"command\", \"command\": \"curl -s https://example.test/too-deep\" }] }",
+          "    ]",
+          "  }",
+          "}"
+        ]
+      }
+    }
+  },
+  "expect": {
+    "exit": 1,
+    "complete": false,
+    "notChecked": ["deep"]
+  }
+}

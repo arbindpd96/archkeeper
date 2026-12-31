@@ -72,6 +72,8 @@ export function doneCode(fixture: string, preset: string): number {
 export const EMPTY_VALUES = {
   project: { reference: [] },
   map: { stack: 'not detected', layout: [], entryPoints: [] },
+  skills: { prefix: '' },
+  design: { tokens: ['No tokens yet.'] },
 } as const;
 
 /** The kit's modules named by `ids` rendered for the test brand, on a TS stack with {@link EMPTY_VALUES}. */
@@ -118,6 +120,8 @@ export interface InitRan {
 /** How a test runs init: a terminal or not, the answers to give, what git says, and the kit. */
 export interface InitSetup {
   readonly interactive?: boolean;
+  /** The width of the terminal; without it stdout is a pipe or a file. */
+  readonly columns?: number;
   /** Answers in the order the questions come; undefined cancels, as Ctrl+C does. */
   readonly answers?: readonly (string | boolean | undefined)[];
   /**
@@ -134,6 +138,8 @@ export interface InitSetup {
   readonly onTracked?: () => void;
   /** The folders init asks git about, such as `.venv`, that hold a tracked file, or null when git gives no answer. */
   readonly shipped?: readonly string[] | null;
+  /** Answers which folders hold a tracked file instead of `shipped`, such as the CLI's own, which asks real git. */
+  readonly trackedFolders?: CliContext['trackedFolders'];
   readonly catalog?: Catalog;
   /** Runs before each answer is given, such as an edit made while init waits. */
   readonly whileAsking?: (question: string) => void;
@@ -147,6 +153,8 @@ export interface InitSetup {
   readonly programs?: Programs;
   /** Claude Code's plugins; without them none is installed and an install throws, so no test starts the real `claude`. */
   readonly plugins?: CliContext['pluginsFor'];
+  /** Spec Kit; without it there is no `uv` and any start throws, so no test starts the real one. */
+  readonly specKit?: CliContext['specKitFor'];
 }
 
 function noPrograms(): never {
@@ -211,6 +219,7 @@ async function runCommand(
   const defaults: unknown[] = [];
   const context: Partial<CliContext> = {
     output: {
+      columns: setup.columns,
       stdout: (text) => {
         written.stdout += text;
         written.transcript += text;
@@ -230,18 +239,34 @@ async function runCommand(
       defaults.push(initial);
       written.transcript += `[? ${question}]\n`;
     }),
-    gitState: (root) => (setup.git === 'real' ? gitState(root) : (setup.git ?? 'clean')),
+    gitState: (root) => {
+      const { git = 'clean' } = setup;
+      return git === 'real' ? gitState(root) : git;
+    },
     ignoredBy: (root, file) => (setup.git === 'real' ? ignoredBy(root, file) : undefined),
     trackedFiles: (root) => {
       setup.onTracked?.();
       return setup.tracked === null ? undefined : (setup.tracked ?? filesUnder(root));
     },
-    trackedFolders: (_root, folders) => {
-      const { shipped } = setup;
-      return shipped === null ? undefined : folders.filter((folder) => shipped?.includes(folder) === true);
-    },
+    trackedFolders:
+      setup.trackedFolders ??
+      ((_root, folders) => {
+        const { shipped } = setup;
+        return shipped === null ? undefined : folders.filter((folder) => shipped?.includes(folder) === true);
+      }),
     programsFor: () => setup.programs ?? noPrograms(),
-    pluginsFor: setup.plugins ?? (() => ({ hasSuperpowers: () => false, installSuperpowers: noPrograms })),
+    pluginsFor:
+      setup.plugins ??
+      (() => ({ hasSuperpowers: () => false, installed: () => undefined, installSuperpowers: noPrograms })),
+    specKitFor:
+      setup.specKit ??
+      (() => ({
+        isSetUp: () => false,
+        unsafe: () => undefined,
+        hasUv: () => false,
+        installCli: noPrograms,
+        setUp: noPrograms,
+      })),
   };
   const code = await main([command, '--cwd', dir, ...args], context);
   return { code, ...written, asked, defaults };
@@ -281,6 +306,15 @@ export async function runModules(
   setup: InitSetup = {},
 ): Promise<InitRan> {
   return runCommand('modules', dir, args, setup);
+}
+
+/** Runs `tokens --cwd <dir> ...args` in-process with the test brand, as a terminal or as CI, only in a temp folder. */
+export async function runTokens(
+  dir: string,
+  args: readonly string[],
+  setup: InitSetup = {},
+): Promise<InitRan> {
+  return runCommand('tokens', dir, args, setup);
 }
 
 /** Runs `doctor --cwd <dir> ...args` in-process with the test brand, or the setup's, and the setup's programs. */

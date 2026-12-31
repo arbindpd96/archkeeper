@@ -25,6 +25,8 @@
   "gitignore": [
     "CLAUDE.local.md",
     ".claude/settings.local.json",
+    ".claude/agent-memory/",
+    ".claude/agent-memory-local/",
     "{{brand.stateDir}}/local/",
     ".*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp"
   ],

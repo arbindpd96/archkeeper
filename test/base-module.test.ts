@@ -99,9 +99,11 @@ describe('the base module', () => {
 
   it('ignores the local files and the kit temp files of an interrupted write', () => {
     const lines = blockOf(baseTree(), '.gitignore', 'base').trimEnd().split('\n');
-    expect(lines.slice(0, 3)).toEqual([
+    expect(lines.slice(0, 5)).toEqual([
       'CLAUDE.local.md',
       '.claude/settings.local.json',
+      '.claude/agent-memory/',
+      '.claude/agent-memory-local/',
       `${BRAND.stateDir}/local/`,
     ]);
     const repo = tempRepo();

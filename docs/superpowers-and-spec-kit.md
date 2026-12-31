@@ -2,18 +2,18 @@
 
 archkeeper works alongside both tools and replaces neither. None of its skills shares a name with theirs.
 
-- [Superpowers](https://github.com/obra/superpowers) is a Claude Code plugin of planning, TDD and code review skills.
+- [Superpowers](https://github.com/obra/superpowers) is a Claude Code plugin of planning, TDD and code review skills. Its README describes [its own network use](https://github.com/obra/superpowers#visual-companion-telemetry).
 - [Spec Kit](https://github.com/github/spec-kit) is for spec-driven development.
 
 <p align="center"><img src="media/compose.gif" alt="archkeeper init --yes --with superpowers,speckit records the choice and prints the Superpowers and Spec Kit install commands, then the warning to commit first; nothing is installed" width="100%"></p>
 
-After the preset, `init` asks whether you want either or both. The default is no. In a script, answer with a flag:
+You need neither of them: archkeeper works without. After the preset, `init` asks whether you want either or both. The default is no. In a script, answer with a flag:
 
 ```bash
 npx archkeeper init --yes --with superpowers,speckit
 ```
 
-If you say yes, `init` records your choice in `.archkeeper/config.json`. For Spec Kit it prints the exact install commands, pinned to the version we checked, and you run them.
+If you say yes, `init` records your choice in `.archkeeper/config.json`. On a terminal it then asks before it installs each one. Say no, and it prints the exact commands for later.
 
 ## Installing Superpowers
 
@@ -39,6 +39,36 @@ If the install fails, `init` still finishes with its usual exit code, and prints
 
 On a machine where Claude Code has never been opened, open `claude` once first, so that it knows Anthropic's plugin marketplace. `init` starts only a `claude` that is a real program on your PATH, outside the project; with an npm install on Windows, run the command yourself.
 
-## Before you run Spec Kit
+`npx archkeeper uninstall` leaves Superpowers on; to turn it off for everyone in the project, run `claude plugin disable superpowers@claude-plugins-official --scope project`, then commit `.claude/settings.json`.
 
-Commit your work before you run Spec Kit's `specify init`, since it may replace files.
+## Installing Spec Kit
+
+Commit your work first: Spec Kit may replace files. `init` warns you when git could not bring them back.
+
+You need [uv](https://docs.astral.sh/uv/), a program that installs Python tools. If you chose Spec Kit on a terminal, `init` asks before it plans its own files, and names both commands it would run:
+
+```bash
+uv tool install specify-cli==1.2.1
+specify init --here --integration claude
+```
+
+- The first downloads the `specify` program, in the version we checked, from PyPI or the index your uv is set to. It is installed for you, not only for this project, and replaces another version that uv installed. uv may download Python too.
+- The second writes `.specify/` and the `speckit-*` skills in `.claude/skills/`. It needs `claude` on your PATH.
+
+The default is no. Only a yes on a terminal installs Spec Kit: no flag does, so a script gets the commands to run by hand.
+
+### The second question, about --force
+
+Spec Kit stops in a folder that is not empty, and a git repository never is. `init` then asks whether to run it again with `--force`, which replaces files of the same name in `.specify/` and `.claude/skills/speckit-*`. The default is no again.
+
+After a no, or Ctrl+C, the `specify` program stays installed. To remove it, run `uv tool uninstall specify-cli`.
+
+### When a link is in the way
+
+`init` starts nothing if `.specify`, `.claude`, `.claude/skills` or anything in a `.claude/skills/speckit-*` folder is a link, because Spec Kit would write to where it leads. It names the link and looks again right before each `specify init`. Look at where the link leads before you run the commands yourself.
+
+### What happens to its files
+
+They are yours. `init` treats them like any file that was there before, and `update` and `uninstall` never touch them. A project that already has a `.specify` is left alone: `init` says so and starts nothing.
+
+If a step fails, `init` goes on with its usual exit code, and prints the reason and the commands that are left to run. It also tells you when Spec Kit may have left files behind. If you say no to `init`'s own plan afterwards, what Spec Kit wrote stays.

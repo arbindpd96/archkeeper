@@ -10,24 +10,29 @@ import { agentLines, agentNotes } from './init-agents.js';
 import { composeSteps } from './init-compose.js';
 import { guidedSteps } from './init-guided.js';
 import {
+  diffsOf,
   nextSteps,
   numberedSteps,
-  sayDiffs,
+  SIDECAR_MEANING,
   sidecarLines,
   stepLines,
   type TeamAdvice,
 } from './init-report.js';
 import { lintSteps } from './init-lint.js';
 import type { InitRun, Planned } from './init-run.js';
+import { lacksPlugin, pluginFeatureSteps, pluginSteps } from './init-skills.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
 import { autoModeSteps } from './permission-warnings.js';
+import { designSteps } from './tokens-table.js';
 import { settleAgreement, type StopAnswer } from './stop-agreement.js';
+import { waitingAfter, waitingLines } from './update-conflicts.js';
 
-// The steps after the usual ones: a new linter config's, the stop check's, then each chosen tool's install commands
-// and warning.
+// The steps after the usual ones: the first design token's, a new linter config's, the stop check's, auto mode's, then
+// each chosen tool's install commands and warning.
 function moreSteps(run: InitRun, planned: Planned): string[] {
   return [
+    ...designSteps(run, planned),
     ...lintSteps(run.rootReal, planned),
     ...stopCheckSteps(planned, run.brand),
     ...autoModeSteps(run, planned),
@@ -35,10 +40,22 @@ function moreSteps(run: InitRun, planned: Planned): string[] {
   ];
 }
 
-// The install commands and warning --with asked for in this run, which a run that changes nothing still prints,
-// since nothing records whether the user ran them (#39).
+// The plugin's steps in a run that changes nothing: when --skills asked for them, or this machine lacks the plugin, as
+// a colleague's does who cloned the project.
+function lonePluginSteps(run: InitRun, planned: Planned): string[] {
+  if (run.flags.skills === undefined && !lacksPlugin(run, planned)) return [];
+  const adding = pluginSteps(planned, run);
+  if (adding.length === 0) return [];
+  return [...adding, 'Restart Claude Code to load the plugin.', ...pluginFeatureSteps(planned, run.brand)];
+}
+
+// The commands and warning a run that changes nothing still prints: the plugin's, and those --with asked for in this
+// run, since nothing records whether the user ran them (#39).
 function chosenSteps(run: InitRun, planned: Planned): string[] {
-  return run.flags.with === undefined ? [] : composeSteps(planned, run.session.catalog.compose);
+  return [
+    ...lonePluginSteps(run, planned),
+    ...(run.flags.with === undefined ? [] : composeSteps(planned, run.session.catalog.compose)),
+  ];
 }
 
 // A commit without .claude/ gives a team no settings, hooks or skills. A person who left it out by a list of their own
@@ -52,14 +69,17 @@ function teamAdvice({ session, rootReal }: InitRun): TeamAdvice {
 }
 
 // The Next steps of an apply that changed something. A guided run ends with its own three lines, after the stop
-// check's and the chosen tools', which plain init prints as well.
+// check's and the chosen tools', which plain init prints as well. The plugin comes first, so that one restart loads all.
 function doneSteps(run: InitRun, planned: Planned): string[] {
   const guided = guidedSteps(run, planned);
-  if (guided !== undefined) return [...moreSteps(run, planned), ...guided];
-  return nextSteps([...planned.tree.keys()], moreSteps(run, planned), teamAdvice(run));
+  const adding = pluginSteps(planned, run);
+  const more = moreSteps(run, planned);
+  if (guided !== undefined) return [...adding, ...more, ...guided];
+  const feature = pluginFeatureSteps(planned, run.brand);
+  return [...adding, ...nextSteps([...planned.tree.keys()], [...feature, ...more], teamAdvice(run))];
 }
 
-// The steps the run printed: the Next steps of an apply that changed something, else what --with chose.
+// The steps the run printed: the Next steps of an apply that changed something, else what the run chose.
 function printedSteps(run: InitRun, planned: Planned, applied: ApplyResult): string[] {
   return applied.changed ? doneSteps(run, planned) : chosenSteps(run, planned);
 }
@@ -74,7 +94,7 @@ interface Ending {
 /**
  * Prints the run as one JSON line for --json: the answers, the modules and those left out with why, a note for each
  * other agent it names, the detected stack, the plan, what applying did and the steps it printed: the Next steps,
- * or, when it changed nothing, only the commands `--with` asked for.
+ * or, when it changed nothing, only the commands `--skills` and `--with` asked for.
  */
 function printJson(run: InitRun, planned: Planned, { applied, steps, exitCode }: Ending): void {
   if (!run.json) return;
@@ -108,10 +128,17 @@ function sayAgents(run: InitRun, planned: Planned): void {
   if (lines.length > 0) run.asking.report.say();
 }
 
-/** `--dry-run` (#27): the diffs {@link sayDiffs} prints of the files the plan writes, and nothing written. */
-export function finishDryRun(run: InitRun, planned: Planned): number {
+/**
+ * `--dry-run` (#27): the diffs {@link diffsOf} gives of the files the plan writes, then the plan, which `showPlan`
+ * prints, so that a long diff never pushes it off the screen; nothing written.
+ */
+export function finishDryRun(run: InitRun, planned: Planned, showPlan: () => void): number {
   const { say } = run.asking.report;
-  sayDiffs(run, planned.plan.writes);
+  const { diffs, notShown } = diffsOf(run, planned.plan.writes);
+  for (const line of diffs) say(line);
+  if (diffs.length > 0) say();
+  showPlan();
+  for (const line of notShown) say(line);
   say();
   sayAgents(run, planned);
   say('Dry run: nothing was written.');
@@ -119,17 +146,36 @@ export function finishDryRun(run: InitRun, planned: Planned): number {
   return 0;
 }
 
-// A run that changed nothing says so, lists the sidecars still waiting for review, and prints what --with chose.
-function sayUnchanged(run: InitRun, chosen: readonly string[], sidecars: readonly string[]): void {
-  const { say } = run.asking.report;
-  if (sidecars.length > 0) {
-    say('Nothing to change, but sidecars still wait for review:');
-    for (const line of sidecarLines(sidecars, run.brand)) say(line);
-  } else {
-    say('Nothing to change: the project already matches the plan.');
+function chosenHeading(run: InitRun, planned: Planned): string {
+  const { skills, with: tools } = run.flags;
+  if (skills === undefined && tools === undefined) {
+    return 'The skills come from the plugin, and Claude Code does not have it on this machine yet:';
   }
-  if (chosen.length === 0) return;
-  say('To add what --with chose:');
+  const onlyTools = skills === undefined && !lacksPlugin(run, planned);
+  return onlyTools ? 'To add what --with chose:' : 'To add what you chose:';
+}
+
+// A run that changed nothing says so, and lists the sidecars still waiting for review and the conflicts an update left
+// open, in update's words.
+function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[]): void {
+  const { say } = run.asking.report;
+  const conflicts = { ...waitingAfter(planned, run.brand), sidecars: [] };
+  const waiting = [
+    ...(sidecars.length === 0
+      ? []
+      : [
+          `Nothing to change, but sidecars still wait for review (${SIDECAR_MEANING}):`,
+          ...sidecarLines(sidecars, run.brand),
+        ]),
+    ...waitingLines(conflicts, run.brand, 'Nothing to change, but'),
+  ];
+  if (waiting.length === 0) say('Nothing to change: the project already matches the plan.');
+  for (const line of waiting) say(line);
+}
+
+function sayChosen(run: InitRun, planned: Planned, chosen: readonly string[]): void {
+  const { say } = run.asking.report;
+  if (chosen.length > 0) say(chosenHeading(run, planned));
   for (const line of numberedSteps(chosen)) say(line);
 }
 
@@ -156,14 +202,13 @@ export async function applyPlanned(
   }
   const superpowers = await offerSuperpowers(run, plannedBefore, applied.changed);
   const planned: Planned = { ...plannedBefore, stopCheckOff: off, superpowers };
+  sayAgents(run, planned);
   const steps = printedSteps(run, planned, applied);
   if (applied.changed) {
-    say();
-    sayAgents(run, planned);
     for (const line of stepLines(sidecars, steps, run.brand)) say(line);
   } else {
-    sayAgents(run, planned);
-    sayUnchanged(run, steps, sidecars);
+    sayUnchanged(run, planned, sidecars);
+    sayChosen(run, planned, steps);
   }
   const exitCode = sidecars.length > 0 ? 2 : 0;
   printJson(run, planned, { applied, steps, exitCode });

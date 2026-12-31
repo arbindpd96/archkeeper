@@ -138,7 +138,7 @@ const RULE_ROWS: readonly FindingRow[] = [
   { id: 'MEM-18', severity: 'error', file: '.claude/rules/broken.md', line: 5 },
   { id: 'MEM-15', severity: 'info', file: '.claude/rules/idle.md', line: 2 },
   { id: 'MEM-12', severity: 'warn', file: '.claude/rules/long.md', line: null },
-  { id: 'MEM-10', severity: 'warn', file: '.claude/settings.local.json', line: 2 },
+  { id: 'MEM-10', severity: 'info', file: '.claude/settings.local.json', line: 2 },
   { id: 'MEM-09', severity: 'warn', file: 'CLAUDE.md', line: null },
 ];
 

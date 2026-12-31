@@ -45,14 +45,25 @@ export function reportedFindings(findings: readonly DoctorFinding[]): DoctorFind
   );
 }
 
-/** A finding of {@link reportedFindings} on three lines; its place is `file:line:`, which a terminal makes clickable. */
-export function findingLines({ id, file, line, local, ...words }: DoctorFinding): string[] {
-  const place = file === null ? '' : `${file}:${line === null ? '' : `${String(line)}:`} `;
+// `file:line:`, which a terminal makes clickable.
+const placeOf = ({ file, line }: DoctorFinding): string =>
+  file === null ? '' : `${file}:${line === null ? '' : `${String(line)}:`}`;
+
+/** A finding of {@link reportedFindings} on three lines: its place and problem, `Why:` and `Try:`. */
+export function findingLines(finding: DoctorFinding): [problem: string, why: string, fix: string] {
+  const { id, local, problem, why, fix } = finding;
+  const place = placeOf(finding);
   return [
-    `${place}${words.problem} (${id})${local ? ' (local)' : ''}`,
-    `Why: ${words.why}`,
-    `Try: ${words.fix}`,
-  ].map(escapeUnprintable);
+    escapeUnprintable(`${place}${place === '' ? '' : ' '}${problem} (${id})${local ? ' (local)' : ''}`),
+    escapeUnprintable(`Why: ${why}`),
+    escapeUnprintable(`Try: ${fix}`),
+  ];
+}
+
+// The fix stays in one piece, since people copy its command; so does the place, which may hold spaces.
+function foldedLines(finding: DoctorFinding, fold: Reporter['fold']): string[] {
+  const [problem, why, fix] = findingLines(finding);
+  return [fold(problem, escapeUnprintable(placeOf(finding)).length), fold(why), fix];
 }
 
 /** Why there is no score, as the end of a sentence. */
@@ -101,7 +112,7 @@ const TOO_LONG = 'MEM-12';
  */
 export function findingReport(
   findings: readonly DoctorFinding[],
-  paint: Reporter['paint'],
+  { paint, fold }: Pick<Reporter, 'paint' | 'fold'>,
   score: string,
 ): string[] {
   const groups = SEVERITIES.map((severity) => ({
@@ -110,7 +121,7 @@ export function findingReport(
   }));
   const isLong = findings.some(({ id }) => id === TOO_LONG);
   const linesOf = (finding: DoctorFinding): string[] =>
-    findingLines(finding).slice(0, finding.id === SIZE_NOTE && !isLong ? 1 : undefined);
+    foldedLines(finding, fold).slice(0, finding.id === SIZE_NOTE && !isLong ? 1 : undefined);
   const listed = groups.flatMap(({ heading: [title, style], found }) =>
     found.length === 0 ? [] : [paint(style, title), ...found.flatMap((finding) => [...linesOf(finding), ''])],
   );

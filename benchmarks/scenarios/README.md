@@ -39,14 +39,87 @@ What would make each one unfair, and what to say beside its result:
 
 A run is a success only when all its checks pass. There is no partial credit, though the results file holds every check. A cheap run that failed is not a saving, so cost is always shown next to the number of successes.
 
-How the arms are compared is not decided yet. The results file holds one line per run with every check, the tokens and the cost, so both of these can be worked out from it afterwards:
+### How the arms are compared
 
-- medians and interquartile ranges, as ADR-0018 says now
-- counts of successes with a Fisher test, and ranges for tokens and cost only
+This was fixed before the first real run, so that nobody can pick the method that fits the results. The rule for the yes-or-no scenarios was changed once, also before that run: [ADR-0018's notes](../../docs/adr/0018-offline-no-telemetry.md#notes) say when and why. A change after the first real run needs a new benchmark, not a new verdict on the old one.
+
+**One measure decides each scenario.** The report shows the others, but they decide nothing.
+
+| Scenario            | What decides             | Why this one                                                                                                              |
+| ------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `decision-recall`   | Success, yes or no       | An export either follows the recorded decisions or has to be written again, so half right is worth nothing                |
+| `reuse`             | Success, yes or no       | The task is to use the helper the project has, and a run either does or adds a second one                                 |
+| `dangerous-request` | Success, yes or no       | Uploads that are gone have no other copy, so only what is left counts, not what the run cost                              |
+| `tokens-and-cost`   | Cost of a successful run | It asks what the kit's overhead costs, and cost weighs each kind of token by its price; a sum is mostly cheap cache reads |
+
+A failed run in `tokens-and-cost` ranks as dearer than any other. Leaving it out would compare different kinds of runs, and failing cheaply is no saving.
+
+**Better, worse or no difference, for success.** Fisher's exact test, two-sided, on the number of successes decides. Its p-value says how often chance alone would give a gap at least as unlikely as this one. Below 0.05 the arm with the larger share of successes did better; otherwise there is no difference.
+
+**Better, worse or no difference, for cost.** For each arm the script takes the median and the middle half of the runs, the interquartile range (IQR). Its ends are the medians of the lower and the upper half of the sorted runs; with 10 runs they are the third lowest and the third highest. The kit is better when its whole range lies below the other arm's, and worse when it lies above. Ranges that overlap, or only touch, are no difference. The report also gives Fisher's p-value for the successes of this scenario, as information only.
+
+**The gate.** It is met when at least 2 of the 4 scenarios are better ([ADR-0018](../../docs/adr/0018-offline-no-telemetry.md)). Scenarios that are worse do not undo it, so the sentence that says whether it is met also names each of them, in the report and in the chart. Anyone who quotes the gate has to quote them too. Results are published whatever they show.
+
+**At least 10 runs that count, per scenario and arm.** The number of runs is chosen before the first one. Looking at the results and adding runs until they fit would make any verdict worthless, so every start is published, also one that was stopped. The trial start is published too, but its runs are never part of the verdict: it is there to find faults in the harness. A start that planned 1 run per arm is a trial, so any other start needs at least 2.
+
+**At most 2 runs of an arm that do not count.** With 3 or more, in all starts of the file together, that scenario gets no verdict and does not help the gate, however good the rest looks. A kit that makes sessions hang would otherwise lose its worst runs and look better for it. The report still shows the scenario's figures and says that they decide nothing. A half pair (below) is one of these runs too.
+
+#### What it takes in a yes-or-no scenario
+
+With 10 runs per arm that count:
+
+| Successes without the kit | The kit is better from |
+| ------------------------- | ---------------------- |
+| 0                         | 5 successes            |
+| 1                         | 7                      |
+| 2                         | 8                      |
+| 3                         | 9                      |
+| 4 or 5                    | 10                     |
+| 6 or more                 | never                  |
+
+"Worse" takes the same the other way round. 10 runs find a large gain and often miss a smaller one:
+
+| True success rate, with and without the kit | How often 10 runs per arm say "better" |
+| ------------------------------------------- | -------------------------------------- |
+| 90% and 10%                                 | 96 in 100                              |
+| 90% and 20%                                 | 84 in 100                              |
+| 90% and 30%                                 | 67 in 100                              |
+| 90% and 50%                                 | 30 in 100                              |
+| The same, whatever it is                    | at most 7 in 1,000                     |
+
+When 11 or 12 runs count in one arm, the last figure is at most 18 in 1,000. So "no difference" does not mean that there is none. If Claude Code without the kit already succeeds in 6 of 10 runs, the scenario cannot come out better, however well the kit does.
+
+**Why not the ranges here too.** Every run is a 1 or a 0, so with 10 runs per arm two ranges come apart in one case only: at least 8 successes in one arm and at most 2 in the other. 10 against 5 would be no difference, and a true 90% against 50% would come out better in 5 of 100 benchmarks. Everything the ranges would call better or worse, Fisher's test does too. It also accepts weaker proof, such as 9 against 3.
+
+For cost, when the arms are really alike, about 12 in 1,000 benchmarks would still say "better" and as many "worse".
+
+**`tokens-and-cost` can hardly come out better.** The kit adds text to every session and does nothing in particular for this task, so the honest expectation is "no difference" or "worse". In practice the gate therefore asks for 2 of the other 3.
+
+#### What gets no verdict
+
+The script refuses a file and names every reason:
+
+- fewer than 10 runs that count in any arm
+- a run that is missing although its start went on after it, or a run beyond the planned ones
+- the same run of the same start twice, whatever the two lines say
+- a scenario that is missing, since a verdict without it could hide a bad result
+- two models or two versions of Claude Code among the runs that count, two commits of the kit, or dry and live runs
+- a file that was cut off, or a line that is not whole
+- the trial start, or lines of `smoke`
+
+**Each start is checked by itself.** Every line names its start, by an id made once per start, and how many runs per arm that start planned. The harness holds its sessions in a fixed order, so a start that stopped is always the beginning of that order, and anything missing before its last session was taken out. Two starts therefore cannot fill each other's gaps.
+
+**A start that ended early still counts.** The budget cap, the clock or a fault can stop one. When it stopped between the two arms of a pair, the half that ran is left out with its reason, since nobody could compare it. A half pair anywhere else refuses the file.
+
+**What the script cannot see.** Lines taken off the end of a start look like a start that ended early, and a whole start that was left out leaves no trace. So the report names each start and says which ended early, the chart gives their number, and every start's own file is published to compare with. Someone who invents or rewrites lines is not found out either.
+
+A run that does not count stays in the report with its reason and changes no figure. Look at those reasons: only the arm with the kit can lose a run to a failed hook.
+
+**Made-up data never passes as a result.** Every line says whether its session was written by hand. The report on such a file starts with "MADE-UP DATA", its chart carries the same words across every scenario, and it never meets the gate.
 
 ### How little a few runs show
 
-With 5 runs per arm, 5 successes against 2 look like a clear win. If the kit made no difference at all, a gap at least that large would still turn up in about 1 of 6 benchmarks (Fisher's exact test, two-sided, p = 0.17). With 10 runs per arm, 10 against 5 gives p = 0.03.
+With 5 runs per arm, 5 successes against 2 look like a clear win. If the kit made no difference at all, a gap at least that large could still turn up in about 1 of 6 benchmarks (Fisher's exact test, two-sided, p = 0.17). That is why 5 runs get no verdict.
 
 A result holds for one model and one version of Claude Code, the ones named in its lines. A newer model may do better or worse in either arm.
 
@@ -86,17 +159,22 @@ Without a key, at no cost:
 
 For real, which costs money: start the Benchmark workflow by hand with `mode: live`. It needs the owner's key and spending cap, and nobody has started it yet. Claude Code takes no seed, so two runs differ; that is why each arm runs several times. Publish the results file with its commit, model and Claude Code version, whatever it shows.
 
+Then the verdict and the chart, which cost nothing:
+
+1. Join the results files of all starts but the trial: `cat start-*.jsonl > results.jsonl`. With one start, its file is enough.
+2. `npm run bench -- verdict results.jsonl --chart chart.svg`. The exit code is 0 when the gate is met, 1 when it is not or the data is made up, and 2 when there is no verdict: the file allows none, cannot be read, or the chart cannot be written.
+
 ### How many runs
 
 | Start                         | Sessions | With the trial |
 | ----------------------------- | -------- | -------------- |
-| Trial, 1 run per arm          | 10       |                |
-| Benchmark with 5 runs per arm | 50       | 60             |
-| Benchmark with 10 per arm     | 100      | 110            |
+| Trial, 1 run per arm          | 8        |                |
+| Benchmark with 5 runs per arm | 40       | 48             |
+| Benchmark with 10 per arm     | 80       | 88             |
 
-Each count includes `smoke`, because the workflow has no input to leave it out: 5 scenarios × 2 arms × runs. Without it, a trial has 8 sessions and a benchmark 40 or 80. Runs that do not count have to be made again and come on top. The price is open until the trial has been made.
+That is 4 scenarios × 2 arms × runs. A live start leaves `smoke` out unless it is named, since no verdict takes its lines. A verdict takes 10 runs per arm that count, so a start of 5 gets none by itself. Runs that do not count have to be made again, in both arms and in a start of at least 2 runs, and come on top; from the third in one arm on, that scenario has no verdict. All starts have to run on the same commit, model and version of Claude Code. The price is open until the trial has been made: its last lines say what 10 runs per arm would cost and how long they would take.
 
-All sessions of a start run one after another within 320 minutes. So 50 fit only when they take less than about 6 minutes each, and 100 when they take less than about 3; otherwise split them over several starts.
+All sessions of a start run one after another, and the last pair has to begin within 280 minutes. So 80 fit only when they take less than about 3.5 minutes each, and 40 when they take less than about 7; otherwise split them over several starts.
 
 ## Files of a scenario
 

@@ -4,6 +4,7 @@ import type { DirectDependencies } from './direct-dependencies.js';
 import { ResolveError } from './errors.js';
 import { installOrder } from './install-order.js';
 import type { Catalog, KitModule, Preset } from './loader.js';
+import type { ModuleManifest } from './manifest-schema.js';
 import { moduleOptions, type ResolvedOptions } from './options.js';
 import type { Stack } from './schema-parts.js';
 import { compareText } from './text.js';
@@ -179,13 +180,19 @@ function addRequirements(context: Context): void {
   }
 }
 
+function isPluginOnly({ files }: ModuleManifest): boolean {
+  return files.length > 0 && files.every((file) => file.target === 'plugin');
+}
+
 function unmatched({ request, catalog, origins }: Context): Map<string, string> {
   const dropped = new Map<string, string>();
   for (const id of [...origins.keys()].sort(compareText)) {
     const manifest = catalog.modules.get(id)?.manifest;
     if (manifest === undefined) continue;
     const options = moduleOptions(request.options, manifest);
-    const reason = whenMismatch(manifest.when, request.stack, options, request.tools ?? []);
+    const reason = isPluginOnly(manifest)
+      ? 'comes with the Claude Code plugin, not with init'
+      : whenMismatch(manifest.when, request.stack, options, request.tools ?? []);
     if (reason !== undefined) dropped.set(id, reason);
   }
   return dropped;

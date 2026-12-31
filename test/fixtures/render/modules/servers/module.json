@@ -11,7 +11,7 @@
       "target": "project",
       "when": { "stack": ["python"] }
     },
-    { "from": "why.md", "to": ".claude/skills/why/SKILL.md", "strategy": "owned", "target": "plugin" }
+    { "from": "why.md", "to": ".claude/skills/why/SKILL.md", "strategy": "owned", "target": "project" }
   ],
   "mcpServers": [
     {

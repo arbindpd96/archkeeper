@@ -29,24 +29,25 @@ function sharedRootProblem(rootReal: string, home: string): string | undefined {
     : undefined;
 }
 
-function refuseRoot(root: string, problem: string, command: string): never {
-  const hint = `pass --cwd an existing project folder, or run ${command} inside one`;
+function refuseRoot(root: string, problem: string, hint: string): never {
   throw new UsageError({ file: quoted(root), location: '', problem, hint });
 }
 
 /**
  * The project folder `command` runs in, `--cwd` resolved against the CLI's folder, and its real path. A path that is
- * not a folder, a file system root, the home folder and the Claude Code user folder are refused with UsageError.
+ * not a folder, a file system root, the home folder and the Claude Code user folder are refused with UsageError and
+ * `hint`.
  */
 export function projectRoot(
-  context: CliContext,
+  context: Pick<CliContext, 'cwd' | 'home'>,
   cwd: string | undefined,
   command: string,
+  hint = `pass --cwd an existing project folder, or run ${command} inside one`,
 ): [root: string, rootReal: string] {
   const root = path.resolve(context.cwd, cwd ?? '.');
-  if (!isFolder(root)) refuseRoot(root, 'is not a folder', command);
+  if (!isFolder(root)) refuseRoot(root, 'is not a folder', hint);
   const rootReal = realpathSync.native(root);
   const problem = sharedRootProblem(rootReal, context.home);
-  if (problem !== undefined) refuseRoot(root, problem, command);
+  if (problem !== undefined) refuseRoot(root, problem, hint);
   return [root, rootReal];
 }

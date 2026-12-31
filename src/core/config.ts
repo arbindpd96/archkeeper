@@ -9,8 +9,7 @@ import {
 import { ConfigError, type ProblemReport } from './errors.js';
 import { checkSchema, jsonPath } from './issues.js';
 import { isRecord, parseJson } from './json.js';
-import { migrateText } from './migrate/chain.js';
-import { CONFIG_STEPS } from './migrate/steps.js';
+import { inConfigFormat } from './migrate/config-format.js';
 import { SEMVER } from './version.js';
 
 const CONFIG_SCHEMA = 'schema/config.schema.json';
@@ -18,9 +17,9 @@ const SCHEMA_CDN = 'https://cdn.jsdelivr.net/npm/';
 
 /** A project config together with the warnings about keys the kit does not know. */
 export interface ParsedConfig {
-  /** The format of the text as read, older than `CONFIG_VERSION` while a migration is due. */
+  /** The format of the text as read, other than its `configVersionFor` while a migration is due. */
   readonly format: number;
-  /** The text in the current format, which is the text as read unless a migration is due. */
+  /** The text in the format its skills ask for, which is the text as read unless a migration is due. */
   readonly current: string;
   /** The object `current` holds, every key the user wrote included. */
   readonly raw: Readonly<Record<string, unknown>>;
@@ -109,7 +108,7 @@ export function parseConfig(text: string, brand: Brand = BRAND): ParsedConfig {
   const written = rawConfig(text, file);
   refuseNewerVersion(written, file, brand);
   const { version = 1 } = written;
-  const migrated = migrateText(text, version, { versionKey: 'version', steps: CONFIG_STEPS });
+  const migrated = inConfigFormat(text, written);
   if (!migrated.ok) throw new ConfigError({ file, ...migrated.finding });
   const current = migrated.text;
   const raw = current === text ? written : rawConfig(current, file);

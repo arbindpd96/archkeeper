@@ -135,6 +135,16 @@ describe('the release workflow', () => {
     expect(text).not.toMatch(/secrets\.|github\.token|environment:|: write/);
   });
 
+  it('compares the plugin of a final release with its build before it packs anything', () => {
+    const build = WORKFLOW.slice(WORKFLOW.indexOf('\n  build:\n'), WORKFLOW.indexOf('\n  rebuild:\n'));
+    const steps = build.split(/^ {6}- /mu);
+    const compared = steps.findIndex((step) => step.includes('run: node scripts/build-plugin.mjs --check\n'));
+    expect(compared).toBeGreaterThan(steps.findIndex((step) => step.includes('id: guards\n')));
+    expect(compared).toBeLessThan(steps.findIndex((step) => step.includes('id: pack\n')));
+    expect(steps[compared]).toContain("if: steps.guards.outputs.prerelease == 'false'\n");
+    expect(steps[compared]).not.toContain('continue-on-error');
+  });
+
   it('hands nothing on from the job that runs an older package from npm', () => {
     const upgrade = WORKFLOW.slice(WORKFLOW.indexOf('\n  upgrade:\n'), WORKFLOW.indexOf('\n  stage:\n'));
     expect(upgrade).not.toMatch(/upload-artifact|\n +cache: |\n {4}outputs:/);
@@ -149,8 +159,8 @@ describe('the release workflow', () => {
 
   it('attaches the source map of the clean build to the GitHub Release', () => {
     const release = WORKFLOW.slice(WORKFLOW.indexOf('\n  github-release:\n'));
-    expect(WORKFLOW).toContain('name: source-map\n          path: dist/main.mjs.map\n');
-    expect(release).toContain('"$RUNNER_TEMP/source-map/main.mjs.map"');
+    expect(WORKFLOW).toContain('name: source-map\n          path: dist/app.mjs.map\n');
+    expect(release).toContain('"$RUNNER_TEMP/source-map/app.mjs.map"');
   });
 
   it.each<Result>(['failure', 'cancelled'])('creates no release when the smoke test ends in %s', (result) => {

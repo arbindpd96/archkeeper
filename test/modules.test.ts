@@ -29,12 +29,16 @@ const MEMBERSHIP: Record<string, readonly string[]> = {
   permissions: ['small', 'medium', 'full'],
   // v0.2 M4
   'duplicate-check': ['full'],
+  // v0.3 M4: in no preset, since a project without a user interface has no use for it.
+  'design-system': [],
 };
 
 describe('the kit modules', () => {
-  it('are exactly the modules of the table, and every manifest loads', () => {
+  it('are the modules of the table and the agents of the plugin, and every manifest loads', () => {
     const modules = [...catalog.modules.values()].filter((kit) => kit.pack === undefined);
-    expect(modules.map((kit) => kit.manifest.id).sort()).toEqual(Object.keys(MEMBERSHIP).sort());
+    expect(modules.map((kit) => kit.manifest.id).sort()).toEqual(
+      [...Object.keys(MEMBERSHIP), 'agents'].sort(),
+    );
   });
 
   it.each(Object.entries(MEMBERSHIP))('%s lists the presets of the table', (id, presets) => {

@@ -1,13 +1,16 @@
+import { removedCopies } from '../core/skill-delivery.js';
 import { escapeUnprintable } from '../core/text.js';
 import { RESTART_STEP, sayDiffs } from './init-report.js';
 import type { ApplyResult } from './apply.js';
 import { lintSteps } from './init-lint.js';
+import { pluginSteps } from './init-skills.js';
 import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
 import { staysOffLines } from './module-news.js';
 import { autoModeSteps } from './permission-warnings.js';
 import { isReject, updateStepLines, type Waiting, waitingAfter, waitingLines } from './update-conflicts.js';
 import { settleAgreement, type StopAnswer } from './stop-agreement.js';
+import { designSteps } from './tokens-table.js';
 import { printUpdateJson } from './update-report.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
@@ -22,7 +25,7 @@ function waits({ sidecars, conflicts }: Waiting): boolean {
  */
 export function finishCheck(run: UpdateRun, planned: UpdatePlanned): number {
   const { say } = run.asking.report;
-  const waiting = waitingAfter(planned.plan, run.brand);
+  const waiting = waitingAfter(planned, run.brand);
   if (run.flags.dryRun === true) sayDiffs(run, planned.plan.writes);
   const changes = planned.written.length;
   const exitCode = changes > 0 ? 1 : waits(waiting) ? 2 : 0;
@@ -69,8 +72,11 @@ function updateSteps(run: UpdateRun, planned: UpdatePlanned, waiting: Waiting): 
   const loaded = planned.written.some(
     (path) => !path.startsWith(`${run.brand.stateDir}/`) && !beside.has(path),
   );
+  const moved = removedCopies(planned.plan.ops, planned.next.config.skills).length > 0;
   return [
+    ...(moved ? pluginSteps(planned, run) : []),
     ...(loaded ? [RESTART_STEP] : []),
+    ...designSteps(run, planned),
     ...lintSteps(run.rootReal, planned),
     ...stopCheckSteps(planned, run.brand, true),
     ...(run.flags.restore === undefined ? autoModeSteps(run, planned) : []),
@@ -89,8 +95,8 @@ function sayDone(run: UpdateRun, applied: ApplyResult, waiting: Waiting, steps: 
 /**
  * Applies the plan update showed through `install`, which refuses it when a file, the lock or the config changed
  * since, then reports where the backup is, the conflicts to resolve and the sidecars to review, and the Next steps:
- * restart Claude Code when it changed what Claude Code loads, then the stop check's. Exit 2 while any conflict or
- * sidecar waits, else 0.
+ * the plugin's once the skills come from it, restart Claude Code when it changed what Claude Code loads, the first
+ * design token's, a new linter config's, then the stop check's. Exit 2 while any conflict or sidecar waits, else 0.
  */
 export function applyUpdate(run: UpdateRun, plannedBefore: UpdatePlanned, answer: StopAnswer): number {
   const { say, warn } = run.asking.report;
@@ -99,7 +105,7 @@ export function applyUpdate(run: UpdateRun, plannedBefore: UpdatePlanned, answer
   const off = settleAgreement(run, answer.agreement, answer.yes);
   const planned: UpdatePlanned = { ...plannedBefore, stopCheckOff: off };
   for (const warning of applied.warnings) warn(warning);
-  const waiting = waitingAfter(planned.plan, run.brand);
+  const waiting = waitingAfter(planned, run.brand);
   const steps = updateSteps(run, planned, waiting);
   say();
   if (applied.changed) {

@@ -5,8 +5,9 @@ import { LockError } from '../core/errors.js';
 import { exactHash, HASH } from '../core/hash.js';
 import { blobHashes, type KitId, type Lock, lockFilePath, type LockRead, readLock } from '../core/lock.js';
 import { rebuildLock } from '../core/lock-rebuild.js';
+import { waitingConflicts } from '../core/merge3/open-conflicts.js';
 import { planKeepingRegistered } from '../core/ownable.js';
-import { type Plan, snapshotPaths } from '../core/plan.js';
+import { type Plan, snapshotPaths, withStateBlock } from '../core/plan.js';
 import type { Ownable } from '../core/plan-types.js';
 import type { RenderTree } from '../core/render-tree.js';
 import { type ApplyResult, applyPlan } from './apply.js';
@@ -118,7 +119,7 @@ export function previousLock(root: string, kit: KitId, brand: Brand = BRAND): Lo
  * a git merge left with conflict markers), takes a snapshot of every path the plan needs, and plans (#21), keeping
  * each hook script a kept registration still runs. The plan's `expected` also records the lock as read, so an
  * apply refuses a lock that changed since, such as one a newer kit wrote meanwhile (ADR-0014: a downgrade cannot
- * rewrite a newer install).
+ * rewrite a newer install), and its `conflicts` those an earlier update left open, since an install merges nothing.
  */
 export function planProject(root: string, tree: RenderTree, options: InstallOptions): Plan {
   const brand = options.brand ?? BRAND;
@@ -137,7 +138,10 @@ export function planProject(root: string, tree: RenderTree, options: InstallOpti
     brand,
     ...(options.ownable === undefined ? {} : { ownable: options.ownable }),
   });
-  return { ...plan, expected: new Map(plan.expected).set(lockFilePath(brand), hash) };
+  const { writes, lock: next } = plan;
+  const after = { snapshot, writes, lock: next, bases: baseTexts(rootReal, brand, lock), brand };
+  const open = waitingConflicts({ ...after, tree: withStateBlock(tree, brand) });
+  return { ...plan, ...open, expected: new Map(plan.expected).set(lockFilePath(brand), hash) };
 }
 
 /**

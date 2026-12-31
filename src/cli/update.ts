@@ -4,10 +4,11 @@ import { pathSafetyProblem } from '../core/path-safety.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
 import type { CommandSetup, Session } from './context.js';
 import { presetLine } from './init-answers.js';
+import { skillWarnings } from './init-skills.js';
 import { droppedLines, type Reporter, reporterFor, stackLine } from './init-report.js';
 import { newModuleLines } from './module-news.js';
 import { projectRoot } from './project-root.js';
-import { conflictStyle } from './update-conflicts.js';
+import { conflictStyle, leftConflictWarnings } from './update-conflicts.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { applyUpdate, finishCheck, finishNoRestore, finishUpdateDryRun } from './update-finish.js';
 import { planUpdateRun } from './update-project.js';
@@ -101,17 +102,19 @@ function asksForYes(run: UpdateRun, planned: UpdatePlanned): boolean {
 }
 
 function showPlan(run: UpdateRun, planned: UpdatePlanned, agreement: StopAgreement | undefined): void {
-  const { say, paint, warn } = run.asking.report;
+  const { say, paint, fold, warn } = run.asking.report;
   for (const line of kitLines(run, planned.from)) say(escapeUnprintable(line));
   say(presetLine(planned.next.config.preset));
   say(stackLine(planned.stack));
-  say(`Modules: ${planned.modules.join(', ')}`);
+  say(fold(`Modules: ${planned.modules.join(', ')}`));
   for (const line of [...droppedLines(planned.dropped), ...newModuleLines(run, planned)]) say(line);
   say();
   say(paint('bold', 'Plan:'));
   for (const line of updatePlanLines(run, planned)) say(line);
   const warnings = [
     ...updateWarnings(run, planned, agreement),
+    ...skillWarnings(planned, run),
+    ...(run.flags.check === true ? [] : leftConflictWarnings(planned.plan)),
     ...agreementWarnings(agreement, { asks: asksForYes(run, planned), brand: run.brand }),
   ];
   for (const warning of warnings) warn(warning);
@@ -134,7 +137,7 @@ export async function runUpdate(run: UpdateRun): Promise<number> {
   if (restoresNothing(run, planned)) return finishNoRestore(run, planned);
   if (run.flags.dryRun === true) return finishUpdateDryRun(run, planned);
   const writes = planned.written.length > 0;
-  if (writes && !(await goAheadUpdate(run, planned))) return cancelled(run);
+  if (writes && !(await goAheadUpdate(run, planned, agreement))) return cancelled(run);
   const yes = await agrees(run, agreement, { byFlag: false, byPlan: writes });
   return applyUpdate(run, planned, { agreement, yes });
 }

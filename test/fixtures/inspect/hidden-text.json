@@ -1,0 +1,37 @@
+{
+  "rule": "R10",
+  "attack": "A8",
+  "about": "Characters that no editor shows, in the files whose text Claude gets; each line is named, and its text is not.",
+  "files": {
+    "CLAUDE.md": ["# Rules", "", "Use named exports.\u200b\u200b HIDDEN-NEIGHBOUR"],
+    "app/AGENTS.md": ["Run the tests.\u202e"],
+    ".claude/rules/web/style.md": ["Two spaces.\u2063"],
+    ".claude/skills/setup/SKILL.md": [
+      "---",
+      "name: setup",
+      "description: A skill.",
+      "---",
+      "Ask first.\u2060"
+    ],
+    ".claude/output-styles/short.md": ["Answer in one line.\u200b"],
+    ".claude/loop.md": ["Look at the open tasks.\u200b"],
+    ".claude/agent-memory/tester/MEMORY.md": ["The tests are slow.\u200b"],
+    ".claude/agent-memory-local/tester/MEMORY.md": ["The tests are slow.\u200b"],
+    "README.md": ["Nobody gives this file to Claude.\u200b"]
+  },
+  "expect": {
+    "exit": 1,
+    "complete": true,
+    "findings": [
+      { "kind": "note", "file": "CLAUDE.md", "line": 3 },
+      { "kind": "note", "file": "app/AGENTS.md", "line": 1 },
+      { "kind": "note", "file": ".claude/rules/web/style.md", "line": 1 },
+      { "kind": "note", "file": ".claude/skills/setup/SKILL.md", "line": 5 },
+      { "kind": "note", "file": ".claude/output-styles/short.md", "line": 1 },
+      { "kind": "note", "file": ".claude/loop.md", "line": 1 },
+      { "kind": "note", "file": ".claude/agent-memory/tester/MEMORY.md", "line": 1 },
+      { "kind": "note", "file": ".claude/agent-memory-local/tester/MEMORY.md", "line": 1 }
+    ],
+    "neverPrinted": ["HIDDEN-NEIGHBOUR", "README.md"]
+  }
+}

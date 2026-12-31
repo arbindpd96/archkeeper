@@ -1,13 +1,15 @@
+import type { SkillSource } from '../core/config-schema.js';
 import { detectStack } from '../core/detect.js';
 import { UsageError } from '../core/errors.js';
 import { emptyLock, lockFilePath } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
-import { openConflicts } from '../core/merge3/open-conflicts.js';
+import { waitingConflicts } from '../core/merge3/open-conflicts.js';
 import { catalogCreateOnly, catalogOwnable } from '../core/ownable.js';
 import { type Plan, withStateBlock } from '../core/plan.js';
-import { render, type RenderTree } from '../core/render.js';
+import type { RenderTree } from '../core/render.js';
 import type { Resolution } from '../core/resolve.js';
 import { planRestore } from '../core/restore-plan.js';
+import { isSkillCopy } from '../core/skill-delivery.js';
 import { quoted } from '../core/text.js';
 import { planUpdate } from '../core/update-plan.js';
 import { plannedWrites } from './apply-changes.js';
@@ -19,7 +21,8 @@ import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-o
 import { warnProblems } from './init-report.js';
 import { initValues } from './init-values.js';
 import { baseTexts } from './install.js';
-import { treeToWrite, withoutLinkedCopies } from './kit-tree.js';
+import { renderedTree, treeToWrite, withoutLinkedCopies } from './kit-tree.js';
+import { offeredTree } from './plugin-offer.js';
 import { presentIgnoreTargets } from './project-files.js';
 import { projectView } from './project-view.js';
 import { updateSettled } from './update-config.js';
@@ -58,8 +61,8 @@ function updatePlan(run: UpdateRun, { tree, project, modules, state, next }: Pla
     const lock = project.lock ?? emptyLock(run.kit, modules);
     const plan = planRestore(restore, { tree, snapshot, lock }, context);
     const after = { snapshot, writes: plan.writes, lock: plan.lock, bases, brand: run.brand };
-    const conflicts = openConflicts({ ...after, tree: withStateBlock(tree, run.brand) });
-    return withLockRead({ ...plan, conflicts }, run, state);
+    const open = waitingConflicts({ ...after, tree: withStateBlock(tree, run.brand) });
+    return withLockRead({ ...plan, ...open }, run, state);
   }
   const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
   const ownable = catalogOwnable(manifests, run.brand);
@@ -88,6 +91,17 @@ function refuseOffModule(run: UpdateRun, tree: RenderTree, { modules, dropped }:
     location: quoted(restore),
     problem: `belongs to ${owner.id}, a module that is off`,
     hint: `run modules enable ${owner.id}`,
+  });
+}
+
+// A skill the plugin brings is no file of the project, so there is nothing to put back.
+function refuseDelivered(restore: string | undefined, source: SkillSource): void {
+  if (restore === undefined || source === 'local' || !isSkillCopy(restore)) return;
+  throw new UsageError({
+    file: '--restore',
+    location: quoted(restore),
+    problem: 'is a skill, and the config takes the skills from the plugin',
+    hint: 'run init --skills local to have the skills in the project again',
   });
 }
 
@@ -122,9 +136,12 @@ export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const kits = resolution.modules;
   warnProblems(report, unknownOptOutReports(kits, options, run.brand));
   const modules = kits.map((kit) => kit.manifest.id);
-  const values = initValues(run, profile, stack, { kits, lock });
-  const rendered = render(kits, { stack, options, tools, values }, run.brand);
-  const tree = treeToWrite(run, settleLint(run.rootReal, profile, lock, rendered).tree);
+  const { skills } = next.config;
+  const values = initValues(run, profile, stack, { kits, lock, skills });
+  const rendered = renderedTree(kits, { stack, options, tools, values }, skills, run.brand);
+  const linted = settleLint(run.rootReal, profile, lock, rendered).tree;
+  const tree = offeredTree(run, treeToWrite(run, linted), next.config);
+  refuseDelivered(run.flags.restore, skills);
   refuseOffModule(run, tree, resolution);
   const project = readProject(run, tree, state);
   const plan = updatePlan(run, { tree, project, modules, state, next });

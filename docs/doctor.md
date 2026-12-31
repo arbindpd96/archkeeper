@@ -24,7 +24,11 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 - The safety guards and deny rules are on.
 - No sidecar waits for your review, and `update` has nothing to bring in.
 - A stop check in the config has [your yes](format-and-tests.md#tests-before-done) in this folder. Until then it runs nothing, and a note says so.
+- No skill of the kit has a name that Superpowers or Spec Kit uses too, if you chose that tool.
 - `.claude/settings.json` sets nothing that Claude Code ignores there, and each MCP server in `.mcp.json` has its `type`.
+- No kit skill is there twice, from the project as `/why` and from the plugin as `/archkeeper:why`.
+- No settings file of the project has another marketplace under the kit's name, and an [offer of the plugin](plugin.md#offer-it-to-everyone-on-the-project) is not switched off there.
+- Notes that your own agents keep in `.claude/agent-memory/` or `.claude/agent-memory-local/` stay out of git, unless you [share them on purpose](memory-and-decisions.md#notes-of-your-own-agents). doctor never opens them. It takes only the line `!.claude/agent-memory/` below the kit's block as your yes to sharing, not another pattern that does the same.
 
 **Your memory files**
 
@@ -84,9 +88,9 @@ It prints one line of Markdown and writes no file. doctor makes no network call 
 
 ## Fix what it finds
 
-doctor itself never changes a file. In a project set up with `init`, Claude Code can draft the fixes, and you decide on each one:
+doctor itself never changes a file. Claude Code can draft the fixes, and you decide on each one. The skill for it comes with `init` or with archkeeper's plugin:
 
-1. Type `/doctor-fix` in Claude Code. It explains each finding in your memory files, asks you where it is a matter of judgement, and drafts the smallest change.
+1. Type `/doctor-fix` in Claude Code, or `/archkeeper:doctor-fix` if you have it from the plugin. It explains each finding in your memory files, asks you where it is a matter of judgement, and drafts the smallest change.
 2. Run `npx archkeeper fix` in your own terminal. It shows each draft as a diff and asks. "No" is preselected.
 
 After your last answer, everything you said yes to is written in one go, after a backup. To take that back:
@@ -117,6 +121,7 @@ npx archkeeper doctor --strict
 
 - It makes no network calls.
 - It looks for memory files in your project and in the folders above it, up to the root of the git repository. It never reads your own settings and memory files in `~/.claude`, nor memory files directly in your home folder or above it.
+- Where the project has kit skills, or takes them from the plugin, it reads Claude Code's own list of installed plugins, `~/.claude/plugins/installed_plugins.json`, only to see whether archkeeper's plugin is in it, and in which scope and version. A list it cannot read counts as "not installed", and a plugin you turned off counts as installed.
 - It never opens a file whose name suggests secrets, such as `.env` or `id_rsa`.
 - It may run `git`, `node --version`, `claude --version` and the self-test of each kit hook. It does not run a hook that differs from the kit's.
 

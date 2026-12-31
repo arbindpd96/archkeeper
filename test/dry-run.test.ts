@@ -44,6 +44,15 @@ describe('--dry-run a person can read', () => {
     expect(stdout.endsWith(NOTHING_WRITTEN)).toBe(true);
   });
 
+  it.each([[[]], [['--verbose']]])('prints the plan of init after the last diff, with %j', async (more) => {
+    const { stdout } = await runInit(existingClaudeSetup(), ['--dry-run', ...more]);
+    const [diffs = '', plan = '', ...rest] = stdout.split('\n\nPreset: ');
+    expect(rest).toEqual([]);
+    expect(shownIn(diffs)).toContain('AGENTS.md');
+    expect(shownIn(plan)).not.toContain('AGENTS.md');
+    expect(plan).toContain('\nPlan:\n');
+  });
+
   it('names a hook update changes, and prints its content only with --verbose', async () => {
     const dir = await initialised();
     const { stdout } = await runUpdate(dir, ['--dry-run'], NEXT);

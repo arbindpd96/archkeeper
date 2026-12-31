@@ -65,6 +65,52 @@ interface Summary {
   readonly plan: readonly { readonly ops: readonly { readonly kind: string }[] }[];
 }
 
+// With the skills from the plugin the why skill of existing-claude-setup meets no kit file, so nothing waits.
+describe.each(['ts-app', 'existing-claude-setup'] as const)('init --skills plugin on %s', (fixture) => {
+  it.each(PRESETS)(
+    'with the %s preset writes its golden tree, and nothing on a second run',
+    async (preset) => {
+      const dir = projectOf(fixture);
+      expect((await runInit(dir, ['--yes', '--preset', preset, '--skills', 'plugin'])).code).toBe(0);
+      await expect(goldenText(dir)).toMatchFileSnapshot(
+        `__snapshots__/golden/${fixture}.${preset}.plugin.txt`,
+      );
+      expect(generatedProblems(dir, TEST_BRAND, fixture !== 'existing-claude-setup')).toEqual([]);
+      const before = projectText(dir);
+      expect((await runInit(dir, ['--yes'])).code).toBe(0);
+      expect(projectText(dir)).toBe(before);
+    },
+  );
+});
+
+describe('init --offer-plugin', () => {
+  it.each(['ts-app', 'existing-claude-setup'] as const)(
+    'on %s writes its golden tree, and nothing on a second run',
+    async (fixture) => {
+      const dir = projectOf(fixture);
+      const args = ['--yes', '--preset', 'small', '--skills', 'plugin', '--offer-plugin'];
+      expect((await runInit(dir, args)).code).toBe(0);
+      await expect(goldenText(dir)).toMatchFileSnapshot(`__snapshots__/golden/${fixture}.small.offer.txt`);
+      const before = projectText(dir);
+      expect((await runInit(dir, ['--yes'])).code).toBe(0);
+      expect(projectText(dir)).toBe(before);
+    },
+  );
+});
+
+// No preset has the design-system module, so it gets a golden tree of its own.
+describe('init --modules=+design-system on next', () => {
+  it('writes its golden tree, and nothing on a second run', async () => {
+    const dir = projectOf('next');
+    expect((await runInit(dir, ['--yes', '--preset', 'small', '--modules=+design-system'])).code).toBe(0);
+    await expect(goldenText(dir)).toMatchFileSnapshot('__snapshots__/golden/next.small.design-system.txt');
+    expect(generatedProblems(dir, TEST_BRAND, true)).toEqual([]);
+    const before = projectText(dir);
+    expect((await runInit(dir, ['--yes'])).code).toBe(0);
+    expect(projectText(dir)).toBe(before);
+  });
+});
+
 describe.each(FIXTURES)('init on %s (#29)', (fixture) => {
   it.each(PRESETS)(
     'with the %s preset writes its golden tree and passes the static rules',

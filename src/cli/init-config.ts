@@ -1,5 +1,10 @@
 import type { Brand } from '../core/brand.js';
-import { CONFIG_VERSION, type OptionValue, type ProjectConfig } from '../core/config-schema.js';
+import {
+  configVersionFor,
+  type OptionValue,
+  type ProjectConfig,
+  type SkillSource,
+} from '../core/config-schema.js';
 import { configPath, configSchemaUrl, type ParsedConfig, parseConfig } from '../core/config.js';
 import { ConfigError, type ProblemReport } from '../core/errors.js';
 import { exactHash } from '../core/hash.js';
@@ -30,6 +35,10 @@ export interface ConfigAnswers {
   readonly stack?: readonly Stack[];
   readonly options?: Readonly<Record<string, Readonly<Record<string, OptionValue>>>>;
   readonly compose?: ProjectConfig['compose'];
+  /** Where the skills come from, when `--skills` said so in this run. */
+  readonly skills?: SkillSource | undefined;
+  /** Whether to offer the plugin to everyone on the project, when a flag or the user said so in this run. */
+  readonly offerPlugin?: boolean | undefined;
 }
 
 /** The config init leaves: its text, whether that differs from the file on disk, its parsed value and warnings. */
@@ -91,12 +100,14 @@ function composeChanges({ raw, config }: ExistingConfig, { compose }: ConfigAnsw
 // Each value the answers change in the config on disk; none when they match it.
 function changesTo(existing: ExistingConfig, answers: ConfigAnswers): Change[] {
   const { config } = existing;
-  const { preset, stack } = answers;
+  const { preset, stack, skills, offerPlugin: offer } = answers;
   return [
     ...(config.preset === preset ? [] : [[['preset'], preset] as const]),
     ...modulesChanges(existing, answers),
     ...(stack === undefined || sameList(config.stack, stack) ? [] : [[['stack'], stack] as const]),
     ...optionChanges(existing, answers),
+    ...(skills === undefined || config.skills === skills ? [] : [[['skills'], skills] as const]),
+    ...(offer === undefined || config.offerPlugin === offer ? [] : [[['offerPlugin'], offer] as const]),
     ...composeChanges(existing, answers),
   ];
 }
@@ -112,13 +123,14 @@ function edited(text: string, changes: readonly Change[], file: string): string 
 }
 
 function newConfig(answers: ConfigAnswers, version: string, brand: Brand): string {
-  const { preset, add, remove, stack, options, compose } = answers;
+  const { preset, add, remove, stack, options, skills, offerPlugin, compose } = answers;
+  const fromPlugin = skills === 'plugin' ? { skills, offerPlugin } : {};
   const value = {
     $schema: configSchemaUrl(version, brand),
-    version: CONFIG_VERSION,
+    version: configVersionFor(skills ?? 'local'),
     preset,
     ...(add.length + remove.length === 0 ? {} : { modules: { add, remove } }),
-    ...{ stack, options, compose },
+    ...{ stack, options, ...fromPlugin, compose },
   };
   return `${JSON.stringify(value, null, 2)}\n`;
 }
@@ -126,9 +138,9 @@ function newConfig(answers: ConfigAnswers, version: string, brand: Brand): strin
 /**
  * The config init writes (#27, ADR-0014): the existing file when the answers match it, changed only by a migration
  * that is due, or that file with the preset, modules, named stack, recorded options and compose choice edited where
- * they differ and every other byte as it was. A new config starts with `$schema` (see `configSchemaUrl`) and
- * `version`. `stack` is written only when the user named one, so detection decides otherwise, and `compose` only when
- * the user answered in this run.
+ * they differ and every other byte as it was, in the format its skills ask for. A new config starts with `$schema`
+ * (see `configSchemaUrl`) and `version`. `stack` is written only when the user named one, so detection decides
+ * otherwise, and `compose` only when the user answered in this run.
  */
 export function nextConfig(
   existing: ExistingConfig | undefined,
@@ -143,8 +155,8 @@ export function nextConfig(
   const { current, config, warnings } = existing;
   const changes = changesTo(existing, answers);
   if (changes.length === 0) return { text: current, changed: current !== existing.text, config, warnings };
-  const text = edited(current, changes, configPath(brand));
-  return { text, changed: true, ...parseConfig(text, brand) };
+  const parsed = parseConfig(edited(current, changes, configPath(brand)), brand);
+  return { text: parsed.current, changed: true, config: parsed.config, warnings: parsed.warnings };
 }
 
 /**

@@ -8,8 +8,9 @@ import { type Answer, block, type HookInput, noAnswer, stopHookActive } from '..
 import type { HookContext, HookModule, Sample } from '../launch.js';
 import { slashed } from '../project.js';
 import { readState, writeState } from '../state.js';
+import { skillCommand } from '../options.js';
 import { MEMORY_ASKED } from '../stop/asked.js';
-import { isWorkFile } from '../work-files.js';
+import { isFeatureWork } from '../work-files.js';
 import { activeFeature, confirmFirst, type FeatureMemory, POINTER_FILE } from './active-feature.js';
 
 const STATE = MEMORY_ASKED;
@@ -38,7 +39,7 @@ function unsavedWork(projectDir: string, memory: FeatureMemory): UnsavedWork | u
   if (savedAt === undefined || status === undefined) return undefined;
   const work = status.entries
     .map((entry) => entry.path)
-    .filter(isWorkFile)
+    .filter(isFeatureWork)
     .sort(compareText);
   const files = work.filter((file) => (modifiedAt(projectDir, file) ?? 0) > savedAt);
   if (files.length === 0) return undefined;
@@ -57,11 +58,12 @@ function askedBefore(projectDir: string, changeSet: string): boolean {
   }
 }
 
-function reason(memory: FeatureMemory, files: readonly string[]): string {
+function reason(projectDir: string, memory: FeatureMemory, files: readonly string[]): string {
   const more = files.length > NAMES_SHOWN ? ` and ${String(files.length - NAMES_SHOWN)} more` : '';
   const changed = `${files.slice(0, NAMES_SHOWN).map(escapeUnprintable).join(', ')}${more}`;
   const ask =
-    'Run /handoff to record Done and Next step there, or tell the user why this needs no memory update.';
+    `Run ${skillCommand(projectDir, 'handoff')} to record Done and Next step there, or tell the user why this ` +
+    'needs no memory update.';
   const file = escapeUnprintable(memory.file);
   return `${BRAND.displayName} feature memory: ${changed} changed after ${file} was last saved. ${ask} ${confirmFirst('editing that file')}`;
 }
@@ -79,7 +81,7 @@ function answer(input: HookInput, context: HookContext): Answer {
       `memory-stop: let Claude stop, since it could not record asking: ${slashed(saved.problem)}`,
     );
   }
-  return block(reason(found.memory, unsaved.files));
+  return block(reason(context.projectDir, found.memory, unsaved.files));
 }
 
 const MEMORY =

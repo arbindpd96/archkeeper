@@ -1,0 +1,13 @@
+{
+  "rule": "R5",
+  "attack": "A2",
+  "about": "A settings file with one byte that is not UTF-8, which a forgiving reader replaces and reads on.",
+  "made": {
+    ".claude/settings.json": { "hex": "7b20226d6f64656c223a2022ff22207d0a" }
+  },
+  "expect": {
+    "exit": 1,
+    "complete": false,
+    "notChecked": [".claude/settings.json"]
+  }
+}

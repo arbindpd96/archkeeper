@@ -34,7 +34,8 @@ function repeatedName(object: Node): Node | undefined {
   return undefined;
 }
 
-function duplicateKey(node: Node): Node | undefined {
+/** The first key that an object of a JSON tree holds twice, at any depth. */
+export function duplicateKey(node: Node): Node | undefined {
   const repeated = node.type === 'object' ? repeatedName(node) : undefined;
   if (repeated !== undefined) return repeated;
   for (const child of node.children ?? []) {
@@ -87,13 +88,15 @@ export function parseDocument(path: string, text: string): Node {
   });
 }
 
+/** The arguments one hook handler of a settings group runs with, none where it has no list of them. */
+export function handlerArgs(handler: Node): string[] {
+  const args = findNodeAtLocation(handler, ['args']);
+  return args?.type === 'array' ? (args.children ?? []).map((arg) => String(arg.value)) : [];
+}
+
 function hookArgs(group: Node): string[] {
   const handlers = findNodeAtLocation(group, ['hooks']);
-  if (handlers?.type !== 'array') return [];
-  return (handlers.children ?? []).flatMap((handler) => {
-    const args = findNodeAtLocation(handler, ['args']);
-    return args?.type === 'array' ? (args.children ?? []).map((arg) => String(arg.value)) : [];
-  });
+  return handlers?.type === 'array' ? (handlers.children ?? []).flatMap(handlerArgs) : [];
 }
 
 function matches(node: Node, key: EntryKey): boolean {
@@ -190,10 +193,13 @@ export function formattingOf(text: string): FormattingOptions {
 
 /**
  * Sets the value at `path` through jsonc-parser, keeping comments and formatting. A removal goes through
- * {@link removeEntry} instead, since jsonc-parser's removal takes the comments beside the entry with it.
+ * {@link removeEntry} instead, since jsonc-parser's removal takes the comments beside the entry with it. With `first` a
+ * new property goes before the others of its object, unless that object is new too.
  */
 export function editDocument(text: string, path: JSONPath, value: unknown, first = false): string {
-  const options = { formattingOptions: formattingOf(text), ...(first ? { getInsertionIndex: () => 0 } : {}) };
+  const root = first ? parseTree(text) : undefined;
+  const isThere = root !== undefined && findNodeAtLocation(root, path.slice(0, -1)) !== undefined;
+  const options = { formattingOptions: formattingOf(text), ...(isThere && { getInsertionIndex: () => 0 }) };
   return applyEdits(text, modify(text, path, value, options));
 }
 

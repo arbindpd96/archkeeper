@@ -3,10 +3,12 @@ import type { KitId, Lock } from '../core/lock.js';
 import type { Plan } from '../core/plan.js';
 import type { RenderTree } from '../core/render.js';
 import type { DroppedModule } from '../core/resolve.js';
+import type { SkillSource } from '../core/config-schema.js';
 import type { Stack } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
-import type { InstallOutcome } from './compose-install.js';
+import type { InstallOutcome } from './compose-program.js';
 import type { Session } from './context.js';
+import type { GitState } from './git-state.js';
 import type { Agent } from './init-agents.js';
 import type { Asking } from './init-answers.js';
 import type { ConfigAnswers, ExistingConfig, NextConfig } from './init-config.js';
@@ -29,6 +31,10 @@ export interface InitFlags {
   readonly installSuperpowers?: boolean;
   /** The other coding agents to set up for, read from `--agents` as the flags are parsed. */
   readonly agents?: readonly Agent[];
+  /** Where Claude Code gets the kit's skills, read from `--skills` as the flags are parsed. */
+  readonly skills?: SkillSource;
+  /** Whether to offer the plugin to everyone who works on the project: the answer to init's question, from a script too. */
+  readonly offerPlugin?: boolean;
   /** The permission preset, `strict` or `normal`, which the config records (ADR-0023). */
   readonly permissions?: string;
   /** Ask a newcomer's plain questions instead of the usual ones, and add a guided first task. */
@@ -81,6 +87,10 @@ export interface Planned {
   readonly optedOut: readonly string[];
   /** The other coding agents this init run names, by flag or answer, which its report covers; update names none. */
   readonly agents?: readonly Agent[];
+  /** How the offer to install Spec Kit ended, before this plan was made; undefined when there was none. */
+  readonly specKit?: InstallOutcome | undefined;
+  /** What git said before Spec Kit ran, since its own new files would make every project look changed. */
+  readonly gitBefore?: GitState | undefined;
   /** How the offer to install Superpowers ended, once the plan is applied; undefined when there was none. */
   readonly superpowers?: InstallOutcome | undefined;
   /**

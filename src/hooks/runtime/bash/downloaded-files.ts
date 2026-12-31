@@ -9,31 +9,21 @@ interface Downloader {
 }
 
 const CURL: Downloader = {
-  values: takes(
-    'AbcCdDeEFHKmoPQrtTuUwxXyYz',
-    '--output --header --data --user --request --user-agent --referer --cookie',
-  ),
+  values: takes('AbcCdDeEFHKmoPQrtTuUwxXyYz', 'output header data user request user-agent referer cookie'),
   output: ['-o', '--output'],
   savesUnderUrlName: (options) =>
     isSet(options, 'O', '--remote-name', 10) || hasLong(options, '--remote-name-all'),
 };
 const WGET: Downloader = {
-  values: takes(
-    'OoaPUtTweiBlARDIXQ',
-    '--output-document --output-file --directory-prefix --user-agent --header --tries',
-  ),
+  values: takes('OoaPUtTweiBlARDIXQ', 'output-document output-file directory-prefix user-agent header tries'),
   output: ['-O', '--output-document'],
   savesUnderUrlName: (_options, named) => named.length === 0,
 };
-const DOWNLOADERS: ReadonlyMap<string, Downloader> = new Map([
+/** The programs that download, by name. */
+export const DOWNLOADERS: ReadonlyMap<string, Downloader> = new Map([
   ['curl', CURL],
   ['wget', WGET],
 ]);
-
-/** Tells whether a program is a downloader (curl or wget). */
-export function isDownloader(program: string): boolean {
-  return DOWNLOADERS.has(program);
-}
 
 const baseName = (file: string): string => file.slice(file.lastIndexOf('/') + 1).toLowerCase();
 const urlName = (url: string): string => baseName(url.split(/[?#]/)[0] ?? '');

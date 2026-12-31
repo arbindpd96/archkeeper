@@ -14,9 +14,9 @@ export interface ValueOptions {
   readonly long?: readonly string[];
 }
 
-/** Builds ValueOptions from the letters and the long names, written as text. */
+/** Builds ValueOptions from the letters and the long names, written as text without their dashes. */
 export function takes(short: string, long = ''): ValueOptions {
-  return { short, long: wordList(long) };
+  return { short, long: wordList(long).map((name) => `--${name}`) };
 }
 
 const SHELLS: ReadonlySet<string> = wordSet(
@@ -36,11 +36,6 @@ export class ShellSyntaxError extends Error {
 /** Tells whether a program is a shell that runs `-c` code, a script file or stdin. */
 export function isShell(program: string): boolean {
   return SHELLS.has(program);
-}
-
-/** The shell program names, for building matchers. */
-export function shellNames(): string[] {
-  return [...SHELLS];
 }
 
 /** Tells whether a word holds a `$` or backtick expansion; it errs towards yes, since quoting is gone. */

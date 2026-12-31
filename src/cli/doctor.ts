@@ -132,7 +132,13 @@ function installChecked(session: Session, root: string, rootReal: string): Insta
   const { context } = session;
   const view = doctorView(rootReal, context.home);
   const programs = context.programsFor(rootReal);
-  const { findings, lock } = doctorInstall(session, { root, rootReal, view, programs });
+  const { findings, lock } = doctorInstall(session, {
+    root,
+    rootReal,
+    view,
+    programs,
+    installed: (id) => context.pluginsFor(rootReal, context.home).installed(id),
+  });
   const project = { root: rootReal, today: todayInUtc(), install: { lock } };
   const inMemory = memoryReport(view, (memory) => auditFindings(memory, project));
   return { findings: [...findings, ...inMemory.findings], scored: inMemory.scored, lock };
@@ -173,7 +179,8 @@ function runBadge(session: Session, strict: boolean): number {
 function runDoctor(session: Session, strict: boolean): number {
   const { context, info } = session;
   const json = session.flags().json === true;
-  const { say, paint } = reporterFor(context.output, json);
+  const reporter = reporterFor(context.output, json);
+  const { say, paint } = reporter;
   const { findings: found, scored, lock, root, mode } = checkedProject(session);
   const findings = reportedFindings(found);
   const report: CommandReport = {
@@ -192,7 +199,7 @@ function runDoctor(session: Session, strict: boolean): number {
   if (mode === 'audit') say('No install here, so doctor checks only the memory files. Nothing is changed.');
   say(`Imports are read as Claude Code ${IMPORT_GRAMMAR_VERSION} reads them.`);
   say();
-  for (const line of findingReport(findings, paint, scoreText(scored, found))) say(line);
+  for (const line of findingReport(findings, reporter, scoreText(scored, found))) say(line);
   if (json) context.output.stdout(jsonLine(report));
   return report.exitCode;
 }

@@ -26,7 +26,7 @@ export type DoctorFinding = FindingPlace & {
   readonly why: string;
   /** One exact fix, which the user applies: doctor changes nothing. */
   readonly fix: string;
-  /** Whether it is in a file that only this machine has, such as a gitignored `CLAUDE.local.md`. */
+  /** Whether it is in a file that only this machine has, such as a gitignored `CLAUDE.local.md`, or depends on what this machine has installed. */
   readonly local: boolean;
 };
 

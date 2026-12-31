@@ -41,7 +41,10 @@ function decide() {
   }
   const reason = whyRequired();
   return reason === undefined
-    ? ['when-available', 'this pull request changes neither the version nor the CI and release workflows']
+    ? [
+        'when-available',
+        'this pull request changes neither the version nor a file that decides what CI or a release runs',
+      ]
     : ['required', reason];
 }
 

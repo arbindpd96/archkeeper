@@ -15,6 +15,7 @@ import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { exitWith, git, isolatedGitEnv, npm } from './lib.mjs';
+import { requireReviewed } from './reviewed-tapes.mjs';
 import {
   fillPlaceholders,
   LIVE,
@@ -33,7 +34,7 @@ const REPO = /^#\s*repo\s*$/m;
 const PASSED_ENV = /^(?:PATH|TERM|COLORTERM|LANG|LC_\w+|TZ|TMPDIR|VHS_\w+)$/;
 const USAGE =
   'Usage: node scripts/render-tapes.mjs [<feature>...] [--out <dir>] [--tarball <file>]\n' +
-  '       node scripts/render-tapes.mjs --live <feature> [--out <dir>] [--tarball <file>]';
+  '       node scripts/render-tapes.mjs --live <feature> [--reviewed <hash>] [--out <dir>] [--tarball <file>]';
 
 /** Reads the command line: tapes to render (default all), the GIF folder, the tarball, or one live tape. */
 function readOptions() {
@@ -43,10 +44,14 @@ function readOptions() {
         out: { type: 'string', default: 'docs/media' },
         tarball: { type: 'string' },
         live: { type: 'string' },
+        reviewed: { type: 'string' },
       },
       allowPositionals: true,
     });
     if (values.live !== undefined && positionals.length > 0) throw new Error('--live takes one tape');
+    if (values.live === undefined && values.reviewed !== undefined) {
+      throw new Error('--reviewed needs --live');
+    }
     return { ...values, features: positionals };
   } catch (error) {
     return exitWith(`render-tapes: ${error.message}\n${USAGE}`, 2);
@@ -115,28 +120,14 @@ function selectTapes(root, options) {
   return tapes.filter((tape) => !tape.live);
 }
 
-/** Exits unless every commit to a live tape, the settings or its fixture is the maintainer's (repo-local email). */
-function requireMaintainerAuthored(root, tape) {
-  const maintainer = git(['config', '--local', 'user.email'], {
-    cwd: root,
-    action: 'read the repo-local user.email',
-    nextStep: 'Set your identity in this repository first: git config user.email <you@example.com>.',
-  }).trim();
-  const paths = [`${TAPES}/${tape.feature}.tape`, `${TAPES}/${SETTINGS}`, `examples/${tape.fixture}`];
-  const log = git(['log', '--format=%ae', '--', ...paths], {
-    cwd: root,
-    action: `list who changed ${paths.join(', ')}`,
-    nextStep: 'Run it from the repository root.',
+/** Copies what a live tape is recorded from: the texts already read, and the example project with its ignored files. */
+function copyForReview(root, copy, { tape, settings }) {
+  mkdirSync(path.join(copy, TAPES), { recursive: true });
+  writeFileSync(path.join(copy, TAPES, `${tape.feature}.tape`), tape.text);
+  writeFileSync(path.join(copy, TAPES, SETTINGS), settings);
+  cpSync(path.join(root, 'examples', tape.fixture), path.join(copy, 'examples', tape.fixture), {
+    recursive: true,
   });
-  const others = [...new Set(log.split('\n').filter((email) => email !== '' && email !== maintainer))];
-  if (others.length > 0) {
-    exitWith(
-      `render-tapes: --live runs ${tape.feature}.tape in your own shell, but ${others.join(', ')} ` +
-        `committed to ${paths.join(', ')}, not you (${maintainer}). Record live only tapes and fixtures ` +
-        'that you alone committed, after reviewing them.',
-      1,
-    );
-  }
 }
 
 /** Exits unless the vhs on PATH is the version CI pins, so local and CI GIFs match. */
@@ -252,12 +243,17 @@ if (tapes.length === 0) {
   process.exit(0);
 }
 
-if (options.live !== undefined) requireMaintainerAuthored(root, tapes[0]);
-requireVhs();
 const work = mkdtempSync(path.join(tmpdir(), 'render-tapes-'));
 process.on('exit', () => rmSync(work, { recursive: true, force: true }));
+let source = root;
+if (options.live !== undefined) {
+  source = path.join(work, 'reviewed');
+  copyForReview(root, source, { tape: tapes[0], settings });
+  requireReviewed(root, source, tapes[0], options.reviewed);
+}
+requireVhs();
 const prefix = installCli(root, work, options.tarball);
 const home = options.live === undefined ? path.join(work, 'home') : homedir();
 mkdirSync(home, { recursive: true });
 const env = tapeEnv(prefix, home);
-for (const tape of tapes) render(tape, { root, work, env, settings, out: path.resolve(options.out) });
+for (const tape of tapes) render(tape, { root: source, work, env, settings, out: path.resolve(options.out) });

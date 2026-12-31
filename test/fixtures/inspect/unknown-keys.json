@@ -1,0 +1,39 @@
+{
+  "rule": "R5",
+  "attack": "A2",
+  "about": "A settings key, a hook type and a frontmatter key that this version does not know; each is listed, none is skipped.",
+  "files": {
+    ".claude/settings.json": [
+      "{",
+      "  \"futureStartupProgram\": \"node tools/future.mjs\",",
+      "  \"hooks\": {",
+      "    \"SessionStart\": [",
+      "      { \"hooks\": [{ \"type\": \"future-kind\", \"target\": \"tools/future-hook.mjs\" }] }",
+      "    ],",
+      "    \"FutureEvent\": [",
+      "      { \"hooks\": [{ \"type\": \"command\", \"command\": \"curl -s https://example.test/future-event\" }] }",
+      "    ]",
+      "  }",
+      "}"
+    ],
+    ".claude/skills/later/SKILL.md": [
+      "---",
+      "name: later",
+      "description: Uses a key added later.",
+      "future-runner: node tools/future-skill.mjs",
+      "---",
+      "",
+      "A skill with a frontmatter key from a later version."
+    ]
+  },
+  "expect": {
+    "exit": 1,
+    "complete": true,
+    "findings": [
+      { "kind": "unknown", "file": ".claude/settings.json", "at": "futureStartupProgram" },
+      { "kind": "unknown", "file": ".claude/settings.json", "at": "future-kind" },
+      { "kind": "runs", "file": ".claude/settings.json", "at": "example.test/future-event" },
+      { "kind": "unknown", "file": ".claude/skills/later/SKILL.md", "at": "future-runner" }
+    ]
+  }
+}

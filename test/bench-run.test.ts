@@ -108,6 +108,14 @@ describe('a dry run', () => {
     const { records } = run({ ...PLAN, runs: 2 }, costing(0));
     expect(records.map(({ arm }) => arm)).toEqual(['with', 'without', 'without', 'with']);
   });
+
+  it('names its start and the planned runs in every line, and another start in the next benchmark', () => {
+    const plan = { ...PLAN, runs: 9, limits: { capUsd: 4, perRunUsd: 1 } };
+    const [first, second] = [run(plan, costing(1)).records, run(plan, costing(1)).records];
+    expect(first.map(({ plannedRuns }) => plannedRuns)).toEqual([9, 9]);
+    expect(new Set(first.map(({ start }) => start)).size).toBe(1);
+    expect(second[0]?.start).not.toBe(first[0]?.start);
+  });
 });
 
 describe('the limits of a benchmark', () => {
@@ -134,6 +142,26 @@ describe('the limits of a benchmark', () => {
     const { records, stopped } = run({ ...PLAN, runs: 9, timeUp: () => answers.shift() ?? true }, BARE);
     expect(records).toHaveLength(2);
     expect(stopped).toContain('too little time');
+  });
+
+  it.each<[string, Partial<Plan>, Session]>([
+    ['no run', { claudeVersion: '9.9.9' }, BARE],
+    ['no run with the kit', {}, costing(0)],
+  ])('stops after two pairs in which %s counts', (_, change, session) => {
+    const { records, stopped } = run({ ...PLAN, runs: 9, ...change }, session);
+    expect(records).toHaveLength(4);
+    expect(stopped).toContain('no run of one arm counts');
+  });
+
+  it('goes on after two pairs in which each arm has a run that counts', () => {
+    let sessions = 0;
+    const plan = { ...PLAN, runs: 3, limits: { capUsd: 20, perRunUsd: 1 } };
+    const { records, stopped } = run(plan, (request) => {
+      sessions += 1;
+      return { ...BARE(request), ...(sessions <= 2 ? { killed: 'ETIMEDOUT' } : {}) };
+    });
+    expect(records.map(({ counted }) => counted)).toEqual([false, false, true, true, true, true]);
+    expect(stopped).toBeUndefined();
   });
 
   it('writes a run that does not count, ungraded and with its reason', () => {
@@ -229,6 +257,13 @@ describe('npm run bench', () => {
     expect(readFileSync(out, 'utf8').trimEnd().split('\n')).toHaveLength(2);
     expect(bench(['check', out]).code).toBe(0);
     expect(bench(['--out', out])).toMatchObject({ code: 1 });
+  });
+
+  it('ends with 1 when it stopped early, though its runs count', () => {
+    const { code, stderr } = bench(['--scenario', 'smoke', '--runs', '2', '--cap-usd', '4']);
+    expect(stderr).toContain('2 of 4 runs done, 2 counted');
+    expect(stderr).toContain('Stopped early');
+    expect(code).toBe(1);
   });
 
   it('fails check on a file with a likely secret', () => {

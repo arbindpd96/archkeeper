@@ -87,8 +87,17 @@ describe('fix', () => {
     const dir = realTemp({ 'CLAUDE.md': MEMORY });
     const ran = await decide(dir, {});
     expect(ran.code).toBe(0);
-    expect(ran.stdout).toContain('No draft waits');
+    expect(ran.stdout).toContain('No draft waits. In Claude Code, the doctor-fix skill drafts fixes');
     expect(treeAt(dir)).toEqual(treeAt(realTemp({ 'CLAUDE.md': MEMORY })));
+  });
+
+  it.each([
+    ['local', '/doctor-fix'],
+    ['plugin', `/${BRAND.pluginName}:doctor-fix`],
+  ])('names the skill as Claude Code has it with skills from %s', async (skills, command) => {
+    const config = JSON.stringify({ version: 2, preset: 'small', skills });
+    const dir = realTemp({ 'CLAUDE.md': MEMORY, [`${BRAND.stateDir}/config.json`]: config });
+    expect((await decide(dir, {})).stdout).toContain(`In Claude Code, ${command} drafts fixes`);
   });
 
   it('leaves the lock, the base files and all else of an install alone', async () => {

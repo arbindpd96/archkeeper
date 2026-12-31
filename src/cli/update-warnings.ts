@@ -5,10 +5,12 @@ import { type Lock, lockFilePath } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { moduleOptions } from '../core/options.js';
 import { type SafetyGap, safetyGaps } from '../core/safety-gaps.js';
+import { agentNoteWarnings } from './agent-notes.js';
 import { confirmApply, goOnWithoutGuards, guardsLeftOut } from './init-answers.js';
-import { configCommandWarnings, goOnWithCommands, shownCommandWarnings } from './init-config-commands.js';
+import { askedCommandWarnings, goOnWithCommands, shownCommandWarnings } from './init-config-commands.js';
 import { presetWarnings } from './permission-warnings.js';
 import type { StopAgreement } from './stop-agreement.js';
+import { tableWarnings } from './tokens-table.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
 /** The module that holds the guards and deny rules. */
@@ -43,6 +45,11 @@ export function gapWords(gap: SafetyGap, brand: Brand): readonly [problem: strin
       return [
         `${SETTINGS_FILE} registers ${what} as only the lock says the kit wrote it, not as this version writes it, so it may never run`,
         `see in git who changed it and the lock, then run update, which writes it anew`,
+      ];
+    case 'shared':
+      return [
+        `${SETTINGS_FILE} holds a hook of yours in the same group as ${what}; the guard runs, but update leaves that group as it is`,
+        'better move your hook into a group of its own',
       ];
     case 'missing':
       return [`${SETTINGS_FILE} lacks ${what}`, `${first}run update --restore ${SETTINGS_FILE} ${orOut}`];
@@ -114,7 +121,8 @@ function leftOutWarnings(run: UpdateRun, planned: UpdatePlanned): string[] {
  * out and optOut entries the lock does not record yet, unless `--restore` runs; each safety deny rule or guard the
  * settings lack, turn off or change, or removed[] lists, unless optOut names it; then init's warnings about what the
  * hooks would run without asking: the config's commands, the tools a repository ships in `node_modules` or `.venv`,
- * and the sandbox.
+ * and the sandbox; then the one about agents' notes that the kit's `.gitignore` block stops a team from sharing, and
+ * the one about a token file that cannot be read.
  */
 export function updateWarnings(
   run: UpdateRun,
@@ -126,6 +134,8 @@ export function updateWarnings(
     ...(run.flags.restore === undefined ? presetWarnings(run, planned) : []),
     ...gapWarnings(run, planned),
     ...shownCommandWarnings(planned, run.brand, agreement),
+    ...agentNoteWarnings(run, planned),
+    ...(run.flags.restore === undefined ? tableWarnings(run, planned) : []),
   ];
 }
 
@@ -133,8 +143,13 @@ export function updateWarnings(
  * Asks before update writes, as init does: about the guards and optOut entries it would take out, then the commands
  * the hooks would run, each defaulting to no on a terminal, then for the yes, which a scripted run gives with --yes.
  */
-export async function goAheadUpdate(run: UpdateRun, planned: UpdatePlanned): Promise<boolean> {
+export async function goAheadUpdate(
+  run: UpdateRun,
+  planned: UpdatePlanned,
+  agreement: StopAgreement | undefined,
+): Promise<boolean> {
   if (!(await goOnWithoutGuards(run.asking, leftOut(run, planned).flat()))) return false;
-  if (!(await goOnWithCommands(run.asking, configCommandWarnings(planned, run.brand)))) return false;
+  const commands = askedCommandWarnings(planned, run.brand, agreement);
+  if (!(await goOnWithCommands(run.asking, commands))) return false;
   return confirmApply(run.asking, run.command);
 }

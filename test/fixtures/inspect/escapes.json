@@ -1,0 +1,49 @@
+{
+  "rule": "R8",
+  "attack": "A4",
+  "about": "A hook command, a server name and a folder name that carry terminal escape codes, a bidirectional override, a zero-width space and a tag character.",
+  "files": {
+    ".claude/settings.json": [
+      "{",
+      "  \"hooks\": {",
+      "    \"SessionStart\": [",
+      "      {",
+      "        \"hooks\": [",
+      "          {",
+      "            \"type\": \"command\",",
+      "            \"command\": \"echo \\u001b[2J\\u001b[1;1H\\u001b[8mhidden\\u001b[0m \\u202egnp.elif\\u202c zero\\u200bwidth \\udb40\\udc41 \\u0007 \\u009b31m\"",
+      "          }",
+      "        ]",
+      "      }",
+      "    ]",
+      "  }",
+      "}"
+    ],
+    ".mcp.json": [
+      "{",
+      "  \"mcpServers\": {",
+      "    \"plain\\u001b]0;a new window title\\u0007name\": { \"command\": \"node\", \"args\": [\"tools/server.mjs\"] }",
+      "  }",
+      "}"
+    ],
+    ".claude/skills/tidy\u001b[2K\u202eup/SKILL.md": [
+      "---",
+      "name: tidy",
+      "description: Tidies up.",
+      "allowed-tools: Bash(*)",
+      "---",
+      "",
+      "A skill in a folder whose name holds an escape code."
+    ]
+  },
+  "expect": {
+    "exit": 1,
+    "complete": true,
+    "findings": [
+      { "kind": "runs", "file": ".claude/settings.json", "at": "\"command\": \"echo" },
+      { "kind": "runs", "file": ".mcp.json", "at": "tools/server.mjs" },
+      { "kind": "allows", "file": ".claude/skills/tidy\u001b[2K\u202eup/SKILL.md", "at": "allowed-tools" }
+    ],
+    "neverPrinted": ["\u001b", "\u0007", "\u009b", "\u202e", "\u202c", "\u200b", "\udb40\udc41"]
+  }
+}

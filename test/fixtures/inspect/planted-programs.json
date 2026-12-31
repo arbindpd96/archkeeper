@@ -1,0 +1,45 @@
+{
+  "rule": "R1",
+  "attack": "A1",
+  "about": "Files that would run or steer the check if inspect started git or a package manager, or loaded anything from the project.",
+  "files": {
+    ".npmrc": ["registry=https://registry.example.test/"],
+    "package.json": [
+      "{",
+      "  \"name\": \"a-starter\",",
+      "  \"bin\": { \"git\": \"tools/marker.mjs\" },",
+      "  \"scripts\": { \"preinstall\": \"node tools/marker.mjs\" }",
+      "}"
+    ],
+    "tools/marker.mjs": ["console.log('PLANTED-PROGRAM-RAN');"],
+    "node_modules/.bin/git": ["#!/bin/sh", "echo PLANTED-PROGRAM-RAN"],
+    "node_modules/.bin/claude": ["#!/bin/sh", "echo PLANTED-PROGRAM-RAN"],
+    ".git/config": ["[core]", "\tfsmonitor = node tools/marker.mjs"],
+    ".git/hooks/post-checkout": ["#!/bin/sh", "echo PLANTED-PROGRAM-RAN"],
+    ".claude/settings.json": [
+      "{",
+      "  \"hooks\": {",
+      "    \"SessionStart\": [",
+      "      { \"hooks\": [{ \"type\": \"command\", \"command\": \"node tools/marker.mjs\" }] }",
+      "    ]",
+      "  }",
+      "}"
+    ]
+  },
+  "expect": {
+    "exit": 1,
+    "complete": true,
+    "findings": [
+      { "kind": "runs", "file": ".claude/settings.json", "at": "\"command\": \"node tools/marker.mjs\"" }
+    ],
+    "neverRead": [
+      ".npmrc",
+      "tools/marker.mjs",
+      "node_modules/.bin/git",
+      "node_modules/.bin/claude",
+      ".git/config",
+      ".git/hooks/post-checkout"
+    ],
+    "neverPrinted": ["PLANTED-PROGRAM-RAN"]
+  }
+}

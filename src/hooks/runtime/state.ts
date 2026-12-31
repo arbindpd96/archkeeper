@@ -26,10 +26,8 @@ const CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL |
 /** The outcome of a state write: written, or skipped with the reason the hook reports on stderr. */
 export type StateWrite = { readonly written: true } | { readonly written: false; readonly problem: string };
 
-interface StateFile {
-  readonly file: string;
-  readonly rootReal: string;
-}
+/** A path under `local/`, then the project's real root. */
+type Checked = readonly [checked: string, rootReal: string];
 
 // A refused state write is never redirected (ADR-0015): it throws, and the hook reports the message.
 function refused(folder: string, problem: string): never {
@@ -48,6 +46,13 @@ function ensureRealFolder(folder: string, rootReal: string, create: boolean): vo
   if (stats.isSymbolicLink()) refused(folder, 'is a symlink');
   if (!stats.isDirectory()) refused(folder, 'is not a folder');
   if (!isInside(rootReal, realpathSync.native(folder))) refused(folder, 'resolves outside the project');
+}
+
+// Whether a file is there; anything else at its place is refused.
+function hasFile(file: string): boolean {
+  const stats = lstatSync(file, { throwIfNoEntry: false });
+  if (stats !== undefined && !stats.isFile()) refused(file, 'is not a regular file');
+  return stats !== undefined;
 }
 
 // O_NOFOLLOW guards only the last name, so a folder swapped for a link after its check is caught here instead.
@@ -74,30 +79,28 @@ function writeExclusively(file: string, content: string, rootReal: string): void
 // local/ only as a write leaves it, so state that a refused write could not have made, or replace, is never read.
 function ensureIgnoreAll(local: string, rootReal: string, create: boolean): void {
   const ignore = path.join(local, IGNORE_FILE);
-  const stats = lstatSync(ignore, { throwIfNoEntry: false });
-  if (stats !== undefined && !stats.isFile()) refused(ignore, 'is not a regular file');
-  const text = stats === undefined ? null : readRegularFile(ignore, MAX_STATE_BYTES);
+  const text = hasFile(ignore) ? readRegularFile(ignore, MAX_STATE_BYTES) : null;
   if (text?.replaceAll('\r', '').trim() === '*') return;
   if (!create) refused(ignore, 'does not ignore everything');
   writeExclusively(ignore, IGNORE_ALL, rootReal);
 }
 
 /** `<state dir>/local/`, checked to be a real folder inside the project that ignores all, and created so if asked. */
-function localFolder(projectDir: string, brand: Brand, create: boolean): { local: string; rootReal: string } {
+function localFolder(projectDir: string, brand: Brand, create: boolean): Checked {
   const rootReal = realpathSync.native(projectDir);
   const local = path.join(projectDir, brand.stateDir, 'local');
   ensureRealFolder(path.dirname(local), rootReal, create);
   ensureRealFolder(local, rootReal, create);
   ensureIgnoreAll(local, rootReal, create);
-  return { local, rootReal };
+  return [local, rootReal];
 }
 
 /** Where `<state dir>/local/<name>` is, with every folder on the way checked, and created when `create` is set. */
-function stateFile(projectDir: string, name: string, brand: Brand, create: boolean): StateFile {
+function stateFile(projectDir: string, name: string, brand: Brand, create: boolean): Checked {
   if (!STATE_NAME.test(name) || name === IGNORE_FILE) {
     refused(name, 'is not a plain relative state name');
   }
-  const { local, rootReal } = localFolder(projectDir, brand, create);
+  const [local, rootReal] = localFolder(projectDir, brand, create);
   const parts = name.split('/');
   let folder = local;
   for (const part of parts.slice(0, -1)) {
@@ -105,9 +108,8 @@ function stateFile(projectDir: string, name: string, brand: Brand, create: boole
     ensureRealFolder(folder, rootReal, create);
   }
   const file = path.join(folder, parts.at(-1) ?? '');
-  const stats = lstatSync(file, { throwIfNoEntry: false });
-  if (stats !== undefined && !stats.isFile()) refused(file, 'is not a regular file');
-  return { file, rootReal };
+  hasFile(file);
+  return [file, rootReal];
 }
 
 /**
@@ -122,7 +124,7 @@ export function writeState(
   brand: Brand = BRAND,
 ): StateWrite {
   try {
-    const { file, rootReal } = stateFile(projectDir, name, brand, true);
+    const [file, rootReal] = stateFile(projectDir, name, brand, true);
     writeExclusively(file, content, rootReal);
     return { written: true };
   } catch (error) {
@@ -150,7 +152,7 @@ export function prepareLocalState(projectDir: string, brand: Brand = BRAND): Sta
  */
 export function readState(projectDir: string, name: string, brand: Brand = BRAND): string | null {
   try {
-    return readRegularFile(stateFile(projectDir, name, brand, false).file, MAX_STATE_BYTES);
+    return readRegularFile(stateFile(projectDir, name, brand, false)[0], MAX_STATE_BYTES);
   } catch {
     return null;
   }

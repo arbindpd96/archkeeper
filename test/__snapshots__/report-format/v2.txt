@@ -1,4 +1,4 @@
-schema/report.schema.json: sha256 37bd19fdfa9b8c627fc6d4f301b57f32b8ac9f9ade1859554a36b7b3be4691cb
+schema/report.schema.json: sha256 d03b9b81901b5dc025c261b5a6ed41c02ae8d8eaeb6aec6b9834b3378e5edbd3
 init.agents: array
 init.agents[].agent: string
 init.agents[].note: string

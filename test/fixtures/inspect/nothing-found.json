@@ -1,0 +1,22 @@
+{
+  "rule": "R10",
+  "attack": "A9",
+  "about": "A project with no agent configuration; the report finds nothing, still says what it did not check, and gives no verdict.",
+  "files": {
+    "README.md": ["# A starter", "", "Nothing here configures an agent."],
+    "package.json": [
+      "{",
+      "  \"name\": \"a-starter\",",
+      "  \"scripts\": { \"postinstall\": \"node tools/postinstall.mjs\" }",
+      "}"
+    ],
+    "src/index.js": ["export const answer = 42;"]
+  },
+  "expect": {
+    "exit": 0,
+    "complete": true,
+    "findings": [],
+    "closingNames": ["code", "dependencies", "scripts"],
+    "neverPrinted": ["safe", "Safe", "SAFE"]
+  }
+}

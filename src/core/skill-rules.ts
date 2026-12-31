@@ -20,6 +20,9 @@ const RUNNERS = new Set(
 const RUNNER_PAIRS = ['npm exec', 'npm run', 'pnpm dlx', 'pnpm exec', 'yarn dlx', 'bunx'];
 const RISKY_FLAGS =
   /(?:^|\s)(?:--output|-O|--open-files-in-pager|--ext-diff|--textconv|--exec|--upload-pack|--pre)\b/;
+// Claude Code runs !`command` and a fence opened with ```! when it loads a skill. The docs give only that one fence;
+// any other whose first character is ! is refused as well, since no skill of the kit needs one.
+const LOAD_TIME_COMMAND = /!`[^`]*`|(?:```|~~~)[^\S\r\n]*!/;
 
 /** A simple frontmatter reader: `key: value` lines, and `- item` lines as a list under the key before them. */
 export function frontmatterOf(text: string): Map<string, string | string[]> | undefined {
@@ -65,6 +68,6 @@ export function skillProblems(text: string): string[] {
   const tools = fields.get('allowed-tools') ?? [];
   const list = Array.isArray(tools) ? tools : tools.split(/,\s*|\s+(?=[A-Z])/).filter(Boolean);
   problems.push(...list.flatMap(toolProblems));
-  if (/!`[^`]*`/.test(text)) problems.push('the skill runs a command at load time');
+  if (LOAD_TIME_COMMAND.test(text)) problems.push('the skill runs a command at load time');
   return problems;
 }

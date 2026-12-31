@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import { runInit } from './init-helpers.js';
 import {
+  folded,
   MAX_TYPED_AND_SLEPT,
   type Played,
   type Player,
@@ -14,14 +15,22 @@ import {
 } from './tape-player.js';
 import { read } from './update-helpers.js';
 
-const INIT = new RegExp(`^${BRAND.binName} init --yes --permissions strict \\| tail -n (\\d+)$`, 'u');
+const INIT = new RegExp(
+  `^${BRAND.binName} init --yes --permissions strict 2>&1 \\| tail -n (\\d+) \\| fold -s -w (\\d+)$`,
+  'u',
+);
 const GREP = /^grep -A (\d+) '(\w+)' (\S+)$/u;
 
-// The pipe takes stdout alone, so the warnings on stderr stay on the screen.
-const initTail: Player = async (dir, [command, count], setup) => {
+// init prints its warning between the plan and the empty line before Done.
+const initTail: Player = async (dir, [command, count, width], setup) => {
   const { stdout, stderr, code } = await runInit(dir, ['--yes', '--permissions', 'strict'], setup);
-  const lines = [...stderr.trimEnd().split('\n'), ...stdout.trimEnd().split('\n').slice(-Number(count))];
-  return ranOf(command, lines, { code });
+  const text = stdout.trimEnd().replace('\n\nDone.', `\n${stderr.trimEnd()}\n\nDone.`);
+  const lines = text.split('\n').slice(-Number(count));
+  return ranOf(
+    command,
+    lines.flatMap((line) => folded(line, Number(width))),
+    { code },
+  );
 };
 
 const grepAfter: Player = (dir, [command, count, word = '', file = '']) => {

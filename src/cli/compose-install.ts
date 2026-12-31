@@ -1,13 +1,14 @@
 import path from 'node:path';
-import { stripVTControlCharacters } from 'node:util';
 import type { ComposeTool } from '../core/compose-schema.js';
+import { configPath } from '../core/config.js';
+import { isTrueAt } from '../core/json.js';
+import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { isRecord } from '../core/text.js';
-import { trustedPath } from '../hooks/runtime/git.js';
+import { compareVersions, SEMVER } from '../core/version.js';
 import { realOrUndefined } from '../hooks/runtime/project.js';
-import { findProgram, runProgram } from '../hooks/runtime/tools.js';
-import { outerRepository } from './doctor-repository.js';
+import { type InstallOutcome, startProgram } from './compose-program.js';
 import type { InitRun, Planned } from './init-run.js';
-import { readFileBytes } from './project-files.js';
+import { readFileBytes, settingsTextThroughLinks } from './project-files.js';
 
 const PLUGIN = 'superpowers@claude-plugins-official';
 /** What a yes runs, fixed here: test/compose-install.test.ts holds it equal to the command init shows. */
@@ -15,17 +16,20 @@ const INSTALL = ['plugin', 'install', PLUGIN, '--scope', 'project'] as const;
 /** Claude Code gives a clone 2 minutes, and an install may need the marketplace's and the plugin's. */
 const TIMEOUT_MS = 240_000;
 const RECORD_BYTES = 5_000_000;
-const MAX_REASON = 200;
-const UNFINISHED =
-  'claude did not finish in time, and what it started may still be running: check `claude plugin list` first';
+const SCOPES = ['user', 'project', 'local', 'managed'] as const;
 
-/** How the offer to install Superpowers ended: `printed` leaves the command to the user, after a no or unasked. */
-export type InstallOutcome = 'installed' | 'already-installed' | 'failed' | 'printed';
+/** An install Claude Code recorded: its scope, `project` when the record names none known, and a version it can read. */
+export interface InstalledPlugin {
+  readonly scope: string;
+  readonly version: string | undefined;
+}
 
 /** What init asks of Claude Code's plugins, injected so that no test starts the real `claude` or reads its records. */
 export interface ClaudePlugins {
   /** Whether Claude Code's own record has Superpowers for this project or for the user; starts nothing. */
   readonly hasSuperpowers: () => boolean;
+  /** The install of `<plugin>@<marketplace>` in that record, on or off; one that cannot be read has none. */
+  readonly installed: (id: string) => InstalledPlugin | undefined;
   /** Runs the one install command: undefined when it worked, else why it did not, as one line. */
   readonly installSuperpowers: () => string | undefined;
 }
@@ -47,35 +51,40 @@ function pluginsFolder(home: string): string {
 
 // The record's shape is Claude Code's own and may change: whatever does not read as an install counts as none, and
 // `claude plugin install` itself then says that the plugin is there and exits 0.
-function isRecorded(rootReal: string, home: string): boolean {
+function recordedInstalls(plugin: string, rootReal: string, home: string): unknown[] {
   try {
     const bytes = readFileBytes(path.join(pluginsFolder(home), 'installed_plugins.json'), RECORD_BYTES);
     const record: unknown = JSON.parse(bytes?.toString('utf8') ?? 'null');
-    const installs = isRecord(record) && isRecord(record.plugins) ? record.plugins[PLUGIN] : undefined;
-    return Array.isArray(installs) && installs.some((install) => coversProject(install, rootReal));
+    const installs = isRecord(record) && isRecord(record.plugins) ? record.plugins[plugin] : undefined;
+    return Array.isArray(installs) ? installs.filter((install) => coversProject(install, rootReal)) : [];
   } catch {
-    return false;
+    return [];
   }
 }
 
-/** The last line a program printed, without colours or control characters, and at most 200 characters of it. */
-function lastLine(text: string): string {
-  const lines = stripVTControlCharacters(text).split(/[\r\n]+/);
-  return (lines.findLast((line) => line.trim() !== '') ?? '').trim().slice(0, MAX_REASON);
+function installOf(install: unknown): InstalledPlugin {
+  const { scope, version } = isRecord(install) ? install : {};
+  return {
+    scope: SCOPES.find((one) => one === scope) ?? 'project',
+    version: typeof version === 'string' && SEMVER.test(version) ? version : undefined,
+  };
+}
+
+// Of several scopes, the newest version stands for all, so that only a machine with nothing newer is told to update.
+function newestInstall(installs: readonly unknown[]): InstalledPlugin | undefined {
+  const [first, ...others] = installs.map(installOf);
+  if (first === undefined) return undefined;
+  return others.reduce((newest, one) => {
+    if (newest.version === undefined || one.version === undefined) return { ...newest, version: undefined };
+    return compareVersions(one.version, newest.version) > 0 ? one : newest;
+  }, first);
 }
 
 function install(rootReal: string, timeoutMs: number): string | undefined {
-  const repository = outerRepository(rootReal) ?? rootReal;
-  const folders = trustedPath(repository);
-  const claude = findProgram('claude', repository, folders);
-  if (claude === undefined) return 'no claude program was found on PATH outside this project';
-  const env = { ...process.env, PATH: folders, NO_COLOR: '1', DISABLE_AUTOUPDATER: '1' };
-  const ran = runProgram(claude, INSTALL, { cwd: rootReal, env, timeoutMs });
-  if (ran.status === 0) return undefined;
-  // Only a program that never started has no output at all; one stopped at the limit may leave a git clone running.
-  if (typeof (ran.stdout as unknown) !== 'string') return 'claude could not start';
-  if (ran.status === null) return UNFINISHED;
-  return lastLine(ran.stderr) || lastLine(ran.stdout) || `claude ended with exit code ${String(ran.status)}`;
+  const env = { DISABLE_AUTOUPDATER: '1' };
+  const ran = startProgram('claude', INSTALL, { rootReal, cwd: rootReal, timeoutMs, env });
+  if (!('kind' in ran)) return undefined;
+  return ran.kind === 'unfinished' ? `${ran.reason}: check \`claude plugin list\` first` : ran.reason;
 }
 
 /**
@@ -85,7 +94,8 @@ function install(rootReal: string, timeoutMs: number): string | undefined {
  */
 export function claudePlugins(rootReal: string, home: string, timeoutMs = TIMEOUT_MS): ClaudePlugins {
   return {
-    hasSuperpowers: () => isRecorded(rootReal, home),
+    hasSuperpowers: () => recordedInstalls(PLUGIN, rootReal, home).length > 0,
+    installed: (id) => newestInstall(recordedInstalls(id, rootReal, home)),
     installSuperpowers: () => install(rootReal, timeoutMs),
   };
 }
@@ -95,6 +105,26 @@ export function installPlanLine({ name, knownGood }: ComposeTool): string {
   return (
     `${name}: installed after the files are written, unless you have it already. It is downloaded, and its version ` +
     `may differ from the last one checked, ${knownGood.version}.`
+  );
+}
+
+/**
+ * The line in uninstall's plan where the config chose Superpowers and the project's settings turn it on, since that
+ * entry is Claude Code's and stays; undefined elsewhere, and where one of the two files cannot be read. It names
+ * `disable`, since `claude plugin uninstall` fails for a teammate who never installed the plugin.
+ */
+export function superpowersStaysLine({
+  rootReal,
+  brand,
+}: Pick<InitRun, 'rootReal' | 'brand'>): string | undefined {
+  const holds = (file: string, ...keys: readonly string[]): boolean =>
+    isTrueAt(settingsTextThroughLinks(path.join(rootReal, file)), ...keys);
+  const isOn =
+    holds(configPath(brand), 'compose', 'superpowers') && holds(SETTINGS_FILE, 'enabledPlugins', PLUGIN);
+  if (!isOn) return undefined;
+  return (
+    `Superpowers stays on in ${SETTINGS_FILE}. To turn it off for everyone in this project, run ` +
+    `"claude plugin disable ${PLUGIN} --scope project", then commit that file.`
   );
 }
 

@@ -7,6 +7,7 @@ import { hookFindings, registeredHooks } from '../core/doctor/hook-checks.js';
 import { isPrivatePath } from '../core/doctor/import-target.js';
 import type { Found, Install } from '../core/doctor/install.js';
 import { UPDATE } from '../core/doctor/kit-fix.js';
+import { overlapFindings } from '../core/doctor/overlap-check.js';
 import { isUnread, textOf } from '../core/doctor/project-settings.js';
 import { lengthFindings, mcpFindings, settingsFindings } from '../core/doctor/settings-checks.js';
 import { updateFindings } from '../core/doctor/update-check.js';
@@ -22,13 +23,16 @@ import { projectValues } from '../core/project-values.js';
 import { hookScriptPath } from '../core/render-json.js';
 import { renderTemplate } from '../core/template.js';
 import { repositoryRoot } from '../hooks/runtime/git.js';
+import { agentNoteFindings, untrackAdvice } from './agent-notes.js';
 import { baseFolder } from './blob-store.js';
 import type { Session } from './context.js';
-import { failure, lockFinding } from './doctor-failure.js';
-import { claudeFindings, nodeFindings, type Programs } from './doctor-programs.js';
+import { failure, lockFinding, namingConflict } from './doctor-failure.js';
+import { claudeFindings, nodeFindings } from './doctor-programs.js';
 import { isOuterGit } from './doctor-repository.js';
+import { type SkillPlace, skillSourceFindings } from './doctor-skills.js';
 import { STOP_CHECK_OFF, stopCheckFindings } from './doctor-stop-check.js';
 import { baseTexts, readProjectLock } from './install.js';
+import { hasForeignMarketplace, offerFindings } from './plugin-offer.js';
 import { lstatOrUndefined, readConfined } from './project-files.js';
 import { ignoredPresetFindings } from './permission-warnings.js';
 import { isReject } from './update-conflicts.js';
@@ -39,6 +43,8 @@ import { failClosedIn, gapsIn, gapWords, SAFETY } from './update-warnings.js';
 
 /** Planning parses a JSON file about ten times, so a far larger one than any real one would take many seconds. */
 const MOST_JSON_BYTES = 1_048_576;
+// Checks about this computer, though the files their findings name are the team's.
+const HERE_ONLY = new Set(['INS-16', STOP_CHECK_OFF]);
 
 /** What the install checks give: their findings, and the lock, which the memory checks choose their fixes by. */
 export interface InstallReport {
@@ -48,11 +54,10 @@ export interface InstallReport {
 }
 
 /** The project the install checks look at, and the programs they may start. */
-export interface InstallPlace {
+export interface InstallPlace extends SkillPlace {
   readonly root: string;
   readonly rootReal: string;
   readonly view: MemoryView;
-  readonly programs: Programs;
 }
 
 // Planning asks git what the project ships and reads the user's own settings for update's warnings, which doctor does
@@ -61,7 +66,7 @@ function quietRun(session: Session, { root, rootReal }: InstallPlace): UpdateRun
   const { context, info } = session;
   const quiet = { home: rootReal, trackedFiles: () => undefined, trackedFolders: () => [] };
   const nothing = (): void => undefined;
-  const report = { say: nothing, warn: nothing, paint: (_format: unknown, text: string) => text };
+  const plain = { paint: (_format: unknown, text: string) => text, fold: (text: string) => text };
   return {
     session: { ...session, context: { ...context, ...quiet } },
     command: 'update',
@@ -70,7 +75,13 @@ function quietRun(session: Session, { root, rootReal }: InstallPlace): UpdateRun
     rootReal,
     brand: context.brand,
     kit: { name: context.brand.npmName, version: info.version },
-    asking: { interactive: false, yes: false, json: true, prompter: context.prompter, report },
+    asking: {
+      interactive: false,
+      yes: false,
+      json: true,
+      prompter: context.prompter,
+      report: { say: nothing, warn: nothing, ...plain },
+    },
     json: true,
     warnings: [],
   };
@@ -84,7 +95,7 @@ function sidecarFindings(planned: UpdatePlanned, { state }: Install, run: Update
       severity: 'warn',
       file,
       line: null,
-      problem: 'this sidecar holds the kit’s version of the file beside it.',
+      problem: 'this sidecar is the kit’s version, saved beside yours.',
       why: 'it waits for your review.',
       fix: 'merge what you want into the file beside it, then delete this one.',
     }));
@@ -149,12 +160,14 @@ function safetyFindings(planned: UpdatePlanned, { gaps }: Install, run: UpdateRu
   }
   const found = gaps.map((gap): Found => {
     const [problem, fix] = gapWords(gap, run.brand);
+    const isShared = gap.why === 'shared';
     const words = {
       problem: `${problem.replace(`${SETTINGS_FILE} `, 'this file ')}.`,
-      why,
+      why: isShared ? 'a later fix to how the kit registers the guard would not reach that group.' : why,
       fix: `${fix.replaceAll('run update', `run ${UPDATE}`)}.`,
     };
-    return { id: 'INS-10', severity: 'warn', file: SETTINGS_FILE, line: null, ...words };
+    const severity = isShared ? 'info' : 'warn';
+    return { id: 'INS-10', severity, file: SETTINGS_FILE, line: null, ...words };
   });
   return [...found, ...optOutFindings(planned, run, why)];
 }
@@ -201,14 +214,12 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
   };
   const hooks = registeredHooks(install);
   const skills = skillFindings(install);
+  const skillPlace = { ...place, foreign: hasForeignMarketplace(run) };
   const reported = new Set([...hooks, ...skills.map(({ file }) => file)]);
+  const values = projectValues(planned.profile, planned.stack);
   const pending = {
     written: planned.written,
-    fromProject: renderTemplate(
-      '{{project.reference}}',
-      projectValues(planned.profile, planned.stack),
-      SETTINGS_FILE,
-    ),
+    fromProject: renderTemplate('{{project.reference}}', values, SETTINGS_FILE),
     lacksHook: hooks.some((file) => install.state(file) === undefined),
     oldConfig: planned.existing.current !== planned.existing.text,
   };
@@ -220,6 +231,9 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
     ...blobFindings(rootReal, lock, run),
     ...hookFindings(install, hooks),
     ...skills,
+    ...overlapFindings(install, planned.next.config.compose, run.session.catalog.compose),
+    ...skillSourceFindings(planned.next.config.skills, install, skillPlace, brand),
+    ...offerFindings(run, planned.next.config),
     ...safetyFindings(planned, install, run),
     ...ignoredPresetFindings(planned, brand),
     ...stopCheckFindings(run, planned),
@@ -262,7 +276,8 @@ function kitFindings(
     const { found, strict } = comparedFindings(run, place, lock ?? emptyLock(run.kit));
     return { found: lock === undefined ? [none, ...found] : found, lock, strict };
   } catch (error) {
-    return { found: [failure(error, rootReal, lockFilePath(run.brand))], lock };
+    const failed = failure(error, rootReal, lockFilePath(run.brand));
+    return { found: [namingConflict(failed, (file) => place.view.read(file))], lock };
   }
 }
 
@@ -283,7 +298,7 @@ function localFindings({ context }: Session, rootReal: string): Found[] {
         ? 'git did not say whether this folder is committed.'
         : 'git tracks files in this folder, which is for this machine only.',
       why: 'its backups of your files may hold tokens.',
-      fix: unknown ? `run git ls-files ${file}.` : `run git rm -r --cached ${file} and commit.`,
+      fix: unknown ? `run git ls-files ${file}.` : `${untrackAdvice(file)}.`,
     },
   ];
 }
@@ -291,9 +306,10 @@ function localFindings({ context }: Session, rootReal: string): Found[] {
 /**
  * Checks the kit's install in a project (#42): INS-01 and INS-02 for the programs on this machine, INS-03 to INS-10
  * for the lock, the kit's files and its guards against what the running kit would write, INS-11 to INS-14 for the
- * settings, the MCP servers, CLAUDE.md and the state folder, and INS-17 for a stop check nobody agreed to here. It
- * writes nothing and starts only git, `node --version`, `claude --version` and the self-test of each hook that is
- * exactly the running kit's.
+ * settings, the MCP servers, CLAUDE.md and the state folder, INS-15 for a skill name that a chosen tool uses too,
+ * INS-16 for the plugin that brings the skills, INS-17 for a stop check nobody agreed to here, INS-18 for notes of the
+ * user's agents that git shares, and INS-19 for settings that stand against the plugin. It writes nothing and starts
+ * only git, `node --version`, `claude --version` and the self-test of each hook that is exactly the running kit's.
  */
 export function doctorInstall(session: Session, place: InstallPlace): InstallReport {
   const { view, programs, rootReal } = place;
@@ -311,7 +327,8 @@ export function doctorInstall(session: Session, place: InstallPlace): InstallRep
     findings: [
       ...nodeFindings(programs.version('node'), strict),
       ...claudeFindings(programs.version('claude'), strict),
-      ...all.map((one) => ({ ...one, local: one.id === STOP_CHECK_OFF || ignored.has(one.file) })),
+      ...all.map((one) => ({ ...one, local: HERE_ONLY.has(one.id) || ignored.has(one.file) })),
+      ...agentNoteFindings(session.context, view, rootReal),
     ],
     lock,
   };

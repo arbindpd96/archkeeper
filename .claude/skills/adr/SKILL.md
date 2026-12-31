@@ -7,8 +7,8 @@ argument-hint: <title>
 
 Only when the user asks for it, record the decision `$ARGUMENTS` as an ADR. If no title was given, ask for one.
 
-1. Take the highest number in `docs/adr/` and add one, written with four digits: the first ADR after `0000-template.md` is `0001`.
-2. Copy `docs/adr/0000-template.md` to `docs/adr/<NNNN>-<title>.md`, with the title in kebab-case: lowercase letters, digits and single hyphens. Fill in every field and section from the conversation, and ask the user for anything missing. Set `Status: accepted` only when the user has agreed to the decision; otherwise `proposed`.
+1. Take the highest number in `docs/adr/` and add one, written with four digits: the first ADR, after `0000-template.md` or in a new folder, is `0001`.
+2. Copy `docs/adr/0000-template.md` to `docs/adr/<NNNN>-<title>.md`, with the title in kebab-case: lowercase letters, digits and single hyphens. If the template is missing, write its parts yourself: the title `# ADR-<NNNN>: <title>`, a list with Status, Date, Deciders and Supersedes, then the sections Context, Decision and Consequences. Fill in every field and section from the conversation, and ask the user for anything missing. Set `Status: accepted` only when the user has agreed to the decision; otherwise `proposed`.
 3. If it replaces an earlier ADR, set that ADR's status, and the status in its row of `docs/decisions.md`, to `superseded by ADR-<NNNN>`.
-4. Add a row for it to the table in `docs/decisions.md`: the number linked to the file, the decision in one line, its status and its date.
+4. Add a row for it to the table in `docs/decisions.md`: the number linked to the file, the decision in one line, its status and its date. If that file is missing, create it with the heading `# Decisions` and a table with the columns ADR, Decision, Status and Date.
 5. Tell the user the new file's path and the decision in one line.

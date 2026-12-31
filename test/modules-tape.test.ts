@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import { runModules } from './init-helpers.js';
 import {
+  folded,
   MAX_TYPED_AND_SLEPT,
   type Played,
   type Player,
@@ -13,14 +14,18 @@ import {
   typedAndSlept,
 } from './tape-player.js';
 
-const LIST = new RegExp(`^${BRAND.binName} modules \\| grep -v '\\[a-z\\]-rules'$`, 'u');
+const LIST = new RegExp(
+  `^${BRAND.binName} modules \\| grep -vE '\\[a-z\\]-rules\\|agents {2}\\|design-s' \\| fold -s -w (\\d+)$`,
+  'u',
+);
 
-const listWithoutPacks: Player = async (dir, [command], setup) => {
+const shortList: Player = async (dir, [command, width], setup) => {
   const { stdout, code } = await runModules(dir, [], setup);
   const lines = stdout.trimEnd().split('\n');
+  const kept = lines.filter((line) => !/[a-z]-rules|agents {2}|design-s/u.test(line));
   return ranOf(
     command,
-    lines.filter((line) => !/[a-z]-rules/u.test(line)),
+    kept.flatMap((line) => folded(line, Number(width))),
     { code },
   );
 };
@@ -29,7 +34,7 @@ let playing: Promise<Played> | undefined;
 
 // The tape plays once, in whichever test asks first; each check reads what that run printed.
 function played(): Promise<Played> {
-  playing ??= playTape('modules', [[LIST, listWithoutPacks]]);
+  playing ??= playTape('modules', [[LIST, shortList]]);
   return playing;
 }
 

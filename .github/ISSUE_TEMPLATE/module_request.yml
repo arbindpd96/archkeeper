@@ -1,0 +1,43 @@
+name: A module or a pack I'd like to see
+description: Ask for rules for a language or framework, or for a new part of the setup
+labels: ['type:feature', 'status:triage']
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it?
+      options:
+        - 'A pack: rules for a language or framework'
+        - 'A module: a new part of the setup, such as a hook or a skill'
+        - I am not sure
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: For what?
+      description: The language or framework with its version, or the job the module would do.
+      placeholder: 'Vue 3.5'
+    validations:
+      required: true
+  - type: textarea
+    id: mistakes
+    attributes:
+      label: What does your coding agent get wrong today?
+      description: One to three real examples help most. Leave out anything private, since this issue is public.
+      placeholder: |
+        1. It changes a prop in the child component instead of emitting an event.
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Where is the right way written down?
+      description: Links to the official documentation, if you have them.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you like to help?
+      options:
+        - label: I can write it, or try it on a real project

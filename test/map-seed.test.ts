@@ -11,7 +11,7 @@ import { REPO_ROOT } from './helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { SECRET_SAMPLES } from './secret-samples.js';
 
-const NO_LAYOUT = ['Run `/update-map` to list the project folders here.'];
+const NO_LAYOUT = ['Run the `update-map` skill to list the project folders here.'];
 const NO_ENTRY_POINTS = ['None found in `package.json` or `pyproject.toml`.'];
 const HEADER = ['| Path | Purpose |', '| --- | --- |'];
 const EMPTY = profileOf('empty');

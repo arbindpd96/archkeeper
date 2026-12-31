@@ -53,6 +53,7 @@ export function sessionIn(
       trackedFolders: unused,
       programsFor: unused,
       pluginsFor: unused,
+      specKitFor: unused,
     },
     info: INFO,
     catalog: KIT,

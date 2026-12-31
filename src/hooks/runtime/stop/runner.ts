@@ -2,6 +2,7 @@ import path from 'node:path';
 import { type CommandLookup, isRegularFile, programTool } from '../project-tools.js';
 import { realOrUndefined } from '../project.js';
 import { findProgram, runNodeTool } from '../tools.js';
+import { NPM } from './agreement.js';
 import { MAX_ANSWER, NEVER_RAN, type SupervisedRun, SUPERVISOR } from './supervise.js';
 
 const NPM_CLI = 'node_modules/npm/bin/npm-cli.js';
@@ -40,7 +41,7 @@ function npmCommand(projectDir: string, args: readonly string[]): CommandLookup 
  */
 export function stopCommand(projectDir: string, argv: readonly string[]): CommandLookup {
   const [first = '', ...rest] = argv;
-  if (/^npm(?:\.exe)?$/i.test(first)) return npmCommand(projectDir, rest);
+  if (NPM.test(first)) return npmCommand(projectDir, rest);
   const found = programTool(projectDir, first);
   return 'tool' in found ? { tool: found.tool, args: rest } : found;
 }
@@ -54,9 +55,9 @@ export function runSupervised(command: readonly string[], cwd: string, timeoutMs
   const [supervisor, flag] = SUPERVISOR;
   const watched = [flag, String(process.pid), String(timeoutMs), ...command];
   // The supervisor keeps the time itself and then cleans up, so its own deadline only covers one that hangs.
-  const limits = { timeoutMs: timeoutMs + 8000, maxBuffer: MAX_ANSWER, detached: true };
+  const options = { cwd, timeoutMs: timeoutMs + 8000, maxBuffer: MAX_ANSWER, detached: true };
   try {
-    return JSON.parse(runNodeTool(supervisor, watched, { cwd, ...limits }).stdout) as SupervisedRun;
+    return JSON.parse(runNodeTool(supervisor, watched, options).stdout) as SupervisedRun;
   } catch {
     return NEVER_RAN;
   }

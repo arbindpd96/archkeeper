@@ -53,6 +53,10 @@ jobs:
             echo "::error title=Tag is not on main::$GITHUB_REF_NAME points at a commit that main does not contain. Tag a commit on main."
             exit 1
           fi
+      # A prerelease leaves the plugin as the last final release committed it (ADR-0016).
+      - name: Require the tagged commit's plugin to match its build
+        if: steps.guards.outputs.prerelease == 'false'
+        run: node scripts/build-plugin.mjs --check
       # A laptop publish, the fallback (ADR-0013), leaves the version on npm already; its tag push, like
       # a re-run after approval, then only verifies the package instead of staging it again.
       - name: Check whether this version is already on npm
@@ -134,11 +138,11 @@ jobs:
           fi
       - name: Record the source map's sha256 for the job that publishes it
         id: source-map
-        run: echo "sha256=$(openssl dgst -sha256 -r dist/main.mjs.map | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+        run: echo "sha256=$(openssl dgst -sha256 -r dist/app.mjs.map | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: source-map
-          path: dist/main.mjs.map
+          path: dist/app.mjs.map
           if-no-files-found: error
           retention-days: 30
 
@@ -399,7 +403,7 @@ jobs:
             echo "::notice title=Release exists::The GitHub Release $GITHUB_REF_NAME already exists."
             echo "found=true" >> "$GITHUB_OUTPUT"
           fi
-      # Decodes a --debug stack trace of the minified dist/main.mjs (ADR-0017); the tarball leaves it out.
+      # Decodes a --debug stack trace of the minified dist/app.mjs (ADR-0017); the tarball leaves it out.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.existing.outputs.found != 'true'
         with:
@@ -412,7 +416,7 @@ jobs:
           PRERELEASE: ${{ needs.build.outputs.prerelease }}
           MAP_SHA256: ${{ needs.rebuild.outputs.source-map-sha256 }}
         run: |
-          if [ "$(openssl dgst -sha256 -r "$RUNNER_TEMP/source-map/main.mjs.map" | cut -d' ' -f1)" != "$MAP_SHA256" ]; then
+          if [ "$(openssl dgst -sha256 -r "$RUNNER_TEMP/source-map/app.mjs.map" | cut -d' ' -f1)" != "$MAP_SHA256" ]; then
             echo "::error title=Source map changed::The downloaded source map is not the one the clean build made."
             exit 1
           fi
@@ -420,4 +424,4 @@ jobs:
           if [ "$PRERELEASE" = true ]; then prerelease_args=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" "${prerelease_args[@]}" \
-            "$RUNNER_TEMP/source-map/main.mjs.map"
+            "$RUNNER_TEMP/source-map/app.mjs.map"

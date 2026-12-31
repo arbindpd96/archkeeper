@@ -3,6 +3,7 @@ import path from 'node:path';
 import { BRAND } from '../../../core/brand.js';
 import { LEFT_OUT_FOLDERS } from '../../../core/left-out-folders.js';
 import { type Git, gitRunner, unsafeForStatus } from '../git.js';
+import { skillCommand } from '../options.js';
 import { isWorkFile } from '../work-files.js';
 import { readableMarkdown, sectionText } from './markdown.js';
 
@@ -121,7 +122,9 @@ function mapProblem({ file, text }: JudgedFile, since: Since): string[] {
     ...shown('still names', goneNames(markdown, since), ', now deleted'),
     ...shown('lacks the new folder', newFolders(markdown, since)),
   ];
-  return parts.length === 0 ? [] : [`${file} ${parts.join(' and ')}; offer /update-map.`];
+  return parts.length === 0
+    ? []
+    : [`${file} ${parts.join(' and ')}; offer ${skillCommand(since.projectDir, 'update-map')}.`];
 }
 
 function memoryProblem({ file, text }: JudgedFile, since: Since): string[] {

@@ -183,7 +183,7 @@ Every event sends these common fields: `session_id`, `prompt_id`, `transcript_pa
 - `claudeMdExcludes` [src](https://code.claude.com/docs/en/memory)
 - `autoMemoryDirectory` [src](https://code.claude.com/docs/en/memory)
 - `enableAllProjectMcpServers`, `enabledMcpjsonServers`, `disabledMcpjsonServers` [src](https://code.claude.com/docs/en/mcp)
-- `extraKnownMarketplaces`, `enabledPlugins` [src](https://code.claude.com/docs/en/plugins/org)
+- `extraKnownMarketplaces` (`additionalMarketplaces` is another name for it since 2.1.232), `enabledPlugins` [src](https://code.claude.com/docs/en/plugins/org)
 - `sandbox.enabled` (Bash sandboxing, default `false`; picking a mode in `/sandbox` writes it to `.claude/settings.local.json`), `sandbox.autoAllowBashIfSandboxed` (run sandboxed Bash commands without a prompt; default `false` since v2.1.324, `true` before) and `sandbox.filesystem.denyWrite` (paths sandboxed commands may not write; entries merge across every scope the session loads, plus the paths of `Edit(...)` deny rules) [src](https://code.claude.com/docs/en/settings-reference)
 
 **The sandbox** (checked 2026-11-14 and 2026-11-15) [src](https://code.claude.com/docs/en/sandboxing):
@@ -404,7 +404,7 @@ disable-model-invocation: true
 
 **Plugin subagents** ignore `hooks`, `mcpServers` and `permissionMode` "for security reasons" [src](https://code.claude.com/docs/en/sub-agents).
 
-**Memory.** `memory:` gives the agent its own persistent store in `.claude/agent-memory/<name>/`. The main session's auto memory is *not* loaded into subagents, except in a fork [src](https://code.claude.com/docs/en/sub-agents).
+**Memory.** `memory:` gives the agent its own persistent store in `.claude/agent-memory/<name>/`. It also adds Read, Write and Edit to the agent's tools, which work outside that folder too; `disallowedTools` can take them away (read 2026-12-29, ADR-0021). The main session's auto memory is *not* loaded into subagents, except in a fork [src](https://code.claude.com/docs/en/sub-agents).
 
 **Isolation.** `isolation: worktree` runs the agent in a git worktree under `.claude/worktrees/` [src](https://code.claude.com/docs/en/sub-agents).
 
@@ -538,7 +538,7 @@ Commit this to `.claude/settings.json` [src](https://code.claude.com/docs/en/plu
 ```
 - **Interactive sessions** register the marketplace only after the user accepts the workspace-trust dialog. Untrusted folders ignore it silently.
 - **Headless `-p` and CI** do process these keys, but only in folders that are already trusted (or that have `hasTrustDialogAccepted` set). Installs run in the background unless `CLAUDE_CODE_SYNC_PLUGIN_INSTALL=1`.
-- Plugins listed by relative path load from the marketplace copy. Plugins with an external source need `claude plugin install <name>@<mkt> --scope project` for each contributor.
+- Plugins listed by relative path load from the marketplace copy at every start only for a local `directory` or `file` marketplace. For one on GitHub, and for plugins with an external source, each contributor runs `claude plugin install <name>@<marketplace> --scope project`; without that, `/reload-plugins` loads a plugin with a relative path for the current session only (from the documentation, 2026-12-30, not tried).
 
 ---
 
@@ -866,7 +866,7 @@ Cross-collection aliases use `com.figma.aliasData`. Tokens that use `rem`, `ms`,
 - `doctor` validates that MCP hook matchers (`mcp__<server>__…`) match `.mcp.json` server names.
 
 **Design tokens**
-- Write `docs/design/design.tokens.json`, plus `design.resolver.json` when theming. This replaces the handoff's `tokens.json`, because the spec requires a `.tokens.json` extension.
+- Write `docs/design/design.tokens.json`, plus `design.resolver.json` when theming. This replaces the handoff's `tokens.json`, because the spec recommends a `.tokens` or `.tokens.json` extension.
 - Validate with our own zod schema for 2025.10.
 - Offer a Figma-compatible export profile: px, seconds, single fontFamily. Style Dictionary is an optional exporter only.
 
@@ -887,7 +887,7 @@ Cross-collection aliases use `com.figma.aliasData`. Tokens that use `rem`, `ms`,
 - Team onboarding: optionally write `extraKnownMarketplaces` and `enabledPlugins` into `.claude/settings.json`. These take effect only after workspace trust.
 
 **Agents**
-- Subagents (planner, reviewer, tester, designer, security, docs) get explicit `tools` / `disallowedTools`. `reviewer` uses `memory: project`. Decide whether `.claude/agent-memory/` is committed and say so in the README.
+- Subagents (planner, reviewer, tester, designer, security, docs) get explicit `tools` / `disallowedTools`. No agent of the kit sets `memory`, and `.claude/agent-memory/` stays out of git unless a team decides otherwise (ADR-0021).
 
 **Process and release**
 - The release process follows §7.3.

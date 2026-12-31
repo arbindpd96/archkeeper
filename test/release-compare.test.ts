@@ -188,6 +188,31 @@ describe.skipIf(process.platform === 'win32')('the update from the previous rele
   });
 });
 
+describe('the update test on every platform', () => {
+  it('has its old tarball checked in the step before it', () => {
+    const e2e = readWorkflow('platforms.yml').split('\n  e2e:\n')[1] ?? '';
+    const steps = e2e.split(/^ {6}- /m);
+    const test = steps.findIndex((step) => step.includes('run: npm run e2e\n'));
+    const from = 'KIT_E2E_FROM: ${{ steps.previous.outputs.tarball }}\n';
+    expect(steps[test]).toContain(from);
+    expect(steps[test - 1]).toContain(from);
+    expect(steps[test - 1]).toMatch(/^name: Require the tarball of the previous release\n {8}shell: bash\n/);
+  });
+
+  it.skipIf(process.platform === 'win32')('fails when that tarball is missing', () => {
+    const cwd = tempDir();
+    writeFiles(cwd, { 'old kit.tgz': 'old' });
+    const check = (tarball: string): RunResult =>
+      runStep(stepScript('platforms.yml', 'Require the tarball'), { cwd, env: { KIT_E2E_FROM: tarball } });
+    expect(check(path.join(cwd, 'old kit.tgz')).status).toBe(0);
+    for (const missing of ['', path.join(cwd, 'gone.tgz')]) {
+      const { status, stdout } = check(missing);
+      expect(status).toBe(1);
+      expect(stdout).toContain('::error title=No tarball::');
+    }
+  });
+});
+
 describe('the source map', () => {
   it('is attached only if its sha256 is the one the clean build recorded', () => {
     const release = readWorkflow('release.yml');
@@ -200,7 +225,7 @@ describe('the source map', () => {
 
   it.skipIf(process.platform === 'win32')('stops the release when it changed on the way', () => {
     const temp = tempDir();
-    writeFiles(temp, { 'source-map/main.mjs.map': '{}\n' });
+    writeFiles(temp, { 'source-map/app.mjs.map': '{}\n' });
     const gh = fakeBin('gh', '#!/bin/sh\necho "gh $*"\n');
     const attach = (sha256: string): RunResult =>
       runStep(stepScript('release.yml', 'Create the GitHub Release'), {

@@ -41,7 +41,7 @@ export function richManifest(): ManifestData {
     requires: ['base'],
     presets: ['medium', 'full'],
     files: [
-      { from: 'skill.md', to: '.claude/skills/why/SKILL.md', strategy: 'owned', target: 'plugin' },
+      { from: 'skill.md', to: '.claude/skills/why/SKILL.md', strategy: 'owned', target: 'project' },
       {
         from: 'notes.md',
         to: 'docs/notes.md',

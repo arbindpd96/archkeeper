@@ -47,6 +47,15 @@ describe('the benchmark workflow', () => {
     expect(jobLimit).toBeLessThanOrEqual(360);
   });
 
+  it('runs no install script, and puts the pinned program on the path', () => {
+    const installs = [...WORKFLOW.matchAll(/npm (?:ci|install)\b.*/g)].map(([command]) => command);
+    expect(installs).toHaveLength(3);
+    expect(installs.filter((command) => !command.includes('--ignore-scripts'))).toEqual([]);
+    const step = STEPS.find((text) => text.startsWith('name: Install the pinned Claude Code')) ?? '';
+    expect(step).toContain("CLAUDE_CODE: '@anthropic-ai/claude-code-linux-x64'\n");
+    expect(step).toContain('echo "$RUNNER_TEMP/claude-code/node_modules/$CLAUDE_CODE" >> "$GITHUB_PATH"\n');
+  });
+
   it('scans and uploads what was saved even when the benchmark failed or was cancelled', () => {
     const after = STEPS.filter((step) => step.includes('id: scan') || step.includes('upload-artifact@'));
     expect(after).toHaveLength(2);

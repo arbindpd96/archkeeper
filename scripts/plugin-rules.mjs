@@ -1,0 +1,112 @@
+import * as z from 'zod/mini';
+import './ts-resolve.mjs';
+
+const { agentProblems } = await import('../src/core/agent-rules.ts');
+const { skillProblems } = await import('../src/core/skill-rules.ts');
+
+/** The plugin's folder in the repository, which the marketplace file points at (ADR-0016). */
+export const PLUGIN_FOLDER = 'plugin';
+/** The plugin's manifest. */
+export const PLUGIN_FILE = `${PLUGIN_FOLDER}/.claude-plugin/plugin.json`;
+/** The marketplace file at the repository root. */
+export const MARKETPLACE_FILE = '.claude-plugin/marketplace.json';
+
+const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const RESERVED_PREFIXES = ['claude-', 'anthropic-', 'anthropics-', 'cc-plugin-'];
+const RESERVED_NAMES = new Set(['claude', 'anthropic', 'anthropics', 'claude-code', 'claude-mods']);
+const NAME = String.raw`[a-z0-9]+(?:-[a-z0-9]+)*`;
+const SKILL = new RegExp(`^${PLUGIN_FOLDER}/skills/${NAME}/SKILL\\.md$`);
+const AGENT = new RegExp(`^${PLUGIN_FOLDER}/agents/${NAME}\\.md$`);
+
+/**
+ * Why `claude plugin validate --strict` would refuse a plugin name (reference §4.1): it ignores case, collapses runs
+ * of separators, and warns, which --strict fails, about "claude" or "anthropic" as a whole word.
+ */
+export function pluginNameProblems(name) {
+  const normalized = name.toLowerCase().replace(/[\s._-]+/g, '-');
+  const problems = [];
+  if (!KEBAB_CASE.test(name)) problems.push('not kebab-case');
+  if (RESERVED_PREFIXES.some((prefix) => normalized.startsWith(prefix))) problems.push('reserved prefix');
+  if (RESERVED_NAMES.has(normalized)) problems.push('reserved name');
+  if (/(?:^|-)official-(?:claude|anthropic)|(?:claude|anthropic)-official(?:-|$)/.test(normalized)) {
+    problems.push('"official" next to claude or anthropic');
+  }
+  const word = /(?:^|-)(claude|anthropics?)(?:-|$)/.exec(normalized)?.[1];
+  if (word !== undefined) problems.push(`"${word}" as a whole word`);
+  return problems;
+}
+
+const text = z.string().check(z.minLength(1));
+const author = z.strictObject({ name: text });
+
+// Strict, so a hooks, mcpServers, settings or any other component field fails: the plugin carries only what its
+// skills and agents folders hold (ADR-0016).
+const plugin = z.strictObject({
+  name: text,
+  version: z.string().check(z.regex(/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/)),
+  description: text,
+  author,
+  homepage: z.url(),
+  repository: z.url(),
+  license: text,
+});
+const marketplace = z.strictObject({
+  name: text,
+  owner: author,
+  description: text,
+  plugins: z
+    .array(z.strictObject({ name: text, source: z.literal(`./${PLUGIN_FOLDER}`), description: text }))
+    .check(z.length(1)),
+});
+
+/** Reads one JSON file of a build against its schema, giving its data or what is wrong with it. */
+function checkedJson(files, file, schema) {
+  const content = files.get(file);
+  if (content === undefined) return { problems: [`${file} is missing`] };
+  try {
+    const result = schema.safeParse(JSON.parse(content));
+    if (result.success) return { data: result.data, problems: [] };
+    const problems = result.error.issues.map(
+      ({ path, message, keys }) =>
+        `${file} ${path.join('.')}: ${message}${keys ? ` (${keys.join(', ')})` : ''}`,
+    );
+    return { problems };
+  } catch (error) {
+    return { problems: [`${file} is not valid JSON: ${error.message}`] };
+  }
+}
+
+/** Lists the rules a file breaks: it is one of the two manifests, or a skill or an agent within ADR-0015's rules. */
+function fileProblems([file, content]) {
+  if (file === PLUGIN_FILE || file === MARKETPLACE_FILE) return [];
+  if (SKILL.test(file)) return skillProblems(content).map((problem) => `${file}: ${problem}`);
+  if (AGENT.test(file)) return agentProblems(content).map((problem) => `${file}: ${problem}`);
+  return [`${file} is no skill, agent or manifest, the only files the plugin carries (ADR-0016)`];
+}
+
+/**
+ * Lists what is wrong with a built plugin and its marketplace file, given as texts by path: our own check, which
+ * holds ADR-0016's rules and stands in for `claude plugin validate --strict` where Claude Code cannot be installed.
+ */
+export function pluginProblems(files) {
+  const manifest = checkedJson(files, PLUGIN_FILE, plugin);
+  const market = checkedJson(files, MARKETPLACE_FILE, marketplace);
+  const names = [
+    [PLUGIN_FILE, manifest.data?.name],
+    [MARKETPLACE_FILE, market.data?.name],
+  ];
+  const listed = market.data?.plugins[0]?.name;
+  return [
+    ...manifest.problems,
+    ...market.problems,
+    ...names.flatMap(([file, name]) =>
+      name === undefined
+        ? []
+        : pluginNameProblems(name).map((problem) => `${file} name "${name}": ${problem}`),
+    ),
+    ...(manifest.data && market.data && listed !== manifest.data.name
+      ? [`${MARKETPLACE_FILE} lists "${listed}", but the plugin is named "${manifest.data.name}"`]
+      : []),
+    ...[...files].flatMap(fileProblems),
+  ];
+}

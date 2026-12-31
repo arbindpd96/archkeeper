@@ -182,8 +182,9 @@ function answer(input: HookInput, { projectDir }: HookContext): Answer {
   if (fingerprint === null) return noAnswer('stop-check: git could not say what changed, so nothing ran');
   const session = stringField(input.payload, 'session_id') ?? '';
   const memory = memoryFor(projectDir, session, stopHookActive(input.payload));
-  const turn = { session, memory, blocks: blocksOf(memory, session) };
-  return judged({ projectDir, command, name: quoted(command.join(' ')), seconds, fingerprint, ...turn });
+  const blocks = blocksOf(memory, session);
+  const name = quoted(command.join(' '));
+  return judged({ projectDir, command, name, seconds, fingerprint, session, memory, blocks });
 }
 
 /**

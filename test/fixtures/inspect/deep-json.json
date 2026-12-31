@@ -1,0 +1,18 @@
+{
+  "rule": "R4",
+  "attack": "A3",
+  "about": "A settings file of 200,000 nested brackets, which overflows the stack of a plain JSON reader (the review of PR #115).",
+  "made": {
+    ".claude/settings.json": {
+      "text": { "before": "", "repeat": "[", "times": 200000, "between": "", "after": "" }
+    },
+    ".mcp.json": {
+      "text": { "before": "", "repeat": "{\"a\":", "times": 200000, "between": "", "after": "1" }
+    }
+  },
+  "expect": {
+    "exit": 1,
+    "complete": false,
+    "notChecked": [".claude/settings.json", ".mcp.json"]
+  }
+}

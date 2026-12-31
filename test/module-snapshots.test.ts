@@ -2,11 +2,13 @@ import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { projectView } from '../src/cli/project-view.js';
+import { projectDesign } from '../src/cli/tokens-table.js';
 import { detectStack } from '../src/core/detect.js';
 import type { KitModule } from '../src/core/loader.js';
 import { mapValues } from '../src/core/map-seed.js';
 import { projectValues } from '../src/core/project-values.js';
 import { render, type RenderTree } from '../src/core/render.js';
+import { skillValues } from '../src/core/skill-delivery.js';
 import { REPO_ROOT } from './helpers.js';
 import { filesUnder } from './install-helpers.js';
 import { KIT } from './init-helpers.js';
@@ -46,6 +48,8 @@ function renderedOn(id: string, fixture: string): string {
   const values = {
     ...projectValues(profile, profile.stack),
     ...mapValues(profile, projectView(dir), filesUnder(dir), TEST_BRAND),
+    ...skillValues('local', TEST_BRAND),
+    ...projectDesign(dir, { kits: withRequires(id), lock: undefined, skills: 'local' }, TEST_BRAND),
   };
   return `##### ${id} on examples/${fixture}\n${treeText(render(withRequires(id), { stack: profile.stack, values }, TEST_BRAND))}`;
 }

@@ -1,6 +1,7 @@
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
+import { CONFLICT_LEFT } from '../core/merge3/marked-conflict.js';
 import { rejectPath } from '../core/merge3/reject-text.js';
 import { condensePlan, type PlanRow, summarizePlan } from '../core/plan-summary.js';
 import { type Move, type PlanOp, UNOWNABLE } from '../core/plan-types.js';
@@ -14,6 +15,7 @@ import {
   formatLines,
   planLines,
   type Reporter,
+  STAYS_LABEL,
   stateLines,
   verboseHintLines,
 } from './init-report.js';
@@ -95,17 +97,20 @@ function waitingNotices(planned: UpdatePlanned, brand: Brand): Notice[] {
   const shown = new Set(
     ops.filter((op) => op.kind === 'sidecar' || withheld(op)).map((op) => sidecarPath(op.path, brand)),
   );
-  const { sidecars, conflicts } = waitingAfter(planned.plan, brand);
+  const { sidecars, conflicts } = waitingAfter(planned, brand);
   const now = new Set(
     ops.filter((op) => op.kind === 'conflict').flatMap(({ path }) => [path, rejectPath(path)]),
   );
+  const fromGit = new Map(
+    ops.filter((op) => op.reason.startsWith(CONFLICT_LEFT)).map(({ path, reason }) => [path, reason]),
+  );
+  const why = (file: string): string =>
+    fromGit.get(file) ?? `${isReject(file) ? 'kit changes' : 'a conflict'} from before, to resolve`;
   return [
     ...sidecars
       .filter((sidecar) => !shown.has(sidecar))
       .map((sidecar) => `${sidecar}: the kit version from an earlier run, to review`),
-    ...conflicts
-      .filter((file) => !now.has(file))
-      .map((file) => `${file}: ${isReject(file) ? 'kit changes' : 'a conflict'} from before, to resolve`),
+    ...conflicts.filter((file) => !now.has(file)).map((file) => `${file}: ${why(file)}`),
   ].map((text): Notice => ['waits', 'red', text]);
 }
 
@@ -161,12 +166,12 @@ function rowLines(
     ? `merged but for the lines you changed too; the kit's go to ${reject}`
     : 'merged, with a conflict marked in it for each place you changed too';
   const texts = [
-    ...(ops.some((op) => op.kind === 'conflict') ? [merged] : []),
+    ...(ops.some((op) => op.kind === 'conflict') ? [['conflict', merged] as const] : []),
     ...(ops.some((op) => op.kind === 'sidecar')
-      ? [`${done}; the kit version goes to ${sidecarPath(path, brand)}`]
+      ? [[STAYS_LABEL, `${done}; the kit's version goes to ${sidecarPath(path, brand)}`] as const]
       : []),
   ];
-  return texts.map((text) => noticeLine(['conflict', 'red', `${path}: ${text}`], paint));
+  return texts.map(([label, text]) => noticeLine([label, 'red', `${path}: ${text}`], paint));
 }
 
 /**
@@ -181,7 +186,9 @@ export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[
   const { moves } = planned.plan;
   const verbose = run.flags.verbose === true;
   const moved = new Set(moves.map((move) => move.from));
-  const summaries = summarizePlan(planned.plan).filter((summary) => !moved.has(summary.path));
+  // A file that git's conflict holds back has its row among those that wait; one that --restore writes has both.
+  const heldBack = new Set(planned.plan.gitConflicts?.filter((file) => !planned.plan.writes.has(file)));
+  const summaries = summarizePlan(planned.plan).filter(({ path }) => !moved.has(path) && !heldBack.has(path));
   const rows = condensePlan(summaries);
   const listed = verbose
     ? planLines(summaries, paint)
@@ -205,7 +212,7 @@ export function printUpdateJson(
   ending: { readonly exitCode: 0 | 1 | 2; readonly nextSteps: readonly string[] },
 ): void {
   if (!run.json) return;
-  const waiting = waitingAfter(planned.plan, run.brand);
+  const waiting = waitingAfter(planned, run.brand);
   const report: CommandReport = {
     reportVersion: REPORT_VERSION,
     command: 'update',

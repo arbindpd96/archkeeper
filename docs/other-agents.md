@@ -13,7 +13,7 @@ npx archkeeper init --yes --agents codex,cursor,copilot,gemini
 Name only the ones you use. Two of them get files of their own:
 
 - **Gemini CLI** gets a `GEMINI.md` that imports `AGENTS.md`. Text you already have in it stays.
-- **Codex and Gemini CLI** get each skill but `/resolve` and `/doctor-fix` in `.agents/skills/` too, the same file as in `.claude/skills/`. Those two settle the conflicts of an update and draft fixes for what `doctor` finds, in Claude Code only. A skill of yours with the same name stays as it is.
+- **Codex and Gemini CLI** get each skill but `/resolve`, `/doctor-fix` and `/sync-design` in `.agents/skills/` too, the same file as in `.claude/skills/`. Those three settle the conflicts of an update, draft fixes for what `doctor` finds and import design tokens, in Claude Code only. A skill of yours with the same name stays as it is.
 
 `update` and `uninstall` treat these files like every other kit file.
 
@@ -31,6 +31,7 @@ Name only the ones you use. Two of them get files of their own:
 
 ## Known limits
 
+- **No skills from the plugin.** Only Claude Code can load archkeeper's plugin. After `init --skills plugin` the project has no skill files, so the other agents have none of the kit's skills. Keep the default, `--skills local`, if someone on the project uses one of them.
 - **No guards.** Without the hooks, an agent is only asked to be careful and to keep the memory up to date. Nothing from archkeeper stops a dangerous command there; only the tool's own approvals do.
 - **Cursor** says that it loads Claude Code's hooks. Nobody has tried it with archkeeper's.
 - **GitHub Copilot may be blocked by the hooks.** Its CLI and VS Code say that they read `.claude/settings.json`, where the hooks are registered. By its documentation, a hook that fails there denies the action, so the hooks may block Copilot's commands and edits. Nobody has tried it yet. Its cloud agent does not read that file.

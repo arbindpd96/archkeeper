@@ -38,6 +38,8 @@ Never edit a memory file. Never run `npx acmekit fix` or `npx acmekit fix --undo
 === .gitignore (blocks, base, block base)
 CLAUDE.local.md
 .claude/settings.local.json
+.claude/agent-memory/
+.claude/agent-memory-local/
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)
@@ -75,7 +77,7 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
 - Keep personal notes in CLAUDE.local.md, which git ignores.
-- Claude Code applies permission and hook edits while running: restart it only if it missed one.
+- Restart Claude Code after changing these instructions; permission and hook edits apply while it runs.
 
 
 ##### doctor-fix on examples/py-app
@@ -118,6 +120,8 @@ Never edit a memory file. Never run `npx acmekit fix` or `npx acmekit fix --undo
 === .gitignore (blocks, base, block base)
 CLAUDE.local.md
 .claude/settings.local.json
+.claude/agent-memory/
+.claude/agent-memory-local/
 .acmekit/local/
 .*.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].tmp
 === AGENTS.md (blocks, base, block agent-rules)
@@ -154,5 +158,5 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
 - Keep personal notes in CLAUDE.local.md, which git ignores.
-- Claude Code applies permission and hook edits while running: restart it only if it missed one.
+- Restart Claude Code after changing these instructions; permission and hook edits apply while it runs.
 

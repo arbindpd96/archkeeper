@@ -591,51 +591,53 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 **M1: Plugin and marketplace (ADR-0002, ADR-0016).**
 
-- [ ] chore(build): generate `plugin/` from module sources, with skills and agents only and **no hooks**
+- [x] chore(build): generate `plugin/` from module sources, with skills and agents only and **no hooks**
   - `plugin/` is committed only in release PRs, and CI asserts there that it matches the build.
   - CI fails any other PR that changes `plugin/` or `.claude-plugin/`, and CODEOWNERS names both paths (ADR-0016).
   - A root `.claude-plugin/marketplace.json` points at `./plugin`.
-- [ ] ci: validate the plugin and marketplace with a pinned Claude Code CLI (`claude plugin validate --strict`, with a zod mirror as fallback)
-- [ ] feat(cli): skill delivery `--skills local|plugin`, plus a doctor check for duplicate copies
-- [ ] feat(cli): optional team onboarding settings (`extraKnownMarketplaces`, `enabledPlugins`), with consent and a note about workspace trust
+- [x] ci: validate the plugin and marketplace with a pinned Claude Code CLI (`claude plugin validate --strict`, with a zod mirror as fallback)
+- [x] feat(cli): skill delivery `--skills local|plugin`, plus a doctor check for duplicate copies
+- [x] feat(cli): optional team onboarding settings (`extraKnownMarketplaces`, `enabledPlugins`), with consent and a note about workspace trust
 
 **M2: Agents.**
 
 - [ ] feat(plugin): reviewer, security-reviewer, planner, tester and docs agents
   - Each has explicit `tools` and `disallowedTools`.
-  - The reviewer uses `memory: project`.
+  - No agent of the kit sets `memory` (ADR-0021).
   - They replace this repo's hand-written agents.
-- [ ] docs(adr): `.claude/agent-memory/` commit policy
+- [x] docs(adr): `.claude/agent-memory/` commit policy (ADR-0021)
 
 **M3: Spec Kit composition (ADR-0008).**
 
-- [ ] feat(cli): consented Spec Kit install
+- [x] feat(cli): consented Spec Kit install
   - It runs before the kit writes skills, and its flags are probed with `specify init --help`.
   - `--force` is never passed without a second, warned confirmation.
-  - The files it creates are hashed as foreign.
-- [ ] feat(cli): doctor overlap checks with Superpowers and Spec Kit: INS-15 (moved from v0.2 M5, #175)
+  - The files it creates count as the user's own.
+- [x] feat(cli): doctor overlap checks with Superpowers and Spec Kit: INS-15 (moved from v0.2 M5, #175)
 
 **M4: Design-tokens lite.**
 
-- [ ] docs(adr): DTCG 2025.10 token file (`docs/design/design.tokens.json`) and import-first sync
-- [ ] feat(design): DTCG schema, `tokens validate`, and `tokens import` from Figma's native variable export
-- [ ] feat(design): design-system module with `design.tokens.json`, a DESIGN.md with a managed token table, a file-based `/sync-design` v1, and a path-scoped design rule
-- [ ] feat(hooks): advisory hardcoded design-value hook (UI files only, 50 ms or less, never blocks)
+- [x] docs(adr): DTCG 2025.10 token file (`docs/design/design.tokens.json`) and import-first sync (ADR-0022)
+- [x] feat(design): DTCG schema, `tokens validate`, and `tokens import` of an export in that format. The command is `internal` until its README section and GIF are here
+- [ ] feat(design): the import's rules for Figma's native variable export, once a real one is in `test/fixtures/tokens/`
+- [x] feat(design): design-system module with `design.tokens.json`, a DESIGN.md with a managed token table, a file-based `/sync-design` v1, and a path-scoped design rule. In no preset, as a proposal, and `internal` until its README section and tapes are here
+- [x] feat(hooks): advisory hardcoded design-value hook (UI files only, 50 ms or less, never blocks)
 
 **M5: Safety check for downloaded projects** (moved from v0.7 on 2026-12-28).
 
-- [ ] feat(cli): `inspect <folder>`: a read-only, offline list of what a project's agent configuration would run or allow once the user trusts it
+- [x] feat(cli): `inspect <folder>`: a read-only, offline list of what a project's agent configuration would run or allow once the user trusts it
   - It covers hooks, helper commands and the `env` block in every `.claude/` settings file, `.mcp.json` servers, skills and agents that register hooks, approve tools ahead of time or run a command when they load, and allow rules, permission modes and sandbox settings.
   - Each finding gives file:line, what it is, why it matters and what to do. A file it cannot read fully is reported as not checked, never as clean.
   - Files that let other agents run commands, such as `.cursor/hooks.json`, `.codex/hooks.json`, `.gemini/settings.json` and `.github/hooks/`, are listed by name for the user to read.
-- [ ] feat(cli): `inspect` says whether Claude Code's sandbox is on and prints how to turn it on
+- [x] feat(cli): `inspect` says whether Claude Code's sandbox is on and prints how to turn it on
   - It changes no setting. It says what the sandbox does not cover: hooks and local MCP servers run outside it, and Claude Code's documentation says it is not a security boundary, since a hostile repository can get around it.
-- [ ] test: hostile-project suite
+- [x] test: hostile-project suite
   - Nothing from the inspected folder runs or loads: no git, no project config, no project `node_modules`. Output is escaped, secrets are masked, and reads are capped and never follow a link out of the folder.
 
 **M6: Benchmark launch run.**
 
 - [ ] chore(bench): launch run with at least 4 scenarios × 2 arms × 10 runs and a gate check. Raw JSONL, methodology and negative results are published, and the chart goes in the README.
+  - The gate check and the chart script exist (`npm run bench -- verdict`). The launch run is still to come.
 
 **M7: Public launch.**
 
@@ -661,7 +663,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 - **Demos.** Every item in the table below has its README section and GIF.
 - **Launch gate.**
   - At least 5 external installs have reported back from the soft launch.
-  - At least 2 benchmark scenarios improve with non-overlapping IQRs. Results are published whatever they show.
+  - At least 2 benchmark scenarios improve, by Fisher's exact test (yes-or-no results) or non-overlapping IQRs (cost). Results are published whatever they show.
 - **Launch.** v0.3.0 is released, and launch week ran per the runbook.
 
 ### README and demo
@@ -1089,7 +1091,7 @@ All of these must hold:
 - 3-way update has shipped (v0.2).
 - Design-tokens lite has shipped.
 - The safety check for downloaded projects has shipped (v0.3 M5).
-- At least 2 benchmark scenarios improve with non-overlapping IQRs, using deterministic graders. Results are published either way.
+- At least 2 benchmark scenarios improve, by Fisher's exact test (yes-or-no results) or non-overlapping IQRs (cost), using deterministic graders. Results are published either way.
 - The launch-week runbook and the hotfix path have been rehearsed.
 
 ---
@@ -1219,14 +1221,8 @@ Why: archkeeper should be useful to everyone who starts with coding agents today
 - 0.1.0 still comes first, and none of the additions joins it.
 - Why the first one moved: its first attempt judged harmlessness from the command text; two security reviews found commands that went from ask to allow, and the strictest safe rule removed no prompts. v0.2 looks for a different way, such as Claude Code's own allow rules for named read-only commands, with a security review first.
 - The lightness budgets hold (ADR-0017). Each item states its tarball and always-on context cost before it is built.
-- The milestones give each addition's smallest useful version. That scope is the plan's proposal, not yet the owner's decision: in v0.2 the hooks stay with Claude Code and the proof hook never judges whether a report is true, and in v0.3 the safety check reads and reports but changes no setting.
+- The milestones give each addition's smallest useful version. That scope was the plan's proposal until the owner answered G to K: in v0.2 the hooks stay with Claude Code and the proof hook never judges whether a report is true, and in v0.3 the safety check reads and reports but changes no setting.
 - In v0.3 the launch run and the public launch are now M6 and M7. Question C keeps "v0.3 M6": its answer is needed before the launch run is paid for.
-
-Questions these additions raise, each with the plan's proposal:
-
-| #   | Question                                                                                                                           | Proposed                                                              | Needed by |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------- |
-| K   | Safety check: a command of its own, `inspect`, or a mode of `doctor`? May a later version turn the sandbox on, not only print how? | Its own command, run from outside the folder, and print-only in v0.3. | v0.3 M5   |
 
 ### Resolved
 
@@ -1248,6 +1244,7 @@ Questions these additions raise, each with the plan's proposal:
 - **H.** In v0.2 `init` sets up no project without `.claude/` files; Claude Code stays the base, and other agents share its AGENTS.md, feature memory and skills (the owner, 2026-12-30).
 - **I.** The README says "tested" only for a tool the owner ran; Copilot is "may block, not tested" (the owner, 2026-12-30).
 - **J.** Proof is in every preset, and `proof-stop` is a bundle of its own (the owner, 2026-12-30).
+- **K.** `inspect` is a command of its own, run from outside the folder, and it only prints in v0.3 ([ADR-0020](adr/0020-inspect-threat-model.md); the owner, 2026-12-30).
 
 ### Proposed defaults (we proceed with these unless the owner objects)
 
@@ -1265,7 +1262,7 @@ Questions these additions raise, each with the plan's proposal:
 | 10  | MCP reachability | Only under the opt-in `doctor --online` (v0.4). Plain `doctor` stays offline.                                                                                                                             |
 | 11  | Authorship       | The maintainer authors every commit. CI may create GitHub Releases (not commits). Dependabot bumps keep `dependabot[bot]` authorship. Human contributors keep their own. AI attribution is never allowed. |
 | 12  | Grouped demos    | Small related items may share one README section and GIF (v0.4 UI rules, v0.6 skill groups, v0.7 stats and doctor checks, v0.8 integrations).                                                             |
-| 13  | Agent memory     | `.claude/agent-memory/` is gitignored unless the v0.3 ADR decides otherwise.                                                                                                                              |
+| 13  | Agent memory     | `.claude/agent-memory/` and `.claude/agent-memory-local/` are gitignored (ADR-0021); a team may add `!.claude/agent-memory/` below the kit's block.                                                       |
 | 14  | Doctor scope     | `doctor` refuses in a project with neither config nor lock and names `init`. v0.2's audit mode lifts this.                                                                                                |
 | 15  | Claude version   | `doctor` runs `claude --version` with a timeout.                                                                                                                                                          |
 | 16  | Report format    | The `--json` reports of `init`, `update`, `uninstall` and `doctor` carry `reportVersion`, 1 in v0.1 (the owner, 2026-12-29).                                                                              |

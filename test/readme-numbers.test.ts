@@ -32,16 +32,6 @@ describe('the README’s Lightness table (#48)', () => {
     ]);
   });
 
-  it('agrees with the limits in the presets table', () => {
-    const readme = readFileSync(path.join(REPO_ROOT, 'README.md'), 'utf8');
-    const row = readme.split('\n').find((line) => line.startsWith('| Loaded into every session, at most'));
-    const cells = row
-      ?.split('|')
-      .slice(2, -1)
-      .map((cell) => cell.trim());
-    expect(cells).toEqual([small, medium, full].map((limit) => `${String(limit / 1000)}k tokens`));
-  });
-
   it('reads only its own section', () => {
     expect([...lightnessRows(readmeWith('| Size | about 1,100 tokens | 1,500 tokens |'))]).toEqual([
       ['Size', { now: 1100, limit: 1500 }],

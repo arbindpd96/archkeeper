@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fixtureCopy, writeFiles } from './helpers.js';
+import { fixtureCopy, REPO_ROOT, writeFiles } from './helpers.js';
 import { existingClaudeSetup, KIT, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { filesUnder, projectText } from './install-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -9,6 +9,7 @@ import { CONFIG, edit, kitWith, LOCK, read } from './update-helpers.js';
 
 const FIXTURES = ['ts-app', 'py-app', 'mixed', 'existing-claude-setup'] as const;
 const SKILLS = ['adr', 'handoff', 'new-feature', 'update-map', 'why'];
+const PAGE = 'docs/other-agents.md';
 const shared = (name: string): string => `.agents/skills/${name}/SKILL.md`;
 const claude = (name: string): string => `.claude/skills/${name}/SKILL.md`;
 const NEXT = {
@@ -31,10 +32,10 @@ function sharedFiles(dir: string): string[] {
 }
 
 describe('the skills for Codex and Gemini CLI', () => {
-  // /resolve writes and deletes files, /doctor-fix drafts changes to memory files, and nobody knows yet whether these
-  // agents let only the user start a skill.
-  it('come from the one template of each kit skill but /resolve and /doctor-fix, whichever module owns it', () => {
-    const claudeOnly = ['resolve', 'doctor-fix'];
+  // /resolve writes and deletes files, /doctor-fix drafts changes to memory files, /sync-design changes the token file,
+  // and nobody knows yet whether these agents let only the user start a skill.
+  it('come from the one template of each kit skill but the three that write, whichever module owns it', () => {
+    const claudeOnly = ['resolve', 'doctor-fix', 'design-system'];
     const modules = [...KIT.modules.values()].filter(({ manifest }) => !claudeOnly.includes(manifest.id));
     expect(modules).toHaveLength(KIT.modules.size - claudeOnly.length);
     for (const { manifest } of modules) {
@@ -42,6 +43,16 @@ describe('the skills for Codex and Gemini CLI', () => {
         manifest.files.filter((file) => file.to.startsWith(folder)).map((file) => file.from);
       expect(sources('.agents/skills/')).toEqual(sources('.claude/skills/'));
     }
+  });
+
+  it('are all but the ones the page on other agents names', () => {
+    const targets = [...KIT.modules.values()].flatMap(({ manifest }) => manifest.files.map(({ to }) => to));
+    const missing = targets
+      .map((file) => /^\.claude\/skills\/([^/]+)\/SKILL\.md$/u.exec(file)?.[1])
+      .filter((name) => name !== undefined && !targets.includes(shared(name)));
+    const [, named = ''] = /get each skill but (.+?) in `\.agents/u.exec(read(REPO_ROOT, PAGE)) ?? [];
+    const names = [...named.matchAll(/`\/([^`]+)`/gu)].map(([, name]) => name);
+    expect(names.sort()).toEqual(missing.sort());
   });
 });
 

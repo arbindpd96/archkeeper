@@ -6,6 +6,7 @@ export interface AlwaysOnContext {
   readonly instructions: number;
   readonly rules: number;
   readonly skills: number;
+  readonly agents: number;
   readonly sessionStart: number;
   readonly chars: number;
   readonly tokens: number;
@@ -17,5 +18,12 @@ export interface AlwaysOnContext {
  */
 export declare function importsOf(text: string, bytes?: number): string[];
 
-/** Estimates the context Claude Code loads in every session of the project at `root` (ADR-0017). */
-export declare function alwaysOnContext(root: string, sessionStartCap: number): AlwaysOnContext;
+/**
+ * Estimates the context Claude Code loads in every session of the project at `root` (ADR-0017). The descriptions of
+ * the plugin's agents count when `agentsFolder` names where their files are.
+ */
+export declare function alwaysOnContext(
+  root: string,
+  sessionStartCap: number,
+  agentsFolder?: string,
+): AlwaysOnContext;
