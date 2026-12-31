@@ -21,6 +21,20 @@ All three are hooks: small programs that Claude Code starts by itself ([ADR-0015
 
 Formatting happens silently. Lint errors that remain go back to Claude, quoted as data and cut to 40 lines, and Claude fixes them before moving on; a tool that failed or crashed on that edit is named on a line of its own as not Claude's to fix. No tool runs on a secrets file such as `.env`. Nothing is downloaded or run through a shell: a Node.js tool runs from its own package in `node_modules` with the Node.js that runs the hook, and ruff from `.venv` or PATH. A tool that is not installed is skipped with a one-time hint, and the tools share 25 seconds per edit: one still running then is killed, but a program it started, such as the native formatter biome's npm package starts, can keep running and may still write the file after the hook has answered, over an edit Claude makes next.
 
+### Your own ESLint, Prettier and Biome
+
+After `init` and `update`, `eslint .` and `prettier --check .` say the same as before: each hook turns ESLint off for itself, and a marked block in `.prettierignore` leaves out the kit's two folders. That holds for Prettier options that leave the kit's Markdown and `settings.json` as written; others, such as `proseWrap: "always"`, can still report those.
+
+ESLint needs one line from you when its rules read types (`projectService`, `parserOptions.project` or a type-checked preset) or your config sets `noInlineConfig`. Add it to the list in your `eslint.config.js`:
+
+```js
+{
+  ignores: ['.claude/hooks/archkeeper/'];
+}
+```
+
+`init` and `update` print this line when they see that your rules read types. With Biome, leave the same folder and `.archkeeper/` out in your `biome.json`; the kit does not change that file.
+
 ## Duplicate check
 
 The `duplicate-check` module, in the full preset, runs none of your tools. After an Edit, Write or MultiEdit that adds a function at the top level of a TypeScript, JavaScript or Python file, its hook tells Claude when another file already has a function much like it, and names both with file and line.

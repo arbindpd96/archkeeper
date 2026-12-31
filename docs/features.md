@@ -128,6 +128,7 @@ your-project/
 ├── AGENTS.md                        one set of rules for AI tools, with your project's commands
 ├── eslint.config.mjs                only without a linter; ruff.toml in a Python project
 ├── .gitignore, .gitattributes       a marked block in each
+├── .prettierignore                  a marked block, only where you use Prettier
 ├── .claude/
 │   ├── settings.json                permissions and hook registration
 │   ├── hooks/archkeeper/            guards, session memory, format on edit
