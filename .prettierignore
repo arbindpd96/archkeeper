@@ -14,3 +14,8 @@ CHANGELOG.md
 schema/
 test/fixtures/detect/
 test/fixtures/formats/
+
+# archkeeper:begin kit-files
+.archkeeper/
+.claude/hooks/archkeeper/
+# archkeeper:end kit-files

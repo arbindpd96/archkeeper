@@ -1,3 +1,5 @@
+/* eslint max-lines: [2, 1] */
+/* eslint-disable */
 import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { constants as constants$1, homedir, tmpdir } from "node:os";
 import path from "node:path";
@@ -568,7 +570,7 @@ var DOC_FILE, KIT_FILE;
 var init_work_files = __esmMin((() => {
 	init_brand();
 	DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
-	KIT_FILE = /^\.(?:(?:claude|agents)(?:\/|$)|git(?:ignore|attributes)$)/;
+	KIT_FILE = /^\.(?:(?:claude|agents)(?:\/|$)|(?:git(?:ignore|attributes)|prettierignore)$)/;
 }));
 var init_change_set = __esmMin((() => {
 	init_git_status();
