@@ -30,6 +30,7 @@ Settled by the owner on 2026-12-30:
 
 - 2026-12-30: Agents may make the release commit, merge its PR and push the `v*` tag for releases up to 0.3.0, only after every check is green; the owner alone approves on npm with 2FA (ADR-0013's note).
 - 2026-12-30: The live acceptance runs once, on the tag `v0.1.0-rc.0`, and counts for 0.1.0 as long as no code changes in between; the six live GIFs come just before the public launch, no longer before 0.1.0.
+- 2026-12-31: 0.1.0, 0.2.0 and 0.3.0 share one live acceptance, on 0.3.0. This replaces the live acceptance on the tag `v0.1.0-rc.0`.
 
 ## Done
 
@@ -48,7 +49,7 @@ Settled by the owner on 2026-12-30:
 
 ## Next step
 
-The owner approves the candidate on npm and runs the live acceptance on the tag `v0.1.0-rc.0`. Then agents make the `0.1.0` commit as `docs/releasing.md` says.
+The live acceptance runs together with 0.3.0's. Its result goes into the release pull requests of 0.1.0, 0.2.0 and 0.3.0. Then tick #44 in `docs/ROADMAP.md`.
 
 ## Gotchas / don't try again
 
