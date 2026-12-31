@@ -1,5 +1,61 @@
 # archkeeper
 
+## 0.3.0
+
+Look at a downloaded project before you open it, get archkeeper's skills and five agents as a Claude Code plugin, and keep your design values in one file. To move from 0.2.0:
+
+```sh
+npx archkeeper@latest update
+```
+
+It shows the plan and asks before it writes. Restart Claude Code afterwards.
+
+### What is new
+
+- **`inspect <folder>`** lists what the Claude Code setup of a downloaded project would run, allow or send, each with its file and line. It starts nothing, sends nothing and writes nothing. Run it from outside the folder.
+- **A Claude Code plugin.** `init --skills plugin` takes the skills from the plugin, not from files in your project. `/why` is then called `/archkeeper:why`.
+- **Five agents,** only in the plugin: `reviewer`, `security-reviewer` and `planner` can only read, `tester` writes and runs tests, and `docs` has no shell.
+- **The plugin for your team.** `init --skills plugin --offer-plugin` prepares it for everyone on the project; each person still runs one install command.
+- **Spec Kit from `init`.** If you choose it on a terminal, `init` can install it for you, only after a clear yes. It asks a second time before it lets Spec Kit replace files.
+- **Design values in one file,** `docs/design/design.tokens.json`. `tokens validate` checks it, and `tokens import <file>` brings in an export, shows what would change and asks first.
+- **A design module,** if you turn it on with `modules enable design-system`: a table of your design values, a rule for files of the user interface, and `/sync-design`. A hint tells Claude when it writes a fixed value that already has a name; it never blocks.
+
+### What changes when you update
+
+**In a team, update together.** Once one person has updated a project and shared it, `init`, `update` and `uninstall` of 0.2.0 stop there with an error and change nothing. Everyone then uses `npx archkeeper@latest`, and CI pins 0.3.0.
+
+**`update` turns on no new part.** The plugin and the design module stay off until you ask for them. It changes four things:
+
+- **The hooks** are replaced by new versions. Claude is no longer asked to run `/handoff` when only the kit's own files changed, such as after `update`.
+- **Four skills** get small text changes: `/new-feature`, `/handoff`, `/adr` and `/why`. If you changed one, `update` merges.
+- **The kit's block in `.gitignore`** gets two lines, so that notes your own agents keep stay out of git. If your team shares such notes, `update` warns you and names the line to add.
+- **The kit's block in `CLAUDE.md`** has one new line: restart Claude Code after its instructions change. Permission and hook edits apply while it runs.
+
+**In scripts and CI:** `doctor --strict` may fail where it passed, since it warns about more changed skills that run a command as they load. In the plan of `init` and `update`, a file of yours that stays is marked `yours stays`, not `conflict`. Where git left a conflict in a file with one of the kit's blocks, `update` names it, leaves that file alone and exits with 2. `reportVersion` stays 2.
+
+**In `doctor`:** it counts one fault only once now, so some projects get a higher score. Don't compare scores of the two versions: in `--json`, the score's own `version` is 2 now. New checks look at the plugin, at its offer to your team, and at notes your own agents keep.
+
+### Smaller fixes
+
+- **Fewer questions.** `init`, `update` and `modules` ask about the stop check's command only until you agreed to it in this folder on this computer. They ask again when the command, a script in `package.json` or an `.npmrc` changes.
+- **`init` moves the `$schema` line** of an existing config to its own version, as `update` does. A `$schema` of your own stays. If the line names a newer archkeeper, `init` stops and asks you to upgrade.
+- **`uninstall` keeps a hook of your own** that stands in the same group as one of the kit's in `.claude/settings.json`, with `--force` too.
+- **Open conflicts are named.** `init` names a conflict that an earlier `update` left. `init --skills plugin` and `modules disable` warn when they leave a file with one.
+- **The duplicate check** compares the words in function names better, so it finds copies such as `checkAdmin` and `isAdmin`. It builds its index again once.
+- **Emptied files go.** When `update` or `modules disable` takes the kit's last block out of a file and nothing else is in it, the file is removed.
+- **Easier to read:** `init --dry-run` prints the plan last, after the diffs. In a terminal, long sentences break between words. When you changed one of the kit's blocks and `init` updates the others, the plan says so.
+
+### Good to know
+
+- **If the skills come from the plugin,** each person on the project has to install it. Other coding agents can't load it, so they lose the skills. `init --skills local` goes back.
+- **The plugin alone protects nothing.** Guards, hooks, rules and settings always come from `init`. Its agents add about 125 tokens to every session.
+- **`inspect` never says that a project is safe.** It judges nothing and doesn't look at the code. What it could not read in full is listed as not checked. It exits with 1 when it found something or could not read everything. For a project you don't trust, use a container or a virtual machine.
+- **What the agents may change is partly only an instruction.** `tester` has a shell, so nothing stops it from changing more than tests.
+- **`tokens import` removes nothing,** names what it doesn't understand, and exits with 2 when something is left to look at. We have not tried a real export from Figma yet.
+- **The design hint found 45 of the 59 fixed values** we tested it on. Silence proves nothing.
+- **Spec Kit's files are yours.** `update` and `uninstall` never touch them.
+- The guards and memory hooks are for Claude Code. We have not tested the kit in other agents, and the hooks may block Copilot's commands and edits.
+
 ## 0.2.0
 
 Updates now merge with your changes, `doctor` helps you fix what it finds, and Claude is asked to show what it ran. To move from 0.1.0:

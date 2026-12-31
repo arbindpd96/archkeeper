@@ -1,7 +1,7 @@
 # Architecture map
 
 > The living map of archkeeper. Read it before creating anything new; update it (or run `/update-map`) after adding a
-> source layer, module, pack or shared util. Status: **v0.3, in progress** (see `docs/ROADMAP.md`).
+> source layer, module, pack or shared util. Status: **v0.3, released** (see `docs/ROADMAP.md`).
 
 ## Overview
 
@@ -37,7 +37,7 @@ flowchart LR
 | `packs/languages/<lang>/` | One language's standards as data: `pack.json` (stack, presets, each rule's file and `paths`) and `rules/*.md`; TypeScript/JavaScript and Python so far; `lint/` holds the linter config a project without one gets | active |
 | `packs/frameworks/<fw>/`  | One framework's rules as data, as for a language, with the `packages` that pick it (`src/core/direct-dependencies.ts`): React, Next.js, Django and FastAPI; `docs/packs.md` says how to add one                    | active |
 | `schema/`                 | JSON Schemas of the config, lock, module manifest and command report, generated from `src/core` (`npm run schema`); published                                                                                      | active |
-| `plugin/`                 | Generated Claude Code plugin (`npm run build:plugin`), committed only in a final release's PR, so not here before 0.3.0; never published to npm (ADR-0016)                                                         | active |
+| `plugin/`                 | Generated Claude Code plugin (`npm run build:plugin`), committed only in a final release's PR, since 0.3.0; never published to npm (ADR-0016)                                                                      | active |
 | `benchmarks/`             | With-versus-without harness (`npm run bench`), its scenarios and the Lightness script, which prints the README's Lightness table; not published                                                                    | active |
 | `examples/`               | Fixtures `ts-app`, `py-app`, `mixed` for tests and tapes; not linted, formatted, covered or published                                                                                                              | active |
 | `scripts/`                | Repo checks and CI gates, license file, tape rendering, release guards and packing; helpers in `lib.mjs`                                                                                                           | active |
