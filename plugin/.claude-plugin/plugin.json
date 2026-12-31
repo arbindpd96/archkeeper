@@ -1,0 +1,11 @@
+{
+  "name": "archkeeper",
+  "version": "0.3.0",
+  "description": "Skills for feature memory, recorded decisions and the architecture map, and agents that plan, review, test and write docs. The plugin has no hooks, rules or settings: run npx archkeeper init in a project for those.",
+  "author": {
+    "name": "arbindpd96"
+  },
+  "homepage": "https://github.com/arbindpd96/archkeeper",
+  "repository": "https://github.com/arbindpd96/archkeeper",
+  "license": "MIT"
+}

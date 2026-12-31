@@ -1,0 +1,14 @@
+{
+  "name": "archkeeper",
+  "owner": {
+    "name": "arbindpd96"
+  },
+  "description": "The archkeeper plugin for Claude Code. Independent community project; not affiliated with, endorsed by, or sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.",
+  "plugins": [
+    {
+      "name": "archkeeper",
+      "source": "./plugin",
+      "description": "Skills for feature memory, recorded decisions and the architecture map, and agents that plan, review, test and write docs. The plugin has no hooks, rules or settings: run npx archkeeper init in a project for those."
+    }
+  ]
+}
