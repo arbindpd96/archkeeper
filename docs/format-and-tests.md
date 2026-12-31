@@ -25,15 +25,13 @@ Formatting happens silently. Lint errors that remain go back to Claude, quoted a
 
 After `init` and `update`, `eslint .` and `prettier --check .` say the same as before: each hook turns ESLint off for itself, and a marked block in `.prettierignore` leaves out the kit's two folders. That holds for Prettier options that leave the kit's Markdown and `settings.json` as written; others, such as `proseWrap: "always"`, can still report those.
 
-ESLint needs one line from you when its rules read types (`projectService`, `parserOptions.project` or a type-checked preset) or your config sets `noInlineConfig`. Add it to the list in your `eslint.config.js`:
+Some ESLint configs still report the hooks, and need one line from you: add `{ ignores: ['.claude/hooks/archkeeper/'] }` to the list in your `eslint.config.js`. `init` and `update` print it when your config looks like one of these:
 
-```js
-{
-  ignores: ['.claude/hooks/archkeeper/'];
-}
-```
+- Its rules read types, through `projectService`, `parserOptions.project` or a type-checked preset.
+- Its rules forbid a comment that turns ESLint off, as the recommended ones of `eslint-comments` and `unicorn` do.
+- It sets `noInlineConfig`.
 
-`init` and `update` print this line when they see that your rules read types. With Biome, leave the same folder and `.archkeeper/` out in your `biome.json`; the kit does not change that file.
+With Biome, leave the same folder and `.archkeeper/` out in your `biome.json`; the kit does not change that file.
 
 ## Duplicate check
 

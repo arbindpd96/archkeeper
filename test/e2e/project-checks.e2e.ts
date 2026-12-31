@@ -32,6 +32,15 @@ export default defineConfig(
 );
 `;
 
+const commentsConfig = (
+  more = '',
+): string => `import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
+import { defineConfig } from 'eslint/config';
+import tseslint from 'typescript-eslint';
+
+export default defineConfig(tseslint.configs.base, comments.recommended${more === '' ? '' : `, ${more}`});
+`;
+
 const work = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'kit checks é ')));
 const runner = new Runner(work);
 let kit: InstalledKit;
@@ -103,12 +112,19 @@ describe.concurrent("a project's own ESLint and Prettier", () => {
     expect(readText(project.dir, IGNORE)).toBe('dist/\n');
   });
 
-  it('with rules that read types, get the line that keeps ESLint green, from init and from update', async () => {
-    const project = await greenProject('typed', { [CONFIG]: typedConfig() });
-    expect((await project.kit(kit, 'init', '--yes')).stdout).toContain(`Add to ${CONFIG}: ${LINE}`);
-    expect((await lint(project)).stdout).toContain('was not found by the project service');
-    expect((await project.kit(next, 'update', '--yes')).stdout).toContain(`Add to ${CONFIG}: ${LINE}`);
-    writeFiles(project.dir, { [CONFIG]: typedConfig(LINE) });
-    await expectGreen(project, 'with the line');
-  });
+  it.each([
+    ['read types', typedConfig, 'was not found by the project service'],
+    ['forbid disable comments', commentsConfig, 'eslint-comments/no-unlimited-disable'],
+  ])(
+    'with rules that %s, get the line that keeps ESLint green, from init and from update',
+    async (name, config, reported) => {
+      const project = await greenProject(name, { [CONFIG]: config() });
+      expect((await project.kit(kit, 'init', '--yes')).stdout).toContain(`Add to ${CONFIG}: ${LINE}`);
+      expect((await lint(project)).stdout).toContain(reported);
+      expect((await project.kit(next, 'update', '--yes')).stdout).toContain(`Add to ${CONFIG}: ${LINE}`);
+      writeFiles(project.dir, { [CONFIG]: config(LINE) });
+      expect((await tool(project, PRETTIER, '--write', CONFIG)).code).toBe(0);
+      await expectGreen(project, 'with the line');
+    },
+  );
 });
