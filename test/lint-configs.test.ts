@@ -92,7 +92,7 @@ describe('the linter configs init creates', () => {
     expect(await reported(eslint, 'a.jsx', 'export const a = <p>x</p>;\n')).toEqual([]);
     expect(await eslint.isPathIgnored(`${TEST_BRAND.hookDir}/guard-bash.mjs`)).toBe(true);
     for (const file of ['a.ts', 'a.js']) {
-      const { rules } = (await eslint.calculateConfigForFile(file)) as { rules: Record<string, [number]> };
+      const { rules } = (await eslint.calculateConfigForFile(file)) as { rules: Record<string, unknown[]> };
       const on = Object.keys(rules).filter((rule) => rules[rule]?.[0] !== 0);
       // It reports a forgotten semicolon, a bug that Prettier's output cannot hold, not a layout.
       const layout = on.filter((rule) => rule !== 'no-unexpected-multiline');
