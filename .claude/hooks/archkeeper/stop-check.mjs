@@ -1,3 +1,5 @@
+/* eslint max-lines: [2, 1] */
+/* eslint-disable */
 import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, realpathSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { constants as constants$1, homedir, tmpdir } from "node:os";
 import path from "node:path";
@@ -442,7 +444,7 @@ const DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
 function isWorkFile(file) {
 	return !file.startsWith("docs/") && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
 }
-const KIT_FILE = /^\.(?:(?:claude|agents)(?:\/|$)|git(?:ignore|attributes)$)/;
+const KIT_FILE = /^\.(?:(?:claude|agents)(?:\/|$)|(?:git(?:ignore|attributes)|prettierignore)$)/;
 function isFeatureWork(file) {
 	return isWorkFile(file) && !KIT_FILE.test(file) && !file.endsWith(BRAND.sidecarSuffix);
 }
