@@ -10,14 +10,14 @@ var __esmMin = (fn, res, err) => () => {
 		throw err = [e], e;
 	}
 };
-var __exportAll = (all, no_symbols) => {
-	let target = {};
+var __exportAll = (all, flags) => {
+	let target = Object.setPrototypeOf({}, null);
 	for (var name in all) __defProp(target, name, {
 		get: all[name],
 		enumerable: true
 	});
-	if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
-	return target;
+	if (!(flags & 1)) __defProp(target, Symbol.toStringTag, { value: "Module" });
+	return flags & 2 ? target : Object.preventExtensions(target);
 };
 var SLUG, BRAND;
 var init_brand = __esmMin((() => {
@@ -46,12 +46,11 @@ function isRecord(value) {
 function isStringList(value) {
 	return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
-var UNPRINTABLE, UNPRINTABLE_CHARACTER, unicodeEscape, BYTE_ORDER_MARK;
+var UNPRINTABLE, UNPRINTABLE_CHARACTER, unicodeEscape;
 var init_text = __esmMin((() => {
 	UNPRINTABLE = String.raw`\p{Cc}\p{Cf}\u2028\u2029`;
 	UNPRINTABLE_CHARACTER = new RegExp(`[${UNPRINTABLE}]`, "gu");
 	unicodeEscape = (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`;
-	BYTE_ORDER_MARK = String.fromCodePoint(65279);
 }));
 function parseInput(text) {
 	if (text.trim() === "") return unread("stdin was empty");
@@ -319,7 +318,7 @@ var init_options = __esmMin((() => {
 	init_text();
 	init_project();
 	MAX_CONFIG_BYTES = 256e3;
-	withoutByteOrderMark = (text) => text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
+	withoutByteOrderMark = (text) => text.startsWith("﻿") ? text.slice(1) : text;
 }));
 function wordList(text) {
 	return text.trim().split(/\s+/);
@@ -1636,7 +1635,6 @@ function globMatches(pattern, name) {
 	}
 	return reachable.has(name.length);
 }
-var init_glob_match = __esmMin((() => {}));
 function portablePath(file) {
 	const slashed = file.replaceAll("\\", "/");
 	const drive = (_, letter) => `/${letter.toLowerCase()}`;
@@ -1723,7 +1721,6 @@ function holdsProtectedDir(word, context) {
 var HOME_ANCHORS, HOME_PARENTS, SYSTEM_DIRS, GLOB, HOME_PREFIX, PROJECT_PREFIX, WORKING_FOLDER_PREFIX, ANCHORED_PREFIX, DRIVE, CYGDRIVE, isHomeAnchor, isWildcard, isUpward, segmentMatches$1, holdsProtected, isRelative;
 var init_dangerous_paths = __esmMin((() => {
 	init_syntax();
-	init_glob_match();
 	HOME_ANCHORS = wordSet("~ $HOME $PWD $CLAUDE_PROJECT_DIR $(pwd) `pwd`");
 	HOME_PARENTS = ["home", "users"];
 	SYSTEM_DIRS = /* @__PURE__ */ new Set([...wordList(`
@@ -2268,7 +2265,6 @@ var init_guard_file_rules = __esmMin((() => {
 	init_wrappers();
 	init_cli_options();
 	init_dangerous_paths();
-	init_glob_match();
 	init_guard_file_git();
 	init_verdicts();
 	GUARD_FILES_CHANGED = ask("This command changes the guards themselves (.claude/hooks, Claude Code settings or the project config).");
@@ -2664,8 +2660,8 @@ function maybeDownload(commands) {
 }
 function fedBy(commands, isSource) {
 	const earliest = /* @__PURE__ */ new Map();
-	for (const { pipeline, stage } of commands.filter(isSource).flatMap((command) => command.pipes)) earliest.set(pipeline, Math.min(stage, earliest.get(pipeline) ?? Infinity));
-	return ({ pipes }) => pipes.some(({ pipeline, stage }) => (earliest.get(pipeline) ?? Infinity) < stage);
+	for (const { pipeline, stage } of commands.filter(isSource).flatMap((command) => command.pipes)) earliest.set(pipeline, Math.min(stage, earliest.get(pipeline) ?? 1e400));
+	return ({ pipes }) => pipes.some(({ pipeline, stage }) => (earliest.get(pipeline) ?? 1e400) < stage);
 }
 function downloadSources(commands, isSource) {
 	const piped = fedBy(commands, isSource);
@@ -2832,7 +2828,6 @@ var init_program_rules = __esmMin((() => {
 	init_syntax();
 	init_wrappers();
 	init_cli_options();
-	init_glob_match();
 	init_git_rules();
 	init_judge_context();
 	init_verdicts();
