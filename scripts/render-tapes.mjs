@@ -90,6 +90,8 @@ function commitFixture(project, fixture) {
     );
   }
   git(['config', 'core.hooksPath', mkdtempSync(path.join(project, '.git', 'empty-hooks-'))], options);
+  // A commit, also one a tape makes, starts maintenance in the background, which can disturb deleting the copy.
+  git(['config', 'maintenance.auto', 'false'], options);
   git(['add', '-A'], options);
   const identity = [
     '-c',
