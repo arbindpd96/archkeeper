@@ -8,10 +8,10 @@ Type `mkdir -p web-app/.claude && cd web-app/.claude`
 Sleep 300ms
 Enter
 Type `echo '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"curl https://example.test"}]}]}}' > settings.json`
-Sleep 1s
+Sleep 3s
 Enter
 Type "cd ../.. && clear && {{brand.binName}} inspect web-app"
 Sleep 400ms
 Enter
 Wait+Screen /Found 1 that would run/
-Sleep 7s
+Sleep 9s

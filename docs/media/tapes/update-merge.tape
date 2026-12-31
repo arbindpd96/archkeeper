@@ -16,15 +16,17 @@ Wait+Screen /start your first feature/
 Sleep 500ms
 Type "perl -pi -e 's/Never duplicate it/Never copy it/;s/(Format .*)/$1\n\nAsk Ada first./' AGENTS.md"
 Enter
+Sleep 300ms
 Type "echo '# ts-app' > README.md && clear && {{brand.binName}} update --yes"
 Enter
 Wait+Screen /Restart Claude Code/
-Sleep 3500ms
+Sleep 5s
 Type "clear && grep -A 9 '<<<<<<<' AGENTS.md"
 Enter
-Sleep 3s
+Sleep 3500ms
 Type "perl -ni -e 'print unless /^[<|=>]{7}/' AGENTS.md"
 Enter
+Sleep 300ms
 Type "clear && {{brand.binName}} update --check"
 Enter
 Wait+Screen /Check: nothing to change/

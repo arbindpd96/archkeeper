@@ -9,7 +9,7 @@ Type "echo '@docs/adr' > CLAUDE.md && {{brand.binName}} doctor"
 Sleep 400ms
 Enter
 Wait+Screen /Found 0 errors, 1 warning/
-Sleep 6s
+Sleep 7500ms
 Type "echo '@docs/adr/0001-run-tests-with-vitest.md' > CLAUDE.md && clear && {{brand.binName}} doctor"
 Sleep 400ms
 Enter

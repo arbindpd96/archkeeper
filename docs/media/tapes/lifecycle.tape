@@ -15,17 +15,18 @@ Type "{{brand.binName}} init --yes --preset small"
 Sleep 400ms
 Enter
 Wait+Screen /start your first feature/
-Sleep 1500ms
+Sleep 500ms
 Type "perl -pi -e 's/Never duplicate it/Never copy-paste it/' AGENTS.md && echo '# ts-app' > README.md"
 Sleep 400ms
 Enter
+Sleep 400ms
 Type "clear && {{brand.binName}} update --yes"
 Sleep 400ms
 Enter
 Wait+Screen /Restart Claude Code/
-Sleep 4s
+Sleep 5s
 Type "clear && {{brand.binName}} uninstall --yes; git status --short"
 Sleep 400ms
 Enter
 Wait+Screen /Kept what the plan lists above/
-Sleep 5s
+Sleep 6s

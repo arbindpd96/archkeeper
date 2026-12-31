@@ -7,12 +7,12 @@ import { playTape, ranOf, rowLimit, rowsOf } from './tape-player.js';
 
 const TAPES = 'docs/media/tapes';
 const TAPE = /^(.+)\.tape$/u;
-// compose answers init's questions, whose rows this player does not show; test/compose-install.test.ts covers it.
-const ASKS = new Set(['compose']);
+// agents runs no init; test/compose-install.test.ts covers compose.
+const NOT_PLAYED = new Set(['agents', 'compose']);
 const live = readdirSync(path.join(REPO_ROOT, TAPES)).flatMap((file) => {
   const name = TAPE.exec(file)?.[1];
   const text = readFileSync(path.join(REPO_ROOT, TAPES, file), 'utf8');
-  return name !== undefined && !ASKS.has(name) && /^# live$/mu.test(text) ? [name] : [];
+  return name !== undefined && !NOT_PLAYED.has(name) && /^# live$/mu.test(text) ? [name] : [];
 });
 // All but clear and the kit's own commands goes to Claude Code or prints nothing; fix asks about drafts not stored here.
 const SILENT = new RegExp(`^(?!clear$|${BRAND.binName} (?!fix$)).*$`, 'u');

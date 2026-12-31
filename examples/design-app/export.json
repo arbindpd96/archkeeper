@@ -1,0 +1,8 @@
+{
+  "color": {
+    "$type": "color",
+    "brand": { "$value": { "colorSpace": "srgb", "components": [0.2, 0.4, 1] } },
+    "button": { "$value": "{color.brand}" },
+    "danger": { "$value": { "colorSpace": "srgb", "components": [0.8, 0.1, 0.1] } }
+  }
+}
