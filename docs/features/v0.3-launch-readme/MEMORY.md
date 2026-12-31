@@ -28,6 +28,7 @@ The README a stranger reads at the public launch: what it does for them in 20 se
 - [x] The last read as a newcomer: ten sentences, and the design hint's numbers in `docs/features.md` as its test holds them.
 - [x] The last wave merged in, `feat/v0.3-integration` at d64cc3dd. The Lightness table has its measured numbers: 1,482, 2,229 and 2,479 tokens, and 345.5 kB with this shorter README, which is part of the package (346.9 kB with the old one). The tape tests play the kit as a terminal of 100 columns, since it breaks long lines between words there.
 - [x] The thirteen GIFs that CI renders, from run 53022829290 at version 0.3.1, each looked at screen by screen, with the nine image lines that were missing.
+- [x] The commands `inspect`, `modules` and `tokens` and the modules `first-task` and `permissions` declare their `demo`.
 
 ## Next step
 
@@ -40,4 +41,4 @@ Four GIFs are left for these pages, each with its own recording by the maintaine
 - `docs/features.md`, end of "Agents": `<p align="center"><img src="media/agents.gif" alt="The plugin's reviewer names the line that lets in only people over 18, though the goal says 18 and over" width="100%"></p>`
 - `docs/features.md`, end of "Hardcoded design values": `<p align="center"><img src="media/hardcoded.gif" alt="Claude writes a button in #3366ff and says that the hook named the token color.brand" width="100%"></p>`
 
-Then `internal: true` of the `tokens` command and of the modules `agents` and `design-system` can become a `demo`. Before the launch: the benchmark chart after the Lightness table.
+With `agents.gif` and `hardcoded.gif`, `internal: true` of the modules `agents` and `design-system` can become a `demo`. Before the launch: the benchmark chart after the Lightness table.

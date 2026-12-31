@@ -30,4 +30,4 @@ All of 2026-12-30:
 
 ## Next step
 
-None here; only the GIF is open. Tried live on 2026-12-31 (#275): after the folder was trusted, Claude Code knew the marketplace, and the plugin installed with one command. Not on record: `/reload-plugins` without an install.
+None here; `docs/features.md` shows `team-settings.gif`. Tried live on 2026-12-31 (#275): after the folder was trusted, Claude Code knew the marketplace, and the plugin installed with one command. Not on record: `/reload-plugins` without an install.

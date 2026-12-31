@@ -19,5 +19,5 @@
       "description": "What the project is, in one line, for the first task's goal."
     }
   },
-  "internal": true
+  "demo": { "tape": "guided", "section": "The guided start" }
 }
