@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { processorTime, timeLimit, UNDER_TEN_SECONDS } from './time-limit.js';
+import { processorTime, timeLimit, timesReference, UNDER_TEN_SECONDS } from './time-limit.js';
 
 describe('timeLimit', () => {
   it('is strict on Linux, five times as long elsewhere, and never over its cap', () => {
@@ -19,5 +19,17 @@ describe('processorTime', () => {
     const { user } = process.cpuUsage();
     while (process.cpuUsage().user - user < 200_000);
     expect(processorTime() - beforeWork).toBeGreaterThanOrEqual(200);
+  });
+});
+
+describe('timesReference', () => {
+  it('is next to nothing for an empty step, and about two for one that does the fixed work twice', () => {
+    const nothing = (): void => undefined;
+    expect(timesReference(nothing)).toBeLessThan(0.1);
+    const twice = timesReference(() => {
+      timesReference(nothing);
+    });
+    expect(twice).toBeGreaterThan(0.5);
+    expect(twice).toBeLessThan(8);
   });
 });
