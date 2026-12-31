@@ -1,13 +1,20 @@
-/** The files that decide which tests run on macOS, or what a release runs: a change to one needs a real macOS run. */
+/**
+ * The files that decide which tests run on macOS, and the scripts that check a release, pack it and fetch the version
+ * its update is tested from: a change to one needs a real macOS run.
+ */
 const GATE_FILES = new Set([
   '.github/workflows/ci.yml',
   '.github/workflows/platforms.yml',
   '.github/workflows/macos-nightly.yml',
   '.github/workflows/release.yml',
+  'scripts/check-release.mjs',
   'scripts/lib.mjs',
   'scripts/macos-mode.mjs',
   'scripts/macos-rules.mjs',
   'scripts/macos-wait.mjs',
+  'scripts/pack-release.mjs',
+  'scripts/previous-release.mjs',
+  'scripts/tight-tarball.mjs',
 ]);
 
 /** The macOS jobs of platforms.yml that ci.yml calls, as GitHub names them after the calling job's own name. */
@@ -30,11 +37,22 @@ export function whyMacosIsRequired({ files, versionBefore, versionAfter }) {
     : `it changes ${gateFile}, which decides what CI or a release runs`;
 }
 
-function judgeCompleted({ conclusion, runner_id: runnerId, steps }) {
-  if (conclusion === 'success') return ['pass', 'success'];
-  const gotMachine = runnerId > 0 || steps?.length > 0;
-  if (conclusion === 'cancelled' && !gotMachine) return ['no-machine', 'cancelled, no machine'];
-  return ['fail', String(conclusion)];
+/** Whether a job was cancelled before it got a machine, by GitHub or by somebody: only its annotations say by whom. */
+export function endedWithoutMachine({ conclusion, runner_id: runnerId, steps }) {
+  return conclusion === 'cancelled' && !(runnerId > 0 || steps?.length > 0);
+}
+
+// GitHub documents neither text, so any other one leaves both causes open and still excuses the job.
+function judgeWithoutMachine(annotations = []) {
+  const says = (text) => annotations.some((annotation) => annotation.startsWith(text));
+  if (says('The run was canceled by ')) return ['fail', 'cancelled by somebody while it had no machine'];
+  if (says('The job was not acquired by Runner ')) return ['no-machine', 'GitHub had no machine'];
+  return ['no-machine', 'GitHub had no machine, or somebody cancelled it'];
+}
+
+function judgeCompleted(job) {
+  if (job.conclusion === 'success') return ['pass', 'success'];
+  return endedWithoutMachine(job) ? judgeWithoutMachine(job.annotations) : ['fail', String(job.conclusion)];
 }
 
 function judgeJob(job, timeUp) {
@@ -44,18 +62,14 @@ function judgeJob(job, timeUp) {
   return timeUp ? ['no-machine', 'still waiting for a machine'] : ['wait', 'waiting for a machine'];
 }
 
-/** A re-run must not lose a failure: the job's last result before `attempt`, no-machine ones aside, if it failed. */
+/** A re-run must not lose a failure: the job's last result on a machine before `attempt`, if it failed. */
 function earlierFailure(executions, attempt) {
   const last = executions
-    .filter((job) => job.run_attempt < attempt && job.status === 'completed')
+    .filter((job) => job.run_attempt < attempt && job.status === 'completed' && !endedWithoutMachine(job))
     .toSorted((a, b) => b.run_attempt - a.run_attempt)
-    .map((job) => ({ job, verdict: judgeCompleted(job)[0] }))
-    .find(({ verdict }) => verdict !== 'no-machine');
-  if (last?.verdict !== 'fail') return undefined;
-  return [
-    'fail',
-    `${String(last.job.conclusion)} in attempt ${String(last.job.run_attempt)}, no machine since`,
-  ];
+    .at(0);
+  if (last === undefined || last.conclusion === 'success') return undefined;
+  return ['fail', `${String(last.conclusion)} in attempt ${String(last.run_attempt)}, no machine since`];
 }
 
 function judgeExecutions(executions, { attempt, timeUp }) {
@@ -68,8 +82,8 @@ function judgeExecutions(executions, { attempt, timeUp }) {
 
 /**
  * Judges the macOS jobs called by `caller` in this `attempt` of a run, from GitHub's list of the jobs of every attempt.
- * Only a job without a machine is excused, once `timeUp` is true also one still waiting for it, and never when it
- * failed the last time it had one; a job that has started is always waited for.
+ * Only a job without a machine is excused, once `timeUp` is true also one still waiting for it, and never when somebody
+ * cancelled it or it failed the last time it had one; a job that has started is always waited for.
  */
 export function judgeMacosJobs(jobs, { caller, attempt, timeUp }) {
   const results = MACOS_JOBS.map((name) => {

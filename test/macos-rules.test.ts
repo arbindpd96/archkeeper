@@ -13,6 +13,15 @@ const QUEUED = { status: 'queued', conclusion: null, runner_id: 0, steps: [] };
 const RUNNING = { status: 'in_progress', conclusion: null, runner_id: 7, steps: [{}] };
 
 const FAILED = { ...PASSED, conclusion: 'failure' };
+// The texts GitHub left on real jobs of this repository.
+const NOT_ACQUIRED = {
+  ...NO_MACHINE,
+  annotations: [
+    'The job was not acquired by Runner of type hosted even after multiple attempts',
+    'Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.',
+  ],
+};
+const BY_SOMEBODY = { ...NO_MACHINE, annotations: ['The run was canceled by @somebody.'] };
 
 type Ending = Omit<ListedJob, 'name' | 'run_attempt'>;
 
@@ -66,6 +75,10 @@ describe('macos-mode', () => {
     'scripts/macos-mode.mjs',
     'scripts/macos-rules.mjs',
     'scripts/macos-wait.mjs',
+    'scripts/check-release.mjs',
+    'scripts/pack-release.mjs',
+    'scripts/previous-release.mjs',
+    'scripts/tight-tarball.mjs',
   ])('requires macOS for a change to %s', (file) => {
     expect(modeOf({ [file]: 'changed\n' })).toBe('mode=required\n');
   });
@@ -106,11 +119,21 @@ describe('macos-mode', () => {
 function waitFor(jobs: readonly ListedJob[], attempt: number): RunResult & { summary: string } {
   const dir = tempDir();
   const wanted = 'https://api.example.test/repos/owner/kit/actions/runs/42/jobs';
+  const checks = 'https://api.example.test/repos/owner/kit/check-runs/';
+  const listed = jobs.map((job, id) => ({
+    ...job,
+    annotations: undefined,
+    check_run_url: `${checks}${String(id)}`,
+  }));
+  const notes = jobs.map(({ annotations = [] }) => annotations.map((message) => ({ message })));
   writeFiles(dir, {
     'summary.md': '',
-    'fetch.mjs': `const all = ${JSON.stringify(jobs)};
+    'fetch.mjs': `const all = ${JSON.stringify(listed)};
+const notes = ${JSON.stringify(notes)};
 globalThis.fetch = async (address, { headers }) => {
   const url = new URL(address);
+  const [, id] = /^\\/repos\\/owner\\/kit\\/check-runs\\/(\\d+)\\/annotations$/.exec(url.pathname) ?? [];
+  if (id !== undefined) return new Response(JSON.stringify(notes[id]));
   const known = url.origin + url.pathname === '${wanted}' && headers.authorization === 'Bearer fixture';
   const newest = Math.max(...all.map((job) => job.run_attempt));
   const listed = url.searchParams.get('filter') === 'all' ? all : all.filter((job) => job.run_attempt === newest);
@@ -141,11 +164,22 @@ describe('macos-wait', () => {
     expect(waitWith(PASSED)).toMatchObject({ status: 0, stderr: '', summary: '' });
   });
 
-  it.each([NO_MACHINE, QUEUED])('passes a job without a machine and names it in a warning', (job) => {
+  it.each([
+    ['GitHub had no machine', NOT_ACQUIRED],
+    ['GitHub had no machine, or somebody cancelled it', NO_MACHINE],
+    ['still waiting for a machine', QUEUED],
+  ])('passes a job without a machine and says in a warning: %s', (why, job) => {
     const result = waitWith(job);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('::warning title=Not tested on macOS::');
-    expect(result.summary).toContain(`GitHub had no machine: ${MACOS_JOBS[0] ?? ''}.`);
+    expect(result.summary).toContain(`Not tested on macOS. ${MACOS_JOBS[0] ?? ''}: ${why}. The push`);
+  });
+
+  it('fails when somebody cancelled a job that waited for a machine', () => {
+    const result = waitWith(BY_SOMEBODY);
+    expect(result).toMatchObject({ status: 1, summary: '' });
+    expect(result.stdout).toContain(`fail ${MACOS_JOBS[0] ?? ''}: cancelled by somebody`);
+    expect(result.stderr).toContain('re-run the failed jobs');
   });
 
   it('fails when a macOS job ran and failed', () => {
@@ -243,5 +277,11 @@ describe('judgeMacosJobs', () => {
 
   it('still excuses a job that no attempt found a machine for', () => {
     expect(stateAfter([NO_MACHINE, NO_MACHINE], false)).toBe('pass');
+  });
+
+  it('holds a cancellation against this attempt only, since the job never ran', () => {
+    expect(stateAfter([NOT_ACQUIRED, BY_SOMEBODY], false)).toBe('fail');
+    expect(stateAfter([BY_SOMEBODY, NOT_ACQUIRED], false)).toBe('pass');
+    expect(stateAfter([FAILED, BY_SOMEBODY, NOT_ACQUIRED], false)).toBe('fail');
   });
 });

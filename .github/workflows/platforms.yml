@@ -119,6 +119,16 @@ jobs:
           mkdir "$RUNNER_TEMP/previous"
           npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/previous"
           echo "tarball=$(ls -d "$RUNNER_TEMP"/previous/*.tgz)" >> "$GITHUB_OUTPUT"
+      # Without a file in KIT_E2E_FROM the update test would skip itself, hence the check.
+      - name: Require the tarball of the previous release
+        shell: bash
+        env:
+          KIT_E2E_FROM: ${{ steps.previous.outputs.tarball }}
+        run: |
+          if ! [ -f "$KIT_E2E_FROM" ]; then
+            echo "::error title=No tarball::The update test needs the tarball of the previous release, '$KIT_E2E_FROM'."
+            exit 1
+          fi
       - name: Packed tarball from init to uninstall, updating to a synthetic next kit (#43) and from the previous release
         env:
           KIT_E2E_FROM: ${{ steps.previous.outputs.tarball }}
