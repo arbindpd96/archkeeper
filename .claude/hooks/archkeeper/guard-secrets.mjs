@@ -280,7 +280,7 @@ var init_secrets = __esmMin((() => {
 		["Anthropic API key", /\bsk-ant-[A-Za-z0-9_-]{20,}/],
 		["OpenAI API key", /\bsk-(proj-)?[A-Za-z0-9_-]{32,}/],
 		["Slack token", /\b(xox[abprs]-[A-Za-z0-9-]{10,}|xapp-\d-[A-Za-z0-9-]{10,})/],
-		["Slack webhook", /https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9/]{20,}/],
+		["Slack webhook", /^[^]*https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9/]{20,}/],
 		["Stripe secret", /\b([sr]k_live_[0-9a-zA-Z]{24,}|whsec_[A-Za-z0-9]{24,})/],
 		["Google API key", /\bAIza[0-9A-Za-z_-]{35}/],
 		["npm token", /\bnpm_[A-Za-z0-9]{36}|_authToken\s*=\s*[^\s$]{8,}/],

@@ -38,7 +38,7 @@
     ".claude/hooks/archkeeper/guard-secrets.mjs": {
       "module": "safety",
       "strategy": "owned",
-      "base": "8bc57dfdc151badd2b650473181ad51049c86987afc72d4906e7b638ce82a166"
+      "base": "356f851d2e2094d2f6c2c1c5ee46a0b6c96e45e63a50e39df901ee330ac52ea8"
     },
     ".claude/hooks/archkeeper/memory-stop.mjs": {
       "module": "feature-memory",
@@ -63,7 +63,7 @@
     ".claude/hooks/archkeeper/stop-check.mjs": {
       "module": "stop-check",
       "strategy": "owned",
-      "base": "08c79edd110db056c26b303c4e59076c73da16228a82a16da8584f7a5b568501"
+      "base": "e3ed06ac6aaba0ddc83bb3a26d32e3a07fabcdc68358b9937b1dbd3f3b4701b1"
     },
     ".claude/rules/archkeeper/javascript.md": {
       "module": "typescript-rules",
