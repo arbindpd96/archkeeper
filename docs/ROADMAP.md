@@ -279,7 +279,7 @@ The first contact with existing user files loses nothing.
 
 **M9: Release 0.1.0 and soft launch.** The first npm release goes out through staged publishing, and early users get a feedback channel.
 
-- [ ] chore(release): publish 0.1.0-rc.0 and 0.1.0 through staged publishing [gate]
+- [x] chore(release): publish 0.1.0-rc.0 and 0.1.0 through staged publishing [gate]
 - [ ] docs: README v0.1 pass, soft launch and feedback intake
 
 ### Exit criteria (Definition of Done)
@@ -399,7 +399,7 @@ A tick means that the feature is built, and that it has run where its item asks 
   - Conflicts are written diff3-style with the base section inline (labels: yours / base / `archkeeper@<ver>`), or as `.rej` files with `--conflict rej`.
   - JSON never gets markers, and `.mjs` files keep sidecars.
 - [x] feat(modules): resolve skill for guided conflict resolution. It works from the inline base and never reads `.archkeeper/base/`.
-- [x] test(e2e): N-1 upgrade from the npm `latest` release, required by `release.yml`. The job itself first runs on a tag.
+- [x] test(e2e): N-1 upgrade from the npm `latest` release, required by `release.yml`. The job first ran on the tag `v0.2.0`.
 - [x] feat(core): config and lock migration chain
 
 **M2: Doctor score, audit mode, badge, content heuristics, guided fixes and stale alerts.**
@@ -421,8 +421,8 @@ A tick means that the feature is built, and that it has run where its item asks 
   - It sets `disable-model-invocation`. It is written into the project, as every kit skill is, and travels with the plugin from v0.3 (ADR-0019).
 - [x] feat(cli): apply step for an approved guided fix, separate from `doctor`, which stays read-only
 - [x] feat(cli): `doctor --badge` (prints static shields markdown, writes no file, no network)
-- [ ] ci: a weekly corpus job over 25 pinned public repos (the owner approved the list on 2026-12-30)
-  - Built, but the job has never run: GitHub starts it only once it is on `main`. All 25 were checked by hand on 2026-12-30, with 0 crashes.
+- [x] ci: a weekly corpus job over 25 pinned public repos (the owner approved the list on 2026-12-30)
+  - It first ran on `main` on 2026-12-31, before the tag `v0.2.0`: all 25 repos, 0 crashes.
 - [x] feat(hooks): stale-file alerts for the map and feature memories
 
 **M3: Standards packs for TS/JS and Python.**
@@ -482,8 +482,8 @@ A tick means that the feature is built, and that it has run where its item asks 
 
 **M9: Release v0.2.0.**
 
-- [x] ci(release): rebuild `dist/` in a clean job and compare the tarballs byte for byte before staging (#77, moved from v0.1 on 2026-12-29). The job itself first runs on a tag.
-- [ ] chore(release): v0.2.0 with the dogfood update
+- [x] ci(release): rebuild `dist/` in a clean job and compare the tarballs byte for byte before staging (#77, moved from v0.1 on 2026-12-29). The job first ran on the tag `v0.2.0`.
+- [x] chore(release): v0.2.0 with the dogfood update
 
 0.2.0 ships without the live checks in the four other tools, the live benchmark run and the GIFs that are not recorded yet. They come before the public launch (v0.3 M7).
 
