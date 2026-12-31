@@ -663,7 +663,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 - **Demos.** Every item in the table below has its README section and GIF.
 - **Launch gate.**
   - At least 5 external installs have reported back from the soft launch.
-  - At least 2 benchmark scenarios improve with non-overlapping IQRs. Results are published whatever they show.
+  - At least 2 benchmark scenarios improve, by Fisher's exact test (yes-or-no results) or non-overlapping IQRs (cost). Results are published whatever they show.
 - **Launch.** v0.3.0 is released, and launch week ran per the runbook.
 
 ### README and demo
@@ -1091,7 +1091,7 @@ All of these must hold:
 - 3-way update has shipped (v0.2).
 - Design-tokens lite has shipped.
 - The safety check for downloaded projects has shipped (v0.3 M5).
-- At least 2 benchmark scenarios improve with non-overlapping IQRs, using deterministic graders. Results are published either way.
+- At least 2 benchmark scenarios improve, by Fisher's exact test (yes-or-no results) or non-overlapping IQRs (cost), using deterministic graders. Results are published either way.
 - The launch-week runbook and the hotfix path have been rehearsed.
 
 ---
