@@ -25,6 +25,8 @@ const MEMORY_FILE = 'docs/features/latency/MEMORY.md';
 const TOKEN = `ghp_${'a'.repeat(36)}`;
 const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
 const GIT_IDENTITY = ['-c', 'user.name=latency', '-c', 'user.email=latency@example.invalid'];
+// A commit starts maintenance in the background, which can disturb the timings and deleting the project.
+const NO_MAINTENANCE = ['-c', 'maintenance.auto=false'];
 const write = (content) => ({ tool_name: 'Write', tool_input: { file_path: 'src/new.ts', content } });
 // The tools init records for a TS project; the timing project installs neither.
 const RECORDED = { formatters: ['prettier'], linters: ['eslint'] };
@@ -179,7 +181,7 @@ function readBudget(root) {
 
 /** Runs git in the throwaway project with no user or system config, so none of their hooks or templates run. */
 function projectGit(work, dir, args) {
-  const run = spawnSync('git', [...GIT_IDENTITY, ...args], {
+  const run = spawnSync('git', [...GIT_IDENTITY, ...NO_MAINTENANCE, ...args], {
     cwd: dir,
     encoding: 'utf8',
     env: isolatedGitEnv(path.join(work, 'gitconfig')),
