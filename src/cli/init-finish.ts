@@ -25,17 +25,17 @@ import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
 import { autoModeSteps } from './permission-warnings.js';
 import { designSteps } from './tokens-table.js';
-import { typedLintSteps } from './typed-lint.js';
+import { hookIgnoreSteps } from './hook-ignore-step.js';
 import { settleAgreement, type StopAnswer } from './stop-agreement.js';
 import { waitingAfter, waitingLines } from './update-conflicts.js';
 
-// The steps after the usual ones: the first design token's, a new linter config's, those for an ESLint config that reads
-// types, the stop check's, auto mode's, then each chosen tool's install commands and warning.
+// The steps after the usual ones: the first design token's, a new linter config's, that for an ESLint config that may
+// report the hooks, the stop check's, auto mode's, then each chosen tool's install commands and warning.
 function moreSteps(run: InitRun, planned: Planned): string[] {
   return [
     ...designSteps(run, planned),
     ...lintSteps(run.rootReal, planned),
-    ...typedLintSteps(run.rootReal, planned, run.brand),
+    ...hookIgnoreSteps(run.rootReal, planned, run.brand),
     ...stopCheckSteps(planned, run.brand),
     ...autoModeSteps(run, planned),
     ...composeSteps(planned, run.session.catalog.compose),
