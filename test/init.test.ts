@@ -120,7 +120,9 @@ describe('init, scripted', () => {
   it('prints a short plan by default: root files by name, a count per folder and the --verbose hint', async () => {
     const result = await runInit(fixtureCopy('ts-app').dir, ['--yes']);
     expect(result.code).toBe(0);
-    expect(result.stdout).toContain('Plan:\n  create    .gitattributes, .gitignore, AGENTS.md, CLAUDE.md\n');
+    expect(result.stdout).toContain(
+      'Plan:\n  create    .gitattributes, .gitignore, .prettierignore, AGENTS.md, CLAUDE.md\n',
+    );
     expect(result.stdout).toMatch(/^ {2}create {4}\d+ files in \.claude\/$/m);
     expect(result.stdout).not.toContain('.claude/settings.json');
     const hint =

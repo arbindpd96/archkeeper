@@ -86,7 +86,7 @@ describe('the resolve module', () => {
 
   it.each([
     'Search git-ignored files too.',
-    'Take only Markdown files, `.gitignore` and `.gitattributes`: update leaves conflicts nowhere else.',
+    'Take only Markdown files, `.gitignore`, `.gitattributes` and `.prettierignore`: update leaves conflicts nowhere else.',
     'If `<file>` is gone or is a link, change nothing and tell the user.',
     "sidecars and git's own conflicts are not handled here",
     'take them one at a time',
