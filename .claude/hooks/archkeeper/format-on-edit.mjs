@@ -12,14 +12,14 @@ var __esmMin = (fn, res, err) => () => {
 		throw err = [e], e;
 	}
 };
-var __exportAll = (all, flags) => {
-	let target = Object.setPrototypeOf({}, null);
+var __exportAll = (all, no_symbols) => {
+	let target = {};
 	for (var name in all) __defProp(target, name, {
 		get: all[name],
 		enumerable: true
 	});
-	if (!(flags & 1)) __defProp(target, Symbol.toStringTag, { value: "Module" });
-	return flags & 2 ? target : Object.preventExtensions(target);
+	if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
+	return target;
 };
 var SLUG, BRAND;
 var init_brand = __esmMin((() => {
@@ -60,11 +60,12 @@ function isCommandList(value) {
 function toLf(text) {
 	return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
 }
-var UNPRINTABLE, UNPRINTABLE_CHARACTER, unicodeEscape;
+var UNPRINTABLE, UNPRINTABLE_CHARACTER, unicodeEscape, BYTE_ORDER_MARK;
 var init_text = __esmMin((() => {
 	UNPRINTABLE = String.raw`\p{Cc}\p{Cf}\u2028\u2029`;
 	UNPRINTABLE_CHARACTER = new RegExp(`[${UNPRINTABLE}]`, "gu");
 	unicodeEscape = (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`;
+	BYTE_ORDER_MARK = String.fromCodePoint(65279);
 }));
 function parseInput(text) {
 	if (text.trim() === "") return unread("stdin was empty");
@@ -334,7 +335,7 @@ var init_options = __esmMin((() => {
 	init_text();
 	init_project();
 	MAX_CONFIG_BYTES = 256e3;
-	withoutByteOrderMark = (text) => text.startsWith("﻿") ? text.slice(1) : text;
+	withoutByteOrderMark = (text) => text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
 }));
 function isEnvFileName(name) {
 	return ENV_FILE.test(name) && !ENV_TEMPLATE.test(name);

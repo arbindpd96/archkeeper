@@ -34,6 +34,7 @@ function isRecord(value) {
 function isStringList(value) {
 	return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
+const BYTE_ORDER_MARK = String.fromCodePoint(65279);
 const unread = (problem) => ({
 	payload: {},
 	problem
@@ -262,7 +263,7 @@ async function launch(name, policy, load, io = processIo()) {
 	}
 }
 const MAX_CONFIG_BYTES = 256e3;
-const withoutByteOrderMark = (text) => text.startsWith("﻿") ? text.slice(1) : text;
+const withoutByteOrderMark = (text) => text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
 function configFile(brand = BRAND) {
 	return `${brand.stateDir}/config.json`;
 }
@@ -366,7 +367,7 @@ function gitRunner(root, budgetMs, maxBuffer) {
 		LC_ALL: "C",
 		GIT_NO_LAZY_FETCH: "1"
 	};
-	const deadline = Date.now() + (budgetMs ?? 1e400);
+	const deadline = Date.now() + (budgetMs ?? Infinity);
 	return (args) => {
 		const timeoutMs = Math.min(deadline - Date.now(), 1e4);
 		if (timeoutMs <= 0) return {
@@ -567,7 +568,7 @@ function readState(projectDir, name, brand = BRAND) {
 const STATE$1 = "stop-agreed";
 const MAX_BYTES = 1e6;
 function scriptsOf(text) {
-	const manifest = JSON.parse(text.startsWith("﻿") ? text.slice(1) : text);
+	const manifest = JSON.parse(text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text);
 	return isRecord(manifest) && isRecord(manifest.scripts) ? manifest.scripts : {};
 }
 function npmSettings(folder) {

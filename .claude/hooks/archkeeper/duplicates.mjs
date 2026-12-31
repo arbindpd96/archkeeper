@@ -12,14 +12,14 @@ var __esmMin = (fn, res, err) => () => {
 		throw err = [e], e;
 	}
 };
-var __exportAll = (all, flags) => {
-	let target = Object.setPrototypeOf({}, null);
+var __exportAll = (all, no_symbols) => {
+	let target = {};
 	for (var name in all) __defProp(target, name, {
 		get: all[name],
 		enumerable: true
 	});
-	if (!(flags & 1)) __defProp(target, Symbol.toStringTag, { value: "Module" });
-	return flags & 2 ? target : Object.preventExtensions(target);
+	if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
+	return target;
 };
 var SLUG, BRAND;
 var init_brand = __esmMin((() => {
@@ -522,7 +522,7 @@ function gitRunner(root, budgetMs, maxBuffer) {
 		LC_ALL: "C",
 		GIT_NO_LAZY_FETCH: "1"
 	};
-	const deadline = Date.now() + (budgetMs ?? 1e400);
+	const deadline = Date.now() + (budgetMs ?? Infinity);
 	return (args) => {
 		const timeoutMs = Math.min(deadline - Date.now(), 1e4);
 		if (timeoutMs <= 0) return {
@@ -647,7 +647,7 @@ function isComparable({ shape, useKeys }) {
 	return shape.length >= 5 && useKeys.length >= 2;
 }
 function hashOf(text) {
-	let hash = 0x811c9dc5;
+	let hash = 2166136261;
 	for (let index = 0; index < text.length; index += 1) hash = Math.imul(hash ^ text.charCodeAt(index), 16777619);
 	return hash >>> 8;
 }
