@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readTokens, type TokenFile, understoodTokens } from '../src/core/tokens/read.js';
-import { processorTime, timeLimit } from './time-limit.js';
+import { timesReference } from './time-limit.js';
+
+/** The slowest file here, the one with thousands of properties, took 8 to 13 times the reference on a Mac, idle or busy. */
+const MOST_TIMES_REFERENCE = 40;
 
 const reasonOf = (text: string): string => {
   const file = readTokens(text);
@@ -85,9 +88,12 @@ describe('a hostile token file', () => {
       },
     ],
   ])('is refused in time when its %s are long and stand there thousands of times', (_, last) => {
-    const start = processorTime();
-    expect(reasonOf(doubled(14, last))).toBe('too-much');
-    expect(processorTime() - start).toBeLessThan(timeLimit(5_000));
+    const text = doubled(14, last);
+    const times = timesReference(() => {
+      expect(reasonOf(text)).toBe('too-much');
+    });
+    const meaning = 'times the fixed work of test/time-limit.ts; past the limit, the reader got slower';
+    expect(times, meaning).toBeLessThan(MOST_TIMES_REFERENCE);
   });
 
   it('is refused when a few values stand for millions of others', () => {
