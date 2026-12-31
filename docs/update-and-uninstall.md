@@ -30,7 +30,7 @@ A git merge can leave its own conflict in a file with one of the kit's blocks, s
 
 ### When it cannot merge
 
-`update` keeps yours, writes the kit's version to a sidecar and exits 2. It does so for hook scripts and JSON files, when the base copy it needs is missing or damaged, when a line in your text already reads as a conflict marker, and for a conflict in `.gitignore` or `.gitattributes`.
+`update` keeps yours, writes the kit's version to a sidecar and exits 2. It does so for hook scripts and JSON files, when the base copy it needs is missing or damaged, when a line in your text already reads as a conflict marker, and for a conflict in `.gitignore`, `.gitattributes` or `.prettierignore`.
 
 To finish with a sidecar:
 
