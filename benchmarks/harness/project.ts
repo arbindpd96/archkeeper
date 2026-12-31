@@ -17,6 +17,9 @@ const GIT_IDENTITY = [
   'user.email=bench@example.com',
   '-c',
   'commit.gpgsign=false',
+  // A commit starts maintenance in the background, which can remove folders while a grader lists the files.
+  '-c',
+  'maintenance.auto=false',
 ];
 
 /** An environment with only what programs need to start and `home` as an empty home folder: no key, token or setting. */
