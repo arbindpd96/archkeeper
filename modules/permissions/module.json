@@ -45,5 +45,5 @@
       "description": "normal adds no permission rule; strict asks before the common push, publish and release commands, git reset --hard, git clean and sudo."
     }
   },
-  "internal": true
+  "demo": { "tape": "permissions", "section": "Permission presets" }
 }

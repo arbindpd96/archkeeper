@@ -33,7 +33,7 @@ DES-2 (ADR-0022): `tokens validate` checks `docs/design/design.tokens.json` agai
 
 ## Next step
 
-None here. `docs/features.md` has the section, and the command stays out of `--help` until its GIF is there too. The import's rules for Figma moved to v0.4.
+None here. `docs/features.md` has the section and its GIF. The import's rules for Figma moved to v0.4.
 
 ## Gotchas / don't try again
 

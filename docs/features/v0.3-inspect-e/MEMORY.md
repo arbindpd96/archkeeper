@@ -34,7 +34,7 @@ Slices E and F of `inspect` (v0.3 M5, INS-3 and INS-4, ADR-0020): the check of a
 
 ## Next step
 
-Only the GIF is open. CI renders it; `docs/inspect.md` gets it, and `inspect` in `src/cli/commands.ts` gets its `demo` in place of `internal: true`.
+None here. `docs/inspect.md` shows the GIF, and `inspect` in `src/cli/commands.ts` declares it as its `demo`.
 
 ## Shared-file edits
 

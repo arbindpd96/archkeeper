@@ -46,16 +46,16 @@ export const COMMANDS: readonly CommandInfo[] = [
   {
     name: 'inspect',
     summary: 'List what a downloaded project would run, allow or send, before you open it',
-    internal: true,
+    demo: { tape: 'inspect', section: 'Inspect a downloaded project' },
   },
   {
     name: 'modules',
     summary: 'List the parts of the setup, or turn one on or off',
-    internal: true,
+    demo: { tape: 'modules', section: 'Turn parts on or off' },
   },
   {
     name: 'tokens',
     summary: "Check the project's design tokens, or import them from a design tool's export",
-    internal: true,
+    demo: { tape: 'design-tokens', section: 'Design tokens' },
   },
 ];
