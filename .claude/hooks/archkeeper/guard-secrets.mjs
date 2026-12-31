@@ -399,22 +399,24 @@ function oldLength(edit) {
 	return isRecord(edit) && typeof edit.old_string === "string" ? edit.old_string.length : 0;
 }
 function editedText(text, edits) {
+	const deadline = performance.now() + MAX_REPLAY_MS;
 	let result = { text };
 	let work = 0;
 	for (const edit of edits) {
 		if (!("text" in result)) return result;
 		work += result.text.length + oldLength(edit);
-		if (work > MAX_REPLAY_WORK) return { cause: "its edits are too many to replay in time" };
+		if (work > MAX_REPLAY_WORK || performance.now() > deadline) return { cause: "its edits are too many to replay in time" };
 		result = applyEdit(result.text, edit);
 		if ("text" in result && result.text.length > 1e6) return { cause: "the edited file would be over 1 MB" };
 	}
 	return result;
 }
-var MAX_REPLAY_WORK;
+var MAX_REPLAY_WORK, MAX_REPLAY_MS;
 var init_edits = __esmMin((() => {
 	init_text();
 	init_target();
 	MAX_REPLAY_WORK = 5e7;
+	MAX_REPLAY_MS = 3e3;
 }));
 var guard_exports = /* @__PURE__ */ __exportAll({ guardSecrets: () => guardSecrets });
 function shown(file, projectDir) {

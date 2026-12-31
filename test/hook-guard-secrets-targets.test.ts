@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, linkSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import { guardSecrets } from '../src/hooks/runtime/secrets/guard.js';
 import { canSymlink, tempDir, writeFiles } from './helpers.js';
@@ -122,7 +122,15 @@ describe.skipIf(!canSymlink())('guard-secrets through symlinks', () => {
   });
 });
 
+/** Has the clock move on by `step` milliseconds each time it is read. */
+function stepClock(step: number): void {
+  let time = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => (time += step));
+}
+
 describe('guard-secrets edit replay', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it("resolves a relative file_path against the session's working directory", () => {
     const dir = tempDir();
     writeFiles(dir, { 'sub/a.ts': 'x = 1\n' });
@@ -138,16 +146,27 @@ describe('guard-secrets edit replay', () => {
     expect(verdict.reason).toContain('too many to replay in time');
   });
 
-  it('counts replay work as a multi-edit grows a small file, and asks in time', () => {
+  it('counts replay work as a multi-edit grows a small file, whatever the clock says', () => {
+    stepClock(0);
     const dir = tempDir();
     writeFiles(dir, { 'a.ts': 'a' });
     const grow = { old_string: 'a', new_string: `a${'b'.repeat(500_000)}` };
-    const rescan = { old_string: 'b', new_string: 'b', replace_all: true };
-    const rescans = Array.from({ length: 2_000 }, () => rescan);
-    const started = processorTime();
+    const rescans = Array.from({ length: 200 }, () => ({ old_string: 'a', new_string: 'a' }));
     const verdict = verdictFor(path.join(dir, 'a.ts'), { edits: [grow, ...rescans] }, dir);
-    expect(processorTime() - started).toBeLessThan(timeLimit(3_000, UNDER_TEN_SECONDS));
     expect(verdict.reason).toContain('too many to replay in time');
+  });
+
+  it.each([
+    { step: 1_000, decision: 'allow' },
+    { step: 1_001, decision: 'ask' },
+  ])('gives three edits 3 seconds: $decision with $step ms for each', ({ step, decision }) => {
+    const dir = tempDir();
+    writeFiles(dir, { 'a.ts': 'x = 1\n' });
+    const edits = Array.from({ length: 3 }, () => ({ old_string: 'x = 1', new_string: 'x = 1' }));
+    stepClock(step);
+    const verdict = verdictFor(path.join(dir, 'a.ts'), { edits }, dir);
+    expect(verdict.decision).toBe(decision);
+    if (decision === 'ask') expect(verdict.reason).toContain('too many to replay in time');
   });
 
   it('asks rather than reading a file that is not a regular file', () => {

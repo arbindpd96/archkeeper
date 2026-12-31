@@ -119,3 +119,4 @@ The guards are a safety net, not a sandbox. A guard judges the text of a command
 - guard-bash and the deny rules don't see what format-on-edit and the stop check run: your tools with their configs and plugins, and your tests, also those Claude has just edited. [What to trust](format-and-tests.md#trust-and-known-limits) says more.
 - Other coding agents: see [what works where](other-agents.md#what-works-where).
 - Both guards need `node` on PATH. Without it they do not run, and only the deny rules apply.
+- A guard that takes longer than 10 seconds counts as failed, and Claude Code goes on without it.
