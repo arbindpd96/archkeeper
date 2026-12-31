@@ -39,6 +39,8 @@ Most parts are modules you can leave out: `npx archkeeper modules` lists them. T
 
 When you then say `start` in Claude Code, Claude walks you through one small change, tells you what it changed and checked, and saves your notes in `docs/features/first-task/MEMORY.md`.
 
+<p align="center"><img src="media/guided.gif" alt="archkeeper init --guided sets the project up and says to open Claude Code and say start; then the four steps Claude will follow" width="100%"></p>
+
 ## Choose parts in a script
 
 For a new project, `init` takes the preset with `--preset small|medium|full`, and adds or leaves out single parts with `--modules=+knowledge,-format-on-edit`. In a project that is set up, use [`modules enable` and `modules disable`](update-and-uninstall.md#turn-parts-on-or-off). Format on edit needs a formatter or linter in your project. Add `--dry-run` to only look: it prints the plan and what would change in the files you have.
@@ -85,6 +87,8 @@ claude plugin install archkeeper@archkeeper --scope project
 
 `init --no-offer-plugin` takes the offer back. The plugin alone has no guards, hooks, rules or settings: [more about it](plugin.md).
 
+<p align="center"><img src="media/team-settings.gif" alt="archkeeper init --skills plugin --offer-plugin names the file to commit, then shows the two entries it wrote" width="100%"></p>
+
 ## Design tokens
 
 A design token is a design value with a name, such as `color.brand` for `#3366ff`. archkeeper reads them from `docs/design/design.tokens.json`, in the open [DTCG format](https://www.designtokens.org/).
@@ -96,6 +100,8 @@ npx archkeeper tokens import export.json
 
 - **`validate`** names the file and line of each mistake, and changes nothing.
 - **`import`** takes an export from your design tool in the same format. It shows what it would add, change and keep, asks, and saves a backup before it writes. It never removes a token, and it lists what it does not understand. We have not tried a real export from Figma yet.
+
+<p align="center"><img src="media/design-tokens.gif" alt="archkeeper tokens validate names the line of a mistyped token; tokens import lists what it adds, changes and keeps" width="100%"></p>
 
 To let Claude use the tokens, turn the module on. It is in no preset, and adds at most 60 tokens to every session:
 

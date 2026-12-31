@@ -27,26 +27,13 @@ The README a stranger reads at the public launch: what it does for them in 20 se
 - [x] The open README points of the newcomer test: only rules and notes are called readable text, since the hooks are bundled code; what a preset is; what `inspect` does not check. The long dry run it found is gone from the code: 17 lines, and only `--verbose` prints thousands.
 - [x] The last read as a newcomer: ten sentences, and the design hint's numbers in `docs/features.md` as its test holds them.
 - [x] The last wave merged in, `feat/v0.3-integration` at d64cc3dd. The Lightness table has its measured numbers: 1,482, 2,229 and 2,479 tokens, and 345.5 kB with this shorter README, which is part of the package (346.9 kB with the old one). The tape tests play the kit as a terminal of 100 columns, since it breaks long lines between words there.
+- [x] The thirteen GIFs that CI renders, from run 53022829290 at version 0.3.1, each looked at screen by screen, with the nine image lines that were missing.
 
 ## Next step
 
-The README is merged (#185), and its Lightness table holds for 0.3.1. Open are the GIFs and the chart.
+The README is merged (#185), and its Lightness table holds for 0.3.1. Open are the live GIFs and the chart.
 
-The GIFs: `npm run gifs:pull -- <run-id>` brings all CI GIFs at once. They come after the week in which only fixes go into `main`. Put the line of a GIF under its heading in the same commit as the GIF, not before, since the page would show a broken picture:
-
-With the CI run, all nine in one commit. `init`, `doctor`, `lifecycle` and `adapters` have their lines already:
-
-- `docs/features.md`, end of "The guided start": `<p align="center"><img src="media/guided.gif" alt="archkeeper init --guided sets the project up and says to open Claude Code and say start; then the four steps Claude will follow" width="100%"></p>`
-- `docs/features.md`, end of "Team settings": `<p align="center"><img src="media/team-settings.gif" alt="archkeeper init --skills plugin --offer-plugin names the file to commit, then shows the two entries it wrote" width="100%"></p>`
-- `docs/features.md`, "Design tokens", below the list: `<p align="center"><img src="media/design-tokens.gif" alt="archkeeper tokens validate names the line of a mistyped token; tokens import lists what it adds, changes and keeps" width="100%"></p>`
-- `docs/inspect.md`, above "What the report says": `<p align="center"><img src="media/inspect.gif" alt="A project brings a hook that calls curl; archkeeper inspect names its file, line and command, and runs nothing" width="100%"></p>`
-- `docs/update-and-uninstall.md`, end of "When both changed the same lines": `<p align="center"><img src="media/update-merge.gif" alt="archkeeper update marks a conflict in AGENTS.md; with the marker lines deleted, update --check finds nothing to change" width="100%"></p>`
-- `docs/update-and-uninstall.md`, end of "Turn parts on or off": `<p align="center"><img src="media/modules.gif" alt="archkeeper modules lists the parts and which are on; modules disable takes one out, and modules enable brings it back" width="100%"></p>`
-- `docs/standards.md`, end of "Linter config": `<p align="center"><img src="media/lint-configs.gif" alt="With an ESLint config there, archkeeper only shows its own settings as a diff; without one, init writes eslint.config.mjs" width="100%"></p>`
-- `docs/guards.md`, end of "Permission presets": `<p align="center"><img src="media/permissions.gif" alt="archkeeper init --permissions strict warns that it applies to everyone on the project; then the fifteen commands it asks about" width="100%"></p>`
-- `docs/doctor.md`, below `doctor.gif`: `<p align="center"><img src="media/doctor-audit.gif" alt="In a project without archkeeper, doctor finds that CLAUDE.md imports a folder; with one file imported instead, no warning is left" width="100%"></p>`
-
-Each with its own recording by the maintainer. Compare the alt text with what the recording shows:
+Four GIFs are left for these pages, each with its own recording by the maintainer. Compare the alt text with what the recording shows. Put the line under its heading in the same commit as the GIF, not before, since the page would show a broken picture:
 
 - `docs/features.md`, "Your project's memory", below the table: `<p align="center"><img src="media/memory.gif" alt="/new-feature writes a feature's goal and next step down; after /compact, Claude says where to go on" width="100%"></p>`
 - `docs/features.md`, "Safety and quality", below the table: `<p align="center"><img src="media/guard.gif" alt="Claude is asked to force-push to main, and archkeeper's guard blocks the command before it runs" width="100%"></p>`

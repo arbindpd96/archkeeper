@@ -24,6 +24,8 @@ With `--conflict rej`, your lines stay as they are and the kit's go to a `.rej` 
 
 `/resolve` in Claude Code settles both kinds with you, a marked conflict and a `.rej` file, and lists each line of yours it would leave out. It does not handle sidecars.
 
+<p align="center"><img src="media/update-merge.gif" alt="archkeeper update marks a conflict in AGENTS.md; with the marker lines deleted, update --check finds nothing to change" width="100%"></p>
+
 ### When git left a conflict
 
 A git merge can leave its own conflict in a file with one of the kit's blocks, such as `AGENTS.md`. `update` then names the file and the lines, changes nothing in it and exits 2. Resolve the conflict by hand, since `/resolve` handles only those of `update`, then run `update` again.
@@ -60,6 +62,8 @@ One person runs `npx archkeeper@latest update` and commits the result. After tha
 ## Turn parts on or off
 
 `npx archkeeper modules` lists the parts of your setup, and `modules enable <id>` or `modules disable <id>` turns one on or off. If your archkeeper is newer than the one that set up the project, this brings its other updates along too; the plan shows them before anything is written. `disable` keeps what you changed and the documents you write in, such as decisions and memories.
+
+<p align="center"><img src="media/modules.gif" alt="archkeeper modules lists the parts and which are on; modules disable takes one out, and modules enable brings it back" width="100%"></p>
 
 ## Uninstall
 
