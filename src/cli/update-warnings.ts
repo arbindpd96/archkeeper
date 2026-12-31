@@ -7,7 +7,7 @@ import { moduleOptions } from '../core/options.js';
 import { type SafetyGap, safetyGaps } from '../core/safety-gaps.js';
 import { agentNoteWarnings } from './agent-notes.js';
 import { confirmApply, goOnWithoutGuards, guardsLeftOut } from './init-answers.js';
-import { configCommandWarnings, goOnWithCommands, shownCommandWarnings } from './init-config-commands.js';
+import { askedCommandWarnings, goOnWithCommands, shownCommandWarnings } from './init-config-commands.js';
 import { presetWarnings } from './permission-warnings.js';
 import type { StopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
@@ -143,8 +143,13 @@ export function updateWarnings(
  * Asks before update writes, as init does: about the guards and optOut entries it would take out, then the commands
  * the hooks would run, each defaulting to no on a terminal, then for the yes, which a scripted run gives with --yes.
  */
-export async function goAheadUpdate(run: UpdateRun, planned: UpdatePlanned): Promise<boolean> {
+export async function goAheadUpdate(
+  run: UpdateRun,
+  planned: UpdatePlanned,
+  agreement: StopAgreement | undefined,
+): Promise<boolean> {
   if (!(await goOnWithoutGuards(run.asking, leftOut(run, planned).flat()))) return false;
-  if (!(await goOnWithCommands(run.asking, configCommandWarnings(planned, run.brand)))) return false;
+  const commands = askedCommandWarnings(planned, run.brand, agreement);
+  if (!(await goOnWithCommands(run.asking, commands))) return false;
   return confirmApply(run.asking, run.command);
 }

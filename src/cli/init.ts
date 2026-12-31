@@ -28,7 +28,7 @@ import {
 } from './init-answers.js';
 import { type ConfigAnswers, type ExistingConfig, readExistingConfig, withConfig } from './init-config.js';
 import {
-  configCommandWarnings,
+  askedCommandWarnings,
   goOnWithCommands,
   shownCommandWarnings,
   toolRisks,
@@ -65,6 +65,7 @@ import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
+import { kitSchema, movedSchema } from './update-config.js';
 import { leftConflictWarnings } from './update-conflicts.js';
 
 function startRun(session: Session, flags: InitFlags): InitRun {
@@ -134,7 +135,8 @@ async function planInit(
   const answers = { preset, ...changes, ...stackAnswer, ...recorded };
   const settled = await settleModules(run, profile, existing, answers);
   if (settled === undefined) return 'cancelled';
-  const { next, stack, tools, options, resolution } = settled;
+  const { stack, tools, options, resolution } = settled;
+  const next = movedSchema(settled.next, run.kit.version, run.brand);
   // Before the plan reads the project, so that Spec Kit's files are there first and count as the user's.
   const composed = await offerSpecKit(run, existing, next);
   if (typeof composed === 'string') return composed;
@@ -239,10 +241,15 @@ function detect(run: InitRun): StackProfile {
 
 // Only a plan that writes asks: about guards the config leaves out, commands it has the hooks run, a folder git cannot
 // undo, then for the yes.
-async function goAhead(run: InitRun, planned: Planned): Promise<boolean> {
+async function goAhead(
+  run: InitRun,
+  planned: Planned,
+  agreement: StopAgreement | undefined,
+): Promise<boolean> {
   const leftOut = [...guardsLeftOut(planned.next.config), ...planned.optedOut];
   if (!(await goOnWithoutGuards(run.asking, leftOut))) return false;
-  if (!(await goOnWithCommands(run.asking, configCommandWarnings(planned, run.brand)))) return false;
+  const commands = askedCommandWarnings(planned, run.brand, agreement);
+  if (!(await goOnWithCommands(run.asking, commands))) return false;
   const git = planned.gitBefore ?? run.session.context.gitState(run.rootReal);
   const guided = run.flags.guided === true;
   return (await goOnWithoutGit(run.asking, git, run.root, guided)) && confirmApply(run.asking);
@@ -253,6 +260,8 @@ async function runInit(started: InitRun): Promise<number> {
   const profile = detect(started);
   const existing = readExistingConfig(started.rootReal, started.brand);
   if (existing !== undefined) {
+    // Throws for a config of a newer kit, which must stop init before its first question.
+    kitSchema(existing.text, started.kit.version, started.brand);
     asking.report.say(`Using ${escapeUnprintable(configPath(started.brand))}, as update would.`);
   }
   const run = started.flags.guided === true ? await guidedRun(started, profile, existing) : started;
@@ -271,7 +280,7 @@ async function runInit(started: InitRun): Promise<number> {
   if (run.flags.dryRun === true) return finishDryRun(run, planned, show);
   show();
   const writes = planned.written.length > 0;
-  if (writes && !(await goAhead(run, planned))) return cancelled(run, planned.specKit);
+  if (writes && !(await goAhead(run, planned, agreement))) return cancelled(run, planned.specKit);
   const given = { byFlag: run.flags.stopCheck === true, byPlan: writes };
   return applyPlanned(run, planned, { agreement, yes: await agrees(run, agreement, given) });
 }

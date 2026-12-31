@@ -1,8 +1,7 @@
 import type { Brand } from '../core/brand.js';
 import { configPath, configSchemaUrl, kitSchemaVersion, parseConfig } from '../core/config.js';
 import { ConfigError } from '../core/errors.js';
-import { editDocument } from '../core/json-entries.js';
-import { isRecord, parseJson } from '../core/json.js';
+import { isRecord, lenientRoot, parseJson } from '../core/json.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { BYTE_ORDER_MARK } from '../core/text.js';
 import { compareVersions } from '../core/version.js';
@@ -20,21 +19,37 @@ function refuseNewer(written: string, version: string, brand: Brand): never {
   });
 }
 
+/** The `$schema` a kit no newer than this one wrote in the config text, or undefined; one of a newer kit throws. */
+export function kitSchema(text: string, version: string, brand: Brand): string | undefined {
+  const parsed = parseJson(text);
+  const url = parsed.ok && isRecord(parsed.value) ? parsed.value.$schema : undefined;
+  if (typeof url !== 'string') return undefined;
+  const written = kitSchemaVersion(url, brand);
+  if (written === undefined) return undefined;
+  if (compareVersions(written, version) > 0) refuseNewer(written, version, brand);
+  return url;
+}
+
+// JSON readers take the last of two equal keys, where jsonc-parser's own edit would change the first.
+function withSchema(text: string, url: string): string {
+  const bom = text.startsWith(BYTE_ORDER_MARK) ? BYTE_ORDER_MARK : '';
+  const body = text.slice(bom.length);
+  const property = lenientRoot(body)?.children?.findLast((node) => node.children?.[0]?.value === '$schema');
+  const old = property?.children?.[1];
+  if (old === undefined) return text;
+  return bom + body.slice(0, old.offset) + JSON.stringify(url) + body.slice(old.offset + old.length);
+}
+
 /**
  * The config with `$schema` pinned to the running kit's version where the kit wrote it (M3's decision), edited in
  * place so every other byte stays; a value the user set stays as it is. A `$schema` of a newer kit throws, since an
  * older kit would move it back.
  */
 export function movedSchema(next: NextConfig, version: string, brand: Brand): NextConfig {
-  const parsed = parseJson(next.text);
-  const url = parsed.ok && isRecord(parsed.value) ? parsed.value.$schema : undefined;
-  const written = typeof url === 'string' ? kitSchemaVersion(url, brand) : undefined;
-  if (written === undefined) return next;
-  if (compareVersions(written, version) > 0) refuseNewer(written, version, brand);
+  const url = kitSchema(next.text, version, brand);
   const wanted = configSchemaUrl(version, brand);
-  if (url === wanted) return next;
-  const bom = next.text.startsWith(BYTE_ORDER_MARK) ? BYTE_ORDER_MARK : '';
-  const text = bom + editDocument(next.text.slice(bom.length), ['$schema'], wanted);
+  if (url === undefined || url === wanted) return next;
+  const text = withSchema(next.text, wanted);
   return { ...parseConfig(text, brand), text, changed: true };
 }
 

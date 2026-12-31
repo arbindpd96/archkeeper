@@ -1,3 +1,5 @@
+import { unlinkSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { configCommandWarnings } from '../src/cli/init-config-commands.js';
 import type { Planned } from '../src/cli/init-run.js';
@@ -91,13 +93,14 @@ describe('init names the commands a config has the hooks run (#37, #38, ADR-0015
   it('warns and asks about the command of a module left out whose hook init keeps, which still runs it', async () => {
     const { dir } = fixtureCopy('py-app');
     expect((await runInit(dir, ['--yes', '--preset', 'full', '--stop-check'])).code).toBe(0);
+    unlinkSync(path.join(dir, TEST_BRAND.stateDir, 'local/stop-agreed'));
     const result = await runInit(dir, ['--modules', '-stop-check'], {
       interactive: true,
       answers: ['no', true, true],
     });
     expect(result.code).toBe(0);
     expect(result.stderr).toContain(
-      `checks.stop in ${CONFIG} runs "pytest" before Claude stops, without asking;`,
+      'with your yes, the stop check runs "pytest" before Claude stops, without asking;',
     );
     expect(result.asked.slice(1)).toEqual([QUESTION, 'Apply this plan?']);
     expect(result.stdout).toContain(

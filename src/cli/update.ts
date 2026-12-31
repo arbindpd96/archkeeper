@@ -137,7 +137,7 @@ export async function runUpdate(run: UpdateRun): Promise<number> {
   if (restoresNothing(run, planned)) return finishNoRestore(run, planned);
   if (run.flags.dryRun === true) return finishUpdateDryRun(run, planned);
   const writes = planned.written.length > 0;
-  if (writes && !(await goAheadUpdate(run, planned))) return cancelled(run);
+  if (writes && !(await goAheadUpdate(run, planned, agreement))) return cancelled(run);
   const yes = await agrees(run, agreement, { byFlag: false, byPlan: writes });
   return applyUpdate(run, planned, { agreement, yes });
 }
