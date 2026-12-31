@@ -11,6 +11,7 @@ import { autoModeSteps } from './permission-warnings.js';
 import { isReject, updateStepLines, type Waiting, waitingAfter, waitingLines } from './update-conflicts.js';
 import { settleAgreement, type StopAnswer } from './stop-agreement.js';
 import { designSteps } from './tokens-table.js';
+import { typedLintSteps } from './typed-lint.js';
 import { printUpdateJson } from './update-report.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
@@ -78,6 +79,7 @@ function updateSteps(run: UpdateRun, planned: UpdatePlanned, waiting: Waiting): 
     ...(loaded ? [RESTART_STEP] : []),
     ...designSteps(run, planned),
     ...lintSteps(run.rootReal, planned),
+    ...typedLintSteps(run.rootReal, planned, run.brand),
     ...stopCheckSteps(planned, run.brand, true),
     ...(run.flags.restore === undefined ? autoModeSteps(run, planned) : []),
   ];
