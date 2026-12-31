@@ -385,15 +385,39 @@ function editsOf(toolInput) {
 	if (Array.isArray(toolInput.edits)) return toolInput.edits;
 	return typeof toolInput.old_string === "string" || typeof toolInput.new_string === "string" ? [toolInput] : null;
 }
+function matchedWith(search, borders, matched, next) {
+	let length = matched;
+	while (length > 0 && search.charCodeAt(length) !== next) length = borders[length - 1] ?? 0;
+	return search.charCodeAt(length) === next ? length + 1 : length;
+}
+function bordersOf(search) {
+	const borders = new Uint32Array(search.length);
+	for (let at = 1; at < search.length; at += 1) borders[at] = matchedWith(search, borders, borders[at - 1] ?? 0, search.charCodeAt(at));
+	return borders;
+}
+function partsAround(text, search, isAll) {
+	if (search.length > text.length) return [text];
+	const borders = bordersOf(search);
+	const parts = [];
+	let from = 0;
+	let matched = 0;
+	for (let at = 0; at < text.length && (isAll || parts.length === 0); at += 1) {
+		matched = matchedWith(search, borders, matched, text.charCodeAt(at));
+		if (matched < search.length) continue;
+		parts.push(text.slice(from, at + 1 - matched));
+		from = at + 1;
+		matched = 0;
+	}
+	return [...parts, text.slice(from)];
+}
 function applyEdit(text, edit) {
 	if (!isRecord(edit) || typeof edit.old_string !== "string" || typeof edit.new_string !== "string") return { cause: "an edit has no old_string or new_string" };
 	if (edit.replace_all !== void 0 && typeof edit.replace_all !== "boolean") return { cause: "replace_all is not true or false" };
 	const search = edit.old_string.replaceAll("\r\n", "\n");
 	const replacement = edit.new_string.replaceAll("\r\n", "\n");
 	if (search === "") return text === "" ? { text: replacement } : { cause: "an old_string is empty" };
-	if (!text.includes(search)) return { cause: "an old_string is not in the file" };
-	if (edit.replace_all === true) return { text: text.split(search).join(replacement) };
-	return { text: text.replace(search, () => replacement) };
+	const parts = partsAround(text, search, edit.replace_all === true);
+	return parts.length === 1 ? { cause: "an old_string is not in the file" } : { text: parts.join(replacement) };
 }
 function oldLength(edit) {
 	return isRecord(edit) && typeof edit.old_string === "string" ? edit.old_string.length : 0;

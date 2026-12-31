@@ -28,6 +28,40 @@ export function editsOf(toolInput: Readonly<Record<string, unknown>>): readonly 
   return isEdit ? [toolInput] : null;
 }
 
+// How many characters of `search` match once one more is read, when `matched` did before it. `borders` holds, for each
+// start of `search`, how many of its first characters are also its last.
+function matchedWith(search: string, borders: Uint32Array, matched: number, next: number): number {
+  let length = matched;
+  while (length > 0 && search.charCodeAt(length) !== next) length = borders[length - 1] ?? 0;
+  return search.charCodeAt(length) === next ? length + 1 : length;
+}
+
+function bordersOf(search: string): Uint32Array {
+  const borders = new Uint32Array(search.length);
+  for (let at = 1; at < search.length; at += 1) {
+    borders[at] = matchedWith(search, borders, borders[at - 1] ?? 0, search.charCodeAt(at));
+  }
+  return borders;
+}
+
+// The text between the first copy of `search`, or all of them, as split() gives it. By Knuth, Morris and Pratt, so its
+// time depends only on the two lengths.
+function partsAround(text: string, search: string, isAll: boolean): string[] {
+  if (search.length > text.length) return [text];
+  const borders = bordersOf(search);
+  const parts: string[] = [];
+  let from = 0;
+  let matched = 0;
+  for (let at = 0; at < text.length && (isAll || parts.length === 0); at += 1) {
+    matched = matchedWith(search, borders, matched, text.charCodeAt(at));
+    if (matched < search.length) continue;
+    parts.push(text.slice(from, at + 1 - matched));
+    from = at + 1;
+    matched = 0;
+  }
+  return [...parts, text.slice(from)];
+}
+
 /** Applies one edit as the Edit tool does: the result, or why it cannot. */
 function applyEdit(text: string, edit: Edit): TargetText {
   if (!isRecord(edit) || typeof edit.old_string !== 'string' || typeof edit.new_string !== 'string') {
@@ -39,9 +73,10 @@ function applyEdit(text: string, edit: Edit): TargetText {
   const search = edit.old_string.replaceAll('\r\n', '\n');
   const replacement = edit.new_string.replaceAll('\r\n', '\n');
   if (search === '') return text === '' ? { text: replacement } : { cause: 'an old_string is empty' };
-  if (!text.includes(search)) return { cause: 'an old_string is not in the file' };
-  if (edit.replace_all === true) return { text: text.split(search).join(replacement) };
-  return { text: text.replace(search, () => replacement) };
+  const parts = partsAround(text, search, edit.replace_all === true);
+  return parts.length === 1
+    ? { cause: 'an old_string is not in the file' }
+    : { text: parts.join(replacement) };
 }
 
 function oldLength(edit: Edit): number {
