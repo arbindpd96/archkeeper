@@ -2,6 +2,21 @@
   "name": "archkeeper",
   "version": "0.2.0",
   "description": "Help Claude Code remember your project and avoid dangerous commands.",
+  "keywords": [
+    "claude-code",
+    "claude",
+    "claude-md",
+    "agents-md",
+    "ai-coding",
+    "ai-agents",
+    "coding-agent",
+    "claude-code-hooks",
+    "claude-code-skills",
+    "scaffolding",
+    "developer-tools",
+    "cli",
+    "npx"
+  ],
   "license": "MIT",
   "type": "module",
   "bin": {
