@@ -79,8 +79,8 @@ function record(found: Found, role: LetterRole, { text, at }: Value, spec: Inter
 
 function readWordOption(args: readonly string[], index: number, spec: InterpreterSpec, found: Found): number {
   const [name, attached] = splitAtEquals(args[index] ?? '');
-  if (spec.longStdin.includes(name)) found.stdin = true;
-  const role = WORD_ROLES.find(([, list]) => spec[list].includes(name))?.[0];
+  if (spec.longStdin?.includes(name)) found.stdin = true;
+  const role = WORD_ROLES.find(([, list]) => spec[list]?.includes(name))?.[0];
   if (role === undefined) return 1;
   const value = attached === undefined ? nextValue(args, index) : attachedValue(attached, index);
   record(found, role, value, spec);
@@ -90,7 +90,7 @@ function readWordOption(args: readonly string[], index: number, spec: Interprete
 // `-c` (sh) and `-s`, `-i` (stdin) are flags whose meaning the reader records.
 function markFlag(letter: string, spec: InterpreterSpec, found: Found): boolean {
   if (letter === spec.codeOperand) found.wantsCode = true;
-  else if (spec.stdin.includes(letter)) found.stdin = true;
+  else if (spec.stdin?.includes(letter)) found.stdin = true;
   else return false;
   return true;
 }
@@ -103,10 +103,10 @@ function readCluster(args: readonly string[], index: number, spec: InterpreterSp
   const arg = args[index] ?? '';
   for (let at = 1; at < arg.length; at += 1) {
     const letter = arg.charAt(at);
-    const role = LETTER_ROLES.find((name) => spec[name].includes(letter));
+    const role = LETTER_ROLES.find((name) => spec[name]?.includes(letter));
     if (markFlag(letter, spec, found)) continue;
-    if (spec.digits.includes(letter)) at += leadingDigits(arg.slice(at + 1));
-    else if (spec.attached.includes(letter)) return 1;
+    if (spec.digits?.includes(letter)) at += leadingDigits(arg.slice(at + 1));
+    else if (spec.attached?.includes(letter)) return 1;
     else if (role !== undefined) {
       const rest = arg.slice(at + 1);
       const value = rest ? attachedValue(rest, index) : nextValue(args, index);
@@ -215,5 +215,5 @@ function summarize(found: Found, spec: InterpreterSpec, command: Command): Inter
 export function readInterpreter(command: Command): InterpreterRun | null {
   if (command.dynamicProgram) return UNKNOWN_PROGRAM;
   const spec = interpreterSpec(command.program);
-  return spec === null ? null : summarize(readArguments(command.args, spec), spec, command);
+  return spec === undefined ? null : summarize(readArguments(command.args, spec), spec, command);
 }

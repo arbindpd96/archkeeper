@@ -29,16 +29,16 @@ const RUNS_ARGUMENT = ask('This git command runs a program its arguments name.')
 const GLOBAL_VALUE_OPTIONS: ReadonlySet<string> = wordSet(
   '-C -c --git-dir --work-tree --namespace --config-env',
 );
-const PUSH_VALUES: ValueOptions = takes('o', '--push-option --repo --receive-pack --exec');
+const PUSH_VALUES: ValueOptions = takes('o', 'push-option repo receive-pack exec');
 const COMMIT_VALUES: ValueOptions = takes(
   'mFCct',
   `
-  --message --file --author --date --template --reuse-message --reedit-message --fixup --squash
-  --trailer --cleanup --pathspec-from-file
+  message file author date template reuse-message reedit-message fixup squash trailer cleanup
+  pathspec-from-file
 `,
 );
-const GREP_VALUES: ValueOptions = takes('efABCm', '--max-count --threads --context --max-depth');
-const CONFIG_VALUES: ValueOptions = takes('f', '--file --blob --type --default --comment --value');
+const GREP_VALUES: ValueOptions = takes('efABCm', 'max-count threads context max-depth');
+const CONFIG_VALUES: ValueOptions = takes('f', 'file blob type default comment value');
 
 type GitJudge = (options: ParsedOptions, command: Command, context: JudgeContext) => Verdict | null;
 
@@ -108,19 +108,19 @@ function deletesRemote(options: ParsedOptions, refspecs: readonly string[]): boo
   return deleting || refspecs.some((refspec) => refspec.startsWith(':'));
 }
 
-const judgePush: GitJudge = (options) => {
+function judgePush(options: ParsedOptions): Verdict | null {
   const refspecs = allOperands(options);
   const forced = forces(options);
   if (forced || refspecs.some((refspec) => refspec.startsWith('+'))) return FORCE_PUSH;
   if (deletesRemote(options, refspecs)) return REMOTE_DELETE;
   return leasedPushVerdict(options, refspecs) ?? (refspecs.some(hasExpansion) ? UNCHECKED_GIT : null);
-};
+}
 
 // `git send-pack` is the plumbing under push: `--force` or a `+` refspec force-pushes the same way.
-const judgeSendPack: GitJudge = (options) => {
-  const forced = options.long.has('--force') || options.operands.some((refspec) => refspec.startsWith('+'));
+function judgeSendPack({ long, operands }: ParsedOptions): Verdict | null {
+  const forced = long.has('--force') || operands.some((refspec) => refspec.startsWith('+'));
   return forced ? FORCE_PUSH : null;
-};
+}
 
 /** Denies a setting that turns husky off, and gives `unchecked` for one whose value an expansion decides. */
 export function huskyVerdict(settings: readonly string[], unchecked: Verdict): Verdict | null {
@@ -128,10 +128,10 @@ export function huskyVerdict(settings: readonly string[], unchecked: Verdict): V
   return settings.some((setting) => setting.startsWith('HUSKY=') && hasExpansion(setting)) ? unchecked : null;
 }
 
-const judgeCommit: GitJudge = (options, command, { options: { blockNoVerify } }) => {
-  if (!blockNoVerify) return null;
-  return options.short.has('n') ? NO_VERIFY : huskyVerdict(command.assignments, UNCHECKED_GIT);
-};
+function judgeCommit({ short }: ParsedOptions, command: Command, { options }: JudgeContext): Verdict | null {
+  if (!options.blockNoVerify) return null;
+  return short.has('n') ? NO_VERIFY : huskyVerdict(command.assignments, UNCHECKED_GIT);
+}
 
 // `git config <key> <value>`, `git config set <key> <value>` and `--add` set a key; a read names only a key.
 function configSetting(operands: readonly string[]): ConfigEntry | null {
@@ -140,13 +140,13 @@ function configSetting(operands: readonly string[]): ConfigEntry | null {
   return second === undefined ? null : { key: first, value: second };
 }
 
-const judgeConfig: GitJudge = ({ operands }, _command, context) => {
+function judgeConfig({ operands }: ParsedOptions, _command: Command, context: JudgeContext): Verdict | null {
   const setting = configSetting(operands);
   return setting === null ? null : configVerdict([setting], 'config', context);
-};
+}
 
-const judgeOutput: GitJudge = (options) =>
-  options.long.has('--output') || options.long.has('--no-index') ? OUTSIDE_REPO : null;
+const judgeOutput: GitJudge = ({ long }) =>
+  long.has('--output') || long.has('--no-index') ? OUTSIDE_REPO : null;
 const judgeGrep: GitJudge = (options) =>
   isSet(options, 'O', '--open-files-in-pager', 4) ? RUNS_PAGER : null;
 
@@ -155,22 +155,22 @@ function discardsIf(discards: (...given: Parameters<GitJudge>) => boolean): GitJ
 }
 
 // `git clone -c core.fsmonitor=<program>` sets config in the new repository, which its checkout then uses.
-const judgeClone: GitJudge = (options, _command, context) => {
+function judgeClone(options: ParsedOptions, _command: Command, context: JudgeContext): Verdict | null {
   if (options.short.has('u')) return RUNS_ARGUMENT;
   const configs = valuesOf(options, ['-c', '--config']).map((value) => configEntry(value, false));
   return configVerdict(configs, 'clone', context);
-};
+}
 
 const SUBCOMMANDS: ReadonlyMap<string, readonly [judge: GitJudge, values?: ValueOptions]> = new Map([
   ['push', [judgePush, PUSH_VALUES]],
-  ['send-pack', [judgeSendPack, { long: ['--receive-pack', '--exec'] }]],
+  ['send-pack', [judgeSendPack, takes('', 'receive-pack exec')]],
   ['commit', [judgeCommit, COMMIT_VALUES]],
   ['reset', [discardsIf((options) => hasLong(options, '--hard', 4))]],
   ['clean', [discardsIf((options) => isSet(options, 'f', '--force', 3)), takes('e')]],
-  ['checkout', [discardsIf(checkoutDiscards), takes('bB', '--orphan')]],
-  ['restore', [discardsIf(restoreDiscards), takes('s', '--source')]],
-  ['switch', [discardsIf(switchDiscards), takes('cC', '--create --force-create --orphan')]],
-  ['branch', [discardsIf(branchDiscards), takes('u', '--set-upstream-to')]],
+  ['checkout', [discardsIf(checkoutDiscards), takes('bB', 'orphan')]],
+  ['restore', [discardsIf(restoreDiscards), takes('s', 'source')]],
+  ['switch', [discardsIf(switchDiscards), takes('cC', 'create force-create orphan')]],
+  ['branch', [discardsIf(branchDiscards), takes('u', 'set-upstream-to')]],
   ['stash', [discardsIf(({ operands: [action = ''] }) => ['drop', 'clear'].includes(action))]],
   ['diff', [judgeOutput]],
   ['log', [judgeOutput]],
@@ -179,7 +179,7 @@ const SUBCOMMANDS: ReadonlyMap<string, readonly [judge: GitJudge, values?: Value
   ['config', [judgeConfig, CONFIG_VALUES]],
   ['rm', [discardsIf(forces)]],
   ['worktree', [discardsIf((options) => options.operands[0] === 'remove' && forces(options))]],
-  ['clone', [judgeClone, takes('obcju', '--origin --branch --config --jobs')]],
+  ['clone', [judgeClone, takes('obcju', 'origin branch config jobs')]],
 ]);
 
 // `--upload-pack`, `--receive-pack` and `--exec` name the program git runs on the other side, which for a local

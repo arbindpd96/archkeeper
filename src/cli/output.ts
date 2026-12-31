@@ -14,6 +14,8 @@ export interface CliOutput {
   readonly stderr: (text: string) => void;
   /** Styles text for a stream, or returns it plain; without it the CLI prints no colour. */
   readonly style?: (format: StyleFormat, text: string, stream: Stream) => string;
+  /** How many characters a line of stdout's terminal holds; undefined or 0 when it is no terminal or does not say. */
+  readonly columns?: number | undefined;
 }
 
 /**
@@ -28,7 +30,28 @@ export const PROCESS_OUTPUT: CliOutput = {
     process.stderr.write(text);
   },
   style: (format, text, stream) => styleText(format, text, { stream: process[stream] }),
+  // Read at each use, since the window can change its size; Node.js leaves it out when stdout is a pipe or a file.
+  get columns() {
+    return process.stdout.columns;
+  },
 };
+
+/**
+ * One line of text broken at spaces to fit `columns`, or as it is without a width. The first `whole` characters and any
+ * longer word stay in one piece. Later lines are indented, so no name in the text can pass for a line of its own.
+ */
+export function folded(text: string, columns = 0, whole = 0): string {
+  if (columns <= 0 || text.length <= columns) return text;
+  const [first = '', ...words] = text.slice(whole).split(' ');
+  let line = text.slice(0, whole) + first;
+  const lines: string[] = [];
+  for (const word of words) {
+    const longer = `${line} ${word}`;
+    if (longer.length > columns) lines.push(line);
+    line = longer.length > columns ? `  ${word}` : longer;
+  }
+  return [...lines, line].join('\n');
+}
 
 // Windows reports some closed pipes as EOF.
 const CLOSED_PIPE = new Set<string | undefined>(['EPIPE', 'EOF']);

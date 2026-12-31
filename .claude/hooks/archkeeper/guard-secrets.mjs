@@ -76,12 +76,6 @@ function noAnswer(note) {
 		note
 	};
 }
-function withNote(answer, note) {
-	return answer.kind === "done" ? {
-		...answer,
-		note
-	} : answer;
-}
 function permission(decision, reason) {
 	return {
 		kind: "done",
@@ -149,11 +143,10 @@ function readRegularFile(file, maxBytes, head = false) {
 		closeSync(descriptor);
 	}
 }
-var optional, NO_FOLLOW, NON_BLOCKING, SAFE_READ;
+var NO_FOLLOW, NON_BLOCKING, SAFE_READ;
 var init_project = __esmMin((() => {
-	optional = constants;
-	NO_FOLLOW = optional.O_NOFOLLOW ?? 0;
-	NON_BLOCKING = optional.O_NONBLOCK ?? 0;
+	NO_FOLLOW = constants.O_NOFOLLOW ?? 0;
+	NON_BLOCKING = constants.O_NONBLOCK ?? 0;
 	SAFE_READ = constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING;
 }));
 init_brand();
@@ -241,7 +234,10 @@ function selfTest(name, hook, io) {
 function failure(name, policy, error) {
 	const note = `${name}: could not do its job (${error instanceof Error ? error.name : typeof error})`;
 	if (policy === "open") return noAnswer(note);
-	return withNote(permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`), note);
+	return {
+		...permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`),
+		note
+	};
 }
 async function launch(name, policy, load, io = processIo()) {
 	try {
@@ -325,26 +321,18 @@ function guardFileMatch(segments, same = equal) {
 	}
 	return found;
 }
-var GUARD_FILES, equal;
+var guardFile, GUARD_FILES, equal;
 var init_guard_files = __esmMin((() => {
 	init_brand();
+	guardFile = (file, folder = false) => ({
+		segments: file.split("/"),
+		folder
+	});
 	GUARD_FILES = [
-		{
-			segments: [".claude", "hooks"],
-			folder: true
-		},
-		{
-			segments: [".claude", "settings.json"],
-			folder: false
-		},
-		{
-			segments: [".claude", "settings.local.json"],
-			folder: false
-		},
-		{
-			segments: [...BRAND.stateDir.toLowerCase().split("/"), "config.json"],
-			folder: false
-		}
+		guardFile(".claude/hooks", true),
+		guardFile(".claude/settings.json"),
+		guardFile(".claude/settings.local.json"),
+		guardFile(`${BRAND.stateDir.toLowerCase()}/config.json`)
 	];
 	equal = (actual, protectedSegment) => actual === protectedSegment;
 }));

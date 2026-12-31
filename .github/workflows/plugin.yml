@@ -62,3 +62,8 @@ jobs:
       - name: Say that only our own rules were checked
         if: steps.claude.outcome != 'success'
         run: echo "::warning title=Plugin not validated by Claude Code::Its pinned version could not be installed, so only scripts/plugin-rules.mjs checked the plugin."
+      - name: A final release needs that validation
+        if: steps.claude.outcome != 'success' && steps.changes.outputs.release == 'true'
+        run: |
+          echo "::error title=Release not validated by Claude Code::Re-run this job once the pinned version can be installed."
+          exit 1

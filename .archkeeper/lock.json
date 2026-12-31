@@ -23,47 +23,47 @@
     ".claude/hooks/archkeeper/duplicates.mjs": {
       "module": "duplicate-check",
       "strategy": "owned",
-      "base": "d4ce512c7e2b0286fa2f3017fe7b401d98fae8c314951611cef0c0a5978d6ac8"
+      "base": "ab90be56f069253f5d6cbd59235ddf0fe315e3d5eb77678246d3206d847751a8"
     },
     ".claude/hooks/archkeeper/format-on-edit.mjs": {
       "module": "format-on-edit",
       "strategy": "owned",
-      "base": "9b2e9fca802304bd43438841244b563d10bdd50b9bbb784dabb548fb9557b14c"
+      "base": "354f2cf02a51e875dd6a4c12cf85da0c4b69728df19750217efb40a06704cc23"
     },
     ".claude/hooks/archkeeper/guard-bash.mjs": {
       "module": "safety",
       "strategy": "owned",
-      "base": "06a03d20a7029175ec65f41e57f9a9f5232b9507d895d8c404970be3de818233"
+      "base": "f5e72e3c13c9feed887eaf4f495e8244a258ced29474493ae53e6610feeb5c39"
     },
     ".claude/hooks/archkeeper/guard-secrets.mjs": {
       "module": "safety",
       "strategy": "owned",
-      "base": "eb7e69a3b3b3dca5df6245e75d1293c1deab6aeee95aac7bf6291082ea03d5ee"
+      "base": "54d677481a0872ccadd4ae4146ed47dd823c31c6d303de61e98f6df166107b07"
     },
     ".claude/hooks/archkeeper/memory-stop.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "6a374c53a42345253c0ae816158b0b8887576cc0160d3715a8be8cd4c54135f5"
+      "base": "8c3c36f3cf26860ada9f25afd0e965b866967fe91f9c20c24aec20f7bb1536cd"
     },
     ".claude/hooks/archkeeper/pre-compact.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "8742b2858b3a3d9c4348b81c9d72460ba8c647b8670f900ae007fe9d2b5f4780"
+      "base": "83b3223a152e01296d424f423243b350af78ea3517af000559d315cd46bfee4d"
     },
     ".claude/hooks/archkeeper/proof-stop.mjs": {
       "module": "proof",
       "strategy": "owned",
-      "base": "8ee4306fc875658e7a154ac58efb7634f2c49b084f01febbb1cff026fac972ef"
+      "base": "a1e0986963d9327ea7c60d4ccff7843599a1e8fc3c1f79b5bdeb72740dcfc4e5"
     },
     ".claude/hooks/archkeeper/session-start.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "1530fb6af53e3400cab9ee2e076ecec42e0c513243d88dc09a4633d9021d5c09"
+      "base": "c945ce56a4f5bc74ed69f448869e04298f5cbbc5ee56242087a9b4f92080d118"
     },
     ".claude/hooks/archkeeper/stop-check.mjs": {
       "module": "stop-check",
       "strategy": "owned",
-      "base": "f94f375bb1c66596c2feee0a4ed41a7ad3d68e56d77fa6d92416b7a0ad1fa00e"
+      "base": "724a78b18a2ad878262cbfe5f7c0c86708390691d888aae8d341427c560aad38"
     },
     ".claude/rules/archkeeper/javascript.md": {
       "module": "typescript-rules",
@@ -147,7 +147,7 @@
     },
     "CLAUDE.md": {
       "claude-code": {
-        "base": "3b95affc97d8f9572700113ec22891892ffd0957690dd5a5153b59063667378f"
+        "base": "e38e889fbf621e34d08d4e994c36f7f1da5720aa7be33604a155f4544aefa02a"
       }
     }
   },

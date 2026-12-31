@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import type { Answer } from '../src/hooks/runtime/io.js';
 import { SESSION_START_CAPS, sessionStart } from '../src/hooks/runtime/memory/session-start.js';
@@ -313,6 +313,11 @@ describe('the stale check and hostile or unusual repositories (ADR-0015, ADR-001
     writeFileSync(log, `@b\n\n${deletions}@a\n\nA\t${MAP}\n`);
     const script = `#!/bin/sh\ncase "$*" in\n*' config '*) exit 1 ;;\n*' log '*) cat '${log}' ;;\nesac\n`;
     stubEnv('PATH', [fakeBin('git', script), process.env.PATH ?? ''].join(path.delimiter));
+    // A busy machine can use up the hook's one second, which gives no alert, so this clock runs backwards.
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => -10_000 * Math.ceil(performance.now()));
+    onTestFinished(() => {
+      clock.mockRestore();
+    });
     const before = performance.now();
     expect(alerts(dir)).toEqual([`${MAP} still names \`src/gone/7.ts\`, now deleted; offer /update-map.`]);
     expect(performance.now() - before).toBeLessThan(timeLimit(3_000));

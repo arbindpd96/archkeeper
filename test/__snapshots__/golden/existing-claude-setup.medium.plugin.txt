@@ -3,7 +3,6 @@
 2518778c4eeb879c64e2f14958eef4885421027d7e7575a618c627054e6742e1  state        .acmekit/base/2518778c4eeb879c64e2f14958eef4885421027d7e7575a618c627054e6742e1
 2ecd7b7e8c91b9de25f187116c872e4ed3d06ee855dcb9ba511d5cff93066422  state        .acmekit/base/2ecd7b7e8c91b9de25f187116c872e4ed3d06ee855dcb9ba511d5cff93066422
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  state        .acmekit/base/343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703
-3b95affc97d8f9572700113ec22891892ffd0957690dd5a5153b59063667378f  state        .acmekit/base/3b95affc97d8f9572700113ec22891892ffd0957690dd5a5153b59063667378f
 3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428  state        .acmekit/base/3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428
 47374af247040b8c474f1fbcc552a8d40103f78883c810fde29600a775657f60  state        .acmekit/base/47374af247040b8c474f1fbcc552a8d40103f78883c810fde29600a775657f60
 64e51326930f0e91020f9a883d5206264374f296a97bb71b38a667e2997d41f3  state        .acmekit/base/64e51326930f0e91020f9a883d5206264374f296a97bb71b38a667e2997d41f3
@@ -14,11 +13,12 @@
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  state        .acmekit/base/afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e
 be59780e5d0f682453311cac0cbe1748d2c2ea24957085e9ea461cf1bca03ea5  state        .acmekit/base/be59780e5d0f682453311cac0cbe1748d2c2ea24957085e9ea461cf1bca03ea5
 d6445de16f0261c6f9b266511a2f0b22aa7dd284043979e3b0c2622559337518  state        .acmekit/base/d6445de16f0261c6f9b266511a2f0b22aa7dd284043979e3b0c2622559337518
+e38e889fbf621e34d08d4e994c36f7f1da5720aa7be33604a155f4544aefa02a  state        .acmekit/base/e38e889fbf621e34d08d4e994c36f7f1da5720aa7be33604a155f4544aefa02a
 e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a  state        .acmekit/base/e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a
 fbfbbcd1bdc7eaa7def18333d54775b7a97d33c72d3a7f18773fa75572c358cb  state        .acmekit/base/fbfbbcd1bdc7eaa7def18333d54775b7a97d33c72d3a7f18773fa75572c358cb
 37b83b2910d4be2f8f328ab69e29d64d60fa3ab395f2df20943b7b8f02bf5020  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-32a37ab322e971d8791ed76ec813e6377668a2b379120f35e4adbdd989aded0f  state        .acmekit/lock.json
+b23db31ed1fea8584c713cb35a3791e437d846653f1e677168c867fa46aa6197  state        .acmekit/lock.json
 9f26d35d9f3f9fb8eb08f2aca9d13eda706c0376bcad2fc62cb4b82cdff63d56  owned        .claude/hooks/acmekit/format-on-edit.mjs
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  owned        .claude/hooks/acmekit/guard-secrets.mjs
@@ -34,7 +34,7 @@ cd7366ce9cbf42d295cad1b0bfc1900a96028d33afe15008be380ab9bba0265c  blocks       .
 19b9ca6c9c4111eddce0f6202437fb1df35740de8bf12cf31f9057660bd72ed9  blocks       .gitignore
 37055c98043228133ffcc5cad7bba5ef6c8f24698a551cae547b90f51d22e519  user         .prettierrc.json
 e64d29c3a0e0554d4ac2c8e3671c1363626b6e5ec31d9844dfe894ca909ec56e  blocks       AGENTS.md
-582b6de9c54905e8607ac697a1200ca0f279ae43a32f4c0536b05c2adb2ad40b  blocks       CLAUDE.md
+546140635858b78e73a9a90344c5e3e7ac691f2cbec05399d9029158f788642d  blocks       CLAUDE.md
 352c829f9f658f90eef7a90183872c4f83e48f080bb6265fd34d0dd09a347d73  create-only  docs/adr/0000-template.md
 47af7278c6ea424f8f729f267c28847e13e200f7183c591d3d0f84de4fdab083  user         docs/adr/0001-run-tests-with-vitest.md
 b8267bbc674221ad3eda484607c51a5d5548ce3781c47835030b8ad3079859ae  create-only  docs/architecture.md
@@ -62,7 +62,7 @@ Run make test before pushing.<CR>
 <CR>
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.<CR>
 - Keep personal notes in CLAUDE.local.md, which git ignores.<CR>
-- Claude Code applies permission and hook edits while running: restart it only if it missed one.<CR>
+- Restart Claude Code after changing these instructions; permission and hook edits apply while it runs.<CR>
 <CR>
 <!-- acmekit:end claude-code --><CR>
 === AGENTS.md

@@ -12,12 +12,15 @@ const GENERIC = new Set(
     .map(hashOfNameWord),
 );
 
+function countsOf(keys: readonly number[]): Map<number, number> {
+  const counts = new Map<number, number>();
+  for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
+  return counts;
+}
+
 // Weighs a key by how few of the project's functions have it, so a project's own everyday words count for little.
 function rarity(functions: readonly Keys[]): Weight {
-  const counts = new Map<number, number>();
-  for (const { nameKeys, useKeys } of functions) {
-    for (const key of [...nameKeys, ...useKeys]) counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
+  const counts = countsOf(functions.flatMap(({ nameKeys, useKeys }) => [...nameKeys, ...useKeys]));
   const scale = Math.log(functions.length + 20);
   return (key) => Math.max(0.05, 1 - Math.log(counts.get(key) ?? 1) / scale) * (GENERIC.has(key) ? 0.4 : 1);
 }
@@ -27,8 +30,7 @@ const sum = (keys: readonly number[], weight: Weight): number =>
 
 // Twice the shared weight over the weight of both: 1 for the same keys, 0 for none in common.
 function overlap(left: readonly number[], right: readonly number[], weight: Weight): number {
-  const counts = new Map<number, number>();
-  for (const key of right) counts.set(key, (counts.get(key) ?? 0) + 1);
+  const counts = countsOf(right);
   const shared = left.filter((key) => {
     const count = counts.get(key) ?? 0;
     counts.set(key, count - 1);
@@ -58,10 +60,10 @@ function candidates(written: Keys, functions: readonly IndexedFunction[], weight
     overlap(written.nameKeys, nameKeys, weight) + 2 * overlap(written.useKeys, useKeys, weight);
   return functions
     .filter(({ useKeys }) => useKeys.some((key) => uses.has(key)))
-    .map((other) => ({ other, rank: rankOf(other) }))
-    .sort((a, b) => b.rank - a.rank)
+    .map((other) => [rankOf(other), other] as const)
+    .sort(([a], [b]) => b - a)
     .slice(0, MAX_CANDIDATES)
-    .map(({ other }) => other);
+    .map(([, other]) => other);
 }
 
 // A file written whole can hold many functions; past these, the rest go unchecked rather than slow the edit down.

@@ -16,7 +16,7 @@ import {
   serializeLock,
 } from './lock.js';
 import type { MergeContext, PathMerge } from './merge3/merge-step.js';
-import { type AfterPlan, leftConflicts, openConflicts } from './merge3/open-conflicts.js';
+import { type AfterPlan, leftConflicts, waitingConflicts } from './merge3/open-conflicts.js';
 import { rejectPath } from './merge3/reject-text.js';
 import { assertSafePath } from './path-safety.js';
 import { foldedPath } from './paths.js';
@@ -72,7 +72,9 @@ export interface Plan {
   readonly held?: ReadonlyMap<string, string>;
   /** The files that wait for the user to resolve a conflict, as `openConflicts` lists them; only where it merges. */
   readonly conflicts?: readonly string[];
-  /** The files that stay with a conflict in what the kit no longer writes, as `leftConflicts` lists them, if any. */
+  /** Those of `conflicts` that git left, which the kit's resolve skill does not handle. */
+  readonly gitConflicts?: readonly string[];
+  /** The files `leftConflicts` lists, if any, without those that `openConflicts` lists too, so each is named once. */
   readonly leftConflicts?: readonly string[];
 }
 
@@ -280,11 +282,12 @@ function pathMerge({ merge, kit }: PlanContext, snapshot: Snapshot): Planning['m
 function conflictsAfter(
   plan: Omit<AfterPlan, 'bases'>,
   merge: MergeContext | undefined,
-): Pick<Plan, 'conflicts' | 'leftConflicts'> {
+): Pick<Plan, 'conflicts' | 'gitConflicts' | 'leftConflicts'> {
   const after = { ...plan, bases: merge?.bases ?? new Map<string, string>() };
-  const left = leftConflicts(after);
+  const waiting = waitingConflicts(after);
+  const left = leftConflicts(after).filter((file) => !waiting.conflicts.includes(file));
   return {
-    ...(merge === undefined ? {} : { conflicts: openConflicts(after) }),
+    ...(merge === undefined ? {} : waiting),
     ...(left.length === 0 ? {} : { leftConflicts: left }),
   };
 }

@@ -1,5 +1,5 @@
 import type { Command } from '../shell/commands.js';
-import { downloadedFiles, isDownloader } from './downloaded-files.js';
+import { downloadedFiles, DOWNLOADERS } from './downloaded-files.js';
 import { type InterpreterRun, readInterpreter } from './interpreters.js';
 import { ask, deny, strictest, type Verdict } from './verdicts.js';
 
@@ -23,7 +23,7 @@ interface Source {
 type IsSource = (command: Command) => boolean;
 
 const isLiteralDownload: IsSource = ({ program, definesFunction }) =>
-  !definesFunction && isDownloader(program);
+  !definesFunction && DOWNLOADERS.has(program);
 
 // A program named by a variable (`"$D" url`) or a function defined in the same command could be a downloader.
 function maybeDownload(commands: readonly Command[]): IsSource {

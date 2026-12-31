@@ -26,12 +26,8 @@ const SAFE_SECTION = /^(?:color|advice)\./;
 const PAGERS = wordSet('core.pager GIT_PAGER');
 const EDITORS = wordSet('core.editor sequence.editor GIT_EDITOR GIT_SEQUENCE_EDITOR');
 // Environment variables through which git, or a program git starts, runs a program or reads another config.
-const PROGRAM_VARIABLES: ReadonlySet<string> = wordSet(`
-  GIT_EXTERNAL_DIFF GIT_SSH_COMMAND GIT_SSH GIT_PAGER GIT_EDITOR GIT_SEQUENCE_EDITOR GIT_ASKPASS
-  GIT_PROXY_COMMAND GIT_EXEC_PATH GIT_TEMPLATE_DIR GIT_CONFIG GIT_CONFIG_GLOBAL GIT_CONFIG_SYSTEM
-  GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT
-`);
-const CONFIG_PAIR = /^GIT_CONFIG_(?:KEY|VALUE)_\d+$/;
+const PROGRAM_VARIABLE =
+  /^GIT_(?:EXTERNAL_DIFF|SSH|(?:SSH|PROXY)_COMMAND|PAGER|(?:SEQUENCE_)?EDITOR|ASKPASS|EXEC_PATH|TEMPLATE_DIR|CONFIG(?:_(?:GLOBAL|SYSTEM|PARAMETERS|COUNT|(?:KEY|VALUE)_\d+))?)$/;
 /** The programs that set variables from their arguments; '' is a bare assignment. */
 export const EXPORTERS: readonly string[] = ['', ...wordList('export declare typeset readonly local')];
 
@@ -80,8 +76,7 @@ export function configVerdict(
 
 function setsProgramVariable(setting: string): boolean {
   const [name, value] = splitAtEquals(setting.replace(/^(\w+)\+=/, '$1='));
-  if (!PROGRAM_VARIABLES.has(name) && !CONFIG_PAIR.test(name)) return false;
-  return !isSafeProgram(name, value);
+  return PROGRAM_VARIABLE.test(name) && !isSafeProgram(name, value);
 }
 
 /**

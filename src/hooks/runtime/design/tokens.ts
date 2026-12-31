@@ -126,7 +126,7 @@ export function tokensByValue(text: string): ReadonlyMap<string, readonly string
   const keys = new Map<readonly unknown[], string>();
   for (const [name, token] of tokens) {
     // Claude reads the names as context, and anyone may have written them: a sentence is no name.
-    if (!/^[\w.-]+$/.test(name)) continue;
+    if (!/^[\w.-]{1,80}$/.test(name)) continue;
     const typed = resolve(token, tokens);
     const key = keys.get(typed) ?? hintKey(typed);
     keys.set(typed, key);

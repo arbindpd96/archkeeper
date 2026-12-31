@@ -7,10 +7,14 @@ import { WHY } from './update-merge-paths.js';
 const LEFT = 'still holds a conflict in text the kit no longer writes';
 const TO_DO = 'keep what you want of it and delete the <<<<<<<, |||||||, ======= and >>>>>>> lines';
 const HEADING = '## Decisions';
+const MAP_HEADING = '## Architecture map';
+const GIT_CONFLICT = '<<<<<<< HEAD\nUse tabs.\n=======\nUse spaces.\n>>>>>>> origin/main';
 const NEXT_BLOCK = {
   version: '1.1.0',
   catalog: kitWith({
     'modules/knowledge/files/agents-knowledge.md': (text) => text.replace(HEADING, `${HEADING} so far`),
+    'modules/architecture-map/files/agents-architecture-map.md': (text) =>
+      text.replace(MAP_HEADING, `${MAP_HEADING} today`),
   }),
 };
 
@@ -27,6 +31,20 @@ async function withConflict(): Promise<string> {
   expect((await runUpdate(dir, ['--yes'], NEXT)).code).toBe(2);
   expect(read(dir, WHY)).toContain('<<<<<<< yours');
   return dir;
+}
+
+/** Turns the knowledge module off, then updates: both name AGENTS.md once, for the conflict that git left. */
+async function expectOnlyGits(dir: string, lines: string): Promise<void> {
+  const before = read(dir, 'AGENTS.md');
+  const disabled = await runModules(dir, ['disable', 'knowledge', '--yes'], NEXT_BLOCK);
+  const updated = await runUpdate(dir, ['--yes'], NEXT_BLOCK);
+  for (const { code, stdout, stderr } of [disabled, updated]) {
+    expect(code).toBe(2);
+    const rows = stdout.split('\n').filter((line) => line.startsWith('  waits     AGENTS.md:'));
+    expect(rows).toEqual([expect.stringContaining(lines)]);
+    expect(stderr).not.toContain(LEFT);
+  }
+  expect(read(dir, 'AGENTS.md')).toBe(before);
 }
 
 describe('a conflict in a file the kit stops writing', () => {
@@ -59,6 +77,43 @@ describe('a conflict in a file the kit stops writing', () => {
     edit(dir, 'AGENTS.md', (text) => text.replace(HEADING, '## Our decisions'));
     expect((await runUpdate(dir, ['--yes'], NEXT_BLOCK)).code).toBe(2);
     const { stderr } = await runModules(dir, ['disable', 'knowledge', '--yes'], NEXT_BLOCK);
+    expect(stderr).toContain(`AGENTS.md ${LEFT}`);
+  });
+
+  it('is named only once the conflict in a block that is still written is resolved', async () => {
+    const dir = await project();
+    edit(dir, 'AGENTS.md', (text) =>
+      text.replace(HEADING, '## Our decisions').replace(MAP_HEADING, '## Our map'),
+    );
+    expect((await runUpdate(dir, ['--yes'], NEXT_BLOCK)).code).toBe(2);
+    const disabled = await runModules(dir, ['disable', 'knowledge', '--yes'], NEXT_BLOCK);
+    const updated = await runUpdate(dir, ['--yes'], NEXT_BLOCK);
+    for (const { code, stdout, stderr } of [disabled, updated]) {
+      expect(code).toBe(2);
+      expect(stdout).toContain('waits     AGENTS.md: a conflict from before, to resolve');
+      expect(stderr).not.toContain(LEFT);
+    }
+    edit(dir, 'AGENTS.md', (text) => text.replace(/<{7} yours\n(## Our map\n)[^]*?\n>{7}.*\n/u, '$1'));
+    const { code, stderr } = await runUpdate(dir, ['--yes'], NEXT_BLOCK);
+    expect(code).toBe(0);
+    expect(stderr).toContain(`AGENTS.md ${LEFT}`);
+  });
+
+  it("is not named beside git's own conflict in that block, which waits", async () => {
+    const dir = await project();
+    edit(dir, 'AGENTS.md', (text) => text.replace(HEADING, GIT_CONFLICT));
+    await expectOnlyGits(dir, 'yours: line');
+  });
+
+  it("is named only once git's own conflict elsewhere in the file is resolved", async () => {
+    const dir = await project();
+    edit(dir, 'AGENTS.md', (text) => text.replace(HEADING, '## Our decisions'));
+    expect((await runUpdate(dir, ['--yes'], NEXT_BLOCK)).code).toBe(2);
+    edit(dir, 'AGENTS.md', (text) => `${GIT_CONFLICT}\n${text}`);
+    await expectOnlyGits(dir, 'yours: line 2, theirs: line 4');
+    edit(dir, 'AGENTS.md', (text) => text.replace(`${GIT_CONFLICT}\n`, ''));
+    const { code, stderr } = await runUpdate(dir, ['--yes'], NEXT_BLOCK);
+    expect(code).toBe(0);
     expect(stderr).toContain(`AGENTS.md ${LEFT}`);
   });
 

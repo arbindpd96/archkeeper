@@ -1,5 +1,6 @@
 import { findNodeAtLocation, type Node, parseTree } from 'jsonc-parser';
 import { BRAND, type Brand } from './brand.js';
+import { sharedGroup } from './hook-group.js';
 import { entryHash, findEntry } from './json-entries.js';
 import { lenientRoot } from './json.js';
 import { entryKey } from './json-keys.js';
@@ -23,9 +24,10 @@ export interface SafetyGap {
    * lock lists; `unlisted` while neither has it, as after an update that found a guard's script gone;
    * `disabled` while they set `disableAllHooks`, so no guard runs; `changed` while the guard's registration is neither
    * the kit's nor the one the lock records, so it may never fire; `vouched` while only the lock says the kit wrote it,
-   * as after an upgrade, or after someone changed both, since the lock is committed and untrusted.
+   * as after an upgrade, or after someone changed both, since the lock is committed and untrusted; `shared` while the
+   * guard is as the kit writes it, so it runs, but a hook of the user's stands in its group.
    */
-  readonly why: 'removed' | 'missing' | 'unlisted' | 'disabled' | 'changed' | 'vouched';
+  readonly why: 'removed' | 'missing' | 'unlisted' | 'disabled' | 'changed' | 'vouched' | 'shared';
 }
 
 /** What {@link safetyGaps} reads: the safety module and its options, the settings as planned, and the next lock. */
@@ -78,8 +80,20 @@ function gapOf({ name, key, kit }: Wanted, settings: Settings): SafetyGap[] {
   if (found === undefined) return [{ name, key, why: base === undefined ? 'unlisted' : 'missing' }];
   if (kit === undefined) return [];
   if (settings.disabled) return [{ name, key, why: 'disabled' }];
-  const hash = entryHash(found.node);
-  return hash === kit ? [] : [{ name, key, why: hash === base ? 'vouched' : 'changed' }];
+  const why = registrationGap(found.node, key, { kit, base });
+  return why === undefined ? [] : [{ name, key, why }];
+}
+
+function registrationGap(
+  group: Node,
+  key: string,
+  { kit, base }: { readonly kit: string; readonly base: string | undefined },
+): SafetyGap['why'] | undefined {
+  const hash = entryHash(group);
+  if (hash === kit) return undefined;
+  const shared = sharedGroup(group, entryKey(key));
+  if (shared !== undefined && entryHash(shared.kitOnly) === kit) return 'shared';
+  return hash === base ? 'vouched' : 'changed';
 }
 
 /**

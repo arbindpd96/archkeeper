@@ -108,11 +108,6 @@ function isProtectedAbsolute(segments: readonly string[], context: PathContext):
   return holdsProtected(lower, context) || [lower, ...onDrive].some(isRootLevel);
 }
 
-/** Tells whether a path is decided at run time by a variable or command, beyond a known home or project prefix. */
-export function isUncheckedPath(word: string): boolean {
-  return hasExpansion(word.replace(ANCHORED_PREFIX, ''));
-}
-
 // Home and project prefixes written out, and `$PWD` as `.`: `~/Documents` holds the project when it lives there,
 // which only the absolute form reveals.
 function anchored(word: string, context: PathContext): string {
@@ -124,9 +119,13 @@ function anchored(word: string, context: PathContext): string {
 
 const isRelative = (file: string): boolean => !file.startsWith('/') && !file.startsWith('~');
 
-/** Tells whether a delete target is decided at run time: by an expansion, or as a relative path after an unknown `cd`. */
+/**
+ * Tells whether a delete target is decided at run time: by an expansion beyond a known home or project prefix, or as a
+ * relative path after an unknown `cd`.
+ */
 export function isUncheckedTarget(word: string, context: PathContext): boolean {
-  return isUncheckedPath(word) || (context.cwds === null && isRelative(anchored(word, context)));
+  const expanded = hasExpansion(word.replace(ANCHORED_PREFIX, ''));
+  return expanded || (context.cwds === null && isRelative(anchored(word, context)));
 }
 
 /** The folder `cd <target>` moves to from `base`, or null when an expansion, a glob or `~user` decides it. */

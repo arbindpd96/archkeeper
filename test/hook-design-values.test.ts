@@ -2,6 +2,7 @@ import { symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { writtenValues } from '../src/hooks/runtime/design/written.js';
+import type { Answer } from '../src/hooks/runtime/io.js';
 import {
   answer,
   DESIGN,
@@ -142,10 +143,13 @@ describe('the hint for fixed design values (v0.3 M4)', () => {
     },
   );
 
-  it('cuts a long name of a token', () => {
-    const design = { ['y'.repeat(300)]: { $type: 'dimension', ...px(12) } };
-    const context = injectedContext(write(projectWith(design), 'a.css', 'a { gap: 12px }'));
-    expect(context).toContain(`"${'y'.repeat(80)}"`);
+  it('names a token whole or not at all: one of more than 80 characters gets no hint', () => {
+    const hintFor = (length: number): Answer => {
+      const design = { ['y'.repeat(length)]: { $type: 'dimension', ...px(12) } };
+      return write(projectWith(design), 'a.css', 'a { gap: 12px }');
+    };
+    expect(injectedContext(hintFor(80))).toContain(`"${'y'.repeat(80)}"`);
+    expect(isQuiet(hintFor(81))).toBe(true);
   });
 
   it('lets the launcher answer a token file that is no JSON, which fails open', () => {

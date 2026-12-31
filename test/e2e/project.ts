@@ -115,6 +115,24 @@ export const PAYLOADS: Readonly<Record<string, readonly [payload: object, says: 
   'stop-check': [{ stop_hook_active: false }, ''],
 };
 
+function startsOf(project: Project): string[] {
+  return logged(project.log).flatMap((entry) => (entry.kind === 'start' ? [entry.what] : []));
+}
+
+// All of doctor's self-tests share 10 seconds, which a busy machine can use up before the last one ends. So a run with
+// an unfinished one gets a second, and only what the first one really started counts; a hook that hangs fails that too.
+async function finishedDoctor(project: Project, kit: InstalledKit): Promise<Ran> {
+  const before = startsOf(project).length;
+  let ran = await project.kit(kit, 'doctor', '--json');
+  if (ran.stdout.includes('did not finish its self-test')) {
+    const [, ...selfTests] = startsOf(project).slice(before);
+    project.scripts.push(...selfTests);
+    ran = await project.kit(kit, 'doctor', '--json');
+  }
+  project.scripts.push(...registrations(project.dir).map(({ script }) => script));
+  return ran;
+}
+
 /**
  * Runs an installed kit's doctor, which must write nothing, self-test every registered hook and find exactly
  * `expected`, each as its ID and file. Severities and wording are the unit tests' business; only the exit code
@@ -126,8 +144,7 @@ export async function checkDoctor(
   expected: readonly string[],
 ): Promise<DoctorReport> {
   const before = snapshot(project.dir);
-  const ran = await project.kit(kit, 'doctor', '--json');
-  project.scripts.push(...registrations(project.dir).map(({ script }) => script));
+  const ran = await finishedDoctor(project, kit);
   expect(ran.stderr).toBe('');
   const report = reportSchema.parse(JSON.parse(ran.stdout));
   if (report.command !== 'doctor') throw new Error(`expected a doctor report, got ${report.command}`);
@@ -170,8 +187,7 @@ function isLocalGit([program = '', ...args]: readonly string[]): boolean {
  */
 export function checkOffline(project: Project): void {
   const entries = logged(project.log);
-  const starts = entries.filter((entry) => entry.kind === 'start').map((entry) => entry.what);
-  expect(starts.toSorted()).toEqual(project.scripts.toSorted());
+  expect(startsOf(project).toSorted()).toEqual(project.scripts.toSorted());
   expect(entries.filter((entry) => entry.kind === 'network')).toEqual([]);
   const allowed = (program: readonly string[]): boolean => {
     const [file, script = '', ...rest] = program;

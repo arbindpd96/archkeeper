@@ -46,6 +46,11 @@ export function gapWords(gap: SafetyGap, brand: Brand): readonly [problem: strin
         `${SETTINGS_FILE} registers ${what} as only the lock says the kit wrote it, not as this version writes it, so it may never run`,
         `see in git who changed it and the lock, then run update, which writes it anew`,
       ];
+    case 'shared':
+      return [
+        `${SETTINGS_FILE} holds a hook of yours in the same group as ${what}; the guard runs, but update leaves that group as it is`,
+        'better move your hook into a group of its own',
+      ];
     case 'missing':
       return [`${SETTINGS_FILE} lacks ${what}`, `${first}run update --restore ${SETTINGS_FILE} ${orOut}`];
     case 'unlisted':

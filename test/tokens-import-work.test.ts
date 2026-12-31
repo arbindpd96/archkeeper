@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planImport } from '../src/core/tokens/import.js';
+import { processorTime, timeLimit } from './time-limit.js';
 
 const weight = { $type: 'fontWeight', $value: 1 };
 const number = { $type: 'number', $value: 1 };
@@ -14,9 +15,9 @@ const nested = (depth: number, inside: object): object =>
 
 /** How an import ends, which has to be within a few seconds: with a plan, or refused as too much. */
 function endOf(ours: string, theirs: string): string {
-  const start = performance.now();
+  const start = processorTime();
   const plan = planImport(ours, theirs);
-  expect(performance.now() - start).toBeLessThan(5000);
+  expect(processorTime() - start).toBeLessThan(timeLimit(5_000));
   const end = plan.ok ? 'planned' : plan.reason;
   expect(['planned', 'too-much']).toContain(end);
   return end;

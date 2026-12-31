@@ -2,7 +2,9 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { SCENARIOS } from '../scenarios/index.js';
 import { VERDICT_EXIT, verdictCommand } from '../verdict/command.js';
+import { MEASURES } from '../verdict/measures.js';
 import { claudeSession, liveClock, liveKey } from './claude.js';
+import { forecastText } from './forecast.js';
 import { publishProblems } from './leaks.js';
 import { headCommit } from './project.js';
 import { recordedSession } from './recorded.js';
@@ -57,8 +59,9 @@ function runCount(text: string): number {
   return Number(text);
 }
 
-function chosenScenarios(ids: readonly string[]): readonly Scenario[] {
-  if (ids.length === 0) return SCENARIOS;
+// The harness test says nothing about the kit and no verdict takes its lines, so a live start pays for it only by name.
+function chosenScenarios(ids: readonly string[], live: boolean): readonly Scenario[] {
+  if (ids.length === 0) return live ? SCENARIOS.filter(({ id }) => Object.hasOwn(MEASURES, id)) : SCENARIOS;
   const unknown = ids.filter((id) => SCENARIOS.every((scenario) => scenario.id !== id));
   if (unknown.length > 0) {
     const known = SCENARIOS.map(({ id }) => id).join(', ');
@@ -138,14 +141,15 @@ function report({ planned, records, spentUsd, stopped }: Summary, mode: Plan['mo
 
 function bench(values: Values, io: Io): number {
   const base = {
-    scenarios: chosenScenarios(values.scenario),
+    scenarios: chosenScenarios(values.scenario, values.live),
     runs: runCount(values.runs),
     commit: headCommit(),
   };
   const { plan, session } = values.live ? liveRun(values, base, io.env) : dryRun(values, base);
   const summary = runBenchmark(plan, session, sinkFor(values.out, io));
-  io.stderr(`${report(summary, plan.mode)}\n`);
-  return summary.records.some(({ counted }) => counted) ? 0 : 1;
+  const forecast = plan.mode === 'live' ? forecastText(summary.records, plan.scenarios.length) : '';
+  io.stderr(`${[report(summary, plan.mode), forecast].join('\n').trimEnd()}\n`);
+  return summary.stopped === undefined && summary.records.some(({ counted }) => counted) ? 0 : 1;
 }
 
 function check(file: string, io: Io): number {
@@ -158,7 +162,7 @@ function check(file: string, io: Io): number {
   return 1;
 }
 
-/** Runs `npm run bench` and returns its exit code: 0 when at least one run counted, or when `check` finds nothing. */
+/** Runs `npm run bench` and returns its exit code: 0 when nothing stopped it and a run counted, or `check` finds nothing. */
 export function main(args: readonly string[], io: Io): number {
   try {
     const { values, positionals } = parse(args);

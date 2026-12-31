@@ -83,12 +83,6 @@ function noAnswer(note) {
 		note
 	};
 }
-function withNote(answer, note) {
-	return answer.kind === "done" ? {
-		...answer,
-		note
-	} : answer;
-}
 function permission(decision, reason) {
 	return {
 		kind: "done",
@@ -169,11 +163,10 @@ function readProjectFile(projectDir, relative, maxBytes, head = false) {
 		return { problem: "it could not be read" };
 	}
 }
-var optional, NO_FOLLOW, NON_BLOCKING, SAFE_READ;
+var NO_FOLLOW, NON_BLOCKING, SAFE_READ;
 var init_project = __esmMin((() => {
-	optional = constants;
-	NO_FOLLOW = optional.O_NOFOLLOW ?? 0;
-	NON_BLOCKING = optional.O_NONBLOCK ?? 0;
+	NO_FOLLOW = constants.O_NOFOLLOW ?? 0;
+	NON_BLOCKING = constants.O_NONBLOCK ?? 0;
 	SAFE_READ = constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING;
 }));
 init_brand();
@@ -261,7 +254,10 @@ function selfTest(name, hook, io) {
 function failure(name, policy, error) {
 	const note = `${name}: could not do its job (${error instanceof Error ? error.name : typeof error})`;
 	if (policy === "open") return noAnswer(note);
-	return withNote(permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`), note);
+	return {
+		...permission("ask", `${name} could not check this call, so it asks. Confirm with the user.`),
+		note
+	};
 }
 async function launch(name, policy, load, io = processIo()) {
 	try {
@@ -323,14 +319,11 @@ function wordSet(text) {
 function takes(short, long = "") {
 	return {
 		short,
-		long: wordList(long)
+		long: wordList(long).map((name) => `--${name}`)
 	};
 }
 function isShell(program) {
 	return SHELLS.has(program);
-}
-function shellNames() {
-	return [...SHELLS];
 }
 function hasExpansion(word) {
 	return /[$`]/.test(word);
@@ -440,66 +433,64 @@ var init_braces = __esmMin((() => {
 	NUMERIC_RANGE = /^(-?\d{1,6})\.\.(-?\d{1,6})(?:\.\.(-?\d{1,6}))?$/;
 	LETTER_RANGE = /^([a-zA-Z])\.\.([a-zA-Z])(?:\.\.(-?\d{1,6}))?$/;
 }));
-var UV_RUN_VALUES, UVX_VALUES, RUNS_SCRIPT, WRAPPERS;
+var UV_RUN_VALUES, RUNS_SCRIPT, WRAPPERS;
 var init_wrapper_specs = __esmMin((() => {
 	init_syntax();
 	UV_RUN_VALUES = `
-  --with --with-editable --with-requirements --python --project --directory --env-file --extra --group
-  --only-group --no-group --package --index --default-index --index-url --extra-index-url --find-links
-  --config-file --cache-dir --color --resolution --prerelease --exclude-newer --link-mode
-  --index-strategy --keyring-provider --python-platform --allow-insecure-host --upgrade-package
-  --reinstall-package --refresh-package --config-setting --config-settings-package --no-extra
-  --exclude-newer-package --fork-strategy --no-binary-package --no-build-package --torch-backend
+  with with-editable with-requirements python project directory env-file extra group only-group no-group
+  package index default-index index-url extra-index-url find-links config-file cache-dir color resolution
+  prerelease exclude-newer link-mode index-strategy keyring-provider python-platform allow-insecure-host
+  upgrade-package reinstall-package refresh-package config-setting config-settings-package no-extra
+  exclude-newer-package fork-strategy no-binary-package no-build-package torch-backend
 `;
-	UVX_VALUES = `${UV_RUN_VALUES} --from`;
 	RUNS_SCRIPT = {
 		script: ["c", "--command"],
 		operands: 1
 	};
 	WRAPPERS = new Map([
 		...wordList("command builtin nohup setsid unbuffer noglob nocorrect busybox").map((name) => [name, {}]),
-		["sudo", takes("ugCDhprtUTR", "--user --group --chdir --host --prompt --role")],
+		["sudo", takes("ugCDhprtUTR", "user group chdir host prompt role")],
 		["doas", takes("uC")],
 		["su", {
-			...takes("sgGcw", "--shell --group --command"),
+			...takes("sgGcw", "shell group command"),
 			...RUNS_SCRIPT
 		}],
 		["env", {
-			...takes("uCS", "--unset --chdir --split-string"),
+			...takes("uCS", "unset chdir split-string"),
 			script: ["S", "--split-string"],
 			joinsRest: true
 		}],
 		["exec", takes("a")],
-		["time", takes("of", "--output --format")],
-		["nice", takes("n", "--adjustment")],
+		["time", takes("of", "output format")],
+		["nice", takes("n", "adjustment")],
 		["timeout", {
-			...takes("sk", "--signal --kill-after"),
+			...takes("sk", "signal kill-after"),
 			operands: 1
 		}],
 		["xargs", {
-			...takes("ILnPsEdaJRS", "--max-args --max-procs --delimiter --arg-file"),
+			...takes("ILnPsEdaJRS", "max-args max-procs delimiter arg-file"),
 			replaces: true
 		}],
-		["stdbuf", takes("ioe", "--input --output --error")],
+		["stdbuf", takes("ioe", "input output error")],
 		["caffeinate", takes("wt")],
 		["chroot", {
-			long: ["--userspec", "--groups"],
+			...takes("", "userspec groups"),
 			operands: 1
 		}],
-		["ionice", takes("cnpPu", "--class --classdata --pid --pgid --uid")],
+		["ionice", takes("cnpPu", "class classdata pid pgid uid")],
 		["taskset", { operands: 1 }],
-		["nsenter", takes("tSG", "--target --setuid --setgid")],
+		["nsenter", takes("tSG", "target setuid setgid")],
 		["arch", { words: ["-arch", "-e"] }],
 		["flock", {
-			...takes("wEc", "--timeout --command"),
+			...takes("wEc", "timeout command"),
 			...RUNS_SCRIPT
 		}],
 		["script", {
-			...takes("tc", "--timing --command"),
+			...takes("tc", "timing command"),
 			...RUNS_SCRIPT
 		}],
 		["watch", {
-			...takes("nq", "--interval"),
+			...takes("nq", "interval"),
 			evaluates: true
 		}],
 		["repeat", { operands: 1 }],
@@ -508,7 +499,7 @@ var init_wrapper_specs = __esmMin((() => {
 			subcommand: "run",
 			stdinProgram: "python"
 		}],
-		["uvx", takes("pfPC", UVX_VALUES)]
+		["uvx", takes("pfPC", `${UV_RUN_VALUES} from`)]
 	]);
 }));
 function commandName(word) {
@@ -1709,16 +1700,13 @@ function isProtectedAbsolute(segments, context) {
 	const onDrive = /^[a-z]$/.test(lower[0] ?? "") ? [lower.slice(1)] : [];
 	return holdsProtected(lower, context) || [lower, ...onDrive].some(isRootLevel);
 }
-function isUncheckedPath(word) {
-	return hasExpansion(word.replace(ANCHORED_PREFIX, ""));
-}
 function anchored(word, context) {
 	const portable = portablePath(word);
 	const file = context.home.startsWith("/") ? portable.replace(HOME_PREFIX, context.home) : portable;
 	return (context.project.startsWith("/") ? file.replace(PROJECT_PREFIX, context.project) : file).replace(WORKING_FOLDER_PREFIX, ".");
 }
 function isUncheckedTarget(word, context) {
-	return isUncheckedPath(word) || context.cwds === null && isRelative(anchored(word, context));
+	return hasExpansion(word.replace(ANCHORED_PREFIX, "")) || context.cwds === null && isRelative(anchored(word, context));
 }
 function resolveFolder(target, base, context) {
 	const file = anchored(target, context);
@@ -1811,8 +1799,7 @@ function configVerdict(entries, subcommand, context) {
 }
 function setsProgramVariable(setting) {
 	const [name, value] = splitAtEquals(setting.replace(/^(\w+)\+=/, "$1="));
-	if (!PROGRAM_VARIABLES.has(name) && !CONFIG_PAIR.test(name)) return false;
-	return !isSafeProgram(name, value);
+	return PROGRAM_VARIABLE.test(name) && !isSafeProgram(name, value);
 }
 function gitEnvironmentRule(command, context) {
 	const exported = EXPORTERS.includes(command.program) ? command.args : [];
@@ -1821,7 +1808,7 @@ function gitEnvironmentRule(command, context) {
 	if (context.options.blockNoVerify && hooksPath) return HOOKS_PATH;
 	return settings.some(setsProgramVariable) ? RUNS_PROGRAM : null;
 }
-var HOOKS_PATH, RUNS_PROGRAM, GIT_ALIAS, HOOKS_PATH_KEY, ALIAS_KEY, CLEAN_UNGUARDED, SAFE_KEYS, SAFE_SECTION, PAGERS, EDITORS, PROGRAM_VARIABLES, CONFIG_PAIR, EXPORTERS;
+var HOOKS_PATH, RUNS_PROGRAM, GIT_ALIAS, HOOKS_PATH_KEY, ALIAS_KEY, CLEAN_UNGUARDED, SAFE_KEYS, SAFE_SECTION, PAGERS, EDITORS, PROGRAM_VARIABLE, EXPORTERS;
 var init_git_config = __esmMin((() => {
 	init_syntax();
 	init_verdicts();
@@ -1840,12 +1827,7 @@ var init_git_config = __esmMin((() => {
 	SAFE_SECTION = /^(?:color|advice)\./;
 	PAGERS = wordSet("core.pager GIT_PAGER");
 	EDITORS = wordSet("core.editor sequence.editor GIT_EDITOR GIT_SEQUENCE_EDITOR");
-	PROGRAM_VARIABLES = wordSet(`
-  GIT_EXTERNAL_DIFF GIT_SSH_COMMAND GIT_SSH GIT_PAGER GIT_EDITOR GIT_SEQUENCE_EDITOR GIT_ASKPASS
-  GIT_PROXY_COMMAND GIT_EXEC_PATH GIT_TEMPLATE_DIR GIT_CONFIG GIT_CONFIG_GLOBAL GIT_CONFIG_SYSTEM
-  GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT
-`);
-	CONFIG_PAIR = /^GIT_CONFIG_(?:KEY|VALUE)_\d+$/;
+	PROGRAM_VARIABLE = /^GIT_(?:EXTERNAL_DIFF|SSH|(?:SSH|PROXY)_COMMAND|PAGER|(?:SEQUENCE_)?EDITOR|ASKPASS|EXEC_PATH|TEMPLATE_DIR|CONFIG(?:_(?:GLOBAL|SYSTEM|PARAMETERS|COUNT|(?:KEY|VALUE)_\d+))?)$/;
 	EXPORTERS = ["", ...wordList("export declare typeset readonly local")];
 }));
 function maySwapProgram(command) {
@@ -2044,26 +2026,18 @@ function guardFileMatch(segments, same = equal) {
 	}
 	return found;
 }
-var GUARD_FILES, equal;
+var guardFile, GUARD_FILES, equal;
 var init_guard_files = __esmMin((() => {
 	init_brand();
+	guardFile = (file, folder = false) => ({
+		segments: file.split("/"),
+		folder
+	});
 	GUARD_FILES = [
-		{
-			segments: [".claude", "hooks"],
-			folder: true
-		},
-		{
-			segments: [".claude", "settings.json"],
-			folder: false
-		},
-		{
-			segments: [".claude", "settings.local.json"],
-			folder: false
-		},
-		{
-			segments: [...BRAND.stateDir.toLowerCase().split("/"), "config.json"],
-			folder: false
-		}
+		guardFile(".claude/hooks", true),
+		guardFile(".claude/settings.json"),
+		guardFile(".claude/settings.local.json"),
+		guardFile(`${BRAND.stateDir.toLowerCase()}/config.json`)
 	];
 	equal = (actual, protectedSegment) => actual === protectedSegment;
 }));
@@ -2136,9 +2110,22 @@ function leasedPushVerdict(options, refspecs) {
 function deletesRemote(options, refspecs) {
 	return isSet(options, "d", "--delete", 4) || hasLong(options, "--mirror", 4) || refspecs.some((refspec) => refspec.startsWith(":"));
 }
+function judgePush(options) {
+	const refspecs = allOperands(options);
+	if (forces(options) || refspecs.some((refspec) => refspec.startsWith("+"))) return FORCE_PUSH;
+	if (deletesRemote(options, refspecs)) return REMOTE_DELETE;
+	return leasedPushVerdict(options, refspecs) ?? (refspecs.some(hasExpansion) ? UNCHECKED_GIT : null);
+}
+function judgeSendPack({ long, operands }) {
+	return long.has("--force") || operands.some((refspec) => refspec.startsWith("+")) ? FORCE_PUSH : null;
+}
 function huskyVerdict(settings, unchecked) {
 	if (settings.includes("HUSKY=0")) return HUSKY_OFF;
 	return settings.some((setting) => setting.startsWith("HUSKY=") && hasExpansion(setting)) ? unchecked : null;
+}
+function judgeCommit({ short }, command, { options }) {
+	if (!options.blockNoVerify) return null;
+	return short.has("n") ? NO_VERIFY : huskyVerdict(command.assignments, UNCHECKED_GIT);
 }
 function configSetting(operands) {
 	const [first = "", second, third] = operands;
@@ -2151,8 +2138,16 @@ function configSetting(operands) {
 		value: second
 	};
 }
+function judgeConfig({ operands }, _command, context) {
+	const setting = configSetting(operands);
+	return setting === null ? null : configVerdict([setting], "config", context);
+}
 function discardsIf(discards) {
 	return (...given) => discards(...given) ? DISCARDS_WORK : null;
+}
+function judgeClone(options, _command, context) {
+	if (options.short.has("u")) return RUNS_ARGUMENT;
+	return configVerdict(valuesOf(options, ["-c", "--config"]).map((value) => configEntry(value, false)), "clone", context);
 }
 function runsArgument(options) {
 	return hasLong(options, "--upload-pack", 5) || hasLong(options, "--receive-pack", 6) || options.long.has("--exec");
@@ -2167,7 +2162,7 @@ function gitRule(command, context) {
 	if (execPath || runsArgument(options)) return RUNS_ARGUMENT;
 	return judge?.(options, command, context) ?? null;
 }
-var NO_VERIFY, HUSKY_OFF, FORCE_PUSH, FORCE_MAIN, LEASE_UNNAMED, REMOTE_DELETE, OUTSIDE_REPO, RUNS_PAGER, RUNS_ARGUMENT, GLOBAL_VALUE_OPTIONS, PUSH_VALUES, COMMIT_VALUES, GREP_VALUES, CONFIG_VALUES, targetsMainBranch, targetsCurrentBranch, judgePush, judgeSendPack, judgeCommit, judgeConfig, judgeOutput, judgeGrep, judgeClone, SUBCOMMANDS;
+var NO_VERIFY, HUSKY_OFF, FORCE_PUSH, FORCE_MAIN, LEASE_UNNAMED, REMOTE_DELETE, OUTSIDE_REPO, RUNS_PAGER, RUNS_ARGUMENT, GLOBAL_VALUE_OPTIONS, PUSH_VALUES, COMMIT_VALUES, GREP_VALUES, CONFIG_VALUES, targetsMainBranch, targetsCurrentBranch, judgeOutput, judgeGrep, SUBCOMMANDS;
 var init_git_rules = __esmMin((() => {
 	init_syntax();
 	init_cli_options();
@@ -2184,48 +2179,27 @@ var init_git_rules = __esmMin((() => {
 	RUNS_PAGER = ask("git grep -O runs the program it names on the matches.");
 	RUNS_ARGUMENT = ask("This git command runs a program its arguments name.");
 	GLOBAL_VALUE_OPTIONS = wordSet("-C -c --git-dir --work-tree --namespace --config-env");
-	PUSH_VALUES = takes("o", "--push-option --repo --receive-pack --exec");
+	PUSH_VALUES = takes("o", "push-option repo receive-pack exec");
 	COMMIT_VALUES = takes("mFCct", `
-  --message --file --author --date --template --reuse-message --reedit-message --fixup --squash
-  --trailer --cleanup --pathspec-from-file
+  message file author date template reuse-message reedit-message fixup squash trailer cleanup
+  pathspec-from-file
 `);
-	GREP_VALUES = takes("efABCm", "--max-count --threads --context --max-depth");
-	CONFIG_VALUES = takes("f", "--file --blob --type --default --comment --value");
+	GREP_VALUES = takes("efABCm", "max-count threads context max-depth");
+	CONFIG_VALUES = takes("f", "file blob type default comment value");
 	targetsMainBranch = (refspec) => ["main", "master"].includes(destinationOf(refspec));
 	targetsCurrentBranch = (refspec) => /^(?:HEAD|@)?$/.test(destinationOf(refspec));
-	judgePush = (options) => {
-		const refspecs = allOperands(options);
-		if (forces(options) || refspecs.some((refspec) => refspec.startsWith("+"))) return FORCE_PUSH;
-		if (deletesRemote(options, refspecs)) return REMOTE_DELETE;
-		return leasedPushVerdict(options, refspecs) ?? (refspecs.some(hasExpansion) ? UNCHECKED_GIT : null);
-	};
-	judgeSendPack = (options) => {
-		return options.long.has("--force") || options.operands.some((refspec) => refspec.startsWith("+")) ? FORCE_PUSH : null;
-	};
-	judgeCommit = (options, command, { options: { blockNoVerify } }) => {
-		if (!blockNoVerify) return null;
-		return options.short.has("n") ? NO_VERIFY : huskyVerdict(command.assignments, UNCHECKED_GIT);
-	};
-	judgeConfig = ({ operands }, _command, context) => {
-		const setting = configSetting(operands);
-		return setting === null ? null : configVerdict([setting], "config", context);
-	};
-	judgeOutput = (options) => options.long.has("--output") || options.long.has("--no-index") ? OUTSIDE_REPO : null;
+	judgeOutput = ({ long }) => long.has("--output") || long.has("--no-index") ? OUTSIDE_REPO : null;
 	judgeGrep = (options) => isSet(options, "O", "--open-files-in-pager", 4) ? RUNS_PAGER : null;
-	judgeClone = (options, _command, context) => {
-		if (options.short.has("u")) return RUNS_ARGUMENT;
-		return configVerdict(valuesOf(options, ["-c", "--config"]).map((value) => configEntry(value, false)), "clone", context);
-	};
 	SUBCOMMANDS = /* @__PURE__ */ new Map([
 		["push", [judgePush, PUSH_VALUES]],
-		["send-pack", [judgeSendPack, { long: ["--receive-pack", "--exec"] }]],
+		["send-pack", [judgeSendPack, takes("", "receive-pack exec")]],
 		["commit", [judgeCommit, COMMIT_VALUES]],
 		["reset", [discardsIf((options) => hasLong(options, "--hard", 4))]],
 		["clean", [discardsIf((options) => isSet(options, "f", "--force", 3)), takes("e")]],
-		["checkout", [discardsIf(checkoutDiscards), takes("bB", "--orphan")]],
-		["restore", [discardsIf(restoreDiscards), takes("s", "--source")]],
-		["switch", [discardsIf(switchDiscards), takes("cC", "--create --force-create --orphan")]],
-		["branch", [discardsIf(branchDiscards), takes("u", "--set-upstream-to")]],
+		["checkout", [discardsIf(checkoutDiscards), takes("bB", "orphan")]],
+		["restore", [discardsIf(restoreDiscards), takes("s", "source")]],
+		["switch", [discardsIf(switchDiscards), takes("cC", "create force-create orphan")]],
+		["branch", [discardsIf(branchDiscards), takes("u", "set-upstream-to")]],
 		["stash", [discardsIf(({ operands: [action = ""] }) => ["drop", "clear"].includes(action))]],
 		["diff", [judgeOutput]],
 		["log", [judgeOutput]],
@@ -2234,7 +2208,7 @@ var init_git_rules = __esmMin((() => {
 		["config", [judgeConfig, CONFIG_VALUES]],
 		["rm", [discardsIf(forces)]],
 		["worktree", [discardsIf((options) => options.operands[0] === "remove" && forces(options))]],
-		["clone", [judgeClone, takes("obcju", "--origin --branch --config --jobs")]]
+		["clone", [judgeClone, takes("obcju", "origin branch config jobs")]]
 	]);
 }));
 function stashedPaths(options) {
@@ -2263,9 +2237,9 @@ var init_guard_file_git = __esmMin((() => {
 	init_cli_options();
 	init_git_rules();
 	GIT_WRITERS = /* @__PURE__ */ new Map([
-		["rm", { long: ["--pathspec-from-file"] }],
+		["rm", takes("", "pathspec-from-file")],
 		["mv", {}],
-		["stash", takes("m", "--message --pathspec-from-file")]
+		["stash", takes("m", "message pathspec-from-file")]
 	]);
 	TOP = ":/";
 }));
@@ -2288,7 +2262,7 @@ function writtenArgs({ program, args }) {
 	return CHANGERS.has(program) || IN_PLACE_EDITORS.has(program) && args.some((arg) => IN_PLACE.test(arg)) ? args.map((arg) => arg.replace(/^of=/, "")) : [];
 }
 function replacedFolders({ program, args }) {
-	if (program === "rsync") return copyDestination(program, args, COPIERS.get("rsync") ?? {});
+	if (program === "rsync") return copyDestination(program, args, RSYNC_VALUES);
 	if (program !== "mv") return [];
 	const options = parseOptions(args, COPY_VALUES);
 	const operands = allOperands(options);
@@ -2321,16 +2295,15 @@ var init_guard_file_rules = __esmMin((() => {
 	PROJECT_REPLACED = ask("This command moves, deletes or overwrites the home or project folder, or a folder above one, which holds the guards.");
 	CHANGERS = wordSet("rm unlink rmdir shred mv tee truncate touch dd chmod chown chgrp");
 	RSYNC_VALUES = takes("efTBM", `
-  --rsh --exclude --include --filter --exclude-from --include-from --files-from --temp-dir
-  --backup-dir --log-file --partial-dir --compare-dest --copy-dest --link-dest --suffix --rsync-path
-  --remote-option --block-size --password-file --out-format --log-file-format --chmod --chown
-  --usermap --groupmap --max-size --min-size --timeout --contimeout --bwlimit --port --sockopts
+  rsh exclude include filter exclude-from include-from files-from temp-dir backup-dir log-file partial-dir
+  compare-dest copy-dest link-dest suffix rsync-path remote-option block-size password-file out-format
+  log-file-format chmod chown usermap groupmap max-size min-size timeout contimeout bwlimit port sockopts
 `);
-	COPY_VALUES = takes("tS", "--target-directory --suffix");
+	COPY_VALUES = takes("tS", "target-directory suffix");
 	COPIERS = /* @__PURE__ */ new Map([
 		["cp", COPY_VALUES],
 		["ln", COPY_VALUES],
-		["install", takes("tSmog", "--target-directory --suffix --mode --owner --group")],
+		["install", takes("tSmog", "target-directory suffix mode owner group")],
 		["rsync", RSYNC_VALUES]
 	]);
 	IN_PLACE_EDITORS = wordSet("sed gsed perl ruby");
@@ -2338,9 +2311,6 @@ var init_guard_file_rules = __esmMin((() => {
 	TARGET_DIRECTORY = ["-t", "--target-directory"];
 	segmentMatches = (actual, protectedSegment) => actual === protectedSegment || /[*?[]/.test(actual) && (actual.startsWith(".") || !protectedSegment.startsWith(".")) && globMatches(actual, protectedSegment);
 }));
-function isDownloader(program) {
-	return DOWNLOADERS.has(program);
-}
 function savedNames({ args, redirects }, downloader) {
 	const options = parseOptions(args, downloader.values);
 	const named = valuesOf(options, downloader.output);
@@ -2363,12 +2333,12 @@ var init_downloaded_files = __esmMin((() => {
 	init_syntax();
 	init_cli_options();
 	CURL = {
-		values: takes("AbcCdDeEFHKmoPQrtTuUwxXyYz", "--output --header --data --user --request --user-agent --referer --cookie"),
+		values: takes("AbcCdDeEFHKmoPQrtTuUwxXyYz", "output header data user request user-agent referer cookie"),
 		output: ["-o", "--output"],
 		savesUnderUrlName: (options) => isSet(options, "O", "--remote-name", 10) || hasLong(options, "--remote-name-all")
 	};
 	WGET = {
-		values: takes("OoaPUtTweiBlARDIXQ", "--output-document --output-file --directory-prefix --user-agent --header --tries"),
+		values: takes("OoaPUtTweiBlARDIXQ", "output-document output-file directory-prefix user-agent header tries"),
 		output: ["-O", "--output-document"],
 		savesUnderUrlName: (_options, named) => named.length === 0
 	};
@@ -2392,14 +2362,9 @@ function classifyModule(name, expands) {
 	if (name === "json.tool") return "safe";
 	return name === "code" ? "runs" : "opaque";
 }
-var RUNNERS, RUNS_INPUT, KEY, NAME, LOAD, PY_VALUE, PY_STATEMENT, FS, STDIN_ARG, NODE_READ, PERL_REGEX, RUBY_REGEX, whole, SAFE_CODE;
+var RUNS_INPUT, KEY, NAME, LOAD, PY_VALUE, PY_STATEMENT, FS, STDIN_ARG, NODE_READ, PERL_REGEX, RUBY_REGEX, whole, SAFE_CODE;
 var init_inline_code = __esmMin((() => {
-	init_syntax();
-	RUNNERS = wordList(String.raw`
-  exec\w* eval system popen\w* spawn\w* child_process Function compile
-  __import__ subprocess runpy instance_eval class_eval module_eval
-`);
-	RUNS_INPUT = new RegExp(String.raw`\b(?:${RUNNERS.join("|")})\b|/dev/|/proc/|php://`);
+	RUNS_INPUT = /\b(?:(?:exec|popen|spawn)\w*|(?:(?:instance|class|module)_)?eval|system|child_process|Function|compile|__import__|subprocess|runpy)\b|\/(?:dev|proc)\/|php:\/\//;
 	KEY = String.raw`(?:'[\w.-]*'|"[\w.-]*"|\d+)`;
 	NAME = String.raw`[A-Za-z_]\w*`;
 	LOAD = String.raw`json\.load\(sys\.stdin\)`;
@@ -2424,38 +2389,17 @@ var init_inline_code = __esmMin((() => {
 	]);
 }));
 function interpreterSpec(program) {
-	const fields = INTERPRETERS.find(([pattern]) => pattern.test(program))?.[1];
-	return fields === void 0 ? null : {
-		...DEFAULTS,
-		...fields
-	};
+	return INTERPRETERS.find(([names]) => names.test(program))?.[1];
 }
-var DEFAULTS, SHELL_SHORT_VALUES, SHELL_LONG_VALUES, INTERPRETERS;
+var INTERPRETERS;
 var init_interpreter_specs = __esmMin((() => {
 	init_syntax();
-	DEFAULTS = {
-		language: "",
-		code: "",
-		module: "",
-		script: "",
-		value: "",
-		longCode: [],
-		longScript: [],
-		longValue: [],
-		stdin: "",
-		longStdin: [],
-		codeOperand: "",
-		digits: "",
-		attached: ""
-	};
-	SHELL_SHORT_VALUES = SHELL_VALUE_OPTIONS.filter((option) => option.length === 2).map((option) => option[1]).join("");
-	SHELL_LONG_VALUES = SHELL_VALUE_OPTIONS.filter((option) => option.startsWith("--"));
 	INTERPRETERS = [
-		[new RegExp(`^(?:${shellNames().join("|")})$`), {
+		[{ test: isShell }, {
 			language: "shell",
 			codeOperand: "c",
-			value: SHELL_SHORT_VALUES,
-			longValue: SHELL_LONG_VALUES,
+			value: "oO",
+			longValue: SHELL_VALUE_OPTIONS,
 			stdin: "s",
 			plusOptions: true
 		}],
@@ -2538,8 +2482,8 @@ function record(found, role, { text, at }, spec) {
 }
 function readWordOption(args, index, spec, found) {
 	const [name, attached] = splitAtEquals(args[index] ?? "");
-	if (spec.longStdin.includes(name)) found.stdin = true;
-	const role = WORD_ROLES.find(([, list]) => spec[list].includes(name))?.[0];
+	if (spec.longStdin?.includes(name)) found.stdin = true;
+	const role = WORD_ROLES.find(([, list]) => spec[list]?.includes(name))?.[0];
 	if (role === void 0) return 1;
 	const value = attached === void 0 ? nextValue(args, index) : attachedValue(attached, index);
 	record(found, role, value, spec);
@@ -2547,7 +2491,7 @@ function readWordOption(args, index, spec, found) {
 }
 function markFlag(letter, spec, found) {
 	if (letter === spec.codeOperand) found.wantsCode = true;
-	else if (spec.stdin.includes(letter)) found.stdin = true;
+	else if (spec.stdin?.includes(letter)) found.stdin = true;
 	else return false;
 	return true;
 }
@@ -2558,10 +2502,10 @@ function readCluster(args, index, spec, found) {
 	const arg = args[index] ?? "";
 	for (let at = 1; at < arg.length; at += 1) {
 		const letter = arg.charAt(at);
-		const role = LETTER_ROLES.find((name) => spec[name].includes(letter));
+		const role = LETTER_ROLES.find((name) => spec[name]?.includes(letter));
 		if (markFlag(letter, spec, found)) continue;
-		if (spec.digits.includes(letter)) at += leadingDigits(arg.slice(at + 1));
-		else if (spec.attached.includes(letter)) return 1;
+		if (spec.digits?.includes(letter)) at += leadingDigits(arg.slice(at + 1));
+		else if (spec.attached?.includes(letter)) return 1;
 		else if (role !== void 0) {
 			const rest = arg.slice(at + 1);
 			const value = rest ? attachedValue(rest, index) : nextValue(args, index);
@@ -2654,7 +2598,7 @@ function summarize(found, spec, command) {
 function readInterpreter(command) {
 	if (command.dynamicProgram) return UNKNOWN_PROGRAM$1;
 	const spec = interpreterSpec(command.program);
-	return spec === null ? null : summarize(readArguments(command.args, spec), spec, command);
+	return spec === void 0 ? null : summarize(readArguments(command.args, spec), spec, command);
 }
 var LETTER_ROLES, WORD_ROLES, LEADING_DIGITS, UNKNOWN_PROGRAM$1, isOption, attachedValue, nextValue;
 var init_interpreters = __esmMin((() => {
@@ -2750,7 +2694,7 @@ var init_interpreter_rules = __esmMin((() => {
 	DOWNLOAD_INTO_CODE = ask("Downloaded data is piped into inline code that might run it.");
 	MAYBE_DOWNLOAD = ask("A program named by a variable or a function feeds code to an interpreter, and it may download that code.");
 	UNCHECKED_CODE = ask("A variable or command output supplies the code an interpreter runs.");
-	isLiteralDownload = ({ program, definesFunction }) => !definesFunction && isDownloader(program);
+	isLiteralDownload = ({ program, definesFunction }) => !definesFunction && DOWNLOADERS.has(program);
 }));
 function feedOf(run) {
 	if (run.language === "shell") return run.stdin || run.unknownScript ? "shell" : null;
@@ -2834,6 +2778,35 @@ function isWorldWritable(mode) {
 		return /[oa]/.test(who) && /[+=][^-+=]*w/.test(clause.slice(who.length));
 	});
 }
+function chmodRule({ args }) {
+	const [mode = ""] = allOperands(parseOptions(args));
+	if (hasExpansion(mode)) return UNCHECKED;
+	return isWorldWritable(mode) ? WORLD_WRITABLE : null;
+}
+function ghRule({ args }) {
+	const options = parseOptions(args, GH_VALUES);
+	const { operands } = options;
+	const [group = "", action = ""] = operands;
+	const methods = valuesOf(options, ["-X", "--method"]);
+	const deletesResource = (group === "repo" || group === "release") && action === "delete";
+	const methodDelete = methods.some((method) => method.toUpperCase() === "DELETE");
+	if (deletesResource || group === "api" && methodDelete) return GITHUB_DELETE;
+	const apiWords = group === "api" ? operands.slice(2) : [];
+	return [
+		group,
+		action,
+		...methods,
+		...apiWords
+	].some(hasExpansion) ? UNCHECKED : null;
+}
+function publishRule({ args }) {
+	const publishes = args.some((arg) => PUBLISH_COMMANDS.has(arg));
+	const stages = args.includes("stage") && args.some((arg) => STAGE_ACTIONS.has(arg));
+	return publishes || stages ? PUBLISH : null;
+}
+function environmentRule({ args, assignments }, { options }) {
+	return options.blockNoVerify ? huskyVerdict([...args, ...assignments], UNCHECKED) : null;
+}
 function envGlobMatches(name) {
 	const suffix = name.slice(name.lastIndexOf(".") + 1).replace(/[*?[\]!^\\]/g, "");
 	return [...ENV_FILE_NAMES, `.env.${suffix}`].some((file) => globMatches(name, file));
@@ -2842,6 +2815,16 @@ function isEnvFile(word) {
 	const file = word.replace(/\/+$/, "");
 	const lower = file.slice(Math.max(file.lastIndexOf("/"), file.lastIndexOf(":"), file.lastIndexOf("=")) + 1).toLowerCase();
 	return isEnvFileName(lower) || lower.startsWith(".") && /[*?[]/.test(lower) && envGlobMatches(lower);
+}
+function secretsFileRule(command, { searches }) {
+	const { program, args, redirects, assignments } = command;
+	const named = args.some((arg, index) => isEnvFile(arg) && !(searches && isSearchPattern(command, index + 1)));
+	const assigned = program === "" ? assignments : [];
+	return named || [...redirects, ...assigned].some(isEnvFile) ? SECRETS_FILE : null;
+}
+function unknownProgramRule({ splitProgram, arrayProgram }) {
+	if (splitProgram) return UNKNOWN_PROGRAM;
+	return arrayProgram ? ARRAY_PROGRAM : null;
 }
 function wordsOf(entry) {
 	const words = splitEntries.get(entry) ?? wordList(entry);
@@ -2859,7 +2842,7 @@ function denyCommandsRule(command, { options }) {
 	if (denied === void 0) return null;
 	return deny(`"${escapeUnprintable(denied.trim())}" is denied by options.${SAFETY_MODULE}.denyCommands in ${configFile()}.`);
 }
-var UNKNOWN_PROGRAM, ARRAY_PROGRAM, UNCHECKED, GITHUB_DELETE, WORLD_WRITABLE, SECRETS_FILE, PUBLISH, SUDO, PUBLISH_COMMANDS, STAGE_ACTIONS, PRIVILEGED, ENV_FILE_NAMES, GH_VALUES, chmodRule, ghRule, publishRule, environmentRule, secretsFileRule, sudoRule, unknownProgramRule, splitEntries;
+var UNKNOWN_PROGRAM, ARRAY_PROGRAM, UNCHECKED, GITHUB_DELETE, WORLD_WRITABLE, SECRETS_FILE, PUBLISH, SUDO, PUBLISH_COMMANDS, STAGE_ACTIONS, PRIVILEGED, ENV_FILE_NAMES, GH_VALUES, sudoRule, splitEntries;
 var init_program_rules = __esmMin((() => {
 	init_text();
 	init_env_files();
@@ -2886,48 +2869,8 @@ var init_program_rules = __esmMin((() => {
 	STAGE_ACTIONS = wordSet("approve reject");
 	PRIVILEGED = wordSet("sudo doas su");
 	ENV_FILE_NAMES = wordList(".env .envrc .env.local .env.production .env.development");
-	GH_VALUES = takes("RXHfFqtp", "--repo --method --header --field --jq");
-	chmodRule = ({ args }) => {
-		const { operands, afterDashes } = parseOptions(args);
-		const mode = [...operands, ...afterDashes][0] ?? "";
-		if (hasExpansion(mode)) return UNCHECKED;
-		return isWorldWritable(mode) ? WORLD_WRITABLE : null;
-	};
-	ghRule = ({ args }) => {
-		const options = parseOptions(args, GH_VALUES);
-		const { operands } = options;
-		const [group = "", action = ""] = operands;
-		const methods = valuesOf(options, ["-X", "--method"]);
-		const deletesResource = (group === "repo" || group === "release") && action === "delete";
-		const methodDelete = methods.some((method) => method.toUpperCase() === "DELETE");
-		if (deletesResource || group === "api" && methodDelete) return GITHUB_DELETE;
-		const apiWords = group === "api" ? operands.slice(2) : [];
-		return [
-			group,
-			action,
-			...methods,
-			...apiWords
-		].some(hasExpansion) ? UNCHECKED : null;
-	};
-	publishRule = ({ args }) => {
-		const publishes = args.some((arg) => PUBLISH_COMMANDS.has(arg));
-		const stages = args.includes("stage") && args.some((arg) => STAGE_ACTIONS.has(arg));
-		return publishes || stages ? PUBLISH : null;
-	};
-	environmentRule = ({ args, assignments }, { options }) => {
-		return options.blockNoVerify ? huskyVerdict([...args, ...assignments], UNCHECKED) : null;
-	};
-	secretsFileRule = (command, { searches }) => {
-		const { program, args, redirects, assignments } = command;
-		const named = args.some((arg, index) => isEnvFile(arg) && !(searches && isSearchPattern(command, index + 1)));
-		const assigned = program === "" ? assignments : [];
-		return named || [...redirects, ...assigned].some(isEnvFile) ? SECRETS_FILE : null;
-	};
+	GH_VALUES = takes("RXHfFqtp", "repo method header field jq");
 	sudoRule = ({ wrappers }) => wrappers.some((wrapper) => PRIVILEGED.has(wrapper)) ? SUDO : null;
-	unknownProgramRule = ({ splitProgram, arrayProgram }) => {
-		if (splitProgram) return UNKNOWN_PROGRAM;
-		return arrayProgram ? ARRAY_PROGRAM : null;
-	};
 	splitEntries = /* @__PURE__ */ new Map();
 }));
 function folderChange({ program, args }) {

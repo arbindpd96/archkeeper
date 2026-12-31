@@ -175,6 +175,22 @@ describe('judgeMacosJobs', () => {
     expect(stateWith(PASSED, false)).toBe('pass');
   });
 
+  it.each(['1/3', '2/3', '3/3'])('judges part %s of the tests by itself', (part) => {
+    const name = `Test (macos-26-intel, Node 24, part ${part})`;
+    const judge = (ending: Ending | undefined): ReturnType<typeof judgeMacosJobs> => {
+      const others = jobsOf([PASSED]).filter((job) => job.name !== `${CALLER} / ${name}`);
+      const own = ending === undefined ? [] : [{ ...ending, name: `${CALLER} / ${name}`, run_attempt: 1 }];
+      return judgeMacosJobs([...others, ...own], { caller: CALLER, attempt: 1, timeUp: true });
+    };
+    expect(judge(PASSED).state).toBe('pass');
+    expect(judge(FAILED).state).toBe('fail');
+    expect(judge(RUNNING).state).toBe('wait');
+    expect(judge(undefined).state).toBe('fail');
+    const { state, results } = judge(NO_MACHINE);
+    expect(state).toBe('pass');
+    expect(results.filter(({ verdict }) => verdict !== 'pass').map((result) => result.name)).toEqual([name]);
+  });
+
   it('excuses a job that was cancelled without a machine, and one still queued once the time is up', () => {
     expect(stateWith(NO_MACHINE, false)).toBe('pass');
     expect(stateWith(QUEUED, false)).toBe('wait');

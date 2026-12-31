@@ -121,13 +121,13 @@ describe('the design-system module', () => {
   it('gets its first row by doing what the terminal and the table say by hand', async () => {
     const { dir } = fixtureCopy('ts-app');
     const { stdout } = await runInit(dir, ['--yes', '--modules=+design-system']);
-    const told = /replace the \{\} in (\S+) with one, such as (\{.*\}) and then run npx (\S+) update\n/;
+    const told = /save (\S+) with one as its whole text, such as (\{.*\}) and then run npx (\S+) update\n/;
     const [, file = '', example = '', name] = told.exec(stdout) ?? [];
     expect([file, name]).toEqual([TOKENS, TEST_BRAND.npmName]);
     expect(read(dir, DESIGN)).toContain(
-      `replace the \`{}\` in that file with a first token, such as \`${example}\`, then run \`npx ${TEST_BRAND.npmName} update\``,
+      `save that file with a first token as its whole text, such as \`${example}\`, then run \`npx ${TEST_BRAND.npmName} update\``,
     );
-    edit(dir, file, (text) => text.replace('{}', example));
+    writeFiles(dir, { [file]: example });
     expect((await runTokens(dir, ['validate'])).code).toBe(0);
     expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
     expect(read(dir, DESIGN)).toContain('| `space.small` | dimension | `8px` |');

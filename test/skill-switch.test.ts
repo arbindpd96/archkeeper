@@ -176,6 +176,35 @@ describe.runIf(canSymlink)('with one skill folder linked to the other', () => {
   });
 });
 
+describe("init's row for AGENTS.md with an edited block", () => {
+  const MINE = 'Every feature of ours keeps its working memory';
+  const AGENTS_SIDECAR = `AGENTS.md${TEST_BRAND.sidecarSuffix}`;
+
+  it('says that the other blocks are updated, when the plugin changes those too', async () => {
+    const dir = await project();
+    edit(dir, 'AGENTS.md', (text) => text.replace('Each feature keeps its working memory', MINE));
+    const before = read(dir, 'AGENTS.md');
+    const { code, stdout } = await runInit(dir, TO_PLUGIN);
+    expect(code).toBe(2);
+    expect(stdout).toContain(
+      `  yours stays  AGENTS.md: the user changed it; that block stays, the kit's other blocks in the file are updated, and the file with the kit's version goes to ${AGENTS_SIDECAR}\n`,
+    );
+    expect(read(dir, 'AGENTS.md')).toContain(MINE);
+    expect(read(dir, 'AGENTS.md')).not.toBe(before);
+  });
+
+  it('says that the file stays, when only the edited block has a new version', async () => {
+    const dir = await project();
+    edit(dir, 'AGENTS.md', (text) => text.replace('Think before coding.', 'Think hard before coding.'));
+    const before = read(dir, 'AGENTS.md');
+    const { stdout } = await runInit(dir, ['--yes'], NEXT);
+    expect(stdout).toContain(
+      `  yours stays  AGENTS.md: the user changed it; it stays, and the file with the kit's version goes to ${AGENTS_SIDECAR}\n`,
+    );
+    expect(read(dir, 'AGENTS.md')).toBe(before);
+  });
+});
+
 describe('the steps for the plugin', () => {
   it('come before the one restart', async () => {
     const { dir } = fixtureCopy('ts-app');
