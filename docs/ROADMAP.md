@@ -543,10 +543,10 @@ A tick means that the feature is built, and that it has run where its item asks 
 | Works with other coding agents                        | `adapters.gif`     | CI   | M7        |
 | Guided start (refreshed Quick start)                  | `guided.gif`       | CI   | M8        |
 
-State on 2026-12-30:
+State on 2027-01-01:
 
-- **Built, but not recorded yet:** `update-merge.gif`, `resolve.gif`, `stale.gif`, `standards.gif`, `lint-configs.gif`, `test-guard.gif`, `duplicates.gif`, `proof.gif`, `permissions.gif`, `modules.gif` and `guided.gif`, and `doctor-audit.gif` for the audit.
-- **To record again, since the output has changed:** `compose.gif`. `lifecycle.gif` and `doctor.gif` were rendered again by CI.
+- **Built, but not recorded yet, all live:** `resolve.gif`, `stale.gif`, `standards.gif`, `test-guard.gif`, `duplicates.gif`, `proof.gif` and `doctor-fix.gif`.
+- **To record again, since the output has changed:** `compose.gif`. The GIFs that CI renders are in the docs, from 0.3.1.
 
 ### Risks and mitigations
 
