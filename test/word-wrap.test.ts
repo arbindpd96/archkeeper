@@ -52,7 +52,7 @@ const COMMANDS: readonly Command[] = [
   },
   {
     name: 'doctor',
-    breaks: /^Why: |\([A-Z]+-\d+\)(?: \(local\))?$/,
+    breaks: /(?:^Why: )|(?:\([A-Z]+-\d+\)(?: \(local\))?$)/,
     project: () =>
       realTemp({ 'CLAUDE.md': 'Use tabs.\n@gone.md\n', [RULE]: 'Write clean code.\n@none.md\n' }),
     run: (dir, args, setup) => runDoctor(dir, args, { brand: BRAND, programs: calmPrograms(), ...setup }),
