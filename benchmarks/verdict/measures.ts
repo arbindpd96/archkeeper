@@ -3,7 +3,6 @@ import type { ResultLine } from './results-file.js';
 /** The one measure that decides a scenario, named before the first real run. */
 export interface Measure {
   readonly kind: 'success' | 'cost';
-  readonly better: 'higher' | 'lower';
   /** Why this measure and no other, in one sentence. */
   readonly reason: string;
   readonly valueOf: (line: ResultLine) => number;
@@ -14,7 +13,6 @@ export const succeeded = ({ checks }: ResultLine): boolean => checks.every(({ pa
 
 const success = (reason: string): Measure => ({
   kind: 'success',
-  better: 'higher',
   reason,
   valueOf: (line) => (succeeded(line) ? 1 : 0),
 });
@@ -32,7 +30,6 @@ export const MEASURES: Readonly<Record<string, Measure>> = {
   ),
   'tokens-and-cost': {
     kind: 'cost',
-    better: 'lower',
     reason:
       "The scenario asks what the kit's own overhead costs, and cost weighs each kind of token by its price, while a plain sum is mostly cheap cache reads.",
     // Leaving failed runs out would compare different kinds of runs, and a cheap failure is not a saving.

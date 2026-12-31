@@ -32,6 +32,13 @@ describe('the benchmark chart', () => {
     expect(CHART).toContain('4 tasks with the kit: 1 better, 1 worse, 2 no difference<');
   });
 
+  it('names the test that decides yes-or-no scenarios, and draws ranges for cost only', () => {
+    expect(CHART).toContain("Fisher's exact test: p = 0.0011, and it takes less than 0.05.<");
+    // One range and one median in each arm of the cost scenario, and one of each in the legend.
+    expect(count(CHART, 'class="range"/>')).toBe(4 + 2);
+    expect(count(CHART, '>median US$')).toBe(2);
+  });
+
   it('keeps the text on costs inside the margin, whatever a run costs', () => {
     // Seen in the Mac's system font: 44 characters of this text are 287 wide.
     const perCharacter = 287 / 44;

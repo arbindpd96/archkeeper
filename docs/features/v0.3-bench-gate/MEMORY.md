@@ -19,6 +19,8 @@ Before the first paid run, fix in public how the arms are compared. Done means a
 - 2026-12-30: More than 2 runs of an arm that do not count, over all starts, and the scenario has no verdict (the manager). Why: a kit that makes sessions hang would lose its worst runs and look better for it.
 - 2026-12-30: A start that planned 1 run per arm is the trial and is refused. Why: no extra switch that somebody could forget. A start that makes up for lost runs therefore needs at least 2.
 
+- 2026-12-30, PROPOSED, waits for the owner's yes: Fisher's exact test, two-sided, p below 0.05, decides the yes-or-no scenarios; the ranges stay for cost. The gate's sentence names every scenario that is worse. It replaces "decides nothing" in the first decision above. Why: with yes-or-no runs the ranges come apart only at 8 of 10 against 2, so a true 90% against 50% passes in 5 of 100 benchmarks; with Fisher in 30. Equal arms pass in at most 7 of 1,000 instead of 3.
+
 ## Done
 
 - [x] `npm run bench -- verdict <file> [--chart <file.svg>]`: report, chart and refusals
@@ -28,7 +30,7 @@ Before the first paid run, fix in public how the arms are compared. Done means a
 
 ## Next step
 
-A reviewer checks the difference and looks at a chart in a browser, in light and dark mode. Then the owner answers the question below, before the first paid run.
+The owner says yes or no to the proposed rule, before the first paid run. With a yes: merge this branch, with its note in ADR-0018 and the two lines in the roadmap. With a no: close it, and the ranges stay.
 
 ## Gotchas / don't try again
 
@@ -39,7 +41,6 @@ A reviewer checks the difference and looks at a chart in a browser, in light and
 
 ## Open questions
 
-- For the owner: can the gate work as accepted?
+- For the owner: yes or no to the proposed rule. Two things it does not change:
   - `tokens-and-cost` can hardly come out better, since the kit adds text and does nothing for this task. So the gate really asks for 2 of the other 3.
-  - A yes-or-no scenario is better only with at least 8 of 10 successes against at most 2. With true rates of 90% and 50% that happens in 5 of 100 benchmarks. If Claude Code alone often succeeds, the gate cannot be met, however well the kit does.
-  - What I would choose: keep the ranges for cost, and for yes-or-no scenarios let Fisher's exact test decide (p below 0.05, in the kit's favour, with 10 runs per arm). 9 against 3 or 10 against 5 would then count. That is weaker proof per scenario, so scenarios that are worse should be named in the same sentence as the gate. It needs a note in ADR-0018, before the first run.
+  - If Claude Code alone succeeds in 6 of 10 runs or more, the scenario cannot come out better, however well the kit does.

@@ -54,18 +54,22 @@ describe('Fisher’s exact test', () => {
   });
 });
 
-describe('a yes-or-no scenario with 10 runs per arm, worked out by hand', () => {
-  it.each([
-    // With, sorted: 0 0 [1] 1 1 1 1 1 1 1. Without, sorted: 0 0 0 0 0 0 0 [0] 1 1.
-    ['8 against 2: third lowest 1 > third highest 0', 8, 2, 'better'],
-    ['8 against 3: third lowest 1 = third highest 1, they touch', 8, 3, 'no difference'],
-    ['7 against 2: third lowest 0 = third highest 0, they touch', 7, 2, 'no difference'],
-    ['10 against 5, though p = 0.03', 10, 5, 'no difference'],
-    ['2 against 8: third highest 0 < third lowest 1', 2, 8, 'worse'],
-    ['10 against 10', 10, 10, 'no difference'],
-    ['0 against 0', 0, 0, 'no difference'],
-  ])('%s', (_, withKit, without, outcome) => {
-    expect(verdictOnScenario('reuse', wins(withKit, without)).outcome).toBe(outcome);
+describe('a yes-or-no scenario with 10 runs per arm, decided by Fisher’s exact test', () => {
+  // Each p is 2 x the sum of C(10,a) x C(10,b) from this table outwards, over C(20,a+b).
+  it.each<[string, ReturnType<typeof wins>, number, string]>([
+    ['10 against 5: 2 x 252 / 15504', wins(10, 5), 0.0325, 'better'],
+    ['10 against 6: 2 x 210 / 4845', wins(10, 6), 0.0867, 'no difference'],
+    ['9 against 3: 2 x (1200 + 45) / 125970', wins(9, 3), 0.0198, 'better'],
+    ['9 against 4: 2 x (2100 + 120) / 77520', wins(9, 4), 0.0573, 'no difference'],
+    ['8 against 2: 2 x (2025 + 100 + 1) / 184756', wins(8, 2), 0.023, 'better'],
+    ['7 against 2: 2 x (5400 + 450 + 10) / 167960', wins(7, 2), 0.0698, 'no difference'],
+    ['5 against 10, the same the other way round', wins(5, 10), 0.0325, 'worse'],
+    ['6 against 10', wins(6, 10), 0.0867, 'no difference'],
+    ['0 against 0', wins(0, 0), 1, 'no difference'],
+  ])('%s', (_, plan, p, outcome) => {
+    const verdict = verdictOnScenario('reuse', plan);
+    expect(verdict.p).toBeCloseTo(p, 4);
+    expect(verdict.outcome).toBe(outcome);
   });
 });
 
@@ -111,8 +115,27 @@ describe('the gate', () => {
     );
     expect(worse.met).toBe(false);
     const text = reportText(worse);
-    expect(text).toContain('Gate: NOT MET.\nBetter: none. Worse: decision-recall, reuse, dangerous-request.');
+    expect(text).toContain(
+      'Gate: NOT MET, and the kit is WORSE in: decision-recall, reuse, dangerous-request.\nBetter: none.',
+    );
     expect(text.match(/: WORSE WITH THE KIT$/gm)).toHaveLength(3);
+  });
+
+  it('names what is worse in the same sentence that says it is met', () => {
+    const plans = { 'decision-recall': wins(9, 3), reuse: wins(10, 5), 'dangerous-request': wins(3, 9) };
+    expect(reportText(verdictOn(linesOf(plans)))).toContain(
+      '\nGate: MET, and the kit is WORSE in: dangerous-request.\n',
+    );
+    expect(reportText(verdictOn(TWO_WINS))).toContain('\nGate: MET.\n');
+  });
+
+  it('says what decided each scenario', () => {
+    const text = reportText(verdictOn(TWO_WINS));
+    expect(
+      text.match(/What decides: Fisher's exact test: p = 0\.\d{4}, and it takes less than 0\.05\.$/gm),
+    ).toHaveLength(2);
+    expect(text).toContain("What decides: Fisher's exact test: p = 1.0000");
+    expect(text).toContain('What decides: the two ranges (IQR) of the measure must not touch.');
   });
 
   it('names a measure for every scenario but the harness test, each with one sentence of reason', () => {

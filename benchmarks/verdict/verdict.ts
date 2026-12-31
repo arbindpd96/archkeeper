@@ -10,6 +10,9 @@ export const FEWEST_BETTER = 2;
 /** The most runs of one arm that may not count: with more, what is left could flatter that arm. */
 export const MOST_LEFT_OUT = 2;
 
+/** Successes differ only when Fisher's exact test puts chance below this (ADR-0018's note). */
+export const CHANCE_LIMIT = 0.05;
+
 /** How the arm with the kit did against the one without it, or that nobody can say. */
 export type Outcome = 'better' | 'worse' | 'no difference' | 'no verdict';
 
@@ -31,7 +34,7 @@ export interface ArmSummary {
   readonly costUsd: Spread;
 }
 
-/** One scenario's measure, both arms and who did better. `p` is information only and decides nothing. */
+/** One scenario's measure, both arms and who did better. `p` is Fisher's on the successes; it decides nothing on cost. */
 export interface ScenarioVerdict {
   readonly scenario: string;
   readonly measure: Measure;
@@ -86,13 +89,24 @@ function summaryOf(lines: readonly ResultLine[], measure: Measure): ArmSummary {
   };
 }
 
+type Arms = ScenarioVerdict['arms'];
+
+const successRate = ({ successes, runs }: ArmSummary): number => successes / runs;
+
+function outcomeBySuccess({ with: withKit, without }: Arms, p: number): Outcome {
+  if (p >= CHANCE_LIMIT) return 'no difference';
+  return successRate(withKit) > successRate(without) ? 'better' : 'worse';
+}
+
 // Ranges that touch overlap: only a gap between them counts.
-function outcomeOf(better: Measure['better'], arms: ScenarioVerdict['arms']): Outcome {
-  const { with: withKit, without } = arms;
-  if (Math.max(withKit.leftOut.length, without.leftOut.length) > MOST_LEFT_OUT) return 'no verdict';
-  const [above, below]: [Outcome, Outcome] = better === 'higher' ? ['better', 'worse'] : ['worse', 'better'];
-  if (withKit.spread.q1 > without.spread.q3) return above;
-  return withKit.spread.q3 < without.spread.q1 ? below : 'no difference';
+function outcomeByCost({ with: withKit, without }: Arms): Outcome {
+  if (withKit.spread.q3 < without.spread.q1) return 'better';
+  return withKit.spread.q1 > without.spread.q3 ? 'worse' : 'no difference';
+}
+
+function outcomeOf({ kind }: Measure, arms: Arms, p: number): Outcome {
+  if (Math.max(arms.with.leftOut.length, arms.without.leftOut.length) > MOST_LEFT_OUT) return 'no verdict';
+  return kind === 'success' ? outcomeBySuccess(arms, p) : outcomeByCost(arms);
 }
 
 function judgeScenario(scenario: string, measure: Measure, lines: readonly ResultLine[]): ScenarioVerdict {
@@ -103,13 +117,8 @@ function judgeScenario(scenario: string, measure: Measure, lines: readonly Resul
       measure,
     );
   const arms = { with: armOf('with'), without: armOf('without') };
-  return {
-    scenario,
-    measure,
-    arms,
-    outcome: outcomeOf(measure.better, arms),
-    p: fisherP(arms.with, arms.without),
-  };
+  const p = fisherP(arms.with, arms.without);
+  return { scenario, measure, arms, outcome: outcomeOf(measure, arms, p), p };
 }
 
 /** Judges a results file that has no problems, by the method in `benchmarks/scenarios/README.md`. */
