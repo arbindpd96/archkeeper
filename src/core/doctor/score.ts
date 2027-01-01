@@ -1,6 +1,6 @@
 import type { Brand } from '../brand.js';
 import { WORDS } from '../command-words.js';
-import { LOST, NOT_CHECKED, NOT_LOADED, UNSAFE } from './check-traits.js';
+import { LOST, NOT_CHECKED, NOT_LOADED, NOT_SCORED, UNSAFE } from './check-traits.js';
 import type { DoctorFinding } from './finding.js';
 
 /** The version of the weights, which goes up with any change that can give the same project another score. */
@@ -32,7 +32,7 @@ export interface NextFix {
 }
 
 function isMemoryFinding({ id }: DoctorFinding): boolean {
-  return id.startsWith('MEM-');
+  return id.startsWith('MEM-') && !NOT_SCORED.has(id);
 }
 
 /** Whether Claude does not get a file, or the imports in it. MEM-01 without a line is a memory file that is a dead link. */

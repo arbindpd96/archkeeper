@@ -32,6 +32,7 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 - No settings file of the project has another marketplace under the kit's name, and an [offer of the plugin](plugin.md#offer-it-to-everyone-on-the-project) is not switched off there.
 - Summaries of compacted conversations kept the next step of the active feature. If some lost it on this computer, a note says how many (`MEM-41`).
 - Notes that your own agents keep in `.claude/agent-memory/` or `.claude/agent-memory-local/` stay out of git, unless you [share them on purpose](memory-and-decisions.md#notes-of-your-own-agents). doctor never opens them. It takes only the line `!.claude/agent-memory/` below the kit's block as your yes to sharing, not another pattern that does the same.
+- The notes Claude is sent to are short enough to read: the architecture map, `docs/decisions.md`, `docs/glossary.md`, `docs/mistakes.md` and the memory of each feature in progress. Over 16,000 characters, about 4,000 tokens, doctor leaves a note. Over 100,000 it warns, since one read no longer shows all of the file.
 
 **Your memory files**
 
@@ -74,6 +75,7 @@ The score starts at 100. Each problem doctor finds lowers it, by a share of the 
 | Any other warning about a memory file                                           | a twentieth |
 | A note, a finding marked `(local)`, or anything about what archkeeper installed | nothing     |
 
+- The size of the map, the decisions and the other notes never lowers it.
 - You don't need archkeeper's own files for a score of 100.
 - Files that git ignores do not count, so teammates get the same score.
 - There is no score where no shared memory file loads at launch, such as with only a nested `CLAUDE.md` or rules for some paths.
