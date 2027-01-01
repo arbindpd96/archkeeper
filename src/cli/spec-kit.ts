@@ -24,7 +24,7 @@ const PYTHON_FOLDERS = ['PYTHONPATH', 'PYTHONHOME', 'PYTHONSTARTUP'];
 const UV_PLACES = ['UV_PYTHON', 'UV_CONFIG_FILE', 'UV_WORKING_DIR', 'UV_PROJECT', 'VIRTUAL_ENV'];
 
 /** How long each step may take, in milliseconds. */
-export interface SpecKitLimits {
+interface SpecKitLimits {
   /** Downloads the package, its dependencies and, on a machine without one, Python. */
   readonly install: number;
   /** Copies files that the package brings, without the network. */

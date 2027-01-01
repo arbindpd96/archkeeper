@@ -25,7 +25,7 @@ export interface ApplyWords {
 }
 
 /** The project an apply writes in, and the words it refuses with. */
-export interface ApplyTarget {
+interface ApplyTarget {
   readonly rootReal: string;
   readonly brand: Brand;
   readonly words: ApplyWords;

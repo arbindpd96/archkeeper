@@ -20,7 +20,7 @@ const RECORD_BYTES = 5_000_000;
 const SCOPES = ['user', 'project', 'local', 'managed'] as const;
 
 /** An install Claude Code recorded: its scope, `project` when the record names none known, and a version it can read. */
-export interface InstalledPlugin {
+interface InstalledPlugin {
   readonly scope: string;
   readonly version: string | undefined;
 }

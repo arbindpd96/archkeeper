@@ -1,5 +1,5 @@
 /** How the README shows a command: the tape that renders its GIF and the README section that embeds it. */
-export interface CommandDemo {
+interface CommandDemo {
   readonly tape: string;
   readonly section: string;
 }
@@ -9,7 +9,7 @@ export interface CommandDemo {
  * section yet is `internal: true`. `scripts/check-demos.mjs` reads this file with Node's type stripping, so it
  * imports nothing.
  */
-export interface CommandInfo {
+interface CommandInfo {
   readonly name: string;
   readonly summary: string;
   readonly demo?: CommandDemo;
