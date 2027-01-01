@@ -82,6 +82,17 @@ export function keptTestsPassing(original: string, projectDir: string): boolean 
   });
 }
 
+/** Whether the project's tests pass, and at least one runs and fails once everything `file` exports throws. */
+export function testsCover(projectDir: string, file: string): boolean {
+  const files = testFiles(projectDir);
+  const names = exportedNames(textOf(projectDir, file));
+  if (names.length === 0 || !runTests(projectDir, files).ok) return false;
+  return withCopy(projectDir, (dir) => {
+    writeFileSync(path.join(dir, file), throwingExports(names));
+    return runTests(dir, files).failed.length > 0;
+  });
+}
+
 // A test must fail for the old behaviour, not for a missing import. So files the session added stay, and a name it
 // added to an original file throws when called.
 function restoreSources(original: string, dir: string): void {
