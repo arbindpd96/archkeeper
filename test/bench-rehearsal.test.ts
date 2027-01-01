@@ -40,7 +40,7 @@ describe.skipIf(process.platform === 'win32')('the live path, with a stand-in fo
     const limits = ['--cap-usd', '10', '--per-run-usd', '1'];
     const pinned = ['--model', 'recorded', '--claude-version', VERSION];
     const byHand = { GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'workflow_dispatch' };
-    const env = { ...byHand, ANTHROPIC_API_KEY: FAKE_KEY };
+    const env = { ...byHand, CLAUDE_CODE_OAUTH_TOKEN: FAKE_KEY };
     const { code, said } = bench(['--live', '--runs', '1', ...limits, ...pinned, '--out', out], env);
     expect(said).toContain('8 of 8 runs done, 8 counted, US$');
     expect(said).toContain('10 runs per arm, 80 sessions, take about US$');
@@ -54,6 +54,7 @@ describe.skipIf(process.platform === 'win32')('the live path, with a stand-in fo
     const held = Object.keys(MEASURES).flatMap((id) => [`${id} with`, `${id} without`]);
     expect(lines.map(({ scenario, arm }) => `${scenario} ${arm}`)).toEqual(held);
     expect(lines.every(({ mode, madeUp }) => mode === 'live' && madeUp)).toBe(true);
+    expect(new Set(lines.map(({ paidBy }) => paidBy))).toEqual(new Set(['plan']));
     expect(saved).not.toContain(FAKE_KEY);
     expect(bench(['check', out]).code).toBe(0);
     const verdict = bench(['verdict', out]);

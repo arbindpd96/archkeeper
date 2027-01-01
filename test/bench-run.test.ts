@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { main } from '../benchmarks/harness/cli.js';
+import { liveCredential } from '../benchmarks/harness/credential.js';
 import { isKitSessionStart } from '../benchmarks/harness/hook-log.js';
 import { recordedSession } from '../benchmarks/harness/recorded.js';
 import { type Plan, runBenchmark, type Summary } from '../benchmarks/harness/runs.js';
@@ -237,13 +238,17 @@ describe('what a paid session leaves behind', () => {
     );
   });
 
-  it('keeps only the numbers of a run whose result holds the key, and stops', () => {
+  it.each([
+    ['ANTHROPIC_API_KEY', 'the API key in use'],
+    ['CLAUDE_CODE_OAUTH_TOKEN', "the plan's token in use"],
+  ])('keeps only the numbers of a run whose result holds the value of %s, and stops', (variable, called) => {
     const lines: string[] = [];
     const leaking: Session = (request) => ({
       stream: BARE(request).stream.replaceAll('"model":"recorded"', `"model":"${FAKE_KEY}"`),
     });
     const sink = { result: (line: string) => lines.push(line), progress: () => undefined };
-    expect(() => runBenchmark({ ...PLAN, key: FAKE_KEY }, leaking, sink)).toThrow('likely secret');
+    const credential = liveCredential({ ...MANUAL_RUN, [variable]: FAKE_KEY });
+    expect(() => runBenchmark({ ...PLAN, credential }, leaking, sink)).toThrow(called);
     expect(lines).toHaveLength(1);
     expect(lines[0]).not.toContain(FAKE_KEY);
     expect(JSON.parse(lines[0] ?? '')).toMatchObject({ counted: false, costUsd: 0.03, model: null });

@@ -1,4 +1,5 @@
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
+import type { Credential } from './credential.js';
 import { leakIn } from './leaks.js';
 import type { Scenario, Session } from './types.js';
 
@@ -12,24 +13,12 @@ export const LIVE_MINUTES = 320;
 
 /** What every live run of a benchmark shares. */
 export interface LiveSettings {
-  readonly key: string;
+  readonly credential: Credential;
   readonly model: string;
   readonly perRunUsd: number;
   /** The program and its first arguments; tests put a stand-in here. */
   readonly command?: readonly [string, ...string[]];
   readonly timeoutMs?: number;
-}
-
-/** Takes the API key from the environment of a manually started workflow run, and throws anywhere else (ADR-0018). */
-export function liveKey(env: NodeJS.ProcessEnv): string {
-  if (env.GITHUB_ACTIONS !== 'true' || env.GITHUB_EVENT_NAME !== 'workflow_dispatch') {
-    throw new Error(
-      'A live run costs money and starts only from the Benchmark workflow, by hand (ADR-0018).',
-    );
-  }
-  const key = env.ANTHROPIC_API_KEY ?? '';
-  if (key === '') throw new Error('ANTHROPIC_API_KEY is empty. Add the benchmark key as a workflow secret.');
-  return key;
 }
 
 /** Starts the clock of a live benchmark: the answer turns true once two full sessions no longer fit. */
@@ -60,13 +49,13 @@ function killedBy({ error, signal }: SpawnSyncReturns<string>): string | undefin
 // Node.js types a program's output as a string, but it is null when the program could not start.
 const printed = (output: string | null): string => output ?? '';
 
-function safeText(text: string, key: string): string | undefined {
+function safeText(text: string, { value, called }: Credential): string | undefined {
   if (text === '') return undefined;
-  const leak = leakIn(JSON.stringify(text), key);
+  const leak = leakIn(JSON.stringify(text), value, called);
   return leak === undefined ? text : `hidden, since it holds ${leak}`;
 }
 
-/** Runs the scenario's prompt in Claude Code. The key reaches only that program's environment. */
+/** Runs the scenario's prompt in Claude Code. The key or token reaches only that program's environment. */
 export function claudeSession(settings: LiveSettings): Session {
   const [program, ...first] = settings.command ?? ['claude'];
   return ({ scenario, project }) => {
@@ -79,14 +68,14 @@ export function claudeSession(settings: LiveSettings): Session {
       maxBuffer: MAX_OUTPUT_BYTES,
       env: {
         ...project.env,
-        ANTHROPIC_API_KEY: settings.key,
+        [settings.credential.variable]: settings.credential.value,
         CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1',
         CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
       },
     });
     return {
       stream: printed(run.stdout),
-      problem: safeText(printed(run.stderr).trim(), settings.key),
+      problem: safeText(printed(run.stderr).trim(), settings.credential),
       killed: killedBy(run),
       exitCode: run.status ?? undefined,
     };

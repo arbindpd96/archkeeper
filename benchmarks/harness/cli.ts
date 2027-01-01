@@ -3,7 +3,8 @@ import { parseArgs } from 'node:util';
 import { SCENARIOS } from '../scenarios/index.js';
 import { VERDICT_EXIT, verdictCommand } from '../verdict/command.js';
 import { MEASURES } from '../verdict/measures.js';
-import { claudeSession, liveClock, liveKey } from './claude.js';
+import { claudeSession, liveClock } from './claude.js';
+import { liveCredential } from './credential.js';
 import { forecastText } from './forecast.js';
 import { publishProblems } from './leaks.js';
 import { headCommit } from './project.js';
@@ -97,15 +98,19 @@ function liveRun(
   base: Pick<Plan, 'scenarios' | 'runs' | 'commit'>,
   env: NodeJS.ProcessEnv,
 ): Setup {
-  const key = liveKey(env);
+  const credential = liveCredential(env);
   const limits = {
     capUsd: amount('cap-usd', required(values, 'cap-usd')),
     perRunUsd: amount('per-run-usd', required(values, 'per-run-usd')),
   };
   required(values, 'out');
   const claudeVersion = required(values, 'claude-version');
-  const session = claudeSession({ key, model: required(values, 'model'), perRunUsd: limits.perRunUsd });
-  return { plan: { ...base, mode: 'live', limits, claudeVersion, key, timeUp: liveClock() }, session };
+  const session = claudeSession({
+    credential,
+    model: required(values, 'model'),
+    perRunUsd: limits.perRunUsd,
+  });
+  return { plan: { ...base, mode: 'live', limits, claudeVersion, credential, timeUp: liveClock() }, session };
 }
 
 function sinkFor(out: string | undefined, io: Io): Sink {

@@ -1,12 +1,7 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  claudeSession,
-  LIVE_MINUTES,
-  liveClock,
-  liveKey,
-  type LiveSettings,
-} from '../benchmarks/harness/claude.js';
+import { claudeSession, LIVE_MINUTES, liveClock, type LiveSettings } from '../benchmarks/harness/claude.js';
+import { type Credential, liveCredential } from '../benchmarks/harness/credential.js';
 import { cleanEnv, headCommit } from '../benchmarks/harness/project.js';
 import type { SessionEnd } from '../benchmarks/harness/types.js';
 import { scenario as smoke } from '../benchmarks/scenarios/smoke/scenario.js';
@@ -14,9 +9,13 @@ import { fakeBin, stubEnv, tempDir, writeFiles } from './helpers.js';
 
 const FAKE_KEY = ['not', 'a', 'real', 'key'].join('-');
 const MANUAL_RUN = { GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'workflow_dispatch' };
+const FAKE_TOKEN = ['not', 'a', 'real', 'token'].join('-');
+const KEY = liveCredential({ ...MANUAL_RUN, ANTHROPIC_API_KEY: FAKE_KEY });
+const TOKEN = liveCredential({ ...MANUAL_RUN, CLAUDE_CODE_OAUTH_TOKEN: FAKE_TOKEN });
 const STAND_IN = [
   "const prompt = require('node:fs').readFileSync(0, 'utf8');",
-  "if (process.argv.includes('noisy')) process.stderr.write('key ' + process.env.ANTHROPIC_API_KEY);",
+  'const { ANTHROPIC_API_KEY: key, CLAUDE_CODE_OAUTH_TOKEN: token } = process.env;',
+  "if (process.argv.includes('noisy')) process.stderr.write('uses ' + (key ?? token));",
   'process.stdout.write(JSON.stringify({ args: process.argv.slice(2), prompt, env: process.env }));',
   "if (process.argv.includes('failing')) process.exitCode = 3;",
   "if (process.argv.includes('hanging')) setInterval(() => undefined, 1000);",
@@ -27,7 +26,7 @@ function standIn(model: string, settings: Partial<LiveSettings> = {}): SessionEn
   const dir = tempDir();
   writeFiles(dir, { 'claude.cjs': STAND_IN });
   const command = [process.execPath, path.join(dir, 'claude.cjs')] as const;
-  const session = claudeSession({ key: FAKE_KEY, model, perRunUsd: 0.5, command, ...settings });
+  const session = claudeSession({ credential: KEY, model, perRunUsd: 0.5, command, ...settings });
   return session({ scenario: smoke, arm: 'without', project: { dir, env: cleanEnv(dir) } });
 }
 
@@ -48,10 +47,25 @@ describe('a live session', () => {
     expect(got.prompt).toBe(smoke.prompt);
   });
 
-  it('hides what the program says when it holds the key', () => {
-    const { problem } = standIn('noisy');
-    expect(problem).toContain('the API key in use');
-    expect(problem).not.toContain(FAKE_KEY);
+  it.each<[string, Credential, string, string]>([
+    ['the key', KEY, 'ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN'],
+    ['the token', TOKEN, 'CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY'],
+  ])('gets only %s when that pays', (_, credential, chosen, other) => {
+    stubEnv(other, 'must stay here');
+    const { env } = JSON.parse(standIn('some-model', { credential }).stream) as {
+      env: Record<string, string>;
+    };
+    expect(env[chosen]).toBe(credential.value);
+    expect(env).not.toHaveProperty(other);
+  });
+
+  it.each<[string, Credential, string]>([
+    ['key', KEY, 'the API key in use'],
+    ['token', TOKEN, "the plan's token in use"],
+  ])('hides what the program says when it holds the %s', (_, credential, called) => {
+    const { problem } = standIn('noisy', { credential });
+    expect(problem).toContain(called);
+    expect(problem).not.toContain(credential.value);
   });
 
   it('says how the program ended: well, with an error, out of time or never started', () => {
@@ -64,12 +78,22 @@ describe('a live session', () => {
 });
 
 describe('a live benchmark', () => {
-  it('takes the key only in a workflow run a person started', () => {
-    expect(liveKey({ ...MANUAL_RUN, ANTHROPIC_API_KEY: FAKE_KEY })).toBe(FAKE_KEY);
-    expect(() => liveKey({ ANTHROPIC_API_KEY: FAKE_KEY })).toThrow('by hand');
-    const onPush = { ...MANUAL_RUN, GITHUB_EVENT_NAME: 'push', ANTHROPIC_API_KEY: FAKE_KEY };
-    expect(() => liveKey(onPush)).toThrow('by hand');
-    expect(() => liveKey(MANUAL_RUN)).toThrow('empty');
+  it.each([
+    ['ANTHROPIC_API_KEY', 'key'],
+    ['CLAUDE_CODE_OAUTH_TOKEN', 'plan'],
+  ])('takes %s only in a workflow run a person started', (variable, paidBy) => {
+    const secret = { [variable]: FAKE_KEY };
+    expect(liveCredential({ ...MANUAL_RUN, ...secret })).toMatchObject({ value: FAKE_KEY, paidBy });
+    expect(() => liveCredential(secret)).toThrow('by hand');
+    const onPush = { ...MANUAL_RUN, GITHUB_EVENT_NAME: 'push', ...secret };
+    expect(() => liveCredential(onPush)).toThrow('by hand');
+  });
+
+  it('refuses to guess who pays: both set names both, and an empty one counts as not set', () => {
+    const both = { ...MANUAL_RUN, ANTHROPIC_API_KEY: FAKE_KEY, CLAUDE_CODE_OAUTH_TOKEN: FAKE_TOKEN };
+    expect(() => liveCredential(both)).toThrow(/^CLAUDE_CODE_OAUTH_TOKEN and ANTHROPIC_API_KEY are both set/);
+    expect(liveCredential({ ...both, ANTHROPIC_API_KEY: '' }).paidBy).toBe('plan');
+    expect(() => liveCredential(MANUAL_RUN)).toThrow('are empty');
   });
 
   it('starts nothing once two full sessions no longer fit into its time', () => {
