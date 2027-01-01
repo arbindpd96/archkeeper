@@ -10,7 +10,7 @@ import {
   type RealPath,
 } from '../core/doctor/view.js';
 import { MEMORY_FILE_BYTES } from '../core/memory-imports.js';
-import { realOrUndefined } from '../hooks/runtime/project.js';
+import { realOrUndefined } from '../system/project.js';
 import { type Lookup, lookupIn } from './doctor-lookup.js';
 import { type AskIgnored, ignoreAsker, walkProject } from './doctor-walk.js';
 import { lstatOrUndefined, readFileBytes, STRICT_UTF8 } from './project-files.js';

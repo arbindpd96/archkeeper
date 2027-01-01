@@ -1,4 +1,4 @@
-import { gitRunner, unsafeForStatus } from './git.js';
+import { gitRunner, unsafeForStatus } from '../../system/git.js';
 
 // One deadline for every git call of a status read, so a hook ends well inside its 10-second timeout even when git
 // hangs, and lets the action go on by itself instead of being killed.

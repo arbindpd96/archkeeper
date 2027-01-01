@@ -1,5 +1,5 @@
 import { isRecord } from '../../../core/text.js';
-import { slashed } from '../project.js';
+import { slashed } from '../../../system/project.js';
 import { readState, writeState } from '../state.js';
 
 const STATE = 'stop-check.json';

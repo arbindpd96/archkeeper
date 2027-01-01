@@ -9,7 +9,7 @@ import {
   SAFETY_MODULE as MODULE,
   stringListOption,
 } from '../options.js';
-import { realOrUndefined } from '../project.js';
+import { realOrUndefined } from '../../../system/project.js';
 import { parseCommands } from '../shell/commands.js';
 import { ShellSyntaxError } from '../shell/syntax.js';
 import { pathContext } from './dangerous-paths.js';

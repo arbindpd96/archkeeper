@@ -2,7 +2,7 @@ import { readdirSync, type Stats } from 'node:fs';
 import path from 'node:path';
 import type { FolderListing, RealPath } from '../core/doctor/view.js';
 import { compareText } from '../core/text.js';
-import { isInside } from '../hooks/runtime/project.js';
+import { isInside } from '../system/project.js';
 import { linkTarget, lstatOrUndefined } from './project-files.js';
 
 /** What a path names, with its absolute real path, and its own absolute path past every folder link on its way. */

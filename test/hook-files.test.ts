@@ -17,7 +17,7 @@ import {
   readModuleOptions,
   stringListOption,
 } from '../src/hooks/runtime/options.js';
-import { readProjectFile, readRegularFile } from '../src/hooks/runtime/project.js';
+import { readProjectFile, readRegularFile } from '../src/system/project.js';
 import { readState, writeState } from '../src/hooks/runtime/state.js';
 import { canSymlink, tempDir, writeFiles } from './helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';

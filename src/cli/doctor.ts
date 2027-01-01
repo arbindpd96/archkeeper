@@ -13,7 +13,7 @@ import { IMPORT_GRAMMAR_VERSION } from '../core/memory-imports.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
-import { repositoryRoot } from '../hooks/runtime/git.js';
+import { repositoryRoot } from '../system/git.js';
 import { baseFolder } from './blob-store.js';
 import type { CommandSetup, Session } from './context.js';
 import { isSystemError } from './doctor-failure.js';

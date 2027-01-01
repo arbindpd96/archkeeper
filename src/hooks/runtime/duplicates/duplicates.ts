@@ -3,7 +3,7 @@ import { BRAND } from '../../../core/brand.js';
 import { quoted } from '../../../core/text.js';
 import { additionalContext, type Answer, type HookInput, noAnswer, stringField } from '../io.js';
 import type { HookContext, HookModule } from '../launch.js';
-import { realOrUndefined, slashed } from '../project.js';
+import { realOrUndefined, slashed } from '../../../system/project.js';
 import { type FunctionCode, functionsIn, type Language } from './functions.js';
 import { languageOf, projectIndex, readSource, sourceFilesOf } from './index-store.js';
 import { findMatches, type Match } from './matches.js';

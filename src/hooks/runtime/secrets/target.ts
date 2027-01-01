@@ -1,6 +1,6 @@
 import { lstatSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { readRegularFile } from '../project.js';
+import { readRegularFile } from '../../../system/project.js';
 
 /** The most text guard-secrets scans, and the largest file whose lines it reads (ADR-0015). */
 export const MAX_CHECKED_SIZE = 1_000_000;

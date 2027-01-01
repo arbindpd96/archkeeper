@@ -7,7 +7,7 @@ import { quoted } from '../core/text.js';
 import { type ImportPlan, planImport } from '../core/tokens/import.js';
 import { MAX_TOKEN_TEXT } from '../core/tokens/misread.js';
 import type { TokensReport } from '../core/tokens/report.js';
-import { isInside } from '../hooks/runtime/project.js';
+import { isInside } from '../system/project.js';
 import { applyPlan, type ApplyResult, applyWrites } from './apply.js';
 import type { Session } from './context.js';
 import { confirmApply } from './init-answers.js';

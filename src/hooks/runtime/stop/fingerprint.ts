@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { lstatSync } from 'node:fs';
 import path from 'node:path';
 import { projectStatus } from '../git-status.js';
-import { readProjectFile } from '../project.js';
+import { readProjectFile } from '../../../system/project.js';
 import { isWorkFile } from '../work-files.js';
 
 /** The sha256 of a text, in hex. */

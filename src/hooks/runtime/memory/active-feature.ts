@@ -2,7 +2,7 @@ import { lstatSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { BRAND } from '../../../core/brand.js';
 import { compareText, toLf } from '../../../core/text.js';
-import { readProjectFile } from '../project.js';
+import { readProjectFile } from '../../../system/project.js';
 import { readState } from '../state.js';
 
 /** The pointer's state name under `<state dir>/local/`, which `/new-feature` writes (ADR-0014). */

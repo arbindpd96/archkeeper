@@ -3,7 +3,7 @@ import path from 'node:path';
 import { INSPECT_LIMITS, type InspectLimits } from '../core/inspect/limits.js';
 import type { InspectRead, InspectView, NotCheckedReason, SkippedPlace } from '../core/inspect/view.js';
 import { compareText } from '../core/text.js';
-import { isInside, realOrUndefined } from '../hooks/runtime/project.js';
+import { isInside, realOrUndefined } from '../system/project.js';
 import { stillAt } from './doctor-view.js';
 import { inspectLookup } from './inspect-lookup.js';
 import { entriesBelow, type EntryBudget, skipped, type WalkContext, walkFolders } from './inspect-walk.js';

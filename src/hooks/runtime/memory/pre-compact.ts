@@ -1,6 +1,6 @@
 import { type Answer, noAnswer } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
-import { slashed } from '../project.js';
+import { slashed } from '../../../system/project.js';
 import { saveSnapshot, takeSnapshot } from './snapshot.js';
 
 // The payload holds nothing the snapshot needs, so input it cannot read changes nothing.

@@ -48,6 +48,7 @@ describe('layer boundaries (ADR-0011)', () => {
     ['src/core/imports-https.ts', 'no-restricted-imports'],
     ['src/hooks/imports-core.ts', 'no-restricted-imports'],
     ['src/hooks/runtime/imports-package.ts', 'no-restricted-imports'],
+    ['src/system/imports-package.ts', 'no-restricted-imports'],
   ])('%s breaks %s', async (file, ruleId) => {
     expect(await boundaryViolations(file)).toContainEqual({
       ruleId,
@@ -58,6 +59,8 @@ describe('layer boundaries (ADR-0011)', () => {
   it.each([
     ['src/hooks/imports-https.ts', 'no-restricted-imports'],
     ['src/hooks/runtime/uses-fetch.ts', 'no-restricted-globals'],
+    ['src/system/imports-https.ts', 'no-restricted-imports'],
+    ['src/system/uses-fetch.ts', 'no-restricted-globals'],
   ])('%s breaks %s, since hooks stay offline', async (file, ruleId) => {
     expect(await boundaryViolations(file)).toContainEqual({
       ruleId,
@@ -65,7 +68,7 @@ describe('layer boundaries (ADR-0011)', () => {
     });
   });
 
-  it.each(['src/hooks/allowed.ts', 'src/hooks/runtime/allowed.ts'])(
+  it.each(['src/hooks/allowed.ts', 'src/hooks/runtime/allowed.ts', 'src/system/allowed.ts'])(
     '%s imports only what its layer allows',
     async (file) => {
       expect(await boundaryViolations(file)).toEqual([]);

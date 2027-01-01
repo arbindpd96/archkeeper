@@ -22,7 +22,7 @@ import type { PathState, Snapshot } from '../core/plan-types.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
 import { quoted } from '../core/text.js';
 import { type Ignored, ignoreTargets } from '../core/uninstall-ignore.js';
-import { SAFE_READ } from '../hooks/runtime/project.js';
+import { SAFE_READ } from '../system/project.js';
 
 /** Decodes UTF-8 text, keeping a byte-order mark, and throws where the bytes are not valid. */
 export const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });

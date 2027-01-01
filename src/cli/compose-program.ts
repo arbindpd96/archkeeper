@@ -1,7 +1,7 @@
 import { stripVTControlCharacters } from 'node:util';
 import { quoted } from '../core/text.js';
-import { trustedPath } from '../hooks/runtime/git.js';
-import { findProgram, runProgram } from '../hooks/runtime/tools.js';
+import { trustedPath } from '../system/git.js';
+import { findProgram, runProgram } from '../system/tools.js';
 import { outerRepository } from './doctor-repository.js';
 
 const MAX_REASON = 200;

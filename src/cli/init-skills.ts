@@ -15,7 +15,7 @@ import {
   skillsPluginId,
 } from '../core/skill-delivery.js';
 import { quoted } from '../core/text.js';
-import { realOrUndefined } from '../hooks/runtime/project.js';
+import { realOrUndefined } from '../system/project.js';
 import type { InitRun, Planned } from './init-run.js';
 import { hasForeignMarketplace, offerWarnings } from './plugin-offer.js';
 import { regularFiles } from './project-files.js';

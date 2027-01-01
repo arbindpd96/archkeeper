@@ -5,7 +5,7 @@ import { isTrueAt } from '../core/json.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { isRecord } from '../core/text.js';
 import { compareVersions, SEMVER } from '../core/version.js';
-import { realOrUndefined } from '../hooks/runtime/project.js';
+import { realOrUndefined } from '../system/project.js';
 import { type InstallOutcome, startProgram } from './compose-program.js';
 import type { InitRun, Planned } from './init-run.js';
 import { readFileBytes, settingsTextThroughLinks } from './project-files.js';
