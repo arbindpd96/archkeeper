@@ -18,7 +18,7 @@ node dist/cli.mjs init --yes --cwd ../try-app
 
 Two messages are expected: npm's vulnerabilities are in development tools, not in our package, and `try-app` is no git repository.
 
-Make your change. To try it, run `npm run build` again and use a new copy, such as `../try-app-2`. A change in `src/`, `modules/`, `packs/` or `schema/` needs a changelog line: run `npm run changeset`, and choose patch for a fix or minor for something new. After a change in `modules/` or `src/hooks/`, also run `npm run dogfood`. Then run the test file your change belongs to, check the types and commit:
+Make your change. To try it, run `npm run build` again and use a new copy, such as `../try-app-2`. A change in `src/`, `modules/`, `packs/` or `schema/` needs a changelog line: run `npm run changeset`, and choose patch for a fix or minor for something new. After a change in `modules/`, `src/hooks/` or `src/system/`, also run `npm run dogfood`. Then run the test file your change belongs to, check the types and commit:
 
 ```bash
 npx vitest run test/detect.test.ts
@@ -172,4 +172,4 @@ Every user-facing feature ships a section, in the README or on a page under `doc
 
 This repo dogfoods its own Claude Code setup: the built CLI writes the kit's parts of `CLAUDE.md`, `AGENTS.md` and `.claude/`. AI-assisted contributions are welcome and are held to exactly the same standards. You are the author and you are responsible for every line.
 
-After a change to `src/hooks/`, `modules/` or the kit version, run `npm run dogfood`, review what it changed and commit that in the same PR. The `Dogfood` CI job fails until you do. Restart Claude Code when hooks or settings changed.
+After a change to `src/hooks/`, `src/system/`, `modules/` or the kit version, run `npm run dogfood`, review what it changed and commit that in the same PR. The `Dogfood` CI job fails until you do. Restart Claude Code when hooks or settings changed.

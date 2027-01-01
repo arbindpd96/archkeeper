@@ -21,7 +21,7 @@ if (drift.length > 0) {
   );
   exitWith(
     `check-dogfood: this repo is not as its kit writes it.\n${lines.join('\n')}\n` +
-      'Kit text changes in modules/ or src/hooks/, followed by npm run dogfood.',
+      'Kit text changes in modules/, src/hooks/ or src/system/, followed by npm run dogfood.',
     1,
   );
 }
