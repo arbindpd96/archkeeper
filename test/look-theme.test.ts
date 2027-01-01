@@ -1,6 +1,6 @@
 import type { WriteStream } from 'node:tty';
 import { describe, expect, it } from 'vitest';
-import { type Terminal, terminalOf } from '../src/cli/look/terminal.js';
+import { canAsk, type Terminal, terminalOf } from '../src/cli/look/terminal.js';
 import { ink, inRole, PALETTES, type Palette, type Theme, themeFor } from '../src/cli/look/theme.js';
 import { terminal } from './look-helpers.js';
 
@@ -88,6 +88,19 @@ describe('terminalOf', () => {
       columns: 90,
       rows: 30,
     });
+  });
+});
+
+describe('canAsk', () => {
+  it.each<[string, Partial<Terminal>, boolean, boolean]>([
+    ['a window with a keyboard', {}, true, true],
+    ['NO_COLOR', { env: { TERM: 'xterm', NO_COLOR: '1' } }, true, true],
+    ['a pipe as keyboard', {}, false, false],
+    ['a pipe as output', { isScreen: false }, true, false],
+    ['CI', { env: { CI: 'true' } }, true, false],
+    ['a dumb terminal', { env: { TERM: 'dumb' } }, true, false],
+  ])('knows %s', (_, changed, isTTY, expected) => {
+    expect(canAsk(terminal(changed), { isTTY })).toBe(expected);
   });
 });
 

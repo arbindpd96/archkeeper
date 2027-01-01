@@ -4,7 +4,7 @@ import type { CliContext, PackageInfo } from '../src/cli/context.js';
 import type { Programs } from '../src/cli/doctor-programs.js';
 import { type GitState, gitState, ignoredBy } from '../src/cli/git-state.js';
 import { kitReader, readPacks } from '../src/cli/kit.js';
-import { terminalOf } from '../src/cli/look/terminal.js';
+import { canAsk, terminalOf } from '../src/cli/look/terminal.js';
 import { main } from '../src/cli/main.js';
 import type { Prompter } from '../src/cli/prompts.js';
 import type { Brand } from '../src/core/brand.js';
@@ -221,6 +221,8 @@ async function runCommand(
   const written = { stdout: '', stderr: '', transcript: '' };
   const asked: string[] = [];
   const defaults: unknown[] = [];
+  const screen = { isTTY: setup.interactive === true };
+  const terminal = terminalOf(screen, setup.env ?? {});
   const context: Partial<CliContext> = {
     output: {
       columns: setup.columns,
@@ -237,8 +239,8 @@ async function runCommand(
     brand: setup.brand ?? TEST_BRAND,
     cwd: dir,
     home: setup.home ?? tempDir(),
-    interactive: setup.interactive ?? false,
-    terminal: terminalOf({ isTTY: setup.interactive === true }, setup.env ?? {}),
+    interactive: canAsk(terminal, screen),
+    terminal,
     prompter: scriptedPrompter(setup, args.includes('--guided'), (question, initial) => {
       asked.push(question);
       defaults.push(initial);

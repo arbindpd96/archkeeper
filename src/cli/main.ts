@@ -17,7 +17,7 @@ import { setupInit } from './init.js';
 import { setupInspect } from './inspect.js';
 import { packageRoot, readKit } from './kit.js';
 import { questionsIn } from './look/questions.js';
-import { inCi, terminalOf } from './look/terminal.js';
+import { canAsk, inCi, terminalOf } from './look/terminal.js';
 import { themeFor } from './look/theme.js';
 import { setupModules } from './modules.js';
 import { PROCESS_OUTPUT, printError, styled } from './output.js';
@@ -78,8 +78,7 @@ function defaultContext(): CliContext {
     cwd: process.cwd(),
     home: homedir(),
     terminal,
-    // A clack prompt on a stdin that is not a terminal never resolves (reference §7.1), so prompts need both ends.
-    interactive: process.stdin.isTTY && process.stdout.isTTY && !inCi(process.env),
+    interactive: canAsk(terminal, process.stdin),
     prompter: questionsIn(themeFor(terminal)),
     gitState,
     ignoredBy,
@@ -167,8 +166,7 @@ function isScripted({ context, flags }: Session): boolean {
 // Returns the command line that the person chose, or the exit code.
 async function show(screen: 'start' | 'help', session: Session): Promise<number | readonly string[]> {
   const { interactive, terminal, output, brand } = session.context;
-  // A dumb terminal cannot move its cursor, so no menu can be drawn there.
-  if (screen === 'start' && interactive && terminal.env.TERM !== 'dumb') return startScreen(session);
+  if (screen === 'start' && interactive) return startScreen(session);
   output.stdout(shortHelp(themeFor(terminal), brand));
   return 0;
 }
