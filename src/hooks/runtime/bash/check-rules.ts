@@ -1,3 +1,4 @@
+import { isPackageFolder } from '../../../core/package-folder.js';
 import type { Command } from '../shell/commands.js';
 import { isAssignment, wordList } from '../shell/syntax.js';
 import { resolveFolder } from './dangerous-paths.js';
@@ -39,7 +40,9 @@ export function checksVerdict(
   commands: readonly Command[],
   { options, paths }: JudgeContext,
 ): Verdict | null {
-  const folders = ['.', ...options.checkFolders].map((folder) => resolveFolder(folder, paths.project, paths));
+  const folders = ['.', ...options.checkFolders.filter(isPackageFolder)].map((folder) =>
+    resolveFolder(folder, paths.project, paths),
+  );
   const inside = paths.cwds?.every((cwd) => folders.includes(resolveFolder('.', cwd, paths)));
   if (inside && !commands.some(mayChangeCheck)) return null;
   const checks = new Set(options.checkCommands.map((entry) => wordList(entry).join(' ')));
