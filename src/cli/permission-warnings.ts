@@ -1,4 +1,3 @@
-import type { Brand } from '../core/brand.js';
 import { PERMISSIONS } from '../core/check-commands.js';
 import { configPath } from '../core/config.js';
 import type { ProjectConfig } from '../core/config-schema.js';
@@ -9,6 +8,7 @@ import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { CHECKS_OPTION, GUARDS, RELAXED } from '../core/relaxed-rules.js';
 import { permissionKey } from '../core/render-json.js';
 import type { InitRun, Planned } from './init-run.js';
+import { lostScriptFindings } from './relaxed-checks.js';
 
 const FOR_EVERYONE =
   'strict applies to everyone who uses this project: each person needs Node.js and Claude Code 2.1.295 or later. ' +
@@ -95,15 +95,18 @@ export function rulesKeptWarnings({ session }: PresetRun, planned: Planned): str
   return [`the ask rules of the strict preset stay in ${SETTINGS_FILE} until you run update`];
 }
 
-/** INS-10 for a config that says strict or relaxed and leaves out the module that would act on it. */
-export function ignoredPresetFindings(planned: Planned, brand: Brand): Found[] {
+/**
+ * INS-10 for a config that says strict or relaxed and leaves out the module that would act on it, or else for a command
+ * that relaxed allows and whose script is gone.
+ */
+export function presetFindings(run: Pick<InitRun, 'rootReal' | 'brand'>, planned: Planned): Found[] {
   const off = ignored(planned);
-  if (off === undefined) return [];
+  if (off === undefined) return lostScriptFindings(run, planned);
   return [
     {
       id: 'INS-10',
       severity: 'warn',
-      file: configPath(brand),
+      file: configPath(run.brand),
       line: null,
       problem: `${off.problem}.`,
       why: off.why,
