@@ -61,8 +61,9 @@ describe('the safety module (#33, ADR-0015)', () => {
   it('tells agents what the deny rules cost and when they still apply', () => {
     const block = readFileSync(path.join(REPO_ROOT, 'modules/safety/files/agents-safety.md'), 'utf8');
     expect(block).toContain('still apply when a hook cannot run');
-    expect(block).toContain('match on the command prefix only');
-    expect(block).toContain('`Bash(rm -rf:*)` denies every command that starts with `rm -rf`, safe ones');
+    expect(block).toContain(
+      '`Bash(rm -rf:*)` denies every `rm -rf`, even `rm -rf dist`: ask the user to run',
+    );
     expect(block).toContain('`Read(**/.env.*)` rule also blocks reading templates such as `.env.example`');
   });
 

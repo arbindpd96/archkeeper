@@ -72,11 +72,18 @@ describe('the base module', () => {
     expect(pointers.filter((line) => line.startsWith('- ')).length).toBeLessThanOrEqual(5);
   });
 
-  it('gives AGENTS.md the four principles, the reuse rule and the commands of the stacks in effect', () => {
-    const rules = blockOf(baseTree(), 'AGENTS.md', 'agent-rules');
-    for (const heading of ['Think before coding', 'Simplicity first', 'Surgical changes', 'Goal-driven']) {
-      expect(rules).toContain(`**${heading}.**`);
+  it('names plan mode, /rewind and /clear only in the CLAUDE.md block, which other agents do not read', () => {
+    const tree = baseTree();
+    for (const name of ['plan mode', '`/rewind`', '`/clear`']) {
+      expect(blockOf(tree, 'CLAUDE.md', 'claude-code'), name).toContain(name);
+      expect(blockOf(tree, 'AGENTS.md', 'agent-rules'), name).not.toContain(name);
     }
+  });
+
+  it('gives AGENTS.md the five principles, the reuse rule and the commands of the stacks in effect', () => {
+    const rules = blockOf(baseTree(), 'AGENTS.md', 'agent-rules');
+    const principles = ['Think before coding', 'Simplicity first', 'Surgical changes', 'Goal-driven'];
+    for (const heading of [...principles, 'Small reads']) expect(rules).toContain(`**${heading}.**`);
     expect(rules).toContain('## Before creating anything new');
     expect(rules).toMatch(/^\| `pnpm run test` +\| Run the tests +\|$/m);
     expect(rules).toMatch(/^\| `uv run ruff check \.` +\| Lint +\|$/m);
