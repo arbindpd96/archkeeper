@@ -65,6 +65,11 @@ function advance(reachable: ReadonlySet<number>, token: GlobToken, name: string)
   return next;
 }
 
+/** Whether a word holds a character that makes it a shell glob: `*`, `?` or `[`. */
+export function isGlob(word: string): boolean {
+  return /[*?[]/.test(word);
+}
+
 /** Tells whether a shell glob (`*`, `?`, `[...]`) matches a name, in O(pattern × name) time for any input. */
 export function globMatches(pattern: string, name: string): boolean {
   let reachable = new Set([0]);

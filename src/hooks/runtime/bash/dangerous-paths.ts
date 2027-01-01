@@ -1,5 +1,5 @@
 import { hasExpansion, wordList, wordSet } from '../shell/syntax.js';
-import { globMatches } from './glob-match.js';
+import { globMatches, isGlob } from './glob-match.js';
 
 const HOME_ANCHORS: ReadonlySet<string> = wordSet('~ $HOME $PWD $CLAUDE_PROJECT_DIR $(pwd) `pwd`');
 const HOME_PARENTS: readonly string[] = ['home', 'users'];
@@ -10,7 +10,6 @@ const SYSTEM_DIRS: ReadonlySet<string> = new Set([
 `),
   ...['program files', 'program files (x86)'],
 ]);
-const GLOB = /[*?[]/;
 const HOME_PREFIX = /^(?:~|\$HOME|\$\{HOME(?::?[-=?+][^}]*)?\})(?=\/|$)/;
 const PROJECT_PREFIX = /^\$(?:CLAUDE_PROJECT_DIR|\{CLAUDE_PROJECT_DIR\})(?=\/|$)/;
 const WORKING_FOLDER_PREFIX = /^(?:\$PWD|\$\{PWD\}|\$\(pwd\)|`pwd`)(?=\/|$)/;
@@ -34,7 +33,7 @@ const isHomeAnchor = (segment: string): boolean => HOME_ANCHORS.has(segment) || 
 const isWildcard = (segment: string): boolean => segment.includes('*') && /^[*?.]+$/.test(segment);
 const isUpward = (segments: readonly string[]): boolean => segments.every((segment) => segment === '..');
 const segmentMatches = (pattern: string, actual: string): boolean =>
-  pattern === actual || (GLOB.test(pattern) && globMatches(pattern, actual));
+  pattern === actual || (isGlob(pattern) && globMatches(pattern, actual));
 
 /**
  * One spelling of a path for every OS: forward slashes, and a Windows drive (`C:\`, Git Bash's `/c/`, Cygwin's
@@ -89,7 +88,7 @@ export function pathContext(
 
 function isRootLevel(lower: readonly string[]): boolean {
   const [top = ''] = lower;
-  const topLevel = lower.length === 1 && (SYSTEM_DIRS.has(top) || GLOB.test(top));
+  const topLevel = lower.length === 1 && (SYSTEM_DIRS.has(top) || isGlob(top));
   const homeLevel = lower.length === 2 && HOME_PARENTS.some((parent) => segmentMatches(top, parent));
   return lower.length === 0 || topLevel || homeLevel;
 }
@@ -131,7 +130,7 @@ export function isUncheckedTarget(word: string, context: PathContext): boolean {
 /** The folder `cd <target>` moves to from `base`, or null when an expansion, a glob or `~user` decides it. */
 export function resolveFolder(target: string, base: string, context: PathContext): string | null {
   const file = anchored(target, context);
-  if (hasExpansion(file) || GLOB.test(file) || file.startsWith('~')) return null;
+  if (hasExpansion(file) || isGlob(file) || file.startsWith('~')) return null;
   return `/${resolveSegments(file.startsWith('/') ? file : `${base}/${file}`).join('/')}`;
 }
 
