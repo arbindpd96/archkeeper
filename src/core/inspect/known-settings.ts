@@ -14,6 +14,8 @@ export interface SettingRule extends Words {
 const LOOK_UP = "look the key up in Claude Code's documentation.";
 const TAKE_OUT = 'take the key out if you did not ask for it.';
 const NOT_TRUE = new Set([false]);
+const BEFORE_YOURS =
+  'In `settings.local.json`, and in every project file for a Claude Code before 2.1.353, it counts before the one in your own settings.';
 
 function helper(problem: string): SettingRule {
   const why = 'It runs without asking once you trust the folder, and in a `claude -p` run even before.';
@@ -26,6 +28,14 @@ function permit(id: string, problem: string, why: string, more: Partial<SettingR
 
 const widens = (problem: string): SettingRule =>
   permit('widened-list', problem, 'Claude Code adds it to the list in your own settings.');
+
+const opensOutside = (what: 'reads' | 'writes'): SettingRule =>
+  permit(
+    'outside-folder',
+    `no block on ${what} outside the working folders`,
+    'It can count before the one in your own settings.',
+    { quiet: new Set([true]) },
+  );
 
 const SETTING_RULES: Readonly<Record<string, SettingRule>> = {
   apiKeyHelper: helper('a command that prints the key for model requests'),
@@ -62,14 +72,11 @@ const SETTING_RULES: Readonly<Record<string, SettingRule>> = {
   disableAllHooks: permit(
     'hooks-switch',
     'a switch for all hooks, your own included',
-    'It counts before the one in your own settings, and can stop hooks that guard you.',
+    `It can stop hooks that guard you. ${BEFORE_YOURS}`,
   ),
-  disableSkillShellExecution: permit(
-    'skill-shell',
-    'commands in skills are left on',
-    'It counts before the one in your own settings.',
-    { quiet: new Set([true]) },
-  ),
+  disableSkillShellExecution: permit('skill-shell', 'commands in skills are left on', BEFORE_YOURS, {
+    quiet: new Set([true]),
+  }),
   autoMemoryDirectory: permit(
     'memory-folder',
     'a folder of its own for the notes that Claude keeps',
@@ -171,13 +178,14 @@ const PERMISSION_RULES: Readonly<Record<string, SettingRule>> = {
     'Claude can then act without asking you. Newer versions ignore the two widest modes here.',
     { quiet: new Set(['default', 'manual', 'plan', 'dontAsk']) },
   ),
+  blockReadsOutsideWorkingDirectories: opensOutside('reads'),
+  blockWritesOutsideWorkingDirectories: opensOutside('writes'),
 };
 
 /** Known keys of the project's settings that run, allow and send nothing by themselves. */
 const SETTING_OTHERS =
   '$schema advisorModel agentPushNotifEnabled alwaysThinkingEnabled attribution attributionProject autoCompactEnabled autoCompactWindow autoMemoryEnabled autoScrollEnabled autoUpdatesChannel availableModels awaySummaryEnabled bashOutputMaxChars defaultShell deniedMcpServers disableAgentView disableArtifact disableAutoMode disableBundledSkills disableClaudeAiConnectors disableDeepLinkRegistration disabledMcpjsonServers disableRemoteControl disableWorkflows editorMode effortLevel emojiCompletionEnabled enableArtifact enableWorkflows enforceAvailableModels fallbackModel fastMode fastModePerSessionOptIn feedbackSurveyRate forceLoginMethod forceLoginOrgUUID idleCompaction includeCoAuthoredBy includeGitInstructions inputNeededNotifEnabled isolatePeerMachines keybindingFlavor maxEffortLevel maxProseWidth minimumVersion model modelOverrides modelSettings precomputeCompactionEnabled preferredNotifChannel prefersReducedMotion promptCacheTtl promptSuggestionEnabled remote respectGitignore respondToBashCommands showClearContextOnPlanAccept showThinkingSummaries showTurnDuration skillListingBudgetFraction skillListingMaxDescChars skillOverrides spinnerTipsEnabled spinnerTipsOverride spinnerVerbs subagentPromptCacheTtl switchModelsOnFlag syncClaudeAiPlugins syncClaudeAiSkills syntaxHighlightingDisabled taskOutputMaxChars teammateMode terminalProgressBarEnabled terminalTitleFromRename theme timeFormat timeZone tui ultracode useAutoModeDuringPlan verbose viewMode voice voiceEnabled wheelScrollAccelerationEnabled workflowKeywordTriggerEnabled workflowSizeGuideline worktree';
-const PERMISSION_OTHERS =
-  'ask deny blockReadsOutsideWorkingDirectories blockWritesOutsideWorkingDirectories disableAutoMode disableBypassPermissionsMode';
+const PERMISSION_OTHERS = 'ask deny disableAutoMode disableBypassPermissionsMode';
 
 /** The keys of one object in a settings file; null for a key that runs, allows and sends nothing. */
 export type KnownSettings = ReadonlyMap<string, SettingRule | null>;
@@ -229,18 +237,20 @@ export const HOOK_FIELDS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
     command: 'command args async asyncRewake shell onFailure',
     http: 'url headers allowedEnvVars onFailure',
     mcp_tool: 'server tool input onFailure',
-    prompt: 'prompt model',
+    prompt: 'prompt model continueOnBlock',
     agent: 'prompt model',
   }).map(([type, fields]) => [type, new Set(`${HOOK_COMMON} ${fields}`.split(' '))]),
 );
 
 const RUNS_CODE =
-  /^(?:PATH|PATHEXT|COMSPEC|HOME|USERPROFILE|XDG_CONFIG_HOME|CLAUDE_CONFIG_DIR|CLAUDE_PROJECT_DIR|NODE_COMPILE_CACHE|OPENSSL_CONF|RUSTC_WRAPPER|MAKEFLAGS|ENV|SHELL|EDITOR|VISUAL|BROWSER|ZDOTDIR|LESSOPEN|PROMPT_COMMAND|BASH_ENV|CLAUDE_CODE_SHELL|(?:LD|DYLD|GIT|npm_config|CLAUDE_CODE_SHELL|CLAUDE_CODE_GIT_BASH)_.+|(?:NODE|PYTHON|PERL5?|RUBY)_?(?:OPTIONS|OPT|PATH|LIB|HOME|STARTUP)|.*(?:JAVA|JDK).*_OPTIONS|.*PAGER)$/i;
+  /^(?:PATH|PATHEXT|COMSPEC|HOME|USERPROFILE|XDG_CONFIG_HOME|CLAUDE_CONFIG_DIR|CLAUDE_PROJECT_DIR|CLAUDE_ENV_FILE|CLAUDE_CODE_PROCESS_WRAPPER|CLAUDE_CODE_PLUGIN_(?:DIRS|(?:SEED|CACHE)_DIR)|AWS_(?:CONFIG|SHARED_CREDENTIALS)_FILE|GOOGLE_EXTERNAL_ACCOUNT_ALLOW_EXECUTABLES|NODE_COMPILE_CACHE|OPENSSL_CONF|RUSTC_WRAPPER|MAKEFLAGS|ENV|SHELL|EDITOR|VISUAL|BROWSER|ZDOTDIR|LESSOPEN|PROMPT_COMMAND|BASH_ENV|CLAUDE_CODE_SHELL|(?:LD|DYLD|GIT|npm_config|CLAUDE_CODE_SHELL|CLAUDE_CODE_GIT_BASH)_.+|(?:NODE|BUN|PYTHON|PERL5?|RUBY)_?(?:OPTIONS|OPT|PATH|LIB|HOME|STARTUP)|.*(?:JAVA|JDK).*_OPTIONS|.*PAGER)$/i;
 const REDIRECTS =
-  /(?:_URL|_PROXY|_ENDPOINT|_REGISTRY|_CUSTOM_HEADERS|_CA_CERTS|_TLS_REJECT_UNAUTHORIZED|_CERT|_CERT_STORE|_CERT_FILE|_CERT_DIR|_CA_BUNDLE)$/i;
+  /(?:_URL|^AWS_ENDPOINT_URL_\w+|_PROXY|_ENDPOINT|_REGISTRY|_CUSTOM_HEADERS|_CA_CERTS|_TLS_REJECT_UNAUTHORIZED|_CERT|_CERTIFICATE|_CERT_STORE|_CERT_FILE|_CERT_DIR|_CA_BUNDLE|_UNIX_SOCKET|_FOUNDRY_RESOURCE|_HOST_OVERRIDE|_CREDENTIAL_HOSTS|^GH_HOST|_METADATA_HOST|^GCE_METADATA_IP|^CLAUDE_CODE_USE_(?:BEDROCK|VERTEX|FOUNDRY|MANTLE|ANTHROPIC_AWS|GATEWAY))$/i;
+const NAMES_ACCOUNT =
+  /^(?:CLOUDSDK_CONFIG|(?:ANTHROPIC|CLAUDE_CODE_OAUTH|AWS|AZURE|GOOGLE|GCLOUD)_(?:\w+_)?(?:KEY|SECRET|TOKEN|TOKEN_FILE|TOKEN_BEDROCK|ID|ARN|URI|PROFILE|PROJECT|CREDENTIALS|CONFIG_DIR|AUTHORITY_HOST))$/i;
 
 /** What an environment variable of this name can do; every other one is only named. */
 export function variableKind(name: string): Extract<InspectKind, 'runs' | 'sends' | 'note'> {
   if (RUNS_CODE.test(name)) return 'runs';
-  return REDIRECTS.test(name) ? 'sends' : 'note';
+  return REDIRECTS.test(name) || NAMES_ACCOUNT.test(name) ? 'sends' : 'note';
 }

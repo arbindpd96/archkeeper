@@ -32,7 +32,8 @@ const VARIABLE_WORDS = {
     why: "In the settings it counts for every hook too, the kit's own included.",
   },
   sends: {
-    problem: 'an environment variable that can send traffic elsewhere or change whom it trusts',
+    problem:
+      'an environment variable that can send traffic elsewhere or through another account, or change whom it trusts',
     why: 'Your conversation and your credentials may travel that way.',
   },
   note: {
