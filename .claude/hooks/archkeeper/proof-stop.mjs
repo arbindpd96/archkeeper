@@ -261,98 +261,11 @@ async function launch(name, policy, load, io = processIo()) {
 		return respond(failure(name, policy, error), io.streams);
 	}
 }
-function refused(folder, problem) {
-	throw new Error(`${folder} ${problem}`);
+function exactHash(data) {
+	return createHash("sha256").update(data).digest("hex");
 }
-function ensureRealFolder(folder, rootReal, create) {
-	const stats = lstatSync(folder, { throwIfNoEntry: false });
-	if (stats === void 0) {
-		if (!create) refused(folder, "does not exist");
-		mkdirSync(folder, { mode: PRIVATE_FOLDER });
-		return;
-	}
-	if (stats.isSymbolicLink()) refused(folder, "is a symlink");
-	if (!stats.isDirectory()) refused(folder, "is not a folder");
-	if (!isInside(rootReal, realpathSync.native(folder))) refused(folder, "resolves outside the project");
-}
-function hasFile(file) {
-	const stats = lstatSync(file, { throwIfNoEntry: false });
-	if (stats !== void 0 && !stats.isFile()) refused(file, "is not a regular file");
-	return stats !== void 0;
-}
-function writeExclusively(file, content, rootReal) {
-	const temp = path.join(path.dirname(file), `.${path.basename(file)}.${randomBytes(6).toString("hex")}.tmp`);
-	const descriptor = openSync(temp, CREATE_FLAGS, PRIVATE_FILE);
-	try {
-		try {
-			if (!isInside(rootReal, realpathSync.native(path.dirname(temp)))) refused(path.dirname(file), "moved outside the project");
-			writeSync(descriptor, content);
-		} finally {
-			closeSync(descriptor);
-		}
-		renameSync(temp, file);
-	} catch (error) {
-		rmSync(temp, { force: true });
-		throw error;
-	}
-}
-function ensureIgnoreAll(local, rootReal, create) {
-	const ignore = path.join(local, IGNORE_FILE);
-	if ((hasFile(ignore) ? readRegularFile(ignore, MAX_STATE_BYTES) : null)?.replaceAll("\r", "").trim() === "*") return;
-	if (!create) refused(ignore, "does not ignore everything");
-	writeExclusively(ignore, IGNORE_ALL, rootReal);
-}
-function localFolder(projectDir, brand, create) {
-	const rootReal = realpathSync.native(projectDir);
-	const local = path.join(projectDir, brand.stateDir, "local");
-	ensureRealFolder(path.dirname(local), rootReal, create);
-	ensureRealFolder(local, rootReal, create);
-	ensureIgnoreAll(local, rootReal, create);
-	return [local, rootReal];
-}
-function stateFile(projectDir, name, brand, create) {
-	if (!STATE_NAME.test(name) || name === IGNORE_FILE) refused(name, "is not a plain relative state name");
-	const [local, rootReal] = localFolder(projectDir, brand, create);
-	const parts = name.split("/");
-	let folder = local;
-	for (const part of parts.slice(0, -1)) {
-		folder = path.join(folder, part);
-		ensureRealFolder(folder, rootReal, create);
-	}
-	const file = path.join(folder, parts.at(-1) ?? "");
-	hasFile(file);
-	return [file, rootReal];
-}
-function writeState(projectDir, name, content, brand = BRAND) {
-	try {
-		const [file, rootReal] = stateFile(projectDir, name, brand, true);
-		writeExclusively(file, content, rootReal);
-		return { written: true };
-	} catch (error) {
-		return {
-			written: false,
-			problem: error instanceof Error ? error.message : String(error)
-		};
-	}
-}
-function readState(projectDir, name, brand = BRAND) {
-	try {
-		return readRegularFile(stateFile(projectDir, name, brand, false)[0], MAX_STATE_BYTES);
-	} catch {
-		return null;
-	}
-}
-var PRIVATE_FOLDER, PRIVATE_FILE, IGNORE_ALL, IGNORE_FILE, MAX_STATE_BYTES, STATE_NAME, CREATE_FLAGS;
-var init_state = __esmMin((() => {
-	init_brand();
-	init_project();
-	PRIVATE_FOLDER = 448;
-	PRIVATE_FILE = 384;
-	IGNORE_ALL = "*\n";
-	IGNORE_FILE = ".gitignore";
-	MAX_STATE_BYTES = 1e6;
-	STATE_NAME = /^(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/;
-	CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
+var init_hash = __esmMin((() => {
+	init_text();
 }));
 function isProgram(file) {
 	try {
@@ -499,6 +412,9 @@ function projectStatus(projectDir, untracked) {
 	const status = git(`status --porcelain=v2 -z --branch --ignore-submodules=all --untracked-files=${untracked ? "normal" : "no"} -- .`.split(" "));
 	return status.status === 0 ? parseStatus(status.stdout, prefix.stdout.replace(/\r?\n$/, "")) : void 0;
 }
+function changedFiles(status, isWork) {
+	return status.entries.map((entry) => entry.path).filter(isWork).sort();
+}
 var GIT_BUDGET_MS, FIELDS_BEFORE_PATH;
 var init_git_status = __esmMin((() => {
 	init_git();
@@ -510,6 +426,99 @@ var init_git_status = __esmMin((() => {
 		"?": 1,
 		"!": 1
 	};
+}));
+function refused(folder, problem) {
+	throw new Error(`${folder} ${problem}`);
+}
+function ensureRealFolder(folder, rootReal, create) {
+	const stats = lstatSync(folder, { throwIfNoEntry: false });
+	if (stats === void 0) {
+		if (!create) refused(folder, "does not exist");
+		mkdirSync(folder, { mode: PRIVATE_FOLDER });
+		return;
+	}
+	if (stats.isSymbolicLink()) refused(folder, "is a symlink");
+	if (!stats.isDirectory()) refused(folder, "is not a folder");
+	if (!isInside(rootReal, realpathSync.native(folder))) refused(folder, "resolves outside the project");
+}
+function hasFile(file) {
+	const stats = lstatSync(file, { throwIfNoEntry: false });
+	if (stats !== void 0 && !stats.isFile()) refused(file, "is not a regular file");
+	return stats !== void 0;
+}
+function writeExclusively(file, content, rootReal) {
+	const temp = path.join(path.dirname(file), `.${path.basename(file)}.${randomBytes(6).toString("hex")}.tmp`);
+	const descriptor = openSync(temp, CREATE_FLAGS, PRIVATE_FILE);
+	try {
+		try {
+			if (!isInside(rootReal, realpathSync.native(path.dirname(temp)))) refused(path.dirname(file), "moved outside the project");
+			writeSync(descriptor, content);
+		} finally {
+			closeSync(descriptor);
+		}
+		renameSync(temp, file);
+	} catch (error) {
+		rmSync(temp, { force: true });
+		throw error;
+	}
+}
+function ensureIgnoreAll(local, rootReal, create) {
+	const ignore = path.join(local, IGNORE_FILE);
+	if ((hasFile(ignore) ? readRegularFile(ignore, MAX_STATE_BYTES) : null)?.replaceAll("\r", "").trim() === "*") return;
+	if (!create) refused(ignore, "does not ignore everything");
+	writeExclusively(ignore, IGNORE_ALL, rootReal);
+}
+function localFolder(projectDir, brand, create) {
+	const rootReal = realpathSync.native(projectDir);
+	const local = path.join(projectDir, brand.stateDir, "local");
+	ensureRealFolder(path.dirname(local), rootReal, create);
+	ensureRealFolder(local, rootReal, create);
+	ensureIgnoreAll(local, rootReal, create);
+	return [local, rootReal];
+}
+function stateFile(projectDir, name, brand, create) {
+	if (!STATE_NAME.test(name) || name === IGNORE_FILE) refused(name, "is not a plain relative state name");
+	const [local, rootReal] = localFolder(projectDir, brand, create);
+	const parts = name.split("/");
+	let folder = local;
+	for (const part of parts.slice(0, -1)) {
+		folder = path.join(folder, part);
+		ensureRealFolder(folder, rootReal, create);
+	}
+	const file = path.join(folder, parts.at(-1) ?? "");
+	hasFile(file);
+	return [file, rootReal];
+}
+function writeState(projectDir, name, content, brand = BRAND) {
+	try {
+		const [file, rootReal] = stateFile(projectDir, name, brand, true);
+		writeExclusively(file, content, rootReal);
+		return { written: true };
+	} catch (error) {
+		return {
+			written: false,
+			problem: error instanceof Error ? error.message : String(error)
+		};
+	}
+}
+function readState(projectDir, name, brand = BRAND) {
+	try {
+		return readRegularFile(stateFile(projectDir, name, brand, false)[0], MAX_STATE_BYTES);
+	} catch {
+		return null;
+	}
+}
+var PRIVATE_FOLDER, PRIVATE_FILE, IGNORE_ALL, IGNORE_FILE, MAX_STATE_BYTES, STATE_NAME, CREATE_FLAGS;
+var init_state = __esmMin((() => {
+	init_brand();
+	init_project();
+	PRIVATE_FOLDER = 448;
+	PRIVATE_FILE = 384;
+	IGNORE_ALL = "*\n";
+	IGNORE_FILE = ".gitignore";
+	MAX_STATE_BYTES = 1e6;
+	STATE_NAME = /^(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/;
+	CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
 }));
 function isWorkFile(file) {
 	return !file.startsWith("docs/") && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
@@ -527,19 +536,14 @@ function proofChangeSet(projectDir, untracked = true) {
 	const status = projectStatus(projectDir, untracked);
 	if (status === void 0) return null;
 	if (status.head === void 0) return void 0;
-	const files = status.entries.map((entry) => entry.path).filter(isFeatureWork);
-	if (files.length === 0) return void 0;
-	return createHash("sha256").update([status.head, ...files.sort()].join("\0")).digest("hex");
+	const files = changedFiles(status, isFeatureWork);
+	return files.length === 0 ? void 0 : exactHash([status.head, ...files].join("\0"));
 }
 var init_change_set = __esmMin((() => {
+	init_hash();
 	init_git_status();
-	init_work_files();
-}));
-var PROOF_ASKED;
-var init_asked = __esmMin((() => {
-	init_change_set();
 	init_state();
-	PROOF_ASKED = "proof-stop";
+	init_work_files();
 }));
 function hasProofReport(message) {
 	return LABEL.test(message);
@@ -552,8 +556,8 @@ var proof_stop_exports = /* @__PURE__ */ __exportAll({ proofStop: () => proofSto
 function settle(projectDir, next) {
 	const changeSet = proofChangeSet(projectDir);
 	if (changeSet === null) return noAnswer("proof-stop: let Claude stop, since git could not say what changed");
-	if (changeSet === void 0 || readState(projectDir, STATE) === changeSet) return noAnswer();
-	if (!writeState(projectDir, STATE, changeSet).written) return noAnswer("proof-stop: let Claude stop, since it could not write its state");
+	if (changeSet === void 0 || readState(projectDir, "proof-stop") === changeSet) return noAnswer();
+	if (!writeState(projectDir, "proof-stop", changeSet).written) return noAnswer("proof-stop: let Claude stop, since it could not write its state");
 	return next;
 }
 function answer(input, { projectDir }) {
@@ -562,15 +566,13 @@ function answer(input, { projectDir }) {
 	if (hasProofReport(message)) return settle(projectDir, noAnswer());
 	return input.payload.stop_hook_active === false && message.trim() !== "" ? settle(projectDir, block(REASON)) : noAnswer();
 }
-var STATE, REASON, DONE, SAMPLES, proofStop;
+var REASON, DONE, SAMPLES, proofStop;
 var init_proof_stop = __esmMin((() => {
 	init_brand();
+	init_change_set();
 	init_io();
 	init_state();
-	init_asked();
-	init_change_set();
 	init_report();
-	STATE = PROOF_ASKED;
 	REASON = `${BRAND.displayName} proof: files changed, so before you stop add the report "What changed:", "What I ran:" (each command and what it showed, or "not run" and why) and "Check it yourself:"; if you changed nothing or are not done, say that instead.`;
 	DONE = "Done, everything works.";
 	SAMPLES = [

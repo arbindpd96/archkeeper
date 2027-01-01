@@ -23,17 +23,17 @@
     ".claude/hooks/archkeeper/duplicates.mjs": {
       "module": "duplicate-check",
       "strategy": "owned",
-      "base": "e9d5349800abcc25807cc2211af42b30f5f1108bc12b8d1568ab5fbc2b710be1"
+      "base": "c3d004635441c9181081c278daeac2ed31e45712ac7eacba9589e83fc6252603"
     },
     ".claude/hooks/archkeeper/format-on-edit.mjs": {
       "module": "format-on-edit",
       "strategy": "owned",
-      "base": "e6e6dcac4571879a2ceb244e4958c6abbde0d2bd66835901a6f5460df48548f1"
+      "base": "34f9eff01b5f2bb3afcb703249c869315ec36aa78891fbf9cee2f742ef2dacd1"
     },
     ".claude/hooks/archkeeper/guard-bash.mjs": {
       "module": "safety",
       "strategy": "owned",
-      "base": "2c8a8ee5db927cf35a2f3c63dba100345e5a3b378ed00afcadef5bca0513fb76"
+      "base": "b40fb501e48df0de52c78571b70997a5bcd7d0cd14ddf160d4ab09d9cd91b1a5"
     },
     ".claude/hooks/archkeeper/guard-secrets.mjs": {
       "module": "safety",
@@ -43,7 +43,7 @@
     ".claude/hooks/archkeeper/memory-stop.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "77cb784f8ed2bc4b07ef1d79e15b2065717275843b6ba295ef273c81700eed78"
+      "base": "32a617ee3481829b1ea908d91ae803310b4cf3052ffa137c36c58317de2a3f0d"
     },
     ".claude/hooks/archkeeper/pre-compact.mjs": {
       "module": "feature-memory",
@@ -53,17 +53,17 @@
     ".claude/hooks/archkeeper/proof-stop.mjs": {
       "module": "proof",
       "strategy": "owned",
-      "base": "558147202a011afa003013cad34c9cd2763eee5a256f939983019d20553823ab"
+      "base": "baf9592c355d5ad2ae232b323958ea9f6005d2cd8de0868fe81b3c2629bc221a"
     },
     ".claude/hooks/archkeeper/session-start.mjs": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "aac7e915c9989d054ebcde1fc8cc6893fbe9932f17b94e19a3d81bd8d6f17190"
+      "base": "f652b841e5146a5b33982c12020b033947f60973ea4f1efd23e18585b8567f00"
     },
     ".claude/hooks/archkeeper/stop-check.mjs": {
       "module": "stop-check",
       "strategy": "owned",
-      "base": "dc7375079a9758e2e32e95aac275c37695f7e01718730b84def14ecbcbc5022e"
+      "base": "7a44b112a52d9a3303c3dd82906303a7c92ba68af39ed5b3f066baf758bface4"
     },
     ".claude/rules/archkeeper/javascript.md": {
       "module": "typescript-rules",

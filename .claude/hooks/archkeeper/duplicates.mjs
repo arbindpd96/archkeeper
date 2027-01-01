@@ -613,6 +613,13 @@ function readState(projectDir, name, brand = BRAND) {
 		return null;
 	}
 }
+function readJsonState(projectDir, name) {
+	try {
+		return JSON.parse(readState(projectDir, name) ?? "");
+	} catch {
+		return;
+	}
+}
 var PRIVATE_FOLDER, PRIVATE_FILE, IGNORE_ALL, IGNORE_FILE, MAX_STATE_BYTES, STATE_NAME, CREATE_FLAGS;
 var init_state = __esmMin((() => {
 	init_brand();
@@ -736,13 +743,9 @@ function readSource(projectDir, relative) {
 	return read.text.split("\n").some((line) => line.length > MAX_LINE) ? "" : read.text;
 }
 function readShard(projectDir, shard) {
-	try {
-		const stored = JSON.parse(readState(projectDir, shardName(shard)) ?? "");
-		const files = isRecord(stored) && stored.format === FORMAT ? stored.files : void 0;
-		return isRecord(files) && Object.values(files).every(isEntry) ? files : {};
-	} catch {
-		return {};
-	}
+	const stored = readJsonState(projectDir, shardName(shard));
+	const files = isRecord(stored) && stored.format === FORMAT ? stored.files : void 0;
+	return isRecord(files) && Object.values(files).every(isEntry) ? files : {};
 }
 function readEntry(projectDir, file, version) {
 	const language = languageOf(file) ?? "js";
