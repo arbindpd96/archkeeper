@@ -2,4 +2,4 @@
 'archkeeper': patch
 ---
 
-`doctor` now gives one answer to whether a rule loads in every session. It counted a rule with `"paths":` in quotes for every session, and left out one whose `paths:` is empty or is invalid YAML, such as `paths: [*.py]`, which Claude Code loads every time.
+`doctor` now judges correctly whether a rule loads in every session when its `paths:` key is in quotes, or when its frontmatter is invalid YAML, such as `paths: [*.py]`. It reports more of these invalid forms, and counts a rule with an empty `paths:` for every session.
