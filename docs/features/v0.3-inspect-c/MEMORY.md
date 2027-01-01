@@ -45,4 +45,4 @@ None. Slice E calls `addSettingsFindings(view, tally, kitHooksOf(catalog.modules
 ## Open questions
 
 - Size: slice C is 7.6 kB gzipped when its files are bundled alone, 6.4 kB before the review; slices A to D are 15.4 kB together. The plan reports past 12 kB.
-- The lists of keys, events and variables are those of the documentation on 2026-12-29. Compare them again before the release.
+- The lists of keys, events and variables were compared again on 2027-01-01 with the documentation, the changelog and the published schema (#279). Compare them again before a release.
