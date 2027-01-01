@@ -21,7 +21,7 @@ import {
 import type { Reporter } from './reporter.js';
 import { textAt } from './project-files.js';
 import { newModules } from './module-news.js';
-import { jsonLine, type StyleFormat } from './output.js';
+import { jsonLine, type Printed, type StyleFormat } from './output.js';
 import { isReject, waitingAfter } from './update-conflicts.js';
 import { LEFT_REASONS } from './update-legacy.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
@@ -213,7 +213,7 @@ export function printUpdateJson(
 ): void {
   if (!run.json) return;
   const waiting = waitingAfter(planned, run.brand);
-  const report: CommandReport = {
+  const report: Printed<CommandReport> = {
     reportVersion: REPORT_VERSION,
     command: 'update',
     root: run.root,
@@ -222,17 +222,17 @@ export function printUpdateJson(
     restore: run.flags.restore ?? null,
     kit: { from: planned.from, to: run.kit.version },
     preset: planned.next.config.preset,
-    stack: [...planned.stack],
-    modules: [...planned.modules],
+    stack: planned.stack,
+    modules: planned.modules,
     newModules: newModules(run, planned),
     dropped: planned.dropped.map(({ id, reason }) => ({ id, reason })),
-    plan: summarizePlan(planned.plan).map(({ path, group, ops }) => ({ path, group, ops: [...ops] })),
+    plan: summarizePlan(planned.plan).map(({ path, group, ops }) => ({ path, group, ops })),
     config: { path: configPath(run.brand), changed: planned.written.includes(configPath(run.brand)) },
-    sidecars: [...waiting.sidecars],
-    conflicts: [...waiting.conflicts],
-    warnings: [...run.warnings],
-    applied: applied === null ? null : { ...applied, warnings: [...applied.warnings] },
-    nextSteps: [...ending.nextSteps],
+    sidecars: waiting.sidecars,
+    conflicts: waiting.conflicts,
+    warnings: run.warnings,
+    applied,
+    nextSteps: ending.nextSteps,
     exitCode: ending.exitCode,
   };
   run.session.context.output.stdout(jsonLine(report));
