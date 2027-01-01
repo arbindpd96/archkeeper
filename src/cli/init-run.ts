@@ -35,7 +35,7 @@ export interface InitFlags {
   readonly skills?: SkillSource;
   /** Whether to offer the plugin to everyone who works on the project: the answer to init's question, from a script too. */
   readonly offerPlugin?: boolean;
-  /** The permission preset, `strict` or `normal`, which the config records (ADR-0023). */
+  /** The permission preset, `strict`, `normal` or `relaxed`, which the config records (ADR-0023). */
   readonly permissions?: string;
   /** Ask a newcomer's plain questions instead of the usual ones, and add a guided first task. */
   readonly guided?: boolean;

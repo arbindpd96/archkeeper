@@ -1,18 +1,19 @@
 import type { Brand } from '../core/brand.js';
+import { PERMISSIONS } from '../core/check-commands.js';
 import { configPath } from '../core/config.js';
 import type { ProjectConfig } from '../core/config-schema.js';
 import type { Found } from '../core/doctor/install.js';
 import type { Catalog } from '../core/loader.js';
 import type { Lock } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
+import { CHECKS_OPTION, GUARDS, RELAXED } from '../core/relaxed-rules.js';
 import { permissionKey } from '../core/render-json.js';
-import { PERMISSIONS } from './init-permissions.js';
 import type { InitRun, Planned } from './init-run.js';
 
 const FOR_EVERYONE =
   'strict applies to everyone who uses this project: each person needs Node.js and Claude Code 2.1.295 or later. ' +
-  'Without Node.js, Claude Code may refuse every shell command and every edit';
-const IGNORED = `options.${PERMISSIONS}.preset is strict, but modules.remove leaves out the ${PERMISSIONS} module, so the preset has no effect`;
+  'Without Node.js, Claude Code refuses every shell command and every edit';
+const NO_RULE = `relaxed lets no command run without asking here: it needs guard-bash on and a check command in options.${GUARDS}.${CHECKS_OPTION}, which init --permissions relaxed records`;
 const IGNORED_FIX = `run modules enable ${PERMISSIONS}, or delete the option`;
 
 // `$defaults` keeps the built-in rules, and a soft rule still lets through what the person clearly asks for (ADR-0023).
@@ -30,8 +31,17 @@ const AUTO_MODE =
 
 type PresetRun = Pick<InitRun, 'session' | 'brand'>;
 
+const IGNORED_WHY: Readonly<Record<string, string>> = {
+  strict: 'the config promises more questions than Claude Code asks.',
+  [RELAXED]: 'the config promises fewer questions than Claude Code asks.',
+};
+
+function presetOf(config: ProjectConfig | undefined): unknown {
+  return config?.options[PERMISSIONS]?.preset;
+}
+
 function saysStrict(config: ProjectConfig | undefined): boolean {
-  return config?.options[PERMISSIONS]?.preset === 'strict';
+  return presetOf(config) === 'strict';
 }
 
 function ownsAskRules(lock: Lock | undefined, catalog: Catalog): boolean {
@@ -40,12 +50,26 @@ function ownsAskRules(lock: Lock | undefined, catalog: Catalog): boolean {
   return rules.some((rule) => owned?.has(permissionKey('ask', rule)) === true);
 }
 
-function isIgnored({ next, modules }: Pick<Planned, 'next' | 'modules'>): boolean {
-  return saysStrict(next.config) && !modules.includes(PERMISSIONS);
+function isOn({ next, modules }: Planned, preset: string): boolean {
+  return presetOf(next.config) === preset && modules.includes(PERMISSIONS);
+}
+
+// What a config says that chooses strict or relaxed and leaves out the module that would act on it.
+function ignored({ next, modules }: Planned): { readonly problem: string; readonly why: string } | undefined {
+  const preset = String(presetOf(next.config));
+  const why = Object.hasOwn(IGNORED_WHY, preset) ? IGNORED_WHY[preset] : undefined;
+  if (why === undefined || modules.includes(PERMISSIONS)) return undefined;
+  const problem = `options.${PERMISSIONS}.preset is ${preset}, but modules.remove leaves out the ${PERMISSIONS} module, so the preset has no effect`;
+  return { problem, why };
+}
+
+function allowsNothing(planned: Planned): boolean {
+  const entries = planned.tree.get(SETTINGS_FILE) ?? [];
+  return isOn(planned, RELAXED) && !entries.some(({ module }) => module === PERMISSIONS);
 }
 
 function turnsStrictOn(planned: Planned, catalog: Catalog): boolean {
-  if (!saysStrict(planned.next.config) || isIgnored(planned)) return false;
+  if (!isOn(planned, 'strict')) return false;
   return !(saysStrict(planned.existing?.config) && ownsAskRules(planned.previousLock, catalog));
 }
 
@@ -55,33 +79,34 @@ export function autoModeSteps({ session }: Pick<PresetRun, 'session'>, planned: 
 }
 
 /**
- * What init, update and modules say about the strict preset (ADR-0023): that it binds the whole team, when the run
- * turns it on, and that it has no effect while the config leaves its module out.
+ * What init, update and modules say about a preset other than normal (ADR-0023): that strict binds the whole team, when
+ * the run turns it on, and that either has no effect while the config leaves out its module, or what relaxed needs.
  */
 export function presetWarnings({ session, brand }: PresetRun, planned: Planned): string[] {
-  if (isIgnored(planned)) return [`${configPath(brand)}: ${IGNORED}; ${IGNORED_FIX}`];
+  const off = ignored(planned);
+  if (off !== undefined) return [`${configPath(brand)}: ${off.problem}; ${IGNORED_FIX}`];
+  if (allowsNothing(planned)) return [NO_RULE];
   return turnsStrictOn(planned, session.catalog) ? [FOR_EVERYONE] : [];
 }
 
 /** Init removes nothing, so the ask rules of a strict project stay when it leaves that preset; this says so. */
 export function rulesKeptWarnings({ session }: PresetRun, planned: Planned): string[] {
-  const isOn = saysStrict(planned.next.config) && planned.modules.includes(PERMISSIONS);
-  if (isOn || !ownsAskRules(planned.plan.lock, session.catalog)) return [];
+  if (isOn(planned, 'strict') || !ownsAskRules(planned.plan.lock, session.catalog)) return [];
   return [`the ask rules of the strict preset stay in ${SETTINGS_FILE} until you run update`];
 }
 
-/** INS-10 for a config that says strict and leaves out the module that would act on it. */
+/** INS-10 for a config that says strict or relaxed and leaves out the module that would act on it. */
 export function ignoredPresetFindings(planned: Planned, brand: Brand): Found[] {
-  if (!isIgnored(planned)) return [];
-  const why = 'the config promises more questions than Claude Code asks.';
+  const off = ignored(planned);
+  if (off === undefined) return [];
   return [
     {
       id: 'INS-10',
       severity: 'warn',
       file: configPath(brand),
       line: null,
-      problem: `${IGNORED}.`,
-      why,
+      problem: `${off.problem}.`,
+      why: off.why,
       fix: `${IGNORED_FIX}.`,
     },
   ];

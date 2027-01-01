@@ -1,4 +1,5 @@
 import { BRAND } from './brand.js';
+import { CHECK_RULES, MAX_CHECKS, PERMISSIONS } from './check-commands.js';
 import type { Finding } from './errors.js';
 import { finding, type Rule, whenOptions } from './manifest-when-rules.js';
 import { GITIGNORE_FILE, MCP_FILE, type ModuleManifest, SETTINGS_FILE } from './manifest-schema.js';
@@ -163,13 +164,18 @@ export function retiredClash(
 }
 
 // An allow rule skips the prompt, and a narrow-looking one can still give a shell (Bash(node:*)), the agent's own
-// guards (Edit(.claude/**)) or files outside the project. No module needs one yet, so none is accepted.
-const noAllowRules: Rule = ({ permissions }) => {
-  if ((permissions.allow ?? []).length === 0) return undefined;
+// guards (Edit(.claude/**)) or files outside the project. Only the permissions module may have one, for an exact
+// check command that detection builds (ADR-0023, limits 1 to 4 and 6).
+const allowRules: Rule = ({ id, permissions }) => {
+  const rules = permissions.allow ?? [];
+  const wrong = rules.findIndex(
+    (rule, index) => id !== PERMISSIONS || index >= MAX_CHECKS || !CHECK_RULES.includes(rule),
+  );
+  if (wrong === -1) return undefined;
   return finding(
-    ['permissions', 'allow', 0],
+    ['permissions', 'allow', wrong],
     'adds an allow rule, which lets the agent skip the permission prompt',
-    'remove it, or move it to ask: modules add no allow rules until one needs a reviewed rule shape (ADR-0014)',
+    `remove it, or move it to ask: only the permissions module may allow, at most ${String(MAX_CHECKS)} exact check commands (ADR-0023)`,
   );
 };
 
@@ -261,7 +267,7 @@ const RULES: readonly Rule[] = [
   demoOrInternal,
   reservedTargets,
   retiredTargets,
-  noAllowRules,
+  allowRules,
   uniqueLists,
   noSelfReference,
   pluginTargets,

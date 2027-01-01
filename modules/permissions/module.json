@@ -40,9 +40,8 @@
     "preset": {
       "type": "string",
       "default": "normal",
-      "choices": ["strict", "normal"],
-      "later": ["relaxed"],
-      "description": "normal adds no permission rule; strict asks before the common push, publish and release commands, git reset --hard, git clean and sudo."
+      "choices": ["strict", "normal", "relaxed"],
+      "description": "normal adds no permission rule; strict asks before the common push, publish and release commands, git reset --hard, git clean and sudo; relaxed lets the check commands in options.safety.checkCommands run without asking."
     }
   },
   "internal": true
