@@ -1,3 +1,4 @@
+import { joined } from '../paths.js';
 import { linesAt } from '../token-places.js';
 import { type FrontmatterField, readFrontmatter } from './frontmatter.js';
 import { AGENT_KEYS, type KeyRule, type KnownKeys, SKILL_KEYS, UNKNOWN_KEY } from './known-frontmatter.js';
@@ -138,7 +139,7 @@ function addWorkflow(tally: Sink, file: string): void {
  */
 export function addSkillFindings(view: InspectView, tally: Sink): void {
   for (const folder of view.folders) {
-    const claude = folder === '' ? '.claude' : `${folder}/.claude`;
+    const claude = joined(folder, '.claude');
     const skills = `${claude}/skills`;
     const below = view.below(skills);
     for (const skill of [skills, ...below.folders]) {

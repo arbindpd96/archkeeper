@@ -1,4 +1,5 @@
 import { PROJECT_SETTINGS } from '../import-blocks.js';
+import { joined } from '../paths.js';
 import { type CheckContext, checkContext, LOCAL_MEMORY } from './check-context.js';
 import type { DoctorFinding } from './finding.js';
 import { loads } from './load-graph.js';
@@ -22,7 +23,7 @@ function onlyHere({ view, graph }: CheckContext): Set<string> {
 
 function without(view: MemoryView, hidden: ReadonlySet<string>): MemoryView {
   const shownIn = (folder: string, names: readonly string[]): string[] =>
-    names.filter((name) => !hidden.has(folder === '' ? name : `${folder}/${name}`));
+    names.filter((name) => !hidden.has(joined(folder, name)));
   return {
     ...view,
     list: (folder) => shownIn(folder, view.list(folder)),

@@ -1,6 +1,6 @@
 import { LOCKS } from 'package-manager-detector/constants';
 import { nodeSignals, PACKAGE_JSON } from '../../detect-node.js';
-import { folderOf } from '../../paths.js';
+import { folderOf, joined } from '../../paths.js';
 import {
   type CheckContext,
   type Draft,
@@ -40,10 +40,6 @@ const DESCRIBED = /(?:install|ci|i)`[ \t]{1,8}(?:breaks?|fails?|is|does|would|wi
 const ELSEWHERE =
   /^(?:-[Cf]|(?:-g|--(?:prefix|dir|cwd|global|directory|file|makefile|justfile|working-directory))(?:=|$))/;
 
-function pathIn(folder: string, name: string): string {
-  return folder === '' ? name : `${folder}/${name}`;
-}
-
 function severityOf(context: CheckContext, { file, exemption }: Command): Draft['severity'] {
   return exemption === 'note' || !isMemoryFile(context, file) ? 'info' : 'warn';
 }
@@ -52,7 +48,7 @@ function taskFinder({ view }: CheckContext): FindTasks {
   const finderOf = (program: TaskProgram): ((folder: string) => TaskFile | undefined) =>
     memo((folder) => {
       const path = TASK_FILES[program]
-        .map((name) => pathIn(folder, name))
+        .map((name) => joined(folder, name))
         .find((one) => view.real(one).kind !== 'missing');
       if (path === undefined) return undefined;
       const real = view.real(path);
@@ -94,7 +90,7 @@ function missingTarget(
   if (tasks.names.has(target)) return undefined;
   // make is content with a file or a folder of that name, and builds `hello` from `hello.c` by a rule of its own.
   const folder = folderOf(tasks.path);
-  if (context.view.real(pathIn(folder, target)).kind !== 'missing') return undefined;
+  if (context.view.real(joined(folder, target)).kind !== 'missing') return undefined;
   if (program === 'make' && context.shortNames(folder).has(target)) return undefined;
   const others = TASK_FILES[program].flatMap((name) => context.filesNamed(name));
   const has = tasks.names.size === 0 ? 'nothing' : named([...tasks.names]);

@@ -11,6 +11,11 @@ export function baseName(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1);
 }
 
+/** The path of a name in a folder, where `''` is the project's own folder, as {@link folderOf} gives it. */
+export function joined(folder: string, name: string): string {
+  return folder === '' ? name : `${folder}/${name}`;
+}
+
 /** True when the text holds a control character, such as a newline or NUL, that no kit path may contain. */
 export function hasControlCharacter(path: string): boolean {
   for (let index = 0; index < path.length; index += 1) {

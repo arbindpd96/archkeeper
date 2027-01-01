@@ -2,6 +2,7 @@ import { type Dirent, lstatSync, opendirSync } from 'node:fs';
 import path from 'node:path';
 import type { InspectLimits } from '../core/inspect/limits.js';
 import type { InspectBelow, NotCheckedReason } from '../core/inspect/view.js';
+import { joined } from '../core/paths.js';
 import { compareText } from '../core/text.js';
 import type { Found } from './inspect-lookup.js';
 
@@ -29,10 +30,6 @@ const READ_AHEAD = 256;
 const WITHIN_GIT = 'within';
 // What Node.js puts in a name for bytes that are not UTF-8.
 const REPLACED = '\uFFFD';
-
-function childOf(folder: string, name: string): string {
-  return folder === '' ? name : `${folder}/${name}`;
-}
 
 function levelOf(folder: string): number {
   return folder === '' ? 0 : folder.split('/').length;
@@ -70,11 +67,11 @@ function entriesIn(context: WalkContext, folder: string, real: string, budget: E
 // name as text.
 function childrenIn(context: WalkContext, folder: string, real: string, budget: EntryBudget): Dirent[] {
   const entries = entriesIn(context, folder, real, budget);
-  const short = entries.filter(({ name }) => childOf(folder, name).length <= context.limits.pathLength);
+  const short = entries.filter(({ name }) => joined(folder, name).length <= context.limits.pathLength);
   if (short.length < entries.length) context.skip(folder === '' ? '.' : folder, 'path-too-long');
   return short.filter(({ name }) => {
     const isExact = !name.includes(REPLACED);
-    if (!isExact) context.skip(childOf(folder, name), 'unreadable');
+    if (!isExact) context.skip(joined(folder, name), 'unreadable');
     return isExact;
   });
 }
@@ -141,11 +138,11 @@ export function walkFolders(context: WalkContext, meet: (file: string) => void):
     const children = childrenIn(context, folder, path.join(context.root, folder), budget);
     const below = children.filter((entry) => entry.isDirectory() && entry.name !== GIT_FOLDER);
     if (levelOf(folder) < context.limits.depth) {
-      for (const { name } of below) folders.push(childOf(folder, name));
+      for (const { name } of below) folders.push(joined(folder, name));
     } else if (below.length > 0) context.skip(folder, 'too-deep');
     for (const entry of children) {
       if (entry.isDirectory()) continue;
-      const file = childOf(folder, entry.name);
+      const file = joined(folder, entry.name);
       meet(file);
       if (!entry.isFile()) checkEntry(context, file, isInGit);
     }
@@ -169,7 +166,7 @@ export function entriesBelow(
   const enter = (folder: string, real: string, over: readonly string[]): void => {
     if (budget.over) return;
     for (const { name } of childrenIn(context, folder, real, budget)) {
-      const child = childOf(folder, name);
+      const child = joined(folder, name);
       const found = context.locate(child);
       if (found.kind === 'missing') context.skip(child, 'unreadable');
       else if (skipped(context, child, found)) continue;

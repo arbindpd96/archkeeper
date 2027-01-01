@@ -1,5 +1,5 @@
 import { resolvedImport } from '../imports.js';
-import { baseName, foldedPath, folderOf } from '../paths.js';
+import { baseName, foldedPath, folderOf, joined } from '../paths.js';
 import { isPrivateFileName, LOCAL_SETTINGS_FILE } from '../targets.js';
 import type { MemoryView } from './view.js';
 
@@ -68,7 +68,7 @@ export function danglingAt(view: MemoryView, path: string): string | undefined {
   let at = '';
   for (const name of path.split('/')) {
     if (!view.list(at).includes(name)) return undefined;
-    at = at === '' ? name : `${at}/${name}`;
+    at = joined(at, name);
     if (view.real(at).kind === 'missing') return at;
   }
   return undefined;
@@ -112,7 +112,7 @@ export function targetFinder(view: MemoryView): FindTarget {
       const like = namesLike(at, name);
       const [found, other] = like.includes(name) ? [name] : like;
       if (found === undefined || other !== undefined) return undefined;
-      at = at === '' ? found : `${at}/${found}`;
+      at = joined(at, found);
     }
     return at;
   };

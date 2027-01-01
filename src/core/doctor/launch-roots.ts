@@ -1,5 +1,5 @@
 import { splitFrontmatter } from '../memory-frontmatter.js';
-import { foldedPath, folderOf } from '../paths.js';
+import { foldedPath, folderOf, joined } from '../paths.js';
 import { isScoped } from '../rule-paths.js';
 import { type AboveRoots, aboveRoots } from './above-roots.js';
 import { danglingAt, isPrivatePath } from './import-target.js';
@@ -70,7 +70,7 @@ function placesOf(view: MemoryView, files: readonly string[]): Places {
 function misspelledFiles(view: MemoryView): string[] {
   return [...MEMORY_FILES, ...AGENTS_FILES].flatMap((file) => {
     const folder = folderOf(file);
-    const names = view.list(folder).map((name) => (folder === '' ? name : `${folder}/${name}`));
+    const names = view.list(folder).map((name) => joined(folder, name));
     return names.includes(file) ? [] : names.filter((name) => foldedPath(name) === foldedPath(file));
   });
 }

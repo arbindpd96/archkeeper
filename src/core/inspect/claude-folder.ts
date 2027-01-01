@@ -1,5 +1,6 @@
 import type { InspectFinding } from './finding.js';
 import type { Tally } from './listing.js';
+import { joined } from '../paths.js';
 import { shownText } from '../shown.js';
 import type { InspectView } from './view.js';
 
@@ -50,7 +51,7 @@ const NAMES: ReadonlyMap<string, Words | null> = new Map<string, Words | null>([
 /** Adds what else lies directly in every `.claude/`, so that a name which only a newer version knows is not missed. */
 export function addClaudeFolders(view: InspectView, tally: Pick<Tally, 'add'>): void {
   for (const folder of view.folders) {
-    const claude = folder === '' ? '.claude' : `${folder}/.claude`;
+    const claude = joined(folder, '.claude');
     const { files, folders } = view.below(claude, true);
     for (const file of [...files, ...folders]) {
       const name = file.slice(claude.length + 1);

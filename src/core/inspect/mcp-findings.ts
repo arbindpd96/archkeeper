@@ -3,6 +3,7 @@ import { entriesOf, type JsonEntry, valueAt, wordsOf } from '../json-nodes.js';
 import { addAt, commandIn, jsonAt, type JsonPlace } from './json-places.js';
 import type { Words } from './known-settings.js';
 import { addVariables } from './settings-findings.js';
+import { joined } from '../paths.js';
 import { shownText, shownUrl } from '../shown.js';
 import type { InspectView } from './view.js';
 
@@ -91,7 +92,7 @@ function addServer(place: JsonPlace, { name, value: server }: JsonEntry): void {
 /** Adds what the `.mcp.json` of every folder would start, and where it would connect. */
 export function addMcpFindings(view: InspectView, tally: JsonPlace['tally']): void {
   for (const folder of view.folders) {
-    const json = jsonAt(view, tally, folder === '' ? '.mcp.json' : `${folder}/.mcp.json`);
+    const json = jsonAt(view, tally, joined(folder, '.mcp.json'));
     if (json === undefined) continue;
     const { place, root } = json;
     for (const { key, name, value } of entriesOf(root)) {
