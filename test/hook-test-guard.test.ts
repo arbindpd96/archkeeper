@@ -286,6 +286,11 @@ describe('what Claude gets of the output (HOOK-1)', () => {
     ]);
   });
 
+  it('hides the whole of a secret that another, shorter one stands inside', () => {
+    const env = { DB_PASSWORD: 'correct horse', BACKUP_PASSWORD: 'my correct horse battery' };
+    expect(quotedOutput('login my correct horse battery', env)).toEqual(['> login [hidden]']);
+  });
+
   it.each(['GITHUB_PAT', 'SMTP_PASS', 'DB_PWD', 'MY_AUTH'])('hides the value of %s', (name) => {
     expect(quotedOutput('login correct horse', { [name]: 'correct horse' })).toEqual(['> login [hidden]']);
   });
