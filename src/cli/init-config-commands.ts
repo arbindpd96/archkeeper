@@ -1,12 +1,14 @@
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
-import { isCommandList, isStringList, quoted } from '../core/text.js';
+import type { ProjectConfig } from '../core/config-schema.js';
+import { isCommandList, quoted } from '../core/text.js';
 import type { Asking } from './asking.js';
 import { sandboxSettingsFile } from './init-sandbox.js';
 import { lstatOrUndefined } from './project-files.js';
 import { hookRuns, type Planned, type Run, type ShippedFolders } from './run.js';
 import type { StopAgreement } from './stop-agreement.js';
+import { STOP_CHECK, stopCommand } from './stop-option.js';
 
 const TOOL_FOLDERS = ['node_modules', '.venv'];
 
@@ -16,16 +18,16 @@ type ToolPlan = Pick<Planned, 'modules' | 'hooksKept' | 'next'>;
 const shown = (command: readonly string[]): string => quoted(command.join(' '));
 
 const hookNames = (hooks: readonly string[]): string =>
-  hooks.map((id) => (id === 'stop-check' ? 'the stop check' : id)).join(' and ');
+  hooks.map((id) => (id === STOP_CHECK ? 'the stop check' : id)).join(' and ');
 
 // The modules whose hooks run project tools once init is done: format-on-edit, and the stop check while checks.stop
 // names a command, this run's answer included.
 function toolHooks(planned: ToolPlan, brand: Brand): string[] {
-  const stop = planned.next.config.options['stop-check']?.['checks.stop'];
-  const stops = hookRuns(planned, 'stop-check', brand) && isStringList(stop) && stop.length > 0;
+  const command = stopCommand(planned.next.config) ?? [];
+  const stops = hookRuns(planned, STOP_CHECK, brand) && command.length > 0;
   return [
     ...(hookRuns(planned, 'format-on-edit', brand) ? ['format-on-edit'] : []),
-    ...(stops ? ['stop-check'] : []),
+    ...(stops ? [STOP_CHECK] : []),
   ];
 }
 
@@ -93,15 +95,15 @@ function toolWarnings(planned: Planned, brand: Brand): string[] {
   ];
 }
 
-// The value the config on disk gives an option of a module whose hook runs once init is done. This run's answers, such
-// as a yes to the stop check, are not on disk yet.
-function onDisk(planned: Planned, module: string, option: string, brand: Brand): unknown {
-  return hookRuns(planned, module, brand) ? planned.existing?.config.options[module]?.[option] : undefined;
+// The config on disk, for a module whose hook runs once init is done. This run's answers, such as a yes to the stop
+// check, are not on disk yet.
+function onDisk(planned: Planned, module: string, brand: Brand): ProjectConfig | undefined {
+  return hookRuns(planned, module, brand) ? planned.existing?.config : undefined;
 }
 
 function stopWarnings(planned: Planned, brand: Brand): string[] {
-  const stop = onDisk(planned, 'stop-check', 'checks.stop', brand);
-  if (!isStringList(stop) || stop.length === 0) return [];
+  const stop = stopCommand(onDisk(planned, STOP_CHECK, brand)) ?? [];
+  if (stop.length === 0) return [];
   return [
     `checks.stop in ${configPath(brand)} runs ${shown(stop)} before Claude stops, without asking; remove it unless you trust whoever wrote it`,
   ];
@@ -117,7 +119,7 @@ function stopWarnings(planned: Planned, brand: Brand): string[] {
  */
 export function configCommandWarnings(planned: Planned, brand: Brand): string[] {
   const config = configPath(brand);
-  const extra = onDisk(planned, 'format-on-edit', 'commands', brand);
+  const extra = onDisk(planned, 'format-on-edit', brand)?.options['format-on-edit']?.commands;
   const commands = isCommandList(extra) ? extra : [];
   const warnings = stopWarnings(planned, brand);
   if (commands.length > 0) {
