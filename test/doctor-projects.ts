@@ -218,7 +218,7 @@ const LOOKS_BROKEN = [
   '',
 ].join('\n');
 
-/** An initialised project that looks broken and is not: no error and no warning may come of it (#42). */
+/** An initialised project that looks broken and is not: no error and no warning may come of it. */
 export async function lookBrokenProject(): Promise<DoctorProject> {
   const dir = await initialisedRepository();
   const manifest = path.join(dir, 'package.json');

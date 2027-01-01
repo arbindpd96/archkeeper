@@ -4,18 +4,17 @@ const SLOW_SYSTEM_FACTOR = 5;
 export const UNDER_TEN_SECONDS = 9_000;
 
 /**
- * The most milliseconds a timed step may take: `ms` on Linux, where CI runs every test, and five times as much on
- * other systems, whose CI machines can be several times slower (ADR-0015 gates hook latency the same way), but
- * never more than `cap`.
+ * Returns the most milliseconds a timed step may take: `ms` on Linux and five times as much elsewhere, up to `cap`.
+ * CI's machines for the other systems can be several times slower.
  */
 export function timeLimit(ms: number, cap = Infinity, platform: string = process.platform): number {
   return Math.min(platform === 'linux' ? ms : ms * SLOW_SYSTEM_FACTOR, cap);
 }
 
 /**
- * The milliseconds of processor time this process has used, for timing a step that only computes: unlike the clock,
- * it leaves out the wait while other test workers use the processors. It misses the programs a step starts, so a step
- * that waits for one is timed by the clock.
+ * Returns the milliseconds of processor time this process has used, for timing a step that only computes.
+ * Unlike the clock, it leaves out the wait while other test workers use the processors.
+ * It misses the programs a step starts, so time such a step by the clock.
  */
 export function processorTime(): number {
   const { user, system } = process.cpuUsage();
@@ -37,14 +36,14 @@ function referenceTime(): number {
 }
 
 /**
- * How many times as long as a fixed piece of work a step computes. A slow machine slows both, so unlike a time this
- * grows only when the step itself gets slower. The work runs before and after the step, and the slower run counts,
- * for a machine that slows down on the way.
+ * Returns how many times as long as a fixed piece of work a step computes.
+ * A slow machine slows both, so unlike a time this grows only when the step itself gets slower.
  */
 export function timesReference(step: () => void): number {
   const before = referenceTime();
   const start = processorTime();
   step();
   const took = processorTime() - start;
+  // The machine may have slowed down on the way, so the work runs again and the slower run counts.
   return took / Math.max(before, referenceTime());
 }
