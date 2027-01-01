@@ -23,7 +23,13 @@ export type HookOutput = Readonly<Record<string, unknown>>;
  * `refuse` is exit 2, with a message on stderr that Claude Code shows Claude.
  */
 export type Answer =
-  | { readonly kind: 'done'; readonly output?: HookOutput; readonly note?: string | undefined }
+  | {
+      readonly kind: 'done';
+      readonly output?: HookOutput;
+      readonly note?: string | undefined;
+      /** Plain text on stdout where there is no JSON, for an event that reads it, such as PreCompact. */
+      readonly plain?: string;
+    }
   | { readonly kind: 'refuse'; readonly message: string };
 type Done = Extract<Answer, { readonly kind: 'done' }>;
 
@@ -121,7 +127,7 @@ export function refuse(message: string): Answer {
   return { kind: 'refuse', message };
 }
 
-/** Writes an answer and returns the exit code to end with: 0 and JSON, or 2 and stderr, never both. */
+/** Writes an answer and returns the exit code to end with: 0 and JSON or plain text, or 2 and stderr, never both. */
 export function respond(answer: Answer, streams: HookStreams): number {
   if (answer.kind === 'refuse') {
     streams.stderr(`${answer.message}\n`);
@@ -129,5 +135,6 @@ export function respond(answer: Answer, streams: HookStreams): number {
   }
   if (answer.note !== undefined) streams.stderr(`${answer.note}\n`);
   if (answer.output !== undefined) streams.stdout(JSON.stringify(answer.output));
+  else if (answer.plain !== undefined) streams.stdout(answer.plain);
   return 0;
 }
