@@ -1,0 +1,83 @@
+== 40 columns, plain
+   /^\  ‹name›
+   Notes, rules and safety for Claude
+   Code.
+
+   This is your home folder, above
+   every project of yours.
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
+   ‹grey›Notes, rules and safety for Claude‹/›
+   ‹grey›Code.‹/›
+
+   This is your home folder, above
+   every project of yours.
+
+== 80 columns, plain
+                                  VVVVVVVVVV
+                                   VVVVVVVV
+                                   VVVVVVVV
+                           :::::::  VVVVVV  :::::::
+                   ::::::: :::::::          ::::::: :::::::
+           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
+           ::::::: :::::::                          ::::::: :::::::
+   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
+   :::::::         Notes, rules and safety for Claude Code.         :::::::
+   #####                                                              #####
+   #####                                                              #####
+   #####                                                              #####
+   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+   This is your home folder, above every project of yours.
+
+== 80 columns, colour
+                                  ‹amber›██████████‹/›
+                                   ‹amber›████████‹/›
+                                   ‹amber›████████‹/›
+                           ‹grey›███████‹/›  ‹amber›██████‹/›  ‹grey›███████‹/›
+                   ‹grey›███████‹/› ‹grey›███████‹/›          ‹grey›███████‹/› ‹grey›███████‹/›
+           ‹grey›▄▄▄▄▄▄▄‹/› ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/› ‹grey›▄▄▄▄▄▄▄‹/›
+           ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›                          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/› ‹grey›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹grey›███████‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/›         ‹grey›Notes, rules and safety for Claude Code.‹/›         ‹grey›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
+   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
+   ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+   This is your home folder, above every project of yours.
+
+== 120 columns, plain
+                                  VVVVVVVVVV
+                                   VVVVVVVV
+                                   VVVVVVVV
+                           :::::::  VVVVVV  :::::::
+                   ::::::: :::::::          ::::::: :::::::
+           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
+           ::::::: :::::::                          ::::::: :::::::
+   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
+   :::::::         Notes, rules and safety for Claude Code.         :::::::
+   #####                                                              #####
+   #####                                                              #####
+   #####                                                              #####
+   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+   This is your home folder, above every project of yours.
+
+== 120 columns, colour
+                                  ‹amber›██████████‹/›
+                                   ‹amber›████████‹/›
+                                   ‹amber›████████‹/›
+                           ‹grey›███████‹/›  ‹amber›██████‹/›  ‹grey›███████‹/›
+                   ‹grey›███████‹/› ‹grey›███████‹/›          ‹grey›███████‹/› ‹grey›███████‹/›
+           ‹grey›▄▄▄▄▄▄▄‹/› ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/› ‹grey›▄▄▄▄▄▄▄‹/›
+           ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›                          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/› ‹grey›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹grey›███████‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/›         ‹grey›Notes, rules and safety for Claude Code.‹/›         ‹grey›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
+   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
+   ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+   This is your home folder, above every project of yours.

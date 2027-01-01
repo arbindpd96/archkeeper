@@ -41,10 +41,11 @@ export function badge(theme: Theme, kind: Kind, word: string): Toned {
   return toned(kind === 'note' ? 'quiet' : kind, `${theme.signs[kind]} ${word}`);
 }
 
-/** Labels in one column and what they say beside them. */
-export function rows(theme: Theme, items: readonly Row[]): string[] {
-  const widest = Math.max(0, ...items.map(({ label }) => columnsOf(cut(theme, label))));
-  const labels = Math.min(widest, Math.floor(theme.width / 3));
+/**
+ * Labels in one column and what they say beside them. The column is as wide as the longest label, up to a third of the
+ * width, or has `labels` columns, so that lists below each other can share it.
+ */
+export function rows(theme: Theme, items: readonly Row[], labels = labelColumns(theme, items)): string[] {
   const column = labels + GAP;
   return items.flatMap(({ label, role = 'quiet', text }) =>
     beside(
@@ -53,6 +54,11 @@ export function rows(theme: Theme, items: readonly Row[]): string[] {
       fold(within(theme, theme.width - column), text),
     ),
   );
+}
+
+function labelColumns(theme: Theme, items: readonly Row[]): number {
+  const widest = Math.max(0, ...items.map(({ label }) => columnsOf(cut(theme, label))));
+  return Math.min(widest, Math.floor(theme.width / 3));
 }
 
 /** A table with one line for each row: the last column gets the room that is left, and what is too long is cut. */
