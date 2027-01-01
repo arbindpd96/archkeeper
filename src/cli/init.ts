@@ -48,7 +48,7 @@ import { ownHooksWarnings } from './init-own-hooks.js';
 import { permissionOptions } from './init-permissions.js';
 import { lintHint, lintLines, settleLint, withoutKitLint } from './init-lint.js';
 import type { InitFlags, InitPlanned, InitRun } from './init-run.js';
-import { ownedHooks, type Planned } from './run.js';
+import { kitOf, ownedHooks, type Planned } from './run.js';
 import { offerKeptWarnings, skillsFlag, skillWarnings } from './init-skills.js';
 import { leftBySpecKit, offerSpecKit, type SpecKitCancelled } from './init-spec-kit.js';
 import { settleModules } from './init-tools.js';
@@ -67,7 +67,7 @@ import { kitSchema, movedSchema } from './update-config.js';
 import { leftConflictWarnings } from './update-conflicts.js';
 
 function startRun(session: Session, flags: InitFlags): InitRun {
-  const { context, info, catalog } = session;
+  const { context, catalog } = session;
   const globals = session.flags();
   checkInitFlags(flags, catalog);
   const [root, rootReal] = projectRoot(context, globals.cwd, 'init');
@@ -80,7 +80,7 @@ function startRun(session: Session, flags: InitFlags): InitRun {
     root,
     rootReal,
     brand: context.brand,
-    kit: { name: context.brand.npmName, version: info.version },
+    kit: kitOf(session),
     asking: { interactive, yes, json, prompter: context.prompter, report },
     json,
   };

@@ -25,6 +25,11 @@ export interface Run {
   readonly json: boolean;
 }
 
+/** The running kit's name and version, as the lock records them. */
+export function kitOf({ context, info }: Pick<Session, 'context' | 'info'>): KitId {
+  return { name: context.brand.npmName, version: info.version };
+}
+
 /** The folders the hooks take project tools from that may hold tools the user never installed (#37, #38). */
 export interface ShippedFolders {
   readonly folders: readonly string[];

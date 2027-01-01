@@ -35,6 +35,7 @@ import { baseTexts, readProjectLock } from './install.js';
 import { hasForeignMarketplace, offerFindings } from './plugin-offer.js';
 import { lstatOrUndefined, readConfined } from './project-files.js';
 import { presetFindings } from './permission-warnings.js';
+import { kitOf } from './run.js';
 import { isReject } from './update-conflicts.js';
 import { stateFolder } from './update-legacy.js';
 import { planUpdateRun } from './update-project.js';
@@ -63,7 +64,7 @@ export interface InstallPlace extends SkillPlace {
 // Planning asks git what the project ships and reads the user's own settings for update's warnings, which doctor does
 // not give: here it starts nothing and never looks in the home folder.
 function quietRun(session: Session, { root, rootReal }: InstallPlace): UpdateRun {
-  const { context, info } = session;
+  const { context } = session;
   const quiet = { home: rootReal, trackedFiles: () => undefined, trackedFolders: () => [] };
   const nothing = (): void => undefined;
   const plain = { paint: (_format: unknown, text: string) => text, fold: (text: string) => text };
@@ -74,7 +75,7 @@ function quietRun(session: Session, { root, rootReal }: InstallPlace): UpdateRun
     root,
     rootReal,
     brand: context.brand,
-    kit: { name: context.brand.npmName, version: info.version },
+    kit: kitOf(session),
     asking: {
       interactive: false,
       yes: false,
