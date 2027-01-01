@@ -17,6 +17,10 @@ on:
         description: JSON list of runners for the install smoke test
         required: true
         type: string
+      update-from:
+        description: Version or dist-tag on npm that the end-to-end test updates from
+        default: latest
+        type: string
 
 permissions:
   contents: read
@@ -105,9 +109,11 @@ jobs:
       - name: Fetch the version people have from npm
         id: previous
         shell: bash
+        env:
+          FROM: ${{ inputs.update-from }}
         run: |
           version="$(node -p "require('./package.json').version")"
-          node scripts/previous-release.mjs "$version" "$RUNNER_TEMP/previous" --unreleased
+          node scripts/previous-release.mjs "$version" "$RUNNER_TEMP/previous" --unreleased --from "$FROM"
       # Without a file in KIT_E2E_FROM the update test would skip itself, hence the check.
       - name: Require the tarball of the previous release
         shell: bash
