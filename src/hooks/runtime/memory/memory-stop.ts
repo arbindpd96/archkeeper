@@ -3,17 +3,16 @@ import path from 'node:path';
 import { BRAND } from '../../../core/brand.js';
 import { exactHash } from '../../../core/hash.js';
 import { escapeUnprintable, isRecord } from '../../../core/text.js';
+import { MEMORY_ASKED } from '../change-set.js';
 import { changedFiles, projectStatus } from '../git-status.js';
 import { type Answer, block, type HookInput, noAnswer, stopHookActive } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
 import { slashed } from '../../../system/project.js';
 import { readJsonState, writeState } from '../state.js';
 import { skillCommand } from '../options.js';
-import { MEMORY_ASKED } from '../stop/asked.js';
 import { isFeatureWork } from '../work-files.js';
 import { activeFeature, confirmFirst, type FeatureMemory, POINTER_FILE } from './active-feature.js';
 
-const STATE = MEMORY_ASKED;
 const NAMES_SHOWN = 3;
 
 /** The work a Stop finds unsaved in the memory, and the change set it belongs to. */
@@ -44,7 +43,7 @@ function unsavedWork(projectDir: string, memory: FeatureMemory): UnsavedWork | u
 }
 
 function askedBefore(projectDir: string, changeSet: string): boolean {
-  const state = readJsonState(projectDir, STATE);
+  const state = readJsonState(projectDir, MEMORY_ASKED);
   return isRecord(state) && state.askedFor === changeSet;
 }
 
@@ -65,7 +64,8 @@ function answer(input: HookInput, context: HookContext): Answer {
   if (!('memory' in found)) return noAnswer();
   const unsaved = unsavedWork(context.projectDir, found.memory);
   if (unsaved === undefined || askedBefore(context.projectDir, unsaved.changeSet)) return noAnswer();
-  const saved = writeState(context.projectDir, STATE, `${JSON.stringify({ askedFor: unsaved.changeSet })}\n`);
+  const asked = `${JSON.stringify({ askedFor: unsaved.changeSet })}\n`;
+  const saved = writeState(context.projectDir, MEMORY_ASKED, asked);
   if (!saved.written) {
     return noAnswer(
       `memory-stop: let Claude stop, since it could not record asking: ${slashed(saved.problem)}`,

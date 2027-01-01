@@ -17,9 +17,9 @@ import {
   readModuleOptions,
   stringListOption,
 } from '../options.js';
+import { forgetAsked, keepingProof } from '../change-set.js';
 import type { ProjectTool } from '../project-tools.js';
 import { commandMeaning, isAgreed } from './agreement.js';
-import { forgetAsked, keepingProof } from './asked.js';
 import { changeFingerprint } from './fingerprint.js';
 import { blocksOf, readMemory, remember, type StopMemory, withBlocks } from './memory.js';
 import { quotedOutput } from './output.js';
