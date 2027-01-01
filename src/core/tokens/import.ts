@@ -9,7 +9,7 @@ import { MAX_TOKEN_TEXT, TooMuch, Work } from './misread.js';
 import { isGroup, type Names, namesIn, Outline } from './outline.js';
 import { RawValues } from './raw-values.js';
 import { type DesignToken, readTokens, type TokenFile } from './read.js';
-import { isReserved } from './references.js';
+import { pointsInside } from './references.js';
 import { edited } from './splice.js';
 import { TYPES } from './types.js';
 import { tokenKey } from './values.js';
@@ -73,8 +73,8 @@ function withLineEndsOf(ours: string, text: string): string {
 /** Whether a reference is to a whole token, whose type it takes, and not to a part of a value. */
 function isWhole(reference: Node | undefined): boolean {
   if (reference?.type !== 'string') return false;
-  const text = String(reference.value).replace(/\/\$value$/, '');
-  return text.startsWith('{') || (text.startsWith('#') && !text.split('/').some(isReserved));
+  const text = String(reference.value);
+  return text.startsWith('{') || (text.startsWith('#') && !pointsInside(text));
 }
 
 /** Whether a token can take a `$type` of its own: it has none, and none comes from a token it refers to. */

@@ -1,5 +1,5 @@
 import type { Node } from 'jsonc-parser';
-import { entriesOf } from '../json-nodes.js';
+import { membersIn } from '../json-nodes.js';
 import { CIRCLE, MAX_CHAIN, Misread, mustBeShort, type Work } from './misread.js';
 import { isReserved, referenceAt } from './references.js';
 
@@ -39,7 +39,7 @@ export class TokenTree {
     if (node.type !== 'object') return NO_MEMBERS;
     const known = this.#members.get(node);
     if (known !== undefined) return known;
-    const members = new Map(entriesOf(node).map(({ key, value }) => [key, value]));
+    const members = membersIn(node);
     for (const name of members.keys()) mustBeShort(name);
     mustBeShort(String(members.get('$type')?.value));
     this.#members.set(node, members);

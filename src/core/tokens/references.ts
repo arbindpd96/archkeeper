@@ -18,6 +18,14 @@ export function isReserved(name: string): boolean {
   return name.startsWith('$') && name !== '$root';
 }
 
+/** Whether a pointer leads to a part of a token's value, such as one channel of a color. */
+export function pointsInside(pointer: string): boolean {
+  return pointer
+    .replace(/\/\$value$/, '')
+    .split('/')
+    .some(isReserved);
+}
+
 function pointerNames(text: string): string[] | undefined {
   if (!/^#(?:\/|$)/.test(text)) return undefined;
   const names = text.slice(2);

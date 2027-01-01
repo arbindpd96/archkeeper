@@ -3,7 +3,7 @@ import { entriesOf } from '../json-nodes.js';
 import { TokenTree } from './groups.js';
 import { MAX_CHAIN, type Work } from './misread.js';
 import type { Names } from './outline.js';
-import { isReserved, targetNames } from './references.js';
+import { pointsInside, targetNames } from './references.js';
 import { pathLength } from './walk.js';
 
 /** How many more references the value of one token is followed through. */
@@ -54,10 +54,6 @@ export class RawValues {
     if (names.length === 0 || steps.left === 0) return node.value;
     steps.left -= 1;
     const target = this.#tokenAt(names, steps);
-    const isPart = String(node.value)
-      .replace(/\/\$value$/, '')
-      .split('/')
-      .some(isReserved);
-    return isPart ? [node.value, target] : target;
+    return pointsInside(String(node.value)) ? [node.value, target] : target;
   }
 }

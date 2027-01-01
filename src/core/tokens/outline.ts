@@ -1,5 +1,5 @@
 import type { Node } from 'jsonc-parser';
-import { entriesOf } from '../json-nodes.js';
+import { entriesOf, membersIn } from '../json-nodes.js';
 import { isReserved } from './references.js';
 
 /** The names on the way from the root of a token file to a token, a group or one of its properties. */
@@ -9,10 +9,6 @@ export type Names = readonly string[];
 export function isGroup(node: Node, members = membersIn(node)): boolean {
   const isAlias = members.has('$ref') && [...members.keys()].every(isReserved);
   return node.type === 'object' && !members.has('$value') && !isAlias;
-}
-
-function membersIn(node: Node): ReadonlyMap<string, Node> {
-  return new Map(entriesOf(node).map(({ key, value }) => [key, value]));
 }
 
 /** The paths of the tokens written in a node, or of whatever stands in a token's place. */
