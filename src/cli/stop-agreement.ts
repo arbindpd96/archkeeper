@@ -1,12 +1,10 @@
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
-import { escapeUnprintable, isStringList, quoted } from '../core/text.js';
+import { escapeUnprintable, quoted } from '../core/text.js';
 import { commandMeaning, isAgreed, recordAgreement } from '../hooks/runtime/stop/agreement.js';
 import { detectedStopCommand } from './init-stop-check.js';
 import { hookRuns, type Planned, type Run } from './run.js';
-
-const MODULE = 'stop-check';
-const OPTION = 'checks.stop';
+import { STOP_CHECK, STOP_OPTION, stopCommand } from './stop-option.js';
 
 type AgreementRun = Pick<Run, 'rootReal' | 'brand' | 'asking'>;
 
@@ -33,11 +31,9 @@ const howToAgree = ({ detected }: StopAgreement): string =>
  * unseen. Undefined while no stop check runs a command.
  */
 export function stopAgreement(run: AgreementRun, planned: Planned): StopAgreement | undefined {
-  const command = planned.next.config.options[MODULE]?.[OPTION];
-  if (!hookRuns(planned, MODULE, run.brand) || !isStringList(command) || command.length === 0) {
-    return undefined;
-  }
-  const onDisk = planned.existing?.config.options[MODULE]?.[OPTION];
+  const command = stopCommand(planned.next.config) ?? [];
+  if (!hookRuns(planned, STOP_CHECK, run.brand) || command.length === 0) return undefined;
+  const onDisk = stopCommand(planned.existing?.config);
   const shown = {
     command: quoted(command.join(' ')),
     chosenNow: JSON.stringify(onDisk) !== JSON.stringify(command),
@@ -72,7 +68,7 @@ export function agreementWarnings(
   if (agreement === undefined || agreement.agreed) return [];
   if (asks && !agreement.chosenNow && agreement.problem === undefined) {
     return [
-      `with your yes, the stop check runs ${withScript(agreement)} before Claude stops, without asking; remove ${OPTION} from ${configPath(brand)} unless you trust whoever wrote it`,
+      `with your yes, the stop check runs ${withScript(agreement)} before Claude stops, without asking; remove ${STOP_OPTION} from ${configPath(brand)} unless you trust whoever wrote it`,
     ];
   }
   if (agreement.chosenNow && agreement.problem === undefined) {
@@ -129,5 +125,5 @@ export function settleAgreement(
     agreement.problem === undefined
       ? `run ${howToAgree(agreement)} to agree`
       : `${escapeUnprintable(agreement.problem)}, so fix that and run update`;
-  return `The stop check does not run ${agreement.command} (${OPTION} in ${configPath(run.brand)}) in this folder yet: ${fix}.`;
+  return `The stop check does not run ${agreement.command} (${STOP_OPTION} in ${configPath(run.brand)}) in this folder yet: ${fix}.`;
 }

@@ -7,17 +7,16 @@ import { HELD_REASONS } from '../core/held-scripts.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
 import { type Stack, STACK_NAMES, STACKS } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
-import { isStringList, quoted } from '../core/text.js';
+import { quoted } from '../core/text.js';
 import { gitFix } from './asking.js';
 import type { ConfigAnswers } from './project-config.js';
 import type { InitRun } from './init-run.js';
 import type { Settled } from './init-tools.js';
 import { hookRuns, isSelected, type Planned } from './run.js';
+import { STOP_CHECK, STOP_OPTION, stopCommand } from './stop-option.js';
 
-const MODULE = 'stop-check';
-const OPTION = 'checks.stop';
-
-const optionPlace = (brand: Brand): string => `${OPTION} under options.${MODULE} in ${configPath(brand)}`;
+const optionPlace = (brand: Brand): string =>
+  `${STOP_OPTION} under options.${STOP_CHECK} in ${configPath(brand)}`;
 
 function exitingTestScript(profile: StackProfile): boolean {
   return profile.commands.some(
@@ -86,7 +85,7 @@ function warnKept(run: InitRun, kept: readonly string[], detected: readonly stri
   if (detected === undefined || JSON.stringify(kept) === JSON.stringify(detected)) return;
   const [keptText, detectedText] = [quoted(kept.join(' ')), quoted(detected.join(' '))];
   run.asking.report.warn(
-    `--stop-check keeps ${keptText} from ${OPTION} in ${configPath(run.brand)}, not the detected ${detectedText}`,
+    `--stop-check keeps ${keptText} from ${STOP_OPTION} in ${configPath(run.brand)}, not the detected ${detectedText}`,
   );
 }
 
@@ -94,20 +93,20 @@ function warnKept(run: InitRun, kept: readonly string[], detected: readonly stri
 // already runs.
 function flagged(run: InitRun, settled: Settled, profile: StackProfile): ConfigAnswers['options'] {
   const where = optionPlace(run.brand);
-  if (!isSelected(settled, MODULE)) {
+  if (!isSelected(settled, STOP_CHECK)) {
     refuseFlag(
       'needs the stop-check module, which only the full preset has',
       `pass --preset full or --modules +stop-check; ${where} holds its command`,
     );
   }
-  const current = settled.next.config.options[MODULE]?.[OPTION];
+  const current = stopCommand(settled.next.config) ?? [];
   const proposed = proposedStopCommand(profile, settled);
-  if (isStringList(current) && current.length > 0) {
+  if (current.length > 0) {
     warnKept(run, current, proposed);
     return undefined;
   }
   if (proposed === undefined) refuseWithoutCommand(profile, settled.stack, where);
-  return { [MODULE]: { [OPTION]: proposed } };
+  return { [STOP_CHECK]: { [STOP_OPTION]: proposed } };
 }
 
 // The hook checks only the changes git lists, so init says where git lists none, and records the command all the
@@ -138,22 +137,21 @@ export async function stopCheckOptions(
     warnWithoutGit(run);
     return options;
   }
-  const own = settled.next.config.options[MODULE] ?? {};
   const proposed = proposedStopCommand(profile, settled);
   if (
     !run.asking.interactive ||
     run.flags.guided === true ||
-    !isSelected(settled, MODULE) ||
-    Object.hasOwn(own, OPTION) ||
+    !isSelected(settled, STOP_CHECK) ||
+    stopCommand(settled.next.config) !== undefined ||
     proposed === undefined
   ) {
     return undefined;
   }
   const question = `Turn on the stop check? Before Claude stops, it runs ${quoted(proposed.join(' '))} without asking, and so whatever it collects in this folder, code Claude writes, clones or downloads included. The command must exit on its own, with no watch mode.`;
   const yes = await run.asking.prompter.confirm(question, false);
-  if (yes !== true) return yes === undefined ? null : { [MODULE]: { [OPTION]: [] } };
+  if (yes !== true) return yes === undefined ? null : { [STOP_CHECK]: { [STOP_OPTION]: [] } };
   warnWithoutGit(run);
-  return { [MODULE]: { [OPTION]: proposed } };
+  return { [STOP_CHECK]: { [STOP_OPTION]: proposed } };
 }
 
 /** The test command detection finds for a plan's stack, which is the one `--stop-check` stands for. */
@@ -175,7 +173,7 @@ const HELD_KEYS = Object.keys(HELD_REASONS) as (keyof typeof HELD_REASONS)[];
 
 function stillRunsWhy(planned: Planned, brand: Brand, updating: boolean): StillRuns {
   if (!updating) return 'init';
-  const held = planned.plan.held?.get(`${brand.hookDir}/${MODULE}.mjs`);
+  const held = planned.plan.held?.get(`${brand.hookDir}/${STOP_CHECK}.mjs`);
   return HELD_KEYS.find((key) => HELD_REASONS[key] === held) ?? 'changed';
 }
 
@@ -209,15 +207,15 @@ function stillRunsStep(runs: string, where: string, why: StillRuns): string {
  * runs line keeps to one row of the stop-check tape's 100 columns.
  */
 export function stopCheckSteps(planned: Planned, brand: Brand, updating = false): string[] {
-  const selected = planned.modules.includes(MODULE);
-  const command = planned.next.config.options[MODULE]?.[OPTION];
+  const selected = planned.modules.includes(STOP_CHECK);
+  const command = stopCommand(planned.next.config);
   const where = optionPlace(brand);
-  if (!hookRuns(planned, MODULE, brand)) return [];
+  if (!hookRuns(planned, STOP_CHECK, brand)) return [];
   if (selected && command === undefined) return [offStep(planned, where)];
-  if (!isStringList(command) || command.length === 0) return [];
+  if (command === undefined || command.length === 0) return [];
   if (planned.stopCheckOff !== undefined) return [planned.stopCheckOff];
   const runs = quoted(command.join(' '));
   return selected
-    ? [`The stop check runs ${runs} before Claude stops (${OPTION} in ${configPath(brand)}).`]
+    ? [`The stop check runs ${runs} before Claude stops (${STOP_OPTION} in ${configPath(brand)}).`]
     : [stillRunsStep(runs, where, stillRunsWhy(planned, brand, updating))];
 }

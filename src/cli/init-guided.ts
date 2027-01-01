@@ -10,6 +10,7 @@ import { proposedStopCommand } from './init-stop-check.js';
 import { lstatOrUndefined, regularFiles } from './project-files.js';
 import type { Choice } from './prompts.js';
 import type { Planned } from './run.js';
+import { STOP_CHECK } from './stop-option.js';
 
 const FIRST_TASK = 'first-task';
 /** The memory the first-task module writes, which the session-start hook finds as the feature in progress. */
@@ -117,7 +118,7 @@ async function askTracking(
 ): Promise<Tracking | null> {
   if (run.flags.stopCheck === true) return 'tests';
   const stack = stackFlag(run.flags.stack) ?? profile.stack;
-  const command = removed.includes('stop-check')
+  const command = removed.includes(STOP_CHECK)
     ? undefined
     : proposedStopCommand(profile, { stack, tools: detectedTools(profile, stack) });
   const question = 'How much should the agent keep track of?';
