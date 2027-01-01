@@ -4,8 +4,8 @@ import { contentHash } from '../hash.js';
 import type { Lock } from '../lock.js';
 import { toLf } from '../text.js';
 import type { CheckContext, Draft } from './check-context.js';
+import { UNSAFE } from './check-traits.js';
 import { shown } from './fix-text.js';
-import { UNSAFE } from './score.js';
 
 /** The command that a fix for the kit's own text names. */
 export const UPDATE = `npx ${BRAND.npmName} update`;

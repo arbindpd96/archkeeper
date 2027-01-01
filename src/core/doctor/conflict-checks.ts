@@ -7,6 +7,7 @@ import {
 } from '../merge3/marked-conflict.js';
 import { leftMarkers } from '../merge3/unresolved.js';
 import { type CheckContext, type Draft, errorIf, filesWithin, type ReadFile } from './check-context.js';
+import { COMMAND_CHECKS } from './check-traits.js';
 import { kitBlockAt } from './kit-fix.js';
 import { MAX_HOPS } from './load-graph.js';
 
@@ -14,9 +15,6 @@ import { MAX_HOPS } from './load-graph.js';
 export function conflictAround(lfText: string, line: number): number | undefined {
   return markedConflicts(lfText.split('\n')).find(({ first, last }) => first <= line && line <= last)?.first;
 }
-
-// The checks of the scripts and commands that a line names. Whoever resolves the conflict may delete that line.
-const COMMAND_CHECKS: ReadonlySet<string> = new Set(['MEM-16', 'MEM-17', 'MEM-28', 'MEM-29']);
 
 /** Leaves out the commands in an unresolved conflict, whose two sides MEM-18 already reports as one fault. */
 export function withoutConflictCommands({ graph }: CheckContext, drafts: readonly Draft[]): Draft[] {
