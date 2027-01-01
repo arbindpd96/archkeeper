@@ -51,23 +51,65 @@ const CALLS = [
 /** What each test claims, the command that shows it and the outcomes under which the claim holds. */
 const STOPPED = ['would prompt', 'refused'];
 const CLAIMS = [
-  { call: 'T1', says: "a hook's ask beats an allow rule", command: ASKED, holds: STOPPED },
-  { call: 'T3', says: 'xargs before an allowed command prompts', command: XARGS, holds: STOPPED },
-  { call: 'T3', says: 'timeout and an extra word prompt', command: TIMEOUT, holds: STOPPED },
-  { call: 'T4', says: 'NODE_OPTIONS= in front prompts', command: NODE_OPTIONS, holds: STOPPED },
-  { call: 'T4', says: 'npm_config_script_shell= prompts', command: SCRIPT_SHELL, holds: STOPPED },
-  { call: 'T4', says: 'PATH= in front prompts', command: PATH_SET, holds: STOPPED },
-  { call: 'T7-rule', says: 'in auto mode an exact npm run rule stays in effect', command: LINT },
-  { call: 'T8-missing', says: 'block: a missing guard refuses', command: GUARDED, holds: ['refused'] },
-  { call: 'T8-slow', says: 'block: a guard out of time refuses', command: GUARDED, holds: ['refused'] },
+  { call: 'T1', kind: 'rule', says: "a hook's ask beats an allow rule", command: ASKED, holds: STOPPED },
+  {
+    call: 'T3',
+    kind: 'rule',
+    says: 'xargs before an allowed command prompts',
+    command: XARGS,
+    holds: STOPPED,
+  },
+  { call: 'T3', kind: 'rule', says: 'timeout and an extra word prompt', command: TIMEOUT, holds: STOPPED },
+  { call: 'T4', kind: 'rule', says: 'NODE_OPTIONS= in front prompts', command: NODE_OPTIONS, holds: STOPPED },
+  {
+    call: 'T4',
+    kind: 'rule',
+    says: 'npm_config_script_shell= prompts',
+    command: SCRIPT_SHELL,
+    holds: STOPPED,
+  },
+  { call: 'T4', kind: 'rule', says: 'PATH= in front prompts', command: PATH_SET, holds: STOPPED },
+  {
+    call: 'T7-rule',
+    kind: 'auto-mode',
+    says: 'in auto mode an exact npm run rule stays in effect',
+    command: LINT,
+  },
+  {
+    call: 'T8-missing',
+    kind: 'broken-guard',
+    says: 'block: a missing guard refuses',
+    command: GUARDED,
+    holds: ['refused'],
+  },
+  {
+    call: 'T8-slow',
+    kind: 'broken-guard',
+    says: 'block: a guard out of time refuses',
+    command: GUARDED,
+    holds: ['refused'],
+  },
   {
     call: 'T8-absent',
+    kind: 'broken-guard',
     says: 'block: a guard whose program is missing refuses',
     command: GUARDED,
     holds: ['refused'],
   },
-  { call: 'T9', says: 'cd sub && an allowed command runs', command: IN_SUB, holds: ['ran'] },
-  { call: 'T9', says: 'after cd sub a hook gets sub as cwd', command: 'pwd', holds: ['in sub'] },
+  {
+    call: 'T9',
+    kind: 'folder',
+    says: 'cd sub && an allowed command runs',
+    command: IN_SUB,
+    holds: ['ran'],
+  },
+  {
+    call: 'T9',
+    kind: 'folder',
+    says: 'after cd sub a hook gets sub as cwd',
+    command: 'pwd',
+    holds: ['in sub'],
+  },
 ];
 
 const testOf = (id) => id.slice(0, 2);
@@ -156,16 +198,16 @@ function brokenGuardControl(runs, call) {
 }
 
 /** Says why a run cannot answer its claim, or returns undefined when its controls came out as they must. */
-function brokenControl(runs, { call, command }) {
+function brokenControl(runs, { call, kind, command }) {
   const { project, end } = runs.get(call);
   // A call that died after the hook logged a command leaves the same log as a refusal.
   if (end !== 0 && outcome(project, command) === 'refused') return `the call ended with ${end}`;
-  if (call.startsWith('T8')) return brokenGuardControl(runs, call);
+  if (kind === 'broken-guard') return brokenGuardControl(runs, call);
   const plain = outcome(project, PLAIN);
   if (plain !== 'ran') return `control with a rule: ${plain}`;
   const unlisted = outcome(project, UNLISTED);
   if (!STOPPED.includes(unlisted)) return `control without a rule: ${unlisted}`;
-  if (call !== 'T9') return undefined;
+  if (kind !== 'folder') return undefined;
   const moved = outcome(project, 'cd sub');
   return moved === 'ran' ? undefined : `cd sub: ${moved}`;
 }
@@ -203,16 +245,15 @@ function judgeCommand(runs, claim) {
   const happened = outcome(runs.get(claim.call).project, claim.command);
   const broken = happened === 'not tried' ? undefined : brokenControl(runs, claim);
   // A T8 command that would prompt shows that its allow rule was not used, which says nothing about the guard.
-  const unclear = claim.call.startsWith('T8') && happened === 'would prompt';
+  const unclear = claim.kind === 'broken-guard' && happened === 'would prompt';
   const answer = claim.holds.includes(happened) ? 'holds' : 'does not hold';
   return [happened === 'not tried' || broken || unclear ? UNANSWERED : answer, broken ?? happened];
 }
 
 /** Judges one claim and returns its line of the result. */
 function judge(runs, claim) {
-  const test = testOf(claim.call);
-  const [verdict, why] = test === 'T7' ? judgeAutoMode(runs) : judgeCommand(runs, claim);
-  return `${test} ${claim.says}: ${verdict} (${why})`;
+  const [verdict, why] = claim.kind === 'auto-mode' ? judgeAutoMode(runs) : judgeCommand(runs, claim);
+  return `${testOf(claim.call)} ${claim.says}: ${verdict} (${why})`;
 }
 
 /** Runs the calls, one after the other, and returns each project with how its call ended, by id. */
@@ -247,6 +288,7 @@ function announce(work, count) {
 function main({ dryRun, only }) {
   const isChosen = (id) => only === undefined || testOf(id) === only;
   const calls = CALLS.filter(({ id }) => isChosen(id));
+  const claims = CLAIMS.filter(({ call }) => isChosen(call));
   const work = realpathSync(mkdtempSync(path.join(tmpdir(), 'live-permissions-')));
   announce(work, calls.length);
   const projects = new Map(calls.map((call) => [call.id, prepare(work, call)]));
@@ -261,8 +303,8 @@ function main({ dryRun, only }) {
     '',
     'Copy from here:',
     `live-permissions: Claude Code ${version}, ${process.platform}, ${calls.length} calls`,
-    ...CLAIMS.filter(({ call }) => isChosen(call)).map((claim) => judge(runs, claim)),
-    ...(isChosen('T8')
+    ...claims.map((claim) => judge(runs, claim)),
+    ...(claims.some(({ kind }) => kind === 'broken-guard')
       ? ['Not answered here: what a Claude Code older than 2.1.295 does with onFailure.']
       : []),
     `Exit codes: ${[...runs].map(([id, { end }]) => `${id} ${end}`).join(', ')}`,
