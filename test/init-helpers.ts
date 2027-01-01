@@ -25,8 +25,8 @@ export const USER_SETUP = {
 } as const;
 
 /**
- * The `existing-claude-setup` fixture: a copy of examples/ts-app plus {@link USER_SETUP}. It is built here rather
- * than kept in examples/, where Claude Code would load its CLAUDE.md and skill in this repository's own sessions.
+ * Makes the `existing-claude-setup` fixture: a copy of examples/ts-app plus {@link USER_SETUP}.
+ * In examples/, Claude Code would load its CLAUDE.md and skill in this repository's own sessions.
  */
 export function existingClaudeSetup(): string {
   const { dir } = fixtureCopy('ts-app');
@@ -37,8 +37,8 @@ export function existingClaudeSetup(): string {
 const BUNDLE = /^dist\/hooks\/([a-z0-9-]+)\.mjs$/;
 
 /**
- * Reads the kit under `root` with each hook bundle replaced by a one-line stand-in, so golden trees and module
- * snapshots change when a module does, not with every hook build; test/hook-bundles.test.ts covers the real bundles.
+ * Reads the kit under `root` with a one-line stand-in for each hook bundle, so a hook build changes no snapshot.
+ * The real bundles have a test of their own, test/hook-bundles.test.ts.
  */
 export function standInReader(root: string): ReadKitFile {
   const read = kitReader(root);
@@ -61,8 +61,8 @@ export function kitFrom(read: ReadKitFile): Catalog {
 export const KIT = kitFrom(standInReader(REPO_ROOT));
 
 /**
- * init's exit code on `fixture` with `preset`: 2, done with a sidecar to review, on existing-claude-setup wherever
- * the preset has the knowledge module, whose why skill meets the user's own (ADR-0014); 0 everywhere else.
+ * Returns the exit code init must end with on `fixture`: 0, or 2 where it leaves a sidecar to review (ADR-0014).
+ * Only existing-claude-setup gets one, when the preset brings a why skill that meets the user's own.
  */
 export function doneCode(fixture: string, preset: string): number {
   const knowledge = KIT.modules.get('knowledge')?.manifest.presets.includes(preset) ?? false;
@@ -127,8 +127,8 @@ export interface InitSetup {
   readonly answers?: readonly (string | boolean | undefined)[];
   /**
    * The answer to plain init's question about other coding agents, such as `codex,gemini`, or null to cancel it.
-   * Without one, the question gets a no and is left out of `asked`, since test/init-agents.test.ts covers it. A
-   * `--guided` run hides nothing: there the question takes its answer from `answers`, like every other.
+   * Without one, the question gets a no and is left out of `asked`.
+   * A `--guided` run takes its answer from `answers`, like every other.
    */
   readonly agents?: string | null;
   /** What git says of the project, which ignores no file then, or `real` to ask it. */

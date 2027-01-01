@@ -18,10 +18,8 @@ export const SETTINGS = readFileSync(path.join(REPO_ROOT, 'docs/media/tapes/_set
 export const DEMO_TAPE = '# fixture: app\nSet TypingSpeed 10ms\nType "{{brand.binName}} --version"\nEnter\n';
 export const GIF = gifBytes([100, 200]);
 
-// A stand-in for vhs: it logs the tape it was given, what the packed CLI printed, the environment it got,
-// which VHS hands on to the tape's shell, and the fixture copy's commits, status and local core.hooksPath
-// folder when it is a git repository, then writes a GIF. FAKE_VHS_EDITS names a file it changes when it is
-// asked for its version, which is after the review and before the recording.
+// A stand-in for vhs that logs what it was given and where it ran, as VhsRun names it, and then writes a GIF.
+// It changes the file in FAKE_VHS_EDITS when it is asked for its version: after the review, before the recording.
 const FAKE_VHS = `#!/usr/bin/env node
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
