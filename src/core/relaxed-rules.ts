@@ -8,7 +8,8 @@ import { moduleOptions, type ResolvedOptions } from './options.js';
 import { withoutOptedOut } from './opt-out.js';
 import type { Ownable } from './plan-types.js';
 import { permissionKey } from './render-json.js';
-import { isStringList } from './text.js';
+import { isPackageFolder } from './package-folder.js';
+import { isStringList, quoted } from './text.js';
 
 /** The preset that lets the confirmed check commands run without a prompt. */
 export const RELAXED = 'relaxed';
@@ -16,6 +17,7 @@ export const RELAXED = 'relaxed';
 export const GUARDS = 'safety';
 /** The option of that module which records the confirmed commands. */
 export const CHECKS_OPTION = 'checkCommands';
+const FOLDERS_OPTION = 'checkFolders';
 
 const GUARD_SCRIPT = 'dist/hooks/guard-bash.mjs';
 const KEYS: ReadonlySet<string> = new Set(CHECK_RULES.map((rule) => permissionKey('allow', rule)));
@@ -34,6 +36,24 @@ export function hasBashGuard(
   );
 }
 
+/** The folders besides the project's root that the config lets the confirmed commands run in. */
+export function checkFolders(safety: Readonly<Record<string, unknown>> | undefined): readonly string[] {
+  const folders = safety?.[FOLDERS_OPTION];
+  return isStringList(folders) ? folders : [];
+}
+
+function refuseFolders(options: ResolvedOptions | undefined, brand: Brand): void {
+  const folders = checkFolders(options?.get(GUARDS));
+  const index = folders.findIndex((folder) => !isPackageFolder(folder));
+  if (index === -1) return;
+  throw new ConfigError({
+    file: configPath(brand),
+    location: `options.${GUARDS}.${FOLDERS_OPTION}[${String(index)}]`,
+    problem: `is ${quoted(folders[index] ?? '')}, where no command may run without a prompt`,
+    hint: 'remove it, or name a folder inside the project and outside node_modules by its path from the root',
+  });
+}
+
 // The record in the config is the one source of the rules, so a command in it that no rule may allow stops the run.
 function confirmedChecks(
   manifests: readonly ModuleManifest[],
@@ -44,6 +64,7 @@ function confirmedChecks(
   if (module === undefined || moduleOptions(options, module).preset !== RELAXED) return [];
   const recorded = options?.get(GUARDS)?.[CHECKS_OPTION];
   if (!hasBashGuard(manifests, options) || !isStringList(recorded)) return [];
+  refuseFolders(options, brand);
   const problem = checksFinding(recorded);
   if (problem === undefined) return recorded;
   const location = `options.${GUARDS}.${CHECKS_OPTION}${problem.location}`;
