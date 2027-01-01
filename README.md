@@ -17,30 +17,30 @@
 
 **The problem:** a new Claude Code session often doesn't know where the last one stopped. One wrong command can erase work. And "Done" doesn't tell you what was done.
 
-| What happens                            | Without archkeeper                | With archkeeper                                           |
-| --------------------------------------- | --------------------------------- | --------------------------------------------------------- |
-| You come back the next day              | You explain your work again       | Claude starts with your goal, decisions and next step     |
-| Claude tries to delete your home folder | Only Claude Code's own checks act | [One more check](#what-the-safety-checks-stop) blocks it  |
-| Claude writes a secret key into code    | You may notice it too late        | Blocked, if archkeeper recognizes the key                 |
-| Claude says "Done"                      | You ask what it did               | A rule tells it to list its changes and the checks it ran |
+| What happens                            | Without archkeeper                        | With archkeeper                                                |
+| --------------------------------------- | ----------------------------------------- | -------------------------------------------------------------- |
+| You come back the next day              | You explain your work again               | Claude starts with the goal, decisions and next step you saved |
+| Claude tries to delete your home folder | Only Claude Code's own checks can stop it | [One more check](#what-the-safety-checks-stop) blocks it       |
+| Claude writes a secret key into code    | You may notice it too late                | Blocked, if archkeeper recognizes the key                      |
+| Claude says "Done"                      | You ask what it did                       | A rule tells it to list its changes and the checks it ran      |
 
 ## How it works
 
 1. **You run one command** in your project's folder. It shows what it will add, and asks first.
-2. **It adds files to your project.** `AGENTS.md` and `CLAUDE.md` hold rules that Claude reads at every start. `docs/` holds the notes: your goal, decisions and next step. `.claude/` holds new commands for you to type, and small scripts that Claude Code starts by itself, to check what Claude is about to do. You can change all of it, and [your own edits are never overwritten](docs/update-and-uninstall.md#files-you-already-have).
+2. **It adds files to your project.** `AGENTS.md` and `CLAUDE.md` hold rules that Claude reads at every start. `docs/` holds the notes: your goal, decisions and next step. `.claude/` holds new commands for you to type, and small scripts that Claude Code starts by itself, to load your notes and to check what Claude is about to do. You can change all of it, and [your own edits are never overwritten](docs/update-and-uninstall.md#files-you-already-have).
 3. **You work in Claude Code as before.** Type `/new-feature` when you start something, and `/handoff` before you stop. Claude writes the notes, and the next session continues from there.
 
 ## Quick start
 
 **You need** Claude Code 2.1.277 or later, and Node.js 22.17.1+, 24.4.1+ or 26+. **Without Node.js the safety checks do not run.** It works on macOS, Linux and [Windows](#good-to-know), in any project.
 
-**1. Run this in your project's root folder:**
+**1. Commit your work,** so that git can undo any change. No git yet? Run `git init` and commit your files. Then run this in your project's root folder:
 
 ```bash
 npx archkeeper init
 ```
 
-- **New to coding agents?** Add `--guided`: it asks [up to three plain questions](docs/features.md#the-guided-start). In a new folder, run `git init` first, so that you can undo any change.
+- **New to coding agents?** Add `--guided`: it asks [up to three plain questions](docs/features.md#the-guided-start).
 - **Just looking?** Add `--dry-run`: it shows the plan and writes nothing.
 
 A real run; `--yes` skips the questions:
@@ -53,20 +53,21 @@ A real run; `--yes` skips the questions:
 
 A preset decides how much archkeeper adds. `init` asks which one you want; the default is `medium`. You can [turn single parts on or off](docs/update-and-uninstall.md#turn-parts-on-or-off) later.
 
-|                                                       | `small` | `medium` | `full` |
-| ----------------------------------------------------- | :-----: | :------: | :----: |
-| Rules, safety checks, notes, report at the end        |    ✓    |    ✓     |   ✓    |
-| Decisions, map, standards, format on edit             |         |    ✓     |   ✓    |
-| Duplicate check, and tests before done if you say yes |         |          |   ✓    |
+|                                                           | `small` | `medium` | `full` |
+| --------------------------------------------------------- | :-----: | :------: | :----: |
+| Rules, safety checks, notes, a report when Claude is done |    ✓    |    ✓     |   ✓    |
+| Decisions, map, standards, format on edit                 |         |    ✓     |   ✓    |
+| Duplicate check, and tests before done if you say yes     |         |          |   ✓    |
 
-Decisions keep your reasons, the map lists what exists and where, and standards are short rules for TypeScript, JavaScript and Python. [Everything it adds](docs/features.md).
+Decisions keep your reasons, the map lists what exists and where, and standards are short rules for TypeScript, JavaScript and Python. Format on edit needs Prettier, Biome or Ruff in your project. If you have no linter (a tool that finds mistakes in code), the standards add [a small config for one](docs/standards.md#linter-config). [Everything it adds](docs/features.md).
 
 ## What the safety checks stop
 
 They are [a safety net, not full protection](docs/guards.md): they read commands and edits, but not what a program then does.
 
 - **Blocked:** deleting your home folder or the whole project, a plain force-push, a download piped straight into a shell, and edits that seem to hold a secret key. Also some harmless commands, such as `rm -rf dist` ([change that](docs/guards.md#options)).
-- **Missed:** what a script does once it runs, a delete written as Python code, commands inside containers, and aliases from your git config. [All known limits](docs/guards.md#known-limits).
+- **Asks you first:** `git reset --hard`, `sudo`, `npm publish`, and edits to `.env` files.
+- **Missed:** what a script does once it runs, a delete written as Python code, commands inside containers, aliases from your git config, and a secret key that a shell command writes into a file. [All known limits](docs/guards.md#known-limits).
 
 ## Good to know
 
@@ -82,17 +83,17 @@ They are [a safety net, not full protection](docs/guards.md): they read commands
 
 ## Update and uninstall
 
-`npx archkeeper update` merges a new version with your changes. Where both changed the same lines, it marks them and you choose. `npx archkeeper uninstall` removes what it added and keeps what you changed. [More on both](docs/update-and-uninstall.md).
+`npx archkeeper update` merges a new version with your changes. Where both changed the same lines of a text, it marks them and you choose. `npx archkeeper uninstall` removes what it added and keeps what you changed. [More on both](docs/update-and-uninstall.md).
 
 <p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper init, then an update that merges into an edited block, then uninstall" width="100%"></p>
 
 ## More it can do
 
 - **[Check a downloaded project](docs/inspect.md)** before you open it: `npx archkeeper inspect <folder>`, started outside it, lists what its Claude Code setup would run, allow or send. It does not check the code itself or its install scripts.
-- **[More commands](docs/features.md#commands-and-other-tools),** such as `/why`, which finds the reason for a decision.
+- **[More commands](docs/features.md#commands-and-other-tools),** such as `/why` (from `medium`), which finds the reason for a decision.
 - **[Agents](docs/features.md#agents):** five helpers that plan, review, test and document, in a separate plugin.
-- **[Design tokens](docs/features.md#design-tokens):** keep your colours, sizes and fonts in one file for Claude to use.
-- **[Superpowers and Spec Kit](docs/superpowers-and-spec-kit.md):** a plugin with planning, testing and code review skills, and a tool for writing a spec before the code. `init` can install them after a yes.
+- **[Design tokens](docs/features.md#design-tokens):** keep your colours, sizes and fonts in one file for Claude to use. Off until you turn it on.
+- **[Superpowers and Spec Kit](docs/superpowers-and-spec-kit.md),** two tools by other people, which you don't need: a plugin with planning, testing and code review skills, and a tool for writing a spec before the code. `init` can install them after a yes.
 
 ## Lightness
 
@@ -104,11 +105,11 @@ They are [a safety net, not full protection](docs/guards.md): they read commands
 | Loaded into every session, `medium` | about 2,229 tokens | 3,000 tokens |
 | Loaded into every session, `full`   | about 2,479 tokens | 4,500 tokens |
 
-What is loaded into every session costs tokens each time and leaves less room for your work. Our tests fail above a limit. A token is about four characters. About 125 of them count only if you have the plugin. Your own rules come on top.
+What is loaded into every session costs tokens each time and leaves less room for your work. Our tests fail above a limit. A token is about four characters. About 125 of the tokens in each row count only if you have the plugin. Your own rules come on top.
 
 ## Questions
 
-**Does it send my code anywhere?** No, and it has no telemetry. Its scripts can start your own tools and tests, which may use the network.
+**Does it send my code anywhere?** No, and it has no telemetry. Its scripts can start your own tools and tests, which may use the network. So may other tools you add, such as Superpowers.
 
 **Does it make Claude's work better?** Not measured yet. The [benchmark](benchmarks/README.md) is built, and we will publish its result, whatever it shows.
 
