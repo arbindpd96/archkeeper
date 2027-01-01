@@ -113,6 +113,8 @@ export interface RunRecord {
   readonly mode: 'dry' | 'live';
   /** Whether the session was written by hand: such a line may never pass as a result. */
   readonly madeUp: boolean;
+  /** What paid for the session: a Claude plan or an API key, or null in a dry run. */
+  readonly paidBy: 'plan' | 'key' | null;
   /** The day the session ended, in UTC, such as `2027-01-10`. */
   readonly date: string;
   /** An id made once per start of the benchmark, so that joined files can be told apart. */
