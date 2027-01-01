@@ -359,7 +359,7 @@ M9 adds three more things:
 | Risk                                                                                          | Mitigation                                                                                                                                                                                                  |
 | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A merge bug destroys user content, which would be fatal to trust                              | Never overwrite (sidecars); transactional apply with backup and rollback; fast-check property; two-version e2e; `--dry-run`; committed base blobs; both review agents on every PR                           |
-| The on-disk contract freezes at first publish                                                 | Name decided up front (ADR-0010); dogfood before publish; the kit-next e2e exercises the lock and bases across versions; `lockfileVersion`; `BRAND.legacySlugs` for later renames                           |
+| The on-disk contract freezes at first publish                                                 | Name decided up front (ADR-0010); dogfood before publish; the kit-next e2e exercises the lock and bases across versions; `lockfileVersion`; the name is final (ADR-0025)                                    |
 | Base or backup copies get loaded as instructions, or show up in searches and duplicate checks | Bases and backups are compressed, content-addressed blobs under names Claude Code never discovers; a test enforces it; the map seeder and (from v0.2) the duplicate checker skip `.archkeeper/`             |
 | Claude Code behaviour drifts (hook schema, AGENTS.md import, compaction)                      | Live acceptance on every release; nothing from reference §12 is relied on; the event `source` is read defensively; doctor checks the version                                                                |
 | Memory-file checks misread what Claude Code loads, or flag text that is fine                  | Imports read through the kit's port of Claude Code's reader; `doctor` says when it cannot tell; only definite defects are errors; paths and commands are only looked up; this repo dogfoods the checks      |
@@ -1070,7 +1070,7 @@ The README also gets a provenance badge if trusted publishing is live, and a lin
   and the plugin validator rejects names starting with `claude-` (reference §10, §4.1).
 - **Remaining checklist:** the slug lives only in `brand.ts` (v0.0 R1); `claude plugin validate --strict` passes for
   `archkeeper` (v0.3 M1). The npm name was reserved on 2026-10-09 with a notice-only `archkeeper@0.0.1` (no install scripts, no dependencies), published by the maintainer through staged publishing with 2FA. This was done to stop squatting, because the README already shows `npx archkeeper`. The first real release is `0.1.0`.
-- **After close:** if a rename ever happens later, `BRAND.legacySlugs` lets `update` migrate markers and the state dir.
+- **After close:** the name is final, so the code that could move a project to a new name goes ([ADR-0025](adr/0025-the-name-is-final.md); the owner, 2027-01-01).
 
 ### G2: Publishing path (npm/cli#9969)
 
@@ -1255,6 +1255,7 @@ Why: archkeeper should be useful to everyone who starts with coding agents today
 - **J.** Proof is in every preset, and `proof-stop` is a bundle of its own (the owner, 2026-12-30).
 - **K.** `inspect` is a command of its own, run from outside the folder, and it only prints in v0.3 ([ADR-0020](adr/0020-inspect-threat-model.md); the owner, 2026-12-30).
 - **Commands.** The kit's commands always live in the project; the plugin does the setup and brings the five agents ([ADR-0024](adr/0024-commands-live-in-the-project.md); the owner, 2027-01-01).
+- **The name is final.** The code that could rename an installed kit goes ([ADR-0025](adr/0025-the-name-is-final.md); the owner, 2027-01-01).
 
 ### Proposed defaults (we proceed with these unless the owner objects)
 
