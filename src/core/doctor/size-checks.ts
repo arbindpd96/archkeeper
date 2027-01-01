@@ -4,7 +4,10 @@ import { type CheckContext, type Draft, filesWithin, surelyLoads } from './check
 import { shown } from './fix-text.js';
 import { chainTo, MAX_HOPS } from './load-graph.js';
 
-const TARGET_LINES = 200;
+/** The number of lines from which a memory file is too long, as Claude Code's documentation advises. */
+export const TARGET_LINES = 200;
+/** What to do about a memory file that is too long. */
+export const SHORTEN = 'move topic sections into .claude/rules/ files with paths:, or into a skill.';
 /** Characters per token, as ADR-0017 estimates them. */
 const CHARS_PER_TOKEN = 4;
 const LARGEST = 3;
@@ -53,7 +56,7 @@ function tooLong({ graph }: CheckContext, { file, lines }: Loaded): Draft {
     line: null,
     problem: `this file loads ${String(lines)} lines in every session${way}; Claude Code's target is fewer than ${String(TARGET_LINES)} lines per CLAUDE.md.`,
     why: 'every line costs context before any work starts, an imported one too.',
-    fix: 'move topic sections into .claude/rules/ files with paths:, or into a skill.',
+    fix: SHORTEN,
   };
 }
 
