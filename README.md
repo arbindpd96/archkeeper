@@ -92,6 +92,7 @@ They are [a safety net, not full protection](docs/guards.md): they read commands
 ## More it can do
 
 - **[Check a downloaded project](docs/inspect.md)** before you open it: `npx archkeeper inspect <folder>`, started outside it, lists what its Claude Code setup would run, allow or send. It does not check the code itself or its install scripts.
+- **[Choose how often Claude asks](docs/guards.md#permission-presets):** `init --permissions strict` asks before a push or a release, and `relaxed` lets the tests and checks you confirm run without asking.
 - **[More commands](docs/features.md#commands-and-other-tools),** such as `/why` (from `medium`), which finds the reason for a decision.
 - **[Agents](docs/features.md#agents):** five helpers that plan, review, test and document, in a separate plugin.
 - **[Design tokens](docs/features.md#design-tokens):** keep your colours, sizes and fonts in one file for Claude to use. Off until you turn it on.
@@ -101,7 +102,7 @@ They are [a safety net, not full protection](docs/guards.md): they read commands
 
 |                                     | Now                | Limit        |
 | ----------------------------------- | ------------------ | ------------ |
-| npm package                         | about 346 kB       | 350 kB       |
+| npm package                         | about 348 kB       | 350 kB       |
 | Runtime dependencies                | 0                  | 0            |
 | Loaded into every session, `small`  | about 1,482 tokens | 1,500 tokens |
 | Loaded into every session, `medium` | about 2,229 tokens | 3,000 tokens |

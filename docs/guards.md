@@ -62,6 +62,8 @@ Set them under `options.safety` in `.archkeeper/config.json`; the repository pol
 | `blockAiAttribution` | Denies AI co-author trailers and "Generated with" lines in commit and PR commands                                                     |
 | `blockNoVerify`      | Denies skipping git hooks: `--no-verify`, `HUSKY=0` and pointing `core.hooksPath` elsewhere                                           |
 | `denyCommands`       | Denies the commands you list, such as `terraform destroy`: the program, then its words in order, through wrappers and chains          |
+| `checkCommands`      | The commands the [`relaxed`](#relaxed) permission preset lets run without asking                                                      |
+| `checkFolders`       | Package folders, such as `packages/api`, where they may run without asking too                                                        |
 | `optOut`             | Leaves out the deny rules (by exact string) and guards (`guard-bash`, `guard-secrets`) you list, once you run `npx archkeeper update` |
 
 ```json
@@ -78,16 +80,36 @@ While an option has the wrong type, or `denyCommands` has an empty entry, one of
 
 ## Permission presets
 
-`normal`, the default, adds no rule. `strict` (`init --permissions strict`, or `options.permissions.preset` in the config, then `update`) asks before the common push, publish and release commands, `git reset --hard`, `git clean` and `sudo`.
+`normal`, the default, adds no rule.
+
+### Strict
+
+`strict` (`init --permissions strict`, or `options.permissions.preset` in the config, then `update`) asks before the common push, publish and release commands, `git reset --hard`, `git clean` and `sudo`.
 
 - It asks in acceptEdits and bypassPermissions mode too; in `dontAsk` mode its rules refuse.
 - It applies to everyone who uses the project, and needs Claude Code 2.1.295 or later.
+- When a guard is missing, cannot start or runs out of time, Claude Code refuses the call. So without Node.js it refuses every shell command and every edit. We tried this with Claude Code 2.1.358 on macOS only.
 - Its fifteen rules match only the plain form of each command: `git -C . push` matches none.
 - It does not ask before everything that leaves the machine, such as an upload or a copy to another computer.
 
 In auto mode, strict's rules still ask about the plain forms. A run that turns strict on prints a rule for your own `~/.claude/settings.json` that tells auto mode to be careful with the other forms. It is no guarantee: pushes to the project's own repository may still go through. The kit never writes that file.
 
 <p align="center"><img src="media/permissions.gif" alt="archkeeper init --permissions strict warns that it applies to everyone on the project; then the fifteen commands it asks about" width="100%"></p>
+
+### Relaxed
+
+`init --permissions relaxed` lets Claude run your project's own checks without asking: the build, test, lint and type check commands `init` finds, at most eight. `init` shows each command with the script it runs, and writes nothing until you say yes. In a script, `init --yes --permissions relaxed` is that yes; `--yes` alone is not.
+
+- Each command gets one exact rule in `.claude/settings.json`, so a command with another word still asks, and so does `npm test` where the rule says `npm run test`. `init` records the same list as `options.safety.checkCommands`.
+- It takes only `npm run`, `pnpm run` and `yarn run` with a usual script name, such as `test` or `lint`, and plain `pytest`, `ruff check .`, `mypy .` and `pyright`. It takes nothing that Bun, Deno, `uv run` or `poetry run` starts.
+- You commit the rules, so they hold for every teammate who trusts the folder.
+- **A rule allows the command, not what the script does today.** Whoever changes the script changes what runs without asking.
+- guard-bash still asks when such a command may run outside the project folder and `checkFolders`, through `xargs`, or with a variable set. That needs Node.js: without it the guards do not run, and the rules still hold.
+- In auto mode, the classifier no longer sees these commands. To have it check them again, add `{"autoMode": {"classifyAllShell": true}}` to your own `~/.claude/settings.json`.
+
+To change the list, edit `checkCommands` and run `update` in a terminal, which asks before it adds a rule. Or run `init --permissions relaxed` again, which looks for the commands anew. A rule stays when its script is gone from `package.json`, and holds again if the script comes back.
+
+To go back, run `init --permissions normal`, or change the preset in the config and run `update`. Both remove these rules and keep the ones you wrote, an equal one too. `uninstall` does the same.
 
 ## Known limits
 

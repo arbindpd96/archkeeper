@@ -15,8 +15,9 @@ Most parts are modules you can leave out: `npx archkeeper modules` lists them. T
 ## Safety and quality
 
 | Part              | What it does                                                                                                                  | Details                                           |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | Safety guards     | Block or ask before dangerous commands and leaked secrets                                                                     | [Guards](guards.md)                               |
+| Permission presets | `strict` asks before a push or a release; `relaxed` lets the checks you confirmed run without asking                          | [Presets](guards.md#permission-presets)           |
 | Proof report      | Asks what changed, what was run and what you can check yourself                                                               | [Proof](proof.md)                                 |
 | Format on edit    | Formats and lints each file Claude edits, with your own tools                                                                 | [Formatting](format-and-tests.md#format-on-edit)  |
 | Standards         | Short rules for TypeScript, JavaScript and Python, loaded only with matching files                                            | [Standards](standards.md)                         |
