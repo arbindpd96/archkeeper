@@ -105,8 +105,8 @@ function resolvedFolder(
 }
 
 /**
- * Resolves a project-relative path under the real project root, refusing it when it fails the path-safety checks
- * or when a symlinked folder on its way resolves (via realpath) outside the project or into `.git` (#23).
+ * Resolves a project-relative path under the real project root, refusing one that is not safe.
+ * A symlinked folder on its way may not lead outside the project or into `.git`.
  */
 export function confinedPath(rootReal: string, relative: string, source: string): string {
   assertSafePath(relative, source);
@@ -126,9 +126,9 @@ export function confinedPath(rootReal: string, relative: string, source: string)
 }
 
 /**
- * Reads the bytes of a regular file without following a symlink or waiting on a FIFO, or returns undefined when
- * what it opens is not a regular file, such as a FIFO swapped in after an lstat, holds over `maxBytes`,
- * or is not one the caller `accepts` by the status of the opened file.
+ * Reads the bytes of a regular file without following a symlink or waiting on a FIFO.
+ * Undefined for anything else, for a file over `maxBytes` and for one the caller does not accept.
+ * The checks use the opened file, since a FIFO can be swapped in after an lstat.
  */
 export function readFileBytes(
   absolute: string,
@@ -227,10 +227,8 @@ function unreadable(file: string, location: string, why: string, fix: string): A
 }
 
 /**
- * Reads what is at a project path, after confining it (#23), without following a symlink: a UTF-8 text file with
- * its content, a symlink, anything else (a folder, a FIFO or a file that is not UTF-8 text), or undefined when
- * nothing is there. A path the kit cannot read, such as one without read permission or a settings file nested too
- * deep to parse, throws ApplyError.
+ * Reads what is at a project path, confined and without following a symlink; undefined when nothing is there.
+ * Only a UTF-8 text file comes with its content. A path the kit cannot read throws ApplyError.
  */
 export function readConfined(rootReal: string, relative: string, source: string): PathState | undefined {
   const absolute = confinedPath(rootReal, relative, source);
@@ -253,9 +251,8 @@ export function textAt(rootReal: string, file: string): string | undefined {
   return state?.kind === 'file' ? state.content : undefined;
 }
 
-// The kit never writes the local settings, but a hook registered there may run a kit bundle; where they cannot be
-// read safely, such as through a link out of the project, they count as a file the kit cannot read, which keeps
-// every bundle.
+// The kit never writes the local settings, but a hook registered there may run a kit bundle.
+// Where they cannot be read safely, they count as unreadable, which keeps every bundle.
 function localSettings(rootReal: string): PathState | undefined {
   try {
     return readConfined(rootReal, LOCAL_SETTINGS_FILE, 'read for the plan');
@@ -265,10 +262,7 @@ function localSettings(rootReal: string): PathState | undefined {
   }
 }
 
-/**
- * Reads each project path the plan needs, after confining it to the project (#23), and the local settings, whose
- * hook registrations keep the bundles they run.
- */
+/** Reads each project path the plan needs, confined to the project, and the local settings. */
 export function readSnapshot(rootReal: string, paths: readonly string[]): Snapshot {
   const snapshot = new Map<string, PathState>();
   for (const relative of paths) {
@@ -281,8 +275,8 @@ export function readSnapshot(rootReal: string, paths: readonly string[]): Snapsh
 }
 
 /**
- * Every regular file under a project folder, at a path the kit may write, in no set order, for a run that moves or
- * deletes a kit folder's files: a symlink is never followed or listed, and a folder `skipped` names is not read.
+ * Every regular file under a project folder, at a path the kit may write, in no set order.
+ * A symlink is never followed or listed, and a folder `skipped` names is not read.
  */
 export function regularFiles(
   rootReal: string,

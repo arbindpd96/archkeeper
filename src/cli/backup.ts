@@ -69,9 +69,8 @@ function stateFolders(brand: Brand): string[] {
   return [...new Set(prefixes)];
 }
 
-// On macOS and Windows a name spelled otherwise, such as a `Local/` or `local/.GITIGNORE` that a repository brought,
-// opens the same folder or file, but the ignore line in `.gitignore` and uninstall's rules for the backups and their
-// ignore file name only the kit's own spelling.
+// On macOS and Windows a `Local/` or `local/.GITIGNORE` that a repository brought opens the same folder or file.
+// The ignore line in `.gitignore` and uninstall's rules for the backups name only the kit's own spelling.
 function assertSpelled(relative: string, absolute: string, what = 'folders'): void {
   const name = path.basename(absolute);
   const names = readdirSync(path.dirname(absolute));
@@ -90,11 +89,9 @@ export function localIgnoreFile(brand: Brand): string {
 }
 
 /**
- * Refuses a kit state folder (`<state dir>`, `local/`, its `backup/` and `fix/`, or `base/`) that is a symlink, a junction,
- * not a folder or spelled otherwise on disk, and a `local/.gitignore` spelled otherwise, before the kit reads or
- * writes there: a link would put backups, which can hold copies of ignored files with tokens, where neither ignore
- * covers them, and let pruning delete files through it, and another spelling would show them in git status and let
- * uninstall delete them or their ignore file.
+ * Refuses a kit state folder that is a link, no folder or spelled otherwise on disk; call it before any use.
+ * Backups can hold copies of files with tokens, and a link would put them where no ignore rule covers them.
+ * Pruning could also delete files through it.
  */
 export function assertRealStateFolders(rootReal: string, brand: Brand): void {
   for (const relative of stateFolders(brand)) {
@@ -121,9 +118,8 @@ function isIgnoreAll(state: PathState | undefined): boolean {
 }
 
 /**
- * Creates `<state dir>/local/` when it is missing, with its own `.gitignore` of `*`, which ignores the folder
- * and itself, so backups and hook state are never committed even if the user deletes the root ignore block. An
- * ignore file there that holds anything else is rewritten; one that is not a regular file is refused.
+ * Creates `<state dir>/local/` with a `.gitignore` of its own that ignores the whole folder.
+ * So backups and hook state are never committed, even if the user deletes the kit's block in the root one.
  */
 export function ensureLocalFolder(rootReal: string, brand: Brand): void {
   const local = confinedPath(rootReal, `${brand.stateDir}/local`, STATE_SOURCE);
@@ -204,9 +200,8 @@ function manifest(paths: readonly SavedPath[]): string {
 }
 
 /**
- * Backs up every path an apply will touch, as {@link currentPaths} read them (#24): each file as a compressed
- * blob named by the sha256 of its bytes, plus a `manifest.json` that records whether each path was a file, a
- * symlink (with its target) or absent. Backups can hold copies of gitignored files, so each file is mode 0600.
+ * Backs up every path an apply will touch, as {@link currentPaths} read them, with a manifest.
+ * Backups can hold copies of files git ignores, so only the owner may read them.
  */
 export function backUp(rootReal: string, paths: readonly SavedPath[], brand: Brand): Backup {
   ensureLocalFolder(rootReal, brand);
@@ -257,9 +252,8 @@ function unzippedBlob(absolute: string, relative: string): Buffer {
 }
 
 /**
- * The exact bytes of one blob in the backup folder `backup`. A repository can bring a backup folder, so output is
- * capped at doctor's limit for a memory file, and a blob that is missing, not gzip, larger or not the bytes
- * its name is the sha256 of throws ApplyError.
+ * The exact bytes of one blob in the backup folder `backup`; a missing or damaged one throws ApplyError.
+ * A repository can bring a backup folder, so the size is capped and the bytes are checked against the name.
  */
 export function readBackupBlob(rootReal: string, backup: string, blob: string): Buffer {
   const relative = `${backup}/${blob}`;

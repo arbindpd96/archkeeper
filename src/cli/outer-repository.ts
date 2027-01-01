@@ -5,9 +5,8 @@ import { isInside, realOrUndefined } from '../system/project.js';
 import { findProgram } from '../system/tools.js';
 
 /**
- * The outermost repository around a folder, such as the one that holds a submodule, whose programs doctor starts no
- * more than the project's own. One that holds the home folder, as for dotfiles, is the user's, and so are the programs
- * in it: it counts only when no other is nearer.
+ * The outermost repository around a folder, such as the one that holds a submodule; doctor starts no program in it.
+ * One that holds the home folder, as for dotfiles, is the user's, so it counts only when no other is nearer.
  */
 export function outerRepository(folder: string): string | undefined {
   const own = repositoryRoot(folder);

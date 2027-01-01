@@ -19,8 +19,8 @@ function realFolder(folder: string): string | undefined {
   return isFolder(folder) ? realpathSync.native(folder) : undefined;
 }
 
-// CLAUDE.md in the home folder or a file system root loads in every project below it, ~/.claude/CLAUDE.md in every
-// project of the user, and the settings later modules write would merge into the user's own ~/.claude/settings.json.
+// A CLAUDE.md in the home folder or a file system root loads in every project below it.
+// The kit's settings would merge into the user's own ~/.claude/settings.json.
 function sharedRootProblem(rootReal: string, home: string): string | undefined {
   if (rootReal === path.parse(rootReal).root) return 'is a file system root, above every project';
   if (rootReal === realFolder(home)) return 'is your home folder, above every project of yours';
@@ -34,9 +34,8 @@ function refuseRoot(root: string, problem: string, hint: string): never {
 }
 
 /**
- * The project folder `command` runs in, `--cwd` resolved against the CLI's folder, and its real path. A path that is
- * not a folder, a file system root, the home folder and the Claude Code user folder are refused with UsageError and
- * `hint`.
+ * The project folder that `command` runs in, and its real path.
+ * A folder no project can be in, such as the home folder, is refused with UsageError and `hint`.
  */
 export function projectRoot(
   context: Pick<CliContext, 'cwd' | 'home'>,

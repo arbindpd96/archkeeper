@@ -20,8 +20,8 @@ function folderView(rootReal: string): ProjectView {
   };
 }
 
-// Undefined when the folder cannot be checked, say for lack of permission, which ends the lookup above the project:
-// it only names the package manager, so it never fails detection.
+// Undefined when the folder cannot be checked, say for lack of permission.
+// The lookup above the project then ends: it only names the package manager, so it never fails detection.
 function isRepositoryRoot(folder: string): boolean | undefined {
   try {
     return lstatOrUndefined(path.join(folder, '.git')) !== undefined;
@@ -31,8 +31,8 @@ function isRepositoryRoot(folder: string): boolean | undefined {
 }
 
 /**
- * The folders from the project's parent up to the root of the git repository that holds it, so a workspace package
- * uses its workspace's manager; none when the project is that root or in no repository at all.
+ * The folders from the project's parent up to the root of the git repository that holds it; none without one.
+ * They let a workspace package use its workspace's package manager.
  */
 export function foldersAbove(rootReal: string): string[] {
   const folders: string[] = [];
@@ -47,9 +47,8 @@ export function foldersAbove(rootReal: string): string[] {
 }
 
 /**
- * The project at `rootReal` as stack detection reads it (#25): every path is confined to the project (#23), a
- * symlink is never read or listed through, so a `.claude` linked to a dotfiles folder lists as empty, and a folder
- * lists its names in a fixed order. The folders above it, up to its repository's root, are read the same way.
+ * The project at `rootReal` as stack detection reads it: confined, in a fixed order and never through a symlink.
+ * So a `.claude` linked to a dotfiles folder lists as empty.
  */
 export function projectView(rootReal: string): ProjectView {
   return { ...folderView(rootReal), above: () => foldersAbove(rootReal).map(folderView) };

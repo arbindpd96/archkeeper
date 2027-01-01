@@ -19,11 +19,9 @@ export function namedTime(name: string): number {
 }
 
 /**
- * Whether this machine's kit wrote the file at `absolute` for the run `id` (see `runId`), such as a backup's
- * manifest: a regular file with the private mode the kit sets, written within a minute of the time the ID gives.
- * Git stamps a file it checks out with the checkout time and a mode from the umask, so one a repository brings fails,
- * unless its ID is within a minute of the checkout and the mode cannot tell: on Windows, which has no such modes, or
- * under a umask of 077, where git's files are private too.
+ * Whether this machine's kit wrote the file at `absolute` for the run `id`, rather than a repository bringing it.
+ * Git gives a file the checkout time and a mode from the umask, so time and mode tell the two apart.
+ * Windows and a umask of 077 leave only the time, so an ID within a minute of the checkout passes there.
  */
 export function madeHere(absolute: string, id: string): boolean {
   const stats = lstatOrUndefined(absolute);
@@ -37,10 +35,8 @@ function folderEntries(absolute: string): string[] {
 }
 
 /**
- * Removes all but the last runs under `<state dir>/local/backup/` that this machine's kit made before `current`,
- * keeping two besides it: runs are named by UTC time to the millisecond, so they sort by age. A run folder a
- * cloned repository brings is left alone and never counts, so it does not push out the user's real backups; on
- * Windows, or under a umask of 077, one named within a minute of its checkout still counts. Returns a warning for each run it could not remove.
+ * Removes old backup runs, keeping `current` and the two before it; returns a warning for each it could not remove.
+ * A run that a cloned repository brings is left alone and never counts, so it pushes out no real backup.
  */
 export function pruneBackups(rootReal: string, brand: Brand, current: string): string[] {
   const folder = confinedPath(rootReal, backupsFolder(brand), 'the kit backup folder');

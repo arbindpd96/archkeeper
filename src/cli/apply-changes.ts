@@ -10,8 +10,8 @@ import { confinedPath, lstatOrUndefined, readConfined } from './project-files.js
 import { reasonOf } from './thrown.js';
 
 /**
- * A plan the apply takes: core's, or one whose null `lockText` deletes the lock, as uninstall's does, and whose
- * `vacated` paths, deleted by this run or an earlier one, leave their folders to go once empty.
+ * A plan the apply takes; a null `lockText` deletes the lock, as uninstall's does.
+ * The folders of its `vacated` paths go once they are empty.
  */
 export type Applicable = Omit<Plan, 'lockText'> & {
   readonly lockText: string | null;
@@ -58,9 +58,8 @@ function lockChange(rootReal: string, plan: Applicable, brand: Brand): Change[] 
 }
 
 /**
- * Every change applying `plan` makes, in order: each missing base blob, each move (its target, then the delete of its
- * source), each file of the plan, then the lock, written when its content changes or deleted when the plan's is null.
- * An interrupted run so leaves the previous lock, and the next run plans again.
+ * Every change that applying `plan` makes, in order: base blobs, moves, files, then the lock.
+ * With the lock last, an interrupted run leaves the previous one, and the next run plans again.
  */
 export function changes(rootReal: string, plan: Applicable, brand: Brand): Change[] {
   const blobs = blobChanges(rootReal, plan, brand);
@@ -89,8 +88,8 @@ function listed(rootReal: string, folder: string): string[] {
 }
 
 /**
- * Each blob of `<state dir>/base/` that `lock` no longer references (ADR-0014), such as one a lock merge resolved
- * to the other side left: a regular file named like a blob. Anything else there stays.
+ * Each blob of `<state dir>/base/` that `lock` no longer references, such as one left by a git merge (ADR-0014).
+ * Anything that is not named like a blob stays.
  */
 export function unreferencedBlobs(rootReal: string, lock: Lock, brand: Brand): string[] {
   const folder = baseFolder(brand);
@@ -101,11 +100,7 @@ export function unreferencedBlobs(rootReal: string, lock: Lock, brand: Brand): s
     .filter((relative) => lstatOrUndefined(confinedPath(rootReal, relative, 'pruned'))?.isFile() === true);
 }
 
-/**
- * The project paths applying `plan` writes or deletes, in the order it changes them: each missing base blob, both
- * ends of each move, each file of the plan, the lock when its content changes, then each blob the planned lock no
- * longer references, which the apply removes once the lock is written. Empty when the apply would change nothing.
- */
+/** Every project path that applying `plan` writes or deletes, in order; empty when it would change nothing. */
 export function plannedWrites(rootReal: string, plan: Applicable, brand: Brand = BRAND): string[] {
   const paths = changes(rootReal, plan, brand).map((change) => change.relative);
   const pruned = unreferencedBlobs(rootReal, plan.lock, brand).filter((blob) => !plan.writes.has(blob));
