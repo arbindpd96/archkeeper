@@ -38,5 +38,7 @@ The path is in `docs/releasing.md` (#185). The maintainer rehearses the npm part
 
 ## Open questions
 
-- May agents push the tag of a hotfix? ADR-0013's note stops at 0.3.0, and the owner's yes of 2027-01-01 was for 0.3.1 only.
-- Should `main` really take only fixes in the week after a public release? The path relies on it.
+None. Both were answered on 2027-01-01 (ADR-0013's note):
+
+- Agents may push the tag of a hotfix until the public announcement.
+- `main` takes only fixes in the week after a public release from the announcement on. Until then, step 5 of the path says what to do with a new feature on `main`.

@@ -32,7 +32,7 @@ The README a stranger reads at the public launch: what it does for them in 20 se
 
 The README is merged (#185), and its Lightness table holds for 0.3.1. Open are the GIFs and the chart.
 
-The GIFs: `npm run gifs:pull -- <run-id>` brings all CI GIFs at once. They come after the week in which only fixes go into `main`. Put the line of a GIF under its heading in the same commit as the GIF, not before, since the page would show a broken picture:
+The GIFs: `npm run gifs:pull -- <run-id>` brings all CI GIFs at once. They need not wait: the rule that only fixes go into `main` begins with the public announcement (ADR-0013's note of 2027-01-01). Put the line of a GIF under its heading in the same commit as the GIF, not before, since the page would show a broken picture:
 
 With the CI run, all nine in one commit. `init`, `doctor`, `lifecycle` and `adapters` have their lines already:
 
