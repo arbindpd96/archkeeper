@@ -14,8 +14,6 @@
    ! look    AGENTS.md:42
              package.json has no
              script "e2e".
-             Claude would run a
-             command that fails.
              -> Name the script you
                 have.
 
@@ -44,8 +42,6 @@
    ‹bold amber›! look‹/›    ‹bold›AGENTS.md:42‹/›
              package.json has no
              script "e2e".
-             ‹grey›Claude would run a‹/›
-             ‹grey›command that fails.‹/›
              ‹teal›→‹/› Name the script you
                have.
 
@@ -70,7 +66,6 @@
 
    ! look    AGENTS.md:42
              package.json has no script "e2e".
-             Claude would run a command that fails.
              -> Name the script you have.
 
    - note    CLAUDE.md:30
@@ -91,7 +86,6 @@
 
    ‹bold amber›! look‹/›    ‹bold›AGENTS.md:42‹/›
              package.json has no script "e2e".
-             ‹grey›Claude would run a command that fails.‹/›
              ‹teal›→‹/› Name the script you have.
 
    ‹grey›· note‹/›    ‹bold›CLAUDE.md:30‹/›
@@ -112,7 +106,6 @@
 
    ! look    AGENTS.md:42
              package.json has no script "e2e".
-             Claude would run a command that fails.
              -> Name the script you have.
 
    - note    CLAUDE.md:30
@@ -133,7 +126,6 @@
 
    ‹bold amber›! look‹/›    ‹bold›AGENTS.md:42‹/›
              package.json has no script "e2e".
-             ‹grey›Claude would run a command that fails.‹/›
              ‹teal›→‹/› Name the script you have.
 
    ‹grey›· note‹/›    ‹bold›CLAUDE.md:30‹/›
@@ -154,7 +146,6 @@
 
    ! look    AGENTS.md:42
              package.json has no script "e2e".
-             Claude would run a command that fails.
              -> Name the script you have.
 
    - note    CLAUDE.md:30
@@ -175,7 +166,6 @@
 
    ‹bold amber›! look‹/›    ‹bold›AGENTS.md:42‹/›
              package.json has no script "e2e".
-             ‹grey›Claude would run a command that fails.‹/›
              ‹teal›→‹/› Name the script you have.
 
    ‹grey›· note‹/›    ‹bold›CLAUDE.md:30‹/›
