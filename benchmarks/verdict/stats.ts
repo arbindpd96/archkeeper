@@ -19,7 +19,8 @@ function middleOf(sorted: readonly number[]): number {
 
 /**
  * Returns the median and the quartiles as taught in school: the medians of the lower and the upper half.
- * With 10 runs the quartiles are the third lowest and the third highest, so each is a run that happened.
+ * When the number of runs is odd, the middle run is in neither half. With 10 runs the quartiles are the third
+ * lowest and the third highest, so each is a run that happened.
  */
 export function spreadOf(values: readonly number[]): Spread {
   if (values.length < 2) throw new Error('A spread needs at least 2 values.');

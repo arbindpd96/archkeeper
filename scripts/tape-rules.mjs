@@ -24,8 +24,8 @@ const COMMANDS = new Set(
     .join(' ')
     .split(' '),
 );
-// The maintainer records some tapes in their own shell. So a tape may not hide what it types, write files, or reach
-// their environment or clipboard.
+// The maintainer records some tapes in their own shell. So a tape may not hide what it types, write files, read
+// another tape, or reach their environment or clipboard.
 const REFUSED_IN_TAPES = new Set(['Env', 'Hide', 'Output', 'Source', 'Screenshot', 'Copy', 'Paste']);
 // A feature tape may type faster and, where a command prints more than the shared 23 rows hold, be taller.
 const TAPE_SETTINGS = new Set(['TypingSpeed', 'Height']);
