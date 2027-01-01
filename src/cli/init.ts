@@ -46,20 +46,19 @@ import {
 import { warnProblems } from './reporter.js';
 import { ownHooksWarnings } from './init-own-hooks.js';
 import { permissionOptions } from './init-permissions.js';
-import { lintHint, lintLines, settleLint, withoutKitLint } from './init-lint.js';
+import { lintHint, lintLines, withoutKitLint } from './init-lint.js';
 import type { InitFlags, InitPlanned, InitRun } from './init-run.js';
 import { ownedHooks, type Planned, startRun } from './run.js';
 import { offerKeptWarnings, skillsFlag, skillWarnings } from './init-skills.js';
 import { leftBySpecKit, offerSpecKit, type SpecKitCancelled } from './init-spec-kit.js';
 import { settleModules } from './init-tools.js';
-import { initValues } from './init-values.js';
-import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';
+import { unrecordedOptOuts } from './init-opt-out.js';
 import { planProject, previousLock } from './install.js';
-import { renderedTree, treeToWrite } from './kit-tree.js';
 import { presetWarnings, rulesKeptWarnings } from './permission-warnings.js';
-import { chooseOffer, offeredTree } from './plugin-offer.js';
+import { chooseOffer } from './plugin-offer.js';
 import { projectView } from './project-view.js';
 import { goOnWithChecks, newCheckWarnings } from './relaxed-checks.js';
+import { renderProject } from './render-project.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
 import { kitSchema, movedSchema } from './update-config.js';
@@ -118,33 +117,26 @@ async function planInit(
   const answers = { preset, ...changes, ...stackAnswer, ...recorded };
   const settled = await settleModules(run, profile, existing, answers);
   if (settled === undefined) return 'cancelled';
-  const { stack, tools, options, resolution } = settled;
   const next = movedSchema(settled.next, run.kit.version, run.brand);
   // Before the plan reads the project, so that Spec Kit's files are there first and count as the user's.
   const composed = await offerSpecKit(run, existing, next);
   if (typeof composed === 'string') return composed;
   warnProblems(run.asking.report, settled.warnings);
-  const kits = resolution.modules;
-  warnProblems(run.asking.report, unknownOptOutReports(kits, options, run.brand));
-  const modules = kits.map((kit) => kit.manifest.id);
   const lock = previousLock(run.rootReal, run.kit, run.brand);
-  const source = next.config.skills;
-  const values = initValues(run, profile, stack, { kits, lock, skills: source });
-  const rendered = renderedTree(kits, { stack, options, tools, values }, source, run.brand);
-  const lint = settleLint(run.rootReal, profile, lock, rendered);
-  const tree = offeredTree(run, treeToWrite(run, lint.tree), next.config);
-  const optOuts = optOutsOf(kits, options, run.brand);
-  const ownable = ownableBy(run, optOuts, source);
+  const rendered = renderProject(run, { ...settled, next }, { profile, lock });
+  const { tree, modules, optOuts, lintLeft } = rendered;
+  const ownable = ownableBy(run, optOuts, next.config.skills);
   const installPlan = planProject(run.rootReal, tree, { kit: run.kit, modules, brand: run.brand, ownable });
   const optedOut = unrecordedOptOuts(optOuts, lock, installPlan.ops);
   const plan = withConfig(installPlan, next, existing, run.brand);
   const written = plannedWrites(run.rootReal, plan, run.brand);
   const hooksKept = ownedHooks(lock, run.brand);
   const risks = toolRisks(run, { modules, hooksKept, next });
+  const { stack, resolution } = settled;
   const { dropped } = resolution;
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
   const before = { previousLock: lock, lockFormat: lock?.lockfileVersion, hooksKept };
-  return { ...planned, ...before, agents: agents ?? [], lintLeft: lint.left, ...risks, ...composed };
+  return { ...planned, ...before, agents: agents ?? [], lintLeft, ...risks, ...composed };
 }
 
 function planListing(run: InitRun, planned: InitPlanned): string[] {
