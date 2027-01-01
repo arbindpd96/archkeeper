@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import { appendFileSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { exitWith } from './lib.mjs';
+import { addToSummary, exitWith } from './lib.mjs';
 
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 const SHASUM = /^[\da-f]{40}$/;
@@ -87,4 +87,4 @@ function summary(staged, { distTag, shasum, dryRun }) {
 const options = readOptions();
 const text = summary(readStaged(options.file), options);
 process.stdout.write(text);
-if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+addToSummary(text);

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { alwaysOnContext } from './context-rules.mjs';
-import { exitWith } from './lib.mjs';
+import { exitWith, reportTable } from './lib.mjs';
 import { staleNumber } from './readme-numbers.mjs';
 
 // The fixtures each preset is measured on; the largest result counts against the budget.
@@ -14,6 +14,17 @@ const root = process.cwd();
 const bin = path.join(root, 'dist', 'cli.mjs');
 // The agents ship in the plugin only, so no init writes them; whoever adds the plugin loads their descriptions.
 const AGENTS = path.join(root, 'modules', 'agents', 'files');
+const HEADER = [
+  'Preset',
+  'Always-on tokens',
+  'Budget',
+  'Largest on',
+  'CLAUDE.md and imports',
+  'Rules',
+  'Skills',
+  'Agents',
+  'SessionStart cap',
+];
 
 /** Reads a JSON file of the repository, or exits naming it. */
 function readJson(file) {
@@ -56,20 +67,6 @@ function measurePreset(work, { name, defaults }) {
   return measured.reduce((worst, next) => (next.tokens > worst.tokens ? next : worst));
 }
 
-/** Prints the table and the warm init line, and appends both to the GitHub job summary when one is available. */
-function report(rows, initLine) {
-  const table = [
-    '| Preset | Always-on tokens | Budget | Largest on | CLAUDE.md and imports | Rules | Skills | Agents | SessionStart cap |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
-    ...rows.map((row) => `| ${row.join(' | ')} |`),
-  ];
-  process.stdout.write(`${table.join('\n')}\n\n${initLine}\n`);
-  if (process.env.GITHUB_STEP_SUMMARY) {
-    const summary = `### Always-on context\n\n${table.join('\n')}\n\n${initLine}\n`;
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
-  }
-}
-
 /** Holds the slowest warm init, every run after the first, to `budgets.json` `warmInit.maxMs`. */
 function checkInitTime(budget, problems) {
   const warm = initTimes.slice(1);
@@ -102,7 +99,7 @@ for (const preset of presets) {
   const chars = [instructions, rules, skills, agents, sessionStart].map((value) => `${value} chars`);
   rows.push([preset.name, String(worst.tokens), String(budget), worst.fixture, ...chars]);
 }
-report(rows, checkInitTime(allBudgets.warmInit?.maxMs, problems));
+reportTable('Always-on context', HEADER, rows, checkInitTime(allBudgets.warmInit?.maxMs, problems));
 if (problems.length > 0) {
   exitWith(
     `Context check failed (budgets.json, ADR-0017; raising a budget needs an ADR note):\n${problems.join('\n')}`,
