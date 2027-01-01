@@ -18,7 +18,7 @@ import {
   type PlanOp,
   UNOWNABLE,
 } from './plan-types.js';
-import type { RenderedEntry } from './render-tree.js';
+import type { RenderedBlock } from './render-tree.js';
 import { blocksSidecarReason, settledOp, sidecarAction, sidecarPath } from './sidecar.js';
 import { toLf } from './text.js';
 import { type Ignored, ignoringBlock } from './uninstall-ignore.js';
@@ -26,7 +26,7 @@ import { type Ignored, ignoringBlock } from './uninstall-ignore.js';
 /** Everything the planner knows about one blocks path. */
 export interface BlocksJob {
   readonly path: string;
-  readonly entries: readonly RenderedEntry[];
+  readonly entries: readonly RenderedBlock[];
   readonly state: PathState | undefined;
   readonly sidecar: PathState | undefined;
   readonly lock: ReadonlyMap<string, BlockEntry> | undefined;
@@ -76,10 +76,10 @@ function entryOf(base: string | null, pending?: string): BlockEntry {
   return pending === undefined ? { base } : { base, pending };
 }
 
-function kitBlock(entry: RenderedEntry, lock: BlockEntry | undefined): KitBlock {
+function kitBlock(entry: RenderedBlock, lock: BlockEntry | undefined): KitBlock {
   const body = entry.content;
   const base = lock?.base ?? null;
-  return { id: entry.blockId ?? '', body, kitHash: contentHash(body), base, pending: lock?.pending };
+  return { id: entry.blockId, body, kitHash: contentHash(body), base, pending: lock?.pending };
 }
 
 function missingBlock(block: KitBlock): Decision {
@@ -161,7 +161,7 @@ function decide(job: BlocksJob, file: BlocksFile): Decision[] {
   const current = blockParts(file);
   const lock = resolvedLock(job);
   const decisions = job.entries.map((entry): Decision => {
-    const block = kitBlock(entry, lock.get(entry.blockId ?? ''));
+    const block = kitBlock(entry, lock.get(entry.blockId));
     if (job.isRemoved(block.id)) {
       // Only a lock entry left beside the removal, as a rebuilt lock can hold, still changes the lock.
       const op = lock.has(block.id) ? 'respectRemoval' : 'skip';

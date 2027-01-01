@@ -4,7 +4,7 @@ import { MergeError } from '../src/core/errors.js';
 import { contentHash } from '../src/core/hash.js';
 import type { BlockEntry } from '../src/core/lock.js';
 import type { PathState } from '../src/core/plan-types.js';
-import type { RenderedEntry } from '../src/core/render-tree.js';
+import type { RenderedBlock } from '../src/core/render-tree.js';
 import { BYTE_ORDER_MARK } from '../src/core/text.js';
 import { blockEntry, TEST_BRAND } from './kit-fixtures.js';
 
@@ -19,7 +19,7 @@ const base = (body: string, pending?: string): BlockEntry => ({
 });
 
 function plan(
-  entries: readonly RenderedEntry[],
+  entries: readonly RenderedBlock[],
   job: Partial<Omit<BlocksJob, 'lock'>> & { lock?: Record<string, BlockEntry>; removed?: string[] } = {},
 ): ReturnType<typeof planBlocks> {
   const { lock, removed = [], ...rest } = job;

@@ -23,7 +23,14 @@ import { rejectPath } from './merge3/reject-text.js';
 import { assertSafePath } from './path-safety.js';
 import { foldedPath } from './paths.js';
 import type { Move, Ownership, PathOutcome, PathState, PlanOp, ScriptState, Snapshot } from './plan-types.js';
-import type { RenderedEntry, RenderTree, Strategy } from './render-tree.js';
+import {
+  isRenderedBlock,
+  isRenderedFile,
+  isRenderedJson,
+  type RenderedBlock,
+  type RenderTree,
+  type Strategy,
+} from './render-tree.js';
 import { sidecarPath } from './sidecar.js';
 import { compareText, quoted } from './text.js';
 import type { Ignored } from './uninstall-ignore.js';
@@ -86,7 +93,7 @@ export const STATE_BLOCK = 'base-blobs';
 /** The file that holds {@link STATE_BLOCK}. */
 export const GITATTRIBUTES_FILE = '.gitattributes';
 
-function stateBlock(brand: Brand): RenderedEntry {
+function stateBlock(brand: Brand): RenderedBlock {
   const content = `${brand.stateDir}/base/** binary linguist-generated\n`;
   return { strategy: 'blocks', module: brand.binName, blockId: STATE_BLOCK, content };
 }
@@ -174,7 +181,7 @@ function planPath(input: Planning, path: string): PathOutcome {
     const isRemoved = (blockId: string): boolean => removed.has(removalKey(path, blockId));
     return planBlocks({
       path,
-      entries,
+      entries: entries.filter(isRenderedBlock),
       state,
       sidecar,
       lock: lock.blocks.get(path),
@@ -187,10 +194,17 @@ function planPath(input: Planning, path: string): PathOutcome {
   }
   if (strategy === 'json') {
     const isRemoved = (key: string): boolean => removed.has(removalKey(path, '', key));
-    const json = { path, entries, state, sidecar, lock: lock.json.get(path), isRemoved, ownable, brand };
-    return planJson({ ...json, script: input.script });
+    const json = { path, state, sidecar, lock: lock.json.get(path), isRemoved, ownable, brand };
+    return planJson({ ...json, entries: entries.filter(isRenderedJson), script: input.script });
   }
-  const job = { path, entry: entries[0], state, sidecar, lock: lock.files.get(path), brand };
+  const job = {
+    path,
+    entry: entries.find(isRenderedFile),
+    state,
+    sidecar,
+    lock: lock.files.get(path),
+    brand,
+  };
   const kept = { held: input.held.get(path), createOnly: isCreateOnly(path), merge: input.merge(path) };
   return planFile({ ...job, removed: removed.has(removalKey(path)), ownable: ownable(path), ...kept });
 }
