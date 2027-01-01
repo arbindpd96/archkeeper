@@ -5,6 +5,7 @@ import type { CliContext, PackageInfo } from '../src/cli/context.js';
 import type { Programs } from '../src/cli/doctor-programs.js';
 import { type GitState, gitState, ignoredBy } from '../src/cli/git-state.js';
 import { kitReader, readPacks } from '../src/cli/kit.js';
+import { terminalOf } from '../src/cli/look/terminal.js';
 import { main } from '../src/cli/main.js';
 import type { Prompter } from '../src/cli/prompts.js';
 import type { Brand } from '../src/core/brand.js';
@@ -121,6 +122,8 @@ export interface InitRan {
 /** How a test runs init: a terminal or not, the answers to give, what git says, and the kit. */
 export interface InitSetup {
   readonly interactive?: boolean;
+  /** The environment that decides how the terminal looks; empty by default. */
+  readonly env?: NodeJS.ProcessEnv;
   /** The width of the terminal; without it stdout is a pipe or a file. */
   readonly columns?: number;
   /** Answers in the order the questions come; undefined cancels, as Ctrl+C does. */
@@ -208,9 +211,12 @@ function scriptedPrompter(
   };
 }
 
-/** Runs `<command> --cwd <dir> ...args` in-process with the test brand, or the setup's, as a terminal or as CI. */
+/**
+ * Runs `<command> --cwd <dir> ...args` in-process with the test brand, or the setup's, as a terminal or as CI; without a
+ * command it is the start screen that runs.
+ */
 export async function runCommand(
-  command: string,
+  command: string | undefined,
   dir: string,
   args: readonly string[],
   setup: InitSetup,
@@ -235,6 +241,7 @@ export async function runCommand(
     cwd: dir,
     home: setup.home ?? tempDir(),
     interactive: setup.interactive ?? false,
+    terminal: terminalOf({ isTTY: setup.interactive === true }, setup.env ?? {}),
     prompter: scriptedPrompter(setup, args.includes('--guided'), (question, initial) => {
       asked.push(question);
       defaults.push(initial);
@@ -269,8 +276,18 @@ export async function runCommand(
         setUp: noPrograms,
       })),
   };
-  const code = await main([command, '--cwd', dir, ...args], context);
+  const words = command === undefined ? [] : [command];
+  const code = await main([...words, '--cwd', dir, ...args], context);
   return { code, ...written, asked, defaults };
+}
+
+/** Runs the program without a command, `--cwd <dir> ...args`, in-process with the test brand, as a terminal or as CI. */
+export async function runStart(
+  dir: string,
+  args: readonly string[] = [],
+  setup: InitSetup = {},
+): Promise<InitRan> {
+  return runCommand(undefined, dir, args, setup);
 }
 
 /** Runs `init --cwd <dir> ...args` in-process with the test brand, as a terminal or as CI. */

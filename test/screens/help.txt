@@ -1,0 +1,175 @@
+== 40 columns, plain
+   Just type ‹name›. It shows you
+   the rest.
+
+   setup          set up this project
+   check          find what is wrong
+                  or out of date
+   fix            go through the
+                  drafted fixes, one
+                  by one
+   update         get the newest
+                  version, keep your
+                  changes
+   parts          turn parts on or
+                  off
+   scan <folder>  look into a
+                  downloaded project
+                  first
+   remove         take ‹name› out
+                  again
+
+   Inside Claude Code
+   /start         begin a feature
+   /save          note where you
+                  stopped
+   /decide        write down a
+                  decision
+   /why           find out why it is
+                  so
+
+   Good to know
+   --dry-run      setup, update,
+                  remove: show it,
+                  change nothing
+   --help         any command: say
+                  more about it
+
+   Everything else:
+   npx ‹name› help all
+
+== 40 columns, colour
+   Just type ‹name›. It shows you
+   the rest.
+
+   ‹bold teal›setup‹/›          set up this project
+   ‹bold teal›check‹/›          find what is wrong
+                  or out of date
+   ‹bold teal›fix‹/›            go through the
+                  drafted fixes, one
+                  by one
+   ‹bold teal›update‹/›         get the newest
+                  version, keep your
+                  changes
+   ‹bold teal›parts‹/›          turn parts on or
+                  off
+   ‹bold teal›scan <folder>‹/›  look into a
+                  downloaded project
+                  first
+   ‹bold teal›remove‹/›         take ‹name› out
+                  again
+
+   ‹bold›Inside Claude Code‹/›
+   ‹bold teal›/start‹/›         begin a feature
+   ‹bold teal›/save‹/›          note where you
+                  stopped
+   ‹bold teal›/decide‹/›        write down a
+                  decision
+   ‹bold teal›/why‹/›           find out why it is
+                  so
+
+   ‹bold›Good to know‹/›
+   ‹bold teal›--dry-run‹/›      setup, update,
+                  remove: show it,
+                  change nothing
+   ‹bold teal›--help‹/›         any command: say
+                  more about it
+
+   Everything else:
+   ‹bold teal›npx ‹name› help all‹/›
+
+== 80 columns, plain
+   Just type ‹name›. It shows you the rest.
+
+   setup          set up this project
+   check          find what is wrong or out of date
+   fix            go through the drafted fixes, one by one
+   update         get the newest version, keep your changes
+   parts          turn parts on or off
+   scan <folder>  look into a downloaded project first
+   remove         take ‹name› out again
+
+   Inside Claude Code
+   /start         begin a feature
+   /save          note where you stopped
+   /decide        write down a decision
+   /why           find out why it is so
+
+   Good to know
+   --dry-run      setup, update, remove: show it, change nothing
+   --help         any command: say more about it
+
+   Everything else:
+   npx ‹name› help all
+
+== 80 columns, colour
+   Just type ‹name›. It shows you the rest.
+
+   ‹bold teal›setup‹/›          set up this project
+   ‹bold teal›check‹/›          find what is wrong or out of date
+   ‹bold teal›fix‹/›            go through the drafted fixes, one by one
+   ‹bold teal›update‹/›         get the newest version, keep your changes
+   ‹bold teal›parts‹/›          turn parts on or off
+   ‹bold teal›scan <folder>‹/›  look into a downloaded project first
+   ‹bold teal›remove‹/›         take ‹name› out again
+
+   ‹bold›Inside Claude Code‹/›
+   ‹bold teal›/start‹/›         begin a feature
+   ‹bold teal›/save‹/›          note where you stopped
+   ‹bold teal›/decide‹/›        write down a decision
+   ‹bold teal›/why‹/›           find out why it is so
+
+   ‹bold›Good to know‹/›
+   ‹bold teal›--dry-run‹/›      setup, update, remove: show it, change nothing
+   ‹bold teal›--help‹/›         any command: say more about it
+
+   Everything else:
+   ‹bold teal›npx ‹name› help all‹/›
+
+== 120 columns, plain
+   Just type ‹name›. It shows you the rest.
+
+   setup          set up this project
+   check          find what is wrong or out of date
+   fix            go through the drafted fixes, one by one
+   update         get the newest version, keep your changes
+   parts          turn parts on or off
+   scan <folder>  look into a downloaded project first
+   remove         take ‹name› out again
+
+   Inside Claude Code
+   /start         begin a feature
+   /save          note where you stopped
+   /decide        write down a decision
+   /why           find out why it is so
+
+   Good to know
+   --dry-run      setup, update, remove: show it, change nothing
+   --help         any command: say more about it
+
+   Everything else:
+   npx ‹name› help all
+
+== 120 columns, colour
+   Just type ‹name›. It shows you the rest.
+
+   ‹bold teal›setup‹/›          set up this project
+   ‹bold teal›check‹/›          find what is wrong or out of date
+   ‹bold teal›fix‹/›            go through the drafted fixes, one by one
+   ‹bold teal›update‹/›         get the newest version, keep your changes
+   ‹bold teal›parts‹/›          turn parts on or off
+   ‹bold teal›scan <folder>‹/›  look into a downloaded project first
+   ‹bold teal›remove‹/›         take ‹name› out again
+
+   ‹bold›Inside Claude Code‹/›
+   ‹bold teal›/start‹/›         begin a feature
+   ‹bold teal›/save‹/›          note where you stopped
+   ‹bold teal›/decide‹/›        write down a decision
+   ‹bold teal›/why‹/›           find out why it is so
+
+   ‹bold›Good to know‹/›
+   ‹bold teal›--dry-run‹/›      setup, update, remove: show it, change nothing
+   ‹bold teal›--help‹/›         any command: say more about it
+
+   Everything else:
+   ‹bold teal›npx ‹name› help all‹/›
