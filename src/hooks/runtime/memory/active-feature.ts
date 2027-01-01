@@ -5,7 +5,7 @@ import { compareText, toLf } from '../../../core/text.js';
 import { readProjectFile } from '../../../system/project.js';
 import { readState } from '../state.js';
 
-/** The pointer's state name under `<state dir>/local/`, which `/new-feature` writes (ADR-0014). */
+/** The pointer's state name under `<state dir>/local/`, which `/start` writes (ADR-0014). */
 const POINTER_STATE = 'active-feature';
 /** The pointer's project-relative path, as hooks name it. */
 export const POINTER_FILE = `${BRAND.stateDir}/local/${POINTER_STATE}`;
@@ -94,7 +94,7 @@ function saysInProgress(projectDir: string, name: string): boolean {
 
 /**
  * The active feature: the one the pointer names, else the only one whose MEMORY.md says `Status: in progress`.
- * `/handoff` finds it the same way, so change both together. A symlink on the way never counts.
+ * `/save` finds it the same way, so change both together. A symlink on the way never counts.
  */
 export function activeFeature(projectDir: string): ActiveFeature {
   const pointed = pointedFeature(projectDir);

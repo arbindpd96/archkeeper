@@ -211,7 +211,7 @@ describe('the steps for the plugin', () => {
     const { stdout } = await runInit(dir, TO_PLUGIN);
     expect(stdout.match(/Restart Claude Code/gu)).toHaveLength(1);
     expect(stdout.indexOf(ADD)).toBeLessThan(stdout.indexOf('Restart Claude Code'));
-    expect(stdout).toContain(`run /${TEST_BRAND.pluginName}:new-feature <name>`);
+    expect(stdout).toContain(`run /${TEST_BRAND.pluginName}:start <name>`);
   });
 
   it('are printed for a colleague who lacks the plugin, though nothing changes', async () => {

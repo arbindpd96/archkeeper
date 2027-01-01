@@ -31,12 +31,12 @@ describe('memory-stop (#35)', () => {
     expect(stop(featureRepo())).toEqual({ kind: 'done' });
   });
 
-  it('asks for /handoff when a tracked file changed after MEMORY.md was saved, naming both', () => {
+  it('asks for /save when a tracked file changed after MEMORY.md was saved, naming both', () => {
     const dir = featureRepo();
     writeFiles(dir, { 'src/auth.ts': 'export const refresh = 1;\n' });
     expect(blockReason(stop(dir))).toBe(
       `${BRAND.displayName} feature memory: src/auth.ts changed after ${LOGIN} was last saved. ` +
-        'Run /handoff to record Done and Next step there, or tell the user why this needs no memory update. ' +
+        'Run /save to record Done and Next step there, or tell the user why this needs no memory update. ' +
         CONFIRM,
     );
   });

@@ -1,5 +1,5 @@
 ---
-name: new-feature
+name: {{slash.start}}
 description: Start a feature with its own MEMORY.md, copied from the template, and make it the active feature.
 disable-model-invocation: true
 argument-hint: <name>

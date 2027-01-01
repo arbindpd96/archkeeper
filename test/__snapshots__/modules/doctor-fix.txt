@@ -1,7 +1,7 @@
 ##### doctor-fix on examples/ts-app
-=== .claude/skills/doctor-fix/SKILL.md (owned, doctor-fix)
+=== .claude/skills/fix/SKILL.md (owned, doctor-fix)
 ---
-name: doctor-fix
+name: fix
 description: Draft fixes for what doctor finds in your memory files; you approve each diff in your own terminal.
 disable-model-invocation: true
 ---
@@ -81,9 +81,9 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 
 ##### doctor-fix on examples/py-app
-=== .claude/skills/doctor-fix/SKILL.md (owned, doctor-fix)
+=== .claude/skills/fix/SKILL.md (owned, doctor-fix)
 ---
-name: doctor-fix
+name: fix
 description: Draft fixes for what doctor finds in your memory files; you approve each diff in your own terminal.
 disable-model-invocation: true
 ---

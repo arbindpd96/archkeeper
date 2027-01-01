@@ -147,7 +147,7 @@ describe("modules disable keeps what is the user's", () => {
     expect(stdout.split('\n').some((line) => line.startsWith('  kept ') && line.includes(WHY))).toBe(true);
     expect(read(dir, WHY)).toBe(why);
     expect(read(dir, DECISIONS)).toBe(decisions);
-    expect(existsSync(path.join(dir, '.claude/skills/adr/SKILL.md'))).toBe(false);
+    expect(existsSync(path.join(dir, '.claude/skills/decide/SKILL.md'))).toBe(false);
   });
 
   it('keeps a block with a line the user changed, and their own lines around it', async () => {

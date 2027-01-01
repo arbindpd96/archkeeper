@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { kitScope, renderTemplate } from '../src/core/template.js';
 import { fixtureCopy, REPO_ROOT, writeFiles } from './helpers.js';
 import { existingClaudeSetup, KIT, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { filesUnder, projectText } from './install-helpers.js';
@@ -8,7 +9,7 @@ import { TEST_BRAND } from './kit-fixtures.js';
 import { CONFIG, edit, kitWith, LOCK, read } from './update-helpers.js';
 
 const FIXTURES = ['ts-app', 'py-app', 'mixed', 'existing-claude-setup'] as const;
-const SKILLS = ['adr', 'handoff', 'new-feature', 'update-map', 'why'];
+const SKILLS = ['decide', 'map', 'save', 'start', 'why'];
 const PAGE = 'docs/other-agents.md';
 const shared = (name: string): string => `.agents/skills/${name}/SKILL.md`;
 const claude = (name: string): string => `.claude/skills/${name}/SKILL.md`;
@@ -32,7 +33,7 @@ function sharedFiles(dir: string): string[] {
 }
 
 describe('the skills for Codex and Gemini CLI', () => {
-  // /resolve, /doctor-fix and /sync-design write files. Nobody knows yet whether these agents let only the user start
+  // /resolve, /fix and /sync-design write files. Nobody knows yet whether these agents let only the user start
   // a skill.
   it('come from the one template of each kit skill but the three that write, whichever module owns it', () => {
     const claudeOnly = ['resolve', 'doctor-fix', 'design-system'];
@@ -46,7 +47,9 @@ describe('the skills for Codex and Gemini CLI', () => {
   });
 
   it('are all but the ones the page on other agents names', () => {
-    const targets = [...KIT.modules.values()].flatMap(({ manifest }) => manifest.files.map(({ to }) => to));
+    const targets = [...KIT.modules.values()].flatMap(({ manifest }) =>
+      manifest.files.map(({ to }) => renderTemplate(to, kitScope(TEST_BRAND), manifest.id)),
+    );
     const missing = targets
       .map((file) => /^\.claude\/skills\/([^/]+)\/SKILL\.md$/u.exec(file)?.[1])
       .filter((name) => name !== undefined && !targets.includes(shared(name)));
@@ -94,12 +97,12 @@ describe.each(FIXTURES)('init --agents codex on %s', (fixture) => {
   it('stay when --agents drops codex, which init says, until update removes those left unchanged', async () => {
     const dir = projectOf(fixture);
     await runInit(dir, ['--yes', '--agents', 'codex']);
-    edit(dir, shared('adr'), (text) => `${text}\nMine.\n`);
+    edit(dir, shared('decide'), (text) => `${text}\nMine.\n`);
     const { stdout } = await runInit(dir, ['--yes', '--agents', 'cursor']);
     expect(stdout).toContain(`.agents/skills/ keeps the kit's skills until ${TEST_BRAND.binName} update`);
     expect(sharedFiles(dir)).toEqual(SKILLS.map(shared));
     await runUpdate(dir, ['--yes']);
-    expect(sharedFiles(dir)).toEqual([shared('adr')]);
+    expect(sharedFiles(dir)).toEqual([shared('decide')]);
     expect(existsSync(path.join(dir, claude('why')))).toBe(true);
   });
 });
@@ -117,14 +120,9 @@ describe('init --agents and the shared skills', () => {
   it('writes only the skills of the modules in the preset, and a later module brings its own', async () => {
     const { dir } = fixtureCopy('ts-app');
     await runInit(dir, ['--yes', '--preset', 'small', '--agents', 'codex']);
-    expect(sharedFiles(dir)).toEqual([shared('handoff'), shared('new-feature')]);
+    expect(sharedFiles(dir)).toEqual([shared('save'), shared('start')]);
     await runInit(dir, ['--yes', '--modules', '+knowledge']);
-    expect(sharedFiles(dir)).toEqual([
-      shared('adr'),
-      shared('handoff'),
-      shared('new-feature'),
-      shared('why'),
-    ]);
+    expect(sharedFiles(dir)).toEqual([shared('decide'), shared('save'), shared('start'), shared('why')]);
   });
 
   it('records nothing when the agents named need no copy', async () => {

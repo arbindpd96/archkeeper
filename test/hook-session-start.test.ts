@@ -102,14 +102,14 @@ describe('session-start finds the active feature (#35)', () => {
     },
   );
 
-  it('tells Claude in one line to ask, and to offer /new-feature, when no feature is in progress', () => {
+  it('tells Claude in one line to ask, and to offer /start, when no feature is in progress', () => {
     const dir = tempDir();
     writeFiles(dir, { 'docs/features/old/MEMORY.md': memoryText({ status: 'done' }) });
     const context = contextOf(dir);
     expect(context).toMatch(
       /^\S+ feature memory: no feature is active\. Ask the user which feature this session is for/,
     );
-    expect(context).toContain('offer /new-feature <name> to start one.');
+    expect(context).toContain('offer /start <name> to start one.');
     expect(context.split('\n')).toHaveLength(1);
   });
 
@@ -229,7 +229,7 @@ describe.skipIf(!canSymlink())('session-start symlink safety (ADR-0015)', () => 
     );
     expect(injectedContext(answer)).toBe(
       `${BRAND.displayName} feature memory: no feature is active, since several say Status: in progress ` +
-        '(login, other). Ask the user which feature this session is for, and offer /new-feature <name> to ' +
+        '(login, other). Ask the user which feature this session is for, and offer /start <name> to ' +
         'resume or start one.',
     );
     expect(answer.kind === 'done' ? answer.note : '').toMatch(/\.gitignore is not a regular file$/);

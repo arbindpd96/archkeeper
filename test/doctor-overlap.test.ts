@@ -5,7 +5,8 @@ import { edit, kitWith } from './update-helpers.js';
 
 // No skill the kit ships has a name of either tool, so here each tool gets one that a kit skill has.
 const CLASHING = kitWith({
-  'modules/compose.json': (text) => text.replace('"brainstorming"', '"why"').replace('"speckit-"', '"new-"'),
+  'modules/compose.json': (text) =>
+    text.replace('"brainstorming"', '"why"').replace('"skills": []', '"skills": ["start"]'),
 });
 
 async function overlaps(compose: object, catalog?: typeof CLASHING): Promise<DoctorFinding[]> {
@@ -18,7 +19,7 @@ async function overlaps(compose: object, catalog?: typeof CLASHING): Promise<Doc
 describe('INS-15: a kit skill with a name that a chosen tool uses too (ADR-0008)', () => {
   it.each([
     ['Superpowers', { superpowers: true }, WHY],
-    ['Spec Kit', { specKit: true }, '.claude/skills/new-feature/SKILL.md'],
+    ['Spec Kit', { specKit: true }, '.claude/skills/start/SKILL.md'],
   ])('names the skill and the tool, for %s', async (tool, compose, file) => {
     const found = await overlaps(compose, CLASHING);
     expect(found.map((one) => [one.file, one.severity])).toEqual([[file, 'warn']]);

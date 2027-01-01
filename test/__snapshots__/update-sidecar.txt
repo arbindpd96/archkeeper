@@ -38,12 +38,12 @@
 .claude/rules/acmekit/javascript.md
 .claude/rules/acmekit/typescript.md
 .claude/settings.json
-.claude/skills/adr/SKILL.md
-.claude/skills/doctor-fix/SKILL.md
-.claude/skills/handoff/SKILL.md
-.claude/skills/new-feature/SKILL.md
+.claude/skills/decide/SKILL.md
+.claude/skills/fix/SKILL.md
+.claude/skills/map/SKILL.md
 .claude/skills/resolve/SKILL.md
-.claude/skills/update-map/SKILL.md
+.claude/skills/save/SKILL.md
+.claude/skills/start/SKILL.md
 .claude/skills/why/SKILL.md
 .gitattributes
 .gitignore
@@ -100,7 +100,7 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 `docs/architecture.md` maps what exists and where: the stack, the folders and the entry points.
 
 - Before creating anything new, check the map for code that already does the job.
-- After adding or removing a module, package, command or shared util, update the map to match (in Claude Code, `/update-map`).
+- After adding or removing a module, package, command or shared util, update the map to match (in Claude Code, `/map`).
 
 <!-- acmekit:end architecture-map -->
 
@@ -110,9 +110,9 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: the goal, decisions, progress and next step, so any session can resume it. The active feature is the one named in `.acmekit/local/active-feature`, else the only MEMORY.md that says `Status: in progress`.
 
-- When a session starts, and before changing code, read the active feature's MEMORY.md fully. If you do not know which feature is active, ask, and offer to start one from `docs/features/_template/MEMORY.md` (in Claude Code, `/new-feature <name>`).
+- When a session starts, and before changing code, read the active feature's MEMORY.md fully. If you do not know which feature is active, ask, and offer to start one from `docs/features/_template/MEMORY.md` (in Claude Code, `/start <name>`).
 - After an important decision, append it to **Decisions** with the date and the reason.
-- Before ending a session, or when the context grows large, update **Done** and **Next step** (in Claude Code, `/handoff`).
+- Before ending a session, or when the context grows large, update **Done** and **Next step** (in Claude Code, `/save`).
 - Never contradict a recorded decision without asking the user first.
 - Record approaches that failed in `docs/mistakes.md`, so nobody tries them again.
 
@@ -125,7 +125,7 @@ Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: th
 `docs/decisions.md` lists the project's long-term decisions, each recorded as an ADR in `docs/adr/`. `docs/glossary.md` defines the project's terms.
 
 - Before changing an established pattern, look up why it is so in these records (in Claude Code, `/why <topic>`).
-- Never contradict an accepted ADR without asking the user first. To change one, record a new ADR that supersedes it from `docs/adr/0000-template.md` (in Claude Code, `/adr <title>`).
+- Never contradict an accepted ADR without asking the user first. To change one, record a new ADR that supersedes it from `docs/adr/0000-template.md` (in Claude Code, `/decide <title>`).
 - Use the glossary's terms, and add one when a new term starts to matter.
 
 <!-- acmekit:end knowledge -->
@@ -194,7 +194,7 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 `docs/architecture.md` maps what exists and where: the stack, the folders and the entry points.
 
 - Before creating anything new, check the map for code that already does the job.
-- After adding or removing a module, package, command or shared util, update the map to match (in Claude Code, `/update-map`).
+- After adding or removing a module, package, command or shared util, update the map to match (in Claude Code, `/map`).
 
 <!-- acmekit:end architecture-map -->
 
@@ -204,9 +204,9 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: the goal, decisions, progress and next step, so any session can resume it. The active feature is the one named in `.acmekit/local/active-feature`, else the only MEMORY.md that says `Status: in progress`.
 
-- When a session starts, and before changing code, read the active feature's MEMORY.md fully. If you do not know which feature is active, ask, and offer to start one from `docs/features/_template/MEMORY.md` (in Claude Code, `/new-feature <name>`).
+- When a session starts, and before changing code, read the active feature's MEMORY.md fully. If you do not know which feature is active, ask, and offer to start one from `docs/features/_template/MEMORY.md` (in Claude Code, `/start <name>`).
 - After an important decision, append it to **Decisions** with the date and the reason.
-- Before ending a session, or when the context grows large, update **Done** and **Next step** (in Claude Code, `/handoff`).
+- Before ending a session, or when the context grows large, update **Done** and **Next step** (in Claude Code, `/save`).
 - Never contradict a recorded decision without asking the user first.
 - Record approaches that failed in `docs/mistakes.md`, so nobody tries them again.
 
@@ -219,7 +219,7 @@ Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: th
 `docs/decisions.md` lists the project's long-term decisions, each recorded as an ADR in `docs/adr/`. `docs/glossary.md` defines the project's terms.
 
 - Before changing an established pattern, look up why it is so in these records (in Claude Code, `/why <topic>`).
-- Never contradict an accepted ADR without asking the user first. To change one, record a new ADR that supersedes it from `docs/adr/0000-template.md` (in Claude Code, `/adr <title>`).
+- Never contradict an accepted ADR without asking the user first. To change one, record a new ADR that supersedes it from `docs/adr/0000-template.md` (in Claude Code, `/decide <title>`).
 - Use the glossary's terms, and add one when a new term starts to matter.
 
 <!-- acmekit:end knowledge -->

@@ -13,6 +13,8 @@ import {
   removedCopies,
   skillsPluginId,
 } from '../core/skill-delivery.js';
+import { SLASH } from '../core/slash-names.js';
+import { kitScope, renderTemplate } from '../core/template.js';
 import { quoted } from '../core/text.js';
 import { realOrUndefined } from '../system/project.js';
 import { choiceFlag } from './flags.js';
@@ -78,10 +80,12 @@ function besideWarnings({ plan }: SkillPlan, rootReal: string, gone: readonly st
 }
 
 // With the lock lost, or never written, the kit cannot tell its own copy from the user's skill of that name.
-function unrecordedWarnings({ plan }: SkillPlan, { rootReal, session }: SkillRun): string[] {
+function unrecordedWarnings({ plan }: SkillPlan, { rootReal, brand, session }: SkillRun): string[] {
   const known = new Set(plan.ops.map((op) => op.path));
   const copies = [...session.catalog.modules.values()]
-    .flatMap(({ manifest }) => manifest.files.map(({ to }) => to))
+    .flatMap(({ file, manifest }) =>
+      manifest.files.map(({ to }) => renderTemplate(to, kitScope(brand), file)),
+    )
     .filter((file) => isSkillCopy(file) && !known.has(file));
   const files = [...new Set(copies)].filter((file) => existsSync(path.join(rootReal, file)));
   if (files.length === 0) return [];
@@ -146,5 +150,5 @@ export function pluginFeatureSteps(
   brand: Brand,
 ): string[] {
   if (next.config.skills === 'local' || !modules.includes('feature-memory')) return [];
-  return [`In Claude Code, run /${brand.pluginName}:new-feature <name> to start your first feature.`];
+  return [`In Claude Code, run /${brand.pluginName}:${SLASH.start} <name> to start your first feature.`];
 }

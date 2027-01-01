@@ -12,7 +12,7 @@ import {
 import { GITATTRIBUTES_FILE, STATE_BLOCK } from './plan.js';
 import type { Ownership } from './plan-types.js';
 import { hookKey, hookScriptPath, PERMISSION_LISTS, permissionKey, serverKey } from './render-json.js';
-import { brandScope, renderTemplate } from './template.js';
+import { kitScope, renderTemplate } from './template.js';
 
 /** What a catalog could own: whole files by path, the create-only ones among them, and co-owned blocks and keys. */
 interface Owned {
@@ -48,8 +48,7 @@ function addJsonKeys(owned: Owned, rules: Rules, servers: readonly string[]): vo
 }
 
 function addModule(owned: Owned, manifest: ModuleManifest, brand: Brand): void {
-  const scope = { brand: brandScope(brand) };
-  const target = (path: string): string => renderTemplate(path, scope, manifestPath(manifest.id));
+  const target = (path: string): string => renderTemplate(path, kitScope(brand), manifestPath(manifest.id));
   // A project file where the plugin has one, such as .claude/agents/reviewer.md, is the user's.
   for (const entry of manifest.files.filter((file) => file.target === 'project')) {
     if (entry.strategy === 'owned' || entry.strategy === 'create-only') owned.files.add(target(entry.to));

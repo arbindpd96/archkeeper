@@ -82,7 +82,7 @@ describe('init, scripted', () => {
     ['ignored', RESTART_STEP],
   ] as const)('says to commit what it wrote only where git sees it: %s', async (git, first) => {
     const result = await runInit(fixtureCopy('ts-app').dir, ['--yes'], { git });
-    expect(result.stdout).toContain(`Next steps:\n  1. ${first}\n  2. In Claude Code, run /new-feature`);
+    expect(result.stdout).toContain(`Next steps:\n  1. ${first}\n  2. In Claude Code, run /start`);
   });
 
   it.each([
@@ -96,7 +96,7 @@ describe('init, scripted', () => {
     writeFiles(dir, { [file]: text });
     const { stdout } = await runInit(dir, ['--yes'], { git: 'real' });
     const [, printed = ''] = stdout.split('Next steps:\n');
-    const all = [...steps, 'In Claude Code, run /new-feature <name> to start your first feature.'];
+    const all = [...steps, 'In Claude Code, run /start <name> to start your first feature.'];
     expect(printed).toBe(all.map((step, index) => `  ${String(index + 1)}. ${step}\n`).join(''));
     expect(Math.max(...printed.split('\n').map((line) => line.length))).toBeLessThanOrEqual(100);
   });
@@ -189,17 +189,17 @@ describe('init, scripted', () => {
   });
 
   it.each(['small', 'medium', 'full'])(
-    'suggests /new-feature with the %s preset, whose feature-memory module writes that skill',
+    'suggests /start with the %s preset, whose feature-memory module writes that skill',
     async (preset) => {
       const result = await runInit(fixtureCopy('ts-app').dir, ['--yes', '--preset', preset]);
-      expect(result.stdout).toContain('run /new-feature <name>');
+      expect(result.stdout).toContain('run /start <name>');
     },
   );
 
-  it('suggests no /new-feature when the feature-memory module is left out', async () => {
+  it('suggests no /start when the feature-memory module is left out', async () => {
     const result = await runInit(fixtureCopy('ts-app').dir, ['--yes', '--modules', '-feature-memory']);
     expect(result.stdout).toContain('Restart Claude Code');
-    expect(result.stdout).not.toContain('/new-feature');
+    expect(result.stdout).not.toContain('/start');
   });
 
   it('re-runs from the config like update, keeping a preset chosen earlier', async () => {

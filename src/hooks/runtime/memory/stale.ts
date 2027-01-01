@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { BRAND } from '../../../core/brand.js';
 import { LEFT_OUT_FOLDERS } from '../../../core/left-out-folders.js';
+import { SLASH } from '../../../core/slash-names.js';
 import { type Git, gitRunner, unsafeForStatus } from '../../../system/git.js';
 import { skillCommand } from '../options.js';
 import { isWorkFile } from '../work-files.js';
@@ -88,7 +89,7 @@ function isBuilt(file: string): boolean {
     .some((folder) => LEFT_OUT_FOLDERS.has(folder));
 }
 
-// Folders at most two levels deep, as /update-map lists them, which leaves out dependency and build folders.
+// Folders at most two levels deep, as /map lists them, which leaves out dependency and build folders.
 function newFolders(markdown: string, since: Since): string[] {
   const added = pathsWith('A', since).filter((file) => isWorkFile(file) && !isBuilt(file));
   const folders = added.flatMap((file) =>
@@ -124,7 +125,7 @@ function mapProblem({ file, text }: JudgedFile, since: Since): string[] {
   ];
   return parts.length === 0
     ? []
-    : [`${file} ${parts.join(' and ')}; offer ${skillCommand(since.projectDir, 'update-map')}.`];
+    : [`${file} ${parts.join(' and ')}; offer ${skillCommand(since.projectDir, SLASH.map)}.`];
 }
 
 function memoryProblem({ file, text }: JudgedFile, since: Since): string[] {

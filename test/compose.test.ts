@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { readKit } from '../src/cli/kit.js';
+import { BRAND } from '../src/core/brand.js';
 import type { ComposeCatalog } from '../src/core/compose-schema.js';
 import { toolWithSkill } from '../src/core/doctor/overlap-check.js';
 import { ManifestError } from '../src/core/errors.js';
 import { loadCatalog, templatePath } from '../src/core/loader.js';
 import { frontmatterOf } from '../src/core/skill-rules.js';
+import { kitScope, renderTemplate } from '../src/core/template.js';
 import { REPO_ROOT } from './helpers.js';
 import { composeData, kitFiles, type ManifestData, memoryReader, plainManifest } from './kit-fixtures.js';
 
@@ -34,10 +36,11 @@ const SUPERPOWERS_SKILLS = [
 function kitSkillNames(): string[] {
   return [...catalog.modules.values()].flatMap((kit) =>
     kit.manifest.files.flatMap((file) => {
-      const folder = SKILL_FILE.exec(file.to)?.[1];
+      const rendered = (text: string): string => renderTemplate(text, kitScope(BRAND), kit.file);
+      const folder = SKILL_FILE.exec(rendered(file.to))?.[1];
       if (folder === undefined) return [];
       const text = file.from === undefined ? '' : kit.sources.get(templatePath(kit.manifest.id, file.from));
-      const name = frontmatterOf(text ?? '')?.get('name');
+      const name = frontmatterOf(rendered(text ?? ''))?.get('name');
       return [folder, ...(typeof name === 'string' ? [name] : [])];
     }),
   );
