@@ -17,7 +17,7 @@ export interface UpdateInput {
   readonly ownership: Ownership;
   /** Every file in a legacy state, hook or rules folder, while the project's state is under a legacy slug. */
   readonly legacyFiles?: readonly string[];
-  /** The files the project holds that a kit `.gitignore` block names, which the plan keeps ignored (#41). */
+  /** The files the project holds that a kit `.gitignore` block names, which the plan keeps ignored. */
   readonly ignored?: Ignored;
 }
 
@@ -40,8 +40,8 @@ function rewriteOp(path: string): PlanOp {
   return { kind: path === SETTINGS_FILE ? 'mergeJson' : 'replaceBlock', path, reason };
 }
 
-// A rewrite the plan leaves as it is still has to be written; a move whose target the plan writes, deletes or
-// stands for the lock only takes its source away.
+// A rewrite the plan leaves as it is still has to be written.
+// A move only takes its source away when the plan itself writes or deletes the target, or the target is the lock.
 function merged(plan: Plan, migration: LegacyMigration, brand: Brand): Merged {
   const writes = new Map(plan.writes);
   const ops = [...plan.ops];
@@ -76,10 +76,8 @@ function expectedOf(snapshot: Snapshot, plan: Plan, merge: Merged): Map<string, 
 }
 
 /**
- * Plans `update` (#40, ADR-0014): a legacy install takes the current names first; then the plan runs with the
- * catalog's `Ownable`, so what a module the config now leaves out wrote, or a manifest retired, goes while the user
- * left it as the kit wrote it, and with the second pass that keeps each hook script a kept registration runs. Its
- * expected hashes come from the project as read, before the migration's moves and rewrites.
+ * Plans `update`, after moving a legacy install to the current names (ADR-0014).
+ * What the kit no longer writes goes, unless the user changed it or a registration still runs it.
  */
 export function planUpdate(input: UpdateInput, context: Omit<PlanContext, 'ownership'>): UpdatePlan {
   const brand = context.brand ?? BRAND;

@@ -12,8 +12,8 @@ const CONTEXT = 3;
 const MAX_CELLS = 4_000_000;
 const NO_NEWLINE = '\\ No newline at end of file';
 
-// A last line without a newline keeps one as a marker: no split line can hold one, and it differs from the same
-// line with a newline, as diff -u treats it.
+// A last line without a newline gets one as a marker, which no split line can hold.
+// So it differs from the same line with a newline, as in diff -u.
 function linesOf(text: string | undefined): string[] {
   if (text === undefined || text === '') return [];
   const lines = toLf(text).split('\n');
@@ -75,8 +75,8 @@ function editsOf(before: readonly string[], after: readonly string[]): Edit[] {
 }
 
 /**
- * Groups changed edits into hunks, as `[first, last]` indices: as `diff -u` does, two changes with at most twice
- * the context of unchanged lines between them share a hunk.
+ * Groups changed edits into hunks, as `[first, last]` indices.
+ * As in diff -u, two changes share a hunk when their context lines would touch.
  */
 function hunkRanges(edits: readonly Edit[]): [number, number][] {
   const changed = edits.flatMap((edit, index) => (edit.kind === ' ' ? [] : [index]));

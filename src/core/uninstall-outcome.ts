@@ -16,7 +16,7 @@ export interface Uninstalled {
   content?: string | null;
 }
 
-/** Why uninstall removes or keeps something (#41, ADR-0014); its report tells forced and `left` rows apart by these. */
+/** Why uninstall removes or keeps something; its report tells `forced` and `left` rows apart by these texts. */
 export const UNINSTALL_REASONS = {
   unchanged: 'unchanged since the kit wrote it',
   forced: 'the user changed it; --force removes it',
@@ -67,10 +67,7 @@ export function skips(into: Uninstalled, at: Kept): void {
   into.ops.push({ kind: 'skip', ...at });
 }
 
-/**
- * Records a block or entry of a file uninstall cannot edit: gone with a missing file, else kept, a symlink or
- * another file the kit never writes through, or left alone where no module could have written it.
- */
+/** Records a block or entry of a file uninstall cannot edit: gone when the file is missing, else kept with why. */
 export function unreadable(
   into: Uninstalled,
   at: Omit<Kept, 'reason'>,
