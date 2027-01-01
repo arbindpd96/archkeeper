@@ -63,6 +63,7 @@ import { presetWarnings, rulesKeptWarnings } from './permission-warnings.js';
 import { chooseOffer, offeredTree } from './plugin-offer.js';
 import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
+import { settleSlashNames } from './slash-clashes.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
 import { kitSchema, movedSchema } from './update-config.js';
@@ -149,7 +150,8 @@ async function planInit(
   const values = initValues(run, profile, stack, { kits, lock, skills: source });
   const rendered = renderedTree(kits, { stack, options, tools, values }, source, run.brand);
   const lint = settleLint(run.rootReal, profile, lock, rendered);
-  const tree = offeredTree(run, treeToWrite(run, lint.tree), next.config);
+  const { tree: kept, clashes: slashClashes } = settleSlashNames(run.rootReal, lint.tree, lock);
+  const tree = offeredTree(run, treeToWrite(run, kept), next.config);
   const optOuts = optOutsOf(kits, options, run.brand);
   const ownable = ownableBy(run, optOuts, source);
   const installPlan = planProject(run.rootReal, tree, { kit: run.kit, modules, brand: run.brand, ownable });
@@ -160,7 +162,7 @@ async function planInit(
   const risks = toolRisks(run, { modules, hooksKept, next });
   const { dropped } = resolution;
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
-  const before = { previousLock: lock, lockFormat: lock?.lockfileVersion, hooksKept };
+  const before = { previousLock: lock, lockFormat: lock?.lockfileVersion, hooksKept, slashClashes };
   return { ...planned, ...before, agents: agents ?? [], lintLeft: lint.left, ...risks, ...composed };
 }
 

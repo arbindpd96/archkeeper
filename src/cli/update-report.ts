@@ -8,6 +8,7 @@ import { type Move, type PlanOp, UNOWNABLE } from '../core/plan-types.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
 import { sidecarPath } from '../core/sidecar.js';
+import { renamedCommands } from '../core/slash-skills.js';
 import { escapeUnprintable } from '../core/text.js';
 import type { ApplyResult } from './apply.js';
 import {
@@ -88,6 +89,11 @@ function moveNotices(moves: readonly Move[], verbose: boolean): Notice[] {
     if (inGroup.length === 1 && only !== undefined) return ['moves', 'yellow', `${only.from} to ${only.to}`];
     return ['moves', 'yellow', `${String(inGroup.length)} files from ${from}/ to ${to}/`];
   });
+}
+
+function renameNotices({ plan, tree }: UpdatePlanned): Notice[] {
+  const renamed = renamedCommands(plan.ops, tree);
+  return renamed.length === 0 ? [] : [['renamed', 'yellow', renamed.join(', ')]];
 }
 
 // A sidecar written now has its conflict row, and one the user edited has a kept row that says the kit holds back.
@@ -176,10 +182,10 @@ function rowLines(
 
 /**
  * The plan update prints (#40): init's short plan by folder, or every path with `--verbose`, then the kit's own files
- * it writes, then a row for the files a legacy install moves, each sidecar or conflict waiting from before, each
- * kit entry it keeps because the user changed it, each lock entry no manifest could own, each file a legacy install
- * leaves, and each deny or ask rule it removes, then what `modules` leaves out or leaves to the user; last, as in
- * init's and uninstall's plans, the `--verbose` hint.
+ * it writes, then a row for the slash commands with a new name, one for the files a legacy install moves, each sidecar
+ * or conflict waiting from before, each kit entry it keeps because the user changed it, each lock entry no manifest
+ * could own, each file a legacy install leaves, and each deny or ask rule it removes, then what `modules` leaves out or
+ * leaves to the user; last, as in init's and uninstall's plans, the `--verbose` hint.
  */
 export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[] {
   const { paint } = run.asking.report;
@@ -194,6 +200,7 @@ export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[
     ? planLines(summaries, paint)
     : rows.flatMap((row) => rowLines(row, run.brand, paint, planned.plan.writes));
   const notices = [
+    ...renameNotices(planned),
     ...moveNotices(moves, verbose),
     ...waitingNotices(planned, run.brand),
     ...planned.plan.ops.flatMap(opNotice),

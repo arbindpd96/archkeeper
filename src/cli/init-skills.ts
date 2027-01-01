@@ -21,8 +21,9 @@ import { realOrUndefined } from '../system/project.js';
 import type { InitRun, Planned } from './init-run.js';
 import { hasForeignMarketplace, offerWarnings } from './plugin-offer.js';
 import { regularFiles } from './project-files.js';
+import { clashWarnings } from './slash-clashes.js';
 
-type SkillPlan = Pick<Planned, 'next' | 'plan' | 'tree'>;
+type SkillPlan = Pick<Planned, 'next' | 'plan' | 'tree' | 'slashClashes'>;
 type SkillRun = Pick<InitRun, 'rootReal' | 'brand' | 'session'>;
 
 /** Reads `--skills local` or `--skills plugin`; anything else names the flag to fix. */
@@ -101,12 +102,13 @@ function unrecordedWarnings({ plan }: SkillPlan, { rootReal, brand, session }: S
 /**
  * What a user should know before the plugin brings the skills: how many copies the plan takes out of the project and
  * who loses them, what stays beside them, each copy that stays because it was changed, and those no lock vouches for.
- * None of these while the skills come from the project. First comes what in the settings stands against the plugin.
+ * While they come from the project, only which commands the user has under a name of the kit's. First comes what in the
+ * settings stands against the plugin.
  */
 export function skillWarnings(planned: SkillPlan, run: SkillRun): string[] {
   const { skills } = planned.next.config;
   const offer = offerWarnings(run, planned.next.config);
-  if (skills === 'local') return offer;
+  if (skills === 'local') return [...offer, ...clashWarnings(planned.slashClashes)];
   const gone = realFiles(run.rootReal, removedCopies(planned.plan.ops, skills));
   return [
     ...offer,

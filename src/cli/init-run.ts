@@ -4,6 +4,7 @@ import type { Plan } from '../core/plan.js';
 import type { RenderTree } from '../core/render.js';
 import type { DroppedModule } from '../core/resolve.js';
 import type { SkillSource } from '../core/config-schema.js';
+import type { SlashClash } from '../core/slash-skills.js';
 import type { Stack } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import type { InstallOutcome } from './compose-program.js';
@@ -72,6 +73,8 @@ export interface Planned {
   /** The modules the resolver left out, each with the reason init shows. */
   readonly dropped: readonly DroppedModule[];
   readonly tree: RenderTree;
+  /** The short slash commands that the user has too; the tree holds no kit skill for one the user had first. */
+  readonly slashClashes: readonly SlashClash[];
   /** The install plan, the config included when it changes. */
   readonly plan: Plan;
   /**

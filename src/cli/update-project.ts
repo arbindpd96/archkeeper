@@ -25,6 +25,7 @@ import { renderedTree, treeToWrite, withoutLinkedCopies } from './kit-tree.js';
 import { offeredTree } from './plugin-offer.js';
 import { presentIgnoreTargets } from './project-files.js';
 import { projectView } from './project-view.js';
+import { settleSlashNames } from './slash-clashes.js';
 import { updateSettled } from './update-config.js';
 import { withLegacyState } from './update-legacy.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
@@ -140,7 +141,8 @@ export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const values = initValues(run, profile, stack, { kits, lock, skills });
   const rendered = renderedTree(kits, { stack, options, tools, values }, skills, run.brand);
   const linted = settleLint(run.rootReal, profile, lock, rendered).tree;
-  const tree = offeredTree(run, treeToWrite(run, linted), next.config);
+  const settledNames = settleSlashNames(run.rootReal, linted, lock, run.flags.restore);
+  const tree = offeredTree(run, treeToWrite(run, settledNames.tree), next.config);
   refuseDelivered(run.flags.restore, skills);
   refuseOffModule(run, tree, resolution);
   const project = readProject(run, tree, state);
@@ -155,5 +157,6 @@ export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const lockFormat = project.lock?.lockfileVersion;
   const risks = toolRisks(run, { modules, hooksKept, next });
   const settings = settingsAfter(plan, project);
-  return { ...planned, previousLock: project.lock, lockFormat, hooksKept, options, from, settings, ...risks };
+  const before = { previousLock: project.lock, lockFormat, hooksKept, slashClashes: settledNames.clashes };
+  return { ...planned, ...before, options, from, settings, ...risks };
 }
