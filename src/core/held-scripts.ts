@@ -26,9 +26,8 @@ function handlerWords(root: Node): string[] {
 }
 
 /**
- * Whether the settings text registers the hook script at a path, on any event: in the kit's exec form, or in a
- * handler of the user's whose `command` or one of whose `args` names the script's project path, such as
- * `node "$CLAUDE_PROJECT_DIR/<path>"`. Text that is not a JSON object registers nothing.
+ * Whether a settings text registers the hook script at a path, on any event.
+ * A handler of the user's counts too when its command or arguments name that path.
  */
 export function scriptRegistrations(settings: string | undefined): (path: string) => boolean {
   const root = lenientRoot(settings);
@@ -74,10 +73,9 @@ function heldLocally(local: PathState | undefined, brand: Brand): Held {
 }
 
 /**
- * Why each hook bundle stays: a registration in the settings a plan leaves still runs it, on any event, where
- * `planned` is their new text, null when the plan deletes them and undefined when it leaves `state` as it is, or a
- * registration in the local settings does; settings that are not a regular file may register any bundle in the hook
- * folder, so every one there stays.
+ * Why each hook bundle stays: the project's or the local settings may still run it.
+ * `planned` is the new text of the project's, null when the plan deletes them, undefined when it leaves `state` as it is.
+ * Settings the kit cannot read may register any bundle, so every one stays.
  */
 export function heldBundles(
   planned: string | null | undefined,
@@ -91,10 +89,8 @@ export function heldBundles(
 }
 
 /**
- * The hook scripts that `plan` deletes while the settings it leaves, or the local settings of the `snapshot` it was
- * planned from, may still run one (`heldBundles`), each with why, such as a kit registration the user changed or a
- * symlinked settings file: without its script, `node` would fail before every matching tool call. Empty when the
- * plan deletes no such script.
+ * The hook scripts that `plan` deletes although some settings may still run them, each with why.
+ * Without its script, such a hook would fail before every matching tool call.
  */
 export function keepingRegisteredScripts(
   plan: Plan,
