@@ -140,7 +140,7 @@ const hook = z.discriminatedUnion('event', [
 ]);
 
 /** The hooks that may refuse a call when they cannot run: the guards, while every other hook lets work go on (ADR-0015). */
-export const GUARD_SCRIPTS = ['dist/hooks/guard-bash.mjs', 'dist/hooks/guard-secrets.mjs'] as const;
+const GUARD_SCRIPTS = ['dist/hooks/guard-bash.mjs', 'dist/hooks/guard-secrets.mjs'] as const;
 const failClosed = z.strictObject({
   hooks: z
     .array(z.enum(GUARD_SCRIPTS, { error: `only a guard may fail closed: ${GUARD_SCRIPTS.join(', ')}` }))

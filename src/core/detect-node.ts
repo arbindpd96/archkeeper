@@ -29,7 +29,7 @@ const TOOLS: readonly (readonly [tool: Tool, pkg: string, config: RegExp])[] = [
 ];
 const NODE_FRAMEWORKS: readonly Framework[] = ['react', 'next'];
 /** What the test script `npm init` writes prints: it only fails, so listing it would name a command that never works. */
-export const NPM_PLACEHOLDER = 'no test specified';
+const NPM_PLACEHOLDER = 'no test specified';
 // A runner in watch mode never exits on its own: `--watch` or `--watchAll`, and react-scripts test and ng test, which
 // watch unless the script turns it off.
 const WATCHES = /\b(?:react-scripts|ng) test\b|--watch(?:All)?(?:=true)?(?![\w=-])/;

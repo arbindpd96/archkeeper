@@ -133,7 +133,7 @@ export function checkSchema<Schema extends z.ZodMiniType>(
  * Turns a zod issue (parsed with `reportInput`) into a finding. A schema's own error message is its fix and
  * replaces the generic hint; `schema` names the JSON Schema the generic hints point to.
  */
-export function describeIssue(issue: Issue, schema: string): Finding {
+function describeIssue(issue: Issue, schema: string): Finding {
   const described = describe(issue);
   const custom = issue.message === DEFAULT_MESSAGE ? undefined : issue.message;
   const hint = custom ?? described.hint.replace(/the schema$/, schema);

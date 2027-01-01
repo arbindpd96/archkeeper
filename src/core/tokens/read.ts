@@ -95,9 +95,3 @@ export function readTokens(text: string, plan?: Work): TokenFile | Unread {
     throw error;
   }
 }
-
-/** Only the tokens that pass the check, for whatever shows or compares design values; none when the file cannot be read. */
-export function understoodTokens(text: string): readonly DesignToken[] {
-  const file = readTokens(text);
-  return file.ok ? file.tokens : [];
-}
