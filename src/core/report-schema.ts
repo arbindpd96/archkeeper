@@ -235,9 +235,8 @@ const inspect = z.strictObject({
 });
 
 /**
- * The one JSON line `update --json`, `uninstall --json`, `doctor --json`, `inspect --json` and the `modules --json`
- * list print (#40, #41, #42), discriminated by `command`, exported to `schema/report.schema.json`, which ships; #43's end-to-end test reads
- * both. `modules enable` and `disable` print update's.
+ * The JSON line that a command prints under `--json`, told apart by its `command`.
+ * `modules enable` and `modules disable` print the one of update.
  */
 export const reportSchema = z
   .discriminatedUnion('command', [update, uninstall, doctor, inspect, modules, tokensReport])

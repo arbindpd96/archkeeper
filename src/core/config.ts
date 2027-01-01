@@ -33,17 +33,14 @@ export function configPath(brand: Brand = BRAND): string {
 }
 
 /**
- * The `$schema` a new config points at: the config schema the given kit version publishes, on jsDelivr's npm CDN.
- * Editors fetch it; the kit never does (ADR-0018). Pinned to the version, so it always matches the kit that wrote it.
+ * The `$schema` of a new config: the schema of this kit version on a public CDN.
+ * Editors fetch it; the kit never does (ADR-0018).
  */
 export function configSchemaUrl(version: string, brand: Brand = BRAND): string {
   return `${SCHEMA_CDN}${brand.npmName}@${version}/${CONFIG_SCHEMA}`;
 }
 
-/**
- * The kit version a config's `$schema` pins when the kit wrote it, `configSchemaUrl` of any version under the brand's
- * npm name or a legacy slug; undefined for any other value, which is the user's.
- */
+/** The kit version in a `$schema` that the kit wrote, or undefined for any other value, which is the user's. */
 export function kitSchemaVersion(url: string, brand: Brand = BRAND): string | undefined {
   const suffix = `/${CONFIG_SCHEMA}`;
   if (!url.startsWith(SCHEMA_CDN) || !url.endsWith(suffix)) return undefined;
@@ -99,9 +96,8 @@ function rawConfig(text: string, file: string): Record<string, unknown> {
 }
 
 /**
- * Parses and validates the project config (#19, ADR-0014), an older format migrated in memory first. Invalid JSON,
- * an invalid value or a config written by a newer kit throws ConfigError with the fix; unknown keys are returned as
- * warnings.
+ * Parses and validates the project config; an older format is migrated in memory first.
+ * Throws ConfigError for what the kit cannot use, a config of a newer kit included. Unknown keys become warnings.
  */
 export function parseConfig(text: string, brand: Brand = BRAND): ParsedConfig {
   const file = configPath(brand);

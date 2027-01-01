@@ -29,8 +29,8 @@ const tool = z.strictObject({
 const tools: Record<keyof typeof composeShape, typeof tool> = { superpowers: tool, specKit: tool };
 
 /**
- * The contract of `modules/compose.json` (ADR-0008): for each tool the config's `compose` names, the version known
- * to work, the exact commands init prints, and the skill names and prefixes the kit's skills avoid.
+ * The contract of `modules/compose.json`: the tools that init offers, and the commands it prints for each (ADR-0008).
+ * `skills` and `skillPrefixes` are the names that the kit's own skills avoid.
  */
 export const composeCatalogSchema = z.strictObject({ checked: date, checkedWith: oneLine, ...tools });
 

@@ -37,9 +37,11 @@ export interface PackAudience {
 /** A preset from `modules/presets.json`. */
 export type Preset = PresetCatalog['presets'][number];
 
-/** Everything the kit ships: its modules by id, in id order, its presets in chain order and its compose offers. */
+/** Everything the kit ships. */
 export interface Catalog {
+  /** The modules by id, in the order of their ids. */
   readonly modules: ReadonlyMap<string, KitModule>;
+  /** The presets in chain order: each contains the one before it. */
   readonly presets: readonly Preset[];
   readonly defaultPreset: string;
   /** The tools init offers to compose with (ADR-0008), from `modules/compose.json`. */
@@ -121,7 +123,7 @@ function readSources(manifest: ModuleManifest, file: string, read: ReadKitFile):
   return sources;
 }
 
-/** Loads and validates `modules/<id>/module.json` and the files it references, throwing ManifestError on the first problem. */
+/** Loads a module and the files its manifest names; the first problem throws ManifestError. */
 export function loadModule(id: string, read: ReadKitFile): KitModule {
   const file = manifestPath(id);
   const manifest = validate(moduleManifestSchema, readJson(file, read), file, MODULE_SCHEMA);
@@ -158,7 +160,7 @@ function loadPresets(read: ReadKitFile): PresetCatalog {
   return catalog;
 }
 
-// Presets form a chain (small ⊂ medium ⊂ full), so a module in one preset must be in every later one.
+// Each preset contains the one before it, so a module in one preset must be in every later one.
 function presetFinding(manifest: ModuleManifest, chain: readonly string[]): Finding | undefined {
   const unknown = manifest.presets.findIndex((name) => !chain.includes(name));
   if (unknown !== -1) {
@@ -193,11 +195,7 @@ function checkConflicts(modules: ReadonlyMap<string, KitModule>): void {
   }
 }
 
-/**
- * Loads every module in `moduleIds`, `modules/presets.json` and `modules/compose.json`, checking each module's
- * presets against the chain, its conflicts against the modules, and its retired files and entries against what they
- * write. The loaded `packs` join them as modules.
- */
+/** Loads the modules, presets and compose offers and checks them against each other; `packs` join as modules. */
 export function loadCatalog(
   moduleIds: readonly string[],
   read: ReadKitFile,
