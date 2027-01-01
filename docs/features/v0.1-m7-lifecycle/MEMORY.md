@@ -1,6 +1,6 @@
 # Feature: v0.1-m7-lifecycle
 
-Status: in progress | Branch: feat/v0.1-m7-lifecycle
+Status: done, merged into v0.1 (#112) | Branch: feat/v0.1-m7-lifecycle
 
 ## Goal
 
@@ -147,8 +147,7 @@ v0.1 milestone M7 part A (issues #40 and #41): `update` takes kit fixes and conf
 
 ## Next step
 
-1. Draft PR #112 holds part A. The coordinator has the review's fixes checked, marks the PR ready and merges it once CI is green; the maintainer answers the Open questions, which #40 and #41 stay open for.
-2. Part B, a separate PR, with under 6 kB of tarball headroom (294.1 kB of 300 kB at 58cd97e), so #42 must reuse core or the maintainer raises the cap (ADR-0017): #42 (`doctor` v0, which reuses `safetyGaps`, the catalog `Ownable` and the report schema; see Open questions), #43 (the packed-tarball two-version e2e, which runs update and uninstall with stdin closed and reads their `--json` through `schema/report.schema.json` and their exit codes as `--help` states them) and #44 (the live acceptance checklist).
+None here. `doctor` came with #127 and the two-version e2e is in (#43). The live acceptance ran on 0.3.0 (#275, #44). Some of the open questions below still have no answer.
 
 ## Gotchas / don't try again
 
@@ -185,7 +184,7 @@ v0.1 milestone M7 part A (issues #40 and #41): `update` takes kit fixes and conf
 - **Confirmed 2026-12-29 (the owner).** Sign-off: update and uninstall ask no git question, unlike init. Confirm, or have both ask init's.
 - **Confirmed 2026-12-29 (the owner).** Sign-off (#40, as M3 read #29): "a second run plans 0 ops" is met as "a second update plans only skips and writes nothing".
 - **Confirmed 2026-12-29 (the owner).** Sign-off: uninstall exits 2 when it keeps what the user changed, and `update --check` exits 2 while a sidecar waits, so the dogfood check (#46) fails until each sidecar is resolved. Confirm both.
-- Formatters beyond Markdown blocks: a user's `prettier --write .` (or biome) also reshapes the hook bundles in `<hook dir>`, and Prettier options such as `proseWrap: "always"` or a small `printWidth` reshape kit Markdown whatever its render, so update writes sidecars for them, doctor reports them and uninstall keeps them; M8 must keep this repo's lint-staged off the dogfooded bundles. Choose: a kit-owned `.prettierignore` block naming the hook folder, written where prettier is detected; documentation only; or both.
+- **Answered in 0.3.1: a kit block in `.prettierignore`, written where the project uses Prettier. Biome is left to the user.** Formatters beyond Markdown blocks: a user's `prettier --write .` (or biome) also reshapes the hook bundles in `<hook dir>`, and Prettier options such as `proseWrap: "always"` or a small `printWidth` reshape kit Markdown whatever its render, so update writes sidecars for them, doctor reports them and uninstall keeps them; M8 must keep this repo's lint-staged off the dogfooded bundles. Choose: a kit-owned `.prettierignore` block naming the hook folder, written where prettier is detected; documentation only; or both.
 - `--restore` of a create-only doc that exists rewrites it whole after the backup, as ADR-0014 says, while #40 says it "recreates one": confirm, or refuse a present doc until the user deletes it, as for an owned file.
 - Legacy hook and rules folders: files the kit did not write stay where they are rather than moving with the folder, as ADR-0012's "folders move" could also be read. Confirm.
 - Carried from M2 (left for M7, lossless): a run killed outright after it wrote JSON entries but before the lock leaves those entries unowned, so update treats them as the user's and uninstall keeps them; recovering from the newest backup manifest would fix it. Fix now, or with v0.2 M1's migration chain?

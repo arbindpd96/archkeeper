@@ -1,6 +1,6 @@
 # Feature: v0.3-spec-kit-install
 
-Status: in progress | Branch: feat/v0.3-spec-kit-install (on feat/v0.2-integration, #168)
+Status: done, merged into v0.3 (#185) | Branch: feat/v0.3-spec-kit-install (on feat/v0.2-integration, #168)
 
 ## Goal
 
@@ -40,7 +40,7 @@ v0.3 milestone M3, COMPOSE-2: `init` offers to install Spec Kit and does it only
 
 ## Next step
 
-The maintainer records `compose.gif` in a throwaway VM.
+Only the GIF is open: the maintainer records the new `compose.gif` in a throwaway VM.
 
 ## Shared-file edits
 

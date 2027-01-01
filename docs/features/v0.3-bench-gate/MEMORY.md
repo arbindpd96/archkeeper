@@ -1,6 +1,6 @@
 # Feature: v0.3 M6, the benchmark's verdict and chart
 
-Status: in progress | Branch: feat/v0.3-bench-gate
+Status: done, merged into v0.3 (#185) | Branch: feat/v0.3-bench-gate
 
 ## Goal
 
@@ -29,7 +29,7 @@ Before the first paid run, fix in public how the arms are compared. Done means a
 
 ## Next step
 
-The first paid run, once the owner has set up its key and its limit.
+None here. The first paid run waits until the owner has set up its key and its limit (#60).
 
 ## Gotchas / don't try again
 

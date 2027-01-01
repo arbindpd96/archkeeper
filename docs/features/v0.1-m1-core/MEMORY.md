@@ -1,6 +1,6 @@
 # Feature: v0.1-m1-core
 
-Status: done, ready for review | Branch: feat/v0.1-m1-core
+Status: done, merged into v0.1 (#80) | Branch: feat/v0.1-m1-core
 
 ## Goal
 
@@ -106,7 +106,7 @@ Every module is `internal: true` until its milestone ships its README section an
 
 ## Next step
 
-Open the M1 PR (closes #18, #19, #20, #71). #18's command-registry demo rule moves to #26 and #20's render shape is a list of entries per path; both issues carry a comment saying so. Confirm the Windows leg of CI runs the render snapshot green before merging. Then start M2 with `/new-feature v0.1-m2-...` (#21–#24); note the purity lint decision above for #24.
+None. M2 followed (#81).
 
 ## Gotchas / don't try again
 

@@ -1,6 +1,6 @@
 # Feature: v0.2, three faults a newcomer met
 
-Status: in progress | Branch: fix/v0.2-newcomer-code
+Status: done, merged into v0.2 (#168) | Branch: fix/v0.2-newcomer-code
 
 ## Goal
 
@@ -18,7 +18,7 @@ Points 4, 7 and 8 of the newcomer's test of 0.2.0: `update` says which modules a
 
 ## Next step
 
-The review of the draft PR, then the merge into `feat/v0.2-integration`.
+None.
 
 ## Gotchas / don't try again
 

@@ -1,6 +1,6 @@
 # Feature: runway-r3
 
-Status: in progress (ready for PR) | Branch: docs/runway-r3
+Status: done, merged into v0.0 (#79) | Branch: docs/runway-r3
 
 ## Goal
 
@@ -54,7 +54,7 @@ v0.0 Runway milestone R3 (issues #14, #15): ADR-0012, 0014, 0015, 0016 and 0018 
 
 ## Next step
 
-Mark PR #79 ready once CI is green, then merge it (closes #14 and #15); merging is the owner's acceptance of the five ADRs. Post the issue-text comments (#19, #22, #23, #24, #31, #32, #33, #36, #38, #40, #41, #42, #48). Then start v0.1 M1 (#18–#20).
+None. v0.1 M1 followed (#80).
 
 ## Gotchas / don't try again
 

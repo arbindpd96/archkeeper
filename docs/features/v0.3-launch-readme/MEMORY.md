@@ -30,9 +30,9 @@ The README a stranger reads at the public launch: what it does for them in 20 se
 
 ## Next step
 
-With the release commit, which changes the package size: measure again and correct the Lightness table.
+The README is merged (#185), and its Lightness table holds for 0.3.1. Open are the GIFs and the chart.
 
-The GIFs: render them only once the version is 0.3.0, since `update-merge` shows it. Then `npm run gifs:pull -- <run-id>` brings all CI GIFs at once. Put the line of a GIF under its heading in the same commit as the GIF, not before, since the page would show a broken picture:
+The GIFs: `npm run gifs:pull -- <run-id>` brings all CI GIFs at once. They come after the week in which only fixes go into `main`. Put the line of a GIF under its heading in the same commit as the GIF, not before, since the page would show a broken picture:
 
 With the CI run, all nine in one commit. `init`, `doctor`, `lifecycle` and `adapters` have their lines already:
 

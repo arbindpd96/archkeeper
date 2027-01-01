@@ -1,6 +1,6 @@
 # Feature: v0.1-m6-map
 
-Status: built and reviewed, in PR #99 with its CI GIFs; the merge, the live GIFs and the open questions remain | Branch: feat/v0.1-m6-map
+Status: done, merged into v0.1 (#100, #101); the live GIFs are open | Branch: feat/v0.1-m6-map
 
 ## Goal
 
@@ -175,9 +175,8 @@ v0.1 milestone M6 (issues #36, #37, #38, #39): Claude sees what already exists (
 
 ## Next step
 
-1. The coordinator merges PR #99 once CI is green on its last push (the maintainer approved the merge on 2026-11-14), then starts M7. No issue comments were posted: the PR description names #45's dependency, and GitHub links the PR there.
-2. The maintainer records the live GIFs, batched with M4's `guard.gif` and M5's `why.gif` and `memory.gif`: `npm run build`, then `node scripts/render-tapes.mjs --live map`, `--live format` and `--live stop-check` (VHS 0.12.1, JetBrains Mono, preferably in a throwaway VM or container), with ruff and pytest on PATH (Open questions). The sandbox may stay on: since 2026-12-29 the tapes whose init warns about it are tall enough for the warning. Each GIF is 2 MB or less and 30 s or less (estimates under Decisions, review rounds 2 and 4: `map` about 22–34 s, `format` 18–22 s, `stop-check` 23–29 s; see Open questions on `map`), shows no account details, and shows Claude asking no feature question first. In the same commit, replace `"internal": true` with `"demo": { "tape": "map", "section": "Architecture map" }` in `modules/architecture-map/module.json`, `"demo": { "tape": "format", "section": "Format on edit" }` in `modules/format-on-edit/module.json` and `"demo": { "tape": "stop-check", "section": "Tests before done" }` in `modules/stop-check/module.json`; put each GIF right under its README heading, as M4's Next step 2 shows for `guard.gif`; drop the three from the architecture map's list of internal modules; run `npm run demos` and `npm run check`. Then close #36 and #38, and #37 once #45 lands.
-3. The maintainer answers the open questions below, among them ADR-0015's note of 2026-11-15, ADR-0015's runners, the #39 ones (the `--with` tape, the pinned Spec Kit line, v1.2.1 or v1.2.2) and the ROADMAP ticks.
+1. The maintainer records the live GIFs, batched with M4's `guard.gif` and M5's `why.gif` and `memory.gif`: `npm run build`, then `node scripts/render-tapes.mjs --live map`, `--live format` and `--live stop-check` (VHS 0.12.1, JetBrains Mono, preferably in a throwaway VM or container), with ruff and pytest on PATH (Open questions). The sandbox may stay on: since 2026-12-29 the tapes whose init warns about it are tall enough for the warning. Each GIF is 2 MB or less and 30 s or less (estimates under Decisions, review rounds 2 and 4: `map` about 22–34 s, `format` 18–22 s, `stop-check` 23–29 s; see Open questions on `map`), shows no account details, and shows Claude asking no feature question first. In the same commit, replace `"internal": true` with `"demo": { "tape": "map", "section": "Your project's memory" }` in `modules/architecture-map/module.json`, `"demo": { "tape": "format", "section": "Format on edit" }` in `modules/format-on-edit/module.json` and `"demo": { "tape": "stop-check", "section": "Tests before done" }` in `modules/stop-check/module.json`; put `map.gif` into `docs/features.md` and the other two into `docs/format-and-tests.md`, each under its heading, with a line of the form that the [launch README's memory](../v0.3-launch-readme/MEMORY.md#next-step) has for other GIFs, which is still to be written; drop the three from the architecture map's list of internal modules; run `npm run demos` and `npm run check`.
+2. The maintainer answers the open questions below, among them ADR-0015's note of 2026-11-15, ADR-0015's runners, the #39 ones (the `--with` tape, the pinned Spec Kit line, v1.2.1 or v1.2.2) and the ROADMAP ticks.
 
 ## Gotchas / don't try again
 

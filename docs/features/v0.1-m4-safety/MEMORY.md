@@ -1,6 +1,6 @@
 # Feature: v0.1-m4-safety
 
-Status: done, ready for review and the PR | Branch: feat/v0.1-m4-safety
+Status: done, merged into v0.1 (#85); the live GIF is open | Branch: feat/v0.1-m4-safety
 
 ## Goal
 
@@ -62,14 +62,13 @@ v0.1 milestone M4 (issues #30, #31, #32, #33): the safety layer the kit installs
 
 ## Next step
 
-1. Merge PR #85 once CI is green (the owner approved it on 2026-10-17). Its body says "Closes #30, #31, #32" and "Refs #33", since #33 waits on the live GIF.
-2. The live GIF, batched with M5's and M6's live tapes: the maintainer runs `npm run build`, then `node scripts/render-tapes.mjs --live guard` (VHS 0.12.1, JetBrains Mono) in a throwaway VM or container, checks the GIF is at most 2 MB and 30 s (the live cap since 2026-10-19), adjusts the tape's `Sleep` or `Wait` if Claude Code's screen differs, and commits `docs/media/guard.gif`. Then, in the same commit:
-   - `modules/safety/module.json`: replace `"internal": true` with `"demo": { "tape": "guard", "section": "Safety" }`.
-   - `README.md` Safety section: add `<p align="center"><img src="docs/media/guard.gif" alt="Claude Code asks to run git push origin main -f, and the guard denies it: plain force-push is blocked" width="100%"></p>` right under the `## Safety` heading.
-   - `docs/architecture.md` Modules intro: drop "`safety` … stays `internal` until the maintainer records `guard.gif`".
-   - Run `npm run demos` (it fails a demo whose tape, GIF or README section is missing) and `npm run check`.
-3. M5 hooks reuse the runtime: add their names to `FAILURE_POLICY` (`open`), give each sample payloads (`--self-test`) and an entry in `scripts/hook-latency.mjs` `SAMPLES`, and write state only through `writeState`.
-4. M7 (#40, #42): `doctor` and every `update` warn about each safety deny rule or guard registration that is missing or in `removed[]` and not in `optOut` (ADR-0014), run each hook's `--self-test`, and pass the planner an `Ownable` from the current manifests, which also removes kit entries of a module the config now leaves out.
+Only the live GIF is open:
+
+- The live GIF, batched with M5's and M6's live tapes: the maintainer runs `npm run build`, then `node scripts/render-tapes.mjs --live guard` (VHS 0.12.1, JetBrains Mono) in a throwaway VM or container, checks the GIF is at most 2 MB and 30 s (the live cap since 2026-10-19), adjusts the tape's `Sleep` or `Wait` if Claude Code's screen differs, and commits `docs/media/guard.gif`. Then, in the same commit:
+  - `modules/safety/module.json`: replace `"internal": true` with `"demo": { "tape": "guard", "section": "Safety and quality" }`.
+  - The line of the GIF is in the [launch README's memory](../v0.3-launch-readme/MEMORY.md#next-step).
+  - `docs/architecture.md` Modules intro: drop "`safety` … stays `internal` until the maintainer records `guard.gif`".
+  - Run `npm run demos` (it fails a demo whose tape, GIF or README section is missing) and `npm run check`.
 
 ## Gotchas / don't try again
 

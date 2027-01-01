@@ -1,6 +1,6 @@
 # Feature: v0.3-room
 
-Status: in progress | Branch: build/v0.3-room
+Status: done, merged into v0.3 (#185) with 9.5 of the 15 kB | Branch: build/v0.3-room
 
 ## Goal
 
@@ -18,7 +18,7 @@ Room in the 350 kB package for the rest of v0.3: 15 kB less, with no feature, ch
 
 ## Next step
 
-The owner chooses from the list in the PR, since 15 kB is not reached with safe changes alone.
+None. Safe changes alone did not reach 15 kB. `scripts/tight-tarball.mjs` saved more later (ADR-0017's note of 2026-12-30), and 0.3.1 has about 344 of its 350 kB.
 
 ## Gotchas / don't try again
 

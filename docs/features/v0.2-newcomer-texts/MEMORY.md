@@ -1,6 +1,6 @@
 # Feature: v0.2, texts a newcomer stumbles over
 
-Status: in progress | Branch: fix/v0.2-newcomer-texts, against feat/v0.2-integration
+Status: done, merged into v0.2 (#168) | Branch: fix/v0.2-newcomer-texts, against feat/v0.2-integration
 
 ## Goal
 
@@ -22,7 +22,7 @@ The texts a first-time user of 0.2.0 stumbled over say what they mean. Found by 
 
 ## Next step
 
-Review of the draft PR. Its text holds the lines for the README under "Shared-file edits".
+None.
 
 ## Gotchas / don't try again
 

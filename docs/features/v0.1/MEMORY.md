@@ -1,6 +1,6 @@
 # Feature: v0.1 Foundation
 
-Status: in progress | Branch: main (bootstrap), then feat/* per milestone
+Status: done, 0.1.0 is released (#194) | Branch: main (bootstrap), then feat/* per milestone
 
 ## Goal
 
@@ -30,7 +30,7 @@ This repo itself runs on that setup (dogfooding).
 - [x] ADR-0001…0008 and decision log
 - [x] Claude Code setup for this repo: hooks, settings, rules, skills, agents, AGENTS.md/CLAUDE.md, architecture map
 - [x] Toolchain + CI/CD gates (lint, format, types, comment policy, tests, commitlint, CodeQL, dependency review) and hook hardening (PR #1)
-- [ ] Branch ruleset on `main` after PR #1 merges
+- [x] Branch ruleset on `main`
 - [x] Research reference committed (docs/research/claude-code-reference.md)
 - [x] Renamed to archkeeper (ADR-0010, PR #2)
 - [x] ROADMAP.md with phases; GitHub milestones (v0.0–v1.0) and issues #3–#65, including owner-action issues
@@ -39,7 +39,7 @@ This repo itself runs on that setup (dogfooding).
 
 ## Next step
 
-Merge PR #70 (#65) once CI passes. Then start v0.0 R2 with `/new-feature runway-r2`: example fixtures, the demo-gifs workflow, ADR-0013 and the staged-release workflow (#11). The `main` ruleset is still to enable.
+None here. `docs/ROADMAP.md` says what comes next.
 
 ## Gotchas / don't try again
 

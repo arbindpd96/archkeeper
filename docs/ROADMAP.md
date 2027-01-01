@@ -104,20 +104,20 @@ More ADRs will be written when their phase starts:
 
 **R1: Single-package layout and build (ADR-0011, ADR-0017).** The repo builds one zero-dependency bundle, and CI enforces layer boundaries and lightness budgets.
 
-- [ ] docs(adr): ADR-0011 single published package with zero runtime dependencies
-- [ ] chore(build): restructure to src/core, src/cli and src/hooks and drop npm workspaces
-- [ ] feat(core): brand constants as the single source of the product slug
-- [ ] chore(build): tsdown bundle for the CLI and per-hook scripts
-- [ ] ci: package integrity gates and lightness budgets
+- [x] docs(adr): ADR-0011 single published package with zero runtime dependencies
+- [x] chore(build): restructure to src/core, src/cli and src/hooks and drop npm workspaces
+- [x] feat(core): brand constants as the single source of the product slug
+- [x] chore(build): tsdown bundle for the CLI and per-hook scripts
+- [x] ci: package integrity gates and lightness budgets
 
 **R2: Demo, release and authorship pipelines.** Tapes render in CI against the packed CLI, a release can be staged without trusted publishing, and `main` stays maintainer-authored.
 
-- [ ] chore(examples): fixture projects for tests and demo tapes
-- [ ] ci: demo-gifs workflow rendering brand-templated VHS tapes
-- [ ] docs(adr): ADR-0013 release process with maintainer-run changesets and staged publishing
-- [ ] ci(release): tag-triggered staged-publish workflow and docs/releasing.md
-- [ ] chore(release): changesets for maintainer-run local versioning
-- [ ] ci: commit-author check (no AI attribution; dependabot[bot] allowed for dependency bumps)
+- [x] chore(examples): fixture projects for tests and demo tapes
+- [x] ci: demo-gifs workflow rendering brand-templated VHS tapes
+- [x] docs(adr): ADR-0013 release process with maintainer-run changesets and staged publishing
+- [x] ci(release): tag-triggered staged-publish workflow and docs/releasing.md
+- [x] chore(release): changesets for maintainer-run local versioning
+- [x] ci: commit-author check (no AI attribution; dependabot[bot] allowed for dependency bumps)
 
 **R3: ADRs accepted, roadmap published.** The architecture is decided, and the plan is public.
 
@@ -231,7 +231,7 @@ The first contact with existing user files loses nothing.
 - [x] feat(core): stack detection for TS/JS and Python
 - [x] feat(cli): bin entry, global flags and error output
 - [x] feat(cli): `init` command with interactive and scripted modes
-- [ ] feat(modules): base module for CLAUDE.md, AGENTS.md, ignore rules and settings (CLAUDE.md, AGENTS.md and ignore rules done; `CLAUDE.local.md` and the settings `$schema` wait on M3's open questions)
+- [x] feat(modules): base module for CLAUDE.md, AGENTS.md, ignore rules and settings (the settings and their `$schema` come with the safety module; the kit never writes `CLAUDE.local.md`, as decided in #28)
 - [x] test: per-module snapshots, preset × stack golden trees and always-on context budget
 
 **M4: Safety: hook runtime, guards and native deny rules.** Claude is blocked from destructive commands and from writing secrets, with prefix deny rules as a second layer.
@@ -270,11 +270,12 @@ The first contact with existing user files loses nothing.
   - `doctor` writes nothing. A kit block's fix names `update` or `update --restore` (ADR-0014). Neither command undoes the user's edit to a kit block or kit-owned file, such as a kit rule, so a fix there gives the kit's text to put back by hand, or says to delete the block or file and run `update --restore <path>`.
   - A fix to the user's own text is printed for them to apply. Later, the guided-fix skill (v0.2 M2, question F) can apply it once they approve its diff.
 - [x] test(e2e): packed-tarball lifecycle with a two-version upgrade
-- [ ] docs(testing): live acceptance checklist for a real Claude Code session
+- [x] docs(testing): live acceptance checklist for a real Claude Code session
+  - It ran on 0.3.0 on 2026-12-31, and #275 has the result. The point after `/compact` failed in two of its three tests; the maintainer accepted the result with it. The look at `/hooks` followed on 2027-01-01 and passed (#44).
 
 **M8: Dogfood.** This repo is developed on its own output, and CI keeps it there.
 
-- [ ] chore(dogfood): migrate this repo to the kit-generated setup
+- [x] chore(dogfood): migrate this repo to the kit-generated setup
 - [x] ci(dogfood): self-check job keeps this repo on the kit
 
 **M9: Release 0.1.0 and soft launch.** The first npm release goes out through staged publishing, and early users get a feedback channel.
@@ -485,7 +486,7 @@ A tick means that the feature is built, and that it has run where its item asks 
 - [x] ci(release): rebuild `dist/` in a clean job and compare the tarballs byte for byte before staging (#77, moved from v0.1 on 2026-12-29). The job first ran on the tag `v0.2.0`.
 - [x] chore(release): v0.2.0 with the dogfood update
 
-0.2.0 ships without the live checks in the four other tools, the live benchmark run and the GIFs that are not recorded yet. They come before the public launch (v0.3 M7).
+0.2.0 ships without the live benchmark run and the GIFs that are not recorded yet. They come before the public launch (v0.3 M7). It also ships without the live checks in the four other tools. They are no condition for the launch: the README says that these tools are untested, and whoever has one can do its check.
 
 ### Exit criteria (Definition of Done)
 
@@ -619,7 +620,6 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 - [x] docs(adr): DTCG 2025.10 token file (`docs/design/design.tokens.json`) and import-first sync (ADR-0022)
 - [x] feat(design): DTCG schema, `tokens validate`, and `tokens import` of an export in that format. The command is `internal` until its README section and GIF are here
-- [ ] feat(design): the import's rules for Figma's native variable export, once a real one is in `test/fixtures/tokens/`
 - [x] feat(design): design-system module with `design.tokens.json`, a DESIGN.md with a managed token table, a file-based `/sync-design` v1, and a path-scoped design rule. In no preset, as a proposal, and `internal` until its README section and tapes are here
 - [x] feat(hooks): advisory hardcoded design-value hook (UI files only, 50 ms or less, never blocks)
 
@@ -644,7 +644,9 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 - [ ] docs(readme): launch README with a hero GIF of 30 s or less, the benchmark chart, the Lightness table, "Works with Superpowers and Spec Kit" and an FAQ
 - [ ] chore: launch-week runbook and a rehearsed staged-publish hotfix path
 - [ ] chore: contributor on-ramp with at least 10 good-first-issues, Discussions and a module-request template
-- [ ] chore(release): v0.3.0, then the launch: the awesome-claude-code submission, Show HN, r/ClaudeAI, X, and the blog post "Why AI agents keep rewriting code that already exists"
+- [x] chore(release): v0.3.0
+- [x] chore(release): v0.3.1, fixes only (release run 53093570059)
+- [ ] chore: the launch: the awesome-claude-code submission, Show HN, r/ClaudeAI, X, and the blog post "Why AI agents keep rewriting code that already exists"
 
 ### Exit criteria (Definition of Done)
 
@@ -654,7 +656,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
   - `/plugin marketplace add arbindpd96/archkeeper` followed by an install works in a live run.
 - **Agents.** They ship with explicit tool lists, and the agent-memory ADR is accepted.
 - **Spec Kit.** It is offered with consent and never silently passes `--force`.
-- **Design tokens.** `design.tokens.json` validates against the kit's DTCG 2025.10 schema, and `tokens import` normalises a Figma native export fixture.
+- **Design tokens.** `design.tokens.json` validates against the kit's DTCG 2025.10 schema, and `tokens import` keeps what it does not understand and says so. A token that would change its meaning in the file is left out, and listed (the owner, 2026-12-31; before, this asked for a real Figma export, whose rules are in v0.4 now).
 - **Safety check.**
   - `inspect` starts no process, opens no connection and writes nothing.
   - On a project that a test seeds with each risk, it reports every one at its file and line.
@@ -717,6 +719,7 @@ Then run a second launch wave aimed at frontend and design audiences.
 - **M2: Live Figma sync and themes.**
   - [ ] feat(design): `archkeeper design connect`, preferring `claude plugin install figma@claude-plugins-official` and otherwise writing a typed http entry with no secrets
   - [ ] feat(design): `/sync-design` via MCP with a file fallback, showing a diff before writing
+  - [ ] feat(design): the import's rules for Figma's native variable export, once a real one is in `test/fixtures/tokens/` (moved from v0.3 M4; the owner, 2026-12-31)
   - [ ] feat(design): themes (`design.resolver.json`) and a Figma export profile (px, seconds, a single fontFamily)
 - **M3: Design change alerts and MCP health.**
   - [ ] feat(design): token drift alerts in SessionStart (within the preset cap) and doctor; `sync-design --check` exits 1 in CI
@@ -874,7 +877,7 @@ Each is skipped automatically when Superpowers or Spec Kit covers the same groun
 
 ### README and demo
 
-There is one "Everyday skills" table listing every skill. The planned GIFs are one per skill group, which needs the owner's sign-off (open question 17). Without it, each skill gets its own section and GIF.
+There is one "Everyday skills" table listing every skill. The planned GIFs are one per skill group, which needs the owner's sign-off (proposed default 12). Without it, each skill gets its own section and GIF.
 
 | Group               | GIF               | Tape | Milestone |
 | ------------------- | ----------------- | ---- | --------- |
@@ -1108,7 +1111,7 @@ Every feature in handoff §6, mapped to the phase where it ships. Rows marked Ne
 | Core | Code graph via MCP (opt-in)                                            | v0.5                                                                                                              |
 | Core | Per-feature MEMORY.md + hooks                                          | v0.1                                                                                                              |
 | Core | Big-tech code standards + generated linter configs                     | v0.2                                                                                                              |
-| Core | Design system: `/sync-design`, tokens, DESIGN.md, Figma MCP + adapters | v0.3 (DTCG tokens, Figma export import, DESIGN.md); v0.4 (live Figma, Storybook, checks); v0.8 (more tools)       |
+| Core | Design system: `/sync-design`, tokens, DESIGN.md, Figma MCP + adapters | v0.3 (DTCG tokens, their import, DESIGN.md); v0.4 (Figma, Storybook, checks); v0.8 (more tools)                   |
 | 1    | Self-learning rules                                                    | v0.6                                                                                                              |
 | 2    | Mistake log                                                            | v0.1                                                                                                              |
 | 3    | Session handoff note                                                   | v0.1                                                                                                              |
@@ -1118,7 +1121,7 @@ Every feature in handoff §6, mapped to the phase where it ships. Rows marked Ne
 | 7    | Test guard                                                             | v0.1 (stop check, full preset); v0.2 (full test guard, proof report)                                              |
 | 8    | Code reviewer agent                                                    | v0.3                                                                                                              |
 | 9    | Secret/API-key blocker                                                 | v0.1                                                                                                              |
-| 10   | Figma sync                                                             | v0.3 (native DTCG export import); v0.4 (live MCP)                                                                 |
+| 10   | Figma sync                                                             | v0.3 (import of any DTCG file); v0.4 (rules for Figma's export, live MCP)                                         |
 | 11   | Component reuse check                                                  | v0.4                                                                                                              |
 | 12   | Accessibility check                                                    | v0.4                                                                                                              |
 | 13   | Screenshot compare                                                     | v0.8 (after a spike)                                                                                              |

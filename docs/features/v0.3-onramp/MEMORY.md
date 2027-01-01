@@ -26,7 +26,7 @@ v0.3 milestone M7, the contributor on-ramp (package LAUNCH-3), and #78. Done mea
 
 ## Next step
 
-One full CI run, then the merge for v0.3. The maintainer turns on Discussions, and the manager posts the issues. If `main` changes `scripts/render-tapes.mjs` again before that, `render` must still copy from `source`, the reviewed copy.
+Merged (#185), and Discussions is on. Open: the first issues are posted, once the maintainer says so. If `main` changes `scripts/render-tapes.mjs` again, `render` must still copy from `source`, the reviewed copy.
 
 ## Shared-file edits
 

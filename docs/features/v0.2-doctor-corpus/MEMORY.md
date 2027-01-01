@@ -1,6 +1,6 @@
 # Feature: v0.2-doctor-corpus
 
-Status: in progress | Branch: feat/v0.2-doctor-corpus (stacked on feat/v0.2-doctor-heuristics, #147)
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-doctor-corpus (stacked on feat/v0.2-doctor-heuristics, #147)
 
 ## Goal
 
@@ -48,7 +48,7 @@ No crash, no error, 0.2 to 1.5 s each, 9 warnings and 28 notes before the two fi
 
 ## Next step
 
-After #147 is on `main`: point the PR at `main`, make the shared-file edits below in one last commit, merge, and start the workflow once by hand (GitHub offers that only for a workflow on `main`).
+None. The workflow first ran on `main` on 2026-12-31 (run 52919587686): all 25 repositories, no crash, at most 1.3 s each.
 
 ## Shared-file edits
 

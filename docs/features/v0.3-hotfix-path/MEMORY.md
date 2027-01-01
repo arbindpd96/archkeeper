@@ -24,7 +24,7 @@ v0.3 milestone M7, the rehearsed hotfix path. Done means `docs/releasing.md` has
 
 ## Next step
 
-The maintainer rehearses the npm part ("Rehearse it" in `docs/releasing.md`) and notes the time here. Then tick "rehearsed staged-publish hotfix path" in the roadmap, once the launch-week runbook is ready too.
+The path is in `docs/releasing.md` (#185). The maintainer rehearses the npm part ("Rehearse it" in `docs/releasing.md`) and notes the time here. Then tick "rehearsed staged-publish hotfix path" in the roadmap, once the launch-week runbook is ready too.
 
 ## Shared-file edits
 
@@ -38,5 +38,5 @@ The maintainer rehearses the npm part ("Rehearse it" in `docs/releasing.md`) and
 
 ## Open questions
 
-- May agents push the tag of a hotfix after 0.3.0? ADR-0013's note stops at 0.3.0.
+- May agents push the tag of a hotfix? ADR-0013's note stops at 0.3.0, and the owner's yes of 2027-01-01 was for 0.3.1 only.
 - Should `main` really take only fixes in the week after a public release? The path relies on it.

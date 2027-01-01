@@ -1,6 +1,6 @@
 # Feature: v0.3-skills-delivery
 
-Status: in progress | Branch: feat/v0.3-skills-delivery, against feat/v0.2-integration
+Status: done, merged into v0.3 (#185) | Branch: feat/v0.3-skills-delivery, against feat/v0.2-integration
 
 ## Goal
 
@@ -24,7 +24,7 @@ All of 2026-12-29:
 - A record of plugins that cannot be read counts as "not installed", as for Superpowers.
 - `update` names `/<plugin>:resolve` on a conflict when the plugin brings the skills.
 
-## If the plugin is split in two (still open in ADR-0016)
+## If the plugin is ever split in two (0.3.0 has one)
 
 The skills' plugin would need a name of its own. These use `pluginName` for the skills today:
 
@@ -48,11 +48,7 @@ The skills' plugin would need a name of its own. These use `pluginName` for the 
 
 ## Next step
 
-The recheck of the fixes, then the owner's answers.
-
-## Live check for the owner
-
-`docs/testing/live-acceptance.md`, "Check the plugin", steps 1 to 5. Nobody has run the two printed commands yet, and `plugin.tape` waits on texts of Claude Code that nobody has seen.
+Only `plugin.gif`, a live recording, is open. In the live acceptance of 2026-12-31 the plugin's `why` skill cited an ADR by its path (#275). The first printed command, which adds the marketplace, is not on record as run: there, the project's settings had already added it.
 
 ## Gotchas / don't try again
 

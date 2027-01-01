@@ -1,6 +1,6 @@
 # Feature: v0.1-m7-doctor
 
-Status: in progress | Branch: feat/v0.1-m7-doctor-3
+Status: done, merged into v0.1 (#127) | Branch: feat/v0.1-m7-doctor-3
 
 ## Goal
 
@@ -135,9 +135,9 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 
 - [x] S4 fixes: findings 1 to 10 of the S4 check and its nit (e1a3ce3). 27 of the new tests fail on the code before. The slow cases take under 0.4 s, from 5 to 20 s, and the 10 false warnings on real packages of a larger repository are gone.
 
-- [x] S8 (#43): `npm run e2e` with its CI job, and a gate test that fails when a push skips any other job. doctor runs after init, after the edits and after the update, and must find exactly the listed IDs. Eight ways to break the kit and five to break doctor were tried, and the e2e fails for each. It has not run on Linux or Windows yet.
+- [x] S8 (#43): `npm run e2e` with its CI job, and a gate test that fails when a push skips any other job. doctor runs after init, after the edits and after the update, and must find exactly the listed IDs. Eight ways to break the kit and five to break doctor were tried, and the e2e fails for each. CI runs it on Linux, Windows and macOS.
 
-- [x] S7 (#44): `docs/testing/live-acceptance.md` and the release pull request template. The live run is still to do.
+- [x] S7 (#44): `docs/testing/live-acceptance.md` and the release pull request template. The live run followed on 2026-12-31, on 0.3.0 (#275).
 
 - [x] S6: the `doctor` command, `src/cli/doctor.ts` and `src/cli/doctor-report.ts`, with `--json` and `--strict`, `internal: true` until its demo is there. No error or warning on a fresh init of the three example projects in each preset. 10 guards and connections were switched off, and a test fails for each. Times without `claude --version`: 0.3 s for a small install, 0.5 s on 100,000 files; the memory checks take 0.1 s on this repository.
 
@@ -145,13 +145,13 @@ v0.1 milestone M7 part B: `doctor` v0 with install and memory-file checks (#42),
 
 - [x] S7, the tape: `docs/media/tapes/doctor.tape` shows a missing import found and fixed. `test/doctor-tape.test.ts` plays it, and shares `test/tape-player.ts` with the lifecycle tape's test. A tape broken in four ways fails all four tests.
 
-- [x] S9 fixes: both final reviews' findings, on PR #127. Left: `docs/ROADMAP.md` still says that doctor "warns" without a `node`, where it gives an error, since another branch owns that file.
+- [x] S9 fixes: both final reviews' findings, on PR #127.
 
 - [x] README: a row for doctor in each of the tables "What you get" and "Update and uninstall", in PR #130's style, with the details in `docs/doctor.md`.
 
 ## Next step
 
-S1 to S9 are on `main` (PR #127). `doctor.gif` came with the M9 release preparation. Watch the tarball's 300 kB cap: CI measures 1 to 1.4 kB more than the maintainer's Mac.
+None. S1 to S9 are on `main` (PR #127), and `doctor.gif` came with the M9 release preparation.
 
 For later changes to the checks, from the reviews:
 
