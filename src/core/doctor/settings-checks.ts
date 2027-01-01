@@ -7,12 +7,11 @@ import { toLf } from '../text.js';
 import type { Told, Words } from './finding.js';
 import type { Found } from './install.js';
 import { textOf, treeOf } from './project-settings.js';
+import { SHORTEN, TARGET_LINES } from './size-checks.js';
 import type { MemoryView } from './view.js';
 
 const CLAUDE_MD = 'CLAUDE.md';
 const MOST_LINES = 100;
-/** From here on MEM-12 warns. */
-const MEMORY_CHECK_LINES = 200;
 /** The events on which Claude Code reads a handler's `if` (reference §1.2). */
 const TOOL_EVENTS = new Set([
   'PreToolUse',
@@ -138,7 +137,7 @@ export function mcpFindings(view: MemoryView): Found[] {
 export function lengthFindings(view: MemoryView): Found[] {
   const text = loadedText(toLf(view.read(CLAUDE_MD) ?? '')).trimEnd();
   const lines = text.split('\n').length;
-  if (lines <= MOST_LINES || lines >= MEMORY_CHECK_LINES) return [];
+  if (lines <= MOST_LINES || lines >= TARGET_LINES) return [];
   return [
     {
       id: 'INS-13',
@@ -147,7 +146,7 @@ export function lengthFindings(view: MemoryView): Found[] {
       line: null,
       problem: `this file loads ${String(lines)} lines in every session; the kit aims for ${String(MOST_LINES)} or fewer.`,
       why: 'Claude follows a short CLAUDE.md more closely, and every line costs context.',
-      fix: 'move topic sections into .claude/rules/ files with paths:, or into a skill.',
+      fix: SHORTEN,
     },
   ];
 }
