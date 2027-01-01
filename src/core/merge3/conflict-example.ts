@@ -32,9 +32,9 @@ function codeBlocks(text: string, lex: typeof lexedTokens): LineRange[] {
 }
 
 /**
- * Tells an example from a conflict that waits for the user, for `update` and `doctor` alike: a code block of the
- * Markdown `text` shows all of it, and its last line is not one that only update writes. `lex` lexes the text, for a
- * caller that keeps its tokens.
+ * Returns a test that tells an example in a Markdown code block from a conflict that waits for the user.
+ * A conflict whose last line only update writes is never an example.
+ * A caller that keeps the tokens of the text passes its own `lex`.
  */
 export function exampleTest(text: string, lex = lexedTokens): (conflict: LineRange) => boolean {
   const lines = toLf(text).split('\n');

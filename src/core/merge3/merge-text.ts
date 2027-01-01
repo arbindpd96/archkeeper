@@ -15,19 +15,20 @@ export interface MergeInput {
   readonly eol?: '\n' | '\r\n';
 }
 
-/**
- * Why a text cannot be merged, so the kit version belongs in a sidecar instead:
- * - `mixed-line-endings`: writing the result would change line endings the user has.
- * - `frontmatter`: both sides changed the YAML frontmatter, which a line merge could break or give a key twice.
- * - `block-markers`: a block body holds a managed-block marker, which would break the file's blocks.
- * - `too-complex`: comparing so many repeated lines would take too long or too much memory.
- */
-export type CannotMergeReason = 'mixed-line-endings' | 'frontmatter' | 'block-markers' | 'too-complex';
+/** Why a text cannot be merged, so the kit version belongs in a sidecar instead. */
+export type CannotMergeReason =
+  // Writing the result would change line endings the user has.
+  | 'mixed-line-endings'
+  // Both sides changed the YAML, which a line merge could break or give a key twice.
+  | 'frontmatter'
+  // A block body holds a managed-block marker, which would break the file's blocks.
+  | 'block-markers'
+  // Comparing so many repeated lines would take too long or too much memory.
+  | 'too-complex';
 
 /**
- * What a 3-way merge came to. A clean text, like a conflict once written, keeps the byte-order mark and the line
- * endings of `yours`. It is clean even where `yours` still holds a written conflict from before, which
- * `holdsUnresolvedConflict` finds.
+ * What a 3-way merge came to; the text keeps the byte-order mark and the line endings of `yours`.
+ * It is `clean` even when `yours` still holds an older conflict, which `holdsUnresolvedConflict` finds.
  */
 export type MergeOutcome =
   | { readonly kind: 'clean'; readonly text: string }
@@ -41,8 +42,9 @@ interface Lines {
   readonly ended: boolean;
 }
 
-// The diff compares equal lines pair by pair: this many take about 0.1 s, while 100,000 lines of three repeating
-// words would hold billions and run out of memory. A 2,000-line file with 600 blank lines holds 360,000.
+// The diff compares equal lines pair by pair, and this many pairs take about 0.1 s.
+// A 2,000-line file with 600 blank lines holds 360,000 pairs.
+// A file of 100,000 lines that repeat three words holds billions, and would run out of memory.
 const MAX_EQUAL_PAIRS = 5_000_000;
 const STRAY_RETURN = /\r(?!\n)/;
 const BARE_FEED = /(?<!\r)\n/;
@@ -148,9 +150,9 @@ function merge(input: MergeInput, hasFrontmatter: boolean): MergeOutcome {
 }
 
 /**
- * Merges what the user and the kit each changed in an owned Markdown file since the kit last wrote it. Every line
- * the user wrote is in the result, on its own or inside a conflict; where that cannot be promised, nothing is
- * merged and the reason says why. YAML frontmatter comes whole from the side that changed it.
+ * Merges what the user and the kit each changed in an owned Markdown file since the kit last wrote it.
+ * Every line the user wrote is in the result, on its own or inside a conflict.
+ * Where that cannot be promised, nothing is merged and the reason says why.
  */
 export function mergeOwnedText(input: MergeInput): MergeOutcome {
   return merge(input, true);
@@ -161,9 +163,9 @@ function withLastLineEnded(text: string, eol: string): string {
 }
 
 /**
- * Merges the lines between a managed block's markers as {@link mergeOwnedText} does a file, where `---` opens no
- * frontmatter. A side that holds a marker of the brand is not merged, since it could open or close a block. The
- * result always ends its last line, so the block's end marker keeps a line of its own.
+ * Merges the lines between a managed block's markers as {@link mergeOwnedText} does a file.
+ * `---` opens no frontmatter here.
+ * The result always ends its last line, so the block's end marker keeps a line of its own.
  */
 export function mergeBlockBody(input: MergeInput, brand: MarkerBrand): MergeOutcome {
   const sides = [input.base, input.yours, input.kit];

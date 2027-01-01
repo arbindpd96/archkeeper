@@ -60,9 +60,9 @@ function holdsGitConflict({ tree, lock }: AfterPlan, path: string, text: string)
 }
 
 /**
- * The files that wait for the user once a plan is applied, in the order of the tree: each kit file, or file with a
- * kit block, that holds a written conflict, each file with a kit block where git left one anywhere, and each `.rej`
- * file the kit wrote, from this run or an earlier one.
+ * The files that wait for the user once a plan is applied, in the order of the tree.
+ * They hold a conflict that update wrote or that git left beside a kit block, or are `.rej` files of the kit.
+ * Those of earlier runs count too.
  */
 export function openConflicts(after: AfterPlan): string[] {
   return [...new Set([...after.tree.keys(), ...after.lock.blocks.keys()])].flatMap((path) => {
@@ -79,8 +79,8 @@ export function openConflicts(after: AfterPlan): string[] {
 }
 
 /**
- * The files that stay with a conflict in a skill or block the tree no longer has, such as one whose module was turned
- * off, which {@link openConflicts} does not list. A file of the user's own that the kit never wrote is none.
+ * The files with a conflict in a skill or block that the tree no longer has, such as one of a module turned off.
+ * {@link openConflicts} does not look for these. A file the kit never wrote is never listed.
  */
 export function leftConflicts(after: AfterPlan): string[] {
   const { tree, lock, brand } = after;

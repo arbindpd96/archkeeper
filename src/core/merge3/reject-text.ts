@@ -27,9 +27,8 @@ function hunk({ line, block, conflict: { base, kit } }: Rejected): string[] {
 const secondLine = (path: string, label: string): string => `+++ ${path} (${label}`;
 
 /**
- * The text of a `.rej` file: a unified diff of what the kit changed at each conflict, whose lines start with `-` or
- * `+`, so none reads as a conflict marker. Each hunk names the line the user's own text is on, and its block. This
- * is the only place that decides the format.
+ * The text of a `.rej` file: a unified diff of what the kit changed at each conflict.
+ * Its lines start with `-` or `+`, so none reads as a conflict marker.
  */
 export function rejectText(path: string, rejected: readonly Rejected[], kitVersion: string): string {
   const lines = [`--- ${path}`, `${secondLine(path, kitLabel(kitVersion))})`, ...rejected.flatMap(hunk)];

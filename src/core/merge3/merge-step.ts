@@ -87,8 +87,8 @@ function rejectedStep(merge: PathMerge, yours: string, merged: MergedText): Merg
 }
 
 /**
- * Decides what to do with a file or block that the user and the kit both changed (ADR-0014): the merge of both
- * against the base copy that `base` names, or a sidecar where there is no such copy or the texts cannot be merged.
+ * Decides what to do with a file or block that the user and the kit both changed (ADR-0014).
+ * The answer is a sidecar when the base copy is missing or the texts cannot be merged.
  */
 export function mergeStep(
   merge: PathMerge | undefined,
