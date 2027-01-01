@@ -5,7 +5,7 @@ import type { Command } from '../shell/commands.js';
 import { hasExpansion, takes, wordList, wordSet } from '../shell/syntax.js';
 import { commandName } from '../shell/wrappers.js';
 import { allOperands, parseOptions, valuesOf } from './cli-options.js';
-import { globMatches } from './glob-match.js';
+import { globMatches, isGlob } from './glob-match.js';
 import { huskyVerdict } from './git-rules.js';
 import type { JudgeContext, Rule } from './judge-context.js';
 import { isSearchPattern } from './search-pattern.js';
@@ -79,7 +79,7 @@ function isEnvFile(word: string): boolean {
   const file = word.replace(/\/+$/, '');
   const name = file.slice(Math.max(file.lastIndexOf('/'), file.lastIndexOf(':'), file.lastIndexOf('=')) + 1);
   const lower = name.toLowerCase();
-  return isEnvFileName(lower) || (lower.startsWith('.') && /[*?[]/.test(lower) && envGlobMatches(lower));
+  return isEnvFileName(lower) || (lower.startsWith('.') && isGlob(lower) && envGlobMatches(lower));
 }
 
 /**

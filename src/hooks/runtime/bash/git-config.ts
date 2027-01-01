@@ -4,7 +4,7 @@ import type { JudgeContext } from './judge-context.js';
 import { DISCARDS_WORK, UNCHECKED_GIT, ask, deny, type Verdict } from './verdicts.js';
 
 /** Verdict for pointing `core.hooksPath` elsewhere, which skips every git hook. */
-export const HOOKS_PATH = deny('Overriding core.hooksPath skips hooks. Fix the failing check instead.');
+const HOOKS_PATH = deny('Overriding core.hooksPath skips hooks. Fix the failing check instead.');
 const RUNS_PROGRAM = ask(
   'git can run a program this config or environment names, such as a pager, editor, diff tool or ssh command.',
 );
@@ -51,7 +51,7 @@ function isSafeProgram(name: string, value: string | null | undefined): boolean 
 }
 
 /** Tells whether git may run a program because of this config entry, unless its key is on the safe allowlist. */
-export function mayRunProgram({ key, value }: ConfigEntry): boolean {
+function mayRunProgram({ key, value }: ConfigEntry): boolean {
   const lower = key.toLowerCase();
   return !SAFE_KEYS.has(lower) && !SAFE_SECTION.test(lower) && !isSafeProgram(lower, value);
 }

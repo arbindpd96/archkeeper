@@ -10,7 +10,7 @@ import {
   portablePath,
   resolveSegments,
 } from './dangerous-paths.js';
-import { globMatches } from './glob-match.js';
+import { globMatches, isGlob } from './glob-match.js';
 import { gitWrittenPaths } from './guard-file-git.js';
 import type { JudgeContext } from './judge-context.js';
 import { ask, type Verdict } from './verdicts.js';
@@ -45,9 +45,9 @@ const IN_PLACE = /^(?:-[a-z]*i|--in-place(?:=|$))/i;
 const TARGET_DIRECTORY: readonly string[] = ['-t', '--target-directory'];
 
 // A glob segment such as `*` does not match a dot file, as in every shell without dotglob.
-const segmentMatches: SegmentMatch = (actual, protectedSegment) =>
+const matchesUnlessHidden: SegmentMatch = (actual, protectedSegment) =>
   actual === protectedSegment ||
-  (/[*?[]/.test(actual) &&
+  (isGlob(actual) &&
     (actual.startsWith('.') || !protectedSegment.startsWith('.')) &&
     globMatches(actual, protectedSegment));
 
@@ -91,7 +91,7 @@ function namesGuardFile(word: string, context: JudgeContext): boolean {
   if (hasExpansion(word)) return false;
   const own = lowered(resolveSegments(portablePath(word)));
   return [own, ...absoluteTargets(word, context.paths)].some(
-    (segments) => guardFileMatch(segments, segmentMatches) !== null,
+    (segments) => guardFileMatch(segments, matchesUnlessHidden) !== null,
   );
 }
 
