@@ -104,6 +104,8 @@ In auto mode, strict's rules still ask about the plain forms. A run that turns s
 - It takes only `npm run`, `pnpm run` and `yarn run` with a usual script name, such as `test` or `lint`, and plain `pytest`, `ruff check .`, `mypy .` and `pyright`. It takes nothing that Bun, Deno, `uv run` or `poetry run` starts.
 - You commit the rules, so they hold for every teammate who trusts the folder.
 - **A rule allows the command, not what the script does today.** Whoever changes the script changes what runs without asking.
+- No rule is written while `.claude/settings.json` does not run guard-bash as the kit registers it, or sets `disableAllHooks`.
+- A folder in `checkFolders` must lie inside the project and outside `node_modules`. `init` and `update` name the folders on every run, but don't ask about one you add by hand.
 - guard-bash still asks when such a command may run outside the project folder and `checkFolders`, through `xargs`, or with a variable set. That needs Node.js: without it the guards do not run, and the rules still hold.
 - In auto mode, the classifier no longer sees these commands. To have it check them again, add `{"autoMode": {"classifyAllShell": true}}` to your own `~/.claude/settings.json`.
 
