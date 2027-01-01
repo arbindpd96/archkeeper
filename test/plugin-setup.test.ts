@@ -3,7 +3,6 @@ import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { README_FILE } from '../scripts/plugin-rules.mjs';
 import { BRAND } from '../src/core/brand.js';
-import { isSkillCopy } from '../src/core/skill-delivery.js';
 import { frontmatterOf } from '../src/core/skill-rules.js';
 import { fixtureCopy, runScript, tempDir } from './helpers.js';
 import { KIT, runInit } from './init-helpers.js';
@@ -36,8 +35,8 @@ describe('the setup skill', () => {
 
   it('names two init commands: one that only looks, and after the question for a yes one that writes', () => {
     const [look, write, ...others] = initCommands();
-    expect(look).toEqual(['--dry-run', '--preset', KIT.defaultPreset, '--skills', 'plugin']);
-    expect(write).toEqual(['--yes', '--preset', KIT.defaultPreset, '--skills', 'plugin']);
+    expect(look).toEqual(['--dry-run', '--preset', KIT.defaultPreset]);
+    expect(write).toEqual(['--yes', '--preset', KIT.defaultPreset]);
     expect(others).toEqual([]);
     expect(setup.split(WRITE_QUESTION)).toHaveLength(2);
     expect(setup.indexOf(WRITE_QUESTION)).toBeLessThan(setup.indexOf('init --yes'));
@@ -50,7 +49,7 @@ describe('the setup skill', () => {
   });
 
   it.each(SIZES)(
-    'with %s, its first command writes nothing and its second sets up without skills',
+    'with %s, its first command writes nothing and its second puts the commands into the project, for everyone who pulls',
     async (size) => {
       const { dir } = fixtureCopy('ts-app');
       const before = filesUnder(dir);
@@ -60,17 +59,18 @@ describe('the setup skill', () => {
       expect((await runInit(dir, look)).code).toBe(0);
       expect(filesUnder(dir)).toEqual(before);
       expect((await runInit(dir, write)).code).toBe(0);
-      expect(filesUnder(dir)).toContain('.claude/settings.json');
-      expect(filesUnder(dir).filter(isSkillCopy)).toEqual([]);
+      const files = filesUnder(dir);
+      expect(files).toContain('.claude/settings.json');
+      expect(files).toContain('.claude/skills/new-feature/SKILL.md');
+      expect(files).not.toContain('.claude/skills/setup/SKILL.md');
     },
   );
 
-  it('never reaches a project, not even one that keeps its skills in its own files', async () => {
-    const { dir } = fixtureCopy('ts-app');
-    expect((await runInit(dir, ['--yes', '--preset', 'full'])).code).toBe(0);
-    const skills = filesUnder(dir).filter(isSkillCopy);
-    expect(skills.length).toBeGreaterThan(0);
-    expect(skills).not.toContain('.claude/skills/setup/SKILL.md');
+  it('ends with the command as the project has it, and with what to do about the second copy', () => {
+    const end = setup.slice(setup.indexOf('6. **Say what comes next'));
+    expect(end).toContain('`/new-feature <name>`');
+    expect(end).not.toContain(`/${BRAND.pluginName}:`);
+    expect(end).toContain(`\`npx -y ${BRAND.npmName}@`);
   });
 });
 
