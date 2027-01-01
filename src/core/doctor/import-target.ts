@@ -1,5 +1,5 @@
 import { resolvedImport } from '../imports.js';
-import { foldedPath, folderOf } from '../paths.js';
+import { baseName, foldedPath, folderOf } from '../paths.js';
 import { isPrivateFileName, LOCAL_SETTINGS_FILE } from '../targets.js';
 import type { MemoryView } from './view.js';
 
@@ -36,11 +36,7 @@ const SECRET_NAME =
 // Files that hold a token or an account only in the folder of their tool.
 const SECRET_IN_FOLDER = /(?:^|\/)\.(?:(?:git|ssh|aws|kube)\/config|docker\/config\.json)$/;
 const OUTSIDE: Target = { kind: 'outside', path: '', named: '', misspelled: false };
-const PERSONAL_SETTINGS = LOCAL_SETTINGS_FILE.slice(LOCAL_SETTINGS_FILE.lastIndexOf('/') + 1);
-
-function lastName(path: string): string {
-  return path.slice(path.lastIndexOf('/') + 1);
-}
+const PERSONAL_SETTINGS = baseName(LOCAL_SETTINGS_FILE);
 
 /** Whether an imported path looks like a file's: it starts with `./` or `../`, or has a known text extension (#42). */
 export function looksLikeFile(path: string): boolean {
@@ -55,7 +51,7 @@ export function upToExtension(word: string): string {
 /** Whether a path is one of a file that holds keys or passwords, such as `id_rsa`, `.npmrc` or `.aws/config`. */
 export function isSecretFile(path: string): boolean {
   const folded = foldedPath(path);
-  return SECRET_NAME.test(lastName(folded)) || SECRET_IN_FOLDER.test(folded);
+  return SECRET_NAME.test(baseName(folded)) || SECRET_IN_FOLDER.test(folded);
 }
 
 /** Whether a path runs through a name that may hold secrets or personal settings, so doctor never reads it. */
@@ -79,7 +75,7 @@ export function danglingAt(view: MemoryView, path: string): string | undefined {
 }
 
 function isText(path: string): boolean {
-  return TEXT_NAME.test(path) || !lastName(path).slice(1).includes('.');
+  return TEXT_NAME.test(path) || !baseName(path).slice(1).includes('.');
 }
 
 function kindAt(view: MemoryView, named: string): Pick<Target, 'kind' | 'path'> {

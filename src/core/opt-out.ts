@@ -1,6 +1,7 @@
 import type { Brand } from './brand.js';
 import { type ModuleManifest, SETTINGS_FILE } from './manifest-schema.js';
 import type { ModuleOptions } from './options.js';
+import { baseName } from './paths.js';
 import type { Ownable } from './plan-types.js';
 import { hookKey, hookScriptPath, PERMISSION_LISTS, permissionKey } from './render-json.js';
 
@@ -18,7 +19,7 @@ export interface OptedOut {
 
 /** The name optOut gives a hook: its bundle's name, such as `guard-bash` for `dist/hooks/guard-bash.mjs`. */
 export function hookName(hook: Hook): string {
-  return hook.script.slice(hook.script.lastIndexOf('/') + 1).replace(/\.mjs$/, '');
+  return baseName(hook.script).replace(/\.mjs$/, '');
 }
 
 function optedOut(options: ModuleOptions): ReadonlySet<string> {

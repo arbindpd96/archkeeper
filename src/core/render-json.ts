@@ -1,5 +1,6 @@
 import type { Brand } from './brand.js';
 import { HOOK_EVENTS, type ModuleManifest } from './manifest-schema.js';
+import { baseName } from './paths.js';
 import { compareText } from './text.js';
 
 /** A JSON value built in code, never from a text template (#20). */
@@ -22,7 +23,7 @@ export const PERMISSION_LISTS = ['allow', 'ask', 'deny'] as const;
 
 /** Where a hook bundle such as `dist/hooks/guard-bash.mjs` is installed in the project (ADR-0015). */
 export function hookScriptPath(script: string, brand: Brand): string {
-  return `${brand.hookDir}/${script.slice(script.lastIndexOf('/') + 1)}`;
+  return `${brand.hookDir}/${baseName(script)}`;
 }
 
 /** The exec-form argument that runs an installed hook script, which also identifies the hook's entry (ADR-0014). */

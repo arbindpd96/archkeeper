@@ -1,5 +1,5 @@
+import { baseName } from '../../paths.js';
 import { isPrivateFileName, LOCAL_SETTINGS_FILE } from '../../targets.js';
-import { lastName } from '../check-context.js';
 import { shown } from '../fix-text.js';
 import { type CheckedImport, type ImportCheck, rewrittenFinding } from '../import-checks.js';
 import { isSecretFile } from '../import-target.js';
@@ -53,9 +53,9 @@ function binaryFinding({ import: { path } }: CheckedImport): Finding {
 // A folder called `secrets` may hold a guide to them, so only the file's own name counts, here and past a link.
 function isPrivateFile({ context, target }: CheckedImport): boolean {
   const real = context.view.real(target.path);
-  const settings = lastName(LOCAL_SETTINGS_FILE);
+  const settings = baseName(LOCAL_SETTINGS_FILE);
   return [target.path, 'path' in real ? real.path : ''].some((path) => {
-    const name = lastName(path);
+    const name = baseName(path);
     return isSecretFile(path) || isPrivateFileName(name) || name.toLowerCase() === settings;
   });
 }

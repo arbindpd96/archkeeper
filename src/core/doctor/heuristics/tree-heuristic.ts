@@ -1,6 +1,6 @@
 import { resolvedImport } from '../../imports.js';
-import { folderOf } from '../../paths.js';
-import { type CheckContext, type Draft, filesWithin, lastName } from '../check-context.js';
+import { baseName, folderOf } from '../../paths.js';
+import { type CheckContext, type Draft, filesWithin } from '../check-context.js';
 import { exemptIn } from '../exempt.js';
 import { shown } from '../fix-text.js';
 import { isPrivatePath } from '../import-target.js';
@@ -92,7 +92,7 @@ function isThere({ view, shortNames }: CheckContext, path: string): boolean {
   return (
     isPrivatePath(path) ||
     view.real(path).kind !== 'missing' ||
-    shortNames(folderOf(path)).has(lastName(path))
+    shortNames(folderOf(path)).has(baseName(path))
   );
 }
 

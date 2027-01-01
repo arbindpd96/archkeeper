@@ -1,12 +1,11 @@
 import { PACKAGE_JSON } from '../detect-node.js';
-import { folderOf } from '../paths.js';
+import { baseName, folderOf } from '../paths.js';
 import type { Span } from '../token-places.js';
 import {
   type CheckContext,
   type Draft,
   filesWithin,
   isMemoryFile,
-  lastName,
   withFoldersAbove,
 } from './check-context.js';
 import { type Exemption, exemptIn } from './exempt.js';
@@ -172,14 +171,14 @@ export function commandFindings(checks: CheckContext): Draft[] {
     // What a compiler is told to write with -o is there only once it has run.
     const built = new Set(
       commands.flatMap(({ words }) =>
-        words.filter((_word, index) => words[index - 1] === '-o').map((word) => lastName(word)),
+        words.filter((_word, index) => words[index - 1] === '-o').map((word) => baseName(word)),
       ),
     );
     const findingOf = memo((text): Finding | undefined => {
       const command = { file, line: 1, words: text.split(' ') };
       const path = runPath(command);
       if (path === undefined) return scriptFinding(context, command);
-      return built.has(lastName(path)) ? undefined : pathFinding(context, { file, path }, GONE);
+      return built.has(baseName(path)) ? undefined : pathFinding(context, { file, path }, GONE);
     });
     return commands.flatMap(({ line, words, exemption }): Draft[] => {
       const finding = findingOf(words.join(' '));

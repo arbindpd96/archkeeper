@@ -1,8 +1,9 @@
 import { LEFT_OUT_FOLDERS } from '../left-out-folders.js';
 import type { Lock } from '../lock.js';
+import { baseName } from '../paths.js';
 import { compareText } from '../text.js';
 import { agentsFindings } from './agents-checks.js';
-import { type CheckContext, type Draft, lastName, LOCAL_MEMORY } from './check-context.js';
+import { type CheckContext, type Draft, LOCAL_MEMORY } from './check-context.js';
 import { commandFindings } from './command-checks.js';
 import { conflictFindings } from './conflict-checks.js';
 import { fileFindings } from './file-checks.js';
@@ -38,7 +39,7 @@ function isBuilt(path: string): boolean {
 }
 
 function settled({ missing, elsewhere, ...draft }: Draft, answer: IgnoreAnswer): DoctorFinding[] {
-  const local = answer.ignored.has(draft.file) || lastName(draft.file) === LOCAL_MEMORY;
+  const local = answer.ignored.has(draft.file) || baseName(draft.file) === LOCAL_MEMORY;
   if (missing === undefined) return [{ ...draft, local }];
   if (elsewhere === 'drop' && (answer.ignored.has(missing) || isBuilt(missing))) return [];
   const why = missingElsewhere(missing, answer);

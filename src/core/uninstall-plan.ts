@@ -8,7 +8,7 @@ import { SETTINGS_FILE } from './manifest-schema.js';
 import { isOwnText } from './merge3/own-text.js';
 import { assertPlannable, type Plan, stateHash } from './plan.js';
 import type { Ownable, Snapshot } from './plan-types.js';
-import { foldedPath } from './paths.js';
+import { foldedPath, folderOf } from './paths.js';
 import { LOCAL_SETTINGS_FILE } from './targets.js';
 import { compareText } from './text.js';
 import { type Ignored, ignoringBlock } from './uninstall-ignore.js';
@@ -238,7 +238,7 @@ export function kitFolders(
   const folders = [...lock.files]
     .filter(([, entry]) => entry.strategy === 'owned' && entry.base !== null)
     .filter(([path]) => ownable(path) && !createOnly(path))
-    .map(([path]) => path.slice(0, Math.max(0, path.lastIndexOf('/'))))
+    .map(([path]) => folderOf(path))
     .filter((folder) => folder !== '');
   return [...new Set(folders)].sort(compareText);
 }

@@ -1,8 +1,9 @@
 import { BRAND } from '../brand.js';
 import { splitFrontmatter } from '../memory-frontmatter.js';
+import { baseName } from '../paths.js';
 import { isScoped, pathsIn } from '../rule-paths.js';
 import { linesAt } from '../token-places.js';
-import { type CheckContext, type Draft, filesWithin, lastName } from './check-context.js';
+import { type CheckContext, type Draft, filesWithin } from './check-context.js';
 import { exemptIn } from './exempt.js';
 import { named } from './fix-text.js';
 import { MAX_HOPS } from './load-graph.js';
@@ -55,7 +56,7 @@ function pathIn({ kind, text }: Piece): Omit<NamedPath, 'file'> | undefined {
   const isState = path.startsWith(`${BRAND.stateDir}/`);
   const isOther = !path.includes('/') || NO_PATH.test(checked) || PLACEHOLDER.test(path);
   if (isState || isOther) return undefined;
-  return { path, isLink: kind === 'link', isVague: path === whole && !lastName(path).includes('.') };
+  return { path, isLink: kind === 'link', isVague: path === whole && !baseName(path).includes('.') };
 }
 
 /** The words of a line that may name a folder: each one with a slash, and each one in a code span. */
