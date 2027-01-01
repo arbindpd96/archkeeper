@@ -14,8 +14,8 @@ const MAX_MATCHES = 3;
 const MAX_NAMES = 300;
 const MAX_CONTEXT = 1500;
 
-// The functions of the edited file's `source` that the edit adds: declared in its new text, and neither in the text it
-// replaces nor, for a Write, in the file before; none for a Write over a file whose earlier names are not known.
+// The functions that the edit adds: declared in its new text, and not in the text it replaces. A Write replaces the whole
+// file, so there `known` says what was in it. Without that, a Write over an older file adds none.
 function addedFunctions(
   { tool_input: input, tool_response: response }: HookInput['payload'],
   source: string,
@@ -76,9 +76,9 @@ export function checkEdit(
 const SAMPLE = 'const add = (a, b) => a + b;';
 
 /**
- * duplicates (v0.2 M4): after an Edit, Write or MultiEdit that adds a module-level function in TypeScript, JavaScript
- * or Python, tells Claude when the project already has one much like it. It never blocks, and says nothing whenever it
- * cannot tell: no git, a file it may not read, or an index it could not finish in time.
+ * duplicates: tells Claude when a function it just added looks much like one the project already has.
+ * It reads module-level functions in TypeScript, JavaScript and Python. It never blocks, and says nothing whenever it
+ * cannot tell.
  */
 export const duplicates: HookModule = {
   answer: checkEdit,

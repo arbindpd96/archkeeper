@@ -35,9 +35,8 @@ function keyOf({ hex, space, inside = '', amount, unit = '', font = '' }: Groups
   return `font ${name.trim().toLowerCase()}`;
 }
 
-// Comments, the text between two tags, the fallback of a variable that is in use, and the declaration of a CSS, SCSS
-// or Less variable, which is where a token's own value is written: up to the end of its line, or of a Less map or
-// brackets three deep that go on over lines.
+// What holds no value to report. The declaration of a CSS, SCSS or Less variable is where a token's own value is
+// written. It ends with its line, unless a Less map or brackets, three deep at most, go on over more lines.
 const COMMENT = String.raw`/\*[^]*?(?:\*/|$)|<!--[^]*?(?:-->|$)|(?<![:\w"'(])//[^\n]*`;
 const TEXT_BETWEEN_TAGS = '>[^<>{}=;]*(?=<)';
 const FALLBACK = String.raw`,(?<=var\(\s{0,9}--[\w-]{1,99}\s{0,9},)(?:[^(){};]|\([^()]*\))*`;
@@ -47,8 +46,7 @@ const VARIABLE = String.raw`(?:--|\$|@)[\w-]+["']?\s*:(?:[^;{}\n()]*${BRACKETS})
 const DECLARATION = String.raw`(?<![\w&$@-])(?:${LESS_MAP}|${VARIABLE})`;
 const IGNORED = new RegExp(`${COMMENT}|${TEXT_BETWEEN_TAGS}|${FALLBACK}|${DECLARATION}`, 'g');
 
-// A hex colour, a colour function with what is inside it, a number with its unit, or a font. Then the name of a
-// property and its sign, and the end of one.
+// The four kinds of value, then the property that a value after it belongs to.
 const HEX = String.raw`#(?<hex>(?:[\da-f]{2}){3,4}|[\da-f]{3,4})(?![\w-])`;
 const COLOR = String.raw`(?<space>rgb|hsl)a?\((?<inside>[^()]{1,99})\)`;
 const AMOUNT = String.raw`(?<amount>\d{1,6}(?:\.\d{1,6})?|\.\d{1,6})(?<unit>px|rem|ms|s)(?![\w%-])`;
@@ -60,8 +58,8 @@ const FOUND = new RegExp(
 );
 
 /**
- * The fixed colours, sizes, durations and fonts of a style sheet or component, in their order. Every pattern reads a
- * run once, so a long text takes linear time.
+ * The fixed colours, sizes, durations and fonts of a style sheet or component, in their order.
+ * Every pattern reads a run once, so a long text takes linear time.
  */
 export function writtenValues(source: string): WrittenValue[] {
   // Line breaks stay, so a value keeps its line.

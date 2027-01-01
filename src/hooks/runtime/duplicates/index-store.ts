@@ -29,8 +29,8 @@ export function languageOf(relative: string): Language | undefined {
 }
 
 /**
- * The project's source files, as git lists them: tracked or new, never an ignored one, which may be private or
- * generated. None without git, since nothing else says what is ignored.
+ * The project's source files, as git lists them: tracked or new, never an ignored one, which may be private.
+ * None without git, since nothing else says what is ignored.
  */
 export function sourceFilesOf(projectDir: string, edited: string): string[] {
   const git = gitRunner(projectDir, 1000, 16_000_000);
@@ -110,9 +110,8 @@ export interface ProjectIndex {
 }
 
 /**
- * The index of `files`, brought up to date for `budgetMs`: only new and changed files are read, and those left when the
- * time is up keep their old entry until the next edit. Two sessions may write at once: each shard is replaced whole, so
- * the last one wins and what it lacks is read again.
+ * The index of `files`, with new and changed files read again for at most `budgetMs`.
+ * Those left when the time is up keep their old entry until the next edit.
  */
 export function projectIndex(
   projectDir: string,
@@ -134,6 +133,7 @@ export function projectIndex(
     Object.assign(next[shard] ?? {}, { [file]: entry });
     return (entry?.[1] ?? []).map(([name, nameKeys, useKeys]) => ({ file, name, nameKeys, useKeys }));
   });
+  // Two sessions may write at once. Each shard is replaced whole, so the last one wins and what it lacks is read again.
   for (const shard of changed) {
     const text = JSON.stringify({ format: FORMAT, files: next[shard] });
     if (text.length < MAX_SHARD_LENGTH) writeState(projectDir, shardName(shard), text);

@@ -1,9 +1,9 @@
 import type { WrittenValue } from './written.js';
 
 /**
- * What a size token is for, by its name: space, radius, font, or nothing a hint is given for, such as a line height or
- * a breakpoint. The last part decides first, so `container.padding` is a space. A name that does not say counts as
- * space, the most common scale.
+ * What a size token is for, by its name: `space`, `radius`, `font`, or '' for a use that gets no hint.
+ * The last part decides first, so `container.padding` is a space. A name that does not say counts as space, the most
+ * common scale.
  */
 export function useOfToken(name: string): string {
   if (/(?:^spac)|(?:(?:(?<!(?:letter|word|line)[-_]?)spac|gap|padding|margin|gutter)[^.]*$)/i.test(name)) {
@@ -34,8 +34,9 @@ const COLORED =
 export const isColor = (key: string): boolean => /^(?:rgb|hsl) /.test(key);
 
 /**
- * Whether a token can stand where a value is written. A size needs a property of the token's own use. In markup, a
- * colour or duration needs a style, class or attribute that takes one: anything else may be text a visitor reads.
+ * Whether a token can stand where a value is written.
+ * A size needs a property of the token's own use. In markup, a colour or duration needs a style, class or attribute
+ * that takes one: anything else may be text a visitor reads.
  */
 export function fits({ key, property }: WrittenValue, token: string, isStyleSheet: boolean): boolean {
   if (/^[\d.]+(?:px|rem)$/.test(key)) {

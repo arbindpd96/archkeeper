@@ -86,8 +86,8 @@ export interface Match {
 }
 
 /**
- * Finds the functions of other files that the written ones likely repeat, the most alike first. The source `read` gives
- * decides, never the index, which may be old or planted: a function that is gone or changed matches nothing.
+ * Finds the functions of other files that the written ones likely repeat, the most alike first.
+ * The source that `read` gives decides, never the index, which may be old or planted.
  */
 export function findMatches(
   written: readonly FunctionCode[],

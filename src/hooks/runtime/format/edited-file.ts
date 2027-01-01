@@ -5,7 +5,7 @@ import { isEnvFileName } from '../env-files.js';
 import { type Payload, stringField } from '../io.js';
 import { isInside, realOrUndefined, slashed } from '../../../system/project.js';
 
-/** The file an edit changed, as format-on-edit acts on it (#37). */
+/** The file an edit changed, as format-on-edit acts on it. */
 export interface EditedFile {
   /** Its absolute real path, which every tool gets, so a name such as `-x.ts` never reads as an option. */
   readonly file: string;
@@ -26,18 +26,16 @@ function isRegularNonLink(file: string): boolean {
   }
 }
 
-// A secrets file such as .env goes to no tool: a failing check prints its lines back to Claude, past the Read deny
-// rules and outside guard-bash, which asks before any command that names one (ADR-0015).
+// A secrets file such as .env goes to no tool, since a failing check prints its lines back to Claude. Neither the Read
+// deny rules nor guard-bash would see that (ADR-0015).
 function isSkipped(relative: string): boolean {
   const parts = relative.toLowerCase().split(path.sep);
   return parts.some((part) => SKIPPED.includes(part)) || isEnvFileName(parts.at(-1) ?? '');
 }
 
 /**
- * The file an Edit, Write or MultiEdit changed, when format-on-edit may act on it (#37): `tool_input.file_path`
- * resolved against the payload's `cwd`, a regular file and no symlink, whose real path is inside the project and in
- * no `node_modules`, `.venv`, `.git` or state folder, and which is no secrets file such as `.env` or `.envrc`; a
- * template such as `.env.example` counts. Undefined for any other path.
+ * The file an edit changed, or undefined when format-on-edit may not act on it.
+ * It must be a regular file of the project, not a symlink, a secrets file, or a file in a folder such as `node_modules`.
  */
 export function editedFile(payload: Payload, projectDir: string): EditedFile | undefined {
   const given = stringField(payload.tool_input, 'file_path');
