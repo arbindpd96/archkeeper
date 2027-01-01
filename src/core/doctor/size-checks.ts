@@ -1,5 +1,5 @@
 import { loadedText } from '../loaded-text.js';
-import { MEMORY_FILE_BYTES } from '../memory-imports.js';
+import { MEMORY_FILE_BYTES } from '../memory-frontmatter.js';
 import { type CheckContext, type Draft, filesWithin, surelyLoads } from './check-context.js';
 import { shown } from './fix-text.js';
 import { chainTo, MAX_HOPS } from './load-graph.js';

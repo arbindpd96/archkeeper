@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import type { Brand } from '../core/brand.js';
 import { ApplyError, PathSafetyError } from '../core/errors.js';
 import { exactHash } from '../core/hash.js';
-import { MEMORY_FILE_BYTES } from '../core/memory-imports.js';
+import { MEMORY_FILE_BYTES } from '../core/memory-frontmatter.js';
 import { foldedPath } from '../core/paths.js';
 import type { PathState } from '../core/plan-types.js';
 import { compareText, quoted, toLf } from '../core/text.js';

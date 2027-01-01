@@ -6,7 +6,7 @@ import { BRAND } from '../src/core/brand.js';
 import { draftProblem } from '../src/core/fix/draft-checks.js';
 import { editable } from '../src/core/fix/editable.js';
 import { applied } from '../src/core/fix/place.js';
-import { MEMORY_FILE_BYTES } from '../src/core/memory-imports.js';
+import { MEMORY_FILE_BYTES } from '../src/core/memory-frontmatter.js';
 import { char, DRAFT, KIT_FILE, projectAt, refusal } from './fix-plan-helpers.js';
 import { canSymlink, realTemp } from './helpers.js';
 import { SECRET_SAMPLES } from './secret-samples.js';

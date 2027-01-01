@@ -1,4 +1,4 @@
-import { splitFrontmatter } from '../memory-imports.js';
+import { splitFrontmatter } from '../memory-frontmatter.js';
 import { extentOf, linesAt, type Span, visitPlaced, type WalkedToken } from '../token-places.js';
 import type { MemoryFile } from './memory-file.js';
 

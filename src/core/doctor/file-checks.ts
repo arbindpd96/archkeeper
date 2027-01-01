@@ -1,4 +1,5 @@
-import { type LocatedImports, MEMORY_FILE_BYTES } from '../memory-imports.js';
+import type { LocatedImports } from '../located-imports.js';
+import { MEMORY_FILE_BYTES } from '../memory-frontmatter.js';
 import { foldedPath } from '../paths.js';
 import { type CheckContext, type Draft, errorIf, filesWithin, type ReadFile } from './check-context.js';
 import { shown } from './fix-text.js';

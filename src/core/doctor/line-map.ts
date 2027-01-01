@@ -1,6 +1,7 @@
 import { type LexedText, lexedTokens } from '../bounded-lexer.js';
 import { uncommentedSegments } from '../imports.js';
-import { type LocatedImport, locatedImports, splitFrontmatter } from '../memory-imports.js';
+import { type LocatedImport, locatedImports } from '../located-imports.js';
+import { splitFrontmatter } from '../memory-frontmatter.js';
 import { toLf } from '../text.js';
 import { extentOf, linesAt, type Span, visitPlaced } from '../token-places.js';
 import { looksLikeFile } from './import-target.js';

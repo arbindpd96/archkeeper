@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { type LocatedImport, locatedImports, memoryImports } from '../src/core/memory-imports.js';
+import { type LocatedImport, locatedImports } from '../src/core/located-imports.js';
+import { memoryImports } from '../src/core/memory-imports.js';
 import { processorTime, timeLimit } from './time-limit.js';
 
 function importsIn(text: string): readonly LocatedImport[] {

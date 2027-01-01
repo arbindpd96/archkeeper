@@ -1,7 +1,7 @@
 import { type BlockPart, type BlocksFile, parseBlocks } from '../blocks-file.js';
 import type { Brand } from '../brand.js';
 import { MergeError } from '../errors.js';
-import type { LocatedImport } from '../memory-imports.js';
+import type { LocatedImport } from '../located-imports.js';
 import { BYTE_ORDER_MARK } from '../text.js';
 
 /** Where a draft's `old` is in a text, and the text with `new` in its place. */

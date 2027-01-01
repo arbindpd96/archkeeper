@@ -1,10 +1,6 @@
 import { lexedTokens } from '../bounded-lexer.js';
-import {
-  type LocatedImport,
-  type LocatedImports,
-  locatedImports,
-  MEMORY_FILE_BYTES,
-} from '../memory-imports.js';
+import { type LocatedImport, type LocatedImports, locatedImports } from '../located-imports.js';
+import { MEMORY_FILE_BYTES } from '../memory-frontmatter.js';
 import { toLf } from '../text.js';
 import type { FindTarget, Target } from './import-target.js';
 import { memo } from './memo.js';
