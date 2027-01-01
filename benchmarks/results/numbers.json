@@ -1,6 +1,6 @@
 {
   "kit": "0.3.2",
-  "commit": "9981c28269c6609374a173ebc924310f0780b391",
+  "commit": "76c397f4df17f1268ba1e9620615ecd326c60781",
   "date": "2027-01-01",
   "where": "a computer with macOS (arm64), Node.js 26.5.1",
   "rows": [
@@ -10,7 +10,7 @@
     { "id": "everyday.refused", "value": 33, "unit": "commands", "exact": true },
     { "id": "everyday.fixedRule", "value": 31, "unit": "commands", "exact": true },
     { "id": "everyday.repositories", "value": 17, "unit": "projects", "exact": true },
-    { "id": "everyday.deletes", "value": 32, "unit": "commands", "exact": true },
+    { "id": "everyday.deletes", "value": 31, "unit": "commands", "exact": true },
     {
       "id": "roundTrip.projects",
       "value": 25,
@@ -34,8 +34,8 @@
     { "id": "package.dependencies", "value": 0, "unit": "packages", "exact": true },
     { "id": "package.filesWritten", "value": 57, "unit": "files", "exact": true },
     { "id": "package.recordsWritten", "value": 29, "unit": "files", "exact": true },
-    { "id": "guard.p50Ms", "value": 48.3, "unit": "ms", "exact": false },
-    { "id": "guard.p95Ms", "value": 52.1, "unit": "ms", "exact": false },
+    { "id": "guard.p50Ms", "value": 48, "unit": "ms", "exact": false },
+    { "id": "guard.p95Ms", "value": 51.5, "unit": "ms", "exact": false },
     { "id": "node.startMs", "value": 38.3, "unit": "ms", "exact": false }
   ],
   "differences": [{ "project": "langchain", "file": ".gitattributes", "bytes": 1 }]
