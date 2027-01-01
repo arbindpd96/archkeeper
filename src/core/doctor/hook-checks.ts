@@ -10,7 +10,7 @@ import { UPDATE } from './kit-fix.js';
 import { isUnread, textOf, treeOf } from './project-settings.js';
 
 const REFUSES =
-  'this project uses the strict permission preset, so Claude Code may refuse every call this guard checks.';
+  'this project uses the strict permission preset, so Claude Code 2.1.295 or later refuses every call this guard checks.';
 
 type Told = Pick<Found, 'severity' | 'problem' | 'why' | 'fix'>;
 
