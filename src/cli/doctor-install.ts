@@ -12,7 +12,7 @@ import { isUnread, textOf } from '../core/doctor/project-settings.js';
 import { lengthFindings, mcpFindings, settingsFindings } from '../core/doctor/settings-checks.js';
 import { updateFindings } from '../core/doctor/update-check.js';
 import type { MemoryView } from '../core/doctor/view.js';
-import { blobHashes, emptyLock, type Lock, lockFilePath } from '../core/lock.js';
+import { blobHashes, emptyLock, type Lock, lockFilePath, lockPaths } from '../core/lock.js';
 import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
 import { optedOutEntries } from '../core/opt-out.js';
 import { moduleOptions } from '../core/options.js';
@@ -243,8 +243,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
 
 /** What doctor compares nothing for: a lock that names a private file, or a JSON file too large to plan with. */
 function refusal(view: MemoryView, lock: Lock | undefined, lockFile: string): Found | undefined {
-  const paths = lock && [...lock.files.keys(), ...lock.blocks.keys(), ...lock.json.keys()];
-  if (paths?.some(isPrivatePath) === true) {
+  if (lock !== undefined && lockPaths(lock).some(isPrivatePath)) {
     const problem = 'the lock lists a file whose name says it holds secrets.';
     return lockFinding(lockFile, 'error', problem, 'restore lock.json from git.');
   }

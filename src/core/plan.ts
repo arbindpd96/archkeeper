@@ -13,6 +13,7 @@ import {
   type FileEntry,
   type KitId,
   type Lock,
+  lockPaths,
   type Removal,
   serializeLock,
 } from './lock.js';
@@ -109,10 +110,6 @@ export function withStateBlock(tree: RenderTree, brand: Brand = BRAND): RenderTr
   }
   const files = new Map(tree).set(GITATTRIBUTES_FILE, [...existing, stateBlock(brand)]);
   return new Map([...files].sort(([left], [right]) => compareText(left, right)));
-}
-
-function lockPaths(lock: Lock): string[] {
-  return [...lock.files.keys(), ...lock.blocks.keys(), ...lock.json.keys()];
 }
 
 /** Every path a plan reads: the tree's and the locks' paths, each with its sidecar and `.rej` file, in sorted order. */

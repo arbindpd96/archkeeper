@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { isRecorded } from '../core/lock.js';
 import { mapValues } from '../core/map-seed.js';
 import { projectValues } from '../core/project-values.js';
 import type { Stack } from '../core/schema-parts.js';
@@ -17,8 +18,7 @@ const MAP_MODULE = 'architecture-map';
 function seedsMap(rootReal: string, { kits, lock }: KitState): boolean {
   const files = kits.find((kit) => kit.manifest.id === MAP_MODULE)?.manifest.files ?? [];
   const target = files.find((file) => file.strategy === 'create-only')?.to;
-  if (target === undefined || lock?.files.has(target) === true) return false;
-  if (lock?.removed.some((removal) => removal.path === target) === true) return false;
+  if (target === undefined || isRecorded(lock, target)) return false;
   return lstatOrUndefined(path.join(rootReal, ...target.split('/'))) === undefined;
 }
 

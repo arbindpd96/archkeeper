@@ -3,7 +3,16 @@ import path from 'node:path';
 import { BRAND, type Brand } from '../core/brand.js';
 import { LockError } from '../core/errors.js';
 import { exactHash, HASH } from '../core/hash.js';
-import { blobHashes, type KitId, type Lock, lockFilePath, type LockRead, readLock } from '../core/lock.js';
+import {
+  blobHashes,
+  firstLock,
+  type KitId,
+  type Lock,
+  lockFilePath,
+  type LockRead,
+  lockSides,
+  readLock,
+} from '../core/lock.js';
 import { rebuildLock } from '../core/lock-rebuild.js';
 import { waitingConflicts } from '../core/merge3/open-conflicts.js';
 import { type Plan, planKeepingRegistered, snapshotPaths, withStateBlock } from '../core/plan.js';
@@ -108,9 +117,7 @@ export function blobNames(rootReal: string, brand: Brand): Set<string> {
  * conflict markers, its first readable side. Throws as planning does for a lock the kit cannot read.
  */
 export function previousLock(root: string, kit: KitId, brand: Brand = BRAND): Lock | undefined {
-  const { read } = readProjectLock(realpathSync.native(root), kit, brand);
-  if (read === undefined) return undefined;
-  return read.conflicted ? read.sides[0] : read.lock;
+  return firstLock(readProjectLock(realpathSync.native(root), kit, brand).read);
 }
 
 /**
@@ -125,8 +132,7 @@ export function planProject(root: string, tree: RenderTree, options: InstallOpti
   const rootReal = realpathSync.native(root);
   assertRealStateFolders(rootReal, brand);
   const { read, hash } = readProjectLock(rootReal, options.kit, brand);
-  const sides: readonly Lock[] = read === undefined ? [] : read.conflicted ? read.sides : [read.lock];
-  const snapshot = readSnapshot(rootReal, snapshotPaths(tree, sides, brand));
+  const snapshot = readSnapshot(rootReal, snapshotPaths(tree, lockSides(read), brand));
   const lock =
     read?.conflicted === true
       ? rebuildLock(read.sides, snapshot, blobNames(rootReal, brand), brand)

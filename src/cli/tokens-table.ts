@@ -2,7 +2,7 @@ import type { Brand } from '../core/brand.js';
 import type { SkillSource } from '../core/config-schema.js';
 import { exactHash } from '../core/hash.js';
 import { type KitModule, templatePath } from '../core/loader.js';
-import type { Lock } from '../core/lock.js';
+import { isRecorded, type Lock } from '../core/lock.js';
 import type { Plan } from '../core/plan.js';
 import { render } from '../core/render.js';
 import { skillCommand } from '../core/skill-delivery.js';
@@ -32,10 +32,8 @@ export interface TokensWrite {
 function tokensText(rootReal: string, kit: KitModule, lock: Lock | undefined): string {
   const state = readConfined(rootReal, TOKENS_FILE, 'the design tokens');
   if (state !== undefined) return state.kind === 'file' ? state.content : '';
-  const isDeleted =
-    lock?.files.has(TOKENS_FILE) === true || lock?.removed.some(({ path }) => path === TOKENS_FILE) === true;
   const start = kit.sources.get(templatePath(DESIGN_MODULE, 'design.tokens.json'));
-  return isDeleted || start === undefined ? '{}' : start;
+  return isRecorded(lock, TOKENS_FILE) || start === undefined ? '{}' : start;
 }
 
 /** The modules a run installs, the lock the last apply left, and where the skills come from. */

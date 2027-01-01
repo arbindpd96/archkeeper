@@ -9,7 +9,7 @@ import {
   packageNames,
 } from '../core/lint-configs.js';
 import { PACKAGE_JSON } from '../core/detect-node.js';
-import type { Lock } from '../core/lock.js';
+import { isRecorded, type Lock } from '../core/lock.js';
 import type { RenderTree } from '../core/render.js';
 import type { ProjectView, StackProfile } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
@@ -130,10 +130,6 @@ function existingSetup(rootReal: string, linter: Linter): Found | undefined {
 // With --stack ts and the code in subfolders, the root shows no language, and the project may well hold TypeScript.
 function lacksTypeScript({ languages }: StackProfile): boolean {
   return languages.includes('javascript') && !languages.includes('typescript');
-}
-
-function isRecorded(lock: Lock | undefined, target: string): boolean {
-  return lock?.files.has(target) === true || lock?.removed.some((gone) => gone.path === target) === true;
 }
 
 /**

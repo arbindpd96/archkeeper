@@ -2,7 +2,7 @@ import { contentHash } from '../hash.js';
 import { entryHash, findEntry } from '../json-entries.js';
 import { entryKey } from '../json-keys.js';
 import { lenientRoot } from '../json.js';
-import type { BlockEntry } from '../lock.js';
+import { type BlockEntry, lockPaths } from '../lock.js';
 import { skillProblems } from '../skill-rules.js';
 import { named, shown } from './fix-text.js';
 import type { Found, Install } from './install.js';
@@ -133,12 +133,11 @@ function edited(install: Install, file: string, entries: readonly string[]): Fou
 }
 
 function unowned({ lock, ownable }: Install, lockFile: string): Found[] {
-  const paths = [...lock.files.keys(), ...lock.blocks.keys(), ...lock.json.keys()];
   const entries = (path: string): string[] => [
     ...(lock.blocks.get(path)?.keys() ?? []),
     ...(lock.json.get(path)?.keys() ?? []),
   ];
-  const strange = [...new Set(paths)].filter(
+  const strange = lockPaths(lock).filter(
     (path) => !ownable(path) && !entries(path).some((entry) => ownable(path, entry)),
   );
   if (strange.length === 0) return [];

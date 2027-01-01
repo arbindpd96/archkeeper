@@ -1,5 +1,5 @@
 import { LockError, UsageError } from '../core/errors.js';
-import { type Lock, lockFilePath } from '../core/lock.js';
+import { type Lock, lockFilePath, lockSides } from '../core/lock.js';
 import { rebuildLock } from '../core/lock-rebuild.js';
 import type { Ownable, Snapshot } from '../core/plan-types.js';
 import { kitFolders, type UninstallInput } from '../core/uninstall-plan.js';
@@ -90,8 +90,7 @@ export function readUninstallState(run: UninstallRun, catalog: UninstallCatalog)
       `${ignored} holds the kit's state under an earlier name, which uninstall leaves as it is; delete it once you no longer need it`,
     );
   }
-  const sides = read.conflicted ? read.sides : [read.lock];
-  const snapshot = readSnapshot(rootReal, uninstallSnapshotPaths(sides, brand));
+  const snapshot = readSnapshot(rootReal, uninstallSnapshotPaths(lockSides(read), brand));
   const lock = read.conflicted ? rebuilt(run, read.sides, snapshot) : read.lock;
   const backups = backupsFolder(brand);
   const state = regularFiles(rootReal, brand.stateDir, SOURCE, (inner) => inner === backups);
