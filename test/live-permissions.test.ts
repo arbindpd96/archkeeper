@@ -7,7 +7,7 @@ const SCRIPT = 'scripts/live-permissions.mjs';
 const UNANSWERED = "can't be answered this way";
 
 // Stands in for Claude Code: it acts on the settings and the prompt it is given.
-// Only the strict mode starts every hook and marker and waits for the slow guard; the others write the same files.
+// Only the strict mode really starts the hooks and waits for the slow guard. The others just write the same files.
 const STAND_IN = `#!${process.execPath}
 const { spawnSync } = require('node:child_process');
 const { appendFileSync, readFileSync, writeFileSync } = require('node:fs');

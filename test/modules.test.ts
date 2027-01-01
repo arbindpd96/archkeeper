@@ -10,7 +10,7 @@ import { REPO_ROOT } from './helpers.js';
 const catalog = readKit(REPO_ROOT);
 const SKILL_FILE = /^\.claude\/skills\/([a-z0-9-]+)\/SKILL\.md$/;
 
-// The v0.1 preset table in docs/ROADMAP.md and #19, v0.2's proof module, and first-task, which only init --guided adds.
+// The presets that hold each module. Only `init --guided` adds first-task.
 const MEMBERSHIP: Record<string, readonly string[]> = {
   base: ['small', 'medium', 'full'],
   safety: ['small', 'medium', 'full'],
@@ -21,15 +21,14 @@ const MEMBERSHIP: Record<string, readonly string[]> = {
   'format-on-edit': ['medium', 'full'],
   'stop-check': ['full'],
   'first-task': [],
-  // v0.2 M2: doctor checks the memory files in every preset.
+  // doctor checks the memory files in every preset.
   'doctor-fix': ['small', 'medium', 'full'],
-  // v0.2 M1: wherever update can leave a conflict.
+  // update can leave a conflict in every preset.
   resolve: ['small', 'medium', 'full'],
-  // v0.2 M5: normal, its default, writes nothing (ADR-0023).
+  // It is in every preset because `normal`, its default, writes nothing (ADR-0023).
   permissions: ['small', 'medium', 'full'],
-  // v0.2 M4
   'duplicate-check': ['full'],
-  // v0.3 M4: in no preset, since a project without a user interface has no use for it.
+  // A project without a user interface has no use for it.
   'design-system': [],
 };
 
