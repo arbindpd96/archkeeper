@@ -11,6 +11,7 @@ const PRIVATE_KEY =
 // The short names need their underscore: PWD itself holds the working folder, which test output names all the time.
 const SECRET_VARIABLE = /(?:KEY|TOKEN|SECRET|PASS(?:WORD|WD|PHRASE)|CREDENTIALS?|_(?:PAT|PASS|PWD|AUTH))$/i;
 
+/** Lists the secret values, longest first: one inside a longer one would otherwise leave the rest of that readable. */
 function secretValues(env: NodeJS.ProcessEnv): string[] {
   return Object.entries(env)
     .flatMap(([name, value]) => (SECRET_VARIABLE.test(name) && value !== undefined ? [value] : []))
