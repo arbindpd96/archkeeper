@@ -1,0 +1,112 @@
+import { findNodeAtLocation } from 'jsonc-parser';
+import { CHECK_RULES, checkRule, detectedChecks, PERMISSIONS } from '../core/check-commands.js';
+import { configPath } from '../core/config.js';
+import { PACKAGE_JSON } from '../core/detect-node.js';
+import { UsageError } from '../core/errors.js';
+import { lenientRoot } from '../core/json.js';
+import { SETTINGS_FILE } from '../core/manifest-schema.js';
+import { CHECKS_OPTION, GUARDS, hasBashGuard, RELAXED } from '../core/relaxed-rules.js';
+import type { StackProfile } from '../core/stack-profile.js';
+import { isStringList, quoted } from '../core/text.js';
+import type { ConfigAnswers } from './init-config.js';
+import { type InitRun, type Planned, textAt } from './init-run.js';
+import type { Settled } from './init-tools.js';
+
+const CLASSIFY_ALL = JSON.stringify({ autoMode: { classifyAllShell: true } });
+
+type ChecksRun = Pick<InitRun, 'rootReal' | 'brand' | 'asking'>;
+
+/**
+ * The check commands `--permissions relaxed` records (ADR-0023, limit 2): those detection finds now, in place of any
+ * the config had. Refused while the run leaves guard-bash out, which keeps asking about them in other folders.
+ */
+export function checkCommandOptions(
+  run: InitRun,
+  { resolution, options, stack }: Settled,
+  profile: StackProfile,
+): ConfigAnswers['options'] {
+  if (run.flags.permissions !== RELAXED) return undefined;
+  const manifests = resolution.modules.map((kit) => kit.manifest);
+  if (!hasBashGuard(manifests, options)) {
+    throw new UsageError({
+      file: '--permissions',
+      location: '',
+      problem: 'relaxed needs guard-bash, which this run leaves out',
+      hint: `take the ${GUARDS} module out of modules.remove and guard-bash out of its optOut, or choose normal`,
+    });
+  }
+  return { [GUARDS]: { [CHECKS_OPTION]: detectedChecks(profile, stack) } };
+}
+
+function allowed(settings: string | null | undefined): Set<unknown> {
+  const root = lenientRoot(settings ?? undefined);
+  const list = root === undefined ? undefined : findNodeAtLocation(root, ['permissions', 'allow']);
+  return new Set((list?.children ?? []).map((rule): unknown => rule.value));
+}
+
+/** The check commands this plan would newly let run without a prompt: their rules are not in the settings yet. */
+function newChecks({ rootReal }: ChecksRun, { plan, next }: Planned): string[] {
+  const text = plan.writes.get(SETTINGS_FILE);
+  const recorded = next.config.options[GUARDS]?.[CHECKS_OPTION];
+  if (typeof text !== 'string' || !isStringList(recorded)) return [];
+  const [before, after] = [allowed(textAt(rootReal, SETTINGS_FILE)), allowed(text)];
+  return recorded.filter((command) => {
+    const rule = checkRule(command);
+    return CHECK_RULES.includes(rule) && after.has(rule) && !before.has(rule);
+  });
+}
+
+// A package manager may run the scripts named pre and post it as well, so they are shown with it.
+function scriptsOf(command: string, manifest: string | undefined): string {
+  const [, run, script = ''] = command.split(' ');
+  if (run !== 'run') return "the tool itself, with this project's settings";
+  const root = lenientRoot(manifest);
+  const bodies = [`pre${script}`, script, `post${script}`].flatMap((name) => {
+    const body: unknown = root && findNodeAtLocation(root, ['scripts', name])?.value;
+    return typeof body === 'string' ? [`${name}: ${quoted(body)}`] : [];
+  });
+  return bodies.length === 0
+    ? `${PACKAGE_JSON} has no such script now`
+    : `${PACKAGE_JSON} ${bodies.join(', ')}`;
+}
+
+/**
+ * What a plan prints before it lets commands run without a prompt (ADR-0023, limit 9): each command with the body of
+ * the script it runs, that the rules hold for the whole team, and what they mean for auto mode.
+ */
+export function newCheckWarnings(run: ChecksRun, planned: Planned): string[] {
+  const checks = newChecks(run, planned);
+  if (checks.length === 0) return [];
+  const manifest = textAt(run.rootReal, PACKAGE_JSON);
+  const folders = planned.next.config.options[GUARDS]?.checkFolders;
+  const places =
+    isStringList(folders) && folders.length > 0 ? ` and in ${folders.map(quoted).join(', ')}` : '';
+  return [
+    ...checks.map(
+      (command) =>
+        `relaxed lets Claude run ${quoted(command)} without asking (${scriptsOf(command, manifest)})`,
+    ),
+    `this holds in the project folder${places}, also after someone changes what a script does`,
+    `the rules are in ${SETTINGS_FILE}, which you commit, so they hold for every teammate who trusts this folder`,
+    `in auto mode, the classifier no longer sees these commands; to have it check them again, add this to your own ~/.claude/settings.json: ${CLASSIFY_ALL}`,
+  ];
+}
+
+/**
+ * Asks before the first rule is written that lets a command run without a prompt, defaulting to no. A scripted run
+ * has said yes only where it names the preset, `byName` (ADR-0023, limit 6): `--yes` alone never is that yes.
+ */
+export async function goOnWithChecks(run: ChecksRun, planned: Planned, byName: boolean): Promise<boolean> {
+  const checks = newChecks(run, planned);
+  if (checks.length === 0) return true;
+  const { interactive, prompter } = run.asking;
+  const these = checks.length === 1 ? 'this command' : `these ${String(checks.length)} commands`;
+  if (interactive) return (await prompter.confirm(`Let Claude run ${these} without asking?`, false)) === true;
+  if (byName) return true;
+  throw new UsageError({
+    file: configPath(run.brand),
+    location: `options.${PERMISSIONS}.preset`,
+    problem: `is relaxed, which would let ${checks.map(quoted).join(', ')} run without asking, and nobody has said yes to that here`,
+    hint: 'run update in a terminal, or init --yes --permissions relaxed',
+  });
+}

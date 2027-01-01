@@ -32,7 +32,7 @@ const PYTHON_FRAMEWORKS: readonly Framework[] = ['django', 'fastapi'];
  * Each command a Python tool gives, by purpose, in the order the first present tool wins. black formats before
  * ruff: a project with both keeps black as its formatter and ruff for linting.
  */
-const TOOL_COMMANDS: readonly (readonly [CommandPurpose, tool: Tool, command: string])[] = [
+export const TOOL_COMMANDS: readonly (readonly [CommandPurpose, tool: Tool, command: string])[] = [
   ['test', 'pytest', 'pytest'],
   ['lint', 'ruff', 'ruff check .'],
   ['format', 'black', 'black .'],

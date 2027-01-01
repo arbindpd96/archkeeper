@@ -6,6 +6,7 @@ import { GITIGNORE_FILE, ignoreLineProblem, MCP_FILE, type ModuleManifest } from
 import { moduleOptions, type ResolvedOptions } from './options.js';
 import { withoutOptedOut } from './opt-out.js';
 import { relativePathProblem, targetPathProblem } from './paths.js';
+import { withCheckRules } from './relaxed-rules.js';
 import { hookScriptPath, type JsonPart, mcpPart, settingsPart, toJson } from './render-json.js';
 import { collectEntries, type Draft, type RenderTree } from './render-tree.js';
 import type { Stack } from './schema-parts.js';
@@ -298,7 +299,7 @@ export function render(
   const scope: TemplateScope = { ...context.values, brand: brandScope(brand) };
   const manifests = modules.map((kit) => kit.manifest);
   const failClosed = failClosedScripts(manifests, context.options);
-  const drafts = modules.flatMap((kit) =>
+  const drafts = withCheckRules(modules, context.options, brand).flatMap((kit) =>
     moduleDrafts({ kit, context, scope: moduleScope(kit, context, scope, brand), brand, failClosed }),
   );
   const tree = collectEntries(drafts);

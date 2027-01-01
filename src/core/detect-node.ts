@@ -37,7 +37,8 @@ const WATCH_OFF = /--(?:no-watch|watch(?:All)?=false)(?![\w-])/;
 /** The files that make a root a workspace, besides the `workspaces` of its package.json. */
 export const WORKSPACE_FILES = ['pnpm-workspace.yaml', 'lerna.json', 'nx.json', 'turbo.json', 'rush.json'];
 const PNP_LOADERS = ['.pnp.cjs', '.pnp.js'];
-const SCRIPT_NAMES: Readonly<Record<CommandPurpose, readonly string[]>> = {
+/** The package.json script names detection looks for, by what each does. */
+export const SCRIPT_NAMES: Readonly<Record<CommandPurpose, readonly string[]>> = {
   build: ['build'],
   test: ['test'],
   lint: ['lint'],
@@ -152,7 +153,8 @@ function packageManager(view: ProjectView, names: readonly string[], facts: Pack
   return 'npm';
 }
 
-function runCommand(manager: string, script: string): string {
+/** The command that runs a package.json script through a package manager, such as `pnpm run test`. */
+export function runCommand(manager: string, script: string): string {
   const resolved = resolveCommand(manager as Agent, 'run', [script]);
   return resolved === null ? `${manager} run ${script}` : [resolved.command, ...resolved.args].join(' ');
 }

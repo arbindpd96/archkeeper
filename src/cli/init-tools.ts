@@ -10,6 +10,7 @@ import { type ConfigAnswers, type ExistingConfig, nextConfig, type NextConfig } 
 import { type InitRun, isSelected } from './init-run.js';
 import { stopCheckOptions } from './init-stop-check.js';
 import { projectView } from './project-view.js';
+import { checkCommandOptions } from './relaxed-checks.js';
 
 const FORMAT_ON_EDIT = 'format-on-edit';
 
@@ -65,8 +66,9 @@ export function recordedTools(settled: Settled, profile: StackProfile): ConfigAn
  * `chooseCompose` gives it right after the preset, the stack in effect, the tools detection found for it, the
  * config's options over each module's defaults, and the modules the resolver keeps and leaves out. When
  * format-on-edit is selected and the config sets neither of its tool lists, the config records the tools it runs for
- * the stacks in effect; the stop check's command is recorded as `stopCheckOptions` says. Both of those may ask;
- * undefined when the user cancels a question.
+ * the stacks in effect; the stop check's command is recorded as `stopCheckOptions` says, and the relaxed preset's
+ * commands as `checkCommandOptions` does. The compose choice and the stop check may ask; undefined when the user
+ * cancels a question.
  */
 export async function settleModules(
   run: InitRun,
@@ -80,7 +82,8 @@ export async function settleModules(
   const settled = settle(run, profile, existing, answered);
   const stopCheck = await stopCheckOptions(run, settled, profile);
   if (stopCheck === null) return undefined;
-  const options = { ...recordedTools(settled, profile), ...stopCheck };
+  const checks = checkCommandOptions(run, settled, profile);
+  const options = { ...recordedTools(settled, profile), ...stopCheck, ...checks };
   if (Object.keys(options).length === 0) return settled;
   return settle(run, profile, existing, { ...answered, options: { ...answered.options, ...options } });
 }

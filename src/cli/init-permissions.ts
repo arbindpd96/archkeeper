@@ -1,10 +1,9 @@
+import { PERMISSIONS } from '../core/check-commands.js';
 import { UsageError } from '../core/errors.js';
 import type { Catalog } from '../core/loader.js';
 import { choiceProblem } from '../core/options.js';
 import type { ConfigAnswers } from './init-config.js';
 
-/** The module that holds the permission presets (ADR-0023). */
-export const PERMISSIONS = 'permissions';
 const FLAG = '--permissions';
 
 function refuse(problem: string, hint: string): never {
