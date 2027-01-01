@@ -417,6 +417,13 @@ function readState(projectDir, name, brand = BRAND) {
 		return null;
 	}
 }
+function readJsonState(projectDir, name) {
+	try {
+		return JSON.parse(readState(projectDir, name) ?? "");
+	} catch {
+		return;
+	}
+}
 var PRIVATE_FOLDER, PRIVATE_FILE, IGNORE_ALL, IGNORE_FILE, MAX_STATE_BYTES, STATE_NAME, CREATE_FLAGS;
 var init_state = __esmMin((() => {
 	init_brand();
@@ -699,14 +706,8 @@ function isRecent(snapshot, now) {
 	return age >= 0 && age <= MAX_AGE_MS;
 }
 function readSnapshot(projectDir, now) {
-	const text = readState(projectDir, SNAPSHOT_STATE);
-	if (text === null) return void 0;
-	try {
-		const snapshot = snapshotOf(JSON.parse(text));
-		return snapshot !== void 0 && isRecent(snapshot, now) ? snapshot : void 0;
-	} catch {
-		return;
-	}
+	const snapshot = snapshotOf(readJsonState(projectDir, SNAPSHOT_STATE));
+	return snapshot !== void 0 && isRecent(snapshot, now) ? snapshot : void 0;
 }
 var SNAPSHOT_STATE, SNAPSHOT_FILE, MAX_AGE_MS, isTime, isCount;
 var init_snapshot = __esmMin((() => {

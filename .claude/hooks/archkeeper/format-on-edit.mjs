@@ -464,6 +464,13 @@ function readState(projectDir, name, brand = BRAND) {
 		return null;
 	}
 }
+function readJsonState(projectDir, name) {
+	try {
+		return JSON.parse(readState(projectDir, name) ?? "");
+	} catch {
+		return;
+	}
+}
 var PRIVATE_FOLDER, PRIVATE_FILE, IGNORE_ALL, IGNORE_FILE, MAX_STATE_BYTES, STATE_NAME, CREATE_FLAGS;
 var init_state = __esmMin((() => {
 	init_brand();
@@ -477,12 +484,8 @@ var init_state = __esmMin((() => {
 	CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
 }));
 function shownHints(projectDir) {
-	try {
-		const keys = JSON.parse(readState(projectDir, STATE) ?? "[]");
-		return new Set(Array.isArray(keys) ? keys.filter((key) => typeof key === "string") : []);
-	} catch {
-		return /* @__PURE__ */ new Set();
-	}
+	const keys = readJsonState(projectDir, STATE);
+	return new Set(Array.isArray(keys) ? keys.filter((key) => typeof key === "string") : []);
 }
 function recordShown(projectDir, shown, hints) {
 	const keys = [.../* @__PURE__ */ new Set([...shown, ...hints.map((hint) => hint.key)])].slice(-100);

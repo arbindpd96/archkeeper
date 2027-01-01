@@ -293,6 +293,9 @@ function numberOption(values, name, fallback) {
 	if (value === void 0) return fallback;
 	return typeof value === "number" && Number.isFinite(value) ? value : void 0;
 }
+function exactHash(data) {
+	return createHash("sha256").update(data).digest("hex");
+}
 const SHIM = /\.(?:cmd|bat)$/i;
 function isProgram(file) {
 	try {
@@ -440,34 +443,8 @@ function projectStatus(projectDir, untracked) {
 	const status = git(`status --porcelain=v2 -z --branch --ignore-submodules=all --untracked-files=${untracked ? "normal" : "no"} -- .`.split(" "));
 	return status.status === 0 ? parseStatus(status.stdout, prefix.stdout.replace(/\r?\n$/, "")) : void 0;
 }
-const DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
-function isWorkFile(file) {
-	return !file.startsWith("docs/") && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
-}
-const KIT_FILE = /^\.(?:(?:claude|agents)(?:\/|$)|(?:git(?:ignore|attributes)|prettierignore)$)/;
-function isFeatureWork(file) {
-	return isWorkFile(file) && !KIT_FILE.test(file) && !file.endsWith(BRAND.sidecarSuffix);
-}
-function sha256(text) {
-	return createHash("sha256").update(text).digest("hex");
-}
-function contentOf(projectDir, file) {
-	const read = readProjectFile(projectDir, file, 1e6);
-	if ("text" in read) return sha256(read.text);
-	try {
-		const stats = lstatSync(path.join(projectDir, file));
-		return `${String(stats.size)} ${String(stats.mtimeMs)}`;
-	} catch {
-		return "missing";
-	}
-}
-function changeFingerprint(projectDir, command) {
-	const status = projectStatus(projectDir, true);
-	if (status === void 0) return null;
-	const files = status.entries.map((entry) => entry.path).filter(isWorkFile);
-	if (files.length === 0) return void 0;
-	const parts = files.sort().map((file) => `${file}\0${contentOf(projectDir, file)}`);
-	return sha256(`${status.head ?? ""}\0${JSON.stringify(command)}\0${parts.join("\0")}`);
+function changedFiles(status, isWork) {
+	return status.entries.map((entry) => entry.path).filter(isWork).sort();
 }
 const PRIVATE_FOLDER = 448;
 const PRIVATE_FILE = 384;
@@ -557,6 +534,41 @@ function readState(projectDir, name, brand = BRAND) {
 		return null;
 	}
 }
+function readJsonState(projectDir, name) {
+	try {
+		return JSON.parse(readState(projectDir, name) ?? "");
+	} catch {
+		return;
+	}
+}
+const DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
+function isWorkFile(file) {
+	return !file.startsWith("docs/") && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
+}
+const KIT_FILE = /^\.(?:(?:claude|agents)(?:\/|$)|(?:git(?:ignore|attributes)|prettierignore)$)/;
+function isFeatureWork(file) {
+	return isWorkFile(file) && !KIT_FILE.test(file) && !file.endsWith(BRAND.sidecarSuffix);
+}
+const PROOF_ASKED = "proof-stop";
+const MEMORY_ASKED = "memory-stop.json";
+function proofChangeSet(projectDir, untracked = true) {
+	const status = projectStatus(projectDir, untracked);
+	if (status === void 0) return null;
+	if (status.head === void 0) return void 0;
+	const files = changedFiles(status, isFeatureWork);
+	return files.length === 0 ? void 0 : exactHash([status.head, ...files].join("\0"));
+}
+function forgetAsked(projectDir) {
+	for (const name of [PROOF_ASKED, MEMORY_ASKED]) if (readState(projectDir, name) !== null) writeState(projectDir, name, "");
+}
+function keepingProof(projectDir, run) {
+	const tracked = proofChangeSet(projectDir, false);
+	const before = proofChangeSet(projectDir);
+	const result = run();
+	const after = proofChangeSet(projectDir);
+	if (proofChangeSet(projectDir, false) === tracked && readState(projectDir, "proof-stop") === before && typeof before === "string" && typeof after === "string") writeState(projectDir, PROOF_ASKED, after);
+	return result;
+}
 const STATE$1 = "stop-agreed";
 const MAX_BYTES = 1e6;
 const NPM = /^npm(?:\.exe)?$/i;
@@ -570,13 +582,13 @@ function npmSettings(folder) {
 	return [readProjectFile(folder, ".npmrc", MAX_BYTES)].concat(last ? [] : npmSettings(parent));
 }
 function commandMeaning(projectDir, command) {
-	if (!NPM.test(command[0] ?? "")) return { id: sha256(JSON.stringify(command)) };
+	if (!NPM.test(command[0] ?? "")) return { id: exactHash(JSON.stringify(command)) };
 	const manifest = readProjectFile(projectDir, "package.json", MAX_BYTES);
 	const settings = npmSettings(realpathSync.native(projectDir));
 	if ("text" in manifest && !settings.some((read) => "problem" in read)) try {
 		const scripts = scriptsOf(manifest.text);
 		const script = scripts[command[1] === "test" ? "test" : command[2] ?? ""];
-		const id = sha256(JSON.stringify([
+		const id = exactHash(JSON.stringify([
 			command,
 			scripts,
 			settings
@@ -590,7 +602,7 @@ function commandMeaning(projectDir, command) {
 }
 function sealed(projectDir, meaning, brand) {
 	const local = path.join(projectDir, brand.stateDir, "local");
-	return sha256(`${`${realpathSync.native(projectDir)}\0${String(lstatSync(local, { bigint: true }).ino)}`}\0${meaning}`);
+	return exactHash(`${`${realpathSync.native(projectDir)}\0${String(lstatSync(local, { bigint: true }).ino)}`}\0${meaning}`);
 }
 function isAgreed(projectDir, meaning, brand = BRAND) {
 	try {
@@ -599,37 +611,31 @@ function isAgreed(projectDir, meaning, brand = BRAND) {
 		return false;
 	}
 }
-function proofChangeSet(projectDir, untracked = true) {
-	const status = projectStatus(projectDir, untracked);
+function contentOf(projectDir, file) {
+	const read = readProjectFile(projectDir, file, 1e6);
+	if ("text" in read) return exactHash(read.text);
+	try {
+		const stats = lstatSync(path.join(projectDir, file));
+		return `${String(stats.size)} ${String(stats.mtimeMs)}`;
+	} catch {
+		return "missing";
+	}
+}
+function changeFingerprint(projectDir, command) {
+	const status = projectStatus(projectDir, true);
 	if (status === void 0) return null;
-	if (status.head === void 0) return void 0;
-	const files = status.entries.map((entry) => entry.path).filter(isFeatureWork);
+	const files = changedFiles(status, isWorkFile);
 	if (files.length === 0) return void 0;
-	return createHash("sha256").update([status.head, ...files.sort()].join("\0")).digest("hex");
-}
-const PROOF_ASKED = "proof-stop";
-const MEMORY_ASKED = "memory-stop.json";
-function forgetAsked(projectDir) {
-	for (const name of [PROOF_ASKED, MEMORY_ASKED]) if (readState(projectDir, name) !== null) writeState(projectDir, name, "");
-}
-function keepingProof(projectDir, run) {
-	const tracked = proofChangeSet(projectDir, false);
-	const before = proofChangeSet(projectDir);
-	const result = run();
-	const after = proofChangeSet(projectDir);
-	if (proofChangeSet(projectDir, false) === tracked && readState(projectDir, "proof-stop") === before && typeof before === "string" && typeof after === "string") writeState(projectDir, PROOF_ASKED, after);
-	return result;
+	const parts = files.map((file) => `${file}\0${contentOf(projectDir, file)}`);
+	return exactHash(`${status.head ?? ""}\0${JSON.stringify(command)}\0${parts.join("\0")}`);
 }
 const STATE = "stop-check.json";
 function readMemory(projectDir) {
-	try {
-		const state = JSON.parse(readState(projectDir, STATE) ?? "");
-		if (isRecord(state)) return {
-			...state,
-			blocks: isRecord(state.blocks) ? state.blocks : {}
-		};
-	} catch {}
-	return { blocks: {} };
+	const state = readJsonState(projectDir, STATE);
+	return isRecord(state) ? {
+		...state,
+		blocks: isRecord(state.blocks) ? state.blocks : {}
+	} : { blocks: {} };
 }
 function remember(projectDir, memory) {
 	const saved = writeState(projectDir, STATE, JSON.stringify(memory));
@@ -909,7 +915,7 @@ function hint({ projectDir, name, memory }, why, key) {
 	});
 	return problem === void 0 ? say(text) : noAnswer(`${problem}; ${text}`);
 }
-function resultOf({ projectDir, seconds }, tool, args) {
+function resultOf({ projectDir, seconds }, { tool, args }) {
 	const command = "entry" in tool ? [
 		process.execPath,
 		tool.entry,
@@ -930,7 +936,7 @@ function howItEnded({ name, seconds }, { status, timedOut }) {
 	if (status !== null) return `${name} exited ${String(status)}`;
 	return `${name} ${timedOut ? `did not finish in ${String(seconds)} s` : "could not start"}`;
 }
-function answered(check, result) {
+function answerOf(check, result) {
 	const { status, retried } = result;
 	if (status === null) return say(`${howItEnded(check, result)}, so Claude may stop untested`);
 	if (status !== 0) {
@@ -940,9 +946,9 @@ function answered(check, result) {
 	if (retried !== true) return noAnswer();
 	return say(`${check.name} failed, then passed when run again, so a test may be flaky`);
 }
-function checked(check, tool, args) {
+function runAndRecord(check, found) {
 	const { projectDir, blocks, session } = check;
-	const result = keepingProof(projectDir, () => resultOf(check, tool, args));
+	const result = keepingProof(projectDir, () => resultOf(check, found));
 	const { status } = result;
 	if (status) forgetAsked(projectDir);
 	const fingerprint = changeFingerprint(projectDir, check.command) ?? check.fingerprint;
@@ -953,9 +959,9 @@ function checked(check, tool, args) {
 		last: kind,
 		[kind]: fingerprint
 	});
-	return problem === void 0 ? answered(check, result) : noAnswer(`${problem}: ${howItEnded(check, result)}`);
+	return problem === void 0 ? answerOf(check, result) : noAnswer(`${problem}: ${howItEnded(check, result)}`);
 }
-function settled({ projectDir, memory, fingerprint, blocks, name }) {
+function settledAnswer({ projectDir, memory, fingerprint, blocks, name }) {
 	const gone = fingerprint === void 0;
 	if (memory.last === "blocked" && (gone || memory.green === fingerprint)) {
 		remember(projectDir, {
@@ -972,15 +978,15 @@ function settled({ projectDir, memory, fingerprint, blocks, name }) {
 		memory.unknown
 	].includes(fingerprint) ? noAnswer() : void 0;
 }
-function judged(check) {
+function decide(check) {
 	const { projectDir, command } = check;
-	const known = settled(check);
+	const known = settledAnswer(check);
 	if (known !== void 0) return known;
 	const found = stopCommand(projectDir, command);
 	if (!("tool" in found)) return hint(check, "missing" in found ? `not found in ${found.missing}` : found.refused, JSON.stringify(command));
 	const meaning = commandMeaning(projectDir, command);
 	if ("problem" in meaning) return hint(check, meaning.problem, meaning.problem);
-	if (isAgreed(projectDir, meaning.id)) return checked(check, found.tool, found.args);
+	if (isAgreed(projectDir, meaning.id)) return runAndRecord(check, found);
 	return hint(check, `nobody agreed to run it in this folder as it stands now; run npx ${BRAND.npmName} update in a terminal to see it and agree`, meaning.id);
 }
 function settingsOf(read) {
@@ -1007,7 +1013,7 @@ function answer(input, { projectDir }) {
 	const session = stringField(input.payload, "session_id") ?? "";
 	const memory = memoryFor(projectDir, session, stopHookActive(input.payload));
 	const blocks = blocksOf(memory, session);
-	return judged({
+	return decide({
 		projectDir,
 		command,
 		name: quoted(command.join(" ")),
