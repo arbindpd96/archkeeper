@@ -62,8 +62,26 @@ describe('the benchmark workflow', () => {
     expect(after.filter((step) => !step.includes('if: ${{ always()'))).toEqual([]);
   });
 
-  it('gives the key to one step, and uploads only what passed the scan', () => {
-    expect(WORKFLOW.match(/secrets\./g)).toHaveLength(1);
+  it('sets only the token or only the key, as the person who starts it chose', () => {
+    const step = STEPS.find((text) => text.startsWith('name: Run the benchmark')) ?? '';
+    expect(step.match(/^.*secrets\..*$/gm)?.map((line) => line.trim())).toEqual([
+      "CLAUDE_CODE_OAUTH_TOKEN: ${{ inputs.paid_by == 'plan' && secrets.BENCH_CLAUDE_OAUTH_TOKEN || '' }}",
+      "ANTHROPIC_API_KEY: ${{ inputs.paid_by == 'key' && secrets.BENCH_ANTHROPIC_API_KEY || '' }}",
+    ]);
+  });
+
+  it('keeps every mode but dry in the protected environment, and names only modes the harness knows', () => {
+    const [, modes = ''] = /^ {8}options: \[(dry, .*)\]$/m.exec(WORKFLOW) ?? [];
+    expect(modes.split(', ')).toEqual(['dry', 'live', 'dev', 'probe']);
+    const [before = '', live = ''] = WORKFLOW.split('\n  live:\n');
+    expect(before).toContain("\n    if: inputs.mode == 'dry'\n");
+    expect(live).toContain("\n    if: inputs.mode != 'dry'\n");
+    expect(live).toContain('\n    environment: benchmark\n');
+    expect(live).toContain('npm run bench -- "--$MODE" ');
+  });
+
+  it('gives the secrets to one step, and uploads only what passed the scan', () => {
+    expect(WORKFLOW.match(/secrets\./g)).toHaveLength(2);
     expect(STEPS.filter((step) => step.includes('secrets.')).map((step) => step.split('\n')[0])).toEqual([
       'name: Run the benchmark',
     ]);
