@@ -160,12 +160,12 @@ function safetyFindings(planned: UpdatePlanned, { gaps }: Install, run: UpdateRu
     return [{ id: 'INS-10', severity: 'info', file, line: null, problem, why, fix }];
   }
   const found = gaps.map((gap): Found => {
-    const [problem, fix] = gapWords(gap, run.brand);
+    const [problem, fix] = gapWords(gap, run.brand, { settings: 'this file', update: UPDATE });
     const isShared = gap.why === 'shared';
     const words = {
-      problem: `${problem.replace(`${SETTINGS_FILE} `, 'this file ')}.`,
+      problem: `${problem}.`,
       why: isShared ? 'a later fix to how the kit registers the guard would not reach that group.' : why,
-      fix: `${fix.replaceAll('run update', `run ${UPDATE}`)}.`,
+      fix: `${fix}.`,
     };
     const severity = isShared ? 'info' : 'warn';
     return { id: 'INS-10', severity, file: SETTINGS_FILE, line: null, ...words };
