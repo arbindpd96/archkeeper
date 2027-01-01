@@ -71,8 +71,8 @@ function readExec(args: readonly string[], start: number): ExecToken {
 }
 
 /**
- * Splits `find` arguments into the starting `roots` and the expression `tokens`, with each exec segment as one
- * token, so its words are never read as find primaries.
+ * Splits `find` arguments into the starting `roots` and the expression `tokens`.
+ * Each exec segment is one token, so its words are never read as find primaries.
  */
 export function readFindExpression(args: readonly string[]): FindExpression {
   const { roots, start } = readRoots(args);

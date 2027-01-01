@@ -6,8 +6,8 @@ import { readRegularFile } from '../../../system/project.js';
 export const MAX_CHECKED_SIZE = 1_000_000;
 
 /**
- * The file a write targets: `file`, resolved against the session's working folder, and `real`, its path with
- * every symlink resolved, or null when it does not exist yet. `cause` says why it cannot be found.
+ * The file a write targets, resolved against the session's working folder, or the `cause` why it cannot be found.
+ * `real` is its path with every symlink resolved, or null when it does not exist yet.
  */
 export type Location =
   { readonly file: string; readonly real: string | null } | { readonly file: string; readonly cause: string };
@@ -28,9 +28,9 @@ export function locate(target: unknown, baseDir: string): Location {
 }
 
 /**
- * Reads the target through its real path, wherever that is, through one descriptor that follows no symlink and
- * never waits on a FIFO. Whether a path is inside the project is not decided here: case-insensitive file systems,
- * firmlinks and hardlinks make a path-prefix check unreliable, and an edit judged as outside would skip the replay.
+ * Reads the target through its real path, also when that is outside the project.
+ * Case-insensitive file systems, firmlinks and hardlinks make a check by path prefix unreliable. An edit wrongly judged
+ * as outside would skip the replay.
  */
 export function readTarget(location: Location): TargetText {
   if ('cause' in location) return location;

@@ -65,8 +65,8 @@ function opensArray(word: Word, next: string): boolean {
 }
 
 /**
- * Nested constructs ($(...), <(...), groups) are parsed in place from the same cursor, so the source is scanned
- * once; only backtick bodies and here-documents are scanned again, and their escaping keeps that bounded.
+ * Parses nested constructs, such as `$(...)` and groups, in place from the same cursor, so the source is scanned once.
+ * Only backtick bodies and here-documents are scanned again, and their escaping keeps that bounded.
  */
 class Parser extends WordReader {
   private readonly pendingHeredocs: PendingHeredoc[] = [];
@@ -258,8 +258,8 @@ class Parser extends WordReader {
     }
   }
 
-  // In a body the shell expands, an escaped newline joins two lines before the delimiter is looked for. dash alone
-  // compares unjoined lines, so a delimiter that was joined asks, as does one that never comes.
+  // In a body the shell expands, an escaped newline joins two lines before the delimiter is looked for. Only dash
+  // compares unjoined lines. So a delimiter that was joined asks, as does one that never comes.
   private readHeredoc({ delimiter, stripTabs, expands, pipe }: PendingHeredoc): string {
     const start = this.pos;
     const pattern = expands ? /(?:\\[^]|[^\n])*/y : /[^\n]*/y;
@@ -293,8 +293,8 @@ class Parser extends WordReader {
     }
   }
 
-  // `arr=(rm -rf ~)` assigns words, it runs nothing (#31); a substitution among them still runs. The word keeps the
-  // items' source on one line, without comments and indexes, so a command that runs the array can be judged.
+  // `arr=(rm -rf ~)` only assigns words, but a substitution among them still runs. The word keeps the items' source on
+  // one line, without comments and indexes, so a command that runs the array can be judged.
   private readArray(seq: Sequence, word: Word): void {
     const items: string[] = [];
     const before = this.expansions;

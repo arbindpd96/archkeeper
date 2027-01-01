@@ -180,8 +180,8 @@ function withArguments(value: string, { args, expands }: Command): string {
   return [value, ...words].join(' ');
 }
 
-// bash expands an alias defined earlier in a -c or eval string, so a command named like any alias of the line is
-// also judged as the alias value followed by its arguments: `alias x=rm` then `x -fr /` is `rm -fr /`.
+// bash expands an alias defined earlier in a -c or eval string. So a command named like any alias of the line is also
+// judged as the alias value with its arguments. After `alias x=rm`, `x -fr /` is `rm -fr /`.
 function aliasExpansions(commands: readonly Command[], charge: Charge): Command[] {
   const aliases = aliasDefinitions(commands);
   const expanded: Command[] = [];
@@ -198,10 +198,9 @@ function aliasExpansions(commands: readonly Command[], charge: Charge): Command[
 }
 
 /**
- * Parses shell source into the simple commands the guard judges. Braces are expanded, and code run by `sh -c`,
- * `eval`, `env -S`, `trap`, `alias`, `watch`, `su -c`, `find -exec` or a here-document fed to a shell is parsed
- * too, inheriting the outer assignments, wrappers and pipes; so is each use of an alias, and what an
- * array of the line or the arguments of its functions run. Throws ShellSyntaxError when it cannot.
+ * Parses shell source into the simple commands the guard judges. Throws ShellSyntaxError when it cannot.
+ * Shell code that a command runs, as `sh -c` does, is parsed too, and inherits the outer assignments, wrappers and
+ * pipes. So is what an alias, an array of the line or the arguments of its functions run.
  */
 export function parseCommands(source: string): Command[] {
   const charge = workBudget();
