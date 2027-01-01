@@ -5,9 +5,8 @@ import { markerIn, type MarkerBrand } from './markers.js';
 import { hasControlCharacter } from './paths.js';
 
 /**
- * The values a template can read, nested in plain objects: `{{brand.hookDir}}` reads `scope.brand.hookDir`. A list
- * of strings is the one multi-line form: each item is one line, checked like any value, and the list fills its
- * variable joined with newlines, such as the detected commands table.
+ * The values a template can read: `{{brand.hookDir}}` reads `scope.brand.hookDir`.
+ * A list of strings fills its variable with one line per item.
  */
 export interface TemplateScope {
   readonly [name: string]: string | number | readonly string[] | TemplateScope;
@@ -56,10 +55,9 @@ function unsafeLine(key: string, lines: readonly string[], markers: MarkerBrand)
 }
 
 /**
- * Finds the first string in `scope`, or line in a list of lines, that holds a control character, an `@` import
- * that `importProblem` refuses, or a block marker of `markers` (see `markerPattern`). Values carry project data,
- * such as detected commands, into templates as is: an `@path` in CLAUDE.md is an import, and a marker could end a
- * managed block early. Imports of ordinary project files, such as `@AGENTS.md`, stay allowed.
+ * The first value that no template may take: a control character, a refused `@` import or a block marker.
+ * Values carry project data, such as detected commands, into files that Claude Code loads.
+ * A marker among them could end a managed block early.
  */
 export function unsafeValue(scope: TemplateScope, markers: MarkerBrand): UnsafeValue | undefined {
   for (const [key, value] of Object.entries(scope)) {
@@ -111,8 +109,8 @@ function lookup(scope: TemplateScope, name: string, where: Where): string {
 }
 
 /**
- * Fills `{{a.b}}` variables from `scope`, logic-less and deterministic (#20): `\{{` writes a literal `{{`, and an
- * unknown variable, an unclosed `{{` or anything that is not a variable throws RenderError with the line.
+ * Fills the `{{a.b}}` variables of a template from `scope`; `\{{` writes a literal `{{`.
+ * Throws RenderError with the line for an unknown variable or any other `{{`.
  */
 export function renderTemplate(template: string, scope: TemplateScope, file: string): string {
   return template.replace(TOKEN, (match: string, expression: string | undefined, offset: number) => {

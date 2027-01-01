@@ -97,8 +97,8 @@ function ignoreLine(job: ModuleRender, line: string, index: number): string {
   });
 }
 
-// Prettier puts a blank line between a Markdown block and the comment lines of its markers, so the kit writes one on
-// each side: a user's `prettier --write .` then leaves every block as the kit wrote it, matching its lock base.
+// Prettier puts a blank line between a Markdown block and its marker comments, so the kit writes them itself.
+// Otherwise a user's `prettier --write .` would make every block look edited.
 function paddedBody(path: string, body: string): string {
   return markerStyle(path) === 'html' && body.trim() !== '' ? `\n${body}\n` : body;
 }
@@ -183,8 +183,8 @@ function moduleDrafts(job: ModuleRender): Draft[] {
   return manifest.files.flatMap((file, index) => (holds(file) ? fileDrafts(scoped, file, index) : []));
 }
 
-// The schema keeps literal values out of env, headers and URL queries and refuses key-like text in URLs and stdio
-// arguments; this catches a known token format anywhere else, such as a template (ADR-0007).
+// The schema already keeps secrets out of MCP servers (ADR-0007).
+// This catches a known token format anywhere else, such as in a template.
 function refuseSecrets(tree: RenderTree): void {
   for (const [path, entries] of tree) {
     for (const { content, module } of entries) {
@@ -246,8 +246,7 @@ function checkValues(values: TemplateScope | undefined, brand: Brand): void {
 
 const MAX_OPTION_TEXT = 200;
 
-// Hidden text, an HTML comment that hides what follows it, or a very long line: none belongs in an option a person
-// reads in a file and Claude reads after them.
+// A person reviews an option in a file and Claude reads it afterwards, so both must see the same text.
 function optionTextProblem(text: string): string | undefined {
   if (new RegExp(`[${UNPRINTABLE}\\p{Default_Ignorable_Code_Point}]`, 'u').test(text)) {
     return 'holds a character no one can see';
@@ -265,8 +264,8 @@ function checkOptionTexts(module: string, options: readonly (readonly [string, s
   }
 }
 
-// A template reads its own module's string options as `options.*`. A config can hold any text there, so each is
-// checked like every other value, and more strictly.
+// A template reads its own module's string options as `options.*`.
+// A config can hold any text there, so they are checked more strictly than other values.
 function moduleScope(
   kit: KitModule,
   context: RenderContext,
@@ -284,11 +283,9 @@ function moduleScope(
 }
 
 /**
- * Renders modules into a virtual tree of project paths (#20). The same modules, context and brand give the same
- * bytes on every run and OS and in any module order: output is LF, sorted, and reads no clock, path or
- * environment. JSON is built from objects. A template value with a control character or a block marker, two
- * modules writing one owned path, block or JSON entry, a block that holds a marker, or output that holds a likely
- * secret throw RenderError.
+ * Renders modules into a virtual tree of project paths.
+ * The same input gives the same bytes on every run and OS, in any order of the modules.
+ * Throws RenderError for an unsafe value, a clash of two modules or a likely secret.
  */
 export function render(
   modules: readonly KitModule[],

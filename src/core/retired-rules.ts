@@ -67,9 +67,8 @@ function reservedBlock(manifest: ModuleManifest): Clash {
 }
 
 /**
- * The first retired block, permission rule or MCP server of a module in `manifests` that is in a file no module may
- * write, or that a module, itself included, still writes, with the manifest it is in: update removes a retired entry
- * while it is as the kit wrote it, so no module may still own one.
+ * The first retired entry that a module still writes, or that is in a file no module may write.
+ * Update removes retired entries, so a module that still wrote one would lose it on every run.
  */
 export function retiredEntryClash(manifests: readonly ModuleManifest[]): Clash {
   const written = new Map(manifests.map((manifest) => [manifest, writtenBy(manifest)]));
