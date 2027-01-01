@@ -76,6 +76,27 @@ export function emptyLock(kit: KitId, modules: readonly string[] = []): Lock {
   };
 }
 
+/** The locks a read one holds: the lock, each readable side of a conflicted one, or none where there is no lock. */
+export function lockSides(read: LockRead | undefined): readonly Lock[] {
+  if (read === undefined) return [];
+  return read.conflicted ? read.sides : [read.lock];
+}
+
+/** The lock as read, or the first readable side of a conflicted one; undefined where there is none. */
+export function firstLock(read: LockRead | undefined): Lock | undefined {
+  return lockSides(read)[0];
+}
+
+/** Every path a lock has an entry for, each once. */
+export function lockPaths(lock: Lock): string[] {
+  return [...new Set([...lock.files.keys(), ...lock.blocks.keys(), ...lock.json.keys()])];
+}
+
+/** Whether a lock says the kit wrote a file, which may be gone since, or that the user deleted something in it. */
+export function isRecorded(lock: Lock | undefined, path: string): boolean {
+  return lock !== undefined && (lock.files.has(path) || lock.removed.some((gone) => gone.path === path));
+}
+
 /**
  * Every hash a lock keeps a base blob for (ADR-0014): each base and pending of an owned file or a block. A
  * create-only file and a JSON entry keep none, so the planner provides and the apply prunes by this one set.

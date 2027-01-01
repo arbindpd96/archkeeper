@@ -3,7 +3,7 @@ import { blockParts, type BlocksFile, parseBlocks } from './blocks-file.js';
 import { BRAND, type Brand } from './brand.js';
 import { contentHash } from './hash.js';
 import { type Held, heldBundles } from './held-scripts.js';
-import { type BlockEntry, emptyLock, type FileEntry, type Lock, lockFilePath } from './lock.js';
+import { type BlockEntry, emptyLock, type FileEntry, type Lock, lockFilePath, lockPaths } from './lock.js';
 import { SETTINGS_FILE } from './manifest-schema.js';
 import { isOwnText } from './merge3/own-text.js';
 import { assertPlannable, type Plan, stateHash } from './plan.js';
@@ -179,14 +179,10 @@ function registeredAfter(job: Job, settings: Uninstalled | undefined): Held {
   );
 }
 
-function lockPaths(lock: Lock): string[] {
-  return [...new Set([...lock.files.keys(), ...lock.blocks.keys(), ...lock.json.keys()])].sort(compareText);
-}
-
 // JSON files first, so a bundle that a registration the run keeps still runs stays.
 function planned(job: Job): Map<string, Uninstalled> {
   const { lock, snapshot } = job.input;
-  const paths = lockPaths(lock);
+  const paths = lockPaths(lock).sort(compareText);
   for (const path of paths) assertPlannable(path, false, job.brand);
   const outcomes = new Map<string, Uninstalled>();
   for (const path of paths.filter((p) => !lock.files.has(p) && !lock.blocks.has(p))) {

@@ -1,6 +1,6 @@
 import { configPath } from '../core/config.js';
 import { UsageError } from '../core/errors.js';
-import { type Lock, lockFilePath } from '../core/lock.js';
+import { firstLock, type Lock, lockFilePath, lockSides } from '../core/lock.js';
 import { rebuildLock } from '../core/lock-rebuild.js';
 import { snapshotPaths } from '../core/plan.js';
 import type { Snapshot } from '../core/plan-types.js';
@@ -69,9 +69,7 @@ export function readUpdateState(run: UpdateRun): UpdateState {
 
 /** The lock the template values read: the lock as read, or the first readable side of a conflicted one. */
 export function lockAsRead(state: UpdateState): Lock | undefined {
-  const { read } = state;
-  if (read === undefined) return undefined;
-  return read.conflicted ? read.sides[0] : read.lock;
+  return firstLock(state.read);
 }
 
 /**
@@ -82,7 +80,7 @@ export function lockAsRead(state: UpdateState): Lock | undefined {
 export function readProject(run: UpdateRun, tree: RenderTree, state: UpdateState): UpdateProject {
   const { read, folder } = state;
   const { legacy, reading } = folder;
-  const sides = read === undefined ? [] : read.conflicted ? read.sides : [read.lock];
+  const sides = lockSides(read);
   const extra = legacy === undefined ? [] : legacyPaths(sides, legacy, run.brand);
   const paths = new Set([...snapshotPaths(tree, sides, run.brand), ...extra]);
   const snapshot = readSnapshot(run.rootReal, [...paths]);

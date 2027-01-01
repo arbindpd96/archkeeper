@@ -10,7 +10,7 @@ import { editable, type FixProject } from '../core/fix/editable.js';
 import { withLf } from '../core/fix/fix-blocks.js';
 import { goneFindings } from '../core/fix/gone-findings.js';
 import { applied } from '../core/fix/place.js';
-import type { Lock } from '../core/lock.js';
+import { type Lock, lockSides } from '../core/lock.js';
 import type { Session } from './context.js';
 import { type DoctorMode, todayInUtc } from './doctor.js';
 import { doctorView } from './doctor-view.js';
@@ -29,9 +29,7 @@ export interface FixAudit {
 function locksOf({ context: { brand }, info }: Session, rootReal: string, mode: DoctorMode): readonly Lock[] {
   if (mode === 'audit') return [];
   const kit = { name: brand.npmName, version: info.version };
-  const { read } = readProjectLock(rootReal, kit, stateFolder(rootReal, brand).reading);
-  if (read === undefined) return [];
-  return read.conflicted ? read.sides : [read.lock];
+  return lockSides(readProjectLock(rootReal, kit, stateFolder(rootReal, brand).reading).read);
 }
 
 // A new text changes no name in the project, so the walk, which asks git about every folder, is the first view's.
