@@ -1,7 +1,13 @@
 import { readFileSync, renameSync, symlinkSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MARKETPLACE_FILE, PLUGIN_FILE, pluginProblems } from '../scripts/plugin-rules.mjs';
+import {
+  ICON_FILE,
+  MARKETPLACE_FILE,
+  PLUGIN_FILE,
+  pluginProblems,
+  README_FILE,
+} from '../scripts/plugin-rules.mjs';
 import { BRAND } from '../src/core/brand.js';
 import { STACKS } from '../src/core/schema-parts.js';
 import { skillProblems } from '../src/core/skill-rules.js';
@@ -13,6 +19,11 @@ import { filesUnder } from './install-helpers.js';
 import { agentProblems } from './static-rules.js';
 
 const COMPONENT = /^\.claude\/(?:skills|agents)\//;
+const SETUP = 'plugin/skills/setup/SKILL.md';
+const RUNNING_SKILLS = [SETUP, 'plugin/skills/doctor-fix/SKILL.md', 'plugin/skills/sync-design/SKILL.md'];
+const { version: VERSION } = JSON.parse(readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as {
+  version: string;
+};
 
 function build(dir: string, ...args: string[]): RunResult {
   return runScript('scripts/build-plugin.mjs', { args: [...args, dir] });
@@ -42,12 +53,25 @@ function projectComponents(): Map<string, string> {
 }
 
 describe('build-plugin', () => {
-  it('writes the two manifests and each skill and agent of the modules, byte for byte as init does, and nothing else', () => {
+  it('writes the manifests, the README, the setup skill and each skill and agent of the modules, and nothing else', () => {
     const texts = textsOf(built());
     const components = projectComponents();
     expect(components.size).toBeGreaterThanOrEqual(5);
-    expect([...texts.keys()].sort()).toEqual([MARKETPLACE_FILE, PLUGIN_FILE, ...components.keys()].sort());
-    for (const [file, text] of components) expect(texts.get(file), file).toBe(text);
+    const own = [MARKETPLACE_FILE, PLUGIN_FILE, README_FILE, SETUP];
+    expect([...texts.keys()].sort()).toEqual([...own, ...components.keys()].sort());
+  });
+
+  it('changes only the version in what init writes, and names the released one wherever a text runs the program', () => {
+    const texts = textsOf(built());
+    const run = `npx ${BRAND.npmName}`;
+    for (const [file, text] of projectComponents()) {
+      expect(texts.get(file), file).toBe(text.replaceAll(run, `${run}@${VERSION}`));
+    }
+    const running = [...texts].filter(([, text]) => text.includes(`${BRAND.npmName}@${VERSION}`));
+    expect(running.map(([file]) => file).sort()).toEqual([README_FILE, ...RUNNING_SKILLS].sort());
+    for (const [file, text] of texts) {
+      expect(new RegExp(`npx (?:-y )?${BRAND.npmName}(?!@${VERSION})`).exec(text), file).toBeNull();
+    }
   });
 
   it('gives the same bytes on every run, with LF line ends, and a second run changes nothing', () => {
@@ -61,10 +85,11 @@ describe('build-plugin', () => {
 
   it('names the plugin and the marketplace after the brand, with the version of the package', () => {
     const texts = textsOf(built());
-    const { version } = JSON.parse(readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as {
-      version: string;
-    };
-    expect(JSON.parse(texts.get(PLUGIN_FILE) ?? '')).toMatchObject({ name: BRAND.pluginName, version });
+    expect(JSON.parse(texts.get(PLUGIN_FILE) ?? '')).toMatchObject({
+      name: BRAND.pluginName,
+      displayName: BRAND.displayName,
+      version: VERSION,
+    });
     const marketplace = JSON.parse(texts.get(MARKETPLACE_FILE) ?? '') as { plugins: object[] };
     expect(marketplace).toMatchObject({ name: BRAND.marketplaceName });
     expect(marketplace.plugins).toEqual([
@@ -173,7 +198,14 @@ describe('the built plugin (ADR-0016)', () => {
     'plugin/skills/why/run.mjs',
   ])('would fail with %s in it', (file) => {
     const texts = textsOf(built()).set(file, '{}\n');
-    expect(pluginProblems(texts).join('\n')).toContain(`${file} is no skill, agent or manifest`);
+    expect(pluginProblems(texts).join('\n')).toContain(
+      `${file} is no skill, agent, manifest, README or icon`,
+    );
+  });
+
+  it('may have its icon, in the one place the directory looks for it', () => {
+    expect(pluginProblems(textsOf(built()).set(ICON_FILE, 'png'))).toEqual([]);
+    expect(pluginProblems(textsOf(built()).set('plugin/icon.png', 'png'))).toHaveLength(1);
   });
 
   it.each(['hooks', 'mcpServers', 'lspServers', 'settings', 'userConfig'])(
