@@ -154,7 +154,8 @@ describe.skipIf(!canSymlink())(
       const { dir } = linkedClaudeFolder();
       const result = await runInit(dir, ['--yes', '--modules', '-safety']);
       expect(result.code).toBe(1);
-      expect(result.stderr).toMatch(/"\.claude\/(?:hooks|skills)\//);
+      expect(result.stderr).toMatch(/"\.claude\/(?:hooks|skills)[/"]/);
+      expect(result.stderr).toContain('resolves through a symlink to a place outside the project');
       expect(existsSync(path.join(dir, 'CLAUDE.md'))).toBe(false);
     });
 
