@@ -3,6 +3,7 @@ import { resolveCommand } from 'package-manager-detector/commands';
 import { AGENTS, LOCKS } from 'package-manager-detector/constants';
 import type { ProblemReport } from './errors.js';
 import { parseJson } from './json.js';
+import { DEPENDENCY_FIELDS, PACKAGE_JSON, packageManifest } from './project-manifests.js';
 import {
   type CommandPurpose,
   type DetectedCommand,
@@ -15,8 +16,7 @@ import {
   type Tool,
 } from './stack-profile.js';
 
-/** The manifest of an npm package. */
-export const PACKAGE_JSON = 'package.json';
+export { DEPENDENCY_FIELDS, PACKAGE_JSON } from './project-manifests.js';
 
 /** A tool's package and the config file names that also give it away. */
 const TOOLS: readonly (readonly [tool: Tool, pkg: string, config: RegExp])[] = [
@@ -45,13 +45,6 @@ export const SCRIPT_NAMES: Readonly<Record<CommandPurpose, readonly string[]>> =
   format: ['format', 'fmt'],
   typecheck: ['typecheck', 'type-check', 'types'],
 };
-/** The package.json fields that name other packages. */
-export const DEPENDENCY_FIELDS = [
-  'dependencies',
-  'devDependencies',
-  'peerDependencies',
-  'optionalDependencies',
-];
 
 /** What the kit reads from package.json, each field read on its own so one odd field drops only itself. */
 interface PackageFacts {
@@ -136,8 +129,7 @@ function managerIn(names: readonly string[], declared: string | undefined): stri
 
 function declaredAbove(folder: ProjectView, names: readonly string[]): string | undefined {
   const text = names.includes(PACKAGE_JSON) ? folder.read(PACKAGE_JSON) : undefined;
-  const parsed = text === undefined ? undefined : parseJson(text);
-  const manifest = parsed?.ok === true ? recordOf(parsed.value) : undefined;
+  const manifest = text === undefined ? undefined : packageManifest(text);
   return manifest === undefined ? undefined : declaredManager(manifest);
 }
 

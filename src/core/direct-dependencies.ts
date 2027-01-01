@@ -1,7 +1,5 @@
-import { parse, TomlError } from 'smol-toml';
-import { PACKAGE_JSON } from './detect-node.js';
-import { PYPROJECT, requirementName, requirementsPackages } from './detect-python.js';
-import { parseJson } from './json.js';
+import { requirementName, requirementsPackages } from './detect-python.js';
+import { PACKAGE_JSON, packageManifest, PYPROJECT, tomlTable } from './project-manifests.js';
 import type { Stack } from './schema-parts.js';
 import { type ProjectView, recordOf, stringsOf } from './stack-profile.js';
 
@@ -19,8 +17,7 @@ function installsItself(version: unknown): boolean {
 }
 
 function nodeDependencies(view: ProjectView): string[] {
-  const parsed = parseJson(view.read(PACKAGE_JSON) ?? '');
-  const manifest = parsed.ok ? recordOf(parsed.value) : undefined;
+  const manifest = packageManifest(view.read(PACKAGE_JSON) ?? '');
   const peersMeta = recordOf(manifest?.peerDependenciesMeta) ?? {};
   const own = Object.entries(recordOf(manifest?.dependencies) ?? {});
   const peers = Object.entries(recordOf(manifest?.peerDependencies) ?? {}).filter(
@@ -29,17 +26,8 @@ function nodeDependencies(view: ProjectView): string[] {
   return [...own, ...peers].filter(([, version]) => installsItself(version)).map(([name]) => name);
 }
 
-function parsedToml(text: string): Readonly<Record<string, unknown>> | undefined {
-  try {
-    return parse(text);
-  } catch (error) {
-    if (error instanceof TomlError) return undefined;
-    throw error;
-  }
-}
-
 function pyprojectDependencies(text: string): string[] {
-  const document = parsedToml(text);
+  const document = tomlTable(text);
   const poetry = recordOf(recordOf(document?.tool)?.poetry);
   const poetryNames = Object.entries(recordOf(poetry?.dependencies) ?? {})
     .filter(([, spec]) => recordOf(spec)?.optional !== true)

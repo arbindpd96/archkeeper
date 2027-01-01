@@ -1,5 +1,6 @@
 import { parse, TomlError } from 'smol-toml';
 import type { ProblemReport } from './errors.js';
+import { PYPROJECT } from './project-manifests.js';
 import {
   type CommandPurpose,
   type DetectedCommand,
@@ -14,8 +15,6 @@ import {
 
 type Table = Readonly<Record<string, unknown>>;
 
-/** The manifest of a Python project. */
-export const PYPROJECT = 'pyproject.toml';
 const REQUIREMENTS = /^requirements[\w.-]*\.txt$/i;
 const PYLOCK = /^pylock(?:\.[\w-]+)?\.toml$/;
 const PROJECT_FILES = [PYPROJECT, 'setup.py', 'setup.cfg', 'Pipfile', 'uv.lock', 'poetry.lock'];

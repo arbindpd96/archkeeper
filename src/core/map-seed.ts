@@ -1,8 +1,7 @@
-import { parse, TomlError } from 'smol-toml';
 import { BRAND, type Brand } from './brand.js';
-import { parseJson } from './json.js';
 import { LEFT_OUT_FOLDERS } from './left-out-folders.js';
 import { markdownTable, measuredAsPrettier, writable } from './markdown-table.js';
+import { PACKAGE_JSON, packageManifest, PYPROJECT, tomlTable } from './project-manifests.js';
 import { type ProjectView, recordOf, type StackProfile, stackSummary } from './stack-profile.js';
 import type { TemplateScope } from './template.js';
 import { compareText } from './text.js';
@@ -12,8 +11,8 @@ const MAX_ENTRY_POINTS = 20;
 const MAX_CONDITIONS = 4;
 const NO_LAYOUT = 'Run the `update-map` skill to list the project folders here.';
 const NO_ENTRY_POINTS = 'None found in `package.json` or `pyproject.toml`.';
-const PACKAGE_JSON = '`package.json`';
-const PYPROJECT = '`pyproject.toml`';
+const PACKAGE_JSON_SPAN = `\`${PACKAGE_JSON}\``;
+const PYPROJECT_SPAN = `\`${PYPROJECT}\``;
 
 /** One entry point: what declares it, its name, any export conditions, and the file or function it runs. */
 interface EntryPoint {
@@ -93,7 +92,7 @@ function entry(source: string, name: string, target: string, conditions: readonl
 
 // A string bin is the package's own command, named after the package without its scope.
 function binEntries(manifest: Readonly<Record<string, unknown>>): EntryPoint[] {
-  const source = `${PACKAGE_JSON} bin`;
+  const source = `${PACKAGE_JSON_SPAN} bin`;
   const { bin, name } = manifest;
   if (typeof bin !== 'string') {
     return namedStrings(bin).map(([command, target]) => entry(source, command, target));
@@ -113,7 +112,7 @@ function exportTargets(value: unknown, conditions: readonly string[]): [string[]
 
 // An exports object maps subpaths, which start with a dot, or else conditions of the package's main subpath.
 function exportEntries(exports: unknown): EntryPoint[] {
-  const source = `${PACKAGE_JSON} exports`;
+  const source = `${PACKAGE_JSON_SPAN} exports`;
   const record = recordOf(exports);
   const bySubpath =
     record !== undefined && Object.keys(record).every((key) => key.startsWith('.'))
@@ -125,28 +124,20 @@ function exportEntries(exports: unknown): EntryPoint[] {
 }
 
 function packageEntryPoints(view: ProjectView): EntryPoint[] {
-  const text = view.read('package.json');
-  const parsed = text === undefined ? undefined : parseJson(text);
-  const manifest = parsed?.ok === true ? recordOf(parsed.value) : undefined;
+  const manifest = packageManifest(view.read(PACKAGE_JSON) ?? '');
   if (manifest === undefined) return [];
   const main = typeof manifest.main === 'string' && manifest.main !== '' ? [manifest.main] : [];
   return [
     ...binEntries(manifest),
-    ...main.map((target) => entry(`${PACKAGE_JSON} main`, '', target)),
+    ...main.map((target) => entry(`${PACKAGE_JSON_SPAN} main`, '', target)),
     ...exportEntries(manifest.exports),
   ];
 }
 
 function scriptEntryPoints(view: ProjectView): EntryPoint[] {
-  const text = view.read('pyproject.toml');
-  if (text === undefined) return [];
-  try {
-    const scripts = recordOf(recordOf(parse(text).project)?.scripts);
-    return namedStrings(scripts).map(([name, target]) => entry(`${PYPROJECT} script`, name, target));
-  } catch (error) {
-    if (error instanceof TomlError) return [];
-    throw error;
-  }
+  const document = tomlTable(view.read(PYPROJECT) ?? '');
+  const scripts = recordOf(document?.project)?.scripts;
+  return namedStrings(scripts).map(([name, target]) => entry(`${PYPROJECT_SPAN} script`, name, target));
 }
 
 // Every value from the project sits in a code span, export conditions too, since they are arbitrary keys.
