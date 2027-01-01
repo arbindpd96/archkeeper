@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://www.npmjs.com/package/archkeeper"><img src="https://img.shields.io/npm/v/archkeeper?label=npm&color=cb3837" alt="npm version"></a>
-  <a href="https://github.com/arbindpd96/archkeeper/actions/workflows/ci.yml"><img src="https://github.com/arbindpd96/archkeeper/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/arbindpd96/archkeeper/actions/workflows/ci.yml"><img src="https://github.com/arbindpd96/archkeeper/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2f80ed" alt="License: MIT"></a>
 </p>
 
@@ -45,7 +45,7 @@ npx archkeeper init
 - **New to coding agents?** Add `--guided`: it asks [up to three plain questions](docs/features.md#the-guided-start). In a new folder, run `git init` first, so that you can undo any change.
 - **Just looking?** Add `--dry-run`: it shows the plan and writes nothing.
 
-A real run, where `--yes` skips the questions:
+A real run; `--yes` skips the questions:
 
 <p align="center"><img src="docs/media/init.gif" alt="archkeeper init --yes shows the plan and writes the setup, then the AGENTS.md it wrote" width="100%"></p>
 
