@@ -269,10 +269,9 @@ class Import {
 }
 
 /**
- * Plans the import of a design tool's export into the token file, undefined when there is none yet (ADR-0022). Tokens
- * are matched by path: each one the export holds is added or replaced as it is written there, and none is removed.
- * The plan is read again before anyone sees it, and what would give a token another meaning is left out. A file with
- * CRLF in it gets CRLF throughout, and one with a byte-order mark loses it, once anything is imported.
+ * Plans the import of a design tool's export into the token file; `ours` is undefined when there is none yet (ADR-0022).
+ * Tokens are matched by path. None is removed, and what would give a token another meaning is left out.
+ * Any change gives a file with CRLF in it CRLF throughout, and takes away its byte-order mark.
  */
 export function planImport(ours: string | undefined, theirs: string): ImportPlan | ImportRefusal {
   const work = new Work(undefined, FILES_READ);

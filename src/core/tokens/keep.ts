@@ -27,8 +27,8 @@ function missingMembers(ours: Part, theirs: Part, isKept: (key: string) => boole
 }
 
 /**
- * Keeps what a person or another tool wrote beside a value: the properties of a token that the export does not hold,
- * and the entries of `$extensions`, which the format forbids a tool to drop. The result is edits of the export's text.
+ * Keeps what a person or another tool wrote beside a value, as edits of the export's text.
+ * That includes the entries of `$extensions`, which the format forbids a tool to drop.
  */
 export function keptBeside(key: string, ours: Part, theirs: Part): Edit[] {
   if (key === '$extensions') return missingMembers(ours, theirs, () => true);

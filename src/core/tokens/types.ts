@@ -4,8 +4,8 @@ import { shownPath } from '../shown.js';
 import { Misread, mustBe } from './misread.js';
 
 /**
- * Reads the value at a node, or the one it refers to. A `type` allows a reference to a token of that type; `shape`
- * says what the value must be, by default that of the type.
+ * Reads the value at a node, or the one it refers to.
+ * A `type` allows a reference to a token of that type. `shape` says what the value must be, by default that of the type.
  */
 export type ReadValue = (node: Node, type: string | undefined, shape?: Shape) => unknown;
 

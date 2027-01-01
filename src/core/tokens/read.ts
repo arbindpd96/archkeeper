@@ -77,10 +77,9 @@ function readTree({ root, lineOf }: StrictJson, work: Work): TokenFile {
 }
 
 /**
- * Reads a design token file (DTCG Format Module 2025.10, ADR-0022): every token with its type and its value, its
- * references resolved, and for each one that is not understood the reason. The file is untrusted: its size, its depth
- * and the work it asks for are capped, and past a cap the whole file is refused. The work also counts to that of the
- * plan that reads the file, if any.
+ * Reads every token of a design token file, or says why one is not understood (ADR-0022).
+ * The file is untrusted, so its size, depth and work are capped, and past a cap the whole file is refused.
+ * The work counts to that of `plan` too, for an import that reads several files.
  */
 export function readTokens(text: string, plan?: Work): TokenFile | Unread {
   const tooMuch = (problem: string): Unread => ({ ok: false, line: null, reason: 'too-much', problem });

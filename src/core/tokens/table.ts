@@ -119,9 +119,9 @@ function notUnderstood({ tokens, misread, problems }: TokenFile, brand: Brand): 
 }
 
 /**
- * The template value `design.tokens`: the table of the tokens that pass the check, and how many do not, by name and
- * never with a value. Every text of the token file, which may come from anyone, is escaped, cut and in a code span, and
- * one of five words or more is only counted. An empty file gets the first steps instead.
+ * The template value `design.tokens`: the table of the tokens, or the first steps where there are none yet.
+ * The token file may come from anyone, so its text is escaped, cut and put in code spans.
+ * A token that fails the check is named without its value, and prose is only counted.
  */
 export function designValues(text: string, brand: Brand, skills: SkillSource = 'local'): TemplateScope {
   return { design: { tokens: designLines(text, brand, skills) } };
