@@ -1,7 +1,7 @@
 import type { ComposeCatalog, ComposeTool } from '../core/compose-schema.js';
 import type { ProjectConfig } from '../core/config-schema.js';
-import { UsageError } from '../core/errors.js';
 import { quoted } from '../core/text.js';
+import { listFlag } from './flags.js';
 import type { ExistingConfig } from './project-config.js';
 import type { InitRun } from './init-run.js';
 import type { Choice } from './prompts.js';
@@ -24,16 +24,10 @@ const QUESTION = 'Add Superpowers or Spec Kit? Nothing is installed without anot
 /** Reads `--with superpowers,speckit` (#39): either name or both, or undefined when the flag is absent. */
 export function composeFlag(value: string | undefined): ComposeChoice | undefined {
   if (value === undefined) return undefined;
-  const names = value.split(',').map((name) => name.trim());
-  const unknown = names.find((name) => name !== 'superpowers' && name !== 'speckit');
-  if (unknown !== undefined) {
-    throw new UsageError({
-      file: '--with',
-      location: '',
-      problem: `${quoted(unknown)} is not a tool init offers`,
-      hint: 'pass --with superpowers, speckit or superpowers,speckit',
-    });
-  }
+  const names = listFlag('--with', value, ['superpowers', 'speckit'], (unknown) => ({
+    problem: `${quoted(unknown)} is not a tool init offers`,
+    hint: 'pass --with superpowers, speckit or superpowers,speckit',
+  }));
   return { superpowers: names.includes('superpowers'), specKit: names.includes('speckit') };
 }
 

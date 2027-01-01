@@ -1,7 +1,7 @@
-import { UsageError } from '../core/errors.js';
 import { memoryImports } from '../core/memory-imports.js';
 import { baseName, folderOf } from '../core/paths.js';
 import { quoted } from '../core/text.js';
+import { listFlag } from './flags.js';
 import type { ConfigAnswers, ExistingConfig } from './project-config.js';
 import type { InitRun } from './init-run.js';
 import { readConfined, textAt } from './project-files.js';
@@ -48,23 +48,12 @@ const UNREADABLE = new Set(['EACCES', 'EPERM']);
 const QUESTION = 'Do you use another coding agent here? (for several, pass --agents, such as codex,gemini)';
 const GUIDED_QUESTION = 'Do you also use another coding agent in this project?';
 
-function isAgent(name: string): name is Agent {
-  return (AGENTS as readonly string[]).includes(name);
-}
-
 /** Reads `--agents codex,cursor,copilot,gemini`, any of them in any order; an unknown name names the flag to fix. */
 export function agentsFlag(value: string): Agent[] {
-  const names = value.split(',').map((name) => name.trim());
-  const unknown = names.find((name) => !isAgent(name));
-  if (unknown !== undefined) {
-    throw new UsageError({
-      file: '--agents',
-      location: '',
-      problem: `${quoted(unknown)} is not an agent init knows`,
-      hint: `pass one or more of ${AGENTS.join(',')}; Claude Code is always set up`,
-    });
-  }
-  return AGENTS.filter((agent) => names.includes(agent));
+  return listFlag('--agents', value, AGENTS, (unknown) => ({
+    problem: `${quoted(unknown)} is not an agent init knows`,
+    hint: `pass one or more of ${AGENTS.join(',')}; Claude Code is always set up`,
+  }));
 }
 
 function isUnreadable(error: unknown): boolean {

@@ -2,7 +2,6 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { SKILL_SOURCES, type SkillSource } from '../core/config-schema.js';
-import { UsageError } from '../core/errors.js';
 import { offerKeys } from '../core/json-keys.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { UNOWNABLE } from '../core/plan-types.js';
@@ -16,6 +15,7 @@ import {
 } from '../core/skill-delivery.js';
 import { quoted } from '../core/text.js';
 import { realOrUndefined } from '../system/project.js';
+import { choiceFlag } from './flags.js';
 import { hasForeignMarketplace, offerWarnings } from './plugin-offer.js';
 import { regularFiles } from './project-files.js';
 import type { Planned, Run } from './run.js';
@@ -25,14 +25,10 @@ type SkillRun = Pick<Run, 'rootReal' | 'brand' | 'session'>;
 
 /** Reads `--skills local` or `--skills plugin`; anything else names the flag to fix. */
 export function skillsFlag(value: string): SkillSource {
-  const source = SKILL_SOURCES.find((one) => one === value);
-  if (source !== undefined) return source;
-  throw new UsageError({
-    file: '--skills',
-    location: '',
+  return choiceFlag('--skills', value, SKILL_SOURCES, () => ({
     problem: `${quoted(value)} is no place the skills can come from`,
     hint: `pass ${SKILL_SOURCES.join(' or ')}`,
-  });
+  }));
 }
 
 // A skill of the user's own that the kit never wrote has no base, so it is no copy of the kit's.
