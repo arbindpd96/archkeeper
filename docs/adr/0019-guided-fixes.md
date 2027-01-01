@@ -1,6 +1,6 @@
 # ADR-0019: Guided fixes to text the user wrote
 
-- Status: accepted
+- Status: accepted; that the plugin carries the skill too is superseded by [ADR-0024](0024-commands-live-in-the-project.md)
 - Date: 2026-12-30
 - Deciders: arbindpd96 (owner)
 - Supersedes: none
