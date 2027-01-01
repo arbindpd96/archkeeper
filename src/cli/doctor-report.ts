@@ -2,7 +2,7 @@ import { type DoctorFinding, SEVERITIES, type Severity } from '../core/doctor/fi
 import { shown } from '../core/doctor/fix-text.js';
 import { memoryScore, type MemoryScore, nextFix, type ScoredMemory } from '../core/doctor/score.js';
 import { escapeUnprintable } from '../core/text.js';
-import type { Reporter } from './init-report.js';
+import type { Reporter } from './reporter.js';
 import type { StyleFormat } from './output.js';
 
 const HEADINGS: Record<Severity, readonly [title: string, style: StyleFormat, one: string, many: string]> = {

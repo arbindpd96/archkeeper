@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { sidecarLines } from '../src/cli/init-report.js';
+import { sidecarLines } from '../src/cli/plan-lines.js';
 import { canSymlink, fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { existingClaudeSetup, type InitRan, type InitSetup, runInit, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';

@@ -10,7 +10,8 @@ import type { ApplyResult } from './apply.js';
 import { type CliContext, isAgentShell } from './context.js';
 import { findingLines, reportedFindings } from './doctor-report.js';
 import { type FixAudit, type GoodDraft, judgedOn, type Verdict } from './fix-audit.js';
-import { diffLines, type Reporter, RESTART_STEP } from './init-report.js';
+import { RESTART_STEP } from './plan-lines.js';
+import { diffLines, type Reporter } from './reporter.js';
 
 const BLANK_LINES = /^([+-])[\p{Zs}\t]*(?:\n\1[\p{Zs}\t]*){5,}$/gmu;
 /** A line end that a diff reads as any other, so a person would not see it change. */

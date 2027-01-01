@@ -11,7 +11,7 @@ import type { GitState } from './git-state.js';
 import type { Choice, Prompter } from './prompts.js';
 import { composeFlag } from './init-compose.js';
 import { checkPermissionsFlag } from './init-permissions.js';
-import type { Reporter } from './init-report.js';
+import type { Reporter } from './reporter.js';
 import type { InitFlags } from './init-run.js';
 
 /** What init needs to ask a question or decide without one. */

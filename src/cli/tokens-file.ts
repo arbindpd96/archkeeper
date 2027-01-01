@@ -3,7 +3,7 @@ import { REPORT_VERSION } from '../core/report-version.js';
 import { readTokens } from '../core/tokens/read.js';
 import type { TokensReport } from '../core/tokens/report.js';
 import type { Session } from './context.js';
-import type { Reporter } from './init-report.js';
+import type { Reporter } from './reporter.js';
 import { jsonLine } from './output.js';
 import { readConfined } from './project-files.js';
 

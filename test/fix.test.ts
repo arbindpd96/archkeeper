@@ -3,7 +3,7 @@ import path from 'node:path';
 import fc from 'fast-check';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readBackupBlob } from '../src/cli/backup.js';
-import { RESTART_STEP } from '../src/cli/init-report.js';
+import { RESTART_STEP } from '../src/cli/plan-lines.js';
 import { BRAND } from '../src/core/brand.js';
 import type { Draft } from '../src/core/fix/draft-format.js';
 import { exactHash } from '../src/core/hash.js';

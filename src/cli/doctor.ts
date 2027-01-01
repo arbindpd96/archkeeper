@@ -20,7 +20,7 @@ import { isSystemError } from './doctor-failure.js';
 import { doctorInstall, type InstallReport } from './doctor-install.js';
 import { findingReport, reportedFindings, scoreText, whyNoScore } from './doctor-report.js';
 import { doctorView, isInUserFolder } from './doctor-view.js';
-import { reporterFor } from './init-report.js';
+import { reporterFor } from './reporter.js';
 import { jsonLine } from './output.js';
 import { lstatOrUndefined } from './project-files.js';
 import { projectRoot } from './project-root.js';

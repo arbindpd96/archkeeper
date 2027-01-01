@@ -11,7 +11,7 @@ import { isInside } from '../system/project.js';
 import { applyPlan, type ApplyResult, applyWrites } from './apply.js';
 import type { Session } from './context.js';
 import { confirmApply } from './init-answers.js';
-import { type Reporter, reporterFor, sayDiffs } from './init-report.js';
+import { type Reporter, reporterFor, sayDiffs } from './reporter.js';
 import { readFileBytes, STRICT_UTF8 } from './project-files.js';
 import { projectRoot } from './project-root.js';
 import {

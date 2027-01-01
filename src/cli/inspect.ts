@@ -7,7 +7,7 @@ import { REPORT_VERSION } from '../core/report-version.js';
 import { quoted } from '../core/text.js';
 import type { CliContext, CommandSetup, Session } from './context.js';
 import { isAtOrBelow, isInUserFolder } from './doctor-view.js';
-import { reporterFor } from './init-report.js';
+import { reporterFor } from './reporter.js';
 import { userSandbox } from './init-sandbox.js';
 import { DATA_NOTICE, inspectLines, type InspectReport, NOT_LOOKED_AT } from './inspect-report.js';
 import { inspectView } from './inspect-view.js';

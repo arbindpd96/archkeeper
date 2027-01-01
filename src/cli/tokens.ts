@@ -1,5 +1,5 @@
 import type { CommandSetup, Session } from './context.js';
-import { reporterFor } from './init-report.js';
+import { reporterFor } from './reporter.js';
 import { projectRoot } from './project-root.js';
 import {
   checkedTokens,

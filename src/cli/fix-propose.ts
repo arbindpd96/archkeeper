@@ -16,7 +16,7 @@ import {
   removeProposal,
   storeDrafts,
 } from './fix-store.js';
-import { reporterFor } from './init-report.js';
+import { reporterFor } from './reporter.js';
 import { projectRoot } from './project-root.js';
 
 const COMMAND = 'fix propose';

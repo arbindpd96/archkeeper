@@ -14,7 +14,7 @@ import type { RenderTree } from '../core/render.js';
 import type { ProjectView, StackProfile } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
-import { diffLines, type Reporter } from './init-report.js';
+import { diffLines, type Reporter } from './reporter.js';
 import { type InitRun, type Planned, textAt } from './init-run.js';
 import { lstatOrUndefined, readFileBytes } from './project-files.js';
 
