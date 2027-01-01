@@ -1,7 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { stubEnv, tempDir, writeFiles } from './helpers.js';
-import { runInit, runUpdate } from './init-helpers.js';
-import { allowed, choose, inOneLine, initialised, project, RELAXED, RULES } from './relaxed-helpers.js';
+import { runInit, runModules, runUpdate } from './init-helpers.js';
+import {
+  allowed,
+  CHECKS,
+  choose,
+  inOneLine,
+  initialised,
+  project,
+  RELAXED,
+  RULES,
+} from './relaxed-helpers.js';
 import { edit, read, SETTINGS } from './update-helpers.js';
 
 beforeEach(() => {
@@ -73,6 +82,45 @@ describe('settings that do not run guard-bash', () => {
     const updated = await runUpdate(dir, [], { interactive: true, answers: [true, true] });
     expect(updated.code).not.toBe(0);
     expect(allowed(dir)).toBeUndefined();
+  });
+});
+
+describe('the folders besides the project', () => {
+  it.each([
+    '/',
+    '../other',
+    'packages/../../other',
+    String.raw`packages\..\..\other`,
+    '~/other',
+    '$HOME/other',
+    '$(pwd)/..',
+    'C:/other',
+    'node_modules/x',
+    'packages/api/NODE_MODULES/x',
+    'packages/node_modules./x',
+    'packages/node_modules',
+  ])('stop update, init and modules when one is %s', async (folder) => {
+    const dir = await initialised(RELAXED);
+    choose(dir, 'relaxed', { checkCommands: ['npm run test'], checkFolders: ['packages/api', folder] });
+    const results = [
+      await runUpdate(dir, ['--yes']),
+      await runInit(dir, RELAXED),
+      await runModules(dir, ['disable', 'knowledge', '--yes']),
+    ];
+    for (const { code, stderr } of results) {
+      expect(code).not.toBe(0);
+      expect(stderr).toContain('options.safety.checkFolders[1]');
+    }
+    expect(allowed(dir)).toEqual(RULES);
+  });
+
+  it('are named on every run, also when no command is new', async () => {
+    const dir = await initialised(RELAXED);
+    choose(dir, 'relaxed', { checkCommands: CHECKS, checkFolders: ['packages/api', 'node_modules2/x..y'] });
+    for (const { code, stderr } of [await runUpdate(dir, ['--yes']), await runInit(dir, ['--yes'])]) {
+      expect(code, stderr).toBe(0);
+      expect(inOneLine(stderr)).toContain('without asking in "packages/api", "node_modules2/x..y" too');
+    }
   });
 });
 

@@ -6,7 +6,7 @@ import { UsageError } from '../core/errors.js';
 import { lenientRoot, parseJson } from '../core/json.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { moduleOptions } from '../core/options.js';
-import { CHECKS_OPTION, GUARDS, hasBashGuard, RELAXED } from '../core/relaxed-rules.js';
+import { checkFolders, CHECKS_OPTION, GUARDS, hasBashGuard, RELAXED } from '../core/relaxed-rules.js';
 import { safetyGaps } from '../core/safety-gaps.js';
 import { recordOf, type StackProfile } from '../core/stack-profile.js';
 import { isStringList, quoted } from '../core/text.js';
@@ -49,16 +49,22 @@ function allowed(settings: string | null | undefined): Set<unknown> {
   return new Set((list?.children ?? []).map((rule): unknown => rule.value));
 }
 
-/** The check commands this plan would newly let run without a prompt: their rules are not in the settings yet. */
-function newChecks({ rootReal }: ChecksRun, { plan, next }: Planned): string[] {
+/** The recorded check commands that the settings let run without a prompt once the plan is applied. */
+function allowedChecks({ rootReal }: ChecksRun, { plan, next }: Planned): string[] {
   const text = plan.writes.get(SETTINGS_FILE);
   const recorded = next.config.options[GUARDS]?.[CHECKS_OPTION];
-  if (typeof text !== 'string' || !isStringList(recorded)) return [];
-  const [before, after] = [allowed(textAt(rootReal, SETTINGS_FILE)), allowed(text)];
+  if (!isStringList(recorded)) return [];
+  const after = allowed(typeof text === 'string' ? text : textAt(rootReal, SETTINGS_FILE));
   return recorded.filter((command) => {
     const rule = checkRule(command);
-    return CHECK_RULES.includes(rule) && after.has(rule) && !before.has(rule);
+    return CHECK_RULES.includes(rule) && after.has(rule);
   });
+}
+
+/** Those of {@link allowedChecks} whose rules are not in the settings yet. */
+function newChecks(run: ChecksRun, planned: Planned): string[] {
+  const before = allowed(textAt(run.rootReal, SETTINGS_FILE));
+  return allowedChecks(run, planned).filter((command) => !before.has(checkRule(command)));
 }
 
 // Read as detection and npm read it, so that of a name given twice the script that runs is the one shown.
@@ -83,22 +89,25 @@ function scriptsOf(command: string, scripts: Readonly<Record<string, unknown>>):
 
 /**
  * What a plan prints before it lets commands run without a prompt (ADR-0023, limit 9): each command with the body of
- * the script it runs, that the rules hold for the whole team, and what they mean for auto mode.
+ * the script it runs, that the rules hold for the whole team, and what they mean for auto mode. Once no command is
+ * new, it still names the folders: nothing records which of them were there before.
  */
 export function newCheckWarnings(run: ChecksRun, planned: Planned): string[] {
   const checks = newChecks(run, planned);
-  if (checks.length === 0) return [];
+  const folders = checkFolders(planned.next.config.options[GUARDS]).map(quoted).join(', ');
+  if (checks.length === 0) {
+    if (folders === '' || allowedChecks(run, planned).length === 0) return [];
+    return [`relaxed lets Claude run the confirmed commands without asking in ${folders} too`];
+  }
   const scripts = scriptsIn(run.rootReal);
-  const folders = planned.next.config.options[GUARDS]?.checkFolders;
-  const places =
-    isStringList(folders) && folders.length > 0 ? ` and in ${folders.map(quoted).join(', ')}` : '';
+  const places = folders === '' ? '' : ` and in ${folders}`;
   return [
     ...checks.map(
       (command) =>
         `relaxed lets Claude run ${quoted(command)} without asking (${scriptsOf(command, scripts)})`,
     ),
     `this holds in the project folder${places}, also after someone changes what a script does`,
-    `${BASH_GUARD} keeps to that folder, and it needs Node.js: for a teammate without it, the rules hold in every folder`,
+    `${BASH_GUARD} asks anywhere else, and it needs Node.js: for a teammate without it, the rules hold in every folder`,
     `the rules are in ${SETTINGS_FILE}, which you commit, so they hold for every teammate who trusts this folder`,
     `in auto mode, the classifier no longer sees these commands; to have it check them again, add this to your own ~/.claude/settings.json: ${CLASSIFY_ALL}`,
   ];
