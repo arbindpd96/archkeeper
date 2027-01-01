@@ -21,9 +21,8 @@ function prefixes(brand: MarkerBrand): string {
 }
 
 /**
- * Matches `<prefix>:begin` or `<prefix>:end` anywhere in a text, for the brand's prefix and its legacy slugs, in
- * any case. The one regex serves both sides of a managed block: `render` refuses a template value that matches
- * it, and the block parser reads every line that matches it as a marker, so no value can open or close a block.
+ * Matches `<prefix>:begin` or `<prefix>:end` anywhere in a text, in any case, for the brand and its legacy slugs.
+ * Render and the block parser have to share it: render refuses what it matches, so no value can open or close a block.
  */
 export function markerPattern(brand: MarkerBrand): RegExp {
   return new RegExp(`(?:${prefixes(brand)}):(?:begin|end)`, 'iu');
@@ -53,8 +52,8 @@ export interface Marker {
 }
 
 /**
- * Reads a line that {@link markerPattern} matched as a marker in `style`, or returns undefined when it is not
- * exactly one: the whole line, in lower case, with one space between parts and only trailing blanks after it.
+ * Reads a line that {@link markerPattern} matched, or returns undefined when it is not exactly one marker.
+ * A marker takes the whole line, in lower case, with one space between its parts.
  */
 export function parseMarker(line: string, style: MarkerStyle, brand: MarkerBrand): Marker | undefined {
   const body = `(${prefixes(brand)}):(begin|end) (${KEBAB_CASE})`;

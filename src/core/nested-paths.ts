@@ -17,7 +17,7 @@ class NestingReader {
   #pending: { readonly name: string; readonly end: number } | undefined;
   #indent = -1;
 
-  /** Reads one part, which ends at `end`; true for an alias to a node it is in. `adjacent` is what precedes it. */
+  /** Reads the part that starts at `start` of `value`; true for an alias to a node it is in. */
   nests(part: string, start: number, value: string): boolean {
     const anchor = this.#pending;
     this.#pending = undefined;
@@ -59,9 +59,8 @@ class NestingReader {
 }
 
 /**
- * Where, in a memory file's YAML frontmatter, its `paths:` value first refers back to an anchor it sits inside, as
- * `paths: &x [*x]` does, or undefined when it never does. Claude Code expands that value recursively, so it may
- * skip such a file (reference §2.1). An alias with no anchor around it, such as an unquoted glob, does not count.
+ * Where the `paths:` of a YAML frontmatter first refers to a node it is in, as `paths: &x [*x]` does.
+ * Claude Code may skip such a file (reference §2.1). An alias without its anchor, such as an unquoted glob, is none.
  */
 export function nestedPathsOffset(yaml: string): number | undefined {
   const paths = pathsIn(yaml);

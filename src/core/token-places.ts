@@ -38,13 +38,13 @@ function compactOf(source: string, from: number, to: number): Compact {
   return { text: source.slice(from, to).replace(SPACES, ''), offsets };
 }
 
-/** What a token holds of the source: its `text` for a text token, which may lack its raw text's line ends, else `raw`. */
+/** What a token holds of the source; the `raw` of a text token may have line ends that its `text` lacks. */
 export function writtenText(token: WalkedToken): string {
   return (token.type === 'text' ? token.text : token.raw) ?? '';
 }
 
-// marked rewrites the indentation, tabs and quote marks of what a list or a quote holds, so a token's lines are
-// looked up one by one without white space, each after the one before.
+// marked rewrites the indentation, tabs and quote marks inside a list or a quote. So a token's lines are looked up one
+// by one without white space, each after the one before.
 function linesIn(scope: string, written: string, from: number): Lines {
   let end = from;
   let found = true;
@@ -81,8 +81,7 @@ export interface Span {
 
 /**
  * Called for each token in document order, a parent before its children; `offsets` works its places out when asked.
- * `span` starts at the token, or where the one before it ends when some of its text was not found, and ends with its
- * parent.
+ * `span` ends with the parent. It starts at the token, or after the one before when some of its text was not found.
  */
 export type VisitPlaced = (token: WalkedToken, offsets: () => Offsets, span: Span) => void;
 
@@ -112,12 +111,10 @@ function visitWithin(
   return cursor;
 }
 
-/**
- * Visits every token of a lexed text with where its characters stand in it. A top-level token starts exactly where
- * marked read it, so a link reference definition, which marked leaves out of the tokens, never shifts the ones after
- * it (#42); a nested token is looked up inside its parent, after the token before it.
- */
+/** Visits every token of a lexed text with where its characters stand in it. */
 export function visitPlaced(lexed: LexedText, visit: VisitPlaced): void {
+  // marked leaves link reference definitions out of its tokens. Each top-level token is looked up from where marked
+  // read it, so that such a definition never shifts the ones after it.
   for (const [index, token] of lexed.tokens.entries()) {
     const to = lexed.starts[index + 1] ?? lexed.source.length;
     visitWithin([token], compactOf(lexed.source, lexed.starts[index] ?? 0, to), 0, visit);
@@ -157,7 +154,7 @@ function lineBreaks(text: string): number[] {
 
 /** {@link lineAt} for many offsets of one text, in any order. */
 export function lineLookup(text: string): (offset: number) => number {
-  // A binary search: a file of thousands of findings would otherwise be read from its start for each of them.
+  // A binary search, since a file can have thousands of findings.
   const breaks = lineBreaks(text);
   return (offset) => {
     let from = 0;

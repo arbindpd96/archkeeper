@@ -2,47 +2,47 @@ import { Lexer, type Token, type Tokens, type TokensList, Tokenizer } from 'mark
 import { toLf } from './text.js';
 
 /**
- * The most lexing work, in estimated nanoseconds, the kit spends on one memory file before it gives up and
- * counts no import. marked is superlinear on some texts (a paragraph of `*a `, a list item of many lazy lines,
- * paragraphs broken off by rules, deep nesting), where Claude Code itself would take seconds. The estimate bounds
- * only the costs it models: on the maintainer's Mac the slowest of about 35 such shapes, each from 1 to 300 kB,
- * took about 90 ms, and every real Markdown file tried, up to 150 kB, stays below it.
+ * The most lexing work, in estimated nanoseconds, for one file: marked can take seconds on a hostile text.
+ * The estimate bounds only the costs that `RATE` models.
  */
 const MAX_LEX_NANOSECONDS = 100_000_000;
 /** marked recurses once per nested list, quote, emphasis or link; past this depth the kit counts nothing. */
 const MAX_DEPTH = 64;
 /** The cost of one call that lexes blocks or inline text, and of each character it reads. */
 const CALL = { block: 2000, inline: 1000, perChar: 200 } as const;
-/**
- * The superlinear costs, each per unit of what it multiplies: a list item's text rule rescans the rest of its run
- * of lines at each line; a paragraph broken off by a rule or one-line HTML has the next one rescan the run; a
- * quote's lazy lines each copy the quote's remaining lines; a last line that opens with `~~~` backtracks over
- * itself; a nested quote is re-read per level; an emphasis opener scans the delimiter runs after it; and a code
- * span opener, a tag or a masked span scans or copies the rest of the inline text.
- */
+/** The costs that grow faster than the text, each per unit of what it multiplies. */
 const RATE = {
+  /** Each line of a list item rescans the rest of its run of lines. */
   itemLine: 5,
+  /** After a rule or one-line HTML, the next paragraph rescans the run. */
   paragraphBreak: 3,
+  /** Each lazy line of a quote copies the lines the quote has left. */
   quoteBreak: 0.5,
+  /** A last line that opens with `~~~` backtracks over itself. */
   tildeTail: 0.5,
+  /** An emphasis opener scans the delimiter runs after it. */
   emphasisRun: 60,
+  /** A delimiter or a code span opener scans the rest of the inline text. */
   scan: 3,
+  /** So does a tag. */
   tag: 0.5,
+  /** A masked span copies the inline text. */
   mask: 0.3,
+  /** A nested quote is read again at each level. */
   quoteChar: 20,
 } as const;
 
 const BLANK = /^[ \t]*$/;
 const QUOTE = /^ {0,3}>/;
 const TILDE_FENCE = /^ {0,3}~~~/;
-// A list opener indented 1 to 3 spaces also breaks a paragraph off, but marked's setext lookahead stops only at a
-// bullet in column 0, so each such paragraph rescans the rest of the run as well.
+// A list opener indented by 1 to 3 spaces counts too. When marked looks for a heading's underline, it stops only at a
+// bullet in column 0, so each such paragraph rescans the run.
 const PARAGRAPH_BREAK =
   /^(?: {0,3}(?:(?:(?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})$|<(?:!--|script|pre|style|textarea))| {1,3}(?:[*+-]|1[.)]) )/i;
 
 /**
- * Why a text has no tokens: it takes more `work` than the kit spends or nests past its `depth`, where Claude Code
- * may still read the file, or `marked` itself fails on it, where Claude Code may skip the file.
+ * Why a text has no tokens: it passes the kit's limit of `work` or `depth`, or `marked` itself fails on it.
+ * Claude Code may still read a file past the kit's limits, and may skip one that marked fails on.
  */
 export type LexRefusal = 'work' | 'depth' | 'marked';
 
@@ -86,10 +86,7 @@ function rescannedRuns(lines: readonly string[]): Rescans {
   return total;
 }
 
-/**
- * The superlinear block work of `src`. A top-level paragraph takes its run of lines at once, unless a rule or a
- * one-line HTML block breaks it off, after which the next paragraph's setext heading test rescans the run again.
- */
+/** What lexing the blocks of `src` costs beyond its length; a top-level paragraph takes its whole run at once. */
 function blockWork(src: string, top: boolean): number {
   const lines = src.split('\n');
   const rescans = rescannedRuns(lines);
@@ -109,7 +106,7 @@ function matches(src: string, pattern: RegExp): string[] {
   return src.match(pattern) ?? [];
 }
 
-/** The superlinear inline work of `src`: what its delimiters, code spans, tags and masked spans may scan. */
+/** What lexing the inline text of `src` costs beyond its length. */
 function inlineWork(src: string): number {
   const runs = matches(src, /\*+|_+/g);
   const delimiters = runs.reduce((sum, run) => sum + run.length, 0);
@@ -148,11 +145,7 @@ class WorkBudget {
   }
 }
 
-/**
- * marked's Tokenizer, which counts the quote it reads before it reads it: a quote whose last block is a quote
- * re-reads its remaining lines as a new quote, once per level, without lexing blocks in between. It also notes where
- * each top-level token starts.
- */
+/** A Tokenizer that counts the work of each quote and notes where each top-level token starts. */
 class BoundedTokenizer extends Tokenizer {
   readonly #budget: WorkBudget;
   readonly #length: number;
@@ -164,13 +157,14 @@ class BoundedTokenizer extends Tokenizer {
     this.#length = length;
   }
 
-  // marked tries this rule first at every block, on the text left to lex. A block that adds no token, such as a
-  // link reference definition or a line that joins the token before, leaves the place to the next one.
+  // marked tries this rule first at every block, on the text left to lex. A block that adds no token, such as a link
+  // reference definition, leaves its place to the next one.
   override space(src: string): Tokens.Space | undefined {
     if (this.#budget.atTop) this.starts[this.lexer.tokens.length] = this.#length - src.length;
     return super.space(src);
   }
 
+  // marked reads a quote that ends in a quote again at each level, without a call of `blockTokens` in between.
   override blockquote(src: string): Tokens.Blockquote | undefined {
     const quote = QUOTE.test(src) ? this.rules.block.blockquote.exec(src) : null;
     if (quote !== null) this.#budget.spend(RATE.quoteChar * quote[0].length);
@@ -179,9 +173,8 @@ class BoundedTokenizer extends Tokenizer {
 }
 
 /**
- * marked's Lexer, which counts its work before each call that lexes blocks or inline text and refuses past the
- * budget or the depth. It lexes inline text without an `@` too: such text holds no import, but Claude Code lexes
- * it, and nesting deep enough there overflows its stack and makes it skip the whole file.
+ * A Lexer that counts its work before each call and stops past the budget or the depth.
+ * It lexes inline text without an `@` too, since deep nesting there makes Claude Code skip the file (reference §2.1).
  */
 class BoundedLexer extends Lexer {
   readonly #budget: WorkBudget;
@@ -206,14 +199,7 @@ class BoundedLexer extends Lexer {
   }
 }
 
-/**
- * Lexes `text` as Claude Code 2.1.295 does, with marked's Lexer and `{ gfm: false }`, or says why it did not:
- * marked throws (an "Infinite loop on byte" error, or a stack overflow on deep nesting), which makes Claude Code
- * skip the whole file, or the text goes past the kit's work or depth limit.
- * Every error is taken, whatever its type: an error marked throws on a hostile text cannot be told apart by type
- * from a bug in the subclasses above, and init must not fail on a file it only reads; such a bug would show as a
- * redundant import line, which the tests of texts that do import catch.
- */
+/** Lexes a text as Claude Code does (reference §2.1), or says why it did not. */
 export function lexedTokens(text: string): LexedText | LexRefusal {
   const source = toLf(text);
   const budget = new WorkBudget();
@@ -222,6 +208,8 @@ export function lexedTokens(text: string): LexedText | LexRefusal {
     const tokens = new BoundedLexer(budget, tokenizer).lex(source);
     return { source, tokens, starts: tokenizer.starts };
   } catch (error) {
+    // marked's errors have no type of their own, and init must not fail on a file it only reads. A bug in the classes
+    // above would end here too; the tests of texts that do import would show it.
     return error instanceof LimitReached ? error.limit : 'marked';
   }
 }
