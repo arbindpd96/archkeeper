@@ -1,10 +1,10 @@
 import type { Brand } from '../core/brand.js';
-import { UsageError } from '../core/errors.js';
 import { lockFilePath } from '../core/lock.js';
 import { CONFLICT_STYLES, type ConflictStyle } from '../core/merge3/merge-step.js';
 import { rejectPath } from '../core/merge3/reject-text.js';
 import { pendingSidecars } from '../core/plan-summary.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
+import { choiceFlag } from './flags.js';
 import { listed, SIDECAR_MEANING, sidecarLines, stepLines } from './plan-lines.js';
 import type { UpdatePlanned } from './update-run.js';
 
@@ -61,14 +61,11 @@ export function isReject(file: string): boolean {
 
 /** Reads `--conflict`, refusing any style but the two there are. */
 export function conflictStyle(given: string): ConflictStyle {
-  const style = CONFLICT_STYLES.find((one) => one === given);
-  if (style !== undefined) return style;
-  throw new UsageError({
-    file: '--conflict',
+  return choiceFlag('--conflict', given, CONFLICT_STYLES, () => ({
     location: quoted(given),
     problem: 'is no way to leave a conflict',
     hint: `pass ${CONFLICT_STYLES.join(' or ')}`,
-  });
+  }));
 }
 
 const withSkill = (command: string): string => `by hand or with ${command} in Claude Code`;
