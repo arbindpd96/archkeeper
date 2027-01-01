@@ -95,8 +95,8 @@ export function newWord(): Word {
 }
 
 /**
- * Reads one shell word at the cursor: quotes, escapes, $'...', parameter and arithmetic expansions and
- * substitutions. Subclasses parse substitution bodies in place from the same cursor, so the source is scanned once.
+ * Reads one shell word at the cursor, with its quotes, escapes, expansions and substitutions.
+ * Subclasses parse substitution bodies in place from the same cursor, so the source is scanned once.
  */
 export abstract class WordReader {
   protected src: string;

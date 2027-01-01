@@ -97,8 +97,8 @@ function expandAll(word: string, words: string[], charge: Charge): void {
 }
 
 /**
- * Expands bash and zsh brace syntax (`{a,b}`, `{1..9..2}`) in one word. `positions` lists the indexes of the
- * `{`, `,` and `}` characters that were unquoted, since only those take part in brace expansion.
+ * Expands bash and zsh brace syntax (`{a,b}`, `{1..9..2}`) in one word.
+ * `positions` lists the indexes of its unquoted `{`, `,` and `}`, since only those take part.
  */
 export function expandBraces(
   text: string,
