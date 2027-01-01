@@ -32,7 +32,7 @@ export interface LintLeft {
 }
 
 /** The tree without the linter configs the kit leaves out, and why it leaves each out. */
-export interface SettledLint {
+interface SettledLint {
   readonly tree: RenderTree;
   readonly left: readonly LintLeft[];
 }

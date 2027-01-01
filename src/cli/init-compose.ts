@@ -9,7 +9,7 @@ import type { Choice } from './prompts.js';
 import type { Planned } from './run.js';
 
 /** The tools to compose with, as the config's `compose` records them (ADR-0008). */
-export type ComposeChoice = ProjectConfig['compose'];
+type ComposeChoice = ProjectConfig['compose'];
 
 type Answer = 'no' | 'superpowers' | 'speckit' | 'both';
 

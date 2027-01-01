@@ -176,7 +176,7 @@ function dropDrafts({ context, rootReal, report, drafts }: FixRun): void {
  * apply with a backup. Where nobody can be asked it only shows the drafts. No draft goes before the apply is through.
  * Exits 0 when done, 2 when it dropped a draft it could not offer, and 1 when the person quits.
  */
-export async function runFix(session: Session): Promise<number> {
+async function runFix(session: Session): Promise<number> {
   refuseGlobalAnswers(session, COMMAND);
   const { context } = session;
   const [, rootReal] = projectRoot(context, session.flags().cwd, COMMAND);

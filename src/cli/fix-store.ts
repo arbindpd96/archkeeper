@@ -24,7 +24,7 @@ const STORED_BYTES = 2 * PROPOSAL_BYTES;
 const AHEAD_MS = 1000;
 
 /** The project path of the proposal, the one file an agent writes for `fix propose`. */
-export function proposalPath(brand: Brand): string {
+function proposalPath(brand: Brand): string {
   return `${fixFolder(brand)}/proposal.json`;
 }
 

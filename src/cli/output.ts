@@ -7,7 +7,7 @@ import { reasonOf } from './thrown.js';
 export type StyleFormat = Parameters<typeof styleText>[0];
 
 /** Which output stream a text is for. */
-export type Stream = 'stdout' | 'stderr';
+type Stream = 'stdout' | 'stderr';
 
 /** Where the CLI writes; tests pass collectors instead of the process streams. */
 export interface CliOutput {

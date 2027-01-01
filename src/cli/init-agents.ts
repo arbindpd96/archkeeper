@@ -17,7 +17,7 @@ export const AGENTS = ['codex', 'cursor', 'copilot', 'gemini'] as const;
 export type Agent = (typeof AGENTS)[number];
 
 /** What init says about one agent the user named: what it reads, and what this run does for it. */
-export interface AgentNote {
+interface AgentNote {
   readonly agent: Agent;
   readonly note: string;
 }

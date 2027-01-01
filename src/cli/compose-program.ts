@@ -19,7 +19,7 @@ const HAS_TEXT = /[\p{L}\p{N}]/u;
 export type InstallOutcome = 'installed' | 'already-installed' | 'failed' | 'declined' | 'printed';
 
 /** Where a program runs, for how long, and what its environment gets besides the user's own. */
-export interface ProgramRun {
+interface ProgramRun {
   readonly rootReal: string;
   readonly cwd: string;
   readonly timeoutMs: number;

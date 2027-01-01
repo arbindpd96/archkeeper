@@ -9,7 +9,7 @@ import type { Planned } from './run.js';
 import type { SetUpProblem, SpecKit } from './spec-kit.js';
 
 /** How the offer ended, and what git said before Spec Kit wrote anything, once a program was started. */
-export type SpecKitOffer = Pick<Planned, 'specKit' | 'gitBefore'>;
+type SpecKitOffer = Pick<Planned, 'specKit' | 'gitBefore'>;
 
 /** The user cancelled init at a question before the plan; `cancelled-late` once `specify` was installed. */
 export type SpecKitCancelled = Cancelled | 'cancelled-late';

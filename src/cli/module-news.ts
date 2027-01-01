@@ -2,7 +2,7 @@ import { escapeUnprintable } from '../core/text.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
 /** A module and what it does, in the one line its manifest has. */
-export interface ModuleNews {
+interface ModuleNews {
   readonly id: string;
   readonly description: string;
 }

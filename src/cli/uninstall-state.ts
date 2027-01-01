@@ -25,7 +25,7 @@ export interface UninstallRun extends Run {
 }
 
 /** What the catalog could own, and which of those paths are create-only docs. */
-export interface UninstallCatalog {
+interface UninstallCatalog {
   readonly ownable: Ownable;
   readonly createOnly: (path: string) => boolean;
 }

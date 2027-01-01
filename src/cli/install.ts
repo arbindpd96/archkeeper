@@ -39,7 +39,7 @@ export interface InstallOptions {
 }
 
 /** A plan made against a project, and what applying it did. */
-export interface InstallResult {
+interface InstallResult {
   readonly plan: Plan;
   readonly applied: ApplyResult;
 }

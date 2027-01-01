@@ -30,7 +30,7 @@ const NOT_PLAIN = /[^\p{L}\p{M}\p{N} .,;'’!?()&+/#%-]+/gu;
 export type Tracking = 'basics' | 'reasons' | 'tests';
 
 /** What `init --guided` settled: the typed line made safe, the tracking when asked, and whether to add the first task. */
-export interface GuidedAnswers {
+interface GuidedAnswers {
   readonly building: string;
   /** Undefined when a flag or the config already names the preset, or nothing could be asked. */
   readonly tracking: Tracking | undefined;

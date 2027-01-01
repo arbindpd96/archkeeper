@@ -32,7 +32,7 @@ export interface StateFolder {
 }
 
 /** What update read from the state folder, as a legacy install's plan needs it. */
-export interface StateRead {
+interface StateRead {
   readonly folder: StateFolder;
   readonly existing: { readonly text: string };
   /** The sha256 of the lock as read, or null when there was none. */
