@@ -4,6 +4,7 @@ import { type Finding, LockError } from './errors.js';
 import { checkSchema } from './issues.js';
 import { isRecord, parseJson } from './json.js';
 import { LOCKFILE_VERSION, lockSchema } from './lock-schema.js';
+import { GIT_BASE, GIT_END, GIT_OURS, GIT_THEIRS } from './merge3/conflict-markers.js';
 import { migrateText } from './migrate/chain.js';
 import { LOCK_STEPS } from './migrate/steps.js';
 import { compareText, toLf } from './text.js';
@@ -190,28 +191,19 @@ function checkedLock(raw: Record<string, unknown>, text: string, file: string): 
   return checked.ok ? toLock(json as LockJson, version as number) : checked.finding;
 }
 
-/** The line that opens a git conflict, before our side, without its line end. */
-export const OURS = /^<{7}(?: |$)/;
-/** The line before a conflict's common ancestor, which only git's diff3 styles write. */
-export const BASE = /^\|{7}(?: |$)/;
-/** The line between a conflict's sides; on its own it may as well underline a Markdown heading. */
-export const THEIRS = /^={7}$/;
-/** The line that ends a git conflict. */
-export const END = /^>{7}(?: |$)/;
-
 type Side = 'both' | 'ours' | 'base' | 'theirs';
 
 function nextSide(line: string, side: Side): Side | undefined {
-  if (OURS.test(line)) return 'ours';
-  if (side === 'ours' && BASE.test(line)) return 'base';
-  if (side !== 'both' && THEIRS.test(line)) return 'theirs';
-  return END.test(line) ? 'both' : undefined;
+  if (GIT_OURS.test(line)) return 'ours';
+  if (side === 'ours' && GIT_BASE.test(line)) return 'base';
+  if (side !== 'both' && GIT_THEIRS.test(line)) return 'theirs';
+  return GIT_END.test(line) ? 'both' : undefined;
 }
 
 // Splits a file with git conflict markers into the text of each side; undefined when it has none.
 function conflictSides(text: string): [string, string] | undefined {
   const lines = text.split(/(?<=\n)/);
-  if (!lines.some((line) => OURS.test(line))) return undefined;
+  if (!lines.some((line) => GIT_OURS.test(line))) return undefined;
   let side: Side = 'both';
   let ours = '';
   let theirs = '';
