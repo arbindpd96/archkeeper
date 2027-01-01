@@ -52,6 +52,7 @@ describe('init --permissions relaxed (ADR-0023)', () => {
     expect(shown).toContain('"npm run build" without asking (package.json build: "tsc && ./deploy.sh")');
     expect(shown).toContain('(package.json pretest: "node prepare.js", test: "vitest run")');
     expect(shown).toContain('you commit, so they hold for every teammate who trusts this folder');
+    expect(shown).toContain('for a teammate without it, the rules hold in every folder');
     expect(shown).toContain('in auto mode, the classifier no longer sees these commands');
     expect(shown).toContain('{"autoMode":{"classifyAllShell":true}}');
     const at = result.asked.indexOf('Let Claude run these 2 commands without asking?');
