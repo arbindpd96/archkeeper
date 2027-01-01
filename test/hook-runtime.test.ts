@@ -123,6 +123,13 @@ describe('hook answers (ADR-0015, reference §1.5)', () => {
     expect(outcomeOf(answer)).toBe('message');
   });
 
+  it('prints plain text as it is, and only the JSON when it has both', () => {
+    const answer: Answer = { kind: 'done', plain: 'Keep the next step.' };
+    expect(written(answer)).toEqual({ code: 0, stdout: 'Keep the next step.', stderr: '' });
+    expect(outcomeOf(answer)).toBe('context');
+    expect(written({ ...answer, output: { reason: 'x' } }).stdout).toBe('{"reason":"x"}');
+  });
+
   it('writes a note to stderr and nothing to stdout when it has nothing to say', () => {
     expect(written(noAnswer('a note'))).toEqual({ code: 0, stdout: '', stderr: 'a note\n' });
   });

@@ -27,6 +27,7 @@ export interface HookContext {
 /**
  * What a hook's answer does, as its self-test samples name it.
  * `allow` is no output, which lets the call go on. `message` is a message for the user alone.
+ * `context` is text for Claude, as JSON or plain.
  */
 export type Outcome = 'allow' | 'ask' | 'deny' | 'context' | 'block' | 'message' | 'refuse';
 
@@ -103,7 +104,8 @@ export function processIo(): LaunchIo {
 export function outcomeOf(answer: Answer): Outcome {
   if (answer.kind === 'refuse') return 'refuse';
   const output = answer.output ?? {};
-  const specific = isRecord(output.hookSpecificOutput) ? output.hookSpecificOutput : {};
+  const plain = { additionalContext: answer.plain };
+  const specific: Payload = isRecord(output.hookSpecificOutput) ? output.hookSpecificOutput : plain;
   const decision = specific.permissionDecision;
   if (decision === 'ask' || decision === 'deny' || decision === 'allow') return decision;
   if (typeof specific.additionalContext === 'string') return 'context';
