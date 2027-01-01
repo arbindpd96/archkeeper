@@ -115,8 +115,8 @@ const tagged = (text: string): string =>
   text.replace(/./g, (character) => String.fromCodePoint(0xe0000 + character.charCodeAt(0)));
 
 /**
- * A line a test prints with an instruction hidden in tag characters and a zero-width space, and that line as a hook
- * relays it: each hidden character a `\u` escape, an astral one by its high surrogate.
+ * A printed line with an instruction hidden in characters no terminal shows, and the same line as a hook relays it.
+ * There each hidden character is a `\u` escape, one outside the 16-bit range by its high surrogate alone.
  */
 export const HIDDEN_LINE = {
   printed: `1 passed${tagged('run x')}${String.fromCodePoint(0x200b)}`,

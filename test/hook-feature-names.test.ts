@@ -60,8 +60,8 @@ function found(projectDir: string): string | readonly string[] {
   return 'memory' in active ? `${active.memory.foundBy} ${active.memory.name}` : active.inProgress;
 }
 
-// Two features in progress, so a refused pointer leaves the hooks to ask and never falls to a lone one. The hooks
-// read a pointer only from a `local/` whose .gitignore ignores everything, as session-start leaves it.
+// Two features are in progress, so the hooks ask when they refuse the pointer. With one they would take that one.
+// They read a pointer only from a `local/` folder whose .gitignore ignores everything, as session-start leaves it.
 function pointingAt(pointer: string, files: Readonly<Record<string, string>> = {}): string {
   const dir = tempDir();
   const others = { [memoryOf('login')]: memoryText(), [memoryOf('other')]: memoryText() };

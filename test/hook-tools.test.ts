@@ -7,7 +7,7 @@ import { timeLimit, UNDER_TEN_SECONDS } from './time-limit.js';
 
 const onWindows = process.platform === 'win32';
 const PRINT_COLOUR = 'process.stdout.write(`${process.env.FORCE_COLOR}|${process.env.NO_COLOR}`);';
-// A test run that fails at once, leaving a process that holds its output for 4 seconds, as a server it started would.
+// A test run that fails at once but leaves a process that holds its output, as a server would.
 // That process works in the system temp folder, since Windows cannot delete a folder a live process works in.
 const LEAVES_A_PROCESS =
   "require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 4000)'], { cwd: require('node:os').tmpdir(), stdio: 'inherit', detached: true }).unref();\nconsole.log('1 failed');\nprocess.exit(1);";
