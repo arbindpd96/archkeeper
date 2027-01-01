@@ -1,6 +1,6 @@
 import type { BlocksFile } from './blocks-file.js';
 import { markerLine } from './markers.js';
-import { frontmatterEnd } from './memory-imports.js';
+import { frontmatterEnd } from './memory-frontmatter.js';
 import { BYTE_ORDER_MARK } from './text.js';
 
 /** A block the kit adds to a file, with its LF content. */

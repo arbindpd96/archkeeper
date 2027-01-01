@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { memoryImports, skipsMemoryFile } from '../src/core/memory-imports.js';
+import { skipsMemoryFile } from '../src/core/memory-frontmatter.js';
+import { memoryImports } from '../src/core/memory-imports.js';
 import { REPO_ROOT } from './helpers.js';
 import { processorTime, timeLimit } from './time-limit.js';
 

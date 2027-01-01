@@ -1,4 +1,4 @@
-import { splitFrontmatter } from '../memory-imports.js';
+import { splitFrontmatter } from '../memory-frontmatter.js';
 import { foldedPath, folderOf } from '../paths.js';
 import { isScoped } from '../rule-paths.js';
 import { type AboveRoots, aboveRoots } from './above-roots.js';

@@ -1,5 +1,5 @@
 import { BRAND } from '../brand.js';
-import { splitFrontmatter } from '../memory-imports.js';
+import { splitFrontmatter } from '../memory-frontmatter.js';
 import { isScoped, pathsIn } from '../rule-paths.js';
 import { linesAt } from '../token-places.js';
 import { type CheckContext, type Draft, filesWithin, lastName } from './check-context.js';

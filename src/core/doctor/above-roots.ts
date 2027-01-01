@@ -1,5 +1,5 @@
 import { resolvedImport } from '../imports.js';
-import { locatedImports } from '../memory-imports.js';
+import { locatedImports } from '../located-imports.js';
 import { folderOf } from '../paths.js';
 import { isPrivatePath } from './import-target.js';
 import { memoryText } from './memory-file.js';

@@ -8,7 +8,7 @@ import { readBackupBlob, runId } from '../src/cli/backup.js';
 import { compressed } from '../src/cli/blob-store.js';
 import { ApplyError, PathSafetyError } from '../src/core/errors.js';
 import { exactHash } from '../src/core/hash.js';
-import { MEMORY_FILE_BYTES } from '../src/core/memory-imports.js';
+import { MEMORY_FILE_BYTES } from '../src/core/memory-frontmatter.js';
 import { canSymlink, realTemp } from './helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 

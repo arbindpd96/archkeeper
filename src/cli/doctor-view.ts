@@ -9,7 +9,7 @@ import {
   type ProjectWalk,
   type RealPath,
 } from '../core/doctor/view.js';
-import { MEMORY_FILE_BYTES } from '../core/memory-imports.js';
+import { MEMORY_FILE_BYTES } from '../core/memory-frontmatter.js';
 import { realOrUndefined } from '../system/project.js';
 import { type Lookup, lookupIn } from './doctor-lookup.js';
 import { type AskIgnored, ignoreAsker, walkProject } from './doctor-walk.js';

@@ -1,4 +1,4 @@
-import { splitFrontmatter } from '../../memory-imports.js';
+import { splitFrontmatter } from '../../memory-frontmatter.js';
 import { pathsIn, yamlFault } from '../../rule-paths.js';
 import { linesAt } from '../../token-places.js';
 import { type CheckContext, type Draft, filesWithin, surelyLoads } from '../check-context.js';

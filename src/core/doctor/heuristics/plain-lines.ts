@@ -1,4 +1,4 @@
-import { splitFrontmatter } from '../../memory-imports.js';
+import { splitFrontmatter } from '../../memory-frontmatter.js';
 import type { CheckContext } from '../check-context.js';
 
 /** A line of a memory file that Claude reads as text, not as code. */

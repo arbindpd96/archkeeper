@@ -1,5 +1,5 @@
 import { lexedTokens } from '../bounded-lexer.js';
-import { splitFrontmatter } from '../memory-imports.js';
+import { splitFrontmatter } from '../memory-frontmatter.js';
 import { toLf } from '../text.js';
 import { extentOf, linesAt, type Span, visitPlaced } from '../token-places.js';
 import { isUpdateMarker } from './conflict-text.js';

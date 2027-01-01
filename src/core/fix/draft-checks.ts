@@ -1,6 +1,6 @@
 import { type FindTarget, isPrivatePath } from '../doctor/import-target.js';
 import { resolvedImport } from '../imports.js';
-import { locatedImports } from '../memory-imports.js';
+import { locatedImports } from '../located-imports.js';
 import { foldedPath, folderOf, relativePathProblem } from '../paths.js';
 import { findSecret, secretKinds } from '../secrets.js';
 import { isPrivateFileName } from '../targets.js';

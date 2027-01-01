@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { importsOf } from '../scripts/context-rules.mjs';
 import { withoutImportedBlocks } from '../src/core/import-blocks.js';
-import { locatedImports } from '../src/core/memory-imports.js';
+import { locatedImports } from '../src/core/located-imports.js';
 import type { RenderTree } from '../src/core/render.js';
 import { blockEntry, TEST_BRAND } from './kit-fixtures.js';
 import { processorTime, timeLimit } from './time-limit.js';
