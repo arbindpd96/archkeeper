@@ -101,11 +101,12 @@ describe('the block of measured numbers', () => {
 
   it('hides no bad number of the round trip', () => {
     expect(rowOf('Projects', result())?.means).toContain(
-      '73 files of theirs that it edits, 1 came back different',
+      '73 files of theirs; 1 came back different, by 1 byte in all. Only a backup stays',
     );
     const bad = result({ 'roundTrip.projects': 23, 'roundTrip.filesLeft': 2, 'roundTrip.filesGone': 1 });
     const means = rowOf('Projects', bad)?.means;
-    expect(means).toContain('2 files of ours stay behind.');
+    expect(means).toContain('2 files of ours stay behind, besides a backup.');
+    expect(means).not.toContain('Only a backup');
     expect(means).toContain('1 file of theirs is missing.');
     expect(means).toContain('2 more projects could not be measured.');
   });
