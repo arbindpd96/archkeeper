@@ -18,7 +18,7 @@ Status: v0.1, v0.2 and v0.3 released. Plan: `docs/ROADMAP.md`. Decisions: `docs/
 
 - Use strict TypeScript and ESM. Keep functions small with descriptive names; code should read clearly without comments.
 - Comments:
-  - Give each exported function, class or type a one-line JSDoc summary. Otherwise comment only a non-obvious _why_.
+  - Give each exported function, class or type a JSDoc whose first line says what it does; three lines at most, sentences of 25 words at most (CONTRIBUTING, "Comments").
   - No comments that restate the code (reviewers reject them; CI rejects JSDoc that only restates a name), no commented-out code, no trailing inline comments.
   - No TODO without an issue reference (`TODO(#12): ...`).
 - Limits: function ≤ 50 lines, cyclomatic complexity ≤ 10, ≤ 4 parameters, nesting depth ≤ 3, file ≤ 300 lines.
