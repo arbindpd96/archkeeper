@@ -13,14 +13,15 @@ export interface AlwaysOnContext {
 }
 
 /**
- * The `@path` imports Claude Code 2.1.295 reads in a memory file, as written: cut at `#`, unescaped, trimmed.
- * `bytes` is the file's size on disk, by default the text's UTF-8 length.
+ * Lists the `@path` imports Claude Code reads in a memory file's text, or none for a file it skips (reference §2.1).
+ * Give `bytes`, the size on disk, for a file that may not be UTF-8: its text is longer than the file.
+ * Throws for a text that marked cannot lex.
  */
 export declare function importsOf(text: string, bytes?: number): string[];
 
 /**
- * Estimates the context Claude Code loads in every session of the project at `root` (ADR-0017). The descriptions of
- * the plugin's agents count when `agentsFolder` names where their files are.
+ * Estimates what Claude Code loads in every session of the project at `root`, in characters and tokens (ADR-0017).
+ * The SessionStart output counts at its cap, and the plugin's agents only when `agentsFolder` is given.
  */
 export declare function alwaysOnContext(
   root: string,

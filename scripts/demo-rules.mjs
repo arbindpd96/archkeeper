@@ -82,10 +82,7 @@ function declarationProblems(kind, name, { demo, internal }, options) {
   return demoProblems(subject, demo, options);
 }
 
-/**
- * Applies the #18 rule to every module: declare exactly one of `demo: {tape, section}` or `internal: true`,
- * and a demo needs its tape, its committed GIF and a section that shows it, in the README or a linked docs/ page.
- */
+/** Lists the modules that break the demo rule in CONTRIBUTING.md, "Demo GIFs". */
 export function moduleDemoProblems(options) {
   return readManifests(options.modules).flatMap(({ id, file, manifest, error }) => {
     if (error !== undefined) return [`${file} is not valid JSON (${error}).`];
@@ -93,7 +90,7 @@ export function moduleDemoProblems(options) {
   });
 }
 
-/** Applies the same rule to every command in the CLI's command registry (#26), which `commands` lists. */
+/** Lists the commands of the CLI's registry that break the same rule. */
 export function commandDemoProblems(commands, options) {
   if (!Array.isArray(commands)) {
     return [`${options.commands} exports no COMMANDS list; the CLI registry must list every command.`];

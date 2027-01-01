@@ -1,8 +1,7 @@
 import { workerData } from 'node:worker_threads';
 import { importsInText } from './markdown-imports.mjs';
 
-// The worker thread of markdown-imports.mjs's importsOf: it reads each text it is sent on the deeper stack it was
-// started with, replies with the imports or the error, then wakes the caller waiting on the signal.
+// importsOf in markdown-imports.mjs starts this thread for its deeper stack, and waits on `signal` for each reply.
 const { port, signal } = workerData;
 
 function reply(text) {

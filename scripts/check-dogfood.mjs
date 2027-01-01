@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { exitWith } from './lib.mjs';
 
-// doctor only notes a kit file or block that someone edited, as a user may; in this repo it is drift (#46).
+// A user may edit a kit file or block, so doctor only notes it. In this repository it is drift.
 const EDITED_OR_GONE = 'INS-05';
 
 /** Runs the built CLI's doctor in this folder and returns its findings, or exits 1 when it gives no report. */
