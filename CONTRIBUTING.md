@@ -89,19 +89,36 @@ The pre-commit hook runs Prettier, ESLint and the comment check on staged files,
 
 ## Comments
 
-We keep comments few and useful. The rules:
+Code says what happens. A comment says what code cannot: a promise to the caller, or a reason.
 
-1. **Exported functions, classes and types get a one-line JSDoc summary** of what they do or guarantee.
-   Add `@param` and `@returns` only when the name and type do not already say it.
-2. **Inside code, comment only a non-obvious _why_**: a constraint, a workaround, a surprising decision. Never the _what_.
-3. **Not allowed** (CI fails):
-   - JSDoc that only restates the symbol's name (`jsdoc/informative-docs`); plain `//` comments that restate code are caught in review
-   - trailing inline comments (`no-inline-comments`), except tool pragmas such as `// archkeeper:allow-secret`
-   - commented-out code
-   - decorative divider lines
-   - `TODO` / `FIXME` without an issue: write `TODO(#123): ...`
-   - in files with 20+ code lines: non-JSDoc comment lines above 15% of code lines (tool directives such as `eslint-disable` don't count)
-   - `eslint-disable` without a `-- reason`
+1. **Everything exported gets a JSDoc. Its first sentence says what the thing does or promises, and fits in one line.**
+2. **A second or third line only for what a caller would get wrong:** what `undefined` or `null` means, what it throws, a unit, an order. Three lines of text is the limit. `@param` and `@returns` only where name and type don't say it.
+3. **Inside code, a `//` gives one reason that is not obvious,** directly above the line it protects: a constraint, a workaround, a surprising choice. At most three lines. Never what the code does.
+4. **Short sentences:** at most 25 words, one fact each. Write "X, so Y." and not a chain of "while", "unless", "which" and brackets. A code span counts as one word.
+5. **Leave out:**
+   - the branches retold ("when …, or while …, else …") and lists of what the function checks or calls: that is the code;
+   - history: issue numbers, dates, commit ids, milestones, "used to", "now". `git blame` leads there. Only `TODO(#123)` names an issue;
+   - ranges and lists of ids (`MEM-01 to MEM-19`): the next check makes them wrong;
+   - the insides of another program (names from a binary, what a version did): that stands in `docs/research/claude-code-reference.md`, and the comment names the section.
+6. **An ADR number only where that ADR holds the long reason for this very line.** Not as a label on all a feature touches.
+7. **More than three lines?** Then it is documentation: it goes into the ADR, `docs/` or the reference, and the code keeps a pointer. Or the function does too much: split it.
+
+```ts
+// ✗ retells the function, names an issue, 31 words in one sentence
+/** Plans `uninstall` (#41, ADR-0014) without any IO. Of what the lock lists and the catalog could own, it removes the owned and create-only files, blocks and JSON entries still as the kit wrote them, … */
+// ✓ the promise, and where the long reason is
+/** Plans an uninstall: removes what is still as the kit wrote it, and lists what it keeps with the reason (ADR-0014). */
+```
+
+**Not allowed** (CI fails):
+
+- JSDoc that only restates the symbol's name (`jsdoc/informative-docs`); plain `//` comments that restate code are caught in review
+- trailing inline comments (`no-inline-comments`), except tool pragmas such as `// archkeeper:allow-secret`
+- commented-out code
+- decorative divider lines
+- `TODO` / `FIXME` without an issue: write `TODO(#123): ...`
+- in files with 20+ code lines: non-JSDoc comment lines above 15% of code lines (tool directives such as `eslint-disable` don't count)
+- `eslint-disable` without a `-- reason`
 
 ```ts
 // ✗ restates the code
