@@ -1,6 +1,6 @@
 # ADR-0016: Delivery split between project files and the plugin; the plugin never ships hooks
 
-- Status: accepted
+- Status: accepted; the choice `--skills local|plugin`, the kit's skills in the plugin and the offer in a team's settings superseded by [ADR-0024](0024-commands-live-in-the-project.md)
 - Date: 2026-10-09
 - Deciders: arbindpd96 (owner)
 - Supersedes: [ADR-0002](0002-distribution-cli-plus-plugin.md) Decision 2, in part. The plugin ships no hooks, carries skills instead of commands, and is distributed through the repo marketplace only; publishing it to npm is deferred. ADR-0002's CLI, one-source-of-truth and AGENTS.md clauses stand.
