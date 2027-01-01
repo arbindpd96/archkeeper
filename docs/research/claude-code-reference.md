@@ -239,6 +239,15 @@ From v2.1.283, `auto` is the built-in starting mode for interactive terminal and
 ```
 This block belongs in **user** settings only.
 
+**Permission rules and hooks, tried live** (2027-01-01, Claude Code 2.1.358 on macOS, `claude -p` with Haiku, by `npm run live-permissions`; T1 to T9 are the questions of ADR-0023). Every allow rule was exact, such as `Bash(npm run plain)`, and a command without a rule was the control. In `-p` nobody can answer a prompt, so a command that would prompt does not run.
+- **T1:** a PreToolUse hook's `ask` beats a matching allow rule: the command did not run.
+- **T3:** an exact rule does not cover `echo x | xargs npm run <script>`, nor `timeout 5 npm run <script> extra`: both would prompt.
+- **T4:** nor does it cover the command with `NODE_OPTIONS=…`, `npm_config_script_shell=…` or `PATH=…` in front: each would prompt.
+- **T7:** in auto mode an exact `Bash(npm run lint)` stays in effect: the command ran and Claude Code sent no classifier request, while for the command without a rule it did. Tried with `CLAUDE_CODE_AUTO_MODE_SERVER=0`, so with Claude Code's own classifier requests, not the server's review.
+- **T8:** with `"onFailure": "block"` a PreToolUse hook refuses the call when its script is missing, when it runs out of time and when its program is missing. Without the key, the same three hooks let the call through.
+- **T9:** `cd sub && npm run <script>` runs without a prompt when the second part has an exact rule. After a `cd sub` in an earlier call, a hook's payload names `sub` as `cwd`.
+- **Still open:** what a Claude Code older than 2.1.295 does with `onFailure`, and all of this on Windows and Linux.
+
 ---
 
 ## 2. Memory and instruction files, AGENTS.md interop
