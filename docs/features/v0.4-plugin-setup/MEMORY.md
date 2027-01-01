@@ -12,7 +12,7 @@ All of 2027-01-01:
 
 - The sources of the setup skill, the plugin's README and the icon are in `scripts/plugin/`, not in a module. Why: the npm package ships `modules/` and is close to its limit, and no project ever gets these files.
 - The build writes the released version behind every `npx` call in the plugin. Why: the plugin then runs only the program it was released with. The copies in a project stay as they are.
-- The setup runs `init` with `--skills plugin`. Why: otherwise each skill would be there twice.
+- The setup writes the commands into the project, as `init` does by itself, and not with `--skills plugin`, which it had at first. Why: the others in a team then only pull, and the names stay short (the manager). The person who set it up has the commands twice, and the setup says what to do about it.
 - The skill checks git and an earlier setup itself. Why: `init --dry-run` says nothing about git, and `init` with a preset would change a project that is set up.
 - Another size than medium gets its own dry run before the question for a yes. Why: the yes is then to the plan that is written.
 - CI runs the directory check without `--strict` until `scripts/plugin/icon.png` is there. Why: without the icon `--strict` fails, and an error still turns the job red.
