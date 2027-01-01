@@ -66,3 +66,7 @@ ADR-0002's status line now notes "Decision 2 partly superseded by ADR-0016".
 - **Publish the plugin to npm now.** A second published artifact, against ADR-0011.
 - **Commit `plugin/` on every PR.** `main` would serve an unreleased plugin, because marketplace installs are not pinned.
 - **Generate `.claude/commands/`.** Commands are skills now.
+
+## Notes
+
+- **2027-01-01: a clarification by the maintainer's agents, not a decision of the owner.** `plugin/` is generated from the module sources and from `scripts/plugin/`. That folder holds what only the plugin has: the `setup` skill, the plugin's README and, once there is one, its icon. They are not in `modules/`, because the npm package ships that folder and no project ever gets these files. The rest of the decision stands: the build writes everything in `plugin/`, nothing in it is kept by hand, and it has no hooks.
