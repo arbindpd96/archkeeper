@@ -12,9 +12,8 @@ import { type KitState, projectDesign } from './tokens-table.js';
 
 const MAP_MODULE = 'architecture-map';
 
-// The map is create-only, so init writes it only where nothing is at its path yet and the lock does not record it,
-// as written once, which makes a missing file the user's removal, or as removed (ADR-0014); only then are the files
-// git tracks, which can take 5 s and 32 MiB to list in a large repository, worth listing.
+// Whether init may still write the map, a create-only file (ADR-0014).
+// Only then are git's files worth listing, which can take 5 s and 32 MiB in a large repository.
 function seedsMap(rootReal: string, { kits, lock }: KitState): boolean {
   const files = kits.find((kit) => kit.manifest.id === MAP_MODULE)?.manifest.files ?? [];
   const target = files.find((file) => file.strategy === 'create-only')?.to;
@@ -22,12 +21,7 @@ function seedsMap(rootReal: string, { kits, lock }: KitState): boolean {
   return lstatOrUndefined(path.join(rootReal, target)) === undefined;
 }
 
-/**
- * The template values init renders with: AGENTS.md's commands and docs (#28) and the architecture map's seed
- * (#36), whose folder table comes from the files git tracks, listed before planning, `--dry-run` included, and only
- * while init may still write the map: its module is among the kits, nothing is at its create-only path yet, and the
- * previous lock records that path neither as written nor as removed. The design-system module adds its token table.
- */
+/** The template values init renders with: AGENTS.md's commands and docs, the map's seed and the token table. */
 export function initValues(
   run: Run,
   profile: StackProfile,

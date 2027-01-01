@@ -60,9 +60,8 @@ const GIT_FOR_BEGINNERS =
   'To be able to undo any change, answer No, run git init here, commit any files you have, and start again.';
 
 /**
- * Warns when the project is not a clean git repository and asks whether to go on (#27); a `guided` run without a
- * repository first says in one sentence how to get one. --yes goes on; without a terminal the run stops with the flag
- * to pass. Init keeps a backup of every file it changes either way.
+ * Warns when the project is not a clean git repository and asks whether to go on; `--yes` goes on.
+ * Without a terminal the run stops and names the flag to pass.
  */
 export async function goOnWithoutGit(
   asking: Asking,
@@ -95,15 +94,15 @@ export function guardsLeftOut(config: ProjectConfig): string[] {
 }
 
 /**
- * Asks whether to go on without the guard modules the config or --modules leaves out (#27), defaulting to no; the
- * plan has warned already, and only a terminal asks, since a scripted run needs --yes to write anyway.
+ * Asks on a terminal whether to go on without the guard modules that are left out.
+ * Any other run goes on: the plan has warned already, and it needs `--yes` to write anyway.
  */
 export async function goOnWithoutGuards(asking: Asking, guards: readonly string[]): Promise<boolean> {
   if (guards.length === 0 || !asking.interactive) return true;
   return (await asking.prompter.confirm(`Continue without ${guards.join(', ')}?`, false)) === true;
 }
 
-/** Asks for a yes before `command` writes (#27); without a terminal, --yes is that yes, and its absence is an error. */
+/** Asks for a yes before `command` writes; without a terminal, --yes is that yes, and its absence is an error. */
 export async function confirmApply(asking: Asking, command = 'init'): Promise<boolean> {
   if (asking.yes) return true;
   if (!asking.interactive) {

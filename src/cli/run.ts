@@ -37,7 +37,7 @@ export function startRun(session: Session, command: string, asking = askingOf(se
   return { session, root, rootReal, brand: context.brand, kit: kitOf(session), asking, json: asking.json };
 }
 
-/** The folders the hooks take project tools from that may hold tools the user never installed (#37, #38). */
+/** Tool folders that may come from the repository, not from the user. */
 export interface ShippedFolders {
   readonly folders: readonly string[];
   /** True when git tracks files in each of them; false when git gave no answer, so each simply exists. */
@@ -56,10 +56,7 @@ export interface Planned {
   readonly tree: RenderTree;
   /** The install plan, the config included when it changes. */
   readonly plan: Plan;
-  /**
-   * The project paths applying the plan writes, from the apply's own list (`plannedWrites`): files, the config, the
-   * lock when its text changes and missing base blobs. Any of them needs a yes (#27).
-   */
+  /** Every project path that applying the plan writes, the lock and base blobs included; any of them needs a yes. */
   readonly written: readonly string[];
   /** The lock as this run found it, undefined without one. */
   readonly previousLock: Lock | undefined;
@@ -75,20 +72,10 @@ export interface Planned {
   readonly gitBefore?: GitState | undefined;
   /** How the offer to install Superpowers ended, once the plan is applied; undefined when there was none. */
   readonly superpowers?: InstallOutcome | undefined;
-  /**
-   * The hook files the previous lock owns, such as `<hook dir>/stop-check.mjs`, which stay, and still run, when their
-   * module is now left out.
-   */
+  /** The hook files the previous lock owns, which stay and still run when their module is now left out. */
   readonly hooksKept: readonly string[];
-  /**
-   * The folders the hooks take project tools from, of `node_modules` and `.venv`, that hold files git tracks, or,
-   * where git gives no answer, that exist.
-   */
   readonly shipped: ShippedFolders;
-  /**
-   * The settings file that turns on Claude Code's sandbox, as init names it, while format-on-edit or the stop check runs
-   * project tools, which hooks run outside the sandbox with the user's full access; undefined otherwise.
-   */
+  /** The settings file that turns on Claude Code's sandbox while a hook runs project tools outside it. */
   readonly sandboxOnIn: string | undefined;
   /** The Next step of a stop check that stays off because the user did not agree to its command (ADR-0015). */
   readonly stopCheckOff?: string | undefined;
@@ -100,17 +87,14 @@ export function isSelected(settled: Pick<Settled, 'resolution'>, moduleId: strin
 }
 
 /**
- * The files the lock owns in the kit's hook folder, such as its stop-check bundle, which init keeps, and which go on
- * running, while their module is left out (M7 removes them).
+ * The files the lock owns in the kit's hook folder.
+ * They go on running while their module is left out, until update removes them.
  */
 export function ownedHooks(lock: Lock | undefined, brand: Brand): string[] {
   return [...(lock?.files.keys() ?? [])].filter((file) => file.startsWith(`${brand.hookDir}/`));
 }
 
-/**
- * Whether a module's hook runs once init is done: the module is selected, or the previous lock still owns its bundle,
- * `<hook dir>/<module>.mjs`, which init keeps while the module is left out, since it removes nothing it installed.
- */
+/** Whether a module's hook runs once init is done: it is selected, or an earlier run's hook file stays. */
 export function hookRuns(
   planned: Pick<Planned, 'modules' | 'hooksKept'>,
   moduleId: string,

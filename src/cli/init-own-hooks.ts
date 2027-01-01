@@ -31,10 +31,8 @@ function plannedEvents(
 }
 
 /**
- * Warns before init writes when it puts the kit's hooks on events the project's own hooks already use, in
- * `.claude/settings.json` or `.claude/settings.local.json`, since Claude Code runs both (#45), or when it offers
- * them in a sidecar beside linked settings. It names the events and the files, never a command. An event the kit is
- * already on was in an earlier run's plan, so it is left out; nothing is said while `disableAllHooks` is on.
+ * Warns of events that the project's own hooks use too, since Claude Code runs both.
+ * It names events and files, never a command. An event the kit is already on was named in an earlier run.
  */
 export function ownHooksWarnings(
   { rootReal, brand }: Pick<Run, 'rootReal' | 'brand'>,
