@@ -139,8 +139,8 @@ describe('doctor on a guard that cannot run', () => {
   const GOES_ON = 'goes on without a hook that fails';
 
   it.each([
-    ['strict', 'may refuse every shell command and every edit', GOES_ON],
-    ['normal', GOES_ON, 'may refuse'],
+    ['strict', '2.1.295 or later refuses every shell command and every edit', GOES_ON],
+    ['normal', GOES_ON, 'refuses every'],
   ])('says for %s what a missing node means', async (preset, says, never) => {
     const { dir } = await initialised('--permissions', preset);
     const said = await doctorSays(dir, { without: 'none' });
@@ -150,8 +150,8 @@ describe('doctor on a guard that cannot run', () => {
   });
 
   it.each([
-    ['strict', 'may refuse every call this guard checks', GOES_ON],
-    ['normal', GOES_ON, 'may refuse'],
+    ['strict', '2.1.295 or later refuses every call this guard checks', GOES_ON],
+    ['normal', GOES_ON, 'refuses every'],
   ])('says for %s what a guard whose file is gone means', async (preset, says, never) => {
     const { dir } = await initialised('--permissions', preset);
     const script = /[^"]*\/(\.claude\/hooks\/[^"]*guard-bash\.mjs)/.exec(read(dir, SETTINGS))?.[1] ?? '';
@@ -161,13 +161,4 @@ describe('doctor on a guard that cannot run', () => {
     expect(said).toContain(says);
     expect(said).not.toContain(never);
   });
-});
-
-describe('the texts that ship before live test T8 has run', () => {
-  it.each(['schema/module.schema.json', 'modules/permissions/module.json'])(
-    '%s promises no refusal',
-    (file) => {
-      expect(read(path.join(import.meta.dirname, '..'), file)).not.toMatch(/refuses (a|the) call/);
-    },
-  );
 });

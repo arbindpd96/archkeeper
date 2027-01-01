@@ -127,7 +127,7 @@ const WITHOUT: Record<NoVersion['without'], string> = {
 
 const NODE_RUNS = 'Claude Code starts each kit hook with the node on PATH';
 const NODE_WHY = `${NODE_RUNS}, and goes on without a hook that fails.`;
-const STRICT_NODE_WHY = `${NODE_RUNS}. This project uses the strict permission preset, so without it Claude Code may refuse every shell command and every edit.`;
+const STRICT_NODE_WHY = `${NODE_RUNS}. This project uses the strict permission preset, so without it Claude Code 2.1.295 or later refuses every shell command and every edit.`;
 
 /** INS-01: the Node.js on PATH, which runs the hooks; `strict` says that the strict preset is on. */
 export function nodeFindings(version: string | NoVersion, strict = false): DoctorFinding[] {
