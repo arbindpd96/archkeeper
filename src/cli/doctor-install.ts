@@ -12,7 +12,7 @@ import { updateFindings } from '../core/doctor/update-check.js';
 import type { MemoryView } from '../core/doctor/view.js';
 import { emptyLock, type Lock, lockFilePath, lockPaths } from '../core/lock.js';
 import { MCP_FILE, SETTINGS_FILE } from '../core/manifest-schema.js';
-import { catalogOwnable } from '../core/ownable.js';
+import { catalogOwnership } from '../core/ownable.js';
 import { withStateBlock } from '../core/plan.js';
 import { projectValues } from '../core/project-values.js';
 import { hookScriptPath } from '../core/render-json.js';
@@ -103,10 +103,10 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
     running: kit.version,
     hookDir: brand.hookDir,
     tree: withStateBlock(planned.tree, brand),
-    ownable: catalogOwnable(
+    ownable: catalogOwnership(
       [...run.session.catalog.modules.values()].map(({ manifest }) => manifest),
       brand,
-    ),
+    ).owns,
     held: planned.plan.held ?? new Map(),
     // Settings that are there and cannot be read lack nothing for sure; INS-11 says they are not checked.
     gaps: isUnread(view, SETTINGS_FILE) ? [] : gapsIn(run, planned, settings, lock),

@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { blocksText, importChange, withoutBlocks } from '../src/core/block-removal.js';
 import { parseBlocks } from '../src/core/blocks-file.js';
 import { planInstall } from '../src/core/plan.js';
-import type { Ownable } from '../src/core/plan-types.js';
 import { BYTE_ORDER_MARK } from '../src/core/text.js';
 import {
   applied,
   blockEntry,
   CONTEXT,
   opsOf,
+  OWNS_ALL,
   snapshotOf,
   TEST_BRAND,
   textAt,
@@ -20,7 +20,6 @@ const begin = (id: string): string => `<!-- ${TEST_BRAND.markerPrefix}:begin ${i
 const end = (id: string): string => `<!-- ${TEST_BRAND.markerPrefix}:end ${id} -->`;
 const block = (id: string, body: string, eol = '\n'): string =>
   [begin(id), '', body, '', end(id), ''].join(eol);
-const OWNABLE: Ownable = () => true;
 const KIT_BLOCKS = [blockEntry('agents-import', '\n@AGENTS.md\n\n'), blockEntry('rules', '\nKit rules.\n\n')];
 
 function removed(path: string, text: string, ids: readonly string[]): string {
@@ -38,7 +37,7 @@ function roundTrip(path: string, user: string | undefined): string {
     CONTEXT,
   );
   const installed = applied(start, install);
-  const drop = planInstall(treeOf(), installed, install.lock, { ...CONTEXT, ownable: OWNABLE });
+  const drop = planInstall(treeOf(), installed, install.lock, { ...CONTEXT, ownership: OWNS_ALL });
   const left = applied(installed, drop);
   return left.has(path) ? textAt(left, path) : '';
 }
@@ -126,7 +125,7 @@ describe('importChange (#40, #41)', () => {
       CONTEXT,
     );
     const project = snapshotOf({ 'CLAUDE.md': join });
-    const drop = planInstall(treeOf(), project, install.lock, { ...CONTEXT, ownable: OWNABLE });
+    const drop = planInstall(treeOf(), project, install.lock, { ...CONTEXT, ownership: OWNS_ALL });
     expect(opsOf(drop)).toContain('skip CLAUDE.md#rules');
     expect(drop.ops.find((op) => op.path === 'CLAUDE.md')?.reason).toContain('no longer import "@AGENTS.md"');
     expect(drop.writes.has('CLAUDE.md')).toBe(false);

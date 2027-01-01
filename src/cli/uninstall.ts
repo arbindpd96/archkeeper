@@ -1,6 +1,6 @@
 import { UsageError } from '../core/errors.js';
 import { lockFilePath } from '../core/lock.js';
-import { catalogCreateOnly, catalogOwnable } from '../core/ownable.js';
+import { catalogOwnership } from '../core/ownable.js';
 import { pluginUninstallCommand, skillsPluginId } from '../core/skill-delivery.js';
 import { escapeUnprintable } from '../core/text.js';
 import { planUninstall, type UninstallPlan } from '../core/uninstall-plan.js';
@@ -53,13 +53,10 @@ function startUninstall(session: Session, flags: UninstallFlags): UninstallRun {
 
 function plannedRun(run: UninstallRun): Planned {
   const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
-  const catalog = {
-    ownable: catalogOwnable(manifests, run.brand),
-    createOnly: catalogCreateOnly(manifests, run.brand),
-  };
-  const state = readUninstallState(run, catalog);
+  const ownership = catalogOwnership(manifests, run.brand);
+  const state = readUninstallState(run, ownership);
   const plan = (force: boolean): UninstallPlan =>
-    planUninstall(state.input, { ...catalog, brand: run.brand, force });
+    planUninstall(state.input, { ownership, brand: run.brand, force });
   return { state, plain: plan(false), forced: plan(true) };
 }
 

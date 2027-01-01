@@ -1,7 +1,7 @@
 import { BRAND, type Brand } from './brand.js';
 import type { SkillSource } from './config-schema.js';
 import type { ModuleManifest } from './manifest-schema.js';
-import { catalogOwnable } from './ownable.js';
+import { catalogOwnership } from './ownable.js';
 import type { Ownable, PlanOp } from './plan-types.js';
 import type { RenderTree } from './render-tree.js';
 import type { TemplateScope } from './template.js';
@@ -34,8 +34,8 @@ export function skillsOwnable(
   brand: Brand = BRAND,
 ): Ownable {
   if (source === 'local') return () => false;
-  const ownable = catalogOwnable(manifests, brand);
-  return (path, entry) => entry === undefined && isSkillCopy(path) && ownable(path);
+  const { owns } = catalogOwnership(manifests, brand);
+  return (path, entry) => entry === undefined && isSkillCopy(path) && owns(path);
 }
 
 function skillPrefix(source: SkillSource, brand: Brand): string {

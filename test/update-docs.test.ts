@@ -5,7 +5,7 @@ import { planInstall } from '../src/core/plan.js';
 import { planUpdate } from '../src/core/update-plan.js';
 import { fixtureCopy } from './helpers.js';
 import { runInit, runUpdate } from './init-helpers.js';
-import { applied, CONTEXT, fileEntry, snapshotOf, treeOf } from './plan-fixtures.js';
+import { applied, CONTEXT, fileEntry, OWNS_ALL, snapshotOf, treeOf } from './plan-fixtures.js';
 import { configure, edit, LOCK, read } from './update-helpers.js';
 
 const DECISIONS = 'docs/decisions.md';
@@ -31,11 +31,12 @@ describe('update takes which files are docs from the catalog, not the untrusted 
     tree: treeOf(),
     snapshot: new Map([...applied(snapshotOf(), first), ...snapshotOf({ [DECISIONS]: EDITED })]),
     lock: { ...first.lock, files },
-    ownable: () => true,
+    ownership: OWNS_ALL,
   };
 
   it("keeps a left-out module's doc whose lock entry says owned, with a base equal to its text", () => {
-    const plan = planUpdate(input, { ...CONTEXT, createOnly: (path) => path === DECISIONS });
+    const ownership = { ...OWNS_ALL, isCreateOnly: (path: string) => path === DECISIONS };
+    const plan = planUpdate({ ...input, ownership }, CONTEXT);
     expect(plan.writes.has(DECISIONS)).toBe(false);
     expect(plan.ops.find((op) => op.path === DECISIONS)).toMatchObject({ kind: 'skip', reason: KEPT });
   });

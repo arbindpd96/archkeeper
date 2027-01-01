@@ -3,7 +3,7 @@ import { type LeftFile, type LegacyMigration, migrateLegacy } from './legacy.js'
 import { type Lock, lockFilePath } from './lock.js';
 import { SETTINGS_FILE } from './manifest-schema.js';
 import { type Plan, type PlanContext, planKeepingRegistered, stateHash } from './plan.js';
-import type { Move, Ownable, PlanOp, Snapshot } from './plan-types.js';
+import type { Move, Ownership, PlanOp, Snapshot } from './plan-types.js';
 import type { RenderTree } from './render-tree.js';
 import type { Ignored } from './uninstall-ignore.js';
 
@@ -13,8 +13,8 @@ export interface UpdateInput {
   /** The project as read: every path the plan needs, a legacy install's paths and legacy sidecars included. */
   readonly snapshot: Snapshot;
   readonly lock: Lock | undefined;
-  /** What the kit could own: `catalogOwnable` of every module of the catalog (ADR-0014). */
-  readonly ownable: Ownable;
+  /** What the kit could own: `catalogOwnership` of every module of the catalog (ADR-0014). */
+  readonly ownership: Ownership;
   /** Every file in a legacy state, hook or rules folder, while the project's state is under a legacy slug. */
   readonly legacyFiles?: readonly string[];
   /** The files the project holds that a kit `.gitignore` block names, which the plan keeps ignored (#41). */
@@ -81,19 +81,19 @@ function expectedOf(snapshot: Snapshot, plan: Plan, merge: Merged): Map<string, 
  * left it as the kit wrote it, and with the second pass that keeps each hook script a kept registration runs. Its
  * expected hashes come from the project as read, before the migration's moves and rewrites.
  */
-export function planUpdate(input: UpdateInput, context: Omit<PlanContext, 'ownable'>): UpdatePlan {
+export function planUpdate(input: UpdateInput, context: Omit<PlanContext, 'ownership'>): UpdatePlan {
   const brand = context.brand ?? BRAND;
-  const { ownable, snapshot } = input;
+  const { ownership, snapshot } = input;
   const migration = migrateLegacy({
     lock: input.lock,
     snapshot,
     files: input.legacyFiles ?? [],
-    ownable,
+    ownable: ownership.owns,
     brand,
   });
   const plan = planKeepingRegistered(input.tree, migration.snapshot, migration.lock, {
     ...context,
-    ownable,
+    ownership,
     ignored: input.ignored ?? new Map(),
   });
   const merge = merged(plan, migration, brand);

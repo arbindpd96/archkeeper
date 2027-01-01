@@ -1,6 +1,6 @@
 import { type ModuleManifest, moduleManifestSchema } from '../src/core/manifest-schema.js';
-import { catalogOwnable } from '../src/core/ownable.js';
-import type { Ownable } from '../src/core/plan-types.js';
+import { catalogOwnership } from '../src/core/ownable.js';
+import type { Ownership } from '../src/core/plan-types.js';
 import { type ManifestData, plainManifest } from './kit-fixtures.js';
 import { TEST_BRAND } from './plan-fixtures.js';
 import { hookTimeout, type KitChange, serverUrl } from './update-fixtures.js';
@@ -51,9 +51,9 @@ function nextModule(change: KitChange): ModuleManifest {
  * Returns what the next kit version's catalog could own.
  * It holds module `m` and module `gone`, which the config leaves out but which wrote gone.md and the gamma block.
  */
-export function ownableOf(change: KitChange): Ownable {
+export function ownershipOf(change: KitChange): Ownership {
   const gone = parsed(
     plainManifest('gone', { files: [owned('gone.md'), AGENTS], blocks: blocks(['gamma']) }),
   );
-  return catalogOwnable([nextModule(change), gone], TEST_BRAND);
+  return catalogOwnership([nextModule(change), gone], TEST_BRAND);
 }

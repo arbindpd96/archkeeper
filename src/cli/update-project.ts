@@ -4,7 +4,7 @@ import { UsageError } from '../core/errors.js';
 import { emptyLock, lockFilePath } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { waitingConflicts } from '../core/merge3/open-conflicts.js';
-import { catalogCreateOnly, catalogOwnable } from '../core/ownable.js';
+import { catalogOwnership } from '../core/ownable.js';
 import { type Plan, withStateBlock } from '../core/plan.js';
 import type { RenderTree } from '../core/render.js';
 import type { Resolution } from '../core/resolve.js';
@@ -48,7 +48,7 @@ function withLockRead(plan: Plan, run: UpdateRun, state: UpdateState): Plan {
   return { ...plan, expected: new Map(plan.expected).set(lockFilePath(run.brand), state.hash) };
 }
 
-// The Ownable covers modules the config leaves out too, so that what they wrote goes (ADR-0014).
+// The Ownership covers modules the config leaves out too, so that what they wrote goes (ADR-0014).
 function updatePlan(run: UpdateRun, { tree, project, modules, state, next }: Planning): Plan {
   const context = { kit: run.kit, modules, brand: run.brand };
   const { restore } = run.flags;
@@ -62,13 +62,12 @@ function updatePlan(run: UpdateRun, { tree, project, modules, state, next }: Pla
     return withLockRead({ ...plan, ...open }, run, state);
   }
   const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
-  const ownable = catalogOwnable(manifests, run.brand);
+  const ownership = catalogOwnership(manifests, run.brand);
   const ignored = presentIgnoreTargets(run.rootReal, project.lock, snapshot, state.folder.reading);
-  const createOnly = catalogCreateOnly(manifests, run.brand);
   const merge = { bases, conflicts: run.flags.conflict ?? 'markers' };
   const lock = withoutLinkedCopies(run.rootReal, tree, project.lock);
-  const input = { tree, snapshot, lock, ownable, legacyFiles, ignored };
-  const plan = planUpdate(input, { ...context, createOnly, merge });
+  const input = { tree, snapshot, lock, ownership, legacyFiles, ignored };
+  const plan = planUpdate(input, { ...context, merge });
   const configured = withLockRead(withConfig(plan, next, state.existing, run.brand), run, state);
   return withLegacyState(configured, plan.left, state, run.brand);
 }
@@ -81,7 +80,7 @@ function refuseOffModule(run: UpdateRun, tree: RenderTree, { modules, dropped }:
   const brand = { ...run.brand, legacySlugs: [] };
   const owner = [...run.session.catalog.modules.values()]
     .map((kit) => kit.manifest)
-    .find((one) => !known.has(one.id) && catalogOwnable([{ ...one, retired: [] }], brand)(restore));
+    .find((one) => !known.has(one.id) && catalogOwnership([{ ...one, retired: [] }], brand).owns(restore));
   if (owner === undefined) return;
   throw new UsageError({
     file: '--restore',

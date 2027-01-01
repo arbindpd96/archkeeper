@@ -1,7 +1,7 @@
 import { LockError, UsageError } from '../core/errors.js';
 import { type Lock, lockFilePath, lockSides } from '../core/lock.js';
 import { rebuildLock } from '../core/lock-rebuild.js';
-import type { Ownable, Snapshot } from '../core/plan-types.js';
+import type { Ownership, Snapshot } from '../core/plan-types.js';
 import { kitFolders, type UninstallInput } from '../core/uninstall-plan.js';
 import { uninstallSnapshotPaths } from '../core/uninstall-sidecar.js';
 import { assertRealStateFolders, backupsFolder } from './backup.js';
@@ -22,12 +22,6 @@ export interface UninstallFlags {
 /** One run of `uninstall`, with its flags. */
 export interface UninstallRun extends Run {
   readonly flags: UninstallFlags;
-}
-
-/** What the catalog could own, and which of those paths are create-only docs. */
-interface UninstallCatalog {
-  readonly ownable: Ownable;
-  readonly createOnly: (path: string) => boolean;
 }
 
 /** What uninstall plans from, and the sha256 of the lock as read, which the apply expects unchanged. */
@@ -77,7 +71,7 @@ function rebuilt(run: UninstallRun, sides: readonly Lock[], snapshot: Snapshot):
  * Reads what uninstall plans from; a missing lock is a UsageError, and one of a newer kit is refused (ADR-0014).
  * A project whose state is under an earlier name of the kit is told to run update first.
  */
-export function readUninstallState(run: UninstallRun, catalog: UninstallCatalog): UninstallState {
+export function readUninstallState(run: UninstallRun, ownership: Ownership): UninstallState {
   const { rootReal, brand } = run;
   assertRealStateFolders(rootReal, brand);
   const folder = stateFolder(rootReal, brand);
@@ -92,9 +86,7 @@ export function readUninstallState(run: UninstallRun, catalog: UninstallCatalog)
   const lock = read.conflicted ? rebuilt(run, read.sides, snapshot) : read.lock;
   const backups = backupsFolder(brand);
   const state = regularFiles(rootReal, brand.stateDir, SOURCE, (inner) => inner === backups);
-  const folders = kitFolders(lock, catalog.ownable, catalog.createOnly).flatMap((inner) =>
-    regularFiles(rootReal, inner, SOURCE),
-  );
+  const folders = kitFolders(lock, ownership).flatMap((inner) => regularFiles(rootReal, inner, SOURCE));
   const present = presentIgnoreTargets(rootReal, lock, snapshot, brand);
   const bases = baseTexts(rootReal, brand, lock);
   return { input: { lock, snapshot, state, folders: [...new Set(folders)], ignored: present, bases }, hash };

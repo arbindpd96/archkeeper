@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import type { DoctorFinding } from '../src/core/doctor/finding.js';
-import { catalogOwnable } from '../src/core/ownable.js';
+import { catalogOwnership } from '../src/core/ownable.js';
 import { offerClashes } from '../src/core/plugin-offer.js';
 import { pluginCommands, pluginRepository, skillsPluginId } from '../src/core/skill-delivery.js';
 import { installAt, installed } from './doctor-install-helpers.js';
@@ -320,7 +320,7 @@ describe('offerClashes', () => {
 
 describe('ownership', () => {
   it('covers the entries under a legacy name, and no other marketplace or plugin', () => {
-    const ownable = catalogOwnable([], { ...TEST_BRAND, legacySlugs: ['oldkit'] });
+    const { owns: ownable } = catalogOwnership([], { ...TEST_BRAND, legacySlugs: ['oldkit'] });
     for (const name of [NAME, 'oldkit']) {
       expect(ownable(SETTINGS, `extraKnownMarketplaces ${name}`)).toBe(true);
     }

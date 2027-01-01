@@ -2,7 +2,6 @@ import { existsSync, renameSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { planInstall } from '../src/core/plan.js';
-import type { Ownable } from '../src/core/plan-types.js';
 import { hookArgument } from '../src/core/render-json.js';
 import { LOCAL_SETTINGS_FILE } from '../src/core/targets.js';
 import { UNINSTALL_REASONS as WHY } from '../src/core/uninstall-outcome.js';
@@ -10,10 +9,9 @@ import { kitFolders, planUninstall } from '../src/core/uninstall-plan.js';
 import { commitFiles, fixtureCopy, foldsCase, git, writeFiles } from './helpers.js';
 import { filesUnder } from './install-helpers.js';
 import { initialisedProject, KIT, runInit, runUninstall, runUpdate } from './init-helpers.js';
-import { applied, CONTEXT, fileEntry, snapshotOf, TEST_BRAND, treeOf } from './plan-fixtures.js';
+import { applied, CONTEXT, fileEntry, OWNS_ALL, snapshotOf, TEST_BRAND, treeOf } from './plan-fixtures.js';
 import { configure, edit, read } from './update-helpers.js';
 
-const ALL: Ownable = () => true;
 const DECISIONS = 'docs/decisions.md';
 const IGNORE_REASON =
   'it ignores CLAUDE.local.md, which would show in git status without it; delete the block once you ignore it elsewhere';
@@ -31,24 +29,24 @@ describe('uninstall takes which files are docs from the catalog, not the untrust
     ...applied(snapshotOf({}), plan),
     ...snapshotOf({ [DECISIONS]: '# Decisions\n\n- Postgres.\n' }),
   ]);
-  const createOnly = (file: string): boolean => file === DECISIONS;
+  const ownership = { ...OWNS_ALL, isCreateOnly: (file: string) => file === DECISIONS };
 
   it('keeps a doc the user changed, even with --force, though the lock calls it owned', () => {
     const input = { lock, snapshot, state: [], folders: [] };
-    const forced = planUninstall(input, { ownable: ALL, brand: TEST_BRAND, force: true, createOnly });
+    const forced = planUninstall(input, { ownership, brand: TEST_BRAND, force: true });
     expect(forced.kept).toEqual([{ path: DECISIONS, reason: WHY.changedDoc }]);
     expect(forced.writes.has(DECISIONS)).toBe(false);
     expect(forced.writes.get('tools/run.md')).toBeNull();
   });
 
   it("never takes a doc's folder for a kit folder, whose other files it would list as added", () => {
-    expect(kitFolders(lock, ALL)).toEqual(['docs', 'tools']);
-    expect(kitFolders(lock, ALL, createOnly)).toEqual(['tools']);
+    expect(kitFolders(lock, OWNS_ALL)).toEqual(['docs', 'tools']);
+    expect(kitFolders(lock, ownership)).toEqual(['tools']);
   });
 
   it('removes a doc still as the kit wrote it, as before', () => {
     const input = { lock, snapshot: applied(snapshotOf({}), plan), state: [], folders: [] };
-    const result = planUninstall(input, { ownable: ALL, brand: TEST_BRAND, createOnly });
+    const result = planUninstall(input, { ownership, brand: TEST_BRAND });
     expect([result.writes.get(DECISIONS), result.writes.get('tools/run.md')]).toEqual([null, null]);
   });
 });
@@ -131,7 +129,7 @@ describe("uninstall's state rules read names in any case, as macOS and Windows o
     );
     const result = planUninstall(
       { lock: plan.lock, snapshot: snapshotOf({}), state, folders: [] },
-      { ownable: ALL, brand: TEST_BRAND },
+      { ownership: OWNS_ALL, brand: TEST_BRAND },
     );
     expect([...result.writes.keys()]).toEqual([`${TEST_BRAND.stateDir}/config.json`]);
   });

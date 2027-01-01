@@ -7,7 +7,7 @@ import { planInstall } from '../src/core/plan.js';
 import type { PathState } from '../src/core/plan-types.js';
 import { planUpdate } from '../src/core/update-plan.js';
 import { applied, CONTEXT, TEST_BRAND, TEST_KIT, textAt } from './plan-fixtures.js';
-import { leftRule, ownableOf } from './update-catalog.js';
+import { leftRule, ownershipOf } from './update-catalog.js';
 import {
   BLOCKS,
   blockBody,
@@ -82,7 +82,12 @@ function updated(
   const installed = applied(project({}), first);
   const before = edited(installed, edits);
   if (commented) withEntryComments(before);
-  const input = { tree: kitTree(change, 2), snapshot: before, lock: first.lock, ownable: ownableOf(change) };
+  const input = {
+    tree: kitTree(change, 2),
+    snapshot: before,
+    lock: first.lock,
+    ownership: ownershipOf(change),
+  };
   const plan = planUpdate(input, CONTEXT);
   const deleted = edits.deleteRule ? denyOf(installed)[0] : undefined;
   const after = applied(before, plan);
@@ -233,8 +238,8 @@ describe('update through a kit change (#40, ADR-0014)', () => {
         const run = updated(change, edits, commented);
         const read = readLock(run.lockText, TEST_KIT, TEST_BRAND);
         if (read.conflicted) throw new Error('the lock text holds conflict markers');
-        const ownable = ownableOf(change);
-        const input = { tree: kitTree(change, 2), snapshot: run.after, lock: read.lock, ownable };
+        const ownership = ownershipOf(change);
+        const input = { tree: kitTree(change, 2), snapshot: run.after, lock: read.lock, ownership };
         const again = planUpdate(input, CONTEXT);
         expect(again.ops.filter((op) => op.kind !== 'skip')).toEqual([]);
         expect([again.writes.size, again.moves.length]).toEqual([0, 0]);

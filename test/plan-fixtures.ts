@@ -1,6 +1,6 @@
 import type { KitId } from '../src/core/lock.js';
 import { type Plan, planInstall } from '../src/core/plan.js';
-import type { PathState, Snapshot } from '../src/core/plan-types.js';
+import type { Ownable, Ownership, PathState, Snapshot } from '../src/core/plan-types.js';
 import type { RenderedEntry, RenderTree } from '../src/core/render-tree.js';
 import { compareText } from '../src/core/text.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -12,6 +12,12 @@ export const TEST_KIT: KitId = { name: 'acmekit', version: '1.0.0' };
 
 /** The plan context for the test brand and kit. */
 export const CONTEXT = { kit: TEST_KIT, modules: ['m'], brand: TEST_BRAND } as const;
+
+/** An ownership without docs, from what it owns. */
+export const ownedBy = (owns: Ownable): Ownership => ({ owns, isCreateOnly: () => false });
+
+/** The ownership of a kit that could have written everything. */
+export const OWNS_ALL = ownedBy(() => true);
 
 /** A render tree from path and entry pairs, grouped by path in sorted order. */
 export function treeOf(...pairs: readonly (readonly [string, RenderedEntry])[]): RenderTree {
