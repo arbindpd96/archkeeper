@@ -1,5 +1,5 @@
 import { PACKAGE_JSON } from '../detect-node.js';
-import { baseName, folderOf } from '../paths.js';
+import { baseName, folderOf, joined } from '../paths.js';
 import type { Span } from '../token-places.js';
 import {
   type CheckContext,
@@ -104,16 +104,12 @@ function scriptRun(context: CheckContext, { file, words }: Command): ScriptRun |
   return { file, name, folder, written: shown(run + name), program: words[0] ?? '' };
 }
 
-function pathIn(folder: string, name: string): string {
-  return folder === '' ? name : `${folder}/${name}`;
-}
-
 function missingScript(
   context: Context,
   { file, name, folder, written, program }: ScriptRun,
   { closest }: Scripts,
 ): Finding {
-  const manifest = shown(pathIn(folder, PACKAGE_JSON));
+  const manifest = shown(joined(folder, PACKAGE_JSON));
   const holder = context.holderOf(name, folder);
   const mayBeElsewhere =
     holder !== undefined || context.isUnsure() || (folder === '' && context.isWorkspace());
@@ -128,7 +124,7 @@ function missingScript(
     fix:
       holder === undefined
         ? change
-        : `if it means the script in ${shown(pathIn(holder, PACKAGE_JSON))}, name that folder on the line.`,
+        : `if it means the script in ${shown(joined(holder, PACKAGE_JSON))}, name that folder on the line.`,
   };
 }
 
@@ -137,7 +133,7 @@ function scriptFinding(context: Context, command: Command): Finding | undefined 
   if (run === undefined) return undefined;
   const scripts = context.scriptsIn(run.folder);
   if (scripts === undefined) {
-    const manifest = shown(pathIn(run.folder, PACKAGE_JSON));
+    const manifest = shown(joined(run.folder, PACKAGE_JSON));
     return {
       id: 'MEM-19',
       severity: 'info',
@@ -148,7 +144,7 @@ function scriptFinding(context: Context, command: Command): Finding | undefined 
   }
   // npm start runs server.js where there is no start script.
   const isServer =
-    run.name === 'start' && context.view.real(pathIn(run.folder, 'server.js')).kind !== 'missing';
+    run.name === 'start' && context.view.real(joined(run.folder, 'server.js')).kind !== 'missing';
   return scripts.names.has(run.name) || isServer ? undefined : missingScript(context, run, scripts);
 }
 

@@ -11,6 +11,7 @@ import {
   UNKNOWN_SETTING,
   variableKind,
 } from './known-settings.js';
+import { joined } from '../paths.js';
 import { shownText, shownUrl } from '../shown.js';
 import type { InspectView } from './view.js';
 
@@ -169,12 +170,10 @@ function choosesProgram(root: Node): boolean {
   return entriesOf(valueAt(root, 'env')).some(({ key }) => variableKind(key) === 'runs');
 }
 
-const placeIn = (folder: string, name: string): string => (folder === '' ? name : `${folder}/${name}`);
-
 // The view keeps each text, so these files get their share of the bytes before anything else does.
 function readFirst(view: InspectView): void {
   for (const folder of view.folders) {
-    for (const name of [PERSONAL_SETTINGS, SHARED_SETTINGS, '.mcp.json']) view.read(placeIn(folder, name));
+    for (const name of [PERSONAL_SETTINGS, SHARED_SETTINGS, '.mcp.json']) view.read(joined(folder, name));
   }
 }
 
@@ -190,7 +189,7 @@ export function addSettingsFindings(view: InspectView, tally: JsonPlace['tally']
   for (const folder of view.folders) {
     const isKit = kitHookCheck(kit, scripts, folder);
     for (const name of [PERSONAL_SETTINGS, SHARED_SETTINGS]) {
-      const file = placeIn(folder, name);
+      const file = joined(folder, name);
       const json = jsonAt(view, tally, file);
       isDoubtful ||= json === undefined ? view.kindOf(file) !== 'absent' : choosesProgram(json.root);
       if (json === undefined) continue;

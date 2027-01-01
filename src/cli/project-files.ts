@@ -17,7 +17,7 @@ import { MAX_NESTING, tooDeepAt } from '../core/json.js';
 import type { Lock } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { assertSafePath, pathSafetyProblem } from '../core/path-safety.js';
-import { foldedPath } from '../core/paths.js';
+import { foldedPath, joined } from '../core/paths.js';
 import type { PathState, Snapshot } from '../core/plan-types.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
 import { quoted } from '../core/text.js';
@@ -274,7 +274,7 @@ function searchedFolder(
   names: ReadonlyMap<string, string>,
   stateDir: string,
 ): Searched {
-  const at = (name: string): string => (folder === '' ? name : `${folder}/${name}`);
+  const at = (name: string): string => joined(folder, name);
   const found = entries.filter((entry) => names.has(foldedPath(entry.name))).map((entry) => at(entry.name));
   const below = entries
     .filter((entry) => entry.isDirectory() && !UNSEARCHED.has(entry.name) && at(entry.name) !== stateDir)

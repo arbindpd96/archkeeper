@@ -1,6 +1,6 @@
 import { DEPENDENCY_FIELDS, PACKAGE_JSON, WORKSPACE_FILES } from '../detect-node.js';
 import { parseJson } from '../json.js';
-import { baseName, folderOf } from '../paths.js';
+import { baseName, folderOf, joined } from '../paths.js';
 import { recordOf } from '../stack-profile.js';
 import { compareText } from '../text.js';
 import type { DoctorFinding, Severity } from './finding.js';
@@ -108,7 +108,7 @@ function shortNamesOf(names: readonly string[]): Set<string> {
 }
 
 function manifestIn(view: MemoryView, folder: string): Manifest {
-  const file = folder === '' ? PACKAGE_JSON : `${folder}/${PACKAGE_JSON}`;
+  const file = joined(folder, PACKAGE_JSON);
   if (view.real(file).kind === 'missing') return 'absent';
   const text = view.read(file);
   const parsed = text === undefined ? undefined : parseJson(text);

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { BRAND } from '../core/brand.js';
 import type { IgnoreAnswer, ProjectWalk } from '../core/doctor/view.js';
 import { LEFT_OUT_FOLDERS } from '../core/left-out-folders.js';
+import { joined } from '../core/paths.js';
 import { compareText } from '../core/text.js';
 import { type Git, gitRunner, repositoryRoot, unsafeForStatus } from '../system/git.js';
 import { realOrUndefined } from '../system/project.js';
@@ -198,7 +199,7 @@ export function walkProject(rootReal: string, ask: AskIgnored, maxEntries: numbe
     if (folder !== '' && entries?.some(({ name }) => name === '.git') === true) foreign.add(folder);
     const within = (entries ?? []).slice(0, maxEntries - visited);
     visited += entries?.length ?? 0;
-    const pathOf = ({ name }: Dirent): string => (folder === '' ? name : `${folder}/${name}`);
+    const pathOf = ({ name }: Dirent): string => joined(folder, name);
     files.push(...within.filter((entry) => entry.isFile()).map(pathOf));
     return within.filter((entry) => entry.isDirectory() && !isLeftOut(entry.name)).map(pathOf);
   };
