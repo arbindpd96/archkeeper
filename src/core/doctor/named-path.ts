@@ -14,7 +14,7 @@ export interface NamedPath {
   readonly isVague?: boolean;
 }
 
-type Finding = Pick<Draft, 'id' | 'severity' | 'problem' | 'why' | 'fix' | 'missing' | 'elsewhere'>;
+type Finding = Omit<Draft, 'file' | 'line'>;
 
 /** What a check says of a path that is gone: its id, what is gone, and why it matters. */
 export interface Wording {
@@ -95,6 +95,7 @@ export function pathFinding(context: CheckContext, named: NamedPath, words: Word
     return {
       id: words.id,
       severity: 'warn',
+      names: path,
       problem,
       why: words.why,
       fix: `write ${written(named, other.named)}.`,
@@ -105,6 +106,7 @@ export function pathFinding(context: CheckContext, named: NamedPath, words: Word
   return {
     id: words.id,
     severity: isMemoryFile(context, file) ? severity : 'info',
+    names: path,
     problem: `${name} ${words.gone}.`,
     why: words.why,
     fix,

@@ -15,6 +15,8 @@ import { AGENTS_FILES, MEMORY_FILES, type MemoryView } from './view.js';
 export type Draft = Pick<DoctorFinding, 'id' | 'severity' | 'problem' | 'why' | 'fix'> & {
   readonly file: string;
   readonly line: number | null;
+  /** The path it says is wrong, as the file writes it. */
+  readonly names?: string;
   /** The missing path it is about: one that git ignores or that is built may exist on another machine. */
   readonly missing?: string;
   /** Whether a finding whose `missing` path git ignores, or that is built, says nothing at all, not less. */
@@ -22,6 +24,11 @@ export type Draft = Pick<DoctorFinding, 'id' | 'severity' | 'problem' | 'why' | 
   /** Of the findings with one key only the first is given, with the number of the others, such as `lines in this file`. */
   readonly group?: { readonly key: string; readonly others: string };
 };
+
+/** What a draft is about, the same for two checks that found one path on a line. Without a path, its id counts. */
+export function subjectOf({ id, file, line, names }: Draft): string {
+  return `${file} ${String(line)} ${names ?? id}`;
+}
 
 /** What the memory-file checks share: the load graph, and what they look up only when a finding needs it. */
 export interface CheckContext {

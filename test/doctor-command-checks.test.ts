@@ -1,8 +1,8 @@
-import { existsSync, readdirSync, truncateSync } from 'node:fs';
+import { existsSync, readdirSync, symlinkSync, truncateSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { findingsAt, findingsIn, line, seen } from './doctor-projects.js';
-import { fakeBin, realTemp, stubEnv, tempRepo } from './helpers.js';
+import { canSymlink, fakeBin, realTemp, stubEnv, tempRepo } from './helpers.js';
 
 const MANIFEST = JSON.stringify({
   scripts: { build: 'x', 'check-types': 'tsc', test: 'echo "Error: no test specified" && exit 1' },
@@ -168,6 +168,34 @@ describe('MEM-17, a script file that does not exist', () => {
     });
     expect(found).toMatchObject({ id: 'MEM-17', severity: 'info', line: 3 });
     expect(found?.fix).toContain('backend/');
+  });
+
+  it('is the only finding of its path on a line, beside those of other paths', () => {
+    const text = (more: string): string => `Run \`node scripts/gone.mjs\`, see ${more}.\n`;
+    expect(about(text('`scripts/gone.mjs`'))).toEqual(['MEM-17 warn CLAUDE.md:1']);
+    expect(about(text('`scripts/other.mjs`'))).toEqual([
+      'MEM-14 warn CLAUDE.md:1',
+      'MEM-17 warn CLAUDE.md:1',
+    ]);
+    expect(about(`${text('this')}\nRead \`scripts/gone.mjs\`.\n`)).toEqual([
+      'MEM-17 warn CLAUDE.md:1',
+      'MEM-14 warn CLAUDE.md:3',
+    ]);
+  });
+
+  it.runIf(canSymlink())('says once on a line that doctor could not check it', () => {
+    const text = '`node scripts/out/a.mjs` `scripts/out/b.md`\n\n`scripts/out/b.md`\n';
+    const root = realTemp({ ...PROJECT, 'CLAUDE.md': text });
+    symlinkSync(realTemp({ 'a.mjs': '', 'b.md': '' }), path.join(root, 'scripts/out'));
+    const found = findingsAt(root);
+    expect(found.map(line)).toEqual(['MEM-19 info CLAUDE.md:1', 'MEM-19 info CLAUDE.md:3']);
+    expect(found[0]?.problem).toContain('scripts/out/a.mjs');
+  });
+
+  it('has the keys of a finding in the order a report prints them, and no other', () => {
+    const [found] = findingsIn({ ...PROJECT, 'CLAUDE.md': '`node scripts/gone.mjs`\n' });
+    const keys = ['id', 'severity', 'problem', 'why', 'fix', 'file', 'line', 'local'];
+    expect(Object.keys(found ?? {})).toEqual(keys);
   });
 
   it('says nothing of a script in an ignored folder', () => {

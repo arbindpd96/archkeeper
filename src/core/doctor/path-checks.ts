@@ -3,7 +3,7 @@ import { splitFrontmatter } from '../memory-frontmatter.js';
 import { baseName } from '../paths.js';
 import { isScoped, pathsIn } from '../rule-paths.js';
 import { lineAt } from '../token-places.js';
-import { type CheckContext, type Draft, filesWithin } from './check-context.js';
+import { type CheckContext, type Draft, filesWithin, subjectOf } from './check-context.js';
 import { exemptIn } from './exempt.js';
 import { named } from './fix-text.js';
 import { MAX_HOPS } from './load-graph.js';
@@ -141,10 +141,8 @@ function idleRules({ graph, view }: CheckContext): Draft[] {
   });
 }
 
-/** MEM-14, a path that is gone, and MEM-15; `checked` holds what another check already reports, as `file line`. */
+/** MEM-14, a path that is gone, and MEM-15; `checked` holds {@link subjectOf} for each draft of another check. */
 export function pathFindings(context: CheckContext, checked: ReadonlySet<string>): Draft[] {
   const gone = filesWithin(context, MAX_HOPS).flatMap(({ path }) => goneFindings(context, path));
-  const isNew = ({ file, line, problem }: Draft): boolean =>
-    !checked.has(`${file} ${String(line)} ${problem.split(' ', 1)[0] ?? ''}`);
-  return [...gone.filter(isNew), ...idleRules(context)];
+  return [...gone.filter((draft) => !checked.has(subjectOf(draft))), ...idleRules(context)];
 }
