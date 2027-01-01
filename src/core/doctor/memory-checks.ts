@@ -3,7 +3,7 @@ import type { Lock } from '../lock.js';
 import { baseName } from '../paths.js';
 import { compareText } from '../text.js';
 import { agentsFindings } from './agents-checks.js';
-import { type CheckContext, type Draft, LOCAL_MEMORY } from './check-context.js';
+import { type CheckContext, type Draft, LOCAL_MEMORY, subjectOf } from './check-context.js';
 import { commandFindings } from './command-checks.js';
 import { conflictFindings } from './conflict-checks.js';
 import { fileFindings } from './file-checks.js';
@@ -39,6 +39,8 @@ function isBuilt(path: string): boolean {
 }
 
 function settled({ missing, elsewhere, ...draft }: Draft, answer: IgnoreAnswer): DoctorFinding[] {
+  // Every key that is left reaches `--json`, and the schema has no such key.
+  Reflect.deleteProperty(draft, 'names');
   const local = answer.ignored.has(draft.file) || baseName(draft.file) === LOCAL_MEMORY;
   if (missing === undefined) return [{ ...draft, local }];
   if (elsewhere === 'drop' && (answer.ignored.has(missing) || isBuilt(missing))) return [];
@@ -81,9 +83,6 @@ export interface DraftChoices {
 /** What MEM-01 to MEM-19 find in a project's memory files, before git is asked about their paths. */
 export function memoryDrafts(context: CheckContext, { lock, auditImport }: DraftChoices): Draft[] {
   const commands = commandFindings(context);
-  const checked = commands.map(
-    ({ file, line, problem }) => `${file} ${String(line)} ${problem.split(' ', 1)[0] ?? ''}`,
-  );
   return [
     ...fileFindings(context),
     ...importFindings(context, auditImport),
@@ -91,7 +90,7 @@ export function memoryDrafts(context: CheckContext, { lock, auditImport }: Draft
     ...hopFindings(context),
     ...agentsFindings(context, lock),
     ...sizeFindings(context),
-    ...pathFindings(context, new Set(checked)),
+    ...pathFindings(context, new Set(commands.map(subjectOf))),
     ...commands,
     ...conflictFindings(context),
   ];
