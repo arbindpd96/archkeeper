@@ -19,23 +19,19 @@ import { STOP_CHECK, STOP_OPTION, stopCommand } from './stop-option.js';
 const optionPlace = (brand: Brand): string =>
   `${STOP_OPTION} under options.${STOP_CHECK} in ${configPath(brand)}`;
 
+// A test script that starts a watcher would hold every stop until the hook's timeout.
 function exitingTestScript(profile: StackProfile): boolean {
   return profile.commands.some(
     (command) => command.stack === 'ts' && command.purpose === 'test' && command.watches !== true,
   );
 }
 
-/**
- * The test command init proposes for the stop check (#38): the package.json `test` script through npm, whatever the
- * package manager, since npm ships with Node.js, unless the script starts a watcher, which would hold every stop
- * until its timeout, or Yarn Plug'n'Play installs the packages, which leaves no `node_modules/.bin` for npm to run the
- * script's tools from; else `pytest` where detection found it. TS/JS comes first in a mixed project, and only a stack
- * in effect counts.
- */
+/** The test command init proposes for the stop check: the npm test script, else pytest. */
 export function proposedStopCommand(
   profile: StackProfile,
   settled: Pick<Settled, 'stack' | 'tools'>,
 ): string[] | undefined {
+  // Under Yarn Plug'n'Play there is no node_modules/.bin, so npm finds none of the script's tools.
   const npmRuns = profile.pnp !== true && exitingTestScript(profile);
   if (npmRuns && settled.stack.includes('ts')) return ['npm', 'run', 'test'];
   return settled.tools.includes('pytest') ? ['pytest'] : undefined;
@@ -53,8 +49,6 @@ function leftOutCommands(profile: StackProfile, stack: readonly Stack[]): [comma
   return found.filter(([, owner]) => !stack.includes(owner));
 }
 
-// A test command of a stack the run leaves out is there, but only a stack in effect counts; under Yarn Plug'n'Play,
-// the test script is there but npm finds none of the tools it runs.
 function refuseWithoutCommand(profile: StackProfile, stack: readonly Stack[], where: string): never {
   const leftOut = leftOutCommands(profile, stack);
   if (leftOut.length > 0) {
@@ -80,8 +74,6 @@ function refuseWithoutCommand(profile: StackProfile, stack: readonly Stack[], wh
   );
 }
 
-// A command the config already runs is the config's, so --stop-check keeps it, and says so where it is not the one
-// init detected.
 function warnKept(run: InitRun, kept: readonly string[], detected: readonly string[] | undefined): void {
   if (detected === undefined || JSON.stringify(kept) === JSON.stringify(detected)) return;
   const [keptText, detectedText] = [quoted(kept.join(' ')), quoted(detected.join(' '))];
@@ -90,8 +82,7 @@ function warnKept(run: InitRun, kept: readonly string[], detected: readonly stri
   );
 }
 
-// --stop-check turns the check on with the detected command, an earlier no included, and keeps a command the config
-// already runs.
+// The flag overrides an earlier no, but never a command that the config already runs.
 function flagged(run: InitRun, settled: Settled, profile: StackProfile): ConfigAnswers['options'] {
   const where = optionPlace(run.brand);
   if (!isSelected(settled, STOP_CHECK)) {
@@ -110,8 +101,7 @@ function flagged(run: InitRun, settled: Settled, profile: StackProfile): ConfigA
   return { [STOP_CHECK]: { [STOP_OPTION]: proposed } };
 }
 
-// The hook checks only the changes git lists, so init says where git lists none, and records the command all the
-// same: the folder may become a repository later.
+// A warning and no refusal, since the folder may become a repository later.
 function warnWithoutGit(run: InitRun): void {
   const state = run.session.context.gitState(run.rootReal);
   if (state === 'clean' || state === 'dirty') return;
@@ -122,11 +112,8 @@ function warnWithoutGit(run: InitRun): void {
 }
 
 /**
- * The stop check's command init records in the config (#38, ADR-0015), while the stop-check module is selected:
- * `--stop-check` sets the detected one; else, while the config has no `checks.stop`, an interactive run asks with the
- * exact command, defaulting to no, and records a no as `[]`, so it never asks again, and a scripted run, or a guided
- * one, whose own question sets the flag, records nothing. Turning it on where git cannot list the folder's changes
- * warns. CANCELLED when the user cancels the question.
+ * The stop check's command that init records, from `--stop-check` or a question; undefined records nothing.
+ * A no is recorded as `[]`, so nobody is asked twice (ADR-0015).
  */
 export async function stopCheckOptions(
   run: InitRun,
@@ -167,8 +154,7 @@ function offStep(planned: Planned, where: string): string {
   return `The stop check is off: set ${where}${flag}.`;
 }
 
-// Why the hook of a left-out stop check stays: init keeps what it installed, which update removes; update keeps it
-// while the user changed it, or while a registration in either settings file, or one it cannot read, may still run it.
+// Why the hook of a left-out stop check stays: init removes nothing, and update has a reason to keep it.
 type StillRuns = 'init' | 'changed' | keyof typeof HELD_REASONS;
 
 const HELD_KEYS = Object.keys(HELD_REASONS) as (keyof typeof HELD_REASONS)[];
@@ -199,15 +185,7 @@ function stillRunsStep(runs: string, where: string, why: StillRuns): string {
   return steps[why];
 }
 
-/**
- * The Next steps line while the stop-check module is in: the command it runs and where the config sets it, or, while
- * the config sets no `checks.stop`, that it runs nothing until one is set; none after a no, recorded as `[]`. While
- * the module is left out but the hook stays, the line says the command still runs: after init, until update removes
- * the hook; after update, while the user has changed it, or while a registration in `.claude/settings.json` or
- * `.claude/settings.local.json` runs it or that file is not one the kit reads, as the plan's held reason says. A
- * line that asks for an edit names the option's place in full, `checks.stop under options.stop-check`, while the
- * runs line keeps to one row of the stop-check tape's 100 columns.
- */
+/** The Next step about the stop check: what it runs, that it is off, or why it still runs; none after a recorded no. */
 export function stopCheckSteps(planned: Planned, brand: Brand, updating = false): string[] {
   const selected = planned.modules.includes(STOP_CHECK);
   const command = stopCommand(planned.next.config);
@@ -217,6 +195,7 @@ export function stopCheckSteps(planned: Planned, brand: Brand, updating = false)
   if (command === undefined || command.length === 0) return [];
   if (planned.stopCheckOff !== undefined) return [planned.stopCheckOff];
   const runs = quoted(command.join(' '));
+  // The short name of the option keeps this line within the 100 columns of the recorded demo.
   return selected
     ? [`The stop check runs ${runs} before Claude stops (${STOP_OPTION} in ${configPath(brand)}).`]
     : [stillRunsStep(runs, where, stillRunsWhy(planned, brand, updating))];

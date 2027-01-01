@@ -57,9 +57,8 @@ function withScript(agreement: StopAgreement): string {
 }
 
 /**
- * Shows under the plan what the command runs now while the user has not agreed to it as it stands: npm's script for a
- * command this run sets, since the question about it named only the command, and else that the check waits for a yes,
- * or, where this run `asks` for one, what that yes lets run.
+ * What a plan says of a stop check the user has not agreed to: what it would run, or that it waits for a yes.
+ * It shows npm's script too, since the question named only the command.
  */
 export function agreementWarnings(
   agreement: StopAgreement | undefined,
@@ -86,9 +85,8 @@ export function agreementWarnings(
 }
 
 /**
- * Whether the user agrees to the command. A yes to the plan counts, since the plan and its questions named the
- * command, and so does `--stop-check` for the command init detects; a terminal run with nothing to write asks; any
- * other run gives no agreement.
+ * Whether the user agrees to the command; a run without a terminal agrees only by `--stop-check`.
+ * A yes to the plan counts, since the plan named the command. The flag covers only the command init detects.
  */
 export async function agrees(
   { asking }: AgreementRun,
@@ -103,10 +101,7 @@ export async function agrees(
   return (await asking.prompter.confirm(question, false)) === true;
 }
 
-/**
- * Records a yes once the plan is applied, and returns the Next step for a check that stays off without one; a yes
- * that cannot be written leaves the check off too.
- */
+/** Records a yes once the plan is applied; returns the Next step for a check that stays off. */
 export function settleAgreement(
   run: AgreementRun,
   agreement: StopAgreement | undefined,

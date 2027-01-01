@@ -22,8 +22,8 @@ const MAX_BUILDING = 120;
 // The module's own default, recorded when a skipped question must not leave a line someone else committed.
 const NOT_SAID = 'not said yet';
 const INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
-// Letters of any script, digits and everyday punctuation. Without `:`, `<`, `{`, `@`, a backtick or a line break,
-// no typed text can form a kit marker, a comment, a template variable, an import, a code span or frontmatter.
+// Letters of any script, digits and everyday punctuation stay.
+// Without `:`, `<`, `{`, `@`, a backtick or a line break, typed text forms no marker, comment, variable, import or code.
 const NOT_PLAIN = /[^\p{L}\p{M}\p{N} .,;'’!?()&+/#%-]+/gu;
 
 /** How much the agent keeps track of, as `init --guided` asks it: each answer stands for one preset. */
@@ -126,11 +126,7 @@ async function askTracking(
   return (await run.asking.prompter.select(question, trackingChoices(command), 'reasons')) ?? CANCELLED;
 }
 
-/**
- * The run `init --guided` goes on with: at most two plain questions on a terminal, none otherwise, turned into the
- * flags and options of a plain run; `chooseAgents` asks the third. The second is skipped when a flag or the config
- * settles the preset, and the first when no first task is added. CANCELLED when the person cancels.
- */
+/** Turns the answers to at most two plain questions into the flags and options of a plain run. */
 export async function guidedRun(
   run: InitRun,
   profile: StackProfile,

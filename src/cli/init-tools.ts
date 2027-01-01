@@ -28,10 +28,7 @@ export interface Settled {
   readonly warnings: readonly ProblemReport[];
 }
 
-/**
- * Settles the config and modules from `answers` without asking: the config they leave, the stack in effect and its
- * detected tools, the options over each module's defaults, and the modules the resolver keeps and leaves out.
- */
+/** Settles the config and the modules from `answers`, without asking. */
 export function settle(
   run: Pick<Run, 'session' | 'kit' | 'brand' | 'rootReal'>,
   profile: StackProfile,
@@ -51,9 +48,8 @@ export function settle(
 }
 
 /**
- * The tools format-on-edit runs for the stacks in effect, to record while the module is selected and the config sets
- * neither list; undefined otherwise. The hook runs only what the config records, and a value the config has, even an
- * empty list, is the user's and stays as it is.
+ * The tools for format-on-edit to record, since its hook runs only what the config names; undefined records nothing.
+ * A list the config has, even an empty one, is the user's and stays.
  */
 export function recordedTools(settled: Settled, profile: StackProfile): ConfigAnswers['options'] {
   const own = settled.next.config.options[FORMAT_ON_EDIT] ?? {};
@@ -63,15 +59,7 @@ export function recordedTools(settled: Settled, profile: StackProfile): ConfigAn
   return { [FORMAT_ON_EDIT]: { formatters: [...formatters], linters: [...linters] } };
 }
 
-/**
- * Settles the config init leaves and the modules it installs (#27, #37, #38, #39): the compose choice, as
- * `chooseCompose` gives it right after the preset, the stack in effect, the tools detection found for it, the
- * config's options over each module's defaults, and the modules the resolver keeps and leaves out. When
- * format-on-edit is selected and the config sets neither of its tool lists, the config records the tools it runs for
- * the stacks in effect; the stop check's command is recorded as `stopCheckOptions` says, and the relaxed preset's
- * commands as `checkCommandOptions` does. The compose choice and the stop check may ask; CANCELLED when the user
- * cancels a question.
- */
+/** Settles the config and the modules as {@link settle} does, asking about other tools and the stop check first. */
 export async function settleModules(
   run: InitRun,
   profile: StackProfile,

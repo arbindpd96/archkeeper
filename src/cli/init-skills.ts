@@ -91,11 +91,7 @@ function unrecordedWarnings({ plan }: SkillPlan, { rootReal, session }: SkillRun
   ];
 }
 
-/**
- * What a user should know before the plugin brings the skills: how many copies the plan takes out of the project and
- * who loses them, what stays beside them, each copy that stays because it was changed, and those no lock vouches for.
- * None of these while the skills come from the project. First comes what in the settings stands against the plugin.
- */
+/** What a user should know before the plugin brings the skills: what stands against it, what goes and what stays. */
 export function skillWarnings(planned: SkillPlan, run: SkillRun): string[] {
   const { skills } = planned.next.config;
   const offer = offerWarnings(run, planned.next.config);
