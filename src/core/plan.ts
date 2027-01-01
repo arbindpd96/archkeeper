@@ -18,21 +18,14 @@ import {
   removalKey,
   serializeLock,
 } from './lock.js';
-import type { MergeContext, PathMerge } from './merge3/merge-step.js';
+import type { MergeContext } from './merge3/merge-step.js';
 import { type AfterPlan, leftConflicts, waitingConflicts } from './merge3/open-conflicts.js';
 import { rejectPath } from './merge3/reject-text.js';
+import { blocksJob, fileJob, jsonJob, type Planning } from './path-jobs.js';
 import { assertSafePath } from './path-safety.js';
 import { foldedPath } from './paths.js';
 import type { Move, Ownership, PathOutcome, PathState, PlanOp, ScriptState, Snapshot } from './plan-types.js';
-import {
-  isRenderedBlock,
-  isRenderedFile,
-  isRenderedJson,
-  type RenderedBlock,
-  type RenderedEntry,
-  type RenderTree,
-  type Strategy,
-} from './render-tree.js';
+import type { RenderedBlock, RenderedEntry, RenderTree, Strategy } from './render-tree.js';
 import { sidecarPath } from './sidecar.js';
 import { compareText, quoted } from './text.js';
 import type { Ignored } from './uninstall-ignore.js';
@@ -124,22 +117,6 @@ export function snapshotPaths(tree: RenderTree, locks: readonly Lock[], brand: B
 
 const OWNS_NOTHING: Ownership = { owns: () => false, isCreateOnly: () => false };
 
-interface Planning {
-  readonly tree: RenderTree;
-  readonly snapshot: Snapshot;
-  readonly lock: Lock;
-  readonly brand: Brand;
-  readonly ownership: Ownership;
-  readonly held: ReadonlyMap<string, string>;
-  readonly ignored: Ignored;
-  readonly removed: ReadonlySet<string>;
-  readonly merge: (path: string) => PathMerge | undefined;
-  /** What a hook script holds once the plan is applied, known once the owned files are planned. */
-  readonly script: (path: string) => ScriptState;
-  /** Each rendered path by its folded form, to find lock paths that name the same file on macOS and Windows. */
-  readonly folded: ReadonlyMap<string, string>;
-}
-
 /**
  * Refuses a path a plan would write or delete that fails path safety, and a lock entry inside the state folder: the
  * lock is untrusted, so none may name the kit's own state, such as the lock or a blob (ADR-0014).
@@ -166,45 +143,17 @@ function strategyOf({ tree, lock }: Planning, path: string): Strategy {
 }
 
 function planPath(input: Planning, path: string): PathOutcome {
-  const { tree, snapshot, lock, brand, removed } = input;
-  const { owns: ownable, isCreateOnly } = input.ownership;
-  assertPlannable(path, tree.has(path), brand);
-  const clash = caseClash(path, input.folded, lock);
+  assertPlannable(path, input.tree.has(path), input.brand);
+  const clash = caseClash(path, input.folded, input.lock);
   if (clash !== undefined) return clash;
-  const entries = tree.get(path) ?? [];
-  const strategy = strategyOf(input, path);
-  const state = snapshot.get(path);
-  const sidecar = snapshot.get(sidecarPath(path, brand));
-  if (strategy === 'blocks') {
-    const isRemoved = (blockId: string): boolean => removed.has(removalKey({ path, blockId }));
-    return planBlocks({
-      path,
-      entries: entries.filter(isRenderedBlock),
-      state,
-      sidecar,
-      lock: lock.blocks.get(path),
-      isRemoved,
-      ownable,
-      ignored: input.ignored,
-      merge: input.merge(path),
-      brand,
-    });
+  switch (strategyOf(input, path)) {
+    case 'blocks':
+      return planBlocks(blocksJob(input, path));
+    case 'json':
+      return planJson(jsonJob(input, path));
+    default:
+      return planFile(fileJob(input, path));
   }
-  if (strategy === 'json') {
-    const isRemoved = (key: string): boolean => removed.has(removalKey({ path, key }));
-    const json = { path, state, sidecar, lock: lock.json.get(path), isRemoved, ownable, brand };
-    return planJson({ ...json, entries: entries.filter(isRenderedJson), script: input.script });
-  }
-  const job = {
-    path,
-    entry: entries.find(isRenderedFile),
-    state,
-    sidecar,
-    lock: lock.files.get(path),
-    brand,
-  };
-  const kept = { held: input.held.get(path), createOnly: isCreateOnly(path), merge: input.merge(path) };
-  return planFile({ ...job, removed: removed.has(removalKey({ path })), ownable: ownable(path), ...kept });
 }
 
 function nextState(state: PathState | undefined, outcome: PathOutcome | undefined): PathState | undefined {
