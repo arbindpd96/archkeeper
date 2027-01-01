@@ -87,6 +87,20 @@ describe('previous-release', () => {
     expect(result.calls[0]?.[1]).toBe(`${BRAND.npmName}@0.1.0`);
   });
 
+  it('takes latest for an unreleased checkout that still has its version, and no older release', () => {
+    const changelog = '# kit\n\n## 0.1.0\n\n## 0.0.9\n';
+    const result = previousRelease(lists('0.1.0'), '0.1.0', ['--unreleased'], { changelog });
+    expect(result.stderr).toBe('');
+    expect(result.outputs).toBe(`skipped=false\ntarball=${result.tarball}\n`);
+  });
+
+  it.each([
+    ['the placeholder', '0.0.1', '0.1.0'],
+    ['newer than the checkout', '0.3.0', '0.2.0'],
+  ])('tests nothing from a latest that is %s, unreleased or not', (_name, latest, version) => {
+    expect(previousRelease(lists(latest), version, ['--unreleased']).outputs).toBe('skipped=true\n');
+  });
+
   it.each([
     ['the placeholder, which has no init', '0.0.1', '0.1.0', '0.0.1 only holds the name'],
     ['the version being released', '0.2.0', '0.2.0', '0.2.0 is the version being released'],
