@@ -48,9 +48,8 @@ function readOptions() {
 
 async function everydayRows() {
   const { counts, lines } = await everyday();
-  const deletes = lines.filter(
-    ({ line, verdict }) => ['refused', 'fixedRule'].includes(verdict) && /\brm -rf\b/.test(line),
-  );
+  // Only those that the option allows: what the guard itself refuses stays refused.
+  const deletes = lines.filter(({ line, verdict }) => verdict === 'fixedRule' && /\brm -rf\b/.test(line));
   return Object.entries({ ...counts, deletes: deletes.length }).map(([name, value]) => ({
     id: `everyday.${name}`,
     value,
