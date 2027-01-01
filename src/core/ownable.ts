@@ -11,7 +11,7 @@ import {
 } from './manifest-schema.js';
 import { GITATTRIBUTES_FILE, STATE_BLOCK } from './plan.js';
 import type { Ownership } from './plan-types.js';
-import { hookKey, hookScriptPath, PERMISSION_LISTS, permissionKey } from './render-json.js';
+import { hookKey, hookScriptPath, PERMISSION_LISTS, permissionKey, serverKey } from './render-json.js';
 import { brandScope, renderTemplate } from './template.js';
 
 /** What a catalog could own: whole files by path, the create-only ones among them, and co-owned blocks and keys. */
@@ -44,7 +44,7 @@ function addJsonKeys(owned: Owned, rules: Rules, servers: readonly string[]): vo
   for (const list of PERMISSION_LISTS) {
     for (const rule of rules[list] ?? []) addEntry(owned, SETTINGS_FILE, permissionKey(list, rule));
   }
-  for (const server of servers) addEntry(owned, MCP_FILE, `mcpServers ${server}`);
+  for (const server of servers) addEntry(owned, MCP_FILE, serverKey(server));
 }
 
 function addModule(owned: Owned, manifest: ModuleManifest, brand: Brand): void {

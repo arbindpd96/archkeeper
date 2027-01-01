@@ -41,6 +41,11 @@ export function permissionKey(list: string, rule: string): string {
   return `permissions.${list} ${rule}`;
 }
 
+/** The owned key of an MCP server in `.mcp.json`: its name (ADR-0014). */
+export function serverKey(name: string): string {
+  return `mcpServers ${name}`;
+}
+
 /** Serialises a JSON value with two-space indentation and a trailing newline. */
 export function toJson(value: JsonValue): string {
   return `${JSON.stringify(value, null, 2)}\n`;
@@ -125,6 +130,6 @@ export function mcpPart(manifest: ModuleManifest): JsonPart {
   const servers = Object.fromEntries(manifest.mcpServers.map((server) => [server.name, serverEntry(server)]));
   return {
     value: { mcpServers: servers },
-    keys: manifest.mcpServers.map((server) => `mcpServers ${server.name}`),
+    keys: manifest.mcpServers.map((server) => serverKey(server.name)),
   };
 }
