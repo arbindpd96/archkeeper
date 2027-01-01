@@ -10,6 +10,10 @@ export const PLUGIN_FOLDER = 'plugin';
 export const PLUGIN_FILE = `${PLUGIN_FOLDER}/.claude-plugin/plugin.json`;
 /** The marketplace file at the repository root. */
 export const MARKETPLACE_FILE = '.claude-plugin/marketplace.json';
+/** The plugin's own README, which says what it runs, sends and fetches. */
+export const README_FILE = `${PLUGIN_FOLDER}/README.md`;
+/** The plugin's icon, where Claude Code's check for Anthropic's directory looks for it. */
+export const ICON_FILE = `${PLUGIN_FOLDER}/.claude-plugin/icon.png`;
 
 const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RESERVED_PREFIXES = ['claude-', 'anthropic-', 'anthropics-', 'cc-plugin-'];
@@ -39,12 +43,14 @@ const author = z.strictObject({ name: text });
 // Strict, so a field such as hooks or mcpServers fails: the plugin carries only skills and agents (ADR-0016).
 const plugin = z.strictObject({
   name: text,
+  displayName: text,
   version: z.string().check(z.regex(/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/)),
   description: text,
   author,
   homepage: z.url(),
   repository: z.url(),
   license: text,
+  keywords: z.array(text),
 });
 const marketplace = z.strictObject({
   name: text,
@@ -72,12 +78,16 @@ function checkedJson(files, file, schema) {
   }
 }
 
-/** Lists the rules a file breaks: it is one of the two manifests, or a skill or an agent within ADR-0015's rules. */
+const PLAIN_FILES = new Set([PLUGIN_FILE, MARKETPLACE_FILE, README_FILE, ICON_FILE]);
+
+/** Lists the rules a file breaks: it is a manifest, the README or the icon, or a skill or an agent within ADR-0015's rules. */
 function fileProblems([file, content]) {
-  if (file === PLUGIN_FILE || file === MARKETPLACE_FILE) return [];
+  if (PLAIN_FILES.has(file)) return [];
   if (SKILL.test(file)) return skillProblems(content).map((problem) => `${file}: ${problem}`);
   if (AGENT.test(file)) return agentProblems(content).map((problem) => `${file}: ${problem}`);
-  return [`${file} is no skill, agent or manifest, the only files the plugin carries (ADR-0016)`];
+  return [
+    `${file} is no skill, agent, manifest, README or icon, the only files the plugin carries (ADR-0016)`,
+  ];
 }
 
 /**

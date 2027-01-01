@@ -4,6 +4,10 @@ export declare const PLUGIN_FOLDER: string;
 export declare const PLUGIN_FILE: string;
 /** The marketplace file at the repository root. */
 export declare const MARKETPLACE_FILE: string;
+/** The plugin's own README, which says what it runs, sends and fetches. */
+export declare const README_FILE: string;
+/** The plugin's icon, where Claude Code's check for Anthropic's directory looks for it. */
+export declare const ICON_FILE: string;
 
 /** Why `claude plugin validate --strict` would refuse a plugin name (reference §4.1). */
 export declare function pluginNameProblems(name: string): string[];
