@@ -96,9 +96,8 @@ function namesGuardFile(word: string, context: JudgeContext): boolean {
 }
 
 /**
- * Asks before a command, `git rm`, `git mv` and `git stash -u` included, writes, moves or deletes a hook bundle, a
- * Claude Code settings file or the kit's config, or a folder that holds one, the project folder and those above it
- * included: a missing or emptied bundle makes `node` fail, which Claude Code does not block on.
+ * Asks before a command writes, moves or deletes a file that keeps the guards running, or a folder that holds one.
+ * A missing or emptied bundle makes `node` fail, and Claude Code does not block on that.
  */
 export function guardFilesRule(command: Command, context: JudgeContext): Verdict | null {
   const fromGit = command.program === 'git' ? gitWrittenPaths(command.args, context.paths) : [];

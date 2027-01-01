@@ -2,37 +2,48 @@ import { isShell, SHELL_VALUE_OPTIONS, wordList } from '../shell/syntax.js';
 
 /**
  * How an interpreter reads its arguments.
- * - language: picks the inline-code allowlist (inline-code.ts).
- * - code, module, script, value: letters whose option takes a value, attached or the next word: inline code, a
- *   module to run, the script file, or a value that is none of these. long*: the same for whole words.
- * - stdin, longStdin: options that read the program from stdin (bash -s, python -i, node -i).
- * - codeOperand: the letter that makes the first operand the code (sh -c).
- * - digits: letters that take only attached digits (perl -0777); attached: letters that take the rest of the word.
- * - wholeWords: options never cluster letters (node, tclsh); plusOptions: `+o` options exist (shells).
- * - stops: -c and -m end the options (python); dashesEnd: after `--` the script is stdin (php).
- * - programOperand: the first operand is program text (awk); allCode: every argument is code (eval);
- *   noStdin: with no operand it reads nothing (source).
+ * A string field lists option letters, and a `long` field whole words. An option's value is attached or the next word.
  */
 export interface InterpreterSpec {
+  /** Picks the allowlist for inline code, in inline-code.ts. */
   readonly language: string;
+  /** Options whose value is inline code. */
   readonly code?: string;
+  /** Options whose value is a module to run. */
   readonly module?: string;
+  /** Options whose value is the script file. */
   readonly script?: string;
+  /** Options whose value is none of these. */
   readonly value?: string;
+  /** As `code`. */
   readonly longCode?: readonly string[];
+  /** As `script`. */
   readonly longScript?: readonly string[];
+  /** As `value`. */
   readonly longValue?: readonly string[];
+  /** Options that read the program from stdin, such as `bash -s`. */
   readonly stdin?: string;
+  /** As `stdin`. */
   readonly longStdin?: readonly string[];
+  /** The option that makes the first operand the code, as in `sh -c`. */
   readonly codeOperand?: string;
+  /** Options that take only attached digits, such as `perl -0777`. */
   readonly digits?: string;
+  /** Options that take the rest of their word. */
   readonly attached?: string;
+  /** Whether options never cluster letters, as for node. */
   readonly wholeWords?: boolean;
+  /** Whether `+o` options exist, as for shells. */
   readonly plusOptions?: boolean;
+  /** Whether `-c` and `-m` end the options, as for python. */
   readonly stops?: boolean;
+  /** Whether the script is stdin after `--`, as for php. */
   readonly dashesEnd?: boolean;
+  /** Whether the first operand is program text, as for awk. */
   readonly programOperand?: boolean;
+  /** Whether every argument is code, as for eval. */
   readonly allCode?: boolean;
+  /** Whether it reads nothing when it has no operand, as for source. */
   readonly noStdin?: boolean;
 }
 
