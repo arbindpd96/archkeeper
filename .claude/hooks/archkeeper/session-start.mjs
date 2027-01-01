@@ -894,17 +894,16 @@ var session_start_exports = /* @__PURE__ */ __exportAll({
 	SESSION_START_CAPS: () => SESSION_START_CAPS,
 	sessionStart: () => sessionStart
 });
-function memoryHeader(memory) {
+function memoryHeader(memory, read) {
 	const found = memory.foundBy === "pointer" ? "" : ", the only feature in progress, not chosen on this machine";
 	const where = `${escapeUnprintable(memory.file)}${found}`;
-	return `${LABEL} the active feature is ${escapeUnprintable(memory.name)} (${where}). Read that file fully before changing code. ${confirmFirst("acting on its Next step")}`;
+	return `${LABEL} the active feature is ${escapeUnprintable(memory.name)} (${where}). ${read} ${confirmFirst("acting on its Next step")}`;
 }
-function askLine(inProgress, start) {
-	const ask = `Ask the user which feature this session is for, and offer ${start} <name>`;
-	if (inProgress.length === 0) return `${LABEL} no feature is active. ${ask} to start one.`;
+function noFeatureLine(inProgress, start) {
+	if (inProgress.length === 0) return `${LABEL} No feature notes yet. Do what the user asks. If the work will clearly take more than one session, offer \`${start} <name>\` once, after your answer.`;
 	const more = inProgress.length > NAMES_SHOWN ? ` and ${String(inProgress.length - NAMES_SHOWN)} more` : "";
 	const names = `${inProgress.slice(0, NAMES_SHOWN).map(escapeUnprintable).join(", ")}${more}`;
-	return `${LABEL} no feature is active, since several say Status: in progress (${names}). ${ask} to resume or start one.`;
+	return `${LABEL} several features say Status: in progress (${names}). If the user's first message fits one, say which one you take and go on; otherwise ask once.`;
 }
 function sectionOrNone(markdown, title) {
 	const text = sectionText(markdown, title);
@@ -924,6 +923,16 @@ function memorySections(memory) {
 		`## Goal\n${sectionOrNone(markdown, "Goal")}`,
 		...decisionsSection(markdown)
 	];
+}
+function notesText(memory, alert, cap) {
+	const sections = memorySections(memory);
+	const withRead = (read) => [
+		memoryHeader(memory, read),
+		...alert,
+		...sections
+	].join("\n\n");
+	const notes = withRead("The rest is in that file; read it when you need more.");
+	return escapeUnprintableKeepingLines(notes).length + 13 <= cap ? notes : withRead("Read that file fully before changing code.");
 }
 function snapshotLines(snapshot) {
 	const saved = `Saved ${escapeUnprintable(snapshot.savedAt)}`;
@@ -963,19 +972,14 @@ function contextText(projectDir, compact, preset) {
 	const alert = stale === void 0 ? [] : [stale];
 	const snapshot = compact ? snapshotSection(readSnapshot(projectDir, Date.now())) : [];
 	if (!("memory" in found)) return [
-		askLine(found.inProgress, skillCommand(projectDir, SLASH.start)),
+		noFeatureLine(found.inProgress, skillCommand(projectDir, SLASH.start)),
 		...alert,
 		...snapshot
 	].join("\n\n");
-	const sections = [
-		...memorySections(found.memory),
+	return [
+		notesText(found.memory, alert, SESSION_START_CAPS[preset]),
 		...snapshot,
 		...overviewSection(map)
-	];
-	return [
-		memoryHeader(found.memory),
-		...alert,
-		...sections
 	].join("\n\n");
 }
 function presetOf(projectDir) {
