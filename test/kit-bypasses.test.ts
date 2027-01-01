@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
-import { ManifestError, RenderError } from '../src/core/errors.js';
+import { ManifestError } from '../src/core/errors.js';
 import { importProblem } from '../src/core/imports.js';
 import { type KitModule, loadModule } from '../src/core/loader.js';
 import { render } from '../src/core/render.js';
-import { toImport } from '../src/core/template.js';
 import {
   entry,
   type ManifestData,
@@ -149,6 +148,7 @@ describe('@ imports the kit never writes', () => {
     'jest @.env',
     '@./.env',
     '@config/.env.local',
+    '@Design\\ Docs/.env',
     '`x`@CLAUDE.local.md',
     '@.claude/settings.local.json',
     '[@.env](x)',
@@ -183,7 +183,6 @@ describe('@ imports the kit never writes', () => {
 
   it('refuses an @ import with a non-ASCII name, which macOS can fold onto a private file', () => {
     expect(importProblem('@.claude/\u017Fettings.local.json')).toContain('non-ASCII');
-    expect(() => toImport('.claude/\u017Fettings.local.json')).toThrow(RenderError);
   });
 
   it('refuses an @ import with a ~, which Windows can read as an 8.3 short name', () => {
@@ -193,13 +192,6 @@ describe('@ imports the kit never writes', () => {
   it('finds an outside import that an HTML comment splits', () => {
     expect(importProblem('<!---->@.<!---->./.ssh/id_rsa')).toContain('outside the project');
   });
-
-  it.each(['.env', 'docs/.env.local', 'Design Docs/.env', '.env#x'])(
-    'toImport refuses the private file %j',
-    (path) => {
-      expect(() => toImport(path)).toThrow(RenderError);
-    },
-  );
 
   it('refuses an import that two values form only side by side', () => {
     const notes: KitModule = loadModule(
