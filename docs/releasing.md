@@ -1,6 +1,13 @@
 # Releasing
 
-The runbook for [ADR-0013](adr/0013-release-process.md). The maintainer follows it; for releases up to 0.3.0, the maintainer's agents may do steps 2 and 3, except the live acceptance, and merge once every check is green ([note of 2026-12-30](adr/0013-release-process.md#notes)). The live acceptance stays the maintainer's, and every release has its own, with one exception: 0.1.0, 0.2.0 and 0.3.0 share one, on 0.3.0, and the first two go out on their automatic tests ([decided on 2026-12-31](decisions.md)). Agents typed and judged that one, once, on the owner's word of 31 December 2026; the rule itself stays. For 0.3.1 too, on the owner's word of 2027-01-01, agents merge and tag, and their short live check of what it changes counts in the maintainer's place. For 0.3.2, on the owner's word of the same day, they do so again, with a short check of what it changes. CI never commits and never publishes by itself: a `v*` tag push stages the release on npm, and nothing is public until you approve it with 2FA.
+The runbook for [ADR-0013](adr/0013-release-process.md). CI never commits and never publishes by itself: a `v*` tag push stages the release on npm, and nothing is public until the maintainer approves it with 2FA.
+
+**Who does what, until the public announcement** ([note of 2027-01-01](adr/0013-release-process.md#notes)):
+
+- **The maintainer's agents** do steps 1 to 3 and 5 without asking for each version. Every pull request is green and read by an agent who did not build it. Their short live check of what the release changes takes the place of the live acceptance.
+- **The maintainer** approves on npm (step 4).
+
+From the announcement on, the live acceptance is the maintainer's again, and every release has its own. How earlier releases were checked is in the [decision log](decisions.md).
 
 ## Every release
 
@@ -13,7 +20,7 @@ The runbook for [ADR-0013](adr/0013-release-process.md). The maintainer follows 
    npm run build:plugin
    ```
 
-   `version-packages` applies the changesets to `package.json`, `package-lock.json` and `CHANGELOG.md`. `dogfood` (from v0.1 M8) builds the CLI and runs its `update` here, since the kit's lock and config name its version; the `Dogfood` CI job fails without it. Run it in a normal terminal: it writes in `.claude/`, which Claude Code's sandbox protects. Neither step needs a token: the changelog names the commit that added each changeset. Review `CHANGELOG.md`, commit `chore(release): vX.Y.Z`, and open the PR with the [release template](../.github/PULL_REQUEST_TEMPLATE/release.md) (add `?template=release.md` to the compare URL). Run the [live acceptance](testing/live-acceptance.md) on that commit and tick its list, then merge the PR like any other.
+   `version-packages` applies the changesets to `package.json`, `package-lock.json` and `CHANGELOG.md`. `dogfood` (from v0.1 M8) builds the CLI and runs its `update` here, since the kit's lock and config name its version; the `Dogfood` CI job fails without it. Run it in a normal terminal: it writes in `.claude/`, which Claude Code's sandbox protects. Neither step needs a token: the changelog names the commit that added each changeset. Review `CHANGELOG.md`, commit `chore(release): vX.Y.Z`, and open the PR with the [release template](../.github/PULL_REQUEST_TEMPLATE/release.md) (add `?template=release.md` to the compare URL). Do the live check on that commit, then merge the PR like any other: until the public announcement an agent's short check of what changed, with its result in the PR, and from then on the [live acceptance](testing/live-acceptance.md) with its list ticked.
 
    `build:plugin` writes `plugin/` and `.claude-plugin/` (ADR-0016). Run it after `version-packages`, since the plugin's manifest holds the version, and not at all for a prerelease. `main` is the plugin's only channel: once the release is merged, users get the new plugin when they run `claude plugin marketplace update archkeeper` and `claude plugin update archkeeper@archkeeper --scope project` (or the scope they installed it in), or by themselves if they turned on auto-update for this marketplace, which is off by default. The `Claude Code plugin` job fails a final release whose plugin differs from the build or was not validated by Claude Code, a new final version without its `chore(release): vX.Y.Z` commit, and any other pull request that changes these two folders, a prerelease's included. The plugin's first commit is the first final release after v0.3 M1.
 
@@ -152,16 +159,16 @@ It counts as broken when `init` or `update` fails on ordinary projects, when a f
 
 The commands use three versions. Put in the real ones: `BAD` is the broken version, `GOOD` the last one that worked, and `FIXED` the patch, one higher than `BAD`. Before a second stable release exists, `GOOD` can only be the last good candidate, or else the `0.0.1` notice, which installs nothing.
 
-| #   | Step                                                 | Who                        | At most           |
-| --- | ---------------------------------------------------- | -------------------------- | ----------------- |
-| 1   | See the problem yourself, decide, and name `GOOD`    | Maintainer, with an agent  | 10 minutes        |
-| 2   | Point `latest` back at `GOOD`                        | Maintainer (npm, 2FA)      | 5 minutes, plus 5 |
-| 3   | Deprecate `BAD`                                      | Maintainer (npm, 2FA)      | 3 minutes         |
-| 4   | Tell the people who have it                          | Agent drafts, owner posts  | 10 minutes        |
-| 5   | Fix it, with a test that fails without the fix       | Agent                      | No limit          |
-| 6   | The hotfix pull request, green                       | Agent                      | 20 minutes        |
-| 7   | Tag it, wait for the stage, live acceptance, approve | Agent, then the maintainer | 35 minutes        |
-| 8   | Verify and tidy up                                   | Agent                      | 10 minutes        |
+| #   | Step                                              | Who                        | At most           |
+| --- | ------------------------------------------------- | -------------------------- | ----------------- |
+| 1   | See the problem yourself, decide, and name `GOOD` | Maintainer, with an agent  | 10 minutes        |
+| 2   | Point `latest` back at `GOOD`                     | Maintainer (npm, 2FA)      | 5 minutes, plus 5 |
+| 3   | Deprecate `BAD`                                   | Maintainer (npm, 2FA)      | 3 minutes         |
+| 4   | Tell the people who have it                       | Agent drafts, owner posts  | 10 minutes        |
+| 5   | Fix it, with a test that fails without the fix    | Agent                      | No limit          |
+| 6   | The hotfix pull request, green                    | Agent                      | 20 minutes        |
+| 7   | Tag it, wait for the stage, live check, approve   | Agent, then the maintainer | 35 minutes        |
+| 8   | Verify and tidy up                                | Agent                      | 10 minutes        |
 
 Steps 6 to 8 were timed on `0.1.0-rc.0`: 8 to 11 minutes of CI, 8 minutes from the tag to the stage, and 1 minute from the approval to the GitHub Release. They count from the moment GitHub has a macOS machine. It once took two hours to get one. Wait for it: a release needs the macOS jobs, and `latest` is safe by then.
 
@@ -216,7 +223,7 @@ gh release edit vGOOD --latest
 
 ### Release the patch
 
-**5. Fix it on a branch from an up-to-date `main`.** Often the best fix is `git revert` of the change that broke it. The release workflow accepts only a tag on `main`, so the patch ships everything `main` holds. For that reason, nothing but fixes merges to `main` in the week after a public release. If something else did merge, revert it in the same pull request.
+**5. Fix it on a branch from an up-to-date `main`.** Often the best fix is `git revert` of the change that broke it. The release workflow accepts only a tag on `main`, so the patch ships everything `main` holds. For that reason, from the public announcement on, nothing but fixes merges to `main` in the week after a public release. Until then new features may merge at any time. If one is on `main` that should not go out with the patch, revert it in the same pull request.
 
 **6. One pull request, two commits.** The first is the fix, with its test and a `patch` changeset. The second is the release, made as in [Every release](#every-release), step 2:
 
@@ -244,7 +251,7 @@ Then open the pull request:
 - Title it `chore(release): vFIXED`, use the release template, and **add the label `no-release` when you open it**. The release commit uses up the changeset, so the `Changeset` job finds none and fails without the label.
 - Merge by rebase, not squash, so that the fix and the release stay two commits.
 
-**7. Tag and approve** as in [Every release](#every-release), steps 3 and 4. The note in ADR-0013 lets agents push tags up to 0.3.0 only: for a later version the maintainer pushes the tag, or says yes to that one. The live acceptance runs while the stage job works, and must pass before the approval. The approval moves `latest` to `FIXED` by itself.
+**7. Tag and approve** as in [Every release](#every-release), steps 3 and 4. Until the public announcement, agents push this tag too ([note of 2027-01-01](adr/0013-release-process.md#notes)). The live check runs while the stage job works, and must pass before the approval. The approval moves `latest` to `FIXED` by itself.
 
 The release workflow tests the update from the version `latest` points at, which is `GOOD` now, not from the broken one. Test that one by hand too, as [Updates that skip a version](#updates-that-skip-a-version) shows, with `BAD` after `--from`.
 
@@ -273,7 +280,7 @@ Unpublish only when the package holds something that must not stay public, such 
 
 ### Rehearse it
 
-Once before a public launch, and again when this path or the release workflow changes.
+Once before the public announcement, and again when this path or the release workflow changes.
 
 - **An agent, in a throwaway clone:** steps 5 and 6 on a small change, up to a local tag that is never pushed. In Claude Code's sandbox, set `npm_config_cache` to a folder it may write to.
 - **Only the maintainer, since it needs the npm account (5 minutes):** log in, put a harmless tag on a version that exists, look, and take it off again. `latest` does not change:
