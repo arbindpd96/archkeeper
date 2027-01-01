@@ -111,7 +111,7 @@ export interface RunRecord {
   readonly mode: 'dry' | 'live';
   /** Whether the session was written by hand: such a line may never pass as a result. */
   readonly madeUp: boolean;
-  /** The day the session ended, in UTC, such as 2027-01-10. */
+  /** The day the session ended, in UTC, such as `2027-01-10`. */
   readonly date: string;
   /** An id made once per start of the benchmark, so that joined files can be told apart. */
   readonly start: string;

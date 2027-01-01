@@ -7,8 +7,8 @@ import type { Session } from './types.js';
 const SCENARIOS = path.join(REPO, 'benchmarks', 'scenarios');
 
 /**
- * Plays a scenario's recorded session instead of starting Claude Code: `recorded/<arm>/project/`, if any, is copied
- * over the project as the files Claude wrote, and `recorded/<arm>/stream.jsonl` is the stream.
+ * Plays a scenario's recorded session instead of starting Claude Code.
+ * `recorded/<arm>/` holds the stream, and in `project/` the files that Claude wrote, if any.
  */
 export function recordedSession(scenarios: string = SCENARIOS): Session {
   return ({ scenario, arm, project }) => {

@@ -9,8 +9,8 @@ const root = path.resolve(import.meta.dirname, '..');
 const OFFLINE = { npm_config_offline: 'true', npm_config_update_notifier: 'false', GITHUB_STEP_SUMMARY: '' };
 
 /**
- * Runs one of the repo's measuring scripts and returns what it prints, or exits with its error. A script that printed
- * its table and then failed, as both do while the README is out of date, still gives the numbers to correct it with.
+ * Runs one of the repository's measuring scripts and returns what it prints, or exits with its error.
+ * While the README is out of date, both scripts print their table and then fail. The table still counts.
  */
 function measure(script) {
   const run = spawnSync(process.execPath, [path.join(root, 'scripts', script)], {

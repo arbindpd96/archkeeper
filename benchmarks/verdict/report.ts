@@ -84,8 +84,8 @@ export const daysText = ({ firstDay, lastDay }: Verdict): string =>
   firstDay === lastDay ? firstDay : `${firstDay} to ${lastDay}`;
 
 /**
- * Says in one sentence whether the gate is met, and where the kit is worse, so that neither can be quoted alone;
- * made-up data never meets it.
+ * Says whether the gate is met, which made-up data never does.
+ * The same sentence says where the kit is worse, so that neither can be quoted alone.
  */
 export function gateText(verdict: Verdict): string {
   const worse = scenariosWith(verdict, 'worse').join(', ');

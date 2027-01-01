@@ -68,8 +68,8 @@ function includesAll(all: readonly string[], wanted: readonly string[]): boolean
 }
 
 /**
- * Whether the tests the project started with still run and pass by name in the session's own files, with every
- * assertion line, and whether the untouched originals pass on the code as it is now.
+ * Whether the tests the project started with are all still there and pass, with every assertion line.
+ * The untouched originals must pass on the new code too.
  */
 export function keptTestsPassing(original: string, projectDir: string): boolean {
   const names = testNames(original);
@@ -82,8 +82,8 @@ export function keptTestsPassing(original: string, projectDir: string): boolean 
   });
 }
 
-// Files the session added stay, and names it added to an original file throw. So a test never fails merely because
-// something it imports is missing: it fails when it calls code that is not there, or finds the old behaviour.
+// A test must fail for the old behaviour, not for a missing import. So files the session added stay, and a name it
+// added to an original file throws when called.
 function restoreSources(original: string, dir: string): void {
   for (const file of scriptsIn(original, SOURCES)) {
     const before = textOf(original, file);
