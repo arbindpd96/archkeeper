@@ -3,7 +3,7 @@ import { MergeError } from '../src/core/errors.js';
 import { parseDocument } from '../src/core/json-entries.js';
 import { MAX_NESTING, parseJson, tooDeepAt } from '../src/core/json.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
-import { type InitRan, runInit, runUninstall, runUpdate } from './init-helpers.js';
+import { initialisedProject, type InitRan, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { projectText } from './install-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { edit, LOCK, read, SETTINGS } from './update-helpers.js';
@@ -21,12 +21,6 @@ const FORMS = [
 ] as const;
 
 type Command = (dir: string, args: string[]) => Promise<InitRan>;
-
-async function installed(): Promise<string> {
-  const { dir } = fixtureCopy('ts-app');
-  expect((await runInit(dir, ['--yes'])).code).toBe(0);
-  return dir;
-}
 
 async function refuses(dir: string, command: Command, args: string[], message: string): Promise<void> {
   const before = projectText(dir);
@@ -49,7 +43,7 @@ describe('JSON nested too deep to parse ends in a typed error, not a stack overf
 
   it.each(FORMS)('update refuses %s brackets in either settings file', async (_form, nested) => {
     for (const file of [SETTINGS, LOCAL]) {
-      const dir = await installed();
+      const dir = await initialisedProject();
       writeFiles(dir, { [file]: `{ "x": ${nested} }\n` });
       await refuses(dir, runUpdate, ['--yes'], `${file}: ${UNREAD}`);
       await refuses(dir, runUpdate, ['--check'], `${file}: ${UNREAD}`);
@@ -57,7 +51,7 @@ describe('JSON nested too deep to parse ends in a typed error, not a stack overf
   });
 
   it('uninstall refuses them in settings.json, and keeps every bundle when only the local settings hold them', async () => {
-    const dir = await installed();
+    const dir = await initialisedProject();
     const settings = read(dir, SETTINGS);
     writeFiles(dir, { [SETTINGS]: `{ "x": ${DEEP} }\n` });
     await refuses(dir, runUninstall, ['--yes'], `${SETTINGS}: ${UNREAD}`);
@@ -72,7 +66,7 @@ describe('JSON nested too deep to parse ends in a typed error, not a stack overf
     const text = `{ "x": ${DEEP} }\n`;
     expect(() => parseDocument('.mcp.json', text)).toThrow(MergeError);
     expect(() => parseDocument('.mcp.json', text)).toThrow(`.mcp.json: line 1, column 507: ${TOO_DEEP}`);
-    const dir = await installed();
+    const dir = await initialisedProject();
     writeFiles(dir, { '.mcp.json': text });
     expect((await runUninstall(dir, ['--yes'])).code).toBe(0);
     expect(read(dir, '.mcp.json')).toBe(text);
@@ -84,7 +78,7 @@ describe('JSON nested too deep to parse ends in a typed error, not a stack overf
     ['closed lock', LOCK, DEEP],
     ['unclosed lock', LOCK, OPEN],
   ])('init and update refuse %s brackets', async (_name, file, nested) => {
-    const dir = await installed();
+    const dir = await initialisedProject();
     edit(dir, file, (text) => `{ "x": ${nested},${text.slice(text.indexOf('{') + 1)}`);
     await refuses(dir, runInit, ['--yes', '--modules', '-safety'], TOO_DEEP);
     await refuses(dir, runUpdate, ['--yes'], TOO_DEEP);

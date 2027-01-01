@@ -41,7 +41,7 @@ function preset(dir: string, value: string): void {
   configure(dir, { options: { permissions: { preset: value } } });
 }
 
-async function initialised(args: readonly string[], settings?: object): Promise<string> {
+async function initialisedWith(args: readonly string[], settings?: object): Promise<string> {
   const { dir } = fixtureCopy('ts-app');
   if (settings !== undefined) writeFiles(dir, { [SETTINGS]: `${JSON.stringify(settings, null, 2)}\n` });
   const result = await runInit(dir, args);
@@ -99,23 +99,23 @@ describe('the permissions module (ADR-0023)', () => {
 
 describe('the permission presets through init, update and uninstall', () => {
   it('writes no rule by default, and for normal the same settings as without the module', async () => {
-    const byDefault = await initialised(['--yes']);
-    const without = await initialised(['--yes', '--modules', '-permissions']);
-    const normal = await initialised(['--yes', '--permissions', 'normal']);
+    const byDefault = await initialisedWith(['--yes']);
+    const without = await initialisedWith(['--yes', '--modules', '-permissions']);
+    const normal = await initialisedWith(['--yes', '--permissions', 'normal']);
     expect(settingsOf(byDefault).permissions).not.toHaveProperty('ask');
     expect(read(byDefault, SETTINGS)).toBe(read(without, SETTINGS));
     expect(read(normal, SETTINGS)).toBe(read(without, SETTINGS));
   });
 
   it('writes the fifteen rules for strict and records the choice', async () => {
-    const dir = await initialised(STRICT);
+    const dir = await initialisedWith(STRICT);
     expect(settingsOf(dir).permissions.ask).toEqual(ASK);
     expect(settingsOf(dir).permissions).not.toHaveProperty('allow');
     expect(JSON.parse(read(dir, CONFIG))).toMatchObject({ options: { permissions: { preset: 'strict' } } });
   });
 
   it('takes out on a switch to normal exactly what strict added', async () => {
-    const dir = await initialised(['--yes']);
+    const dir = await initialisedWith(['--yes']);
     const before = read(dir, SETTINGS);
     preset(dir, 'strict');
     expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
@@ -129,7 +129,7 @@ describe('the permission presets through init, update and uninstall', () => {
   });
 
   it('leaves the rules in place when init switches to normal, until update takes them out', async () => {
-    const dir = await initialised(STRICT);
+    const dir = await initialisedWith(STRICT);
     expect((await runInit(dir, ['--yes', '--permissions', 'normal'])).code).toBe(0);
     expect(JSON.parse(read(dir, CONFIG))).toMatchObject({ options: { permissions: { preset: 'normal' } } });
     expect(settingsOf(dir).permissions.ask).toEqual(ASK);
@@ -139,11 +139,11 @@ describe('the permission presets through init, update and uninstall', () => {
 
   it('leaves an equal rule the person wrote on uninstall and on a switch to normal', async () => {
     const own = { permissions: { ask: ['Bash(git push *)', 'Bash(make deploy)'] } };
-    const uninstalled = await initialised(STRICT, own);
+    const uninstalled = await initialisedWith(STRICT, own);
     expect(settingsOf(uninstalled).permissions.ask).toHaveLength(ASK.length + 1);
     expect((await runUninstall(uninstalled, ['--yes'])).code).toBe(0);
     expect(settingsOf(uninstalled).permissions).toEqual(own.permissions);
-    const switched = await initialised(STRICT, own);
+    const switched = await initialisedWith(STRICT, own);
     preset(switched, 'normal');
     expect((await runUpdate(switched, ['--yes'])).code).toBe(0);
     expect(settingsOf(switched).permissions.ask).toEqual(own.permissions.ask);
@@ -161,7 +161,7 @@ describe('a value that is no preset', () => {
   });
 
   it('is refused by update, and changes nothing', async () => {
-    const dir = await initialised(STRICT);
+    const dir = await initialisedWith(STRICT);
     preset(dir, 'strickt');
     const before = read(dir, SETTINGS);
     const result = await runUpdate(dir, ['--yes']);
@@ -226,7 +226,7 @@ describe('what a preset may write (ADR-0023, N1)', () => {
     stubEnv('CLAUDECODE', '');
     const before = { ...OTHER_KEYS, permissions: OTHER_PERMISSIONS };
     const { hooks, $schema, permissions, ...others } = settingsOf(
-      await initialised(['--yes', '--permissions', value], before),
+      await initialisedWith(['--yes', '--permissions', value], before),
     );
     expect(others).toEqual(OTHER_KEYS);
     const { ask, deny, allow, ...rest } = permissions;
@@ -234,7 +234,7 @@ describe('what a preset may write (ADR-0023, N1)', () => {
     const checks = ['Bash(npm run build)', 'Bash(npm run test)', 'Bash(npm run lint)'];
     expect(allow).toEqual(value === 'relaxed' ? checks : undefined);
     expect(ask).toEqual(value === 'strict' ? ASK : undefined);
-    const plain = settingsOf(await initialised(['--yes', '--modules', '-permissions'], before));
+    const plain = settingsOf(await initialisedWith(['--yes', '--modules', '-permissions'], before));
     expect([deny, $schema]).toEqual([plain.permissions.deny, plain.$schema]);
     expect(withoutOnFailure(hooks)).toEqual(plain.hooks);
   });

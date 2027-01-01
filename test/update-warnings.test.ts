@@ -1,24 +1,18 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fixtureCopy, writeFiles } from './helpers.js';
+import { writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
-import { runInit, runUpdate } from './init-helpers.js';
+import { initialisedProject, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { CONFIG, configure, edit, LOCK, NEXT, read, SETTINGS } from './update-helpers.js';
 
 const GUARD_BASH = path.join(TEST_BRAND.hookDir, 'guard-bash.mjs');
 const RESTORE = `run update --restore ${SETTINGS} to put it back, or name it in options.safety.optOut in ${CONFIG} to leave it out on purpose`;
 
-async function initialised(): Promise<string> {
-  const { dir } = fixtureCopy('ts-app');
-  expect((await runInit(dir, ['--yes'])).code).toBe(0);
-  return dir;
-}
-
 describe('update warns on every run about each safety gap (#40, ADR-0014)', () => {
   it('names each deny rule and guard the user deleted, which update never adds back', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, SETTINGS, (text) => text.replace('      "Bash(rm -rf:*)",\n', ''));
     for (const run of [1, 2]) {
       const result = await runUpdate(dir, ['--yes']);
@@ -31,7 +25,7 @@ describe('update warns on every run about each safety gap (#40, ADR-0014)', () =
   });
 
   it('names no gap that optOut names, and none while the settings hold every rule and guard', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     expect((await runUpdate(dir, ['--yes'])).stderr).toBe('');
     edit(dir, SETTINGS, (text) => text.replace('      "Bash(rm -rf:*)",\n', ''));
     configure(dir, { options: { safety: { optOut: ['Bash(rm -rf:*)'] } } });
@@ -46,7 +40,7 @@ describe('update warns on every run about each safety gap (#40, ADR-0014)', () =
 
 describe('update warns about guards the settings turn off or change (#40, ADR-0014)', () => {
   it('names each guard while a merged settings file sets disableAllHooks', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, SETTINGS, (text) => text.replace('{\n', '{\n  "disableAllHooks": true,\n'));
     const result = await runUpdate(dir, ['--yes']);
     expect(result.code).toBe(0);
@@ -58,7 +52,7 @@ describe('update warns about guards the settings turn off or change (#40, ADR-00
   });
 
   it('names a guard whose registration the user changed so it may never fire', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, SETTINGS, (text) => text.replace('"matcher": "Bash"', '"matcher": "Nothing"'));
     const result = await runUpdate(dir, ['--yes']);
     expect(result.code).toBe(0);
@@ -70,7 +64,7 @@ describe('update warns about guards the settings turn off or change (#40, ADR-00
 
 describe('update asks about the guards it would take out, defaulting to no (#40)', () => {
   it('asks before it removes the guards a config leaves out, and a no writes nothing', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     configure(dir, { modules: { remove: ['safety'] } });
     const before = projectText(dir);
     const result = await runUpdate(dir, [], { interactive: true, answers: [false] });
@@ -92,7 +86,7 @@ describe('update asks about the guards it would take out, defaulting to no (#40)
   });
 
   it('asks before it takes out what a new optOut entry names, defaulting to no', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     configure(dir, { options: { safety: { optOut: ['guard-bash'] } } });
     const result = await runUpdate(dir, [], { interactive: true, answers: [false] });
     expect(result.asked).toEqual(['Continue without safety: guard-bash?']);
@@ -106,7 +100,7 @@ describe('update asks about the guards it would take out, defaulting to no (#40)
 
 describe("update checks init's warnings about what the hooks would run (#37, #38, #40)", () => {
   it('warns about commands the config sets, and asks before it writes, defaulting to no', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, CONFIG, (text) =>
       text.replace('"linters": [', '"commands": [["echo", "edited"]],\n      "linters": ['),
     );
@@ -126,7 +120,7 @@ describe("update checks init's warnings about what the hooks would run (#37, #38
   });
 
   it('warns about tools git tracks in node_modules, and about the sandbox, as init does', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     writeFiles(dir, { '.claude/settings.local.json': '{ "sandbox": { "enabled": true } }\n' });
     const result = await runUpdate(dir, ['--yes'], { shipped: ['node_modules'] });
     expect(result.code).toBe(0);

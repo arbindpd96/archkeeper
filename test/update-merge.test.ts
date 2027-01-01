@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import { exactHash } from '../src/core/hash.js';
 import { blobHashes, readLock } from '../src/core/lock.js';
-import { fixtureCopy, writeFiles } from './helpers.js';
+import { writeFiles } from './helpers.js';
 import { filesUnder, projectText } from './install-helpers.js';
-import { runInit, runUpdate } from './init-helpers.js';
+import { initialisedProject, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { changesIn, dropBases, edit, kitWith, LOCK, NEXT, read, reportOf } from './update-helpers.js';
 import { all, inBlock, inSkill, MARKED, onKitLine, PATHS, type Prepare, WHY } from './update-merge-paths.js';
@@ -21,9 +21,8 @@ const LATER = {
   }),
 };
 
-async function initialised(prepare: Prepare): Promise<string> {
-  const { dir } = fixtureCopy('ts-app');
-  expect((await runInit(dir, ['--yes'])).code).toBe(0);
+async function preparedProject(prepare: Prepare): Promise<string> {
+  const dir = await initialisedProject();
   prepare(dir);
   return dir;
 }
@@ -47,7 +46,7 @@ async function sidecarWithBases(dir: string): Promise<void> {
 describe('update where the user and the kit both changed something (ADR-0014)', () => {
   it.each(PATHS)('$name: $op, loses no line, and does nothing on a second run', async (row) => {
     const { file, prepare, args = [], kit = NEXT, op, holds, sidecars = [], conflicts = [] } = row;
-    const dir = await initialised(prepare);
+    const dir = await preparedProject(prepare);
     const mine = read(dir, file);
     const waits = sidecars.length + conflicts.length > 0 ? 2 : 0;
 
@@ -75,7 +74,7 @@ describe('update where the user and the kit both changed something (ADR-0014)', 
   });
 
   it('records the kit version it merged as the base, with its base copy, so the next one merges from there', async () => {
-    const dir = await initialised(inBlock);
+    const dir = await preparedProject(inBlock);
     await runUpdate(dir, ['--yes'], NEXT);
     const lock = readLock(read(dir, LOCK), { name: 'acmekit', version: NEXT.version }, TEST_BRAND);
     if (lock.conflicted) throw new Error('the lock has conflict markers');
@@ -89,14 +88,14 @@ describe('update where the user and the kit both changed something (ADR-0014)', 
   });
 
   it('counts a conflict as resolved once its markers are gone, so --check passes', async () => {
-    const dir = await initialised(onKitLine);
+    const dir = await preparedProject(onKitLine);
     await runUpdate(dir, ['--yes'], NEXT);
     edit(dir, 'AGENTS.md', (text) => text.replace(MARKED, '## My principles for every change'));
     expect((await runUpdate(dir, ['--check'], NEXT)).code).toBe(0);
   });
 
   it('merges no block while its sidecar waits, and merges again once the sidecar is gone', async () => {
-    const dir = await initialised(inBlock);
+    const dir = await preparedProject(inBlock);
     await sidecarWithBases(dir);
     const waiting = reportOf((await runUpdate(dir, ['--json', '--dry-run'], LATER)).stdout);
     expect(changesIn(waiting)).toContain('sidecar AGENTS.md agent-rules');
@@ -109,7 +108,7 @@ describe('update where the user and the kit both changed something (ADR-0014)', 
 
 describe('update while the sidecar of a skill waits', () => {
   it('merges nothing into it, even with the base copy back in place', async () => {
-    const dir = await initialised(inSkill);
+    const dir = await preparedProject(inSkill);
     await sidecarWithBases(dir);
     const mine = read(dir, WHY);
     const later = {
@@ -124,7 +123,7 @@ describe('update while the sidecar of a skill waits', () => {
 
 describe('update --conflict (ADR-0014)', () => {
   it("keeps the user's lines and writes the kit's to a .rej file, each at its line in the file", async () => {
-    const dir = await initialised(onKitLine);
+    const dir = await preparedProject(onKitLine);
     const mine = read(dir, 'AGENTS.md');
     const result = await runUpdate(dir, ['--yes', '--conflict', 'rej'], NEXT);
     expect(result.code).toBe(2);
@@ -149,7 +148,7 @@ describe('update --conflict (ADR-0014)', () => {
   });
 
   it('never writes over a .rej file that is there, whoever wrote it, and offers a sidecar', async () => {
-    const dir = await initialised(onKitLine);
+    const dir = await preparedProject(onKitLine);
     writeFiles(dir, { 'AGENTS.md.rej': 'left by patch\n' });
     const report = reportOf((await runUpdate(dir, ['--json', '--yes', '--conflict', 'rej'], NEXT)).stdout);
     expect(report).toMatchObject({ sidecars: [`AGENTS.md${TEST_BRAND.sidecarSuffix}`], conflicts: [] });
@@ -157,7 +156,7 @@ describe('update --conflict (ADR-0014)', () => {
   });
 
   it('refuses any other style, and writes nothing', async () => {
-    const dir = await initialised(onKitLine);
+    const dir = await preparedProject(onKitLine);
     const before = projectText(dir);
     const result = await runUpdate(dir, ['--yes', '--conflict', 'ours'], NEXT);
     expect(result.code).toBe(1);
@@ -169,7 +168,7 @@ describe('update --conflict (ADR-0014)', () => {
 
 describe('what update says of a merge', () => {
   it('shows a merge and a conflict in the plan of --check and --dry-run, and writes nothing', async () => {
-    const dir = await initialised(all(onKitLine, inSkill));
+    const dir = await preparedProject(all(onKitLine, inSkill));
     const before = projectText(dir);
     const check = await runUpdate(dir, ['--check'], NEXT);
     expect(check.code).toBe(1);
@@ -184,7 +183,7 @@ describe('what update says of a merge', () => {
   });
 
   it('says how to resolve a conflict, then on a later run that it still waits', async () => {
-    const dir = await initialised(onKitLine);
+    const dir = await preparedProject(onKitLine);
     const dry = await runUpdate(dir, ['--dry-run', '--verbose'], NEXT);
     expect(dry.stdout).toContain(
       'AGENTS.md: the user and the kit changed the same lines in one place, marked there for the user to resolve\n',
@@ -201,7 +200,7 @@ describe('what update says of a merge', () => {
   });
 
   it('says why it offers a sidecar where it cannot merge', async () => {
-    const dir = await initialised(all(inBlock, dropBases));
+    const dir = await preparedProject(all(inBlock, dropBases));
     const { stdout } = await runUpdate(dir, ['--dry-run', '--verbose'], NEXT);
     expect(stdout).toContain('the user changed it, and the base copy a merge needs is missing or damaged');
   });

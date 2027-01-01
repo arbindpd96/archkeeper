@@ -9,7 +9,7 @@ import { UNINSTALL_REASONS as WHY } from '../src/core/uninstall-outcome.js';
 import { kitFolders, planUninstall } from '../src/core/uninstall-plan.js';
 import { commitFiles, fixtureCopy, foldsCase, git, writeFiles } from './helpers.js';
 import { filesUnder } from './install-helpers.js';
-import { KIT, runInit, runUninstall, runUpdate } from './init-helpers.js';
+import { initialisedProject, KIT, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { applied, CONTEXT, fileEntry, snapshotOf, TEST_BRAND, treeOf } from './plan-fixtures.js';
 import { configure, edit, read } from './update-helpers.js';
 
@@ -17,12 +17,6 @@ const ALL: Ownable = () => true;
 const DECISIONS = 'docs/decisions.md';
 const IGNORE_REASON =
   'it ignores CLAUDE.local.md, which would show in git status without it; delete the block once you ignore it elsewhere';
-
-async function initialised(): Promise<string> {
-  const { dir } = fixtureCopy('ts-app');
-  expect((await runInit(dir, ['--yes'])).code).toBe(0);
-  return dir;
-}
 
 describe('uninstall takes which files are docs from the catalog, not the untrusted lock (#41, ADR-0014)', () => {
   const tree = treeOf(
@@ -61,7 +55,7 @@ describe('uninstall takes which files are docs from the catalog, not the untrust
 
 describe('uninstall keeps the .gitignore block that ignores a file the project holds (#41)', () => {
   it('keeps and lists the block while CLAUDE.local.md exists, even with --force, so git status never shows it', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     writeFiles(dir, { 'CLAUDE.local.md': '# My notes\n' });
     for (const args of [
       ['--yes', '--dry-run'],
@@ -75,7 +69,7 @@ describe('uninstall keeps the .gitignore block that ignores a file the project h
   });
 
   it('removes the block once nothing it names is there', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     const result = await runUninstall(dir, ['--yes']);
     expect(result.code).toBe(0);
     expect(existsSync(path.join(dir, '.gitignore'))).toBe(false);
@@ -103,7 +97,7 @@ describe('update keeps the .gitignore block that ignores a file the project hold
 
 describe.runIf(foldsCase())('the state folder spelled otherwise on disk (ADR-0014)', () => {
   it('refuses uninstall while local/ is spelled Local/, so the backups and their ignore file stay', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     const local = path.join(dir, TEST_BRAND.stateDir, 'local');
     renameSync(local, path.join(dir, TEST_BRAND.stateDir, 'Local'));
     const before = filesUnder(dir);
@@ -116,7 +110,7 @@ describe.runIf(foldsCase())('the state folder spelled otherwise on disk (ADR-001
   });
 
   it('refuses uninstall and update while local/.gitignore is spelled .GITIGNORE, so the backups stay ignored', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     const local = path.join(dir, TEST_BRAND.stateDir, 'local');
     renameSync(path.join(local, '.gitignore'), path.join(local, '.GITIGNORE'));
     const before = filesUnder(dir);
@@ -155,7 +149,7 @@ describe('a registration in the local settings keeps its kit bundle (#40, #41)',
   const held = `a hook registration in ${LOCAL_SETTINGS_FILE} still runs it`;
 
   it('keeps and lists the bundle of a left-out module in update and in uninstall, so no hook runs a missing file', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     writeFiles(dir, { [LOCAL_SETTINGS_FILE]: local });
     configure(dir, { modules: { remove: ['format-on-edit'] } });
     const updated = await runUpdate(dir, ['--yes']);
@@ -172,7 +166,7 @@ describe('a registration in the local settings keeps its kit bundle (#40, #41)',
 
 describe('uninstall removes the empty folders the kit created (#41)', () => {
   it('removes a kit skill folder the user already emptied, and the folders above it once empty', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     unlinkSync(path.join(dir, '.claude/skills/why/SKILL.md'));
     const result = await runUninstall(dir, ['--yes']);
     expect(result.code).toBe(0);
@@ -181,7 +175,7 @@ describe('uninstall removes the empty folders the kit created (#41)', () => {
   });
 
   it('leaves a folder that still holds a file of the user', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     unlinkSync(path.join(dir, '.claude/skills/why/SKILL.md'));
     writeFiles(dir, { '.claude/skills/mine/SKILL.md': '# Mine\n' });
     expect((await runUninstall(dir, ['--yes'])).code).toBe(0);
@@ -192,7 +186,7 @@ describe('uninstall removes the empty folders the kit created (#41)', () => {
 
 describe('the uninstall plan hints at --force, and nothing after the apply does (#41)', () => {
   it('names --force in the plan while it keeps a change, and only "Kept" once the lock is gone', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, '.claude/skills/why/SKILL.md', (text) => `${text}\nAsk Ada first.\n`);
     const result = await runUninstall(dir, ['--yes']);
     expect(result.code).toBe(2);

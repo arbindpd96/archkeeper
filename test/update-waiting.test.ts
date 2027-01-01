@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fixtureCopy } from './helpers.js';
-import { runInit, runUpdate } from './init-helpers.js';
+import { initialisedProject, runInit, runUpdate } from './init-helpers.js';
 import { edit, NEXT, read, reportOf } from './update-helpers.js';
 import { onKitLine, WHY } from './update-merge-paths.js';
 
@@ -11,14 +11,8 @@ const EXAMPLE = '\n```text\n<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> branch\
 const SKILL = '.claude/skills/resolve/SKILL.md';
 const ADVICE = ', by hand or with /resolve in Claude Code:\n';
 
-async function initialised(): Promise<string> {
-  const { dir } = fixtureCopy('ts-app');
-  expect((await runInit(dir, ['--yes'])).code).toBe(0);
-  return dir;
-}
-
 async function conflicted(args: readonly string[] = []): Promise<string> {
-  const dir = await initialised();
+  const dir = await initialisedProject();
   onKitLine(dir);
   expect((await runUpdate(dir, ['--yes', ...args], NEXT)).code).toBe(2);
   return dir;
@@ -38,7 +32,7 @@ describe('update --restore while a conflict waits elsewhere', () => {
   });
 
   it('still restores one path while the block markers of another file are broken', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, 'AGENTS.md', (text) => text.replace('<!-- acmekit:end agent-rules -->\n', ''));
     unlinkSync(path.join(dir, WHY));
     expect((await runUpdate(dir, ['--yes', '--restore', WHY])).code).toBe(0);
@@ -48,7 +42,7 @@ describe('update --restore while a conflict waits elsewhere', () => {
 
 describe('update --check and what reads as a conflict', () => {
   it('passes with an example of one in a code block of a skill and of a kit block', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, WHY, (text) => `${text}${EXAMPLE}`);
     edit(dir, 'AGENTS.md', (text) => text.replace('\n## Principles\n', `${EXAMPLE}\n## Principles\n`));
     const result = await runUpdate(dir, ['--check', '--json']);
@@ -71,7 +65,7 @@ describe('update --check and what reads as a conflict', () => {
 
 describe('the advice on a conflict and the /resolve skill', () => {
   it.each(['markers', 'rej'])('names the skill once for %s, on this run and on later ones', async (style) => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     onKitLine(dir);
     for (const args of [['--yes'], ['--yes'], ['--check']]) {
       const { code, stdout } = await runUpdate(dir, [...args, '--conflict', style], NEXT);

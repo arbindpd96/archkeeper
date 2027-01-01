@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { exactHash } from '../src/core/hash.js';
 import { fixtureCopy } from './helpers.js';
 import { projectText } from './install-helpers.js';
-import { KIT, moduleContent, renderedKit, runInit, runUpdate } from './init-helpers.js';
+import { initialisedProject, KIT, moduleContent, renderedKit, runInit, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import {
   changesIn,
@@ -21,12 +21,6 @@ const WHY = '.claude/skills/why/SKILL.md';
 const DECISIONS = 'docs/decisions.md';
 const RM_RULE = '      "Bash(rm -rf:*)",\n';
 
-async function initialised(): Promise<string> {
-  const { dir } = fixtureCopy('ts-app');
-  expect((await runInit(dir, ['--yes'])).code).toBe(0);
-  return dir;
-}
-
 function kitText(module: string, file: string): string {
   return moduleContent(renderedKit([...KIT.modules.keys()]), module, file);
 }
@@ -40,7 +34,7 @@ function backupOf(dir: string, stdout: string): { paths: Record<string, { type: 
 
 describe('update --restore <path> (#40, ADR-0014)', () => {
   it('writes back an owned file the user deleted, after a backup, and takes it off removed[]', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     unlinkSync(path.join(dir, WHY));
     expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
     expect(existsSync(path.join(dir, WHY))).toBe(false);
@@ -56,7 +50,7 @@ describe('update --restore <path> (#40, ADR-0014)', () => {
   });
 
   it('does not warn of a guard registration the lock records, which the next update writes anew', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     disarmGuardBash(dir, TEST_BRAND);
     unlinkSync(path.join(dir, WHY));
     expect((await runUpdate(dir, ['--yes', '--restore', WHY])).stderr).toBe('');
@@ -66,7 +60,7 @@ describe('update --restore <path> (#40, ADR-0014)', () => {
   });
 
   it('rewrites a create-only doc whole, and the backup keeps what the user wrote', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, DECISIONS, (text) => `${text}| 0002 | Mine | Accepted | 2026-11-15 |\n`);
     const mine = read(dir, DECISIONS);
     const result = await runUpdate(dir, ['--yes', '--restore', DECISIONS]);
@@ -76,7 +70,7 @@ describe('update --restore <path> (#40, ADR-0014)', () => {
   });
 
   it('puts back only a block the user deleted, every other byte of the file as it is', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     const block = /\n<!-- acmekit:begin knowledge -->\n[^]*?<!-- acmekit:end knowledge -->\n/;
     edit(dir, 'AGENTS.md', (text) =>
       text.replace('Think before coding.', 'Think hard before coding.').replace(block, '\n'),
@@ -90,7 +84,7 @@ describe('update --restore <path> (#40, ADR-0014)', () => {
   });
 
   it('puts back a safety deny rule the user deleted, and update stops warning about it', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, SETTINGS, (text) => text.replace(RM_RULE, ''));
     expect((await runUpdate(dir, ['--yes'])).stderr).toContain('Bash(rm -rf:*) is in removed[]');
     const result = await runUpdate(dir, ['--yes', '--restore', SETTINGS]);
@@ -102,7 +96,7 @@ describe('update --restore <path> (#40, ADR-0014)', () => {
   });
 
   it('puts back a settings file the user deleted whole, `$schema` included, and empties removed[]', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     const settings = read(dir, SETTINGS);
     unlinkSync(path.join(dir, SETTINGS));
     expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
@@ -114,7 +108,7 @@ describe('update --restore <path> (#40, ADR-0014)', () => {
   });
 
   it('says so, writes nothing and exits 0 when nothing is left to restore', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     const before = projectText(dir);
     const result = await runUpdate(dir, ['--yes', '--restore', 'AGENTS.md']);
     expect(result.code).toBe(0);
@@ -138,7 +132,7 @@ describe('update --restore <path> (#40, ADR-0014)', () => {
   });
 
   it('asks only for the yes, since a restore removes nothing, and reports the path in --json', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     unlinkSync(path.join(dir, WHY));
     configure(dir, { modules: { remove: ['safety'] } });
     const asked = await runUpdate(dir, ['--restore', WHY], { interactive: true, answers: [false] });
@@ -154,7 +148,7 @@ describe('update --restore <path> (#40, ADR-0014)', () => {
 
 describe('update --restore refuses what it cannot do (#40)', () => {
   it('refuses an owned file the user changed, says to delete it first, and writes nothing', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);
     const before = projectText(dir);
     const result = await runUpdate(dir, ['--yes', '--restore', WHY]);
@@ -177,7 +171,7 @@ describe('update --restore refuses what it cannot do (#40)', () => {
       '--restore: "docs/other.md": is no path the kit writes with this config',
     ],
   ])('refuses update %j, and writes nothing', async (args, problem) => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     const before = projectText(dir);
     const result = await runUpdate(dir, ['--yes', ...args]);
     expect(result.code).toBe(1);

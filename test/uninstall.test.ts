@@ -6,7 +6,13 @@ import { describe, expect, it } from 'vitest';
 import { exactHash } from '../src/core/hash.js';
 import { commitFiles, fixtureCopy, git, runCliProcess, withEnv, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
-import { existingClaudeSetup, runInit, runUninstall, USER_SETUP } from './init-helpers.js';
+import {
+  existingClaudeSetup,
+  initialisedProject,
+  runInit,
+  runUninstall,
+  USER_SETUP,
+} from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { edit, kitWith, read, SETTINGS, uninstallReportOf } from './update-helpers.js';
 
@@ -28,12 +34,6 @@ const MCP_KIT = kitWith({
 
 function exists(dir: string, file: string): boolean {
   return existsSync(path.join(dir, file));
-}
-
-async function initialised(fixture = 'ts-app'): Promise<string> {
-  const { dir } = fixtureCopy(fixture);
-  expect((await runInit(dir, ['--yes'])).code).toBe(0);
-  return dir;
 }
 
 function backupOf(dir: string, stdout: string): { paths: Record<string, { type: string; blob?: string }> } {
@@ -89,7 +89,7 @@ describe('uninstall gives back the project as it was before init (#41)', () => {
 
 describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
   it('keeps and lists a block and an owned file the user changed, and exits 2', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, 'AGENTS.md', (text) => text.replace('Think before coding.', 'Think hard before coding.'));
     edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);
     const result = await runUninstall(dir, ['--yes']);
@@ -107,7 +107,7 @@ describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
     [true, 'removes it, from a backup'],
     [false, 'keeps it'],
   ])('--force on a terminal lists what the user changed and asks; a yes of %s %s', async (answer) => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);
     const changed = read(dir, WHY);
     const result = await runUninstall(dir, ['--force'], { interactive: true, answers: [answer, true] });
@@ -124,7 +124,7 @@ describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
   });
 
   it('after a no to --force, shows the plan it then applies, without --force, before asking for the yes', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);
     const result = await runUninstall(dir, ['--force'], { interactive: true, answers: [false, true] });
     const [forced = '', plain = ''] = result.stdout.split(
@@ -137,7 +137,7 @@ describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
   });
 
   it('removes what the user changed with --force --yes, but never a doc the user changed', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);
     edit(dir, 'docs/decisions.md', (text) => `${text}\n- 2026-11-16: We chose Postgres.\n`);
     const result = await runUninstall(dir, ['--force', '--yes']);
@@ -151,7 +151,7 @@ describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
   });
 
   it('refuses --force without --yes where it cannot ask, before it reads or writes anything', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     const before = projectText(dir);
     for (const args of [['--force'], ['--force', '--json']]) {
       const result = await runUninstall(dir, args);
@@ -162,7 +162,7 @@ describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
   });
 
   it('never prompts with stdin closed: without --yes it stops before writing', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     const before = projectText(dir);
     const result = await runUninstall(dir);
     expect([result.code, result.asked]).toEqual([1, []]);
@@ -171,7 +171,7 @@ describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
   });
 
   it('prints one JSON line that the report schema describes, the kept list and backup included', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);
     const result = await runUninstall(dir, ['--yes', '--json']);
     expect(result.stdout.trimEnd().split('\n')).toHaveLength(1);
@@ -185,7 +185,7 @@ describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
   });
 
   it('leaves the tree it keeps as the snapshot holds it, and a second run, with no lock left, changes nothing', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, 'AGENTS.md', (text) => text.replace('Think before coding.', 'Think hard before coding.'));
     expect((await runUninstall(dir, ['--yes'])).code).toBe(2);
     const after = projectText(dir);

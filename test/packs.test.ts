@@ -12,7 +12,7 @@ import { memoryImportList } from '../src/core/memory-imports.js';
 import { loadPack } from '../src/core/pack.js';
 import { render } from '../src/core/render.js';
 import { fixtureCopy } from './helpers.js';
-import { KIT, runDoctor, runInit, runUninstall, runUpdate } from './init-helpers.js';
+import { initialisedProject, KIT, runDoctor, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { kitFiles, memoryReader, plainManifest, TEST_BRAND } from './kit-fixtures.js';
 import { changesIn, configure, edit, kitWith, LOCK, read, reportOf } from './update-helpers.js';
 
@@ -56,12 +56,6 @@ function refusal(load: () => unknown): string {
     throw error;
   }
   throw new Error('nothing was refused');
-}
-
-async function initialised(fixture: string, ...args: string[]): Promise<string> {
-  const { dir } = fixtureCopy(fixture);
-  expect((await runInit(dir, ['--yes', ...args])).code).toBe(0);
-  return dir;
 }
 
 function installedRules(dir: string): string[] {
@@ -180,7 +174,7 @@ describe('packs in a project', () => {
     ['py-app', [PYTHON]],
     ['mixed', [JAVASCRIPT, TYPESCRIPT, PYTHON]],
   ])('init gives %s the rules of its own languages, none of them always loaded', async (fixture, rules) => {
-    const dir = await initialised(fixture);
+    const dir = await initialisedProject({ fixture });
     expect(installedRules(dir)).toEqual(rules);
     expect(alwaysOnContext(dir, 0).rules).toBe(0);
   });
@@ -193,14 +187,15 @@ describe('packs in a project', () => {
   });
 
   it('small has none, and --modules leaves one out for good', async () => {
-    expect(installedRules(await initialised('mixed', '--preset', 'small'))).toEqual([]);
-    const dir = await initialised('mixed', '--modules=-typescript-rules');
+    const small = await initialisedProject({ fixture: 'mixed', args: ['--preset', 'small'] });
+    expect(installedRules(small)).toEqual([]);
+    const dir = await initialisedProject({ fixture: 'mixed', args: ['--modules=-typescript-rules'] });
     expect(installedRules(dir)).toEqual([PYTHON]);
     expect(changesIn(reportOf((await runUpdate(dir, ['--check', '--json'])).stdout))).toEqual([]);
   });
 
   it('update takes the rules of a pack the config turns off, and keeps one the user edited', async () => {
-    const dir = await initialised('ts-app');
+    const dir = await initialisedProject();
     edit(dir, JAVASCRIPT, (text) => `${text}\nMine.\n`);
     configure(dir, { modules: { add: [], remove: ['typescript-rules'] } });
     await runUpdate(dir, ['--yes']);
@@ -208,7 +203,7 @@ describe('packs in a project', () => {
   });
 
   it('update writes a new rule text, and marks a conflict where the user edited the same place', async () => {
-    const dir = await initialised('ts-app');
+    const dir = await initialisedProject();
     edit(dir, JAVASCRIPT, (text) => `${text}\nMine.\n`);
     const more = (text: string): string => `${text}\nNew.\n`;
     const catalog = kitWith({
@@ -225,17 +220,17 @@ describe('packs in a project', () => {
   });
 
   it('uninstall removes the rules and their folder, and keeps one the user edited', async () => {
-    const clean = await initialised('mixed');
+    const clean = await initialisedProject({ fixture: 'mixed' });
     await runUninstall(clean, ['--yes']);
     expect(existsSync(path.join(clean, RULES))).toBe(false);
-    const edited = await initialised('mixed');
+    const edited = await initialisedProject({ fixture: 'mixed' });
     edit(edited, PYTHON, (text) => `${text}\nMine.\n`);
     await runUninstall(edited, ['--yes']);
     expect(installedRules(edited)).toEqual([PYTHON]);
   });
 
   it('doctor reports a rule that is gone', async () => {
-    const dir = await initialised('py-app');
+    const dir = await initialisedProject({ fixture: 'py-app' });
     const { files } = JSON.parse(readFileSync(path.join(dir, LOCK), 'utf8')) as { files: object };
     expect(files).toHaveProperty([PYTHON], expect.objectContaining({ strategy: 'owned' }));
     rmSync(path.join(dir, PYTHON));
