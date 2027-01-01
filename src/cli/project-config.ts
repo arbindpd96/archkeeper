@@ -24,11 +24,7 @@ export interface ExistingConfig extends ParsedConfig {
   readonly text: string;
 }
 
-/**
- * What init settles for the config: the preset, the module changes, the stack when the user named one, module
- * option values init records, by module id, such as the tools format-on-edit runs, and the compose choice when the
- * user gave one in this run.
- */
+/** What init settles for the config; a field is absent when this run has no answer for it. */
 export interface ConfigAnswers {
   readonly preset: string;
   readonly add: readonly string[];
@@ -67,8 +63,8 @@ export function readExistingConfig(rootReal: string, brand: Brand): ExistingConf
 }
 
 /**
- * Applies `--modules +id,-id` (#27) to the config's own `add` and `remove` lists: `+id` or a bare `id` adds a
- * module, `-id` leaves one out, and an id moves out of the other list. An unknown id names the flag and the ids.
+ * Applies `--modules +id,-id` to the config's own `add` and `remove` lists; an unknown id is refused.
+ * A bare `id` adds a module, and an id moves out of the other list.
  */
 export function moduleChanges(
   value: string | undefined,
@@ -145,8 +141,8 @@ function changesTo(existing: ExistingConfig, answers: ConfigAnswers): Change[] {
   ];
 }
 
-// Edits in place, so a number no double holds, the layout, the line ends and a byte-order mark stay as the user
-// wrote them; of a key written twice the edit would change the one no reader uses, so that is refused.
+// Edits in place, so large numbers, the layout, the line ends and a byte-order mark stay as the user wrote them.
+// Of a key written twice the edit would change the one no reader uses, so that is refused.
 function edited(text: string, changes: readonly Change[], file: string): string {
   const { bom, body } = splitBom(text);
   const repeated = repeatedKeyFinding(body, lenientRoot(body));
@@ -168,11 +164,8 @@ function newConfig(answers: ConfigAnswers, version: string, brand: Brand): strin
 }
 
 /**
- * The config init writes (#27, ADR-0014): the existing file when the answers match it, changed only by a migration
- * that is due, or that file with the preset, modules, named stack, recorded options and compose choice edited where
- * they differ and every other byte as it was, in the format its skills ask for. A new config starts with `$schema`
- * (see `configSchemaUrl`) and `version`. `stack` is written only when the user named one, so detection decides
- * otherwise, and `compose` only when the user answered in this run.
+ * The config init writes: the existing file, edited only where the answers differ or a migration is due (ADR-0014).
+ * `stack` is written only when the user named one, so that detection decides otherwise.
  */
 export function nextConfig(
   existing: ExistingConfig | undefined,
@@ -192,9 +185,8 @@ export function nextConfig(
 }
 
 /**
- * The plan with the config written in the same transaction when it changed (ADR-0014): backed up and rolled back
- * with every other file, and refused with them when the config on disk is no longer the one init read, so an
- * edit made while init waited for a yes never meets files planned from the older config.
+ * The plan with the changed config in the same transaction, backed up and rolled back with the rest (ADR-0014).
+ * An edit made while init waits for a yes is refused, so it never meets files planned from the older config.
  */
 export function withConfig(
   plan: Plan,

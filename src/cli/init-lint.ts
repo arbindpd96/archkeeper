@@ -87,8 +87,8 @@ function entriesOf(folder: string): { readonly names: Set<string>; readonly belo
 }
 
 /**
- * Adds folders to the ones to search, no more than it takes to pass the limit: a call with 130,000 arguments, one for
- * each folder of a data set, overflows the stack.
+ * Adds folders to the ones to search, no more than it takes to pass the limit.
+ * Spreading every folder of a data set into one call, such as 130,000 of them, overflows the stack.
  */
 export function enqueue(queue: string[], below: readonly string[]): void {
   queue.push(...below.slice(0, MOST_FOLDERS + 1));
@@ -126,9 +126,8 @@ function lacksTypeScript({ languages }: StackProfile): boolean {
 }
 
 /**
- * Takes each linter config out of the rendered tree where the project has linting set up in any form: at its root,
- * in a folder above or below it, in a shared file, or for another linter. One the lock records, as written or as
- * removed, stays in, so the planner treats it as any create-only file, and so does one that is the kit's already.
+ * Takes each linter config out of the rendered tree where the project has linting set up in any form.
+ * One that the lock records, or that is the kit's already, stays in as any create-only file does.
  */
 export function settleLint(
   rootReal: string,
@@ -156,8 +155,8 @@ export function settleLint(
 }
 
 /**
- * The project as detection reads it, without the linter configs the kit wrote: one is no sign that the linter is
- * installed, and counting it would have the next update add the linter's commands and hook.
+ * The project as detection reads it, without the linter configs the kit wrote.
+ * Such a config does not show that the linter is installed, and the next update would add its commands and hook.
  */
 export function withoutKitLint(view: ProjectView, lock: Lock | undefined): ProjectView {
   const written = LINTERS.map(({ target }) => target).filter((target) => lock?.files.has(target) === true);

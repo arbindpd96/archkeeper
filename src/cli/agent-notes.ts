@@ -72,9 +72,8 @@ function sharedWords(folder: string, tracked: boolean): Words {
 }
 
 /**
- * INS-18 (ADR-0021): notes of the user's agents that git shares, or would with the next `git add`, and a line to share
- * them that does nothing where it stands. It looks only at whether there are any, at `.gitignore` and at what git says,
- * and never opens one. A team that shares them on purpose gets none.
+ * INS-18: notes of the user's agents that git shares by accident, or a line to share them that has no effect (ADR-0021).
+ * It never opens a note. A team that shares them on purpose gets no finding.
  */
 export function agentNoteFindings(
   context: Pick<CliContext, 'trackedFolders' | 'brand'>,
@@ -102,8 +101,8 @@ export function agentNoteFindings(
 }
 
 /**
- * What init and update tell a team that shares its agents' notes, when the kit's block as the run leaves it has git
- * ignore new ones: their line to share them stands above the block, or there is none and git tracks some (ADR-0021).
+ * What init and update tell a team that shares its agents' notes when the kit's block has git ignore new ones.
+ * That is so when the team's line stands above the block, or is missing while git tracks some (ADR-0021).
  */
 export function agentNoteWarnings(
   run: Pick<Run, 'rootReal' | 'brand' | 'session'>,

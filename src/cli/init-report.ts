@@ -32,7 +32,7 @@ function extrasLine(profile: StackProfile): string[] {
   return extras.length === 0 ? [] : [`  ${extras.join('; ')}`];
 }
 
-/** The detected stack in a few lines, the first step of init (#27). */
+/** The detected stack in a few lines, the first step of init. */
 export function detectedLines(profile: StackProfile): string[] {
   const summary = stackSummary(profile);
   const found = summary === '' ? 'no TS/JS or Python project files' : summary;
@@ -53,11 +53,7 @@ const IGNORED_STEP =
  */
 export type TeamAdvice = 'commit' | 'ignored' | 'none';
 
-/**
- * The steps to take once init has applied its plan (#27): what `team` says, with the restart of Claude Code, start a
- * feature when one of the `files` the modules write is the /new-feature skill, then any `more`, such as the stop
- * check's and compose's.
- */
+/** The steps to take once init has applied its plan, with any `more` last, such as the stop check's. */
 export function nextSteps(files: readonly string[], more: readonly string[], team: TeamAdvice): string[] {
   return [
     team === 'commit' ? COMMIT_STEP : RESTART_STEP,

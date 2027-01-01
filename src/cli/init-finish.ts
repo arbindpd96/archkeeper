@@ -20,8 +20,6 @@ import { sharedSteps } from './shared-steps.js';
 import { settleAgreement, type StopAnswer } from './stop-agreement.js';
 import { waitingAfter, waitingLines } from './update-conflicts.js';
 
-// The steps after the usual ones: the first design token's, a new linter config's, that for an ESLint config that may
-// report the hooks, the stop check's, auto mode's, then each chosen tool's install commands and warning.
 function moreSteps(run: InitRun, planned: Planned): string[] {
   return [
     ...sharedSteps(run, planned),
@@ -30,8 +28,7 @@ function moreSteps(run: InitRun, planned: Planned): string[] {
   ];
 }
 
-// The plugin's steps in a run that changes nothing: when --skills asked for them, or this machine lacks the plugin, as
-// a colleague's does who cloned the project.
+// A run that changes nothing still helps a colleague who cloned the project and lacks the plugin.
 function lonePluginSteps(run: InitRun, planned: Planned): string[] {
   if (run.flags.skills === undefined && !lacksPlugin(run, planned)) return [];
   const adding = pluginSteps(planned, run);
@@ -39,8 +36,7 @@ function lonePluginSteps(run: InitRun, planned: Planned): string[] {
   return [...adding, 'Restart Claude Code to load the plugin.', ...pluginFeatureSteps(planned, run.brand)];
 }
 
-// The commands and warning a run that changes nothing still prints: the plugin's, and those --with asked for in this
-// run, since nothing records whether the user ran them (#39).
+// Printed also by a run that changes nothing, since nothing records whether the user ran these commands.
 function chosenSteps(run: InitRun, planned: Planned): string[] {
   return [
     ...lonePluginSteps(run, planned),
@@ -58,8 +54,7 @@ function teamAdvice({ session, rootReal }: InitRun): TeamAdvice {
   return state === 'dirty' ? 'commit' : 'none';
 }
 
-// The Next steps of an apply that changed something. A guided run ends with its own three lines, after the stop
-// check's and the chosen tools', which plain init prints as well. The plugin comes first, so that one restart loads all.
+// The plugin comes first, so that one restart of Claude Code loads everything.
 function doneSteps(run: InitRun, planned: Planned): string[] {
   const guided = guidedSteps(run, planned);
   const adding = pluginSteps(planned, run);
@@ -81,11 +76,6 @@ interface Ending {
   readonly exitCode: number;
 }
 
-/**
- * Prints the run as one JSON line for --json: the answers, the modules and those left out with why, a note for each
- * other agent it names, the detected stack, the plan, what applying did and the steps it printed: the Next steps,
- * or, when it changed nothing, only the commands `--skills` and `--with` asked for.
- */
 function printJson(run: InitRun, planned: Planned, { applied, steps, exitCode }: Ending): void {
   if (!run.json) return;
   const value = {
@@ -118,10 +108,7 @@ function sayAgents(run: InitRun, planned: Planned): void {
   if (lines.length > 0) run.asking.report.say();
 }
 
-/**
- * `--dry-run` (#27): the diffs {@link diffsOf} gives of the files the plan writes, then the plan, which `showPlan`
- * prints, so that a long diff never pushes it off the screen; nothing written.
- */
+/** Ends a `--dry-run`: the diffs first, then the plan, so that a long diff never pushes it off the screen. */
 export function finishDryRun(run: InitRun, planned: Planned, showPlan: () => void): number {
   const { say } = run.asking.report;
   const { diffs, notShown } = diffsOf(run, planned.plan.writes);
@@ -145,8 +132,6 @@ function chosenHeading(run: InitRun, planned: Planned): string {
   return onlyTools ? 'To add what --with chose:' : 'To add what you chose:';
 }
 
-// A run that changed nothing says so, and lists the sidecars still waiting for review and the conflicts an update left
-// open, in update's words.
 function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[]): void {
   const { say } = run.asking.report;
   const conflicts = { ...waitingAfter(planned, run.brand), sidecars: [] };
@@ -170,9 +155,8 @@ function sayChosen(run: InitRun, planned: Planned, chosen: readonly string[]): v
 }
 
 /**
- * Applies the plan init showed through `install`, which refuses it when a file, the lock or the config changed
- * since (#27), offers to install Superpowers where the run chose it, then reports: exit 2 while any sidecar waits for
- * review, from this run or an earlier one, whatever became of that install.
+ * Applies the plan init showed, offers to install Superpowers, then reports; refused when a file changed since.
+ * It exits with 2 while any sidecar waits for review, from this run or an earlier one.
  */
 export async function applyPlanned(
   run: InitRun,

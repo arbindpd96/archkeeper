@@ -28,9 +28,8 @@ export function userSandbox(home: string): 'on' | 'off' | 'unknown' {
 }
 
 /**
- * The settings file that turns Claude Code's sandbox on for a project, as init names it, or undefined when none does:
- * of `.claude/settings.local.json`, `.claude/settings.json` and `~/.claude/settings.json`, the first that sets
- * `sandbox.enabled` decides, in Claude Code's order of precedence. Managed settings and `--settings` are not read.
+ * The settings file that turns Claude Code's sandbox on for a project, as init names it, or undefined when none does.
+ * The first file that sets it decides, in Claude Code's own order. Managed settings and `--settings` are not read.
  */
 export function sandboxSettingsFile(rootReal: string, home: string): string | undefined {
   const files: readonly (readonly [shown: string, file: string])[] = [

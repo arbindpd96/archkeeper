@@ -44,8 +44,8 @@ export function unknownOptOutReports(
   );
 }
 
-// Once an apply put the entry in effect, the lock lists the module and the plan removes nothing the entry leaves
-// out: what is left is gone, or kept because the user changed it, which the kit no longer touches.
+// Once an apply put the entry in effect, the lock lists the module and the plan removes nothing more for it.
+// What is still there is kept because the user changed it.
 function isRecorded(entry: ModuleOptOut, lock: Lock | undefined, ops: readonly PlanOp[]): boolean {
   if (lock?.modules.includes(entry.module) !== true) return false;
   return !ops.some(
@@ -58,8 +58,8 @@ function isRecorded(entry: ModuleOptOut, lock: Lock | undefined, ops: readonly P
 }
 
 /**
- * The optOut entries the lock does not record yet, as `<module>: <entry>`. init warns about these the first time it
- * meets them (#33): warning on every run would undo ADR-0014's "optOut silences the warning".
+ * The optOut entries the lock does not record yet, as `<module>: <entry>`.
+ * Each gets a warning only once, since an optOut is there to silence the warning (ADR-0014).
  */
 export function unrecordedOptOuts(
   entries: readonly ModuleOptOut[],

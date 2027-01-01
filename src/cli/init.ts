@@ -86,8 +86,8 @@ function optionAnswers(
   return Object.keys(options).length === 0 ? {} : { options };
 }
 
-// Init removes only what the config itself says: an optOut entry, the skill copies once the plugin brings the skills, an
-// offer of the plugin that is taken back, or an allow rule whose command the config no longer lets run unasked.
+// Init removes only what the config itself gives up: an optOut entry, skill copies, an offer taken back, or an allow
+// rule whose command the config no longer lets run unasked.
 function ownableBy(run: InitRun, optOuts: readonly OptedOut[], source: SkillSource): Ownable {
   const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
   const optedOut = optOutOwnable(optOuts);
@@ -205,7 +205,6 @@ function cancelled(run: InitRun, specKit?: Planned['specKit'] | SpecKitCancelled
   return 1;
 }
 
-// Step 1 of #27: the detected stack, with a warning for each file detection could not read.
 function detect(run: InitRun): StackProfile {
   const { say, paint } = run.asking.report;
   say(paint('bold', `${run.brand.displayName} init in ${escapeUnprintable(run.root)}`));
@@ -216,8 +215,7 @@ function detect(run: InitRun): StackProfile {
   return profile;
 }
 
-// Only a plan that writes asks: about guards the config leaves out, commands it has the hooks run, a folder git cannot
-// undo, then for the yes.
+// Only a plan that writes asks anything.
 async function goAhead(
   run: InitRun,
   planned: Planned,
@@ -263,7 +261,7 @@ async function runInit(started: InitRun): Promise<number> {
   return applyPlanned(run, planned, { agreement, yes: await agrees(run, agreement, given) });
 }
 
-/** `init` (#27): detect the stack, show the plan, ask, then write it; scripted with flags, --yes or no terminal. */
+/** `init`: detect the stack, show the plan, ask, then write it; scripted with flags, --yes or no terminal. */
 export const setupInit: CommandSetup = (command, session) => {
   const { catalog } = session;
   const presets = catalog.presets.map((preset) => preset.name).join(', ');

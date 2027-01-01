@@ -4,16 +4,16 @@ import type { LintLeft } from './init-lint.js';
 import type { ConfigAnswers } from './project-config.js';
 import type { Planned, Run } from './run.js';
 
-/** The flags of `init` itself (#27); the global ones come from the session. */
+/** The flags of `init` itself; the global ones come from the session. */
 export interface InitFlags {
   readonly preset?: string;
   readonly modules?: string;
   readonly stack?: string;
   readonly dryRun?: boolean;
   readonly verbose?: boolean;
-  /** Turn on the stop check with the detected test command (#38), which a scripted run sets only when asked. */
+  /** Turn on the stop check with the detected test command, which a scripted run sets only when asked. */
   readonly stopCheck?: boolean;
-  /** The tools to compose with, `superpowers`, `speckit` or both (#39): the answer to init's offer, from a script too. */
+  /** The tools to compose with, `superpowers`, `speckit` or both: the answer to init's offer, from a script too. */
   readonly with?: string;
   /** Install Superpowers without a question: the yes a scripted run gives, which `--yes` alone never is. */
   readonly installSuperpowers?: boolean;
