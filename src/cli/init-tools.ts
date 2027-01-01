@@ -6,7 +6,7 @@ import { type Resolution, resolveModules } from '../core/resolve.js';
 import type { Stack } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { chooseCompose } from './init-compose.js';
-import { type ConfigAnswers, type ExistingConfig, nextConfig, type NextConfig } from './init-config.js';
+import { type ConfigAnswers, type ExistingConfig, nextConfig, type NextConfig } from './project-config.js';
 import { type InitRun, isSelected } from './init-run.js';
 import { stopCheckOptions } from './init-stop-check.js';
 import { projectView } from './project-view.js';

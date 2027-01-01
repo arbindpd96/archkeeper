@@ -2,7 +2,7 @@ import { UsageError } from '../core/errors.js';
 import { memoryImports } from '../core/memory-imports.js';
 import { baseName, folderOf } from '../core/paths.js';
 import { quoted } from '../core/text.js';
-import type { ConfigAnswers, ExistingConfig } from './init-config.js';
+import type { ConfigAnswers, ExistingConfig } from './project-config.js';
 import { type InitRun, type Planned, textAt } from './init-run.js';
 import { readConfined } from './project-files.js';
 import type { Choice } from './prompts.js';

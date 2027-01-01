@@ -5,9 +5,8 @@ import { isRecord, lenientRoot, parseJson } from '../core/json.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { splitBom } from '../core/text.js';
 import { compareVersions } from '../core/version.js';
-import { moduleChanges } from './init-answers.js';
-import type { ExistingConfig, NextConfig } from './init-config.js';
 import { recordedTools, type Settled, settle } from './init-tools.js';
+import { type ExistingConfig, moduleChanges, type NextConfig } from './project-config.js';
 import type { ModuleChoice, UpdateRun } from './update-run.js';
 
 function refuseNewer(written: string, version: string, brand: Brand): never {

@@ -2,7 +2,7 @@ import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { isCommandList, isStringList, quoted } from '../core/text.js';
-import type { Asking } from './init-answers.js';
+import type { Asking } from './asking.js';
 import { hookRuns, type InitRun, type Planned, type ShippedFolders } from './init-run.js';
 import { sandboxSettingsFile } from './init-sandbox.js';
 import { lstatOrUndefined } from './project-files.js';

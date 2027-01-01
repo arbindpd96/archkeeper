@@ -2,7 +2,7 @@ import type { ComposeCatalog, ComposeTool } from '../core/compose-schema.js';
 import type { ProjectConfig } from '../core/config-schema.js';
 import { UsageError } from '../core/errors.js';
 import { quoted } from '../core/text.js';
-import type { ExistingConfig } from './init-config.js';
+import type { ExistingConfig } from './project-config.js';
 import type { InitRun, Planned } from './init-run.js';
 import type { Choice } from './prompts.js';
 

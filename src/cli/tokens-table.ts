@@ -10,7 +10,7 @@ import type { TemplateScope } from '../core/template.js';
 import { readTokens } from '../core/tokens/read.js';
 import { designValues, EXAMPLE_TOKENS, isEmptyDesign } from '../core/tokens/table.js';
 import type { Session } from './context.js';
-import { readExistingConfig } from './init-config.js';
+import { readExistingConfig } from './project-config.js';
 import type { InitRun, Planned } from './init-run.js';
 import { planProject, previousLock } from './install.js';
 import { readConfined } from './project-files.js';

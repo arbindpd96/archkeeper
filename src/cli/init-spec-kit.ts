@@ -1,8 +1,8 @@
 import type { ComposeTool } from '../core/compose-schema.js';
 import type { InstallOutcome } from './compose-program.js';
 import type { GitState } from './git-state.js';
-import { gitProblem } from './init-answers.js';
-import type { ExistingConfig, NextConfig } from './init-config.js';
+import { gitProblem } from './asking.js';
+import type { ExistingConfig, NextConfig } from './project-config.js';
 import type { InitRun, Planned } from './init-run.js';
 import type { SetUpProblem, SpecKit } from './spec-kit.js';
 

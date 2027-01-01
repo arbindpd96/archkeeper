@@ -1,3 +1,4 @@
+import budgets from '../../budgets.json' with { type: 'json' };
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { configVersionFor } from '../core/config-schema.js';
@@ -14,6 +15,19 @@ import { baseFolder } from './blob-store.js';
 import type { Planned } from './init-run.js';
 import type { StyleFormat } from './output.js';
 import type { Reporter } from './reporter.js';
+
+/** The always-on token budget of a preset, from budgets.json. */
+export function presetBudget(preset: string): string {
+  const budget = (budgets.alwaysOnContext as Readonly<Record<string, unknown>>)[preset];
+  return typeof budget === 'number'
+    ? `up to ${String(budget / 1000)}k tokens always loaded`
+    : 'no context budget';
+}
+
+/** The line init prints for the chosen preset, with its always-on token budget. */
+export function presetLine(preset: string): string {
+  return `Preset: ${preset} (${presetBudget(preset)})`;
+}
 
 /** A line for each module the resolver left out, with its reason, such as a formatter detection did not find (#37). */
 export function droppedLines(dropped: readonly DroppedModule[]): string[] {

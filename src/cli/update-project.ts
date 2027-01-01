@@ -14,7 +14,7 @@ import { quoted } from '../core/text.js';
 import { planUpdate } from '../core/update-plan.js';
 import { plannedWrites } from './apply-changes.js';
 import { ownedHooks } from './init-answers.js';
-import { type NextConfig, withConfig } from './init-config.js';
+import { type NextConfig, withConfig } from './project-config.js';
 import { toolRisks } from './init-config-commands.js';
 import { settleLint, withoutKitLint } from './init-lint.js';
 import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';

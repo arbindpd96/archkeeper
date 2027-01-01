@@ -8,8 +8,8 @@ import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
 import { type Stack, STACK_NAMES, STACKS } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { isStringList, quoted } from '../core/text.js';
-import { gitFix } from './init-answers.js';
-import type { ConfigAnswers } from './init-config.js';
+import { gitFix } from './asking.js';
+import type { ConfigAnswers } from './project-config.js';
 import { hookRuns, type InitRun, isSelected, type Planned } from './init-run.js';
 import type { Settled } from './init-tools.js';
 

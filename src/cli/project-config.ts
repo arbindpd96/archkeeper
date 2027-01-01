@@ -6,14 +6,15 @@ import {
   type SkillSource,
 } from '../core/config-schema.js';
 import { configPath, configSchemaUrl, type ParsedConfig, parseConfig } from '../core/config.js';
-import { ConfigError, type ProblemReport } from '../core/errors.js';
+import { ConfigError, type ProblemReport, UsageError } from '../core/errors.js';
 import { exactHash } from '../core/hash.js';
 import { lenientRoot } from '../core/json.js';
 import { repeatedKeyFinding } from '../core/json-entries.js';
 import { withValue } from '../core/json-set.js';
+import type { Catalog } from '../core/loader.js';
 import type { Plan } from '../core/plan.js';
 import type { Stack } from '../core/schema-parts.js';
-import { splitBom } from '../core/text.js';
+import { quoted, splitBom } from '../core/text.js';
 import { readConfined } from './project-files.js';
 
 const SOURCE = 'the project config';
@@ -63,6 +64,38 @@ export function readExistingConfig(rootReal: string, brand: Brand): ExistingConf
     });
   }
   return { text: state.content, ...parseConfig(state.content, brand) };
+}
+
+/**
+ * Applies `--modules +id,-id` (#27) to the config's own `add` and `remove` lists: `+id` or a bare `id` adds a
+ * module, `-id` leaves one out, and an id moves out of the other list. An unknown id names the flag and the ids.
+ */
+export function moduleChanges(
+  value: string | undefined,
+  config: ProjectConfig | undefined,
+  catalog: Catalog,
+): { add: string[]; remove: string[] } {
+  let add = [...(config?.modules.add ?? [])];
+  let remove = [...(config?.modules.remove ?? [])];
+  for (const item of (value ?? '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part !== '')) {
+    const id = item.replace(/^[+-]/, '');
+    if (!catalog.modules.has(id)) {
+      const known = [...catalog.modules.keys()].join(', ');
+      throw new UsageError({
+        file: '--modules',
+        location: '',
+        problem: `${quoted(id)} is not a module`,
+        hint: `use +id or -id with one of ${known}`,
+      });
+    }
+    const removing = item.startsWith('-');
+    add = removing ? add.filter((name) => name !== id) : [...new Set([...add, id])];
+    remove = removing ? [...new Set([...remove, id])] : remove.filter((name) => name !== id);
+  }
+  return { add, remove };
 }
 
 function sameList(left: readonly string[] | undefined, right: readonly string[] | undefined): boolean {

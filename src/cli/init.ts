@@ -14,20 +14,15 @@ import { agentNoteWarnings } from './agent-notes.js';
 import { installPlanLine } from './compose-install.js';
 import type { CommandSetup, Session } from './context.js';
 import { type Agent, agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
+import { confirmApply, goOnWithoutGit, goOnWithoutGuards, guardsLeftOut } from './asking.js';
+import { checkInitFlags, choosePreset, guardsOffWarning, ownedHooks, stackFlag } from './init-answers.js';
 import {
-  checkInitFlags,
-  choosePreset,
-  confirmApply,
-  goOnWithoutGit,
-  goOnWithoutGuards,
-  guardsLeftOut,
-  guardsOffWarning,
+  type ConfigAnswers,
+  type ExistingConfig,
   moduleChanges,
-  ownedHooks,
-  presetLine,
-  stackFlag,
-} from './init-answers.js';
-import { type ConfigAnswers, type ExistingConfig, readExistingConfig, withConfig } from './init-config.js';
+  readExistingConfig,
+  withConfig,
+} from './project-config.js';
 import {
   askedCommandWarnings,
   goOnWithCommands,
@@ -43,6 +38,7 @@ import {
   droppedLines,
   formatLines,
   planLines,
+  presetLine,
   stackLine,
   stateLines,
   verboseHintLines,
