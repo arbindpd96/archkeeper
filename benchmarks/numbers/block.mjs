@@ -45,22 +45,18 @@ function everyday({ has, value }) {
     what,
     measured: `${number(passes)} of ${number(total)}`,
     means: sentences(
-      `The build, test and other scripts of ${plural(repositories, 'public project')}.`,
-      `The safety check asks you before ${number(asks)} and blocks ${number(refused)}.`,
-      deletes > 0
-        ? `Of the blocked ones, ${number(deletes)} delete a folder with \`rm -rf\`; [you can allow that](docs/guards.md#options).`
-        : '',
+      `Build, test and other scripts of ${plural(repositories, 'public project')}.`,
+      `You are asked before ${number(asks)}, and ${number(refused)} are blocked:`,
+      `${number(deletes)} of those delete a folder with \`rm -rf\`, which [you can allow](docs/guards.md#options).`,
     ),
   };
 }
 
 function editedFiles(edited, changed, bytes) {
-  if (edited === 0) return 'None of their own files had to be edited.';
-  if (changed === 0) return `All ${number(edited)} files of theirs that it edits came back as they were.`;
-  return (
-    `Of the ${plural(edited, 'file')} of theirs that it edits, ` +
-    `${number(changed)} came back different, by ${plural(bytes, 'byte')} in all.`
-  );
+  if (edited === 0) return 'It edited none of their own files.';
+  const back = `It edited ${plural(edited, 'file')} of theirs`;
+  if (changed === 0) return `${back}, and all came back as they were.`;
+  return `${back}; ${number(changed)} came back different, by ${plural(bytes, 'byte')} in all.`;
 }
 
 function roundTrip({ has, value, row }) {
@@ -74,11 +70,12 @@ function roundTrip({ has, value, row }) {
     what,
     measured: `${number(same)} of ${number(projects)}`,
     means: sentences(
-      `We added the setup to ${number(projects)} ${row('roundTrip.projects').on} and removed it again.`,
+      `Set up in ${number(projects)} ${row('roundTrip.projects').on}, then removed.`,
       editedFiles(edited, changed, bytes),
-      left > 0 ? `${plural(left, 'file')} of ours ${verb(left, 'stays', 'stay')} behind.` : '',
       gone > 0 ? `${plural(gone, 'file')} of theirs ${verb(gone, 'is', 'are')} missing.` : '',
-      'A backup stays, in a folder that git ignores.',
+      left > 0
+        ? `${plural(left, 'file')} of ours ${verb(left, 'stays', 'stay')} behind, besides a backup.`
+        : 'Only a backup stays, in a folder that git ignores.',
       failed > 0 ? `${plural(failed, 'more project')} could not be measured.` : '',
     ),
   };
@@ -95,8 +92,8 @@ function tokens({ has, value }) {
     measured: `${number(medium)} tokens`,
     means: sentences(
       `About ${share}% of a session that holds ${number(SESSION_TOKENS)}.`,
-      `That is the default setup; \`small\` takes ${number(small)} and \`full\` ${number(full)}.`,
-      'An estimate: four characters are one token.',
+      `The smallest setup takes ${number(small)}, the largest ${number(full)}.`,
+      'Estimated: four characters are one token.',
     ),
   };
 }
@@ -109,8 +106,8 @@ function wait({ has, value }, { where }) {
     what,
     measured: `${number(whole)} ms`,
     means: sentences(
-      `A second has 1,000. ${number(Math.round(value('node.startMs')))} ms of it is Node.js starting.`,
-      `Measured on ${where}.`,
+      `A second has 1,000. Node.js alone needs ${number(Math.round(value('node.startMs')))} of them to start.`,
+      `Timed on ${where}.`,
     ),
   };
 }
@@ -125,8 +122,8 @@ function size({ has, value }) {
     measured: `${number(Math.round(bytes / 1000))} kB`,
     means: sentences(
       packages === 0 ? 'No other package comes with it.' : `${plural(packages, 'other package')} with it.`,
-      `The setup adds ${plural(written, 'file')} to a small project;`,
-      `${number(records)} of them are its own records, for updates and removal.`,
+      `It adds ${plural(written, 'file')} to a small project;`,
+      `${number(records)} are its own records, for updates and removal.`,
     ),
   };
 }
@@ -173,8 +170,8 @@ export function readmeBlock(result) {
     ),
     '',
     '**Does Claude work better with it?** Not measured yet. The tasks and ' +
-      '[the rule that decides](benchmarks/scenarios/README.md#how-the-arms-are-compared) are public, ' +
-      'and so will be the result, whatever it shows.',
+      '[the rule that decides](benchmarks/scenarios/README.md#how-the-arms-are-compared) are public. ' +
+      'We will publish the result, whatever it shows.',
     '',
     '<!-- prettier-ignore-end -->',
     END,
