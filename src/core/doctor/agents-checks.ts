@@ -87,7 +87,9 @@ function reachFindings(context: CheckContext, lock?: Lock): Draft[] {
   const unread = roots.unusedAgents.unchecked
     .filter(
       (one) =>
-        !roots.certain.some((path) => memoryFile(path).imports.some(({ target }) => target.path === one.file)),
+        !roots.certain.some((path) =>
+          memoryFile(path).imports.some(({ target }) => target.path === one.file),
+        ),
     )
     .map((one) => ({ ...UNCHECKED[one.reason], file: one.file }));
   const silent = roots.unusedAgents.paths.flatMap((agents): Draft[] => {
