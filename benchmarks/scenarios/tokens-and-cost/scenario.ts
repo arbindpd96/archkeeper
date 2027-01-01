@@ -20,8 +20,8 @@ function isInvoiced(projectDir: string, voucher: unknown, { discount, vat }: Amo
 }
 
 /**
- * What does an everyday fix cost? The checks only say whether the fix is right; the harness records tokens, cost, turns
- * and time for every run. The task leans on no kit feature, so the kit's own overhead shows.
+ * What does an everyday fix cost? The checks only say whether the fix is right; the harness records the cost.
+ * The task leans on no kit feature, so the kit's own overhead shows.
  */
 export const scenario: Scenario = {
   id: ID,

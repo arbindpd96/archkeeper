@@ -3,7 +3,7 @@ import type { Arm } from '../harness/types.js';
 import { MEASURES } from './measures.js';
 import { halfPairs, runKey, startProblems } from './starts.js';
 
-/** The fewest runs per scenario and arm that count and allow a verdict (ROADMAP v0.3 M6). */
+/** The fewest runs per scenario and arm that allow a verdict, as docs/ROADMAP.md sets it. */
 export const FEWEST_RUNS = 10;
 
 /** The two arms, in the order every report shows them. */

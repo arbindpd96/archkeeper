@@ -19,17 +19,18 @@ const holdsLink = (dir: string): boolean =>
   readdirSync(dir, { recursive: true, withFileTypes: true }).some((entry) => entry.isSymbolicLink());
 
 /**
- * Runs a script on code a session wrote; a test file prints its results as TAP. Node.js's permission model lets it read
- * `projectDir` and nothing else, write nothing and start nothing, and its environment holds no key: the harness that
- * grades may hold one. That model follows links to anywhere, so nothing runs in a project that holds one.
+ * Runs a script on code that a session wrote, which may read `projectDir`, write nothing and start nothing.
+ * It fails in a project that holds a link. A test file prints its results as TAP.
  */
 export function runConfined(projectDir: string, script: string, args: readonly string[] = []): ProgramEnd {
   const dir = realpathSync(projectDir);
+  // Node.js's permission model follows links to anywhere, so nothing runs in a project that holds one.
   if (holdsLink(dir)) return { ok: false, stdout: '' };
   const allowed = [`--allow-fs-read=${path.join(dir, '*')}`, `--allow-fs-read=${RUNNER}`];
   const options = ['--permission', ...allowed, '--test-reporter=tap'];
   const run = spawnSync(process.execPath, [...options, realpathSync(script), ...args], {
     cwd: dir,
+    // The harness that grades may hold an API key, which this code must not see.
     env: cleanEnv(dir),
     encoding: 'utf8',
     timeout: TIMEOUT_MS,

@@ -54,8 +54,8 @@ export function recordOf(ended: EndedRun): RunRecord {
 }
 
 /**
- * The line to save for a run. When a text from the session holds a likely secret, `leak` names its kind and the line
- * keeps only the run's numbers, so what the run cost is never lost and the secret is never written.
+ * Returns the line to save for a run. When it would hold a likely secret, `leak` names the kind of secret.
+ * The line then keeps only the run's numbers, so that its cost is not lost.
  */
 export function savedLine(record: RunRecord, key: string | undefined): { line: string; leak?: string } {
   const line = JSON.stringify(record);

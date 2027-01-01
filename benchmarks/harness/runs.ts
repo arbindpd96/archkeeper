@@ -48,10 +48,9 @@ interface Bench {
 const hasFailed = ({ killed, exitCode }: SessionEnd): boolean =>
   killed !== undefined || (exitCode ?? 0) !== 0;
 
-// The docs say a failed run exits non-zero but not whether reaching its own limit is one. Such a run has a whole
-// stream that says so, and leaving it out would flatter the arm; a killed session never counts.
 function failureReason(end: SessionEnd, transcript: Transcript): string | undefined {
   if (end.killed !== undefined) return `the session was killed: ${end.killed}`;
+  // A run that reached its own limit may exit non-zero; the docs don't say. It counts, or the arm would look better.
   if (!hasFailed(end) || endedAtLimit(transcript)) return undefined;
   return `Claude Code exited with code ${String(end.exitCode)}`;
 }
