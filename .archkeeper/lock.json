@@ -33,7 +33,7 @@
     ".claude/hooks/archkeeper/guard-bash.mjs": {
       "module": "safety",
       "strategy": "owned",
-      "base": "b168f048263359f396ff2efdc4f07c49459fc2642f05b6241ac2f7c9a9e63797"
+      "base": "2c8a8ee5db927cf35a2f3c63dba100345e5a3b378ed00afcadef5bca0513fb76"
     },
     ".claude/hooks/archkeeper/guard-secrets.mjs": {
       "module": "safety",

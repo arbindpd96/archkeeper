@@ -1752,6 +1752,13 @@ var init_dangerous_paths = __esmMin((() => {
 	holdsProtected = (lower, context) => context.protectedDirs.some((dir) => lower.length <= dir.length && lower.every((segment, index) => segmentMatches$1(segment, dir[index] ?? "")));
 	isRelative = (file) => !file.startsWith("/") && !file.startsWith("~");
 }));
+function isPackageFolder(folder) {
+	return !ELSEWHERE.test(folder);
+}
+var ELSEWHERE;
+var init_package_folder = __esmMin((() => {
+	ELSEWHERE = /^(?:[/\\~$`]|[a-z]:)|(?:^|[/\\])(?:\.\.|node_modules)[. ]*(?:[/\\]|$)/iu;
+}));
 function deny(reason) {
 	return Object.freeze({
 		decision: "deny",
@@ -1861,7 +1868,7 @@ function mayChangeCheck(command) {
 	return command.wrappers.includes("xargs") || SETTERS.has(command.program) && !ACTIVATES.test(words.join(" ")) || words.some(isAssignment) || has(SETTINGS) || has(SETS_FOLDER) && has(NOT_AS_WRITTEN) || maySwapProgram(command);
 }
 function checksVerdict(commands, { options, paths }) {
-	const folders = [".", ...options.checkFolders].map((folder) => resolveFolder(folder, paths.project, paths));
+	const folders = [".", ...options.checkFolders.filter(isPackageFolder)].map((folder) => resolveFolder(folder, paths.project, paths));
 	if (paths.cwds?.every((cwd) => folders.includes(resolveFolder(".", cwd, paths))) && !commands.some(mayChangeCheck)) return null;
 	const checks = new Set(options.checkCommands.map((entry) => wordList(entry).join(" ")));
 	return commands.some(({ raw, programIndex }) => {
@@ -1871,6 +1878,7 @@ function checksVerdict(commands, { options, paths }) {
 }
 var UNCONFIRMED, SETTERS, SETTINGS, ACTIVATES, SETS_FOLDER, NOT_AS_WRITTEN;
 var init_check_rules = __esmMin((() => {
+	init_package_folder();
 	init_syntax();
 	init_dangerous_paths();
 	init_git_config();
