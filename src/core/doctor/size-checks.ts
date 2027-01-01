@@ -1,8 +1,8 @@
 import { loadedText } from '../loaded-text.js';
 import { MEMORY_FILE_BYTES } from '../memory-frontmatter.js';
-import { type CheckContext, type Draft, filesWithin, surelyLoads } from './check-context.js';
+import { type CheckContext, type Draft, reachedFiles, surelyLoads } from './check-context.js';
 import { shown } from './fix-text.js';
-import { chainTo, MAX_HOPS } from './load-graph.js';
+import { chainTo } from './load-graph.js';
 
 /** The number of lines from which a memory file is too long, as Claude Code's documentation advises. */
 export const TARGET_LINES = 200;
@@ -19,7 +19,7 @@ interface Loaded {
 }
 
 function loadedFiles(context: CheckContext): Loaded[] {
-  return filesWithin(context, MAX_HOPS).flatMap(({ path }): Loaded[] => {
+  return reachedFiles(context).flatMap(({ path }): Loaded[] => {
     const { lfText, problem, reading } = context.graph.file(path);
     if (!surelyLoads(context, path) || problem !== undefined || reading?.kind === 'skipped') return [];
     const text = loadedText(lfText);
@@ -29,7 +29,7 @@ function loadedFiles(context: CheckContext): Loaded[] {
 }
 
 function nearLimit(context: CheckContext): Draft[] {
-  return filesWithin(context, MAX_HOPS).flatMap(({ path }): Draft[] => {
+  return reachedFiles(context).flatMap(({ path }): Draft[] => {
     const size = context.view.size(path) ?? 0;
     if (size <= MEMORY_FILE_BYTES * 0.95 || size > MEMORY_FILE_BYTES) return [];
     return [

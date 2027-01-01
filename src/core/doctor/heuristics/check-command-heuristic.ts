@@ -1,7 +1,6 @@
 import { scriptNames } from '../../detect-node.js';
 import { isStub } from '../agents-checks.js';
-import { type CheckContext, type Draft, filesWithin } from '../check-context.js';
-import { MAX_HOPS } from '../load-graph.js';
+import { type CheckContext, type Draft, reachedFiles } from '../check-context.js';
 
 /** The names of package scripts that check a change. */
 const CHECKS = ['test', 'check', 'lint', 'typecheck', 'type-check', 'verify'];
@@ -42,7 +41,7 @@ export function checkCommandHeuristic(context: CheckContext): Draft[] {
   if (graph.blind || isAddedTo || typeof found !== 'object') return [];
   const scripts = scriptNames(found.scripts);
   const checks = CHECKS.filter((name) => scripts.has(name));
-  const files = filesWithin(context, MAX_HOPS);
+  const files = reachedFiles(context);
   const main = files.find(({ path }) => MAIN.test(path) && graph.file(path).lfText.trim() !== '');
   if (checks.length === 0 || main === undefined) return [];
   const mayCheck = new Set([...scripts].filter((name) => !NO_CHECK.test(name)));

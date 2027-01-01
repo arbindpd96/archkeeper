@@ -3,7 +3,7 @@ import {
   type CheckContext,
   type Draft,
   errorIf,
-  filesWithin,
+  filesWithImports,
   LOCAL_MEMORY,
   type ReadFile,
   surelyLoads,
@@ -12,7 +12,6 @@ import {
 import { importAdvice, shown } from './fix-text.js';
 import { danglingAt, looksLikeFile, type Target, upToExtension } from './import-target.js';
 import { withoutTail } from './line-map.js';
-import { MAX_HOPS } from './load-graph.js';
 import type { FoundImport } from './memory-file.js';
 
 const PLACEHOLDER = /[<>{}$]/;
@@ -189,7 +188,7 @@ function findingOf(checked: Checked): Unplaced | undefined {
 
 /** MEM-01, MEM-02, MEM-06, MEM-07 and MEM-19 for each import Claude Code reads and may follow. */
 export function importFindings(context: CheckContext, first?: ImportCheck): Draft[] {
-  return filesWithin(context, MAX_HOPS - 1).flatMap((file) =>
+  return filesWithImports(context).flatMap((file) =>
     context.graph.file(file.path).imports.flatMap((found) => {
       const checked = { ...found, context, file };
       const finding = first?.(checked) ?? findingOf(checked);

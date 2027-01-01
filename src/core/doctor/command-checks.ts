@@ -4,14 +4,13 @@ import type { Span } from '../token-places.js';
 import {
   type CheckContext,
   type Draft,
-  filesWithin,
   isMemoryFile,
+  reachedFiles,
   type Unplaced,
   withFoldersAbove,
 } from './check-context.js';
 import { type Exemption, exemptIn } from './exempt.js';
 import { shown } from './fix-text.js';
-import { MAX_HOPS } from './load-graph.js';
 import { memo } from './memo.js';
 import { pathFinding, PLACEHOLDER, type Wording } from './named-path.js';
 import { packageScripts, type PackageScripts, type Scripts } from './package-scripts.js';
@@ -162,7 +161,7 @@ function runPath({ words }: Command): string | undefined {
 /** MEM-16 and MEM-17: a package script or a script file that a memory file tells Claude to run and that is not there. */
 export function commandFindings(checks: CheckContext): Draft[] {
   const context = { ...checks, ...packageScripts(checks) };
-  return filesWithin(context, MAX_HOPS).flatMap(({ path: file }) => {
+  return reachedFiles(context).flatMap(({ path: file }) => {
     const commands = commandsOf(context, file);
     // What a compiler is told to write with -o is there only once it has run.
     const built = new Set(

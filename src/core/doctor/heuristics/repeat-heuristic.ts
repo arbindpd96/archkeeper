@@ -1,6 +1,5 @@
-import { type CheckContext, type Draft, filesWithin, surelyLoads } from '../check-context.js';
+import { type CheckContext, type Draft, reachedFiles, surelyLoads } from '../check-context.js';
 import { shown } from '../fix-text.js';
-import { MAX_HOPS } from '../load-graph.js';
 import { plainLines, withoutMarker } from './plain-lines.js';
 
 const LEAST_LINES = 3;
@@ -37,7 +36,7 @@ function sharedWith(
 /** MEM-35: several long lines that stand in two files Claude Code loads together. */
 export function repeatHeuristic(context: CheckContext): Draft[] {
   const firstIn = new Map<string, string>();
-  return filesWithin(context, MAX_HOPS)
+  return reachedFiles(context)
     .filter(({ path }) => surelyLoads(context, path))
     .flatMap(({ path: file }) =>
       [...sharedWith(context, file, firstIn)]

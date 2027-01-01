@@ -1,9 +1,8 @@
 import { splitFrontmatter } from '../../memory-frontmatter.js';
 import { pathsIn, yamlFault } from '../../rule-paths.js';
 import { lineAt } from '../../token-places.js';
-import { type CheckContext, type Draft, filesWithin, surelyLoads } from '../check-context.js';
+import { type CheckContext, type Draft, reachedFiles, surelyLoads } from '../check-context.js';
 import type { Told, Words } from '../finding.js';
-import { MAX_HOPS } from '../load-graph.js';
 
 type ToldOnLine = Told & { readonly line: number };
 
@@ -113,7 +112,7 @@ export function ruleAudit(context: CheckContext): Draft[] {
     const told = frontmatterFinding(graph.file(file).lfText);
     return told === undefined ? [] : [{ id: 'MEM-22', file, ...told }];
   });
-  const idle = filesWithin(context, MAX_HOPS).filter(({ path }) => !rules.has(path));
+  const idle = reachedFiles(context).filter(({ path }) => !rules.has(path));
   return [
     ...frontmatter,
     ...others.flatMap(unreadRule),

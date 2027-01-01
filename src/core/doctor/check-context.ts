@@ -6,7 +6,7 @@ import { compareText } from '../text.js';
 import type { Severity, Told } from './finding.js';
 import { isPrivatePath } from './import-target.js';
 import { type KitBlock, kitBlocks } from './kit-fix.js';
-import { type LoadGraph, loadGraph, loads, type Routes } from './load-graph.js';
+import { type LoadGraph, loadGraph, loads, MAX_HOPS, type Routes } from './load-graph.js';
 import { memo, once } from './memo.js';
 import { type Piece, piecesOf } from './pieces.js';
 import { AGENTS_FILES, MEMORY_FILES, type MemoryView } from './view.js';
@@ -186,13 +186,22 @@ export interface ReadFile {
   readonly certain: boolean;
 }
 
-/** The files reached within `hops` imports of a launch root or a rule, by path. */
-export function filesWithin({ graph }: CheckContext, hops: number): ReadFile[] {
+function filesWithin({ graph }: CheckContext, hops: number): ReadFile[] {
   const near = (path: string): boolean => (graph.certain.get(path)?.hop ?? Infinity) <= hops;
   const paths = [...graph.certain, ...graph.uncertain].filter(([, { hop }]) => hop <= hops);
   return [...new Set(paths.map(([path]) => path))]
     .sort(compareText)
     .map((path) => ({ path, certain: near(path) }));
+}
+
+/** The files that Claude Code loads or may load through launch roots, rules and their imports, by path. */
+export function reachedFiles(context: CheckContext): ReadFile[] {
+  return filesWithin(context, MAX_HOPS);
+}
+
+/** The {@link reachedFiles} whose own imports are followed too: all but those at the last hop. */
+export function filesWithImports(context: CheckContext): ReadFile[] {
+  return filesWithin(context, MAX_HOPS - 1);
 }
 
 /** Whether Claude Code surely loads a file at launch. */

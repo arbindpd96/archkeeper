@@ -6,11 +6,10 @@ import {
   markedConflicts,
 } from '../merge3/marked-conflict.js';
 import { leftMarkers } from '../merge3/unresolved.js';
-import { type CheckContext, type Draft, errorIf, filesWithin, type ReadFile } from './check-context.js';
+import { type CheckContext, type Draft, errorIf, reachedFiles, type ReadFile } from './check-context.js';
 import { COMMAND_CHECKS } from './check-traits.js';
 import type { Words } from './finding.js';
 import { kitBlockAt } from './kit-fix.js';
-import { MAX_HOPS } from './load-graph.js';
 
 /** The first line of the git conflict that a line of a text with LF endings is in, both counted from 1. */
 export function conflictAround(lfText: string, line: number): number | undefined {
@@ -80,5 +79,5 @@ function findingsIn(context: CheckContext, { path, certain }: ReadFile): Draft[]
  * example, and what is left of one that update wrote.
  */
 export function conflictFindings(context: CheckContext): Draft[] {
-  return filesWithin(context, MAX_HOPS).flatMap((file) => findingsIn(context, file));
+  return reachedFiles(context).flatMap((file) => findingsIn(context, file));
 }
