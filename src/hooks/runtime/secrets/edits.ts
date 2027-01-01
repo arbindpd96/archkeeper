@@ -1,8 +1,8 @@
 import { isRecord } from '../../../core/text.js';
 import { MAX_CHECKED_SIZE, type TargetText } from './target.js';
 
-// Characters the edits of one MultiEdit may scan, counted as they grow the text, and the time after which no further
-// edit starts, both set with the 10-second hook timeout in mind (ADR-0015).
+// How many characters the edits of one MultiEdit may scan, and the time after which no further edit starts. Both keep the
+// hook well inside its 10-second timeout (ADR-0015).
 const MAX_REPLAY_WORK = 50_000_000;
 const MAX_REPLAY_MS = 3_000;
 
@@ -84,8 +84,8 @@ function oldLength(edit: Edit): number {
 }
 
 /**
- * The text the edits leave behind, or why it cannot be known: early once the text is over the size cap, or the
- * characters the edits scan, counted as they grow the text, are over the work cap, or the time is up.
+ * The text the edits leave behind, or why it cannot be known.
+ * It gives up once the text is too large, or the edits take too long to replay.
  */
 export function editedText(text: string, edits: readonly Edit[]): TargetText {
   const deadline = performance.now() + MAX_REPLAY_MS;

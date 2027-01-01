@@ -9,8 +9,8 @@ const DEFINITION = /^(\w+)(\+?)=\((.*)\)$/s;
 // `${a[@]}`, zsh's `$a[@]`, `$@` or `${@}`, or the same with `*`, with only literal text around it; a slice is none.
 const REFERENCE = /^([^$`]*)\$(?=[^{]|\{[^}]*[@*]\]?\})\{?(?:(\w+)\[)?[@*]\]?\}?([^$`]*)$/s;
 const ARGUMENTS = '@';
-// `${a[…]}` and `$a[…]` (zsh), the positional parameters, `${!ref}`, which may refer to an array, and zsh's `${=a}`
-// and `${(…)a}`, which split a value: even inside double quotes each may become several words.
+// Each of these may become several words, even inside double quotes: an array, the positional parameters, `${!ref}`. The
+// last may refer to an array. In zsh `$a[…]` is an array too, and `${=a}` and `${(…)a}` split a value.
 const SEVERAL_WORDS = /\$(?:@|\w+\[|\{[~^]*(?:[@!=(]|\w+\[))/;
 const ALL_WORDS = /\[@\]|\$\{?@/;
 
@@ -86,8 +86,8 @@ function givenWords(call: Command): Word[] {
 const inOrder = (command: Command): Command[] => [...command.before.flatMap(inOrder), command];
 
 /**
- * Adds the commands a line may run once its arrays and the arguments of its functions are filled in, repeated up to
- * a fixed limit and each placed where it runs. It only adds: a command an array or `"$@"` names still asks.
+ * Adds the commands a line may run once its arrays and the arguments of its functions are filled in.
+ * Each is placed where it runs. It only adds: a command that an array or `"$@"` names still asks.
  */
 class Expander {
   private readonly all: Command[];

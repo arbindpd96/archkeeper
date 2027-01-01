@@ -22,8 +22,8 @@ const kindsIn = (lines: readonly string[]): string => [...new Set(lines.flatMap(
 const linesOf = (text: string): string[] => text.split('\n').map((line) => line.replace(/\r$/, ''));
 const ask = (reason: string): Answer => permission('ask', reason);
 
-// The file as reasons name it: relative to the project when it is there, with forward slashes, and with control and
-// bidirectional characters escaped, so a crafted name cannot dress up the prompt the user reads. Display only.
+// The file as reasons name it, for display only. Control and bidirectional characters are escaped, so a crafted name
+// cannot dress up the prompt the user reads.
 function shown(file: string, projectDir: string): string {
   const relative = path.relative(projectDir, file);
   const inside = relative !== '' && isInside(projectDir, file);
@@ -48,8 +48,8 @@ function judgeMarkedLines(lines: readonly string[], location: Location, file: st
 }
 
 /**
- * Replays the edits on the file and asks about every new line that holds a likely secret: an edit to part of a
- * line, such as the token on a marked line, never shows that line in its new_string (ADR-0015).
+ * Replays the edits on the file and asks about every new line that holds a likely secret (ADR-0015).
+ * An edit to part of a line, such as the token on a marked line, never shows the whole line in its new_string.
  */
 function judgeEdits(location: Location, edits: readonly Edit[], file: string): Answer | null {
   const found = readTarget(location);
@@ -80,11 +80,11 @@ const envName = (location: Location): string | undefined =>
 const isGuardFile = (location: Location): boolean =>
   namesOf(location).some((name) => guardFileMatch(slashed(name).toLowerCase().split('/')) === 'inside');
 
-// The folders at the project root that format-on-edit and the stop check take the tools they run from (#37, #38).
+// The folders at the project root that format-on-edit and the stop check take the tools they run from.
 const TOOL_FOLDERS = ['node_modules', '.venv'];
 
-// Whether a write lands in one of them, by its path under the project or its real path under the project's, compared
-// in lower case, since a case-insensitive file system finds Node_Modules as node_modules.
+// Both the path as given and the real path count. They are compared in lower case, since a case-insensitive file system
+// finds Node_Modules as node_modules.
 function inToolFolder(location: Location, projectDir: string): boolean {
   const real = 'real' in location ? location.real : null;
   const names: [root: string | undefined, name: string | null][] = [
@@ -98,8 +98,8 @@ function inToolFolder(location: Location, projectDir: string): boolean {
   });
 }
 
-// Asks before a write to the files that keep the guards running, or to the tools the hooks run, which a changed copy
-// would replace at Claude's next edit or stop.
+// A write to a file that keeps the guards running asks. So does one to a tool, since the hooks would run the changed copy
+// at Claude's next edit or stop.
 function judgeHookFiles(location: Location, file: string, projectDir: string): Answer | null {
   if (isGuardFile(location)) {
     return ask(
@@ -186,5 +186,5 @@ const SAMPLES: readonly Sample[] = [
   { name: 'a call that names no file', payload: { tool_name: 'Write' }, expect: 'ask' },
 ];
 
-/** guard-secrets (#32): denies likely secrets in writes and asks before `.env` edits and unchecked edits; fails closed. */
+/** guard-secrets: denies likely secrets in writes, and asks before `.env` edits and edits it cannot check; fails closed. */
 export const guardSecrets: HookModule = { answer, samples: SAMPLES };
