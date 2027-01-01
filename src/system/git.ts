@@ -3,7 +3,7 @@ import path from 'node:path';
 import { isInside, realOrUndefined } from './project.js';
 import { absoluteFolders, findProgram, runProgram, type ToolRun } from './tools.js';
 
-/** Runs git with an argument array in one project folder, hardened as {@link gitRunner} describes. */
+/** Runs git with an argument array in one project folder, with no shell and no network (ADR-0015, ADR-0018). */
 export type Git = (args: readonly string[]) => ToolRun;
 
 // No fsmonitor, so a repository's config cannot start its fsmonitor hook; no optional locks, so git writes nothing.

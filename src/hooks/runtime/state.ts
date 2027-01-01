@@ -114,8 +114,8 @@ function stateFile(projectDir: string, name: string, brand: Brand, create: boole
 
 /**
  * Writes hook state to `<state dir>/local/<name>`, readable by the user alone.
- * It renames a new file into place, so a link planted at the name is replaced and never written through.
- * A refused write is skipped, and the reason returned for the hook to report (ADR-0015).
+ * It renames a new file into place, so a hardlink planted at the name is never written through.
+ * A refused write, as for a symlink there, is skipped, and the reason returned for the hook to report (ADR-0015).
  */
 export function writeState(
   projectDir: string,
