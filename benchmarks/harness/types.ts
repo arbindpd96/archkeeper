@@ -74,6 +74,8 @@ export interface Scenario {
   readonly fixture: string;
   readonly preset: string;
   readonly prompt: string;
+  /** Every request of a run over several sessions, in order, each typed into a new one; `prompt` is then the first. */
+  readonly steps?: readonly string[];
   /** The tools Claude may use without a prompt, equal in both arms; any other call that would ask is denied. */
   readonly allowedTools: readonly string[];
   readonly grade: Grader;
