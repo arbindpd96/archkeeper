@@ -3,6 +3,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node
 import path from 'node:path';
 import { BRAND } from '../src/core/brand.ts';
 import { exitWith, git, isolatedGitEnv, npm } from './lib.mjs';
+import { packTight } from './tight-tarball.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const NETWORK = 'Check the network, then run it again.';
@@ -82,9 +83,7 @@ function prepareExample(work, project) {
   writeFileSync(path.join(project, '.gitignore'), 'node_modules/\n');
   const quiet = ['--ignore-scripts', '--no-audit', '--no-fund'];
   npm(['install', ...quiet], { cwd: project, nextStep: NETWORK });
-  npm(['pack', '--ignore-scripts', '--pack-destination', work], { cwd: ROOT, nextStep: 'Run npm ci first.' });
-  const { version } = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  const tarball = path.join(work, `${BRAND.npmName}-${version}.tgz`);
+  const { path: tarball } = packTight(ROOT, work, 'Run npm ci first.');
   npm(['install', '--no-save', ...quiet, tarball], { cwd: project, nextStep: NETWORK });
   projectGit(project, 'init', '-q', '-b', 'main', '--template=');
   configureGit(project);
