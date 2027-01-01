@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { BRAND } from '../src/core/brand.ts';
 import { compareVersions, SEMVER } from '../src/core/version.ts';
-import { exitWith, npm } from './lib.mjs';
+import { exitWith, npm, setOutputs } from './lib.mjs';
 
 const USAGE =
   'Usage: node scripts/previous-release.mjs <version to release> <destination> [--from <version or dist-tag>] [--unreleased]';
@@ -114,21 +114,15 @@ function download({ version, integrity }, destination) {
   return exitWith(`previous-release: ${spec} is ${actual}, but npm lists ${integrity}.`, 1);
 }
 
-/** Hands the facts to the workflow's later steps. */
-function writeOutputs(outputs) {
-  const lines = Object.entries(outputs).map(([name, value]) => `${name}=${value}\n`);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, lines.join(''));
-}
-
 const options = readOptions();
 const { previous, reason } = findPrevious(options);
 if (reason === undefined) {
   const tarball = download(previous, options.destination);
-  writeOutputs({ skipped: 'false', tarball });
+  setOutputs({ skipped: 'false', tarball });
   process.stdout.write(
     `previous-release: ${BRAND.npmName}@${previous.version} (${previous.integrity}) is in ${tarball}.\n`,
   );
 } else {
-  writeOutputs({ skipped: 'true' });
+  setOutputs({ skipped: 'true' });
   announce('No upgrade tested', `nothing to upgrade from: ${reason}.`);
 }

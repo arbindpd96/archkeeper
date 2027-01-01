@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { appendFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 
 const REVISION = /^(?!-)[\w./^~@{}-]+$/;
@@ -12,6 +12,31 @@ const reasonOf = (error) => (error instanceof Error ? error.message.trim() : Str
 export function exitWith(message, code) {
   process.stderr.write(`${message}\n`);
   process.exit(code);
+}
+
+/** Hands `values` to the workflow's later steps, or exits 1 when one holds a line break. */
+export function setOutputs(values) {
+  const entries = Object.entries(values);
+  // GitHub reads one output per line, so a line break in a value could set another output.
+  const broken = entries.filter(([, value]) => /[\r\n]/.test(value)).map(([name]) => name);
+  if (broken.length > 0) exitWith(`${toolName()}: a line break in the output ${broken.join(', ')}.`, 1);
+  const lines = entries.map(([name, value]) => `${name}=${value}\n`);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, lines.join(''));
+}
+
+/** Adds text to the job summary on GitHub, and does nothing elsewhere. */
+export function addToSummary(text) {
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+}
+
+const tableRow = (cells) => `| ${cells.join(' | ')} |`;
+
+/** Prints a Markdown table with an optional line below it, and adds both to the job summary under `title`. */
+export function reportTable(title, header, rows, footer) {
+  const table = [header, header.map(() => '---'), ...rows].map(tableRow).join('\n');
+  const text = footer === undefined ? `${table}\n` : `${table}\n\n${footer}\n`;
+  process.stdout.write(text);
+  addToSummary(`### ${title}\n\n${text}`);
 }
 
 /** Runs git without a shell (in `env` when given) and returns stdout, or exits 2 saying what failed and what to do. */

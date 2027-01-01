@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { commandDemoProblems, moduleDemoProblems } from './demo-rules.mjs';
-import { exitWith } from './lib.mjs';
+import { exitWith, reportTable } from './lib.mjs';
 import { LIVE } from './tape-rules.mjs';
 
 const MAX_BYTES = 2_000_000;
@@ -114,16 +114,6 @@ function checkGif(file, tapes) {
   return { row: [name, kind, `${(bytes / 1_000_000).toFixed(2)} MB`, duration], problems };
 }
 
-/** Prints the GIF table, and appends it to the GitHub job summary when one is available. */
-function report(rows) {
-  const table = ['| GIF | Kind | Size | Duration |', '| --- | --- | --- | --- |'];
-  table.push(...rows.map((row) => `| ${row.join(' | ')} |`));
-  process.stdout.write(`${table.join('\n')}\n`);
-  if (process.env.GITHUB_STEP_SUMMARY) {
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Demo GIFs\n\n${table.join('\n')}\n`);
-  }
-}
-
 /** Imports the command registry (a .ts file, through Node's type stripping), or exits when it cannot load. */
 async function readCommands(file) {
   try {
@@ -141,8 +131,9 @@ const gifs = existsSync(options.gifs)
       .sort()
   : [];
 const results = gifs.map((file) => checkGif(path.join(options.gifs, file), options.tapes));
+const rows = results.map((result) => result.row);
 if (gifs.length === 0) process.stdout.write(`check-demos: no GIFs in ${options.gifs}.\n`);
-else report(results.map((result) => result.row));
+else reportTable('Demo GIFs', ['GIF', 'Kind', 'Size', 'Duration'], rows);
 const problems = [
   ...results.flatMap((result) => result.problems),
   ...moduleDemoProblems(options),

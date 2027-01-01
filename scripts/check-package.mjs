@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { publint } from 'publint';
 import { formatMessage } from 'publint/utils';
-import { exitWith } from './lib.mjs';
+import { exitWith, reportTable } from './lib.mjs';
 import { staleNumber } from './readme-numbers.mjs';
 import { packTight } from './tight-tarball.mjs';
 
@@ -174,19 +174,6 @@ async function publintProblems(root) {
   );
 }
 
-/** Prints the size table, and appends it to the GitHub job summary when one is available. */
-function report(rows) {
-  const table = [
-    '| Item | Size | Budget |',
-    '| --- | --- | --- |',
-    ...rows.map((row) => `| ${row.join(' | ')} |`),
-  ];
-  process.stdout.write(`${table.join('\n')}\n`);
-  if (process.env.GITHUB_STEP_SUMMARY) {
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Package size\n\n${table.join('\n')}\n`);
-  }
-}
-
 const args = process.argv.slice(2);
 const root = path.resolve(args.find((arg) => !arg.startsWith('--')) ?? '.');
 const manifest = readJson(path.join(root, 'package.json'));
@@ -202,7 +189,7 @@ process.on('exit', () => rmSync(work, { recursive: true, force: true, maxRetries
 const pack = packTight(root, work, 'Run it as npm run package.');
 const files = pack.files.map((entry) => entry.path).sort();
 const { rows, problems: budgetProblems } = measure(pack, runtime, budgets);
-report(rows);
+reportTable('Package size', ['Item', 'Size', 'Budget'], rows);
 const problems = [
   ...manifestProblems(manifest, runtime, budgets, args.includes('--release')),
   ...(args.includes('--release') ? publishSettingsProblems(root, manifest) : []),

@@ -1,22 +1,13 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
-import {
-  appendFileSync,
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { BRAND } from '../src/core/brand.ts';
 import { fetchRepository } from './corpus-fetch.mjs';
-import { exitWith } from './lib.mjs';
+import { addToSummary, exitWith } from './lib.mjs';
 
 const USAGE =
   'Usage: node scripts/corpus.mjs [--only <name>]... [--reports <folder>] [--keep <new folder>] [--list <file>] [--mirror <folder>] [--cli <file>]';
@@ -230,7 +221,7 @@ function checkLines(outcomes) {
 function print(lines) {
   const text = `${lines.join('\n')}\n`;
   process.stdout.write(text);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+  addToSummary(text);
 }
 
 const options = readOptions();
