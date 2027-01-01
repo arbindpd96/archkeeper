@@ -1,6 +1,8 @@
 import { shown } from '../core/doctor/fix-text.js';
 import { UsageError } from '../core/errors.js';
-import { applied, type Draft, draftProblem, MAX_DRAFTS, type StoredDraft } from '../core/fix-plan.js';
+import { draftProblem } from '../core/fix/draft-checks.js';
+import { type Draft, MAX_DRAFTS, type StoredDraft } from '../core/fix/draft-format.js';
+import { applied } from '../core/fix/place.js';
 import { exactHash } from '../core/hash.js';
 import { assertRealStateFolders, ensureLocalFolder } from './backup.js';
 import type { Session } from './context.js';

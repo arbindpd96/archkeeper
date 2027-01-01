@@ -3,8 +3,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type * as FixPlan from '../src/core/fix-plan.js';
-import type { Draft } from '../src/core/fix-plan.js';
+import type { Draft } from '../src/core/fix/draft-format.js';
+import type * as Editable from '../src/core/fix/editable.js';
 import { decide, plant, treeAt, UNCLEAR, waiting } from './fix-helpers.js';
 import { realTemp, REPO_ROOT, stubEnv } from './helpers.js';
 
@@ -15,8 +15,8 @@ const reads = vi.hoisted((): Record<'before' | 'after', (count: number) => void>
   after: () => undefined,
 }));
 
-vi.mock('../src/core/fix-plan.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof FixPlan>();
+vi.mock('../src/core/fix/editable.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof Editable>();
   const editable: typeof actual.editable = (project, file) => {
     reads.count += 1;
     reads.before(reads.count);

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { storeDrafts } from '../src/cli/fix-store.js';
 import { BRAND } from '../src/core/brand.js';
-import { type Draft, MAX_DRAFTS } from '../src/core/fix-plan.js';
+import { type Draft, MAX_DRAFTS } from '../src/core/fix/draft-format.js';
 import { LOCAL, proposed, verdicts, waiting } from './fix-helpers.js';
 import { realTemp, writeFiles } from './helpers.js';
 import { runDoctor } from './init-helpers.js';

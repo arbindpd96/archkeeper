@@ -2,7 +2,9 @@ import { realpathSync } from 'node:fs';
 import { doctorView } from '../src/cli/doctor-view.js';
 import { BRAND } from '../src/core/brand.js';
 import { targetFinder } from '../src/core/doctor/import-target.js';
-import { type Draft, draftProblem, type FixProject } from '../src/core/fix-plan.js';
+import { draftProblem } from '../src/core/fix/draft-checks.js';
+import type { Draft } from '../src/core/fix/draft-format.js';
+import type { FixProject } from '../src/core/fix/editable.js';
 import { realTemp } from './helpers.js';
 
 export const KIT_FILE = '.claude/rules/kit.md';

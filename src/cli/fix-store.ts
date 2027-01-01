@@ -2,7 +2,6 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { UsageError } from '../core/errors.js';
-import { withLf } from '../core/fix-blocks.js';
 import {
   type Draft,
   DRAFT_VERSION,
@@ -10,7 +9,8 @@ import {
   readProposal,
   readStoredDraft,
   type StoredDraft,
-} from '../core/fix-plan.js';
+} from '../core/fix/draft-format.js';
+import { withLf } from '../core/fix/fix-blocks.js';
 import { compareText, quoted } from '../core/text.js';
 import { ensureFolder, removeFile, writeAtomically } from './atomic-files.js';
 import { fixFolder, PRIVATE_FILE, PRIVATE_FOLDER, runId } from './backup.js';

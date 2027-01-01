@@ -1,7 +1,8 @@
 import type { Brand } from '../core/brand.js';
 import { memoryText } from '../core/doctor/memory-file.js';
-import { sameKitBlocks } from '../core/fix-blocks.js';
-import { editable, goneFindings } from '../core/fix-plan.js';
+import { editable } from '../core/fix/editable.js';
+import { sameKitBlocks } from '../core/fix/fix-blocks.js';
+import { goneFindings } from '../core/fix/gone-findings.js';
 import { exactHash } from '../core/hash.js';
 import { pathSafetyProblem } from '../core/path-safety.js';
 import { quoted } from '../core/text.js';

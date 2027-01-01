@@ -1,7 +1,7 @@
 import { chmodSync, mkdirSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Draft } from '../src/core/fix-plan.js';
+import type { Draft } from '../src/core/fix/draft-format.js';
 import { type Decided, decide, FIX, LOCAL, plant, treeAt, waiting } from './fix-helpers.js';
 import { canSymlink, realTemp, stubEnv, writeFiles } from './helpers.js';
 

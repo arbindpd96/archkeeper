@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { configPath } from '../core/config.js';
-import type { StoredDraft } from '../core/fix-plan.js';
+import type { StoredDraft } from '../core/fix/draft-format.js';
 import { exactHash } from '../core/hash.js';
 import { quoted } from '../core/text.js';
 import { skillCommand } from '../hooks/runtime/options.js';

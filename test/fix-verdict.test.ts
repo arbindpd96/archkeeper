@@ -2,7 +2,7 @@ import { readFileSync, realpathSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fixAudit } from '../src/cli/fix-audit.js';
-import type { Draft } from '../src/core/fix-plan.js';
+import type { Draft } from '../src/core/fix/draft-format.js';
 import { installed, LOCK } from './doctor-install-helpers.js';
 import { LOCAL, proposed, sessionIn, treeAt, verdicts, waiting } from './fix-helpers.js';
 import { canSymlink, realTemp, writeFiles } from './helpers.js';

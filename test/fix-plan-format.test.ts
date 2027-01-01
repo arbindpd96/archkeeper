@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DoctorFinding } from '../src/core/doctor/finding.js';
-import { type Draft, goneFindings, readProposal, readStoredDraft } from '../src/core/fix-plan.js';
+import { type Draft, readProposal, readStoredDraft } from '../src/core/fix/draft-format.js';
+import { goneFindings } from '../src/core/fix/gone-findings.js';
 
 const DRAFT: Draft = { file: 'CLAUDE.md', finding: 'MEM-12', old: 'old', new: 'new' };
 

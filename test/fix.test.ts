@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { readBackupBlob } from '../src/cli/backup.js';
 import { RESTART_STEP } from '../src/cli/init-report.js';
 import { BRAND } from '../src/core/brand.js';
-import type { Draft } from '../src/core/fix-plan.js';
+import type { Draft } from '../src/core/fix/draft-format.js';
 import { exactHash } from '../src/core/hash.js';
 import { installed } from './doctor-install-helpers.js';
 import { decide, FIX, LOCAL, plant, proposed, treeAt, waiting } from './fix-helpers.js';
