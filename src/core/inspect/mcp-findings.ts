@@ -1,14 +1,6 @@
 import type { Node } from 'jsonc-parser';
-import {
-  addAt,
-  commandIn,
-  entriesOf,
-  jsonAt,
-  type JsonEntry,
-  type JsonPlace,
-  valueAt,
-  wordsOf,
-} from './json-nodes.js';
+import { entriesOf, type JsonEntry, valueAt, wordsOf } from '../json-nodes.js';
+import { addAt, commandIn, jsonAt, type JsonPlace } from './json-places.js';
 import type { Words } from './known-settings.js';
 import { addVariables } from './settings-findings.js';
 import { shownText, shownUrl } from './shown.js';

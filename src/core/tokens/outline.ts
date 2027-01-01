@@ -1,5 +1,5 @@
 import type { Node } from 'jsonc-parser';
-import { entriesOf } from '../inspect/json-nodes.js';
+import { entriesOf } from '../json-nodes.js';
 import { isReserved } from './references.js';
 
 /** The names on the way from the root of a token file to a token, a group or one of its properties. */

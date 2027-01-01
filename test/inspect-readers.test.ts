@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { findNodeAtLocation } from 'jsonc-parser';
 import { describe, expect, it } from 'vitest';
 import { type Frontmatter, readFrontmatter } from '../src/core/inspect/frontmatter.js';
-import { readStrictJson, type StrictJson } from '../src/core/inspect/strict-json.js';
+import { readStrictJson, type StrictJson } from '../src/core/strict-json.js';
 import { MAX_NESTING } from '../src/core/json.js';
 import { recipeText, TOKEN } from './inspect-texts.js';
 import { processorTime, timeLimit } from './time-limit.js';

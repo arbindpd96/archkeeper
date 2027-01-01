@@ -1,8 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Node } from 'jsonc-parser';
-import type { Unread } from '../inspect/finding.js';
-import { entriesOf, valueAt } from '../inspect/json-nodes.js';
-import { readStrictJson } from '../inspect/strict-json.js';
+import { entriesOf, valueAt } from '../json-nodes.js';
+import { readStrictJson, type Unread } from '../strict-json.js';
 import { asLfText, toLf, withoutBom } from '../text.js';
 import { causesOf, without } from './leave-out.js';
 import { GroupMerge, type Written } from './merge.js';

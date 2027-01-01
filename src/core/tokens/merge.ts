@@ -1,5 +1,5 @@
 import { type Node, parseTree } from 'jsonc-parser';
-import { entriesOf } from '../inspect/json-nodes.js';
+import { entriesOf } from '../json-nodes.js';
 import { entryHash } from '../json-entries.js';
 import { keptBeside } from './keep.js';
 import type { Work } from './misread.js';

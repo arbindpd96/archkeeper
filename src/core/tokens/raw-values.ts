@@ -1,5 +1,5 @@
 import type { Node } from 'jsonc-parser';
-import { entriesOf } from '../inspect/json-nodes.js';
+import { entriesOf } from '../json-nodes.js';
 import { TokenTree } from './groups.js';
 import { MAX_CHAIN, type Work } from './misread.js';
 import type { Names } from './outline.js';

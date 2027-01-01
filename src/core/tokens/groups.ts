@@ -1,5 +1,5 @@
 import type { Node } from 'jsonc-parser';
-import { entriesOf } from '../inspect/json-nodes.js';
+import { entriesOf } from '../json-nodes.js';
 import { CIRCLE, MAX_CHAIN, Misread, mustBeShort, type Work } from './misread.js';
 import { isReserved, referenceAt } from './references.js';
 

@@ -1,15 +1,7 @@
 import type { Node } from 'jsonc-parser';
+import { eachOf, entriesOf, itemsOf, valueAt, wordsOf } from '../json-nodes.js';
 import type { ShownText } from './finding.js';
-import {
-  addAt,
-  commandIn,
-  eachOf,
-  entriesOf,
-  itemsOf,
-  type JsonPlace,
-  valueAt,
-  wordsOf,
-} from './json-nodes.js';
+import { addAt, commandIn, type JsonPlace } from './json-places.js';
 import type { IsKitHook } from './kit-hooks.js';
 import { EVENTS, HOOK_FIELDS, HOOK_TYPES, type Words } from './known-settings.js';
 import { shownText, shownUrl } from './shown.js';

@@ -1,5 +1,5 @@
 import type { Node } from 'jsonc-parser';
-import { entriesOf, itemsOf, valueAt } from '../inspect/json-nodes.js';
+import { entriesOf, itemsOf, valueAt } from '../json-nodes.js';
 import { shownPath } from '../inspect/shown.js';
 import { Misread, mustBe } from './misread.js';
 
