@@ -1,6 +1,6 @@
 import { resolvedImport } from '../imports.js';
 import { baseName, folderOf } from '../paths.js';
-import { type CheckContext, type Draft, isMemoryFile } from './check-context.js';
+import { type CheckContext, isMemoryFile, type Unplaced } from './check-context.js';
 import { pathFrom, shown } from './fix-text.js';
 import { danglingAt, type Target } from './import-target.js';
 
@@ -13,8 +13,6 @@ export interface NamedPath {
   /** Whether it may be no path at all, such as a branch name or an API route. */
   readonly isVague?: boolean;
 }
-
-type Finding = Omit<Draft, 'file' | 'line'>;
 
 /** What a check says of a path that is gone: its id, what is gone, and why it matters. */
 export interface Wording {
@@ -33,7 +31,7 @@ function written({ file, path, isLink }: NamedPath, target: string): string {
   return `${path.startsWith('./') ? './' : ''}${shown(target)}`;
 }
 
-function moved(context: CheckContext, named: NamedPath): Pick<Finding, 'severity' | 'fix'> {
+function moved(context: CheckContext, named: NamedPath): Pick<Unplaced, 'severity' | 'fix'> {
   const { filesNamed, fileBelow, view } = context;
   const plain = named.path.replace(/^(?:\.\/)+/, '');
   const nested = fileBelow(plain);
@@ -73,7 +71,7 @@ function isThere({ view, shortNames }: CheckContext, { file, path }: NamedPath, 
 }
 
 /** What is wrong with a path a memory file names, taken from the file's folder or the root, or undefined if it is there. */
-export function pathFinding(context: CheckContext, named: NamedPath, words: Wording): Finding | undefined {
+export function pathFinding(context: CheckContext, named: NamedPath, words: Wording): Unplaced | undefined {
   const { graph, view } = context;
   const { file, path } = named;
   const targets = [graph.find(file, path), graph.find('', path)].filter(({ kind }) => kind !== 'outside');

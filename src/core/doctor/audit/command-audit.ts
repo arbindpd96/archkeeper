@@ -6,6 +6,7 @@ import {
   type Draft,
   filesWithin,
   isMemoryFile,
+  type Unplaced,
   withFoldersAbove,
 } from '../check-context.js';
 import { type Command, commandsOf } from '../command-checks.js';
@@ -23,7 +24,6 @@ interface TaskFile {
 }
 
 type FindTasks = (program: TaskProgram, folder: string) => TaskFile | undefined;
-type Finding = Pick<Draft, 'id' | 'severity' | 'problem' | 'why' | 'fix'>;
 
 const TARGET = /^[A-Za-z_][\w-]*$/;
 /** English after `make` or `just` in a text that is in a code block but is no command. */
@@ -70,7 +70,7 @@ function targetOf([program, ...rest]: readonly string[]): readonly [TaskProgram,
   return PROSE.has(target) || rest.some((word) => ELSEWHERE.test(word)) ? undefined : [program, target];
 }
 
-function uncheckedTarget(command: string, file: string): Finding {
+function uncheckedTarget(command: string, file: string): Unplaced {
   return {
     id: 'MEM-19',
     severity: 'info',
@@ -84,7 +84,7 @@ function missingTarget(
   context: CheckContext,
   tasks: TaskFile | undefined,
   [program, target]: readonly [TaskProgram, string],
-): Finding | undefined {
+): Unplaced | undefined {
   if (tasks === undefined || tasks.names === 'unknown') return undefined;
   if (tasks.names === 'unread') return uncheckedTarget(`${program} ${shown(target)}`, shown(tasks.path));
   if (tasks.names.has(target)) return undefined;

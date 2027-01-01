@@ -3,7 +3,7 @@ import { parseJson } from '../json.js';
 import { baseName, folderOf, joined } from '../paths.js';
 import { recordOf } from '../stack-profile.js';
 import { compareText } from '../text.js';
-import type { DoctorFinding, Severity } from './finding.js';
+import type { Severity, Told } from './finding.js';
 import { isPrivatePath } from './import-target.js';
 import { type KitBlock, kitBlocks } from './kit-fix.js';
 import { type LoadGraph, loadGraph, loads, type Routes } from './load-graph.js';
@@ -12,7 +12,8 @@ import { type Piece, piecesOf } from './pieces.js';
 import { AGENTS_FILES, MEMORY_FILES, type MemoryView } from './view.js';
 
 /** A finding before git is asked about its paths. */
-export type Draft = Pick<DoctorFinding, 'id' | 'severity' | 'problem' | 'why' | 'fix'> & {
+export type Draft = Told & {
+  readonly id: string;
   readonly file: string;
   readonly line: number | null;
   /** The path it says is wrong, as the file writes it. */
@@ -24,6 +25,9 @@ export type Draft = Pick<DoctorFinding, 'id' | 'severity' | 'problem' | 'why' | 
   /** Of the findings with one key only the first is given, with the number of the others, such as `lines in this file`. */
   readonly group?: { readonly key: string; readonly others: string };
 };
+
+/** A draft before the check that looked at the line adds where it is. */
+export type Unplaced = Omit<Draft, 'file' | 'line'>;
 
 /** What a draft is about, the same for two checks that found one path on a line. Without a path, its id counts. */
 export function subjectOf({ id, file, line, names }: Draft): string {

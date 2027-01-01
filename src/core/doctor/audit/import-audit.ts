@@ -1,10 +1,9 @@
 import { baseName } from '../../paths.js';
 import { isPrivateFileName, LOCAL_SETTINGS_FILE } from '../../targets.js';
+import type { Unplaced } from '../check-context.js';
 import { shown } from '../fix-text.js';
 import { type CheckedImport, type ImportCheck, rewrittenFinding } from '../import-checks.js';
 import { isSecretFile } from '../import-target.js';
-
-type Finding = ReturnType<ImportCheck>;
 
 /** Extensions no text file has. The list Claude Code itself uses is not known, so any other one goes unreported. */
 const BINARY =
@@ -25,7 +24,7 @@ function isAlone({ context, file, import: { offset, raw } }: CheckedImport): boo
   );
 }
 
-function folderFinding(checked: CheckedImport): Finding {
+function folderFinding(checked: CheckedImport): Unplaced | undefined {
   const { path } = checked.import;
   const alone = isAlone(checked);
   const isPath = path.includes('/');
@@ -40,7 +39,7 @@ function folderFinding(checked: CheckedImport): Finding {
   };
 }
 
-function binaryFinding({ import: { path } }: CheckedImport): Finding {
+function binaryFinding({ import: { path } }: CheckedImport): Unplaced {
   return {
     id: 'MEM-20',
     severity: 'warn',
@@ -60,7 +59,7 @@ function isPrivateFile({ context, target }: CheckedImport): boolean {
   });
 }
 
-function privateFinding(checked: CheckedImport): Finding {
+function privateFinding(checked: CheckedImport): Unplaced | undefined {
   if (!isPrivateFile(checked)) return undefined;
   return {
     id: 'MEM-21',

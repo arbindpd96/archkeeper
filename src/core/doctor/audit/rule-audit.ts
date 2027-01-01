@@ -2,9 +2,10 @@ import { splitFrontmatter } from '../../memory-frontmatter.js';
 import { pathsIn, yamlFault } from '../../rule-paths.js';
 import { lineAt } from '../../token-places.js';
 import { type CheckContext, type Draft, filesWithin, surelyLoads } from '../check-context.js';
+import type { Told, Words } from '../finding.js';
 import { MAX_HOPS } from '../load-graph.js';
 
-type Told = Pick<Draft, 'severity' | 'problem' | 'why' | 'fix'> & { readonly line: number };
+type ToldOnLine = Told & { readonly line: number };
 
 const EVERY_SESSION = 'the rule then loads in every session, not only for the files it is about.';
 const PATHS_FIX = 'write paths: with each glob in quotes, as in paths: "src/**/*.ts".';
@@ -16,7 +17,7 @@ const ALWAYS = /^alwaysApply[ \t]*:[ \t]*true\b/m;
 const NEAR = 20;
 const NEVER_READ = /\.(?:mdc|mdx|markdown|txt)$/i;
 
-function misplaced(lfText: string): Told | undefined {
+function misplaced(lfText: string): ToldOnLine | undefined {
   const lines = lfText.split('\n', NEAR * 2);
   const start = lines.findIndex((line) => line.trimEnd() === '---');
   if (start === -1 || start > NEAR || lines.slice(0, start).some((line) => /^\s*(?:```|~~~)/.test(line))) {
@@ -37,7 +38,7 @@ function misplaced(lfText: string): Told | undefined {
   };
 }
 
-type Ignored = Pick<Told, 'problem' | 'why' | 'fix'> & { readonly index: number };
+type Ignored = Words & { readonly index: number };
 
 function invalidYaml(yaml: string): Ignored | undefined {
   const fault = yamlFault(yaml);
@@ -58,7 +59,7 @@ function ignoredKey(yaml: string): Ignored | undefined {
   return { index: key.index, problem, why: EVERY_SESSION, fix: PATHS_FIX };
 }
 
-function frontmatterFinding(lfText: string): Told | undefined {
+function frontmatterFinding(lfText: string): ToldOnLine | undefined {
   const { frontmatter } = splitFrontmatter(lfText);
   if (frontmatter === undefined) return misplaced(lfText);
   const ignored = invalidYaml(frontmatter) ?? ignoredKey(frontmatter);

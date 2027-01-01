@@ -3,6 +3,7 @@ import { loadedText } from '../loaded-text.js';
 import { MCP_FILE, SETTINGS_FILE } from '../manifest-schema.js';
 import { lineLookup } from '../token-places.js';
 import { toLf } from '../text.js';
+import type { Told, Words } from './finding.js';
 import type { Found } from './install.js';
 import { textOf, treeOf } from './project-settings.js';
 import type { MemoryView } from './view.js';
@@ -20,7 +21,6 @@ const TOOL_EVENTS = new Set([
   'PermissionDenied',
 ]);
 
-type Told = Pick<Found, 'severity' | 'problem' | 'why' | 'fix'>;
 type Mark = readonly [node: Node, told: Told];
 
 interface Handler {
@@ -60,7 +60,7 @@ function checkedJson(view: MemoryView, file: string, id: string, check: (root: N
 }
 
 /** A warning at a node, or nothing where the node is not there. */
-function marked(node: Node | undefined, told: Omit<Told, 'severity'>): Mark[] {
+function marked(node: Node | undefined, told: Words): Mark[] {
   return node === undefined ? [] : [[node, { severity: 'warn', ...told }]];
 }
 

@@ -2,11 +2,12 @@ import type { Lock } from '../lock.js';
 import type { Ownable, PathState } from '../plan-types.js';
 import type { RenderTree } from '../render-tree.js';
 import type { SafetyGap } from '../safety-gaps.js';
-import type { DoctorFinding } from './finding.js';
+import type { Told } from './finding.js';
 import type { MemoryView } from './view.js';
 
 /** A finding of the install checks, before git says whether its file is only on this machine. */
-export type Found = Pick<DoctorFinding, 'id' | 'severity' | 'problem' | 'why' | 'fix'> & {
+export type Found = Told & {
+  readonly id: string;
   readonly file: string;
   readonly line: number | null;
 };
