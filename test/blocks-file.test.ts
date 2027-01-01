@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { type BlockEdits, editBlocks } from '../src/core/blocks-edit.js';
-import { type BlockPart, blockParts, parseBlocks } from '../src/core/blocks-file.js';
+import { type BlockPart, blockParts, parseBlocks, tryParseBlocks } from '../src/core/blocks-file.js';
 import { BYTE_ORDER_MARK } from '../src/core/text.js';
 import { MergeError } from '../src/core/errors.js';
 import { markerIn, markerPattern } from '../src/core/markers.js';
@@ -93,6 +93,24 @@ describe('parseBlocks', () => {
   it('reads a marker spelled with spaces as user text, since no value can hold the real one', () => {
     const text = 'acmekit : end a\n';
     expect(parseBlocks('AGENTS.md', text, TEST_BRAND).parts).toEqual([{ kind: 'text', text }]);
+  });
+});
+
+describe('tryParseBlocks', () => {
+  it('gives what parseBlocks gives', () => {
+    const text = `Mine\n${BEGIN('a')}\nkit\n${END('a')}\n`;
+    expect(tryParseBlocks('AGENTS.md', text, TEST_BRAND)).toEqual(parseBlocks('AGENTS.md', text, TEST_BRAND));
+  });
+
+  it('gives undefined for broken markers, and throws every other error on', () => {
+    expect(tryParseBlocks('AGENTS.md', `${BEGIN('a')}\nkit\n`, TEST_BRAND)).toBeUndefined();
+    const broken = {
+      markerPrefix: 'acmekit',
+      get legacySlugs(): never {
+        throw new TypeError('not a brand');
+      },
+    };
+    expect(() => tryParseBlocks('AGENTS.md', '', broken)).toThrow(TypeError);
   });
 });
 

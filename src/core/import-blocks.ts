@@ -1,8 +1,7 @@
 import { parse } from 'jsonc-parser';
 import { type BlockEdits, editBlocks } from './blocks-edit.js';
-import { blockParts, type BlocksFile, parseBlocks } from './blocks-file.js';
+import { blockParts, tryParseBlocks } from './blocks-file.js';
 import { BRAND, type Brand } from './brand.js';
-import { MergeError } from './errors.js';
 import { resolvedImport } from './imports.js';
 import { isRecord } from './json.js';
 import { SETTINGS_FILE } from './manifest-schema.js';
@@ -51,15 +50,6 @@ function userText(text: string, brand: Brand): string {
   return bom + lines.join('');
 }
 
-function parsedOrUndefined(path: string, text: string, brand: Brand): BlocksFile | undefined {
-  try {
-    return parseBlocks(path, text, brand);
-  } catch (error) {
-    if (error instanceof MergeError) return undefined;
-    throw error;
-  }
-}
-
 // The file as Claude Code reads it once the kit writes it, without the import blocks being decided on: as it is
 // now, which a kept conflict leaves, and with the kit's other blocks as rendered. Undefined for broken markers,
 // where the kit writes nothing.
@@ -69,7 +59,7 @@ function writtenTexts(
   entries: readonly RenderedEntry[],
   brand: Brand,
 ): string[] | undefined {
-  const file = parsedOrUndefined(path, text, brand);
+  const file = tryParseBlocks(path, text, brand);
   if (file === undefined) return undefined;
   const present = blockParts(file);
   const blocks = entries.flatMap((entry) =>

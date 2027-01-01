@@ -1,6 +1,5 @@
 import { BRAND, type Brand } from './brand.js';
-import { blockParts, parseBlocks } from './blocks-file.js';
-import { MergeError } from './errors.js';
+import { blockParts, tryParseBlocks } from './blocks-file.js';
 import { contentHash } from './hash.js';
 import type { BlockEntry, FileEntry, Lock } from './lock.js';
 import type { Snapshot } from './plan-types.js';
@@ -47,14 +46,10 @@ function fileHash(snapshot: Snapshot, path: string): string | undefined {
 function blockHashes(snapshot: Snapshot, path: string, brand: Brand): ReadonlyMap<string, string> {
   const state = snapshot.get(path);
   if (state?.kind !== 'file') return new Map();
-  try {
-    const parts = blockParts(parseBlocks(path, state.content, brand));
-    return new Map([...parts].map(([id, part]) => [id, contentHash(part.body)]));
-  } catch (error) {
-    // Broken markers make every block unclear; planning the file reports them again.
-    if (error instanceof MergeError) return new Map();
-    throw error;
-  }
+  const file = tryParseBlocks(path, state.content, brand);
+  // Broken markers make every block unclear; planning the file reports them again.
+  if (file === undefined) return new Map();
+  return new Map([...blockParts(file)].map(([id, part]) => [id, contentHash(part.body)]));
 }
 
 /**

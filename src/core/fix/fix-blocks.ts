@@ -1,6 +1,5 @@
-import { type BlockPart, type BlocksFile, parseBlocks } from '../blocks-file.js';
+import { type BlockPart, type BlocksFile, tryParseBlocks } from '../blocks-file.js';
 import type { Brand } from '../brand.js';
-import { MergeError } from '../errors.js';
 import type { LocatedImport } from '../located-imports.js';
 import { BYTE_ORDER_MARK } from '../text.js';
 
@@ -14,15 +13,6 @@ export interface Placed {
 /** A text with its CRLF line ends as LF. */
 export function withLf(text: string): string {
   return text.replaceAll('\r\n', '\n');
-}
-
-function blocksOf(file: string, text: string, brand: Brand): BlocksFile | undefined {
-  try {
-    return parseBlocks(file, text, brand);
-  } catch (error) {
-    if (error instanceof MergeError) return undefined;
-    throw error;
-  }
 }
 
 function kitBlocksIn({ parts }: BlocksFile): BlockPart[] {
@@ -50,14 +40,14 @@ function blockSpans({ bom, parts }: BlocksFile): BlockSpan[] {
 
 /** Whether two texts of a file have the same kit blocks, byte for byte; false where markers do not pair up. */
 export function sameKitBlocks(file: string, [one, other]: readonly [string, string], brand: Brand): boolean {
-  const [before, after] = [blocksOf(file, one, brand), blocksOf(file, other, brand)];
+  const [before, after] = [tryParseBlocks(file, one, brand), tryParseBlocks(file, other, brand)];
   if (before === undefined || after === undefined) return false;
   return JSON.stringify(kitBlocksIn(before)) === JSON.stringify(kitBlocksIn(after));
 }
 
 /** Why a change may not be made for the kit blocks of its file, worded to follow "the draft". */
 export function blockProblem(file: string, text: string, placed: Placed, brand: Brand): string | undefined {
-  const before = blocksOf(file, text, brand);
+  const before = tryParseBlocks(file, text, brand);
   if (before === undefined) {
     return 'is for a file whose kit markers do not pair up, which a person has to repair';
   }
@@ -75,7 +65,7 @@ export function kitImports(
   brand: Brand,
 ): Set<string> {
   // The offsets of imports count LF line ends.
-  const blocks = blocksOf(file, withLf(text), brand);
+  const blocks = tryParseBlocks(file, withLf(text), brand);
   const spans = blocks === undefined ? [] : blockSpans(blocks);
   return new Set(
     spans.flatMap(({ id, from, to }) =>

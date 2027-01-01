@@ -1,6 +1,5 @@
-import { type BlocksFile, parseBlocks } from '../blocks-file.js';
+import { tryParseBlocks } from '../blocks-file.js';
 import { BRAND } from '../brand.js';
-import { MergeError } from '../errors.js';
 import { contentHash } from '../hash.js';
 import type { Lock } from '../lock.js';
 import { toLf } from '../text.js';
@@ -21,19 +20,11 @@ export interface KitBlock {
   readonly body: string;
 }
 
-function partsOf(file: string, text: string): BlocksFile['parts'] {
-  try {
-    return parseBlocks(file, text, BRAND).parts;
-  } catch (error) {
-    if (error instanceof MergeError) return [];
-    throw error;
-  }
-}
-
 /** The kit's blocks in a memory file; none where its markers do not pair up. */
 export function kitBlocks(file: string, text: string): KitBlock[] {
+  const { parts } = tryParseBlocks(file, text, BRAND) ?? { parts: [] };
   let next = 1;
-  return partsOf(file, text).flatMap((part): KitBlock[] => {
+  return parts.flatMap((part): KitBlock[] => {
     const from = next;
     const own = part.kind === 'text' ? part.text : part.begin + part.body + part.end;
     next += toLf(own).split('\n').length - 1;
