@@ -1,7 +1,7 @@
 import { BRAND } from '../../../core/brand.js';
 import { SLASH } from '../../../core/slash-names.js';
 import { escapeUnprintable, escapeUnprintableKeepingLines } from '../../../core/text.js';
-import { additionalContext, type Answer, type HookInput, stringField } from '../io.js';
+import { additionalContext, type Answer, type HookInput, stringField, TRUNCATED } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
 import { configFile, configPreset, readModuleOptions, skillCommand } from '../options.js';
 import { readProjectFile, slashed } from '../../../system/project.js';
@@ -31,20 +31,20 @@ const MAX_DOC_BYTES = 1_000_000;
 
 // Found by its status alone, a memory may be a teammate's committed one. Names go through the one-line escape, so
 // none can start a line, and with it a heading, of its own.
-function memoryHeader(memory: FeatureMemory): string {
+function memoryHeader(memory: FeatureMemory, read: string): string {
   const found =
     memory.foundBy === 'pointer' ? '' : ', the only feature in progress, not chosen on this machine';
   const where = `${escapeUnprintable(memory.file)}${found}`;
-  const read = 'Read that file fully before changing code.';
   return `${LABEL} the active feature is ${escapeUnprintable(memory.name)} (${where}). ${read} ${confirmFirst('acting on its Next step')}`;
 }
 
-function askLine(inProgress: readonly string[], start: string): string {
-  const ask = `Ask the user which feature this session is for, and offer ${start} <name>`;
-  if (inProgress.length === 0) return `${LABEL} no feature is active. ${ask} to start one.`;
+function noFeatureLine(inProgress: readonly string[], start: string): string {
+  if (inProgress.length === 0) {
+    return `${LABEL} No feature notes yet. Do what the user asks. If the work will clearly take more than one session, offer \`${start} <name>\` once, after your answer.`;
+  }
   const more = inProgress.length > NAMES_SHOWN ? ` and ${String(inProgress.length - NAMES_SHOWN)} more` : '';
   const names = `${inProgress.slice(0, NAMES_SHOWN).map(escapeUnprintable).join(', ')}${more}`;
-  return `${LABEL} no feature is active, since several say Status: in progress (${names}). ${ask} to resume or start one.`;
+  return `${LABEL} several features say Status: in progress (${names}). If the user's first message fits one, say which one you take and go on; otherwise ask once.`;
 }
 
 function sectionOrNone(markdown: string, title: string): string {
@@ -68,6 +68,15 @@ function memorySections(memory: FeatureMemory): string[] {
     `## Goal\n${sectionOrNone(markdown, 'Goal')}`,
     ...decisionsSection(markdown),
   ];
+}
+
+// Notes the cap would cut are to be read in their file. Claude has the others already, so a second read costs twice.
+function notesText(memory: FeatureMemory, alert: readonly string[], cap: number): string {
+  const sections = memorySections(memory);
+  const withRead = (read: string): string => [memoryHeader(memory, read), ...alert, ...sections].join('\n\n');
+  const notes = withRead('The rest is in that file; read it when you need more.');
+  const isWhole = escapeUnprintableKeepingLines(notes).length + TRUNCATED.length <= cap;
+  return isWhole ? notes : withRead('Read that file fully before changing code.');
 }
 
 // The summary and the line saying how many more there are count toward the limit. Each field is escaped, since a file
@@ -112,11 +121,11 @@ function contextText(projectDir: string, compact: boolean, preset: Preset): stri
   const alert = stale === undefined ? [] : [stale];
   const snapshot = compact ? snapshotSection(readSnapshot(projectDir, Date.now())) : [];
   if (!('memory' in found)) {
-    const ask = askLine(found.inProgress, skillCommand(projectDir, SLASH.start));
-    return [ask, ...alert, ...snapshot].join('\n\n');
+    const line = noFeatureLine(found.inProgress, skillCommand(projectDir, SLASH.start));
+    return [line, ...alert, ...snapshot].join('\n\n');
   }
-  const sections = [...memorySections(found.memory), ...snapshot, ...overviewSection(map)];
-  return [memoryHeader(found.memory), ...alert, ...sections].join('\n\n');
+  const notes = notesText(found.memory, alert, SESSION_START_CAPS[preset]);
+  return [notes, ...snapshot, ...overviewSection(map)].join('\n\n');
 }
 
 const isPreset = (name: string | undefined): name is Preset =>
@@ -189,7 +198,7 @@ const SAMPLES: readonly Sample[] = [
 ];
 
 /**
- * session-start: gives Claude the active feature's memory, or asks it to find out which feature is active.
+ * session-start: gives Claude the active feature's memory, or says what to do when none or several are in progress.
  * It also creates `<state dir>/local/`, so that what a skill writes there is ignored by git.
  */
 export const sessionStart: HookModule = { answer, samples: SAMPLES };
