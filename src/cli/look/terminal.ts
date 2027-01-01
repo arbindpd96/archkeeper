@@ -30,6 +30,12 @@ export function terminalOf(
   };
 }
 
+/** Whether the environment says it is CI, as most CI services set `CI`; `false` and `0` say it is not. */
+export function inCi(env: NodeJS.ProcessEnv): boolean {
+  const ci = env.CI?.trim().toLowerCase();
+  return ci !== undefined && ci !== '' && ci !== 'false' && ci !== '0';
+}
+
 /** Waits for a key or until the time is over, and gives the keyboard back either way. */
 export async function untilKey(keyboard: ReadStream, milliseconds: number): Promise<string | undefined> {
   const wait = new AbortController();

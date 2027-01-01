@@ -8,6 +8,7 @@ import { doctorInstall, type InstallReport } from '../src/cli/doctor-install.js'
 import type { Programs } from '../src/cli/doctor-programs.js';
 import { doctorView } from '../src/cli/doctor-view.js';
 import { trackedFolders } from '../src/cli/git-state.js';
+import { terminalOf } from '../src/cli/look/terminal.js';
 import { BRAND } from '../src/core/brand.js';
 import type { DoctorFinding } from '../src/core/doctor/finding.js';
 import { kitBlocks } from '../src/core/doctor/kit-fix.js';
@@ -99,6 +100,7 @@ function sessionOf({ version, catalog, onTracked }: InstallSetup): Session {
   return {
     context: {
       output: { stdout: unused, stderr: unused },
+      terminal: terminalOf({}),
       readInfo: unused,
       loadKit: unused,
       brand: BRAND,

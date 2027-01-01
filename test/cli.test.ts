@@ -4,14 +4,8 @@ import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CliContext } from '../src/cli/context.js';
 import { readKit } from '../src/cli/kit.js';
-import {
-  EXIT_CODES,
-  inCi,
-  main,
-  readPackageInfo,
-  type CliOutput,
-  type PackageInfo,
-} from '../src/cli/main.js';
+import { inCi } from '../src/cli/look/terminal.js';
+import { EXIT_CODES, main, readPackageInfo, type CliOutput, type PackageInfo } from '../src/cli/main.js';
 import { nodeVersionProblem, SUPPORTED_NODE_RANGE } from '../src/cli/node-version.js';
 import { printError } from '../src/cli/output.js';
 import { BRAND } from '../src/core/brand.js';

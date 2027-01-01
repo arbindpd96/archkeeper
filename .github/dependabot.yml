@@ -23,7 +23,6 @@ updates:
       shipped:
         patterns:
           - '@clack/core'
-          - '@clack/prompts'
           - commander
           - jsonc-parser
           - libdeflate-wasm
