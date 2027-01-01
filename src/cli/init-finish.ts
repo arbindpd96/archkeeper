@@ -11,15 +11,12 @@ import { guidedSteps } from './init-guided.js';
 import { nextSteps, type TeamAdvice } from './init-report.js';
 import { doneLine, numberedSteps, SIDECAR_MEANING, sidecarLines, stepLines } from './plan-lines.js';
 import { diffsOf } from './reporter.js';
-import { lintSteps } from './init-lint.js';
 import type { InitRun } from './init-run.js';
 import type { Planned } from './run.js';
 import { lacksPlugin, pluginFeatureSteps, pluginSteps } from './init-skills.js';
-import { stopCheckSteps } from './init-stop-check.js';
 import { install } from './install.js';
 import { autoModeSteps } from './permission-warnings.js';
-import { designSteps } from './tokens-table.js';
-import { hookIgnoreSteps } from './hook-ignore-step.js';
+import { sharedSteps } from './shared-steps.js';
 import { settleAgreement, type StopAnswer } from './stop-agreement.js';
 import { waitingAfter, waitingLines } from './update-conflicts.js';
 
@@ -27,10 +24,7 @@ import { waitingAfter, waitingLines } from './update-conflicts.js';
 // report the hooks, the stop check's, auto mode's, then each chosen tool's install commands and warning.
 function moreSteps(run: InitRun, planned: Planned): string[] {
   return [
-    ...designSteps(run, planned),
-    ...lintSteps(run.rootReal, planned),
-    ...hookIgnoreSteps(run.rootReal, planned, run.brand),
-    ...stopCheckSteps(planned, run.brand),
+    ...sharedSteps(run, planned),
     ...autoModeSteps(run, planned),
     ...composeSteps(planned, run.session.catalog.compose),
   ];
