@@ -156,6 +156,7 @@ jobs:
         [{ "os": "macos-26-intel", "node": 24, "part": "1/3" }, { "os": "macos-26-intel", "node": 24, "part": "2/3" },
         { "os": "macos-26-intel", "node": 24, "part": "3/3" }]
       smoke-os: '["macos-26-intel"]'
+      update-from: 0.1.0
 
   # Sets projects up with the version users have now, edits them as a user would, and updates them with the release
   # tarball. It runs a package from npm, so it holds no secret, and no later job takes a file from it. A green job

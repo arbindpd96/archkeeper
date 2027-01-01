@@ -302,6 +302,11 @@ describe('the macOS jobs', () => {
     expect(job).toContain('\n      update-from: 0.1.0\n');
   });
 
+  it('test the update from 0.1.0 before a release, whose upgrade job starts from latest', () => {
+    const job = jobsOf(readWorkflow('release.yml')).get('macos');
+    expect(job).toContain(`\n      smoke-os: '["${INTEL}"]'\n      update-from: 0.1.0\n`);
+  });
+
   it('turn the nightly run red unless they all passed, with read access only', () => {
     const tested = jobsOf(NIGHTLY).get('tested') ?? '';
     expect(NIGHTLY).toContain('\n  schedule:\n');

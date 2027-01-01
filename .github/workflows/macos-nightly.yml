@@ -23,7 +23,7 @@ jobs:
       targets: '[{ "os": "macos-latest", "node": 24 }]'
       smoke-os: '["macos-latest"]'
 
-  # The roadmap promises that an update from 0.1.0 loses nothing, and every other run updates from npm's latest.
+  # The roadmap promises that an update from 0.1.0 loses nothing, and ci.yml updates from npm's latest only.
   update-from-first:
     name: Update from 0.1.0
     uses: ./.github/workflows/platforms.yml
