@@ -1,11 +1,11 @@
-import { existsSync, readFileSync, renameSync } from 'node:fs';
+import { existsSync, renameSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseBlocks } from '../src/core/blocks-file.js';
 import { LEFT_OUT_FOLDERS } from '../src/core/left-out-folders.js';
 import { markdownTable } from '../src/core/markdown-table.js';
 import { frontmatterOf, skillProblems } from '../src/core/skill-rules.js';
-import { fixtureCopy, writeFiles } from './helpers.js';
+import { fixtureCopy, read, writeFiles } from './helpers.js';
 import { type InitSetup, moduleContent, moduleEntries, renderedKit, runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
@@ -15,10 +15,6 @@ const TREE = renderedKit(['base', 'architecture-map']);
 
 interface Summary {
   readonly plan: readonly { readonly ops: readonly { readonly kind: string }[] }[];
-}
-
-function read(dir: string, file: string): string {
-  return readFileSync(path.join(dir, file), 'utf8');
 }
 
 /** The lines of a `##` section of a Markdown text, without the blank lines around them. */

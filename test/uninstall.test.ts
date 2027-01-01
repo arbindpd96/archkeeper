@@ -4,7 +4,7 @@ import path from 'node:path';
 import { parse } from 'jsonc-parser';
 import { describe, expect, it } from 'vitest';
 import { exactHash } from '../src/core/hash.js';
-import { commitFiles, fixtureCopy, git, runCliProcess, withEnv, writeFiles } from './helpers.js';
+import { commitFiles, exists, fixtureCopy, git, runCliProcess, withEnv, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import {
   existingClaudeSetup,
@@ -31,10 +31,6 @@ const MCP_KIT = kitWith({
     return JSON.stringify(manifest);
   },
 });
-
-function exists(dir: string, file: string): boolean {
-  return existsSync(path.join(dir, file));
-}
 
 function backupOf(dir: string, stdout: string): { paths: Record<string, { type: string; blob?: string }> } {
   const folder = /A backup of what changed is in (\S+)\.\n/u.exec(stdout)?.[1] ?? '';

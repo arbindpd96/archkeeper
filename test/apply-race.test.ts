@@ -6,7 +6,7 @@ import { applyPlan, applyWrites } from '../src/cli/apply.js';
 import { ApplyError } from '../src/core/errors.js';
 import { exactHash } from '../src/core/hash.js';
 import { emptyLock, serializeLock } from '../src/core/lock.js';
-import { canSymlink, realTemp } from './helpers.js';
+import { canSymlink, read, realTemp } from './helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
 vi.mock('node:fs', async (importOriginal) => {
@@ -25,10 +25,6 @@ const TYPED = 'typed by a person\n';
 afterEach(() => {
   vi.mocked(fs.renameSync).mockImplementation(realRename);
 });
-
-function read(dir: string, file: string): string {
-  return fs.readFileSync(path.join(dir, file), 'utf8');
-}
 
 function hashes(files: Readonly<Record<string, string>>): Map<string, string> {
   return new Map(Object.entries(files).map(([file, text]) => [file, exactHash(text)]));
