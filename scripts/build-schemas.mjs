@@ -22,8 +22,8 @@ const SCHEMAS = {
 };
 
 /**
- * Renders one schema as JSON Schema draft 7, which editors support best, describing the input a user writes. The
- * lines keep a diff readable and have no indentation, since the package ships these files.
+ * Renders one schema as JSON Schema draft 7, which editors support best.
+ * Line breaks keep a diff readable; indentation would only make the package larger.
  */
 function render(schema) {
   const json = JSON.stringify(z.toJSONSchema(schema, { io: 'input', target: 'draft-7' }), null, 1);

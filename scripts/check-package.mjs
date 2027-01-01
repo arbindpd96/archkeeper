@@ -12,8 +12,7 @@ import { packTight } from './tight-tarball.mjs';
 const SNAPSHOT = 'scripts/package-files.txt';
 const RUNTIME_FIELDS = ['dependencies', 'optionalDependencies', 'peerDependencies'];
 const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall', 'prepare'];
-// husky's prepare is dev-only: release.yml deletes it from the manifest it publishes and checks that
-// manifest with --release, so local and PR runs allow it.
+// Only contributors need husky's prepare. release.yml deletes it before it publishes, and checks that with --release.
 const DEV_ONLY_SCRIPTS = new Set(['prepare']);
 const HOOK_BUNDLE = /^dist\/hooks\/[^/]+\.mjs$/;
 // A bundle's static imports, one per line or minified onto one (import{a}from"b";); a dynamic import() does not match.
@@ -131,8 +130,8 @@ function measure(pack, runtime, budgets) {
 const binPath = (root, manifest) => path.join(root, Object.values(manifest.bin ?? {})[0] ?? '');
 
 /**
- * Fails when the bin, or a chunk it imports statically, imports a module that is not a chunk: Node.js links
- * those before the bin's version check runs, so an export an old Node.js lacks fails with a SyntaxError instead.
+ * Lists what the bin imports statically besides its own chunks, which it must not.
+ * Node.js links such imports before the version check runs, so an old Node.js would fail with a SyntaxError instead.
  */
 function binLinkProblems(root, manifest) {
   const pending = [binPath(root, manifest)];

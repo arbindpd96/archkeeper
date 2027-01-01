@@ -66,8 +66,8 @@ function projectGit(work, dir, args) {
 }
 
 /**
- * A throwaway git repository the hooks run in: an active feature's memory, and the file the guard-secrets sample
- * edits, committed and then changed after the memory, so the hooks that read git status time a real one.
+ * Makes the throwaway git repository that the hooks run in.
+ * One file changes after the last commit and after the memory, so the hooks that ask git have something to find.
  */
 function project(work) {
   const dir = path.join(work, 'project');

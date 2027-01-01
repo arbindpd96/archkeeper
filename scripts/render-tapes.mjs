@@ -69,11 +69,7 @@ function readTape(root, feature) {
   return { feature, text, live: LIVE.test(text), repo: REPO.test(text), fixture: FIXTURE.exec(text)?.[1] };
 }
 
-/**
- * Makes a fixture copy a git repository with one commit, as a real project is, for a tape marked `# repo`. git runs
- * with none of the maintainer's `GIT_*` variables, config or templates, and the copy's own empty hooks folder
- * outranks a global `core.hooksPath`, so the tape's and Claude's git calls in it run no hook either.
- */
+/** Makes a fixture copy a git repository with one commit, without the maintainer's own git config or hooks. */
 function commitFixture(project, fixture) {
   const options = {
     cwd: project,
@@ -90,6 +86,8 @@ function commitFixture(project, fixture) {
       1,
     );
   }
+  // The tape and Claude call git here later, with the maintainer's config. An empty folder of the copy's own keeps a
+  // global `core.hooksPath` from running hooks then.
   git(['config', 'core.hooksPath', mkdtempSync(path.join(project, '.git', 'empty-hooks-'))], options);
   // A commit, also one a tape makes, starts maintenance in the background, which can disturb deleting the copy.
   git(['config', 'maintenance.auto', 'false'], options);
@@ -169,10 +167,7 @@ function installCli(root, work, tarball) {
   return prefix;
 }
 
-/**
- * The environment for vhs, which hands it on to the tape's shell: only allowlisted variables, the packed
- * CLI first on PATH (npm_config_prefix lets `npx <bin>` find it offline too), and the given HOME.
- */
+/** The environment for vhs, which hands it on to the tape's shell, so only allowlisted variables are in it. */
 function tapeEnv(prefix, home) {
   const passed = Object.entries(process.env).filter(([name]) => PASSED_ENV.test(name));
   return {
@@ -181,19 +176,20 @@ function tapeEnv(prefix, home) {
     // fontconfig still finds the fonts vhs-action installs under the real HOME's ~/.local/share.
     XDG_DATA_HOME: process.env.XDG_DATA_HOME ?? path.join(homedir(), '.local', 'share'),
     PATH: `${path.join(prefix, 'bin')}${path.delimiter}${process.env.PATH ?? ''}`,
+    // With it, `npx <bin>` finds the packed CLI offline.
     npm_config_prefix: prefix,
   };
 }
 
-/** Builds the tape vhs runs:its output path, the shared settings, then the tape, with placeholders filled. */
+/** Builds the tape that vhs runs: the output path, the shared settings, then the tape, with placeholders filled. */
 function renderedTape(settings, tape, gif) {
   const header = `# Rendered from ${TAPES}/${tape.feature}.tape by scripts/render-tapes.mjs.`;
   return fillPlaceholders([header, `Output ${JSON.stringify(gif)}`, settings, tape.text].join('\n'));
 }
 
 /**
- * Opens Claude Code in a live tape's copy, in the maintainer's own terminal. It asks in every new repository whether
- * to trust the folder and holds hooks back until then; the tape cannot answer, since no docs name the key.
+ * Opens Claude Code in a live tape's copy, so that the maintainer trusts the folder before the recording.
+ * Claude Code runs no hook until then. The tape cannot answer the question, since no docs name the key.
  */
 function askForTrust(project, env) {
   process.stdout.write(
