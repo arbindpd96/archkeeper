@@ -1,8 +1,9 @@
 import type { ProjectConfig } from '../core/config-schema.js';
 import { UsageError } from '../core/errors.js';
+import type { Session } from './context.js';
 import type { GitState } from './git-state.js';
 import type { Prompter } from './prompts.js';
-import type { Reporter } from './reporter.js';
+import { type Reporter, reporterFor } from './reporter.js';
 
 /** What init needs to ask a question or decide without one. */
 export interface Asking {
@@ -13,6 +14,13 @@ export interface Asking {
   readonly json: boolean;
   readonly prompter: Prompter;
   readonly report: Reporter;
+}
+
+/** How the global flags and the terminal let a run ask, and where it reports. */
+export function askingOf({ context, flags }: Session): Asking {
+  const { json = false, yes = false } = flags();
+  const interactive = context.interactive && !yes && !json;
+  return { interactive, yes, json, prompter: context.prompter, report: reporterFor(context.output, json) };
 }
 
 const GIT_PROBLEMS: Readonly<Record<Exclude<GitState, 'clean'>, readonly [problem: string, fix: string]>> = {

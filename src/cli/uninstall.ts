@@ -8,10 +8,9 @@ import { agentNotesLine } from './agent-notes.js';
 import { applyPlan } from './apply.js';
 import { superpowersStaysLine } from './compose-install.js';
 import type { CommandSetup, Session } from './context.js';
-import { type Asking, confirmApply } from './asking.js';
-import { reporterFor, sayDiffs } from './reporter.js';
-import { projectRoot } from './project-root.js';
-import { kitOf } from './run.js';
+import { type Asking, askingOf, confirmApply } from './asking.js';
+import { sayDiffs } from './reporter.js';
+import { startRun } from './run.js';
 import { doneLines, printUninstallJson, uninstallPlanLines } from './uninstall-report.js';
 import {
   readUninstallState,
@@ -46,15 +45,9 @@ function refuseScriptedForce(flags: UninstallFlags, asking: Asking): void {
 }
 
 function startUninstall(session: Session, flags: UninstallFlags): UninstallRun {
-  const { context } = session;
-  const globals = session.flags();
-  const [json, yes] = [globals.json === true, globals.yes === true];
-  const report = reporterFor(context.output, json);
-  const interactive = context.interactive && !yes && !json;
-  const asking = { interactive, yes, json, prompter: context.prompter, report };
+  const asking = askingOf(session);
   refuseScriptedForce(flags, asking);
-  const [root, rootReal] = projectRoot(context, globals.cwd, 'uninstall');
-  return { session, flags, root, rootReal, brand: context.brand, kit: kitOf(session), asking, json };
+  return { ...startRun(session, 'uninstall', asking), flags };
 }
 
 function plannedRun(run: UninstallRun): Planned {

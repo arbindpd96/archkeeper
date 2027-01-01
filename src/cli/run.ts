@@ -5,14 +5,14 @@ import type { RenderTree } from '../core/render.js';
 import type { DroppedModule } from '../core/resolve.js';
 import type { Stack } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
-import type { Asking } from './asking.js';
+import { type Asking, askingOf } from './asking.js';
 import type { InstallOutcome } from './compose-program.js';
 import type { Session } from './context.js';
 import type { GitState } from './git-state.js';
 import type { Agent } from './init-agents.js';
 import type { Settled } from './init-tools.js';
 import type { ExistingConfig, NextConfig } from './project-config.js';
-import { readConfined } from './project-files.js';
+import { projectRoot } from './project-root.js';
 
 /** One run of a command in a project: the session, the project folder, the kit and how it may ask. */
 export interface Run {
@@ -28,6 +28,13 @@ export interface Run {
 /** The running kit's name and version, as the lock records them. */
 export function kitOf({ context, info }: Pick<Session, 'context' | 'info'>): KitId {
   return { name: context.brand.npmName, version: info.version };
+}
+
+/** Starts a run of `command` in the folder the global flags name, and refuses a folder no project can be in. */
+export function startRun(session: Session, command: string, asking = askingOf(session)): Run {
+  const { context } = session;
+  const [root, rootReal] = projectRoot(context, session.flags().cwd, command);
+  return { session, root, rootReal, brand: context.brand, kit: kitOf(session), asking, json: asking.json };
 }
 
 /** The folders the hooks take project tools from that may hold tools the user never installed (#37, #38). */
@@ -110,10 +117,4 @@ export function hookRuns(
   brand: Brand,
 ): boolean {
   return planned.modules.includes(moduleId) || planned.hooksKept.includes(`${brand.hookDir}/${moduleId}.mjs`);
-}
-
-/** A project file's text, or undefined when it is absent or not a regular text file. */
-export function textAt(rootReal: string, file: string): string | undefined {
-  const state = readConfined(rootReal, file, 'read for the plan');
-  return state?.kind === 'file' ? state.content : undefined;
 }

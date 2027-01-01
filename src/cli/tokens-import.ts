@@ -11,9 +11,9 @@ import { isInside } from '../system/project.js';
 import { applyPlan, type ApplyResult, applyWrites } from './apply.js';
 import type { Session } from './context.js';
 import { confirmApply } from './asking.js';
-import { type Reporter, reporterFor, sayDiffs } from './reporter.js';
+import { type Reporter, sayDiffs } from './reporter.js';
 import { readFileBytes, STRICT_UTF8 } from './project-files.js';
-import { projectRoot } from './project-root.js';
+import { type Run, startRun } from './run.js';
 import {
   checkedTokens,
   finished,
@@ -152,18 +152,14 @@ function written({ context }: Session, { rootReal, ours, text, plan }: Rewrite):
 
 /** Asks, then writes with a backup; null when there is nothing to change, undefined after a no. */
 async function applyImport(
-  session: Session,
-  report: Reporter,
+  { session, asking }: Run,
   rewrite: Rewrite,
 ): Promise<TokensReport['applied'] | undefined> {
-  const { context, flags } = session;
+  const { report } = asking;
   if (rewrite.text === rewrite.ours) {
     report.say('Nothing to change.');
     return null;
   }
-  const { json = false, yes = false } = flags();
-  const interactive = context.interactive && !yes && !json;
-  const asking = { interactive, yes, json, prompter: context.prompter, report };
   if (!(await confirmApply(asking, 'tokens import'))) return undefined;
   const applied = written(session, rewrite);
   for (const warning of applied.warnings) report.warn(warning);
@@ -173,20 +169,18 @@ async function applyImport(
 
 /** Imports an export into the project's token file: the plan, the question, then the write with a backup. */
 export async function runImport(session: Session, file: string, flags: ImportFlags): Promise<number> {
-  const { context } = session;
-  const { cwd, json = false } = session.flags();
-  const report = reporterFor(context.output, json);
-  const [root, rootReal] = projectRoot(context, cwd, 'tokens import');
+  const run = startRun(session, 'tokens import');
+  const { root, rootReal } = run;
+  const { report } = run.asking;
   const ours = projectTokens(rootReal);
-  const plan = planned(file, ours, exportText(file, { root, rootReal, cwd: context.cwd }));
+  const plan = planned(file, ours, exportText(file, { root, rootReal, cwd: session.context.cwd }));
   const checked = checkedTokens(plan.text);
   const changes = changesOf(plan);
   sayChanges(report, changes);
   sayFirst(report.say, problemLines(report, checked));
   sayCount(report, checked);
   const rewrite = rewriteOf(session, report, { rootReal, ours, text: plan.text });
-  const applied =
-    flags.dryRun === true ? dryRun(session, report, rewrite) : await applyImport(session, report, rewrite);
+  const applied = flags.dryRun === true ? dryRun(session, report, rewrite) : await applyImport(run, rewrite);
   if (applied === undefined) {
     report.say('Cancelled. Nothing was written.');
     return 1;

@@ -242,6 +242,12 @@ export function readConfined(rootReal: string, relative: string, source: string)
   return state;
 }
 
+/** A project file's text, or undefined when it is absent or not a regular text file. */
+export function textAt(rootReal: string, file: string): string | undefined {
+  const state = readConfined(rootReal, file, 'read for the plan');
+  return state?.kind === 'file' ? state.content : undefined;
+}
+
 // The kit never writes the local settings, but a hook registered there may run a kit bundle; where they cannot be
 // read safely, such as through a link out of the project, they count as a file the kit cannot read, which keeps
 // every bundle.

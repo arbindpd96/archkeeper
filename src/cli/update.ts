@@ -6,9 +6,8 @@ import type { CommandSetup, Session } from './context.js';
 import { skillWarnings } from './init-skills.js';
 import { newModuleLines } from './module-news.js';
 import { droppedLines, presetLine, stackLine } from './plan-lines.js';
-import { type Reporter, reporterFor } from './reporter.js';
-import { projectRoot } from './project-root.js';
-import { kitOf } from './run.js';
+import type { Reporter } from './reporter.js';
+import { startRun } from './run.js';
 import { conflictStyle, leftConflictWarnings } from './update-conflicts.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { applyUpdate, finishCheck, finishNoRestore, finishUpdateDryRun } from './update-finish.js';
@@ -61,26 +60,11 @@ function updateFlags(given: UpdateFlags): UpdateFlags {
 
 /** One run of `command`, update or one that ends in update's plan, from its flags and the global ones. */
 export function startUpdate(session: Session, given: UpdateFlags, command = 'update'): UpdateRun {
-  const { context } = session;
-  const globals = session.flags();
   const flags = updateFlags(given);
-  const [root, rootReal] = projectRoot(context, globals.cwd, command);
-  const [json, yes] = [globals.json === true, globals.yes === true];
+  const run = startRun(session, command);
   const warnings: string[] = [];
-  const report = recording(reporterFor(context.output, json), warnings);
-  const interactive = context.interactive && !yes && !json;
-  return {
-    session,
-    command,
-    flags,
-    root,
-    rootReal,
-    brand: context.brand,
-    kit: kitOf(session),
-    asking: { interactive, yes, json, prompter: context.prompter, report },
-    json,
-    warnings,
-  };
+  const asking = { ...run.asking, report: recording(run.asking.report, warnings) };
+  return { ...run, command, flags, asking, warnings };
 }
 
 // The kit version a run moves the project to, when the lock names another one or there is none yet; --restore
