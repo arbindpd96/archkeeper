@@ -17,6 +17,8 @@ import {
   blockEntry,
   CONTEXT,
   fileEntry,
+  ownedBy,
+  OWNS_ALL,
   snapshotOf,
   TEST_BRAND,
   textAt,
@@ -27,7 +29,6 @@ const GUARD = `${TEST_BRAND.hookDir}/guard.mjs`;
 const WHY_SKILL = '.claude/skills/why/SKILL.md';
 const SETTINGS = '.claude/settings.json';
 const SIDECAR = TEST_BRAND.sidecarSuffix;
-const ALL: Ownable = () => true;
 const hookGroup = {
   matcher: 'Bash',
   hooks: [{ type: 'command', command: 'node', args: [`\${CLAUDE_PROJECT_DIR}/${GUARD}`], timeout: 10 }],
@@ -74,7 +75,7 @@ function uninstall(
   context: Partial<UninstallContext> = {},
 ): { plan: ReturnType<typeof planUninstall>; after: Map<string, PathState> } {
   const full = { lock: project.lock, snapshot: project.snapshot, state: [], folders: [], ...input };
-  const plan = planUninstall(full, { ownable: ALL, brand: TEST_BRAND, ...context });
+  const plan = planUninstall(full, { ownership: OWNS_ALL, brand: TEST_BRAND, ...context });
   return { plan, after: applied(project.snapshot, plan) };
 }
 
@@ -189,7 +190,7 @@ describe('planUninstall (#41, ADR-0014)', () => {
     const project = installed();
     const ownable: Ownable = (path, entry) =>
       path !== GUARD && entry !== 'rules' && entry !== 'permissions.deny Bash(rm -rf:*)';
-    const { plan, after } = uninstall(project, {}, { ownable });
+    const { plan, after } = uninstall(project, {}, { ownership: ownedBy(ownable) });
     expect(keptOf(plan)).toEqual([
       `${GUARD}: ${WHY.left}`,
       `${SETTINGS} permissions.deny Bash(rm -rf:*): ${WHY.left}`,
@@ -262,7 +263,11 @@ describe('planUninstall (#41, ADR-0014)', () => {
     const files = { 'src/pkg/__init__.py': '', 'package.json': '{}\n' };
     const snapshot = new Map([...project.snapshot, ...snapshotOf(files)]);
     const ownable: Ownable = (path) => !(path in files);
-    const { after } = uninstall({ lock: { ...project.lock, blocks, json }, snapshot }, {}, { ownable });
+    const { after } = uninstall(
+      { lock: { ...project.lock, blocks, json }, snapshot },
+      {},
+      { ownership: ownedBy(ownable) },
+    );
     expect(Object.keys(files).map((path) => textAt(after, path))).toEqual(Object.values(files));
   });
 
@@ -275,7 +280,7 @@ describe('planUninstall (#41, ADR-0014)', () => {
 
   it("names the folders of the kit's own files, where a file the user added is listed", () => {
     const { lock } = installed({ [WHY_SKILL]: '# My own why\n' });
-    expect(kitFolders(lock, ALL)).toEqual([TEST_BRAND.hookDir]);
-    expect(kitFolders(installed().lock, ALL)).toEqual([TEST_BRAND.hookDir, '.claude/skills/why']);
+    expect(kitFolders(lock, OWNS_ALL)).toEqual([TEST_BRAND.hookDir]);
+    expect(kitFolders(installed().lock, OWNS_ALL)).toEqual([TEST_BRAND.hookDir, '.claude/skills/why']);
   });
 });

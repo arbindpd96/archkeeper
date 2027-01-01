@@ -63,6 +63,12 @@ export type ScriptState = 'kit' | 'missing' | 'other';
 /** Whether the current kit could own a path, or a block or JSON entry in it; the lock is untrusted (ADR-0014). */
 export type Ownable = (path: string, entry?: string) => boolean;
 
+/** What the kit could own, and which of those paths are docs it writes once and never takes back once changed. */
+export interface Ownership {
+  readonly owns: Ownable;
+  readonly isCreateOnly: (path: string) => boolean;
+}
+
 /** Why update and uninstall leave alone a lock entry that no module of the catalog could own. */
 export const UNOWNABLE = 'no module of this kit could have written it, so it is left alone';
 

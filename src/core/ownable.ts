@@ -10,7 +10,7 @@ import {
   SETTINGS_FILE,
 } from './manifest-schema.js';
 import { GITATTRIBUTES_FILE, STATE_BLOCK } from './plan.js';
-import type { Ownable } from './plan-types.js';
+import type { Ownership } from './plan-types.js';
 import { hookKey, hookScriptPath, PERMISSION_LISTS, permissionKey } from './render-json.js';
 import { brandScope, renderTemplate } from './template.js';
 
@@ -73,24 +73,14 @@ function addModule(owned: Owned, manifest: ModuleManifest, brand: Brand): void {
  * catalog, selected or not: its owned and create-only targets, hook bundles, blocks, permission rules, MCP servers,
  * retired files and retired entries, each bundle's registration on any event, the offer of the plugin, the kit's
  * `$schema` and `base-blobs` block, and the same under each legacy slug's names. update and uninstall delete or change
- * nothing else the lock lists.
+ * nothing else the lock lists. A create-only target stays once the user changed it, whatever strategy the lock records.
  */
-export function catalogOwnable(manifests: readonly ModuleManifest[], brand: Brand = BRAND): Ownable {
-  const owned = catalogOwned(manifests, brand);
-  return (path, entry) =>
-    entry === undefined ? owned.files.has(path) : owned.entries.get(path)?.has(entry) === true;
-}
-
-/**
- * Whether a path is a create-only target of a module of the catalog, under the current or a legacy slug's names:
- * uninstall never removes one the user changed, whatever strategy the untrusted lock records for it (ADR-0014).
- */
-export function catalogCreateOnly(
-  manifests: readonly ModuleManifest[],
-  brand: Brand = BRAND,
-): (path: string) => boolean {
-  const { createOnly } = catalogOwned(manifests, brand);
-  return (path) => createOnly.has(path);
+export function catalogOwnership(manifests: readonly ModuleManifest[], brand: Brand = BRAND): Ownership {
+  const { files, entries, createOnly } = catalogOwned(manifests, brand);
+  return {
+    owns: (path, entry) => (entry === undefined ? files.has(path) : entries.get(path)?.has(entry) === true),
+    isCreateOnly: (path) => createOnly.has(path),
+  };
 }
 
 function catalogOwned(manifests: readonly ModuleManifest[], brand: Brand): Owned {

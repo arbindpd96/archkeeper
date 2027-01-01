@@ -22,7 +22,7 @@ import { type AfterPlan, leftConflicts, waitingConflicts } from './merge3/open-c
 import { rejectPath } from './merge3/reject-text.js';
 import { assertSafePath } from './path-safety.js';
 import { foldedPath } from './paths.js';
-import type { Move, Ownable, PathOutcome, PathState, PlanOp, ScriptState, Snapshot } from './plan-types.js';
+import type { Move, Ownership, PathOutcome, PathState, PlanOp, ScriptState, Snapshot } from './plan-types.js';
 import type { RenderedEntry, RenderTree, Strategy } from './render-tree.js';
 import { sidecarPath } from './sidecar.js';
 import { compareText, quoted } from './text.js';
@@ -36,19 +36,14 @@ export interface PlanContext {
   readonly modules: readonly string[];
   readonly brand?: Brand;
   /**
-   * Whether the current kit's manifests could own a path, block or JSON entry the tree no longer renders, so the
-   * plan may delete it (ADR-0014: the lock is untrusted). By default nothing outside the tree is deleted.
+   * What the plan may delete once the tree no longer renders it (ADR-0014: the lock is untrusted). By default nothing
+   * outside the tree is deleted.
    */
-  readonly ownable?: Ownable;
+  readonly ownership?: Ownership;
   /** Hook scripts the plan keeps, though the kit no longer writes them, since a registration may still run them. */
   readonly held?: ReadonlyMap<string, string>;
   /** The files the project holds that a kit `.gitignore` block names: a block that ignores one stays (#41). */
   readonly ignored?: Ignored;
-  /**
-   * The catalog's create-only targets (`catalogCreateOnly`): one the tree no longer renders stays, whatever strategy
-   * the untrusted lock records for it (ADR-0014).
-   */
-  readonly createOnly?: (path: string) => boolean;
   /** What `update` merges with where the user and the kit both changed a file or block (ADR-0014). */
   readonly merge?: MergeContext;
 }
@@ -122,15 +117,16 @@ function removalKey(path: string, blockId = '', key = ''): string {
   return JSON.stringify([path, blockId, key]);
 }
 
+const OWNS_NOTHING: Ownership = { owns: () => false, isCreateOnly: () => false };
+
 interface Planning {
   readonly tree: RenderTree;
   readonly snapshot: Snapshot;
   readonly lock: Lock;
   readonly brand: Brand;
-  readonly ownable: Ownable;
+  readonly ownership: Ownership;
   readonly held: ReadonlyMap<string, string>;
   readonly ignored: Ignored;
-  readonly createOnly: (path: string) => boolean;
   readonly removed: ReadonlySet<string>;
   readonly merge: (path: string) => PathMerge | undefined;
   /** What a hook script holds once the plan is applied, known once the owned files are planned. */
@@ -165,7 +161,8 @@ function strategyOf({ tree, lock }: Planning, path: string): Strategy {
 }
 
 function planPath(input: Planning, path: string): PathOutcome {
-  const { tree, snapshot, lock, brand, ownable, removed } = input;
+  const { tree, snapshot, lock, brand, removed } = input;
+  const { owns: ownable, isCreateOnly } = input.ownership;
   assertPlannable(path, tree.has(path), brand);
   const clash = caseClash(path, input.folded, lock);
   if (clash !== undefined) return clash;
@@ -194,7 +191,7 @@ function planPath(input: Planning, path: string): PathOutcome {
     return planJson({ ...json, script: input.script });
   }
   const job = { path, entry: entries[0], state, sidecar, lock: lock.files.get(path), brand };
-  const kept = { held: input.held.get(path), createOnly: input.createOnly(path), merge: input.merge(path) };
+  const kept = { held: input.held.get(path), createOnly: isCreateOnly(path), merge: input.merge(path) };
   return planFile({ ...job, removed: removed.has(removalKey(path)), ownable: ownable(path), ...kept });
 }
 
@@ -313,10 +310,9 @@ export function planInstall(
     snapshot,
     lock: previous,
     brand,
-    ownable: context.ownable ?? (() => false),
+    ownership: context.ownership ?? OWNS_NOTHING,
     held: context.held ?? new Map(),
     ignored: context.ignored ?? new Map(),
-    createOnly: context.createOnly ?? (() => false),
     merge: pathMerge(context, snapshot),
     script: () => 'other',
     removed,
@@ -333,7 +329,7 @@ export function planInstall(
 
 /**
  * Plans an install, then plans it again without deleting a hook script that the settings the first plan leaves may
- * still run (`keepingRegisteredScripts`), each kept with why: what init and update plan with their `Ownable`.
+ * still run (`keepingRegisteredScripts`), each kept with why: what init and update plan with their `Ownership`.
  */
 export function planKeepingRegistered(
   tree: RenderTree,
@@ -342,7 +338,7 @@ export function planKeepingRegistered(
   context: PlanContext,
 ): Plan {
   const first = planInstall(tree, snapshot, lock, context);
-  if (context.ownable === undefined) return first;
+  if (context.ownership === undefined) return first;
   const held = keepingRegisteredScripts(first, snapshot, context.brand ?? BRAND);
   return held.size === 0 ? first : planInstall(tree, snapshot, lock, { ...context, held });
 }

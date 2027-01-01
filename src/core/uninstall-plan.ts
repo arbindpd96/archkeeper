@@ -7,7 +7,7 @@ import { type BlockEntry, emptyLock, type FileEntry, type Lock, lockFilePath, lo
 import { SETTINGS_FILE } from './manifest-schema.js';
 import { isOwnText } from './merge3/own-text.js';
 import { assertPlannable, type Plan, stateHash } from './plan.js';
-import type { Ownable, Snapshot } from './plan-types.js';
+import type { Ownable, Ownership, Snapshot } from './plan-types.js';
 import { foldedPath, folderOf } from './paths.js';
 import { LOCAL_SETTINGS_FILE } from './targets.js';
 import { compareText } from './text.js';
@@ -46,13 +46,11 @@ export interface UninstallInput {
 
 /** What uninstall may remove and how far it goes. */
 export interface UninstallContext {
-  /** What the kit could own: `catalogOwnable` of every module of the catalog (ADR-0014). */
-  readonly ownable: Ownable;
+  /** What the kit could own: `catalogOwnership` of every module of the catalog (ADR-0014). */
+  readonly ownership: Ownership;
   readonly brand?: Brand;
   /** Also remove the kit files, blocks and entries the user changed, never a doc or a file the kit never wrote. */
   readonly force?: boolean;
-  /** The catalog's create-only targets (`catalogCreateOnly`), which stay once changed whatever the lock says. */
-  readonly createOnly?: (path: string) => boolean;
 }
 
 /** An uninstall plan: deletes and edits, no lock to write, since the apply deletes it last, and what stays, with why. */
@@ -68,7 +66,7 @@ interface Job {
   readonly ownable: Ownable;
   readonly brand: Brand;
   readonly force: boolean;
-  readonly createOnly: (path: string) => boolean;
+  readonly isCreateOnly: (path: string) => boolean;
   readonly ignored: Ignored;
 }
 
@@ -76,7 +74,7 @@ type Verdict = readonly [act: typeof removes, reason: string];
 
 // The catalog says which files are docs, as the lock is untrusted; a doc the lock records as one stays a doc too.
 function isDoc(job: Job, path: string, entry: FileEntry): boolean {
-  return entry.strategy === 'create-only' || job.createOnly(path);
+  return entry.strategy === 'create-only' || job.isCreateOnly(path);
 }
 
 // The catalog bounds which paths go; the base is the untrusted lock's, so it vouches for content no further.
@@ -226,14 +224,10 @@ function addedOutcome(path: string): Uninstalled {
  * as the hook folder and a kit skill's folder, where a file the user added is kept and listed. A path the catalog
  * writes as a create-only doc never names one, whatever strategy the untrusted lock records for it.
  */
-export function kitFolders(
-  lock: Lock,
-  ownable: Ownable,
-  createOnly: (path: string) => boolean = () => false,
-): string[] {
+export function kitFolders(lock: Lock, { owns, isCreateOnly }: Ownership): string[] {
   const folders = [...lock.files]
     .filter(([, entry]) => entry.strategy === 'owned' && entry.base !== null)
-    .filter(([path]) => ownable(path) && !createOnly(path))
+    .filter(([path]) => owns(path) && !isCreateOnly(path))
     .map(([path]) => folderOf(path))
     .filter((folder) => folder !== '');
   return [...new Set(folders)].sort(compareText);
@@ -268,10 +262,10 @@ function vacatedPaths(job: Job): string[] {
 export function planUninstall(input: UninstallInput, context: UninstallContext): UninstallPlan {
   const job: Job = {
     input,
-    ownable: context.ownable,
+    ownable: context.ownership.owns,
     brand: context.brand ?? BRAND,
     force: context.force === true,
-    createOnly: context.createOnly ?? (() => false),
+    isCreateOnly: context.ownership.isCreateOnly,
     ignored: input.ignored ?? new Map(),
   };
   const outcomes = planned(job);

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CHARS_PER_TOKEN } from '../scripts/context-rules.mjs';
 import { type KitModule, templatePath } from '../src/core/loader.js';
-import { catalogOwnable } from '../src/core/ownable.js';
+import { catalogOwnership } from '../src/core/ownable.js';
 import { frontmatterOf } from '../src/core/skill-rules.js';
 import { contentHash } from '../src/core/hash.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
@@ -90,7 +90,7 @@ describe('the agents of the plugin (v0.3 M2)', () => {
 
   it("are not the kit's in a project, so an agent of the same name there is the user's", () => {
     const manifests = [...KIT.modules.values()].map((kit) => kit.manifest);
-    expect(catalogOwnable(manifests, TEST_BRAND)(OWN_AGENT)).toBe(false);
+    expect(catalogOwnership(manifests, TEST_BRAND).owns(OWN_AGENT)).toBe(false);
   });
 
   it.each([

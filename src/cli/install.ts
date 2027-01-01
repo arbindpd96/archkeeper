@@ -139,7 +139,9 @@ export function planProject(root: string, tree: RenderTree, options: InstallOpti
     kit: options.kit,
     modules: options.modules,
     brand,
-    ...(options.ownable === undefined ? {} : { ownable: options.ownable }),
+    ...(options.ownable === undefined
+      ? {}
+      : { ownership: { owns: options.ownable, isCreateOnly: () => false } }),
   });
   const { writes, lock: next } = plan;
   const after = { snapshot, writes, lock: next, bases: baseTexts(rootReal, brand, lock), brand };

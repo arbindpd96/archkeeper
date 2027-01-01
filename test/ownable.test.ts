@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { HELD_REASONS, keepingRegisteredScripts } from '../src/core/held-scripts.js';
 import { loadModule } from '../src/core/loader.js';
 import { SETTINGS_FILE } from '../src/core/manifest-schema.js';
-import { catalogOwnable } from '../src/core/ownable.js';
+import { catalogOwnership } from '../src/core/ownable.js';
 import { planInstall, planKeepingRegistered } from '../src/core/plan.js';
-import type { Ownable } from '../src/core/plan-types.js';
 import { LOCAL_SETTINGS_FILE } from '../src/core/targets.js';
 import { KIT, renderedKit } from './init-helpers.js';
 import { memoryReader, richManifest, richSources } from './kit-fixtures.js';
@@ -14,6 +13,7 @@ import {
   CONTEXT,
   fileEntry,
   opsOf,
+  OWNS_ALL,
   snapshotOf,
   TEST_BRAND,
   textAt,
@@ -21,7 +21,8 @@ import {
 } from './plan-fixtures.js';
 
 const MANIFESTS = [...KIT.modules.values()].map((kit) => kit.manifest);
-const OWNABLE = catalogOwnable(MANIFESTS, TEST_BRAND);
+const OWNERSHIP = catalogOwnership(MANIFESTS, TEST_BRAND);
+const OWNABLE = OWNERSHIP.owns;
 const HOOKS = TEST_BRAND.hookDir;
 const STOP_CHECK = `${HOOKS}/stop-check.mjs`;
 const RICH = loadModule(
@@ -29,7 +30,7 @@ const RICH = loadModule(
   memoryReader({ 'modules/rich/module.json': JSON.stringify(richManifest()), ...richSources() }),
 ).manifest;
 
-describe('catalogOwnable (#40, ADR-0014)', () => {
+describe('catalogOwnership (#40, ADR-0014)', () => {
   it.each([
     ['an owned skill of a module the config leaves out', '.claude/skills/why/SKILL.md', undefined],
     ['a create-only doc', 'docs/decisions.md', undefined],
@@ -62,7 +63,7 @@ describe('catalogOwnable (#40, ADR-0014)', () => {
   });
 
   it('owns the retired files, the registrations of a retired bundle on any event, and the MCP servers', () => {
-    const ownable = catalogOwnable([RICH], TEST_BRAND);
+    const { owns: ownable } = catalogOwnership([RICH], TEST_BRAND);
     expect(ownable(`${HOOKS}/old-guard.mjs`)).toBe(true);
     expect(ownable(SETTINGS_FILE, `hooks.Stop ${HOOKS}/old-guard.mjs`)).toBe(true);
     expect(ownable('.claude/skills/old-why/SKILL.md')).toBe(true);
@@ -71,7 +72,7 @@ describe('catalogOwnable (#40, ADR-0014)', () => {
   });
 
   it('owns the retired blocks, permission rules and MCP servers, which no module writes any more', () => {
-    const ownable = catalogOwnable([RICH], TEST_BRAND);
+    const { owns: ownable } = catalogOwnership([RICH], TEST_BRAND);
     expect(ownable('CLAUDE.md', 'old-rules')).toBe(true);
     expect(ownable(SETTINGS_FILE, 'permissions.ask Bash(git push:*)')).toBe(true);
     expect(ownable(SETTINGS_FILE, 'permissions.deny Bash(git push -f:*)')).toBe(true);
@@ -82,7 +83,7 @@ describe('catalogOwnable (#40, ADR-0014)', () => {
   it("owns the same under each legacy slug's names", () => {
     expect(OWNABLE('.claude/hooks/oldkit/guard-bash.mjs')).toBe(true);
     expect(OWNABLE(SETTINGS_FILE, 'hooks.PreToolUse .claude/hooks/oldkit/guard-bash.mjs')).toBe(true);
-    expect(catalogOwnable([RICH], TEST_BRAND)('.claude/hooks/oldkit/old-guard.mjs')).toBe(true);
+    expect(catalogOwnership([RICH], TEST_BRAND).owns('.claude/hooks/oldkit/old-guard.mjs')).toBe(true);
     expect(OWNABLE('.claude/hooks/newkit/guard-bash.mjs')).toBe(false);
   });
 });
@@ -96,7 +97,7 @@ describe('update with the catalog ownable', () => {
   it("removes the bundle and registration of a module the config now leaves out, while they are the kit's", () => {
     const plan = planKeepingRegistered(withoutStopCheck, installed, first.lock, {
       ...CONTEXT,
-      ownable: OWNABLE,
+      ownership: OWNERSHIP,
     });
     expect(plan.writes.get(STOP_CHECK)).toBeNull();
     expect(opsOf(plan)).toContain(`delete ${SETTINGS_FILE}#hooks.Stop ${STOP_CHECK}`);
@@ -108,7 +109,7 @@ describe('update with the catalog ownable', () => {
     const changed = new Map(installed).set(SETTINGS_FILE, { kind: 'file', content: settings });
     const plan = planKeepingRegistered(withoutStopCheck, changed, first.lock, {
       ...CONTEXT,
-      ownable: OWNABLE,
+      ownership: OWNERSHIP,
     });
     expect(plan.writes.has(STOP_CHECK)).toBe(false);
     expect(plan.lock.files.get(STOP_CHECK)).toEqual(first.lock.files.get(STOP_CHECK));
@@ -123,7 +124,7 @@ describe('update with the catalog ownable', () => {
     const linked = new Map(installed).set(SETTINGS_FILE, { kind: 'symlink' });
     const plan = planKeepingRegistered(withoutStopCheck, linked, first.lock, {
       ...CONTEXT,
-      ownable: OWNABLE,
+      ownership: OWNERSHIP,
     });
     expect(plan.writes.has(STOP_CHECK)).toBe(false);
     expect(plan.ops.find((op) => op.path === STOP_CHECK)?.reason).toBe(
@@ -144,8 +145,7 @@ describe('keepingRegisteredScripts', () => {
       ],
     },
   });
-  const everything: Ownable = () => true;
-  const dropping = planInstall(treeOf(), installed, first.lock, { ...CONTEXT, ownable: everything });
+  const dropping = planInstall(treeOf(), installed, first.lock, { ...CONTEXT, ownership: OWNS_ALL });
 
   it("keeps a script that the user's own registration runs, on any event, and says why", () => {
     expect(dropping.writes.get(script)).toBeNull();
@@ -202,10 +202,9 @@ describe('a lock path that differs from a rendered path only in case', () => {
   const legacy = treeOf(['agents.md', blockEntry('rules', 'Rules.\n')], ['Rule.md', fileEntry('Rule.\n')]);
   const before = planInstall(legacy, snapshotOf(), undefined, CONTEXT);
   const project = applied(snapshotOf(), before);
-  const ownable: Ownable = () => true;
 
   it('is skipped with a reason naming the clash, and keeps its lock entry and its file', () => {
-    const plan = planInstall(tree, project, before.lock, { ...CONTEXT, ownable });
+    const plan = planInstall(tree, project, before.lock, { ...CONTEXT, ownership: OWNS_ALL });
     for (const path of ['agents.md', 'Rule.md']) {
       expect(plan.ops.find((op) => op.path === path)).toMatchObject({ kind: 'skip' });
       expect(plan.writes.has(path)).toBe(false);
@@ -213,7 +212,7 @@ describe('a lock path that differs from a rendered path only in case', () => {
     expect(plan.ops.find((op) => op.path === 'Rule.md')?.reason).toContain('names the same file as rule.md');
     expect(plan.lock.blocks.get('agents.md')).toEqual(before.lock.blocks.get('agents.md'));
     expect(plan.lock.files.get('Rule.md')).toEqual(before.lock.files.get('Rule.md'));
-    const again = planInstall(tree, applied(project, plan), plan.lock, { ...CONTEXT, ownable });
+    const again = planInstall(tree, applied(project, plan), plan.lock, { ...CONTEXT, ownership: OWNS_ALL });
     expect(again.ops.filter((op) => op.kind !== 'skip')).toEqual([]);
   });
 });

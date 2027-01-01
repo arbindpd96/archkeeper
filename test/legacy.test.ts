@@ -4,7 +4,7 @@ import { slugNames } from '../src/core/brand.js';
 import { currentName, migrateLegacy, withCurrentMarkers } from '../src/core/legacy.js';
 import { loadModule } from '../src/core/loader.js';
 import { SETTINGS_FILE } from '../src/core/manifest-schema.js';
-import { catalogOwnable } from '../src/core/ownable.js';
+import { catalogOwnership } from '../src/core/ownable.js';
 import { planInstall, stateHash } from '../src/core/plan.js';
 import type { PathState } from '../src/core/plan-types.js';
 import { render } from '../src/core/render.js';
@@ -33,7 +33,8 @@ const KIT = loadModule(
     'dist/hooks/guard.mjs': '// guard\n',
   }),
 );
-const OWNABLE = catalogOwnable([KIT.manifest], TEST_BRAND);
+const OWNERSHIP = catalogOwnership([KIT.manifest], TEST_BRAND);
+const OWNABLE = OWNERSHIP.owns;
 const CURRENT = { kit: TEST_KIT, modules: ['legacy'], brand: TEST_BRAND };
 const STYLE = '.claude/rules/oldkit/style.md';
 
@@ -146,7 +147,7 @@ describe('migrateLegacy (#40, ADR-0012)', () => {
   it('leaves a project the current kit plans to change only where the state folder is named', () => {
     const migration = migrated();
     const tree = render([KIT], { stack: ['ts'] }, TEST_BRAND);
-    const plan = planInstall(tree, migration.snapshot, migration.lock, { ...CURRENT, ownable: OWNABLE });
+    const plan = planInstall(tree, migration.snapshot, migration.lock, { ...CURRENT, ownership: OWNERSHIP });
     expect(opsOf(plan).filter((op) => !op.startsWith('skip'))).toEqual([
       'replaceBlock .gitattributes#base-blobs',
     ]);
@@ -229,7 +230,7 @@ describe('migrateLegacy (#40, ADR-0012)', () => {
       ['${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/guard.mjs'],
     ]);
     const tree = render([KIT], { stack: ['ts'] }, TEST_BRAND);
-    const plan = planInstall(tree, migration.snapshot, migration.lock, { ...CURRENT, ownable: OWNABLE });
+    const plan = planInstall(tree, migration.snapshot, migration.lock, { ...CURRENT, ownership: OWNERSHIP });
     expect(plan.ops.find((op) => op.entry === `hooks.PreToolUse ${GUARD}`)?.reason).toBe('unchanged');
   });
 
@@ -267,7 +268,7 @@ describe('planUpdate of a legacy install (#40)', () => {
     /^(\.oldkit|\.claude\/(hooks|rules)\/oldkit)\//.test(path),
   );
   const tree = render([KIT], { stack: ['ts'] }, TEST_BRAND);
-  const plan = planUpdate({ tree, snapshot: files, lock, ownable: OWNABLE, legacyFiles }, CURRENT);
+  const plan = planUpdate({ tree, snapshot: files, lock, ownership: OWNERSHIP, legacyFiles }, CURRENT);
   const after = applied(files, plan);
 
   it('moves the files, writes the renamed markers and hook paths, and takes the legacy lock away', () => {
@@ -285,7 +286,7 @@ describe('planUpdate of a legacy install (#40)', () => {
   });
 
   it('plans only skips when it runs again under the current names', () => {
-    const again = planUpdate({ tree, snapshot: after, lock: plan.lock, ownable: OWNABLE }, CURRENT);
+    const again = planUpdate({ tree, snapshot: after, lock: plan.lock, ownership: OWNERSHIP }, CURRENT);
     expect(again.ops.filter((op) => op.kind !== 'skip')).toEqual([]);
     expect([again.writes.size, again.moves.length]).toEqual([0, 0]);
   });

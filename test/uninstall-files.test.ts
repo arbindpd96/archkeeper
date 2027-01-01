@@ -62,7 +62,7 @@ describe('uninstall and the kit folders (#41, ADR-0014)', () => {
   });
 
   it('keeps a doc the user changed with --force, though the lock calls it owned', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     const decisions = 'docs/decisions.md';
     edit(dir, decisions, (text) => `${text}\n- We chose Postgres.\n`);
     edit(dir, LOCK, (text) => {

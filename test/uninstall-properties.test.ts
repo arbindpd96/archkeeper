@@ -9,7 +9,7 @@ import { UNINSTALL_REASONS as WHY } from '../src/core/uninstall-outcome.js';
 import { planUninstall, type UninstallPlan } from '../src/core/uninstall-plan.js';
 import { planUpdate } from '../src/core/update-plan.js';
 import { applied, CONTEXT, TEST_BRAND, textAt } from './plan-fixtures.js';
-import { leftRule, ownableOf } from './update-catalog.js';
+import { leftRule, ownershipOf } from './update-catalog.js';
 import {
   BLOCKS,
   bodies,
@@ -65,14 +65,14 @@ function serversOf(snapshot: ReadonlyMap<string, PathState>): Record<string, unk
 function uninstalled(change: KitChange, edits: UserEdits, upgrade: boolean, force: boolean): Run {
   const first = planInstall(kitTree(change, 1), project({}), undefined, CONTEXT);
   const touched = edited(applied(project({}), first), edits);
-  const ownable = ownableOf(change);
+  const ownership = ownershipOf(change);
   const update = upgrade
-    ? planUpdate({ tree: kitTree(change, 2), snapshot: touched, lock: first.lock, ownable }, CONTEXT)
+    ? planUpdate({ tree: kitTree(change, 2), snapshot: touched, lock: first.lock, ownership }, CONTEXT)
     : undefined;
   const before = update === undefined ? touched : applied(touched, update);
   const folders = before.has(USER_FILE) ? [USER_FILE] : [];
   const input = { lock: update?.lock ?? first.lock, snapshot: before, state: [], folders };
-  const plan = planUninstall(input, { ownable, brand: TEST_BRAND, force });
+  const plan = planUninstall(input, { ownership, brand: TEST_BRAND, force });
   return { change, edits, force, touched, before, plan, after: applied(before, plan) };
 }
 

@@ -10,6 +10,7 @@ import {
   denyEntry,
   fileEntry,
   opsOf,
+  OWNS_ALL,
   snapshotOf,
   TEST_BRAND,
   TEST_KIT,
@@ -188,7 +189,7 @@ describe('planInstall', () => {
       ...emptyLock(TEST_KIT),
       files: new Map([['.ACMEKIT/lock.json', { module: 'm', strategy: 'owned', base: null }]]),
     };
-    expect(() => planInstall(TREE, snapshotOf(), lock, { ...CONTEXT, ownable: () => true })).toThrow(
+    expect(() => planInstall(TREE, snapshotOf(), lock, { ...CONTEXT, ownership: OWNS_ALL })).toThrow(
       'is inside .acmekit, which only the kit manages',
     );
   });
@@ -199,7 +200,7 @@ describe('planInstall', () => {
     const smaller = treeOf(['CLAUDE.md', blockEntry('imports', '@AGENTS.md\n')]);
     const kept = planInstall(smaller, state, first.lock, CONTEXT);
     expect(kept.writes.size).toBe(0);
-    const owned = planInstall(smaller, state, first.lock, { ...CONTEXT, ownable: () => true });
+    const owned = planInstall(smaller, state, first.lock, { ...CONTEXT, ownership: OWNS_ALL });
     expect(owned.writes.get('.claude/rules/acmekit/a.md')).toBeNull();
     expect(owned.writes.get('AGENTS.md')).toBeNull();
     expect(owned.writes.has('docs/notes.md')).toBe(false);
