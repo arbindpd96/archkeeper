@@ -1,7 +1,7 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { RESTART_STEP } from '../src/cli/init-report.js';
+import { RESTART_STEP } from '../src/cli/plan-lines.js';
 import { BRAND } from '../src/core/brand.js';
 import { configVersionFor } from '../src/core/config-schema.js';
 import { fixtureCopy, git, read, runCliProcess, stubEnv, tempDir, withEnv, writeFiles } from './helpers.js';

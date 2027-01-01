@@ -4,7 +4,7 @@ import { INSPECT_LIMITS } from '../core/inspect/limits.js';
 import type { ListedFinding } from '../core/inspect/listing.js';
 import { inQuotes, shownPath } from '../core/shown.js';
 import type { CommandReport } from '../core/report-schema.js';
-import type { Reporter } from './init-report.js';
+import type { Reporter } from './reporter.js';
 import type { StyleFormat } from './output.js';
 
 /** What `inspect` found, as `--json` prints it; the text report says the same. */

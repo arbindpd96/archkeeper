@@ -9,15 +9,9 @@ import { offerSuperpowers } from './compose-install.js';
 import { agentLines, agentNotes } from './init-agents.js';
 import { composeSteps } from './init-compose.js';
 import { guidedSteps } from './init-guided.js';
-import {
-  diffsOf,
-  nextSteps,
-  numberedSteps,
-  SIDECAR_MEANING,
-  sidecarLines,
-  stepLines,
-  type TeamAdvice,
-} from './init-report.js';
+import { nextSteps, type TeamAdvice } from './init-report.js';
+import { numberedSteps, SIDECAR_MEANING, sidecarLines, stepLines } from './plan-lines.js';
+import { diffsOf } from './reporter.js';
 import { lintSteps } from './init-lint.js';
 import type { InitRun, Planned } from './init-run.js';
 import { lacksPlugin, pluginFeatureSteps, pluginSteps } from './init-skills.js';

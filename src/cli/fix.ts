@@ -23,7 +23,7 @@ import {
 } from './fix-review.js';
 import { keptDrafts, removeDraft } from './fix-store.js';
 import { runFixUndo } from './fix-undo.js';
-import { reporterFor, type Reporter } from './init-report.js';
+import { reporterFor, type Reporter } from './reporter.js';
 import { lstatOrUndefined } from './project-files.js';
 import { projectRoot } from './project-root.js';
 import { uninterrupted } from './uninterrupted.js';

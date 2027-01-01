@@ -26,7 +26,7 @@ import {
   scrollHint,
   sizeText,
 } from './fix-review.js';
-import { type Reporter, reporterFor } from './init-report.js';
+import { type Reporter, reporterFor } from './reporter.js';
 import { confinedPath, lstatOrUndefined, STRICT_UTF8 } from './project-files.js';
 import { projectRoot } from './project-root.js';
 import { uninterrupted } from './uninterrupted.js';

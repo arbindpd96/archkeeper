@@ -14,11 +14,11 @@ import {
   condensedPlanLines,
   formatLines,
   planLines,
-  type Reporter,
   STAYS_LABEL,
   stateLines,
   verboseHintLines,
-} from './init-report.js';
+} from './plan-lines.js';
+import type { Reporter } from './reporter.js';
 import { textAt } from './init-run.js';
 import { newModules } from './module-news.js';
 import { jsonLine, type StyleFormat } from './output.js';

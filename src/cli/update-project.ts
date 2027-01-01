@@ -18,7 +18,7 @@ import { type NextConfig, withConfig } from './init-config.js';
 import { toolRisks } from './init-config-commands.js';
 import { settleLint, withoutKitLint } from './init-lint.js';
 import { optOutsOf, unknownOptOutReports, unrecordedOptOuts } from './init-opt-out.js';
-import { warnProblems } from './init-report.js';
+import { warnProblems } from './reporter.js';
 import { initValues } from './init-values.js';
 import { baseTexts } from './install.js';
 import { renderedTree, treeToWrite, withoutLinkedCopies } from './kit-tree.js';

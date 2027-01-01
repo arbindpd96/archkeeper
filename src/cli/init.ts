@@ -37,18 +37,17 @@ import {
 import { plannedWrites } from './apply-changes.js';
 import { applyPlanned, finishDryRun } from './init-finish.js';
 import { guidedRun } from './init-guided.js';
+import { detectedLines } from './init-report.js';
 import {
   condensedPlanLines,
-  detectedLines,
   droppedLines,
-  planLines,
-  reporterFor,
   formatLines,
+  planLines,
   stackLine,
   stateLines,
   verboseHintLines,
-  warnProblems,
-} from './init-report.js';
+} from './plan-lines.js';
+import { reporterFor, warnProblems } from './reporter.js';
 import { ownHooksWarnings } from './init-own-hooks.js';
 import { permissionOptions } from './init-permissions.js';
 import { lintHint, lintLines, settleLint, withoutKitLint } from './init-lint.js';

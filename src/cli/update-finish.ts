@@ -1,6 +1,7 @@
 import { removedCopies } from '../core/skill-delivery.js';
 import { escapeUnprintable } from '../core/text.js';
-import { RESTART_STEP, sayDiffs } from './init-report.js';
+import { RESTART_STEP } from './plan-lines.js';
+import { sayDiffs } from './reporter.js';
 import type { ApplyResult } from './apply.js';
 import { lintSteps } from './init-lint.js';
 import { pluginSteps } from './init-skills.js';

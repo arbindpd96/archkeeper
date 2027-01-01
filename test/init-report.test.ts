@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   condensedPlanLines,
-  diffLines,
   droppedLines,
   planLines,
   stackLine,
   stateLines,
   verboseHintLines,
-} from '../src/cli/init-report.js';
+} from '../src/cli/plan-lines.js';
+import { diffLines } from '../src/cli/reporter.js';
 import type { PathSummary, PlanRow } from '../src/core/plan-summary.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 

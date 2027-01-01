@@ -12,7 +12,7 @@ import { UNINSTALL_REASONS, type Kept } from '../core/uninstall-outcome.js';
 import type { UninstallPlan } from '../core/uninstall-plan.js';
 import type { ApplyResult } from './apply.js';
 import { backupsFolder } from './backup.js';
-import { verboseHintLines } from './init-report.js';
+import { verboseHintLines } from './plan-lines.js';
 import type { UninstallRun } from './uninstall-state.js';
 import { DENY_OR_ASK_RULE, type Notice, noticeLine } from './update-report.js';
 
