@@ -1,5 +1,5 @@
+import type { Unread } from '../strict-json.js';
 import { withoutBom } from '../text.js';
-import type { Unread } from './finding.js';
 
 /** One key of plain frontmatter. */
 export interface FrontmatterField {

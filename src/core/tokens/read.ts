@@ -1,6 +1,5 @@
-import type { Unread } from '../inspect/finding.js';
 import { shownPath } from '../inspect/shown.js';
-import { readStrictJson, type StrictJson } from '../inspect/strict-json.js';
+import { readStrictJson, type StrictJson, type Unread } from '../strict-json.js';
 import { TokenTree } from './groups.js';
 import { MAX_TOKEN_TEXT, Misread, TooMuch, Work } from './misread.js';
 import { TYPES } from './types.js';

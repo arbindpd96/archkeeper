@@ -1,5 +1,5 @@
 import type { Node } from 'jsonc-parser';
-import { entriesOf, valueAt } from '../inspect/json-nodes.js';
+import { entriesOf, valueAt } from '../json-nodes.js';
 import { isReserved } from './references.js';
 import { type Edit, indentAt, separatorAfter, sliceOf, type Source } from './splice.js';
 

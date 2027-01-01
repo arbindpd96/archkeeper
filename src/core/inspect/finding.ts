@@ -1,4 +1,5 @@
 import type { DoctorFinding } from '../doctor/finding.js';
+import type { Unread } from '../strict-json.js';
 
 /** What a finding of `inspect` is about, in the order the report lists them (ADR-0020). */
 export const INSPECT_KINDS = ['runs', 'allows', 'sends', 'unknown', 'note'] as const;
@@ -30,15 +31,6 @@ export interface InspectFinding extends Pick<DoctorFinding, 'problem' | 'why' | 
   readonly text?: ShownText;
   /** Whether it is a hook of the kit, byte for byte. */
   readonly kit: boolean;
-}
-
-/** Why a text could not be read exactly, in the kit's own words. */
-export interface Unread {
-  readonly ok: false;
-  readonly line: number | null;
-  /** The reason in a word, such as `two-readers`. */
-  readonly reason: string;
-  readonly problem: string;
 }
 
 /** A place that `inspect` did not check, which never counts as clean (ADR-0020, R5). */

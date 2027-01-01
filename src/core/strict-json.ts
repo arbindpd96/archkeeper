@@ -1,9 +1,17 @@
 import { type Node, type ParseError, parseTree } from 'jsonc-parser';
-import { duplicateKey } from '../json-entries.js';
-import { MAX_NESTING, parseErrorWords, tooDeepAt } from '../json.js';
-import { withoutBom } from '../text.js';
-import { linesAt } from '../token-places.js';
-import type { Unread } from './finding.js';
+import { duplicateKey } from './json-entries.js';
+import { MAX_NESTING, parseErrorWords, tooDeepAt } from './json.js';
+import { withoutBom } from './text.js';
+import { linesAt } from './token-places.js';
+
+/** Why a text could not be read exactly, in the kit's own words. */
+export interface Unread {
+  readonly ok: false;
+  readonly line: number | null;
+  /** The reason in a word, such as `two-readers`. */
+  readonly reason: string;
+  readonly problem: string;
+}
 
 /** A JSON object that every reader reads the same way. */
 export interface StrictJson {
