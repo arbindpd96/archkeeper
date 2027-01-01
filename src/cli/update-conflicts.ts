@@ -100,6 +100,10 @@ function conflictLines(conflicts: readonly string[], brand: Brand): string[] {
   ];
 }
 
+function section(heading: string, lines: readonly string[]): string[] {
+  return lines.length === 0 ? [] : [heading, ...lines];
+}
+
 /** What waits, as `--check` and a run with nothing to change list it: each heading with its files and how to go on. */
 export function waitingLines(waiting: Waiting, brand: Brand, lead: string): string[] {
   const { sidecars, gitConflicts, resolveCommand: command } = waiting;
@@ -107,25 +111,13 @@ export function waitingLines(waiting: Waiting, brand: Brand, lead: string): stri
   const how = command === undefined ? '' : `, ${withSkill(command)}`;
   const count = (files: readonly string[], one: string, many: string): string =>
     `${String(files.length)} ${files.length === 1 ? one : many}`;
+  const review = `${count(sidecars, 'sidecar waits', 'sidecars wait')} for review (${SIDECAR_MEANING})`;
+  const resolve = `${count(conflicts, 'file holds', 'files hold')} a conflict for you to resolve${how}`;
+  const byHand = `${count(gitConflicts, 'file holds', 'files hold')} a conflict that git left, for you to resolve by hand`;
   return [
-    ...(sidecars.length === 0
-      ? []
-      : [
-          `${lead} ${count(sidecars, 'sidecar waits', 'sidecars wait')} for review (${SIDECAR_MEANING}):`,
-          ...sidecarLines(sidecars, brand),
-        ]),
-    ...(conflicts.length === 0
-      ? []
-      : [
-          `${lead} ${count(conflicts, 'file holds', 'files hold')} a conflict for you to resolve${how}:`,
-          ...conflictLines(conflicts, brand),
-        ]),
-    ...(gitConflicts.length === 0
-      ? []
-      : [
-          `${lead} ${count(gitConflicts, 'file holds', 'files hold')} a conflict that git left, for you to resolve by hand:`,
-          ...gitLines(gitConflicts, brand),
-        ]),
+    ...section(`${lead} ${review}:`, sidecarLines(sidecars, brand)),
+    ...section(`${lead} ${resolve}:`, conflictLines(conflicts, brand)),
+    ...section(`${lead} ${byHand}:`, gitLines(gitConflicts, brand)),
   ];
 }
 
@@ -140,10 +132,8 @@ export function updateStepLines(waiting: Waiting, steps: readonly string[], bran
       : `  Resolve the lines you and the kit both changed, ${withSkill(command)}:`;
   return [
     title,
-    ...(conflicts.length === 0 ? [] : [heading, ...conflictLines(conflicts, brand)]),
-    ...(gitConflicts.length === 0
-      ? []
-      : ['  Resolve the conflict that git left, by hand:', ...gitLines(gitConflicts, brand)]),
+    ...section(heading, conflictLines(conflicts, brand)),
+    ...section('  Resolve the conflict that git left, by hand:', gitLines(gitConflicts, brand)),
     ...rest,
   ];
 }

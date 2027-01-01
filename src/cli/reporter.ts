@@ -74,11 +74,10 @@ function isMachineMade(file: string, brand: Brand): boolean {
 
 function leftOutLines(created: number, kit: number): string[] {
   if (created + kit === 0) return [];
-  const files = `${String(created)} new ${created === 1 ? 'file' : 'files'}`;
-  const own = `${String(kit)} of the kit's own`;
-  const what = kit === 0 ? files : created === 0 ? `${own} files` : `${files} and ${own}`;
+  const files = created === 0 ? [] : [`${String(created)} new ${created === 1 ? 'file' : 'files'}`];
+  const own = kit === 0 ? [] : [`${String(kit)} of the kit's own${created === 0 ? ' files' : ''}`];
   const [are, them] = created + kit === 1 ? ['is', 'it'] : ['are', 'them'];
-  return ['', `${what} ${are} not shown. Add --verbose to read ${them}.`];
+  return ['', `${[...files, ...own].join(' and ')} ${are} not shown. Add --verbose to read ${them}.`];
 }
 
 /** What a `--dry-run` prints of the files a plan writes: their diffs, and the line that counts those left out. */
