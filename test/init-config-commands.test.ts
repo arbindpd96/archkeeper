@@ -2,7 +2,7 @@ import { unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { configCommandWarnings } from '../src/cli/init-config-commands.js';
-import type { Planned } from '../src/cli/init-run.js';
+import type { Planned } from '../src/cli/run.js';
 import { fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit } from './init-helpers.js';

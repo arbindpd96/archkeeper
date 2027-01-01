@@ -5,9 +5,9 @@ import { projectValues } from '../core/project-values.js';
 import type { Stack } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import type { TemplateScope } from '../core/template.js';
-import type { InitRun } from './init-run.js';
 import { lstatOrUndefined } from './project-files.js';
 import { projectView } from './project-view.js';
+import type { Run } from './run.js';
 import { type KitState, projectDesign } from './tokens-table.js';
 
 const MAP_MODULE = 'architecture-map';
@@ -29,7 +29,7 @@ function seedsMap(rootReal: string, { kits, lock }: KitState): boolean {
  * previous lock records that path neither as written nor as removed. The design-system module adds its token table.
  */
 export function initValues(
-  run: InitRun,
+  run: Run,
   profile: StackProfile,
   stack: readonly Stack[],
   state: KitState,

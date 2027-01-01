@@ -11,8 +11,9 @@ import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
 import type { ExistingConfig } from './project-config.js';
 import type { InitRun } from './init-run.js';
 import { settingsTextThroughLinks } from './project-files.js';
+import type { Run } from './run.js';
 
-type Place = Pick<InitRun, 'rootReal' | 'brand'>;
+type Place = Pick<Run, 'rootReal' | 'brand'>;
 
 const question = (brand: Brand): string =>
   "Offer the plugin with the kit's skills to everyone on this project? Once a teammate trusts the folder, " +

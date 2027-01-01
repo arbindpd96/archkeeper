@@ -5,9 +5,9 @@ import type { Ownable, Snapshot } from '../core/plan-types.js';
 import { kitFolders, type UninstallInput } from '../core/uninstall-plan.js';
 import { uninstallSnapshotPaths } from '../core/uninstall-sidecar.js';
 import { assertRealStateFolders, backupsFolder } from './backup.js';
-import type { InitRun } from './init-run.js';
 import { baseTexts, blobNames, readProjectLock } from './install.js';
 import { presentIgnoreTargets, readSnapshot, regularFiles } from './project-files.js';
+import type { Run } from './run.js';
 import { type StateFolder, stateFolder } from './update-legacy.js';
 
 /** The flags of `uninstall` itself (#41); the global ones come from the session. */
@@ -18,8 +18,8 @@ export interface UninstallFlags {
   readonly verbose?: boolean;
 }
 
-/** One run of `uninstall`: init's run shape with uninstall's flags. */
-export interface UninstallRun extends Omit<InitRun, 'flags'> {
+/** One run of `uninstall`, with its flags. */
+export interface UninstallRun extends Run {
   readonly flags: UninstallFlags;
 }
 

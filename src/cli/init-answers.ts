@@ -2,7 +2,6 @@ import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { UsageError } from '../core/errors.js';
 import type { Catalog } from '../core/loader.js';
-import type { Lock } from '../core/lock.js';
 import { type Stack, STACKS } from '../core/schema-parts.js';
 import { quoted } from '../core/text.js';
 import type { Asking } from './asking.js';
@@ -51,14 +50,6 @@ export function checkInitFlags(
   moduleChanges(flags.modules, undefined, catalog);
   composeFlag(flags.with);
   checkPermissionsFlag(flags.permissions, catalog);
-}
-
-/**
- * The files the lock owns in the kit's hook folder, such as its stop-check bundle, which init keeps, and which go on
- * running, while their module is left out (M7 removes them).
- */
-export function ownedHooks(lock: Lock | undefined, brand: Brand): string[] {
-  return [...(lock?.files.keys() ?? [])].filter((file) => file.startsWith(`${brand.hookDir}/`));
 }
 
 /** The warning for guard modules the config leaves out, saying that what init installed earlier stays in place. */

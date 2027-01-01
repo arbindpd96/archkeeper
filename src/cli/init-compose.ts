@@ -3,8 +3,9 @@ import type { ProjectConfig } from '../core/config-schema.js';
 import { UsageError } from '../core/errors.js';
 import { quoted } from '../core/text.js';
 import type { ExistingConfig } from './project-config.js';
-import type { InitRun, Planned } from './init-run.js';
+import type { InitRun } from './init-run.js';
 import type { Choice } from './prompts.js';
+import type { Planned } from './run.js';
 
 /** The tools to compose with, as the config's `compose` records them (ADR-0008). */
 export type ComposeChoice = ProjectConfig['compose'];

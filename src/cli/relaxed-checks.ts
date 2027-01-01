@@ -12,16 +12,17 @@ import { safetyGaps } from '../core/safety-gaps.js';
 import { recordOf, type StackProfile } from '../core/stack-profile.js';
 import { countedBlanks, isStringList, quoted } from '../core/text.js';
 import { isAgentShell } from './context.js';
-import { type InitRun, type Planned, textAt } from './init-run.js';
+import type { InitRun } from './init-run.js';
 import type { Settled } from './init-tools.js';
 import type { ConfigAnswers } from './project-config.js';
+import { type Planned, type Run, textAt } from './run.js';
 
 const CLASSIFY_ALL = JSON.stringify({ autoMode: { classifyAllShell: true } });
 
 const BASH_GUARD = 'guard-bash';
 const MOST_SHOWN = 500;
 
-type ChecksRun = Pick<InitRun, 'session' | 'rootReal' | 'brand' | 'asking'>;
+type ChecksRun = Pick<Run, 'session' | 'rootReal' | 'brand' | 'asking'>;
 
 /**
  * The check commands `--permissions relaxed` records (ADR-0023, limit 2): those detection finds now, in place of any
@@ -52,7 +53,7 @@ function allowed(settings: string | null | undefined): Set<unknown> {
 }
 
 /** The recorded check commands that the settings let run without a prompt once the plan is applied. */
-function allowedChecks({ rootReal }: Pick<InitRun, 'rootReal'>, { plan, next }: Planned): string[] {
+function allowedChecks({ rootReal }: Pick<Run, 'rootReal'>, { plan, next }: Planned): string[] {
   const text = plan.writes.get(SETTINGS_FILE);
   const recorded = next.config.options[GUARDS]?.[CHECKS_OPTION];
   if (!isStringList(recorded)) return [];
@@ -99,7 +100,7 @@ function scriptsOf(command: string, scripts: Readonly<Record<string, unknown>>):
 }
 
 /** INS-10 for allowed commands whose script is gone, which update says too. */
-export function lostScriptFindings(run: Pick<InitRun, 'rootReal' | 'brand'>, planned: Planned): Found[] {
+export function lostScriptFindings(run: Pick<Run, 'rootReal' | 'brand'>, planned: Planned): Found[] {
   const scripts = scriptsIn(run.rootReal);
   const lost = allowedChecks(run, planned).filter((command) => {
     const [, script] = command.split(' run ');

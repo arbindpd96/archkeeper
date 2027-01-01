@@ -9,7 +9,7 @@ import type { CliContext } from './context.js';
 import { lookupIn } from './doctor-lookup.js';
 import { isOuterGit } from './doctor-repository.js';
 import { textAfter } from './init-agents.js';
-import type { InitRun, Planned } from './init-run.js';
+import type { Planned, Run } from './run.js';
 
 /** The folders where Claude Code lets a user's agents keep notes in a project; the kit never writes there (ADR-0021). */
 const SHAREABLE = '.claude/agent-memory';
@@ -106,7 +106,7 @@ export function agentNoteFindings(
  * ignore new ones: their line to share them stands above the block, or there is none and git tracks some (ADR-0021).
  */
 export function agentNoteWarnings(
-  run: Pick<InitRun, 'rootReal' | 'brand' | 'session'>,
+  run: Pick<Run, 'rootReal' | 'brand' | 'session'>,
   planned: Pick<Planned, 'plan'>,
 ): string[] {
   const { rootReal, brand, session } = run;

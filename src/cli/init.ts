@@ -15,7 +15,7 @@ import { installPlanLine } from './compose-install.js';
 import type { CommandSetup, Session } from './context.js';
 import { type Agent, agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
 import { confirmApply, goOnWithoutGit, goOnWithoutGuards, guardsLeftOut } from './asking.js';
-import { checkInitFlags, choosePreset, guardsOffWarning, ownedHooks, stackFlag } from './init-answers.js';
+import { checkInitFlags, choosePreset, guardsOffWarning, stackFlag } from './init-answers.js';
 import {
   type ConfigAnswers,
   type ExistingConfig,
@@ -47,7 +47,8 @@ import { reporterFor, warnProblems } from './reporter.js';
 import { ownHooksWarnings } from './init-own-hooks.js';
 import { permissionOptions } from './init-permissions.js';
 import { lintHint, lintLines, settleLint, withoutKitLint } from './init-lint.js';
-import type { InitFlags, InitPlanned, InitRun, Planned } from './init-run.js';
+import type { InitFlags, InitPlanned, InitRun } from './init-run.js';
+import { ownedHooks, type Planned } from './run.js';
 import { offerKeptWarnings, skillsFlag, skillWarnings } from './init-skills.js';
 import { leftBySpecKit, offerSpecKit, type SpecKitCancelled } from './init-spec-kit.js';
 import { settleModules } from './init-tools.js';

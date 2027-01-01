@@ -10,8 +10,9 @@ import type { StackProfile } from '../core/stack-profile.js';
 import { isStringList, quoted } from '../core/text.js';
 import { gitFix } from './asking.js';
 import type { ConfigAnswers } from './project-config.js';
-import { hookRuns, type InitRun, isSelected, type Planned } from './init-run.js';
+import type { InitRun } from './init-run.js';
 import type { Settled } from './init-tools.js';
+import { hookRuns, isSelected, type Planned } from './run.js';
 
 const MODULE = 'stop-check';
 const OPTION = 'checks.stop';
