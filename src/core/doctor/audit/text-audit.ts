@@ -1,5 +1,6 @@
 import { BRAND } from '../../brand.js';
 import { secretKinds } from '../../secrets.js';
+import { withoutBom } from '../../text.js';
 import { type CheckContext, type Draft, filesWithin } from '../check-context.js';
 import { MAX_HOPS } from '../load-graph.js';
 
@@ -95,10 +96,7 @@ function hiddenFinding(file: string, line: number, names: readonly string[]): Dr
 /** MEM-26, a likely secret, and MEM-27, hidden characters, in the memory files; neither is ever printed. */
 export function textAudit({ graph, ...context }: CheckContext): Draft[] {
   return filesWithin({ graph, ...context }, MAX_HOPS).flatMap(({ path }) => {
-    const lines = graph
-      .file(path)
-      .lfText.replace(/^\uFEFF/, '')
-      .split('\n');
+    const lines = withoutBom(graph.file(path).lfText).split('\n');
     return lines.flatMap((text, index): Draft[] => {
       const secrets = secretsIn(text, lines[index + 1] ?? '');
       const hidden = hiddenIn(text);

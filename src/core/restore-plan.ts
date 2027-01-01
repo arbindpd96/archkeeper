@@ -12,7 +12,7 @@ import { type Plan, type PlanContext, withStateBlock } from './plan.js';
 import type { PathOutcome, PathState, ScriptState, Snapshot } from './plan-types.js';
 import type { RenderedEntry, RenderTree } from './render-tree.js';
 import { sidecarPath } from './sidecar.js';
-import { BYTE_ORDER_MARK, quoted } from './text.js';
+import { quoted, withoutBom } from './text.js';
 
 /** One path being restored: what the kit renders there, what is there now, and the lock as it stands. */
 interface Restoring {
@@ -109,9 +109,7 @@ function entriesBack(
   owned: ReadonlyMap<string, string>,
   gone: (key: string) => boolean,
 ): Set<string> {
-  const content = job.state?.content;
-  const text = content?.startsWith(BYTE_ORDER_MARK) === true ? content.slice(1) : content;
-  const root = text === undefined ? undefined : parseDocument(job.path, text);
+  const root = job.state === undefined ? undefined : parseDocument(job.path, withoutBom(job.state.content));
   const present = (key: string): boolean =>
     root !== undefined && findEntry(root, entryKey(key)) !== undefined;
   const restorable = (key: string): boolean => !present(key) && (owned.has(key) || gone(key));

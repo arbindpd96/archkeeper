@@ -1,4 +1,5 @@
 import { hiddenIn } from '../doctor/audit/text-audit.js';
+import { withoutBom } from '../text.js';
 import type { Tally } from './listing.js';
 import type { InspectView } from './view.js';
 
@@ -16,7 +17,7 @@ const TEXT_FOLDERS = [
 function addHidden(view: InspectView, tally: Pick<Tally, 'add'>, file: string): void {
   const read = view.read(file);
   if (read.kind !== 'text') return;
-  const lines = read.text.replace(/^\uFEFF/, '').split('\n');
+  const lines = withoutBom(read.text).split('\n');
   for (const [index, line] of lines.entries()) {
     const names = hiddenIn(line);
     if (names.length === 0) continue;

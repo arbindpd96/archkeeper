@@ -3,7 +3,7 @@ import { isEmptyObject, withoutEmptied } from './json-emptied.js';
 import { entryHash, findEntry, type FoundEntry, parseDocument, removeEntry } from './json-entries.js';
 import { type EntryKey, entryKey } from './json-keys.js';
 import type { Ownable, PathState } from './plan-types.js';
-import { BYTE_ORDER_MARK } from './text.js';
+import { splitBom } from './text.js';
 import {
   emptied,
   keeps,
@@ -75,8 +75,7 @@ export function uninstallJson(job: JsonUninstall): Uninstalled {
     }
     return into;
   }
-  const bom = state.content.startsWith(BYTE_ORDER_MARK) ? BYTE_ORDER_MARK : '';
-  const text = state.content.slice(bom.length);
+  const { bom, body: text } = splitBom(state.content);
   const original = parseDocument(path, text);
   let left = text;
   for (const owned of job.lock) {

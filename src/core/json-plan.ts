@@ -23,7 +23,7 @@ import type { OpKind, Ownable, PathOutcome, PathState, PlanOp, ScriptState } fro
 import { UNOWNABLE } from './plan-types.js';
 import type { RenderedEntry } from './render-tree.js';
 import { sidecarAction, sidecarPath } from './sidecar.js';
-import { BYTE_ORDER_MARK } from './text.js';
+import { splitBom } from './text.js';
 
 /** The `$schema` the json strategy sets in a settings file that has none (reference §1.8). */
 export const SETTINGS_SCHEMA = 'https://json.schemastore.org/claude-code-settings.json';
@@ -296,8 +296,7 @@ export function planJson(job: JsonJob): PathOutcome {
     return unwritable(job, kit, state.kind === 'symlink' ? 'a symlink' : 'not a regular text file');
   }
   const content = state === undefined ? NEW_DOCUMENT : state.content;
-  const bom = content.startsWith(BYTE_ORDER_MARK) ? BYTE_ORDER_MARK : '';
-  const text = content.slice(bom.length);
+  const { bom, body: text } = splitBom(content);
   refuseBadContainers(job, text, kit);
   const merge: Merge = { job, owned: new Map(job.lock), ops: [], removed: [], text, edited: false };
   const schema = kit.find((entry) => entry.key === SCHEMA_KEY);

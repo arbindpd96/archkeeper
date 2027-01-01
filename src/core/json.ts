@@ -8,7 +8,7 @@ import {
   printParseErrorCode,
 } from 'jsonc-parser';
 import type { Finding } from './errors.js';
-import { BYTE_ORDER_MARK } from './text.js';
+import { withoutBom } from './text.js';
 
 /** A parsed JSON document, or the first syntax error in it. */
 export type JsonResult =
@@ -83,7 +83,7 @@ function syntaxFinding(text: string, fallback: string): Finding {
  * nests too deep, which JSON.parse accepts but writing the value back would not survive.
  */
 export function parseJson(text: string): JsonResult {
-  const source = text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
+  const source = withoutBom(text);
   const deep = nestingFinding(source);
   if (deep !== undefined) return { ok: false, finding: deep };
   try {
@@ -103,8 +103,7 @@ export { isRecord } from './text.js';
  * byte-order mark aside and syntax errors tolerated; undefined when the text holds no JSON object.
  */
 export function lenientRoot(text: string | undefined): Node | undefined {
-  const body = text?.startsWith(BYTE_ORDER_MARK) === true ? text.slice(1) : text;
-  const root = body === undefined ? undefined : parseTree(body);
+  const root = text === undefined ? undefined : parseTree(withoutBom(text));
   return root?.type === 'object' ? root : undefined;
 }
 

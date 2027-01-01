@@ -9,7 +9,7 @@ import { type MigratingSettings, moveRegistration } from './legacy-hooks.js';
 import type { BlockEntry, Lock, Removal } from './lock.js';
 import { SETTINGS_FILE } from './manifest-schema.js';
 import type { Move, Ownable, PathState, Snapshot } from './plan-types.js';
-import { BYTE_ORDER_MARK } from './text.js';
+import { splitBom } from './text.js';
 
 /** What a legacy install becomes under the current names, before planning (ADR-0012). */
 export interface LegacyMigration {
@@ -107,9 +107,9 @@ function settingsText(state: PathState | undefined): {
   readonly bom: string;
   readonly text: string | undefined;
 } {
-  const content = state?.kind === 'file' ? state.content : undefined;
-  const bom = content?.startsWith(BYTE_ORDER_MARK) === true ? BYTE_ORDER_MARK : '';
-  return { bom, text: content?.slice(bom.length) };
+  if (state?.kind !== 'file') return { bom: '', text: undefined };
+  const { bom, body } = splitBom(state.content);
+  return { bom, text: body };
 }
 
 function migratedJson(input: LegacyInput, lock: Lock, rewrites: Map<string, string>): Lock['json'] {

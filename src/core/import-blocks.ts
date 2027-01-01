@@ -12,7 +12,7 @@ import { markerPattern, markerStyle, parseMarker } from './markers.js';
 import { folderOf } from './paths.js';
 import type { RenderedEntry, RenderTree } from './render-tree.js';
 import { LOCAL_SETTINGS_FILE } from './targets.js';
-import { BYTE_ORDER_MARK } from './text.js';
+import { splitBom, withoutBom } from './text.js';
 
 const IMPORT_LINE = /^@\S+$/;
 const KIT_LINE = '<!-- -->';
@@ -39,18 +39,15 @@ function isImportBlock(entry: RenderedEntry): boolean {
 // read as the block parser reads them, after the mark and without the line ending.
 function userText(text: string, brand: Brand): string {
   const pattern = markerPattern(brand);
-  const bom = text.startsWith(BYTE_ORDER_MARK) ? BYTE_ORDER_MARK : '';
+  const { bom, body } = splitBom(text);
   let inBlock = false;
-  const lines = text
-    .slice(bom.length)
-    .split(/(?<=\n)/)
-    .map((line) => {
-      const bare = line.replace(LINE_END, '');
-      const marker = pattern.test(bare) ? parseMarker(bare, 'html', brand) : undefined;
-      const kit = inBlock || marker !== undefined;
-      if (marker !== undefined) inBlock = marker.edge === 'begin';
-      return kit ? KIT_LINE + line.slice(bare.length) : line;
-    });
+  const lines = body.split(/(?<=\n)/).map((line) => {
+    const bare = line.replace(LINE_END, '');
+    const marker = pattern.test(bare) ? parseMarker(bare, 'html', brand) : undefined;
+    const kit = inBlock || marker !== undefined;
+    if (marker !== undefined) inBlock = marker.edge === 'begin';
+    return kit ? KIT_LINE + line.slice(bare.length) : line;
+  });
   return bom + lines.join('');
 }
 
@@ -125,8 +122,7 @@ function importsIn(path: string, views: readonly string[]): string[] {
 
 /** Whether a settings file's text, comments allowed, sets `claudeMdExcludes`, which may drop project memory files. */
 export function namesExcludes(text: string): boolean {
-  const source = text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
-  const settings: unknown = parse(source, [], { allowTrailingComma: true });
+  const settings: unknown = parse(withoutBom(text), [], { allowTrailingComma: true });
   return isRecord(settings) && Object.hasOwn(settings, 'claudeMdExcludes');
 }
 

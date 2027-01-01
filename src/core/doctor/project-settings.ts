@@ -1,7 +1,7 @@
 import { findNodeAtLocation, type Node, parseTree } from 'jsonc-parser';
 import { PROJECT_SETTINGS } from '../import-blocks.js';
 import { tooDeepAt } from '../json.js';
-import { toLf } from '../text.js';
+import { toLf, withoutBom } from '../text.js';
 import { linesAt } from '../token-places.js';
 import { isPrivatePath } from './import-target.js';
 import type { MemoryView } from './view.js';
@@ -20,7 +20,7 @@ export function textOf(view: MemoryView, file: string): string | undefined {
   const real = view.real(file);
   if (real.kind !== 'file' || (real.path !== file && isPrivatePath(real.path))) return undefined;
   const text = view.read(file);
-  return text === undefined ? undefined : toLf(text).replace(/^\ufeff/, '');
+  return text === undefined ? undefined : withoutBom(toLf(text));
 }
 
 /** Whether a settings file is there and doctor may not or cannot read it, so nobody knows what it sets. */
