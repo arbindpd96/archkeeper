@@ -10,7 +10,7 @@ import {
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { type Brand, slugNames } from '../src/core/brand.js';
-import { canSymlink, fixtureCopy, tempDir, writeFiles } from './helpers.js';
+import { canSymlink, exists, fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -18,10 +18,6 @@ import { configure, NEXT, read, SETTINGS } from './update-helpers.js';
 
 const WHY = '.claude/skills/why/SKILL.md';
 const SIDECAR = TEST_BRAND.sidecarSuffix;
-
-function exists(dir: string, file: string): boolean {
-  return existsSync(path.join(dir, file));
-}
 
 // Moves a project file out of the project and links it back from where it was.
 function linkedOut(dir: string, file: string): string {

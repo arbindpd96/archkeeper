@@ -1,17 +1,13 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fixtureCopy } from './helpers.js';
+import { fixtureCopy, read } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
 const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
 const LOCK = `${TEST_BRAND.stateDir}/lock.json`;
-
-function read(dir: string, file: string): string {
-  return readFileSync(path.join(dir, file), 'utf8');
-}
 
 describe('init writes nothing without a yes', () => {
   it("needs --yes when a newer kit would only rewrite the lock and the config's $schema", async () => {

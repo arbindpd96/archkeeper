@@ -5,6 +5,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -217,6 +218,21 @@ export function writeFiles(dir: string, files: Record<string, string>): void {
     mkdirSync(path.dirname(absolute), { recursive: true });
     writeFileSync(absolute, content);
   }
+}
+
+/** A project file's text. */
+export function read(dir: string, file: string): string {
+  return readFileSync(path.join(dir, file), 'utf8');
+}
+
+/** Changes a project file in place, as a user would. */
+export function edit(dir: string, file: string, change: (text: string) => string): void {
+  writeFileSync(path.join(dir, file), change(read(dir, file)));
+}
+
+/** Tells whether the project holds `file`. */
+export function exists(dir: string, file: string): boolean {
+  return existsSync(path.join(dir, file));
 }
 
 /** Makes `folder` of a repository a submodule with these files, committed in it and staged in the repository. */
