@@ -12,7 +12,7 @@ const IGNORED = 'options.permissions.preset is strict, but modules.remove leaves
 const STRICT = { options: { permissions: { preset: 'strict' } } };
 const IGNORED_CONFIG = { ...STRICT, modules: { add: [], remove: ['permissions'] } };
 
-async function initialised(...args: string[]): Promise<{ dir: string; stderr: string }> {
+async function projectAndWarnings(...args: string[]): Promise<{ dir: string; stderr: string }> {
   const { dir } = fixtureCopy('ts-app');
   const { code, stderr } = await runInit(dir, ['--yes', ...args]);
   expect(code, stderr).toBe(0);
@@ -29,7 +29,7 @@ async function doctorSays(dir: string, node: string | NoVersion = '99.0.0'): Pro
 
 describe('a run that turns strict on', () => {
   it('says once that it binds the whole team, from init', async () => {
-    const { dir, stderr } = await initialised('--permissions', 'strict');
+    const { dir, stderr } = await projectAndWarnings('--permissions', 'strict');
     expect(stderr).toContain(TEAM);
     expect(stderr).toContain('Claude Code 2.1.295 or later');
     expect((await runInit(dir, ['--yes'])).stderr).not.toContain(TEAM);
@@ -37,7 +37,7 @@ describe('a run that turns strict on', () => {
   });
 
   it('says so from update, and again when init turns it back on after normal', async () => {
-    const { dir, stderr } = await initialised();
+    const { dir, stderr } = await projectAndWarnings();
     expect(stderr).not.toContain(TEAM);
     configure(dir, STRICT);
     expect((await runUpdate(dir, ['--yes'])).stderr).toContain(TEAM);
@@ -96,7 +96,7 @@ describe('the auto mode text (ADR-0023, section 3)', () => {
 
 describe('init --permissions normal in a strict project', () => {
   it('takes onFailure off both guards, keeps the ask rules and says so until update', async () => {
-    const { dir } = await initialised('--permissions', 'strict');
+    const { dir } = await projectAndWarnings('--permissions', 'strict');
     expect(read(dir, SETTINGS).match(/"onFailure": "block"/g)).toHaveLength(2);
     const switched = await runInit(dir, ['--yes', '--permissions', 'normal']);
     expect(switched.stderr).toContain(KEPT);
@@ -110,7 +110,7 @@ describe('init --permissions normal in a strict project', () => {
 
 describe('a strict config that leaves the permissions module out', () => {
   it('is reported by update, init and doctor', async () => {
-    const { dir } = await initialised('--permissions', 'strict');
+    const { dir } = await projectAndWarnings('--permissions', 'strict');
     configure(dir, IGNORED_CONFIG);
     const updated = await runUpdate(dir, ['--yes']);
     expect(updated.code).toBe(0);
@@ -121,7 +121,7 @@ describe('a strict config that leaves the permissions module out', () => {
   });
 
   it('is reported by modules disable, and gone after modules enable', async () => {
-    const { dir } = await initialised('--permissions', 'strict');
+    const { dir } = await projectAndWarnings('--permissions', 'strict');
     expect((await runModules(dir, ['disable', 'permissions', '--yes'])).stderr).toContain(IGNORED);
     const enabled = await runModules(dir, ['enable', 'permissions', '--yes']);
     expect(enabled.stderr).not.toContain(IGNORED);
@@ -130,7 +130,7 @@ describe('a strict config that leaves the permissions module out', () => {
   });
 
   it('is no finding while the config says normal', async () => {
-    const { dir } = await initialised('--modules', '-permissions');
+    const { dir } = await projectAndWarnings('--modules', '-permissions');
     expect(await doctorSays(dir)).not.toContain('options.permissions.preset');
   });
 });
@@ -142,7 +142,7 @@ describe('doctor on a guard that cannot run', () => {
     ['strict', '2.1.295 or later refuses every shell command and every edit', GOES_ON],
     ['normal', GOES_ON, 'refuses every'],
   ])('says for %s what a missing node means', async (preset, says, never) => {
-    const { dir } = await initialised('--permissions', preset);
+    const { dir } = await projectAndWarnings('--permissions', preset);
     const said = await doctorSays(dir, { without: 'none' });
     expect(said).toContain('node is not on PATH');
     expect(said).toContain(says);
@@ -153,7 +153,7 @@ describe('doctor on a guard that cannot run', () => {
     ['strict', '2.1.295 or later refuses every call this guard checks', GOES_ON],
     ['normal', GOES_ON, 'refuses every'],
   ])('says for %s what a guard whose file is gone means', async (preset, says, never) => {
-    const { dir } = await initialised('--permissions', preset);
+    const { dir } = await projectAndWarnings('--permissions', preset);
     const script = /[^"]*\/(\.claude\/hooks\/[^"]*guard-bash\.mjs)/.exec(read(dir, SETTINGS))?.[1] ?? '';
     rmSync(path.join(dir, script));
     const said = await doctorSays(dir);

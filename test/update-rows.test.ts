@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { hookArgument } from '../src/core/render-json.js';
 import { LOCAL_SETTINGS_FILE } from '../src/core/targets.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
-import { runInit, runUpdate } from './init-helpers.js';
+import { initialisedProject, runInit, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { CONFIG, configure, dropBases, edit, kitWith, NEXT, read, SETTINGS } from './update-helpers.js';
 
@@ -20,15 +20,9 @@ const LATER = {
   }),
 } as const;
 
-async function initialised(): Promise<string> {
-  const { dir } = fixtureCopy('ts-app');
-  expect((await runInit(dir, ['--yes'])).code).toBe(0);
-  return dir;
-}
-
 describe("update's plan rows say what the apply does (#40, ADR-0014)", () => {
   it('says a blocks file with an edited block is updated but for the edit, when it drops another block', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, 'AGENTS.md', (text) => text.replace('Think before coding.', 'Think hard before coding.'));
     configure(dir, { modules: { remove: ['knowledge'] } });
     dropBases(dir);
@@ -43,7 +37,7 @@ describe("update's plan rows say what the apply does (#40, ADR-0014)", () => {
   });
 
   it('lists the kit version a sidecar the user edited holds back, in place of the waiting sidecar', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);
     dropBases(dir);
     expect((await runUpdate(dir, ['--yes'], NEXT)).code).toBe(2);
@@ -57,7 +51,7 @@ describe("update's plan rows say what the apply does (#40, ADR-0014)", () => {
   });
 
   it('keeps a kit entry the user commented inside, though unchanged, rather than write the new version over it', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, SETTINGS, (text) =>
       text.replace('"matcher": "Bash",', '// Team decision: Bash only.\n      "matcher": "Bash",'),
     );

@@ -16,7 +16,7 @@ const skillAt = (name: string): string => `.claude/skills/${name}/SKILL.md`;
 const SIDECAR = `${WHY}${TEST_BRAND.sidecarSuffix}`;
 const OURS = Array.from({ length: 30 }, (_, at) => `- Our own rule number ${String(at + 1)}.`).join('\n');
 
-async function initialised(files: Record<string, string> = {}): Promise<string> {
+async function initialisedBeside(files: Record<string, string> = {}): Promise<string> {
   const { dir } = fixtureCopy('ts-app');
   writeFiles(dir, files);
   await runInit(dir, ['--yes']);
@@ -38,7 +38,7 @@ const extended = (kit: string): string => kit.replace(/\n\n1\. /, `\n\n${OURS}\n
 
 /** A project whose user kept a `why` skill of their own, took steps over from the sidecar and settled it. */
 async function settled(steps = 0): Promise<{ dir: string; own: string }> {
-  const dir = await initialised({ [WHY]: ownSkill('why') });
+  const dir = await initialisedBeside({ [WHY]: ownSkill('why') });
   const own = `${ownSkill('why')}${stepsOf(read(dir, SIDECAR), steps)}`;
   writeFiles(dir, { [WHY]: own });
   rmSync(path.join(dir, SIDECAR));
@@ -50,7 +50,7 @@ describe('isOwnText tells a skill of the same name from the kit’s, edited', ()
   it.each(SKILLS)(
     'takes the hand-written %s as the user’s own, with a step or two of the kit’s',
     async (name) => {
-      const kit = read(await initialised(), skillAt(name));
+      const kit = read(await initialisedBeside(), skillAt(name));
       for (const steps of [0, 1, 2]) {
         expect(isOwnText(kit, `${ownSkill(name)}${stepsOf(kit, steps)}`), String(steps)).toBe(true);
       }
@@ -124,7 +124,7 @@ describe('a skill the user had before the kit (ADR-0014)', () => {
   });
 
   it('stays with --force too where the base copy that would tell is gone', async () => {
-    const dir = await initialised();
+    const dir = await initialisedBeside();
     edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);
     dropBases(dir);
     const { stdout } = await runUninstall(dir, ['--yes', '--force']);
@@ -137,7 +137,7 @@ describe('a skill the user had before the kit (ADR-0014)', () => {
 
 describe('a kit skill the user extended', () => {
   it('still gets the new kit version merged, however much longer it is', async () => {
-    const dir = await initialised();
+    const dir = await initialisedBeside();
     edit(dir, WHY, extended);
     const report = reportOf((await runUpdate(dir, ['--yes', '--json'], NEXT)).stdout);
     expect(report).toMatchObject({ exitCode: 0, sidecars: [], conflicts: [] });

@@ -1,10 +1,10 @@
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { type Brand, slugNames } from '../src/core/brand.js';
+import { slugNames } from '../src/core/brand.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
-import { existingClaudeSetup, KIT, runInit, runUninstall } from './init-helpers.js';
+import { existingClaudeSetup, initialisedProject, KIT, runInit, runUninstall } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { CONFIG, edit, LOCK, read } from './update-helpers.js';
 
@@ -16,15 +16,9 @@ function exists(dir: string, file: string): boolean {
   return existsSync(path.join(dir, file));
 }
 
-async function initialised(args: readonly string[] = [], brand?: Brand): Promise<string> {
-  const { dir } = fixtureCopy('ts-app');
-  expect((await runInit(dir, ['--yes', ...args], brand === undefined ? {} : { brand })).code).toBe(0);
-  return dir;
-}
-
 describe('uninstall and the kit folders (#41, ADR-0014)', () => {
   it('lists every deny rule it removes by name on two rows, and each file with --verbose', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     const result = await runUninstall(dir, ['--yes', '--verbose']);
     expect(RULES).toHaveLength(6);
     const start = '  removes   .claude/settings.json permissions.deny: ';
@@ -40,7 +34,7 @@ describe('uninstall and the kit folders (#41, ADR-0014)', () => {
   });
 
   it('keeps and lists the files the user added to kit folders, and removes the kit folders it empties', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     writeFiles(dir, { [MINE]: 'export {};\n', '.claude/skills/why/notes.md': '# Notes\n' });
     const result = await runUninstall(dir, ['--yes']);
     expect(result.code).toBe(2);
@@ -58,7 +52,7 @@ describe('uninstall and the kit folders (#41, ADR-0014)', () => {
   });
 
   it('deletes its state, the config even when edited, but keeps its backups and their ignore file, and names the backup', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, CONFIG, (text) => `{\n  "note": "ours",${text.slice(1)}`);
     writeFiles(dir, { [`${STATE}/local/active-feature`]: 'billing\n' });
     const result = await runUninstall(dir, ['--yes']);
@@ -102,7 +96,7 @@ describe('uninstall and the kit folders (#41, ADR-0014)', () => {
 describe('uninstall reads only the current state (#41, ADR-0012, ADR-0014)', () => {
   it('tells a project whose state is under an earlier name of the kit to run update first', async () => {
     const oldkit = { ...TEST_BRAND, ...slugNames('oldkit'), legacySlugs: [] };
-    const dir = await initialised([], oldkit);
+    const dir = await initialisedProject({ brand: oldkit });
     const before = projectText(dir);
     const result = await runUninstall(dir, ['--yes']);
     expect(result.code).toBe(1);
@@ -130,7 +124,7 @@ describe('uninstall reads only the current state (#41, ADR-0012, ADR-0014)', () 
   });
 
   it('rebuilds a lock a git merge left with conflict markers, with a warning, and goes on', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     const lock = read(dir, LOCK);
     writeFiles(dir, { [LOCK]: `<<<<<<< ours\n${lock}=======\n${lock}>>>>>>> theirs\n` });
     const result = await runUninstall(dir, ['--yes']);

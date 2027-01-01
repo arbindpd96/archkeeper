@@ -1,5 +1,6 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
+import { expect } from 'vitest';
 import type { CliContext, PackageInfo } from '../src/cli/context.js';
 import type { Programs } from '../src/cli/doctor-programs.js';
 import { type GitState, gitState, ignoredBy } from '../src/cli/git-state.js';
@@ -279,6 +280,17 @@ export async function runInit(
   setup: InitSetup = {},
 ): Promise<InitRan> {
   return runCommand('init', dir, args, setup);
+}
+
+/** A copy of an example project in which `init --yes` has run and succeeded. */
+export async function initialisedProject({
+  fixture = 'ts-app',
+  args = [],
+  brand = TEST_BRAND,
+}: { fixture?: string; args?: readonly string[]; brand?: Brand } = {}): Promise<string> {
+  const { dir } = fixtureCopy(fixture);
+  expect((await runInit(dir, ['--yes', ...args], { brand })).code).toBe(0);
+  return dir;
 }
 
 /** Runs `update --cwd <dir> ...args` in-process with the test brand, as a terminal or as CI, only in a temp folder. */
