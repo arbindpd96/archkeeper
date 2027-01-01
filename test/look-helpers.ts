@@ -4,7 +4,7 @@ import type { Terminal } from '../src/cli/look/terminal.js';
 import { MARGIN, type Theme, themeFor } from '../src/cli/look/theme.js';
 import { badge, finding, meter, nextSteps, rows, table } from '../src/cli/look/blocks.js';
 import { BUILT, gate, HIGHEST_LIFT, mark, UNBUILT } from '../src/cli/look/banner.js';
-import { fold, page, toned } from '../src/cli/look/lines.js';
+import { columnsOf, fold, page, toned } from '../src/cli/look/lines.js';
 
 const WINDOW: Terminal = {
   isScreen: true,
@@ -68,6 +68,12 @@ export function shownLines(text: string): string[] {
   return stripVTControlCharacters(text).replace(/\n$/, '').split('\n');
 }
 
+/** How many columns a screen fills; a command does not count, since it stays in one piece and the terminal wraps it. */
+export function widthOf(text: string): number {
+  const lines = shownLines(text).filter((line) => !/ (?:git|npx) /.test(line));
+  return Math.max(...lines.map(columnsOf));
+}
+
 const inside = (theme: Theme): string[] =>
   rows(theme, [
     { label: 'Found', text: 'TypeScript, npm' },
@@ -123,7 +129,6 @@ export const BLOCKS: Readonly<Record<string, (theme: Theme) => string>> = {
         word: 'look',
         place: 'AGENTS.md:42',
         what: 'package.json has no script "e2e".',
-        meaning: 'Claude would run a command that fails.',
         remedy: 'Name the script you have.',
       }),
       finding(theme, {

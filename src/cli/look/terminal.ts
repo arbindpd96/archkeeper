@@ -36,6 +36,14 @@ export function inCi(env: NodeJS.ProcessEnv): boolean {
   return ci !== undefined && ci !== '' && ci !== 'false' && ci !== '0';
 }
 
+/**
+ * Whether a question can be asked. One whose keyboard is no terminal never resolves (reference §7.1), and a dumb
+ * terminal cannot move its cursor, so no answers can be drawn there.
+ */
+export function canAsk({ isScreen, env }: Terminal, keyboard: Partial<ReadStream>): boolean {
+  return isScreen && keyboard.isTTY === true && env.TERM !== 'dumb' && !inCi(env);
+}
+
 /** Waits for a key or until the time is over, and gives the keyboard back either way. */
 export async function untilKey(keyboard: ReadStream, milliseconds: number): Promise<string | undefined> {
   const wait = new AbortController();

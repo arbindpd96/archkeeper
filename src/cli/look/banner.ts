@@ -13,7 +13,10 @@ export interface Building {
 /** What stands in the gate. */
 export interface GateWords {
   readonly title: string;
-  /** Short facts for the opening; a line that somebody copies or types belongs below the gate. */
+  /**
+   * Short facts for the opening; a line that somebody copies or types belongs below the gate. They are printed as they
+   * are, so make them with the blocks, which escape, and never of a bare text.
+   */
   readonly inside: (room: Theme) => readonly string[];
 }
 
