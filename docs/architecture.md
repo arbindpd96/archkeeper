@@ -1,6 +1,6 @@
 # Architecture map
 
-> The living map of archkeeper. Read it before creating anything new; update it (or run `/update-map`) after adding a
+> The living map of archkeeper. Read it before creating anything new; update it (or run `/map`) after adding a
 > source layer, module, pack or shared util. Status: **v0.3, released** (see `docs/ROADMAP.md`).
 
 ## Overview
@@ -506,17 +506,17 @@ With the option `sharedSkills` on, `feature-memory`, `knowledge` and `architectu
 
 ## This repo's Claude Code setup
 
-| File                                         | Role                                                                                                                                 |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `AGENTS.md`                                  | Shared rules for every AI tool                                                                                                       |
-| `CLAUDE.md`                                  | Imports `AGENTS.md`, adds Claude-specific notes                                                                                      |
-| `.claude/settings.json`                      | Permissions, attribution off, hook registration (exec form)                                                                          |
-| `.archkeeper/config.json`                    | The kit options of this repo: the full preset, the comment check after each edit, `check:quick` before Claude stops                  |
-| `.archkeeper/lock.json`, `.archkeeper/base/` | What the kit wrote, for the next `update` (ADR-0014); the hooks keep their state in the git-ignored `.archkeeper/local/`             |
-| `.claude/hooks/archkeeper/*.mjs`             | The kit's nine hooks, generated from `src/hooks/`; `npm run dogfood` refreshes them and CI's `dogfood` job fails when they differ    |
-| `.claude/rules/*.md`                         | Path-scoped rules: TypeScript, generated files, hooks, tests; the kit's own are in `archkeeper/`                                     |
-| `.claude/skills/*`                           | `/new-feature`, `/handoff`, `/update-map`, `/resolve`, `/doctor-fix`, `/adr` and `/why` from the kit; `/demo-gif` is this repo's own |
-| `.claude/agents/*`                           | `reviewer`, `security-reviewer`                                                                                                      |
+| File                                         | Role                                                                                                                              |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `AGENTS.md`                                  | Shared rules for every AI tool                                                                                                    |
+| `CLAUDE.md`                                  | Imports `AGENTS.md`, adds Claude-specific notes                                                                                   |
+| `.claude/settings.json`                      | Permissions, attribution off, hook registration (exec form)                                                                       |
+| `.archkeeper/config.json`                    | The kit options of this repo: the full preset, the comment check after each edit, `check:quick` before Claude stops               |
+| `.archkeeper/lock.json`, `.archkeeper/base/` | What the kit wrote, for the next `update` (ADR-0014); the hooks keep their state in the git-ignored `.archkeeper/local/`          |
+| `.claude/hooks/archkeeper/*.mjs`             | The kit's nine hooks, generated from `src/hooks/`; `npm run dogfood` refreshes them and CI's `dogfood` job fails when they differ |
+| `.claude/rules/*.md`                         | Path-scoped rules: TypeScript, generated files, hooks, tests; the kit's own are in `archkeeper/`                                  |
+| `.claude/skills/*`                           | `/start`, `/save`, `/map`, `/resolve`, `/fix`, `/decide` and `/why` from the kit; `/demo-gif` is this repo's own                  |
+| `.claude/agents/*`                           | `reviewer`, `security-reviewer`                                                                                                   |
 
 ## Build
 

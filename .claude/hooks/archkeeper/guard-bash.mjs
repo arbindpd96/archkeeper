@@ -1641,6 +1641,9 @@ function advance(reachable, token, name) {
 	for (const at of reachable) if (at < name.length && (token === "?" || token(name[at] ?? ""))) next.add(at + 1);
 	return next;
 }
+function isGlob(word) {
+	return /[*?[]/.test(word);
+}
 function globMatches(pattern, name) {
 	let reachable = /* @__PURE__ */ new Set([0]);
 	for (const token of globTokens(pattern)) {
@@ -1691,8 +1694,8 @@ function pathContext(home, projectDir, cwd = projectDir, realDirs = []) {
 }
 function isRootLevel(lower) {
 	const [top = ""] = lower;
-	const topLevel = lower.length === 1 && (SYSTEM_DIRS.has(top) || GLOB.test(top));
-	const homeLevel = lower.length === 2 && HOME_PARENTS.some((parent) => segmentMatches$1(top, parent));
+	const topLevel = lower.length === 1 && (SYSTEM_DIRS.has(top) || isGlob(top));
+	const homeLevel = lower.length === 2 && HOME_PARENTS.some((parent) => segmentMatches(top, parent));
 	return lower.length === 0 || topLevel || homeLevel;
 }
 function isProtectedAbsolute(segments, context) {
@@ -1710,7 +1713,7 @@ function isUncheckedTarget(word, context) {
 }
 function resolveFolder(target, base, context) {
 	const file = anchored(target, context);
-	if (hasExpansion(file) || GLOB.test(file) || file.startsWith("~")) return null;
+	if (hasExpansion(file) || isGlob(file) || file.startsWith("~")) return null;
 	return `/${resolveSegments(file.startsWith("/") ? file : `${base}/${file}`).join("/")}`;
 }
 function absoluteTargets(word, context) {
@@ -1729,7 +1732,7 @@ function isDangerousPath(word, context) {
 function holdsProtectedDir(word, context) {
 	return absoluteTargets(word, context).some((target) => holdsProtected(target, context));
 }
-var HOME_ANCHORS, HOME_PARENTS, SYSTEM_DIRS, GLOB, HOME_PREFIX, PROJECT_PREFIX, WORKING_FOLDER_PREFIX, ANCHORED_PREFIX, DRIVE, CYGDRIVE, isHomeAnchor, isWildcard, isUpward, segmentMatches$1, holdsProtected, isRelative;
+var HOME_ANCHORS, HOME_PARENTS, SYSTEM_DIRS, HOME_PREFIX, PROJECT_PREFIX, WORKING_FOLDER_PREFIX, ANCHORED_PREFIX, DRIVE, CYGDRIVE, isHomeAnchor, isWildcard, isUpward, segmentMatches, holdsProtected, isRelative;
 var init_dangerous_paths = __esmMin((() => {
 	init_syntax();
 	HOME_ANCHORS = wordSet("~ $HOME $PWD $CLAUDE_PROJECT_DIR $(pwd) `pwd`");
@@ -1738,7 +1741,6 @@ var init_dangerous_paths = __esmMin((() => {
   bin boot dev etc home lib lib32 lib64 media mnt nix opt proc root run sbin snap srv sys tmp usr var
   applications cores library private system users volumes windows programdata
 `), ...["program files", "program files (x86)"]]);
-	GLOB = /[*?[]/;
 	HOME_PREFIX = /^(?:~|\$HOME|\$\{HOME(?::?[-=?+][^}]*)?\})(?=\/|$)/;
 	PROJECT_PREFIX = /^\$(?:CLAUDE_PROJECT_DIR|\{CLAUDE_PROJECT_DIR\})(?=\/|$)/;
 	WORKING_FOLDER_PREFIX = /^(?:\$PWD|\$\{PWD\}|\$\(pwd\)|`pwd`)(?=\/|$)/;
@@ -1748,8 +1750,8 @@ var init_dangerous_paths = __esmMin((() => {
 	isHomeAnchor = (segment) => HOME_ANCHORS.has(segment) || /^~[\w.+-]*$/.test(segment);
 	isWildcard = (segment) => segment.includes("*") && /^[*?.]+$/.test(segment);
 	isUpward = (segments) => segments.every((segment) => segment === "..");
-	segmentMatches$1 = (pattern, actual) => pattern === actual || GLOB.test(pattern) && globMatches(pattern, actual);
-	holdsProtected = (lower, context) => context.protectedDirs.some((dir) => lower.length <= dir.length && lower.every((segment, index) => segmentMatches$1(segment, dir[index] ?? "")));
+	segmentMatches = (pattern, actual) => pattern === actual || isGlob(pattern) && globMatches(pattern, actual);
+	holdsProtected = (lower, context) => context.protectedDirs.some((dir) => lower.length <= dir.length && lower.every((segment, index) => segmentMatches(segment, dir[index] ?? "")));
 	isRelative = (file) => !file.startsWith("/") && !file.startsWith("~");
 }));
 function deny(reason) {
@@ -2269,7 +2271,7 @@ function replacedFolders({ program, args }) {
 }
 function namesGuardFile(word, context) {
 	if (hasExpansion(word)) return false;
-	return [lowered(resolveSegments(portablePath(word))), ...absoluteTargets(word, context.paths)].some((segments) => guardFileMatch(segments, segmentMatches) !== null);
+	return [lowered(resolveSegments(portablePath(word))), ...absoluteTargets(word, context.paths)].some((segments) => guardFileMatch(segments, matchesUnlessHidden) !== null);
 }
 function guardFilesRule(command, context) {
 	const fromGit = command.program === "git" ? gitWrittenPaths(command.args, context.paths) : [];
@@ -2280,7 +2282,7 @@ function guardFilesRule(command, context) {
 	].some((word) => namesGuardFile(word, context))) return GUARD_FILES_CHANGED;
 	return [...replacedFolders(command), ...fromGit].some((word) => holdsProtectedDir(word, context.paths)) ? PROJECT_REPLACED : null;
 }
-var GUARD_FILES_CHANGED, PROJECT_REPLACED, CHANGERS, RSYNC_VALUES, COPY_VALUES, COPIERS, IN_PLACE_EDITORS, IN_PLACE, TARGET_DIRECTORY, segmentMatches;
+var GUARD_FILES_CHANGED, PROJECT_REPLACED, CHANGERS, RSYNC_VALUES, COPY_VALUES, COPIERS, IN_PLACE_EDITORS, IN_PLACE, TARGET_DIRECTORY, matchesUnlessHidden;
 var init_guard_file_rules = __esmMin((() => {
 	init_guard_files();
 	init_find_expression();
@@ -2307,7 +2309,7 @@ var init_guard_file_rules = __esmMin((() => {
 	IN_PLACE_EDITORS = wordSet("sed gsed perl ruby");
 	IN_PLACE = /^(?:-[a-z]*i|--in-place(?:=|$))/i;
 	TARGET_DIRECTORY = ["-t", "--target-directory"];
-	segmentMatches = (actual, protectedSegment) => actual === protectedSegment || /[*?[]/.test(actual) && (actual.startsWith(".") || !protectedSegment.startsWith(".")) && globMatches(actual, protectedSegment);
+	matchesUnlessHidden = (actual, protectedSegment) => actual === protectedSegment || isGlob(actual) && (actual.startsWith(".") || !protectedSegment.startsWith(".")) && globMatches(actual, protectedSegment);
 }));
 function savedNames({ args, redirects }, downloader) {
 	const options = parseOptions(args, downloader.values);
@@ -2812,7 +2814,7 @@ function envGlobMatches(name) {
 function isEnvFile(word) {
 	const file = word.replace(/\/+$/, "");
 	const lower = file.slice(Math.max(file.lastIndexOf("/"), file.lastIndexOf(":"), file.lastIndexOf("=")) + 1).toLowerCase();
-	return isEnvFileName(lower) || lower.startsWith(".") && /[*?[]/.test(lower) && envGlobMatches(lower);
+	return isEnvFileName(lower) || lower.startsWith(".") && isGlob(lower) && envGlobMatches(lower);
 }
 function secretsFileRule(command, { searches }) {
 	const { program, args, redirects, assignments } = command;

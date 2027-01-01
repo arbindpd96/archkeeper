@@ -10,9 +10,9 @@ Status: v0.1, v0.2 and v0.3 released. Plan: `docs/ROADMAP.md`. Decisions: `docs/
 ## Working here
 
 - "Done" usually means that `npm run check` passes.
-- After adding a package, module or shared util, update `docs/architecture.md` in the same commit, its hand-kept Index tables included; `/update-map` does not know them.
+- After adding a package, module or shared util, update `docs/architecture.md` in the same commit, its hand-kept Index tables included; `/map` does not know them.
 - Promote a project-wide decision from a feature's memory to an ADR, and commit it alone: `docs(adr): record ADR-NNNN <short title>`.
-- This repo runs on its own kit. The kit writes the marked blocks in this file, `CLAUDE.md`, `.gitignore` and `.gitattributes`, `.claude/hooks/archkeeper/`, `.claude/rules/archkeeper/`, its entries in `.claude/settings.json`, and the skills adr, doctor-fix, handoff, new-feature, resolve, update-map and why. Never edit those by hand: change `modules/` or `src/hooks/`, run `npm run dogfood` and commit the result with the change. CI fails when they differ.
+- This repo runs on its own kit. The kit writes the marked blocks in this file, `CLAUDE.md`, `.gitignore` and `.gitattributes`, `.claude/hooks/archkeeper/`, `.claude/rules/archkeeper/`, its entries in `.claude/settings.json`, and the skills decide, fix, map, resolve, save, start and why. Never edit those by hand: change `modules/` or `src/hooks/`, run `npm run dogfood` and commit the result with the change. CI fails when they differ.
 
 ## Code style (enforced in CI)
 
@@ -93,7 +93,7 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 `docs/architecture.md` maps what exists and where: the stack, the folders and the entry points.
 
 - Before creating anything new, check the map for code that already does the job.
-- After adding or removing a module, package, command or shared util, update the map to match (in Claude Code, `/update-map`).
+- After adding or removing a module, package, command or shared util, update the map to match (in Claude Code, `/map`).
 
 <!-- archkeeper:end architecture-map -->
 
@@ -103,9 +103,9 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: the goal, decisions, progress and next step, so any session can resume it. The active feature is the one named in `.archkeeper/local/active-feature`, else the only MEMORY.md that says `Status: in progress`.
 
-- When a session starts, and before changing code, read the active feature's MEMORY.md fully. If you do not know which feature is active, ask, and offer to start one from `docs/features/_template/MEMORY.md` (in Claude Code, `/new-feature <name>`).
+- When a session starts, and before changing code, read the active feature's MEMORY.md fully. If you do not know which feature is active, ask, and offer to start one from `docs/features/_template/MEMORY.md` (in Claude Code, `/start <name>`).
 - After an important decision, append it to **Decisions** with the date and the reason.
-- Before ending a session, or when the context grows large, update **Done** and **Next step** (in Claude Code, `/handoff`).
+- Before ending a session, or when the context grows large, update **Done** and **Next step** (in Claude Code, `/save`).
 - Never contradict a recorded decision without asking the user first.
 - Record approaches that failed in `docs/mistakes.md`, so nobody tries them again.
 
@@ -118,7 +118,7 @@ Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: th
 `docs/decisions.md` lists the project's long-term decisions, each recorded as an ADR in `docs/adr/`. `docs/glossary.md` defines the project's terms.
 
 - Before changing an established pattern, look up why it is so in these records (in Claude Code, `/why <topic>`).
-- Never contradict an accepted ADR without asking the user first. To change one, record a new ADR that supersedes it from `docs/adr/0000-template.md` (in Claude Code, `/adr <title>`).
+- Never contradict an accepted ADR without asking the user first. To change one, record a new ADR that supersedes it from `docs/adr/0000-template.md` (in Claude Code, `/decide <title>`).
 - Use the glossary's terms, and add one when a new term starts to matter.
 
 <!-- archkeeper:end knowledge -->

@@ -1,5 +1,5 @@
 ---
-name: doctor-fix
+name: fix
 description: Draft fixes for what doctor finds in your memory files; you approve each diff in your own terminal.
 disable-model-invocation: true
 ---

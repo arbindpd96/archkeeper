@@ -3,8 +3,8 @@
 import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { constants as constants$1, homedir, tmpdir } from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
+import { spawnSync } from "node:child_process";
 var __defProp = Object.defineProperty;
 var __esmMin = (fn, res, err) => () => {
 	if (err) throw err[0];
@@ -287,6 +287,22 @@ async function launch(name, policy, load, io = processIo()) {
 		return respond(failure(name, policy, error), io.streams);
 	}
 }
+function exactHash(data) {
+	return createHash("sha256").update(data).digest("hex");
+}
+var init_hash = __esmMin((() => {
+	init_text();
+})), SLASH;
+var init_slash_names = __esmMin((() => {
+	SLASH = {
+		start: "start",
+		save: "save",
+		decide: "decide",
+		map: "map",
+		fix: "fix"
+	};
+	SLASH.start, SLASH.save, SLASH.decide, SLASH.map, SLASH.fix;
+}));
 function isProgram(file) {
 	try {
 		accessSync(file, constants.X_OK);
@@ -432,6 +448,9 @@ function projectStatus(projectDir, untracked) {
 	const status = git(`status --porcelain=v2 -z --branch --ignore-submodules=all --untracked-files=${untracked ? "normal" : "no"} -- .`.split(" "));
 	return status.status === 0 ? parseStatus(status.stdout, prefix.stdout.replace(/\r?\n$/, "")) : void 0;
 }
+function changedFiles(status, isWork) {
+	return status.entries.map((entry) => entry.path).filter(isWork).sort();
+}
 var GIT_BUDGET_MS, FIELDS_BEFORE_PATH;
 var init_git_status = __esmMin((() => {
 	init_git();
@@ -525,6 +544,13 @@ function readState(projectDir, name, brand = BRAND) {
 		return null;
 	}
 }
+function readJsonState(projectDir, name) {
+	try {
+		return JSON.parse(readState(projectDir, name) ?? "");
+	} catch {
+		return;
+	}
+}
 var PRIVATE_FOLDER, PRIVATE_FILE, IGNORE_ALL, IGNORE_FILE, MAX_STATE_BYTES, STATE_NAME, CREATE_FLAGS;
 var init_state = __esmMin((() => {
 	init_brand();
@@ -536,6 +562,26 @@ var init_state = __esmMin((() => {
 	MAX_STATE_BYTES = 1e6;
 	STATE_NAME = /^(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/;
 	CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
+}));
+function isWorkFile(file) {
+	return !file.startsWith("docs/") && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
+}
+function isFeatureWork(file) {
+	return isWorkFile(file) && !KIT_FILE.test(file) && !file.endsWith(BRAND.sidecarSuffix);
+}
+var DOC_FILE, KIT_FILE;
+var init_work_files = __esmMin((() => {
+	init_brand();
+	DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
+	KIT_FILE = /^\.(?:(?:claude|agents)(?:\/|$)|(?:git(?:ignore|attributes)|prettierignore)$)/;
+}));
+var MEMORY_ASKED;
+var init_change_set = __esmMin((() => {
+	init_hash();
+	init_git_status();
+	init_state();
+	init_work_files();
+	MEMORY_ASKED = "memory-stop.json";
 }));
 function configFile(brand = BRAND) {
 	return `${brand.stateDir}/config.json`;
@@ -559,28 +605,6 @@ var init_options = __esmMin((() => {
 	init_text();
 	init_project();
 	MAX_CONFIG_BYTES = 256e3;
-}));
-function isWorkFile(file) {
-	return !file.startsWith("docs/") && !file.startsWith(`${BRAND.stateDir}/`) && !DOC_FILE.test(file);
-}
-function isFeatureWork(file) {
-	return isWorkFile(file) && !KIT_FILE.test(file) && !file.endsWith(BRAND.sidecarSuffix);
-}
-var DOC_FILE, KIT_FILE;
-var init_work_files = __esmMin((() => {
-	init_brand();
-	DOC_FILE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
-	KIT_FILE = /^\.(?:(?:claude|agents)(?:\/|$)|(?:git(?:ignore|attributes)|prettierignore)$)/;
-}));
-var init_change_set = __esmMin((() => {
-	init_git_status();
-	init_work_files();
-}));
-var MEMORY_ASKED;
-var init_asked = __esmMin((() => {
-	init_change_set();
-	init_state();
-	MEMORY_ASKED = "memory-stop.json";
 }));
 function confirmFirst(action) {
 	return `Unless the user chose or confirmed this feature in this session, confirm it with them before ${action}.`;
@@ -661,32 +685,26 @@ function unsavedWork(projectDir, memory) {
 	const savedAt = modifiedAt(projectDir, memory.file);
 	const status = savedAt === void 0 ? void 0 : projectStatus(projectDir, false);
 	if (savedAt === void 0 || status === void 0) return void 0;
-	const work = status.entries.map((entry) => entry.path).filter(isFeatureWork).sort(compareText);
+	const work = changedFiles(status, isFeatureWork);
 	const files = work.filter((file) => (modifiedAt(projectDir, file) ?? 0) > savedAt);
 	if (files.length === 0) return void 0;
 	return {
-		changeSet: createHash("sha256").update([
+		changeSet: exactHash([
 			status.head ?? "",
 			memory.file,
 			...work
-		].join("\0")).digest("hex"),
+		].join("\0")),
 		files
 	};
 }
 function askedBefore(projectDir, changeSet) {
-	const text = readState(projectDir, STATE);
-	if (text === null) return false;
-	try {
-		const state = JSON.parse(text);
-		return isRecord(state) && state.askedFor === changeSet;
-	} catch {
-		return false;
-	}
+	const state = readJsonState(projectDir, MEMORY_ASKED);
+	return isRecord(state) && state.askedFor === changeSet;
 }
 function reason(projectDir, memory, files) {
 	const more = files.length > NAMES_SHOWN ? ` and ${String(files.length - NAMES_SHOWN)} more` : "";
 	const changed = `${files.slice(0, NAMES_SHOWN).map(escapeUnprintable).join(", ")}${more}`;
-	const ask = `Run ${skillCommand(projectDir, "handoff")} to record Done and Next step there, or tell the user why this needs no memory update.`;
+	const ask = `Run ${skillCommand(projectDir, SLASH.save)} to record Done and Next step there, or tell the user why this needs no memory update.`;
 	const file = escapeUnprintable(memory.file);
 	return `${BRAND.displayName} feature memory: ${changed} changed after ${file} was last saved. ${ask} ${confirmFirst("editing that file")}`;
 }
@@ -697,23 +715,25 @@ function answer(input, context) {
 	if (!("memory" in found)) return noAnswer();
 	const unsaved = unsavedWork(context.projectDir, found.memory);
 	if (unsaved === void 0 || askedBefore(context.projectDir, unsaved.changeSet)) return noAnswer();
-	const saved = writeState(context.projectDir, STATE, `${JSON.stringify({ askedFor: unsaved.changeSet })}\n`);
+	const asked = `${JSON.stringify({ askedFor: unsaved.changeSet })}\n`;
+	const saved = writeState(context.projectDir, MEMORY_ASKED, asked);
 	if (!saved.written) return noAnswer(`memory-stop: let Claude stop, since it could not record asking: ${slashed(saved.problem)}`);
 	return block(reason(context.projectDir, found.memory, unsaved.files));
 }
-var STATE, NAMES_SHOWN, MEMORY, FEATURE, SAMPLES, memoryStop;
+var NAMES_SHOWN, MEMORY, FEATURE, SAMPLES, memoryStop;
 var init_memory_stop = __esmMin((() => {
 	init_brand();
+	init_hash();
+	init_slash_names();
 	init_text();
+	init_change_set();
 	init_git_status();
 	init_io();
 	init_project();
 	init_state();
 	init_options();
-	init_asked();
 	init_work_files();
 	init_active_feature();
-	STATE = MEMORY_ASKED;
 	NAMES_SHOWN = 3;
 	MEMORY = "# Feature: self-test\n\nStatus: in progress | Branch: main\n\n## Next step\n\nRun the self-test.\n";
 	FEATURE = {

@@ -301,6 +301,17 @@ async function launch(name, policy, load, io = processIo()) {
 		return respond(failure(name, policy, error), io.streams);
 	}
 }
+var SLASH;
+var init_slash_names = __esmMin((() => {
+	SLASH = {
+		start: "start",
+		save: "save",
+		decide: "decide",
+		map: "map",
+		fix: "fix"
+	};
+	SLASH.start, SLASH.save, SLASH.decide, SLASH.map, SLASH.fix;
+}));
 function configFile(brand = BRAND) {
 	return `${brand.stateDir}/config.json`;
 }
@@ -415,6 +426,13 @@ function readState(projectDir, name, brand = BRAND) {
 		return readRegularFile(stateFile(projectDir, name, brand, false)[0], MAX_STATE_BYTES);
 	} catch {
 		return null;
+	}
+}
+function readJsonState(projectDir, name) {
+	try {
+		return JSON.parse(readState(projectDir, name) ?? "");
+	} catch {
+		return;
 	}
 }
 var PRIVATE_FOLDER, PRIVATE_FILE, IGNORE_ALL, IGNORE_FILE, MAX_STATE_BYTES, STATE_NAME, CREATE_FLAGS;
@@ -699,14 +717,8 @@ function isRecent(snapshot, now) {
 	return age >= 0 && age <= MAX_AGE_MS;
 }
 function readSnapshot(projectDir, now) {
-	const text = readState(projectDir, SNAPSHOT_STATE);
-	if (text === null) return void 0;
-	try {
-		const snapshot = snapshotOf(JSON.parse(text));
-		return snapshot !== void 0 && isRecent(snapshot, now) ? snapshot : void 0;
-	} catch {
-		return;
-	}
+	const snapshot = snapshotOf(readJsonState(projectDir, SNAPSHOT_STATE));
+	return snapshot !== void 0 && isRecent(snapshot, now) ? snapshot : void 0;
 }
 var SNAPSHOT_STATE, SNAPSHOT_FILE, MAX_AGE_MS, isTime, isCount;
 var init_snapshot = __esmMin((() => {
@@ -813,7 +825,7 @@ function shown(words, names, end = "") {
 function mapProblem({ file, text }, since) {
 	const markdown = readableMarkdown(text);
 	const parts = [...shown("still names", goneNames(markdown, since), ", now deleted"), ...shown("lacks the new folder", newFolders(markdown, since))];
-	return parts.length === 0 ? [] : [`${file} ${parts.join(" and ")}; offer ${skillCommand(since.projectDir, "update-map")}.`];
+	return parts.length === 0 ? [] : [`${file} ${parts.join(" and ")}; offer ${skillCommand(since.projectDir, SLASH.map)}.`];
 }
 function memoryProblem({ file, text }, since) {
 	const next = sectionText(readableMarkdown(text), "Next step") ?? "";
@@ -868,6 +880,7 @@ var LOG, MANY_COMMITS, PLAIN_PATH;
 var init_stale = __esmMin((() => {
 	init_brand();
 	init_left_out_folders();
+	init_slash_names();
 	init_git();
 	init_options();
 	init_work_files();
@@ -886,8 +899,8 @@ function memoryHeader(memory) {
 	const where = `${escapeUnprintable(memory.file)}${found}`;
 	return `${LABEL} the active feature is ${escapeUnprintable(memory.name)} (${where}). Read that file fully before changing code. ${confirmFirst("acting on its Next step")}`;
 }
-function askLine(inProgress, newFeature) {
-	const ask = `Ask the user which feature this session is for, and offer ${newFeature} <name>`;
+function askLine(inProgress, start) {
+	const ask = `Ask the user which feature this session is for, and offer ${start} <name>`;
 	if (inProgress.length === 0) return `${LABEL} no feature is active. ${ask} to start one.`;
 	const more = inProgress.length > NAMES_SHOWN ? ` and ${String(inProgress.length - NAMES_SHOWN)} more` : "";
 	const names = `${inProgress.slice(0, NAMES_SHOWN).map(escapeUnprintable).join(", ")}${more}`;
@@ -950,7 +963,7 @@ function contextText(projectDir, compact, preset) {
 	const alert = stale === void 0 ? [] : [stale];
 	const snapshot = compact ? snapshotSection(readSnapshot(projectDir, Date.now())) : [];
 	if (!("memory" in found)) return [
-		askLine(found.inProgress, skillCommand(projectDir, "new-feature")),
+		askLine(found.inProgress, skillCommand(projectDir, SLASH.start)),
 		...alert,
 		...snapshot
 	].join("\n\n");
@@ -986,6 +999,7 @@ function answer(input, context) {
 var SESSION_START_CAPS, OVERVIEW_PRESETS, FALLBACK_PRESET, LABEL, DECISIONS_SHOWN, SNAPSHOT_LINES, NAMES_SHOWN, ARCHITECTURE, MAX_DOC_BYTES, isPreset, SAMPLE_MEMORY, MEMORY_FILES, SNAPSHOT, SAMPLES, sessionStart;
 var init_session_start = __esmMin((() => {
 	init_brand();
+	init_slash_names();
 	init_text();
 	init_io();
 	init_options();
