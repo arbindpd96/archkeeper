@@ -3,10 +3,10 @@ import { CHECK_RULES, checkRule, detectedChecks, PERMISSIONS } from '../core/che
 import { configPath } from '../core/config.js';
 import { PACKAGE_JSON } from '../core/detect-node.js';
 import { UsageError } from '../core/errors.js';
-import { lenientRoot } from '../core/json.js';
+import { lenientRoot, parseJson } from '../core/json.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { CHECKS_OPTION, GUARDS, hasBashGuard, RELAXED } from '../core/relaxed-rules.js';
-import type { StackProfile } from '../core/stack-profile.js';
+import { recordOf, type StackProfile } from '../core/stack-profile.js';
 import { isStringList, quoted } from '../core/text.js';
 import { isAgentShell } from './context.js';
 import type { ConfigAnswers } from './init-config.js';
@@ -57,13 +57,19 @@ function newChecks({ rootReal }: ChecksRun, { plan, next }: Planned): string[] {
   });
 }
 
+// Read as detection and npm read it, so that of a name given twice the script that runs is the one shown.
+function scriptsIn(rootReal: string): Readonly<Record<string, unknown>> {
+  const parsed = parseJson(textAt(rootReal, PACKAGE_JSON) ?? '');
+  const manifest = parsed.ok ? recordOf(parsed.value) : undefined;
+  return recordOf(manifest?.scripts) ?? {};
+}
+
 // A package manager may run the scripts named pre and post it as well, so they are shown with it.
-function scriptsOf(command: string, manifest: string | undefined): string {
+function scriptsOf(command: string, scripts: Readonly<Record<string, unknown>>): string {
   const [, run, script = ''] = command.split(' ');
   if (run !== 'run') return "the tool itself, with this project's settings";
-  const root = lenientRoot(manifest);
   const bodies = [`pre${script}`, script, `post${script}`].flatMap((name) => {
-    const body: unknown = root && findNodeAtLocation(root, ['scripts', name])?.value;
+    const body = scripts[name];
     return typeof body === 'string' ? [`${name}: ${quoted(body)}`] : [];
   });
   return bodies.length === 0
@@ -78,14 +84,14 @@ function scriptsOf(command: string, manifest: string | undefined): string {
 export function newCheckWarnings(run: ChecksRun, planned: Planned): string[] {
   const checks = newChecks(run, planned);
   if (checks.length === 0) return [];
-  const manifest = textAt(run.rootReal, PACKAGE_JSON);
+  const scripts = scriptsIn(run.rootReal);
   const folders = planned.next.config.options[GUARDS]?.checkFolders;
   const places =
     isStringList(folders) && folders.length > 0 ? ` and in ${folders.map(quoted).join(', ')}` : '';
   return [
     ...checks.map(
       (command) =>
-        `relaxed lets Claude run ${quoted(command)} without asking (${scriptsOf(command, manifest)})`,
+        `relaxed lets Claude run ${quoted(command)} without asking (${scriptsOf(command, scripts)})`,
     ),
     `this holds in the project folder${places}, also after someone changes what a script does`,
     `the rules are in ${SETTINGS_FILE}, which you commit, so they hold for every teammate who trusts this folder`,
