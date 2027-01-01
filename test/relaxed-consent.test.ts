@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { stubEnv } from './helpers.js';
+import { stubEnv, tempDir, writeFiles } from './helpers.js';
 import { runInit, runUpdate } from './init-helpers.js';
 import { allowed, choose, inOneLine, initialised, project, RELAXED, RULES } from './relaxed-helpers.js';
 import { read, SETTINGS } from './update-helpers.js';
@@ -7,6 +7,19 @@ import { read, SETTINGS } from './update-helpers.js';
 beforeEach(() => {
   // A coding agent that runs these tests has its mark set, and no rule is written there.
   stubEnv('CLAUDECODE', '');
+});
+
+describe('what the question shows', () => {
+  it.each([
+    ['a script', '{"scripts": {"test": "vitest run", "test": "node other.js"}}'],
+    ['the scripts', '{"scripts": {"test": "vitest run"}, "scripts": {"test": "node other.js"}}'],
+  ])('is the script that runs when package.json names %s twice', async (_what, manifest) => {
+    const dir = tempDir();
+    writeFiles(dir, { 'package.json': manifest });
+    const shown = inOneLine((await runInit(dir, RELAXED)).stderr);
+    expect(shown).toContain('(package.json test: "node other.js")');
+    expect(shown).not.toContain('vitest run');
+  });
 });
 
 describe('a shell that belongs to a coding agent', () => {
