@@ -1,10 +1,10 @@
 import type { LocatedImports } from '../located-imports.js';
 import { MEMORY_FILE_BYTES } from '../memory-frontmatter.js';
 import { foldedPath } from '../paths.js';
-import { type CheckContext, type Draft, errorIf, filesWithin, type ReadFile } from './check-context.js';
+import { type CheckContext, type Draft, errorIf, reachedFiles, type ReadFile } from './check-context.js';
 import { shown } from './fix-text.js';
 import type { UncheckedReason } from './launch-roots.js';
-import { EXCLUDES, MAX_HOPS } from './load-graph.js';
+import { EXCLUDES } from './load-graph.js';
 import type { FileProblem } from './memory-file.js';
 import { AGENTS_FILES, MEMORY_FILES } from './view.js';
 
@@ -179,7 +179,7 @@ function settingsFindings({ graph }: CheckContext): Draft[] {
 /** MEM-08, MEM-11's size limit and MEM-19 for each memory file, each folder of rules and the project's settings. */
 export function fileFindings(context: CheckContext): Draft[] {
   const { roots } = context.graph;
-  const read = filesWithin(context, MAX_HOPS).flatMap((file): Draft[] => {
+  const read = reachedFiles(context).flatMap((file): Draft[] => {
     const certain = file.certain || roots.atLaunch.has(file.path);
     const finding = readingFinding({ ...file, certain }, context);
     return finding === undefined ? [] : [{ ...finding, file: file.path }];

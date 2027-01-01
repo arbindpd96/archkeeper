@@ -1,5 +1,4 @@
-import { type CheckContext, filesWithin, isMemoryFile } from '../check-context.js';
-import { MAX_HOPS } from '../load-graph.js';
+import { type CheckContext, isMemoryFile, reachedFiles } from '../check-context.js';
 import { LIST_MARKER, type PlainLine, plainLines } from './plain-lines.js';
 
 /** A paragraph, list item, heading or table row of a memory file, with the lines it is wrapped over joined. */
@@ -113,7 +112,7 @@ function paragraphsOf(context: CheckContext, path: string): Paragraph[] {
 
 /** The files written for Claude that a session may load, with their paragraphs outside code and comments. */
 export function memoryTexts(context: CheckContext): MemoryText[] {
-  return filesWithin(context, MAX_HOPS)
+  return reachedFiles(context)
     .filter(({ path }) => isMemoryFile(context, path))
     .map(({ path }) => ({ file: path, paragraphs: paragraphsOf(context, path) }));
 }

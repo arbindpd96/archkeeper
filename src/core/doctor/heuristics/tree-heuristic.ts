@@ -1,10 +1,9 @@
 import { resolvedImport } from '../../imports.js';
 import { baseName, folderOf } from '../../paths.js';
-import { type CheckContext, type Draft, filesWithin } from '../check-context.js';
+import { type CheckContext, type Draft, reachedFiles } from '../check-context.js';
 import { exemptIn } from '../exempt.js';
 import { shown } from '../fix-text.js';
 import { isPrivatePath } from '../import-target.js';
-import { MAX_HOPS } from '../load-graph.js';
 import { PLACEHOLDER } from '../named-path.js';
 import { plainLines } from './plain-lines.js';
 
@@ -167,5 +166,5 @@ function treeFinding(file: string, { path, line }: Placed, tree: string): Draft 
 
 /** MEM-32: the entries of a hand-drawn file tree that are not in the project, as one finding for each tree. */
 export function treeHeuristic(context: CheckContext): Draft[] {
-  return filesWithin(context, MAX_HOPS).flatMap(({ path }) => treeFindings(context, path));
+  return reachedFiles(context).flatMap(({ path }) => treeFindings(context, path));
 }

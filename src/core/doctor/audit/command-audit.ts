@@ -4,8 +4,8 @@ import { folderOf, joined } from '../../paths.js';
 import {
   type CheckContext,
   type Draft,
-  filesWithin,
   isMemoryFile,
+  reachedFiles,
   type Unplaced,
   withFoldersAbove,
 } from '../check-context.js';
@@ -13,7 +13,6 @@ import { type Command, commandsOf } from '../command-checks.js';
 import { followsNot } from '../exempt.js';
 import { named, shown } from '../fix-text.js';
 import { isPrivatePath } from '../import-target.js';
-import { MAX_HOPS } from '../load-graph.js';
 import { memo, once } from '../memo.js';
 import { TASK_FILES, taskNames, type TaskProgram } from './task-files.js';
 
@@ -184,7 +183,7 @@ function installFindings(context: CheckContext, commands: readonly Command[], ma
 export function commandAudit(context: CheckContext): Draft[] {
   const find = taskFinder(context);
   const manager = once(() => (context.view.list('').includes(PACKAGE_JSON) ? managerOf(context) : undefined));
-  return filesWithin(context, MAX_HOPS).flatMap(({ path }) => {
+  return reachedFiles(context).flatMap(({ path }) => {
     const commands = commandsOf(context, path);
     const own = commands.some((command) => installerOf(command) !== undefined) ? manager() : undefined;
     return [

@@ -1,7 +1,6 @@
-import { type CheckContext, type Draft, filesWithin, surelyLoads } from './check-context.js';
+import { type CheckContext, type Draft, filesWithImports, surelyLoads } from './check-context.js';
 import { importAdvice, shown } from './fix-text.js';
 import { unclosedBlock, type UnreadPlace, unreadWords } from './line-map.js';
-import { MAX_HOPS } from './load-graph.js';
 
 const MAX_LINES = 5;
 
@@ -90,7 +89,7 @@ function unclosedFindings(context: CheckContext, file: string): Draft[] {
 
 /** MEM-03 and MEM-04 for each file whose imports Claude Code may follow. */
 export function placementFindings(context: CheckContext): Draft[] {
-  return filesWithin(context, MAX_HOPS - 1).flatMap(({ path }) => [
+  return filesWithImports(context).flatMap(({ path }) => [
     ...misplacedFindings(context, path),
     ...unclosedFindings(context, path),
   ]);
