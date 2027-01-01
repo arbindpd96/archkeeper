@@ -3,12 +3,12 @@ import { CHECK_RULES, MAX_CHECKS, PERMISSIONS } from './check-commands.js';
 import type { Finding } from './errors.js';
 import { finding, type Rule, whenOptions } from './manifest-when-rules.js';
 import { GITIGNORE_FILE, MCP_FILE, type ModuleManifest, SETTINGS_FILE } from './manifest-schema.js';
-import { baseName, foldedPath } from './paths.js';
+import { baseName, foldedPath, KEBAB_CASE } from './paths.js';
 import { type KitFolders, reservedTarget, type TargetProblem } from './targets.js';
 
 const PLUGIN_FOLDERS = ['.claude/skills/', '.claude/agents/'];
 const HOOK_FOLDER = '{{brand.hookDir}}';
-const RETIRED_BUNDLE = /^\{\{brand\.hookDir\}\}\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.mjs$/;
+const RETIRED_BUNDLE = new RegExp(String.raw`^\{\{brand\.hookDir\}\}\/${KEBAB_CASE}\.mjs$`);
 const RETIRED_HINT =
   'remove it from retired: update deletes a retired file, and a module that writes it would lose it';
 // A target can name a kit folder through a brand variable, spaced or not; render checks the brand it is given.

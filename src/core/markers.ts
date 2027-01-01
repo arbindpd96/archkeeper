@@ -1,4 +1,5 @@
 import type { Brand } from './brand.js';
+import { KEBAB_CASE } from './paths.js';
 
 /** How a managed-block marker is written: an HTML comment in Markdown, a `#` comment anywhere else. */
 export type MarkerStyle = 'html' | 'hash';
@@ -9,7 +10,6 @@ export type MarkerEdge = 'begin' | 'end';
 /** The prefixes, edge and syntax every marker of one brand shares. */
 export type MarkerBrand = Pick<Brand, 'markerPrefix' | 'legacySlugs'>;
 
-const KEBAB = '[a-z][a-z0-9]*(?:-[a-z0-9]+)*';
 const MARKDOWN = /\.(?:md|mdx|markdown)$/i;
 
 function escaped(text: string): string {
@@ -57,7 +57,7 @@ export interface Marker {
  * exactly one: the whole line, in lower case, with one space between parts and only trailing blanks after it.
  */
 export function parseMarker(line: string, style: MarkerStyle, brand: MarkerBrand): Marker | undefined {
-  const body = `(${prefixes(brand)}):(begin|end) (${KEBAB})`;
+  const body = `(${prefixes(brand)}):(begin|end) (${KEBAB_CASE})`;
   const form = style === 'html' ? `<!-- ${body} -->` : `# ${body}`;
   const match = new RegExp(`^${form}[ \\t]*$`).exec(line);
   if (match === null) return undefined;

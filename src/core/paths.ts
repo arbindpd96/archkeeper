@@ -1,6 +1,9 @@
 const WINDOWS_DRIVE = /^[A-Za-z]:/;
 const PORTABLE_PATH = /^[\w. /-]*$/;
 
+/** The source of a pattern for a kebab-case name, such as `feature-memory`, to build other patterns from. */
+export const KEBAB_CASE = '[a-z][a-z0-9]*(?:-[a-z0-9]+)*';
+
 /** The folder a project path is in, `''` for the project's own. */
 export function folderOf(path: string): string {
   return path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';

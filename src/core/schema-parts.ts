@@ -1,5 +1,5 @@
 import * as z from 'zod/mini';
-import { relativePathProblem, RELATIVE_PATH_HINT, TARGET_PATH_HINT } from './paths.js';
+import { KEBAB_CASE, relativePathProblem, RELATIVE_PATH_HINT, TARGET_PATH_HINT } from './paths.js';
 
 /** Stacks a module or the project config can name (ADR-0006). */
 export const STACKS = ['ts', 'python'] as const;
@@ -14,7 +14,7 @@ export const STACK_NAMES: Readonly<Record<Stack, string>> = {
 };
 
 /** The form of a module, preset or block id: kebab-case, so it is safe in paths, markers and messages. */
-export const KEBAB_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+export const KEBAB_ID = new RegExp(`^${KEBAB_CASE}$`);
 
 /** A module, preset or block id in {@link KEBAB_ID} form. */
 export const kebabId = z
