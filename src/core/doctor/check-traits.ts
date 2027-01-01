@@ -33,5 +33,8 @@ export const SIZE_NOTE = 'MEM-13';
 /** The note that the stop check runs nothing here, since nobody agreed to its command on this computer. */
 export const STOP_CHECK_OFF = 'INS-17';
 
+/** The note that counts the compactions on this computer that lost the next step. */
+export const STEP_LOST = 'MEM-41';
+
 /** The checks about this computer, though the files their findings name are the team's. */
-export const HERE_ONLY: ReadonlySet<string> = new Set(['INS-16', STOP_CHECK_OFF]);
+export const HERE_ONLY: ReadonlySet<string> = new Set(['INS-16', STOP_CHECK_OFF, STEP_LOST]);

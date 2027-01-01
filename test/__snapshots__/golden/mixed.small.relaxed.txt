@@ -19,14 +19,14 @@ e9754ec2759475d1005b98e76693047d86f47c5a48c9ccae7e6f22ccf9af6296  state        .
 f2e8e6e4673ec9f1fb42c9d8571ab583cc99339e9863bd00e00ec50ba2a79681  state        .acmekit/base/f2e8e6e4673ec9f1fb42c9d8571ab583cc99339e9863bd00e00ec50ba2a79681
 4fb6472fa73972ed853cb78154458cd3a55e55e0bfffa913dac972ba19eb81dc  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-5763db143492d9a3a14666d7a6dfa474b3d4419e71b02c653698408fe18aac23  state        .acmekit/lock.json
+c3f1618f4cb9da94ade9c1c7b204f5679afe4c63a29e3adb260529be59babfef  state        .acmekit/lock.json
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  owned        .claude/hooks/acmekit/guard-secrets.mjs
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  owned        .claude/hooks/acmekit/memory-stop.mjs
 1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21  owned        .claude/hooks/acmekit/pre-compact.mjs
 2ecd7b7e8c91b9de25f187116c872e4ed3d06ee855dcb9ba511d5cff93066422  owned        .claude/hooks/acmekit/proof-stop.mjs
 3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428  owned        .claude/hooks/acmekit/session-start.mjs
-fae5cebbfbcf81a77df84751e6c41b56e96ba9e6362be4b0eebcadcf57fcc517  json         .claude/settings.json
+4b871031bf8ad9ef50c1b1ba2e344a31992b0565e3e3a704c7b0c2303f86d447  json         .claude/settings.json
 b67d24a5fa93dfd004355d716df679417e568b65fc96e726a3a898e114f88a1f  owned        .claude/skills/fix/SKILL.md
 6352dfd25e6d265875569f85894f1c930826b4404e360026e81c204f22770202  owned        .claude/skills/resolve/SKILL.md
 26acd701444c207f963cd19b0ac7164f5956ba0da650fea0b5c13235b5cc58b7  owned        .claude/skills/save/SKILL.md
@@ -160,6 +160,20 @@ Ask the user before any destructive or irreversible shell command, and before re
       }
     ],
     "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/pre-compact.mjs"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
       {
         "hooks": [
           {

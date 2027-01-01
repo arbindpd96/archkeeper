@@ -19,6 +19,7 @@ import { hookScriptPath } from '../core/render-json.js';
 import { renderTemplate } from '../core/template.js';
 import { agentNoteFindings } from './agent-notes.js';
 import type { Session } from './context.js';
+import { compactionFindings } from './doctor-compactions.js';
 import { failure, lockFinding, namingConflict } from './doctor-failure.js';
 import {
   blobFindings,
@@ -182,7 +183,7 @@ function kitFindings(
 }
 
 /**
- * Runs every INS check on the kit's install in a project, and writes nothing.
+ * Runs every INS check on the kit's install in a project, and MEM-41 on its compactions, and writes nothing.
  * It starts only git, `node --version`, `claude --version` and the self-tests of unchanged kit hooks.
  */
 export function doctorInstall(session: Session, place: InstallPlace): InstallReport {
@@ -195,6 +196,7 @@ export function doctorInstall(session: Session, place: InstallPlace): InstallRep
     ...mcpFindings(view),
     ...lengthFindings(view),
     ...localFindings(session, rootReal),
+    ...compactionFindings(rootReal, run.brand),
   ];
   const { ignored } = view.ignored([...new Set(all.map(({ file }) => file))]);
   return {

@@ -47,7 +47,11 @@ export const SAMPLES = {
     },
   ],
   'memory-stop': [{ stop_hook_active: false }, { stop_hook_active: true }],
-  'pre-compact': [{ trigger: 'manual' }, { trigger: 'auto' }],
+  'pre-compact': [
+    { trigger: 'manual' },
+    { trigger: 'auto' },
+    { hook_event_name: 'PostCompact', compact_summary: 'The next step is to run the tests. '.repeat(500) },
+  ],
   // A stop without the report, one with it and one a Stop hook caused; the first two read git and hash the changes.
   'proof-stop': [
     { stop_hook_active: false, last_assistant_message: 'Done.' },

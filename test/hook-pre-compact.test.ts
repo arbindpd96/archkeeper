@@ -20,7 +20,7 @@ describe('pre-compact (#35)', () => {
   it('saves the time, the branch and git status --short of the project, untracked files included', () => {
     const dir = tempRepo({ 'src/a.ts': 'export {};\n' });
     writeFiles(dir, { 'src/a.ts': 'export const a = 1;\n', 'src/new-file.ts': 'export {};\n' });
-    expect(compact(dir)).toEqual({ kind: 'done' });
+    expect(compact(dir)).toMatchObject({ kind: 'done', note: undefined });
     const snapshot = snapshotIn(dir);
     expect(snapshot).toMatchObject({
       branch: 'main',
