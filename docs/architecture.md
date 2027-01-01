@@ -25,7 +25,7 @@ flowchart LR
   - The install engine splits along that line: `src/core` plans every write and merge purely (`planInstall`), and `src/cli` reads the snapshot and applies the plan transactionally (`install`).
   - A hook entry in `src/hooks` imports only `node:` built-ins and `src/hooks/runtime`, and no hook file imports a network module (`net`, `http`, `https`, `http2`, `tls`, `dgram`, `dns`) or uses `fetch`, `WebSocket`, `XMLHttpRequest` or `EventSource` (ADR-0018).
   - `src/hooks/runtime` imports no npm package.
-  - `src/system` holds what the hooks and `src/cli` share: paths and reads of the project, git, and running programs. It imports no npm package and no network module.
+  - `src/system` holds what the hooks and `src/cli` share: paths and reads of the project, git, and running programs. It imports no npm package and no network module. It imports nothing else of this project, and `src/core` never imports it.
 
 ## Repository layout
 
