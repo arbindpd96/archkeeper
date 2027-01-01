@@ -1,22 +1,26 @@
 import { takes, wordList } from './syntax.js';
 
-/**
- * How a program that runs another command reads its arguments. `short`, `long` and `words` list the options
- * that take a value; `operands` counts the positionals before the command; `script` names the option whose value
- * is a shell command (`joinsRest` appends the remaining words to it); `evaluates` runs all remaining words as a
- * shell command; `subcommand` is the word that must follow for the program to act as a runner; `stdinProgram`
- * is what runs when the command is `-`; `replaces` reads xargs' replace string.
- */
+/** How a program that runs another command reads its arguments. */
 export interface WrapperSpec {
+  /** The letters of the options that take a value. */
   readonly short?: string;
+  /** The long options that take a value. */
   readonly long?: readonly string[];
+  /** Options of one dash and a whole word that take a value, such as `-arch`. */
   readonly words?: readonly string[];
+  /** How many operands stand before the command. */
   readonly operands?: number;
+  /** The option whose value is a shell command. */
   readonly script?: readonly [letter: string, longName: string];
+  /** Whether the remaining words are appended to that shell command. */
   readonly joinsRest?: boolean;
+  /** Whether all remaining words run as one shell command. */
   readonly evaluates?: boolean;
+  /** The word that must follow for the program to run a command at all, such as `uv run`. */
   readonly subcommand?: string;
+  /** What runs when the command is `-`. */
   readonly stdinProgram?: string;
+  /** Whether it has a replace string, as xargs does. */
   readonly replaces?: boolean;
 }
 

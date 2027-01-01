@@ -43,8 +43,8 @@ export function decodeEscapes(text: string): string {
 }
 
 /**
- * Decodes a bash or zsh `$'...'` string whose `$` is at `start`: its text and the index after the closing quote,
- * or a problem when the string is unterminated or ambiguous.
+ * Decodes a bash or zsh `$'...'` string whose `$` is at `start`.
+ * It gives the text and the index after the closing quote, or a problem when the string is unterminated or ambiguous.
  */
 export function readAnsiCQuote(source: string, start: number): AnsiCQuote {
   let text = '';

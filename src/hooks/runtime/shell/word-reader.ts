@@ -75,8 +75,8 @@ function skipPast(src: string, pos: number): number {
 }
 
 /**
- * The index after the `))` that closes the arithmetic expansion whose body starts at `from`, or undefined when a
- * lone `)` closes it first, which bash then reads as `$( (…) )`, a command substitution of a subshell.
+ * The index after the `))` that closes the arithmetic expansion whose body starts at `from`.
+ * Undefined when a lone `)` closes it first: bash then reads `$( (…) )`, a command substitution of a subshell.
  */
 export function arithmeticEnd(src: string, from: number): number | undefined {
   let depth = 0;
@@ -227,7 +227,7 @@ export abstract class WordReader {
     }
   }
 
-  // `$((1 << 2))` is arithmetic, not a substitution of a subshell (#31), but a substitution inside it still runs.
+  // `$((1 << 2))` is arithmetic, not a substitution of a subshell, but a substitution inside it still runs.
   private readParenthesized(seq: Sequence): string {
     const end = this.src[this.pos + 2] === '(' ? arithmeticEnd(this.src, this.pos + 3) : undefined;
     return end === undefined ? this.readSubstitution(seq) : this.readArithmetic(seq, end);

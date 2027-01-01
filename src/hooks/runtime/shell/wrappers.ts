@@ -126,8 +126,8 @@ function readRunner(argv: readonly string[], index: number, spec: WrapperSpec, f
 }
 
 /**
- * Strips `VAR=value` prefixes and runners such as sudo, env and xargs from a command's words: the `program` that
- * runs (or the `script` a runner evaluates), its `args`, and the assignments and wrappers seen on the way.
+ * Strips `VAR=value` prefixes and runners such as sudo, env and xargs from a command's words.
+ * What is left is the `program` that runs, or the `script` that a runner evaluates.
  */
 export function unwrap(argv: readonly string[]): Unwrapped {
   const found: Found = { assignments: [], wrappers: [], script: null, xargsReplace: null };
