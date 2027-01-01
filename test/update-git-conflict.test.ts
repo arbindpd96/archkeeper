@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fixtureCopy } from './helpers.js';
-import { runInit, runUpdate } from './init-helpers.js';
+import { initialisedProject, runInit, runUpdate } from './init-helpers.js';
 import { configure, edit, NEXT, read, reportOf } from './update-helpers.js';
 import { WHY } from './update-merge-paths.js';
 
@@ -11,12 +10,6 @@ const MAP_BEGIN = '<!-- acmekit:begin architecture-map -->\n';
 const MAP_END = '<!-- acmekit:end architecture-map -->\n';
 const EXAMPLE = `\n\`\`\`text\n${OWN_TEXT}\`\`\`\n`;
 
-async function initialised(): Promise<string> {
-  const { dir } = fixtureCopy('ts-app');
-  expect((await runInit(dir, ['--yes'])).code).toBe(0);
-  return dir;
-}
-
 // The conflict's marker lines around the kit's map block, as a merge of two branches leaves them.
 function aroundMapBlock(text: string): string {
   return text
@@ -26,7 +19,7 @@ function aroundMapBlock(text: string): string {
 
 describe("update while git's own conflict waits in a file with a kit block", () => {
   it("names the file and the lines in doctor's words, and exits 2, with --check too", async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, AGENTS, (text) => `${OWN_TEXT}${text}`);
     const before = read(dir, AGENTS);
     for (const flag of ['--check', '--yes']) {
@@ -42,7 +35,7 @@ describe("update while git's own conflict waits in a file with a kit block", () 
   });
 
   it.each([[[]], [['--verbose']]])('has one row for it in the plan, with %j', async (more) => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, AGENTS, (text) => `${OWN_TEXT}${text}`);
     const { stdout } = await runUpdate(dir, ['--dry-run', ...more], NEXT);
     const plan = stdout.slice(stdout.indexOf('Plan:'), stdout.indexOf('\n\n', stdout.indexOf('Plan:')));
@@ -51,7 +44,7 @@ describe("update while git's own conflict waits in a file with a kit block", () 
   });
 
   it('shows in the plan what --restore writes into it, beside the conflict that waits', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     const withoutMap = (text: string): string =>
       text.slice(0, text.indexOf(MAP_BEGIN)) + text.slice(text.indexOf(MAP_END) + MAP_END.length);
     edit(dir, AGENTS, (text) => `${OWN_TEXT}${withoutMap(text)}`);
@@ -63,7 +56,7 @@ describe("update while git's own conflict waits in a file with a kit block", () 
   });
 
   it("offers the resolve skill for update's conflict only, in the Next steps of a newer kit", async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, AGENTS, (text) => `${OWN_TEXT}${text}`);
     edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);
     const { code, stdout } = await runUpdate(dir, ['--yes'], NEXT);
@@ -80,7 +73,7 @@ describe("update while git's own conflict waits in a file with a kit block", () 
   });
 
   it('gives the same advice in init, without the skill', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, AGENTS, (text) => `${OWN_TEXT}${text}`);
     const { stdout } = await runInit(dir, ['--yes']);
     expect(stdout).toContain(`Nothing to change, but ${BY_HAND}\n  ${AGENTS}\n`);
@@ -88,7 +81,7 @@ describe("update while git's own conflict waits in a file with a kit block", () 
   });
 
   it('changes nothing in it for a newer kit, updates the other files, and takes it up once it is resolved', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, AGENTS, (text) => `${OWN_TEXT}${text}`);
     const before = read(dir, AGENTS);
     const waiting = await runUpdate(dir, ['--yes', '--json'], NEXT);
@@ -103,7 +96,7 @@ describe("update while git's own conflict waits in a file with a kit block", () 
   });
 
   it('leaves a kit block between the markers there, though the config now leaves its module out', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, AGENTS, aroundMapBlock);
     const before = read(dir, AGENTS);
     expect(before).toContain(`<<<<<<< HEAD\n${MAP_BEGIN}`);
@@ -113,7 +106,7 @@ describe("update while git's own conflict waits in a file with a kit block", () 
   });
 
   it('takes an example in a code block of your own text for no conflict', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, AGENTS, (text) => `${text}${EXAMPLE}`);
     const result = await runUpdate(dir, ['--check', '--json']);
     expect([result.code, reportOf(result.stdout).conflicts]).toEqual([0, []]);

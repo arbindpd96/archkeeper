@@ -77,7 +77,7 @@ export function line({ id, severity, file, line: at }: DoctorFinding): string {
   return `${id} ${severity} ${file ?? '-'}:${String(at ?? '-')}`;
 }
 
-async function initialised(): Promise<string> {
+async function initialisedRepository(): Promise<string> {
   const { dir } = fixtureCopy('ts-app');
   await runInit(dir, ['--yes'], { brand: BRAND });
   git(dir, 'init', '-q');
@@ -144,7 +144,7 @@ const RULE_ROWS: readonly FindingRow[] = [
 
 /** An initialised project with one problem for each of MEM-01 to MEM-19 but MEM-11 and MEM-13, each at a known line. */
 export async function brokenMemoryProject(): Promise<DoctorProject> {
-  const dir = await initialised();
+  const dir = await initialisedRepository();
   appendFileSync(path.join(dir, 'CLAUDE.md'), `\n@${BROKEN}/index.md\n`);
   const files = {
     'index.md': INDEX,
@@ -220,7 +220,7 @@ const LOOKS_BROKEN = [
 
 /** An initialised project that looks broken and is not: no error and no warning may come of it (#42). */
 export async function lookBrokenProject(): Promise<DoctorProject> {
-  const dir = await initialised();
+  const dir = await initialisedRepository();
   const manifest = path.join(dir, 'package.json');
   const parsed = JSON.parse(readFileSync(manifest, 'utf8')) as Record<string, object>;
   const devDependencies = { ...parsed.devDependencies, '@tsconfig/node22': '22.0.0' };

@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { claudeFindings } from '../src/cli/doctor-programs.js';
 import { ManifestError } from '../src/core/errors.js';
 import { loadModule } from '../src/core/loader.js';
-import { fixtureCopy } from './helpers.js';
-import { KIT, runDoctor, runInit, runUninstall, runUpdate } from './init-helpers.js';
+import { initialisedProject, KIT, runDoctor, runUninstall, runUpdate } from './init-helpers.js';
 import { memoryReader } from './kit-fixtures.js';
 import { configure, edit, read, SETTINGS } from './update-helpers.js';
 
@@ -18,11 +17,8 @@ interface Settings {
 const manifest = KIT.modules.get('permissions')?.manifest;
 const GUARDS = ['guard-bash.mjs', 'guard-secrets.mjs'];
 
-async function initialised(...args: string[]): Promise<string> {
-  const { dir } = fixtureCopy('ts-app');
-  expect((await runInit(dir, ['--yes', '--preset', 'full', ...args])).code).toBe(0);
-  return dir;
-}
+const withFullPreset = (...args: string[]): Promise<string> =>
+  initialisedProject({ args: ['--preset', 'full', ...args] });
 
 async function updated(dir: string, preset: string): Promise<void> {
   configure(dir, { options: { permissions: { preset } } });
@@ -47,7 +43,7 @@ function load(change: object): unknown {
 
 describe('the guards of a strict project refuse when they cannot run (ADR-0023, 4.0)', () => {
   it('registers exactly the two guards with onFailure: block, and no other hook of the full preset', async () => {
-    const dir = await initialised('--permissions', 'strict');
+    const dir = await withFullPreset('--permissions', 'strict');
     expect(blocking(dir).sort()).toEqual(GUARDS);
     const others = [...failures(dir)].filter(([script]) => !GUARDS.includes(script));
     expect(others.length).toBeGreaterThan(3);
@@ -55,8 +51,8 @@ describe('the guards of a strict project refuse when they cannot run (ADR-0023, 
   });
 
   it('differs in its hooks from a normal project by that one key', async () => {
-    const strict = JSON.parse(read(await initialised('--permissions', 'strict'), SETTINGS)) as Settings;
-    const normal = read(await initialised(), SETTINGS);
+    const strict = JSON.parse(read(await withFullPreset('--permissions', 'strict'), SETTINGS)) as Settings;
+    const normal = read(await withFullPreset(), SETTINGS);
     expect(normal).not.toContain('onFailure');
     const without = JSON.parse(
       JSON.stringify(strict.hooks, (key, value: unknown) => (key === 'onFailure' ? undefined : value)),
@@ -65,7 +61,7 @@ describe('the guards of a strict project refuse when they cannot run (ADR-0023, 
   });
 
   it('gains the key on a switch to strict, and loses it on the way back', async () => {
-    const dir = await initialised();
+    const dir = await withFullPreset();
     const before = read(dir, SETTINGS);
     await updated(dir, 'strict');
     expect(blocking(dir).sort()).toEqual(GUARDS);
@@ -74,13 +70,13 @@ describe('the guards of a strict project refuse when they cannot run (ADR-0023, 
   });
 
   it('leaves no guard entry behind on uninstall', async () => {
-    const dir = await initialised('--permissions', 'strict');
+    const dir = await withFullPreset('--permissions', 'strict');
     expect((await runUninstall(dir, ['--yes'])).code).toBe(0);
     expect(() => read(dir, SETTINGS)).toThrow();
   });
 
   it('leaves a guard entry the person changed as it is, and warns that it is not the kit’s', async () => {
-    const dir = await initialised();
+    const dir = await withFullPreset();
     edit(dir, SETTINGS, (text) => text.replace(/(guard-bash\.mjs"\s*\],\s*"timeout": )10/, '$125'));
     configure(dir, { options: { permissions: { preset: 'strict' } } });
     const result = await runUpdate(dir, ['--yes']);
@@ -90,7 +86,7 @@ describe('the guards of a strict project refuse when they cannot run (ADR-0023, 
   });
 
   it('writes nothing for a guard that optOut leaves out', async () => {
-    const dir = await initialised();
+    const dir = await withFullPreset();
     configure(dir, { options: { permissions: { preset: 'strict' }, safety: { optOut: ['guard-secrets'] } } });
     expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
     expect(blocking(dir)).toEqual(['guard-bash.mjs']);
@@ -147,13 +143,13 @@ describe('doctor on a strict project', () => {
   });
 
   it('reads the preset from the project, and finds the guards as the kit wrote them', async () => {
-    const strict = await initialised('--permissions', 'strict');
+    const strict = await withFullPreset('--permissions', 'strict');
     const old = await runDoctor(strict, [], { programs: programs('2.1.294') });
     expect(old.stdout).toContain('the strict permission preset needs 2.1.295 or later.');
     const current = await runDoctor(strict, [], { programs: programs('99.0.0') });
     expect(current.stdout).not.toContain('strict permission preset');
     expect(current.stdout).not.toContain('INS-10');
-    const normal = await runDoctor(await initialised(), [], { programs: programs('2.1.294') });
+    const normal = await runDoctor(await withFullPreset(), [], { programs: programs('2.1.294') });
     expect(normal.stdout).not.toContain('strict permission preset');
   });
 });

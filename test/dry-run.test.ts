@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { slugNames } from '../src/core/brand.js';
 import { fixtureCopy } from './helpers.js';
-import { existingClaudeSetup, runInit, runUninstall, runUpdate } from './init-helpers.js';
+import { existingClaudeSetup, initialisedProject, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { projectText } from './install-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { NEXT, SETTINGS } from './update-helpers.js';
@@ -15,12 +15,6 @@ function shownIn(stdout: string): string[] {
   return [...stdout.matchAll(/^--- (.+)\n\+\+\+ (.+)$/gm)].map(([, before = '', after = '']) =>
     (after === '/dev/null' ? before : after).slice(2),
   );
-}
-
-async function initialised(brand = TEST_BRAND): Promise<string> {
-  const { dir } = fixtureCopy('ts-app');
-  expect((await runInit(dir, ['--yes'], { brand })).code).toBe(0);
-  return dir;
 }
 
 describe('--dry-run a person can read', () => {
@@ -54,7 +48,7 @@ describe('--dry-run a person can read', () => {
   });
 
   it('names a hook update changes, and prints its content only with --verbose', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     const { stdout } = await runUpdate(dir, ['--dry-run'], NEXT);
     expect(stdout).toContain(GUARD);
     expect(shownIn(stdout)).toContain('AGENTS.md');
@@ -68,7 +62,7 @@ describe('--dry-run a person can read', () => {
   });
 
   it('counts the hooks and the lock under an earlier name of the kit as its own too', async () => {
-    const dir = await initialised(OLDKIT);
+    const dir = await initialisedProject({ brand: OLDKIT });
     const setup = { ...NEXT, brand: { ...TEST_BRAND, legacySlugs: ['oldkit'] } };
     const own = [`${OLDKIT.hookDir}/guard-bash.mjs`, `${OLDKIT.stateDir}/lock.json`];
     const shown = shownIn((await runUpdate(dir, ['--dry-run'], setup)).stdout);

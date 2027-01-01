@@ -38,7 +38,7 @@ const shareAbove = (dir: string): void => {
 const isIgnored = (dir: string, folder: string): boolean =>
   git(dir, 'status', '--porcelain', '--ignored', '-uall', '--', folder).startsWith('!! ');
 
-async function initialised(kit?: typeof EARLIER): Promise<string> {
+async function projectWithNotes(kit?: typeof EARLIER): Promise<string> {
   const { dir } = fixtureCopy('ts-app');
   git(dir, 'init', '-q');
   expect((await runInit(dir, ['--yes'], kit)).code).toBe(0);
@@ -48,12 +48,12 @@ async function initialised(kit?: typeof EARLIER): Promise<string> {
 
 describe("the kit's .gitignore block and the notes of the user's agents (ADR-0021)", () => {
   it('ignores both folders', async () => {
-    const dir = await initialised();
+    const dir = await projectWithNotes();
     expect([isIgnored(dir, SHARED), isIgnored(dir, LOCAL)]).toEqual([true, true]);
   });
 
   it("gets the lines with an update, which leaves a team's line to share the notes alone", async () => {
-    const dir = await initialised(EARLIER);
+    const dir = await projectWithNotes(EARLIER);
     expect(read(dir, '.gitignore')).not.toContain('agent-memory');
     share(dir);
     expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
@@ -68,7 +68,7 @@ describe("the kit's .gitignore block and the notes of the user's agents (ADR-002
 
 describe("init and update where a team shares its agents' notes (ADR-0021)", () => {
   it('update warns that new notes are ignored now, until the line stands below the block', async () => {
-    const dir = await initialised(EARLIER);
+    const dir = await projectWithNotes(EARLIER);
     git(dir, 'add', SHARED);
     const { code, stderr } = await runUpdate(dir, ['--yes'], REAL_GIT);
     expect(code).toBe(0);
@@ -104,7 +104,7 @@ describe("init and update where a team shares its agents' notes (ADR-0021)", () 
   });
 
   it('says nothing of notes that git does not track', async () => {
-    const dir = await initialised(EARLIER);
+    const dir = await projectWithNotes(EARLIER);
     expect((await runUpdate(dir, ['--yes'], REAL_GIT)).stderr).not.toContain('notes of your agents');
   });
 });
@@ -202,7 +202,7 @@ describe("uninstall and the notes of the user's agents (ADR-0021)", () => {
   it.each([[['--yes']], [['--yes', '--force']]])(
     'leaves them with %j, and says so in one line',
     async (flags) => {
-      const dir = await initialised();
+      const dir = await projectWithNotes();
       const { code, stdout } = await runUninstall(dir, flags);
       expect(code).toBe(0);
       expect(stdout).toContain(
@@ -222,7 +222,7 @@ describe("uninstall and the notes of the user's agents (ADR-0021)", () => {
   });
 
   it('speaks of no lines that go while the block stays, and of no notes where there are none', async () => {
-    const dir = await initialised();
+    const dir = await projectWithNotes();
     writeFiles(dir, { 'CLAUDE.local.md': 'Mine.\n' });
     const { stdout } = await runUninstall(dir, ['--yes']);
     expect(stdout).toContain(`  kept      .gitignore base: `);

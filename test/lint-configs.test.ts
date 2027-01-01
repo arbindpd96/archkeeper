@@ -27,7 +27,7 @@ import { changesIn, configure, edit, LOCK, read, reportOf } from './update-helpe
 const JS = { 'package.json': '{ "name": "app" }\n' };
 const isRoot = process.getuid?.() === 0;
 
-async function initialised(files: Record<string, string>, ...args: string[]): Promise<string> {
+async function initialisedFrom(files: Record<string, string>, ...args: string[]): Promise<string> {
   const dir = project(files);
   expect((await runInit(dir, ['--yes', ...args])).code).toBe(0);
   return dir;
@@ -76,7 +76,7 @@ describe('the linter configs init creates', () => {
   );
 
   it('come with medium and full only, and not with the option lint set to false', async () => {
-    const dir = await initialised(ALL, '--preset', 'small');
+    const dir = await initialisedFrom(ALL, '--preset', 'small');
     expect(created(dir)).toEqual([]);
     configure(dir, { options: { 'typescript-rules': { lint: false } } });
     await runInit(dir, ['--yes', '--preset', 'full']);
@@ -84,7 +84,7 @@ describe('the linter configs init creates', () => {
   });
 
   it('are ESLint settings that load, report what the rules say and leave layout to a formatter', async () => {
-    const dir = await initialised(TS);
+    const dir = await initialisedFrom(TS);
     const eslint = eslintIn(dir);
     const typed = 'const b = 1;\nexport function g(a: any) {\n  try {\n    g(a);\n  } catch {}\n}\n';
     expect(await reported(eslint, 'a.ts', typed)).toEqual(['@typescript-eslint/no-unused-vars', 'no-empty']);
@@ -104,7 +104,7 @@ describe('the linter configs init creates', () => {
   it.each([TS, JS])(
     'accept a React component and an Express handler, not a forgotten variable',
     async (files) => {
-      const eslint = eslintIn(await initialised(files));
+      const eslint = eslintIn(await initialisedFrom(files));
       const component =
         'import Card from "./card";\nimport left from "./left";\nexport const App = () => <p />;\n';
       expect(await reported(eslint, 'app.jsx', component)).toEqual(['no-unused-vars']);
@@ -114,13 +114,13 @@ describe('the linter configs init creates', () => {
   );
 
   it('are ESLint settings that tsc skips with checkJs, where their packages are not installed', async () => {
-    const file = path.join(await initialised(TS), ESLINT);
+    const file = path.join(await initialisedFrom(TS), ESLINT);
     const options = { allowJs: true, checkJs: true, noEmit: true, types: [], module: ts.ModuleKind.NodeNext };
     expect(ts.getPreEmitDiagnostics(ts.createProgram([file], options))).toEqual([]);
   });
 
   it('need no TypeScript package in a JavaScript project', async () => {
-    const dir = await initialised(JS);
+    const dir = await initialisedFrom(JS);
     expect(read(dir, ESLINT)).not.toMatch(/typescript|tsFiles/);
     expect(await reported(eslintIn(dir), 'a.js', TANGLED)).toEqual(['complexity']);
   });
@@ -133,12 +133,12 @@ describe('the linter configs init creates', () => {
   });
 
   it.each([TS, JS])('stay as they are under Prettier', async (files) => {
-    const text = read(await initialised(files), ESLINT);
+    const text = read(await initialisedFrom(files), ESLINT);
     expect(await prettier.format(text, { filepath: ESLINT })).toBe(text);
   });
 
   it('are Ruff settings that add two rules to its defaults', async () => {
-    expect(parse(read(await initialised(PY), RUFF))).toEqual({
+    expect(parse(read(await initialisedFrom(PY), RUFF))).toEqual({
       lint: { 'extend-select': ['B904', 'C901'], mccabe: { 'max-complexity': 15 } },
     });
   });
@@ -219,18 +219,18 @@ describe('a created config later on', () => {
     changesIn(reportOf((await runUpdate(dir, ['--check', '--json'])).stdout));
 
   it('leaves update nothing to do, since a config alone does not mean the linter is installed', async () => {
-    const dir = await initialised(ALL);
+    const dir = await initialisedFrom(ALL);
     expect(await changes(dir)).toEqual([]);
     expect(read(dir, 'AGENTS.md')).not.toContain('ruff check');
   });
 
   it('does not make modules list format-on-edit as on, which init left out', async () => {
-    const { stdout } = await runModules(await initialised(ALL));
+    const { stdout } = await runModules(await initialisedFrom(ALL));
     expect(stdout).toMatch(/^ +off +format-on-edit .*Left out: /mu);
   });
 
   it('is written by the first update of a project set up before', async () => {
-    const dir = await initialised(ALL);
+    const dir = await initialisedFrom(ALL);
     for (const file of TARGETS) rmSync(path.join(dir, file));
     edit(dir, LOCK, (text) => {
       const lock = JSON.parse(text) as { files: Record<string, unknown> };
@@ -243,7 +243,7 @@ describe('a created config later on', () => {
   });
 
   it("keeps the user's edits through update and uninstall --force", async () => {
-    const dir = await initialised(ALL);
+    const dir = await initialisedFrom(ALL);
     edit(dir, RUFF, (text) => `${text}# mine\n`);
     const mine = read(dir, RUFF);
     expect(await changes(dir)).toEqual([]);
@@ -255,14 +255,14 @@ describe('a created config later on', () => {
   });
 
   it('is not touched once the user adds a config under another name', async () => {
-    const dir = await initialised(ALL);
+    const dir = await initialisedFrom(ALL);
     writeFiles(dir, { 'eslint.config.js': 'export default [];\n' });
     expect(await changes(dir)).toEqual([]);
     expect(created(dir)).toEqual(TARGETS);
   });
 
   it("stays the kit's for init once the user edits it, and is not offered to them as a diff", async () => {
-    const dir = await initialised(ALL);
+    const dir = await initialisedFrom(ALL);
     edit(dir, RUFF, (text) => `${text}# mine\n`);
     const { stdout } = await runInit(dir, ['--yes', '--verbose']);
     expect(stdout).toContain('Nothing to change');
@@ -270,7 +270,7 @@ describe('a created config later on', () => {
   });
 
   it('is reported by doctor when it is gone, and never comes back on its own', async () => {
-    const dir = await initialised(ALL);
+    const dir = await initialisedFrom(ALL);
     rmSync(path.join(dir, ESLINT));
     expect((await runDoctor(dir, [], { programs })).stdout).toContain(ESLINT);
     await runUpdate(dir, ['--yes']);
@@ -281,13 +281,13 @@ describe('a created config later on', () => {
   });
 
   it('goes with uninstall while it is as the kit wrote it', async () => {
-    const dir = await initialised(ALL);
+    const dir = await initialisedFrom(ALL);
     await runUninstall(dir, ['--yes']);
     expect(created(dir)).toEqual([]);
   });
 
   it("is adopted, not left out, where the lock is gone and it is the kit's own", async () => {
-    const dir = await initialised(ALL);
+    const dir = await initialisedFrom(ALL);
     rmSync(path.join(dir, LOCK));
     await runInit(dir, ['--yes']);
     const { files } = JSON.parse(read(dir, LOCK)) as { files: object };

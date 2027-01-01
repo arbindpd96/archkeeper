@@ -6,7 +6,7 @@ import { contentHash } from '../src/core/hash.js';
 import { blobHashes, readLock } from '../src/core/lock.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
 import { filesUnder, projectText } from './install-helpers.js';
-import { runInit, runUpdate } from './init-helpers.js';
+import { initialisedProject, runInit, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import {
   CONFIG,
@@ -44,15 +44,9 @@ function treeText(dir: string): string {
   return `${listed.join('\n')}\n${shown.join('')}`;
 }
 
-async function initialised(fixture = 'ts-app', args: readonly string[] = []): Promise<string> {
-  const { dir } = fixtureCopy(fixture);
-  expect((await runInit(dir, ['--yes', ...args])).code).toBe(0);
-  return dir;
-}
-
 describe('update takes a kit change (#40)', () => {
   it('re-renders from the config with the running kit: blocks, owned files and kit entries', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     const result = await runUpdate(dir, ['--yes'], NEXT);
     expect(result.code).toBe(0);
     expect(result.stdout).toContain('Kit: 1.0.0 to 1.1.0\n');
@@ -64,7 +58,7 @@ describe('update takes a kit change (#40)', () => {
   });
 
   it('keeps an owned file the user changed, and without its base copy writes the kit version to a sidecar', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);
     dropBases(dir);
     const result = await runUpdate(dir, ['--yes'], NEXT);
@@ -78,7 +72,7 @@ describe('update takes a kit change (#40)', () => {
   });
 
   it('writes a blocks sidecar without a base copy, exits 2, and exits 2 again on a second run that writes nothing', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     dropBases(dir);
     edit(dir, 'AGENTS.md', (text) => text.replace('Think before coding.', 'Think hard before coding.'));
     const edited = read(dir, 'AGENTS.md');
@@ -97,7 +91,7 @@ describe('update takes a kit change (#40)', () => {
   });
 
   it('keeps a kit entry the user changed, as diverged, and lists it on a row of its own', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, SETTINGS, (text) =>
       text.replace(/(guard-bash\.mjs"\s*\],\s*"timeout": )10/, (_, head: string) => `${head}20`),
     );
@@ -111,7 +105,7 @@ describe('update takes a kit change (#40)', () => {
   });
 
   it('lists its own rows after the kit files it writes and ends the plan with the --verbose hint, as init does', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, SETTINGS, (text) =>
       text.replace(/(guard-bash\.mjs"\s*\],\s*"timeout": )10/, (_, head: string) => `${head}20`),
     );
@@ -125,7 +119,7 @@ describe('update takes a kit change (#40)', () => {
   });
 
   it("never touches the user's own entries and comments, and never adds back a kit rule the user deleted", async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, SETTINGS, (text) =>
       text
         .replace('{\n', '{\n  // The team reviews this file.\n  "model": "opus",\n')
@@ -144,7 +138,7 @@ describe('update takes a kit change (#40)', () => {
 
 describe('update and the modules the config leaves out (#40, ADR-0014)', () => {
   it("removes a left-out module's unchanged files, blocks and folders, and keeps and lists what the user changed", async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);
     edit(dir, CONFIG, (text) =>
       text.replace('"preset": "medium"', '"preset": "medium",\n  "modules": { "remove": ["knowledge"] }'),
@@ -161,7 +155,7 @@ describe('update and the modules the config leaves out (#40, ADR-0014)', () => {
   });
 
   it('leaves alone, and lists, a file the untrusted lock names but no manifest could own', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     writeFiles(dir, { 'notes/plan.md': 'My plan.\n' });
     edit(dir, LOCK, (text) => {
       const lock = JSON.parse(text) as { files: Record<string, object> };
@@ -177,7 +171,7 @@ describe('update and the modules the config leaves out (#40, ADR-0014)', () => {
   });
 
   it("makes init's line true: once the config leaves the stop check out, update removes its hook", async () => {
-    const dir = await initialised('ts-app', ['--preset', 'full', '--stop-check']);
+    const dir = await initialisedProject({ args: ['--preset', 'full', '--stop-check'] });
     const left = await runInit(dir, ['--yes', '--modules', '-stop-check']);
     expect(left.stdout).toContain('until update removes its hook');
     expect(existsSync(path.join(dir, TEST_BRAND.hookDir, 'stop-check.mjs'))).toBe(true);
@@ -189,7 +183,7 @@ describe('update and the modules the config leaves out (#40, ADR-0014)', () => {
   });
 
   it('says why the stop check still runs while update keeps a hook whose registration the user changed', async () => {
-    const dir = await initialised('ts-app', ['--preset', 'full', '--stop-check']);
+    const dir = await initialisedProject({ args: ['--preset', 'full', '--stop-check'] });
     configure(dir, { modules: { remove: ['stop-check'] } });
     edit(dir, SETTINGS, (text) => text.replace('"timeout": 600', '"timeout": 900'));
     const result = await runUpdate(dir, ['--yes']);
@@ -218,7 +212,7 @@ describe('update refuses what it cannot do safely (#40, ADR-0014)', () => {
   });
 
   it('refuses a config of a newer format, or one whose $schema a newer kit wrote', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     const [current, next] = [configVersionFor('local'), CONFIG_VERSION + 1].map(
       (version) => `"version": ${String(version)}`,
     );
@@ -245,7 +239,7 @@ describe('update refuses what it cannot do safely (#40, ADR-0014)', () => {
   });
 
   it('rebuilds a lock a git merge left with conflict markers, and says so', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     const lock = read(dir, LOCK);
     edit(
       dir,
@@ -261,7 +255,7 @@ describe('update refuses what it cannot do safely (#40, ADR-0014)', () => {
 
 describe('the config, lock and blobs update leaves (#40)', () => {
   it("moves the config's $schema to the running kit's version, and leaves a user's $schema alone", async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     expect((await runUpdate(dir, ['--yes'], NEXT)).code).toBe(0);
     expect(read(dir, CONFIG)).toContain(
       '"$schema": "https://cdn.jsdelivr.net/npm/acmekit@1.1.0/schema/config.schema.json"',
@@ -273,7 +267,7 @@ describe('the config, lock and blobs update leaves (#40)', () => {
   });
 
   it("records format-on-edit's detected tools only while the config sets neither list", async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     const recorded = JSON.parse(read(dir, CONFIG)) as { options: Record<string, unknown> };
     edit(dir, CONFIG, (text) => text.replace(/,\n {2}"options": \{[^]*\n {2}\}/, ''));
     expect(read(dir, CONFIG)).not.toContain('format-on-edit');
@@ -286,7 +280,7 @@ describe('the config, lock and blobs update leaves (#40)', () => {
   });
 
   it('keeps exactly the base blobs the new lock references, and plans only skips on a second run', async () => {
-    const dir = await initialised();
+    const dir = await initialisedProject();
     expect((await runUpdate(dir, ['--yes'], NEXT)).code).toBe(0);
     const lock = readLock(read(dir, LOCK), KIT_ID, TEST_BRAND);
     if (lock.conflicted) throw new Error('the lock has conflict markers');

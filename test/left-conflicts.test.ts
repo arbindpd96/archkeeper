@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fixtureCopy } from './helpers.js';
-import { runInit, runModules, runUpdate } from './init-helpers.js';
+import { initialisedProject, runInit, runModules, runUpdate } from './init-helpers.js';
 import { edit, kitWith, NEXT, read } from './update-helpers.js';
 import { WHY } from './update-merge-paths.js';
 
@@ -18,15 +17,9 @@ const NEXT_BLOCK = {
   }),
 };
 
-async function project(): Promise<string> {
-  const { dir } = fixtureCopy('ts-app');
-  expect((await runInit(dir, ['--yes'])).code).toBe(0);
-  return dir;
-}
-
 /** A project whose why skill holds a marked conflict at its end, where the next kit adds a line. */
 async function withConflict(): Promise<string> {
-  const dir = await project();
+  const dir = await initialisedProject();
   edit(dir, WHY, (text) => `${text}\nMine.\n`);
   expect((await runUpdate(dir, ['--yes'], NEXT)).code).toBe(2);
   expect(read(dir, WHY)).toContain('<<<<<<< yours');
@@ -73,7 +66,7 @@ describe('a conflict in a file the kit stops writing', () => {
   });
 
   it('is named for a block of AGENTS.md too', async () => {
-    const dir = await project();
+    const dir = await initialisedProject();
     edit(dir, 'AGENTS.md', (text) => text.replace(HEADING, '## Our decisions'));
     expect((await runUpdate(dir, ['--yes'], NEXT_BLOCK)).code).toBe(2);
     const { stderr } = await runModules(dir, ['disable', 'knowledge', '--yes'], NEXT_BLOCK);
@@ -81,7 +74,7 @@ describe('a conflict in a file the kit stops writing', () => {
   });
 
   it('is named only once the conflict in a block that is still written is resolved', async () => {
-    const dir = await project();
+    const dir = await initialisedProject();
     edit(dir, 'AGENTS.md', (text) =>
       text.replace(HEADING, '## Our decisions').replace(MAP_HEADING, '## Our map'),
     );
@@ -100,13 +93,13 @@ describe('a conflict in a file the kit stops writing', () => {
   });
 
   it("is not named beside git's own conflict in that block, which waits", async () => {
-    const dir = await project();
+    const dir = await initialisedProject();
     edit(dir, 'AGENTS.md', (text) => text.replace(HEADING, GIT_CONFLICT));
     await expectOnlyGits(dir, 'yours: line');
   });
 
   it("is named only once git's own conflict elsewhere in the file is resolved", async () => {
-    const dir = await project();
+    const dir = await initialisedProject();
     edit(dir, 'AGENTS.md', (text) => text.replace(HEADING, '## Our decisions'));
     expect((await runUpdate(dir, ['--yes'], NEXT_BLOCK)).code).toBe(2);
     edit(dir, 'AGENTS.md', (text) => `${GIT_CONFLICT}\n${text}`);
@@ -118,7 +111,7 @@ describe('a conflict in a file the kit stops writing', () => {
   });
 
   it('is not claimed for a file with no conflict, nor for one that is still written', async () => {
-    const edited = await project();
+    const edited = await initialisedProject();
     edit(edited, WHY, (text) => `${text}\nMine.\n`);
     const { stderr } = await runInit(edited, ['--yes', '--skills', 'plugin']);
     expect(stderr).toContain(`${WHY} is not as the kit wrote it`);
