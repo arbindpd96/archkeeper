@@ -189,6 +189,31 @@ describe.skipIf(process.platform === 'win32')('the update from the previous rele
 });
 
 describe('the update test on every platform', () => {
+  it.skipIf(process.platform === 'win32')(
+    'starts from the version on npm, also when main still has it',
+    () => {
+      const cwd = tempDir();
+      writeFiles(cwd, { 'package.json': '{ "version": "1.0.0" }\n' });
+      const real = JSON.stringify(process.execPath);
+      const node = fakeBin(
+        'node',
+        `#!/bin/sh\nif [ "$1" = -p ]; then exec ${real} "$@"; fi\necho "node $*"\n`,
+      );
+      const PATH = [node, process.env.PATH ?? ''].join(path.delimiter);
+      const env = { PATH, RUNNER_TEMP: 'temp', FROM: 'latest' };
+      const { stdout } = runStep(stepScript('platforms.yml', 'Fetch the version people have'), { cwd, env });
+      expect(stdout).toBe(
+        'node scripts/previous-release.mjs 1.0.0 temp/previous --unreleased --from latest\n',
+      );
+    },
+  );
+
+  it('takes the version the calling workflow names, and latest without one', () => {
+    const platforms = readWorkflow('platforms.yml');
+    expect(platforms).toMatch(/\n {6}update-from:\n {8}description: .+\n {8}default: latest\n/);
+    expect(platforms).toContain('\n          FROM: ${{ inputs.update-from }}\n');
+  });
+
   it('has its old tarball checked in the step before it', () => {
     const e2e = readWorkflow('platforms.yml').split('\n  e2e:\n')[1] ?? '';
     const steps = e2e.split(/^ {6}- /m);

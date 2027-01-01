@@ -8,7 +8,7 @@ import { compareVersions, SEMVER } from '../src/core/version.ts';
 import { exitWith, npm } from './lib.mjs';
 
 const USAGE =
-  'Usage: node scripts/previous-release.mjs <version to release> <destination> [--from <version or dist-tag>]';
+  'Usage: node scripts/previous-release.mjs <version to release> <destination> [--from <version or dist-tag>] [--unreleased]';
 const REGISTRY = 'https://registry.npmjs.org/';
 // Versions no update can be tested from, each with the reason. Only a pull request adds one, such as a broken release.
 const UNTESTABLE = new Map([['0.0.1', 'only holds the name on npm and has no init']]);
@@ -20,14 +20,17 @@ const NEXT_STEP =
 function readOptions() {
   try {
     const { values, positionals } = parseArgs({
-      options: { from: { type: 'string', default: 'latest' } },
+      options: {
+        from: { type: 'string', default: 'latest' },
+        unreleased: { type: 'boolean', default: false },
+      },
       allowPositionals: true,
     });
     const [version, destination, ...extra] = positionals;
     if (!SEMVER.test(version ?? '')) throw new Error('give the version to release');
     if (!destination || extra.length > 0) throw new Error('give exactly one destination');
     if (!/^\w[\w.-]*$/.test(values.from)) throw new Error('--from takes a version or a dist-tag');
-    return { version, destination, from: values.from };
+    return { version, destination, ...values };
   } catch (error) {
     return exitWith(`previous-release: ${error.message}\n${USAGE}`, 2);
   }
@@ -49,9 +52,11 @@ function listed(from) {
 }
 
 /** Says why there is no upgrade from `previous` to `version`, or returns undefined when there is one. */
-function reasonToSkip(previous, version) {
+function reasonToSkip(previous, { version, unreleased }) {
   if (UNTESTABLE.has(previous)) return `${previous} ${UNTESTABLE.get(previous)}`;
   const order = compareVersions(previous, version);
+  // Between releases a checkout still carries the version on npm, though its kit is newer.
+  if (order === 0 && unreleased) return undefined;
   if (order === 0) return `${previous} is the version being released`;
   if (order > 0) return `${previous} is newer than ${version}, as after a fix of an older line`;
   return undefined;
@@ -86,9 +91,9 @@ function announce(title, text) {
  * Finds the version to upgrade from, or says why there is none. npm alone never decides that: when its `latest` is
  * unusable, as after a rollback, the changelog names the release to take.
  */
-function findPrevious(from, version) {
+function findPrevious({ from, version, unreleased }) {
   const previous = listed(from);
-  const reason = reasonToSkip(previous.version, version);
+  const reason = reasonToSkip(previous.version, { version, unreleased });
   if (reason === undefined) return { previous };
   if (from !== 'latest') return { reason };
   const older = lastInChangelog(version);
@@ -115,10 +120,10 @@ function writeOutputs(outputs) {
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, lines.join(''));
 }
 
-const { version, destination, from } = readOptions();
-const { previous, reason } = findPrevious(from, version);
+const options = readOptions();
+const { previous, reason } = findPrevious(options);
 if (reason === undefined) {
-  const tarball = download(previous, destination);
+  const tarball = download(previous, options.destination);
   writeOutputs({ skipped: 'false', tarball });
   process.stdout.write(
     `previous-release: ${BRAND.npmName}@${previous.version} (${previous.integrity}) is in ${tarball}.\n`,

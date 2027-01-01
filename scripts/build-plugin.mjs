@@ -47,10 +47,11 @@ function componentFiles() {
 /** What users read before they install, naming agents only when the build has some. */
 function describePlugin(components) {
   const hasAgents = components.some(([file]) => file.startsWith(`${PLUGIN_FOLDER}/agents/`));
-  const agents = hasAgents ? ', and agents that plan, review, test and write docs' : '';
+  const agents = hasAgents ? ' Also agents that plan, review, test and write docs.' : '';
   return (
-    `Skills for feature memory, recorded decisions and the architecture map${agents}. The plugin has no hooks, ` +
-    `rules or settings: run npx ${BRAND.npmName} init in a project for those.`
+    `Commands that keep notes on your work, your decisions and a map of your code.${agents} It is one part of ` +
+    `${BRAND.displayName}, a setup tool for Claude Code. The safety checks, hooks, rules and settings are not in ` +
+    `the plugin: run npx ${BRAND.npmName} init once in a project for those.`
   );
 }
 

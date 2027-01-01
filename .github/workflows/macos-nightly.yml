@@ -23,6 +23,15 @@ jobs:
       targets: '[{ "os": "macos-latest", "node": 24 }]'
       smoke-os: '["macos-latest"]'
 
+  # The roadmap promises that an update from 0.1.0 loses nothing, and ci.yml updates from npm's latest only.
+  update-from-first:
+    name: Update from 0.1.0
+    uses: ./.github/workflows/platforms.yml
+    with:
+      targets: '[{ "os": "ubuntu-latest", "node": 24 }]'
+      smoke-os: '["ubuntu-latest"]'
+      update-from: 0.1.0
+
   tested:
     name: Tested on macOS
     if: always()

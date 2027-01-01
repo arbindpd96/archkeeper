@@ -1,5 +1,23 @@
 # archkeeper
 
+## 0.3.2
+
+Better answers from `inspect` and `doctor`, and a clearer description of what archkeeper is. To move from 0.3.1:
+
+```sh
+npx archkeeper@latest update
+```
+
+It shows the plan and asks before it writes. No hook has changed since 0.3.1. In a team, update together: once one person has updated a project and shared it, 0.3.1 stops there with an error and changes nothing.
+
+### Fixes
+
+- **`inspect` sorts more environment variables by what they can do,** such as start a program or send data elsewhere. They include variables of Python, Java and Docker.
+- **`inspect` now reports a project that turns off Claude Code's block on reading or writing outside its folders.** Its lists were compared with Claude Code's documentation on 1 January 2027.
+- **`doctor` no longer warns about a long rule that loads only for some files** when its `"paths":` stands in quotes. It took such a rule for one that loads in every session.
+- **`doctor` now counts a rule for every session when its `paths:` is empty, or holds a pattern in brackets that starts with `*` and has no quotes,** as in `paths: [*.py]`. That second form is invalid YAML, and Claude Code then loads the rule every time. Put the pattern in quotes: `paths: ["*.py"]`.
+- **The README and the descriptions of the npm package and the plugin** say more plainly what archkeeper is: a setup tool for Claude Code that you run once in a project.
+
 ## 0.3.1
 
 In most projects, your own ESLint and Prettier checks no longer fail because of archkeeper's files. To move from 0.3.0:

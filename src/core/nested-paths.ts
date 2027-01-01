@@ -1,5 +1,5 @@
-const PATHS_KEY = /^(?:paths|"paths"|'paths')[ \t]*:/m;
-const NEXT_KEY = /\n(?=[^\s#-])/;
+import { pathsIn } from './rule-paths.js';
+
 // A quoted string, a line that holds something, a flow bracket, or an anchor or alias.
 const YAML_PART =
   /(?<=[\s[{,:-])(?:"(?:[^"\\]|\\.)*"|'[^']*')|\n[ \t]*(?=\S)|[[\]{}]|(?<=[\s[{,:-])[&*][^\s[\]{},]+/g;
@@ -65,10 +65,9 @@ class NestingReader {
  * skip such a file (reference §2.1). An alias with no anchor around it, such as an unquoted glob, does not count.
  */
 export function nestedPathsOffset(yaml: string): number | undefined {
-  const key = PATHS_KEY.exec(yaml);
-  if (key === null) return undefined;
-  const from = key.index + key[0].length;
-  const value = yaml.slice(from).split(NEXT_KEY, 1)[0] ?? '';
+  const paths = pathsIn(yaml);
+  if (paths === undefined) return undefined;
+  const { from, value } = paths;
   const reader = new NestingReader();
   for (const part of value.matchAll(YAML_PART)) {
     if (reader.nests(part[0], part.index, value)) return from + part.index;
