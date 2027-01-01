@@ -22,7 +22,7 @@ After the setup you have the commands twice, in the project and from this plugin
 
 ## What it runs, sends and fetches
 
-- **It runs one program, {{brand.npmName}}.** The skills `setup`, `doctor-fix` and `sync-design` start it with `npx {{brand.npmName}}`, always in this exact version. npm fetches it from the npm registry and keeps it in its cache.
+- **It runs one program, {{brand.npmName}}.** The skills `setup`, `doctor-fix` and `sync-design` start it with `npx {{brand.npmName}}`, always in this exact version. npm fetches it from the registry your npm settings name and keeps it in its cache.
 - **Some skills ask git** about your project, such as its state or its history. The agent `tester` runs your project's tests.
 - **The plugin itself fetches nothing else and sends nothing anywhere.** It has no hooks, no servers and no telemetry.
 - **It writes only into the project you are in.**
