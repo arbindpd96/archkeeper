@@ -284,7 +284,7 @@ describe('npm run bench', () => {
     expect(stderr).not.toContain(FAKE_KEY);
   });
 
-  it.each(['cap-usd', 'per-run-usd', 'model', 'claude-version', 'out'])(
+  it.each(['cap-usd', 'per-run-usd', 'model', 'claude-version', 'kit-version', 'out'])(
     'needs --%s for a live run',
     (missing) => {
       const values = {
@@ -292,6 +292,7 @@ describe('npm run bench', () => {
         'per-run-usd': '1',
         model: 'm',
         'claude-version': '1.2.3',
+        'kit-version': '1.2.3',
         out: 'unused',
       };
       const args = Object.entries(values).flatMap(([name, value]) =>

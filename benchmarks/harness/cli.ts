@@ -8,16 +8,18 @@ import { liveCredential } from './credential.js';
 import { forecastText } from './forecast.js';
 import { publishProblems } from './leaks.js';
 import { headCommit } from './project.js';
+import { type FetchRelease, withPublishedKit } from './published.js';
 import { recordedSession } from './recorded.js';
 import { type Plan, runBenchmark, type Sink, type Summary } from './runs.js';
-import type { Scenario, Session } from './types.js';
+import type { PublishedKit, Scenario, Session } from './types.js';
 
 const USAGE = [
   'Usage:',
-  '  npm run bench -- [--runs <n>] [--scenario <id>]... [--out <new file>]',
-  '      Dry run: plays recorded sessions. No key, no network, no cost.',
-  '  npm run bench -- --live --model <name> --claude-version <x.y.z> --cap-usd <n> --per-run-usd <n> --out <new file>',
-  '      Live run: costs money, and starts only from the Benchmark workflow.',
+  '  npm run bench -- [--runs <n>] [--scenario <id>]... [--kit-version <x.y.z>] [--out <new file>]',
+  '      Dry run: plays recorded sessions. No key, no cost, and no network unless it fetches a published version.',
+  '  npm run bench -- --live --kit-version <x.y.z> --model <name> --claude-version <x.y.z> --cap-usd <n>',
+  '      --per-run-usd <n> --out <new file>',
+  '      Live run of a published version: costs money, and starts only from the Benchmark workflow.',
   '  npm run bench -- check <file>',
   '      Fails when a results file may not be published.',
   '  npm run bench -- verdict <file> [--chart <file.svg>]',
@@ -35,6 +37,7 @@ const OPTIONS = {
   'per-run-usd': { type: 'string' },
   model: { type: 'string' },
   'claude-version': { type: 'string' },
+  'kit-version': { type: 'string' },
   out: { type: 'string' },
   chart: { type: 'string' },
 } as const;
@@ -44,6 +47,8 @@ export interface Io {
   readonly env: NodeJS.ProcessEnv;
   readonly stdout: (text: string) => void;
   readonly stderr: (text: string) => void;
+  /** Where a published version comes from, when not from the npm registry. */
+  readonly fetchRelease?: FetchRelease;
 }
 
 const parse = (args: readonly string[]) =>
@@ -71,10 +76,9 @@ function chosenScenarios(ids: readonly string[], live: boolean): readonly Scenar
   return SCENARIOS.filter(({ id }) => ids.includes(id));
 }
 
-function required(
-  values: Values,
-  name: 'cap-usd' | 'per-run-usd' | 'model' | 'claude-version' | 'out',
-): string {
+type Needed = 'cap-usd' | 'per-run-usd' | 'model' | 'claude-version' | 'kit-version' | 'out';
+
+function required(values: Values, name: Needed): string {
   const value = values[name];
   if (value === undefined || value === '') throw new Error(`A live run needs --${name}.`);
   return value;
@@ -104,6 +108,7 @@ function liveRun(
     perRunUsd: amount('per-run-usd', required(values, 'per-run-usd')),
   };
   required(values, 'out');
+  required(values, 'kit-version');
   const claudeVersion = required(values, 'claude-version');
   const session = claudeSession({ credential, model: required(values, 'model') });
   return { plan: { ...base, mode: 'live', limits, claudeVersion, credential, timeUp: liveClock() }, session };
@@ -147,7 +152,10 @@ function bench(values: Values, io: Io): number {
     commit: headCommit(),
   };
   const { plan, session } = values.live ? liveRun(values, base, io.env) : dryRun(values, base);
-  const summary = runBenchmark(plan, session, sinkFor(values.out, io));
+  const start = (kit?: PublishedKit): Summary =>
+    runBenchmark({ ...plan, kit }, session, sinkFor(values.out, io));
+  const version = values['kit-version'] ?? '';
+  const summary = version === '' ? start() : withPublishedKit(version, start, io.fetchRelease);
   const forecast = plan.mode === 'live' ? forecastText(summary.records, plan.scenarios) : '';
   io.stderr(`${[report(summary, plan.mode), forecast].join('\n').trimEnd()}\n`);
   return summary.stopped === undefined && summary.records.some(({ counted }) => counted) ? 0 : 1;

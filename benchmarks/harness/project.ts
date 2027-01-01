@@ -4,7 +4,7 @@ import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { packageRoot } from '../../src/cli/kit.js';
-import type { Arm, Project, Scenario } from './types.js';
+import type { Arm, Project, PublishedKit, Scenario } from './types.js';
 
 /** The repository the benchmark runs from. */
 export const REPO = packageRoot(import.meta.url);
@@ -35,14 +35,18 @@ export function headCommit(): string {
 }
 
 // The CLI runs from its sources, as the tests run it; the hooks it installs are the built bundles in dist/hooks/.
-function installKit(project: Project, preset: string): void {
+function builtCli(): string[] {
   if (!existsSync(path.join(REPO, 'dist', 'hooks'))) {
     throw new Error('dist/hooks/ is missing. Run npm run build first.');
   }
   const resolver = pathToFileURL(path.join(REPO, 'scripts', 'ts-resolve.mjs')).href;
-  const node = ['--no-warnings', '--import', resolver, path.join(REPO, 'src', 'cli', 'bin.ts')];
+  return ['--no-warnings', '--import', resolver, path.join(REPO, 'src', 'cli', 'bin.ts')];
+}
+
+function installKit(project: Project, preset: string, kit: PublishedKit | undefined): void {
+  const cli = kit === undefined ? builtCli() : [kit.cli];
   const init = ['init', '--yes', '--preset', preset, '--cwd', project.dir];
-  execFileSync(process.execPath, [...node, ...init], {
+  execFileSync(process.execPath, [...cli, ...init], {
     env: project.env,
     stdio: ['ignore', 'ignore', 'pipe'],
   });
@@ -57,15 +61,23 @@ function commitAll({ dir, env }: Project): void {
   git('commit', '-q', '-m', 'start');
 }
 
-/** Copies the scenario's fixture, installs the kit in the arm with it, commits, and removes it all after `use`. */
-export function withProject<T>(scenario: Scenario, arm: Arm, use: (project: Project) => T): T {
+/**
+ * Copies the scenario's fixture, installs the kit in the arm with it, commits, and removes it all after `use`.
+ * The kit is the published one when given, else the one built from this repository.
+ */
+export function withProject<T>(
+  scenario: Scenario,
+  arm: Arm,
+  use: (project: Project) => T,
+  kit?: PublishedKit,
+): T {
   const work = realpathSync(mkdtempSync(path.join(tmpdir(), 'bench-')));
   try {
     const home = path.join(work, 'home');
     const project = { dir: path.join(work, 'project'), env: cleanEnv(home) };
     mkdirSync(home);
     cpSync(path.join(REPO, 'examples', scenario.fixture), project.dir, { recursive: true });
-    if (arm === 'with') installKit(project, scenario.preset);
+    if (arm === 'with') installKit(project, scenario.preset, kit);
     commitAll(project);
     return use(project);
   } finally {

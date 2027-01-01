@@ -81,6 +81,13 @@ export interface Scenario {
   readonly grade: Grader;
 }
 
+/** A version of the kit as people install it, unpacked. */
+export interface PublishedKit {
+  readonly version: string;
+  /** The path of its command-line program. */
+  readonly cli: string;
+}
+
 /** A run's throwaway copy of a fixture, and the environment its programs get. */
 export interface Project {
   readonly dir: string;
@@ -115,7 +122,8 @@ export type Session = (request: SessionRequest) => SessionEnd;
 /** One line of the results file. It holds no transcript text (ROADMAP question B). */
 export interface RunRecord {
   readonly schema: 1;
-  readonly mode: 'dry' | 'live';
+  /** `dev` lines are for learning only, so no verdict takes them. */
+  readonly mode: 'dry' | 'live' | 'dev';
   /** Whether the session was written by hand: such a line may never pass as a result. */
   readonly madeUp: boolean;
   /** What paid for the session: a Claude plan or an API key, or null in a dry run. */
@@ -146,5 +154,8 @@ export interface RunRecord {
   readonly chargedUsd: number;
   readonly model: string | null;
   readonly claudeVersion: string | null;
+  /** The published version under test, or null when the kit was built from `commit`. */
+  readonly kit: string | null;
+  /** The commit the harness ran from. */
   readonly commit: string;
 }
