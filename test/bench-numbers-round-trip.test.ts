@@ -46,7 +46,8 @@ describe('the round trip: setup, then removal', () => {
     expect(claude).toEqual({ file: 'CLAUDE.md', before: length, after: length + 1, bytes: 1 });
     expect(result.changed.map(({ file }) => file)).not.toContain('AGENTS.md');
     expect(result).toMatchObject({ writtenAgain: [], left: [], gone: [] });
-    expect(result.added).toBeGreaterThan(20);
+    expect(result.added).toContain(`${BRAND.stateDir}/lock.json`);
+    expect(result.added.filter((file) => file.startsWith(`${BRAND.stateDir}/local/`))).toEqual([]);
     expect(result.backup).toBeGreaterThan(0);
   });
 
@@ -66,7 +67,7 @@ describe('the round trip: setup, then removal', () => {
     });
     expect(await roundTrip(dir, kit)).toEqual({
       files: 3,
-      added: 1,
+      added: ['log.md'],
       edited: ['c.md'],
       writtenAgain: ['c.md', 'log.md'],
       changed: [{ file: 'a.md', before: 14, after: 12, bytes: 3 }],
@@ -123,7 +124,7 @@ describe('the round trip: setup, then removal', () => {
     symlinkSync(path.relative(dir, outside), path.join(dir, 'folder'));
     git(dir, 'add', '-A');
     const init = "writeFileSync('out.md', 'kit\\n');";
-    expect(await roundTrip(dir, standIn({ init }))).toMatchObject({ files: 2, added: 1, left: ['out.md'] });
+    expect(await roundTrip(dir, standIn({ init }))).toMatchObject({ files: 2, added: ['out.md'] });
     expect(readFileSync(path.join(outside, 'target.md'), 'utf8')).toBe('mine\n');
   });
 

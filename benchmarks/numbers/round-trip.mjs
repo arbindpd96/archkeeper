@@ -193,7 +193,7 @@ async function setUpAndRemove(folder, work, cli) {
   const stayed = missingFrom(after, before);
   return {
     files: before.size,
-    added: missingFrom(setUp, before).length,
+    added: missingFrom(setUp, before).filter((file) => !file.startsWith(BACKUP)),
     edited: differing(before, setUp),
     writtenAgain: [...differing(setUp, again), ...missingFrom(again, setUp)],
     changed: await Promise.all(differing(before, after).map((file) => changeOf(folder, copy, file))),

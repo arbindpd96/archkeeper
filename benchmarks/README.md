@@ -2,6 +2,29 @@
 
 Nothing in this folder is in the npm package. The method is set by [ADR-0018](../docs/adr/0018-offline-no-telemetry.md).
 
+## The numbers in the README
+
+They need no model, no key and no account. Measure them on your own computer, in about a minute:
+
+```bash
+npm ci --ignore-scripts
+npm run build
+npm run numbers
+```
+
+`npm run numbers -- --project <folder>` tries setup and removal on a copy of your own project, which it only reads. `--public` does it in 25 public projects and downloads them first. `--out <file>` writes the numbers to a file, and `--compare <file>` fails when one that every machine should get differs from that file.
+
+| Number                    | How it is measured                                                                                                                                                                                                                                       | What it does not say                                                                                                                                                                                                                                                                  |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Everyday commands         | Every `scripts` entry of every `package.json` in the public projects that `scripts/corpus.json` pins by commit. A script draws them; only exact doubles inside one project are dropped. The guard reads each one as it would in Claude Code. None is run | These are the texts behind the scripts. Claude mostly types `npm run build`, and the guard then sees only that. Lines that a fixed `deny` rule refuses are counted by our reading of [how Claude Code applies it](https://code.claude.com/docs/en/permissions), not in a live session |
+| Projects after removal    | A copy of each project is set up twice with the default preset, then the kit is removed. Every file is compared by its SHA-256 before and after. Files that git ignores and `.env` files are not copied, nor are links that lead out of the project      | You have not worked in these projects in between. What you changed in our files stays when you remove the kit, and is listed                                                                                                                                                          |
+| Read at every start       | The characters of all that is loaded into every session, divided by four, on the example project where it is most                                                                                                                                        | It is an estimate. Your own rules come on top                                                                                                                                                                                                                                         |
+| Wait before each command  | The guard is started as Claude Code starts it: three commands, 20 times each, and the middle time counts. Beside it, the middle of 20 starts of Node.js that do nothing                                                                                  | Another computer gives another number                                                                                                                                                                                                                                                 |
+| Download, and files added | The package as a release packs it, and the files a setup adds to `examples/ts-app`                                                                                                                                                                       | A project with other tools gets a few files more or fewer                                                                                                                                                                                                                             |
+
+- **No number is typed by hand.** `results/numbers.json` holds them with the version, the commit, the day and the machine, and names every file that came back different. `scripts/readme-benchmark.mjs --write` writes the README's block from it, and `--check`, a part of `npm run check`, fails when a digit differs.
+- **A bad number stays.** We change the kit, not the list. A project that could not be measured is counted as such.
+
 ## With and without the kit
 
 `npm run build`, then `npm run bench` runs every scenario twice, once in a project with the kit and once in the same project without it, and prints one JSON line per run. [How the scenarios measure](scenarios/README.md) says what each asks for and how it is graded.
