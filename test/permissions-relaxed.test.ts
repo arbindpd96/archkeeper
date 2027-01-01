@@ -51,6 +51,7 @@ describe('init --permissions relaxed (ADR-0023)', () => {
     const shown = inOneLine(result.stderr);
     expect(shown).toContain('"npm run build" without asking (package.json build: "tsc && ./deploy.sh")');
     expect(shown).toContain('(package.json pretest: "node prepare.js", test: "vitest run")');
+    expect(shown).toContain('in the project folder, also after someone changes what a script does');
     expect(shown).toContain('you commit, so they hold for every teammate who trusts this folder');
     expect(shown).toContain('for a teammate without it, the rules hold in every folder');
     expect(shown).toContain('in auto mode, the classifier no longer sees these commands');
@@ -62,9 +63,11 @@ describe('init --permissions relaxed (ADR-0023)', () => {
 
   it('names the package folders the config lets the commands run in too', async () => {
     const dir = await initialised(['--yes']);
-    choose(dir, 'normal', { checkFolders: ['packages/api'] });
+    choose(dir, 'normal', { checkFolders: ['packages/api', 'packages/web'] });
     const { stderr } = await runInit(dir, RELAXED);
-    expect(inOneLine(stderr)).toContain('this holds in the project folder and in "packages/api"');
+    expect(inOneLine(stderr)).toContain(
+      'this holds in the project folder and in "packages/api", "packages/web", also after someone changes',
+    );
   });
 
   it.each([false, undefined])('writes nothing at all when the answer is %s', async (answer) => {
