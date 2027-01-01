@@ -1249,7 +1249,7 @@ Why: archkeeper should be useful to everyone who starts with coding agents today
   - The soft launch asks 5 to 10 developers the owner knows directly. At least 5 external installs reporting back stays the bar for the public launch.
 - **E.** Guided fixes: the approval of the exact diff comes only from a terminal, through `fix`, and the backup goes under `.archkeeper/local/backup/`, also in a project without the kit ([ADR-0019](adr/0019-guided-fixes.md); the owner, 2026-12-30).
 - **F.** The guided-fix skill is written into the project in v0.2 and travels with the plugin from v0.3 (ADR-0019; the owner, 2026-12-30).
-- **G.** The CLI build is minified with class names kept, and the tarball cap is 350 kB (the owner, 2026-12-29).
+- **G.** The CLI build is minified with class names kept, and the tarball cap is 350 kB (the owner, 2026-12-29). From v0.4 the cap is 360 kB (ADR-0017's note of 2027-01-01; the owner).
 - **H.** In v0.2 `init` sets up no project without `.claude/` files; Claude Code stays the base, and other agents share its AGENTS.md, feature memory and skills (the owner, 2026-12-30).
 - **I.** The README says "tested" only for a tool the owner ran; Copilot is "may block, not tested" (the owner, 2026-12-30).
 - **J.** Proof is in every preset, and `proof-stop` is a bundle of its own (the owner, 2026-12-30).

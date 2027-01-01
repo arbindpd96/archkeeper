@@ -101,7 +101,7 @@ They are [a safety net, not full protection](docs/guards.md): they read commands
 
 |                                     | Now                | Limit        |
 | ----------------------------------- | ------------------ | ------------ |
-| npm package                         | about 346 kB       | 350 kB       |
+| npm package                         | about 346 kB       | 360 kB       |
 | Runtime dependencies                | 0                  | 0            |
 | Loaded into every session, `small`  | about 1,482 tokens | 1,500 tokens |
 | Loaded into every session, `medium` | about 2,229 tokens | 3,000 tokens |
