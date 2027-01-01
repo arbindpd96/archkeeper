@@ -67,8 +67,8 @@ describe('the feature-memory module (#34)', () => {
       [`${TEST_BRAND.hookDir}/pre-compact.mjs`, 'owned', ''],
       [`${TEST_BRAND.hookDir}/session-start.mjs`, 'owned', ''],
       ['.claude/settings.json', 'json', ''],
-      ['.claude/skills/handoff/SKILL.md', 'owned', ''],
-      ['.claude/skills/new-feature/SKILL.md', 'owned', ''],
+      ['.claude/skills/save/SKILL.md', 'owned', ''],
+      ['.claude/skills/start/SKILL.md', 'owned', ''],
       ['AGENTS.md', 'blocks', 'feature-memory'],
       [TEMPLATE, 'create-only', ''],
       [MISTAKES, 'create-only', ''],
@@ -90,20 +90,20 @@ describe('the feature-memory module (#34)', () => {
   });
 
   it('starts a feature only when the user asks, from the template', () => {
-    const skill = written('.claude/skills/new-feature/SKILL.md');
+    const skill = written('.claude/skills/start/SKILL.md');
     expect(frontmatterOf(skill)?.get('disable-model-invocation')).toBe('true');
     expect(skill).toContain(`Copy \`${TEMPLATE}\` to \`docs/features/<name>/MEMORY.md\``);
   });
 
-  it('hints the name /new-feature takes during autocomplete, and nothing for /handoff, which takes no argument', () => {
+  it('hints the name /start takes during autocomplete, and nothing for /save, which takes no argument', () => {
     const hint = (skill: string): string | string[] | undefined =>
       frontmatterOf(written(`.claude/skills/${skill}/SKILL.md`))?.get('argument-hint');
-    expect(hint('new-feature')).toBe('<name>');
-    expect(hint('handoff')).toBeUndefined();
+    expect(hint('start')).toBe('<name>');
+    expect(hint('save')).toBeUndefined();
   });
 
   it('points the active-feature file at the new feature only over nothing or a name, and writes no ignore file', () => {
-    const skill = written('.claude/skills/new-feature/SKILL.md');
+    const skill = written('.claude/skills/start/SKILL.md');
     expect(skill).toContain(`Make it the active feature in \`${POINTER}\``);
     expect(skill).toContain(`Turn the name into a feature name: ${NAME_RULE}.`);
     expect(skill).toContain('Keep the dots of a version, as in `v0.1-login`');
@@ -113,7 +113,7 @@ describe('the feature-memory module (#34)', () => {
   });
 
   it('lets Claude save progress on its own, to the feature the pointer names or the one in progress', () => {
-    const skill = written('.claude/skills/handoff/SKILL.md');
+    const skill = written('.claude/skills/save/SKILL.md');
     const fields = frontmatterOf(skill);
     expect(fields?.has('disable-model-invocation')).toBe(false);
     expect(fields?.get('description')).toMatch(
@@ -131,7 +131,7 @@ describe('the feature-memory module (#34)', () => {
   });
 
   it('saves progress only into the active MEMORY.md and the mistakes log', () => {
-    const skill = written('.claude/skills/handoff/SKILL.md');
+    const skill = written('.claude/skills/save/SKILL.md');
     expect(skill).toContain(`editing only its MEMORY.md and \`${MISTAKES}\``);
     expect(skill).toContain(`add it to \`${MISTAKES}\``);
   });
@@ -142,8 +142,8 @@ describe('the feature-memory module (#34)', () => {
     expect(block).toContain(
       `the one named in \`${POINTER}\`, else the only MEMORY.md that says \`Status: in progress\``,
     );
-    expect(block).toContain('`/new-feature <name>`');
-    expect(block).toContain('`/handoff`');
+    expect(block).toContain('`/start <name>`');
+    expect(block).toContain('`/save`');
     expect(block).toContain(`\`${MISTAKES}\``);
     expect(block).toContain('Never contradict a recorded decision without asking the user first.');
   });

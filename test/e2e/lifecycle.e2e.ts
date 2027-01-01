@@ -31,7 +31,7 @@ type Preset = (typeof PRESETS)[number];
 
 // What the next kit retires: a hook in every preset, and a skill of a module that small leaves out.
 const RETIRED_HOOK = 'pre-compact';
-const RETIRED_SKILL = '.claude/skills/update-map/SKILL.md';
+const RETIRED_SKILL = '.claude/skills/map/SKILL.md';
 const NEXT_SKILL = '.claude/skills/kit-next/SKILL.md';
 const NEXT_LINE = 'only the next kit has';
 

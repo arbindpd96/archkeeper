@@ -1,5 +1,5 @@
 ---
-name: update-map
+name: {{slash.map}}
 description: Refresh docs/architecture.md so it matches the code. Use after adding or removing a module, package, command or shared util.
 allowed-tools: Read, Grep, Glob, Bash(git ls-files)
 ---

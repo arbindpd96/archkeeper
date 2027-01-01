@@ -5,8 +5,8 @@ import { BRAND } from '../../src/core/brand.js';
 import { writeFiles } from '../helpers.js';
 
 export const SETTINGS = '.claude/settings.json';
-export const EDITED_SKILL = '.claude/skills/new-feature/SKILL.md';
-export const DELETED_SKILL = '.claude/skills/handoff/SKILL.md';
+export const EDITED_SKILL = '.claude/skills/start/SKILL.md';
+export const DELETED_SKILL = '.claude/skills/save/SKILL.md';
 export const TEMPLATE_MEMORY = 'docs/features/_template/MEMORY.md';
 export const OWN_MEMORY = 'docs/features/billing/MEMORY.md';
 
@@ -76,16 +76,19 @@ function editSettings(dir: string): void {
   writeFiles(dir, { [SETTINGS]: [brace, `  ${SETTINGS_COMMENT}`, ...rest, ''].join('\n') });
 }
 
-/** The edits #43 names: around and inside a block, a hook in the settings, a skill, two memories, a deleted file. */
-export function applyUserEdits(dir: string): void {
+/**
+ * The edits #43 names: around and inside a block, a hook in the settings, a skill, two memories, a deleted file.
+ * `skills` names the skill to edit and the one to delete, for a kit that calls them otherwise than this one.
+ */
+export function applyUserEdits(dir: string, skills = { edited: EDITED_SKILL, deleted: DELETED_SKILL }): void {
   const around = (text: string): string => `${AROUND.above}${text}${AROUND.below}`;
   edit(dir, 'CLAUDE.md', around);
   edit(dir, 'AGENTS.md', (text) => around(text.replace(BLOCK_EDIT.from, BLOCK_EDIT.to)));
   editSettings(dir);
-  edit(dir, EDITED_SKILL, (text) => `${text}${NOTE}`);
+  edit(dir, skills.edited, (text) => `${text}${NOTE}`);
   edit(dir, TEMPLATE_MEMORY, (text) => `${text}${NOTE}`);
   writeFiles(dir, { [OWN_MEMORY]: `# Feature: billing\n\nStatus: in progress | Branch: main\n${NOTE}` });
-  rmSync(path.join(dir, DELETED_SKILL));
+  rmSync(path.join(dir, skills.deleted));
 }
 
 /** The kit's block `id` in a Markdown file, markers included, or undefined when it has none. */

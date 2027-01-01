@@ -2,6 +2,7 @@ import { lstatSync } from 'node:fs';
 import path from 'node:path';
 import { BRAND } from '../../../core/brand.js';
 import { exactHash } from '../../../core/hash.js';
+import { SLASH } from '../../../core/slash-names.js';
 import { escapeUnprintable, isRecord } from '../../../core/text.js';
 import { MEMORY_ASKED } from '../change-set.js';
 import { changedFiles, projectStatus } from '../git-status.js';
@@ -51,7 +52,7 @@ function reason(projectDir: string, memory: FeatureMemory, files: readonly strin
   const more = files.length > NAMES_SHOWN ? ` and ${String(files.length - NAMES_SHOWN)} more` : '';
   const changed = `${files.slice(0, NAMES_SHOWN).map(escapeUnprintable).join(', ')}${more}`;
   const ask =
-    `Run ${skillCommand(projectDir, 'handoff')} to record Done and Next step there, or tell the user why this ` +
+    `Run ${skillCommand(projectDir, SLASH.save)} to record Done and Next step there, or tell the user why this ` +
     'needs no memory update.';
   const file = escapeUnprintable(memory.file);
   return `${BRAND.displayName} feature memory: ${changed} changed after ${file} was last saved. ${ask} ${confirmFirst('editing that file')}`;
@@ -95,7 +96,7 @@ const SAMPLES: readonly Sample[] = [
 ];
 
 /**
- * memory-stop: asks Claude to run /handoff when code changed after the active feature's MEMORY.md was last saved.
+ * memory-stop: asks Claude to run /save when code changed after the active feature's MEMORY.md was last saved.
  * It asks once per change set, and lets Claude stop whenever it cannot tell.
  */
 export const memoryStop: HookModule = { answer, samples: SAMPLES };

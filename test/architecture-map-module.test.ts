@@ -10,7 +10,7 @@ import { type InitSetup, moduleContent, moduleEntries, renderedKit, runInit } fr
 import { TEST_BRAND } from './kit-fixtures.js';
 
 const MAP = 'docs/architecture.md';
-const SKILL = '.claude/skills/update-map/SKILL.md';
+const SKILL = '.claude/skills/map/SKILL.md';
 const TREE = renderedKit(['base', 'architecture-map']);
 
 interface Summary {
@@ -40,7 +40,7 @@ async function mediumInit(fixture: string, tracked?: readonly string[] | null): 
 }
 
 describe('the architecture-map module (#36)', () => {
-  it('writes the map once, and owns the /update-map skill and its AGENTS.md block', () => {
+  it('writes the map once, and owns the /map skill and its AGENTS.md block', () => {
     expect(moduleEntries(TREE, 'architecture-map')).toEqual([
       [SKILL, 'owned', ''],
       ['AGENTS.md', 'blocks', 'architecture-map'],
@@ -111,7 +111,7 @@ describe('the architecture-map module (#36)', () => {
     expect(block).toContain('`docs/architecture.md`');
     expect(block).toContain('Before creating anything new, check the map');
     expect(block).toContain(
-      'After adding or removing a module, package, command or shared util, update the map to match (in Claude Code, `/update-map`).',
+      'After adding or removing a module, package, command or shared util, update the map to match (in Claude Code, `/map`).',
     );
   });
 });
@@ -135,9 +135,9 @@ describe('init with the architecture-map module (#36)', () => {
     expect(section(map, 'Index')[0]).toMatch(/^Write nothing between the two marker lines below/);
   });
 
-  it('asks for /update-map in the Layout when git gives no list of tracked files', async () => {
+  it('asks for /map in the Layout when git gives no list of tracked files', async () => {
     const map = read(await mediumInit('ts-app', null), MAP);
-    expect(section(map, 'Layout')).toEqual(['Run the `update-map` skill to list the project folders here.']);
+    expect(section(map, 'Layout')).toEqual(['Run the `map` skill to list the project folders here.']);
   });
 
   it('leaves out tracked names that could break the map, and still writes it', async () => {
@@ -197,7 +197,7 @@ describe('init with the architecture-map module (#36)', () => {
     const { dir } = fixtureCopy('ts-app');
     expect((await runInit(dir, ['--yes', '--preset', 'small'])).code).toBe(0);
     expect(existsSync(path.join(dir, MAP))).toBe(false);
-    expect(existsSync(path.join(dir, '.claude/skills/update-map'))).toBe(false);
+    expect(existsSync(path.join(dir, '.claude/skills/map'))).toBe(false);
     expect(read(dir, 'AGENTS.md')).not.toContain('architecture-map');
   });
 });

@@ -2,6 +2,7 @@ import path from 'node:path';
 import { configPath } from '../core/config.js';
 import type { StoredDraft } from '../core/fix-plan.js';
 import { exactHash } from '../core/hash.js';
+import { SLASH } from '../core/slash-names.js';
 import { quoted } from '../core/text.js';
 import { skillCommand } from '../hooks/runtime/options.js';
 import { type ApplyResult, applyWrites, checkWrites } from './apply.js';
@@ -29,7 +30,6 @@ import { projectRoot } from './project-root.js';
 import { uninterrupted } from './uninterrupted.js';
 
 const COMMAND = 'fix';
-const SKILL = 'doctor-fix';
 
 interface Waiting {
   readonly path: string;
@@ -62,7 +62,7 @@ function waitingDrafts({ brand }: CliContext, rootReal: string, report: Reporter
 // Without a config nothing says whether the skill comes from the project or from the plugin, which names it differently.
 function skillWords(rootReal: string, { brand }: CliContext): string {
   const config = lstatOrUndefined(path.join(rootReal, configPath(brand)));
-  return config === undefined ? `the ${SKILL} skill` : skillCommand(rootReal, SKILL, brand);
+  return config === undefined ? `the ${SLASH.fix} skill` : skillCommand(rootReal, SLASH.fix, brand);
 }
 
 /** Judges and shows one draft; gives undefined, once it said why, for one that cannot be offered. */
@@ -205,7 +205,7 @@ export async function runFix(session: Session): Promise<number> {
 }
 
 const HELP = `
-fix shows each change that the doctor-fix skill drafted in Claude Code and asks you about it, in your own terminal.
+fix shows each change that the ${SLASH.fix} skill drafted in Claude Code and asks you about it, in your own terminal.
 Nothing is written before the last answer, and then after a backup.
 
 Exit codes: 0 done, or nothing waits; 2 done, but a draft was dropped or a file left alone; 1 you quit, or nobody could

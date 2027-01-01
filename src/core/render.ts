@@ -13,7 +13,7 @@ import { importProblem } from './imports.js';
 import { markerIn, markerStyle } from './markers.js';
 import { findSecret } from './secrets.js';
 import { reservedTarget } from './targets.js';
-import { brandScope, renderTemplate, type TemplateScope, unsafeValue } from './template.js';
+import { kitScope, renderTemplate, type TemplateScope, unsafeValue } from './template.js';
 import { asLfText, quoted, UNPRINTABLE } from './text.js';
 import { type When, whenMismatch } from './when.js';
 
@@ -295,7 +295,7 @@ export function render(
   brand: Brand = BRAND,
 ): RenderTree {
   checkValues(context.values, brand);
-  const scope: TemplateScope = { ...context.values, brand: brandScope(brand) };
+  const scope: TemplateScope = { ...context.values, ...kitScope(brand) };
   const manifests = modules.map((kit) => kit.manifest);
   const failClosed = failClosedScripts(manifests, context.options);
   const drafts = modules.flatMap((kit) =>

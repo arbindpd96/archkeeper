@@ -60,7 +60,7 @@ describe('session-start and a stale map (ROADMAP v0.2 M2)', () => {
   it('names a folder the map names and a commit deleted since', () => {
     const dir = project();
     commitWithout(dir, 'src/auth/login.ts');
-    expect(alerts(dir)).toEqual([`${MAP} still names \`src/auth\`, now deleted; offer /update-map.`]);
+    expect(alerts(dir)).toEqual([`${MAP} still names \`src/auth\`, now deleted; offer /map.`]);
   });
 
   it('says nothing once the path is back, or the map no longer names it', () => {
@@ -86,13 +86,13 @@ describe('session-start and a stale map (ROADMAP v0.2 M2)', () => {
     commitWithout(dir, 'src/gen/api.ts');
     expect(alerts(dir)).toEqual([]);
     commitWithout(dir, 'src/auth/login.ts');
-    expect(alerts(dir)).toEqual([`${MAP} still names \`src/auth\`, now deleted; offer /update-map.`]);
+    expect(alerts(dir)).toEqual([`${MAP} still names \`src/auth\`, now deleted; offer /map.`]);
   });
 
   it('names a new folder with code in it until the map names it', () => {
     const dir = project();
     commitFiles(dir, { 'src/billing/deep/er/total.ts': '' }, { message: 'billing' });
-    expect(alerts(dir)).toEqual([`${MAP} lacks the new folder \`src/billing\`; offer /update-map.`]);
+    expect(alerts(dir)).toEqual([`${MAP} lacks the new folder \`src/billing\`; offer /map.`]);
     writeFiles(dir, { [MAP]: `${MAP_TEXT}| \`src/billing/\` | Money |\n` });
     expect(alerts(dir)).toEqual([]);
   });
@@ -104,7 +104,7 @@ describe('session-start and a stale map (ROADMAP v0.2 M2)', () => {
     expect(alerts(dir)).toEqual([]);
   });
 
-  it('says nothing of dependency and build folders, which /update-map leaves out', () => {
+  it('says nothing of dependency and build folders, which /map leaves out', () => {
     const dir = project({ 'app/main.ts': '' });
     const files = { 'vendor/lib/a.go': '', 'app/build/a.js': '', 'dist/a.js': '', 'web/out/a.js': '' };
     commitFiles(dir, files, { message: 'built' });
@@ -130,7 +130,7 @@ describe('session-start and a stale map (ROADMAP v0.2 M2)', () => {
     const input = `${commit}from refs/heads/main^0\n${commit.repeat(300)}`;
     execFileSync('git', ['fast-import', '--quiet'], { cwd: dir, input, env: withEnv() });
     commitFiles(dir, { 'src/billing/total.ts': '' }, { message: 'billing' });
-    expect(alerts(dir)).toEqual([`${MAP} lacks the new folder \`src/billing\`; offer /update-map.`]);
+    expect(alerts(dir)).toEqual([`${MAP} lacks the new folder \`src/billing\`; offer /map.`]);
   });
 
   it('judges the map with no active feature too, and never in the small preset', () => {
@@ -208,7 +208,7 @@ describe('the stale line', () => {
     expect(context.length).toBeLessThanOrEqual(SESSION_START_CAPS.full);
     expect(context.split('\n\n')[1]).toBe(
       `${LABEL}${MAP} still names \`src/auth\`, now deleted and lacks the new folder \`src/billing\` and 1 more; ` +
-        'offer /update-map. Also, the Next step names `src/auth.ts`, now deleted; check it against the code.',
+        'offer /map. Also, the Next step names `src/auth.ts`, now deleted; check it against the code.',
     );
   });
 
@@ -238,9 +238,7 @@ describe('the stale check and hostile or unusual repositories (ADR-0015, ADR-001
     (folder) => {
       const dir = project();
       commitFiles(dir, { [`${folder}/a.ts`]: '' }, { message: 'odd' });
-      expect(alerts(dir)).toEqual([
-        `${MAP} lacks the new folder a path with an unusual name; offer /update-map.`,
-      ]);
+      expect(alerts(dir)).toEqual([`${MAP} lacks the new folder a path with an unusual name; offer /map.`]);
     },
   );
 
@@ -300,7 +298,7 @@ describe('the stale check and hostile or unusual repositories (ADR-0015, ADR-001
     commitWithout(dir, 'app/src/auth/a.ts');
     commitFiles(dir, { 'app/src/billing/a.ts': '', 'other/a.ts': '' }, { message: 'more' });
     expect(alerts(app)).toEqual([
-      `${MAP} still names \`src/auth\`, now deleted and lacks the new folder \`src/billing\`; offer /update-map.`,
+      `${MAP} still names \`src/auth\`, now deleted and lacks the new folder \`src/billing\`; offer /map.`,
     ]);
   });
 
@@ -319,7 +317,7 @@ describe('the stale check and hostile or unusual repositories (ADR-0015, ADR-001
       clock.mockRestore();
     });
     const before = performance.now();
-    expect(alerts(dir)).toEqual([`${MAP} still names \`src/gone/7.ts\`, now deleted; offer /update-map.`]);
+    expect(alerts(dir)).toEqual([`${MAP} still names \`src/gone/7.ts\`, now deleted; offer /map.`]);
     expect(performance.now() - before).toBeLessThan(timeLimit(3_000));
   });
 

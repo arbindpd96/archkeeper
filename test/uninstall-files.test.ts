@@ -47,7 +47,7 @@ describe('uninstall and the kit folders (#41, ADR-0014)', () => {
     expect(readdirSync(path.join(dir, TEST_BRAND.hookDir))).toEqual(['mine.mjs']);
     expect(readdirSync(path.join(dir, '.claude/skills/why'))).toEqual(['notes.md']);
     expect(
-      ['.claude/skills/adr', 'docs/features', '.claude/settings.json'].map((file) => exists(dir, file)),
+      ['.claude/skills/decide', 'docs/features', '.claude/settings.json'].map((file) => exists(dir, file)),
     ).toEqual([false, false, false]);
     expect(result.stdout).toContain(
       `  kept      ${MINE}: the user added it to a kit folder, so it and the folder stay\n`,

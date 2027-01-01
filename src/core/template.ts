@@ -3,6 +3,7 @@ import { RenderError } from './errors.js';
 import { importProblem } from './imports.js';
 import { markerIn, type MarkerBrand } from './markers.js';
 import { hasControlCharacter, relativePathProblem } from './paths.js';
+import { SLASH } from './slash-names.js';
 import { quoted } from './text.js';
 
 /**
@@ -24,6 +25,11 @@ export function brandScope(brand: Brand): TemplateScope {
   return Object.fromEntries(
     Object.entries(brand).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
   );
+}
+
+/** What every template and manifest path can read: the brand under `brand.*`, the slash commands under `slash.*`. */
+export function kitScope(brand: Brand): TemplateScope {
+  return { brand: brandScope(brand), slash: SLASH };
 }
 
 function isScope(value: unknown): value is TemplateScope {

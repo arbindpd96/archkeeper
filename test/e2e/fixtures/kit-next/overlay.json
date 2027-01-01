@@ -2,8 +2,8 @@
   "append": {
     "modules/base/files/agents.md": "\n## Kit-next\n\nA rule only the next kit has.\n",
     "modules/base/files/claude-code.md": "- A line only the next kit has.\n",
-    "modules/feature-memory/files/skill-new-feature.md": "7. A step only the next kit has.\n",
-    "modules/feature-memory/files/skill-handoff.md": "\nA line only the next kit has.\n",
+    "modules/feature-memory/files/skill-start.md": "7. A step only the next kit has.\n",
+    "modules/feature-memory/files/skill-save.md": "\nA line only the next kit has.\n",
     "modules/feature-memory/files/memory-template.md": "\n## A section only the next kit has\n",
     "dist/hooks/guard-secrets.mjs": "// A line only the next kit has.\n"
   },
@@ -17,6 +17,6 @@
       }
     ]
   },
-  "retireFiles": { "architecture-map": ["skill-update-map.md"] },
+  "retireFiles": { "architecture-map": ["skill-map.md"] },
   "retireHooks": { "feature-memory": ["pre-compact"] }
 }

@@ -235,7 +235,7 @@ describe('the guided first task', () => {
     );
     expect(context).toContain('the active feature is first-task');
     const nextStep = /## Next step\n\n([\s\S]*?)\n\n## Gotchas/.exec(textOf(dir, FIRST_TASK_FILE))?.[1];
-    expect(nextStep).toContain('run `/handoff`');
+    expect(nextStep).toContain('run `/save`');
     expect(context).toContain(`## Next step\n${nextStep ?? 'missing'}\n\n## Goal\n`);
     expect(context).toContain(`What the person is building: ${longest}\n`);
     expect(context.length).toBeLessThanOrEqual(SESSION_START_CAPS.small);
@@ -252,7 +252,7 @@ describe('the guided first task', () => {
     expect(ran.code).toBe(0);
     expect(ran.asked[0]).toContain(TRACKING);
     expect(configOf(dir).modules).toBeUndefined();
-    expect(ran.stdout).toContain('/new-feature <name>');
+    expect(ran.stdout).toContain('/start <name>');
     expect(ran.stdout).not.toContain('Say: start');
   });
 

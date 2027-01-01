@@ -11,6 +11,7 @@ import type { PathSummary, PlanGroup, PlanRow } from '../core/plan-summary.js';
 import type { DroppedModule } from '../core/resolve.js';
 import { type Stack, STACK_NAMES } from '../core/schema-parts.js';
 import { sidecarPath } from '../core/sidecar.js';
+import { SLASH } from '../core/slash-names.js';
 import { type StackProfile, stackSummary } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
@@ -312,7 +313,7 @@ export function sidecarLines(sidecars: readonly string[], brand: Brand): string[
   ];
 }
 
-const NEW_FEATURE_SKILL = '.claude/skills/new-feature/SKILL.md';
+const START_SKILL = `.claude/skills/${SLASH.start}/SKILL.md`;
 
 /** The step after an apply that changed what Claude Code loads when it starts. */
 export const RESTART_STEP = 'Restart Claude Code so it reads the new instructions.';
@@ -331,15 +332,15 @@ export type TeamAdvice = 'commit' | 'ignored' | 'none';
 
 /**
  * The steps to take once init has applied its plan (#27): what `team` says, with the restart of Claude Code, start a
- * feature when one of the `files` the modules write is the /new-feature skill, then any `more`, such as the stop
+ * feature when one of the `files` the modules write is the /start skill, then any `more`, such as the stop
  * check's and compose's.
  */
 export function nextSteps(files: readonly string[], more: readonly string[], team: TeamAdvice): string[] {
   return [
     team === 'commit' ? COMMIT_STEP : RESTART_STEP,
     ...(team === 'ignored' ? [IGNORED_STEP] : []),
-    ...(files.includes(NEW_FEATURE_SKILL)
-      ? ['In Claude Code, run /new-feature <name> to start your first feature.']
+    ...(files.includes(START_SKILL)
+      ? [`In Claude Code, run /${SLASH.start} <name> to start your first feature.`]
       : []),
     ...more,
   ];

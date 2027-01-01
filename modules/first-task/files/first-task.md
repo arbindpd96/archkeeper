@@ -23,7 +23,7 @@ When the person says "start", guide them through one small change, in plain word
 1. Ask what small thing they want to change. If they have no idea, suggest one that fits the project.
 2. Make that change and nothing else.
 3. End with a short report. What changed; what you ran and what it showed, or "not run"; one thing they can check themselves.
-4. Save the progress in this file (in Claude Code, run `/{{skills.prefix}}handoff`), then tell them what was saved and where.
+4. Save the progress in this file (in Claude Code, run `/{{skills.prefix}}{{slash.save}}`), then tell them what was saved and where.
 
 ## Gotchas / don't try again
 
