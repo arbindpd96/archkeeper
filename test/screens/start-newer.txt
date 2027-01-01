@@ -1,0 +1,87 @@
+== 40 columns, plain
+   /^\  ‹name›
+   webshop is set up
+
+   This project was set up with the
+   newer 0.5.0. Run:
+   npx ‹name›@latest
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
+   ‹grey›webshop is set up‹/›
+
+   This project was set up with the
+   newer 0.5.0. Run:
+   ‹bold teal›npx ‹name›@latest‹/›
+
+== 80 columns, plain
+
+
+                                  VVVVVVVVVV
+                           ####### VVVVVVVV #######
+                   ####### ####### VVVVVVVV ####### #######
+           ####### ####### #######  VVVVVV  ####### ####### #######
+           ####### #######                          ####### #######
+   ####### #######           a r c h k e e p e r            ####### #######
+   #######                    webshop is set up                     #######
+   #####                                                              #####
+   #####                                                              #####
+   #####                                                              #####
+   ########################################################################
+
+   This project was set up with the newer 0.5.0. Run:
+   npx ‹name›@latest
+
+== 80 columns, colour
+
+
+                                  ‹amber›██████████‹/›
+                           ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/›
+                   ‹teal›███████‹/› ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/› ‹teal›███████‹/›
+           ‹teal›▄▄▄▄▄▄▄‹/› ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›  ‹amber›██████‹/›  ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/› ‹teal›▄▄▄▄▄▄▄‹/›
+           ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›                          ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/› ‹teal›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹teal›███████‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/›                    ‹grey›webshop is set up‹/›                     ‹teal›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
+   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
+   ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+   This project was set up with the newer 0.5.0. Run:
+   ‹bold teal›npx ‹name›@latest‹/›
+
+== 120 columns, plain
+
+
+                                  VVVVVVVVVV
+                           ####### VVVVVVVV #######
+                   ####### ####### VVVVVVVV ####### #######
+           ####### ####### #######  VVVVVV  ####### ####### #######
+           ####### #######                          ####### #######
+   ####### #######           a r c h k e e p e r            ####### #######
+   #######                    webshop is set up                     #######
+   #####                                                              #####
+   #####                                                              #####
+   #####                                                              #####
+   ########################################################################
+
+   This project was set up with the newer 0.5.0. Run:
+   npx ‹name›@latest
+
+== 120 columns, colour
+
+
+                                  ‹amber›██████████‹/›
+                           ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/›
+                   ‹teal›███████‹/› ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/› ‹teal›███████‹/›
+           ‹teal›▄▄▄▄▄▄▄‹/› ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›  ‹amber›██████‹/›  ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/› ‹teal›▄▄▄▄▄▄▄‹/›
+           ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›                          ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/› ‹teal›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹teal›███████‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/›                    ‹grey›webshop is set up‹/›                     ‹teal›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
+   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
+   ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+   This project was set up with the newer 0.5.0. Run:
+   ‹bold teal›npx ‹name›@latest‹/›

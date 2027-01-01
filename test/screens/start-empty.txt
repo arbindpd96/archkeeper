@@ -1,0 +1,77 @@
+== 40 columns, plain
+   /^\  ‹name›
+   Notes, rules and safety for Claude
+   Code.
+
+   Found  no TypeScript, JavaScript
+          or Python yet
+   Git    not used here yet
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
+   ‹grey›Notes, rules and safety for Claude‹/›
+   ‹grey›Code.‹/›
+
+   ‹grey›Found‹/›  no TypeScript, JavaScript
+          or Python yet
+   ‹grey›Git‹/›    not used here yet
+
+== 80 columns, plain
+                                  VVVVVVVVVV
+                                   VVVVVVVV
+                                   VVVVVVVV
+                           :::::::  VVVVVV  :::::::
+                   ::::::: :::::::          ::::::: :::::::
+           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
+           ::::::: :::::::                          ::::::: :::::::
+   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
+   :::::::         Notes, rules and safety for Claude Code.         :::::::
+   #####                                                              #####
+   #####   Found  no TypeScript, JavaScript or Python yet             #####
+   #####   Git    not used here yet                                   #####
+   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+== 80 columns, colour
+                                  ‹amber›██████████‹/›
+                                   ‹amber›████████‹/›
+                                   ‹amber›████████‹/›
+                           ‹grey›███████‹/›  ‹amber›██████‹/›  ‹grey›███████‹/›
+                   ‹grey›███████‹/› ‹grey›███████‹/›          ‹grey›███████‹/› ‹grey›███████‹/›
+           ‹grey›▄▄▄▄▄▄▄‹/› ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/› ‹grey›▄▄▄▄▄▄▄‹/›
+           ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›                          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/› ‹grey›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹grey›███████‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/›         ‹grey›Notes, rules and safety for Claude Code.‹/›         ‹grey›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   ‹grey›Found‹/›  no TypeScript, JavaScript or Python yet             ‹teal›█████‹/›
+   ‹teal›█████‹/›   ‹grey›Git‹/›    not used here yet                                   ‹teal›█████‹/›
+   ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+== 120 columns, plain
+                                  VVVVVVVVVV
+                                   VVVVVVVV
+                                   VVVVVVVV
+                           :::::::  VVVVVV  :::::::
+                   ::::::: :::::::          ::::::: :::::::
+           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
+           ::::::: :::::::                          ::::::: :::::::
+   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
+   :::::::         Notes, rules and safety for Claude Code.         :::::::
+   #####                                                              #####
+   #####   Found  no TypeScript, JavaScript or Python yet             #####
+   #####   Git    not used here yet                                   #####
+   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+== 120 columns, colour
+                                  ‹amber›██████████‹/›
+                                   ‹amber›████████‹/›
+                                   ‹amber›████████‹/›
+                           ‹grey›███████‹/›  ‹amber›██████‹/›  ‹grey›███████‹/›
+                   ‹grey›███████‹/› ‹grey›███████‹/›          ‹grey›███████‹/› ‹grey›███████‹/›
+           ‹grey›▄▄▄▄▄▄▄‹/› ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/› ‹grey›▄▄▄▄▄▄▄‹/›
+           ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›                          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/› ‹grey›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹grey›███████‹/› ‹grey›███████‹/›
+   ‹grey›███████‹/›         ‹grey›Notes, rules and safety for Claude Code.‹/›         ‹grey›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   ‹grey›Found‹/›  no TypeScript, JavaScript or Python yet             ‹teal›█████‹/›
+   ‹teal›█████‹/›   ‹grey›Git‹/›    not used here yet                                   ‹teal›█████‹/›
+   ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›

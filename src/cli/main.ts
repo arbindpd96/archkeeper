@@ -4,7 +4,6 @@ import path from 'node:path';
 import { Command, CommanderError } from 'commander';
 import { BRAND } from '../core/brand.js';
 import { ArchkeeperError } from '../core/errors.js';
-import type { Catalog } from '../core/loader.js';
 import { escapeUnprintable } from '../core/text.js';
 import { COMMANDS } from './commands.js';
 import { claudePlugins } from './compose-install.js';
@@ -13,6 +12,7 @@ import { setupDoctor } from './doctor.js';
 import { programsFor } from './doctor-programs.js';
 import { setupFix } from './fix.js';
 import { gitState, ignoredBy, trackedFiles, trackedFolders } from './git-state.js';
+import { shortHelp } from './help.js';
 import { setupInit } from './init.js';
 import { setupInspect } from './inspect.js';
 import { packageRoot, readKit } from './kit.js';
@@ -22,6 +22,7 @@ import { themeFor } from './look/theme.js';
 import { setupModules } from './modules.js';
 import { PROCESS_OUTPUT, printError, styled } from './output.js';
 import { specKitFor } from './spec-kit.js';
+import { startScreen } from './start.js';
 import { setupTokens } from './tokens.js';
 import { setupUninstall } from './uninstall.js';
 import { setupUpdate } from './update.js';
@@ -97,7 +98,10 @@ function damageOf(error: unknown): string {
   return problem;
 }
 
-function loadInstall(context: CliContext): { info: PackageInfo; catalog: Catalog } | undefined {
+/** What every run reads from the installed package. */
+type Install = Pick<Session, 'info' | 'catalog'>;
+
+function loadInstall(context: CliContext): Install | undefined {
   try {
     // Every run validates the shipped modules, so a damaged install fails before any command runs.
     return { info: context.readInfo(), catalog: context.loadKit() };
@@ -138,16 +142,50 @@ function programOf(context: CliContext, info: PackageInfo): Command {
     .addHelpText('afterAll', `\n${EXIT_CODES}\n\n${brand.disclaimer}\n`);
 }
 
+const HELP_FLAGS = ['-h', '--help'];
+
+/** What the arguments ask for: the start screen, the short help, or the command line to run. */
+function requestOf(program: Command, args: readonly string[]): 'start' | 'help' | readonly string[] {
+  const { operands, unknown } = program.parseOptions([...args]);
+  const [command, about] = operands;
+  if (command === 'help') {
+    if (about === undefined) return 'help';
+    return about === 'all' ? ['--help'] : [about, '--help'];
+  }
+  if (command !== undefined) return args;
+  if (unknown.length === 0) return 'start';
+  return unknown.every((flag) => HELP_FLAGS.includes(flag)) ? 'help' : args;
+}
+
+// A script gets the whole help, as it always has: only a person at a terminal is asked or gets the short one.
+function isScripted({ context, flags }: Session): boolean {
+  const { json, yes } = flags();
+  const { isScreen, env } = context.terminal;
+  return json === true || yes === true || !isScreen || inCi(env);
+}
+
+// Returns the command line that the person chose, or the exit code.
+async function show(screen: 'start' | 'help', session: Session): Promise<number | readonly string[]> {
+  const { interactive, terminal, output, brand } = session.context;
+  // A dumb terminal cannot move its cursor, so no menu can be drawn there.
+  if (screen === 'start' && interactive && terminal.env.TERM !== 'dumb') return startScreen(session);
+  output.stdout(shortHelp(themeFor(terminal), brand));
+  return 0;
+}
+
 /**
  * Runs the CLI with the given arguments and returns the process exit code (#26): 0 done, 1 error or cancelled,
- * 2 done with something to review, such as a sidecar or what uninstall kept. An ArchkeeperError prints one
- * line and a `Try:` line; a stack trace only with --debug. Every command comes from the registry in
- * `commands.ts`.
+ * 2 done with something to review, such as a sidecar or what uninstall kept. Without a command it opens the start
+ * screen on a terminal and prints the help anywhere else. An ArchkeeperError prints one line and a `Try:` line; a stack
+ * trace only with --debug. Every command comes from the registry in `commands.ts`.
  */
 export async function main(args: readonly string[], overrides: Partial<CliContext> = {}): Promise<number> {
   const context: CliContext = { ...defaultContext(), ...overrides };
   const loaded = loadInstall(context);
-  if (loaded === undefined) return 1;
+  return loaded === undefined ? 1 : run(args, context, loaded);
+}
+
+async function run(args: readonly string[], context: CliContext, loaded: Install): Promise<number> {
   const program = programOf(context, loaded.info);
   let exitCode = 0;
   const session: Session = {
@@ -162,7 +200,12 @@ export async function main(args: readonly string[], overrides: Partial<CliContex
     setupOf(name)(program.command(name).description(summary), session);
   }
   try {
-    await program.parseAsync(args.length === 0 ? ['--help'] : [...args], { from: 'user' });
+    const request = requestOf(program, args);
+    if (typeof request === 'string' && !isScripted(session)) {
+      const next = await show(request, session);
+      return typeof next === 'number' ? next : await run(next, context, loaded);
+    }
+    await program.parseAsync(typeof request === 'string' ? ['--help'] : [...request], { from: 'user' });
     return exitCode;
   } catch (error) {
     if (error instanceof CommanderError) return error.exitCode === 0 ? 0 : 1;
