@@ -14,7 +14,7 @@ const HOOKS_PATH_KEY = /core\.hookspath/i;
 const ALIAS_KEY = /^alias\./i;
 const CLEAN_UNGUARDED = /^clean\.requireforce$/i;
 
-// Keys that change only what git records, shows or how it merges, and never name a program to run (#31).
+// Keys that change only what git records, shows or how it merges, and never name a program to run.
 const SAFE_KEYS: ReadonlySet<string> = wordSet(`
   user.name user.email author.name author.email committer.name committer.email init.defaultbranch
   core.quotepath core.autocrlf core.safecrlf core.eol core.abbrev commit.gpgsign tag.gpgsign
@@ -57,8 +57,8 @@ function mayRunProgram({ key, value }: ConfigEntry): boolean {
 }
 
 /**
- * Judges config entries set for one git command or by `git config`; `subcommand` is git's subcommand. A value from
- * an expansion counts only for a key that is not safe, and those ask anyway.
+ * Judges config entries set for one git command or by `git config`.
+ * A value from an expansion needs no check of its own: it matters only for a key that is not safe, and those ask anyway.
  */
 export function configVerdict(
   entries: readonly ConfigEntry[],
@@ -80,9 +80,8 @@ function setsProgramVariable(setting: string): boolean {
 }
 
 /**
- * Asks when a command sets or exports a variable through which git runs a program (#31): `GIT_PAGER`,
- * `GIT_EDITOR`, `GIT_SSH_COMMAND`, `GIT_EXTERNAL_DIFF`, `GIT_CONFIG_*` and the like, unless the value is a pager
- * or editor that runs nothing else. Any program the command starts may run git, so every command counts.
+ * Asks when a command sets or exports a variable through which git runs a program, such as `GIT_SSH_COMMAND`.
+ * Any program the command starts may run git, so every command counts.
  */
 export function gitEnvironmentRule(command: Command, context: JudgeContext): Verdict | null {
   const exported = EXPORTERS.includes(command.program) ? command.args : [];

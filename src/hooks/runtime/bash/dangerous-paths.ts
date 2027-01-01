@@ -17,15 +17,13 @@ const ANCHORED_PREFIX = /^(?:~|\$\{?(?:HOME|PWD|CLAUDE_PROJECT_DIR)\}?)\//;
 const DRIVE = /^([A-Za-z]):(?=\/|$)/;
 const CYGDRIVE = /^\/cygdrive\/([A-Za-z])(?=\/|$)/;
 
-/**
- * The folders a recursive delete must never remove or hold (the user's home and the project, as segments, in every
- * spelling the hook knows), and the folders a relative path may start from: null once a `cd` to a folder decided at
- * run time leaves that unknown.
- */
+/** What the guard judges a path against. */
 export interface PathContext {
   readonly home: string;
   readonly project: string;
+  /** The folders a recursive delete must never remove or hold, as segments, in every spelling the hook knows. */
   readonly protectedDirs: readonly (readonly string[])[];
+  /** The folders a relative path may start from, or null once a `cd` decided at run time leaves that unknown. */
   readonly cwds: readonly string[] | null;
 }
 
@@ -36,8 +34,8 @@ const segmentMatches = (pattern: string, actual: string): boolean =>
   pattern === actual || (isGlob(pattern) && globMatches(pattern, actual));
 
 /**
- * One spelling of a path for every OS: forward slashes, and a Windows drive (`C:\`, Git Bash's `/c/`, Cygwin's
- * `/cygdrive/c/`) as `/c/`, so a home or project folder on a drive is protected however it is written (#31).
+ * One spelling of a path for every OS: forward slashes, and a Windows drive as `/c/`.
+ * A folder on a drive is then protected however it is written: `C:\`, `/c/` in Git Bash, `/cygdrive/c/` in Cygwin.
  */
 export function portablePath(file: string): string {
   const slashed = file.replaceAll('\\', '/');
@@ -119,8 +117,8 @@ function anchored(word: string, context: PathContext): string {
 const isRelative = (file: string): boolean => !file.startsWith('/') && !file.startsWith('~');
 
 /**
- * Tells whether a delete target is decided at run time: by an expansion beyond a known home or project prefix, or as a
- * relative path after an unknown `cd`.
+ * Whether a delete target is decided at run time.
+ * That is an expansion beyond a known home or project prefix, or a relative path after an unknown `cd`.
  */
 export function isUncheckedTarget(word: string, context: PathContext): boolean {
   const expanded = hasExpansion(word.replace(ANCHORED_PREFIX, ''));

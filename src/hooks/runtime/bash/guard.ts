@@ -64,8 +64,8 @@ function bashOptions(projectDir: string): BashOptions & { readonly problem: stri
 }
 
 /**
- * Judges one shell command line (#31): over 8,000 characters, or unparseable, it asks; otherwise the strictest
- * verdict of every rule on every parsed command, or null when none applies.
+ * Judges one shell command line: the strictest verdict of every rule, or null when none applies.
+ * A line that is too long or cannot be parsed asks.
  */
 export function judgeCommand(command: string, context: JudgeContext): Verdict | null {
   if (command.length > MAX_COMMAND_LENGTH) return TOO_LONG;
@@ -125,5 +125,5 @@ const SAMPLES: readonly Sample[] = [
   { name: 'a call with no command', payload: { tool_name: 'Bash' }, expect: 'ask' },
 ];
 
-/** guard-bash (#31): denies destructive shell commands and asks before irreversible ones; fails closed. */
+/** guard-bash: denies destructive shell commands and asks before irreversible ones; fails closed. */
 export const guardBash: HookModule = { answer, samples: SAMPLES };

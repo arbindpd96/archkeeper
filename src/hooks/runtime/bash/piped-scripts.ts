@@ -18,8 +18,8 @@ interface Printed {
 type JudgeScript = (script: string) => Verdict | null;
 
 /**
- * How a command reads its program from text another command makes: as shell code the guard can judge, as code in
- * another language it can only see is hidden, or not at all. A program named by an expansion may be a shell.
+ * How a command reads its program from text that another command makes, or null when it does not.
+ * The guard can judge `shell` code. Of `code` in another language it can only tell whether the text is hidden.
  */
 type Feed = 'shell' | 'code' | null;
 
@@ -96,9 +96,8 @@ function readerVerdict(
 }
 
 /**
- * Judges what a shell or interpreter reads as its program from a pipe, a here-document or a process substitution:
- * shell text from one plain echo, printf or `cat <<EOF` is judged with `judgeScript`, and the command asks when
- * several producers, an expansion, an escape or a transforming program such as `base64 -d` may change that text.
+ * Judges what a shell or interpreter reads as its program from a pipe, a here-document or a process substitution.
+ * `judgeScript` judges shell text that can be read in full. Where something may change that text, the command asks.
  */
 export function pipedScriptVerdict(commands: readonly Command[], judgeScript: JudgeScript): Verdict | null {
   return strictest(commands.map((command) => readerVerdict(command, commands, judgeScript)));

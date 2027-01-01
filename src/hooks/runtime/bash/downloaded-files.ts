@@ -36,9 +36,8 @@ function savedNames({ args, redirects }: Command, downloader: Downloader): strin
 }
 
 /**
- * A test for whether a path names a file curl or wget writes in these commands: a `-o`/`-O` target, a name taken
- * from the URL (curl -O, wget's default) or a redirect target. Only file names are compared, so `sh ./i.sh`
- * matches `curl -o /tmp/i.sh`, and case is ignored as on macOS.
+ * A test for whether a path names a file that curl or wget writes in these commands.
+ * Only file names are compared, so `sh ./i.sh` matches `curl -o /tmp/i.sh`. Case is ignored, as on macOS.
  */
 export function downloadedFiles(commands: readonly Command[]): (file: string) => boolean {
   const names = new Set(

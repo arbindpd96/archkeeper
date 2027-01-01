@@ -182,8 +182,7 @@ const SUBCOMMANDS: ReadonlyMap<string, readonly [judge: GitJudge, values?: Value
   ['clone', [judgeClone, takes('obcju', 'origin branch config jobs')]],
 ]);
 
-// `--upload-pack`, `--receive-pack` and `--exec` name the program git runs on the other side, which for a local
-// or ssh remote is a program on this machine.
+// These options name the program git runs on the other side. For a local or ssh remote that is one on this machine.
 function runsArgument(options: ParsedOptions): boolean {
   return (
     hasLong(options, '--upload-pack', 5) ||
@@ -192,7 +191,7 @@ function runsArgument(options: ParsedOptions): boolean {
   );
 }
 
-/** Judges a git invocation: config and hook bypasses, destructive pushes, and commands that discard work or escape the repo. */
+/** Judges a git command: config and hook bypasses, destructive pushes, and commands that discard work. */
 export function gitRule(command: Command, context: JudgeContext): Verdict | null {
   const { configs, execPath, subcommand, rest } = globalOptions(command.args);
   const fromConfig = configVerdict(configs, subcommand, context);

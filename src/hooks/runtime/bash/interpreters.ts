@@ -180,8 +180,8 @@ function isStdinPath(file: string): boolean {
   return anchored && ['dev', 'proc'].includes(top);
 }
 
-// xargs appends its input as arguments, which become the program when none is given; with -I, -J or --replace
-// the input fills in the replace string, which makes it code when the string sits inside the program.
+// xargs appends its input as arguments, which become the program when none is given. With -I, -J or --replace the input
+// fills in the replace string, so it is code when that string stands inside the program.
 function programFromXargs(found: Found, { wrappers, xargsReplace }: Command): boolean {
   if (!wrappers.includes('xargs')) return false;
   const program = [...found.code, ...found.module, ...found.script];
@@ -209,8 +209,8 @@ function summarize(found: Found, spec: InterpreterSpec, command: Command): Inter
 }
 
 /**
- * Reads an interpreter's arguments in order with its spec: null for other programs. A program named by an
- * expansion could be any interpreter, so it counts as reading stdin.
+ * Reads what an interpreter runs from its arguments, or null for any other program.
+ * A program named by an expansion could be any interpreter, so it counts as reading stdin.
  */
 export function readInterpreter(command: Command): InterpreterRun | null {
   if (command.dynamicProgram) return UNKNOWN_PROGRAM;
