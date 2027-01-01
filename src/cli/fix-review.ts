@@ -7,6 +7,7 @@ import { exactHash } from '../core/hash.js';
 import { countedBlanks, escapeUnprintable, quoted } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
 import type { ApplyResult } from './apply.js';
+import { CANCELLED, type Cancelled } from './cancelled.js';
 import { type CliContext, isAgentShell } from './context.js';
 import { findingLines, reportedFindings } from './doctor-report.js';
 import { type FixAudit, type GoodDraft, judgedOn, type Verdict } from './fix-audit.js';
@@ -127,13 +128,13 @@ export function sayDraft(report: Reporter, file: string, good: GoodDraft): Chang
   return sayChange(report, file, good.text, good.after);
 }
 
-/** Asks about the draft just shown, with no preselected; undefined is Ctrl+C. */
+/** Asks about the draft just shown, with no preselected. */
 export async function askAbout(
   { prompter }: CliContext,
   file: string,
   size: ChangeSize,
-): Promise<Answer | undefined> {
-  return prompter.select<Answer>(
+): Promise<Answer | Cancelled> {
+  const answer = await prompter.select<Answer>(
     `Write this change (${sizeText(size)}) to ${quoted(file)}?${scrollHint(size)}`,
     [
       { value: 'yes', label: 'Yes', hint: 'written after the last question' },
@@ -142,4 +143,5 @@ export async function askAbout(
     ],
     'no',
   );
+  return answer ?? CANCELLED;
 }

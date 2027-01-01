@@ -9,6 +9,7 @@ import { type Stack, STACK_NAMES, STACKS } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { quoted } from '../core/text.js';
 import { gitFix } from './asking.js';
+import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { ConfigAnswers } from './project-config.js';
 import type { InitRun } from './init-run.js';
 import type { Settled } from './init-tools.js';
@@ -125,13 +126,13 @@ function warnWithoutGit(run: InitRun): void {
  * `--stop-check` sets the detected one; else, while the config has no `checks.stop`, an interactive run asks with the
  * exact command, defaulting to no, and records a no as `[]`, so it never asks again, and a scripted run, or a guided
  * one, whose own question sets the flag, records nothing. Turning it on where git cannot list the folder's changes
- * warns. Null when the user cancels the question.
+ * warns. CANCELLED when the user cancels the question.
  */
 export async function stopCheckOptions(
   run: InitRun,
   settled: Settled,
   profile: StackProfile,
-): Promise<ConfigAnswers['options'] | null> {
+): Promise<ConfigAnswers['options'] | Cancelled> {
   if (run.flags.stopCheck === true) {
     const options = flagged(run, settled, profile);
     warnWithoutGit(run);
@@ -149,7 +150,8 @@ export async function stopCheckOptions(
   }
   const question = `Turn on the stop check? Before Claude stops, it runs ${quoted(proposed.join(' '))} without asking, and so whatever it collects in this folder, code Claude writes, clones or downloads included. The command must exit on its own, with no watch mode.`;
   const yes = await run.asking.prompter.confirm(question, false);
-  if (yes !== true) return yes === undefined ? null : { [STOP_CHECK]: { [STOP_OPTION]: [] } };
+  if (yes === undefined) return CANCELLED;
+  if (!yes) return { [STOP_CHECK]: { [STOP_OPTION]: [] } };
   warnWithoutGit(run);
   return { [STOP_CHECK]: { [STOP_OPTION]: proposed } };
 }

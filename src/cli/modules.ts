@@ -5,6 +5,7 @@ import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { quoted } from '../core/text.js';
+import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { CommandSetup, Session } from './context.js';
 import { withoutKitLint } from './init-lint.js';
 import { stopCheckOptions } from './init-stop-check.js';
@@ -90,13 +91,13 @@ async function withStopCheck(
   run: UpdateRun,
   existing: ExistingConfig,
   choice: ModuleChoice,
-): Promise<ModuleChoice | undefined> {
+): Promise<ModuleChoice | Cancelled> {
   const { config } = existing;
   const profile = profileOf(run);
   const lists = moduleChanges(moduleWords(choice), config, run.session.catalog);
   const settled = settle(run, profile, existing, { preset: config.preset, ...lists });
   const options = await stopCheckOptions({ ...run, flags: {} }, settled, profile);
-  if (options === null) return undefined;
+  if (options === CANCELLED) return CANCELLED;
   return options === undefined ? choice : { ...choice, options };
 }
 
@@ -113,7 +114,7 @@ async function change(run: UpdateRun, id: string, isOn: boolean): Promise<number
   const needed = [...needsOf(id, run.session.catalog)].filter((need) => remove.includes(need));
   if (!(await agrees(run, id, needed))) return cancelled(run);
   const choice = await withStopCheck(run, existing, { ids: [id, ...needed], isOn });
-  return choice === undefined ? cancelled(run) : runUpdate({ ...run, choice });
+  return choice === CANCELLED ? cancelled(run) : runUpdate({ ...run, choice });
 }
 
 // Each module, on while the config and the detected tools keep it, with the resolver's reason where it leaves one out.

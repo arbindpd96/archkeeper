@@ -3,6 +3,7 @@ import { detectedTools } from '../core/format-tools.js';
 import { secretKinds } from '../core/secrets.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { quoted } from '../core/text.js';
+import { CANCELLED, type Cancelled } from './cancelled.js';
 import { stackFlag } from './init-answers.js';
 import { type ExistingConfig, moduleChanges } from './project-config.js';
 import type { InitFlags, InitRun } from './init-run.js';
@@ -100,50 +101,50 @@ export function looksSecret(typed: string, plain: string): boolean {
   return [typed, joined, plain].some((line) => secretKinds(line).length > 0);
 }
 
-async function askBuilding(run: InitRun, skipped: string): Promise<string | undefined> {
+async function askBuilding(run: InitRun, skipped: string): Promise<string | Cancelled> {
   const { prompter, report } = run.asking;
   const typed = await prompter.text('What are you building? (one line, or Enter to skip)');
-  if (typed === undefined) return undefined;
+  if (typed === undefined) return CANCELLED;
   const plain = plainLine(typed);
   if (!looksSecret(typed, plain)) return plain === '' ? skipped : plain;
   report.warn('that line looks like it holds a password or key, so it is left out');
   return skipped;
 }
 
-// Null when the person cancels. `--stop-check` is the third choice already, and the other two would only refuse it.
+// `--stop-check` is the third choice already, and the other two would only refuse it.
 async function askTracking(
   run: InitRun,
   profile: StackProfile,
   removed: readonly string[],
-): Promise<Tracking | null> {
+): Promise<Tracking | Cancelled> {
   if (run.flags.stopCheck === true) return 'tests';
   const stack = stackFlag(run.flags.stack) ?? profile.stack;
   const command = removed.includes(STOP_CHECK)
     ? undefined
     : proposedStopCommand(profile, { stack, tools: detectedTools(profile, stack) });
   const question = 'How much should the agent keep track of?';
-  return (await run.asking.prompter.select(question, trackingChoices(command), 'reasons')) ?? null;
+  return (await run.asking.prompter.select(question, trackingChoices(command), 'reasons')) ?? CANCELLED;
 }
 
 /**
  * The run `init --guided` goes on with: at most two plain questions on a terminal, none otherwise, turned into the
  * flags and options of a plain run; `chooseAgents` asks the third. The second is skipped when a flag or the config
- * settles the preset, and the first when no first task is added. Undefined when the person cancels.
+ * settles the preset, and the first when no first task is added. CANCELLED when the person cancels.
  */
 export async function guidedRun(
   run: InitRun,
   profile: StackProfile,
   existing: ExistingConfig | undefined,
-): Promise<InitRun | undefined> {
+): Promise<InitRun | Cancelled> {
   const { flags, asking } = run;
   const changes = moduleChanges(flags.modules, existing?.config, run.session.catalog);
   const firstTask = needsFirstTask(run, changes);
   const skipped = existing === undefined ? '' : NOT_SAID;
   const building = firstTask && asking.interactive ? await askBuilding(run, skipped) : '';
-  if (building === undefined) return undefined;
+  if (building === CANCELLED) return CANCELLED;
   const asksTracking = asking.interactive && flags.preset === undefined && existing === undefined;
   const tracking = asksTracking ? await askTracking(run, profile, changes.remove) : undefined;
-  if (tracking === null) return undefined;
+  if (tracking === CANCELLED) return CANCELLED;
   return { ...run, ...guidedChoices(flags, { building, tracking, firstTask }) };
 }
 
