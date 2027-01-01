@@ -1,5 +1,6 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
+import { STRICT_UTF8 } from '../core/doctor/memory-file.js';
 import { exactHash } from '../core/hash.js';
 import { shownPath } from '../core/shown.js';
 import type { Plan } from '../core/plan.js';
@@ -13,7 +14,7 @@ import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { Session } from './context.js';
 import { confirmApply } from './asking.js';
 import { type Reporter, sayDiffs } from './reporter.js';
-import { readFileBytes, STRICT_UTF8 } from './project-files.js';
+import { readFileBytes } from './project-files.js';
 import { type Run, startRun } from './run.js';
 import {
   checkedTokens,

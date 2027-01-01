@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
+import { STRICT_UTF8 } from '../core/doctor/memory-file.js';
 import { UsageError } from '../core/errors.js';
 import {
   type Draft,
@@ -15,7 +16,7 @@ import { compareText, quoted } from '../core/text.js';
 import { ensureFolder, removeFile, writeAtomically } from './atomic-files.js';
 import { fixFolder, PRIVATE_FILE, PRIVATE_FOLDER, runId } from './backup.js';
 import { madeHere, namedTime } from './backup-prune.js';
-import { confinedPath, lstatOrUndefined, readFileBytes, STRICT_UTF8 } from './project-files.js';
+import { confinedPath, lstatOrUndefined, readFileBytes } from './project-files.js';
 
 const SOURCE = 'the kit folder for drafts';
 const DRAFT_FILE = /^(\d{8}T\d{9}Z-[0-9a-f]{8})\.json$/;

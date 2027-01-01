@@ -1,12 +1,13 @@
 import { lstatSync } from 'node:fs';
 import path from 'node:path';
+import { STRICT_UTF8 } from '../core/doctor/memory-file.js';
 import { INSPECT_LIMITS, type InspectLimits } from '../core/inspect/limits.js';
 import type { InspectRead, InspectView, NotCheckedReason, SkippedPlace } from '../core/inspect/view.js';
 import { compareText } from '../core/text.js';
 import { isInside, realOrUndefined } from '../system/project.js';
 import { inspectLookup } from './inspect-lookup.js';
 import { entriesBelow, type EntryBudget, skipped, type WalkContext, walkFolders } from './inspect-walk.js';
-import { lstatOrUndefined, readFileBytes, stillAt, STRICT_UTF8 } from './project-files.js';
+import { lstatOrUndefined, readFileBytes, stillAt } from './project-files.js';
 
 /** A file that Windows can start as `node`. */
 const NODE_PROGRAM = /(?:^|\/)node\.(?:exe|com|bat|cmd)$/i;

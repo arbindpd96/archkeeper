@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { STRICT_UTF8 } from '../core/doctor/memory-file.js';
 import {
   type FolderAbove,
   type FolderView,
@@ -18,7 +19,6 @@ import {
   namesOf,
   readFileBytes,
   stillAt,
-  STRICT_UTF8,
   withFoldersAbove,
 } from './project-files.js';
 import { foldersAbove } from './project-view.js';

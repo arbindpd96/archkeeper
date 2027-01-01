@@ -34,7 +34,8 @@ export interface MemoryFile {
 /** Gives a file's text, or why there is none. */
 export type TextOf = (path: string) => string | { readonly problem: FileProblem };
 
-const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+/** Decodes UTF-8 text, keeping a byte-order mark, and throws where the bytes are not valid. */
+export const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 const UTF16_SAMPLE = 512;
 
 function isUtf16(bytes: Uint8Array): boolean {

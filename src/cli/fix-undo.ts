@@ -1,5 +1,5 @@
 import type { Brand } from '../core/brand.js';
-import { memoryText } from '../core/doctor/memory-file.js';
+import { memoryText, STRICT_UTF8 } from '../core/doctor/memory-file.js';
 import { editable } from '../core/fix/editable.js';
 import { sameKitBlocks } from '../core/fix/fix-blocks.js';
 import { goneFindings } from '../core/fix/gone-findings.js';
@@ -26,7 +26,7 @@ import {
   sizeText,
 } from './fix-review.js';
 import { type Reporter, reporterFor } from './reporter.js';
-import { confinedPath, lstatOrUndefined, STRICT_UTF8 } from './project-files.js';
+import { confinedPath, lstatOrUndefined } from './project-files.js';
 import { projectRoot } from './project-root.js';
 import { reasonOf } from './thrown.js';
 import { uninterrupted } from './uninterrupted.js';
