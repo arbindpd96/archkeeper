@@ -98,7 +98,7 @@ In auto mode, strict's rules still ask about the plain forms. A run that turns s
 
 ### Relaxed
 
-`init --permissions relaxed` lets Claude run your project's own checks without asking: the build, test, lint and type check commands `init` finds, at most eight. `init` shows each command with the script it runs, and writes nothing until you say yes. In a script, `init --yes --permissions relaxed` is that yes; `--yes` alone is not. In a shell that Claude Code started, neither is: only you can say yes, in your own terminal.
+`init --permissions relaxed` lets Claude run your project's own checks without asking: the build, test, lint and type check commands `init` finds, at most eight. `init` shows each command with the script it runs, and writes nothing until you say yes. In a script, `init --yes --permissions relaxed` is that yes; `--yes` alone is not. In a shell that Claude Code started, `init` refuses both: run it in your own terminal.
 
 - Each command gets one exact rule in `.claude/settings.json`, so a command with another word still asks, and so does `npm test` where the rule says `npm run test`. `init` records the same list as `options.safety.checkCommands`.
 - It takes only `npm run`, `pnpm run` and `yarn run` with a usual script name, such as `test` or `lint`, and plain `pytest`, `ruff check .`, `mypy .` and `pyright`. It takes nothing that Bun, Deno, `uv run` or `poetry run` starts.
