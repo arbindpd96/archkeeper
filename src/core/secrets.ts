@@ -1,7 +1,5 @@
-// One list for the renderer and the guard-secrets hook (#32). Patterns that need text after an unbounded run start
-// at a lookbehind, so each run of token characters is tried once and a scan stays linear (ADR-0015). Pairs, not
-// objects, since two hook bundles hold the list and their budget counts every line (ADR-0017). The webhook's `^[^]*`
-// says that it may stand anywhere, since code scanning takes a bare address for a check of a whole URL.
+// A pattern with an unbounded run starts at a lookbehind, so each run is tried once and a scan stays linear (ADR-0015).
+// The entries are pairs to keep the hook bundles small (ADR-0017).
 const SECRET_PATTERNS: readonly (readonly [name: string, pattern: RegExp])[] = [
   ['AWS access key', /\b(AKIA|ASIA)[0-9A-Z]{16}\b/],
   ['AWS secret key', /aws_secret_access_key\s*[=:]\s*['"]?[A-Za-z0-9/+=]{40}/i],
@@ -9,6 +7,7 @@ const SECRET_PATTERNS: readonly (readonly [name: string, pattern: RegExp])[] = [
   ['Anthropic API key', /\bsk-ant-[A-Za-z0-9_-]{20,}/],
   ['OpenAI API key', /\bsk-(proj-)?[A-Za-z0-9_-]{32,}/],
   ['Slack token', /\b(xox[abprs]-[A-Za-z0-9-]{10,}|xapp-\d-[A-Za-z0-9-]{10,})/],
+  // `^[^]*` says that it may stand anywhere: code scanning takes a bare address for a check of a whole URL.
   ['Slack webhook', /^[^]*https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9/]{20,}/],
   ['Stripe secret', /\b([sr]k_live_[0-9a-zA-Z]{24,}|whsec_[A-Za-z0-9]{24,})/],
   ['Google API key', /\bAIza[0-9A-Za-z_-]{35}/],
@@ -23,8 +22,7 @@ const SECRET_PATTERNS: readonly (readonly [name: string, pattern: RegExp])[] = [
 
 const ASSIGNED_SECRET = 'high-entropy value assigned to a key, secret, token or password';
 
-// A name, an optional closing quote, `=`, `:` or `:=`, an optional opening quote, then a run of token characters.
-// Starting only where a name starts and ending at the first non-token character keeps the scan linear.
+// It starts only where a name starts and ends at the first character of no token, which keeps the scan linear.
 const ASSIGNMENT = /(?<![\w-])([A-Za-z_][\w-]*)["']?\s*(?::=|[=:])\s*["']?([A-Za-z0-9+/=_-]+)/g;
 const SECRET_NAME = /[A-Za-z0-9][_-](?:KEY|SECRET|TOKEN)$|PASSWORD$/i;
 const PLACEHOLDER_WORD =

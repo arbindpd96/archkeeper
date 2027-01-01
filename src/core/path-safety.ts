@@ -14,10 +14,8 @@ function deviceName(segment: string): string | undefined {
 }
 
 /**
- * Says why the kit may not write or delete `path`, or returns undefined when it may, before any file-system
- * check (#23, ADR-0014). A path is refused when it is absolute, a drive or UNC path, or holds a `..` segment, a
- * backslash, a `:`, a control character such as NUL, a `.git` folder in any case or as `GIT~1`, a Windows device
- * name with or without an extension, a name ending in a dot or a space, or a character outside portable ASCII.
+ * Says why the kit may not write or delete `path`, or returns undefined when it may (ADR-0014).
+ * It looks only at the text: whether a link leads elsewhere is for the caller to check.
  */
 export function pathSafetyProblem(path: string): string | undefined {
   if (UNC_PREFIX.test(path)) return 'starts with a UNC prefix, which names another machine';

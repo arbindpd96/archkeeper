@@ -5,10 +5,8 @@ export function compareText(left: string, right: string): number {
 }
 
 /**
- * A regex character-class body (for the `u` flag) of what may erase, move, disguise or hide text where a terminal
- * prints it or Claude reads it: control characters (C0, DEL and C1, so ESC and CSI), line separators, and format
- * characters, among them bidirectional overrides, zero-width characters and the tag characters that spell out text
- * no one sees.
+ * The characters that can erase, move or hide text in a terminal or from a reader, for a `[…]` with the `u` flag.
+ * They are control characters, line separators and format characters, such as zero-width ones and text direction marks.
  */
 export const UNPRINTABLE = String.raw`\p{Cc}\p{Cf}\u2028\u2029`;
 
@@ -24,14 +22,11 @@ export function escapeUnprintable(text: string): string {
 
 /** {@link escapeUnprintable} for text of many lines: line feeds and tabs stay, every other such character is escaped. */
 export function escapeUnprintableKeepingLines(text: string): string {
-  // Built here, not at load, so a hook bundle that never calls this carries no pattern; V8 caches it by its source.
+  // Built here and not at load, so a hook bundle that never calls this carries no pattern.
   return text.replace(new RegExp(`(?![\\n\\t])[${UNPRINTABLE}]`, 'gu'), unicodeEscape);
 }
 
-/**
- * Quotes a path, key or value read from a file or the lock for a message: JSON quoting with every
- * {@link UNPRINTABLE} character escaped, so a crafted value cannot move, erase or disguise what a terminal prints.
- */
+/** Quotes a value from a file for a message, so that a crafted one cannot change what a terminal shows. */
 export function quoted(text: string): string {
   return escapeUnprintable(JSON.stringify(text));
 }
@@ -51,10 +46,7 @@ export function isStringList(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
-/**
- * True when a parsed JSON value is a list of commands, each an argument array that names its program first, so an
- * empty command, which names nothing to run, does not count; an empty list does.
- */
+/** True when a parsed JSON value is a list of commands, each a list of strings that is not empty. */
 export function isCommandList(value: unknown): value is string[][] {
   return Array.isArray(value) && value.every((item) => isStringList(item) && item.length > 0);
 }

@@ -31,9 +31,9 @@ const rule = z.strictObject({
 });
 
 /**
- * The contract of `packs/<group>/<name>/pack.json`: rule texts, the files each is for and the projects that get
- * them, and nothing else, so a pack cannot name a hook, a command, a permission or a file outside the kit's rules
- * folder. With `packages`, a preset gives the pack only to a project that depends on one of them.
+ * The contract of `packs/<group>/<name>/pack.json`: rule texts, and the files and projects they are for.
+ * It has no field for a hook, a command or a permission, so that a pack can only add rules.
+ * With `packages`, a preset gives the pack only to a project that depends on one of them.
  */
 export const packSchema = z
   .strictObject({

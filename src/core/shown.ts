@@ -100,8 +100,8 @@ function withoutAddresses(text: string): Masked & { readonly hidesCommand: boole
 }
 
 /**
- * A command, name or other text of the folder as the report and `--json` show it: one line, escaped, each URL down to
- * its scheme and host, cut when long, and nothing of a text that looks like it holds a secret.
+ * A text of the folder as a report shows it: on one line, escaped and cut, and each URL only to its host.
+ * Nothing is shown of a text that looks like it holds a secret.
  */
 export function shownText(text: string, max = MAX_SHOWN): ShownText {
   const { hidesCommand, ...masked } = withoutAddresses(text);
@@ -120,8 +120,8 @@ export function shownUrl(url: string, max = MAX_SHOWN): ShownText {
 }
 
 /**
- * A path of the folder as the report and `--json` show it, escaped and cut like any other text of the folder. It is in
- * quotes unless it is a plain one, so that no name can hold words that pass for the kit's.
+ * A path of the folder as a report shows it, escaped and cut like any other text of it.
+ * Only a plain path goes without quotes, so that no name can hold words that pass for the kit's.
  */
 export function shownPath(path: string, max = MAX_SHOWN): string {
   const shown = finished({ parts: [{ text: path }], left: 0 }, path.length, max);

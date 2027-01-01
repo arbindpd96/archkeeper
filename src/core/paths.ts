@@ -30,7 +30,7 @@ export function hasControlCharacter(path: string): boolean {
 
 /**
  * Says why `path` is not a relative path that stays inside its root, or returns undefined when it is one.
- * Kit paths use forward slashes on every OS. #23 adds the checks that need the file system, such as symlinks.
+ * It looks only at the text and does not see a symlink. Kit paths use forward slashes on every OS.
  */
 export function relativePathProblem(path: string): string | undefined {
   if (path === '') return 'is empty';
@@ -48,9 +48,8 @@ export function relativePathProblem(path: string): string | undefined {
 }
 
 /**
- * Says why `path` is not a relative path of portable names, or returns undefined when it is one. A kit target
- * uses only ASCII letters, digits, `.`, `_`, `-` and spaces, so no case or Unicode folding of the file system can
- * turn it into another file, as a long s (U+017F) in place of the s of `settings.json` does on macOS.
+ * Says why `path` is not a relative path of portable names, or returns undefined when it is one.
+ * Other letters are refused since some file systems read them as ASCII: on macOS `ſettings.json` is `settings.json`.
  */
 export function targetPathProblem(path: string): string | undefined {
   const problem = relativePathProblem(path);

@@ -71,10 +71,7 @@ export function optedOutEntries(manifest: ModuleManifest, options: ModuleOptions
   });
 }
 
-/**
- * The paths and settings entries the current kit could own but optOut leaves out, so a plan removes the ones the
- * kit wrote and the user left unchanged (ADR-0014: the kit removes only what the current manifests could own).
- */
+/** What the kit could own but optOut leaves out, so that a plan removes it where the user left it unchanged. */
 export function optOutOwnable(entries: readonly OptedOut[]): Ownable {
   const keys = new Set(entries.flatMap((entry) => entry.keys));
   const scripts = new Set(entries.flatMap((entry) => entry.scripts));
