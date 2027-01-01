@@ -1,5 +1,6 @@
-import { folderOf, resolved } from '../import-blocks.js';
+import { resolvedImport } from '../imports.js';
 import { memoryImports } from '../memory-imports.js';
+import { folderOf } from '../paths.js';
 import { findSecret } from '../secrets.js';
 import { escapeUnprintable } from '../text.js';
 
@@ -45,7 +46,7 @@ export function importText(importer: string, target: string): string | undefined
     .map((path) => `@${path.replaceAll(' ', String.raw`\ `)}`)
     .find((written) => {
       const [read, more] = memoryImports(written);
-      return read !== undefined && more === undefined && resolved(folder, read) === target;
+      return read !== undefined && more === undefined && resolvedImport(folder, read) === target;
     });
 }
 

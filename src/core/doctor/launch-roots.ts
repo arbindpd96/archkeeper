@@ -1,6 +1,5 @@
-import { folderOf } from '../import-blocks.js';
 import { splitFrontmatter } from '../memory-imports.js';
-import { foldedPath } from '../paths.js';
+import { foldedPath, folderOf } from '../paths.js';
 import { isScoped } from '../rule-paths.js';
 import { type AboveRoots, aboveRoots } from './above-roots.js';
 import { danglingAt, isPrivatePath } from './import-target.js';

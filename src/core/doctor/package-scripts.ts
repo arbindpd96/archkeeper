@@ -1,5 +1,5 @@
 import { PACKAGE_JSON, scriptNames } from '../detect-node.js';
-import { folderOf } from '../import-blocks.js';
+import { folderOf } from '../paths.js';
 import type { CheckContext } from './check-context.js';
 import { memo, once } from './memo.js';
 

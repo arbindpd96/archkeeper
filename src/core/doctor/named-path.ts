@@ -1,4 +1,5 @@
-import { folderOf, resolved } from '../import-blocks.js';
+import { resolvedImport } from '../imports.js';
+import { folderOf } from '../paths.js';
 import { type CheckContext, type Draft, isMemoryFile, lastName } from './check-context.js';
 import { pathFrom, shown } from './fix-text.js';
 import { danglingAt, type Target } from './import-target.js';
@@ -62,10 +63,10 @@ export function isFound({ kind, misspelled }: Target): boolean {
 function isThere({ view, shortNames }: CheckContext, { file, path }: NamedPath, targets: readonly Target[]) {
   if (targets.some(isFound)) return true;
   const isShort = [folderOf(file), ''].some((folder) => {
-    const at = resolved(folder, path);
+    const at = resolvedImport(folder, path);
     return at !== undefined && shortNames(folderOf(at)).has(lastName(at));
   });
-  const fromTop = resolved('', path);
+  const fromTop = resolvedImport('', path);
   return (
     isShort || (fromTop !== undefined && view.above().some(({ real }) => real(fromTop).kind !== 'missing'))
   );
@@ -99,7 +100,7 @@ export function pathFinding(context: CheckContext, named: NamedPath, words: Word
       fix: `write ${written(named, other.named)}.`,
     };
   }
-  const root = resolved('', path) ?? target.path;
+  const root = resolvedImport('', path) ?? target.path;
   const { severity, fix } = moved(context, named);
   return {
     id: words.id,
@@ -117,7 +118,7 @@ export function pathFinding(context: CheckContext, named: NamedPath, words: Word
 export function startsInFolder({ view }: CheckContext, { file, path }: NamedPath): boolean {
   const first = /^(?:\.{1,2}\/)*[^/]+\//.exec(path)?.[0];
   return [folderOf(file), ''].some((folder) => {
-    const at = first === undefined ? undefined : resolved(folder, first);
+    const at = first === undefined ? undefined : resolvedImport(folder, first);
     return at !== undefined && view.real(at).kind === 'folder';
   });
 }

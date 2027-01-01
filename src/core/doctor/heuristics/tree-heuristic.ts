@@ -1,4 +1,5 @@
-import { folderOf, resolved } from '../../import-blocks.js';
+import { resolvedImport } from '../../imports.js';
+import { folderOf } from '../../paths.js';
 import { type CheckContext, type Draft, filesWithin, lastName } from '../check-context.js';
 import { exemptIn } from '../exempt.js';
 import { shown } from '../fix-text.js';
@@ -102,7 +103,7 @@ type Placed = Entry & { readonly path: string };
 function goneFrom(context: CheckContext, file: string, { root, entries }: Tree): Placed[] {
   const own = nameIn(root);
   const folders = ['', folderOf(file)].flatMap((folder) => {
-    const named = own === undefined ? undefined : resolved(folder, own);
+    const named = own === undefined ? undefined : resolvedImport(folder, own);
     return named === undefined ? [folder] : [named, folder];
   });
   const known = entries.flatMap(({ path, ...entry }): Placed[] =>
@@ -110,7 +111,7 @@ function goneFrom(context: CheckContext, file: string, { root, entries }: Tree):
   );
   const seen = [...new Set(folders)].map((folder) => {
     const placed = known.flatMap((entry): Placed[] => {
-      const path = resolved(folder, entry.path);
+      const path = resolvedImport(folder, entry.path);
       return path === undefined ? [] : [{ ...entry, path }];
     });
     return placed.filter(({ path }) => !isThere(context, path));

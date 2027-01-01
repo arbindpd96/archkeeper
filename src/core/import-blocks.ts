@@ -3,10 +3,12 @@ import { type BlockEdits, editBlocks } from './blocks-edit.js';
 import { blockParts, type BlocksFile, parseBlocks } from './blocks-file.js';
 import { BRAND, type Brand } from './brand.js';
 import { MergeError } from './errors.js';
+import { resolvedImport } from './imports.js';
 import { isRecord } from './json.js';
 import { SETTINGS_FILE } from './manifest-schema.js';
 import { memoryImports, skipsMemoryFile } from './memory-imports.js';
 import { markerPattern, markerStyle, parseMarker } from './markers.js';
+import { folderOf } from './paths.js';
 import type { RenderedEntry, RenderTree } from './render-tree.js';
 import { LOCAL_SETTINGS_FILE } from './targets.js';
 import { BYTE_ORDER_MARK } from './text.js';
@@ -14,7 +16,6 @@ import { BYTE_ORDER_MARK } from './text.js';
 const IMPORT_LINE = /^@\S+$/;
 const KIT_LINE = '<!-- -->';
 const LINE_END = /\r?\n$/;
-const OUTSIDE_START = /^(?:[~/\\]|[A-Za-z]:)/;
 const OUTSIDE_REASON = 'it may name a file outside the project';
 /** Memory files Claude Code loads together with a file the kit writes (reference §2.1), so their imports count too. */
 export const COMPANIONS: Readonly<Record<string, readonly string[]>> = { 'CLAUDE.md': ['.claude/CLAUDE.md'] };
@@ -30,27 +31,6 @@ function importLines(entry: RenderedEntry): string[] {
 function isImportBlock(entry: RenderedEntry): boolean {
   const lines = importLines(entry);
   return entry.strategy === 'blocks' && lines.length > 0 && lines.every((line) => IMPORT_LINE.test(line));
-}
-
-/** The folder a project path is in, `''` for the project's own. */
-export function folderOf(path: string): string {
-  return path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
-}
-
-/**
- * The project path an import names, relative to the importing file's folder as Claude Code resolves it, or undefined
- * for a path outside the project: an absolute, home or drive path, a `..` above the root, or any path with a
- * backslash, which Windows reads as a separator. Links are not followed.
- */
-export function resolved(folder: string, target: string): string | undefined {
-  if (OUTSIDE_START.test(target) || target.includes('\\')) return undefined;
-  const parts: string[] = [];
-  for (const part of [...folder.split('/'), ...target.split('/')]) {
-    if (part === '..' && parts.length === 0) return undefined;
-    if (part === '..') parts.pop();
-    else if (part !== '' && part !== '.') parts.push(part);
-  }
-  return parts.join('/');
 }
 
 // The user's own text, where each line of the kit's managed blocks reads as an empty comment, as their markers do.
@@ -113,7 +93,7 @@ function writtenTexts(
 function importedPaths(text: string, folder: string): Set<string> {
   return new Set(
     memoryImports(text).flatMap((target) => {
-      const path = resolved(folder, target);
+      const path = resolvedImport(folder, target);
       return path === undefined ? [] : [path];
     }),
   );
@@ -208,7 +188,7 @@ export function withoutImportedBlocks(
     const made =
       markerStyle(path) === 'html' && blocks.length > 0 ? importsMade(path, entries, read, brand) : new Set();
     const isMade = (line: string): boolean => {
-      const target = resolved(folderOf(path), line.slice(1));
+      const target = resolvedImport(folderOf(path), line.slice(1));
       return target !== undefined && made.has(target);
     };
     const left = entries.filter((entry) => !blocks.includes(entry) || !importLines(entry).every(isMade));
@@ -239,7 +219,7 @@ export function withoutRefusedImports(
     const refusedIn = (entry: RenderedEntry): RefusedImport[] => {
       if (markerStyle(path) !== 'html' || !isImportBlock(entry)) return [];
       return importLines(entry).flatMap((line) => {
-        const target = resolved(folderOf(path), line.slice(1));
+        const target = resolvedImport(folderOf(path), line.slice(1));
         if (target === undefined) return [{ file: path, target: line.slice(1), reason: OUTSIDE_REASON }];
         const reason = refusal(target, path);
         return reason === undefined ? [] : [{ file: path, target, reason }];

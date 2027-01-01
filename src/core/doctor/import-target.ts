@@ -1,5 +1,5 @@
-import { folderOf, resolved } from '../import-blocks.js';
-import { foldedPath } from '../paths.js';
+import { resolvedImport } from '../imports.js';
+import { foldedPath, folderOf } from '../paths.js';
 import { isPrivateFileName, LOCAL_SETTINGS_FILE } from '../targets.js';
 import type { MemoryView } from './view.js';
 
@@ -121,7 +121,7 @@ export function targetFinder(view: MemoryView): FindTarget {
     return at;
   };
   return (importer, path) => {
-    const wanted = resolved(folderOf(importer), path);
+    const wanted = resolvedImport(folderOf(importer), path);
     if (wanted === undefined) return OUTSIDE;
     const exact = kindAt(view, wanted);
     if (exact.kind !== 'missing') return { ...exact, named: wanted, misspelled: false };

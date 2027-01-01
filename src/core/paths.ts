@@ -1,6 +1,11 @@
 const WINDOWS_DRIVE = /^[A-Za-z]:/;
 const PORTABLE_PATH = /^[\w. /-]*$/;
 
+/** The folder a project path is in, `''` for the project's own. */
+export function folderOf(path: string): string {
+  return path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+}
+
 /** True when the text holds a control character, such as a newline or NUL, that no kit path may contain. */
 export function hasControlCharacter(path: string): boolean {
   for (let index = 0; index < path.length; index += 1) {

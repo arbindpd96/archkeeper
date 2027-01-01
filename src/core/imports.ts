@@ -1,4 +1,5 @@
 const OUTSIDE_START = /@(?:[~/\\]|[A-Za-z]:)/;
+const OUTSIDE_TARGET = /^(?:[~/\\]|[A-Za-z]:)/;
 const PARENT_SEGMENT = /(?:^|[/\\@])\.\.(?=[/\\@]|$)/;
 const ENV_NAME = /\.env(?:rc)?(?![a-z0-9])/g;
 const ENV_TEMPLATE = /^\.env\.(?:example|sample|template)(?=$|[/\\#])/;
@@ -30,6 +31,22 @@ function wordProblem(word: string): string | undefined {
   return namesPrivateFile(imported.toLowerCase())
     ? 'holds an @ import of a secrets or personal file'
     : undefined;
+}
+
+/**
+ * The project path an import names, relative to the importing file's folder as Claude Code resolves it, or undefined
+ * for a path outside the project: an absolute, home or drive path, a `..` above the root, or any path with a
+ * backslash, which Windows reads as a separator. Links are not followed.
+ */
+export function resolvedImport(folder: string, target: string): string | undefined {
+  if (OUTSIDE_TARGET.test(target) || target.includes('\\')) return undefined;
+  const parts: string[] = [];
+  for (const part of [...folder.split('/'), ...target.split('/')]) {
+    if (part === '..' && parts.length === 0) return undefined;
+    if (part === '..') parts.pop();
+    else if (part !== '' && part !== '.') parts.push(part);
+  }
+  return parts.join('/');
 }
 
 /** A piece of a text, with where it starts there. */
