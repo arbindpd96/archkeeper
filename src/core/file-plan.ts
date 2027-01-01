@@ -5,7 +5,7 @@ import { mergeStep, type PathMerge, USER_CHANGED } from './merge3/merge-step.js'
 import { mergeOwnedText } from './merge3/merge-text.js';
 import { isOwnText } from './merge3/own-text.js';
 import { rejectChange } from './merge3/reject-text.js';
-import { type OpKind, type PathOutcome, type PathState, UNOWNABLE } from './plan-types.js';
+import { type OpKind, type PathOutcome, type PathState, UNOWNABLE, unwritableReason } from './plan-types.js';
 import type { RenderedFile } from './render-tree.js';
 import { keptSidecarReason, settledOp, sidecarAction, sidecarPath } from './sidecar.js';
 
@@ -142,10 +142,7 @@ function planOwned(file: KitFile): PathOutcome {
       'the user replaced it with something the kit never writes through, and the kit has nothing new';
     return outcome(job, 'skip', reason, { file: entryOf(file, kitHash, file.pending) });
   }
-  return toSidecar(
-    file,
-    `is ${state.kind === 'symlink' ? 'a symlink' : 'not a regular text file'}, which the kit never writes through`,
-  );
+  return toSidecar(file, unwritableReason(state));
 }
 
 function planCreateOnly(file: KitFile): PathOutcome {

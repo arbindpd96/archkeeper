@@ -9,6 +9,11 @@ export type PathState =
   | { readonly kind: 'symlink' }
   | { readonly kind: 'other' };
 
+/** Why the kit leaves alone a path that holds no text file, worded to follow the path's name. */
+export function unwritableReason({ kind }: Exclude<PathState, { readonly kind: 'file' }>): string {
+  return `is ${kind === 'symlink' ? 'a symlink' : 'not a regular text file'}, which the kit never writes through`;
+}
+
 /** The project as the planner sees it: the state of each path it asked for; a missing path is absent. */
 export type Snapshot = ReadonlyMap<string, PathState>;
 

@@ -10,7 +10,7 @@ import { mergeStep, type MergeTaken } from './merge3/merge-step.js';
 import { mergeBlockBody, type MergeOutcome } from './merge3/merge-text.js';
 import { rejectedInFile } from './merge3/reject-blocks.js';
 import { rejectChange } from './merge3/reject-text.js';
-import { type OpKind, type PathOutcome, type PlanOp, UNOWNABLE } from './plan-types.js';
+import { type OpKind, type PathOutcome, type PlanOp, UNOWNABLE, unwritableReason } from './plan-types.js';
 import type { RenderedBlock } from './render-tree.js';
 import { blocksSidecarReason, settledOp, sidecarAction, sidecarPath } from './sidecar.js';
 import { ignoringBlock } from './uninstall-ignore.js';
@@ -299,8 +299,7 @@ function blocksReject(
 export function planBlocks(job: BlocksJob): PathOutcome {
   const { state } = job;
   if (state !== undefined && state.kind !== 'file') {
-    const what = state.kind === 'symlink' ? 'a symlink' : 'not a regular text file';
-    return planUnwritableBlocks(job, resolvedLock(job), what);
+    return planUnwritableBlocks(job, resolvedLock(job), unwritableReason(state));
   }
   const file = state === undefined ? emptyBlocks(job.path) : parseBlocks(job.path, state.content, job.brand);
   return conflictedBlocks(job) ?? outcome(job, file, guardedStrips(job, file, decide(job, file)));

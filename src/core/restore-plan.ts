@@ -9,7 +9,13 @@ import { planJson } from './json-plan.js';
 import { type BlockEntry, type Lock, removalKey, serializeLock } from './lock.js';
 import { assertSafePath } from './path-safety.js';
 import { blobContents, type Plan, type PlanContext, scriptStateOf, withStateBlock } from './plan.js';
-import type { PathOutcome, PathState, PlanOp, Snapshot } from './plan-types.js';
+import {
+  type PathOutcome,
+  type PathState,
+  type PlanOp,
+  type Snapshot,
+  unwritableReason,
+} from './plan-types.js';
 import {
   isRenderedBlock,
   isRenderedFile,
@@ -190,10 +196,9 @@ function restoringJob(path: string, { tree, snapshot, lock }: RestoreInput, bran
   }
   const state: PathState | undefined = snapshot.get(path);
   if (state !== undefined && state.kind !== 'file') {
-    const what = state.kind === 'symlink' ? 'a symlink' : 'not a regular text file';
     throw refused(
       path,
-      `is ${what}, which the kit never writes through`,
+      unwritableReason(state),
       `replace it with a regular file or delete it, then run update --restore ${path} again`,
     );
   }
