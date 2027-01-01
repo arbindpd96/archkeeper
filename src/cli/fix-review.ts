@@ -44,8 +44,8 @@ export function refuseToAsk({ brand }: CliContext, command: string): never {
 }
 
 /**
- * Judges a stored draft on the project as the yeses of this run left it. `bases` has the hash that each file they
- * change had before the first one; every other file must still hold the bytes its draft was made from.
+ * Judges a stored draft on the project as the yeses of this run left it.
+ * `bases` has the hash each file had before the first of them; any other file must be as its draft found it.
  */
 export function judgedNow(audit: FixAudit, draft: StoredDraft, bases: ReadonlyMap<string, string>): Verdict {
   // Read once: the hash has to vouch for the very text that the diff and the new text are made from.

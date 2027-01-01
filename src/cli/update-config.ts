@@ -39,9 +39,8 @@ function withSchema(text: string, url: string): string {
 }
 
 /**
- * The config with `$schema` pinned to the running kit's version where the kit wrote it (M3's decision), edited in
- * place so every other byte stays; a value the user set stays as it is. A `$schema` of a newer kit throws, since an
- * older kit would move it back.
+ * The config with `$schema` moved to the running kit's version; a value the user set stays as it is.
+ * A `$schema` of a newer kit throws, since an older kit would move it back.
  */
 export function movedSchema(next: NextConfig, version: string, brand: Brand): NextConfig {
   const url = kitSchema(next.text, version, brand);
@@ -56,12 +55,7 @@ export function moduleWords({ ids, isOn }: ModuleChoice): string {
   return ids.map((id) => `${isOn ? '+' : '-'}${id}`).join(',');
 }
 
-/**
- * Settles what update renders without asking (#40): the config's preset, modules, stack and options, or the modules
- * and options the `modules` command chose, with format-on-edit's detected tools recorded as init records them, while
- * the module is selected and the config sets neither list, and `$schema` moved to the running kit's version where the
- * kit wrote it.
- */
+/** Settles what update renders, without asking, from the config or what the `modules` command chose. */
 export function updateSettled(run: UpdateRun, profile: StackProfile, existing: ExistingConfig): Settled {
   const { config } = existing;
   const { choice } = run;

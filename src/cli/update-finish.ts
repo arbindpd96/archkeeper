@@ -18,9 +18,8 @@ function waits({ sidecars, conflicts }: Waiting): boolean {
 }
 
 /**
- * `--check` (#40): writes nothing, and exits 1 when applying the plan would write anything (files, sidecars, moves,
- * the config, the lock or blobs), else 2 while a sidecar or a conflict waits, else 0; with `--dry-run`, after the
- * diff.
+ * Ends an `update --check`, which writes nothing.
+ * It exits with 1 when applying the plan would write anything, else 2 while a sidecar or conflict waits, else 0.
  */
 export function finishCheck(run: UpdateRun, planned: UpdatePlanned): number {
   const { say } = run.asking.report;
@@ -40,10 +39,7 @@ export function finishCheck(run: UpdateRun, planned: UpdatePlanned): number {
   return exitCode;
 }
 
-/**
- * `--restore <path>` with nothing to put back (#40): every block, entry or file the kit writes there is present, so
- * it says why, writes nothing, the lock included, and exits 0.
- */
+/** Ends a `--restore <path>` with nothing to put back: it says why and writes nothing, not even the lock. */
 export function finishNoRestore(run: UpdateRun, planned: UpdatePlanned): number {
   const restore = run.flags.restore ?? '';
   const reasons = planned.plan.ops.filter((op) => op.path === restore).map((op) => op.reason);
@@ -54,7 +50,7 @@ export function finishNoRestore(run: UpdateRun, planned: UpdatePlanned): number 
   return 0;
 }
 
-/** `--dry-run` (#40): the diffs {@link sayDiffs} prints of the files the plan writes, and nothing written. */
+/** Ends a `--dry-run` with the diffs of the files the plan writes, and nothing written. */
 export function finishUpdateDryRun(run: UpdateRun, planned: UpdatePlanned): number {
   sayDiffs(run, planned.plan.writes);
   run.asking.report.say();
@@ -89,10 +85,8 @@ function sayDone(run: UpdateRun, applied: ApplyResult, waiting: Waiting, steps: 
 }
 
 /**
- * Applies the plan update showed through `install`, which refuses it when a file, the lock or the config changed
- * since, then reports where the backup is, the conflicts to resolve and the sidecars to review, and the Next steps:
- * the plugin's once the skills come from it, restart Claude Code when it changed what Claude Code loads, the first
- * design token's, a new linter config's, then the stop check's. Exit 2 while any conflict or sidecar waits, else 0.
+ * Applies the plan update showed, then reports; refused when a file, the lock or the config changed since.
+ * It exits with 2 while any conflict or sidecar waits, else 0.
  */
 export function applyUpdate(run: UpdateRun, plannedBefore: UpdatePlanned, answer: StopAnswer): number {
   const { say, warn } = run.asking.report;

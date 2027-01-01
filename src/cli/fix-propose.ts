@@ -35,8 +35,8 @@ interface Judged {
   readonly verdict: GoodDraft | { readonly problem: string };
 }
 
-// Two drafts of one file that pass alone may make a secret, a marker or an import together, so each has to pass again on
-// the text that the good ones before it leave.
+// Two drafts of one file that pass alone may make a secret, a marker or an import together.
+// So each has to pass again on the text that the good ones before it leave.
 function judgedInTurn(audit: FixAudit, drafts: readonly Draft[]): Judged[] {
   const texts = new Map<string, string>();
   const places = new Set<string>();
@@ -92,9 +92,8 @@ function report(session: Session, judged: readonly Judged[], stored: number): vo
 }
 
 /**
- * `fix propose` (ADR-0019): checks each draft of the proposal an agent wrote, stores the good ones for `fix`, deletes
- * the proposal and says what it refused and why. It writes only in the state folder's `local/`, whose ignore file it
- * makes first. Exits 0 when all were stored and 2 when it refused some.
+ * `fix propose`: checks an agent's proposal, stores the good drafts for `fix` and deletes the proposal (ADR-0019).
+ * It writes only in the state folder's `local/`. It exits with 2 when it refused some, else 0.
  */
 export function runFixPropose(session: Session): number {
   refuseGlobalAnswers(session, COMMAND);

@@ -3,7 +3,7 @@ import type { ResolvedOptions } from '../core/options.js';
 import type { ConfigAnswers, ExistingConfig } from './project-config.js';
 import type { Planned, Run } from './run.js';
 
-/** The flags of `update` itself (#40); the global ones come from the session. */
+/** The flags of `update` itself; the global ones come from the session. */
 export interface UpdateFlags {
   readonly dryRun?: boolean;
   /** Write nothing, and exit 1 when update would change anything, else 2 while a sidecar or conflict waits, else 0. */
@@ -32,10 +32,7 @@ export interface UpdateRun extends Run {
   readonly warnings: string[];
 }
 
-/**
- * What update planned, in init's shape: the config on disk, which update needs, and the one it leaves, the modules,
- * the tree and the plan, plus the kit version that wrote the lock and what the warnings read.
- */
+/** What update planned, in init's shape, with what only update's report and warnings read. */
 export interface UpdatePlanned extends Planned {
   readonly existing: ExistingConfig;
   /** The kit version that wrote the lock as read, or null without a lock. */

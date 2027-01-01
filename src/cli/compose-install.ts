@@ -42,16 +42,16 @@ function coversProject(install: unknown, rootReal: string): boolean {
   return typeof projectPath === 'string' && realOrUndefined(projectPath) === rootReal;
 }
 
-// An empty variable counts as unset: joined into a path it would name the current folder, where a project could plant
-// a record of its own.
+// An empty variable counts as unset.
+// Joined into a path it would name the current folder, where a project could plant a record of its own.
 function pluginsFolder(home: string): string {
   const { CLAUDE_CODE_PLUGIN_CACHE_DIR: plugins = '', CLAUDE_CONFIG_DIR: config = '' } = process.env;
   if (plugins !== '') return plugins;
   return path.join(config === '' ? path.join(home, '.claude') : config, 'plugins');
 }
 
-// The record's shape is Claude Code's own and may change: whatever does not read as an install counts as none, and
-// `claude plugin install` itself then says that the plugin is there and exits 0.
+// The record's shape is Claude Code's own and may change, so whatever does not read as an install counts as none.
+// The install command itself then says that the plugin is there and exits with 0.
 function recordedInstalls(plugin: string, rootReal: string, home: string): unknown[] {
   try {
     const bytes = readFileBytes(path.join(pluginsFolder(home), 'installed_plugins.json'), RECORD_BYTES);
@@ -89,9 +89,8 @@ function installPlugin(rootReal: string, timeoutMs: number): string | undefined 
 }
 
 /**
- * Claude Code's plugins for one project. The install starts the `claude` that PATH holds outside the project, its
- * repository and every `node_modules`, with fixed arguments, no shell, no input and a time limit. It runs in the
- * project, since `--scope project` means the current folder.
+ * Claude Code's plugins for one project, through the `claude` that PATH holds outside the project.
+ * The install runs in the project, since `--scope project` means the current folder.
  */
 export function claudePlugins(rootReal: string, home: string, timeoutMs = TIMEOUT_MS): ClaudePlugins {
   return {
@@ -110,9 +109,8 @@ export function installPlanLine({ name, knownGood }: ComposeTool): string {
 }
 
 /**
- * The line in uninstall's plan where the config chose Superpowers and the project's settings turn it on, since that
- * entry is Claude Code's and stays; undefined elsewhere, and where one of the two files cannot be read. It names
- * `disable`, since `claude plugin uninstall` fails for a teammate who never installed the plugin.
+ * The line in uninstall's plan about a Superpowers entry in the settings, which is Claude Code's and stays.
+ * It names `disable`, since `claude plugin uninstall` fails for a teammate who never installed the plugin.
  */
 export function superpowersStaysLine({
   rootReal,

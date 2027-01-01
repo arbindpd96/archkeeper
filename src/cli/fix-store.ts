@@ -128,8 +128,8 @@ function keptDraft(rootReal: string, relative: string, id: string): KeptDraft {
 }
 
 /**
- * The drafts waiting for `fix`, oldest first. A repository can bring files into this folder, so only one named, moded
- * and dated as the kit writes them gives a draft, which is still no more trusted than a proposal: judge it again.
+ * The drafts waiting for `fix`, oldest first; judge each again, since none is more trusted than a proposal.
+ * A repository can bring files into this folder, so only one named, moded and dated as the kit's gives a draft.
  */
 export function keptDrafts(rootReal: string, brand: Brand): KeptDraft[] {
   const folder = confinedPath(rootReal, fixFolder(brand), SOURCE);

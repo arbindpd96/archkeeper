@@ -88,8 +88,8 @@ function setUpFailure(failure: ProgramFailure, mayForce: boolean): SetUpProblem 
 }
 
 function pythonEnv(): NodeJS.ProcessEnv {
-  // Python on Windows cannot print Spec Kit's banner to a pipe in the system's code page, and a narrow window cuts
-  // the names of the options in its help.
+  // Python on Windows cannot print Spec Kit's banner to a pipe in the system's code page.
+  // A narrow window cuts the names of the options in its help.
   return {
     ...Object.fromEntries(PYTHON_FOLDERS.map((name) => [name, undefined])),
     PYTHONUTF8: '1',
@@ -97,8 +97,9 @@ function pythonEnv(): NodeJS.ProcessEnv {
   };
 }
 
-// A tool such as direnv can set these from the project's own files. One that leads into the project would let it choose
-// uv's settings or the Python that uv starts; any other is the user's own choice and stays.
+// A tool such as direnv can set these from the project's own files.
+// One that leads into the project would let it choose uv's settings or the Python that uv starts.
+// Any other is the user's own choice and stays.
 function uvEnv(rootReal: string, home: string): NodeJS.ProcessEnv {
   const repository = outerRepository(rootReal) ?? rootReal;
   const leadsIn = (name: string): boolean => {

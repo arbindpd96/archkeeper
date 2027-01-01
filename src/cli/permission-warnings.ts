@@ -79,8 +79,8 @@ export function autoModeSteps({ session }: Pick<PresetRun, 'session'>, planned: 
 }
 
 /**
- * What init, update and modules say about a preset other than normal (ADR-0023): that strict binds the whole team, when
- * the run turns it on, and that either has no effect while the config leaves out its module, or what relaxed needs.
+ * Says that strict binds the whole team, or what relaxed still needs (ADR-0023).
+ * Either has no effect while the config leaves its module out, which this says too.
  */
 export function presetWarnings({ session, brand }: PresetRun, planned: Planned): string[] {
   const off = ignored(planned);

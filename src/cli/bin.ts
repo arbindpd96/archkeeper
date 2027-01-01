@@ -7,9 +7,8 @@ if (problem !== undefined) {
   process.exit(1);
 }
 
-// The dynamic import defers the program, and the node: built-ins it links, until the check passes: the build
-// emits it as its own chunk, check-package fails a bin that links a built-in statically, and the CI node-gate
-// job runs dist/cli.mjs on old Node.js to prove the check is reached.
+// The dynamic import defers the program, and the node: built-ins it links, until the check passes.
+// A static import would fail on an old Node.js before the check could say what is wrong.
 const { main, outliveClosedPipes } = await import('./main.js');
 outliveClosedPipes([process.stdout, process.stderr]);
 process.exitCode = await main(process.argv.slice(2));

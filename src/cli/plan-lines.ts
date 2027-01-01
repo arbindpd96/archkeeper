@@ -30,7 +30,7 @@ export function presetLine(preset: string): string {
   return `Preset: ${preset} (${presetBudget(preset)})`;
 }
 
-/** A line for each module the resolver left out, with its reason, such as a formatter detection did not find (#37). */
+/** A line for each module the resolver left out, with its reason, such as a formatter detection did not find. */
 export function droppedLines(dropped: readonly DroppedModule[]): string[] {
   return dropped.map(({ id, reason }) => escapeUnprintable(`Left out: ${id} (${reason})`));
 }
@@ -93,7 +93,7 @@ function pathLine(summary: PathSummary, paint: Reporter['paint']): string {
   return planLine(summary.group, `${summary.path}${detail(summary)}`, paint, label);
 }
 
-/** The plan init prints with --verbose: every path on its own line, grouped as create, modify, conflict and skip (#27), escaped. */
+/** The plan init prints with --verbose: every path on its own line, grouped by what happens to it, escaped. */
 export function planLines(summaries: readonly PathSummary[], paint: Reporter['paint']): string[] {
   if (summaries.length === 0) return [NOTHING_PLANNED];
   return summaries.map((summary) => pathLine(summary, paint));
@@ -160,9 +160,8 @@ export function doneLine({ backup }: Pick<ApplyResult, 'backup'>): string {
 }
 
 /**
- * How to resolve the sidecars waiting for review (ADR-0014): take what you want, delete each, run update, which
- * records the kit version as reviewed in the lock so `update --check` passes, and commit. The lock records no
- * version for a JSON file's sidecar, so update writes a deleted one again until a regular UTF-8 file is there.
+ * How to resolve the sidecars waiting for review (ADR-0014).
+ * The lock records no reviewed version for a JSON file, so update writes a deleted sidecar of one again.
  */
 export function sidecarLines(sidecars: readonly string[], brand: Brand): string[] {
   const json = new Set([SETTINGS_FILE, MCP_FILE].map((file) => sidecarPath(file, brand)));
