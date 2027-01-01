@@ -11,7 +11,7 @@ const POINTER_STATE = 'active-feature';
 export const POINTER_FILE = `${BRAND.stateDir}/local/${POINTER_STATE}`;
 const FEATURES = 'docs/features';
 // Each separator needs a letter or digit on both sides, so no `..` or hidden name passes and matching stays linear.
-// Windows opens a device for `con.x` in any folder; a bare `con` counted before dots did, so it still does.
+// Windows opens a device for `con.x` in any folder. A bare `con` still counts, since such features may exist already.
 const FEATURE_NAME = /^(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])\.)[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
 const IN_PROGRESS = /^status:[ \t]*in progress\b/im;
 const MAX_MEMORY_BYTES = 1_000_000;
@@ -22,7 +22,7 @@ const ABSENT = new Set(['ENOENT', 'ENOTDIR']);
 /** The active feature's memory: its folder name, its path, its text with LF line endings, and how it was found. */
 export interface FeatureMemory {
   readonly name: string;
-  /** The MEMORY.md path relative to the project, with forward slashes on every OS (6d2d423). */
+  /** The MEMORY.md path relative to the project, with forward slashes on every OS. */
   readonly file: string;
   readonly text: string;
   /** `pointer` when the pointer names the feature, `scan` when its MEMORY.md is the only one in progress. */
@@ -33,8 +33,8 @@ export interface FeatureMemory {
 export type ActiveFeature = { readonly memory: FeatureMemory } | { readonly inProgress: readonly string[] };
 
 /**
- * What both memory hooks ask before Claude acts on, or edits, the active memory however they found it: a commit can
- * set the pointer (`git add -f`) as well as a status, so neither proves that the user chose the feature.
+ * Asks Claude to confirm the feature with the user before `action`, however the hook found it.
+ * A commit can set the pointer (`git add -f`) as well as a status, so neither proves that the user chose the feature.
  */
 export function confirmFirst(action: string): string {
   return `Unless the user chose or confirmed this feature in this session, confirm it with them before ${action}.`;
@@ -66,8 +66,8 @@ function isRealFolder(folder: string): boolean {
   return unlessAbsent(() => lstatSync(folder).isDirectory(), false);
 }
 
-// The pointer counts only as one feature name, never a path, and only for a real folder in a real docs/features, as
-// in the scan, so it can never reach outside docs/features/.
+// The pointer can never reach outside docs/features/: it counts only as one feature name, never as a path. As in the
+// scan, both folders must be real ones.
 function pointedFeature(projectDir: string): FeatureMemory | undefined {
   const name = readState(projectDir, POINTER_STATE)?.trim();
   if (name === undefined || !FEATURE_NAME.test(name)) return undefined;
@@ -76,8 +76,8 @@ function pointedFeature(projectDir: string): FeatureMemory | undefined {
   return memoryInProgress(projectDir, name, 'pointer');
 }
 
-// Only feature names count, as for the pointer: no name holds a line break or a control character, and the template
-// in `_template`, which says `Status: in progress` too, never counts. A Stop with no pointer scans, so at most 200.
+// Only feature names count, so no name holds a line break or a control character. The template in `_template` says
+// `Status: in progress` too, and is left out with them. Every stop without a pointer scans, hence the limit.
 function featureFolders(projectDir: string): string[] {
   const root = path.join(projectDir, ...FEATURES.split('/'));
   if (!isRealFolder(root)) return [];
@@ -93,12 +93,8 @@ function saysInProgress(projectDir: string, name: string): boolean {
 }
 
 /**
- * The active feature, found as `/handoff` finds it (the v0.1-m5-memory decision of 2026-10-17): the folder the
- * pointer names, when it holds one feature name whose MEMORY.md says `Status: in progress`; else the only MEMORY.md
- * in a folder of `docs/features/` with such a name that says so in its first 4 KB, among the first 200 folders. A
- * feature name is lowercase letters and digits joined by single hyphens or single dots, such as `v0.1-login` (the
- * decision of 2026-12-28). A MEMORY.md, a feature folder or a `docs/features` that is a symlink never counts, and
- * neither does a file outside the project.
+ * The active feature: the one the pointer names, else the only one whose MEMORY.md says `Status: in progress`.
+ * `/handoff` finds it the same way, so change both together. A symlink on the way never counts.
  */
 export function activeFeature(projectDir: string): ActiveFeature {
   const pointed = pointedFeature(projectDir);

@@ -31,7 +31,7 @@ function modifiedAt(projectDir: string, file: string): number | undefined {
   }
 }
 
-// Untracked files stay out (#35), and a deleted file has no time, so it only changes the change set.
+// Untracked files stay out. A deleted file has no time, so it changes the change set but is never named.
 function unsavedWork(projectDir: string, memory: FeatureMemory): UnsavedWork | undefined {
   const savedAt = modifiedAt(projectDir, memory.file);
   const status = savedAt === undefined ? undefined : projectStatus(projectDir, false);
@@ -95,8 +95,7 @@ const SAMPLES: readonly Sample[] = [
 ];
 
 /**
- * memory-stop (#35): asks Claude to run /handoff when tracked files other than docs changed after the active
- * feature's MEMORY.md was last saved, once per change set (HEAD and the changed files); it returns at once while
- * a Stop hook already keeps Claude working, and lets Claude stop whenever it cannot tell.
+ * memory-stop: asks Claude to run /handoff when code changed after the active feature's MEMORY.md was last saved.
+ * It asks once per change set, and lets Claude stop whenever it cannot tell.
  */
 export const memoryStop: HookModule = { answer, samples: SAMPLES };

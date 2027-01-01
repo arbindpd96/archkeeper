@@ -26,6 +26,7 @@ function answer(input: HookInput, { projectDir }: HookContext): Answer {
   const message = stringField(input.payload, 'last_assistant_message') ?? '';
   // A report counts while a Stop hook keeps Claude working too, so what that round changed is settled with it.
   if (hasProofReport(message)) return settle(projectDir, noAnswer());
+  // Not stopHookActive, which reads a missing field as false: that is doubt, and doubt lets Claude stop.
   const mayAsk = input.payload.stop_hook_active === false && message.trim() !== '';
   return mayAsk ? settle(projectDir, block(REASON)) : noAnswer();
 }
@@ -51,8 +52,7 @@ const SAMPLES: readonly Sample[] = [
 ];
 
 /**
- * proof-stop: asks Claude once for the proof report when work files differ from HEAD and its last message carries none
- * of the report's labels. A change set is settled once it was reported or asked about. The hook never judges a report,
- * never asks while a Stop hook already keeps Claude working, and lets Claude stop whenever it cannot tell (ADR-0015).
+ * proof-stop: asks Claude for the proof report when work files changed and its last message has none (ADR-0015).
+ * It asks once per change set, never judges a report, and lets Claude stop whenever it cannot tell.
  */
 export const proofStop: HookModule = { answer, samples: SAMPLES };
