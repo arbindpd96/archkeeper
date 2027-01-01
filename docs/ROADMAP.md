@@ -449,9 +449,9 @@ A tick means that the feature is built, and that it has run where its item asks 
 - [x] docs(adr): permission presets, allow rules and fewer guard prompts ([ADR-0023](adr/0023-permission-presets-and-guard-prompts.md), accepted by the owner on 2026-12-30)
 - [x] feat(modules): permission presets strict / normal / relaxed. They add allow, ask and deny rules only, and print an `autoMode` snippet with `$defaults` for user settings.
   - Built: strict, normal, the `autoMode` snippet, and in guard-bash the search patterns (4.2) and the limits on confirmed check commands; then relaxed with its allow rules, after the live tests T1, T3, T4, T7, T8 and T9 held on 2027-01-01 (Claude Code 2.1.358, macOS).
-- [ ] feat(modules): fewer guard prompts for plainly harmless commands (moved from 0.1.0 on 2026-12-28; see [Five additions](#five-additions-2026-12-28))
+- [x] feat(modules): fewer guard prompts for plainly harmless commands (moved from 0.1.0 on 2026-12-28; see [Five additions](#five-additions-2026-12-28))
   - Not by judging a command from its text: that attempt was closed unmerged ([mistakes](mistakes.md)).
-  - A different way, such as Claude Code's own allow rules for named read-only commands, with a security review first.
+  - Built a different way, after a security review: Claude Code's own allow rules, for the project's check commands a person confirms (relaxed), and guard-bash no longer asks about certain search patterns (4.2).
 - [x] feat(cli): `modules enable|disable <id>`
 - [x] feat(cli): consented Superpowers install via `claude plugin install superpowers@claude-plugins-official --scope project` (ADR-0008)
 
