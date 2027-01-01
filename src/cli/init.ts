@@ -187,7 +187,7 @@ function hookWarnings(run: InitRun, planned: Planned, agreement: StopAgreement |
   return [
     ...presetWarnings(run, planned),
     ...rulesKeptWarnings(run, planned),
-    ...newCheckWarnings(run, planned),
+    ...newCheckWarnings(run, planned, run.flags.permissions === RELAXED),
     ...ownHooksWarnings(run, planned),
     ...shownCommandWarnings(planned, run.brand, agreement),
     ...agreementWarnings(agreement, { asks, brand: run.brand }),
