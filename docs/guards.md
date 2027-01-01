@@ -26,17 +26,17 @@ guard-bash runs before every shell command Claude starts with its Bash tool:
 
 Git cannot bring this data back, so guard-bash asks before these commands. It never refuses them.
 
-| Programs                                | Asks before                                                                                                  |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `terraform`, `tofu`, `pulumi`, `cdk`    | `destroy`, and `apply -destroy`                                                                              |
-| `kubectl`, `helm`                       | `kubectl delete` of a namespace, `pvc` or `pv`, or with `--all`; `helm uninstall`                            |
-| `docker`                                | `system prune`, `volume rm`, `volume prune`, `compose down -v`                                               |
-| `psql`, `mysql`, `mariadb`, `sqlite3`   | `drop database`, `drop schema`, `drop table` or `truncate` in the command; also `dropdb`                     |
-| `redis-cli`                             | `flushall`, `flushdb`                                                                                        |
-| `prisma`, `supabase`                    | `prisma migrate reset`, `prisma db push --force-reset`, `supabase db reset`                                  |
-| `rails`, `rake`, `artisan`, `manage.py` | `db:drop`, `db:reset`, `migrate:fresh`, `db:wipe`, `flush`                                                   |
-| `aws`, `gcloud`, `az`                   | An action that starts with `delete`, `destroy`, `purge` or `terminate`; `aws s3 rb`, `aws s3 rm --recursive` |
-| `heroku`                                | `apps:destroy`, `pg:reset`                                                                                   |
+| Programs                                | Asks before                                                                                                                                                       |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `terraform`, `tofu`, `pulumi`, `cdk`    | `destroy`, and `apply -destroy`                                                                                                                                   |
+| `kubectl`, `helm`                       | `kubectl delete` of a namespace, `pvc` or `pv`, or with `--all`; `helm uninstall`                                                                                 |
+| `docker`                                | `system prune`, `volume rm`, `volume prune`, `compose down -v`                                                                                                    |
+| `psql`, `mysql`, `mariadb`, `sqlite3`   | `drop database`, `drop schema`, `drop table` or `truncate` in the command; also `dropdb` and `mysqladmin drop`                                                    |
+| `redis-cli`                             | `flushall`, `flushdb`                                                                                                                                             |
+| `prisma`, `supabase`                    | `prisma migrate reset`, `prisma db push --force-reset`, `supabase db reset`                                                                                       |
+| `rails`, `rake`, `artisan`, `manage.py` | `db:drop`, `db:reset`, `migrate:fresh`, `db:wipe`, `flush`                                                                                                        |
+| `aws`, `gcloud`, `az`                   | An action that starts with `delete`, `destroy`, `purge` or `terminate`; `aws s3 rb`, `aws s3 rm --recursive`, `gcloud storage rm -r`, `gsutil rb`, `gsutil rm -r` |
+| `heroku`                                | `apps:destroy`, `pg:reset`                                                                                                                                        |
 
 - The same words count behind `npx`, `pnpm exec`, `bunx`, `bundle exec`, `php` and `python`.
 - Commands that look, build or start pass: `terraform plan`, `kubectl get`, `kubectl delete pod`, `docker compose down`, `aws s3 ls`, a `select`. So does any of them with `--help`.

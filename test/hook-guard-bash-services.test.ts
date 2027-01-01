@@ -53,6 +53,15 @@ const DELETING = [
   'az keyvault purge --name my-vault',
   'heroku apps:destroy example-app',
   'heroku pg:reset DATABASE_URL',
+  'psql -c "drop table orders; --help"',
+  'psql <<EOF\nselect 1; --help \ndrop table orders;\nEOF',
+  'mysql -e "truncate \\`orders\\`"',
+  'mysqladmin -u root drop shop',
+  'terraform.exe destroy',
+  'gcloud storage rm --recursive gs://my-bucket',
+  'gcloud storage rm -r gs://my-bucket/logs',
+  'gsutil -m rm -r gs://my-bucket',
+  'gsutil rb gs://my-bucket',
 ];
 
 /** Everyday commands as the tools' own pages show them, by page. */
@@ -221,6 +230,13 @@ describe('guard-bash stays silent on everyday commands of the same programs', ()
   it.each([
     'terraform plan -destroy',
     'terraform destroy -help',
+    'terraform.exe plan',
+    'psql -c "drop table orders" --help',
+    'mysqladmin status',
+    'gcloud storage cp --recursive logs gs://my-bucket',
+    'gcloud storage rm gs://my-bucket/file.txt',
+    'gsutil rm gs://my-bucket/file.txt',
+    'gsutil -m cp -r logs gs://my-bucket',
     'helm uninstall --help',
     'kubectl get ns',
     'kubectl delete pod web --namespace staging',
@@ -255,6 +271,18 @@ describe('guard-bash judges a long line about services quickly', () => {
     ['npx aws -', 'delete-'],
   ])('%s%s…', (start, part) => {
     const command = `${start}${part.repeat(7900 / part.length)}${start.includes('"') ? '"' : ''}`;
+    const started = processorTime();
+    bashDecision(command);
+    expect(processorTime() - started).toBeLessThan(timeLimit(1_000));
+  });
+
+  it.each([
+    ['docker compose ', 'down ', 'v'],
+    ['gsutil ', 'rm ', 'f'],
+    ['gsutil ', 'rm ', 'r'],
+    ['gcloud storage ', 'rm ', 'r'],
+  ])('%s%s… with a long option of %s', (start, part, letter) => {
+    const command = `${start}${part.repeat(2600 / part.length)}-${letter.repeat(5200)}!`;
     const started = processorTime();
     bashDecision(command);
     expect(processorTime() - started).toBeLessThan(timeLimit(1_000));
