@@ -5,8 +5,8 @@ import { changedFiles, projectStatus } from '../git-status.js';
 import { readProjectFile } from '../../../system/project.js';
 import { isWorkFile } from '../work-files.js';
 
-// A work file's content hash, or, for what cannot be read whole, such as a folder git lists as untracked, a file over
-// 1 MB or a symlink, its size and modification time.
+// Some entries cannot be read whole: a folder git lists as untracked, a file over 1 MB, a symlink. For those the size
+// and the modification time stand in for the content.
 function contentOf(projectDir: string, file: string): string {
   const read = readProjectFile(projectDir, file, 1_000_000);
   if ('text' in read) return exactHash(read.text);
@@ -19,10 +19,8 @@ function contentOf(projectDir: string, file: string): string {
 }
 
 /**
- * The change set a stop check runs on (#38): sha256 of HEAD, the command, and each work file that differs from HEAD,
- * untracked ones included, in path order with its content's hash. Undefined when no work file differs, and null when
- * git cannot say: no git, no repository, its calls ran out of time, or a repository whose own config sets a filter
- * program or a promisor remote.
+ * The change set a stop check runs on: a hash of HEAD, the command, and the changed work files with their contents.
+ * Undefined when no work file differs from HEAD. Null when git cannot say, as {@link projectStatus} explains.
  */
 export function changeFingerprint(projectDir: string, command: readonly string[]): string | null | undefined {
   const status = projectStatus(projectDir, true);

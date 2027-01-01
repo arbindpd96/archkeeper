@@ -17,8 +17,5 @@ const SAMPLES: readonly Sample[] = [
   { name: 'a payload with no trigger', payload: {}, expect: 'allow' },
 ];
 
-/**
- * pre-compact (#35): before Claude Code compacts the conversation, saves the time, the branch and the project's
- * `git status --short` (50 lines at most) to `<state dir>/local/snapshots/latest.json`; it never calls a model.
- */
+/** pre-compact: saves a {@link Snapshot} before Claude Code compacts the conversation, and never calls a model. */
 export const preCompact: HookModule = { answer, samples: SAMPLES };

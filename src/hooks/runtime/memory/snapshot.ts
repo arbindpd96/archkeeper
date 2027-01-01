@@ -72,8 +72,8 @@ function isRecent(snapshot: Snapshot, now: number): boolean {
 }
 
 /**
- * The snapshot saved in the 15 minutes before `now` (milliseconds since the epoch), or undefined when there is none,
- * it is older or from the future, or it does not hold a snapshot's fields.
+ * Reads the snapshot saved shortly before `now`, in milliseconds since the epoch.
+ * Undefined when there is none, when it is too old or from the future, or when a field is missing or wrong.
  */
 export function readSnapshot(projectDir: string, now: number): Snapshot | undefined {
   const snapshot = snapshotOf(readJsonState(projectDir, SNAPSHOT_STATE));
