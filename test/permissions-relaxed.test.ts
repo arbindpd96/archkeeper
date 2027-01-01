@@ -221,8 +221,14 @@ describe('the way back from relaxed', () => {
 
   it('keeps a rule whose script is gone until init looks again', async () => {
     const dir = await initialised(RELAXED);
+    expect((await runUpdate(dir, ['--yes'])).stderr).not.toContain('no such script');
     edit(dir, 'package.json', (text) => text.replace('"lint"', '"lint-old"'));
-    expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
+    const updated = await runUpdate(dir, ['--yes']);
+    expect(updated.code).toBe(0);
+    const gone = '"npm run lint" may run without asking, but package.json has no such script';
+    expect(inOneLine(updated.stderr)).toContain(gone);
+    const setup = { programs: { version: () => '99.0.0', selfTest: () => 0 } };
+    expect(inOneLine((await runDoctor(dir, [], setup)).stdout)).toContain(gone);
     expect(allowed(dir)).toEqual(RULES);
     expect((await runInit(dir, RELAXED)).code).toBe(0);
     expect(allowed(dir)).toEqual(RULES.slice(0, 2));
