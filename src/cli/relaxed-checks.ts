@@ -10,7 +10,7 @@ import { moduleOptions } from '../core/options.js';
 import { checkFolders, CHECKS_OPTION, GUARDS, hasBashGuard, RELAXED } from '../core/relaxed-rules.js';
 import { safetyGaps } from '../core/safety-gaps.js';
 import { recordOf, type StackProfile } from '../core/stack-profile.js';
-import { isStringList, quoted } from '../core/text.js';
+import { countedBlanks, isStringList, quoted } from '../core/text.js';
 import { isAgentShell } from './context.js';
 import type { ConfigAnswers } from './init-config.js';
 import { type InitRun, type Planned, textAt } from './init-run.js';
@@ -19,6 +19,7 @@ import type { Settled } from './init-tools.js';
 const CLASSIFY_ALL = JSON.stringify({ autoMode: { classifyAllShell: true } });
 
 const BASH_GUARD = 'guard-bash';
+const MOST_SHOWN = 500;
 
 type ChecksRun = Pick<InitRun, 'session' | 'rootReal' | 'brand' | 'asking'>;
 
@@ -75,13 +76,20 @@ function scriptsIn(rootReal: string): Readonly<Record<string, unknown>> {
   return recordOf(manifest?.scripts) ?? {};
 }
 
+function shortBody(body: string): string {
+  const text = countedBlanks(body);
+  const more = text.length - MOST_SHOWN;
+  if (more <= 0) return quoted(text);
+  return `${quoted(text.slice(0, MOST_SHOWN))} and ${String(more)} MORE CHARACTERS, read them in the file`;
+}
+
 // A package manager may run the scripts named pre and post it as well, so they are shown with it.
 function scriptsOf(command: string, scripts: Readonly<Record<string, unknown>>): string {
   const [, run, script = ''] = command.split(' ');
   if (run !== 'run') return "the tool itself, with this project's settings";
   const bodies = [`pre${script}`, script, `post${script}`].flatMap((name) => {
     const body = scripts[name];
-    return typeof body === 'string' ? [`${name}: ${quoted(body)}`] : [];
+    return typeof body === 'string' ? [`${name}: ${shortBody(body)}`] : [];
   });
   return bodies.length === 0
     ? `${PACKAGE_JSON} has no such script now`

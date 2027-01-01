@@ -2,7 +2,7 @@ import type { DoctorFinding } from '../core/doctor/finding.js';
 import { UsageError } from '../core/errors.js';
 import { editable, escapeHidden, type StoredDraft } from '../core/fix-plan.js';
 import { exactHash } from '../core/hash.js';
-import { escapeUnprintable, quoted } from '../core/text.js';
+import { countedBlanks, escapeUnprintable, quoted } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
 import type { ApplyResult } from './apply.js';
 import { type CliContext, isAgentShell } from './context.js';
@@ -10,7 +10,6 @@ import { findingLines, reportedFindings } from './doctor-report.js';
 import { type FixAudit, type GoodDraft, judgedOn, type Verdict } from './fix-audit.js';
 import { diffLines, type Reporter, RESTART_STEP } from './init-report.js';
 
-const LONG_BLANKS = /[\p{Zs}\t]{41,}/gu;
 const BLANK_LINES = /^([+-])[\p{Zs}\t]*(?:\n\1[\p{Zs}\t]*){5,}$/gmu;
 /** A line end that a diff reads as any other, so a person would not see it change. */
 export const LONE_CR = /\r(?!\n)/;
@@ -55,14 +54,11 @@ export function judgedNow(audit: FixAudit, draft: StoredDraft, bases: ReadonlyMa
   return judgedOn(audit, draft, text);
 }
 
-/** Shows long runs of blanks as a count, so that they cannot push a line out of sight. */
-function countedBlanks(diff: string): string {
-  return diff
-    .replace(
-      BLANK_LINES,
-      (run: string, kind: string) => `${kind}[${String(run.split('\n').length)} blank lines]`,
-    )
-    .replace(LONG_BLANKS, (run) => `[${String(run.length)} blanks]`);
+function countedLines(diff: string): string {
+  return diff.replace(
+    BLANK_LINES,
+    (run: string, kind: string) => `${kind}[${String(run.split('\n').length)} blank lines]`,
+  );
 }
 
 /** How many lines a change adds and removes. */
@@ -92,7 +88,7 @@ export function sayChange({ say, paint }: Reporter, file: string, text: string, 
   const diff = unifiedDiff(file, text, after);
   const size = sizeOf(diff);
   say(sizeText(size));
-  const printable = countedBlanks(diff).split('\n').map(escapeHidden).join('\n');
+  const printable = countedBlanks(countedLines(diff)).split('\n').map(escapeHidden).join('\n');
   for (const line of diffLines(printable, paint)) say(line);
   return size;
 }
