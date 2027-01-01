@@ -9,7 +9,7 @@ import { skipsMemoryFile } from './memory-frontmatter.js';
 import { memoryImports } from './memory-imports.js';
 import { markerPattern, markerStyle, parseMarker } from './markers.js';
 import { folderOf } from './paths.js';
-import type { RenderedEntry, RenderTree } from './render-tree.js';
+import { isRenderedBlock, type RenderedEntry, type RenderTree } from './render-tree.js';
 import { LOCAL_SETTINGS_FILE } from './targets.js';
 import { splitBom, withoutBom } from './text.js';
 
@@ -62,11 +62,9 @@ function writtenTexts(
   const file = tryParseBlocks(path, text, brand);
   if (file === undefined) return undefined;
   const present = blockParts(file);
-  const blocks = entries.flatMap((entry) =>
-    entry.blockId === undefined
-      ? []
-      : [{ id: entry.blockId, body: entry.content, imports: isImportBlock(entry) }],
-  );
+  const blocks = entries
+    .filter(isRenderedBlock)
+    .map((entry) => ({ id: entry.blockId, body: entry.content, imports: isImportBlock(entry) }));
   const remove = new Set(blocks.filter((block) => block.imports).map((block) => block.id));
   const others = blocks.filter((block) => !block.imports);
   const rendered: BlockEdits = {

@@ -21,7 +21,7 @@ import type { Removal } from './lock.js';
 import { SETTINGS_FILE } from './manifest-schema.js';
 import type { OpKind, Ownable, PathOutcome, PathState, PlanOp, ScriptState } from './plan-types.js';
 import { UNOWNABLE } from './plan-types.js';
-import type { RenderedEntry } from './render-tree.js';
+import type { RenderedJson } from './render-tree.js';
 import { sidecarAction, sidecarPath } from './sidecar.js';
 import { splitBom } from './text.js';
 
@@ -34,7 +34,7 @@ const NEW_DOCUMENT = '{}\n';
 /** Everything the planner knows about one co-owned JSON path. */
 export interface JsonJob {
   readonly path: string;
-  readonly entries: readonly RenderedEntry[];
+  readonly entries: readonly RenderedJson[];
   readonly state: PathState | undefined;
   readonly sidecar: PathState | undefined;
   /** The lock's ownedKeys for the path: each owned key with the hash of the entry the kit wrote. */
@@ -61,9 +61,9 @@ interface Merge {
   edited: boolean;
 }
 
-function moduleEntries(path: string, entry: RenderedEntry): (KitEntry & { offset: number })[] {
+function moduleEntries(path: string, entry: RenderedJson): (KitEntry & { offset: number })[] {
   const root = parseTree(entry.content);
-  return (entry.keys ?? []).map((key) => {
+  return entry.keys.map((key) => {
     const found = root === undefined ? undefined : findEntry(root, entryKey(key));
     if (found === undefined) {
       throw new RenderError({

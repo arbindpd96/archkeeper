@@ -76,8 +76,8 @@ export function planUnwritableBlocks(
   what: string,
 ): PathOutcome {
   const blocks = job.entries
-    .filter((entry) => !job.isRemoved(entry.blockId ?? ''))
-    .map((entry) => ({ id: entry.blockId ?? '', body: entry.content }));
+    .filter((entry) => !job.isRemoved(entry.blockId))
+    .map((entry) => ({ id: entry.blockId, body: entry.content }));
   const why = `is ${what}, which the kit never writes through`;
   if (blocks.length === 0) return { ops: [], blocks: lock, removed: [] };
   const offered = blocks.filter((block) => lock.get(block.id)?.base !== contentHash(block.body));

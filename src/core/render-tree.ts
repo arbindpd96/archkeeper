@@ -5,25 +5,48 @@ import { compareText } from './text.js';
 /** An ownership strategy of ADR-0014. */
 export type Strategy = 'owned' | 'blocks' | 'json' | 'create-only';
 
-/**
- * One piece of rendered output: a whole file, one managed block, or one module's entries in a JSON file. A JSON
- * entry lists the keys it owns, such as `mcpServers docs`, for the lock's ownedKeys (ADR-0014).
- */
-export interface RenderedEntry {
+interface Rendered {
   readonly content: string;
-  readonly strategy: Strategy;
   readonly module: string;
-  readonly blockId?: string;
-  readonly keys?: readonly string[];
+  readonly blockId?: undefined;
+  readonly keys?: undefined;
 }
+
+/** A whole file the kit writes. */
+export interface RenderedFile extends Rendered {
+  readonly strategy: 'owned' | 'create-only';
+}
+
+/** One managed block of a file. */
+export interface RenderedBlock extends Omit<Rendered, 'blockId'> {
+  readonly strategy: 'blocks';
+  readonly blockId: string;
+}
+
+/** One module's entries in a JSON file, with the keys it owns, such as `mcpServers docs` (ADR-0014). */
+export interface RenderedJson extends Omit<Rendered, 'keys'> {
+  readonly strategy: 'json';
+  readonly keys: readonly string[];
+}
+
+/** One piece of rendered output. All entries of a path have the same strategy. */
+export type RenderedEntry = RenderedFile | RenderedBlock | RenderedJson;
+
+/** Whether an entry is a whole file. */
+export const isRenderedFile = (entry: RenderedEntry): entry is RenderedFile =>
+  entry.strategy === 'owned' || entry.strategy === 'create-only';
+
+/** Whether an entry is a managed block. */
+export const isRenderedBlock = (entry: RenderedEntry): entry is RenderedBlock => entry.strategy === 'blocks';
+
+/** Whether an entry is a module's part of a JSON file. */
+export const isRenderedJson = (entry: RenderedEntry): entry is RenderedJson => entry.strategy === 'json';
 
 /** Rendered output by project path in sorted order; a blocks or json path holds one entry per block or module. */
 export type RenderTree = ReadonlyMap<string, readonly RenderedEntry[]>;
 
 /** An entry on its way into the tree, with its path. */
-export interface Draft extends RenderedEntry {
-  readonly path: string;
-}
+export type Draft = RenderedEntry & { readonly path: string };
 
 function clash(path: string, problem: string, hint: string): RenderError {
   return new RenderError({ file: path, location: '', problem, hint });
@@ -39,7 +62,7 @@ interface Shared {
 }
 
 function sharedEntry(draft: Draft, other: Draft): Shared | undefined {
-  if (draft.strategy === 'owned' || draft.strategy === 'create-only') {
+  if (isRenderedFile(draft)) {
     return { problem: 'is written by', hint: 'give the file to one module, or make it a blocks file' };
   }
   if (draft.blockId !== undefined && draft.blockId === other.blockId) {
@@ -78,14 +101,11 @@ function entryOrder(left: Draft, right: Draft): number {
   return compareText(left.blockId ?? '', right.blockId ?? '') || compareText(left.module, right.module);
 }
 
-function entryOf({ content, strategy, module, blockId, keys }: Draft): RenderedEntry {
-  return {
-    content,
-    strategy,
-    module,
-    ...(blockId === undefined ? {} : { blockId }),
-    ...(keys === undefined ? {} : { keys: [...keys].sort(compareText) }),
-  };
+function entryOf(draft: Draft): RenderedEntry {
+  const { content, strategy, module } = draft;
+  if (strategy === 'blocks') return { content, strategy, module, blockId: draft.blockId };
+  if (strategy === 'json') return { content, strategy, module, keys: [...draft.keys].sort(compareText) };
+  return { content, strategy, module };
 }
 
 /**

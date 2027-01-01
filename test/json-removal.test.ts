@@ -4,7 +4,7 @@ import { contentHash } from '../src/core/hash.js';
 import { type JsonJob, planJson } from '../src/core/json-plan.js';
 import { AMBIGUOUS } from '../src/core/json-step.js';
 import type { PathState } from '../src/core/plan-types.js';
-import type { RenderedEntry } from '../src/core/render-tree.js';
+import type { RenderedJson } from '../src/core/render-tree.js';
 import { compareText } from '../src/core/text.js';
 import { uninstallJson } from '../src/core/uninstall-json.js';
 import { UNINSTALL_REASONS as WHY } from '../src/core/uninstall-outcome.js';
@@ -36,7 +36,7 @@ const file = (content: string): PathState => ({ kind: 'file', content });
 const SCHEMA = 'https://json.schemastore.org/claude-code-settings.json';
 
 // The kit renders only the guard; the lock also owns the stop check's group, `$schema` and a deny rule.
-const GUARD_ENTRY: RenderedEntry = {
+const GUARD_ENTRY: RenderedJson = {
   strategy: 'json',
   module: 'safety',
   content: `${JSON.stringify({ hooks: { PreToolUse: [groupOf(GUARD)] } }, null, 2)}\n`,
@@ -135,7 +135,7 @@ describe("update's JSON removals keep every comment beside the entry (#40)", () 
   });
 
   it('takes back the registration of a deleted script, the comment after it kept', () => {
-    const entry: RenderedEntry = {
+    const entry: RenderedJson = {
       ...GUARD_ENTRY,
       content: `${JSON.stringify({ hooks: { Stop: [groupOf(STOP)] } }, null, 2)}\n`,
       keys: [STOP_KEY],

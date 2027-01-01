@@ -3,7 +3,7 @@ import { MergeError, RenderError } from '../src/core/errors.js';
 import { contentHash } from '../src/core/hash.js';
 import { type JsonJob, planJson, SETTINGS_SCHEMA } from '../src/core/json-plan.js';
 import type { PathState } from '../src/core/plan-types.js';
-import type { RenderedEntry } from '../src/core/render-tree.js';
+import type { RenderedJson } from '../src/core/render-tree.js';
 import { BYTE_ORDER_MARK, compareText } from '../src/core/text.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
@@ -25,7 +25,7 @@ function canonical(value: unknown): string {
   return `{${entries.sort(compareText).join(',')}}`;
 }
 
-function jsonEntry(value: unknown, keys: string[], module = 'm'): RenderedEntry {
+function jsonEntry(value: unknown, keys: string[], module = 'm'): RenderedJson {
   return {
     strategy: 'json',
     module,

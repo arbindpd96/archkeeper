@@ -6,14 +6,14 @@ import { mergeOwnedText } from './merge3/merge-text.js';
 import { isOwnText } from './merge3/own-text.js';
 import { rejectChange } from './merge3/reject-text.js';
 import { type OpKind, type PathOutcome, type PathState, UNOWNABLE } from './plan-types.js';
-import type { RenderedEntry } from './render-tree.js';
+import type { RenderedFile } from './render-tree.js';
 import { keptSidecarReason, settledOp, sidecarAction, sidecarPath } from './sidecar.js';
 
 /** Everything the planner knows about one owned or create-only path. */
 export interface FileJob {
   readonly path: string;
   /** The kit's file; undefined when only the lock still lists the path. */
-  readonly entry: RenderedEntry | undefined;
+  readonly entry: RenderedFile | undefined;
   readonly state: PathState | undefined;
   readonly sidecar: PathState | undefined;
   readonly lock: FileEntry | undefined;
@@ -31,7 +31,7 @@ export interface FileJob {
 /** One kit file being planned: the job, the kit content and the lock entry with any resolved sidecar applied. */
 interface KitFile {
   readonly job: FileJob;
-  readonly entry: RenderedEntry;
+  readonly entry: RenderedFile;
   readonly kitHash: string;
   /** The base the kit last wrote, or null where it never wrote. */
   readonly base: string | null;
@@ -49,12 +49,12 @@ function outcome(job: FileJob, kind: OpKind, reason: string, change: Change = {}
 }
 
 function entryOf(file: KitFile, base: string | null, pending?: string): FileEntry {
-  const strategy = file.entry.strategy === 'create-only' ? 'create-only' : 'owned';
-  return { module: file.entry.module, strategy, base, ...(pending === undefined ? {} : { pending }) };
+  const { module, strategy } = file.entry;
+  return { module, strategy, base, ...(pending === undefined ? {} : { pending }) };
 }
 
 // "The next run finds pending with no sidecar on disk and moves base to pending" (ADR-0014).
-function kitFile(job: FileJob, entry: RenderedEntry): KitFile {
+function kitFile(job: FileJob, entry: RenderedFile): KitFile {
   const kitHash = contentHash(entry.content);
   const { lock } = job;
   if (lock?.pending !== undefined && job.sidecar === undefined) {

@@ -10,7 +10,13 @@ import { blobHashes, type BlockEntry, type Lock, type Removal, serializeLock } f
 import { assertSafePath } from './path-safety.js';
 import { type Plan, type PlanContext, withStateBlock } from './plan.js';
 import type { PathOutcome, PathState, ScriptState, Snapshot } from './plan-types.js';
-import type { RenderedEntry, RenderTree } from './render-tree.js';
+import {
+  isRenderedBlock,
+  isRenderedFile,
+  isRenderedJson,
+  type RenderedEntry,
+  type RenderTree,
+} from './render-tree.js';
 import { sidecarPath } from './sidecar.js';
 import { quoted, withoutBom } from './text.js';
 
@@ -54,11 +60,11 @@ function refuseChanged(job: Restoring, current: string | undefined): void {
 
 function restoredFile(job: Restoring): PathOutcome {
   const { path, state } = job;
-  const [entry] = job.entries;
+  const entry = job.entries.find(isRenderedFile);
   if (entry === undefined) return nothing(path);
   const kitHash = contentHash(entry.content);
-  const strategy = entry.strategy === 'create-only' ? 'create-only' : 'owned';
-  const file = { module: entry.module, strategy, base: kitHash } as const;
+  const { module, strategy } = entry;
+  const file = { module, strategy, base: kitHash };
   const current = state === undefined ? undefined : contentHash(state.content);
   if (current === kitHash) return { ...nothing(path), file };
   if (strategy === 'owned') refuseChanged(job, current);
@@ -71,11 +77,11 @@ function restoredBlocks(job: Restoring, gone: (blockId: string) => boolean): Pat
   const file = state === undefined ? emptyBlocks(path) : parseBlocks(path, state.content, brand);
   const present = blockParts(file);
   const locked = job.lock.blocks.get(path) ?? new Map<string, BlockEntry>();
-  const back = job.entries.filter(
-    ({ blockId = '' }) => !present.has(blockId) && (locked.has(blockId) || gone(blockId)),
-  );
+  const back = job.entries
+    .filter(isRenderedBlock)
+    .filter(({ blockId }) => !present.has(blockId) && (locked.has(blockId) || gone(blockId)));
   if (back.length === 0) return nothing(path);
-  const ids = new Set(back.map(({ blockId = '' }) => blockId));
+  const ids = new Set(back.map(({ blockId }) => blockId));
   const lock = new Map([...locked].filter(([id]) => !ids.has(id)));
   const sidecar = job.snapshot.get(sidecarPath(path, brand));
   const outcome = planBlocks({
@@ -123,10 +129,9 @@ function restoredJson(job: Restoring, gone: (key: string) => boolean): PathOutco
   const owned = job.lock.json.get(path) ?? new Map<string, string>();
   const back = entriesBack(job, owned, gone);
   if (back.size === 0) return nothing(path);
-  const entries = job.entries.map((entry) => ({
-    ...entry,
-    keys: (entry.keys ?? []).filter((key) => back.has(key)),
-  }));
+  const entries = job.entries
+    .filter(isRenderedJson)
+    .map((entry) => ({ ...entry, keys: entry.keys.filter((key) => back.has(key)) }));
   const outcome = planJson({
     path,
     entries: entries.filter((entry) => entry.keys.length > 0),

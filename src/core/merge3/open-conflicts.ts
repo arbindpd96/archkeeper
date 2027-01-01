@@ -2,7 +2,7 @@ import { type BlockPart, blockParts, tryParseBlocks } from '../blocks-file.js';
 import type { Brand } from '../brand.js';
 import type { Lock } from '../lock.js';
 import type { Snapshot } from '../plan-types.js';
-import type { RenderTree } from '../render-tree.js';
+import { isRenderedBlock, type RenderTree } from '../render-tree.js';
 import { gitConflict } from './marked-conflict.js';
 import { isKitReject, rejectPath } from './reject-text.js';
 import { holdsUnresolvedConflict } from './unresolved.js';
@@ -45,7 +45,7 @@ function holdsOpenConflict(after: AfterPlan, path: string, text: string): boolea
   }
   if (strategy !== 'blocks') return false;
   const parts = partsOf(path, text, after.brand);
-  return entries.some(({ blockId = '', content }) => {
+  return entries.filter(isRenderedBlock).some(({ blockId, content }) => {
     const part = parts.get(blockId);
     return (
       part !== undefined && open(after, part.body, content, after.lock.blocks.get(path)?.get(blockId)?.base)
