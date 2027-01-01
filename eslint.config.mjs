@@ -22,17 +22,19 @@ const readability = {
 
 const commentPolicy = {
   'no-inline-comments': ['error', { ignorePattern: 'archkeeper:' }],
+  // A function inside an exported object needs no summary: the object's own or its type's says it already.
   'jsdoc/require-jsdoc': [
     'error',
     {
-      publicOnly: true,
-      require: {
-        ArrowFunctionExpression: true,
-        ClassDeclaration: true,
-        FunctionDeclaration: true,
-        FunctionExpression: true,
-      },
-      contexts: ['TSInterfaceDeclaration', 'TSTypeAliasDeclaration', 'TSEnumDeclaration'],
+      publicOnly: { ancestorsOnly: true },
+      require: { ClassDeclaration: true, FunctionDeclaration: true },
+      contexts: [
+        ':not(Property) > ArrowFunctionExpression',
+        ':not(Property, MethodDefinition) > FunctionExpression',
+        'TSInterfaceDeclaration',
+        'TSTypeAliasDeclaration',
+        'TSEnumDeclaration',
+      ],
       enableFixer: false,
     },
   ],
@@ -186,6 +188,8 @@ export default defineConfig(
       'no-irregular-whitespace': ['error', { skipStrings: false }],
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/explicit-module-boundary-types': 'error',
+      // A constant keeps its written type, such as ReadonlySet, so a change in the helper that builds it shows up there.
+      '@typescript-eslint/no-unnecessary-type-annotations': 'off',
     },
   },
   {
