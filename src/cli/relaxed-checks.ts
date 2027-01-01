@@ -65,8 +65,10 @@ function allowedChecks({ rootReal }: Pick<InitRun, 'rootReal'>, { plan, next }: 
 
 /** Those of {@link allowedChecks} whose rules are not in the settings yet. */
 function newChecks(run: ChecksRun, planned: Planned): string[] {
+  const checks = allowedChecks(run, planned);
+  if (checks.length === 0) return [];
   const before = allowed(textAt(run.rootReal, SETTINGS_FILE));
-  return allowedChecks(run, planned).filter((command) => !before.has(checkRule(command)));
+  return checks.filter((command) => !before.has(checkRule(command)));
 }
 
 // Read as detection and npm read it, so that of a name given twice the script that runs is the one shown.
