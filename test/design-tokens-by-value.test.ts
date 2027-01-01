@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { understoodTokens } from '../src/core/tokens/read.js';
+import { type DesignToken, readTokens } from '../src/core/tokens/read.js';
 import { isRecord } from '../src/core/text.js';
 import { cssOf, tokensByValue } from '../src/hooks/runtime/design/tokens.js';
 import { writtenValues } from '../src/hooks/runtime/design/written.js';
@@ -30,9 +30,14 @@ const taken = (text: string): [string, string][] =>
     .flatMap(([key, names]) => names.map((name): [string, string] => [name, key]))
     .sort();
 
+const tokensOf = (text: string): readonly DesignToken[] => {
+  const file = readTokens(text);
+  return file.ok ? file.tokens : [];
+};
+
 /** The same from the full reader, without the names that get no hint. */
 const understood = (text: string): [string, string][] =>
-  understoodTokens(text)
+  tokensOf(text)
     .flatMap(({ path, type, value }): [string, string][] => {
       const [written] = writtenValues(cssOf([type, value]));
       return written === undefined || !/^[\w.-]+$/.test(path) ? [] : [[path, written.key]];

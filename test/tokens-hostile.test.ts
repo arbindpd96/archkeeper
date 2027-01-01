@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readTokens, type TokenFile, understoodTokens } from '../src/core/tokens/read.js';
+import { readTokens, type TokenFile } from '../src/core/tokens/read.js';
 import { timesReference } from './time-limit.js';
 
 /** Strict on Linux, where CI runs every test, and twice as much elsewhere, since the ratio differs between systems. */
@@ -39,7 +39,6 @@ describe('a hostile token file', () => {
     expect(reasonOf('{"a": 1,}')).toBe('not-json');
     expect(reasonOf('[]')).toBe('not-an-object');
     expect(reasonOf('{"a": {}, "a": {}}')).toBe('two-readers');
-    expect(understoodTokens('nothing')).toEqual([]);
   });
 
   it('is refused when a few groups stand for millions of tokens', () => {

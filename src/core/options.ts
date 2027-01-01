@@ -14,7 +14,7 @@ export type ModuleOptions = Readonly<Record<string, OptionValue>>;
 export type ResolvedOptions = ReadonlyMap<string, ModuleOptions>;
 
 /** The defaults a module's manifest declares for its options. */
-export function optionDefaults(manifest: ModuleManifest): ModuleOptions {
+function optionDefaults(manifest: ModuleManifest): ModuleOptions {
   return Object.fromEntries(Object.entries(manifest.options).map(([name, spec]) => [name, spec.default]));
 }
 

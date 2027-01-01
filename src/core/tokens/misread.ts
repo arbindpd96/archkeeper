@@ -4,11 +4,11 @@ import { shownPath } from '../shown.js';
 /** The most characters of a token file the kit reads; a file of thousands of tokens stays far below it. */
 export const MAX_TOKEN_TEXT = 4_000_000;
 /** The most steps one file may take: a few lines of groups that extend each other can stand for millions of tokens. */
-export const MAX_STEPS = 500_000;
+const MAX_STEPS = 500_000;
 /** The most characters, members and layers those steps may go through, since each copy of a token goes through its own. */
-export const MAX_WORK = 20_000_000;
+const MAX_WORK = 20_000_000;
 /** The most characters of one name, type or reference. */
-export const MAX_NAME = 1000;
+const MAX_NAME = 1000;
 /** The most values or groups that lead on to each other, far more than a design system chains. */
 export const MAX_CHAIN = 100;
 /** The problem of a chain of references without an end, or past {@link MAX_CHAIN}. */
