@@ -7,6 +7,7 @@ import {
   LOCAL_MEMORY,
   type ReadFile,
   surelyLoads,
+  type Unplaced,
 } from './check-context.js';
 import { importAdvice, shown } from './fix-text.js';
 import { danglingAt, looksLikeFile, type Target, upToExtension } from './import-target.js';
@@ -28,12 +29,11 @@ export interface CheckedImport extends FoundImport {
 }
 
 type Checked = CheckedImport;
-type Finding = Omit<Draft, 'file' | 'line'>;
 
 /** A check of one import that comes before those of this file, which only have their say where it finds nothing. */
-export type ImportCheck = (checked: CheckedImport) => Finding | undefined;
+export type ImportCheck = (checked: CheckedImport) => Unplaced | undefined;
 
-function outsideFinding({ import: { path }, file }: Checked): Finding | undefined {
+function outsideFinding({ import: { path }, file }: Checked): Unplaced | undefined {
   const mayBeAlias = /^\/[^/]/.test(path);
   if (mayBeAlias && !looksLikeFile(path)) return undefined;
   const personal = baseName(file.path) === LOCAL_MEMORY;
@@ -63,7 +63,7 @@ const UNCHECKED: Partial<Record<Target['kind'], readonly [reason: string, fix: s
   unreadable: ['the system refuses to look it up', 'check the permissions of the folders on its path.'],
 };
 
-function uncheckedFinding({ import: { path }, target }: Checked): Finding | undefined {
+function uncheckedFinding({ import: { path }, target }: Checked): Unplaced | undefined {
   const words = UNCHECKED[target.kind];
   if (words === undefined) return undefined;
   return {
@@ -101,7 +101,7 @@ function rewrites(checked: Checked): string[] {
 }
 
 /** MEM-02 for an import that Claude Code reads as another path than the file it was written for. */
-export function rewrittenFinding(checked: CheckedImport): Finding | undefined {
+export function rewrittenFinding(checked: CheckedImport): Unplaced | undefined {
   const { context, file, import: found } = checked;
   const meant = rewrites(checked)
     .map((path) => context.graph.find(file.path, path))
@@ -123,7 +123,7 @@ export function rewrittenFinding(checked: CheckedImport): Finding | undefined {
   };
 }
 
-function spelledFinding({ file, import: { path }, target }: Checked): Finding {
+function spelledFinding({ file, import: { path }, target }: Checked): Unplaced {
   return {
     id: 'MEM-06',
     severity: 'warn',
@@ -133,7 +133,7 @@ function spelledFinding({ file, import: { path }, target }: Checked): Finding {
   };
 }
 
-function fragmentFinding({ import: { raw, path }, target }: Checked): Finding | undefined {
+function fragmentFinding({ import: { raw, path }, target }: Checked): Unplaced | undefined {
   // The # of a link's address comes after its text's import, as in [@a.md](a.md#b).
   const [written = '', ...rest] = raw.replaceAll(String.raw`\ `, ' ').split('#');
   const fragment = withoutTail(rest.join('#'));
@@ -155,7 +155,7 @@ function suggestion({ context, file, import: { path } }: Checked): string | unde
   return other === undefined && only !== file.path ? only : undefined;
 }
 
-function missingFinding(checked: Checked): Finding | undefined {
+function missingFinding(checked: Checked): Unplaced | undefined {
   const { context, file, import: found, target } = checked;
   const { path } = found;
   if (PLACEHOLDER.test(path) || !looksLikeFile(path)) return undefined;
@@ -178,7 +178,7 @@ function missingFinding(checked: Checked): Finding | undefined {
   };
 }
 
-function findingOf(checked: Checked): Finding | undefined {
+function findingOf(checked: Checked): Unplaced | undefined {
   const { target } = checked;
   if (target.kind === 'outside') return outsideFinding(checked);
   if (target.kind === 'missing') return rewrittenFinding(checked) ?? missingFinding(checked);

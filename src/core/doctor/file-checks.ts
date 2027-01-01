@@ -8,7 +8,7 @@ import { EXCLUDES, MAX_HOPS } from './load-graph.js';
 import type { FileProblem } from './memory-file.js';
 import { AGENTS_FILES, MEMORY_FILES } from './view.js';
 
-type Finding = Pick<Draft, 'id' | 'severity' | 'line' | 'problem' | 'why' | 'fix'>;
+type Finding = Omit<Draft, 'file'>;
 type Unanalysed = Extract<LocatedImports, { kind: 'unanalysed' }>['reason'];
 
 const MAY_LOAD = 'its imports, paths and commands are not checked, and Claude Code may still load it.';

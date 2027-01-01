@@ -5,6 +5,7 @@ import { SETTINGS_FILE } from '../manifest-schema.js';
 import { scriptRegistrations } from '../held-scripts.js';
 import { baseName } from '../paths.js';
 import { LOCAL_SETTINGS_FILE } from '../targets.js';
+import type { Told } from './finding.js';
 import { shown } from './fix-text.js';
 import type { Found, Install } from './install.js';
 import { UPDATE } from './kit-fix.js';
@@ -12,8 +13,6 @@ import { isUnread, textOf, treeOf } from './project-settings.js';
 
 const REFUSES =
   'this project uses the strict permission preset, so Claude Code 2.1.295 or later refuses every call this guard checks.';
-
-type Told = Pick<Found, 'severity' | 'problem' | 'why' | 'fix'>;
 
 function textAt({ state }: Install, path: string): string | undefined {
   const found = state(path);

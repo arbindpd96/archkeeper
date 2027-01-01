@@ -2,6 +2,7 @@ import { loadedText } from '../loaded-text.js';
 import type { Lock } from '../lock.js';
 import { type CheckContext, type Draft, LOCAL_MEMORY, surelyLoads } from './check-context.js';
 import { UNCHECKED } from './file-checks.js';
+import type { Told } from './finding.js';
 import { importAdvice, shown } from './fix-text.js';
 import { UPDATE } from './kit-fix.js';
 import { loads } from './load-graph.js';
@@ -12,7 +13,7 @@ const IMPORT_BLOCK = 'agents-import';
 const COPIED = 0.8;
 const STUB_LINES = 2;
 
-type Verdict = Pick<Draft, 'severity' | 'problem' | 'why'> & { readonly fix?: string };
+type Verdict = Omit<Told, 'fix'> & { readonly fix?: string };
 
 function linesOf({ graph }: CheckContext, file: string): string[] {
   const lines = loadedText(graph.file(file).lfText).split('\n');

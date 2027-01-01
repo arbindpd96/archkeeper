@@ -8,6 +8,7 @@ import {
 import { leftMarkers } from '../merge3/unresolved.js';
 import { type CheckContext, type Draft, errorIf, filesWithin, type ReadFile } from './check-context.js';
 import { COMMAND_CHECKS } from './check-traits.js';
+import type { Words } from './finding.js';
 import { kitBlockAt } from './kit-fix.js';
 import { MAX_HOPS } from './load-graph.js';
 
@@ -32,8 +33,6 @@ function resolution({ base, theirs }: MarkedConflict): string {
   const old = theirs - base < 2 ? '' : ` with the old text (${linesBetween(base, theirs)})`;
   return `keep what you want of both sides, delete the ||||||| line${old} and the <<<<<<<, ======= and >>>>>>> lines, and commit.`;
 }
-
-type Words = Pick<Draft, 'problem' | 'why' | 'fix'>;
 
 function wholeWords(conflict: MarkedConflict, where: string): Words {
   return {

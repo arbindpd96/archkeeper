@@ -6,6 +6,7 @@ import {
   type Draft,
   filesWithin,
   isMemoryFile,
+  type Unplaced,
   withFoldersAbove,
 } from './check-context.js';
 import { type Exemption, exemptIn } from './exempt.js';
@@ -36,7 +37,6 @@ interface ScriptRun {
   readonly program: string;
 }
 
-type Finding = Omit<Draft, 'file' | 'line'>;
 type Context = CheckContext & PackageScripts;
 
 /** The languages of a code block that holds commands; one without a language may. */
@@ -108,7 +108,7 @@ function missingScript(
   context: Context,
   { file, name, folder, written, program }: ScriptRun,
   { closest }: Scripts,
-): Finding {
+): Unplaced {
   const manifest = shown(joined(folder, PACKAGE_JSON));
   const holder = context.holderOf(name, folder);
   const mayBeElsewhere =
@@ -128,7 +128,7 @@ function missingScript(
   };
 }
 
-function scriptFinding(context: Context, command: Command): Finding | undefined {
+function scriptFinding(context: Context, command: Command): Unplaced | undefined {
   const run = scriptRun(context, command);
   if (run === undefined) return undefined;
   const scripts = context.scriptsIn(run.folder);
@@ -170,7 +170,7 @@ export function commandFindings(checks: CheckContext): Draft[] {
         words.filter((_word, index) => words[index - 1] === '-o').map((word) => baseName(word)),
       ),
     );
-    const findingOf = memo((text): Finding | undefined => {
+    const findingOf = memo((text): Unplaced | undefined => {
       const command = { file, line: 1, words: text.split(' ') };
       const path = runPath(command);
       if (path === undefined) return scriptFinding(context, command);

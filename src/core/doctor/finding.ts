@@ -30,6 +30,12 @@ export type DoctorFinding = FindingPlace & {
   readonly local: boolean;
 };
 
+/** What a finding says: what is wrong, why it matters and what to do. */
+export type Words = Pick<DoctorFinding, 'problem' | 'why' | 'fix'>;
+
+/** {@link Words} with how serious they are, for a check that adds its id and the place itself. */
+export type Told = Words & Pick<DoctorFinding, 'severity'>;
+
 /** doctor's exit code: 1 on any error, or on any warning under `--strict`, else 0. */
 export function doctorExitCode(findings: readonly DoctorFinding[], strict: boolean): 0 | 1 {
   const fails = findings.some(({ severity }) => severity === 'error' || (strict && severity === 'warn'));

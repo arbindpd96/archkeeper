@@ -1,18 +1,12 @@
 import type { CheckContext, Draft } from './check-context.js';
+import type { Told } from './finding.js';
 import { importAdvice, shown } from './fix-text.js';
 import { chainTo, type LoadGraph, loads, MAX_HOPS } from './load-graph.js';
 import type { FoundImport } from './memory-file.js';
 
 const PROJECT_MEMORY = '.claude/CLAUDE.md';
 
-type Finding = Pick<Draft, 'severity' | 'problem' | 'why' | 'fix'>;
-
-function tooFar(
-  graph: LoadGraph,
-  file: string,
-  { import: one, target }: FoundImport,
-  maybe: boolean,
-): Finding {
+function tooFar(graph: LoadGraph, file: string, { import: one, target }: FoundImport, maybe: boolean): Told {
   const chain = chainTo(graph.certain, file);
   const start = chain.find((path) => graph.certain.has(path)) ?? file;
   const ending = maybe
@@ -30,7 +24,7 @@ function tooFar(
 
 // Claude Code loads a file once, where it first meets it, so one first met at the last hop loses its own imports even
 // where a shorter way to it comes later.
-function metTooLate(file: string, { import: one, target }: FoundImport, surely: boolean): Finding {
+function metTooLate(file: string, { import: one, target }: FoundImport, surely: boolean): Told {
   return {
     severity: surely ? 'error' : 'info',
     problem: `@${shown(one.path)} ${surely ? 'never loads' : 'may never load'}: Claude Code first meets ${shown(file)} ${String(MAX_HOPS)} hops down an earlier file's imports, where it follows no more of them.`,
