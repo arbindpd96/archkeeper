@@ -20,6 +20,9 @@ Build steps B3, B2, B1 and B6 of ADR-0023: a project can choose `strict`, which 
 - 2027-01-01: `init --permissions relaxed` records what it detects now, in place of the old list, and init removes a rule whose command is no longer recorded at once. Why: guard-bash watches only the recorded commands, so a rule left behind would hold in every folder.
 - 2027-01-01: A rule stays when its script is gone from `package.json`. Why: the command then only fails, and a script that comes back is the same risk as one that changes.
 
+- 2027-01-01: No new rule in a shell that an agent started (`CLAUDECODE`), by the flag or on a terminal, and none while the settings do not run guard-bash as the kit registers it. Why: the yes is a person's, as for `fix` (ADR-0019), and limits 7 and 8 need the guard.
+- 2027-01-01: init, update, modules and guard-bash refuse a folder in `checkFolders` outside the project or under `node_modules`, and every run names the others. Why: nothing records which folder is new, so no run can ask about only that one; the lock would need a new field.
+
 ## Done
 
 - [x] B3, B2 and B1 with their hostile twins as tests
@@ -27,10 +30,11 @@ Build steps B3, B2, B1 and B6 of ADR-0023: a project can choose `strict`, which 
 - [x] The review's findings: words that promise nothing before T8, warnings when strict is turned on, half left or ignored, and stricter `failClosed` conditions
 - [x] Live tests T1, T3, T4, T7, T8 and T9 held for the maintainer on 2027-01-01 (Claude Code 2.1.358, macOS), so the texts say that strict refuses
 - [x] B6, relaxed, with its hostile twins as tests
+- [x] The points of its security review
 
 ## Next step
 
-The security review of relaxed, then its pull request.
+The second look at relaxed, then its pull request. guard-bash changed, so that one needs `npm run dogfood` too. Tick "fewer guard prompts" in the roadmap once the review passes.
 
 ## Gotchas / don't try again
 
