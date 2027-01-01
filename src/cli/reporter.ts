@@ -44,8 +44,8 @@ const DIFF_STYLE: readonly [prefix: string, format: StyleFormat][] = [
 ];
 
 /**
- * A unified diff of one file for the terminal: each line escaped, the two file lines bold, and every other line
- * coloured by its kind, so a removed `---` rule reads as a removal, not a file line.
+ * A unified diff of one file for the terminal, escaped and coloured.
+ * Only the first two lines count as file lines, so a removed `---` rule reads as a removal.
  */
 export function diffLines(diff: string, paint: Reporter['paint']): string[] {
   return diff
@@ -87,9 +87,8 @@ interface ShownDiffs {
 }
 
 /**
- * A unified diff of each file `writes` changes, against the file as it is in the project, as `--dry-run` shows them: a
- * delete as the file's lines taken out, and nothing for a file the write leaves as it is. Without `--verbose` it only
- * counts the new files, which the plan names, and the kit's machine-made ones.
+ * A unified diff of each file `writes` changes, as `--dry-run` shows them.
+ * Without `--verbose` it only counts new files, which the plan names, and the kit's machine-made ones.
  */
 export function diffsOf(run: DiffRun, writes: ReadonlyMap<string, string | null>): ShownDiffs {
   const { paint } = run.asking.report;

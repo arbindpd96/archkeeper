@@ -27,8 +27,7 @@ export interface TokensWrite {
   readonly text: string;
 }
 
-// The text the token file holds once this run is applied: the module's starting file where the run creates it, and no
-// tokens where the user deleted it, which the lock shows (ADR-0014).
+// A missing file that the lock records was deleted by the user, so it has no tokens (ADR-0014).
 function tokensText(rootReal: string, kit: KitModule, lock: Lock | undefined): string {
   const state = readConfined(rootReal, TOKENS_FILE, 'the design tokens');
   if (state !== undefined) return state.kind === 'file' ? state.content : '';
@@ -91,9 +90,8 @@ function namedSkills(rootReal: string, text: string, brand: Brand): SkillSource 
 }
 
 /**
- * Plans the token file together with the table made from it, so that one apply writes both and the lock, which keeps
- * the kit version that wrote the rest. Undefined where no table changes, as while the module is off, and `stale`
- * where the user changed the table, which only update merges.
+ * Plans the token file together with the table made from it, so that one apply writes both.
+ * Undefined where no table changes, and `stale` where the user changed the table, which only update merges.
  */
 export function renewedTable(
   session: Session,

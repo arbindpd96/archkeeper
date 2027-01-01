@@ -20,8 +20,8 @@ export interface Prompter {
 }
 
 /**
- * Asks on the terminal with `@clack/prompts` (#27). Only ever called when stdin is a TTY: with a non-TTY stdin a
- * clack prompt never resolves and Node.js exits with code 13 (reference §7.1).
+ * Asks on the terminal with `@clack/prompts`; use it only when stdin is a terminal.
+ * Without one a clack prompt never resolves, and Node.js exits with code 13.
  */
 export const CLACK_PROMPTER: Prompter = {
   select: async (message, choices, initial) => {

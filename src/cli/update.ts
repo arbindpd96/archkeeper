@@ -40,8 +40,7 @@ function refusedRestore(given: string, problem: string, hint: string): UsageErro
   return new UsageError({ file: '--restore', location: quoted(given), problem, hint });
 }
 
-// --restore names a project path as the kit writes it, so a shell's ./ or a Windows separator is taken away; a path
-// outside the project, or one the kit would never write, is refused before anything is read.
+// A shell may put ./ or Windows separators in the path for --restore, and the kit names its paths without them.
 function updateFlags(given: UpdateFlags): UpdateFlags {
   const { restore } = given;
   if (restore === undefined) return given;
@@ -67,8 +66,7 @@ export function startUpdate(session: Session, given: UpdateFlags, command = 'upd
   return { ...run, command, flags, asking, warnings };
 }
 
-// The kit version a run moves the project to, when the lock names another one or there is none yet; --restore
-// moves no version, and takes the one path from the running kit.
+// A --restore moves the project to no other kit version, so it has no such line.
 function kitLines(run: UpdateRun, from: string | null): string[] {
   const to = run.kit.version;
   const { restore } = run.flags;
@@ -128,9 +126,8 @@ export async function runUpdate(run: UpdateRun): Promise<number> {
 }
 
 /**
- * `update` (#40): re-renders from the config with the running kit, merging a user edit and never losing one, or with
- * `--restore <path>` puts the kit content back at that one path; shows the plan and its warnings, then `--check`, the
- * `--dry-run` diff, or, after a yes, the apply; scripted with --yes, --json or no terminal.
+ * `update`: renders the config anew with the running kit, merging the user's edits and never losing one.
+ * With `--restore <path>` it puts the kit's content back at that one path.
  */
 export const setupUpdate: CommandSetup = (command, session) => {
   command

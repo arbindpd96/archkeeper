@@ -49,7 +49,7 @@ function setupOf(name: string): CommandSetup {
   return setup;
 }
 
-/** The exit codes every command shares (#26), printed in --help. */
+/** The exit codes every command shares, printed in --help. */
 export const EXIT_CODES =
   "Exit codes: 0 done, 1 error or cancelled, 2 done with something to review; a command's --help says what.";
 
@@ -80,7 +80,7 @@ function defaultContext(): CliContext {
     brand: BRAND,
     cwd: process.cwd(),
     home: homedir(),
-    // A clack prompt on a stdin that is not a terminal never resolves (reference §7.1), so prompts need both ends.
+    // A clack prompt on a stdin that is not a terminal never resolves, so prompts need both ends.
     interactive: process.stdin.isTTY && process.stdout.isTTY && !inCi(process.env),
     prompter: CLACK_PROMPTER,
     gitState,
@@ -141,12 +141,7 @@ function programOf(context: CliContext, info: PackageInfo): Command {
     .addHelpText('afterAll', `\n${EXIT_CODES}\n\n${brand.disclaimer}\n`);
 }
 
-/**
- * Runs the CLI with the given arguments and returns the process exit code (#26): 0 done, 1 error or cancelled,
- * 2 done with something to review, such as a sidecar or what uninstall kept. An ArchkeeperError prints one
- * line and a `Try:` line; a stack trace only with --debug. Every command comes from the registry in
- * `commands.ts`.
- */
+/** Runs the CLI with the given arguments and returns the process exit code, one of {@link EXIT_CODES}. */
 export async function main(args: readonly string[], overrides: Partial<CliContext> = {}): Promise<number> {
   const context: CliContext = { ...defaultContext(), ...overrides };
   const loaded = loadInstall(context);

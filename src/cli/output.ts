@@ -19,10 +19,7 @@ export interface CliOutput {
   readonly columns?: number | undefined;
 }
 
-/**
- * The process streams, styled by `node:util` styleText, which leaves out colour when a stream is not a terminal
- * and honours NO_COLOR and FORCE_COLOR (#26).
- */
+/** The process streams; styleText leaves out colour off a terminal and honours NO_COLOR and FORCE_COLOR. */
 export const PROCESS_OUTPUT: CliOutput = {
   stdout: (text) => {
     process.stdout.write(text);
@@ -58,8 +55,8 @@ export function folded(text: string, columns = 0, whole = 0): string {
 const CLOSED_PIPE = new Set<string | undefined>(['EPIPE', 'EOF']);
 
 /**
- * Lets a run finish after the reader of a stream has gone, as `| head` does: the rest of the text is dropped, and
- * the exit code stays that of the work. Any other error of a stream still ends the process.
+ * Lets a run finish after the reader of a stream has gone, as `| head` does, with the exit code of the work.
+ * Any other error of a stream still ends the process.
  */
 export function outliveClosedPipes(streams: readonly NodeJS.EventEmitter[]): void {
   for (const stream of streams) {
@@ -86,8 +83,8 @@ const codeUnitEscapes = (character: string): string =>
     .join('');
 
 /**
- * One line of JSON for `--json`: `value` stringified with every {@link UNPRINTABLE} character written as `\u`
- * escapes of all its code units, so the line prints plainly and parses back to the very same strings.
+ * One line of JSON for `--json`, with every {@link UNPRINTABLE} character written as `\u` escapes.
+ * So the line prints plainly and parses back to the very same strings.
  */
 export function jsonLine(value: unknown): string {
   return `${JSON.stringify(value).replace(UNPRINTABLE_IN_JSON, codeUnitEscapes)}\n`;
@@ -114,9 +111,8 @@ function unexpected(error: unknown): [string, string] {
 }
 
 /**
- * Prints an error on stderr (#26): an ArchkeeperError as its one line and a `Try:` line, anything else as one line
- * that says to run again with --debug. The stack trace follows only with `debug`. Every line is escaped, since a
- * message can echo a path or key read from a file.
+ * Prints an error on stderr as one line and a `Try:` line, with the stack trace only with `debug`.
+ * Every line is escaped, since a message can echo a path or key read from a file.
  */
 export function printError(output: CliOutput, error: unknown, debug: boolean): void {
   const [problem, hint] = error instanceof ArchkeeperError ? problemAndHint(error) : unexpected(error);

@@ -8,8 +8,8 @@ interface ModuleNews {
 }
 
 /**
- * The modules an update to another kit version turns on: those the lock does not name, but for the ones the user is
- * turning on with this very run. None without a lock, or with `--restore`, which moves no version.
+ * The modules that an update to another kit version turns on, without those the user turns on in this run.
+ * None without a lock, or with `--restore`, which moves no version.
  */
 export function newModules(run: UpdateRun, planned: UpdatePlanned): ModuleNews[] {
   const { previousLock, from, modules } = planned;

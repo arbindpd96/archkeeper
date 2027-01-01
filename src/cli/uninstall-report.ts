@@ -40,8 +40,7 @@ function deletedText(row: PlanRow, plan: UninstallPlan, brand: Brand): string {
   return holdsConfig ? `${text}; ${keeper} your config.json` : text;
 }
 
-// The files the run deletes, the lock last of all, by folder as init's short plan shows them, or each with --verbose;
-// one deleted only because --force asked has a row of its own.
+// A file deleted only because --force asked has a row of its own elsewhere.
 function deletedRows(run: UninstallRun, plan: UninstallPlan): PlanRow[] {
   const forced = new Set(
     plan.ops.filter((op) => isForced(op) && op.entry === undefined).map((op) => op.path),
@@ -109,8 +108,7 @@ function keptNotices(plan: UninstallPlan): Notice[] {
   });
 }
 
-// The hints under the plan: --verbose while folder rows hide files, and --force while the plan keeps changes it would
-// remove; the run deletes the lock, so only a run with --force can take them, and no line after the apply names it.
+// The plan is the last place to name --force: the run deletes the lock, and a later one could not take the rest.
 function hintLines(rows: readonly PlanRow[], forcible: number): string[] {
   const verbose = verboseHintLines(rows);
   if (forcible === 0) return verbose;
@@ -118,12 +116,7 @@ function hintLines(rows: readonly PlanRow[], forcible: number): string[] {
   return [verbose.length > 0 ? `  Add --verbose to list every file, or ${force}` : `  Add ${force}`];
 }
 
-/**
- * The plan uninstall prints (#41, ADR-0014): the files it deletes by folder, or each with `--verbose`, the lock
- * included, and where the config's backup is; each file it edits and keeps; the deny and ask rules it removes, by name;
- * each change of the user's that `--force` removes; then what stays, each with why, labelled `left` for a lock entry no
- * manifest could own; last the hints, `--force` among them while the plan keeps `forcible` changes it would remove.
- */
+/** The plan uninstall prints: what it deletes, edits and removes by name, then what stays and why (ADR-0014). */
 export function uninstallPlanLines(
   run: UninstallRun,
   plan: UninstallPlan,
@@ -152,7 +145,7 @@ export function doneLines(plan: UninstallPlan, applied: ApplyResult): string[] {
   return [doneLine(applied), 'Kept what the plan lists above; everything else the kit added is gone.'];
 }
 
-/** Prints the run as the one JSON line `uninstall --json` gives, as `schema/report.schema.json` describes it (#41). */
+/** Prints the run as the one JSON line `uninstall --json` gives, as `schema/report.schema.json` describes it. */
 export function printUninstallJson(
   run: UninstallRun,
   plan: UninstallPlan,

@@ -61,8 +61,7 @@ function opNotice(op: PlanOp): Notice[] {
   return KEPT.some((reason) => reason.test(op.reason)) ? [['kept', 'yellow', named]] : [];
 }
 
-// The folders a move renames, once the trailing segments both ends share are taken off; undefined when they share
-// none, as for a sidecar whose suffix changes.
+// Undefined when the two ends share no trailing segment, as for a sidecar whose suffix changes.
 function movedFolders({ from, to }: Move): readonly [from: string, to: string] | undefined {
   const [source, target] = [from.split('/'), to.split('/')];
   let shared = 0;
@@ -72,8 +71,7 @@ function movedFolders({ from, to }: Move): readonly [from: string, to: string] |
   return [source.slice(0, -shared).join('/'), target.slice(0, -shared).join('/')];
 }
 
-// A legacy install's moves (ADR-0012): a row per folder of the kit's earlier name with the count of files that move
-// from it, and a row for each other move; --verbose gives every move a row.
+// A legacy install moves many files (ADR-0012), so a renamed folder gets one row with their count.
 function moveNotices(moves: readonly Move[], verbose: boolean): Notice[] {
   const groups = new Map<string, { readonly folders: readonly [string, string]; readonly moves: Move[] }>();
   for (const move of moves) {
@@ -174,13 +172,7 @@ function rowLines(
   return texts.map(([label, text]) => noticeLine([label, 'red', `${path}: ${text}`], paint));
 }
 
-/**
- * The plan update prints (#40): init's short plan by folder, or every path with `--verbose`, then the kit's own files
- * it writes, then a row for the files a legacy install moves, each sidecar or conflict waiting from before, each
- * kit entry it keeps because the user changed it, each lock entry no manifest could own, each file a legacy install
- * leaves, and each deny or ask rule it removes, then what `modules` leaves out or leaves to the user; last, as in
- * init's and uninstall's plans, the `--verbose` hint.
- */
+/** The plan update prints: init's short plan, then a row for all that moves, waits, stays or goes. */
 export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[] {
   const { paint } = run.asking.report;
   const { moves } = planned.plan;
@@ -204,7 +196,7 @@ export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[
   return [...listed, ...state, ...notices.map((notice) => noticeLine(notice, paint)), ...hint];
 }
 
-/** Prints the run as the one JSON line `update --json` gives, as `schema/report.schema.json` describes it (#40). */
+/** Prints the run as the one JSON line `update --json` gives, as `schema/report.schema.json` describes it. */
 export function printUpdateJson(
   run: UpdateRun,
   planned: UpdatePlanned,

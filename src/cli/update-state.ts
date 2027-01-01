@@ -48,9 +48,8 @@ function readFolder(run: UpdateRun): StateFolder {
 }
 
 /**
- * Reads the config and the lock (ADR-0014) from the current state folder, else from the first legacy one that holds
- * either (ADR-0012). update renders from the config, so a missing one is a UsageError that says how to get it back;
- * a config or lock written by a newer kit throws, asking to upgrade, so nothing downgrades.
+ * Reads the config and the lock, from a legacy state folder where there is no current one (ADR-0012).
+ * A missing config is a UsageError. A config or lock of a newer kit throws, so nothing downgrades (ADR-0014).
  */
 export function readUpdateState(run: UpdateRun): UpdateState {
   const folder = readFolder(run);
@@ -73,9 +72,8 @@ export function lockAsRead(state: UpdateState): Lock | undefined {
 }
 
 /**
- * Reads every path the plan needs, and the lock it plans with: a lock with git conflict markers is rebuilt from its
- * readable sides and the files as they are, with a warning that says so. A legacy install's plan also reads each
- * lock path's legacy sidecar and current name, and lists the files of its legacy folders (ADR-0012).
+ * Reads every path the plan needs, and the lock it plans with.
+ * A lock with git's conflict markers is rebuilt from its readable sides and the files, with a warning.
  */
 export function readProject(run: UpdateRun, tree: RenderTree, state: UpdateState): UpdateProject {
   const { read, folder } = state;

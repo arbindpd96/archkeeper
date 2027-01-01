@@ -70,7 +70,6 @@ function forcible({ plain, forced }: Planned): number {
   return plain.kept.filter((kept) => !stays.has(named(kept))).length;
 }
 
-/** `--dry-run` (#41): a unified diff of each file uninstall edits and keeps, and nothing written; exit 0. */
 function finishDryRun(run: UninstallRun, plan: UninstallPlan, force: boolean): number {
   const { say } = run.asking.report;
   const kept = [...plan.writes].flatMap(([file, text]) => (text === null ? [] : [[file, text] as const]));
@@ -81,8 +80,8 @@ function finishDryRun(run: UninstallRun, plan: UninstallPlan, force: boolean): n
   return 0;
 }
 
-// After a no, the plan without --force is shown before the yes, since it may differ beyond the forced rows: a block
-// the larger forced set had to keep, so as not to change a file's imports, may go in the smaller one.
+// The plan without --force may differ beyond the forced rows, so it is shown before the yes.
+// A block that the larger set had to keep, so as not to change a file's imports, may go in the smaller one.
 function showPlain(run: UninstallRun, planned: Planned): void {
   const { say } = run.asking.report;
   say('Keeping what you changed; the plan without --force is:');
@@ -149,9 +148,8 @@ async function runUninstall(run: UninstallRun): Promise<number> {
 }
 
 /**
- * `uninstall` (#41, ADR-0014): removes what the kit added and the user left as the kit wrote it, and with `--force`,
- * after a yes, what the user changed too; keeps and lists everything else; shows the plan, then the `--dry-run` diff,
- * or, after a yes, the apply, which backs up every path first and keeps that backup; scripted with --yes or --json.
+ * `uninstall`: removes what the kit added and the user left as it was, and lists all that stays (ADR-0014).
+ * With `--force`, after a yes, what the user changed goes too. The backup stays.
  */
 export const setupUninstall: CommandSetup = (command, session) => {
   command

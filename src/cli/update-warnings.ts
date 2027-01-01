@@ -59,10 +59,7 @@ export function gapWords(gap: SafetyGap, brand: Brand): readonly [problem: strin
   }
 }
 
-/**
- * Each safety deny rule and guard that these settings lack or the lock's `removed[]` lists, and each guard they turn
- * off or change, unless optOut names it (ADR-0014), while the module is selected.
- */
+/** Each safety deny rule or guard these settings lack, turn off or change, unless optOut names it (ADR-0014). */
 export function gapsIn(
   run: UpdateRun,
   planned: UpdatePlanned,
@@ -117,14 +114,7 @@ function leftOutWarnings(run: UpdateRun, planned: UpdatePlanned): string[] {
   ];
 }
 
-/**
- * The warnings update prints under its plan on every run (#40, ADR-0014, ADR-0015): guard modules the config leaves
- * out and optOut entries the lock does not record yet, unless `--restore` runs; each safety deny rule or guard the
- * settings lack, turn off or change, or removed[] lists, unless optOut names it; then init's warnings about what the
- * hooks would run without asking: the config's commands, the tools a repository ships in `node_modules` or `.venv`,
- * and the sandbox; then the one about agents' notes that the kit's `.gitignore` block stops a team from sharing, and
- * the one about a token file that cannot be read.
- */
+/** The warnings update prints under its plan on every run: safety gaps first, then what the hooks would run. */
 export function updateWarnings(
   run: UpdateRun,
   planned: UpdatePlanned,
@@ -142,8 +132,8 @@ export function updateWarnings(
 }
 
 /**
- * Asks before update writes, as init does: about the guards and optOut entries it would take out, the check commands
- * that would newly run without a prompt, which no scripted update may add, then the commands the hooks would run, each defaulting to no on a terminal, then for the yes, which a scripted run gives with --yes.
+ * Asks before update writes: about guards it would take out, commands the hooks would run, then for the yes.
+ * It also asks about check commands that would newly run without a prompt, which no scripted update may add.
  */
 export async function goAheadUpdate(
   run: UpdateRun,

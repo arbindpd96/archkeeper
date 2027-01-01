@@ -12,9 +12,9 @@ const MAY_FORBID_COMMENT = /\bunicorn\b|eslint-comments\b|\bnoInlineConfig\b/;
 const SKIPS_CLAUDE = /\.claude(?:\/hooks)?(?:\/\*{0,2})?(?:\/\*)?["']/;
 
 /**
- * A Next step that names the line to add where the project's ESLint config may report the hooks though each turns
- * ESLint off: its rules may read types, which stops ESLint at a file no tsconfig.json lists, or forbid such a comment.
- * None once the config names the hook folder or `.claude`.
+ * A Next step with the line to add where the project's ESLint config may report the kit's hooks.
+ * Each hook turns ESLint off, but rules that read types stop at a file no tsconfig.json lists.
+ * Other rules forbid such a comment.
  */
 export function hookIgnoreSteps(rootReal: string, planned: Pick<Planned, 'tree'>, brand: Brand): string[] {
   const folder = `${brand.hookDir}/`;

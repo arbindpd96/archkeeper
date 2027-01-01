@@ -11,7 +11,7 @@ import { readSnapshot, regularFiles } from './project-files.js';
 import type { Run } from './run.js';
 import { type StateFolder, stateFolder } from './update-legacy.js';
 
-/** The flags of `uninstall` itself (#41); the global ones come from the session. */
+/** The flags of `uninstall` itself; the global ones come from the session. */
 export interface UninstallFlags {
   readonly dryRun?: boolean;
   /** Also remove the kit files, blocks and entries the user changed, after a question that `--yes` answers. */
@@ -74,11 +74,8 @@ function rebuilt(run: UninstallRun, sides: readonly Lock[], snapshot: Snapshot):
 }
 
 /**
- * Reads what uninstall plans from (#41, ADR-0014): the lock, refused when a newer kit wrote it and rebuilt with a
- * warning when a git merge left conflict markers in it, each path it lists with its sidecar, the files the kit's
- * `.gitignore` blocks name that exist, every file of the state folder but the backups, and every file of the kit's
- * own folders. Only the current state folder is read: a project whose state is under an earlier name of the kit is
- * told to run update first, and a missing lock is a UsageError.
+ * Reads what uninstall plans from; a missing lock is a UsageError, and one of a newer kit is refused (ADR-0014).
+ * A project whose state is under an earlier name of the kit is told to run update first.
  */
 export function readUninstallState(run: UninstallRun, catalog: UninstallCatalog): UninstallState {
   const { rootReal, brand } = run;

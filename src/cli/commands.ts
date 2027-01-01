@@ -5,9 +5,8 @@ interface CommandDemo {
 }
 
 /**
- * One CLI command in the registry (#26): a user-facing command declares its demo, and one without a README
- * section yet is `internal: true`. `scripts/check-demos.mjs` reads this file with Node's type stripping, so it
- * imports nothing.
+ * One CLI command in the registry; one without a demo in the README yet is `internal: true`.
+ * This file imports nothing, since `scripts/check-demos.mjs` reads it without a build.
  */
 interface CommandInfo {
   readonly name: string;

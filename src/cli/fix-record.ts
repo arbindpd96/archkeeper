@@ -58,7 +58,7 @@ export function lastRun(rootReal: string, brand: Brand): FixRecord | undefined {
     : refuse(brand, 'was not written by the kit on this machine');
 }
 
-/** When a run of `fix` was, from the ID of its backup, such as "2026-12-29 20:24 UTC". */
+/** When a run of `fix` was, from the ID of its backup, such as `2026-12-29 20:24 UTC`. */
 export function runTime(run: string): string {
   const [, year = '', month = '', day = '', hours = '', minutes = ''] = RUN_ID.exec(run) ?? [];
   return `${year}-${month}-${day} ${hours}:${minutes} UTC`;

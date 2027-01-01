@@ -24,7 +24,7 @@ export interface CliContext {
   readonly cwd: string;
   /** The user's home folder, which init refuses as a project. */
   readonly home: string;
-  /** Whether prompts can run: stdin and stdout are terminals and no CI is detected (#27). */
+  /** Whether prompts can run: stdin and stdout are terminals and no CI is detected. */
   readonly interactive: boolean;
   readonly prompter: Prompter;
   readonly gitState: (root: string) => GitState;
@@ -47,7 +47,7 @@ export function isAgentShell(): boolean {
   return (process.env.CLAUDECODE ?? '') !== '';
 }
 
-/** The global flags of every command (#26). */
+/** The global flags of every command. */
 export interface GlobalFlags {
   readonly cwd?: string;
   readonly json?: boolean;

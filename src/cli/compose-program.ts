@@ -13,8 +13,8 @@ const BOX_EDGES = /^[\s\u2500-\u257F]+|[\s\u2500-\u257F]+$/g;
 const HAS_TEXT = /[\p{L}\p{N}]/u;
 
 /**
- * How the offer to install a tool ended: `printed` leaves the commands to the user, after a no or unasked, and
- * `declined` is a no to a later step, once an earlier one had run.
+ * How the offer to install a tool ended.
+ * `printed` leaves the commands to the user; `declined` is a no to a later step, once an earlier one had run.
  */
 export type InstallOutcome = 'installed' | 'already-installed' | 'failed' | 'declined' | 'printed';
 

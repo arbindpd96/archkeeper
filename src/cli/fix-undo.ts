@@ -167,9 +167,8 @@ function sayBackupStays({ context, rootReal, report, record }: UndoRun): void {
 }
 
 /**
- * `fix --undo` (ADR-0019): shows a person what the last run of `fix` changed, asks once, and puts back each file that
- * is still as that run left it, after a backup of its own. Exits 0 when done or when there is no run, 2 when it left a
- * file alone, and 1 on a no or where nobody can be asked.
+ * `fix --undo`: after one yes, puts back each file that is still as the last run of `fix` left it (ADR-0019).
+ * It exits with 0 when done or with no run to undo, 2 when it left a file alone, and 1 without a yes.
  */
 export async function runFixUndo(session: Session): Promise<number> {
   refuseGlobalAnswers(session, COMMAND);

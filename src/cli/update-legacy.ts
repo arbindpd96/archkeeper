@@ -46,9 +46,8 @@ function holdsState(rootReal: string, stateDir: string): boolean {
 }
 
 /**
- * Where update reads the kit's state (ADR-0012): the current state folder while it holds a lock or a config, else the
- * first legacy one that does, whose names the brand then takes for reading; any other legacy state folder with a
- * lock or a config is listed, to be left alone.
+ * Where update reads the kit's state: the current folder, else the first legacy one with a lock or a config (ADR-0012).
+ * Any other legacy folder with one is listed, to be left alone.
  */
 export function stateFolder(rootReal: string, brand: Brand): StateFolder {
   const held = legacyNames(brand).filter((names) => holdsState(rootReal, names.stateDir));
@@ -76,10 +75,7 @@ export function legacyFolderFiles(rootReal: string, legacy: SlugNames): string[]
   return folders.flatMap((folder) => regularFiles(rootReal, folder, SOURCE)).sort(compareText);
 }
 
-/**
- * What a legacy install's plan reads besides a plan's own paths: for each file or blocks path of the lock, its legacy
- * sidecar, and its current name with that name's sidecar, so nothing moves onto a file that is in the way.
- */
+/** What a legacy install's plan reads besides its own paths, so that nothing moves onto a file in the way. */
 export function legacyPaths(locks: readonly Lock[], legacy: SlugNames, brand: Brand): string[] {
   return locks
     .flatMap((lock) => [...lock.files.keys(), ...lock.blocks.keys()])
@@ -106,9 +102,8 @@ function writtenConfig(plan: Plan, from: string, to: string): Plan {
 }
 
 /**
- * The plan with a skip row for each file a legacy install leaves where it is, and, while the state is under a
- * legacy slug, the lock and config expected as read at their legacy paths with nothing yet at the current ones; when
- * update writes the config anew, the legacy one is deleted rather than moved (ADR-0012).
+ * The plan with a skip row for each file a legacy install leaves where it is (ADR-0012).
+ * It expects the lock and the config at their legacy paths as read, and nothing yet at the current ones.
  */
 export function withLegacyState(plan: Plan, left: readonly LeftFile[], read: StateRead, brand: Brand): Plan {
   const ops = [...plan.ops, ...left.map(leftOp)];

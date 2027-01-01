@@ -48,9 +48,7 @@ function withLockRead(plan: Plan, run: UpdateRun, state: UpdateState): Plan {
   return { ...plan, expected: new Map(plan.expected).set(lockFilePath(run.brand), state.hash) };
 }
 
-// The catalog's Ownable, selected modules or not, so what a module the config now leaves out wrote goes while the
-// user left it as the kit wrote it (ADR-0014), and the config joins the plan; a legacy install moves to the current
-// names (ADR-0012); --restore puts back one path and changes nothing else.
+// The Ownable covers modules the config leaves out too, so that what they wrote goes (ADR-0014).
 function updatePlan(run: UpdateRun, { tree, project, modules, state, next }: Planning): Plan {
   const context = { kit: run.kit, modules, brand: run.brand };
   const { restore } = run.flags;
@@ -118,11 +116,7 @@ function settingsAfter(plan: Plan, project: UpdateProject): string | undefined {
   return state?.kind === 'file' ? state.content : undefined;
 }
 
-/**
- * Plans one update (#40): reads the config and the lock, detects the stack, settles the config without asking,
- * renders with the running kit, and plans with `planUpdate` and the catalog's `Ownable`, the config joining the plan
- * when it changes, and the lock as read recorded as expected. Every warning on the way goes to the run's reporter.
- */
+/** Plans one update without asking or writing; every warning on the way goes to the run's reporter. */
 export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const state = readUpdateState(run);
   const { report } = run.asking;
