@@ -81,7 +81,7 @@ function newestInstall(installs: readonly unknown[]): InstalledPlugin | undefine
   }, first);
 }
 
-function install(rootReal: string, timeoutMs: number): string | undefined {
+function installPlugin(rootReal: string, timeoutMs: number): string | undefined {
   const env = { DISABLE_AUTOUPDATER: '1' };
   const ran = startProgram('claude', INSTALL, { rootReal, cwd: rootReal, timeoutMs, env });
   if (!('kind' in ran)) return undefined;
@@ -97,7 +97,7 @@ export function claudePlugins(rootReal: string, home: string, timeoutMs = TIMEOU
   return {
     hasSuperpowers: () => recordedInstalls(PLUGIN, rootReal, home).length > 0,
     installed: (id) => newestInstall(recordedInstalls(id, rootReal, home)),
-    installSuperpowers: () => install(rootReal, timeoutMs),
+    installSuperpowers: () => installPlugin(rootReal, timeoutMs),
   };
 }
 

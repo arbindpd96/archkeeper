@@ -67,7 +67,7 @@ function needsOf(id: string, catalog: Catalog, found = new Set<string>()): Set<s
   return found;
 }
 
-async function agrees(run: UpdateRun, id: string, needed: readonly string[]): Promise<boolean> {
+async function agreesToNeeded(run: UpdateRun, id: string, needed: readonly string[]): Promise<boolean> {
   if (needed.length === 0) return true;
   const { asking, flags } = run;
   const names = needed.join(', ');
@@ -112,7 +112,7 @@ async function change(run: UpdateRun, id: string, isOn: boolean): Promise<number
   if (!isOn) return runUpdate({ ...run, choice: { ids: [id], isOn } });
   const { remove } = existing.config.modules;
   const needed = [...needsOf(id, run.session.catalog)].filter((need) => remove.includes(need));
-  if (!(await agrees(run, id, needed))) return cancelled(run);
+  if (!(await agreesToNeeded(run, id, needed))) return cancelled(run);
   const choice = await withStopCheck(run, existing, { ids: [id, ...needed], isOn });
   return choice === CANCELLED ? cancelled(run) : runUpdate({ ...run, choice });
 }

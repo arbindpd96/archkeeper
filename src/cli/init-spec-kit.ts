@@ -60,7 +60,7 @@ function warnOfGit(run: InitRun, { name }: ComposeTool): GitState {
   return state;
 }
 
-async function install(run: InitRun, tool: ComposeTool, specKit: SpecKit): Promise<Attempt> {
+async function installSpecKit(run: InitRun, tool: ComposeTool, specKit: SpecKit): Promise<Attempt> {
   const { commands, knownGood } = tool;
   const noProgram = specKit.installCli(knownGood.version);
   if (noProgram !== undefined) return { reason: noProgram, left: commands, ran: false };
@@ -105,7 +105,7 @@ async function installAndReport(
   const { say, warn } = run.asking.report;
   const { name, commands } = tool;
   say(`Installing ${name}; this may take a few minutes.`);
-  const attempt = await install(run, tool, specKit);
+  const attempt = await installSpecKit(run, tool, specKit);
   if (attempt === 'cancelled-late') return attempt;
   if (attempt === 'set-up') {
     say(`${name} is installed. Its files are yours: commit them with the rest.`);

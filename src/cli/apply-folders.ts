@@ -11,7 +11,7 @@ import { codeOf, reasonOf } from './thrown.js';
 const LEFT_WHEN = new Set(['ENOTEMPTY', 'EEXIST', 'ENOENT']);
 
 // Every folder above a project path, below the project root.
-function foldersAbove(relative: string): string[] {
+function parentFolders(relative: string): string[] {
   const parts = relative.split('/').slice(0, -1);
   return parts.map((_, index) => parts.slice(0, index + 1).join('/'));
 }
@@ -51,8 +51,8 @@ function removeIfEmpty(rootReal: string, folder: string): string[] {
  * link above another deleted path leads to; a folder that cannot be removed is a warning, since the apply has succeeded.
  */
 export function removeEmptiedFolders(rootReal: string, deleted: readonly string[], brand: Brand): string[] {
-  const backup = new Set(foldersAbove(`${backupsFolder(brand)}/run`));
-  const candidates = new Set([...deleted.flatMap(foldersAbove), baseFolder(brand)]);
+  const backup = new Set(parentFolders(`${backupsFolder(brand)}/run`));
+  const candidates = new Set([...deleted.flatMap(parentFolders), baseFolder(brand)]);
   const linked = new Set([...candidates].flatMap((folder) => linkedFrom(rootReal, folder)));
   const isLinked = (folder: string): boolean =>
     linked.has(realOrUndefined(path.join(rootReal, folder)) ?? '');
