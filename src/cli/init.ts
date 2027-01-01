@@ -14,7 +14,7 @@ import { agentNoteWarnings } from './agent-notes.js';
 import { CANCELLED } from './cancelled.js';
 import { installPlanLine } from './compose-install.js';
 import type { CommandSetup, Session } from './context.js';
-import { type Agent, agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
+import { type Agent, AGENTS, agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
 import { confirmApply, goOnWithoutGit, goOnWithoutGuards, guardsLeftOut } from './asking.js';
 import { checkInitFlags, choosePreset, guardsOffWarning, stackFlag } from './init-answers.js';
 import {
@@ -276,7 +276,7 @@ export const setupInit: CommandSetup = (command, session) => {
     .option('--stop-check', 'Turn on the stop check (full preset) with the detected test command')
     .option('--with <list>', 'Print how to add superpowers, speckit or both, and record it')
     .option('--install-superpowers', 'Also install the Superpowers plugin, without asking; needs the network')
-    .option('--agents <list>', 'Other coding agents you use: codex, cursor, copilot, gemini', agentsFlag)
+    .option('--agents <list>', `Other coding agents you use: ${AGENTS.join(', ')}`, agentsFlag)
     .option(
       '--skills <from>',
       'Where the skills come from: local (default) or plugin; kept in the config',

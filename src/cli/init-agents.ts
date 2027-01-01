@@ -22,24 +22,26 @@ interface AgentNote {
   readonly note: string;
 }
 
-const NAMES: Readonly<Record<Agent, string>> = {
-  codex: 'Codex',
-  cursor: 'Cursor',
-  copilot: 'GitHub Copilot',
-  gemini: 'Gemini CLI',
+interface AgentFacts {
+  readonly name: string;
+  /** What a project that uses the agent holds. */
+  readonly footprints: readonly string[];
+  /** The module options the agent needs on. */
+  readonly switches: readonly string[];
+}
+
+const FACTS: Readonly<Record<Agent, AgentFacts>> = {
+  codex: { name: 'Codex', footprints: ['.codex'], switches: ['sharedSkills'] },
+  cursor: { name: 'Cursor', footprints: ['.cursor'], switches: [] },
+  copilot: { name: 'GitHub Copilot', footprints: ['.github/copilot-instructions.md'], switches: [] },
+  gemini: {
+    name: 'Gemini CLI',
+    footprints: ['.gemini', 'GEMINI.md'],
+    switches: ['geminiCli', 'sharedSkills'],
+  },
 };
-const NAME_WIDTH = Math.max(...Object.values(NAMES).map((name) => name.length));
-const FOOTPRINTS: Readonly<Record<Agent, readonly string[]>> = {
-  codex: ['.codex'],
-  cursor: ['.cursor'],
-  copilot: ['.github/copilot-instructions.md'],
-  gemini: ['.gemini', 'GEMINI.md'],
-};
-// The module options `--agents` sets, each with the agents that need it.
-const SWITCHES: Readonly<Record<string, readonly Agent[]>> = {
-  geminiCli: ['gemini'],
-  sharedSkills: ['codex', 'gemini'],
-};
+const NAME_WIDTH = Math.max(...AGENTS.map((agent) => FACTS[agent].name.length));
+const SWITCHES = new Set(AGENTS.flatMap((agent) => FACTS[agent].switches));
 const GEMINI_FILE = 'GEMINI.md';
 const SKILLS = '.claude/skills/';
 const SHARED_SKILLS = '.agents/skills/';
@@ -75,11 +77,12 @@ export function detectedAgents(rootReal: string): Agent[] {
       throw error;
     }
   };
-  return AGENTS.filter((agent) => FOOTPRINTS[agent].some(holds));
+  return AGENTS.filter((agent) => FACTS[agent].footprints.some(holds));
 }
 
-function listed(agents: readonly Agent[]): string {
-  const names = agents.map((agent) => NAMES[agent]);
+/** The names of agents as a sentence lists them, all of them by default. */
+export function agentNames(agents: readonly Agent[] = AGENTS): string {
+  const names = agents.map((agent) => FACTS[agent].name);
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
 }
 
@@ -93,7 +96,7 @@ function choices(detected: readonly Agent[], guided: boolean): Choice<string>[] 
     { value: NONE, label: 'No, only Claude Code' },
     ...offered.map((set) => ({
       value: set.join(','),
-      label: listed(set),
+      label: agentNames(set),
       ...(set.join(',') === detected.join(',') ? { hint: 'found in this project' } : {}),
     })),
   ];
@@ -132,8 +135,8 @@ export function agentOptions(
 ): Pick<ConfigAnswers, 'options'> {
   if (agents === undefined) return {};
   const changed = [...run.session.catalog.modules].flatMap(([id, { manifest }]) =>
-    Object.entries(SWITCHES).flatMap(([name, users]) => {
-      const on = users.some((agent) => agents.includes(agent));
+    [...SWITCHES].flatMap((name) => {
+      const on = agents.some((agent) => FACTS[agent].switches.includes(name));
       const wasOn = existing?.config.options[id]?.[name] === true;
       return Object.hasOwn(manifest.options, name) && on !== wasOn ? [[id, { [name]: on }] as const] : [];
     }),
@@ -223,7 +226,7 @@ export function agentLines(run: InitRun, planned: Planned): string[] {
   const namesCopilot = notes.some(({ agent }) => agent === 'copilot');
   return [
     'Other agents, by their own documentation:',
-    ...notes.map(({ agent, note }) => `  ${NAMES[agent].padEnd(NAME_WIDTH)}  ${note}`),
+    ...notes.map(({ agent, note }) => `  ${FACTS[agent].name.padEnd(NAME_WIDTH)}  ${note}`),
     ...leftoverLines(run, planned),
     ...(planned.next.config.skills === 'plugin'
       ? ['  The skills come from the Claude Code plugin, which no other agent can load.']

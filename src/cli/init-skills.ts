@@ -16,6 +16,7 @@ import {
 import { quoted } from '../core/text.js';
 import { realOrUndefined } from '../system/project.js';
 import { choiceFlag } from './flags.js';
+import { agentNames } from './init-agents.js';
 import { hasForeignMarketplace, offerWarnings } from './plugin-offer.js';
 import { regularFiles } from './project-files.js';
 import type { Planned, Run } from './run.js';
@@ -62,7 +63,7 @@ function removalWarning(count: number, brand: Brand): string {
   return (
     `the skills now come from the ${skillsPluginId(brand)} plugin, so ${String(count)} unchanged skill ` +
     `${count === 1 ? 'file goes' : 'files go'} from this project; each person has to install the plugin, and ` +
-    'Codex, Cursor, GitHub Copilot and Gemini CLI, which cannot load it, lose these skills'
+    `${agentNames()}, which cannot load it, lose these skills`
   );
 }
 
