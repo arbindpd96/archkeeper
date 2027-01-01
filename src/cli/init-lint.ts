@@ -17,7 +17,7 @@ import { unifiedDiff } from '../core/unified-diff.js';
 import { diffLines, type Reporter } from './reporter.js';
 import type { InitRun } from './init-run.js';
 import { type Planned, textAt } from './run.js';
-import { lstatOrUndefined, readFileBytes } from './project-files.js';
+import { isThere, lstatOrUndefined, readFileBytes } from './project-files.js';
 
 const MOST_BYTES = 1_048_576;
 const MOST_FOLDERS = 2000;
@@ -38,15 +38,6 @@ export interface SettledLint {
 }
 
 type Found = Pick<LintLeft, 'file' | 'setup'>;
-
-// A name that cannot be looked up counts as there: the kit creates a config only where it is sure that none is.
-function isThere(absolute: string): boolean {
-  try {
-    return lstatOrUndefined(absolute) !== undefined;
-  } catch {
-    return true;
-  }
-}
 
 // Undefined for a link, a folder, a very large file and one without read permission. The lstat is for Windows, which
 // has no flag to open a file without following a link.
@@ -120,6 +111,7 @@ function setupBelow(rootReal: string, linter: Linter): Found | undefined {
 function existingSetup(rootReal: string, linter: Linter): Found | undefined {
   const known = [...linter.configs, ...linter.shared, ...linter.otherConfigs];
   for (const folder of foldersUp(rootReal)) {
+    // The kit creates a config only where it is sure that none is.
     const there = known.filter((name) => isThere(path.join(folder, name)));
     const listed = folder === rootReal ? entriesOf(folder).names : [];
     const found = setupIn(folder, linter, new Set([...there, ...listed]));

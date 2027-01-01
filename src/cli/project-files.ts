@@ -35,6 +35,15 @@ export function lstatOrUndefined(absolute: string): Stats | undefined {
   }
 }
 
+/** Whether something is at a path; one that cannot be looked up counts as there. */
+export function isThere(absolute: string): boolean {
+  try {
+    return lstatOrUndefined(absolute) !== undefined;
+  } catch {
+    return true;
+  }
+}
+
 const UNLINK_HINT = 'replace the symlink with a real folder inside the project, or remove it, and run again';
 const BROKEN_LINK = new Set(['ENOENT', 'ENOTDIR', 'ELOOP']);
 
