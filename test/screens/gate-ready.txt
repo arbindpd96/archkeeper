@@ -1,0 +1,177 @@
+== 40 columns, plain
+   /^\  ‹name›
+   setup
+
+   + Ready. 29 files are in place.
+
+   1  Commit
+      git add -A && git commit -m
+      "Add the kit"
+
+   2  Start
+      claude
+
+   3  Type
+      /start
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
+   ‹grey›setup‹/›
+
+   ‹bold green›✓ Ready.‹/› 29 files are in place.
+
+   ‹grey›1‹/›  Commit
+      ‹bold teal›git add -A && git commit -m‹/›
+      ‹bold teal›"Add the kit"‹/›
+
+   ‹grey›2‹/›  Start
+      ‹bold teal›claude‹/›
+
+   ‹grey›3‹/›  Type
+      ‹bold teal›/start‹/›
+
+== 60 columns, plain
+
+
+                  VVVVVVVVVV
+           ### ### VVVVVVVV ### ###
+       ### ### ### VVVVVVVV ### ### ###
+       ### ### ###  VVVVVV  ### ### ###
+   ### ### ###                  ### ### ###
+   ### ###   a r c h k e e p e r    ### ###
+   ###                                  ###
+   ####                                ####
+   ########################################
+   setup
+
+   + Ready. 29 files are in place.
+
+   1  Commit
+      git add -A && git commit -m "Add the kit"
+
+   2  Start
+      claude
+
+   3  Type
+      /start
+
+== 60 columns, colour
+
+
+                  ‹amber›██████████‹/›
+           ‹teal›▄▄▄‹/› ‹teal›███‹/› ‹amber›████████‹/› ‹teal›███‹/› ‹teal›▄▄▄‹/›
+       ‹teal›▄▄▄‹/› ‹teal›███‹/› ‹teal›███‹/› ‹amber›████████‹/› ‹teal›███‹/› ‹teal›███‹/› ‹teal›▄▄▄‹/›
+       ‹teal›███‹/› ‹teal›███‹/› ‹teal›▀▀▀‹/›  ‹amber›██████‹/›  ‹teal›▀▀▀‹/› ‹teal›███‹/› ‹teal›███‹/›
+   ‹teal›███‹/› ‹teal›███‹/› ‹teal›▀▀▀‹/›                  ‹teal›▀▀▀‹/› ‹teal›███‹/› ‹teal›███‹/›
+   ‹teal›███‹/› ‹teal›▀▀▀‹/›   ‹bold›a r c h k e e p e r‹/›    ‹teal›▀▀▀‹/› ‹teal›███‹/›
+   ‹teal›███‹/›                                  ‹teal›███‹/›
+   ‹teal›▄▄▄▄‹/›                                ‹teal›▄▄▄▄‹/›
+   ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+   ‹grey›setup‹/›
+
+   ‹bold green›✓ Ready.‹/› 29 files are in place.
+
+   ‹grey›1‹/›  Commit
+      ‹bold teal›git add -A && git commit -m "Add the kit"‹/›
+
+   ‹grey›2‹/›  Start
+      ‹bold teal›claude‹/›
+
+   ‹grey›3‹/›  Type
+      ‹bold teal›/start‹/›
+
+== 80 columns, plain
+
+
+                                  VVVVVVVVVV
+                           ####### VVVVVVVV #######
+                   ####### ####### VVVVVVVV ####### #######
+           ####### ####### #######  VVVVVV  ####### ####### #######
+           ####### #######                          ####### #######
+   ####### #######           a r c h k e e p e r            ####### #######
+   #######                          setup                           #######
+   #####                                                              #####
+   #####   + Ready. 29 files are in place.                            #####
+   #####                                                              #####
+   ########################################################################
+
+   1  Commit
+      git add -A && git commit -m "Add the kit"
+
+   2  Start
+      claude
+
+   3  Type
+      /start
+
+== 80 columns, colour
+
+
+                                  ‹amber›██████████‹/›
+                           ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/›
+                   ‹teal›███████‹/› ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/› ‹teal›███████‹/›
+           ‹teal›▄▄▄▄▄▄▄‹/› ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›  ‹amber›██████‹/›  ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/› ‹teal›▄▄▄▄▄▄▄‹/›
+           ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›                          ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/› ‹teal›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹teal›███████‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/›                          ‹grey›setup‹/›                           ‹teal›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   ‹bold green›✓ Ready.‹/› 29 files are in place.                            ‹teal›█████‹/›
+   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
+   ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+   ‹grey›1‹/›  Commit
+      ‹bold teal›git add -A && git commit -m "Add the kit"‹/›
+
+   ‹grey›2‹/›  Start
+      ‹bold teal›claude‹/›
+
+   ‹grey›3‹/›  Type
+      ‹bold teal›/start‹/›
+
+== 120 columns, plain
+
+
+                                  VVVVVVVVVV
+                           ####### VVVVVVVV #######
+                   ####### ####### VVVVVVVV ####### #######
+           ####### ####### #######  VVVVVV  ####### ####### #######
+           ####### #######                          ####### #######
+   ####### #######           a r c h k e e p e r            ####### #######
+   #######                          setup                           #######
+   #####                                                              #####
+   #####   + Ready. 29 files are in place.                            #####
+   #####                                                              #####
+   ########################################################################
+
+   1  Commit
+      git add -A && git commit -m "Add the kit"
+
+   2  Start
+      claude
+
+   3  Type
+      /start
+
+== 120 columns, colour
+
+
+                                  ‹amber›██████████‹/›
+                           ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/›
+                   ‹teal›███████‹/› ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/› ‹teal›███████‹/›
+           ‹teal›▄▄▄▄▄▄▄‹/› ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›  ‹amber›██████‹/›  ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/› ‹teal›▄▄▄▄▄▄▄‹/›
+           ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›                          ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/› ‹teal›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹teal›███████‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/›                          ‹grey›setup‹/›                           ‹teal›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   ‹bold green›✓ Ready.‹/› 29 files are in place.                            ‹teal›█████‹/›
+   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
+   ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+   ‹grey›1‹/›  Commit
+      ‹bold teal›git add -A && git commit -m "Add the kit"‹/›
+
+   ‹grey›2‹/›  Start
+      ‹bold teal›claude‹/›
+
+   ‹grey›3‹/›  Type
+      ‹bold teal›/start‹/›

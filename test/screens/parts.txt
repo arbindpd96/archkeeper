@@ -1,0 +1,39 @@
+== 40 columns, plain
+      Part           What it does
+   +  safety         Asks before a...
+   -  design-system  Keeps colours...
+
+== 40 columns, colour
+      ‹grey›Part‹/›           ‹grey›What it does‹/›
+   ‹bold green›✓‹/›  safety         Asks before a c…
+   ‹grey›·‹/›  design-system  Keeps colours a…
+
+== 60 columns, plain
+      Part           What it does
+   +  safety         Asks before a command that delete...
+   -  design-system  Keeps colours and spacing in one ...
+
+== 60 columns, colour
+      ‹grey›Part‹/›           ‹grey›What it does‹/›
+   ‹bold green›✓‹/›  safety         Asks before a command that deletes …
+   ‹grey›·‹/›  design-system  Keeps colours and spacing in one fi…
+
+== 80 columns, plain
+      Part           What it does
+   +  safety         Asks before a command that deletes or overwrites your...
+   -  design-system  Keeps colours and spacing in one file
+
+== 80 columns, colour
+      ‹grey›Part‹/›           ‹grey›What it does‹/›
+   ‹bold green›✓‹/›  safety         Asks before a command that deletes or overwrites your w…
+   ‹grey›·‹/›  design-system  Keeps colours and spacing in one file
+
+== 120 columns, plain
+      Part           What it does
+   +  safety         Asks before a command that deletes or overwrites your work
+   -  design-system  Keeps colours and spacing in one file
+
+== 120 columns, colour
+      ‹grey›Part‹/›           ‹grey›What it does‹/›
+   ‹bold green›✓‹/›  safety         Asks before a command that deletes or overwrites your work
+   ‹grey›·‹/›  design-system  Keeps colours and spacing in one file

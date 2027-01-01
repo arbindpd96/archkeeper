@@ -22,7 +22,7 @@ updates:
       # one that matches by a wildcard. Each update needs `npm run dogfood`.
       shipped:
         patterns:
-          - '@clack/prompts'
+          - '@clack/core'
           - commander
           - jsonc-parser
           - libdeflate-wasm
