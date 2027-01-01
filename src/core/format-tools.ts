@@ -1,7 +1,7 @@
 import type { Stack } from './schema-parts.js';
 import type { StackProfile, Tool } from './stack-profile.js';
 
-/** The stack each tool detection knows belongs to, so a tool counts only while its stack is in effect. */
+/** The stack each tool belongs to: a tool counts only while its stack is in effect. */
 export const TOOL_STACK: Readonly<Record<Tool, Stack>> = {
   prettier: 'ts',
   biome: 'ts',
@@ -26,10 +26,7 @@ export interface FormatTools {
 
 const isTool = (name: string): name is Tool => Object.hasOwn(TOOL_STACK, name);
 
-/**
- * Every tool detection found for the stacks in effect, by job and then in each job's order, which a module's
- * `when.tools`, format-on-edit's tools and the stop check's proposal read. Pure.
- */
+/** Every detected tool of the stacks in effect, by job and then in the order of that job. */
 export function detectedTools(profile: StackProfile, stack: readonly Stack[]): Tool[] {
   const { formatters, linters, typeCheckers, testRunners } = profile.tools;
   return [...new Set([...formatters, ...linters, ...typeCheckers, ...testRunners])]
@@ -37,10 +34,7 @@ export function detectedTools(profile: StackProfile, stack: readonly Stack[]): T
     .filter((tool) => stack.includes(TOOL_STACK[tool]));
 }
 
-/**
- * The tools format-on-edit runs for a project (#37), from its detected tools and the stacks in effect: prettier,
- * else biome, and eslint for TS/JS; ruff for Python, as its formatter only when black is not there. Pure.
- */
+/** Picks the tools format-on-edit runs from the detected tools of the stacks in effect. */
 export function formatTools(profile: StackProfile, stack: readonly Stack[]): FormatTools {
   const detected = detectedTools(profile, stack);
   const has = (tool: Tool): boolean => detected.includes(tool);

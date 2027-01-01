@@ -2,15 +2,15 @@ import type { ProblemReport } from './errors.js';
 import { isRecord } from './json.js';
 import type { Stack } from './schema-parts.js';
 
-/** How detection reads a project (#25): the names in a folder and the text of a file, injected so it stays pure. */
+/** How detection reads a project, passed in so that the core touches no disk. */
 export interface ProjectView {
   /** The names in a project folder, `''` for the root; empty when the folder is absent. */
   readonly list: (folder: string) => readonly string[];
   /** The text of a project file, or undefined when it is absent or not a regular UTF-8 text file. */
   readonly read: (file: string) => string | undefined;
   /**
-   * The folders above the project, nearest first, up to the root of the git repository that holds it, each read
-   * the same way; only the package manager is looked up there. None when absent.
+   * The folders above the project, nearest first, up to the root of its git repository.
+   * Only the package manager is looked up there.
    */
   readonly above?: () => readonly ProjectView[];
 }
@@ -45,7 +45,7 @@ export type Tool = (typeof TOOL_JOBS)[keyof typeof TOOL_JOBS][number];
 /** Every tool of {@link TOOL_JOBS} once, in its order, as a module's `when.tools` may name them. */
 export const TOOLS: readonly Tool[] = [...new Set(Object.values(TOOL_JOBS).flat())];
 
-/** Frameworks detection reports, in this order; nothing depends on them yet. */
+/** Frameworks detection reports, in this order. */
 export const FRAMEWORKS = ['react', 'next', 'django', 'fastapi'] as const;
 
 /** A framework from {@link FRAMEWORKS}. */
@@ -69,7 +69,7 @@ export interface DetectedCommand {
 /** The Python project manager whose `run` prefixes Python commands; `pip` runs them bare. */
 export type PythonManager = 'uv' | 'poetry' | 'pip';
 
-/** The Claude Code files already in the project before the kit wrote anything (#25). */
+/** The Claude Code files that were in the project before the kit wrote anything. */
 export interface ClaudeSetup {
   readonly claudeMd: boolean;
   readonly agentsMd: boolean;
@@ -78,7 +78,7 @@ export interface ClaudeSetup {
   readonly skills: boolean;
 }
 
-/** Everything detection found in a project: the stack in effect by default, the tools and the commands (#25). */
+/** Everything detection found in a project. */
 export interface StackProfile {
   readonly stack: readonly Stack[];
   readonly languages: readonly Language[];
@@ -90,8 +90,8 @@ export interface StackProfile {
   /** Whether the root declares workspaces; reported only. */
   readonly monorepo: boolean;
   /**
-   * Set when the root holds Yarn Plug'n'Play's loader, `.pnp.cjs` or Yarn 2's `.pnp.js`: Yarn then installs no
-   * `node_modules`, so npm cannot run a script's bins and the hooks find no tool there.
+   * Set when the root holds the loader of Yarn Plug'n'Play.
+   * There is no `node_modules` then, so npm cannot run a script's tools and the hooks find none.
    */
   readonly pnp?: true;
   readonly commands: readonly DetectedCommand[];
@@ -112,17 +112,14 @@ export interface StackSignals {
   readonly warnings: readonly ProblemReport[];
 }
 
-/**
- * The detected languages joined with "and", then their package managers in parentheses, as init's report and the
- * architecture map print them, such as `TypeScript and Python (npm, uv)`; empty when no language was detected.
- */
+/** The detected languages and their package managers, such as `TypeScript and Python (npm, uv)`; empty for none. */
 export function stackSummary(profile: StackProfile): string {
   const languages = profile.languages.map((language) => LANGUAGE_NAMES[language]).join(' and ');
   const managers = [profile.packageManager, profile.pythonManager].filter((name) => name !== null);
   return languages === '' || managers.length === 0 ? languages : `${languages} (${managers.join(', ')})`;
 }
 
-/** The values of a plain object, or undefined when `value` is not one: detection reads project files tolerantly. */
+/** The value as an object, or undefined when it is none, since project files may hold anything. */
 export function recordOf(value: unknown): Readonly<Record<string, unknown>> | undefined {
   return isRecord(value) ? value : undefined;
 }
@@ -132,7 +129,7 @@ export function stringsOf(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 }
 
-/** Keeps the items of `vocabulary` that `found` holds, in vocabulary order, so a profile never depends on file order. */
+/** The items of `vocabulary` that were found, in its order, so a profile never depends on file order. */
 export function inOrder<Item extends string>(vocabulary: readonly Item[], found: Iterable<string>): Item[] {
   const set = new Set(found);
   return vocabulary.filter((item) => set.has(item));

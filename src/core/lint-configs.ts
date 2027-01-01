@@ -9,10 +9,7 @@ import { recordOf } from './stack-profile.js';
 
 export { packageManifest } from './project-manifests.js';
 
-/**
- * What a project file says about linting: it configures this linter, it sets up another one, or it cannot be read,
- * so it may do either.
- */
+/** What a file says about linting: it sets up this linter or another one, or it cannot be read and may do either. */
 export type LintSetup = 'own' | 'other' | 'unread';
 
 /** A linter the kit has a config for, and everything that shows a project has set up linting already. */
@@ -26,7 +23,7 @@ export interface Linter {
   readonly otherConfigs: readonly string[];
   /** The files that can hold a config next to other things. */
   readonly shared: readonly string[];
-  /** More such files at the project's root and below, by the form of `<folder>/<name>`. */
+  /** More such files, matched as `<name of their folder>/<file name>`. */
   readonly sharedNames?: RegExp;
   readonly setupIn: (file: string, text: string) => LintSetup | undefined;
   /** How a user takes the kit's settings over into `file`, which configures the linter. */
@@ -52,8 +49,8 @@ function packageSetup(_file: string, text: string): LintSetup | undefined {
   return OTHER_JS_LINTERS.some((linter) => known.includes(linter)) ? 'other' : undefined;
 }
 
-// A name anywhere counts, as a section, a dependency, a tox command or a pre-commit hook: a project that runs a linter
-// without a config would get new findings from one.
+// The name counts anywhere, be it a section, a dependency or a tox command. A project that runs a linter without a
+// config would get new findings from one.
 function pythonSetup(file: string, text: string): LintSetup | undefined {
   if (file === PYPROJECT && tomlTable(text) === undefined) return 'unread';
   if (/\bruff\b/i.test(text)) return 'own';

@@ -28,10 +28,9 @@ const TOOLS: readonly (readonly [tool: Tool, pkg: string, config: RegExp])[] = [
   ['jest', 'jest', /^jest\.config\.(?:[cm]?[jt]s|json)$/],
 ];
 const NODE_FRAMEWORKS: readonly Framework[] = ['react', 'next'];
-/** What the test script `npm init` writes prints: it only fails, so listing it would name a command that never works. */
+/** Marks the test script that `npm init` writes, which only fails. */
 const NPM_PLACEHOLDER = 'no test specified';
-// A runner in watch mode never exits on its own: `--watch` or `--watchAll`, and react-scripts test and ng test, which
-// watch unless the script turns it off.
+// A runner in watch mode never exits on its own. `react-scripts test` and `ng test` watch unless told not to.
 const WATCHES = /\b(?:react-scripts|ng) test\b|--watch(?:All)?(?:=true)?(?![\w=-])/;
 const WATCH_OFF = /--(?:no-watch|watch(?:All)?=false)(?![\w-])/;
 /** The files that make a root a workspace, besides the `workspaces` of its package.json. */
@@ -69,7 +68,7 @@ function stringKeys(value: unknown): string[] {
   return record === undefined ? [] : Object.keys(record).filter((key) => typeof record[key] === 'string');
 }
 
-/** The names of package.json `scripts` that run something: npm's placeholder and values that are not text are left out. */
+/** The names of the package.json scripts that run something, without npm's placeholder. */
 export function scriptNames(value: unknown): Set<string> {
   const scripts = recordOf(value) ?? {};
   return new Set(
@@ -118,8 +117,7 @@ function packageFacts(text: string, warnings: ProblemReport[]): PackageFacts {
   };
 }
 
-// One folder as package-manager-detector's detect() reads it: rush.json means pnpm, then the manager package.json
-// names, then the first lockfile's.
+// The same order as `detect()` of package-manager-detector, which reads the disk itself.
 function managerIn(names: readonly string[], declared: string | undefined): string | undefined {
   if (names.includes('rush.json')) return 'pnpm';
   if (declared !== undefined) return declared;
@@ -133,7 +131,7 @@ function declaredAbove(folder: ProjectView, names: readonly string[]): string | 
   return manifest === undefined ? undefined : declaredManager(manifest);
 }
 
-// As detect() walks up: a workspace package with no lockfile of its own uses the workspace root's manager.
+// A workspace package with no lockfile of its own uses the manager of the workspace root.
 function packageManager(view: ProjectView, names: readonly string[], facts: PackageFacts): string {
   const own = managerIn(names, facts.manager);
   if (own !== undefined) return own;
@@ -165,10 +163,7 @@ function language(names: readonly string[], packages: ReadonlySet<string>): Lang
   return names.includes('tsconfig.json') || packages.has('typescript') ? 'typescript' : 'javascript';
 }
 
-/**
- * The JS/TS package manager, whether Yarn Plug'n'Play installs the packages, and the signals of a project root, or
- * undefined when it has no package.json (#25).
- */
+/** What a project root says about its JavaScript or TypeScript, or undefined when it has no package.json. */
 export function nodeSignals(
   view: ProjectView,
   names: readonly string[],

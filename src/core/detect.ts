@@ -44,10 +44,8 @@ function toolsByJob(tools: readonly string[]): ToolsByJob {
 }
 
 /**
- * Detects a project's stack from a view of it (#25, ADR-0006): languages, the package manager, formatters,
- * linters, type checkers, test runners, frameworks, a monorepo flag, the commands its scripts and tools give, its
- * root docs and any Claude Code setup it already has. Pure: it reads only through `view`, starts no process and
- * opens no connection. A file it cannot parse, such as malformed TOML, becomes a warning and the rest still counts.
+ * Detects a project's stack, tools, commands, docs and Claude Code setup, reading only through `view` (ADR-0006).
+ * A file it cannot parse, such as malformed TOML, becomes a warning, and the rest still counts.
  */
 export function detectStack(view: ProjectView): StackProfile {
   const names = view.list('');

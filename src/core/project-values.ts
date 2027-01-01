@@ -33,9 +33,8 @@ function docLines(profile: StackProfile): string[] {
 }
 
 /**
- * The template values detection gives the modules (#28): `project.reference` is the Commands section of AGENTS.md,
- * a table of the commands of the stacks in effect, followed by the project docs that exist. Commands and doc names
- * sit in code spans, where Claude Code reads no `@` import (reference §2.1), and are one line each.
+ * The template value `project.reference`: the commands of the stacks in effect, then the project's docs.
+ * Each name from the project sits in a code span, where Claude Code reads no `@` import (reference §2.1).
  */
 export function projectValues(profile: StackProfile, stack: readonly Stack[]): TemplateScope {
   return {
