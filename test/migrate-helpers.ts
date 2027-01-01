@@ -15,9 +15,8 @@ export interface WrittenFormats {
 const FORMATS = path.join(REPO_ROOT, 'test/fixtures/formats');
 
 /**
- * What a real build of each release wrote, `test/fixtures/formats/<release>/<setup>/`. The files of 0.1.0 come from
- * commit 891c3ec run on examples/ts-app: `init --yes --preset <setup>`, and for full-edited a project with its own why
- * skill, `--stop-check --with superpowers`, then `update --yes` with the adr skill deleted.
+ * What a real build of each release wrote, from `test/fixtures/formats/<release>/<setup>/`.
+ * docs/features/v0.2-m1-migrate/MEMORY.md says how the files were made.
  */
 export const WRITTEN: readonly WrittenFormats[] = readdirSync(FORMATS).flatMap((release) =>
   readdirSync(path.join(FORMATS, release)).map((setup) => {

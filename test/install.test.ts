@@ -24,9 +24,8 @@ const USER_SETTINGS = [
   '',
 ].join('\n');
 
-// The files ripgrep finds holding `text` when it searches everything, ignored, hidden and binary files included.
-// Where ripgrep is not installed, the byte scan of each state file in the same test covers the same ground; CI's
-// quality job installs ripgrep and sets REQUIRE_RIPGREP, so #24's search runs there for certain.
+// The files that hold `text`, ignored, hidden and binary ones included, or undefined where ripgrep is not installed.
+// CI's quality job sets REQUIRE_RIPGREP, so the search never goes missing there.
 function ripgrepMatches(dir: string, text: string): string[] | undefined {
   const run = spawnSync('rg', ['-uuu', '--files-with-matches', '--fixed-strings', text, '.'], {
     cwd: dir,

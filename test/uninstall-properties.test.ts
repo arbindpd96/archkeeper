@@ -117,16 +117,17 @@ function expectEditsKeptUnlessForced({ edits, force, before, after }: Run): void
 
 const same = (left: object, right: object): boolean => JSON.stringify(left) === JSON.stringify(right);
 
-// The user's own group that runs the kit's bundle stays, but where it is the only one: nothing tells it from the
-// kit's group changed, so --force removes it (#41).
+// The user may have a group of their own that runs the kit's bundle, and it stays.
+// But when it is the only one left, it looks like the kit's group after an edit, so --force removes it.
 function expectUserGroup({ change, edits, force, after }: Run): void {
   if (change.hook === 'none' || !edits.userGroup) return;
   const stays = !(force && edits.hook === 'delete');
   expect(groupsOf(after).some((group) => same(group, USER_GROUP))).toBe(stays);
 }
 
-// The kit's group the user changed stays, listed, unless forced, and even then while the user's group makes it
-// ambiguous; one left as the kit wrote it goes, and so does the bundle once no group runs it.
+// A group of the kit's that the user edited stays and is listed.
+// Forced, it goes too, unless the user's own group leaves it unclear which is which.
+// The bundle goes once no group runs it.
 function expectKitGroup({ change, edits, force, before, plan, after }: Run): void {
   if (change.hook === 'none') return;
   const groups = groupsOf(after);
@@ -137,8 +138,8 @@ function expectKitGroup({ change, edits, force, before, plan, after }: Run): voi
   if (groups.length === 0) expect(after.has(GUARD)).toBe(false);
 }
 
-// Everything of the kit the user left as the kit wrote it goes: blocks, files, rules and the server; but a rule the
-// running kit dropped without retiring it, which no module could own, stays and is listed as left.
+// Everything that is still as the kit wrote it goes, with one exception. A rule that the running kit dropped without
+// retiring it belongs to no module, so it stays and is listed as left.
 function expectUnchangedKitContentGone({ change, edits, plan, after }: Run): void {
   const now = bodies(text(after, 'AGENTS.md'));
   for (const id of [...BLOCKS, 'delta'] as const) {
@@ -175,8 +176,8 @@ function expectNothingElseOfTheKit({ plan, after }: Run): void {
   }
 }
 
-// The project was empty before init, so a list, object or file left empty is one the user made empty, even where an
-// update to the next version took the kit's last rule out of a list before uninstall ran (#41).
+// The project was empty before init, so only the user can have left an empty list, object or file.
+// That holds too where an update took the kit's last rule out of a list before uninstall ran.
 function expectNoKitContainerLeft({ touched, after }: Run): void {
   for (const path of [SETTINGS_FILE, MCP_FILE]) {
     for (const container of emptyContainers(after, path)) {

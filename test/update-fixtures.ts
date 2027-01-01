@@ -172,8 +172,8 @@ const KIT_CONTAINERS = [
 ];
 
 /**
- * The kit containers of a JSON text that hold no entry and no comment, such as `permissions.deny` for `"deny": []`,
- * and `{}` when the text is an empty object with no comment; none for an absent file.
+ * Names the kit's containers in a JSON file that hold no entry and no comment, such as `permissions.deny`.
+ * `{}` stands for the whole file. An absent file has none.
  */
 export function emptyContainers(snapshot: ReadonlyMap<string, PathState>, path: string): string[] {
   const text = snapshot.has(path) ? textAt(snapshot, path) : '';
@@ -292,11 +292,7 @@ function editedJson(next: Map<string, PathState>, edits: UserEdits): void {
   next.set(MCP_FILE, file(`${JSON.stringify({ mcpServers: servers }, null, 2)}\n`));
 }
 
-/**
- * The project once the user edits text outside the blocks, edits and deletes blocks, kit files, the create-only doc
- * and JSON entries, comments the settings, adds JSON entries and a file in a kit folder, and writes a file of their
- * own where the rule file's sidecar would go.
- */
+/** Returns the project after every edit in `edits`, such as changed blocks, deleted files and entries of the user's own. */
 export function edited(installed: ReadonlyMap<string, PathState>, edits: UserEdits): Map<string, PathState> {
   const next = new Map(installed);
   next.set('AGENTS.md', file(editedAgents(textAt(next, 'AGENTS.md'), edits)));

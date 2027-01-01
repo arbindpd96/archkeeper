@@ -39,9 +39,8 @@ function guardRegistration(dir: string): unknown {
   return { args: handler?.args, timeout: handler?.timeout };
 }
 
-// A project the kit set up and updated under its earlier name: the user changed the guard's timeout and a line of
-// the why skill and of AGENTS.md, which that update met with a sidecar each, since the base copies were gone; then the
-// user edited the AGENTS.md sidecar and put a hook of their own in the earlier hook folder.
+// A project the kit set up and updated under its earlier name, with the user's edits before and after that update.
+// The base copies are gone by then, so the update leaves a sidecar for each file the user edited.
 async function legacyProject(): Promise<string> {
   const { dir } = fixtureCopy('ts-app');
   expect((await runInit(dir, ['--yes'], { brand: OLDKIT })).code).toBe(0);
