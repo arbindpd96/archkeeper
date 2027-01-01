@@ -69,6 +69,13 @@ export function outliveClosedPipes(streams: readonly NodeJS.EventEmitter[]): voi
   }
 }
 
+/** A report on its way to {@link jsonLine}, which only reads it, so lists go in without a copy. */
+export type Printed<Value> = Value extends readonly (infer Item)[]
+  ? readonly Printed<Item>[]
+  : Value extends object
+    ? { readonly [Key in keyof Value]: Printed<Value[Key]> }
+    : Value;
+
 const UNPRINTABLE_IN_JSON = new RegExp(`[${UNPRINTABLE}]`, 'gu');
 
 // A character past U+FFFF, such as a tag character, is two UTF-16 code units; each gets its own escape.

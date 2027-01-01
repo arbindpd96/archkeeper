@@ -7,7 +7,7 @@ import type { PlanOp } from '../core/plan-types.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
 import { compareText } from '../core/text.js';
-import { jsonLine } from './output.js';
+import { jsonLine, type Printed } from './output.js';
 import { UNINSTALL_REASONS, type Kept } from '../core/uninstall-outcome.js';
 import type { UninstallPlan } from '../core/uninstall-plan.js';
 import type { ApplyResult } from './apply.js';
@@ -159,20 +159,19 @@ export function printUninstallJson(
   ending: { readonly applied: ApplyResult | null; readonly exitCode: 0 | 2; readonly force: boolean },
 ): void {
   if (!run.json) return;
-  const { applied } = ending;
-  const report: CommandReport = {
+  const report: Printed<CommandReport> = {
     reportVersion: REPORT_VERSION,
     command: 'uninstall',
     root: run.root,
     dryRun: run.flags.dryRun === true,
     force: ending.force,
-    plan: summarizePlan(plan).map(({ path, group, ops }) => ({ path, group, ops: [...ops] })),
+    plan: summarizePlan(plan).map(({ path, group, ops }) => ({ path, group, ops })),
     kept: plan.kept.map(({ path, entry, reason }) => ({
       path,
       ...(entry === undefined ? {} : { entry }),
       reason,
     })),
-    applied: applied === null ? null : { ...applied, warnings: [...applied.warnings] },
+    applied: ending.applied,
     exitCode: ending.exitCode,
   };
   run.session.context.output.stdout(jsonLine(report));

@@ -155,7 +155,7 @@ function written({ context }: Session, { rootReal, ours, text, plan }: Rewrite):
 async function applyImport(
   { session, asking }: Run,
   rewrite: Rewrite,
-): Promise<TokensReport['applied'] | Cancelled> {
+): Promise<ApplyResult | null | Cancelled> {
   const { report } = asking;
   if (rewrite.text === rewrite.ours) {
     report.say('Nothing to change.');
@@ -165,7 +165,7 @@ async function applyImport(
   const applied = written(session, rewrite);
   for (const warning of applied.warnings) report.warn(warning);
   report.say(`Wrote ${TOKENS_FILE}. Backup: ${applied.backup ?? 'none'}`);
-  return { ...applied, warnings: [...applied.warnings] };
+  return applied;
 }
 
 /** Imports an export into the project's token file: the plan, the question, then the write with a backup. */
