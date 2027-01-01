@@ -1,3 +1,4 @@
+// A new check of what the words of a text suggest goes into `heuristics/`, and any other one into this folder.
 import type { Lock } from '../../lock.js';
 import type { CheckContext, Draft } from '../check-context.js';
 import { withoutConflictCommands } from '../conflict-checks.js';
