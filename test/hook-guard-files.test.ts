@@ -53,6 +53,7 @@ describe('guard-bash on commands that change the guards themselves', () => {
     `grep -n deny .claude/settings.json`,
     `sed -n 1p .claude/settings.json`,
     `rm -f *`,
+    `rm -f */config.json`,
     `rm -rf .claude/worktrees/old`,
     `cp notes.md .`,
     `mv a.ts src/`,

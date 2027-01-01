@@ -26,7 +26,7 @@ function changedRepo(): { dir: string; head: string } {
     'README.md': '# App\n',
   });
   setModified(dir, LOGIN, -3_600_000);
-  writeFiles(dir, { 'src/a.ts': 'a2\n', 'src/Z.ts': 'z2\n', 'src/new.ts': 'n\n', 'README.md': '# New\n' });
+  writeFiles(dir, { 'src/a.ts': 'a2\n', 'src/Z.ts': 'z2\n', 'src/New.ts': 'n\n', 'README.md': '# New\n' });
   return { dir, head: git(dir, 'rev-parse', 'HEAD').trim() };
 }
 
@@ -34,7 +34,7 @@ function changedRepo(): { dir: string; head: string } {
 describe('the text each Stop hook hashes for its change set', () => {
   it('is HEAD, the command, and every work file with the hash of its content, for the stop check', () => {
     const { dir, head } = changedRepo();
-    const files = ['src/Z.ts', hashed('z2\n'), 'src/a.ts', hashed('a2\n'), 'src/new.ts', hashed('n\n')];
+    const files = ['src/New.ts', hashed('n\n'), 'src/Z.ts', hashed('z2\n'), 'src/a.ts', hashed('a2\n')];
     expect(changeFingerprint(dir, ['npm', 'test'])).toBe(hashed(head, '["npm","test"]', ...files));
   });
 
@@ -42,7 +42,7 @@ describe('the text each Stop hook hashes for its change set', () => {
     const { dir, head } = changedRepo();
     const payload = { stop_hook_active: false, last_assistant_message: 'Done.' };
     proofStop.answer({ payload }, { projectDir: dir, home: tempDir() });
-    expect(stateOf(dir, 'proof-stop')).toBe(hashed(head, 'src/Z.ts', 'src/a.ts', 'src/new.ts'));
+    expect(stateOf(dir, 'proof-stop')).toBe(hashed(head, 'src/New.ts', 'src/Z.ts', 'src/a.ts'));
   });
 
   it('is HEAD, the memory file and every tracked work file, for memory-stop', () => {
