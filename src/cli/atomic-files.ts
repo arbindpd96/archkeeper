@@ -44,8 +44,8 @@ function withRetry(step: () => void): void {
 }
 
 /**
- * Renames `from` over `to`, retrying with backoff on EPERM and EBUSY, which Windows raises while an antivirus or
- * an editor briefly holds the target (#24). Any other error, or the last retry's, is thrown.
+ * Renames `from` over `to`, retrying with backoff on EPERM and EBUSY.
+ * Windows raises those while an antivirus or an editor briefly holds the target.
  */
 export function renameWithRetry(from: string, to: string, rename: Rename = renameSync): void {
   withRetry(() => {
@@ -54,9 +54,8 @@ export function renameWithRetry(from: string, to: string, rename: Rename = renam
 }
 
 /**
- * Writes a file through a temp sibling with a random name, opened exclusively (`wx`) and without following a
- * symlink, then flushed and renamed into place, so the target is never half written or written through a link.
- * A given `mode` is set exactly, as when restoring a file; otherwise a new file gets the default mode.
+ * Writes a file through a temp sibling renamed into place, so it is never half written or written through a link.
+ * A given `mode` is set exactly; otherwise a new file gets the default mode.
  */
 export function writeAtomically(absolute: string, data: Buffer | string, mode?: number): void {
   const temp = path.join(

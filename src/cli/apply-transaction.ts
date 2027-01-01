@@ -98,8 +98,8 @@ function refuseSavedMeanwhile(absolute: string, change: Change, { saved }: Saved
   throw new Error('it changed while the run was writing, so it was left as it is');
 }
 
-// The caller confines `absolute` again just before this write, so a folder on its way swapped for a symlink during
-// the run is refused; a swap between that check and the write needs a hostile local process, outside the threat model.
+// The caller confines `absolute` again just before this write, so a folder swapped for a symlink is refused.
+// A swap between that check and the write needs a hostile local process, which is outside the threat model.
 function applyChange(absolute: string, change: Change, { saved }: SavedPath, created: string[]): void {
   if (change.data === null) {
     removeFile(absolute);
@@ -109,8 +109,8 @@ function applyChange(absolute: string, change: Change, { saved }: SavedPath, cre
   writeAtomically(absolute, change.data, change.mode ?? (saved.type === 'file' ? saved.mode : undefined));
 }
 
-// Leaves a path the failed write never touched, and one that no longer holds what the run left there: an edit saved
-// since, or another file that a folder swapped inside the project points at.
+// Leaves a path that no longer holds what the run left there.
+// It is an edit saved since, or another file that a folder swapped inside the project points at.
 function restoreConfined(rootReal: string, saved: SavedPath, change: Change): void {
   const absolute = confinedPath(rootReal, saved.relative, 'restored by the rollback');
   const now = held(absolute);
@@ -183,10 +183,8 @@ function failure(error: unknown, file: string, backup: Backup, unrestored: reado
 }
 
 /**
- * What every apply shares, all or nothing (#24): refuses a path that is no regular file or that differs from its
- * `expected` hash, backs every path up, then makes the changes in order. Each file is read again just before its
- * change, and one that no longer holds what was backed up stops the run. A failure puts back each path the run
- * changed, but for one that changed again since, which it names.
+ * Makes the changes in order, all or nothing: checks every path, backs all up, then writes.
+ * A file that changes meanwhile stops the run. A failure puts back each path but one that changed again since.
  */
 export function writeChanges(
   { rootReal, brand, words }: ApplyTarget,

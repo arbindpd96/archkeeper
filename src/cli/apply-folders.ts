@@ -20,8 +20,7 @@ function deepestFirst(left: string, right: string): number {
   return right.split('/').length - left.split('/').length || compareText(left, right);
 }
 
-// Where a folder that is a link leads: without that folder the user's link would point to nothing, and the kit could
-// write through it no more.
+// Without the folder it leads to, the user's link would point to nothing, and the kit could not write through it.
 function linkedFrom(rootReal: string, folder: string): string[] {
   try {
     const absolute = path.join(rootReal, folder);
@@ -45,10 +44,8 @@ function removeIfEmpty(rootReal: string, folder: string): string[] {
 }
 
 /**
- * Removes each folder an apply's deletes left empty once the lock is written, deepest first, so a folder that held
- * only emptied folders goes too: the folders above each deleted path and the base blob folder, never the project
- * root, and never the backup folder or a folder above it. A folder that still holds anything stays, as does one that a
- * link above another deleted path leads to; a folder that cannot be removed is a warning, since the apply has succeeded.
+ * Removes each folder that an apply's deletes left empty, deepest first; never the project root or the backups.
+ * A folder that cannot be removed is a warning, since the apply has succeeded by then.
  */
 export function removeEmptiedFolders(rootReal: string, deleted: readonly string[], brand: Brand): string[] {
   const backup = new Set(parentFolders(`${backupsFolder(brand)}/run`));

@@ -10,8 +10,8 @@ import { isInside, realOrUndefined } from '../system/project.js';
 import { lstatOrUndefined, textAt } from './project-files.js';
 import type { Run } from './run.js';
 
-// A memory file such as .claude/CLAUDE.md is read only in a real folder: one linked elsewhere, as in a dotfiles
-// setup, is never read through, and the kit then keeps its own import block.
+// A memory file in a folder linked elsewhere, as in a dotfiles setup, is never read through.
+// The kit then keeps its own import block.
 function memoryText(rootReal: string, file: string): string | undefined {
   const folder = path.dirname(path.join(rootReal, file));
   if (folder !== rootReal && lstatOrUndefined(folder)?.isDirectory() !== true) return undefined;
@@ -22,9 +22,9 @@ function realPathOf(rootReal: string, file: string): string | undefined {
   return realOrUndefined(path.join(rootReal, file));
 }
 
-// Claude Code follows a link, so AGENTS.md linked to .env or to a file elsewhere would load it in every session
-// with no Read deny rule applying: the kit imports through no link, as it writes through none, and a link it cannot
-// resolve counts as outside. A CLAUDE.md linked to AGENTS.md loads it already; the import would be AGENTS.md's own.
+// Claude Code follows a link, so an AGENTS.md linked to .env would load it in every session, past every deny rule.
+// So the kit imports through no link, and one it cannot resolve counts as outside.
+// A CLAUDE.md linked to AGENTS.md loads it already, and the import would stand in AGENTS.md itself.
 function importRefusal(rootReal: string, target: string, file: string): string | undefined {
   const stats = lstatOrUndefined(path.join(rootReal, target));
   if (stats === undefined) return undefined;
@@ -40,9 +40,8 @@ function importRefusal(rootReal: string, target: string, file: string): string |
 }
 
 /**
- * The lock without the files the tree no longer holds that are, through a link in the project, the same file as one
- * it does, such as in `.agents/skills` linked to `.claude/skills`: taking such a file out would take the other, whose
- * own lock entry stands for both.
+ * The lock without files the tree dropped that are, through a link, the same file as one it still holds.
+ * With `.agents/skills` linked to `.claude/skills`, taking one out would take the other too.
  */
 export function withoutLinkedCopies<T extends Lock | undefined>(
   rootReal: string,
@@ -60,8 +59,8 @@ export function withoutLinkedCopies<T extends Lock | undefined>(
 }
 
 /**
- * The rendered tree a command writes: the kit's import blocks left out where the user's own memory files already
- * make the import, or where the imported file is a link or resolves outside the project, with a warning for each.
+ * The rendered tree a command writes, without import blocks the user's own memory files make unneeded.
+ * An import that would lead through a link or out of the project is left out with a warning.
  */
 export function treeToWrite(
   run: Pick<Run, 'rootReal' | 'brand' | 'asking'>,

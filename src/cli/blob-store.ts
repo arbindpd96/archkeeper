@@ -40,9 +40,8 @@ function decompressed(name: string, gzip: Buffer, brand: Brand): string {
 }
 
 /**
- * Decompresses a base blob and checks it against its name: the sha256 of its LF content (ADR-0014). Blobs are
- * committed, so they are untrusted: output is capped at {@link MAX_BLOB_BYTES}, and a blob that is not gzip, is
- * larger or does not hash to its name throws LockError.
+ * Decompresses a base blob and checks it against its name, the sha256 of its LF content (ADR-0014).
+ * Blobs are committed, so they are untrusted: one that is damaged, too large or misnamed throws LockError.
  */
 export function readBlob(name: string, gzip: Buffer, brand: Brand = BRAND): string {
   const content = decompressed(name, gzip, brand);

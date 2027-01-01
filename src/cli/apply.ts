@@ -55,8 +55,7 @@ function pruneBlobs(rootReal: string, lock: Lock, brand: Brand): string[] {
   });
 }
 
-// With nothing else to change, the blobs the lock no longer references still go, so an update that finds only them
-// does what its check counted (#40).
+// An update that finds only unused blobs removes them, since its check counted them as a change.
 function prunedAlone(rootReal: string, plan: Applicable, brand: Brand): ApplyResult {
   if (unreferencedBlobs(rootReal, plan.lock, brand).length === 0) return { changed: false, warnings: [] };
   return {
@@ -70,16 +69,7 @@ function prunedBackups(rootReal: string, backup: string, brand: Brand): string[]
   return cleanup(backupsFolder(brand), () => pruneBackups(rootReal, brand, run), 'the last write');
 }
 
-/**
- * Applies a plan all-or-nothing (#24). Every path it touches is backed up first under
- * `<state dir>/local/backup/<runId>/`; each write goes to a temp sibling renamed into place, and each move writes
- * its source's bytes and mode at its target before it deletes the source (ADR-0012); any failure restores each path
- * the run changed to its earlier content and type, unless it changed again since, and removes the folders the run
- * created; the lock is written last, or deleted last when the plan's is null.
- * Base blobs are written only when absent; once the lock is written, unreferenced blobs, all but the last 3 backups
- * this machine's kit made (`pruneBackups`) and the folders the run's deletes or the plan's `vacated` paths left empty
- * are removed; a plan that changes nothing else still removes the blobs the lock no longer references.
- */
+/** Applies a plan all or nothing, after a backup, then removes old backups, unused blobs and emptied folders. */
 export function applyPlan(root: string, plan: Applicable, brand: Brand = BRAND): ApplyResult {
   const rootReal = realpathSync.native(root);
   assertRealStateFolders(rootReal, brand);
@@ -140,10 +130,8 @@ export function checkWrites(
 }
 
 /**
- * Writes files all-or-nothing, as {@link applyPlan} does, but without a lock: it leaves the lock and the base blobs
- * alone, so it also works in a project never set up. `expected` gives the sha256 of the exact bytes each file held
- * when its new content was made, null for a new file; one that holds others, is gone or is there now, or has no entry,
- * refuses the whole run.
+ * Writes files all or nothing as {@link applyPlan} does, but without the lock, so also in a project never set up.
+ * `expected` gives the sha256 of the bytes each file held, null for a new file; any difference refuses the run.
  */
 export function applyWrites(
   root: string,

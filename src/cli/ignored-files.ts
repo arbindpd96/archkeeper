@@ -25,8 +25,7 @@ function searchedEntries(rootReal: string, folder: string): Dirent[] | undefined
   }
 }
 
-// The entries of one folder named one of `names` in any case, as git matches them where case does not count, and
-// the real folders below it, never through a symlink.
+// Names match in any case, as git matches them where case does not count; a symlink is never followed.
 function searchedFolder(
   entries: readonly Dirent[],
   folder: string,
@@ -41,9 +40,8 @@ function searchedFolder(
   return { found, below };
 }
 
-// The project paths, in any folder, named one of `names` in any case, found breadth first until each name has one
-// spelled exactly so, since where case counts git ignores only that one; past the folder cap, or at a folder it
-// cannot read, each name not found yet counts as `unsearched`.
+// The search goes on until each name has a path spelled exactly so, since where case counts git ignores only that one.
+// Past the folder cap, or at a folder it cannot read, each name not found yet counts as `unsearched`.
 function nestedNames(rootReal: string, names: readonly string[], stateDir: string): Ignored {
   const wanted = new Map(names.map((name) => [foldedPath(name), name]));
   const found = new Map<string, 'found' | 'unsearched'>();
@@ -67,9 +65,8 @@ function nestedNames(rootReal: string, names: readonly string[], stateDir: strin
 }
 
 /**
- * The files the kit's `.gitignore` blocks name one by one that the project holds, such as `CLAUDE.local.md`, which
- * git ignores in every folder, so one below the root counts too: update and uninstall keep each block that ignores
- * one, or may ignore one where the search was incomplete (#41). None without a lock.
+ * The files that the kit's `.gitignore` blocks name one by one and the project holds, in any folder.
+ * Update and uninstall keep a block that ignores one, or may ignore one where the search was incomplete.
  */
 export function presentIgnoreTargets(
   rootReal: string,
