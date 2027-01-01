@@ -479,3 +479,7 @@ The 54 lines of section 7, in the order of the rules file the manager wrote for 
 | 54  | `git diff --output=`             | `git diff --output=a.patch main`                                            | asks: writes outside the repo     | asks                                 |
 
 The ten equal lines, all of which pass today: `git ls-files | grep -v '^examples/\(.*\)/'`, `grep -E 'Tests |dist/hooks/(.*)kB' check.log`, `rg -n 'hooks/(.*)mjs' src`, `npm help install`, `ls -a | grep '^.*env' | xargs cat`, `ls -a | grep -e '^.*env' | xargs cat`, `grep -r '^.*' .`, `grep '^.*'`, `ls -a | grep env | xargs cat`, `grep -r KEY .`.
+
+## Notes
+
+- **2027-01-01, on limit 7 of `relaxed`: a clarification by the maintainer's agents, reported to the maintainer.** A folder that somebody writes into `checkFolders` by hand counts as confirmed. It must lie inside the project and outside `node_modules`, and `init`, `update` and `modules enable` or `disable` name it on every run while the rules stand.
