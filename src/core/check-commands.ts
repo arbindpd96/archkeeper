@@ -12,14 +12,14 @@ export const MAX_CHECKS = 8;
 
 // A formatter changes files, so it is no check.
 const CHECKS: readonly CommandPurpose[] = PURPOSES.filter((purpose) => purpose !== 'format');
-// The package managers whose `run` takes a script here: the others detection knows are interpreters or unknown to
-// guard-bash, as `poetry run` is, and it reads what follows `uv run` as a command of its own. Yarn also runs a
-// package's program where no script has the name, so update and doctor say when a script is gone.
+// The other managers are interpreters or unknown to guard-bash, as `poetry run` is. What follows `uv run` it reads as
+// a command of its own. Yarn runs a package's program where no script has the name, so update and doctor say when a
+// script is gone.
 const MANAGERS = ['npm', 'pnpm', 'yarn'];
 
 /**
- * Every command the relaxed preset may allow (ADR-0023, limits 1 to 4): the check commands that stack detection builds
- * from fixed script names and tools, so no text of a project reaches a rule.
+ * Every command the relaxed preset may allow (ADR-0023, limits 1 to 4).
+ * Stack detection builds them from fixed script names and tools, so no text of a project reaches a rule.
  */
 export const CHECK_COMMANDS: readonly string[] = [
   ...MANAGERS.flatMap((manager) =>

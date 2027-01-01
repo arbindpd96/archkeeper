@@ -113,10 +113,9 @@ export function lostScriptFindings(run: Pick<InitRun, 'rootReal' | 'brand'>, pla
 }
 
 /**
- * What a plan prints before it lets commands run without a prompt (ADR-0023, limit 9): each command with the body of
- * the script it runs, that the rules hold for the whole team, and what they mean for auto mode. Once no command is
- * new, it still names the folders: nothing records which of them were there before. A run that names the preset,
- * `byName`, shows every command again, since a script may have changed.
+ * What a plan prints before it lets commands run without a prompt (ADR-0023, limit 9).
+ * It names the folders even when no command is new, since nothing records which were there before.
+ * A run that names the preset (`byName`) shows every command again, since a script may have changed.
  */
 export function newCheckWarnings(run: ChecksRun, planned: Planned, byName: boolean): string[] {
   const standing = allowedChecks(run, planned);
@@ -179,9 +178,9 @@ function refuseUnguarded({ session, brand }: ChecksRun, { plan }: Planned): void
 }
 
 /**
- * Asks before the first rule is written that lets a command run without a prompt, defaulting to no. A scripted run
- * has said yes only where it names the preset, `byName` (ADR-0023, limit 6): `--yes` alone never is that yes, and
- * nothing is in a shell that an agent started.
+ * Asks, defaulting to no, before the first rule is written that lets a command run without a prompt.
+ * A scripted run says yes only by naming the preset (`byName`), never by `--yes` alone (ADR-0023, limit 6).
+ * In a shell that an agent started, nothing counts as a yes.
  */
 export async function goOnWithChecks(run: ChecksRun, planned: Planned, byName: boolean): Promise<boolean> {
   const checks = newChecks(run, planned);
