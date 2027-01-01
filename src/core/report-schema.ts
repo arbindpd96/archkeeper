@@ -4,6 +4,7 @@ import { SCORE_VERSION } from './doctor/score.js';
 import { INSPECT_KINDS } from './inspect/finding.js';
 import { PLAN_GROUPS } from './plan-summary.js';
 import { OP_KINDS } from './plan-types.js';
+import { applyResult } from './report-parts.js';
 import { REPORT_VERSION } from './report-version.js';
 import { described, STACKS } from './schema-parts.js';
 import { tokensReport } from './tokens/report.js';
@@ -26,13 +27,7 @@ const plan = described(
 );
 
 const applied = described(
-  z.nullable(
-    z.strictObject({
-      changed: z.boolean(),
-      backup: z.optional(z.string()),
-      warnings: z.array(z.string()),
-    }),
-  ),
+  applyResult,
   'What the apply did, or null when nothing was applied: a dry run, a check, or a --restore with nothing to put back.',
 );
 

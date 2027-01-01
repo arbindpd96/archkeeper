@@ -1,4 +1,5 @@
 import * as z from 'zod/mini';
+import { applyResult } from '../report-parts.js';
 import { REPORT_VERSION } from '../report-version.js';
 import { described } from '../schema-parts.js';
 
@@ -32,16 +33,7 @@ export const tokensReport = z.strictObject({
       problem: z.string(),
     }),
   ),
-  applied: described(
-    z.nullable(
-      z.strictObject({
-        changed: z.boolean(),
-        backup: z.optional(z.string()),
-        warnings: z.array(z.string()),
-      }),
-    ),
-    'What the apply did, or null when nothing was applied.',
-  ),
+  applied: described(applyResult, 'What the apply did, or null when nothing was applied.'),
   exitCode: described(
     z.union([z.literal(0), z.literal(1), z.literal(2)]),
     '1 when validate finds an error; 2 when import leaves an error, a clash or an unfit token to review; else 0.',
