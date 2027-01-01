@@ -310,6 +310,7 @@ describe('npm run bench', () => {
     [['--cap-usd', '1000000', '--runs', '99'], 'at most US$50'],
     [['--scenario', 'nope'], 'no scenario nope'],
     [['--live', '--dev'], 'Choose one of'],
+    [['--probe'], 'by hand'],
     [['--dev', '--runs', '4'], 'at most 3 runs per arm'],
     [['--dev', '--scenario', 'smoke', '--scenario', 'reuse'], 'may not touch reuse'],
     [['--dev'], 'by hand'],
