@@ -7,7 +7,7 @@
 
 <h3 align="center">A setup tool for Claude Code that you run once in a project.</h3>
 
-<p align="center">It adds notes, rules and safety checks to the project, as files.<br>It is not a library you import, and not an app you keep open.</p>
+<p align="center">For anyone who codes with Claude Code. It adds notes, rules and safety checks to your project, as files.<br>It is not a library you import, and not an app you keep open.</p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/archkeeper"><img src="https://img.shields.io/npm/v/archkeeper?label=npm&color=cb3837" alt="npm version"></a>
@@ -17,14 +17,12 @@
 
 **The problem:** a new Claude Code session often doesn't know where the last one stopped. One wrong command can erase work. And "Done" doesn't tell you what was done.
 
-| What happens                            | Without archkeeper                | With archkeeper                           |
-| --------------------------------------- | --------------------------------- | ----------------------------------------- |
-| You come back the next day              | You explain your work again       | Claude starts with your saved notes       |
-| Claude tries to delete your home folder | Only Claude Code's own checks act | One more check blocks it and says why     |
-| Claude writes a secret key into code    | You may notice it too late        | Blocked, if archkeeper recognizes the key |
-| Claude says "Done"                      | You ask what it did               | It is asked what it changed and ran       |
-
-The checks are [a safety net, not full protection](docs/guards.md#known-limits): they miss some commands.
+| What happens                            | Without archkeeper                | With archkeeper                                           |
+| --------------------------------------- | --------------------------------- | --------------------------------------------------------- |
+| You come back the next day              | You explain your work again       | Claude starts with your goal, decisions and next step     |
+| Claude tries to delete your home folder | Only Claude Code's own checks act | [One more check](#what-the-safety-checks-stop) blocks it  |
+| Claude writes a secret key into code    | You may notice it too late        | Blocked, if archkeeper recognizes the key                 |
+| Claude says "Done"                      | You ask what it did               | A rule tells it to list its changes and the checks it ran |
 
 ## How it works
 
@@ -63,9 +61,15 @@ A preset decides how much archkeeper adds. `init` asks which one you want; the d
 
 Decisions keep your reasons, the map lists what exists and where, and standards are short rules for TypeScript, JavaScript and Python. [Everything it adds](docs/features.md).
 
+## What the safety checks stop
+
+They are [a safety net, not full protection](docs/guards.md): they read commands and edits, but not what a program then does.
+
+- **Blocked:** deleting your home folder or the whole project, a plain force-push, a download piped straight into a shell, and edits that seem to hold a secret key. Also some harmless commands, such as `rm -rf dist` ([change that](docs/guards.md#options)).
+- **Missed:** what a script does once it runs, a delete written as Python code, commands inside containers, and aliases from your git config. [All known limits](docs/guards.md#known-limits).
+
 ## Good to know
 
-- **The safety checks also block some harmless commands,** such as `rm -rf dist`. [How to change them](docs/guards.md).
 - **On Windows, install Git Bash.** Without it, Claude Code runs commands through PowerShell, and archkeeper checks none of them. Our automatic tests run on Windows, but nobody has tried it in Claude Code there yet.
 - **Formatting and tests run your project's tools with full access to your computer,** outside Claude Code's sandbox. [Read what to trust](docs/format-and-tests.md#trust-and-known-limits) first.
 - **It is made for Claude Code.** Sharing the rules with Codex, Cursor, GitHub Copilot and Gemini CLI is untested, and in Copilot the scripts may block commands and edits. [What works where](docs/other-agents.md).
@@ -88,7 +92,7 @@ Decisions keep your reasons, the map lists what exists and where, and standards 
 - **[More commands](docs/features.md#commands-and-other-tools),** such as `/why`, which finds the reason for a decision.
 - **[Agents](docs/features.md#agents):** five helpers that plan, review, test and document, in a separate plugin.
 - **[Design tokens](docs/features.md#design-tokens):** keep your colours, sizes and fonts in one file for Claude to use.
-- **[Superpowers and Spec Kit](docs/superpowers-and-spec-kit.md),** two other tools: `init` can install them after a yes.
+- **[Superpowers and Spec Kit](docs/superpowers-and-spec-kit.md):** a plugin with planning, testing and code review skills, and a tool for writing a spec before the code. `init` can install them after a yes.
 
 ## Lightness
 
@@ -100,7 +104,7 @@ Decisions keep your reasons, the map lists what exists and where, and standards 
 | Loaded into every session, `medium` | about 2,229 tokens | 3,000 tokens |
 | Loaded into every session, `full`   | about 2,479 tokens | 4,500 tokens |
 
-Our tests fail above a limit. A token is about four characters. About 125 of the tokens are for the plugin's agents, which you have only with the plugin. Your own rules come on top.
+What is loaded into every session costs tokens each time and leaves less room for your work. Our tests fail above a limit. A token is about four characters. About 125 of them count only if you have the plugin. Your own rules come on top.
 
 ## Questions
 
