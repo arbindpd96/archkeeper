@@ -16,8 +16,8 @@ const ORDER = /(?:^|[.,:;!?(–—-]|\b(?:and|please|so|but|then|or|also))\W*$/i
 /** A rule with an exception is a matter of judgement, which no deny rule can take. */
 const EXCEPTION = /\b(?:unless|without|except|until|before|if|when|while|only|outside|directly)\b/i;
 /**
- * The words that may stand between a "never" and what it forbids. Any other word, as in "don't forget to" or "never
- * open a pull request", makes the line about something else.
+ * The words that may stand between a "never" and what it forbids.
+ * Any other word, as in "don't forget to", makes the line about something else.
  */
 const BETWEEN = `(?:(?:${[
   'ever|use|run|do|execute|call|pass|try|a|an|any|the|your|our|all|or|and|with|using|by|via|like|such|as|of|from|in',

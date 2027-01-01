@@ -85,8 +85,8 @@ function badgePart(text: string): string {
 }
 
 /**
- * The score as Markdown for a README: a static shields.io image, which only a reader's browser loads. It holds the
- * number and the kit's name, and nothing from the project. Undefined without a score.
+ * The score as Markdown for a README, or undefined without one.
+ * It is a static shields.io image, which only a reader's browser loads, and holds nothing from the project.
  */
 export function scoreBadge({ value, partial }: MemoryScore, { displayName }: Brand): string | undefined {
   if (value === null) return undefined;

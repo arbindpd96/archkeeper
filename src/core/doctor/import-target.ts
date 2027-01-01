@@ -4,9 +4,9 @@ import { isPrivateFileName, LOCAL_SETTINGS_FILE } from '../targets.js';
 import type { MemoryView } from './view.js';
 
 /**
- * What an import names. `private` is a name that may hold secrets, which doctor never reads; `not-text` a folder, a
- * device or a file such as an image; `linked-out` a path through a link that leaves the project; and `outside` a path
- * written as leaving it.
+ * What an import names. `private` is a name that may hold secrets, which doctor never reads.
+ * `not-text` is a folder, a device or a file such as an image.
+ * `linked-out` goes through a link that leaves the project, and `outside` is written as leaving it.
  */
 export type TargetKind =
   'file' | 'missing' | 'private' | 'not-text' | 'linked-out' | 'unreadable' | 'outside';
@@ -38,7 +38,7 @@ const SECRET_IN_FOLDER = /(?:^|\/)\.(?:(?:git|ssh|aws|kube)\/config|docker\/conf
 const OUTSIDE: Target = { kind: 'outside', path: '', named: '', misspelled: false };
 const PERSONAL_SETTINGS = baseName(LOCAL_SETTINGS_FILE);
 
-/** Whether an imported path looks like a file's: it starts with `./` or `../`, or has a known text extension (#42). */
+/** Whether an imported path looks like a file's: it starts with `./` or `../`, or has a known text extension. */
 export function looksLikeFile(path: string): boolean {
   return path.startsWith('./') || path.startsWith('../') || TEXT_NAME.test(path);
 }

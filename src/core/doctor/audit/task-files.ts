@@ -52,8 +52,9 @@ function justRecipes(lines: readonly string[]): string[] | undefined {
 }
 
 /**
- * The names a Makefile or justfile defines, read as text and never run, or undefined where it may define more than
- * its text shows. It may list a few words that are none, so that a target which is there is never called missing.
+ * The names a Makefile or justfile defines, read as text and never run.
+ * Undefined where it may define more than its text shows.
+ * It may list a few words that are none, so that a target which is there is never called missing.
  */
 export function taskNames(program: TaskProgram, text: string): ReadonlySet<string> | undefined {
   const lines = text.replaceAll('\\\n', ' ').split('\n');

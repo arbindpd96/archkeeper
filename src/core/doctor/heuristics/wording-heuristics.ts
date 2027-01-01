@@ -105,8 +105,8 @@ function platitudes({ file, paragraphs }: MemoryText): Draft[] {
 }
 
 /**
- * MEM-33, a term that has ended; MEM-36, a rule without exceptions that no setting enforces; and MEM-37, a line that
- * is only a platitude. `today` is a date such as `2026-12-29`.
+ * MEM-33, a term that has ended, MEM-36, a rule that no setting enforces, and MEM-37, a line that is a platitude.
+ * `today` is a date such as `2026-12-29`.
  */
 export function wordingHeuristics(context: CheckContext, today: string): Draft[] {
   const texts = memoryTexts(context);

@@ -32,8 +32,8 @@ function nameMatches(pattern: string, name: string): boolean {
 }
 
 /**
- * Whether a plain glob matches a whole path: `**` stands for any number of names, `*` and `?` stay within one. With
- * `dot` a wildcard also matches a name that starts with a dot, on which glob engines differ.
+ * Whether a plain glob matches a whole path: `**` stands for any number of names, `*` and `?` stay within one.
+ * With `dot` a wildcard also matches a name that starts with a dot, on which glob engines differ.
  */
 export function matchesGlob(pattern: string, path: string, dot: boolean): boolean {
   const names = path.split('/');

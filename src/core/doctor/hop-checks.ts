@@ -22,8 +22,8 @@ function tooFar(graph: LoadGraph, file: string, { import: one, target }: FoundIm
   };
 }
 
-// Claude Code loads a file once, where it first meets it, so one first met at the last hop loses its own imports even
-// where a shorter way to it comes later.
+// Claude Code loads a file once, where it first meets it. So one first met at the last hop loses its own imports,
+// even where a shorter way to it comes later.
 function metTooLate(file: string, { import: one, target }: FoundImport, surely: boolean): Told {
   return {
     severity: surely ? 'error' : 'info',

@@ -81,7 +81,7 @@ function wordsAfter({ context, file, import: { offset } }: Checked): string[] {
   return line.split(/[ \t]+/).slice(0, MAX_WORDS);
 }
 
-// What the writer may have meant by a word Claude Code reads as another path, the closest reading first (#42).
+// What the writer may have meant by a word Claude Code reads as another path, the closest reading first.
 function rewrites(checked: Checked): string[] {
   const word = checked.import.raw.slice(1).split('#', 1)[0] ?? '';
   const words = wordsAfter(checked);

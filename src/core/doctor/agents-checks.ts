@@ -9,7 +9,7 @@ import { loads } from './load-graph.js';
 
 const BOTH_FILES = ['pluginConfigs', 'cc-plugin-agents-md@builtin'] as const;
 const IMPORT_BLOCK = 'agents-import';
-/** The share of AGENTS.md's lines a CLAUDE.md holds when it is a copy (#42). */
+/** The share of AGENTS.md's lines a CLAUDE.md holds when it is a copy. */
 const COPIED = 0.8;
 const STUB_LINES = 2;
 

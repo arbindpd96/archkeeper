@@ -15,7 +15,7 @@ export interface Unchecked {
   readonly reason: UncheckedReason;
 }
 
-/** The memory files Claude Code starts from, each by its real path in the project, in load order (#42). */
+/** The memory files Claude Code starts from, each by its real path in the project, in load order. */
 export interface LaunchRoots {
   /** The CLAUDE.md, `.claude/CLAUDE.md` and CLAUDE.local.md, whose imports surely load. */
   readonly certain: readonly string[];

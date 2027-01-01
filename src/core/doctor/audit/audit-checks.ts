@@ -31,9 +31,8 @@ function alone(draft: Draft, index: number): Draft {
 }
 
 /**
- * Checks the memory files Claude Code loads in a project and the files they import (#42), the same with and without the
- * kit: MEM-01 to MEM-29, MEM-31 and the heuristics. The findings come by file, line and check. An install only changes
- * the fix for text the kit wrote; without one no fix names a command of the kit, as none works there.
+ * Runs every MEM check on the memory files of a project, and gives the findings by file, line and check.
+ * An `install` only changes the fix for text the kit wrote. Without one no fix names a kit command, as none works there.
  */
 export function auditFindings(
   context: CheckContext,

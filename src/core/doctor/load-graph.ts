@@ -23,7 +23,7 @@ export interface Route {
 /** A route to each file by its real path. */
 export type Routes = ReadonlyMap<string, Route>;
 
-/** What Claude Code loads of the project's memory files, as far as doctor can tell (#42). */
+/** What Claude Code loads of the project's memory files, as far as doctor can tell. */
 export interface LoadGraph {
   readonly targetOf: FindTarget;
   readonly memoryFile: (path: string) => MemoryFile;
@@ -38,8 +38,8 @@ export interface LoadGraph {
   /** Whether project settings leave out memory files by patterns, which doctor does not match, or may do so. */
   readonly excluding: boolean;
   /**
-   * Whether doctor cannot tell all that loads, so that no file surely fails to load: a file that may hold more imports
-   * could not be read, or the settings leave some out.
+   * Whether doctor cannot tell all that loads, so that it may call no file surely unloaded.
+   * A file that may hold more imports could not be read, or the settings leave some out.
    */
   readonly blind: boolean;
   /** The routes from other files, such as a nested CLAUDE.md. */
@@ -89,8 +89,8 @@ function hidesImports({ path, problem, reading, imports }: MemoryFile, { above }
 }
 
 /**
- * Builds the {@link LoadGraph} of a project, reading each memory file once. `forScore` takes a memory file whose name is
- * in the wrong letter case for the one it is meant to be, and lets no setting leave out a file.
+ * Builds the {@link LoadGraph} of a project, reading each memory file once.
+ * `forScore` counts a memory file whose name is in the wrong letter case, and ignores settings that leave files out.
  */
 export function loadGraph(view: MemoryView, forScore = false): LoadGraph {
   const targetOf = targetFinder(view);

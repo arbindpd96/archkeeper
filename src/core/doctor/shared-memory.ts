@@ -56,9 +56,8 @@ function isRead({ graph }: CheckContext): boolean {
 }
 
 /**
- * Runs the checks on the project as it is here and, where that can differ, once more for the score: without the files
- * that git ignores, so that teammates get one score, and with each finding as serious as it is before
- * `claudeMdExcludes` or a name in the wrong letter case makes it milder.
+ * Runs the checks for the report and, where the score can differ from it, once more for the score.
+ * The score leaves out files that git ignores, so that every teammate gets the same one.
  */
 export function memoryReport(
   view: MemoryView,
@@ -67,6 +66,7 @@ export function memoryReport(
   const context = checkContext(view);
   const findings = check(context);
   const { excluding, roots } = context.graph;
+  // `claudeMdExcludes` and a name in the wrong letter case make findings milder in the report, but not in the score.
   const isSoftened = excluding || roots.misspelled.length > 0;
   const shared = sharedContext(context);
   if (shared === context && !isSoftened) {

@@ -12,7 +12,7 @@ export type Found = Told & {
   readonly line: number | null;
 };
 
-/** The kit's install in a project as the install checks see it (#42), read before they run so that they stay pure. */
+/** The kit's install in a project as the install checks see it, read before they run so that they stay pure. */
 export interface Install {
   readonly view: MemoryView;
   /** What is at a project path, through no link; what cannot be read is `other`. */

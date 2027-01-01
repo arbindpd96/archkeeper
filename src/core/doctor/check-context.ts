@@ -55,8 +55,8 @@ export interface CheckContext {
   /** Whether the project's root holds a workspace, whose packages have a package.json each. */
   readonly isWorkspace: () => boolean;
   /**
-   * Whether an `@` word in a file starts with the name of a dependency of a package around it, or `unknown` when a
-   * package.json cannot be read or another package of the workspace may have it.
+   * Whether an `@` word in a file starts with the name of a dependency of a package around it.
+   * `unknown` when a package.json cannot be read, or another package of the workspace may have it.
    */
   readonly isDependency: (path: string, importer: string) => boolean | 'unknown';
 }
@@ -214,7 +214,7 @@ export function isMemoryFile({ graph: { roots } }: CheckContext, path: string): 
   return MEMORY_NAMES.has(baseName(path)) || [...roots.certain, ...roots.uncertain].includes(path);
 }
 
-/** An error where the import surely counts, and a warning on a route Claude Code may not follow (#42). */
+/** An error where the import surely counts, and a warning on a route Claude Code may not follow. */
 export function errorIf(certain: boolean): Severity {
   return certain ? 'error' : 'warn';
 }
