@@ -33,7 +33,7 @@ Build steps B3, B2, B1 and B6 of ADR-0023: a project can choose `strict`, which 
 
 ## Next step
 
-Merge relaxed's pull request once the maintainer has said yes to one more sentence for ADR-0023, limit 7, about folders written into `checkFolders` by hand.
+Merge relaxed's pull request once its checks are green and its last commits are read. ADR-0023 has a note on folders written into `checkFolders` by hand.
 
 ## Gotchas / don't try again
 
