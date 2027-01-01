@@ -33,8 +33,8 @@ function mayChangeCheck(command: Command): boolean {
 }
 
 /**
- * Judges the check commands an allow rule lets run unasked (ADR-0023, limits 7 and 8). `paths` holds every folder
- * the line may reach, since a loop can run a command again after a later `cd`.
+ * Judges the check commands an allow rule lets run unasked (ADR-0023, limits 7 and 8).
+ * `paths` holds every folder the line may reach, since a loop can run a command again after a later `cd`.
  */
 export function checksVerdict(
   commands: readonly Command[],
