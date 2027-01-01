@@ -1,6 +1,6 @@
-import { BASE, END, OURS, THEIRS } from '../lock.js';
 import { toLf, withoutBom } from '../text.js';
 import { exampleTest } from './conflict-example.js';
+import { GIT_BASE, GIT_END, GIT_OURS, GIT_THEIRS } from './conflict-markers.js';
 import { isUpdateMarker } from './conflict-text.js';
 
 /** The marker lines of one conflict, counted from 1; `base` is there only in git's diff3 styles, which update writes. */
@@ -18,11 +18,11 @@ export function markedConflicts(lines: readonly string[]): MarkedConflict[] {
   for (const [index, line] of lines.entries()) {
     const at = index + 1;
     const { first, theirs } = open;
-    if (OURS.test(line)) open = { first: at };
+    if (GIT_OURS.test(line)) open = { first: at };
     else if (first === undefined) continue;
-    else if (theirs === undefined && BASE.test(line)) open = { ...open, base: at };
-    else if (theirs === undefined && THEIRS.test(line)) open = { ...open, theirs: at };
-    else if (theirs !== undefined && END.test(line)) {
+    else if (theirs === undefined && GIT_BASE.test(line)) open = { ...open, base: at };
+    else if (theirs === undefined && GIT_THEIRS.test(line)) open = { ...open, theirs: at };
+    else if (theirs !== undefined && GIT_END.test(line)) {
       found.push({ ...open, first, theirs, last: at });
       open = {};
     }

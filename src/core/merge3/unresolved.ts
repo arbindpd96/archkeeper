@@ -1,16 +1,14 @@
 import { toLf, withoutBom } from '../text.js';
 import { exampleTest, type LineRange } from './conflict-example.js';
+import { GIT_END, GIT_OURS } from './conflict-markers.js';
 import { isUpdateMarker } from './conflict-text.js';
-
-const OPENING_LINE = /^<{7}(?: |$)/;
-const CLOSING_LINE = /^>{7}(?: |$)/;
 
 function wholeConflicts(lines: readonly string[]): LineRange[] {
   const found: LineRange[] = [];
   let first: number | undefined;
   for (const [index, line] of lines.entries()) {
-    if (OPENING_LINE.test(line)) first = index + 1;
-    if (first === undefined || !CLOSING_LINE.test(line)) continue;
+    if (GIT_OURS.test(line)) first = index + 1;
+    if (first === undefined || !GIT_END.test(line)) continue;
     found.push({ first, last: index + 1 });
     first = undefined;
   }
