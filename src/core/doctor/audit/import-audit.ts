@@ -2,13 +2,14 @@ import { baseName } from '../../paths.js';
 import { isPrivateFileName, LOCAL_SETTINGS_FILE } from '../../targets.js';
 import type { Unplaced } from '../check-context.js';
 import { shown } from '../fix-text.js';
+import { LIST_MARKER } from '../heuristics/plain-lines.js';
 import { type CheckedImport, type ImportCheck, rewrittenFinding } from '../import-checks.js';
 import { isSecretFile } from '../import-target.js';
 
 /** Extensions no text file has. The list Claude Code itself uses is not known, so any other one goes unreported. */
 const BINARY =
   /\.(?:png|jpe?g|gif|webp|ico|bmp|tiff?|pdf|zip|gz|tgz|bz2|xz|7z|rar|tar|exe|dll|so|dylib|wasm|woff2?|ttf|otf|eot|mp[34]|mov|avi|wav|ogg|class|jar|pyc|sqlite3?|docx?|xlsx?|pptx?|psd|sketch|fig)$/i;
-const LINE_START = /(?:^|\n)[ \t>]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?$/;
+const LINE_START = new RegExp(String.raw`(?:^|\n)[ \t>]*(?:${LIST_MARKER}[ \t]+)?$`);
 const LINE_END = /^[ \t]*(?:\n|$)/;
 const NEAR = 40;
 

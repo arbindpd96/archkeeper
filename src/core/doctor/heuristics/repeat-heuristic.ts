@@ -1,7 +1,7 @@
 import { type CheckContext, type Draft, filesWithin, surelyLoads } from '../check-context.js';
 import { shown } from '../fix-text.js';
 import { MAX_HOPS } from '../load-graph.js';
-import { plainLines } from './plain-lines.js';
+import { plainLines, withoutMarker } from './plain-lines.js';
 
 const LEAST_LINES = 3;
 const LEAST_LENGTH = 40;
@@ -21,7 +21,7 @@ function sharedWith(
 ): ReadonlyMap<string, Shared> {
   const shared = new Map<string, Shared>();
   for (const { text, line } of plainLines(context, file)) {
-    const words = text.trim().replace(/^(?:[-*+]|\d{1,9}[.)])\s+/, '');
+    const words = withoutMarker(text.trim());
     if (words.length < LEAST_LENGTH || SHARED.test(words)) continue;
     const first = firstIn.get(words);
     if (first === undefined) firstIn.set(words, file);

@@ -1,5 +1,6 @@
 import { splitFrontmatter } from '../memory-frontmatter.js';
 import { extentOf, linesAt, type Span, visitPlaced, type WalkedToken } from '../token-places.js';
+import { LIST_MARKER } from './heuristics/plain-lines.js';
 import type { MemoryFile } from './memory-file.js';
 
 /** Text of a memory file that may name a path or a command. */
@@ -26,7 +27,7 @@ const KINDS: Readonly<Record<string, Piece['kind']>> = {
   code: 'code',
   text: 'prose',
 };
-const LINE_START = /^[\s>]*(?:(?:[-*+]|\d{1,9}[.)])\s+)?/;
+const LINE_START = new RegExp(String.raw`^[\s>]*(?:${LIST_MARKER}\s+)?`);
 const COMMAND = /\b(?:npm|node|sh|uv|npx|tsx|python3?)\b|\.\//;
 
 // Working out where a text stands takes time, so plain text counts only where it could name a command.

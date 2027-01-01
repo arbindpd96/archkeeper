@@ -1,6 +1,6 @@
 import { type CheckContext, filesWithin, isMemoryFile } from '../check-context.js';
 import { MAX_HOPS } from '../load-graph.js';
-import { type PlainLine, plainLines } from './plain-lines.js';
+import { LIST_MARKER, type PlainLine, plainLines } from './plain-lines.js';
 
 /** A paragraph, list item, heading or table row of a memory file, with the lines it is wrapped over joined. */
 export interface Paragraph {
@@ -27,7 +27,7 @@ interface Block {
   readonly isItem: boolean;
 }
 
-const ITEM = /^[\s>]*(?:[-*+]|\d{1,9}[.)])\s/;
+const ITEM = new RegExp(String.raw`^[\s>]*${LIST_MARKER}\s`);
 /** A heading or a table row, which never goes on in the next line. */
 const ONE_LINE = /^[\s>]*(?:#{1,6}\s|\|)/;
 
