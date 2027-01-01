@@ -18,8 +18,8 @@ function lines(count: number, make: (index: number) => string): string {
 }
 
 /**
- * The checks' context of a project where CLAUDE.md and the file it imports both hold a text. The Markdown reader
- * refuses a text this long, and the heuristics would then look at none of it, so the context says that it was read.
+ * The checks' context of a project where CLAUDE.md and the file it imports both hold a text.
+ * It says that the text was read: the Markdown reader refuses one this long, and no heuristic would look at it.
  */
 function contextOf(text: string, kind: Piece['kind']): CheckContext {
   const files = { 'CLAUDE.md': '@a.md\n', 'a.md': 'x\n', 'package.json': '{"scripts":{"test":"x"}}' };

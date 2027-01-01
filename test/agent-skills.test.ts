@@ -32,8 +32,8 @@ function sharedFiles(dir: string): string[] {
 }
 
 describe('the skills for Codex and Gemini CLI', () => {
-  // /resolve writes and deletes files, /doctor-fix drafts changes to memory files, /sync-design changes the token file,
-  // and nobody knows yet whether these agents let only the user start a skill.
+  // /resolve, /doctor-fix and /sync-design write files. Nobody knows yet whether these agents let only the user start
+  // a skill.
   it('come from the one template of each kit skill but the three that write, whichever module owns it', () => {
     const claudeOnly = ['resolve', 'doctor-fix', 'design-system'];
     const modules = [...KIT.modules.values()].filter(({ manifest }) => !claudeOnly.includes(manifest.id));

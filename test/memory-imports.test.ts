@@ -5,11 +5,8 @@ import { memoryImports, skipsMemoryFile } from '../src/core/memory-imports.js';
 import { REPO_ROOT } from './helpers.js';
 import { processorTime, timeLimit } from './time-limit.js';
 
-// A CLAUDE.md text and whether Claude Code 2.1.295 imports AGENTS.md from it, each checked by running the
-// extractor and the marked copied out of its binary. The rows from the hand-written reader's fuzzing come first,
-// then the security review's kinds of text that reader still misread (tabs in list items, link definitions in
-// lists, lazy lines in nested quotes, code spans across quote lines, unclosed HTML blocks, emphasis closers and
-// `@\ `), none of which Claude Code imports.
+// A CLAUDE.md text and whether Claude Code itself imports AGENTS.md from it, checked with its own reader (reference
+// §2.1). Don't correct a row by hand: it says what Claude Code does, not what Markdown should mean.
 const ROWS: readonly (readonly [text: string, imports: boolean])[] = [
   ['- Run:\n    ```bash\n    @AGENTS.md\n    ```', false],
   ['- Run:\n    ```bash\n    npm test\n    ```\n\n@AGENTS.md', true],
@@ -137,17 +134,15 @@ const ROWS: readonly (readonly [text: string, imports: boolean])[] = [
 const MIB = 1_048_576;
 const fill = (unit: string, length: number): string => unit.repeat(Math.ceil(length / unit.length));
 
-// Sizes just under where the kit refuses a text for its per-call and per-character costs alone, so that each row
-// below reaches marked: about 250,000 characters lexed once, 166,000 lexed twice (in a list item or a quote, or
-// around emphasis) and 94,000 of one-line list items, each lexed on its own.
+// The kit refuses a text that is simply too long, at about 250,000 characters lexed once or 166,000 lexed twice.
+// These sizes stay just below, so that each row reaches marked. List items and quotes are lexed twice.
 const ONCE = 240_000;
 const TWICE = 160_000;
 const backtickRuns = (count: number): string =>
   Array.from({ length: count }, (_, run) => `${'`'.repeat(run + 1)} x `).join('');
 
-// Text a hostile repository could commit to keep init busy, where marked itself is slow (deep nesting, emphasis
-// openers, lazy lines, masked spans) or was for the hand-written reader. Each must finish within a second; the
-// rows from unclosed comments on take seconds without bounded-lexer.ts's estimates.
+// Text that a hostile repository could commit to keep init busy. Each must finish within a second.
+// The rows from unclosed comments on take longer without the estimates in bounded-lexer.ts.
 const ADVERSARIAL: readonly (readonly [name: string, text: string])[] = [
   ['dots after an @', `@${'.'.repeat(ONCE)}x`],
   ['one-line list items', `@a\n\n${fill('- a\n', 90_000)}`],
@@ -184,8 +179,8 @@ const ADVERSARIAL: readonly (readonly [name: string, text: string])[] = [
   ['paragraphs broken off by indented items ending in a tag line', `@a\n\n${fill(' - a\n<a>z\n', TWICE)}`],
 ];
 
-// One text per superlinear cost in bounded-lexer.ts, each holding an import Claude Code reads, that the kit refuses
-// for that cost: without it, the estimate stays under the budget and the kit counts the import.
+// One text for each cost in bounded-lexer.ts that grows faster than the text. The kit refuses it for that cost alone.
+// Without that cost in the estimate, the kit would read the text and count its import.
 const COSTLY: readonly (readonly [cost: string, text: string])[] = [
   ["a list item's lazy lines rescanned", `- @AGENTS.md\n${'a\n'.repeat(5000)}`],
   ["a quote's lazy lines copying its rest", `@AGENTS.md\n\n${'> a\nb\n'.repeat(12_000)}`],

@@ -6,11 +6,8 @@ import type { RenderTree } from '../src/core/render.js';
 import { blockEntry, TEST_BRAND } from './kit-fixtures.js';
 import { processorTime, timeLimit } from './time-limit.js';
 
-// The kit's reader and the context budget's each port Claude Code 2.1.295's extractor on marked 15.0.6 without
-// GFM, the budget's as a script (docs/decisions.md says why it may import marked); one table keeps them equal.
-// Each row says what Claude Code imports, checked by running the extractor and marked copied out of its binary,
-// and the byte-order-mark row by its frontmatter step as reference §2.1 records it. The five rows after the first
-// are the security review's texts that the budget's old reader under-counted.
+// The kit and the context budget each have a copy of Claude Code's import reader, and this table keeps them equal.
+// Each row says what Claude Code itself imports (reference §2.1).
 const CASES: readonly (readonly [text: string, imports: boolean])[] = [
   ['@AGENTS.md', true],
   ['- a\n\n    @AGENTS.md', true],
@@ -71,9 +68,8 @@ const CASES: readonly (readonly [text: string, imports: boolean])[] = [
   ['@AGENTS.md and @a\u0000b.md', false],
 ];
 
-// Texts the readers read differently on purpose, each on its own safe side: the kit counts no import where Claude
-// Code may skip the file, and the budget counts every import Claude Code may load. Claude Code skips the first
-// file, whose `paths` nests itself, and reads AGENTS.md from the others.
+// The readers differ here on purpose, each on its safe side. The kit counts no import where Claude Code may skip the
+// file, and the budget counts every import it may load. Claude Code skips only the first of these files.
 const SAFE_SIDES: readonly (readonly [name: string, text: string])[] = [
   ['frontmatter whose paths nest themselves', '---\npaths: &x [*x]\n---\n@AGENTS.md'],
   ['frontmatter with a paths glob', '---\npaths: ["src/*.ts"]\n---\n@AGENTS.md'],
