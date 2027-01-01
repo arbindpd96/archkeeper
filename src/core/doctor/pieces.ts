@@ -57,17 +57,17 @@ export function piecesOf({ text, lfText, reading, lex }: MemoryFile): Piece[] {
     if (kind !== undefined) found.push({ kind, token, ...extentOf(offsets(), span) });
   });
   found.sort((left, right) => left.from - right.from);
-  const above = lfText.length - lexed.source.length;
+  const inFile = (inBody: number): number => lfText.length - lexed.source.length + inBody;
   const starts = linesAt(
     lfText,
-    found.map(({ from }) => above + from),
+    found.map(({ from }) => inFile(from)),
   );
   const lines = lfText.split('\n');
   return found.map((one, index) => {
     const line = starts[index] ?? 1;
     const count = lexed.source.slice(one.from, one.to).trimEnd().split('\n').length;
     const own = one.kind === 'code' || one.kind === 'prose' ? lines.slice(line - 1, line - 1 + count) : [];
-    const place = { from: above + one.from, to: above + one.to };
+    const place = { from: inFile(one.from), to: inFile(one.to) };
     return { kind: one.kind, text: textOf(one, own), line, lang: one.token.lang ?? '', place };
   });
 }

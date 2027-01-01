@@ -45,8 +45,9 @@ function blocksVouched(install: Install, file: string, text: string, fromProject
   const locked = install.lock.blocks.get(file);
   return kitBlocks(file, text).some(({ id, hash, body }) => {
     const content = kit.get(id);
-    const isMoved = content !== undefined && locked?.get(id)?.base === hash && contentHash(content) !== hash;
-    return isMoved && !isProjectChange(body, content, fromProject);
+    const isOnlyVouched =
+      content !== undefined && locked?.get(id)?.base === hash && contentHash(content) !== hash;
+    return isOnlyVouched && !isProjectChange(body, content, fromProject);
   });
 }
 
@@ -75,8 +76,8 @@ function isVouched(install: Install, file: string, fromProject: string): boolean
     return entries.some((entry) => entriesVouched(install, file, found.content, entry));
   }
   const hash = contentHash(found.content);
-  const isBase = install.lock.files.get(file)?.base === hash;
-  return first.strategy === 'owned' && isBase && hash !== contentHash(first.content);
+  const isAsLocked = install.lock.files.get(file)?.base === hash;
+  return first.strategy === 'owned' && isAsLocked && hash !== contentHash(first.content);
 }
 
 function oldFormats({ lock }: Install, { oldConfig }: Pending, brand: Brand): string {

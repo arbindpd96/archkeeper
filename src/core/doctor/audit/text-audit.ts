@@ -58,7 +58,7 @@ function hiddenFinding(file: string, line: number, names: readonly string[]): Dr
 /** MEM-26, a likely secret, and MEM-27, hidden characters, in the memory files; neither is ever printed. */
 export function textAudit(context: CheckContext): Draft[] {
   return reachedFiles(context).flatMap(({ path }) => {
-    const lines = withoutBom(context.graph.file(path).lfText).split('\n');
+    const lines = withoutBom(context.graph.memoryFile(path).lfText).split('\n');
     return lines.flatMap((text, index): Draft[] => {
       const secrets = secretsIn(text, lines[index + 1] ?? '');
       const hidden = hiddenIn(text);

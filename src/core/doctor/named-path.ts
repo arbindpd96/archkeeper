@@ -31,7 +31,7 @@ function written({ file, path, isLink }: NamedPath, target: string): string {
   return `${path.startsWith('./') ? './' : ''}${shown(target)}`;
 }
 
-function moved(context: CheckContext, named: NamedPath): Pick<Unplaced, 'severity' | 'fix'> {
+function nearestMatch(context: CheckContext, named: NamedPath): Pick<Unplaced, 'severity' | 'fix'> {
   const { filesNamed, fileBelow, view } = context;
   const plain = named.path.replace(/^(?:\.\/)+/, '');
   const nested = fileBelow(plain);
@@ -74,7 +74,7 @@ function isThere({ view, shortNames }: CheckContext, { file, path }: NamedPath, 
 export function pathFinding(context: CheckContext, named: NamedPath, words: Wording): Unplaced | undefined {
   const { graph, view } = context;
   const { file, path } = named;
-  const targets = [graph.find(file, path), graph.find('', path)].filter(({ kind }) => kind !== 'outside');
+  const targets = [graph.targetOf(file, path), graph.targetOf('', path)].filter(({ kind }) => kind !== 'outside');
   const [target] = targets;
   if (target === undefined || isThere(context, named, targets)) return undefined;
   const name = shown(path);
@@ -100,7 +100,7 @@ export function pathFinding(context: CheckContext, named: NamedPath, words: Word
     };
   }
   const root = resolvedImport('', path) ?? target.path;
-  const { severity, fix } = moved(context, named);
+  const { severity, fix } = nearestMatch(context, named);
   return {
     id: words.id,
     severity: isMemoryFile(context, file) ? severity : 'info',

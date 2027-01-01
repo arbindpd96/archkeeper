@@ -98,7 +98,7 @@ function goesOn(written: readonly string[], block: Block, next: Block | undefine
 }
 
 function paragraphsOf(context: CheckContext, path: string): Paragraph[] {
-  const written = context.graph.file(path).lfText.split('\n');
+  const written = context.graph.memoryFile(path).lfText.split('\n');
   return sectionsOf(context, path, written.length + 1).flatMap(({ lines, end }) => {
     const blocks = blocksOf(lines);
     const introOf = introReader();

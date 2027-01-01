@@ -17,7 +17,7 @@ const NEAR = 40;
 // near it is read, so that many words on one long line stay quick.
 function isAlone({ context, file, import: { offset, raw } }: CheckedImport): boolean {
   if (offset === undefined) return false;
-  const { lfText } = context.graph.file(file.path);
+  const { lfText } = context.graph.memoryFile(file.path);
   const end = offset + raw.length;
   return (
     LINE_START.test(lfText.slice(Math.max(0, offset - NEAR), offset)) &&

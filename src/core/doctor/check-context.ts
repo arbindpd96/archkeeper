@@ -156,8 +156,8 @@ export function checkContext(view: MemoryView, forScore = false): CheckContext {
   return {
     view,
     graph,
-    pieces: memo((path) => piecesOf(graph.file(path))),
-    blocks: memo((path) => kitBlocks(path, graph.file(path).text)),
+    pieces: memo((path) => piecesOf(graph.memoryFile(path))),
+    blocks: memo((path) => kitBlocks(path, graph.memoryFile(path).text)),
     maybeLoads: (path) => {
       if (graph.blind || loads(graph.uncertain, path)) return true;
       const { capped, unread } = view.walk();

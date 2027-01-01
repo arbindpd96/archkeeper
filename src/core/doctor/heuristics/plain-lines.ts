@@ -19,7 +19,7 @@ export function withoutMarker(line: string): string {
 
 /** The lines of a memory file outside its frontmatter, its code blocks and its comments; none where it was not read. */
 export function plainLines({ graph, pieces }: CheckContext, path: string): PlainLine[] {
-  const { lfText, reading } = graph.file(path);
+  const { lfText, reading } = graph.memoryFile(path);
   if (reading?.kind !== 'read') return [];
   const head = lfText.slice(0, lfText.length - splitFrontmatter(lfText).body.length).split('\n').length;
   const left = new Set<number>();

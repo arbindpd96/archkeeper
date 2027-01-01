@@ -50,7 +50,7 @@ function isEdited(
   const base =
     block === undefined ? lock?.files.get(file)?.base : lock?.blocks.get(file)?.get(block.id)?.base;
   if (typeof base !== 'string') return undefined;
-  return (block?.hash ?? contentHash(graph.file(file).text)) !== base;
+  return (block?.hash ?? contentHash(graph.memoryFile(file).text)) !== base;
 }
 
 // The advice on an unsafe text always stays, since the user may have added it to the kit's.

@@ -73,7 +73,7 @@ function jsonDrift({ lock, state, gaps, tree }: Install): Drift[] {
   });
 }
 
-function gone(file: string, entries: readonly string[]): Found {
+function goneFinding(file: string, entries: readonly string[]): Found {
   const whole = entries[0] === '';
   return {
     id: 'INS-05',
@@ -120,7 +120,7 @@ function keptBecause({ tree }: Install, file: string): string {
     : 'update keeps your version, without the kit’s later changes.';
 }
 
-function edited(install: Install, file: string, entries: readonly string[]): Found {
+function editedFinding(install: Install, file: string, entries: readonly string[]): Found {
   return {
     id: 'INS-05',
     severity: 'info',
@@ -163,9 +163,9 @@ export function driftFindings(install: Install, reported: ReadonlySet<string>, l
   const all = [...fileDrift(install), ...blockDrift(install), ...jsonDrift(install)];
   const found = all
     .filter(({ path }) => tree.has(path) && !reported.has(path))
-    .flatMap(({ path, gone: missing, edited: other }) => [
-      ...(missing.length > 0 ? [gone(path, missing)] : []),
-      ...(other.length > 0 ? [edited(install, path, other)] : []),
+    .flatMap(({ path, gone, edited }) => [
+      ...(gone.length > 0 ? [goneFinding(path, gone)] : []),
+      ...(edited.length > 0 ? [editedFinding(install, path, edited)] : []),
     ]);
   return [...found, ...unowned(install, lockFile)];
 }
@@ -191,8 +191,8 @@ function changedSkill(install: Install, file: string, base: string, text: string
   // A copy that stayed once the plugin brings the skills is still a skill Claude Code loads.
   if (kit === undefined) return isBroken && ownable(file) ? skillFinding(file, 'delete it', true) : undefined;
   const hash = contentHash(text);
-  const isMoved = hash === base && lock.kit.version === running;
-  if (hash === contentHash(kit.content) || (!isBroken && !isMoved)) return undefined;
+  const isOnlyVouched = hash === base && lock.kit.version === running;
+  if (hash === contentHash(kit.content) || (!isBroken && !isOnlyVouched)) return undefined;
   const fix = hash === base ? `run ${UPDATE}` : `delete it and run ${UPDATE} --restore ${shown(file)}`;
   return skillFinding(file, fix, isBroken);
 }

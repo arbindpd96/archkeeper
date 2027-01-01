@@ -16,13 +16,13 @@ const STUB_LINES = 2;
 type Verdict = Omit<Told, 'fix'> & { readonly fix?: string };
 
 function linesOf({ graph }: CheckContext, file: string): string[] {
-  const lines = loadedText(graph.file(file).lfText).split('\n');
+  const lines = loadedText(graph.memoryFile(file).lfText).split('\n');
   return lines.map((line) => line.trim()).filter((line) => line !== '');
 }
 
 /** Whether an AGENTS.md only sends its reader to CLAUDE.md, or holds nothing, so that it has nothing to load. */
 export function isStub(context: CheckContext, agents: string): boolean {
-  if (context.graph.file(agents).problem !== undefined) return false;
+  if (context.graph.memoryFile(agents).problem !== undefined) return false;
   const lines = linesOf(context, agents).filter((line) => !line.startsWith('#'));
   return lines.length <= STUB_LINES && lines.every((line) => line.includes('CLAUDE.md'));
 }
@@ -37,7 +37,7 @@ function isCopied(context: CheckContext, agents: string, roots: readonly string[
 function onlyLocally({ graph }: CheckContext, agents: string, team: readonly string[]): boolean {
   if (!graph.roots.certain.includes(LOCAL_MEMORY) || agents === LOCAL_MEMORY) return false;
   if (team.length === 0 && !graph.roots.above.present) return false;
-  const above = graph.roots.above.imported.map((path) => graph.find('', path).path);
+  const above = graph.roots.above.imported.map((path) => graph.targetOf('', path).path);
   return !loads(graph.routesFrom([...team, ...above]), agents);
 }
 
@@ -54,12 +54,12 @@ function verdictOn(context: CheckContext, agents: string, at: string): Verdict {
   const { graph } = context;
   const name = shown(agents);
   const why = `sessions here run without the rules in ${name}, unless someone turned on the both-files mode in their own settings.`;
-  const isRead = graph.file(agents).problem === undefined;
+  const isRead = graph.memoryFile(agents).problem === undefined;
   if (surelyLoads(context, agents)) {
     const problem = `${name} reaches only you: CLAUDE.local.md imports it, and no shared memory file does.`;
     return { severity: 'warn', problem, why };
   }
-  const onlyLine = graph.file(at).lfText.trim();
+  const onlyLine = graph.memoryFile(at).lfText.trim();
   if (at !== agents && onlyLine.replace(/^(?:\.\.?\/)+/, '') === agents) {
     return {
       severity: 'warn',
@@ -82,12 +82,12 @@ function verdictOn(context: CheckContext, agents: string, at: string): Verdict {
 }
 
 function reachFindings(context: CheckContext, lock?: Lock): Draft[] {
-  const { roots, file } = context.graph;
+  const { roots, memoryFile } = context.graph;
   const team = roots.certain.filter((path) => path !== LOCAL_MEMORY);
   const unread = roots.unusedAgents.unchecked
     .filter(
       (one) =>
-        !roots.certain.some((path) => file(path).imports.some(({ target }) => target.path === one.file)),
+        !roots.certain.some((path) => memoryFile(path).imports.some(({ target }) => target.path === one.file)),
     )
     .map((one) => ({ ...UNCHECKED[one.reason], file: one.file }));
   const silent = roots.unusedAgents.paths.flatMap((agents): Draft[] => {

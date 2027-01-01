@@ -76,7 +76,7 @@ function uncheckedFinding({ import: { path }, target }: Checked): Unplaced | und
 
 function wordsAfter({ context, file, import: { offset } }: Checked): string[] {
   if (offset === undefined) return [];
-  const near = context.graph.file(file.path).lfText.slice(offset + 1, offset + NEAR);
+  const near = context.graph.memoryFile(file.path).lfText.slice(offset + 1, offset + NEAR);
   const [line = ''] = near.split('\n', 1);
   return line.split(/[ \t]+/).slice(0, MAX_WORDS);
 }
@@ -103,7 +103,7 @@ function rewrites(checked: Checked): string[] {
 export function rewrittenFinding(checked: CheckedImport): Unplaced | undefined {
   const { context, file, import: found } = checked;
   const meant = rewrites(checked)
-    .map((path) => context.graph.find(file.path, path))
+    .map((path) => context.graph.targetOf(file.path, path))
     .find(({ kind }) => kind === 'file');
   if (meant === undefined) return undefined;
   const loaded = surelyLoads(context, meant.path);
@@ -148,7 +148,7 @@ function fragmentFinding({ import: { raw, path }, target }: Checked): Unplaced |
 
 // The file the writer may have meant: the same path from the project's root, or the one file with that name.
 function suggestion({ context, file, import: { path } }: Checked): string | undefined {
-  const fromRoot = folderOf(file.path) === '' ? undefined : context.graph.find('', path);
+  const fromRoot = folderOf(file.path) === '' ? undefined : context.graph.targetOf('', path);
   if (fromRoot?.kind === 'file') return fromRoot.named;
   const [only, other] = context.filesNamed(baseName(path));
   return other === undefined && only !== file.path ? only : undefined;
@@ -189,7 +189,7 @@ function findingOf(checked: Checked): Unplaced | undefined {
 /** MEM-01, MEM-02, MEM-06, MEM-07 and MEM-19 for each import Claude Code reads and may follow. */
 export function importFindings(context: CheckContext, first?: ImportCheck): Draft[] {
   return filesWithImports(context).flatMap((file) =>
-    context.graph.file(file.path).imports.flatMap((found) => {
+    context.graph.memoryFile(file.path).imports.flatMap((found) => {
       const checked = { ...found, context, file };
       const finding = first?.(checked) ?? findingOf(checked);
       return finding === undefined ? [] : [{ ...finding, file: file.path, line: found.import.line }];
