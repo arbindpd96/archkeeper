@@ -5,7 +5,9 @@ import { PACKAGE_JSON } from '../core/detect-node.js';
 import { UsageError } from '../core/errors.js';
 import { lenientRoot, parseJson } from '../core/json.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
+import { moduleOptions } from '../core/options.js';
 import { CHECKS_OPTION, GUARDS, hasBashGuard, RELAXED } from '../core/relaxed-rules.js';
+import { safetyGaps } from '../core/safety-gaps.js';
 import { recordOf, type StackProfile } from '../core/stack-profile.js';
 import { isStringList, quoted } from '../core/text.js';
 import { isAgentShell } from './context.js';
@@ -15,7 +17,9 @@ import type { Settled } from './init-tools.js';
 
 const CLASSIFY_ALL = JSON.stringify({ autoMode: { classifyAllShell: true } });
 
-type ChecksRun = Pick<InitRun, 'rootReal' | 'brand' | 'asking'>;
+const BASH_GUARD = 'guard-bash';
+
+type ChecksRun = Pick<InitRun, 'session' | 'rootReal' | 'brand' | 'asking'>;
 
 /**
  * The check commands `--permissions relaxed` records (ADR-0023, limit 2): those detection finds now, in place of any
@@ -111,6 +115,22 @@ function refuseAgent({ brand }: ChecksRun, checks: readonly string[], byName: bo
   });
 }
 
+// The modules may have guard-bash on while the settings lack its hook, change it or turn every hook off.
+function refuseUnguarded({ session, brand }: ChecksRun, { plan }: Planned): void {
+  const safety = session.catalog.modules.get(GUARDS)?.manifest;
+  const settings = plan.writes.get(SETTINGS_FILE);
+  if (safety === undefined || typeof settings !== 'string') return;
+  const options = moduleOptions(undefined, safety);
+  const gaps = safetyGaps({ safety, options, settings, lock: plan.lock }, brand);
+  if (!gaps.some(({ name, why }) => name === BASH_GUARD && why !== 'shared')) return;
+  throw new UsageError({
+    file: SETTINGS_FILE,
+    location: '',
+    problem: `does not run ${BASH_GUARD} as the kit registers it, and relaxed needs it; nothing was changed`,
+    hint: 'run doctor, which says how to turn it on again, or choose normal',
+  });
+}
+
 /**
  * Asks before the first rule is written that lets a command run without a prompt, defaulting to no. A scripted run
  * has said yes only where it names the preset, `byName` (ADR-0023, limit 6): `--yes` alone never is that yes, and
@@ -120,6 +140,7 @@ export async function goOnWithChecks(run: ChecksRun, planned: Planned, byName: b
   const checks = newChecks(run, planned);
   if (checks.length === 0) return true;
   refuseAgent(run, checks, byName);
+  refuseUnguarded(run, planned);
   const { interactive, prompter } = run.asking;
   const these = checks.length === 1 ? 'this command' : `these ${String(checks.length)} commands`;
   if (interactive) return (await prompter.confirm(`Let Claude run ${these} without asking?`, false)) === true;

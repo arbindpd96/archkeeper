@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { stubEnv, tempDir, writeFiles } from './helpers.js';
 import { runInit, runUpdate } from './init-helpers.js';
 import { allowed, choose, inOneLine, initialised, project, RELAXED, RULES } from './relaxed-helpers.js';
-import { read, SETTINGS } from './update-helpers.js';
+import { edit, read, SETTINGS } from './update-helpers.js';
 
 beforeEach(() => {
   // A coding agent that runs these tests has its mark set, and no rule is written there.
@@ -19,6 +19,60 @@ describe('what the question shows', () => {
     const shown = inOneLine((await runInit(dir, RELAXED)).stderr);
     expect(shown).toContain('(package.json test: "node other.js")');
     expect(shown).not.toContain('vitest run');
+  });
+});
+
+interface Hooks {
+  PreToolUse: { hooks: { args?: string[]; command: string }[] }[];
+}
+
+describe('settings that do not run guard-bash', () => {
+  const change = (dir: string, by: (settings: { hooks: Hooks; disableAllHooks?: boolean }) => void): void => {
+    edit(dir, SETTINGS, (text) => {
+      const settings = JSON.parse(text) as { hooks: Hooks };
+      by(settings);
+      return JSON.stringify(settings, null, 2);
+    });
+  };
+  const isGuard = (group: Hooks['PreToolUse'][number]): boolean =>
+    JSON.stringify(group).includes('guard-bash.mjs');
+
+  it.each([
+    [
+      'lack it',
+      (hooks: Hooks) => {
+        hooks.PreToolUse = hooks.PreToolUse.filter((group) => !isGuard(group));
+      },
+    ],
+    [
+      'have it for another tool',
+      (hooks: Hooks) => {
+        hooks.PreToolUse = hooks.PreToolUse.map((group) =>
+          isGuard(group) ? { ...group, matcher: 'Nothing' } : group,
+        );
+      },
+    ],
+  ])('get no rule when they %s', async (_why, by) => {
+    const dir = await initialised(['--yes']);
+    change(dir, ({ hooks }) => {
+      by(hooks);
+    });
+    const result = await runInit(dir, RELAXED);
+    expect(result.code).not.toBe(0);
+    expect(inOneLine(result.stderr)).toContain('does not run guard-bash as the kit registers it');
+    expect(allowed(dir)).toBeUndefined();
+  });
+
+  it('get no rule while disableAllHooks is on, not from update after a yes either', async () => {
+    const dir = await initialised(['--yes']);
+    change(dir, (settings) => {
+      settings.disableAllHooks = true;
+    });
+    expect((await runInit(dir, RELAXED)).code).not.toBe(0);
+    choose(dir, 'relaxed', { checkCommands: ['npm run test'] });
+    const updated = await runUpdate(dir, [], { interactive: true, answers: [true, true] });
+    expect(updated.code).not.toBe(0);
+    expect(allowed(dir)).toBeUndefined();
   });
 });
 
