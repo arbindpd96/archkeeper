@@ -27,8 +27,8 @@ function removed(path: string, text: string, ids: readonly string[]): string {
   return blocksText(withoutBlocks(parseBlocks(path, text, TEST_BRAND), new Set(ids)));
 }
 
-// The user's file once the kit added its blocks and then took them out again, as update does for a dropped module. A
-// file with nothing left goes, one that was empty before too, since the lock does not say who created it.
+// The user's file once the kit added its blocks and then took them out again, as update does for a dropped module.
+// An empty file goes even if it was empty before, since the lock does not say who created it.
 function roundTrip(path: string, user: string | undefined): string {
   const start = snapshotOf(user === undefined ? {} : { [path]: user });
   const install = planInstall(

@@ -48,8 +48,8 @@ function nextModule(change: KitChange): ModuleManifest {
 }
 
 /**
- * What the next kit version's catalog could own, as `catalogOwnable` builds it from its manifests: module m, and
- * module gone, which wrote gone.md and the gamma block and which the config leaves out.
+ * Returns what the next kit version's catalog could own.
+ * It holds module `m` and module `gone`, which the config leaves out but which wrote gone.md and the gamma block.
  */
 export function ownableOf(change: KitChange): Ownable {
   const gone = parsed(
