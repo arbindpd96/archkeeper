@@ -61,6 +61,24 @@ describe('uninstall and the kit folders (#41, ADR-0014)', () => {
     expect(exists(dir, `${backup}/manifest.json`)).toBe(true);
   });
 
+  it('keeps a doc the user changed with --force, though the lock calls it owned', async () => {
+    const dir = await initialised();
+    const decisions = 'docs/decisions.md';
+    edit(dir, decisions, (text) => `${text}\n- We chose Postgres.\n`);
+    edit(dir, LOCK, (text) => {
+      const lock = JSON.parse(text) as { files: Record<string, { strategy: string }> };
+      const entry = lock.files[decisions];
+      expect(entry?.strategy).toBe('create-only');
+      lock.files[decisions] = { ...entry, strategy: 'owned' };
+      return `${JSON.stringify(lock, null, 2)}\n`;
+    });
+    const result = await runUninstall(dir, ['--force', '--yes']);
+    expect(read(dir, decisions)).toContain('We chose Postgres.');
+    expect(result.stdout).toContain(
+      `  kept      ${decisions}: the user changed it, and a file the kit writes only once stays even with --force\n`,
+    );
+  });
+
   it('prints a diff of each file it edits and keeps with --dry-run, writes nothing and exits 0', async () => {
     const dir = existingClaudeSetup();
     await runInit(dir, ['--yes']);
