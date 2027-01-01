@@ -15,10 +15,8 @@ export const NAMED_ENTRIES = ['mcpServers', MARKETPLACES, PLUGINS] as const;
 const CONTAINER = String.raw`permissions\.(?:allow|ask|deny)|hooks\.(?:${HOOK_EVENTS.join('|')})|${NAMED_ENTRIES.join('|')}`;
 
 /**
- * An owned key of a co-owned JSON file (ADR-0014): `$schema`, a permission rule by list and exact string, a hook
- * by event and installed script path, or an MCP server, a marketplace or a plugin by name, such as
- * `permissions.deny Bash(rm -rf:*)`. Lock keys reach the printed plan, so no key holds a character that could erase
- * or disguise a line there.
+ * An owned key of a co-owned JSON file, such as `permissions.deny Bash(rm -rf:*)` (ADR-0014).
+ * Keys from the untrusted lock are printed, so none may hold a character that could erase or disguise a line.
  */
 export const JSON_KEY = new RegExp(
   String.raw`^(?:\$schema|(?:${CONTAINER}) [^\s${UNPRINTABLE}][^${UNPRINTABLE}]*)$`,

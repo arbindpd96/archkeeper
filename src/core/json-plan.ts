@@ -92,8 +92,8 @@ function record(merge: Merge, kind: OpKind, key: string, reason: string): void {
   merge.ops.push({ kind, path: merge.job.path, entry: key, reason });
 }
 
-// Only an entry the kit may add needs its container: a removed or owned key, or a hook the kit will not register,
-// is never added, so a value there that is not a list or an object stays the user's business.
+// Only an entry the kit may add needs a container of the right type.
+// For any other entry, a value of another type there stays the user's business.
 function mayAdd(job: JsonJob, key: string): boolean {
   if (job.isRemoved(key) || job.lock?.has(key) === true) return false;
   const target = entryKey(key);
@@ -129,7 +129,7 @@ function edit(merge: Merge, key: string, value: unknown): void {
   merge.edited = true;
 }
 
-// Every comment beside the entry stays (#41's comment rule), and an entry holding one stays whole.
+// False when the entry holds a comment, which would go with it.
 function tryRemove(merge: Merge, key: string, entry: FoundEntry): boolean {
   const left = removeEntry(merge.text, entry, entryKey(key));
   if (left !== undefined) [merge.text, merge.edited] = [left, true];
@@ -157,8 +157,8 @@ function unregister(merge: Merge, key: string, base: string): void {
   record(merge, 'delete', key, 'its script is gone, so the kit removes the registration it wrote');
 }
 
-// A hook runs its script, so the kit registers one only where the script holds exactly the kit's content, and
-// takes back a registration it wrote once the user deletes the script, so no tool call runs a missing file.
+// A hook runs its script, so the kit registers only a script that holds exactly the kit's content.
+// Once the user deletes the script, the registration goes too, so no tool call runs a missing file.
 function unregisteredHook(merge: Merge, key: string): boolean {
   const target = entryKey(key);
   if (target.match !== 'hook') return false;
@@ -177,8 +177,7 @@ function unregisteredHook(merge: Merge, key: string): boolean {
   return true;
 }
 
-// Several groups that run a kit bundle, none as the kit wrote it, leave none that is surely the kit's to adopt; a
-// comment the user put inside an entry would go with the entry the kit writes over it.
+// An ambiguous entry may be the user's, and writing over an entry would delete a comment inside it.
 function stepOf(merge: Merge, entry: KitEntry): Step {
   const current = lookup(merge, entry.key);
   if (current?.ambiguous === true) return { kind: 'skip', reason: AMBIGUOUS };
@@ -261,8 +260,8 @@ function unwritable(job: JsonJob, kit: readonly KitEntry[], why: string): PathOu
       ...kept,
     };
   }
-  // The lock records no pending version of a JSON entry, so the kit cannot tell its own earlier sidecar from one
-  // the user edited; it keeps any sidecar that differs and says how to get the current entries.
+  // The lock records no pending version of a JSON entry.
+  // So the kit cannot tell its own earlier sidecar from one the user edited, and keeps any that differs.
   const reason =
     action === 'same'
       ? `${sidecar} already holds the kit entries`
@@ -270,8 +269,7 @@ function unwritable(job: JsonJob, kit: readonly KitEntry[], why: string): PathOu
   return { ops: [{ kind: 'skip', path: job.path, reason: `${why}; ${reason}` }], ...kept };
 }
 
-// A container the run's removals emptied goes, as uninstall's do, and so does the file once nothing but an empty
-// object is left, so uninstall later finds no empty list or file of the kit's (#41).
+// What the run's own removals emptied goes now: a later uninstall could not tell that it was the kit's.
 function finished(merge: Merge, original: string, bom: string): PathOutcome {
   const kept = { ops: merge.ops, removed: merge.removed, json: merge.owned };
   if (!merge.edited) return kept;
@@ -282,11 +280,8 @@ function finished(merge: Merge, original: string, bom: string): PathOutcome {
 }
 
 /**
- * Plans a co-owned JSON file (#22, ADR-0014) through jsonc-parser `modify`, keeping comments and formatting.
- * Entries are owned by key: a key the kit never wrote but the user has stays the user's; a kit entry the user
- * changed is kept and reported as diverged; one the user deleted goes to `removed[]`. User entries are never
- * changed or reordered, `$schema` is set only where absent and the kit owns another entry, a container or file the
- * run's removals empty goes, and malformed JSON throws MergeError before any write.
+ * Plans a co-owned JSON file entry by entry, keeping the user's entries, comments and formatting (ADR-0014).
+ * Throws MergeError for malformed JSON.
  */
 export function planJson(job: JsonJob): PathOutcome {
   const kit = kitEntries(job);

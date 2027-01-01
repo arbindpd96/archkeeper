@@ -18,8 +18,8 @@ export const COMMENTED =
   'diverged: the kit has a new version, but the entry holds a comment, so it is kept as it is; delete the comment to take it';
 
 /**
- * Decides one kit entry of a co-owned JSON file from three hashes (ADR-0014): the kit's entry now, the lock's `base`
- * and the entry in the file, each undefined where there is none.
+ * Decides what happens to one kit entry of a co-owned JSON file (ADR-0014).
+ * `base` is the hash in the lock and `current` that of the entry in the file, each undefined where there is none.
  */
 export function decideEntry(kitHash: string, base: string | undefined, current: string | undefined): Step {
   if (current === undefined && base === undefined) {

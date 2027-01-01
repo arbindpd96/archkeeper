@@ -38,8 +38,8 @@ export function holdsComment(comments: Comments, [from, to]: Range): boolean {
 }
 
 /**
- * Whether the entry at `node`, an object's value or a list's item, holds a comment: jsonc-parser `modify` replaces
- * the whole entry when it sets a new value, so writing over it would delete that comment, a user byte (#41).
+ * Whether the entry at `node`, an object's value or a list's item, holds a comment.
+ * Writing over such an entry would delete the comment, since jsonc-parser replaces the whole entry.
  */
 export function holdsCommentAt(text: string, node: Node): boolean {
   return holdsComment(commentsOf(text), [node.offset, node.offset + node.length]);
