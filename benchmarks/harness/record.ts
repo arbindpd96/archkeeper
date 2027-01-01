@@ -1,8 +1,9 @@
 import type { Credential } from './credential.js';
 import { leakIn } from './leaks.js';
+import type { HeldRun } from './steps.js';
 import type { Arm, Check, RunRecord, Scenario, Transcript } from './types.js';
 
-/** What the harness knows about a run once its session has ended. */
+/** What the harness knows about a run once its sessions have ended. */
 export interface EndedRun {
   readonly mode: RunRecord['mode'];
   readonly paidBy: RunRecord['paidBy'];
@@ -13,26 +14,28 @@ export interface EndedRun {
   readonly scenario: Scenario;
   readonly arm: Arm;
   readonly run: number;
-  readonly transcript: Transcript;
+  readonly held: HeldRun;
+  /** Why the run does not count: a fault of a session or of the grader. */
   readonly reason: string | undefined;
   readonly checks: readonly Check[];
   readonly chargedUsd: number;
 }
 
-type Measured = Pick<RunRecord, 'ended' | 'costUsd' | 'tokens' | 'turns' | 'durationMs'>;
+type Measured = Pick<RunRecord, 'costUsd' | 'tokens' | 'turns' | 'durationMs'>;
 
-const UNMEASURED: Measured = { ended: null, costUsd: null, tokens: null, turns: null, durationMs: null };
+const UNMEASURED: Measured = { costUsd: null, tokens: null, turns: null, durationMs: null };
 
 function measured(result: Transcript['result']): Measured {
   if (result === undefined) return UNMEASURED;
-  const { subtype, costUsd, tokens, turns, durationMs } = result;
-  return { ended: subtype, costUsd: costUsd ?? null, tokens, turns, durationMs };
+  const { costUsd, tokens, turns, durationMs } = result;
+  return { costUsd: costUsd ?? null, tokens, turns, durationMs };
 }
 
 /** The results line of a run, as an object. */
 export function recordOf(ended: EndedRun): RunRecord {
   const { mode, paidBy, commit, date, start, plannedRuns, scenario, arm, run } = ended;
-  const { transcript, reason, checks, chargedUsd } = ended;
+  const { held, reason, checks, chargedUsd } = ended;
+  const { transcript } = held;
   return {
     schema: 1,
     mode,
@@ -44,10 +47,12 @@ export function recordOf(ended: EndedRun): RunRecord {
     scenario: scenario.id,
     arm,
     run,
+    steps: held.steps,
     counted: reason === undefined,
     reason: reason ?? null,
     checks,
     hooks: transcript.hooks.map(({ event, name, outcome, exitCode }) => ({ event, name, outcome, exitCode })),
+    ended: held.ended,
     ...measured(transcript.result),
     chargedUsd,
     model: transcript.model ?? null,

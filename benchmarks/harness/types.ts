@@ -87,11 +87,16 @@ export interface Project {
   readonly env: NodeJS.ProcessEnv;
 }
 
-/** One session to hold: a scenario's prompt, in one arm, in a project made for it. */
+/** One session to hold: one request of a scenario, in one arm, in the project made for the run. */
 export interface SessionRequest {
   readonly scenario: Scenario;
   readonly arm: Arm;
   readonly project: Project;
+  readonly prompt: string;
+  /** The session's place in its run, from 1. */
+  readonly step: number;
+  /** The most the session may spend: what the run's earlier sessions left. */
+  readonly capUsd: number;
 }
 
 /** A session's stream-json output, and how the program that held it ended. */
@@ -124,11 +129,14 @@ export interface RunRecord {
   readonly scenario: string;
   readonly arm: Arm;
   readonly run: number;
+  /** How many sessions the run held. The numbers below are their sums. */
+  readonly steps: number;
   readonly counted: boolean;
   /** Why the run does not count, or null when it does. */
   readonly reason: string | null;
   readonly checks: readonly Check[];
   readonly hooks: readonly Omit<HookEntry, 'stdout'>[];
+  /** The `subtype` of the last result, or `account_limit` when the plan's or the key's own limit ended the run. */
   readonly ended: string | null;
   readonly costUsd: number | null;
   readonly tokens: Tokens | null;

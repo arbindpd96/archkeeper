@@ -105,11 +105,7 @@ function liveRun(
   };
   required(values, 'out');
   const claudeVersion = required(values, 'claude-version');
-  const session = claudeSession({
-    credential,
-    model: required(values, 'model'),
-    perRunUsd: limits.perRunUsd,
-  });
+  const session = claudeSession({ credential, model: required(values, 'model') });
   return { plan: { ...base, mode: 'live', limits, claudeVersion, credential, timeUp: liveClock() }, session };
 }
 
@@ -152,7 +148,7 @@ function bench(values: Values, io: Io): number {
   };
   const { plan, session } = values.live ? liveRun(values, base, io.env) : dryRun(values, base);
   const summary = runBenchmark(plan, session, sinkFor(values.out, io));
-  const forecast = plan.mode === 'live' ? forecastText(summary.records, plan.scenarios.length) : '';
+  const forecast = plan.mode === 'live' ? forecastText(summary.records, plan.scenarios) : '';
   io.stderr(`${[report(summary, plan.mode), forecast].join('\n').trimEnd()}\n`);
   return summary.stopped === undefined && summary.records.some(({ counted }) => counted) ? 0 : 1;
 }

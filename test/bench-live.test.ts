@@ -26,8 +26,9 @@ function standIn(model: string, settings: Partial<LiveSettings> = {}): SessionEn
   const dir = tempDir();
   writeFiles(dir, { 'claude.cjs': STAND_IN });
   const command = [process.execPath, path.join(dir, 'claude.cjs')] as const;
-  const session = claudeSession({ credential: KEY, model, perRunUsd: 0.5, command, ...settings });
-  return session({ scenario: smoke, arm: 'without', project: { dir, env: cleanEnv(dir) } });
+  const session = claudeSession({ credential: KEY, model, command, ...settings });
+  const project = { dir, env: cleanEnv(dir) };
+  return session({ scenario: smoke, arm: 'without', project, prompt: 'Go on.', step: 2, capUsd: 0.5 });
 }
 
 describe('a live session', () => {
@@ -44,7 +45,8 @@ describe('a live session', () => {
     expect(got.args.join(' ')).not.toContain(FAKE_KEY);
     expect(got.args.join(' ')).toContain('--max-budget-usd 0.5');
     expect(got.args).toContain('--include-hook-events');
-    expect(got.prompt).toBe(smoke.prompt);
+    expect(got.prompt).toBe('Go on.');
+    expect(got.env.CLAUDE_CODE_DISABLE_AUTO_MEMORY).toBe('0');
   });
 
   it.each<[string, Credential, string, string]>([
@@ -96,13 +98,13 @@ describe('a live benchmark', () => {
     expect(() => liveCredential(MANUAL_RUN)).toThrow('are empty');
   });
 
-  it('starts nothing once two full sessions no longer fit into its time', () => {
+  it.each([2, 4])('starts nothing once the %i full sessions of a pair no longer fit its time', (sessions) => {
     let minutes = 0;
     const timeUp = liveClock(() => minutes * 60_000);
-    minutes = LIVE_MINUTES - 40;
-    expect(timeUp()).toBe(false);
+    minutes = LIVE_MINUTES - sessions * 20;
+    expect(timeUp(sessions)).toBe(false);
     minutes += 1;
-    expect(timeUp()).toBe(true);
+    expect(timeUp(sessions)).toBe(true);
   });
 
   it.skipIf(process.platform === 'win32')('gives git no key when it asks for the commit', () => {

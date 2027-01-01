@@ -6,6 +6,7 @@ import { forecastText } from '../benchmarks/harness/forecast.js';
 import { REPO } from '../benchmarks/harness/project.js';
 import type { RunRecord } from '../benchmarks/harness/types.js';
 import { SCENARIOS } from '../benchmarks/scenarios/index.js';
+import { scenario as smoke } from '../benchmarks/scenarios/smoke/scenario.js';
 import { MEASURES } from '../benchmarks/verdict/measures.js';
 import { BRAND } from '../src/core/brand.js';
 import { fakeBin, stubEnv, tempDir } from './helpers.js';
@@ -68,17 +69,20 @@ describe('the forecast after a live start', () => {
   const run = (chargedUsd: number, durationMs: number | null): RunRecord =>
     ({ chargedUsd, durationMs }) as RunRecord;
 
-  it('multiplies the average session to 10 runs of every scenario in both arms', () => {
-    expect(forecastText([run(0.1, 60_000), run(0.3, 180_000), run(2, null)], 4)).toBe(
+  const ONE = { ...smoke, prompt: 'a' };
+  const TWO = { ...smoke, prompt: 'a', steps: ['a', 'b'] };
+
+  it('multiplies the average run to 10 of every scenario in both arms, and counts all sessions', () => {
+    expect(forecastText([run(0.1, 60_000), run(0.3, 180_000), run(2, null)], [ONE, ONE, ONE, TWO])).toBe(
       [
-        'A session took US$0.80 and 2.0 minutes on average, at most US$2.00 and 3.0 minutes.',
-        'At that pace 10 runs per arm, 80 sessions, take about US$64.00 and 160.0 minutes, plus the time between sessions.',
+        'A run took US$0.80 and 2.0 minutes on average, at most US$2.00 and 3.0 minutes.',
+        'At that pace 10 runs per arm, 100 sessions, take about US$64.00 and 160.0 minutes, plus the time between sessions.',
       ].join('\n'),
     );
   });
 
-  it('says nothing when no session named its time', () => {
-    expect(forecastText([run(2, null)], 4)).toBe('');
-    expect(forecastText([], 4)).toBe('');
+  it('says nothing when no run named its time', () => {
+    expect(forecastText([run(2, null)], [ONE])).toBe('');
+    expect(forecastText([], [ONE])).toBe('');
   });
 });
