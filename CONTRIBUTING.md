@@ -28,7 +28,7 @@ git commit -m "fix(core): say what changed"
 git push -u origin fix/my-change
 ```
 
-The commit hook formats and checks your files. Open a pull request on GitHub, and CI runs everything else. To run it all yourself first, use `npm run check`.
+The commit hook formats and checks your files. Open a pull request on GitHub, and CI runs everything else. Open it as ready for review, not as a draft: on a draft, the check `CI passed` is always red. To run it all yourself first, use `npm run check`.
 
 ## Workflow
 
