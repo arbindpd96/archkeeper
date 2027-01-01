@@ -133,6 +133,16 @@ describe('the folders besides the project', () => {
     expect(allowed(dir)).toEqual(RULES);
   });
 
+  it.each(['packages/*', 'packages/ap?', 'packages/[ab]pi'])('are no patterns such as %s', async (folder) => {
+    const dir = await initialised(RELAXED);
+    choose(dir, 'relaxed', { checkCommands: ['npm run test'], checkFolders: [folder] });
+    for (const { code, stderr } of [await runUpdate(dir, ['--yes']), await runInit(dir, RELAXED)]) {
+      expect(code).not.toBe(0);
+      expect(inOneLine(stderr)).toContain(`"${folder}", a pattern, and only the path of one folder counts`);
+    }
+    expect(allowed(dir)).toEqual(RULES);
+  });
+
   it('are named on every run, also when no command is new', async () => {
     const dir = await initialised(RELAXED);
     choose(dir, 'relaxed', { checkCommands: CHECKS, checkFolders: ['packages/api', 'node_modules2/x..y'] });
