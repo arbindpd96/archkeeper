@@ -15,7 +15,7 @@ const MAX_NAME = 100;
  * import check, which cuts HTML comments first, read two names as one word. `--!>` goes too, as browsers end a
  * comment there; Claude Code ends one only at `-->`, and withoutComments must keep to that.
  */
-const BREAKS_MARKDOWN = /[`|]|<!--|--!?>/;
+const BREAKS_QUOTED_NAME = /[`|]|<!--|--!?>/;
 const UNPRINTABLE_CHARACTER = new RegExp(`[${UNPRINTABLE}]`, 'u');
 
 /**
@@ -24,7 +24,7 @@ const UNPRINTABLE_CHARACTER = new RegExp(`[${UNPRINTABLE}]`, 'u');
  */
 export function writable(names: readonly string[], line: string, brand: Brand): boolean {
   const plain = names.every(
-    (name) => name.length <= MAX_NAME && !BREAKS_MARKDOWN.test(name) && !UNPRINTABLE_CHARACTER.test(name),
+    (name) => name.length <= MAX_NAME && !BREAKS_QUOTED_NAME.test(name) && !UNPRINTABLE_CHARACTER.test(name),
   );
   return plain && unsafeValue({ line }, brand) === undefined && findSecret(line) === undefined;
 }

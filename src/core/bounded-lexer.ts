@@ -8,7 +8,7 @@ import { toLf } from './text.js';
  * only the costs it models: on the maintainer's Mac the slowest of about 35 such shapes, each from 1 to 300 kB,
  * took about 90 ms, and every real Markdown file tried, up to 150 kB, stays below it.
  */
-const MAX_WORK = 100_000_000;
+const MAX_LEX_NANOSECONDS = 100_000_000;
 /** marked recurses once per nested list, quote, emphasis or link; past this depth the kit counts nothing. */
 const MAX_DEPTH = 64;
 /** The cost of one call that lexes blocks or inline text, and of each character it reads. */
@@ -129,7 +129,7 @@ class WorkBudget {
 
   spend(work: number): void {
     this.#work += work;
-    if (this.#work > MAX_WORK) throw new LimitReached('work');
+    if (this.#work > MAX_LEX_NANOSECONDS) throw new LimitReached('work');
   }
 
   /** Whether the blocks being lexed are the text's own, not those of a quote or a list in it. */
