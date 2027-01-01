@@ -185,6 +185,6 @@ const findings = targetFiles(args.filter((arg) => arg !== LENGTHS_FLAG)).flatMap
 );
 if (findings.length > 0) {
   // process.exit would cut a long list off at the pipe's buffer.
-  console.error(`Comment policy violations (see CONTRIBUTING.md#comments):\n${findings.join('\n')}`);
+  process.stderr.write(`Comment policy violations (see CONTRIBUTING.md#comments):\n${findings.join('\n')}\n`);
   process.exitCode = 1;
 }
