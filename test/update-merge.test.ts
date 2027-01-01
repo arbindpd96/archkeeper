@@ -33,8 +33,8 @@ function bytesUnder(dir: string): Map<string, string> {
   return new Map(filesUnder(dir).map((file) => [file, readFileSync(path.join(dir, file), 'latin1')]));
 }
 
-// Updates without the base copies, so sidecars wait, then puts the copies back: only the waiting sidecar then keeps
-// the next update from a merge.
+// Updates without the base copies, so that sidecars wait, and then puts the copies back.
+// After that, only the waiting sidecar keeps the next update from a merge.
 async function sidecarWithBases(dir: string): Promise<void> {
   const bases = path.join(dir, TEST_BRAND.stateDir, 'base');
   const copies = readdirSync(bases).map((name) => [name, readFileSync(path.join(bases, name))] as const);

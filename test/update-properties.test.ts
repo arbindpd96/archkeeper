@@ -137,7 +137,7 @@ function expectEditsKept({ edits, before, after }: Run): void {
   }
 }
 
-// A create-only doc is never replaced (#40): edited, deleted or as the kit first wrote it, it stays as it is.
+// A create-only doc is never replaced: edited, deleted or as the kit first wrote it, it stays as it is.
 function expectDocKept({ change, edits, before, after }: Run): void {
   if (edits.notes === 'delete') expect(after.has('notes.md')).toBe(false);
   else expect(textAt(after, 'notes.md')).toBe(textAt(before, 'notes.md'));
@@ -161,8 +161,8 @@ function expectKitFiles({ change, edits, after }: Run): void {
   if (change.hook !== 'none') expect(textAt(after, GUARD)).toBe('kit guard\n');
 }
 
-// The user's own group that runs the kit's bundle stays as it is, and the kit's gets the new version while unchanged
-// and uncommented.
+// The user's own group that runs the kit's bundle stays as it is.
+// The kit's group gets the new version only if nobody changed it or wrote a comment into it.
 function expectKitGroup({ change, edits, commented, after }: Run): void {
   if (change.hook === 'none') return;
   const groups = groupsOf(after);
@@ -185,8 +185,7 @@ function expectKitEntries({ change, edits, commented, deleted, after }: Run): vo
   if (!edits.divergeServer) expect(serversOf(after).docs?.url).toBe(serverUrl(change, commented ? 1 : 2));
 }
 
-// A list or object update's removals empty goes, and so does the file then left as `{}` (#41): what stays empty was
-// empty before, or holds a comment.
+// update takes away a list, object or file that it emptied itself. What is empty afterwards was empty before.
 function expectNoEmptiedContainer({ before, after }: Run): void {
   for (const path of [SETTINGS_FILE, MCP_FILE]) {
     for (const container of emptyContainers(after, path)) {
