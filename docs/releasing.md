@@ -7,7 +7,7 @@ The runbook for [ADR-0013](adr/0013-release-process.md). CI never commits and ne
 - **The maintainer's agents** do steps 1 to 3 and 5 without asking for each version. Every pull request is green and read by an agent who did not build it. Their short live check of what the release changes takes the place of the live acceptance.
 - **The maintainer** approves on npm (step 4).
 
-From the announcement on, the live acceptance is the maintainer's again, and every release has its own. How earlier releases were checked is in the [decision log](decisions.md).
+From the announcement on, the live acceptance is the maintainer's again, and so is the yes to each version. Every release then has its own live acceptance. How earlier releases were checked is in the [decision log](decisions.md).
 
 ## Every release
 
