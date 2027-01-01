@@ -51,9 +51,8 @@ export function namingConflict(found: Found, read: (file: string) => string | un
 }
 
 function kitFailure(error: ArchkeeperError): Found {
-  const { file, location, hint, message } = error;
-  const start = `${file}: ${location === '' ? '' : `${location}: `}`.length;
-  const problem = shown(readingWords(message.slice(start, message.indexOf('\nTry: '))));
+  const { file, location, hint } = error;
+  const problem = shown(readingWords(error.problem));
   const line = /^line (\d+)/.exec(location)?.[1];
   // A path or read error says in its location what update wanted the path for.
   const isPlace = !(error instanceof PathSafetyError || error instanceof ApplyError);
