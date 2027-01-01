@@ -109,10 +109,8 @@ function agentChars(folder) {
 }
 
 /**
- * Estimates the context Claude Code loads in every session of the project at `root`, as ADR-0017 counts it:
- * CLAUDE.md with its imports, rules without `paths:`, the descriptions of model-invocable skills and of the
- * plugin's agents in `agentsFolder`, and the SessionStart output at the preset's cap, in characters and in
- * tokens (characters / 4, rounded up).
+ * Estimates what Claude Code loads in every session of the project at `root`, in characters and tokens (ADR-0017).
+ * The SessionStart output counts at its cap, and the plugin's agents only when `agentsFolder` is given.
  */
 export function alwaysOnContext(root, sessionStartCap, agentsFolder) {
   const parts = {

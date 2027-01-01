@@ -90,9 +90,8 @@ function refusal({ feature, changes, hash, reviewed }) {
 }
 
 /**
- * Exits unless the maintainer has reviewed exactly the files in `copy`, which a live tape is then recorded from: the
- * tape, the settings and its example project. A review is kept per file, so tapes share it. `reviewed`, the hash an
- * earlier refusal in this clone printed, records them as reviewed if they still have it.
+ * Exits unless the maintainer has reviewed the tape, the settings and the example project exactly as they are in `copy`.
+ * `reviewed` is the hash that an earlier refusal in this clone printed. If it still fits, the files count as reviewed.
  */
 export function requireReviewed(root, copy, { feature, fixture }, reviewed) {
   const example = `examples/${fixture}`;

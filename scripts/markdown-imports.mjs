@@ -1,12 +1,11 @@
 import { MessageChannel, receiveMessageOnPort, Worker } from 'node:worker_threads';
 import { Lexer } from 'marked';
 
-// The context budget's copy of the kit's port of Claude Code 2.1.295's import extractor (src/core/memory-imports.ts),
-// on the same marked from node_modules (docs/decisions.md says why a script may import it). It has no lexing
-// budget: the budget counts every import Claude Code loads, and its gate reads only the kit's own output.
+// The twin of src/core/memory-imports.ts. It needs no work limit, since it reads only the kit's own output.
+// docs/decisions.md says why a script may import marked.
 const MEMORY_FILE_BYTES = 4_194_304;
-// Claude Code runs on Bun, whose stack lets marked nest about four times deeper than Node.js's default, so the
-// budget reads imports on a worker thread whose stack nests deeper still (about 24,600 quotes, to Bun's 12,500).
+// Claude Code's own stack lets marked nest about four times deeper than Node.js's default does.
+// A smaller stack than Claude Code's would miss imports.
 const WORKER_STACK_MB = 8;
 const WORKER_WAIT_MS = 120_000;
 const BYTE_ORDER_MARK = '\uFEFF';
@@ -37,8 +36,8 @@ function addImports(text, found) {
     const path = (match[1] ?? '').split('#', 1)[0].replaceAll('\\ ', ' ');
     if (path === '' || !importable(path)) continue;
     if (path.includes('\0')) {
-      // Claude Code's path guard (ZP) drops some paths with a leading separator, such as UNC and device paths,
-      // before its path expansion throws on a NUL, so only a NUL in a path without one surely skips the file.
+      // Claude Code drops some paths with a leading separator, such as UNC paths, before the NUL can stop it.
+      // So only a NUL in any other path surely skips the whole file.
       if (LEADING_SEPARATOR.test(path)) continue;
       throw new SkippedFile('a NUL in an import path');
     }
@@ -109,8 +108,7 @@ function startedWorker() {
   return worker;
 }
 
-// Waits for the worker, so that importsOf stays synchronous. A text marked cannot lex fails the budget rather than
-// count no import: the kit's own output never holds one, so the error is the budget's to fix.
+/** Reads a text's imports on the worker thread, and waits for them so that importsOf stays synchronous. */
 function importsOnWorker(text) {
   const { port, signal } = startedWorker();
   Atomics.store(signal, 0, 0);
@@ -119,6 +117,7 @@ function importsOnWorker(text) {
     throw new Error(`The import reader's worker did not answer within ${String(WORKER_WAIT_MS / 1000)} s.`);
   }
   const reply = receiveMessageOnPort(port)?.message;
+  // The kit never writes a text marked cannot lex. Counting no import for one would hide an error.
   if (reply?.imports === undefined) {
     throw new Error(`marked could not lex a memory file: ${String(reply?.error)}`);
   }
@@ -126,11 +125,9 @@ function importsOnWorker(text) {
 }
 
 /**
- * The `@path` imports Claude Code 2.1.295 reads in a memory file's text, as written: each cut at `#`, `\ `
- * unescaped and trimmed, from its text tokens and what closed HTML comments leave. None for a file it skips: over
- * 4 MiB, or one with a NUL in an import path; it throws for a text marked cannot lex even on its deeper stack.
- * `bytes` is the file's size on disk, which is what Claude Code checks; it defaults to the text's UTF-8 length,
- * which is longer for bytes that are not UTF-8.
+ * Lists the `@path` imports Claude Code reads in a memory file's text, or none for a file it skips (reference §2.1).
+ * Give `bytes`, the size on disk, for a file that may not be UTF-8: its text is longer than the file.
+ * Throws for a text that marked cannot lex.
  */
 export function importsOf(text, bytes = Buffer.byteLength(text, 'utf8')) {
   if (bytes > MEMORY_FILE_BYTES || !text.includes('@')) return [];

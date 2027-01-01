@@ -18,10 +18,7 @@ const NAME = String.raw`[a-z0-9]+(?:-[a-z0-9]+)*`;
 const SKILL = new RegExp(`^${PLUGIN_FOLDER}/skills/${NAME}/SKILL\\.md$`);
 const AGENT = new RegExp(`^${PLUGIN_FOLDER}/agents/${NAME}\\.md$`);
 
-/**
- * Why `claude plugin validate --strict` would refuse a plugin name (reference §4.1): it ignores case, collapses runs
- * of separators, and warns, which --strict fails, about "claude" or "anthropic" as a whole word.
- */
+/** Lists why `claude plugin validate --strict` would refuse a plugin name (reference §4.1). */
 export function pluginNameProblems(name) {
   const normalized = name.toLowerCase().replace(/[\s._-]+/g, '-');
   const problems = [];
@@ -39,8 +36,7 @@ export function pluginNameProblems(name) {
 const text = z.string().check(z.minLength(1));
 const author = z.strictObject({ name: text });
 
-// Strict, so a hooks, mcpServers, settings or any other component field fails: the plugin carries only what its
-// skills and agents folders hold (ADR-0016).
+// Strict, so a field such as hooks or mcpServers fails: the plugin carries only skills and agents (ADR-0016).
 const plugin = z.strictObject({
   name: text,
   version: z.string().check(z.regex(/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/)),
@@ -85,8 +81,8 @@ function fileProblems([file, content]) {
 }
 
 /**
- * Lists what is wrong with a built plugin and its marketplace file, given as texts by path: our own check, which
- * holds ADR-0016's rules and stands in for `claude plugin validate --strict` where Claude Code cannot be installed.
+ * Lists what is wrong with a built plugin and its marketplace file, given as texts by path (ADR-0016).
+ * It stands in for `claude plugin validate --strict` where Claude Code cannot be installed.
  */
 export function pluginProblems(files) {
   const manifest = checkedJson(files, PLUGIN_FILE, plugin);
