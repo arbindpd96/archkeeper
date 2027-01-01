@@ -23,7 +23,7 @@ const question = (brand: Brand): string =>
 
 function clashesIn({ rootReal, brand }: Place): OfferClash[] {
   return [SETTINGS_FILE, LOCAL_SETTINGS_FILE].flatMap((file) =>
-    offerClashes(file, settingsTextThroughLinks(path.join(rootReal, ...file.split('/'))), brand),
+    offerClashes(file, settingsTextThroughLinks(path.join(rootReal, file)), brand),
   );
 }
 

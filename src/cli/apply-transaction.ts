@@ -14,7 +14,7 @@ import {
   type Saved,
   type SavedPath,
 } from './backup.js';
-import { confinedPath } from './project-files.js';
+import { confinedPath, projectPath } from './project-files.js';
 import { reasonOf } from './thrown.js';
 
 /** How an apply's refusals name where its writes come from, since only some come from a plan. */
@@ -123,11 +123,7 @@ function restoreConfined(rootReal: string, saved: SavedPath, change: Change): vo
 
 function stillConfined(rootReal: string, folder: string): boolean {
   try {
-    confinedPath(
-      rootReal,
-      path.relative(rootReal, folder).split(path.sep).join('/'),
-      'removed by the rollback',
-    );
+    confinedPath(rootReal, projectPath(rootReal, folder), 'removed by the rollback');
     return true;
   } catch {
     return false;

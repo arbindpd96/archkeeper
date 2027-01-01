@@ -19,7 +19,7 @@ function seedsMap(rootReal: string, { kits, lock }: KitState): boolean {
   const files = kits.find((kit) => kit.manifest.id === MAP_MODULE)?.manifest.files ?? [];
   const target = files.find((file) => file.strategy === 'create-only')?.to;
   if (target === undefined || isRecorded(lock, target)) return false;
-  return lstatOrUndefined(path.join(rootReal, ...target.split('/'))) === undefined;
+  return lstatOrUndefined(path.join(rootReal, target)) === undefined;
 }
 
 /**

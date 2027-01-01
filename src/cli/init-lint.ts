@@ -16,7 +16,7 @@ import { escapeUnprintable } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
 import { diffLines, type Reporter } from './reporter.js';
 import type { InitRun } from './init-run.js';
-import { isThere, lstatOrUndefined, readFileBytes, textAt } from './project-files.js';
+import { isThere, lstatOrUndefined, projectPath, readFileBytes, textAt } from './project-files.js';
 import type { Planned } from './run.js';
 
 const MOST_BYTES = 1_048_576;
@@ -147,7 +147,7 @@ export function settleLint(
     if (isRecorded(lock, target)) continue;
     const found = existingSetup(rootReal, linter);
     if (found === undefined) continue;
-    const file = path.relative(rootReal, found.file).split(path.sep).join('/');
+    const file = projectPath(rootReal, found.file);
     if (file === target && textAt(rootReal, target) === content) continue;
     tree.delete(target);
     left.push({ linter, file, setup: found.setup, content });

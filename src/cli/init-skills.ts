@@ -52,7 +52,7 @@ function keptWarning(path: string, brand: Brand): string {
 function realFiles(rootReal: string, files: readonly string[]): string[] {
   const byReal = new Map<string, string>();
   for (const file of files) {
-    const real = realOrUndefined(path.join(rootReal, ...file.split('/')));
+    const real = realOrUndefined(path.join(rootReal, file));
     if (real !== undefined && !byReal.has(real)) byReal.set(real, file);
   }
   return [...byReal.values()];
@@ -82,7 +82,7 @@ function unrecordedWarnings({ plan }: SkillPlan, { rootReal, session }: SkillRun
   const copies = [...session.catalog.modules.values()]
     .flatMap(({ manifest }) => manifest.files.map(({ to }) => to))
     .filter((file) => isSkillCopy(file) && !known.has(file));
-  const files = [...new Set(copies)].filter((file) => existsSync(path.join(rootReal, ...file.split('/'))));
+  const files = [...new Set(copies)].filter((file) => existsSync(path.join(rootReal, file)));
   if (files.length === 0) return [];
   const [stay, need] = files.length === 1 ? ['it stays', 'it if you'] : ['they stay', 'what you'];
   return [
