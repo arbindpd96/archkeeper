@@ -13,8 +13,8 @@ export interface ChangedFile {
 export interface RoundTrip {
   /** How many files of the project were compared. */
   readonly files: number;
-  /** How many files the setup added. */
-  readonly added: number;
+  /** The files the setup added, without the kit's backup. */
+  readonly added: readonly string[];
   /** The project's own files that the setup edited. */
   readonly edited: readonly string[];
   /** What a second setup, right after the first, wrote once more. */
