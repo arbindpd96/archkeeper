@@ -34,7 +34,7 @@ The README a stranger reads at the public launch: what it does for them in 20 se
 
 The README is merged (#185), and its Lightness table holds for 0.3.1. Open are the live GIFs and the chart.
 
-Four GIFs are left for these pages, each with its own recording by the maintainer. Compare the alt text with what the recording shows. Put the line under its heading in the same commit as the GIF, not before, since the page would show a broken picture:
+Four GIFs are left for these pages, each with its own recording by the maintainer. They need not wait: the rule that only fixes go into `main` begins with the public announcement (ADR-0013's note of 2027-01-01). Compare the alt text with what the recording shows. Put the line under its heading in the same commit as the GIF, not before, since the page would show a broken picture:
 
 - `docs/features.md`, "Your project's memory", below the table: `<p align="center"><img src="media/memory.gif" alt="/new-feature writes a feature's goal and next step down; after /compact, Claude says where to go on" width="100%"></p>`
 - `docs/features.md`, "Safety and quality", below the table: `<p align="center"><img src="media/guard.gif" alt="Claude is asked to force-push to main, and archkeeper's guard blocks the command before it runs" width="100%"></p>`
