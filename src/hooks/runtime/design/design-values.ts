@@ -3,7 +3,7 @@ import { BRAND } from '../../../core/brand.js';
 import { quoted } from '../../../core/text.js';
 import { additionalContext, type Answer, type HookInput, noAnswer, stringField } from '../io.js';
 import type { HookContext, HookModule } from '../launch.js';
-import { readProjectFile } from '../project.js';
+import { readProjectFile } from '../../../system/project.js';
 import { fits, isColor } from './fits.js';
 import { tokensByValue } from './tokens.js';
 import { type WrittenValue, writtenValues } from './written.js';

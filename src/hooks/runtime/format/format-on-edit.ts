@@ -3,7 +3,7 @@ import { escapeUnprintable, escapeUnprintableKeepingLines, quoted } from '../../
 import { type Answer, type HookInput, noAnswer, refuse, systemMessage } from '../io.js';
 import type { HookContext, HookModule, Outcome, Sample } from '../launch.js';
 import { commandListOption, configFile, readModuleOptions, stringListOption } from '../options.js';
-import { slashed } from '../project.js';
+import { slashed } from '../../../system/project.js';
 import { type EditedFile, editedFile } from './edited-file.js';
 import { type Hint, recordShown, shownHints } from './hints.js';
 import { type FormatSettings, jobsFor, type Results, runJobs } from './jobs.js';

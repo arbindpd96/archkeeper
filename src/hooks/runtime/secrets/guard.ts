@@ -6,7 +6,7 @@ import { isEnvFileName } from '../env-files.js';
 import { guardFileMatch } from '../guard-files.js';
 import { type Answer, type HookInput, noAnswer, permission, stringField } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
-import { isInside, realOrUndefined, slashed } from '../project.js';
+import { isInside, realOrUndefined, slashed } from '../../../system/project.js';
 import { editedText, type Edit, editsOf, writtenText } from './edits.js';
 import { locate, type Location, MAX_CHECKED_SIZE, readTarget } from './target.js';
 

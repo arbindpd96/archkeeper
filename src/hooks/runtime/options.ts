@@ -1,6 +1,6 @@
 import { BRAND, type Brand } from '../../core/brand.js';
 import { isCommandList, isRecord, isStringList, withoutBom } from '../../core/text.js';
-import { readProjectFile } from './project.js';
+import { readProjectFile } from '../../system/project.js';
 
 /** The module whose `options` in the project config hold guard-bash's options. */
 export const SAFETY_MODULE = 'safety';

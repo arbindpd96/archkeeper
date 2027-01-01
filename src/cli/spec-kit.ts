@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { isInside, realOrUndefined } from '../hooks/runtime/project.js';
+import { isInside, realOrUndefined } from '../system/project.js';
 import {
   type ProgramFailure,
   type ProgramResult,

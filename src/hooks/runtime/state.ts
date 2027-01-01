@@ -12,7 +12,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { BRAND, type Brand } from '../../core/brand.js';
-import { isInside, NO_FOLLOW, readRegularFile } from './project.js';
+import { isInside, NO_FOLLOW, readRegularFile } from '../../system/project.js';
 
 const PRIVATE_FOLDER = 0o700;
 const PRIVATE_FILE = 0o600;

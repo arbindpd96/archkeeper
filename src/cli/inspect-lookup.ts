@@ -1,7 +1,7 @@
 import { lstatSync, readlinkSync } from 'node:fs';
 import path from 'node:path';
 import type { InspectLimits } from '../core/inspect/limits.js';
-import { isInside } from '../hooks/runtime/project.js';
+import { isInside } from '../system/project.js';
 import { STRICT_UTF8 } from './project-files.js';
 
 interface Place {

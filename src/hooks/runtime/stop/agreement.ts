@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { BRAND, type Brand } from '../../../core/brand.js';
 import { isRecord, withoutBom } from '../../../core/text.js';
-import { type ProjectRead, readProjectFile, realOrUndefined } from '../project.js';
+import { type ProjectRead, readProjectFile, realOrUndefined } from '../../../system/project.js';
 import { sha256 } from './fingerprint.js';
 import { prepareLocalState, readState, type StateWrite, writeState } from '../state.js';
 

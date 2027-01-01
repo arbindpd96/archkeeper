@@ -7,7 +7,7 @@ import type { InspectReport } from '../src/cli/inspect-report.js';
 import { INSPECT_LIMITS, type InspectLimits } from '../src/core/inspect/limits.js';
 import { shownPath } from '../src/core/inspect/shown.js';
 import { reportSchema } from '../src/core/report-schema.js';
-import { isInside } from '../src/hooks/runtime/project.js';
+import { isInside } from '../src/system/project.js';
 import { tempDir } from './helpers.js';
 import {
   buildProject,

@@ -15,7 +15,7 @@ import {
   systemMessage,
 } from '../src/hooks/runtime/io.js';
 import { type HookModule, launch, type LaunchIo, outcomeOf } from '../src/hooks/runtime/launch.js';
-import { projectDirOf, slashed } from '../src/hooks/runtime/project.js';
+import { projectDirOf, slashed } from '../src/system/project.js';
 import { tempDir } from './helpers.js';
 
 interface Captured {

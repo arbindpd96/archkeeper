@@ -3,7 +3,7 @@ import path from 'node:path';
 import { BRAND } from '../../../core/brand.js';
 import { isEnvFileName } from '../env-files.js';
 import { type Payload, stringField } from '../io.js';
-import { isInside, realOrUndefined, slashed } from '../project.js';
+import { isInside, realOrUndefined, slashed } from '../../../system/project.js';
 
 /** The file an edit changed, as format-on-edit acts on it (#37). */
 export interface EditedFile {

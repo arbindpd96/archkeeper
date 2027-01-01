@@ -1,8 +1,8 @@
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { repositoryRoot, trustedPath } from '../hooks/runtime/git.js';
-import { isInside, realOrUndefined } from '../hooks/runtime/project.js';
-import { findProgram } from '../hooks/runtime/tools.js';
+import { repositoryRoot, trustedPath } from '../system/git.js';
+import { isInside, realOrUndefined } from '../system/project.js';
+import { findProgram } from '../system/tools.js';
 
 /**
  * The outermost repository around a folder, such as the one that holds a submodule, whose programs doctor starts no

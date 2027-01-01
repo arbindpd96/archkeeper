@@ -68,7 +68,8 @@ const PROCESS_AND_NETWORK_MODULES = [
 ];
 const HOOKS_ARE_STANDALONE =
   'Hooks are self-contained bundles (ADR-0011): import only node: built-ins and ./runtime/.';
-const RUNTIME_HAS_NO_PACKAGES = 'The hook runtime imports no npm package (ADR-0011): use node: built-ins.';
+const RUNTIME_HAS_NO_PACKAGES =
+  'The hook runtime and src/system import no npm package (ADR-0011): use node: built-ins.';
 const HOOKS_STAY_OFFLINE = 'Hooks never touch the network (ADR-0018): no network module and no fetch.';
 const NETWORK_MODULES = ['net', 'http', 'https', 'http2', 'tls', 'dgram', 'dns'].flatMap((name) => [
   `node:${name}`,
@@ -133,7 +134,7 @@ const layerBoundaries = [
     },
   },
   {
-    files: ['src/hooks/runtime/**/*.ts'],
+    files: ['src/hooks/runtime/**/*.ts', 'src/system/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -145,7 +146,7 @@ const layerBoundaries = [
     },
   },
   {
-    files: ['src/hooks/**/*.ts'],
+    files: ['src/hooks/**/*.ts', 'src/system/**/*.ts'],
     rules: {
       'no-restricted-globals': [
         'error',

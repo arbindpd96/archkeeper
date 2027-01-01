@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { BRAND } from '../../../core/brand.js';
 import { LEFT_OUT_FOLDERS } from '../../../core/left-out-folders.js';
-import { type Git, gitRunner, unsafeForStatus } from '../git.js';
+import { type Git, gitRunner, unsafeForStatus } from '../../../system/git.js';
 import { skillCommand } from '../options.js';
 import { isWorkFile } from '../work-files.js';
 import { readableMarkdown, sectionText } from './markdown.js';

@@ -3,9 +3,9 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { doctorView } from '../src/cli/doctor-view.js';
 import { gitState, trackedFiles, trackedFolders } from '../src/cli/git-state.js';
-import { gitRunner, repositoryRoot } from '../src/hooks/runtime/git.js';
+import { gitRunner, repositoryRoot } from '../src/system/git.js';
 import { projectStatus } from '../src/hooks/runtime/git-status.js';
-import { absoluteFolders } from '../src/hooks/runtime/tools.js';
+import { absoluteFolders } from '../src/system/tools.js';
 import { canSymlink, git, stubEnv, tempDir, tempRepo, writeFiles } from './helpers.js';
 
 const CALLERS: [string, (project: string) => unknown][] = [

@@ -22,7 +22,7 @@ import { withStateBlock } from '../core/plan.js';
 import { projectValues } from '../core/project-values.js';
 import { hookScriptPath } from '../core/render-json.js';
 import { renderTemplate } from '../core/template.js';
-import { repositoryRoot } from '../hooks/runtime/git.js';
+import { repositoryRoot } from '../system/git.js';
 import { agentNoteFindings, untrackAdvice } from './agent-notes.js';
 import { baseFolder } from './blob-store.js';
 import type { Session } from './context.js';

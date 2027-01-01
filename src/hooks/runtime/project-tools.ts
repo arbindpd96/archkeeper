@@ -1,8 +1,15 @@
 import { accessSync, constants, lstatSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { isRecord } from '../../core/text.js';
-import { isInside, readRegularFile, realOrUndefined } from './project.js';
-import { findProgram, runNodeTool, runProgram, SHIM, type ToolOptions, type ToolRun } from './tools.js';
+import { isInside, readRegularFile, realOrUndefined } from '../../system/project.js';
+import {
+  findProgram,
+  runNodeTool,
+  runProgram,
+  SHIM,
+  type ToolOptions,
+  type ToolRun,
+} from '../../system/tools.js';
 
 // A program's bare name, never a path or an option, so it can name only a package folder or a program.
 const PROGRAM_NAME = /^[A-Za-z0-9][\w.+-]*$/;

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
-import { gitRunner } from '../src/hooks/runtime/git.js';
+import { gitRunner } from '../src/system/git.js';
 import { projectStatus } from '../src/hooks/runtime/git-status.js';
 import { memoryStop } from '../src/hooks/runtime/memory/memory-stop.js';
 import { preCompact } from '../src/hooks/runtime/memory/pre-compact.js';

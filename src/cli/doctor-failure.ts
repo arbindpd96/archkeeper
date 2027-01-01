@@ -4,7 +4,7 @@ import { shown } from '../core/doctor/fix-text.js';
 import type { Found } from '../core/doctor/install.js';
 import { ApplyError, ArchkeeperError, PathSafetyError } from '../core/errors.js';
 import { toLf } from '../core/text.js';
-import { isInside } from '../hooks/runtime/project.js';
+import { isInside } from '../system/project.js';
 
 /** Whether an error is the system's own, such as a folder this user may not read, not a defect in the kit. */
 export function isSystemError(error: unknown): error is NodeJS.ErrnoException {
