@@ -15,6 +15,7 @@ import {
   type Lock,
   lockPaths,
   type Removal,
+  removalKey,
   serializeLock,
 } from './lock.js';
 import type { MergeContext, PathMerge } from './merge3/merge-step.js';
@@ -28,6 +29,7 @@ import {
   isRenderedFile,
   isRenderedJson,
   type RenderedBlock,
+  type RenderedEntry,
   type RenderTree,
   type Strategy,
 } from './render-tree.js';
@@ -120,10 +122,6 @@ export function snapshotPaths(tree: RenderTree, locks: readonly Lock[], brand: B
   return [...paths].sort(compareText).flatMap((path) => [path, sidecarPath(path, brand), rejectPath(path)]);
 }
 
-function removalKey(path: string, blockId = '', key = ''): string {
-  return JSON.stringify([path, blockId, key]);
-}
-
 const OWNS_NOTHING: Ownership = { owns: () => false, isCreateOnly: () => false };
 
 interface Planning {
@@ -178,7 +176,7 @@ function planPath(input: Planning, path: string): PathOutcome {
   const state = snapshot.get(path);
   const sidecar = snapshot.get(sidecarPath(path, brand));
   if (strategy === 'blocks') {
-    const isRemoved = (blockId: string): boolean => removed.has(removalKey(path, blockId));
+    const isRemoved = (blockId: string): boolean => removed.has(removalKey({ path, blockId }));
     return planBlocks({
       path,
       entries: entries.filter(isRenderedBlock),
@@ -193,7 +191,7 @@ function planPath(input: Planning, path: string): PathOutcome {
     });
   }
   if (strategy === 'json') {
-    const isRemoved = (key: string): boolean => removed.has(removalKey(path, '', key));
+    const isRemoved = (key: string): boolean => removed.has(removalKey({ path, key }));
     const json = { path, state, sidecar, lock: lock.json.get(path), isRemoved, ownable, brand };
     return planJson({ ...json, entries: entries.filter(isRenderedJson), script: input.script });
   }
@@ -206,7 +204,7 @@ function planPath(input: Planning, path: string): PathOutcome {
     brand,
   };
   const kept = { held: input.held.get(path), createOnly: isCreateOnly(path), merge: input.merge(path) };
-  return planFile({ ...job, removed: removed.has(removalKey(path)), ownable: ownable(path), ...kept });
+  return planFile({ ...job, removed: removed.has(removalKey({ path })), ownable: ownable(path), ...kept });
 }
 
 function nextState(state: PathState | undefined, outcome: PathOutcome | undefined): PathState | undefined {
@@ -215,20 +213,23 @@ function nextState(state: PathState | undefined, outcome: PathOutcome | undefine
   return content === null ? undefined : { kind: 'file', content };
 }
 
-// The lock is untrusted, so a base it names never vouches for a script: only the kit's own bytes on disk do.
-function scriptState(input: Planning, path: string, outcome: PathOutcome | undefined): ScriptState {
-  const next = nextState(input.snapshot.get(path), outcome);
-  if (next === undefined) return 'missing';
-  const kit = input.tree.get(path)?.[0]?.content;
-  if (next.kind !== 'file' || kit === undefined) return 'other';
-  return contentHash(next.content) === contentHash(kit) ? 'kit' : 'other';
+/**
+ * What a hook script at `path` holds in the given state. The lock is untrusted, so a base it names never vouches for a
+ * script: only the kit's own bytes do (ADR-0014).
+ */
+export function scriptStateOf(tree: RenderTree, path: string, state: PathState | undefined): ScriptState {
+  if (state === undefined) return 'missing';
+  const kit = tree.get(path)?.[0]?.content;
+  if (state.kind !== 'file' || kit === undefined) return 'other';
+  return contentHash(state.content) === contentHash(kit) ? 'kit' : 'other';
 }
 
 // JSON files go last: a hook is registered only when its script holds the kit's content once the plan is applied.
 function planPaths(input: Planning, paths: readonly string[]): [string, PathOutcome][] {
   const files = paths.filter((path) => strategyOf(input, path) !== 'json');
   const planned = new Map(files.map((path) => [path, planPath(input, path)]));
-  const script = (path: string): ScriptState => scriptState(input, path, planned.get(path));
+  const script = (path: string): ScriptState =>
+    scriptStateOf(input.tree, path, nextState(input.snapshot.get(path), planned.get(path)));
   for (const path of paths) {
     if (!planned.has(path)) planned.set(path, planPath({ ...input, script }, path));
   }
@@ -236,21 +237,18 @@ function planPaths(input: Planning, paths: readonly string[]): [string, PathOutc
 }
 
 function uniqueRemovals(removals: readonly Removal[]): Removal[] {
-  const seen = new Map(
-    removals.map((removal) => [removalKey(removal.path, removal.blockId, removal.key), removal]),
-  );
-  return [...seen.values()];
+  return [...new Map(removals.map((removal) => [removalKey(removal), removal])).values()];
 }
 
-function blobContents(tree: RenderTree, lock: Lock): Map<string, string> {
-  const kit = new Map<string, string>();
-  for (const entries of tree.values()) {
-    for (const { strategy, content } of entries) {
-      if (strategy === 'owned' || strategy === 'blocks') kit.set(contentHash(content), content);
-    }
-  }
-  const referenced = [...blobHashes(lock)];
-  return new Map(referenced.flatMap((hash) => (kit.has(hash) ? [[hash, kit.get(hash) ?? '']] : [])));
+/** The LF contents, by hash, that a lock keeps a base blob of and that the rendered entries hold. */
+export function blobContents(entries: readonly RenderedEntry[], lock: Lock): Map<string, string> {
+  const wanted = blobHashes(lock);
+  return new Map(
+    entries
+      .filter(({ strategy }) => strategy === 'owned' || strategy === 'blocks')
+      .map(({ content }) => [contentHash(content), content] as const)
+      .filter(([hash]) => wanted.has(hash)),
+  );
 }
 
 function assemble(
@@ -316,9 +314,7 @@ export function planInstall(
   const brand = context.brand ?? BRAND;
   const full = withStateBlock(tree, brand);
   const previous = lock ?? emptyLock(context.kit);
-  const removed = new Set(
-    previous.removed.map((removal) => removalKey(removal.path, removal.blockId, removal.key)),
-  );
+  const removed = new Set(previous.removed.map(removalKey));
   const input: Planning = {
     tree: full,
     snapshot,
@@ -338,7 +334,14 @@ export function planInstall(
   const held = context.held === undefined ? {} : { held: context.held };
   const after = { tree: full, snapshot, writes: plan.writes, lock: plan.lock, brand };
   const conflicts = conflictsAfter(after, context.merge);
-  return { ...plan, moves: [], blobs: blobContents(full, plan.lock), expected, ...held, ...conflicts };
+  return {
+    ...plan,
+    moves: [],
+    blobs: blobContents([...full.values()].flat(), plan.lock),
+    expected,
+    ...held,
+    ...conflicts,
+  };
 }
 
 /**
