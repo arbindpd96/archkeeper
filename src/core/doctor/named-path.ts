@@ -74,7 +74,9 @@ function isThere({ view, shortNames }: CheckContext, { file, path }: NamedPath, 
 export function pathFinding(context: CheckContext, named: NamedPath, words: Wording): Unplaced | undefined {
   const { graph, view } = context;
   const { file, path } = named;
-  const targets = [graph.targetOf(file, path), graph.targetOf('', path)].filter(({ kind }) => kind !== 'outside');
+  const targets = [graph.targetOf(file, path), graph.targetOf('', path)].filter(
+    ({ kind }) => kind !== 'outside',
+  );
   const [target] = targets;
   if (target === undefined || isThere(context, named, targets)) return undefined;
   const name = shown(path);

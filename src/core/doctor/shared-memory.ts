@@ -50,7 +50,9 @@ function sharedContext(context: CheckContext): CheckContext {
 
 function isRead({ graph }: CheckContext): boolean {
   const atLaunch = [...graph.certain.keys()].filter((path) => loads(graph.certain, path));
-  return [...atLaunch, ...graph.roots.atLaunch].some((path) => graph.memoryFile(path).reading?.kind === 'read');
+  return [...atLaunch, ...graph.roots.atLaunch].some(
+    (path) => graph.memoryFile(path).reading?.kind === 'read',
+  );
 }
 
 /**

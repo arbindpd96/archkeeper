@@ -63,7 +63,9 @@ export const UNCHECKED: Readonly<Record<UncheckedReason, Finding>> = {
 function importedBy({ graph }: CheckContext, path: string): string {
   const from = (graph.certain.get(path) ?? graph.uncertain.get(path))?.from;
   const found =
-    from === undefined ? undefined : graph.memoryFile(from).imports.find(({ target }) => target.path === path);
+    from === undefined
+      ? undefined
+      : graph.memoryFile(from).imports.find(({ target }) => target.path === path);
   return found === undefined || from === undefined
     ? ''
     : `, although ${shown(from)} line ${String(found.import.line)} imports it`;
@@ -185,5 +187,10 @@ export function fileFindings(context: CheckContext): Draft[] {
     return finding === undefined ? [] : [{ ...finding, file: file.path }];
   });
   const places = roots.unchecked.map(({ file, reason }) => ({ ...UNCHECKED[reason], file }));
-  return [...settingsExcludeFindings(context), ...places, ...roots.misspelled.map(misspelledFinding), ...read];
+  return [
+    ...settingsExcludeFindings(context),
+    ...places,
+    ...roots.misspelled.map(misspelledFinding),
+    ...read,
+  ];
 }
