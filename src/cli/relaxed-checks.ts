@@ -15,7 +15,8 @@ import { isAgentShell } from './context.js';
 import type { InitRun } from './init-run.js';
 import type { Settled } from './init-tools.js';
 import type { ConfigAnswers } from './project-config.js';
-import { type Planned, type Run, textAt } from './run.js';
+import { textAt } from './project-files.js';
+import type { Planned, Run } from './run.js';
 
 const CLASSIFY_ALL = JSON.stringify({ autoMode: { classifyAllShell: true } });
 

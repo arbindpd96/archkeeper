@@ -4,10 +4,10 @@ import { baseName, folderOf } from '../core/paths.js';
 import { quoted } from '../core/text.js';
 import type { ConfigAnswers, ExistingConfig } from './project-config.js';
 import type { InitRun } from './init-run.js';
-import { readConfined } from './project-files.js';
+import { readConfined, textAt } from './project-files.js';
 import type { Choice } from './prompts.js';
 import { projectView } from './project-view.js';
-import { type Planned, type Run, textAt } from './run.js';
+import type { Planned, Run } from './run.js';
 
 /** The coding agents besides Claude Code that init knows, as `--agents` names them. */
 export const AGENTS = ['codex', 'cursor', 'copilot', 'gemini'] as const;

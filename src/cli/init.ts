@@ -43,12 +43,12 @@ import {
   stateLines,
   verboseHintLines,
 } from './plan-lines.js';
-import { reporterFor, warnProblems } from './reporter.js';
+import { warnProblems } from './reporter.js';
 import { ownHooksWarnings } from './init-own-hooks.js';
 import { permissionOptions } from './init-permissions.js';
 import { lintHint, lintLines, settleLint, withoutKitLint } from './init-lint.js';
 import type { InitFlags, InitPlanned, InitRun } from './init-run.js';
-import { kitOf, ownedHooks, type Planned } from './run.js';
+import { ownedHooks, type Planned, startRun } from './run.js';
 import { offerKeptWarnings, skillsFlag, skillWarnings } from './init-skills.js';
 import { leftBySpecKit, offerSpecKit, type SpecKitCancelled } from './init-spec-kit.js';
 import { settleModules } from './init-tools.js';
@@ -58,7 +58,6 @@ import { planProject, previousLock } from './install.js';
 import { renderedTree, treeToWrite } from './kit-tree.js';
 import { presetWarnings, rulesKeptWarnings } from './permission-warnings.js';
 import { chooseOffer, offeredTree } from './plugin-offer.js';
-import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
 import { goOnWithChecks, newCheckWarnings } from './relaxed-checks.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
@@ -66,24 +65,9 @@ import { tableWarnings } from './tokens-table.js';
 import { kitSchema, movedSchema } from './update-config.js';
 import { leftConflictWarnings } from './update-conflicts.js';
 
-function startRun(session: Session, flags: InitFlags): InitRun {
-  const { context, catalog } = session;
-  const globals = session.flags();
-  checkInitFlags(flags, catalog);
-  const [root, rootReal] = projectRoot(context, globals.cwd, 'init');
-  const [json, yes] = [globals.json === true, globals.yes === true];
-  const report = reporterFor(context.output, json);
-  const interactive = context.interactive && !yes && !json;
-  return {
-    session,
-    flags,
-    root,
-    rootReal,
-    brand: context.brand,
-    kit: kitOf(session),
-    asking: { interactive, yes, json, prompter: context.prompter, report },
-    json,
-  };
+function startInit(session: Session, flags: InitFlags): InitRun {
+  checkInitFlags(flags, session.catalog);
+  return { ...startRun(session, 'init'), flags };
 }
 
 // One object for all that is recorded as module options: a second spread of `options` would drop the first. The guided
@@ -313,6 +297,6 @@ export const setupInit: CommandSetup = (command, session) => {
     )
     .option('--guided', 'New to this? Answer plain questions, then start with a small guided task')
     .action(async (flags: InitFlags) => {
-      session.finish(await runInit(startRun(session, flags)));
+      session.finish(await runInit(startInit(session, flags)));
     });
 };

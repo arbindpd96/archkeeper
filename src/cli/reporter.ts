@@ -4,8 +4,8 @@ import { currentName } from '../core/legacy.js';
 import { lockFilePath } from '../core/lock.js';
 import { escapeUnprintable } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
-import { textAt } from './run.js';
 import { type CliOutput, folded, type StyleFormat, styled } from './output.js';
+import { textAt } from './project-files.js';
 
 /** What init prints: lines on stdout unless --json is set, warnings on stderr always. */
 export interface Reporter {

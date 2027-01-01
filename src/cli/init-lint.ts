@@ -16,8 +16,8 @@ import { escapeUnprintable } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
 import { diffLines, type Reporter } from './reporter.js';
 import type { InitRun } from './init-run.js';
-import { type Planned, textAt } from './run.js';
-import { isThere, lstatOrUndefined, readFileBytes } from './project-files.js';
+import { isThere, lstatOrUndefined, readFileBytes, textAt } from './project-files.js';
+import type { Planned } from './run.js';
 
 const MOST_BYTES = 1_048_576;
 const MOST_FOLDERS = 2000;
