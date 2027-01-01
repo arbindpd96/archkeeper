@@ -1,5 +1,4 @@
 1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21  state        .acmekit/base/1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21
-255cf509bec3f7d53e2b749957816bbd3d14df76ffc8b4f8d772045b9590ce8d  state        .acmekit/base/255cf509bec3f7d53e2b749957816bbd3d14df76ffc8b4f8d772045b9590ce8d
 2ecd7b7e8c91b9de25f187116c872e4ed3d06ee855dcb9ba511d5cff93066422  state        .acmekit/base/2ecd7b7e8c91b9de25f187116c872e4ed3d06ee855dcb9ba511d5cff93066422
 325441a1f17b6481daeabba28482e563e7052a17049fca67b33d69a51c2a7bce  state        .acmekit/base/325441a1f17b6481daeabba28482e563e7052a17049fca67b33d69a51c2a7bce
 3332a71a687bf2e5e23ff451cf2cd84fa24140d1d3777aee9e0bc829c53a43aa  state        .acmekit/base/3332a71a687bf2e5e23ff451cf2cd84fa24140d1d3777aee9e0bc829c53a43aa
@@ -8,6 +7,7 @@
 61a2124cfdf47c1ee44631abd1e217e80a7c83f28f3c236762ff3f4ab2416fa2  state        .acmekit/base/61a2124cfdf47c1ee44631abd1e217e80a7c83f28f3c236762ff3f4ab2416fa2
 7137d2717d93d624268b7666b9229ef1e76c86d0a2592651138fe62c781c3b33  state        .acmekit/base/7137d2717d93d624268b7666b9229ef1e76c86d0a2592651138fe62c781c3b33
 78aa3291b646c9377145ceeffa2db3e32dd432c8d1b69ba7ec8d5b95083270d7  state        .acmekit/base/78aa3291b646c9377145ceeffa2db3e32dd432c8d1b69ba7ec8d5b95083270d7
+7fcecc4530d390b0c8a7829e6e6005655c43936519c75c18465d46a2148a9dd3  state        .acmekit/base/7fcecc4530d390b0c8a7829e6e6005655c43936519c75c18465d46a2148a9dd3
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  state        .acmekit/base/96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  state        .acmekit/base/afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e
 be59780e5d0f682453311cac0cbe1748d2c2ea24957085e9ea461cf1bca03ea5  state        .acmekit/base/be59780e5d0f682453311cac0cbe1748d2c2ea24957085e9ea461cf1bca03ea5
@@ -15,7 +15,7 @@ e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a  state        .
 e9754ec2759475d1005b98e76693047d86f47c5a48c9ccae7e6f22ccf9af6296  state        .acmekit/base/e9754ec2759475d1005b98e76693047d86f47c5a48c9ccae7e6f22ccf9af6296
 13ef2e1c42b4b9f5a64bee4780e0cc22ab430d930c4c702b776ac9dc289235bf  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-2575d8383325f6a83cbb9074bc042c7aacdd8650a342e5d204f588f1c21101a3  state        .acmekit/lock.json
+cc5c5d7c4152caba28911e9ec1eb9ade8cd7f908e533b739924653a5b0528d4f  state        .acmekit/lock.json
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  owned        .claude/hooks/acmekit/guard-secrets.mjs
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  owned        .claude/hooks/acmekit/memory-stop.mjs
@@ -27,7 +27,7 @@ cd7366ce9cbf42d295cad1b0bfc1900a96028d33afe15008be380ab9bba0265c  blocks       .
 19b9ca6c9c4111eddce0f6202437fb1df35740de8bf12cf31f9057660bd72ed9  blocks       .gitignore
 c2c00beac7e527a3973eb64aced0dd20f314be8b3d9cc37795bb41b3bf8d1eeb  blocks       .prettierignore
 37055c98043228133ffcc5cad7bba5ef6c8f24698a551cae547b90f51d22e519  user         .prettierrc.json
-113634ab80478318adb2547e27f7bfa88e8f30d8acf4a6e73eee56a834484223  blocks       AGENTS.md
+50f38bb984cdb1c5b941f92c2f448f0ed8856c56662214b2fc9b175c07bea77a  blocks       AGENTS.md
 ebd55a75ea4891a961868887f1f01037de78f1a773f4df324c9202e0555238db  blocks       CLAUDE.md
 47af7278c6ea424f8f729f267c28847e13e200f7183c591d3d0f84de4fdab083  user         docs/adr/0001-run-tests-with-vitest.md
 4e63c485c075be179b03e75f99367ef85473980862ed524c8ddc8afc1d7b2d24  create-only  docs/features/_template/MEMORY.md
@@ -89,13 +89,13 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 
 ## Feature memory
 
-Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: the goal, decisions, progress and next step, so any session can resume it. The active feature is the one named in `.acmekit/local/active-feature`, else the only MEMORY.md that says `Status: in progress`.
+Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: the goal, decisions, progress and next step. The active feature is the one named in `.acmekit/local/active-feature`, else the only MEMORY.md that says `Status: in progress`.
 
-- When a session starts, and before changing code, read the active feature's MEMORY.md fully. If you do not know which feature is active, ask, and offer to start one from `docs/features/_template/MEMORY.md` (in Claude Code, `/acmekit:start <name>`).
+- Before changing code, read the active feature's MEMORY.md, unless the session began with it. With none in progress, do what the user asks; for work over several sessions, offer once, afterwards, to start one from `docs/features/_template/MEMORY.md` (in Claude Code, `/acmekit:start <name>`). With several, take the one that fits and say so, or ask once.
 - After an important decision, append it to **Decisions** with the date and the reason.
 - Before ending a session, or when the context grows large, update **Done** and **Next step** (in Claude Code, `/acmekit:save`).
 - Never contradict a recorded decision without asking the user first.
-- Record approaches that failed in `docs/mistakes.md`, so nobody tries them again.
+- Record failed approaches in `docs/mistakes.md`.
 
 <!-- acmekit:end feature-memory -->
 

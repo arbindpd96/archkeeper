@@ -59,7 +59,7 @@ describe('session-start finds the active feature (#35)', () => {
     writeFiles(dir, { [LOGIN]: memoryText(), 'docs/features/old/MEMORY.md': memoryText({ status: 'done' }) });
     expect(contextOf(dir)).toContain(
       `the active feature is login (${LOGIN}, the only feature in progress, not chosen on this machine). ` +
-        `Read that file fully before changing code. ${CONFIRM}`,
+        `The rest is in that file; read it when you need more. ${CONFIRM}`,
     );
   });
 
@@ -68,7 +68,7 @@ describe('session-start finds the active feature (#35)', () => {
     writeFiles(dir, { [POINTER]: 'login\n', [LOGIN]: memoryText() });
     expect(contextOf(dir).split('\n')[0]).toBe(
       `${BRAND.displayName} feature memory: the active feature is login (${LOGIN}). ` +
-        `Read that file fully before changing code. ${CONFIRM}`,
+        `The rest is in that file; read it when you need more. ${CONFIRM}`,
     );
   });
 
@@ -96,24 +96,20 @@ describe('session-start finds the active feature (#35)', () => {
         [LOGIN]: memoryText(),
         'docs/features/other/MEMORY.md': memoryText(),
       });
-      expect(contextOf(dir)).toContain(
-        'no feature is active, since several say Status: in progress (login, other)',
-      );
+      expect(contextOf(dir)).toContain('several features say Status: in progress (login, other)');
     },
   );
 
-  it('tells Claude in one line to ask, and to offer /start, when no feature is in progress', () => {
+  it('asks nothing when no feature is in progress, and offers /start once, after the answer', () => {
     const dir = tempDir();
     writeFiles(dir, { 'docs/features/old/MEMORY.md': memoryText({ status: 'done' }) });
-    const context = contextOf(dir);
-    expect(context).toMatch(
-      /^\S+ feature memory: no feature is active\. Ask the user which feature this session is for/,
+    expect(contextOf(dir)).toBe(
+      `${BRAND.displayName} feature memory: No feature notes yet. Do what the user asks. If the work will clearly ` +
+        'take more than one session, offer `/start <name>` once, after your answer.',
     );
-    expect(context).toContain('offer /start <name> to start one.');
-    expect(context.split('\n')).toHaveLength(1);
   });
 
-  it('names the features in progress in its one line when several are, and asks which', () => {
+  it('names the features in progress in its one line when several are, and asks only if none fits', () => {
     const dir = tempDir();
     const names = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
     writeFiles(
@@ -121,7 +117,10 @@ describe('session-start finds the active feature (#35)', () => {
       Object.fromEntries(names.map((name) => [`docs/features/${name}/MEMORY.md`, memoryText()])),
     );
     const context = contextOf(dir);
-    expect(context).toContain('several say Status: in progress (a, b, c, d, e and 2 more). Ask the user');
+    expect(context).toContain(
+      "several features say Status: in progress (a, b, c, d, e and 2 more). If the user's first message fits " +
+        'one, say which one you take and go on; otherwise ask once.',
+    );
     expect(context.split('\n')).toHaveLength(1);
   });
 });
@@ -196,7 +195,7 @@ describe.skipIf(!canSymlink())('session-start symlink safety (ADR-0015)', () => 
     symlinkSync(path.join(outside, 'pointer'), path.join(dir, POINTER));
     const context = contextOf(dir);
     expect(context).not.toContain('original secret');
-    expect(context).toContain('no feature is active.');
+    expect(context).toContain('No feature notes yet.');
   });
 
   it('notes a local state folder that is a symlink, writes nothing through it, and still injects the memory', () => {
@@ -228,9 +227,8 @@ describe.skipIf(!canSymlink())('session-start symlink safety (ADR-0015)', () => 
       { projectDir: dir, home: tempDir() },
     );
     expect(injectedContext(answer)).toBe(
-      `${BRAND.displayName} feature memory: no feature is active, since several say Status: in progress ` +
-        '(login, other). Ask the user which feature this session is for, and offer /start <name> to ' +
-        'resume or start one.',
+      `${BRAND.displayName} feature memory: several features say Status: in progress (login, other). If the ` +
+        "user's first message fits one, say which one you take and go on; otherwise ask once.",
     );
     expect(answer.kind === 'done' ? answer.note : '').toMatch(/\.gitignore is not a regular file$/);
   });

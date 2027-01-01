@@ -88,7 +88,8 @@ export function permission(decision: Decision, reason: string): Done {
   return { kind: 'done', output };
 }
 
-const TRUNCATED = '\n…(truncated)';
+/** What ends a context that was cut at its cap. */
+export const TRUNCATED = '\n…(truncated)';
 
 // Cuts at most `cap` UTF-16 units, never between the halves of a surrogate pair.
 function cutAt(text: string, cap: number): string {
