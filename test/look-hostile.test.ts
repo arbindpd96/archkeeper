@@ -3,6 +3,7 @@ import { finding, meter, nextSteps, rows, table } from '../src/cli/look/blocks.j
 import { BUILT, gate, mark } from '../src/cli/look/banner.js';
 import { columnsOf, fold, page } from '../src/cli/look/lines.js';
 import { MARGIN, type Theme } from '../src/cli/look/theme.js';
+import { escapeUnprintable } from '../src/core/text.js';
 import {
   asciiColourTheme,
   COLOUR_SEQUENCE,
@@ -44,6 +45,10 @@ const THEMES = [40, 60, 80, 120].flatMap((columns) => [
 ]);
 
 describe.each(Object.entries(SCREENS))('%s', (_, draw) => {
+  // A command is the only thing that may be wider than the window, since it stays in one piece.
+  const isCommand = (line: string, text: string): boolean =>
+    draw === SCREENS.steps && line.trim() === escapeUnprintable(text);
+
   it.each(Object.entries(HOSTILE))('shows %s harmlessly', (_name, text) => {
     for (const theme of THEMES) {
       const printed = page(draw(theme, text));
@@ -53,7 +58,7 @@ describe.each(Object.entries(SCREENS))('%s', (_, draw) => {
       for (const line of shownLines(printed)) {
         expect(line).toMatch(/^( {3}|$)/);
         expect(line.trim()).not.toMatch(/^\? Overwrite/);
-        expect(columnsOf(line)).toBeLessThanOrEqual(theme.width + MARGIN);
+        if (!isCommand(line, text)) expect(columnsOf(line)).toBeLessThanOrEqual(theme.width + MARGIN);
       }
     }
   });

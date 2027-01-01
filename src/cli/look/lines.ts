@@ -67,7 +67,10 @@ function beginningOf(characters: readonly string[], room: number): string[] {
   return characters.slice(0, end === -1 ? undefined : end);
 }
 
-/** Breaks a text between words into painted lines; a command stays in one piece when a line can hold it. */
+/**
+ * Breaks a text between words into painted lines. A command always stays in one piece: where the window is narrower, the
+ * terminal wraps it, and it is still copied as one line.
+ */
 export function fold(theme: Theme, content: Content): string[] {
   const lines: Word[][] = [[]];
   for (const word of wordsOf(content, theme.width)) {
@@ -91,8 +94,7 @@ function partsOf(content: Content): Part[] {
 function wordsOf(content: Content, width: number): Word[] {
   const words: Part[][] = [[]];
   for (const part of partsOf(content)) {
-    const whole = part.role === 'command' && columnsOf(part.text) <= width;
-    const texts = whole ? [part.text] : part.text.split(' ');
+    const texts = part.role === 'command' ? [part.text] : part.text.split(' ');
     texts.forEach((text, i) => {
       if (i > 0) words.push([]);
       words.at(-1)?.push({ ...part, text });
@@ -102,7 +104,7 @@ function wordsOf(content: Content, width: number): Word[] {
 }
 
 function broken(word: Word, width: number): Word[] {
-  if (lengthOf([word]) <= width) return [word];
+  if (lengthOf([word]) <= width || word.some(({ role }) => role === 'command')) return [word];
   const pieces: Part[][] = [[]];
   let used = 0;
   for (const part of word) {
