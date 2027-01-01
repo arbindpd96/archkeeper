@@ -1,4 +1,3 @@
-import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { withoutImportedBlocks, withoutRefusedImports } from '../core/import-blocks.js';
@@ -7,6 +6,7 @@ import type { SkillSource } from '../core/config-schema.js';
 import type { KitModule } from '../core/loader.js';
 import { render, type RenderContext, type RenderTree } from '../core/render.js';
 import { deliveredTree, skillValues } from '../core/skill-delivery.js';
+import { isInside, realOrUndefined } from '../system/project.js';
 import { lstatOrUndefined } from './project-files.js';
 import { type Run, textAt } from './run.js';
 
@@ -18,12 +18,8 @@ function memoryText(rootReal: string, file: string): string | undefined {
   return textAt(rootReal, file);
 }
 
-function realRelative(rootReal: string, file: string): string | undefined {
-  try {
-    return path.relative(rootReal, realpathSync.native(path.join(rootReal, ...file.split('/'))));
-  } catch {
-    return undefined;
-  }
+function realPathOf(rootReal: string, file: string): string | undefined {
+  return realOrUndefined(path.join(rootReal, ...file.split('/')));
 }
 
 // Claude Code follows a link, so AGENTS.md linked to .env or to a file elsewhere would load it in every session
@@ -33,12 +29,12 @@ function importRefusal(rootReal: string, target: string, file: string): string |
   const stats = lstatOrUndefined(path.join(rootReal, ...target.split('/')));
   if (stats === undefined) return undefined;
   const fix = `make ${target} a regular file in the project to have it imported`;
-  const real = realRelative(rootReal, target);
-  if (real === undefined || real === '..' || real.startsWith(`..${path.sep}`) || path.isAbsolute(real)) {
+  const real = realPathOf(rootReal, target);
+  if (real === undefined || !isInside(rootReal, real)) {
     return `${target} resolves outside the project (${fix})`;
   }
   if (stats.isSymbolicLink()) return `${target} is a link (${fix})`;
-  return realRelative(rootReal, file) === real
+  return realPathOf(rootReal, file) === real
     ? `${file} is a link to ${target}, which it loads already`
     : undefined;
 }
@@ -55,9 +51,9 @@ export function withoutLinkedCopies<T extends Lock | undefined>(
 ): T {
   const gone = [...(lock?.files.keys() ?? [])].filter((file) => !tree.has(file));
   if (lock === undefined || gone.length === 0) return lock;
-  const kept = new Set([...tree.keys()].map((file) => realRelative(rootReal, file)));
+  const kept = new Set([...tree.keys()].map((file) => realPathOf(rootReal, file)));
   const isCopy = (file: string): boolean => {
-    const real = realRelative(rootReal, file);
+    const real = realPathOf(rootReal, file);
     return !tree.has(file) && real !== undefined && kept.has(real);
   };
   return { ...lock, files: new Map([...lock.files].filter(([file]) => !isCopy(file))) };

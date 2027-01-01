@@ -20,6 +20,7 @@ import { setupModules } from './modules.js';
 import { PROCESS_OUTPUT, printError, styled } from './output.js';
 import { CLACK_PROMPTER } from './prompts.js';
 import { specKitFor } from './spec-kit.js';
+import { reasonOf } from './thrown.js';
 import { setupTokens } from './tokens.js';
 import { setupUninstall } from './uninstall.js';
 import { setupUpdate } from './update.js';
@@ -94,7 +95,7 @@ function defaultContext(): CliContext {
 
 // Reinstalling is the fix for a damaged kit file, so the error's own Try line would offer a second one.
 function damageOf(error: unknown): string {
-  if (!(error instanceof ArchkeeperError)) return error instanceof Error ? error.message : String(error);
+  if (!(error instanceof ArchkeeperError)) return reasonOf(error);
   const [problem = error.message] = error.message.split('\n');
   return problem;
 }

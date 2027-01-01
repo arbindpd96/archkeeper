@@ -159,7 +159,7 @@ function listed(sidecars: readonly string[], advice: readonly string[]): string[
 export function sidecarLines(sidecars: readonly string[], brand: Brand): string[] {
   const json = new Set([SETTINGS_FILE, MCP_FILE].map((file) => sidecarPath(file, brand)));
   const update = `npx ${brand.npmName} update`;
-  const lock = `${escapeUnprintable(brand.stateDir)}/lock.json`;
+  const lock = escapeUnprintable(lockFilePath(brand));
   return [
     ...listed(
       sidecars.filter((sidecar) => !json.has(sidecar)),

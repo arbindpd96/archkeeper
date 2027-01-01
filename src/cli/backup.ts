@@ -12,6 +12,7 @@ import { compareText, quoted, toLf } from '../core/text.js';
 import { ensureFolder, writeAtomically } from './atomic-files.js';
 import { baseFolder, compressed } from './blob-store.js';
 import { confinedPath, lstatOrUndefined, readConfined, readFileBytes } from './project-files.js';
+import { codeOf } from './thrown.js';
 
 /** What a path held before an apply touched it: a file with its bytes and mode, a symlink, or nothing. */
 export type Saved =
@@ -83,7 +84,8 @@ function assertSpelled(relative: string, absolute: string, what = 'folders'): vo
   );
 }
 
-function localIgnoreFile(brand: Brand): string {
+/** The ignore file of the kit's local folder, which keeps backups and hook state out of git. */
+export function localIgnoreFile(brand: Brand): string {
   return `${brand.stateDir}/local/.gitignore`;
 }
 
@@ -167,7 +169,7 @@ function readable({ relative, absolute }: { relative: string; absolute: string }
     throw new ApplyError({
       file: relative,
       location: 'read before the backup',
-      problem: `could not be read (${(error as NodeJS.ErrnoException).code ?? String(error)}), so the kit wrote nothing`,
+      problem: `could not be read (${codeOf(error)}), so the kit wrote nothing`,
       hint: 'make it readable to you, or move it out of the way, and run again',
     });
   }
@@ -187,7 +189,7 @@ function writeBlob(folder: string, saved: Saved): void {
     writeFileSync(path.join(folder, saved.blob), compressed(saved.bytes), { flag: 'wx', mode: PRIVATE_FILE });
   } catch (error) {
     // Two paths with the same bytes share one content-addressed blob.
-    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    if (codeOf(error) !== 'EEXIST') throw error;
   }
 }
 
@@ -239,7 +241,7 @@ function badBackup(relative: string, why: string): ApplyError {
 }
 
 function unreadableWhy(error: unknown): string {
-  const code = (error as NodeJS.ErrnoException).code ?? String(error);
+  const code = codeOf(error);
   if (code.startsWith('Z_')) return 'it is not valid gzip';
   return UNREADABLE_BLOB.get(code) ?? `it could not be read (${code})`;
 }

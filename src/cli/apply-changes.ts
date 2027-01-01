@@ -4,9 +4,10 @@ import { ApplyError } from '../core/errors.js';
 import { HASH } from '../core/hash.js';
 import { blobHashes, type Lock, lockFilePath, sameLock } from '../core/lock.js';
 import type { Plan } from '../core/plan.js';
-import type { SavedPath } from './backup.js';
+import { localIgnoreFile, type SavedPath } from './backup.js';
 import { baseFolder, compressed } from './blob-store.js';
 import { confinedPath, lstatOrUndefined, readConfined } from './project-files.js';
+import { reasonOf } from './thrown.js';
 
 /**
  * A plan the apply takes: core's, or one whose null `lockText` deletes the lock, as uninstall's does, and whose
@@ -63,7 +64,7 @@ function lockChange(rootReal: string, plan: Applicable, brand: Brand): Change[] 
  */
 export function changes(rootReal: string, plan: Applicable, brand: Brand): Change[] {
   const blobs = blobChanges(rootReal, plan, brand);
-  const made = new Set([...blobs.map((blob) => blob.relative), `${brand.stateDir}/local/.gitignore`]);
+  const made = new Set([...blobs.map((blob) => blob.relative), localIgnoreFile(brand)]);
   const writes = [...plan.writes].map(([relative, data]) => ({
     relative,
     absolute: confinedPath(rootReal, relative, 'written by the plan'),
@@ -81,7 +82,7 @@ function listed(rootReal: string, folder: string): string[] {
     throw new ApplyError({
       file: folder,
       location: '',
-      problem: `could not be listed (${error instanceof Error ? error.message : String(error)}), so the kit cannot tell which blobs it no longer needs`,
+      problem: `could not be listed (${reasonOf(error)}), so the kit cannot tell which blobs it no longer needs`,
       hint: 'fix its permissions and run again',
     });
   }

@@ -3,14 +3,14 @@ import path from 'node:path';
 import { UsageError } from '../core/errors.js';
 import { quoted } from '../core/text.js';
 import type { CliContext } from './context.js';
+import { codeOf } from './thrown.js';
 
 // Only a missing path, or one through a file, is not a folder; any other failure, such as EACCES, is thrown.
 function isFolder(absolute: string): boolean {
   try {
     return statSync(absolute).isDirectory();
   } catch (error) {
-    const { code } = error as NodeJS.ErrnoException;
-    if (code === 'ENOENT' || code === 'ENOTDIR') return false;
+    if (['ENOENT', 'ENOTDIR'].includes(codeOf(error))) return false;
     throw error;
   }
 }

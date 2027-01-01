@@ -1,5 +1,6 @@
 import type { Brand } from '../core/brand.js';
 import { UsageError } from '../core/errors.js';
+import { lockFilePath } from '../core/lock.js';
 import { CONFLICT_STYLES, type ConflictStyle } from '../core/merge3/merge-step.js';
 import { rejectPath } from '../core/merge3/reject-text.js';
 import { pendingSidecars } from '../core/plan-summary.js';
@@ -79,7 +80,7 @@ const withSkill = (command: string): string => `by hand or with ${command} in Cl
 
 const KEEP = '  Keep what you want of each conflict, delete its <<<<<<<, |||||||, ======= and >>>>>>> lines,';
 
-const lockName = (brand: Brand): string => `${escapeUnprintable(brand.stateDir)}/lock.json`;
+const lockName = (brand: Brand): string => escapeUnprintable(lockFilePath(brand));
 
 function fromUpdate({ conflicts, gitConflicts }: Waiting): string[] {
   return conflicts.filter((file) => !gitConflicts.includes(file));

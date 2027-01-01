@@ -7,12 +7,13 @@ import { pathSafetyProblem } from '../core/path-safety.js';
 import { quoted } from '../core/text.js';
 import { type Applicable, type Change, changes, unreferencedBlobs } from './apply-changes.js';
 import { removeEmptiedFolders } from './apply-folders.js';
-import { type ApplyWords, checkedPaths, reasonOf, writeChanges } from './apply-transaction.js';
+import { type ApplyWords, checkedPaths, writeChanges } from './apply-transaction.js';
 import { removeFile } from './atomic-files.js';
 import { assertRealStateFolders, backupsFolder } from './backup.js';
 import { pruneBackups } from './backup-prune.js';
 import { baseFolder } from './blob-store.js';
 import { confinedPath } from './project-files.js';
+import { reasonOf } from './thrown.js';
 
 const PLAN_WORDS: ApplyWords = {
   by: 'written by the plan',

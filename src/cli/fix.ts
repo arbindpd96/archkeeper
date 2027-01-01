@@ -5,7 +5,6 @@ import { exactHash } from '../core/hash.js';
 import { quoted } from '../core/text.js';
 import { skillCommand } from '../hooks/runtime/options.js';
 import { type ApplyResult, applyWrites, checkWrites } from './apply.js';
-import { reasonOf } from './apply-transaction.js';
 import { assertRealStateFolders } from './backup.js';
 import type { CliContext, CommandSetup, Session } from './context.js';
 import { modeFor } from './doctor.js';
@@ -26,6 +25,7 @@ import { runFixUndo } from './fix-undo.js';
 import { reporterFor, type Reporter } from './reporter.js';
 import { lstatOrUndefined } from './project-files.js';
 import { projectRoot } from './project-root.js';
+import { reasonOf } from './thrown.js';
 import { uninterrupted } from './uninterrupted.js';
 
 const COMMAND = 'fix';
