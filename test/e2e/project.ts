@@ -82,11 +82,12 @@ const SMALL_HOOKS = [
   'guard-secrets',
   'memory-stop',
   'pre-compact',
+  'pre-compact',
   'proof-stop',
   'session-start',
 ];
 
-/** The hooks each preset installs where a formatter is found, by name. */
+/** The hooks each preset installs where a formatter is found, by name, one on two events twice. */
 export const PRESET_HOOKS = {
   small: SMALL_HOOKS,
   medium: ['format-on-edit', ...SMALL_HOOKS],
@@ -129,7 +130,7 @@ async function finishedDoctor(project: Project, kit: InstalledKit): Promise<Ran>
     project.scripts.push(...selfTests);
     ran = await project.kit(kit, 'doctor', '--json');
   }
-  project.scripts.push(...registrations(project.dir).map(({ script }) => script));
+  project.scripts.push(...new Set(registrations(project.dir).map(({ script }) => script)));
   return ran;
 }
 

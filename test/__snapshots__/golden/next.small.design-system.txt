@@ -23,7 +23,7 @@ e38e889fbf621e34d08d4e994c36f7f1da5720aa7be33604a155f4544aefa02a  state        .
 e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a  state        .acmekit/base/e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a
 c1f57c391ca9d2b6cabd3dc04966d69c9931610e5732aef9e661b6d1167662a5  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-4b4acda0c48a1fde4d734ce1624c8451946a90f8147fa65cc247c0a7bed14ac9  state        .acmekit/lock.json
+bd544ecc3cabc6f168fc5f90414e243d55d8c56a5f144398ccf3b84a59fdb5a9  state        .acmekit/lock.json
 a59f3eea4dd5a777f953b3b6b5629e18221ee97da74af5045f76257943b7f18b  owned        .claude/hooks/acmekit/design-values.mjs
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  owned        .claude/hooks/acmekit/guard-secrets.mjs
@@ -32,7 +32,7 @@ afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  owned        .
 2ecd7b7e8c91b9de25f187116c872e4ed3d06ee855dcb9ba511d5cff93066422  owned        .claude/hooks/acmekit/proof-stop.mjs
 3e29d58c0ddc4477a32509ccad081945c22b968c9d6639b09ad9faea3761e428  owned        .claude/hooks/acmekit/session-start.mjs
 c41e217ba3eed4fbf83def7aca5b460cad3f423869aeb117345c74a9d816b733  owned        .claude/rules/acmekit/design-system.md
-91b0f911b40bdf7590f8dc2a183ee652492081419aa4478fa15a5cf3b353f0e2  json         .claude/settings.json
+b3cbbc4aa6601a90aa6a102daf09cd0e08a1a7c62fb03beef00f1e08f2d46372  json         .claude/settings.json
 be21231f838fa08bd1199e4738f4717a2edfc3bddfb42a476df298f9b683736d  owned        .claude/skills/doctor-fix/SKILL.md
 597f6e4fc24dd61700c521c9198f0e05b2fa77e63439d274ecc73333c6a0f4a4  owned        .claude/skills/handoff/SKILL.md
 203d908b3bd5484c9c89d56956ff4cf200e010c06ff460026a9dda0cad055dad  owned        .claude/skills/new-feature/SKILL.md
@@ -178,6 +178,20 @@ Ask the user before any destructive or irreversible shell command, and before re
       }
     ],
     "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/acmekit/pre-compact.mjs"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
       {
         "hooks": [
           {

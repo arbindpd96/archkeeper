@@ -51,6 +51,7 @@
       "timeout": 10
     },
     { "event": "PreCompact", "script": "dist/hooks/pre-compact.mjs", "timeout": 10 },
+    { "event": "PostCompact", "script": "dist/hooks/pre-compact.mjs", "timeout": 10 },
     { "event": "Stop", "script": "dist/hooks/memory-stop.mjs", "timeout": 10 }
   ],
   "options": {

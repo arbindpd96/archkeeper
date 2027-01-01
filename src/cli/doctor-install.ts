@@ -26,6 +26,7 @@ import { repositoryRoot } from '../system/git.js';
 import { agentNoteFindings, untrackAdvice } from './agent-notes.js';
 import { baseFolder } from './blob-store.js';
 import type { Session } from './context.js';
+import { compactionFindings, STEP_LOST } from './doctor-compactions.js';
 import { failure, lockFinding, namingConflict } from './doctor-failure.js';
 import { claudeFindings, nodeFindings } from './doctor-programs.js';
 import { isOuterGit } from './doctor-repository.js';
@@ -44,7 +45,7 @@ import { failClosedIn, gapsIn, gapWords, SAFETY } from './update-warnings.js';
 /** Planning parses a JSON file about ten times, so a far larger one than any real one would take many seconds. */
 const MOST_JSON_BYTES = 1_048_576;
 // Checks about this computer, though the files their findings name are the team's.
-const HERE_ONLY = new Set(['INS-16', STOP_CHECK_OFF]);
+const HERE_ONLY = new Set(['INS-16', STOP_CHECK_OFF, STEP_LOST]);
 
 /** What the install checks give: their findings, and the lock, which the memory checks choose their fixes by. */
 export interface InstallReport {
@@ -308,8 +309,9 @@ function localFindings({ context }: Session, rootReal: string): Found[] {
  * for the lock, the kit's files and its guards against what the running kit would write, INS-11 to INS-14 for the
  * settings, the MCP servers, CLAUDE.md and the state folder, INS-15 for a skill name that a chosen tool uses too,
  * INS-16 for the plugin that brings the skills, INS-17 for a stop check nobody agreed to here, INS-18 for notes of the
- * user's agents that git shares, and INS-19 for settings that stand against the plugin. It writes nothing and starts
- * only git, `node --version`, `claude --version` and the self-test of each hook that is exactly the running kit's.
+ * user's agents that git shares, INS-19 for settings that stand against the plugin, and MEM-41 for next steps that a
+ * compaction lost. It writes nothing and starts only git, `node --version`, `claude --version` and the self-test of each
+ * hook that is exactly the running kit's.
  */
 export function doctorInstall(session: Session, place: InstallPlace): InstallReport {
   const { view, programs, rootReal } = place;
@@ -321,6 +323,7 @@ export function doctorInstall(session: Session, place: InstallPlace): InstallRep
     ...mcpFindings(view),
     ...lengthFindings(view),
     ...localFindings(session, rootReal),
+    ...compactionFindings(rootReal, run.brand),
   ];
   const { ignored } = view.ignored([...new Set(all.map(({ file }) => file))]);
   return {

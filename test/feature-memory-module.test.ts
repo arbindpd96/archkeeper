@@ -19,7 +19,7 @@ const TREE = renderedKit(['base', 'feature-memory']);
 const KIT_ON_DISK = readKit(REPO_ROOT);
 const NAME_RULE =
   'lowercase letters and digits joined by single hyphens or single dots, not starting with a Windows device name and a dot, such as `con.`';
-const MEMORY_EVENTS = ['SessionStart', 'PreCompact', 'Stop'];
+const MEMORY_EVENTS = ['SessionStart', 'PreCompact', 'PostCompact', 'Stop'];
 
 interface Handler {
   readonly command: string;
@@ -152,12 +152,13 @@ describe('the feature-memory module (#34)', () => {
 describe('the memory hooks (#35, ADR-0015)', () => {
   const manifest = KIT_ON_DISK.modules.get('feature-memory')?.manifest;
 
-  it('registers session-start on every session start, pre-compact and memory-stop, each with a 10-second timeout', () => {
+  it('registers session-start on every session start, pre-compact before and after a compaction, and memory-stop', () => {
     expect(
       manifest?.hooks.map(({ event, matcher, script, timeout }) => [event, matcher, script, timeout]),
     ).toEqual([
       ['SessionStart', 'startup|resume|clear|compact', 'dist/hooks/session-start.mjs', 10],
       ['PreCompact', undefined, 'dist/hooks/pre-compact.mjs', 10],
+      ['PostCompact', undefined, 'dist/hooks/pre-compact.mjs', 10],
       ['Stop', undefined, 'dist/hooks/memory-stop.mjs', 10],
     ]);
   });
@@ -180,7 +181,14 @@ describe('the memory hooks (#35, ADR-0015)', () => {
     const hooks = new Map(registered(dir).filter(([event]) => MEMORY_EVENTS.includes(event)));
     expect([...hooks.keys()].sort()).toEqual([...MEMORY_EVENTS].sort());
     const run = (event: string, payload: unknown): string => runHook(dir, hooks.get(event) ?? [], payload);
-    expect(run('PreCompact', { trigger: 'manual' })).toBe('');
+    const words = run('PreCompact', { hook_event_name: 'PreCompact', trigger: 'manual' });
+    expect(words).toMatch(/^Keep in the summary, in this order:\n1\. /);
+    expect(words).toContain(
+      `The feature in progress is ${name} (${memory}). Its next step, to keep word for word: `,
+    );
+    const after = { hook_event_name: 'PostCompact', trigger: 'manual', compact_summary: words };
+    expect(run('PostCompact', after)).toBe('');
+    expect(read(dir, `${BRAND.stateDir}/local/compaction.json`)).toContain('"kept":1,"lost":0');
     const context = run('SessionStart', { source: 'compact' });
     expect(context).toContain(`the active feature is ${name} (${memory})`);
     expect(context).toContain('M src/greet.ts');
