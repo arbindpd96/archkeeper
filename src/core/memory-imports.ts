@@ -3,14 +3,14 @@ import { type Segment, uncommentedSegments } from './imports.js';
 import { skipsMemoryFile, splitFrontmatter } from './memory-frontmatter.js';
 import type { WalkedToken } from './token-places.js';
 
-// Claude Code expands a frontmatter's `paths` recursively, so a self-referential value, which takes a YAML alias, or
-// a deeply nested one overflows its stack and it skips the file. A backslash escape could spell either in a key.
+// Claude Code skips a file whose `paths` value nests itself or too deeply (reference §2.1). Nesting itself takes an
+// alias, and a backslash escape could spell the key another way.
 const SKIPPED_FRONTMATTER = /paths|[*\\]/;
 const IMPORT = /(?:^|\s)@((?:[^\s\\]|\\ )+)/g;
 const SYMBOLS_ONLY = /^[#%^&*()]+/;
 const PATH_START = /^[a-zA-Z0-9._-]/;
 
-/** The Claude Code version whose import grammar the kit ports, which doctor prints with its findings (#42). */
+/** The Claude Code version whose import grammar the kit ports, which doctor prints with its findings. */
 export const IMPORT_GRAMMAR_VERSION = '2.1.295';
 
 /** An import the walk found, as Claude Code reads it, with where its `@` is in the `writtenText` of its token. */
@@ -52,9 +52,8 @@ function addImports(token: WalkedToken, segments: readonly Segment[], found: Fou
   }
 }
 
-// What an HTML token that opens with a closed comment leaves once its comments are cut out; nothing otherwise.
-// Claude Code cuts them with /<!--[\s\S]*?-->/g, which rescans to the end from each unclosed `<!--`;
-// uncommentedSegments gives the same text in linear time.
+// What an HTML token that opens with a closed comment leaves once its comments are cut out. The pattern Claude Code
+// uses rescans the text from each unclosed `<!--`; `uncommentedSegments` gives the same in linear time.
 function commentLeftover(raw: string): Segment[] {
   const opened = raw.trimStart();
   return opened.startsWith('<!--') && opened.includes('-->') ? uncommentedSegments(raw) : [];
@@ -77,25 +76,16 @@ export function walk(tokens: readonly WalkedToken[], found: FoundImport[]): void
 }
 
 /**
- * Lists the `@` imports Claude Code 2.1.295 reads in a memory file's text, as written: each cut at `#`, `\ `
- * unescaped and trimmed. This ports its extractor word for word (functions FOe, z7n with ni, and Q7n in the
- * 2.1.295 binary; reference §2.1): drop a leading byte-order mark and YAML frontmatter, lex with marked 15.0.6
- * (the version it bundles) without GFM, and match `(?:^|\s)@((?:[^\s\\]|\\ )+)` in every text token and in what
- * a closed HTML comment token leaves, skipping code. Path checks are left to the caller, Q7n's guard ZP among
- * them, which drops UNC, device and some network paths: the caller refuses every path with a leading separator.
- * It lists none for a text Claude Code skips (over 4 MiB, a marked error, a NUL in a path) or may skip (a NUL in a
- * path ZP may drop first, frontmatter that names `paths` or holds a `*` or a `\`, which Claude Code skips when the
- * value it expands nests itself or too deeply), and for one that takes more work than the kit spends on it (see
- * bounded-lexer.ts).
+ * The `@` imports Claude Code reads in a memory file (reference §2.1), or none where it may skip the file.
+ * The caller checks the paths: it has to refuse each one that starts with a separator.
  */
 export function memoryImports(text: string): string[] {
   return [...new Set(memoryImportList(text) ?? [])];
 }
 
 /**
- * Every `@` import {@link memoryImports} reads in a memory file's text, in order and with each repeat, so a caller
- * can count them; undefined where the kit cannot tell what Claude Code imports: frontmatter that may make it skip
- * the file, or a text that takes more work than the kit spends on it.
+ * The imports of {@link memoryImports} in order and with each repeat, so that a caller can count them.
+ * Undefined where the kit cannot tell what Claude Code imports.
  */
 export function memoryImportList(text: string): string[] | undefined {
   if (skipsMemoryFile(text) || !text.includes('@')) return [];

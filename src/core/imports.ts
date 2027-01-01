@@ -3,13 +3,13 @@ const OUTSIDE_TARGET = /^(?:[~/\\]|[A-Za-z]:)/;
 const PARENT_SEGMENT = /(?:^|[/\\@])\.\.(?=[/\\@]|$)/;
 const ENV_NAME = /\.env(?:rc)?(?![a-z0-9])/g;
 const ENV_TEMPLATE = /^\.env\.(?:example|sample|template)(?=$|[/\\#])/;
-// macOS and Windows fold names such as the long s (U+017F) onto ASCII letters, so ſettings.local.json opens
-// settings.local.json. Kit paths are ASCII, so a non-ASCII name after an @ is refused rather than folded.
+// macOS and Windows read some letters as ASCII ones, so `ſettings.local.json` opens `settings.local.json`. Kit paths
+// are ASCII, so any other name after an `@` is refused.
 const NON_ASCII = /[^\x20-\x7E]/;
 const PERSONAL_NAMES = ['settings.local.json', 'claude.local.md'];
 
-// Claude Code cuts an import path at #, at a trailing escaped space, or where inline markdown ends, so a private
-// name counts wherever it appears after the @, not only as the last name of the word.
+// Claude Code can cut an import path before the end of the word, at a `#` for one. So a private name counts anywhere
+// after the `@`, not only at the end.
 function namesPrivateFile(text: string): boolean {
   if (PERSONAL_NAMES.some((name) => text.includes(name))) return true;
   for (const match of text.matchAll(ENV_NAME)) {
@@ -34,9 +34,8 @@ function wordProblem(word: string): string | undefined {
 }
 
 /**
- * The project path an import names, relative to the importing file's folder as Claude Code resolves it, or undefined
- * for a path outside the project: an absolute, home or drive path, a `..` above the root, or any path with a
- * backslash, which Windows reads as a separator. Links are not followed.
+ * The project path an import names from the folder of its file, or undefined for one outside the project.
+ * A path with a backslash counts as outside, since Windows reads that as a separator. Links are not followed.
  */
 export function resolvedImport(folder: string, target: string): string | undefined {
   if (OUTSIDE_TARGET.test(target) || target.includes('\\')) return undefined;
@@ -87,12 +86,9 @@ function firstProblem(text: string): string | undefined {
 }
 
 /**
- * Says why `text` holds an `@` import that the kit must never write, or returns undefined. Claude Code imports
- * `@path` wherever an `@` starts a text token in CLAUDE.md, after a space or right after inline markdown such as
- * a code span, once HTML comments are gone (reference §2.1), and loads project files with no prompt and no Read
- * deny rule. So an `@` followed by an outside path (home, root, drive or `..`) or by a `.env` name, CLAUDE.local.md
- * or the personal settings file anywhere in its word is refused, with and without comments. Each word, split at
- * whitespace that no `\` escapes, is checked once from its first `@`, so the check is linear.
+ * Says why `text` holds an `@` import that the kit must never write, or returns undefined.
+ * Claude Code loads an imported project file with no prompt and no Read deny rule, and cuts HTML comments out first
+ * (reference §2.1). So the text is checked with and without them.
  */
 export function importProblem(text: string): string | undefined {
   return firstProblem(text) ?? firstProblem(withoutComments(text));

@@ -13,18 +13,15 @@ export interface LocatedImport {
   /** Counted from 1 in the whole file, with CRLF read as one line break. */
   readonly line: number;
   /**
-   * Where its `@` is in the whole file with LF line ends, a byte-order mark counted, or undefined where marked rewrote
-   * the text around it past finding: `raw` is then `@` and the path, and `line` where that text starts.
+   * Where its `@` is in the whole file with LF line ends, a byte-order mark counted.
+   * Undefined where marked rewrote the text past finding: `raw` is then made from the path, and `line` is near it.
    */
   readonly offset: number | undefined;
 }
 
 /**
- * A memory file's imports, or why there are none to give. Claude Code surely skips a file whose `size` is over 4 MiB
- * or that holds a `nul` in an import path its guard lets through. The kit does not analyse a text past its `work` or
- * `depth` limit, which Claude Code may still read, nor one Claude Code may skip: `marked` fails on it, a `nul` is in
- * an absolute import path, which the guard may drop first, or its `paths` value nests itself (`nested-paths`).
- * `line` is the cause's, or 1 where the whole file is.
+ * A memory file's imports, or why there are none to give: Claude Code skips the file, or the kit cannot tell.
+ * `line` is where the cause stands, or 1 where it is the whole file.
  */
 export type LocatedImports =
   | { readonly kind: 'read'; readonly imports: readonly LocatedImport[] }
@@ -41,8 +38,7 @@ function lineBreaks(text: string): number {
   return toLf(text).split('\n').length - 1;
 }
 
-// marked drops the `\` of a `\]` or `\[` in a link's text, so that line is not found as it is, and the word is
-// searched for with and without each `\`.
+// marked drops the `\` of a `\]` or `\[` in a link's text, so the word is searched for with and without each.
 function writtenForms(path: string): RegExp {
   const escaped = path.replace(/[\\^$.*+?()[\]{}|/]/g, String.raw`\$&`).replaceAll(' ', String.raw`\\ `);
   return new RegExp(`@${escaped.replace(/\\[[\]]/g, String.raw`\\?$&`)}`, 'g');
@@ -60,15 +56,15 @@ function writtenWord(source: string, offset: number | undefined, path: string): 
   return WRITTEN_WORD.exec(source)?.[0] ?? `@${path}`;
 }
 
-/** An import with the offset of its `@`, and, for its line where that is not found, of the text it is in. */
 interface PlacedImport {
   readonly path: string;
+  /** Where its `@` is, if that was found. */
   readonly offset: number | undefined;
+  /** The same, or else where the text it is in starts. */
   readonly near: number;
 }
 
-// One token's imports, in order. After a word that is not found, the token is not searched again, so that a text of
-// many such words takes no longer.
+// After a word that is not found, the token is not searched again, or a text of many such words would take long.
 function placedIn(source: string, own: readonly FoundImport[], places: Offsets, span: Span): PlacedImport[] {
   let rest = span;
   return own.map(({ index, path }) => {
@@ -80,8 +76,8 @@ function placedIn(source: string, own: readonly FoundImport[], places: Offsets, 
   });
 }
 
-// Each import once, in the file's order: a list item's text is matched both whole and by its inline tokens. The walk
-// and the visit meet the tokens in the same order.
+// A list item's text is matched both whole and by its inline tokens, so the map keeps each import once. The walk and
+// the visit meet the tokens in the same order.
 function placedImports(lexed: LexedText): LocatedImport[] {
   const found: FoundImport[] = [];
   walk(lexed.tokens, found);
@@ -109,9 +105,9 @@ function placedImports(lexed: LexedText): LocatedImport[] {
 }
 
 /**
- * The imports `memoryImports` reads, each with its line and its word as written, or why there are none to give, for
- * doctor to report (#42). Unlike `memoryImports`, it reads the body under a frontmatter `paths`, as Claude Code does,
- * unless that value nests itself. `lex` lexes the body, for a caller that keeps its tokens.
+ * The imports of a memory file, each with its line and its word as written, or why there are none to give.
+ * Unlike `memoryImports`, it reads the body under a frontmatter with `paths` too, unless that value nests itself.
+ * `lex` lexes the body, for a caller that keeps its tokens.
  */
 export function locatedImports(text: string, lex = lexedTokens): LocatedImports {
   if (skipsMemoryFile(text)) return { kind: 'skipped', reason: 'size', line: 1 };
@@ -131,6 +127,7 @@ export function locatedImports(text: string, lex = lexedTokens): LocatedImports 
     offset: found.offset === undefined ? undefined : head.length + found.offset,
   }));
   const nuls = imports.filter(({ path }) => path.includes('\0'));
+  // Claude Code may drop an absolute path before it meets the NUL in it (reference §2.1).
   const certain = nuls.find(({ path }) => !path.startsWith('/'));
   if (certain !== undefined) return { kind: 'skipped', reason: 'nul', line: certain.line };
   const [possible] = nuls;
