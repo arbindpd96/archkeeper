@@ -59,3 +59,11 @@ The maintainer approves each stage with 2FA. CI creates GitHub Releases but neve
 
 - **2026-12-29: the first candidate goes through the workflow (approved by the owner).** `0.1.0-rc.0` is staged by `release.yml` on its tag push, like every later release, and the maintainer approves it with 2FA. The laptop was chosen when neither the package nor its stage-only token existed; both do now, it takes fewer steps by hand, and the path `0.1.0` depends on is tried first on a candidate. Publishing from the laptop stays in the runbook as the fallback, for when the stage job cannot use its token.
 - **2026-12-30: agents may prepare a release and push its tag (approved by the owner).** For every release up to 0.3.0 the manager's agents may run changesets, make the `chore(release): vX.Y.Z` commit under the maintainer's identity, open its pull request, merge it once every check is green, and then push the `v*` tag. The maintainer still approves each stage on npm with 2FA; nothing else publishes.
+- **2027-01-01: until the public announcement, agents release without asking for each version (the owner).** The owner's words, as typed: "no 8th january mark . keep pushing and publishing no need to ask me until i do a public annoucement". The announcement has no date: it comes when the owner is satisfied with the whole. Until then:
+  - The note of 2026-12-30 counts for every release, not only up to 0.3.0: agents make the release commit, merge its pull request and push the `v*` tag.
+  - Agents also do the short live check of what a release changes, in place of the live acceptance.
+  - Every pull request is green, and read by an agent who did not build it, before it merges.
+  - The maintainer still approves each stage on npm with the 2FA code. That does not change.
+  - New features may merge to `main` at any time. The rule that nothing but fixes merges in the week after a public release begins with the announcement.
+
+  From the announcement on, the live acceptance and the yes to each version are the maintainer's again, unless a later note says otherwise.
