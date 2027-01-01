@@ -35,7 +35,7 @@ const UNKNOWN: Words = {
   fix: "look it up in Claude Code's documentation.",
 };
 
-/** The names in `.claude/` as Claude Code's documentation had them on 2026-12-29; null for one that others read. */
+/** The names in `.claude/` as Claude Code's documentation had them on `2026-12-29`; null for one that others read. */
 const NAMES: ReadonlyMap<string, Words | null> = new Map<string, Words | null>([
   ...'settings.json settings.local.json skills commands agents workflows rules hooks worktrees CLAUDE.md .gitignore'
     .split(' ')

@@ -1,7 +1,7 @@
 import type { Tally } from './listing.js';
 import type { InspectView } from './view.js';
 
-/** Its documentation at https://docs.grok.com/build named both the `.cursor` and the `.grok` files on 2026-12-29. */
+/** Its documentation at https://docs.grok.com/build named both the `.cursor` and the `.grok` files on `2026-12-29`. */
 const CURSOR = 'Cursor, now Grok Build';
 
 /** Files through which another agent runs commands or starts servers, and what each holds (ADR-0020, R6). */

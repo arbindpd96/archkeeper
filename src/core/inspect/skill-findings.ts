@@ -134,8 +134,8 @@ function addWorkflow(tally: Sink, file: string): void {
 }
 
 /**
- * Adds what the skills, commands, agents and saved workflows of every `.claude/` folder would run or allow. Skills are
- * looked for at any depth, deeper than the documentation says, so that one a newer version finds is not missed.
+ * Adds what the skills, commands, agents and saved workflows of every `.claude/` folder would run or allow.
+ * It looks for skills deeper than the documentation says, so that one a newer Claude Code finds is not missed.
  */
 export function addSkillFindings(view: InspectView, tally: Sink): void {
   for (const folder of view.folders) {

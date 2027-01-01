@@ -17,8 +17,8 @@ export interface ShownText {
 }
 
 /**
- * One thing `inspect` found. Text of the folder goes into `file` and `text` alone: `problem`, `why` and `fix` are the
- * kit's own words, which the report prints as they are.
+ * One thing `inspect` found. Text of the folder goes into `file` and `text` alone.
+ * The report prints `problem`, `why` and `fix` as they are, so those hold only the kit's own words.
  */
 export interface InspectFinding extends Pick<DoctorFinding, 'problem' | 'why' | 'fix'> {
   /** What was found in a word, such as `hook-command`. */

@@ -110,8 +110,8 @@ function addOtherScripts(tally: JsonPlace['tally'], folder: string, files: reado
 }
 
 /**
- * Looks at the place of each of the kit's scripts in every folder, once, and adds those there that are not this
- * version's: a regular file behind no link, with the same bytes. A session may start in any of the folders.
+ * Looks for the kit's scripts in every folder, as a session may start in any, and reports other files in their place.
+ * A script is this version's only as a regular file with the same bytes, behind no link.
  */
 export function readKitScripts(view: InspectView, tally: JsonPlace['tally'], kit: KitHooks): KitScripts {
   const byPath = new Map([...kit.scripts.values()].map((script) => [script.path, script]));
@@ -136,9 +136,9 @@ export function readKitScripts(view: InspectView, tally: JsonPlace['tally'], kit
 }
 
 /**
- * Compares the hooks in the shared settings of one folder with the kit's: the registration has the exact form that
- * this version writes, its script is there and this version's, and so is every other script of that name in the
- * report. The folder's lock and config are never asked.
+ * Tells which hooks in the shared settings of one folder are the kit's, without asking the folder's lock or config.
+ * The registration must have the exact form this version writes, and its script must be there.
+ * Every script of that name, in any folder, must be this version's.
  */
 export function kitHookCheck(kit: KitHooks, scripts: KitScripts, folder: string): IsKitHook {
   return (event, group) => {

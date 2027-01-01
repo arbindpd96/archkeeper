@@ -7,7 +7,7 @@ import { joined } from '../paths.js';
 import { shownText, shownUrl } from '../shown.js';
 import type { InspectView } from './view.js';
 
-/** The server types that https://code.claude.com/docs/en/mcp named on 2026-12-29; without one it is `stdio`. */
+/** The server types that https://code.claude.com/docs/en/mcp named on `2026-12-29`; without one it is `stdio`. */
 const TYPES: ReadonlySet<string> = new Set(['', 'stdio', 'http', 'sse', 'ws', 'streamable-http']);
 /** The fields of a server on the same page. */
 const FIELDS: ReadonlySet<string> = new Set(

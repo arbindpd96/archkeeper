@@ -7,8 +7,8 @@ export interface FrontmatterField {
   /** Counted from 1 in the whole file. */
   readonly line: number;
   /**
-   * The value on the key's own line, without its quotes; a list on that line as it is written. Empty when there is
-   * none or a block of text follows.
+   * The value on the key's own line, without its quotes; a list on that line as it is written.
+   * Empty when there is none or a block of text follows.
    */
   readonly value: string;
   /** The indented lines below the key as they are; they belong to its value, and nothing here has read them. */
@@ -143,8 +143,8 @@ function fieldsOf(lines: readonly string[]): FrontmatterField[] | Unread {
 }
 
 /**
- * Reads the frontmatter of a skill, agent or command of the inspected folder: `key: value` lines, with the indented
- * lines below a key left as they are. Every other form is not interpreted (ADR-0020, R5), so no key can hide in one.
+ * Reads the `key: value` lines in the frontmatter of a skill, agent or command of the inspected folder.
+ * The indented lines below a key stay as they are. Any other form gives {@link Unread}, so no key can hide in one.
  */
 export function readFrontmatter(text: string): Frontmatter | Unread {
   const source = withoutBom(text).replaceAll('\r\n', '\n');
