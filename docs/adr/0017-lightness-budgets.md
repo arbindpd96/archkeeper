@@ -15,9 +15,9 @@ Always-on context comes from more than instruction files. SessionStart `addition
 
 `budgets.json` is the single source for these budgets:
 
-- tarball 300 kB or less (350 kB from v0.2, see the note of 2026-12-29)
+- tarball 300 kB or less (350 kB from v0.2, see the note of 2026-12-29; 360 kB from v0.4, see the note of 2027-01-01)
 - 0 runtime dependencies
-- each hook bundle 30 kB or less (40 kB from v0.2, see the same note; guard-bash has its own)
+- each hook bundle 30 kB or less (40 kB from v0.2, see the note of 2026-12-29; guard-bash has its own)
 - hook p95 latency 200 ms or less on ubuntu CI (Windows is reported, not gated)
 - warm `init` under 2 s
 - always-on context per preset, counted as chars/4: 1.5k tokens for small, 3k for medium and 4.5k for full
@@ -79,3 +79,11 @@ The first three budgets are enforced from v0.0 by `scripts/check-package.mjs` (i
 - **2026-12-30: the descriptions of the plugin's agents count as always-on context** (approved by the owner), as the descriptions of model-invocable skills do; `scripts/context-budget.mjs` counts them and the README's Lightness table shows them. They are 498 characters, 125 tokens in each preset, and no budget changes.
 - **2026-12-30, v0.3: the CLI's program is `dist/app.mjs`, not `dist/main.mjs`**, and its source map `app.mjs.map`. npm packs by base name, and the old name stood between the hook bundles, whose shared code gzip only finds close by. No budget changes ([v0.3-room memory](../features/v0.3-room/MEMORY.md)).
 - **2026-12-30: the size limit applies to the tarball a release uploads.** `scripts/tight-tarball.mjs` compresses npm's tarball again with libdeflate, about 10 kB smaller, and stops unless Node.js's zlib reads the same bytes from it. Only the tool's WebAssembly file is loaded, so it can change the size but never the content. The limit stays.
+- **2027-01-01, v0.4: the tarball may be 360 kB, and from v0.5 one hook bundle for the end of a turn may be 60,000 bytes** (approved by the owner). No limit on always-on context changes.
+  - Why 360 kB: with the `relaxed` permission preset, which is built but not merged yet, the tarball has 348,854 of its 350,000 bytes. v0.4's new look in the terminal adds about 2.5 kB, and its new checks come on top. The tarball is everything `npx` downloads, since no dependency comes with it, and the new limit is 3% higher.
+  - Why 60,000 bytes: three hooks run when Claude ends a turn, each with its own copy of the code they share. At 5c0f0b36 they are `stop-check` with 39,120 bytes, `memory-stop` with 25,663 and `proof-stop` with 20,182, 84,965 together. One bundle is estimated at 50,000 to 55,000 bytes. Node.js then starts once instead of three times, and Claude gets one message instead of up to three.
+  - `budgets.json` gets the 360,000 now. The 60,000 go in with the bundle that needs them, as an override for that bundle alone. Every other hook bundle keeps its limit.
+  - Estimated, not measured: v0.4 ends between 352 and 354 kB and v0.5 between 354 and 358 kB.
+  - Alternatives, not taken:
+    - **Keep 350 kB.** v0.4 would fit only without the code for renaming the kit and with the three stop hooks made one in the same release. That second change touches files that projects already have, so it gets a release of its own.
+    - **Keep 40,000 bytes for every hook.** The three stop hooks would stay three files of 85 kB.
