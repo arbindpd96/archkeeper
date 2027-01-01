@@ -1,7 +1,6 @@
 import { blocksText } from './block-removal.js';
-import { uneditedSidecar } from './blocks-plan.js';
-import { unwritableKitSidecar } from './blocks-unwritable.js';
 import { parseBlocks } from './blocks-file.js';
+import { uneditedSidecar, unwritableKitSidecar } from './blocks-sidecar.js';
 import { type Brand, slugNames, type SlugNames } from './brand.js';
 import { contentHash } from './hash.js';
 import { entryKey } from './json-keys.js';
@@ -169,7 +168,7 @@ function textOf(state: PathState | undefined): string | undefined {
 
 // The kit's blocks sidecar holds the file, or beside a link only the blocks, with each pending block's pending content
 // once both carry the current markers; the renamed text, or undefined for one the user edited.
-function kitBlocksSidecar(moving: Moving, path: string, sidecar: string): string | undefined {
+function renamedKitSidecar(moving: Moving, path: string, sidecar: string): string | undefined {
   const { input, rewrites } = moving;
   const state = input.snapshot.get(path);
   const file = rewrites.get(path) ?? textOf(state);
@@ -212,7 +211,7 @@ function moveLockFiles(moving: Moving, lock: Lock): void {
     moveSidecars(moving, path, (text) => (contentHash(text) === entry.pending ? text : undefined));
   }
   for (const path of lock.blocks.keys()) {
-    moveSidecars(moving, path, (text) => kitBlocksSidecar(moving, path, text));
+    moveSidecars(moving, path, (text) => renamedKitSidecar(moving, path, text));
   }
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { type BlocksJob, planBlocks } from '../src/core/blocks-plan.js';
+import type { BlocksJob } from '../src/core/blocks-job.js';
+import { planBlocks } from '../src/core/blocks-plan.js';
 import { MergeError } from '../src/core/errors.js';
 import { contentHash } from '../src/core/hash.js';
 import type { BlockEntry } from '../src/core/lock.js';

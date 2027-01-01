@@ -1,43 +1,19 @@
 import { importChange, withoutBlocks } from './block-removal.js';
-import type { Brand } from './brand.js';
 import { type BlockEdits, editBlocks } from './blocks-edit.js';
 import { blockParts, type BlocksFile, emptyBlocks, parseBlocks } from './blocks-file.js';
+import type { BlocksJob } from './blocks-job.js';
+import { uneditedSidecar } from './blocks-sidecar.js';
 import { conflictedBlocks, planUnwritableBlocks } from './blocks-unwritable.js';
-import { MergeError } from './errors.js';
 import { contentHash } from './hash.js';
 import type { BlockEntry, Removal } from './lock.js';
-import { mergeStep, type MergeTaken, type PathMerge } from './merge3/merge-step.js';
+import { mergeStep, type MergeTaken } from './merge3/merge-step.js';
 import { mergeBlockBody, type MergeOutcome } from './merge3/merge-text.js';
 import { rejectedInFile } from './merge3/reject-blocks.js';
 import { rejectChange } from './merge3/reject-text.js';
-import {
-  type OpKind,
-  type Ownable,
-  type PathOutcome,
-  type PathState,
-  type PlanOp,
-  UNOWNABLE,
-} from './plan-types.js';
+import { type OpKind, type PathOutcome, type PlanOp, UNOWNABLE } from './plan-types.js';
 import type { RenderedBlock } from './render-tree.js';
 import { blocksSidecarReason, settledOp, sidecarAction, sidecarPath } from './sidecar.js';
-import { toLf } from './text.js';
-import { type Ignored, ignoringBlock } from './uninstall-ignore.js';
-
-/** Everything the planner knows about one blocks path. */
-export interface BlocksJob {
-  readonly path: string;
-  readonly entries: readonly RenderedBlock[];
-  readonly state: PathState | undefined;
-  readonly sidecar: PathState | undefined;
-  readonly lock: ReadonlyMap<string, BlockEntry> | undefined;
-  readonly isRemoved: (blockId: string) => boolean;
-  readonly ownable: Ownable;
-  /** The files the project holds that a `.gitignore` block may name: a block that ignores one stays. */
-  readonly ignored?: Ignored;
-  /** What to merge a changed block with; without it, the kit version goes to the file's sidecar. */
-  readonly merge?: PathMerge | undefined;
-  readonly brand: Brand;
-}
+import { ignoringBlock } from './uninstall-ignore.js';
 
 /** What the planner decided for one block. */
 interface Decision {
@@ -230,34 +206,6 @@ function edits(decisions: readonly Decision[], withSidecar: boolean): Required<B
 
 function changesAny({ replace, merged, remove, insert }: Required<BlockEdits>): boolean {
   return replace.size + merged.size + remove.size + insert.length > 0;
-}
-
-/**
- * Whether `text` is the kit's own sidecar of a blocks file: the file as it is now with each pending block holding
- * its pending content. Any other byte, in a block or between blocks, is the user's, and a sidecar that holds one is
- * never rewritten (ADR-0014).
- */
-export function uneditedSidecar(
-  job: Pick<BlocksJob, 'path' | 'lock' | 'brand'>,
-  file: BlocksFile,
-  text: string,
-): boolean {
-  const pending = [...(job.lock ?? [])].filter(([, entry]) => entry.pending !== undefined);
-  if (pending.length === 0) return false;
-  try {
-    const parts = blockParts(parseBlocks(job.path, text, job.brand));
-    const replace = new Map<string, string>();
-    for (const [id, entry] of pending) {
-      const part = parts.get(id);
-      if (part === undefined || contentHash(part.body) !== entry.pending) return false;
-      replace.set(id, toLf(part.body));
-    }
-    const kit = editBlocks(file, { replace, remove: new Set(), insert: [] }, job.brand.markerPrefix);
-    return toLf(kit) === toLf(text);
-  } catch (error) {
-    if (error instanceof MergeError) return false;
-    throw error;
-  }
 }
 
 // The lock keeps no hash of the whole sidecar, so once the user edits the file outside its blocks, the kit's own

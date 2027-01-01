@@ -1,4 +1,4 @@
-import type { BlocksJob } from './blocks-plan.js';
+import type { BlocksJob } from './blocks-job.js';
 import type { Brand } from './brand.js';
 import type { FileJob } from './file-plan.js';
 import type { JsonJob } from './json-plan.js';
