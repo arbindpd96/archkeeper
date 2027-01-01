@@ -27,8 +27,8 @@ function projectLint(config: Linter.Config): ESLint {
   });
 }
 
-// ESLint reports a disable comment that hides nothing, and its --fix deletes one, so the build has every hook break a
-// rule first; without that a project with few rules would turn red, or change the hooks.
+// ESLint reports a disable comment that hides nothing, and its --fix deletes it. So the build makes every hook break
+// one rule, or a project with few rules would turn red or change the hooks.
 describe("a project's own ESLint and the hooks init writes there", () => {
   it.each(PROJECTS)('reports and fixes nothing in any hook with %s', async (_name, config) => {
     expect(BUNDLES.length).toBeGreaterThan(0);

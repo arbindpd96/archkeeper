@@ -57,10 +57,8 @@ function hintsFor({ file, text }: TriedEdit): string[] {
   return lines.map((line) => /equals the token "([^"]+)"/.exec(line)?.[1] ?? line);
 }
 
-// The edits of a user test of 30 December 2026, each with what its author wanted to see before the hook first ran on
-// it. The rules for sizes, markup, mails and the order of hints were made after it, so it shows that those complaints
-// are gone, not how the hook does on new edits. The seven at the end are misses, on purpose. Left out: a Write over an
-// older file, which a test of its own covers.
+// Each edit names what its author wanted to see. The hook's rules were made from these edits, so this shows that the
+// complaints are gone, not how the hook does on new edits. The seven edits at the end are known misses.
 describe('the hint for fixed design values on the edits of a user test (v0.3 M4)', () => {
   const tried = triedEdits();
 

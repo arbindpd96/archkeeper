@@ -10,8 +10,8 @@ import { REPO_ROOT, realTemp, tempRepo, withEnv, writeFiles } from './helpers.js
 import { timeLimit } from './time-limit.js';
 
 const onWindows = process.platform === 'win32';
-// Each stand-in writes its process id to a file and ends by itself after 20 seconds, so a failed test leaves nothing
-// behind for long. They work in the system temp folder, since Windows deletes no folder a live process works in.
+// Each stand-in ends by itself after 20 seconds, so a failed test leaves nothing behind for long.
+// They work in the system temp folder, since Windows cannot delete a folder a live process works in.
 const STAY = `const fs = require('node:fs');
 fs.writeFileSync(process.argv[2], String(process.pid));
 setTimeout(() => {}, 20000);
