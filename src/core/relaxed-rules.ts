@@ -77,8 +77,9 @@ function confirmedChecks(
 }
 
 /**
- * The modules with the relaxed preset's allow rules in the permissions module: one exact rule for each check command
- * the config records, while the config chooses relaxed and guard-bash is on (ADR-0023); otherwise as they are.
+ * The modules, with the relaxed preset's allow rules in the permissions module (ADR-0023).
+ * There is one exact rule for each check command the config records.
+ * Unless the config chooses relaxed and guard-bash is on, the modules stay as they are.
  */
 export function withCheckRules(
   kits: readonly KitModule[],
