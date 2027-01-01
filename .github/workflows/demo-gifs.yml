@@ -16,6 +16,7 @@ on:
       - 'scripts/render-tapes.mjs'
       - 'scripts/reviewed-tapes.mjs'
       - 'scripts/tape-rules.mjs'
+      - 'scripts/tight-tarball.mjs'
       - 'scripts/check-demos.mjs'
       - 'scripts/demo-rules.mjs'
       - '.github/workflows/demo-gifs.yml'
