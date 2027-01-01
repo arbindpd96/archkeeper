@@ -1,0 +1,65 @@
+== 40 columns, plain
+   new       AGENTS.md and 3 more
+             files
+   add to    CLAUDE.md, .gitignore
+   undo      npx ‹name› remove
+   Not read  The code, its packages
+             and install scripts. A
+             short list here is no
+             proof that a project is
+             harmless.
+
+== 40 columns, colour
+   ‹bold green›new‹/›       AGENTS.md and 3 more
+             files
+   ‹bold amber›add to‹/›    CLAUDE.md, .gitignore
+   ‹grey›undo‹/›      ‹bold teal›npx ‹name› remove‹/›
+   ‹grey›Not read‹/›  The code, its packages
+             and install scripts. A
+             short list here is no
+             proof that a project is
+             harmless.
+
+== 60 columns, plain
+   new       AGENTS.md and 3 more files
+   add to    CLAUDE.md, .gitignore
+   undo      npx ‹name› remove
+   Not read  The code, its packages and install scripts.
+             A short list here is no proof that a project
+             is harmless.
+
+== 60 columns, colour
+   ‹bold green›new‹/›       AGENTS.md and 3 more files
+   ‹bold amber›add to‹/›    CLAUDE.md, .gitignore
+   ‹grey›undo‹/›      ‹bold teal›npx ‹name› remove‹/›
+   ‹grey›Not read‹/›  The code, its packages and install scripts.
+             A short list here is no proof that a project
+             is harmless.
+
+== 80 columns, plain
+   new       AGENTS.md and 3 more files
+   add to    CLAUDE.md, .gitignore
+   undo      npx ‹name› remove
+   Not read  The code, its packages and install scripts. A short list here is
+             no proof that a project is harmless.
+
+== 80 columns, colour
+   ‹bold green›new‹/›       AGENTS.md and 3 more files
+   ‹bold amber›add to‹/›    CLAUDE.md, .gitignore
+   ‹grey›undo‹/›      ‹bold teal›npx ‹name› remove‹/›
+   ‹grey›Not read‹/›  The code, its packages and install scripts. A short list here is
+             no proof that a project is harmless.
+
+== 120 columns, plain
+   new       AGENTS.md and 3 more files
+   add to    CLAUDE.md, .gitignore
+   undo      npx ‹name› remove
+   Not read  The code, its packages and install scripts. A short list here is no proof that a
+             project is harmless.
+
+== 120 columns, colour
+   ‹bold green›new‹/›       AGENTS.md and 3 more files
+   ‹bold amber›add to‹/›    CLAUDE.md, .gitignore
+   ‹grey›undo‹/›      ‹bold teal›npx ‹name› remove‹/›
+   ‹grey›Not read‹/›  The code, its packages and install scripts. A short list here is no proof that a
+             project is harmless.
