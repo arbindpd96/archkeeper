@@ -2,7 +2,7 @@
 
 One sitting of about 25 minutes in a real Claude Code, before a release. It catches what no test in this repository can see (#44): what Claude Code itself does with the kit, and how the kit reads to a person. Most of the time is Claude working. This list is the one for 0.3.0: the design module, a teammate who opens a project that offers the plugin, and the plugin's skills and agents.
 
-- **Who:** the maintainer. It needs a signed-in Claude Code, 2.1.277 or later.
+- **Who:** the maintainer, from the public announcement on. Until then an agent's short check of what a release changes takes its place ([Releasing](../releasing.md)). It needs a signed-in Claude Code, 2.1.277 or later.
 - **Where:** throwaway projects that the command below makes in a temporary folder, never this repository.
 - **When:** on the final release commit, which holds `plugin/`, after its branch is pushed and before it is merged. Claude Code takes the plugin from that branch on GitHub.
 - **Result:** paste into the release pull request the list of step 5, the last block of the permission tests, and anything that looked different from this page. Its text ([release.md](../../.github/PULL_REQUEST_TEMPLATE/release.md)) has a box for each thing you must see. A step that fails blocks the release: open an issue with the version `claude --version` prints and what you saw.
