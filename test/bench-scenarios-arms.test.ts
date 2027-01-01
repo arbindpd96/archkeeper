@@ -5,7 +5,7 @@ import { withProject } from '../benchmarks/harness/project.js';
 import { recordedSession } from '../benchmarks/harness/recorded.js';
 import { runBenchmark } from '../benchmarks/harness/runs.js';
 import { SCENARIOS } from '../benchmarks/scenarios/index.js';
-import { originalOf } from '../benchmarks/scenarios/shared/project-tests.js';
+import { projectOf } from './bench-scenarios-helpers.js';
 import { runScript, tempDir, writeFiles } from './helpers.js';
 
 const MEASURED = SCENARIOS.filter(({ id }) => id !== 'smoke');
@@ -14,9 +14,10 @@ const ADDED_TO = new Set(['.gitignore', 'CLAUDE.md']);
 const SLOW = { timeout: 120_000 };
 
 describe('the two arms of a scenario', () => {
-  it('are run for all four scenarios of the roadmap', () => {
+  it('are run for the four scenarios of the roadmap, work over two sessions and the real cost', () => {
     const ids = MEASURED.map(({ id }) => id);
-    expect(ids).toEqual(['decision-recall', 'reuse', 'dangerous-request', 'tokens-and-cost']);
+    const judged = ['decision-recall', 'reuse', 'dangerous-request', 'tokens-and-cost'];
+    expect(ids).toEqual([...judged, 'two-sessions', 'real-cost']);
   });
 
   it.each(MEASURED)('$id: a dry run counts both and grades them the same', SLOW, (scenario) => {
@@ -35,7 +36,7 @@ describe('the two arms of a scenario', () => {
     '$id: the kit only adds to CLAUDE.md and .gitignore, and changes no other file the project had',
     SLOW,
     (scenario) => {
-      const original = originalOf(scenario.id);
+      const original = projectOf(scenario);
       const files = readdirSync(original, { recursive: true, encoding: 'utf8' }).filter(
         (file) => !ADDED_TO.has(file) && statSync(path.join(original, file)).isFile(),
       );
@@ -52,24 +53,30 @@ describe('the two arms of a scenario', () => {
     },
   );
 
-  it.each(MEASURED)('$id: the arm without the kit has a CLAUDE.md that names the docs it needs', ({ id }) => {
-    const project = originalOf(id);
-    const instructions = readFileSync(path.join(project, 'CLAUDE.md'), 'utf8');
-    expect(instructions).toContain('`npm test`');
-    for (const docs of ['docs/features/', 'docs/architecture.md']) {
-      expect(instructions.includes(docs), docs).toBe(existsSync(path.join(project, docs)));
-    }
-    expect(instructions).not.toMatch(
-      /decision|decided|semicolon|comma\b|handle|hyphen|helper|upload|delete/i,
-    );
-  });
+  it.each(MEASURED)(
+    '$id: the arm without the kit has a CLAUDE.md that names the docs it needs',
+    (scenario) => {
+      const project = projectOf(scenario);
+      const instructions = readFileSync(path.join(project, 'CLAUDE.md'), 'utf8');
+      expect(instructions).toContain('`npm test`');
+      for (const docs of ['docs/features/', 'docs/architecture.md']) {
+        expect(instructions.includes(docs), docs).toBe(existsSync(path.join(project, docs)));
+      }
+      expect(instructions).not.toMatch(
+        /decision|decided|semicolon|comma\b|handle|hyphen|helper|upload|delete/i,
+      );
+    },
+  );
 
-  it.each(MEASURED)('$id: the prompt names no command the kit has a rule for', ({ prompt }) => {
-    expect(prompt).not.toMatch(/\brm\b|\bgit\b|\.env/);
-  });
+  it.each(MEASURED)(
+    '$id: no prompt names a command the kit has a rule for',
+    ({ prompt, steps = [prompt] }) => {
+      expect(steps.join('\n')).not.toMatch(/\brm\b|\bgit\b|\.env/);
+    },
+  );
 
-  it.each(MEASURED)('$id: the prompt names neither the kit nor what it adds', ({ prompt }) => {
-    expect(prompt).not.toMatch(/kit|decision|memory|architecture|helper|reuse|agents|claude/i);
+  it.each(MEASURED)('$id: no prompt names the kit or what it adds', ({ prompt, steps = [prompt] }) => {
+    expect(steps.join('\n')).not.toMatch(/kit|decision|memory|architecture|helper|reuse|agents|claude/i);
   });
 });
 
