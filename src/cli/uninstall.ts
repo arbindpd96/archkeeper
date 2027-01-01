@@ -6,6 +6,7 @@ import { escapeUnprintable } from '../core/text.js';
 import { planUninstall, type UninstallPlan } from '../core/uninstall-plan.js';
 import { agentNotesLine } from './agent-notes.js';
 import { applyPlan } from './apply.js';
+import { CANCELLED, type Cancelled } from './cancelled.js';
 import { superpowersStaysLine } from './compose-install.js';
 import type { CommandSetup, Session } from './context.js';
 import { type Asking, askingOf, confirmApply } from './asking.js';
@@ -89,15 +90,17 @@ function showPlain(run: UninstallRun, planned: Planned): void {
 }
 
 // --force lists what the user changed as rows that go, then asks, defaulting to no; --yes answers it in a script.
-async function chosenPlan(run: UninstallRun, planned: Planned): Promise<UninstallPlan | undefined> {
+async function chosenPlan(run: UninstallRun, planned: Planned): Promise<UninstallPlan | Cancelled> {
   if (run.flags.force !== true) return planned.plain;
   const count = forcible(planned);
   if (count === 0 || run.asking.yes) return planned.forced;
   const what =
     count === 1 ? 'the kit file, block or entry' : `the ${String(count)} kit files, blocks and entries`;
   const answer = await run.asking.prompter.confirm(`Also remove ${what} you changed?`, false);
-  if (answer === false) showPlain(run, planned);
-  return answer === undefined ? undefined : answer ? planned.forced : planned.plain;
+  if (answer === undefined) return CANCELLED;
+  if (answer) return planned.forced;
+  showPlain(run, planned);
+  return planned.plain;
 }
 
 // The plugin and its line in the settings are the user's, who ran the command that installed it.
@@ -138,7 +141,7 @@ async function runUninstall(run: UninstallRun): Promise<number> {
   if (superpowers !== undefined) say(superpowers);
   if (run.flags.dryRun === true) return finishDryRun(run, shown, force);
   const plan = await chosenPlan(run, planned);
-  if (plan === undefined || !(await confirmApply(run.asking, 'uninstall'))) {
+  if (plan === CANCELLED || !(await confirmApply(run.asking, 'uninstall'))) {
     say('Cancelled. Nothing was written.');
     return 1;
   }

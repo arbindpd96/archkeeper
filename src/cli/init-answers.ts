@@ -4,6 +4,7 @@ import type { Catalog } from '../core/loader.js';
 import { type Stack, STACKS } from '../core/schema-parts.js';
 import { quoted } from '../core/text.js';
 import type { Asking } from './asking.js';
+import { CANCELLED, type Cancelled } from './cancelled.js';
 import { choiceFlag, listFlag } from './flags.js';
 import { composeFlag } from './init-compose.js';
 import { checkPermissionsFlag } from './init-permissions.js';
@@ -56,14 +57,14 @@ export function guardsOffWarning(guards: readonly string[], installed: boolean, 
 
 /**
  * The preset to install (#27): `--preset`, else the config's, as `update` would, else the user's pick from a list
- * that shows each preset's always-on token budget from budgets.json, else the catalog's default. Undefined when the
+ * that shows each preset's always-on token budget from budgets.json, else the catalog's default. CANCELLED when the
  * user cancels.
  */
 export async function choosePreset(
   asking: Asking,
   catalog: Catalog,
   given: { readonly flag?: string | undefined; readonly configured?: string | undefined },
-): Promise<string | undefined> {
+): Promise<string | Cancelled> {
   const known = given.flag ?? given.configured;
   if (known !== undefined || !asking.interactive) return known ?? catalog.defaultPreset;
   const choices: Choice<string>[] = catalog.presets.map((preset) => ({
@@ -71,5 +72,5 @@ export async function choosePreset(
     label: preset.name,
     hint: `${preset.description.replace(/\.$/, '')} (${presetBudget(preset.name)})`,
   }));
-  return asking.prompter.select('Choose a preset', choices, catalog.defaultPreset);
+  return (await asking.prompter.select('Choose a preset', choices, catalog.defaultPreset)) ?? CANCELLED;
 }

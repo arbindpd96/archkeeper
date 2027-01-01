@@ -5,6 +5,7 @@ import { resolveOptions, type ResolvedOptions } from '../core/options.js';
 import { type Resolution, resolveModules } from '../core/resolve.js';
 import type { Stack } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
+import { CANCELLED, type Cancelled } from './cancelled.js';
 import { chooseCompose } from './init-compose.js';
 import { type ConfigAnswers, type ExistingConfig, nextConfig, type NextConfig } from './project-config.js';
 import type { InitRun } from './init-run.js';
@@ -68,7 +69,7 @@ export function recordedTools(settled: Settled, profile: StackProfile): ConfigAn
  * config's options over each module's defaults, and the modules the resolver keeps and leaves out. When
  * format-on-edit is selected and the config sets neither of its tool lists, the config records the tools it runs for
  * the stacks in effect; the stop check's command is recorded as `stopCheckOptions` says, and the relaxed preset's
- * commands as `checkCommandOptions` does. The compose choice and the stop check may ask; undefined when the user
+ * commands as `checkCommandOptions` does. The compose choice and the stop check may ask; CANCELLED when the user
  * cancels a question.
  */
 export async function settleModules(
@@ -76,13 +77,13 @@ export async function settleModules(
   profile: StackProfile,
   existing: ExistingConfig | undefined,
   answers: ConfigAnswers,
-): Promise<Settled | undefined> {
+): Promise<Settled | Cancelled> {
   const compose = await chooseCompose(run, existing);
-  if (compose === null) return undefined;
+  if (compose === CANCELLED) return CANCELLED;
   const answered = compose === undefined ? answers : { ...answers, compose };
   const settled = settle(run, profile, existing, answered);
   const stopCheck = await stopCheckOptions(run, settled, profile);
-  if (stopCheck === null) return undefined;
+  if (stopCheck === CANCELLED) return CANCELLED;
   const checks = checkCommandOptions(run, settled, profile);
   const options = { ...recordedTools(settled, profile), ...stopCheck, ...checks };
   if (Object.keys(options).length === 0) return settled;

@@ -1,6 +1,7 @@
 import type { ComposeCatalog, ComposeTool } from '../core/compose-schema.js';
 import type { ProjectConfig } from '../core/config-schema.js';
 import { quoted } from '../core/text.js';
+import { CANCELLED, type Cancelled } from './cancelled.js';
 import { listFlag } from './flags.js';
 import type { ExistingConfig } from './project-config.js';
 import type { InitRun } from './init-run.js';
@@ -43,13 +44,13 @@ function choices({ superpowers, specKit }: ComposeCatalog): Choice<Answer>[] {
 /**
  * The compose choice init records (#39, ADR-0008): `--with`'s, else, on a terminal while the config has no
  * `compose`, the answer to one select, defaulting to no. Undefined records nothing, so the config's choice stays and
- * `--yes` alone means no, as does `--guided`, which skips the offer; null when the user cancels the question.
+ * `--yes` alone means no, as does `--guided`, which skips the offer; CANCELLED when the user cancels.
  * `--install-superpowers` chooses Superpowers and leaves Spec Kit as `--with` or the config has it.
  */
 export async function chooseCompose(
   run: InitRun,
   existing: ExistingConfig | undefined,
-): Promise<ComposeChoice | undefined | null> {
+): Promise<ComposeChoice | undefined | Cancelled> {
   const flagged = composeFlag(run.flags.with);
   if (run.flags.installSuperpowers === true) {
     return { specKit: false, ...existing?.config.compose, ...flagged, superpowers: true };
@@ -58,7 +59,7 @@ export async function chooseCompose(
   const asks = run.asking.interactive && run.flags.guided !== true;
   if (!asks || existing?.raw.compose !== undefined) return undefined;
   const answer = await run.asking.prompter.select(QUESTION, choices(run.session.catalog.compose), 'no');
-  return answer === undefined ? null : ANSWERS[answer];
+  return answer === undefined ? CANCELLED : ANSWERS[answer];
 }
 
 function toolSteps(tool: ComposeTool): string[] {

@@ -9,6 +9,7 @@ import { MAX_TOKEN_TEXT } from '../core/tokens/misread.js';
 import type { TokensReport } from '../core/tokens/report.js';
 import { isInside } from '../system/project.js';
 import { applyPlan, type ApplyResult, applyWrites } from './apply.js';
+import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { Session } from './context.js';
 import { confirmApply } from './asking.js';
 import { type Reporter, sayDiffs } from './reporter.js';
@@ -150,17 +151,17 @@ function written({ context }: Session, { rootReal, ours, text, plan }: Rewrite):
   return applyWrites(rootReal, new Map([[TOKENS_FILE, text]]), expected, context.brand);
 }
 
-/** Asks, then writes with a backup; null when there is nothing to change, undefined after a no. */
+/** Asks, then writes with a backup; null when there is nothing to change, CANCELLED after a no. */
 async function applyImport(
   { session, asking }: Run,
   rewrite: Rewrite,
-): Promise<TokensReport['applied'] | undefined> {
+): Promise<TokensReport['applied'] | Cancelled> {
   const { report } = asking;
   if (rewrite.text === rewrite.ours) {
     report.say('Nothing to change.');
     return null;
   }
-  if (!(await confirmApply(asking, 'tokens import'))) return undefined;
+  if (!(await confirmApply(asking, 'tokens import'))) return CANCELLED;
   const applied = written(session, rewrite);
   for (const warning of applied.warnings) report.warn(warning);
   report.say(`Wrote ${TOKENS_FILE}. Backup: ${applied.backup ?? 'none'}`);
@@ -181,7 +182,7 @@ export async function runImport(session: Session, file: string, flags: ImportFla
   sayCount(report, checked);
   const rewrite = rewriteOf(session, report, { rootReal, ours, text: plan.text });
   const applied = flags.dryRun === true ? dryRun(session, report, rewrite) : await applyImport(run, rewrite);
-  if (applied === undefined) {
+  if (applied === CANCELLED) {
     report.say('Cancelled. Nothing was written.');
     return 1;
   }

@@ -1,6 +1,7 @@
 import { memoryImports } from '../core/memory-imports.js';
 import { baseName, folderOf } from '../core/paths.js';
 import { quoted } from '../core/text.js';
+import { CANCELLED, type Cancelled } from './cancelled.js';
 import { listFlag } from './flags.js';
 import type { ConfigAnswers, ExistingConfig } from './project-config.js';
 import type { InitRun } from './init-run.js';
@@ -102,12 +103,12 @@ function choices(detected: readonly Agent[], guided: boolean): Choice<string>[] 
  * The agents this run sets up besides Claude Code: `--agents`, else, on a terminal while the project has no config,
  * the answer to one select that suggests the agents it holds files of; `--guided` asks it in a newcomer's words, and
  * only where there are such files. Undefined leaves the config's choice as it is, so a scripted run without the flag
- * writes no agent file; null when the user cancels the question.
+ * writes no agent file; CANCELLED when the user cancels the question.
  */
 export async function chooseAgents(
   run: InitRun,
   existing: ExistingConfig | undefined,
-): Promise<readonly Agent[] | undefined | null> {
+): Promise<readonly Agent[] | undefined | Cancelled> {
   if (run.flags.agents !== undefined) return run.flags.agents;
   if (!run.asking.interactive || existing !== undefined) return undefined;
   const detected = detectedAgents(run.rootReal);
@@ -116,7 +117,7 @@ export async function chooseAgents(
   const question = guided ? GUIDED_QUESTION : QUESTION;
   const suggested = detected.join(',') || NONE;
   const answer = await run.asking.prompter.select(question, choices(detected, guided), suggested);
-  if (answer === undefined) return null;
+  if (answer === undefined) return CANCELLED;
   return answer === NONE ? [] : agentsFlag(answer);
 }
 

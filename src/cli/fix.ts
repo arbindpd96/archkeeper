@@ -6,6 +6,7 @@ import { quoted } from '../core/text.js';
 import { skillCommand } from '../hooks/runtime/options.js';
 import { type ApplyResult, applyWrites, checkWrites } from './apply.js';
 import { assertRealStateFolders } from './backup.js';
+import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { CliContext, CommandSetup, Session } from './context.js';
 import { modeFor } from './doctor.js';
 import { type FixAudit, fixAudit, type GoodDraft } from './fix-audit.js';
@@ -88,8 +89,8 @@ function shownDraft(
   return { ...verdict, size };
 }
 
-/** Asks about each draft in turn, on the text the earlier yeses left; undefined when the person quits. */
-async function review(run: FixRun, start: FixAudit): Promise<Approved | undefined> {
+/** Asks about each draft in turn, on the text the earlier yeses left; CANCELLED when the person quits. */
+async function review(run: FixRun, start: FixAudit): Promise<Approved | Cancelled> {
   const [writes, bases] = [new Map<string, string>(), new Map<string, string>()];
   let audit = start;
   let dropped = false;
@@ -102,7 +103,7 @@ async function review(run: FixRun, start: FixAudit): Promise<Approved | undefine
     const answer = await askAbout(run.context, draft.file, good.size);
     if (answer === 'no') continue;
     // Only a clear yes writes; anything else, Ctrl+C included, ends the run.
-    if (answer !== 'yes') return undefined;
+    if (answer !== 'yes') return CANCELLED;
     audit = good.next;
     writes.set(draft.file, good.after);
     bases.set(draft.file, draft.baseHash);
@@ -195,7 +196,7 @@ export async function runFix(session: Session): Promise<number> {
     refuseToAsk(context, COMMAND);
   }
   const approved = await review(run, audit);
-  if (approved === undefined) {
+  if (approved === CANCELLED) {
     report.say('Nothing was changed, and every draft still waits.');
     return 1;
   }

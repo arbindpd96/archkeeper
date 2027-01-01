@@ -8,6 +8,7 @@ import { isBlocking, type OfferClash, offerClashes, offersPlugin, withOffer } fr
 import type { RenderTree } from '../core/render-tree.js';
 import { pluginRepository } from '../core/skill-delivery.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
+import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { ExistingConfig } from './project-config.js';
 import type { InitRun } from './init-run.js';
 import { settingsTextThroughLinks } from './project-files.js';
@@ -69,12 +70,12 @@ function isOpen(run: InitRun, existing: ExistingConfig | undefined): boolean {
 /**
  * Whether to offer the plugin to everyone who works on the project: `--offer-plugin` or `--no-offer-plugin`, else, on
  * a terminal, one question that defaults to no and is not asked again once the config has an answer. Undefined leaves
- * the config as it is, as `--yes` alone does; null when the user cancels the question.
+ * the config as it is, as `--yes` alone does; CANCELLED when the user cancels the question.
  */
 export async function chooseOffer(
   run: InitRun,
   existing: ExistingConfig | undefined,
-): Promise<boolean | undefined | null> {
+): Promise<boolean | undefined | Cancelled> {
   const { skills = existing?.config.skills, offerPlugin } = run.flags;
   if (skills !== 'plugin') {
     if (offerPlugin !== true) return undefined;
@@ -82,5 +83,5 @@ export async function chooseOffer(
     throw new UsageError({ file: '--offer-plugin', location: '', problem, hint: 'add --skills plugin' });
   }
   if (offerPlugin !== undefined || !isOpen(run, existing)) return offerPlugin;
-  return (await run.asking.prompter.confirm(question(run.brand), false)) ?? null;
+  return (await run.asking.prompter.confirm(question(run.brand), false)) ?? CANCELLED;
 }

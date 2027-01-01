@@ -11,6 +11,7 @@ import { condensePlan, summarizePlan } from '../core/plan-summary.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
 import { agentNoteWarnings } from './agent-notes.js';
+import { CANCELLED } from './cancelled.js';
 import { installPlanLine } from './compose-install.js';
 import type { CommandSetup, Session } from './context.js';
 import { type Agent, agentOptions, agentsFlag, chooseAgents } from './init-agents.js';
@@ -108,19 +109,19 @@ async function planInit(
   const stackGiven = stackFlag(run.flags.stack);
   const changes = moduleChanges(run.flags.modules, existing?.config, run.session.catalog);
   const agents = await chooseAgents(run, existing);
-  if (agents === null) return 'cancelled';
+  if (agents === CANCELLED) return CANCELLED;
   const offerPlugin = await chooseOffer(run, existing);
-  if (offerPlugin === null) return 'cancelled';
+  if (offerPlugin === CANCELLED) return CANCELLED;
   const stackAnswer = stackGiven === undefined ? {} : { stack: stackGiven };
   const plugin = { skills: run.flags.skills, offerPlugin };
   const recorded = { ...optionAnswers(run, agents, existing, changes.remove), ...plugin };
   const answers = { preset, ...changes, ...stackAnswer, ...recorded };
   const settled = await settleModules(run, profile, existing, answers);
-  if (settled === undefined) return 'cancelled';
+  if (settled === CANCELLED) return CANCELLED;
   const next = movedSchema(settled.next, run.kit.version, run.brand);
   // Before the plan reads the project, so that Spec Kit's files are there first and count as the user's.
   const composed = await offerSpecKit(run, existing, next);
-  if (typeof composed === 'string') return composed;
+  if (typeof composed !== 'object') return composed;
   warnProblems(run.asking.report, settled.warnings);
   const lock = previousLock(run.rootReal, run.kit, run.brand);
   const rendered = renderProject(run, { ...settled, next }, { profile, lock });
@@ -242,14 +243,14 @@ async function runInit(started: InitRun): Promise<number> {
     asking.report.say(`Using ${escapeUnprintable(configPath(started.brand))}, as update would.`);
   }
   const run = started.flags.guided === true ? await guidedRun(started, profile, existing) : started;
-  if (run === undefined) return cancelled(started);
+  if (run === CANCELLED) return cancelled(started);
   const preset = await choosePreset(asking, session.catalog, {
     flag: run.flags.preset,
     configured: existing?.config.preset,
   });
-  if (preset === undefined) return cancelled(run);
+  if (preset === CANCELLED) return cancelled(run);
   const planned = await planInit(run, profile, existing, preset);
-  if (typeof planned === 'string') return cancelled(run, planned);
+  if (typeof planned !== 'object') return cancelled(run, planned);
   const agreement = stopAgreement(run, planned);
   const show = (): void => {
     showPlan(run, planned, agreement);

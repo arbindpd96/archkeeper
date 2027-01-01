@@ -2,6 +2,7 @@ import type { ComposeTool } from '../core/compose-schema.js';
 import type { InstallOutcome } from './compose-program.js';
 import type { GitState } from './git-state.js';
 import { gitProblem } from './asking.js';
+import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { ExistingConfig, NextConfig } from './project-config.js';
 import type { InitRun } from './init-run.js';
 import type { Planned } from './run.js';
@@ -11,7 +12,7 @@ import type { SetUpProblem, SpecKit } from './spec-kit.js';
 export type SpecKitOffer = Pick<Planned, 'specKit' | 'gitBefore'>;
 
 /** The user cancelled init at a question before the plan; `cancelled-late` once `specify` was installed. */
-export type SpecKitCancelled = 'cancelled' | 'cancelled-late';
+export type SpecKitCancelled = Cancelled | 'cancelled-late';
 
 /** Why the two commands failed, which of them are left to run, and whether the second one ran. */
 interface Failed {
@@ -78,7 +79,7 @@ async function consent(
   run: InitRun,
   tool: ComposeTool,
   offer: { readonly specKit: SpecKit; readonly chosenNow: boolean },
-): Promise<GitState | 'no' | 'cancelled'> {
+): Promise<GitState | 'no' | Cancelled> {
   const { asking } = run;
   if (!asking.interactive || !offer.chosenNow) return 'no';
   const unsafe = offer.specKit.unsafe();
@@ -92,7 +93,7 @@ async function consent(
   }
   const git = warnOfGit(run, tool);
   const answer = await asking.prompter.confirm(question(tool), false);
-  if (answer === undefined) return 'cancelled';
+  if (answer === undefined) return CANCELLED;
   return answer ? git : 'no';
 }
 
@@ -142,7 +143,7 @@ export async function offerSpecKit(
     return { specKit: 'already-installed' };
   }
   const gitBefore = await consent(run, tool, { specKit, chosenNow });
-  if (gitBefore === 'cancelled') return gitBefore;
+  if (gitBefore === CANCELLED) return CANCELLED;
   if (gitBefore === 'no') return { specKit: 'printed' };
   const outcome = await installAndReport(run, tool, specKit);
   return outcome === 'cancelled-late' ? outcome : { specKit: outcome, gitBefore };
