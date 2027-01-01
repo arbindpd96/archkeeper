@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { gitRunner, unsafeForStatus } from '../hooks/runtime/git.js';
+import { gitRunner, unsafeForStatus } from '../system/git.js';
 
 const LIST_BUDGET_MS = 5_000;
 const LIST_MAX_BYTES = 32 * 1024 * 1024;

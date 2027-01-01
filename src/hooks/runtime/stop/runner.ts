@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { type CommandLookup, isRegularFile, programTool } from '../project-tools.js';
-import { realOrUndefined } from '../project.js';
-import { findProgram, runNodeTool } from '../tools.js';
+import { realOrUndefined } from '../../../system/project.js';
+import { findProgram, runNodeTool } from '../../../system/tools.js';
 import { NPM } from './agreement.js';
 import { MAX_ANSWER, NEVER_RAN, type SupervisedRun, SUPERVISOR } from './supervise.js';
 

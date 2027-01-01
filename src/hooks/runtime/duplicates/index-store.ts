@@ -1,8 +1,8 @@
 import { lstatSync } from 'node:fs';
 import path from 'node:path';
 import { isRecord } from '../../../core/text.js';
-import { gitRunner } from '../git.js';
-import { readProjectFile } from '../project.js';
+import { gitRunner } from '../../../system/git.js';
+import { readProjectFile } from '../../../system/project.js';
 import { readState, writeState } from '../state.js';
 import { functionsIn, type Language } from './functions.js';
 import { hashOf, isComparable, type Keys, profileOf } from './profile.js';

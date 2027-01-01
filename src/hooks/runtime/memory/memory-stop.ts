@@ -6,7 +6,7 @@ import { compareText, escapeUnprintable, isRecord } from '../../../core/text.js'
 import { projectStatus } from '../git-status.js';
 import { type Answer, block, type HookInput, noAnswer, stopHookActive } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
-import { slashed } from '../project.js';
+import { slashed } from '../../../system/project.js';
 import { readState, writeState } from '../state.js';
 import { skillCommand } from '../options.js';
 import { MEMORY_ASKED } from '../stop/asked.js';

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { findProgram, runNodeTool, runProgram } from '../src/hooks/runtime/tools.js';
+import { findProgram, runNodeTool, runProgram } from '../src/system/tools.js';
 import { tempDir, writeFiles } from './helpers.js';
 import { timeLimit, UNDER_TEN_SECONDS } from './time-limit.js';
 

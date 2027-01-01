@@ -3,7 +3,7 @@ import { escapeUnprintable, escapeUnprintableKeepingLines } from '../../../core/
 import { additionalContext, type Answer, type HookInput, stringField } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
 import { configFile, configPreset, readModuleOptions, skillCommand } from '../options.js';
-import { readProjectFile, slashed } from '../project.js';
+import { readProjectFile, slashed } from '../../../system/project.js';
 import { prepareLocalState } from '../state.js';
 import { activeFeature, confirmFirst, type FeatureMemory, POINTER_FILE } from './active-feature.js';
 import { lastItems, readableMarkdown, sectionText } from './markdown.js';

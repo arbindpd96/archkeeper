@@ -4,7 +4,7 @@ import type { MemoryView } from '../core/doctor/view.js';
 import { GITIGNORE_FILE } from '../core/manifest-schema.js';
 import { type MarkerEdge, markerStyle, parseMarker } from '../core/markers.js';
 import type { PlanOp } from '../core/plan-types.js';
-import { repositoryRoot } from '../hooks/runtime/git.js';
+import { repositoryRoot } from '../system/git.js';
 import type { CliContext } from './context.js';
 import { lookupIn } from './doctor-lookup.js';
 import { isOuterGit } from './doctor-repository.js';

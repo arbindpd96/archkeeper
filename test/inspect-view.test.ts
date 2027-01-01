@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { inspectView } from '../src/cli/inspect-view.js';
 import { INSPECT_LIMITS, type InspectLimits } from '../src/core/inspect/limits.js';
 import type { InspectView } from '../src/core/inspect/view.js';
-import { isInside } from '../src/hooks/runtime/project.js';
+import { isInside } from '../src/system/project.js';
 import { buildProject, cannotBuild, type MadeAtMost, recipe, type Recipe } from './inspect-recipes.js';
 import { programsStarted, refusingNetwork } from './offline-spies.js';
 

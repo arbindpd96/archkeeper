@@ -2,7 +2,7 @@ import { rmdirSync } from 'node:fs';
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { compareText } from '../core/text.js';
-import { realOrUndefined } from '../hooks/runtime/project.js';
+import { realOrUndefined } from '../system/project.js';
 import { backupsFolder } from './backup.js';
 import { baseFolder } from './blob-store.js';
 import { confinedPath, linkTarget, lstatOrUndefined } from './project-files.js';
