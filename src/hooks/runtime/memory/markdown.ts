@@ -5,17 +5,16 @@ import { toLf } from '../../../core/text.js';
 const LIST_ITEM = /^(?:[-*+]|\d{1,9}[.)])[ \t]/;
 
 /**
- * Markdown as the memory hooks read it: LF line endings and no HTML comments, which Claude Code strips from
- * CLAUDE.md but not from a hook's `additionalContext`.
+ * Markdown as the memory hooks read it, with LF line endings and no HTML comments.
+ * Claude Code strips those comments from CLAUDE.md, but not from the context a hook adds.
  */
 export function readableMarkdown(text: string): string {
   return withoutComments(toLf(text));
 }
 
 /**
- * The trimmed text under the first `##` heading whose title starts with `title`, in any case, such as
- * `## Decisions (never undo without asking)` for `Decisions`, up to the next `#` or `##` heading; undefined
- * when there is no such heading. A `#` line inside a code fence is code, not a heading.
+ * The trimmed text under the first `##` heading whose title starts with `title`, in any case.
+ * It ends at the next `#` or `##` heading. Undefined when there is no such heading.
  */
 export function sectionText(markdown: string, title: string): string | undefined {
   const lines = markdown.split('\n');

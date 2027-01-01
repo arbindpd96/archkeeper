@@ -7,8 +7,8 @@ import { MAX_ANSWER, NEVER_RAN, type SupervisedRun, SUPERVISOR } from './supervi
 
 const NPM_CLI = 'node_modules/npm/bin/npm-cli.js';
 
-// Node.js installs npm beside itself, in node_modules on Windows and in ../lib/node_modules elsewhere; Homebrew links
-// npm on PATH to its own, which counts only as npm's own entry. Without npm on PATH, '' adds no candidate.
+// Node.js installs npm beside itself, in node_modules on Windows and in ../lib/node_modules elsewhere. Homebrew links
+// npm on PATH to its own copy, which counts only when the link leads to npm's own entry file.
 function npmCli(projectDir: string): string | undefined {
   const folder = path.dirname(process.execPath);
   const linked = realOrUndefined(findProgram('npm', projectDir) ?? '') ?? '';
@@ -19,8 +19,8 @@ function npmCli(projectDir: string): string | undefined {
   ].find(isRegularFile);
 }
 
-// npm runs only the script it is asked for: no pre- or post-script (ADR-0015), and no check of the registry for a
-// newer npm, which it otherwise makes once a week (ADR-0018).
+// npm runs only the script it is asked for, without its pre- and post-scripts (ADR-0015). It also does not ask the
+// registry for a newer npm, which it otherwise does once a week (ADR-0018).
 function npmCommand(projectDir: string, args: readonly string[]): CommandLookup {
   const [command, ...rest] = args;
   const options = rest.slice(0, rest.includes('--') ? rest.indexOf('--') : rest.length);
@@ -34,10 +34,8 @@ function npmCommand(projectDir: string, args: readonly string[]): CommandLookup 
 }
 
 /**
- * The program `checks.stop` names and its arguments, run with no shell (ADR-0015, #38): npm only as `npm test` or
- * `npm run <script>`, through npm's own JS entry with `--ignore-scripts` before the rest; else a JS bin from
- * node_modules or a program from `.venv` or PATH, never a shell, wrapper, package or task runner. npm install,
- * exec and ci are refused with every other npm command.
+ * Finds the program `checks.stop` names, and its arguments (ADR-0015).
+ * npm runs only as `npm test` or `npm run <script>`. For any other program {@link programTool} decides.
  */
 export function stopCommand(projectDir: string, argv: readonly string[]): CommandLookup {
   const [first = '', ...rest] = argv;
@@ -47,9 +45,9 @@ export function stopCommand(projectDir: string, argv: readonly string[]): Comman
 }
 
 /**
- * Runs a program by its absolute path with an argument array and no shell, under a supervisor process that outlives
- * this hook just long enough to end the run: at the deadline, once the command has exited, or when the hook itself is
- * killed, it kills what the command started, so no test process stays behind (ADR-0015).
+ * Runs a program by its absolute path, without a shell, so that no test process stays behind (ADR-0015).
+ * A supervisor process kills what the command started: at the deadline, once the command has exited, or when this hook
+ * is killed.
  */
 export function runSupervised(command: readonly string[], cwd: string, timeoutMs: number): SupervisedRun {
   const [supervisor, flag] = SUPERVISOR;

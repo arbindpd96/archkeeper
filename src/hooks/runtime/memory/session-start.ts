@@ -11,11 +11,11 @@ import { readSnapshot, type Snapshot, SNAPSHOT_FILE } from './snapshot.js';
 import { type JudgedFile, staleLine } from './stale.js';
 
 /**
- * Each preset's SessionStart cap in characters, as `modules/presets.json` sets it (ADR-0015, ADR-0017). A hook
- * bundle cannot read that file, so a test keeps the two equal; a preset missing here gets small's cap.
+ * Each preset's SessionStart cap in characters, as `modules/presets.json` sets it (ADR-0015, ADR-0017).
+ * A hook bundle cannot read that file, so a test keeps the two equal.
  */
 export const SESSION_START_CAPS = { small: 1200, medium: 3000, full: 4000 } as const;
-/** The presets whose context ends with the architecture Overview: those with the architecture-map module (#35). */
+/** The presets whose context ends with the architecture Overview: those with the architecture-map module. */
 export const OVERVIEW_PRESETS: readonly string[] = ['medium', 'full'];
 
 type Preset = keyof typeof SESSION_START_CAPS;
@@ -69,8 +69,8 @@ function memorySections(memory: FeatureMemory): string[] {
   ];
 }
 
-// At most 20 lines: the summary, then status lines, the last one saying how many more there are. Each field keeps
-// to its line, since a file name, and so a status line, can hold a line break.
+// The summary and the line saying how many more there are count toward the limit. Each field is escaped, since a file
+// name, and so a status line, can hold a line break.
 function snapshotLines(snapshot: Snapshot): string[] {
   const saved = `Saved ${escapeUnprintable(snapshot.savedAt)}`;
   if (snapshot.status === null) return [`${saved}; git could not say the branch or the status.`];
@@ -189,10 +189,7 @@ const SAMPLES: readonly Sample[] = [
 ];
 
 /**
- * session-start (#35): injects the active feature's Next step, Goal and last five Decisions, after compaction
- * the pre-compact snapshot, and in medium and full the architecture Overview, in that priority order and cut at
- * the preset's cap; with no active feature, one line that tells Claude to ask and offer /new-feature. Before the
- * Next step, one line says when the map or the memory no longer matches the code, unless the `staleAlerts` option is
- * false. It also creates `<state dir>/local/` with its `.gitignore`.
+ * session-start: gives Claude the active feature's memory, or asks it to find out which feature is active.
+ * It also creates `<state dir>/local/`, so that what a skill writes there is ignored by git.
  */
 export const sessionStart: HookModule = { answer, samples: SAMPLES };

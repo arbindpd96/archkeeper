@@ -20,8 +20,8 @@ function scriptsOf(text: string): Readonly<Record<string, unknown>> {
   return isRecord(manifest) && isRecord(manifest.scripts) ? manifest.scripts : {};
 }
 
-// In a workspace package npm takes the .npmrc of the workspace root above, also when a script starts npm again, which
-// --no-workspaces on the first npm would not stop. The one in the home folder is the user's own, not a project's.
+// In a workspace package npm takes the .npmrc of the workspace root above. --no-workspaces would not stop that when a
+// script starts npm again. The .npmrc in the home folder is the user's own, not a project's.
 function npmSettings(folder: string): ProjectRead[] {
   const parent = path.dirname(folder);
   const last = parent === folder || parent === realOrUndefined(homedir());
@@ -29,19 +29,19 @@ function npmSettings(folder: string): ProjectRead[] {
 }
 
 /**
- * What agreeing to a test command covers. For npm that is every script in package.json, since one runs another, and
- * the `.npmrc` here and in each folder above, up to the home folder, whose `script-shell` names the program npm runs
- * them with; for any other program, the command alone. Scripts of workspace packages are not covered. Without a
- * package.json here npm would take a parent folder's, so there is nothing to agree to.
+ * What agreeing to a test command covers: for npm its scripts and settings too, for any other program the command alone.
+ * Scripts of workspace packages are not covered.
  */
 export function commandMeaning(projectDir: string, command: readonly string[]): CommandMeaning {
   if (!NPM.test(command[0] ?? '')) return { id: exactHash(JSON.stringify(command)) };
+  // Without a package.json here npm would take a parent folder's, so there is nothing to agree to.
   const manifest = readProjectFile(projectDir, 'package.json', MAX_BYTES);
   const settings = npmSettings(realpathSync.native(projectDir));
   if ('text' in manifest && !settings.some((read) => 'problem' in read)) {
     try {
       const scripts = scriptsOf(manifest.text);
       const script = scripts[command[1] === 'test' ? 'test' : (command[2] ?? '')];
+      // All scripts, since one runs another. In .npmrc, `script-shell` names the program npm runs them with.
       const id = exactHash(JSON.stringify([command, scripts, settings]));
       return typeof script === 'string' ? { id, script } : { id };
     } catch {
@@ -51,8 +51,8 @@ export function commandMeaning(projectDir: string, command: readonly string[]): 
   return { problem: 'package.json or .npmrc cannot be read' };
 }
 
-// Bound to this folder on this disk by its path and inode, so an agreement that arrives with the project's files, in a
-// commit or an archive, is none.
+// Bound to this folder on this disk by its path and inode. An agreement that arrives with the project's files, in a
+// commit or an archive, therefore does not count.
 function sealed(projectDir: string, meaning: string, brand: Brand): string {
   const local = path.join(projectDir, brand.stateDir, 'local');
   const place = `${realpathSync.native(projectDir)}\0${String(lstatSync(local, { bigint: true }).ino)}`;

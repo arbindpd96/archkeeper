@@ -4,8 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * The file and flag that start the supervisor: the hook's own bundle once built, or this file while vitest runs the
- * sources, which is why it imports only node: built-ins.
+ * The file and flag that start the supervisor: the hook's own bundle once built, or this file while vitest runs it.
+ * Node.js then loads this file as it is, so it may import only node: built-ins.
  */
 export const SUPERVISOR = [fileURLToPath(import.meta.url), '--supervise'] as const;
 const WINDOWS = process.platform === 'win32';
@@ -49,8 +49,8 @@ function descendants(root: number): number[] {
   return found.slice(1);
 }
 
-// The command leads a process group of its own on POSIX. One of its processes may lead another, as a browser a test
-// starts does, so while the command lives its descendants and their groups are killed too.
+// The command leads a process group of its own on POSIX. One of its processes may lead another, as a browser does that a
+// test starts. So while the command lives, its descendants and their groups are killed too.
 function killTree(root: number, alive: boolean): void {
   if (WINDOWS) {
     const taskkill = path.join(process.env.SystemRoot ?? String.raw`C:\Windows`, 'System32', 'taskkill.exe');

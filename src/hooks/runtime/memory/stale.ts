@@ -7,8 +7,8 @@ import { skillCommand } from '../options.js';
 import { isWorkFile } from '../work-files.js';
 import { readableMarkdown, sectionText } from './markdown.js';
 
-// First parents only, so a merge counts as one commit however many it brings in; no renames, so a moved file counts as
-// deleted; and no signatures, which would run the repository's own gpg.program.
+// First parents only, so a merge counts as one commit. No renames, so a moved file counts as deleted. No signatures,
+// which would run the repository's own gpg.program.
 const LOG =
   'log --first-parent --max-count=300 --format=tformat:@%H --name-status --no-renames --relative --no-show-signature --no-color';
 const MANY_COMMITS = 20;
@@ -49,8 +49,8 @@ function pathsWith(status: string, { commits }: Since): string[] {
   return changes.filter((line) => line.startsWith(status)).map((line) => line.slice(2));
 }
 
-// Each deleted file and the folders above it, with a deleted file in it, but no top-level folder, whose name may be
-// just a word. A path over 300 characters is left out, so a hostile history cannot make this slow.
+// Maps each deleted file, and each folder above it, to a deleted file. A top-level folder is left out, since its name
+// may be just a word. So is a path over 300 characters, or a hostile history could make this slow.
 function deletedPaths(since: Since): Map<string, string> {
   const paths = new Map<string, string>();
   for (const file of pathsWith('D', since).filter(({ length }) => length <= 300)) {
@@ -141,9 +141,9 @@ function memoryProblem({ file, text }: JudgedFile, since: Since): string[] {
 }
 
 /**
- * One line naming what no longer matches the code in the architecture map and the active feature's memory, or
- * undefined when nothing is stale or git cannot say within a second. It goes by what commits changed after the one
- * that last changed each file, never by age.
+ * One line naming what no longer matches the code in the architecture map and the active feature's memory.
+ * It goes by the commits after the one that last changed each file, never by age.
+ * Undefined when nothing is stale, or when git cannot say within a second.
  */
 export function staleLine(projectDir: string, map?: JudgedFile, memory?: JudgedFile): string | undefined {
   if (map === undefined && memory === undefined) return undefined;
