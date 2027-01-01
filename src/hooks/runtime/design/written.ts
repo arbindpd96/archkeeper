@@ -35,25 +35,40 @@ function keyOf([, hex, space, inside = '', amount, unit = '', font = '']: Groups
   return `font ${name.trim().toLowerCase()}`;
 }
 
+// No value to report: comments, text between tags, a used variable's fallback, and a CSS, SCSS or Less declaration.
+// A declaration is where a token's own value is written. It ends with its line, a Less map or brackets three deep.
+const COMMENT = String.raw`/\*[^]*?(?:\*/|$)|<!--[^]*?(?:-->|$)|(?<![:\w"'(])//[^\n]*`;
+const TEXT_BETWEEN_TAGS = '>[^<>{}=;]*(?=<)';
+const FALLBACK = String.raw`,(?<=var\(\s{0,9}--[\w-]{1,99}\s{0,9},)(?:[^(){};]|\([^()]*\))*`;
+const LESS_MAP = String.raw`@[\w-]+\s*:\s*\{[^{}]*\}`;
+const BRACKETS = String.raw`\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)`;
+const VARIABLE = String.raw`(?:--|\$|@)[\w-]+["']?\s*:(?:[^;{}\n()]*${BRACKETS})*[^;{}\n]*`;
+const DECLARATION = String.raw`(?<![\w&$@-])(?:${LESS_MAP}|${VARIABLE})`;
+/** What holds no value in use, whatever it looks like. */
+export const IGNORED = new RegExp(`${COMMENT}|${TEXT_BETWEEN_TAGS}|${FALLBACK}|${DECLARATION}`, 'g');
+
+// A hex colour, a colour function with what is inside it, a number with its unit, or a font. Then the name of a
+// property and its sign, and the end of one.
+const HEX = String.raw`#((?:[\da-f]{2}){3,4}|[\da-f]{3,4})(?![\w-])`;
+const COLOR = String.raw`(rgb|hsl)a?\(([^()]{1,99})\)`;
+const AMOUNT = String.raw`(\d{1,6}(?:\.\d{1,6})?|\.\d{1,6})(px|rem|ms|s)(?![\w%-])`;
+const FONT = String.raw`font(?:-?family["']?\s{0,9}[:=]\s{0,9}|-\[)([^;,}\]\n]{1,200})\]?`;
+const PROPERTY = String.raw`([a-z][\w-]{0,50})(?:["']?\s{0,9}([:=])(?![=>])|(?<=-)(\[))`;
+/** A value, the start of a property, or its end. */
+export const FOUND = new RegExp(
+  String.raw`(?<![\w&#$.-]|/(?=#))(?:${HEX}|${COLOR}|${AMOUNT}|${FONT}|${PROPERTY})|[;}]`,
+  'gi',
+);
+
 /**
  * The fixed colours, sizes, durations and fonts of a style sheet or component, in their order.
  * Every pattern reads a run once, so a long text takes linear time.
  */
 export function writtenValues(source: string): WrittenValue[] {
-  // No value to report: comments, text between tags, a used variable's fallback, and a CSS, SCSS or Less declaration.
-  // A declaration is where a token's own value is written. It ends with its line, a Less map or brackets three deep.
   // Line breaks stay, so a value keeps its line.
-  const text = source.replace(
-    /\/\*[^]*?(?:\*\/|$)|<!--[^]*?(?:-->|$)|(?<![:\w"'(])\/\/[^\n]*|>[^<>{}=;]*(?=<)|,(?<=var\(\s{0,9}--[\w-]{1,99}\s{0,9},)(?:[^(){};]|\([^()]*\))*|(?<![\w&$@-])(?:@[\w-]+\s*:\s*\{[^{}]*\}|(?:--|\$|@)[\w-]+["']?\s*:(?:[^;{}\n()]*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*[^;{}\n]*)/g,
-    (run) => run.replace(/[^\n]/g, ' '),
-  );
-  // A hex colour, a colour function with what is inside it, a number with its unit, or a font. Then the name of a
-  // property and its sign, and the end of one.
-  const found = text.matchAll(
-    /(?<![\w&#$.-]|\/(?=#))(?:#((?:[\da-f]{2}){3,4}|[\da-f]{3,4})(?![\w-])|(rgb|hsl)a?\(([^()]{1,99})\)|(\d{1,6}(?:\.\d{1,6})?|\.\d{1,6})(px|rem|ms|s)(?![\w%-])|font(?:-?family["']?\s{0,9}[:=]\s{0,9}|-\[)([^;,}\]\n]{1,200})\]?|([a-z][\w-]{0,50})(?:["']?\s{0,9}([:=])(?![=>])|(?<=-)(\[)))|[;}]/gi,
-  );
+  const text = source.replace(IGNORED, (run) => run.replace(/[^\n]/g, ' '));
   let property = '';
-  return [...found].flatMap((match) => {
+  return [...text.matchAll(FOUND)].flatMap((match) => {
     const [run, , , , , , , name, sign = '['] = match;
     if (name !== undefined) property = name + (/\s=$/.test(run) ? ' =' : sign);
     else if (/^[;}]/.test(run)) property = '';
