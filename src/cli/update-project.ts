@@ -23,7 +23,7 @@ import { initValues } from './init-values.js';
 import { baseTexts } from './install.js';
 import { renderedTree, treeToWrite, withoutLinkedCopies } from './kit-tree.js';
 import { offeredTree } from './plugin-offer.js';
-import { presentIgnoreTargets } from './project-files.js';
+import { presentIgnoreTargets } from './ignored-files.js';
 import { projectView } from './project-view.js';
 import { updateSettled } from './update-config.js';
 import { withLegacyState } from './update-legacy.js';
