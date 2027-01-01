@@ -67,8 +67,8 @@ function adviceLines(found: readonly ListedFinding[]): string[] {
   return found.slice(0, 1).flatMap(({ why, fix }) => [`  Why${these}: ${why}`, `  Try${these}: ${fix}`]);
 }
 
-// Findings that follow each other with the same reason and advice say both once. None of them moves, since the root's
-// come first and must not end up behind those of the folders below.
+// Findings that follow each other with the same reason and advice say both once.
+// None of them moves, since the root's must stay before those of the folders below.
 function kindLines(findings: readonly ListedFinding[]): string[] {
   const runs: ListedFinding[][] = [];
   for (const finding of findings) {
@@ -93,8 +93,8 @@ function closingLine({ counts, exitCode }: InspectReport): string {
 }
 
 /**
- * The report as text (ADR-0020, R8 and R10). Each line starts with a word of the kit's, and what comes from the folder
- * follows a label and is escaped already, so that no name or command can pass for a line of the report.
+ * The report as text, in which nothing from the folder can pass for a line of the report (ADR-0020).
+ * So each line starts with a word of the kit's. What comes from the folder follows a label and is escaped already.
  */
 export function inspectLines(
   report: InspectReport,

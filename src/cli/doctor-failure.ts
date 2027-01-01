@@ -32,8 +32,8 @@ function systemFailure(error: NodeJS.ErrnoException, rootReal: string, lockFile:
 }
 
 /**
- * INS-03 for an error that ended the comparison: one the kit raised, in doctor's words, or the system's for a path of
- * the project, `lockFile` where it names none. Throws any other, which is a defect.
+ * INS-03 for an error that ended the comparison, raised by the kit or by the system.
+ * It names `lockFile` where a system error names no path. Any other error is a defect and is thrown on.
  */
 export function failure(error: unknown, rootReal: string, lockFile: string): Found {
   if (isSystemError(error)) return systemFailure(error, rootReal, lockFile);

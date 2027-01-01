@@ -63,8 +63,8 @@ function entriesIn(context: WalkContext, folder: string, real: string, budget: E
   return entries.sort((left, right) => compareText(left.name, right.name));
 }
 
-// The entries of a folder that can be looked up: their paths are short enough, and no other entry can have the same
-// name as text.
+// The entries of a folder that can be looked up. The others have too long a path, or a name that as text could be
+// another entry's.
 function childrenIn(context: WalkContext, folder: string, real: string, budget: EntryBudget): Dirent[] {
   const entries = entriesIn(context, folder, real, budget);
   const short = entries.filter(({ name }) => joined(folder, name).length <= context.limits.pathLength);
@@ -85,11 +85,11 @@ export function skipped(context: WalkContext, file: string, found: Found): boole
   return true;
 }
 
-// Tells whether a real path in `root` is or lies below a `.git` folder. The path may hold a name in the letters of a
-// link's text, so the file system is asked whether two names are one folder.
+// Tells whether a real path in `root` is or lies below a `.git` folder.
+// The path may spell a name as a link's text does, so the file system is asked whether two names are one folder.
 function gitCheck(root: string): (real: string) => boolean {
-  // What `.git` is in each folder asked about. Never emptied: the caps on entries and on link names bound it, and
-  // asking about every folder above each link again would take a hostile project too long.
+  // What `.git` is in each folder asked about. Without it, a hostile project with many links would take too long.
+  // It is never emptied, since the caps on entries and on link names bound it.
   const known = new Map<string, string | undefined>();
   const identityOf = (place: string): string | undefined => {
     const stats = lstatSync(path.join(root, place), { bigint: true, throwIfNoEntry: false });
@@ -124,9 +124,9 @@ function checkEntry(context: WalkContext, file: string, isInGit: (real: string) 
 }
 
 /**
- * Walks the folder level by level and gives every folder it entered, `''` first. It enters every one but `.git/`,
- * dependencies included, follows no link, and records each link that leaves the folder, each entry that is no file,
- * folder or link, and where a cap stopped it. `meet` gets the path of every entry that is no folder.
+ * Walks the folder level by level and gives every folder it entered, `''` first.
+ * It enters all but `.git/`, dependencies included, and follows no link. What it could not check goes to `skip`.
+ * `meet` gets the path of every entry that is no folder.
  */
 export function walkFolders(context: WalkContext, meet: (file: string) => void): string[] {
   const budget: EntryBudget = { left: context.limits.entries, over: false };
@@ -151,9 +151,9 @@ export function walkFolders(context: WalkContext, meet: (file: string) => void):
 }
 
 /**
- * Gives what lies below a configuration folder, through links that stay inside the project, as Claude Code follows
- * them, or only what lies `directly` in it. A link back to a folder it is already in is not entered again. An entry it
- * cannot look up is recorded.
+ * Gives what lies below a configuration folder, or only what lies `directly` in it.
+ * It follows links that stay inside the project, as Claude Code does, but not back into a folder it is already in.
+ * An entry it cannot look up goes to `skip`.
  */
 export function entriesBelow(
   context: WalkContext,

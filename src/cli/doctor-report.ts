@@ -36,9 +36,9 @@ function capped(findings: readonly DoctorFinding[], severity: Severity): DoctorF
 }
 
 /**
- * The findings as doctor gives them, on the terminal and in `--json` (#42): the most serious first, at most
- * {@link MOST} of one check and severity, each file name escaped, cut when long and hidden when it looks like a
- * secret, since a hostile repository can name its files anything and hold any number of them.
+ * The findings as doctor prints them and gives them in `--json`, the most serious first.
+ * A hostile repository can hold any number of files, so there are at most {@link MOST} of one check and severity.
+ * It can name them anything, so a name is escaped, cut when long and hidden when it looks like a secret.
  */
 export function reportedFindings(findings: readonly DoctorFinding[]): DoctorFinding[] {
   return SEVERITIES.flatMap((severity) => capped(findings, severity)).map((finding) =>
@@ -84,8 +84,8 @@ function hasUncounted({ findings }: ScoredMemory, found: readonly DoctorFinding[
 }
 
 /**
- * The score in words, with what to fix first and the score that gives. Both lists are whole, not capped: what the score
- * is made of, and all that doctor `found` here.
+ * The score in words, with what to fix first and the score that gives.
+ * `found` is every finding of doctor, not the capped list of the report.
  */
 export function scoreText(scored: ScoredMemory, found: readonly DoctorFinding[]): string {
   const score = memoryScore(scored);
@@ -103,10 +103,7 @@ export function scoreText(scored: ScoredMemory, found: readonly DoctorFinding[])
   return escapeUnprintable(`Memory files score ${String(value)} of 100; fix ${place} first${gain}.${caveat}`);
 }
 
-/**
- * The report doctor prints (#42): each finding under its severity as its place, `Why:` and `Try:`, then the counts and
- * the score. The size of the memory files takes one line while none of them is too long, since nothing is to be done.
- */
+/** The report doctor prints: each finding under its severity, then the counts and the score. */
 export function findingReport(
   findings: readonly DoctorFinding[],
   { paint, fold }: Pick<Reporter, 'paint' | 'fold'>,
@@ -117,6 +114,7 @@ export function findingReport(
     found: findings.filter((finding) => finding.severity === severity),
   }));
   const isLong = findings.some(({ id }) => id === TOO_LONG);
+  // While no memory file is too long, their size needs no action, so it takes one line without `Why:` and `Try:`.
   const linesOf = (finding: DoctorFinding): string[] =>
     foldedLines(finding, fold).slice(0, finding.id === SIZE_NOTE && !isLong ? 1 : undefined);
   const listed = groups.flatMap(({ heading: [title, style], found }) =>

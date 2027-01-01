@@ -28,9 +28,7 @@ function hasClaude({ programs }: SkillPlace): boolean {
 }
 
 /**
- * INS-16: a kit skill Claude Code has twice, or, where the config takes the skills from the plugin, a plugin that is
- * missing or older than the kit. The record is in the home folder, so it is read only when a kit skill is there to be
- * twice, or the project needs the plugin.
+ * INS-16: Claude Code has a kit skill twice, or the plugin that should bring the skills is missing or too old.
  */
 export function skillSourceFindings(
   source: SkillSource,
@@ -39,6 +37,7 @@ export function skillSourceFindings(
   brand: Brand,
 ): Found[] {
   const skills = projectSkills(install);
+  // The record of the plugins is in the home folder, so it is not read where its answer could change nothing.
   if (source === 'local' && skills.length === 0) return [];
   const plugin = place.installed(skillsPluginId(brand));
   const config = configPath(brand);

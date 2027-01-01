@@ -74,8 +74,8 @@ function runInspect(session: Session, folder: string): number {
 }
 
 /**
- * `inspect` (ADR-0020): lists what the agent configuration of a folder nobody trusts yet would run, allow or send. It
- * reads and prints, and starts, writes and contacts nothing.
+ * `inspect`: lists what the agent configuration of a folder nobody trusts yet would run, allow or send.
+ * It starts, writes and contacts nothing (ADR-0020).
  */
 export const setupInspect: CommandSetup = (command, session) => {
   command

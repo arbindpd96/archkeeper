@@ -48,8 +48,8 @@ function entryAt(root: string, absolute: string): Place['kind'] | 'link' | 'miss
   return stats.isFile() ? 'file' : 'other';
 }
 
-// The folder a link's target starts from, and its names, the last one first. Throws when the target is not UTF-8, which
-// as text would name another place.
+// The folder a link's target starts from, and its names, the last one first.
+// Throws when the target is not UTF-8, since as text it would name another place.
 function targetOf(link: string): { readonly from: string; readonly names: string[] } {
   const target = STRICT_UTF8.decode(readlinkSync(link, { encoding: 'buffer' }));
   const start = path.parse(target).root;
@@ -58,8 +58,8 @@ function targetOf(link: string): { readonly from: string; readonly names: string
   return { from: start === '' ? path.dirname(link) : start, names: kept };
 }
 
-// Whether `..` comes after a name, the last name first. Windows may take both out of the text before it looks, which
-// leads elsewhere when the name is a link.
+// Whether `..` comes after a name; the last name stands first in `names`.
+// Windows may drop both before it looks, which leads elsewhere when the name is a link.
 function goesBackUp(names: readonly string[]): boolean {
   return names.some((name, index) => name !== '..' && names[index - 1] === '..');
 }
@@ -71,8 +71,8 @@ function refusal(names: readonly string[], budget: Links): Ended | undefined {
   return budget.namesLeft < 0 ? 'too-many-links' : undefined;
 }
 
-// Goes on from the real folder `from` one name at a time, and stops where a link leaves `root`. `realpath` would look
-// up a link's target wherever it is, and on Windows `\\host\share` opens a connection to a host the folder chose.
+// Goes on from the real folder `from` one name at a time, and stops where a link leaves `root`.
+// `realpath` would look up a link's target wherever it is. On Windows, `\\host\share` connects to a host the folder chose.
 function follow(root: string, from: string, asked: string, budget: Links): Place | Ended | 'missing' {
   const ahead = [asked];
   let at: Place = { kind: 'folder', real: from };
@@ -96,9 +96,9 @@ function follow(root: string, from: string, asked: string, budget: Links): Place
 }
 
 /**
- * Looks up paths in the real folder `root`, asking the file system for each name, so that it decides which names are
- * the same. It opens nothing, and asks about no path outside `root`, nor about one in a folder of `empty`, which was
- * read to its end and held nothing.
+ * Looks up paths in the real folder `root`, without opening anything or asking about a path outside it.
+ * It asks the file system for each name, since only that knows which names are the same.
+ * `empty` holds the folders that were read to their end and hold nothing, so nothing is asked about those.
  */
 export function inspectLookup(
   root: string,
