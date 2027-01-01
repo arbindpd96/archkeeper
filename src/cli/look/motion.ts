@@ -16,7 +16,7 @@ export interface Stage {
 export interface Scene {
   readonly building: Building;
   readonly done: number;
-  /** What is being written, such as a folder. */
+  /** What is being written, such as a folder; unescaped, so a picture shows it only through the blocks. */
   readonly label: string;
 }
 
@@ -44,10 +44,12 @@ export async function building<Result>(
     const laid = Math.floor((STONES * done) / Math.max(1, total));
     show({ building: { laid, lift: HIGHEST_LIFT }, done, label });
   });
-  const pressed = stage.theme.moves ? await dropKeystone(stage.keyboard, total, show) : undefined;
+  // Only a terminal hands its keys over one by one; a pipe as keyboard could not end the fall.
+  const falls = stage.theme.moves && stage.keyboard.isTTY;
+  const pressed = falls ? await dropKeystone(stage.keyboard, total, show) : undefined;
   show({ building: BUILT, done: total, label: '' });
   // The raw keyboard of the fall hands Ctrl+C over as a key, so the signal it stands for is sent here.
-  if (pressed === CTRL_C) process.kill(process.pid, 'SIGINT');
+  if (pressed?.includes(CTRL_C) === true) process.kill(process.pid, 'SIGINT');
   return result;
 }
 

@@ -12,6 +12,7 @@ import {
   plainTheme,
   shownLines,
   tagged,
+  widthOf,
 } from './look-helpers.js';
 
 // The gate has its small arch only from 46 to 77 columns.
@@ -32,9 +33,7 @@ describe.each(Object.entries(BLOCKS))('the screen %s', (name, draw) => {
 
   it.each([24, 40, 45, 46, 77, 78, 80, 120, 400])('fits into %i columns', (columns) => {
     for (const theme of [plainTheme(columns), colourTheme(columns), asciiColourTheme(columns)]) {
-      const longest = Math.max(...shownLines(draw(theme)).map(columnsOf));
-
-      expect(longest).toBeLessThanOrEqual(columns);
+      expect(widthOf(draw(theme))).toBeLessThanOrEqual(columns);
     }
   });
 
@@ -91,10 +90,10 @@ describe('gate', () => {
 describe('fold', () => {
   const narrow: Theme = { ...plainTheme(80), width: 20 };
 
-  it('keeps a command in one piece while a line can hold it', () => {
-    expect(fold(narrow, ['Then please type ', toned('command', 'git add -A'), '.'])).toEqual([
+  it.each(['git add -A', 'git add -A && git commit -m "Add it"'])('keeps %s in one piece', (command) => {
+    expect(fold(narrow, ['Then please type ', toned('command', command), '.'])).toEqual([
       'Then please type',
-      'git add -A.',
+      `${command}.`,
     ]);
   });
 
@@ -149,6 +148,15 @@ describe('table', () => {
     const [, line = ''] = table(plainTheme(40), ['Part', 'What'], [['n'.repeat(300), 'keeps']]);
 
     expect(line).toMatch(/^n+\.\.\. {2}keeps$/);
+  });
+
+  it('wraps a sentence under its own beginning', () => {
+    const sentence = 'a map of your project, and a word for it';
+
+    expect(table(plainTheme(40), ['Part', 'What'], [['map', sentence]]).slice(1)).toEqual([
+      'map   a map of your project, and a',
+      '      word for it',
+    ]);
   });
 });
 

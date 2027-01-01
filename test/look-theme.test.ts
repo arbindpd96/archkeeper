@@ -1,6 +1,7 @@
 import type { WriteStream } from 'node:tty';
 import { describe, expect, it } from 'vitest';
-import { type Terminal, terminalOf } from '../src/cli/look/terminal.js';
+import { gate, HIGHEST_LIFT } from '../src/cli/look/banner.js';
+import { canAsk, type Terminal, terminalOf } from '../src/cli/look/terminal.js';
 import { ink, inRole, PALETTES, type Palette, type Theme, themeFor } from '../src/cli/look/theme.js';
 import { terminal } from './look-helpers.js';
 
@@ -91,6 +92,19 @@ describe('terminalOf', () => {
   });
 });
 
+describe('canAsk', () => {
+  it.each<[string, Partial<Terminal>, boolean, boolean]>([
+    ['a window with a keyboard', {}, true, true],
+    ['NO_COLOR', { env: { TERM: 'xterm', NO_COLOR: '1' } }, true, true],
+    ['a pipe as keyboard', {}, false, false],
+    ['a pipe as output', { isScreen: false }, true, false],
+    ['CI', { env: { CI: 'true' } }, true, false],
+    ['a dumb terminal', { env: { TERM: 'dumb' } }, true, false],
+  ])('knows %s', (_, changed, isTTY, expected) => {
+    expect(canAsk(terminal(changed), { isTTY })).toBe(expected);
+  });
+});
+
 type Rgb = readonly [number, number, number];
 
 const BACKGROUNDS = {
@@ -147,6 +161,19 @@ describe('the colours of text', () => {
   });
 });
 
+describe('the stones of the arch', () => {
+  const WHITE = [0xff, 0xff, 0xff] as const;
+
+  it('weigh more once they are laid, also on a white window that does not say so', () => {
+    const theme = { ...themeFor(terminal()), palette: PALETTES.unknown };
+    const onWhite = (colour: 'stone' | 'sketch', share: number): number =>
+      contrast(shownColour(ink(theme, colour, share)), WHITE);
+
+    expect(onWhite('sketch', 0)).toBeLessThan(3);
+    expect(onWhite('sketch', 1)).toBeLessThan(onWhite('stone', 1));
+  });
+});
+
 describe('ink', () => {
   const at = (depth: number): Theme => ({ ...themeFor(terminal({ depth })), palette: PALETTES.dark });
 
@@ -160,6 +187,17 @@ describe('ink', () => {
     expect(ink(at(24), 'keystone', 0)).toBe('38;2;255;207;110');
     expect(ink(at(24), 'keystone', 1)).toBe('38;2;245;158;11');
   });
+
+  it.each(['dark', 'light', 'unknown'] as const)(
+    'has one colour for each surface of the arch with 256 colours, when the background is %s',
+    (background) => {
+      const theme = { ...at(8), palette: PALETTES[background] };
+      const drawn = gate(theme, { title: '', inside: () => [] }, { laid: 5, lift: HIGHEST_LIFT }).join('\n');
+      const colours = [...drawn.matchAll(/38;5;(\d+)/g)].map(([, number]) => number);
+
+      expect(new Set(colours).size).toBe(3);
+    },
+  );
 
   it('gives a text its weight, and ends it', () => {
     expect(inRole(at(4), 'command', 'claude')).toBe('\u001b[1;36mclaude\u001b[0m');

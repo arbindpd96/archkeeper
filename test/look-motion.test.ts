@@ -2,6 +2,7 @@ import { PassThrough } from 'node:stream';
 import type { ReadStream } from 'node:tty';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gate } from '../src/cli/look/banner.js';
+import { fold } from '../src/cli/look/lines.js';
 import { building, type Report, type Scene, type Stage } from '../src/cli/look/motion.js';
 import { untilKey } from '../src/cli/look/terminal.js';
 import type { Theme } from '../src/cli/look/theme.js';
@@ -21,7 +22,7 @@ function fakeKeyboard(): FakeKeyboard {
     raw.now = on;
     if (on) raw.times += 1;
   };
-  const keyboard = Object.assign(stream, { setRawMode }) as unknown as ReadStream;
+  const keyboard = Object.assign(stream, { isTTY: true, setRawMode }) as unknown as ReadStream;
   return { keyboard, raw, press: (key) => stream.write(key) };
 }
 
@@ -36,7 +37,7 @@ function filmed(theme: Theme, rows = 40): Filmed {
   const frames: string[] = [];
   const stage = { theme, rows, keyboard: fake.keyboard, write: (text: string) => frames.push(text) };
   const picture = ({ building: now, done, label }: Scene): string[] =>
-    gate(theme, { title: 'setup', inside: () => [`${String(done)} of 18 ${label}`] }, now);
+    gate(theme, { title: 'setup', inside: (room) => fold(room, `${String(done)} of 18 ${label}`) }, now);
   return { ...fake, stage, frames, picture };
 }
 
@@ -90,14 +91,26 @@ describe('building', () => {
     expect(raw).toEqual({ now: false, times: 1 });
   });
 
-  it('gives the keyboard back before it passes Ctrl+C on', async () => {
+  it('ends with the finished picture when the keyboard is a pipe', async () => {
+    const { stage, frames, picture } = filmed(colourTheme(80));
+    const pipe = new PassThrough() as unknown as ReadStream;
+
+    await expect(building({ ...stage, keyboard: pipe }, 18, picture, writeAll)).resolves.toBe('written');
+
+    expect(frames).toHaveLength(1 + 18 + 1);
+  });
+
+  it.each([
+    ['alone', '\u0003'],
+    ['beside another key', 'a\u0003'],
+  ])('gives the keyboard back before it passes Ctrl+C on, %s', async (_, keys) => {
     const { stage, picture, press, raw } = filmed(colourTheme(80));
     const rawAtSignal: boolean[] = [];
     const kill = vi.spyOn(process, 'kill').mockImplementation(() => {
       rawAtSignal.push(raw.now);
       return true;
     });
-    press('\u0003');
+    press(keys);
 
     await building(stage, 18, picture, writeAll);
 

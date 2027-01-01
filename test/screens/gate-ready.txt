@@ -5,8 +5,7 @@
    + Ready. 29 files are in place.
 
    1  Commit
-      git add -A && git commit -m
-      "Add the kit"
+      git add -A && git commit -m "Add the kit"
 
    2  Start
       claude
@@ -21,8 +20,7 @@
    ‹bold green›✓ Ready.‹/› 29 files are in place.
 
    ‹grey›1‹/›  Commit
-      ‹bold teal›git add -A && git commit -m‹/›
-      ‹bold teal›"Add the kit"‹/›
+      ‹bold teal›git add -A && git commit -m "Add the kit"‹/›
 
    ‹grey›2‹/›  Start
       ‹bold teal›claude‹/›

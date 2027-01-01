@@ -20,7 +20,8 @@ export interface Finding {
   /** Where it is, such as `CLAUDE.md:16`. */
   readonly place: string;
   readonly what: string;
-  readonly meaning: string;
+  /** Why it matters, for a screen that says more than the place, the fact and the remedy. */
+  readonly meaning?: string;
   readonly remedy?: string;
 }
 
@@ -61,37 +62,34 @@ function labelColumns(theme: Theme, items: readonly Row[]): number {
   return Math.min(widest, Math.floor(theme.width / 3));
 }
 
-/** A table with one line for each row: the last column gets the room that is left, and what is too long is cut. */
+/** A table: a name that is too long is cut, and the last column, which holds sentences, wraps in the room that is left. */
 export function table(
   theme: Theme,
   header: readonly string[],
   lines: readonly (readonly (string | Toned)[])[],
 ): string[] {
   const all = [header.map((title) => toned('quiet', title)), ...lines];
-  const widths = columnWidths(theme, all, header.length);
-  return all.map((cells) =>
-    cells
-      .map((cell, i) => padded(tableCell(theme, cell, widths[i] ?? 0), widths[i] ?? 0))
-      .join(' '.repeat(GAP))
-      .trimEnd(),
-  );
+  const names = header.length - 1;
+  const widths = nameWidths(theme, all, names);
+  const column = widths.reduce((sum, width) => sum + width + GAP, 0);
+  return all.flatMap((cells) => {
+    const start = widths.map((width, i) => padded(tableCell(theme, cells[i] ?? '', width), width + GAP));
+    const sentence = fold(within(theme, theme.width - column), cells[names] ?? '');
+    return beside(start.join(''), column, sentence).map((line) => line.trimEnd());
+  });
 }
 
 // Each column is as wide as its longest cell, as long as every column after it keeps a little room.
-function columnWidths(
-  theme: Theme,
-  lines: readonly (readonly (string | Toned)[])[],
-  count: number,
-): number[] {
+function nameWidths(theme: Theme, lines: readonly (readonly (string | Toned)[])[], count: number): number[] {
   const widths: number[] = [];
   let room = theme.width;
-  for (let i = 0; i < count - 1; i += 1) {
+  for (let i = 0; i < count; i += 1) {
     const longest = Math.max(...lines.map((cells) => columnsOf(cut(theme, textOf(cells[i])))));
-    const width = Math.min(longest, room - (count - 1 - i) * (GAP + NARROWEST_COLUMN));
+    const width = Math.min(longest, room - (count - i) * (GAP + NARROWEST_COLUMN));
     widths.push(width);
     room -= width + GAP;
   }
-  return [...widths, room];
+  return widths;
 }
 
 function textOf(cell: string | Toned = ''): string {
@@ -123,7 +121,7 @@ export function finding(theme: Theme, { kind, word, place, what, meaning, remedy
   return beside(inRole(theme, role, text), FINDING_COLUMN, [
     ...fold(room, toned('strong', place)),
     ...fold(room, what),
-    ...fold(room, toned('quiet', meaning)),
+    ...(meaning === undefined ? [] : fold(room, toned('quiet', meaning))),
     ...(remedy === undefined ? [] : arrowed(room, remedy)),
   ]);
 }
