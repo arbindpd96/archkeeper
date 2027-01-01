@@ -40,18 +40,18 @@ The slug lives only in `src/core/brand.ts` (ADR-0012). The state dir `.archkeepe
 
 **Where it stands (1 January 2027).** v0.1, v0.2 and v0.3 are public on npm, the last one as 0.3.0 to 0.3.2. The public announcement is still to come and has no date: it comes when the maintainer is satisfied with the whole. Until then, releases go on as usual. Where this page says "public launch" or "launch week", it means that announcement, which was first planned together with v0.3.
 
-| Phase | Theme                          | Headline outcome                                                                                                                                                                                          | Size |
+| Phase | Theme                 | Headline outcome                                                                                                                                                                                          | Size |
 | ----- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| v0.0  | Runway                         | One zero-dependency package; GIF, staged-release and authorship pipelines; architecture ADRs accepted                                                                                                     | M    |
-| v0.1  | Foundation                     | `npx archkeeper init` sets up TS/JS and Python repos safely; update never overwrites; uninstall is clean; published; soft launch                                                                          | L    |
-| v0.2  | Trust and proof                | 3-way updates, N-1 upgrade gate, doctor score and audit mode, standards packs, quality hooks with a "prove it works" report, every coding agent, a beginner start, Superpowers install, benchmark harness | L    |
+| v0.0  | Runway                | One zero-dependency package; GIF, staged-release and authorship pipelines; architecture ADRs accepted                                                                                                     | M    |
+| v0.1  | Foundation            | `npx archkeeper init` sets up TS/JS and Python repos safely; update never overwrites; uninstall is clean; published; soft launch                                                                          | L    |
+| v0.2  | Trust and proof       | 3-way updates, N-1 upgrade gate, doctor score and audit mode, standards packs, quality hooks with a "prove it works" report, every coding agent, a beginner start, Superpowers install, benchmark harness | L    |
 | v0.3  | Distribution          | Plugin and marketplace, agents, Spec Kit composition, design-tokens lite, a safety check for downloaded projects; on npm. Still to come, without a date: the benchmark run and the public announcement    | L    |
-| v0.4  | Design-system sync             | Live Figma and Storybook sync, design change alerts, `doctor --online`, UI checks, design launch wave                                                                                                     | M    |
-| v0.5  | Codebase intelligence          | Generated map index, code-graph MCP opt-in, impact, dead-code, API and DB maps, adopt mode                                                                                                                | L    |
-| v0.6  | Workflow depth                 | Self-learning rules, lightweight planning, testing, git, docs and multi-agent skills                                                                                                                      | L    |
-| v0.7  | Health and visibility          | Static dashboard, cost tracking, supply-chain and privacy checks, reports                                                                                                                                 | M    |
-| v0.8  | Ecosystem breadth              | More languages and frameworks, monorepos, hooks and rule imports for other AI tools, design tools, integrations                                                                                           | L    |
-| v1.0  | Stable                         | Frozen schemas, module trust model, trusted publishing, team features, shareable configs                                                                                                                  | L    |
+| v0.4  | Design-system sync    | Live Figma and Storybook sync, design change alerts, `doctor --online`, UI checks, design launch wave                                                                                                     | M    |
+| v0.5  | Codebase intelligence | Generated map index, code-graph MCP opt-in, impact, dead-code, API and DB maps, adopt mode                                                                                                                | L    |
+| v0.6  | Workflow depth        | Self-learning rules, lightweight planning, testing, git, docs and multi-agent skills                                                                                                                      | L    |
+| v0.7  | Health and visibility | Static dashboard, cost tracking, supply-chain and privacy checks, reports                                                                                                                                 | M    |
+| v0.8  | Ecosystem breadth     | More languages and frameworks, monorepos, hooks and rule imports for other AI tools, design tools, integrations                                                                                           | L    |
+| v1.0  | Stable                | Frozen schemas, module trust model, trusted publishing, team features, shareable configs                                                                                                                  | L    |
 
 ```mermaid
 flowchart LR
@@ -1278,20 +1278,20 @@ Why: archkeeper should be useful to everyone who starts with coding agents today
 
 ### Questions for the owner, asked when they become relevant
 
-| #   | Question                                                                                                 | Needed by |
+| #   | Question                                                                                                       | Needed by |
 | --- | -------------------------------------------------------------------------------------------------------------- | --------- |
-| B   | Benchmark: which API key, what monthly cap, how many runs per arm, and may raw transcripts be published? | v0.2 M6   |
+| B   | Benchmark: which API key, what monthly cap, how many runs per arm, and may raw transcripts be published?       | v0.2 M6   |
 | C   | Announce with v0.3, or wait for live design sync in v0.4? On 2027-01-01: no date, when the owner is satisfied. | v0.3 M6   |
 
 ### Owner actions (tracked as `owner-action` issues)
 
-| When                                                         | Action                                                                                                                                         |
+| When                                                          | Action                                                                                                                                         |
 | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Before the first release (v0.1 M9)                           | Run `npm login` and enable 2FA on the npm account. Approve each staged publish with `npm stage approve <id>`.                                  |
-| v0.1 M9                                                      | Create a "Read and write (stage only)" npm token, saved as the `NPM_STAGE_TOKEN` secret of the `npm-stage` environment, with a 90-day expiry.  |
-| v0.2 M4                                                      | Record the live `proof.gif` in a real Claude Code session.                                                                                     |
-| v0.2 M7                                                      | Run the live check in each of Codex, Cursor, Copilot and Gemini CLI the owner uses, and note each tool's version.                              |
+| Before the first release (v0.1 M9)                            | Run `npm login` and enable 2FA on the npm account. Approve each staged publish with `npm stage approve <id>`.                                  |
+| v0.1 M9                                                       | Create a "Read and write (stage only)" npm token, saved as the `NPM_STAGE_TOKEN` secret of the `npm-stage` environment, with a 90-day expiry.  |
+| v0.2 M4                                                       | Record the live `proof.gif` in a real Claude Code session.                                                                                     |
+| v0.2 M7                                                       | Run the live check in each of Codex, Cursor, Copilot and Gemini CLI the owner uses, and note each tool's version.                              |
 | Announcement, no date yet (repo at least 14 days old, active) | Submit to awesome-claude-code through its web issue form (a human must submit; no PRs; one-line description, no emojis).                       |
 | Announcement, no date yet                                     | Post Show HN, r/ClaudeAI, X and the launch blog post.                                                                                          |
-| v0.3 or later (optional)                                     | Submit the plugin to Anthropic's directory at claude.ai/directory/manage (needs a paid claude.ai plan).                                        |
-| When npm/cli#9969 is fixed (v1.0)                            | Run `npm trust github archkeeper --file release.yml --repo arbindpd96/archkeeper --allow-publish`, publish within 48 h, then delete the token. |
+| v0.3 or later (optional)                                      | Submit the plugin to Anthropic's directory at claude.ai/directory/manage (needs a paid claude.ai plan).                                        |
+| When npm/cli#9969 is fixed (v1.0)                             | Run `npm trust github archkeeper --file release.yml --repo arbindpd96/archkeeper --allow-publish`, publish within 48 h, then delete the token. |
