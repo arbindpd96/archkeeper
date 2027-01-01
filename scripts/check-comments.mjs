@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { lengthProblems } from './comment-lengths.mjs';
 import { exitWith, repositoryFiles } from './lib.mjs';
 
+const LENGTHS_FLAG = '--lengths';
 const MAX_COMMENT_RATIO = 0.15;
 const MIN_CODE_LINES_FOR_RATIO = 20;
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
@@ -106,11 +108,12 @@ function codeLineCount(text, comments) {
 }
 
 /** Checks one file against the comment policy and returns `path:line message` findings. */
-function checkFile(file) {
+function checkFile(file, withLengths) {
   const text = readFileSync(file, 'utf8');
   const sourceFile = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, scriptKindFor(file));
   const { comments, jsDocStarts } = scanComments(sourceFile);
   const findings = [];
+  const measured = [];
   let commentLines = 0;
 
   for (const range of comments) {
@@ -119,14 +122,19 @@ function checkFile(file) {
     const isJsDoc = jsDocStarts.has(range.pos);
     const line = sourceFile.getLineAndCharacterOfPosition(range.pos).line + 1;
     for (const problem of commentProblems(body, isJsDoc)) findings.push(`${file}:${line}  ${problem}`);
-    if (!isJsDoc && !DIRECTIVE.test(body.join('\n'))) commentLines += body.length;
+    if (DIRECTIVE.test(body.join('\n'))) continue;
+    if (!isJsDoc) commentLines += body.length;
+    measured.push({ line, isLine: raw.startsWith('//'), body });
+  }
+  if (withLengths) {
+    findings.push(...lengthProblems(measured).map(({ line, problem }) => `${file}:${line}  ${problem}`));
   }
 
   const codeLines = codeLineCount(text, comments);
   if (codeLines >= MIN_CODE_LINES_FOR_RATIO && commentLines / codeLines > MAX_COMMENT_RATIO) {
     const percent = Math.round((commentLines / codeLines) * 100);
     findings.push(
-      `${file}:1  comment lines are ${percent}% of code lines (max 15%); let names explain the code`,
+      `${file}:1  comment lines are ${percent}% of code lines (max ${MAX_COMMENT_RATIO * 100}%); let names explain the code`,
     );
   }
   return findings;
@@ -139,8 +147,8 @@ function repositorySourceFiles() {
 }
 
 /**
- * Resolves the files to check: the JS and TS sources among the CLI arguments, since a hook may pass any edited file,
- * or every source file in the repository.
+ * Resolves the files to check: the JS and TS sources among the arguments, or every source file in the repository.
+ * The arguments may name other files too, since a hook passes any edited file.
  */
 function targetFiles(args) {
   const files = args.length > 0 ? args : repositorySourceFiles();
@@ -170,7 +178,13 @@ const CODE_STATEMENT_KINDS = new Set([
   ts.SyntaxKind.IfStatement,
 ]);
 
-const findings = targetFiles(process.argv.slice(2)).flatMap(checkFile);
+const args = process.argv.slice(2);
+const withLengths = args.includes(LENGTHS_FLAG);
+const findings = targetFiles(args.filter((arg) => arg !== LENGTHS_FLAG)).flatMap((file) =>
+  checkFile(file, withLengths),
+);
 if (findings.length > 0) {
-  exitWith(`Comment policy violations (see CONTRIBUTING.md#comments):\n${findings.join('\n')}`, 1);
+  // process.exit would cut a long list off at the pipe's buffer.
+  console.error(`Comment policy violations (see CONTRIBUTING.md#comments):\n${findings.join('\n')}`);
+  process.exitCode = 1;
 }

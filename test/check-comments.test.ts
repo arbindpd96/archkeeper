@@ -3,11 +3,20 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runScript, tempDir } from './helpers.js';
 
-function check(source: string, extension = '.ts'): { status: number | null; stderr: string } {
+function check(
+  source: string,
+  extension = '.ts',
+  flags: string[] = [],
+): { status: number | null; stderr: string } {
   const file = path.join(tempDir(), `sample${extension}`);
   writeFileSync(file, source);
-  return runScript('scripts/check-comments.mjs', { args: [file] });
+  return runScript('scripts/check-comments.mjs', { args: [...flags, file] });
 }
+
+const checkLengths = (comment: string): { status: number | null; stderr: string } =>
+  check(`${comment}\nexport const a = 1;\n`, '.ts', ['--lengths']);
+
+const words = (count: number): string => Array.from({ length: count }, () => 'word').join(' ');
 
 const codeLines = (count: number): string =>
   Array.from({ length: count }, (_, i) => `export const value${String(i)} = ${String(i)};`).join('\n');
@@ -92,4 +101,49 @@ describe('check-comments', () => {
       expect(check('// const b = 2;\nkey: 1\n', extension)).toMatchObject({ status: 0, stderr: '' });
     },
   );
+});
+
+describe('check-comments --lengths', () => {
+  it.each([
+    ['a JSDoc of four lines', '/**\n * One.\n * Two.\n *\n * Three.\n * Four.\n */', 'comment of 4 lines'],
+    ['a block of four // lines', '// One.\n// Two.\n// Three.\n// Four.', 'comment of 4 lines'],
+    ['a sentence of 26 words', `/** ${words(26)}. */`, 'sentence of 26 words'],
+    ['a sentence over two lines', `// ${words(13)}\n// ${words(13)}.`, 'sentence of 26 words'],
+    ['an issue number', '/** Plans an update (#41). */', 'issue number'],
+    ['a date', '// Measured on 2026-12-29.', 'date in a comment'],
+  ])('rejects %s, which passes without the flag', (_, comment, problem) => {
+    const result = checkLengths(comment);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(problem);
+    expect(check(`${comment}\nexport const a = 1;\n`)).toMatchObject({ status: 0, stderr: '' });
+  });
+
+  it.each([
+    ['a JSDoc of three lines', '/**\n * One.\n *\n * Two.\n * Three.\n */'],
+    ['three // lines', '// One.\n// Two.\n// Three.'],
+    ['a sentence of 25 words', `/** ${words(25)}. */`],
+    ['two sentences of 20 words', `/** W ${words(19)}. W ${words(19)}. */`],
+    ['a tag after a sentence without a full stop', `/**\n * ${words(20)}\n * @returns ${words(20)}\n */`],
+    ['list items', `// ${words(20)}:\n// - ${words(20)}\n// - ${words(20)}`],
+    ['a code span and a link, each one word', `/** ${words(23)} \`${words(9)}\` {@link Plan the plan}. */`],
+    ['signs that are no words', `/** ${words(25)} - + = /. */`],
+    ['the issue of a TODO', '// TODO(#12): drop this.'],
+    ['an issue number in a code span', '// Commit texts end in `(#12)`.'],
+    ['a tool directive', `// eslint-disable-next-line no-console -- ${words(30)}`],
+  ])('accepts %s', (_, comment) => {
+    expect(checkLengths(comment)).toMatchObject({ status: 0, stderr: '' });
+  });
+
+  it('prints every finding when they fill more than one pipe buffer', () => {
+    const count = 2000;
+    const source = Array.from({ length: count }, (_, i) => `// See #1.\nexport const a${String(i)} = 1;`);
+    const { stderr } = check(source.join('\n'), '.ts', ['--lengths']);
+    expect(stderr).toContain(`sample.ts:${String(count * 2 - 1)}  issue number`);
+  });
+
+  it('names the first line of the comment', () => {
+    expect(checkLengths('\n\n// One.\n// Two.\n// Three.\n// Four.').stderr).toMatch(
+      /sample\.ts:3 {2}comment/,
+    );
+  });
 });
