@@ -23,7 +23,7 @@ function childCount(node: Node | undefined): number {
  * deepest first: the run's own removals emptied it, so it held only kit entries (#41). One that holds a comment stays,
  * as does every container that was already empty.
  */
-export function withoutEmptied(path: string, text: string, original: Node): string {
+export function withoutEmptyContainers(path: string, text: string, original: Node): string {
   let result = text;
   for (const at of CONTAINERS) {
     const node = findNodeAtLocation(parseDocument(path, result), [...at]);

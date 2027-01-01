@@ -1,5 +1,5 @@
 import { sharedGroup, withoutKitHandlers } from './hook-group.js';
-import { isEmptyObject, withoutEmptied } from './json-emptied.js';
+import { isEmptyObject, withoutEmptyContainers } from './json-emptied.js';
 import { entryHash, findEntry, type FoundEntry, parseDocument, removeEntry } from './json-entries.js';
 import { type EntryKey, entryKey } from './json-keys.js';
 import type { Ownable, PathState } from './plan-types.js';
@@ -83,7 +83,7 @@ export function uninstallJson(job: JsonUninstall): Uninstalled {
     fate.act(into, { path, entry: owned[0], reason: fate.reason });
     left = fate.text ?? left;
   }
-  if (left !== text) left = withoutEmptied(path, left, original);
+  if (left !== text) left = withoutEmptyContainers(path, left, original);
   if (emptiedFile(job, left)) emptied(into, path);
   else if (left !== text) into.content = bom + left;
   return into;

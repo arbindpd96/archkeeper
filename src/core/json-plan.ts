@@ -14,7 +14,7 @@ import {
 } from './json-entries.js';
 import { entryKey, offerKeys, SCHEMA_KEY } from './json-keys.js';
 import { holdsCommentAt } from './json-comments.js';
-import { isEmptyObject, withoutEmptied } from './json-emptied.js';
+import { isEmptyObject, withoutEmptyContainers } from './json-emptied.js';
 import { AMBIGUOUS, COMMENTED, decideEntry, type Step } from './json-step.js';
 import { lineAndColumn } from './json.js';
 import type { Removal } from './lock.js';
@@ -130,7 +130,7 @@ function edit(merge: Merge, key: string, value: unknown): void {
 }
 
 // Every comment beside the entry stays (#41's comment rule), and an entry holding one stays whole.
-function removed(merge: Merge, key: string, entry: FoundEntry): boolean {
+function tryRemove(merge: Merge, key: string, entry: FoundEntry): boolean {
   const left = removeEntry(merge.text, entry, entryKey(key));
   if (left !== undefined) [merge.text, merge.edited] = [left, true];
   return left !== undefined;
@@ -149,7 +149,7 @@ function unregister(merge: Merge, key: string, base: string): void {
     record(merge, 'skip', key, 'its script is gone, but the user changed the registration; kept');
     return;
   }
-  if (!removed(merge, key, entry)) {
+  if (!tryRemove(merge, key, entry)) {
     record(merge, 'skip', key, 'its script is gone, but the registration holds a comment; kept');
     return;
   }
@@ -220,7 +220,7 @@ function dropEntry(merge: Merge, key: string, base: string): void {
     record(merge, 'skip', key, 'the kit no longer writes it, but the user changed it; kept');
     return;
   }
-  if (entry !== undefined && !removed(merge, key, entry)) {
+  if (entry !== undefined && !tryRemove(merge, key, entry)) {
     record(merge, 'skip', key, 'the kit no longer writes it, but it holds a comment; kept');
     return;
   }
@@ -272,10 +272,10 @@ function unwritable(job: JsonJob, kit: readonly KitEntry[], why: string): PathOu
 
 // A container the run's removals emptied goes, as uninstall's do, and so does the file once nothing but an empty
 // object is left, so uninstall later finds no empty list or file of the kit's (#41).
-function settled(merge: Merge, original: string, bom: string): PathOutcome {
+function finished(merge: Merge, original: string, bom: string): PathOutcome {
   const kept = { ops: merge.ops, removed: merge.removed, json: merge.owned };
   if (!merge.edited) return kept;
-  const text = withoutEmptied(merge.job.path, merge.text, parseDocument(merge.job.path, original));
+  const text = withoutEmptyContainers(merge.job.path, merge.text, parseDocument(merge.job.path, original));
   if (!isEmptyObject(text)) return { ...kept, content: bom + text };
   const reason = 'the kit took out every entry it wrote, and nothing else is left in it, so it goes';
   return { ...kept, ops: [...merge.ops, { kind: 'delete', path: merge.job.path, reason }], content: null };
@@ -302,5 +302,5 @@ export function planJson(job: JsonJob): PathOutcome {
   for (const entry of kit.filter((candidate) => candidate !== schema)) mergeEntry(merge, entry);
   dropUnrendered(merge, kit);
   if (schema !== undefined) mergeSchema(merge, schema);
-  return settled(merge, text, bom);
+  return finished(merge, text, bom);
 }

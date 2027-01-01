@@ -242,7 +242,7 @@ function withSidecar(
 
 // A file that held nothing but the blocks taken out goes, since the lock names it no more and no later run could take
 // it. One blank line of the user's keeps it, as every other byte outside the blocks stays.
-function withoutEmptied(outcome: PathOutcome, path: string, strips: boolean): PathOutcome {
+function deletedIfEmpty(outcome: PathOutcome, path: string, strips: boolean): PathOutcome {
   if (!strips || outcome.content !== '') return outcome;
   const reason = 'the kit took out every block it wrote, and nothing else is left in it, so it goes';
   return { ...outcome, ops: [...outcome.ops, { kind: 'delete', path, reason }], content: null };
@@ -271,7 +271,7 @@ function outcome(job: BlocksJob, file: BlocksFile, decided: Decision[]): PathOut
     ...(sidecar === undefined ? {} : { sidecar }),
     ...blocksReject(job, content, decisions),
   };
-  return withoutEmptied(planned, job.path, changes.remove.size > 0);
+  return deletedIfEmpty(planned, job.path, changes.remove.size > 0);
 }
 
 function blocksReject(
