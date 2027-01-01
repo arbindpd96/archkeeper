@@ -2,10 +2,19 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { exitWith } from './lib.mjs';
-import { MARKETPLACE_FILE, PLUGIN_FILE, PLUGIN_FOLDER, pluginProblems } from './plugin-rules.mjs';
+import {
+  ICON_FILE,
+  MARKETPLACE_FILE,
+  PLUGIN_FILE,
+  PLUGIN_FOLDER,
+  pluginProblems,
+  README_FILE,
+} from './plugin-rules.mjs';
 import './ts-resolve.mjs';
 
 const { BRAND } = await import('../src/core/brand.ts');
+const { brandScope, renderTemplate } = await import('../src/core/template.ts');
+const { asLfText } = await import('../src/core/text.ts');
 const { kitReader } = await import('../src/cli/kit.ts');
 const { loadCatalog } = await import('../src/core/loader.ts');
 const { render } = await import('../src/core/render.ts');
@@ -16,6 +25,14 @@ const USAGE = 'Usage: node scripts/build-plugin.mjs [--check] [<folder>]';
 const SOURCE = path.resolve(import.meta.dirname, '..');
 const PROJECT_FOLDER = '.claude/';
 const CARRIED = ['.claude/skills/', '.claude/agents/'];
+// What only the plugin has lives here and not in modules/, which the npm package ships.
+const OWN_SOURCES = path.join(import.meta.dirname, 'plugin');
+const PLUGIN_ONLY = {
+  'skill-setup.md': `${PLUGIN_FOLDER}/skills/setup/SKILL.md`,
+  'readme.md': README_FILE,
+};
+const KEYWORDS = ['setup', 'guardrails', 'memory', 'decisions', 'architecture', 'agents'];
+const RUNS_PROGRAM = new RegExp(String.raw`\bnpx (?:-y )?${BRAND.npmName}(?![\w@/.-])`, 'g');
 
 /** Loads every module. The plugin carries no hook, so an unbuilt hook bundle reads as empty and needs no build. */
 function readModules() {
@@ -44,32 +61,59 @@ function componentFiles() {
   ]);
 }
 
-/** What users read before they install, naming agents only when the build has some. */
-function describePlugin(components) {
-  const hasAgents = components.some(([file]) => file.startsWith(`${PLUGIN_FOLDER}/agents/`));
-  const agents = hasAgents ? ' Also agents that plan, review, test and write docs.' : '';
-  return (
-    `Commands that keep notes on your work, your decisions and a map of your code.${agents} It is one part of ` +
-    `${BRAND.displayName}, a setup tool for Claude Code. The safety checks, hooks, rules and settings are not in ` +
-    `the plugin: run npx ${BRAND.npmName} init once in a project for those.`
-  );
-}
-
-/** The two manifests, from the brand and package.json. No version in the marketplace: plugin.json's would win. */
-function manifestFiles(description) {
+/** The version, licence and repository of package.json, the repository as its URL and as `<owner>/<name>`. */
+function packageFacts() {
   const { version, license, repository } = JSON.parse(
     readFileSync(path.join(SOURCE, 'package.json'), 'utf8'),
   );
   const url = repository.url.replace(/^git\+/, '').replace(/\.git$/, '');
-  const owner = { name: new URL(url).pathname.split('/')[1] };
+  return { version, license, url, slug: new URL(url).pathname.slice(1) };
+}
+
+/** Renders the files only the plugin has: the skill that starts the setup, and the README its listing shows. */
+function pluginOnlyFiles({ slug }) {
+  const scope = { brand: brandScope(BRAND), repository: slug };
+  return Object.entries(PLUGIN_ONLY).map(([source, target]) => {
+    const text = readFileSync(path.join(OWN_SOURCES, source), 'utf8');
+    return [target, asLfText(renderTemplate(text, scope, `scripts/plugin/${source}`))];
+  });
+}
+
+/** The icon, once it is in the repository: the build is complete without one. */
+function iconFile() {
+  const icon = path.join(OWN_SOURCES, 'icon.png');
+  return existsSync(icon) ? [[ICON_FILE, readFileSync(icon)]] : [];
+}
+
+/** Names the released version wherever a text runs the program, so that the plugin never fetches any other. */
+function pinned([file, text], { version }) {
+  return [file, text.replace(RUNS_PROGRAM, `$&@${version}`)];
+}
+
+/** What users read before they install, naming agents only when the build has some. */
+function describePlugin(components) {
+  const hasAgents = components.some(([file]) => file.startsWith(`${PLUGIN_FOLDER}/agents/`));
+  const parts = hasAgents ? 'commands and agents' : 'commands';
+  return (
+    `Sets up a project for Claude Code with one command, /${BRAND.pluginName}:setup: rules, notes that the next ` +
+    'session starts from, recorded decisions, and guards that block many dangerous commands and likely secrets. You ' +
+    `see the plan first. The plugin itself has ${parts}; the guards come from the setup.`
+  );
+}
+
+/** The two manifests, from the brand and package.json. No version in the marketplace: plugin.json's would win. */
+function manifestFiles(description, { version, license, url, slug }) {
+  const owner = { name: slug.split('/')[0] };
   const plugin = {
     name: BRAND.pluginName,
+    displayName: BRAND.displayName,
     version,
     description,
     author: owner,
     homepage: url,
     repository: url,
     license,
+    keywords: KEYWORDS,
   };
   const marketplace = {
     name: BRAND.marketplaceName,
@@ -153,8 +197,9 @@ const args = process.argv.slice(2);
 const folders = args.filter((arg) => arg !== '--check');
 if (folders.length > 1 || folders.some((folder) => folder.startsWith('-'))) exitWith(USAGE, 2);
 const root = path.resolve(folders[0] ?? SOURCE);
-const components = componentFiles();
-const files = new Map([...manifestFiles(describePlugin(components)), ...components]);
+const facts = packageFacts();
+const components = [...componentFiles(), ...pluginOnlyFiles(facts)].map((entry) => pinned(entry, facts));
+const files = new Map([...manifestFiles(describePlugin(components), facts), ...components, ...iconFile()]);
 const problems = pluginProblems(files);
 if (problems.length > 0) exitWith(`build-plugin: the build breaks its rules.\n${problems.join('\n')}`, 1);
 if (args.includes('--check')) check(root, files);
