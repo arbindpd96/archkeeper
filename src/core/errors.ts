@@ -10,10 +10,7 @@ export interface ProblemReport extends Finding {
   readonly file: string;
 }
 
-/**
- * Base of every error the kit raises on purpose. The message is the line the CLI prints, naming the file and
- * the location, followed by a `Try:` line with the fix (#26).
- */
+/** Base of every error the kit raises on purpose; the CLI prints its message, which ends with a `Try:` line. */
 export class ArchkeeperError extends Error {
   override readonly name: string = 'ArchkeeperError';
   readonly file: string;
@@ -29,17 +26,17 @@ export class ArchkeeperError extends Error {
   }
 }
 
-/** A module manifest, `modules/presets.json` or `modules/compose.json` that is not valid JSON or breaks its contract (#18). */
+/** A JSON file of the kit, such as a module manifest, that is malformed or breaks its contract. */
 export class ManifestError extends ArchkeeperError {
   override readonly name = 'ManifestError';
 }
 
-/** A project config that is not valid JSON or holds a value the kit cannot use (#19). */
+/** A project config that is not valid JSON or holds a value the kit cannot use. */
 export class ConfigError extends ArchkeeperError {
   override readonly name = 'ConfigError';
 }
 
-/** A module set that cannot be resolved: a missing dependency, a cycle or a conflict, shown as a chain (#19). */
+/** A module set that cannot be resolved: a missing dependency, a cycle or a conflict. */
 export class ResolveError extends ArchkeeperError {
   override readonly name = 'ResolveError';
   /** The path that led to the problem, such as `preset medium`, `knowledge`, `base`. */
@@ -51,32 +48,32 @@ export class ResolveError extends ArchkeeperError {
   }
 }
 
-/** A template, path or output the renderer cannot produce (#20). */
+/** A template, path or output the renderer cannot produce. */
 export class RenderError extends ArchkeeperError {
   override readonly name = 'RenderError';
 }
 
-/** A file the kit cannot merge into without risking a user byte, such as broken markers or malformed JSON (#22). */
+/** A file the kit cannot merge into without risking a user byte, such as broken markers or malformed JSON. */
 export class MergeError extends ArchkeeperError {
   override readonly name = 'MergeError';
 }
 
-/** A write or delete target the kit refuses: outside the project, inside `.git`, or unsafe on some OS (#23). */
+/** A write or delete target the kit refuses: outside the project, inside `.git`, or unsafe on some OS. */
 export class PathSafetyError extends ArchkeeperError {
   override readonly name = 'PathSafetyError';
 }
 
-/** A lock or base blob the kit cannot use: invalid, or written by a newer lockfile version or kit (#24). */
+/** A lock or base blob the kit cannot use: invalid, or written by a newer kit. */
 export class LockError extends ArchkeeperError {
   override readonly name = 'LockError';
 }
 
-/** A file the kit could not read while planning, or change while applying, with nothing left half written (#24). */
+/** A file the kit could not read while planning, or change while applying, with nothing left half written. */
 export class ApplyError extends ArchkeeperError {
   override readonly name = 'ApplyError';
 }
 
-/** A flag, a missing answer or a target folder a command cannot work with, named with the flag that fixes it (#26). */
+/** A flag, a missing answer or a target folder that a command cannot work with. */
 export class UsageError extends ArchkeeperError {
   override readonly name = 'UsageError';
 }

@@ -32,8 +32,8 @@ function cycleError(remaining: ReadonlyMap<string, KitModule>): ResolveError {
 }
 
 /**
- * Orders modules so that each comes after everything it requires, breaking ties by id, so the order never
- * depends on the input order (#19). A cycle throws ResolveError that shows it.
+ * Orders modules so that each comes after everything it requires; a cycle throws ResolveError.
+ * Ties go by id, so the result never depends on the order of the input.
  */
 export function installOrder(modules: ReadonlyMap<string, KitModule>): KitModule[] {
   const remaining = new Map(modules);

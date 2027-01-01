@@ -13,11 +13,12 @@ export const SKILL_SOURCES = ['local', 'plugin'] as const;
 export type SkillSource = (typeof SKILL_SOURCES)[number];
 
 /**
- * The format of a config by where its skills come from. Version 2 only adds `skills`, so a project that has them in its
- * files stays in version 1, which older kits read; they have to refuse one that uses the plugin, or they would write the
- * skills back. Any later format is for every project.
+ * The format of a config by where its skills come from.
+ * Version 2 only adds `skills`, so a project with its skills in files stays in version 1, which older kits read.
+ * Those kits have to refuse a project that uses the plugin, or they would write the skills back.
  */
 export function configVersionFor(source: SkillSource): number {
+  // Version 2 is the newest, so the second test always holds today. Any later format is for every project.
   return source === 'local' && CONFIG_VERSION === SKILLS_VERSION ? 1 : CONFIG_VERSION;
 }
 
@@ -49,8 +50,8 @@ const PRESET_HINT = 'set preset to the preset to install, such as small, medium 
 const SKILLS_HINT = 'set skills to local or plugin';
 
 /**
- * The contract of the project config (ADR-0014): user intent only, which `update` renders from. Objects are
- * not strict, so an unknown key is a warning rather than an error (#19).
+ * The contract of the project config (ADR-0014): what the user wants, which `update` renders from.
+ * Its objects are not strict, so that an unknown key gives a warning and no error.
  */
 export const configSchema = z
   .object({

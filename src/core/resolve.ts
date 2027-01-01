@@ -119,8 +119,8 @@ function checkRequestedIds({ request, catalog, configFile }: Context): void {
   }
 }
 
-// A pack for a language or framework the project lacks is not selected, so init does not list every such pack as left
-// out. One that modules.add names needs only its language: the user knows of a framework detection cannot see.
+// A pack for a language or framework the project lacks is not even selected, or init would list each one as left out.
+// One that modules.add names needs only its language, since detection cannot see every framework.
 function isOtherProjectsPack({ pack }: KitModule, { stack, dependencies }: ResolveRequest): boolean {
   if (pack === undefined) return false;
   const shared = pack.stack.filter((name) => stack.includes(name));
@@ -279,9 +279,8 @@ function checkConflicts(context: Context, kept: ReadonlyMap<string, KitModule>):
 }
 
 /**
- * Resolves a preset plus `add` and `remove` into the modules to install (#19): requirements are added,
- * modules whose `when` does not hold are left out with a reason, and the result is in install order with ties
- * broken by id. A missing dependency, a cycle or a conflict throws ResolveError that shows the chain and a fix.
+ * Resolves a preset plus `add` and `remove` into the modules to install, in install order, with what they require.
+ * A missing dependency, a cycle or a conflict throws ResolveError. A `when` that does not hold only leaves a module out.
  */
 export function resolveModules(request: ResolveRequest, catalog: Catalog, brand: Brand = BRAND): Resolution {
   const context: Context = {

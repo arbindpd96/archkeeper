@@ -101,8 +101,8 @@ function moduleValues(
 }
 
 /**
- * Merges the config's `options` over each catalog module's defaults (#19). A value of the wrong type throws
- * ConfigError with the option's description; options for unknown modules or options are warnings.
+ * Merges the config's `options` over the defaults of each module.
+ * A value of the wrong type throws ConfigError; an unknown module or option gives a warning.
  */
 export function resolveOptions(
   config: ProjectConfig,
