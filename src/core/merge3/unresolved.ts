@@ -16,8 +16,8 @@ function wholeConflicts(lines: readonly string[]): LineRange[] {
 }
 
 /**
- * The lines, counted from 1, that update marked a conflict with and that stand in none of `conflicts`, which are in
- * the text's order: what is left where the user deleted only some of the markers.
+ * The numbers, from 1, of update's marker lines that are left where the user deleted only some of them.
+ * `conflicts` holds the whole conflicts, in the order of the text.
  */
 export function leftMarkers(lines: readonly string[], conflicts: readonly LineRange[]): number[] {
   let next = 0;
@@ -47,9 +47,8 @@ function waiting(written: string): Map<string, number> {
 }
 
 /**
- * Whether a text holds a conflict, from an earlier update or from git, or a marker of update's that is left of one, so
- * the file needs the user. An example in a code block does not count, nor does what one of `kitTexts`, the kit's own,
- * holds word for word, at least as often.
+ * Whether a text holds a conflict of update or git, or a marker left of one, so the file needs the user.
+ * An example in a code block does not count, nor does one that the kit's own `kitTexts` hold as often.
  */
 export function holdsUnresolvedConflict(text: string, kitTexts: readonly string[]): boolean {
   const found = waiting(text);

@@ -21,8 +21,8 @@ export interface SidecarJob {
 // init writes a sidecar beside a symlinked settings or MCP file, though the lock then records no entry there.
 const JSON_FILES = [SETTINGS_FILE, MCP_FILE];
 
-// A blocks sidecar is the kit's while it holds each pending block's pending version, laid out as the kit writes it:
-// the file with those blocks, or, beside a path the kit never writes through, the blocks alone.
+// A blocks sidecar is the kit's while it holds the pending version of each pending block.
+// Beside a symlink or another path the kit never writes through, it holds the blocks alone.
 function kitBlocksSidecar(job: SidecarJob, path: string, text: string): boolean {
   const blocks = job.lock.blocks.get(path);
   const current = job.snapshot.get(path);
@@ -34,8 +34,7 @@ function kitBlocksSidecar(job: SidecarJob, path: string, text: string): boolean 
   return uneditedSidecar(judged, parseBlocks(path, current.content, job.brand), text);
 }
 
-// The kit's own sidecar, holding the version the lock records as pending, of a path the kit could own: the catalog
-// bounds which paths go, while the pending hash is the untrusted lock's, so it vouches for content no further.
+// The pending hash comes from the untrusted lock, so the catalog must also say that the kit could own the path.
 function kitSidecar(job: SidecarJob, path: string, text: string): boolean {
   const file = job.lock.files.get(path);
   if (file === undefined) return kitBlocksSidecar(job, path, text);
@@ -65,9 +64,9 @@ function keptReject(job: SidecarJob, path: string): [string, Uninstalled][] {
 }
 
 /**
- * Uninstall's verdict on each sidecar there is beside `paths` and the settings and MCP files (ADR-0014): one that
- * holds the pending kit version of a path the catalog could own goes, and any other stays, listed. JSON sidecars
- * have no pending version, so they always stay, as does a `.rej` file `update --conflict rej` wrote.
+ * Uninstall's verdict on each sidecar beside `paths` and beside the settings and MCP files (ADR-0014).
+ * Only one that holds the pending kit version goes.
+ * The lock records none for JSON files and `.rej` files, so those always stay.
  */
 export function sidecarOutcomes(job: SidecarJob, paths: readonly string[]): [string, Uninstalled][] {
   return [...new Set([...paths, ...JSON_FILES])].flatMap((path): [string, Uninstalled][] => {
@@ -79,7 +78,7 @@ export function sidecarOutcomes(job: SidecarJob, paths: readonly string[]): [str
   });
 }
 
-/** What uninstall reads (#41): each path the locks list and its sidecar, and the settings and MCP files with theirs. */
+/** What uninstall reads: each path the locks list and its sidecar, and the settings and MCP files with theirs. */
 export function uninstallSnapshotPaths(locks: readonly Lock[], brand: Brand): string[] {
   const listed = snapshotPaths(new Map(), locks, brand);
   return [...new Set([...listed, ...JSON_FILES.flatMap((path) => [path, sidecarPath(path, brand)])])];

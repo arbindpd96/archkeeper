@@ -8,8 +8,8 @@ function lineCount(text: string): number {
 }
 
 /**
- * The conflicts kept out of a file's blocks, by block id, with each line counted from the top of `text`, the file as
- * it is written, in place of from the top of its block.
+ * The conflicts kept out of a file's blocks, each with its block id.
+ * `byBlock` counts lines from the top of a block; the result counts them from the top of `text`, the written file.
  */
 export function rejectedInFile(
   path: string,

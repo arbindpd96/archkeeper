@@ -12,9 +12,9 @@ export function sidecarPath(path: string, brand: Pick<Brand, 'sidecarSuffix'>): 
 }
 
 /**
- * Decides whether a sidecar may be written with `content`. A missing sidecar is written; one that already holds
- * the content is left alone; one that `unedited` recognises as the kit's earlier sidecar is rewritten; anything
- * else, such as a sidecar the user edited, a symlink or a user's own file at that path, is never overwritten.
+ * Decides whether a sidecar may be written with `content`.
+ * It may when there is none yet, or when `unedited` knows the one there as the kit's.
+ * Anything else there, such as a sidecar the user edited or a symlink, is never overwritten.
  */
 export function sidecarAction(
   state: PathState | undefined,
@@ -55,8 +55,8 @@ function entryText(entry: LockEntry | undefined): string {
 }
 
 /**
- * Reports a skip that still moves the lock entry as `adopt`, since applying it writes the lock (#21): either the
- * sidecar the entry was pending on is gone, so that kit version now counts as seen (ADR-0014), or `moved`.
+ * Turns a skip that still changes the lock entry into an `adopt`, since applying it writes the lock.
+ * The reason is a pending sidecar that is gone, whose kit version now counts as seen (ADR-0014), or else `moved`.
  */
 export function settledOp(
   kind: OpKind,

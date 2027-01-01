@@ -23,10 +23,7 @@ const YOURS = '<<<<<<< yours';
 const BASE = '||||||| base';
 const kitMarker = (kitVersion: string): string => `>>>>>>> ${kitLabel(kitVersion)}`;
 
-/**
- * The lines a conflict is written as: git's diff3 style, with the base inline (ADR-0014). This file is the only place
- * that decides the markers and the labels users see.
- */
+/** The lines a conflict is written as: git's diff3 style, with the base inline (ADR-0014). */
 export function conflictLines(conflict: Conflict, kitVersion: string): string[] {
   return [
     YOURS,

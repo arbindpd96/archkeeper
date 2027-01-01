@@ -17,13 +17,13 @@ function tellingLines(text: string): Set<string> {
 }
 
 /**
- * Whether a Markdown file at a kit path is the user's own rather than the kit's with edits: fewer than half of the
- * telling lines of the kit's `base`, those of four words or more that are no heading or frontmatter, are left in its
- * body. How much the user added does not matter. A base without such a line tells nothing, so the file is the user's.
+ * Whether a Markdown file at a kit path is the user's own text, rather than the kit's `base` with edits.
+ * It is when fewer than half of the base's telling lines are left, however much the user added.
  * The lock cannot tell, since a sidecar the user settled moves its base to the kit version (ADR-0014).
  */
 export function isOwnText(base: string, yours: string): boolean {
   const kit = tellingLines(base);
   const left = [...tellingLines(yours)].filter((line) => kit.has(line)).length;
+  // A base without a telling line proves nothing, so the file counts as the user's.
   return kit.size === 0 || left * 2 < kit.size;
 }
