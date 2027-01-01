@@ -1,7 +1,7 @@
 import { BRAND } from '../../../core/brand.js';
 import { isRecord, isStringList } from '../../../core/text.js';
 import { headerValue, type ProjectStatus, projectStatus, type StatusEntry } from '../git-status.js';
-import { readState, type StateWrite, writeState } from '../state.js';
+import { readJsonState, type StateWrite, writeState } from '../state.js';
 
 /** The snapshot's state name under `<state dir>/local/` (ADR-0014). */
 const SNAPSHOT_STATE = 'snapshots/latest.json';
@@ -76,12 +76,6 @@ function isRecent(snapshot: Snapshot, now: number): boolean {
  * it is older or from the future, or it does not hold a snapshot's fields.
  */
 export function readSnapshot(projectDir: string, now: number): Snapshot | undefined {
-  const text = readState(projectDir, SNAPSHOT_STATE);
-  if (text === null) return undefined;
-  try {
-    const snapshot = snapshotOf(JSON.parse(text));
-    return snapshot !== undefined && isRecent(snapshot, now) ? snapshot : undefined;
-  } catch {
-    return undefined;
-  }
+  const snapshot = snapshotOf(readJsonState(projectDir, SNAPSHOT_STATE));
+  return snapshot !== undefined && isRecent(snapshot, now) ? snapshot : undefined;
 }
