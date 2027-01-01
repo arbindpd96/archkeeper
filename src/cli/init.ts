@@ -125,7 +125,7 @@ async function planInit(
   warnProblems(run.asking.report, settled.warnings);
   const lock = previousLock(run.rootReal, run.kit, run.brand);
   const rendered = renderProject(run, { ...settled, next }, { profile, lock });
-  const { tree, modules, optOuts, lintLeft } = rendered;
+  const { tree, modules, optOuts, lintLeft, slashClashes } = rendered;
   const ownable = ownableBy(run, optOuts, next.config.skills);
   const installPlan = planProject(run.rootReal, tree, { kit: run.kit, modules, brand: run.brand, ownable });
   const optedOut = unrecordedOptOuts(optOuts, lock, installPlan.ops);
@@ -136,7 +136,7 @@ async function planInit(
   const { stack, resolution } = settled;
   const { dropped } = resolution;
   const planned = { profile, existing, next, stack, modules, dropped, tree, plan, written, optedOut };
-  const before = { previousLock: lock, lockFormat: lock?.lockfileVersion, hooksKept };
+  const before = { previousLock: lock, lockFormat: lock?.lockfileVersion, hooksKept, slashClashes };
   return { ...planned, ...before, agents: agents ?? [], lintLeft, ...risks, ...composed };
 }
 

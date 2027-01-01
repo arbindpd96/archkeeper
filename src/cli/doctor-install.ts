@@ -132,7 +132,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
     ...blobFindings(rootReal, lock, run),
     ...hookFindings(install, hooks),
     ...skills,
-    ...overlapFindings(install, planned.next.config.compose, run.session.catalog.compose),
+    ...overlapFindings(install, planned, run.session.catalog.compose),
     ...skillSourceFindings(planned.next.config.skills, install, skillPlace, brand),
     ...offerFindings(run, planned.next.config),
     ...safetyFindings(planned, install, run),

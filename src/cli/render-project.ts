@@ -1,5 +1,6 @@
 import type { Lock } from '../core/lock.js';
 import type { RenderTree } from '../core/render.js';
+import type { SlashClash } from '../core/slash-skills.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { type LintLeft, settleLint } from './init-lint.js';
 import { type ModuleOptOut, optOutsOf, unknownOptOutReports } from './init-opt-out.js';
@@ -9,20 +10,29 @@ import { renderedTree, treeToWrite } from './kit-tree.js';
 import { offeredTree } from './plugin-offer.js';
 import { warnProblems } from './reporter.js';
 import type { Run } from './run.js';
+import { settleSlashNames } from './slash-clashes.js';
 
 /** What the kit writes in a project, before a command plans how. */
 export interface RenderedProject {
   readonly tree: RenderTree;
+  readonly slashClashes: readonly SlashClash[];
   readonly modules: readonly string[];
   readonly optOuts: readonly ModuleOptOut[];
   readonly lintLeft: readonly LintLeft[];
+}
+
+/** What rendering reads of the project as it is; `restore` is the one file a person asks to have back. */
+interface ProjectNow {
+  readonly profile: StackProfile;
+  readonly lock: Lock | undefined;
+  readonly restore?: string | undefined;
 }
 
 /** Renders the settled modules for a project, and warns of what it leaves out on the way. */
 export function renderProject(
   run: Run,
   { next, stack, tools, options, resolution }: Settled,
-  { profile, lock }: { readonly profile: StackProfile; readonly lock: Lock | undefined },
+  { profile, lock, restore }: ProjectNow,
 ): RenderedProject {
   const { rootReal, brand } = run;
   const kits = resolution.modules;
@@ -31,8 +41,10 @@ export function renderProject(
   const values = initValues(run, profile, stack, { kits, lock, skills });
   const rendered = renderedTree(kits, { stack, options, tools, values }, skills, brand);
   const lint = settleLint(rootReal, profile, lock, rendered);
+  const named = settleSlashNames(rootReal, lint.tree, lock, restore);
   return {
-    tree: offeredTree(run, treeToWrite(run, lint.tree), next.config),
+    tree: offeredTree(run, treeToWrite(run, named.tree), next.config),
+    slashClashes: named.clashes,
     modules: kits.map((kit) => kit.manifest.id),
     optOuts: optOutsOf(kits, options, brand),
     lintLeft: lint.left,
