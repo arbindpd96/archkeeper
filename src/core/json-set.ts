@@ -25,9 +25,8 @@ function deepest(root: Node, path: readonly string[]): [node: Node, depth: numbe
 }
 
 /**
- * The JSON text with the value at `path` set, laid out as the text is, and every other byte as it was, where
- * jsonc-parser's own edit formats each line it touches again. A missing key goes to the end of its object, with the
- * objects that lead to it.
+ * The JSON text with the value at `path` set, and every other byte as it was.
+ * An edit by jsonc-parser would format each line it touches again.
  */
 export function withValue(text: string, path: readonly string[], value: unknown): string {
   const root = parseTree(text);

@@ -18,10 +18,8 @@ function childCount(node: Node | undefined): number {
 }
 
 /**
- * The text without each kit container (`permissions.<list>`, `hooks.<event>`, `permissions`, `hooks`, and the objects
- * of `NAMED_ENTRIES`) that held an entry in `original`, the document as the run read it, and holds none in `text`,
- * deepest first: the run's own removals emptied it, so it held only kit entries (#41). One that holds a comment stays,
- * as does every container that was already empty.
+ * The text without each list or object of settings that this run's own removals emptied.
+ * `original` is the document as the run read it: a container that was empty there stays, as does one with a comment.
  */
 export function withoutEmptyContainers(path: string, text: string, original: Node): string {
   let result = text;

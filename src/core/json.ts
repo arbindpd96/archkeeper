@@ -61,9 +61,8 @@ export function nestingFinding(text: string): Finding | undefined {
   return { location: lineAndColumn(text, offset), problem, hint: 'fix the JSON at that spot' };
 }
 
-// JSON.parse names no position for some errors (`Unexpected token '}', "…" is not valid JSON`), so the
-// location comes from jsonc-parser. The value itself comes from JSON.parse, which keeps a `__proto__` key
-// as plain data instead of setting the prototype of the object it builds.
+// JSON.parse names no position for some errors, so the location comes from jsonc-parser.
+// The value still comes from JSON.parse: it keeps a `__proto__` key as plain data.
 function syntaxFinding(text: string, fallback: string): Finding {
   const errors: ParseError[] = [];
   parse(text, errors, STRICT);
@@ -79,8 +78,8 @@ function syntaxFinding(text: string, fallback: string): Finding {
 }
 
 /**
- * Parses a JSON document, ignoring a leading byte-order mark, and locates the first error when it is invalid or
- * nests too deep, which JSON.parse accepts but writing the value back would not survive.
+ * Parses a JSON document, ignoring a leading byte-order mark, or says where the first error is.
+ * Nesting too deep is an error as well: JSON.parse accepts it, but writing the value back would fail.
  */
 export function parseJson(text: string): JsonResult {
   const source = withoutBom(text);
@@ -99,8 +98,8 @@ export function parseJson(text: string): JsonResult {
 export { isRecord } from './text.js';
 
 /**
- * The root object of a JSON text read leniently, as Claude Code reads its settings: comments allowed, a leading
- * byte-order mark aside and syntax errors tolerated; undefined when the text holds no JSON object.
+ * The root object of a JSON text, or undefined when it holds none.
+ * Comments, a byte-order mark and syntax errors are tolerated, as Claude Code does for its settings.
  */
 export function lenientRoot(text: string | undefined): Node | undefined {
   const root = text === undefined ? undefined : parseTree(withoutBom(text));

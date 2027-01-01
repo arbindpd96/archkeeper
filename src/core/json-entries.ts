@@ -46,9 +46,8 @@ export function duplicateKey(node: Node): Node | undefined {
 }
 
 /**
- * The first key a JSON text repeats in one object. JSON.parse, and so Claude Code, keeps the last of two equal keys,
- * but jsonc-parser finds the first: the kit would edit an object nobody reads, such as a dead `permissions`, and
- * report its rules as in place.
+ * The first key a JSON text repeats in one object, or undefined when none repeats.
+ * Claude Code reads the last of two equal keys and jsonc-parser the first, so an edit could change a dead one.
  */
 export function repeatedKeyFinding(text: string, root: Node | undefined): Finding | undefined {
   const repeated = root === undefined ? undefined : duplicateKey(root);
@@ -61,9 +60,8 @@ export function repeatedKeyFinding(text: string, root: Node | undefined): Findin
 }
 
 /**
- * Parses a co-owned JSON file, comments and trailing commas allowed, and returns its root object. Malformed JSON,
- * nesting too deep to parse, a root that is not an object, or a key repeated in one object throws MergeError naming
- * the file, line and column, before any write.
+ * The root object of a co-owned JSON file, which may hold comments and trailing commas.
+ * Throws MergeError with the line and column for malformed JSON, a repeated key or any other root.
  */
 export function parseDocument(path: string, text: string): Node {
   const deep = nestingFinding(text);
@@ -111,8 +109,8 @@ function propertyEntry(container: Node | undefined, key: EntryKey): FoundEntry |
   return value === undefined ? undefined : { path: [...key.container, key.id], node: value };
 }
 
-// A user's own group may run a kit bundle too, so the item that still hashes to the kit's `base` comes first; when
-// several match and none does, the first is marked ambiguous, since it may be the user's.
+// A group of the user's may run a kit bundle too, so the item that still has the lock's hash wins.
+// If several match and none has it, each may be the user's.
 function itemEntry(container: Node | undefined, key: EntryKey, base?: string): FoundEntry | undefined {
   if (container?.type !== 'array') return undefined;
   const children = container.children ?? [];
@@ -129,9 +127,8 @@ function itemEntry(container: Node | undefined, key: EntryKey, base?: string): F
 }
 
 /**
- * Finds the entry an owned key names in a parsed document, or returns undefined when it has none. Of a list's
- * items that match a hook key, the one whose hash is `base`, the lock's, wins over the first; when several match
- * and none hashes to `base`, the first comes back `ambiguous`, and update and uninstall keep it as it is.
+ * The entry an owned key names in a parsed document, or undefined when there is none.
+ * `base` is the hash in the lock. An `ambiguous` entry may be the user's, so callers keep it as it is.
  */
 export function findEntry(root: Node, key: EntryKey, base?: string): FoundEntry | undefined {
   const container = findNodeAtLocation(root, [...key.container]);
@@ -139,8 +136,8 @@ export function findEntry(root: Node, key: EntryKey, base?: string): FoundEntry 
 }
 
 /**
- * Says where an entry for `key` cannot go, or returns undefined: every container on its path must be an object,
- * or absent, and the last one a list (rules and hooks) or an object (servers and `$schema`).
+ * The value that stops an entry for `key` from being added, or undefined when nothing does.
+ * Rules and hooks go into a list, every other entry into an object.
  */
 export function containerProblem(
   root: Node,
@@ -192,9 +189,8 @@ export function formattingOf(text: string): FormattingOptions {
 }
 
 /**
- * Sets the value at `path` through jsonc-parser, keeping comments and formatting. A removal goes through
- * {@link removeEntry} instead, since jsonc-parser's removal takes the comments beside the entry with it. With `first` a
- * new property goes before the others of its object, unless that object is new too.
+ * Sets the value at `path`, keeping comments and formatting; `first` puts a new property before its siblings.
+ * To remove a value call {@link removeEntry}: jsonc-parser would take the comments beside it along.
  */
 export function editDocument(text: string, path: JSONPath, value: unknown, first = false): string {
   const root = first ? parseTree(text) : undefined;
@@ -254,10 +250,8 @@ function removedRanges(text: string, node: Node): Range[] | undefined {
 }
 
 /**
- * The text without one entry, an object's property or a list's item, and the one comma that separates it from the
- * next or the previous: every comment stays, a line left holding only white space goes, and nothing else is
- * reformatted, unlike jsonc-parser's own removal, which takes the comments between two entries with it (#41).
- * Undefined when the entry holds a comment itself.
+ * The text without one property or list item and its comma, or undefined when the entry holds a comment.
+ * Comments beside it stay, which jsonc-parser's own removal would delete.
  */
 export function withoutNode(text: string, node: Node): string | undefined {
   const ranges = removedRanges(text, node);
@@ -267,10 +261,7 @@ export function withoutNode(text: string, node: Node): string | undefined {
     .reduce((result, [from, to]) => result.slice(0, from) + result.slice(to), text);
 }
 
-/**
- * The text without the entry {@link findEntry} found for `key`, an object's property or a list's item, through
- * {@link withoutNode}, so every comment beside it stays. Undefined when the entry holds a comment itself.
- */
+/** {@link withoutNode} for the entry that {@link findEntry} found for `key`. */
 export function removeEntry(text: string, found: FoundEntry, key: EntryKey): string | undefined {
   const node = key.match === 'property' ? found.node.parent : found.node;
   return node === undefined ? undefined : withoutNode(text, node);
