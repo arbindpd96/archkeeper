@@ -1,0 +1,49 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { BRAND } from '../src/core/brand.js';
+import { memoryStop } from '../src/hooks/runtime/memory/memory-stop.js';
+import { proofStop } from '../src/hooks/runtime/proof/proof-stop.js';
+import { changeFingerprint } from '../src/hooks/runtime/stop/fingerprint.js';
+import { git, tempDir, tempRepo, writeFiles } from './helpers.js';
+import { memoryText, setModified } from './hook-helpers.js';
+
+const LOGIN = 'docs/features/login/MEMORY.md';
+
+const hashed = (...parts: readonly string[]): string =>
+  createHash('sha256').update(parts.join('\0')).digest('hex');
+
+const stateOf = (dir: string, name: string): string =>
+  readFileSync(path.join(dir, BRAND.stateDir, 'local', name), 'utf8');
+
+/** A repository with an active feature, two changed work files, a new one and a changed doc; and its commit. */
+function changedRepo(): { dir: string; head: string } {
+  const dir = tempRepo({ [LOGIN]: memoryText(), 'src/a.ts': 'a\n', 'src/Z.ts': 'z\n', 'README.md': '# App\n' });
+  setModified(dir, LOGIN, -3_600_000);
+  writeFiles(dir, { 'src/a.ts': 'a2\n', 'src/Z.ts': 'z2\n', 'src/new.ts': 'n\n', 'README.md': '# New\n' });
+  return { dir, head: git(dir, 'rev-parse', 'HEAD').trim() };
+}
+
+// A hash of other text would ask every user once more after an update, so these write the text out.
+describe('the text each Stop hook hashes for its change set', () => {
+  it('is HEAD, the command, and every work file with the hash of its content, for the stop check', () => {
+    const { dir, head } = changedRepo();
+    const files = ['src/Z.ts', hashed('z2\n'), 'src/a.ts', hashed('a2\n'), 'src/new.ts', hashed('n\n')];
+    expect(changeFingerprint(dir, ['npm', 'test'])).toBe(hashed(head, '["npm","test"]', ...files));
+  });
+
+  it('is HEAD and every work file, new ones too, for proof-stop', () => {
+    const { dir, head } = changedRepo();
+    const payload = { stop_hook_active: false, last_assistant_message: 'Done.' };
+    proofStop.answer({ payload }, { projectDir: dir, home: tempDir() });
+    expect(stateOf(dir, 'proof-stop')).toBe(hashed(head, 'src/Z.ts', 'src/a.ts', 'src/new.ts'));
+  });
+
+  it('is HEAD, the memory file and every tracked work file, for memory-stop', () => {
+    const { dir, head } = changedRepo();
+    memoryStop.answer({ payload: { stop_hook_active: false } }, { projectDir: dir, home: tempDir() });
+    const askedFor = hashed(head, LOGIN, 'src/Z.ts', 'src/a.ts');
+    expect(JSON.parse(stateOf(dir, 'memory-stop.json'))).toEqual({ askedFor });
+  });
+});
