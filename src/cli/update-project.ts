@@ -125,7 +125,9 @@ export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const settled = updateSettled(run, profile, state.existing);
   const { next, stack, options, resolution } = settled;
   warnProblems(report, settled.warnings);
-  const { tree, modules, optOuts } = renderProject(run, settled, { profile, lock });
+  const { restore } = run.flags;
+  const rendered = renderProject(run, settled, { profile, lock, restore });
+  const { tree, modules, optOuts, slashClashes } = rendered;
   refuseDelivered(run.flags.restore, next.config.skills);
   refuseOffModule(run, tree, resolution);
   const project = readProject(run, tree, state);
@@ -140,5 +142,6 @@ export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const lockFormat = project.lock?.lockfileVersion;
   const risks = toolRisks(run, { modules, hooksKept, next });
   const settings = settingsAfter(plan, project);
-  return { ...planned, previousLock: project.lock, lockFormat, hooksKept, options, from, settings, ...risks };
+  const before = { previousLock: project.lock, lockFormat, hooksKept, slashClashes };
+  return { ...planned, ...before, options, from, settings, ...risks };
 }

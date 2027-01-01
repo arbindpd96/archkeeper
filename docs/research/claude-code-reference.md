@@ -372,6 +372,17 @@ Load order: managed > project > plugin > user.
 
 **Slash commands are skill names**, invoked as `/skill-name args` or by asking in natural language. Skills are the unified extension point [src](https://code.claude.com/docs/en/skills).
 
+**Names Claude Code has itself** (read in full on 2027-01-01) [src](https://code.claude.com/docs/en/commands). Check this list before the kit's table of slash names, `src/core/slash-names.ts`, gets a new one. None of `start`, `save`, `decide`, `map`, `fix`, `resolve`, `why` and `sync-design` is a command, a bundled skill or an alias. The closest are `/autofix-pr`, `/design`, `/design-sync`, `/status` and `/statusline`.
+- Commands and bundled skills: access, add-dir, advisor, agents, artifact-capabilities, artifact-diagramming, artifacts, auto-mode-setup, autocompact, autofix-pr, background, batch, big-bets, branch, btw, buddy, bug, cd, changelog, chrome, claude-api, claude-approvals, claude-in-chrome, clear, code-review, color, compact, config, context, copy, dataviz, debug, deep-research, design, design-sync, desktop, diff, doctor, effort, eval-builder, exit, export, fast, feedback, fewer-permission-prompts, focus, fork, goal, heapdump, help, hooks, ide, import, init, insights, install-github-app, install-slack-app, keybindings, list-agents, login, logout, loop, mcp, memory, mobile, model, motion, notifications, output-style, passes, permissions, plan, plugin, plugin-authoring, powerup, privacy-settings, project, radio, rate-limit-options, recap, reload-plugins, reload-skills, remote-control, remote-env, rename, restart, resume, rewind, run, run-skill-generator, sandbox, schedule, scroll-speed, security-review, setup-bedrock, setup-vertex, ship, simplify, skill-doctor, skills, slides, status, statusline, steward, stickers, stop, subtask, tags, tasks, team-onboarding, teleport, terminal-setup, theme, tui, update-config, upgrade, usage, usage-credits, verify, voice, web-setup, whiteboard, workflow-authoring, workflows.
+- Aliases: allowed-tools, android, app, bg, checkpoint, checkup, continue, cost, ios, new, proactive, quit, rc, release-notes, reset, review, routines, settings, share, ship:review, ship:steward, stats, ultrareview, undo, update.
+- Removed, still on the page: design-login, pr-comments, ultraplan, vim.
+
+**Which one runs when two have one name** [src](https://code.claude.com/docs/en/skills) (read 2027-01-01):
+- Two skills: *"Enterprise over personal, and personal over project"*. So a personal `/start` runs instead of the kit's.
+- A project skill and a built-in command: in a local terminal session the skill *"can replace the built-in command, but not its aliases"*.
+- A skill and a file in `.claude/commands/`: the skill. So a kit skill would hide the user's command of that name without a word, and the kit leaves its own out.
+- A plugin's skill has the plugin's name in front, so it never clashes.
+
 **Context cost.** A skill with `disable-model-invocation: true` stays out of the skill index entirely, so it costs no context until invoked [src](https://code.claude.com/docs/en/context-window).
 
 ```markdown

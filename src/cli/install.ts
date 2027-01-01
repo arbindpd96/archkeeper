@@ -18,6 +18,7 @@ import { waitingConflicts } from '../core/merge3/open-conflicts.js';
 import { type Plan, planKeepingRegistered, snapshotPaths, withStateBlock } from '../core/plan.js';
 import type { Ownable } from '../core/plan-types.js';
 import type { RenderTree } from '../core/render-tree.js';
+import { withRenamedRemovals } from '../core/slash-skills.js';
 import { type ApplyResult, applyPlan } from './apply.js';
 import { assertRealStateFolders } from './backup.js';
 import { baseFolder, readBlob } from './blob-store.js';
@@ -131,10 +132,11 @@ export function planProject(root: string, tree: RenderTree, options: InstallOpti
   assertRealStateFolders(rootReal, brand);
   const { read, hash } = readProjectLock(rootReal, options.kit, brand);
   const snapshot = readSnapshot(rootReal, snapshotPaths(tree, lockSides(read), brand));
-  const lock =
+  const found =
     read?.conflicted === true
       ? rebuildLock(read.sides, snapshot, blobNames(rootReal, brand), brand)
       : read?.lock;
+  const lock = withRenamedRemovals(found, (file) => snapshot.get(file) !== undefined);
   const plan = planKeepingRegistered(tree, snapshot, withoutLinkedCopies(rootReal, tree, lock), {
     kit: options.kit,
     modules: options.modules,

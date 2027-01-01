@@ -5,6 +5,7 @@ import { rebuildLock } from '../core/lock-rebuild.js';
 import { snapshotPaths } from '../core/plan.js';
 import type { Snapshot } from '../core/plan-types.js';
 import type { RenderTree } from '../core/render-tree.js';
+import { withRenamedRemovals } from '../core/slash-skills.js';
 import { assertRealStateFolders } from './backup.js';
 import { type ExistingConfig, readExistingConfig } from './project-config.js';
 import { blobNames, type ProjectLock, readProjectLock } from './install.js';
@@ -83,10 +84,13 @@ export function readProject(run: UpdateRun, tree: RenderTree, state: UpdateState
   const paths = new Set([...snapshotPaths(tree, sides, run.brand), ...extra]);
   const snapshot = readSnapshot(run.rootReal, [...paths]);
   const legacyFiles = legacy === undefined ? [] : legacyFolderFiles(run.rootReal, legacy);
-  if (read?.conflicted !== true) return { lock: read?.lock, snapshot, legacyFiles };
+  const isThere = (file: string): boolean => snapshot.get(file) !== undefined;
+  if (read?.conflicted !== true) {
+    return { lock: withRenamedRemovals(read?.lock, isThere), snapshot, legacyFiles };
+  }
   run.asking.report.warn(
     `${lockFilePath(reading)} has git conflict markers, so update rebuilds it from its readable sides and the files as they are`,
   );
   const lock = rebuildLock(read.sides, snapshot, blobNames(run.rootReal, reading), reading);
-  return { lock, snapshot, legacyFiles };
+  return { lock: withRenamedRemovals(lock, isThere), snapshot, legacyFiles };
 }
