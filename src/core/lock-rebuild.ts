@@ -53,11 +53,9 @@ function blockHashes(snapshot: Snapshot, path: string, brand: Brand): ReadonlyMa
 }
 
 /**
- * Rebuilds a lock that a git merge left with conflict markers (ADR-0014), from its readable sides. Each entry
- * comes from the side written by the newer kit (the first side when the versions are equal), `removed[]` is
- * the union of both, and an entry whose content on disk hashes to an existing blob, or to a hash either side
- * recorded for it, takes that as its base. Anything still unclear counts as a user edit, so the worst outcome is
- * an extra sidecar. Returns undefined when no side is readable, so planning starts as on first contact.
+ * Rebuilds a lock that a git merge left with conflict markers, from its readable sides (ADR-0014).
+ * Anything unclear counts as a user edit, so the worst outcome is an extra sidecar.
+ * Undefined when no side is readable; planning then starts as in a new project.
  */
 export function rebuildLock(
   sides: readonly Lock[],

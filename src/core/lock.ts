@@ -107,10 +107,7 @@ export function isRecorded(lock: Lock | undefined, path: string): boolean {
   return lock !== undefined && (lock.files.has(path) || lock.removed.some((gone) => gone.path === path));
 }
 
-/**
- * Every hash a lock keeps a base blob for (ADR-0014): each base and pending of an owned file or a block. A
- * create-only file and a JSON entry keep none, so the planner provides and the apply prunes by this one set.
- */
+/** Every hash a lock keeps a base blob for: those of owned files and blocks, never of JSON or docs (ADR-0014). */
 export function blobHashes(lock: Lock): Set<string> {
   const owned = [...lock.files.values()].filter((entry) => entry.strategy === 'owned');
   const blocks = [...lock.blocks.values()].flatMap((entries) => [...entries.values()]);
@@ -230,10 +227,9 @@ function readableSide(text: string, kit: KitId, file: string, brand: Brand): Loc
 }
 
 /**
- * Reads the lock (ADR-0014). The lock is committed, so it is untrusted: it must match `schema/lock.schema.json`,
- * whose paths pass the same safety checks as every write, once an older format is migrated in memory. A newer
- * `lockfileVersion`, or a lock written by a newer kit than `kit`, throws LockError asking to upgrade. A lock with
- * git conflict markers comes back as its readable sides, for `rebuildLock`.
+ * Reads the lock, which is committed and so untrusted (ADR-0014).
+ * Throws LockError when it does not match the schema, or when a newer kit wrote it.
+ * A lock with git's conflict markers comes back as its readable sides, for `rebuildLock`.
  */
 export function readLock(text: string, kit: KitId, brand: Brand = BRAND): LockRead {
   const file = lockFilePath(brand);
@@ -273,8 +269,8 @@ function canonical(value: unknown): string {
 }
 
 /**
- * Whether the lock text on disk holds what `planned`, a serialised lock, holds: the same entries in any layout, so
- * neither an autocrlf checkout nor a formatter run over the lock, such as `prettier --write .`, is a change to write.
+ * Whether the lock text on disk holds the same entries as `planned`, a serialised lock, in any layout.
+ * So a formatter or an autocrlf checkout gives the kit no reason to write the lock again.
  */
 export function sameLock(text: string, planned: string): boolean {
   if (toLf(text) === planned) return true;
@@ -283,10 +279,7 @@ export function sameLock(text: string, planned: string): boolean {
   return read.ok && wanted.ok && canonical(read.value) === canonical(wanted.value);
 }
 
-/**
- * Serialises a lock in the current format with sorted keys and a trailing newline, so the same lock is always the
- * same bytes.
- */
+/** Serialises a lock in the current format; the same lock always gives the same bytes. */
 export function serializeLock(lock: Lock): string {
   const json = {
     lockfileVersion: LOCKFILE_VERSION,
