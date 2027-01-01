@@ -295,6 +295,13 @@ describe('the macOS jobs', () => {
     }
   });
 
+  it('leave the update from 0.1.0 to a Linux job of the nightly run', () => {
+    const job = jobsOf(NIGHTLY).get('update-from-first') ?? '';
+    expect(job).toContain('\n    uses: ./.github/workflows/platforms.yml\n');
+    expect(job).toContain(`\n      targets: '[{ "os": "ubuntu-latest", "node": 24 }]'\n`);
+    expect(job).toContain('\n      update-from: 0.1.0\n');
+  });
+
   it('turn the nightly run red unless they all passed, with read access only', () => {
     const tested = jobsOf(NIGHTLY).get('tested') ?? '';
     expect(NIGHTLY).toContain('\n  schedule:\n');
