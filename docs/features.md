@@ -39,6 +39,19 @@ Most parts are modules you can leave out: `npx archkeeper modules` lists them. T
 
 When you then say `start` in Claude Code, Claude walks you through one small change, tells you what it changed and checked, and saves your notes in `docs/features/first-task/MEMORY.md`.
 
+## Set up inside Claude Code
+
+You can also start from our [Claude Code plugin](plugin.md). Type these two lines in Claude Code, in your project:
+
+```text
+/plugin install archkeeper --marketplace arbindpd96/archkeeper
+/archkeeper:setup
+```
+
+Claude shows what would be new, asks which [size](../README.md#pick-a-preset) you want, and writes only after your yes. Then restart Claude Code, since the guards work only after that. You need Node.js, as for `init`.
+
+The commands then come from the plugin, so their names are longer, such as `/archkeeper:new-feature`. Commit the new files: your team gets the rules, notes and guards with them. For the commands, each person installs the plugin too.
+
 ## Choose parts in a script
 
 For a new project, `init` takes the preset with `--preset small|medium|full`, and adds or leaves out single parts with `--modules=+knowledge,-format-on-edit`. In a project that is set up, use [`modules enable` and `modules disable`](update-and-uninstall.md#turn-parts-on-or-off). Format on edit needs a formatter or linter in your project. Add `--dry-run` to only look: it prints the plan and what would change in the files you have.

@@ -44,6 +44,7 @@ npx archkeeper init
 
 - **New to coding agents?** Add `--guided`: it asks [up to three plain questions](docs/features.md#the-guided-start).
 - **Just looking?** Add `--dry-run`: it shows the plan and writes nothing.
+- **Or inside Claude Code:** `/plugin install archkeeper --marketplace arbindpd96/archkeeper`, then [`/archkeeper:setup`](docs/features.md#set-up-inside-claude-code).
 
 A real run; `--yes` skips the questions:
 

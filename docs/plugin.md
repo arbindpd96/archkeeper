@@ -9,7 +9,7 @@ npx archkeeper init --skills plugin
 - **You install the plugin yourself.** `init` prints the two commands and runs neither. They install it for you alone (`--scope local`), unless the project offers the plugin. Each person on the project needs it, and `doctor` says when it is missing or too old.
 - **The names change:** `/why` becomes `/archkeeper:why`.
 - **Your changes stay.** `init` removes only the skill files you did not change. `init --skills local` writes them again.
-- **The plugin alone protects nothing.** It has skills and agents, but no guards, hooks, rules or settings. Those always come from `init`.
+- **The plugin alone protects nothing.** It has skills and agents, but no guards, hooks, rules or settings. Those always come from `init`, which you can also [start inside Claude Code](features.md#set-up-inside-claude-code) with `/archkeeper:setup`.
 - **Other coding agents** [can't load the plugin](other-agents.md#known-limits).
 
 ## Offer it to everyone on the project
