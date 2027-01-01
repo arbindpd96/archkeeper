@@ -2,22 +2,14 @@ import { parse, TomlError } from 'smol-toml';
 import { BRAND, type Brand } from './brand.js';
 import { parseJson } from './json.js';
 import { LEFT_OUT_FOLDERS } from './left-out-folders.js';
-import { markdownTable, measuredAsPrettier } from './markdown-table.js';
-import { findSecret } from './secrets.js';
+import { markdownTable, measuredAsPrettier, writable } from './markdown-table.js';
 import { type ProjectView, recordOf, type StackProfile, stackSummary } from './stack-profile.js';
-import { type TemplateScope, unsafeValue } from './template.js';
-import { compareText, UNPRINTABLE } from './text.js';
+import type { TemplateScope } from './template.js';
+import { compareText } from './text.js';
 
 const MAX_ROWS = 40;
 const MAX_ENTRY_POINTS = 20;
 const MAX_CONDITIONS = 4;
-// A name, condition or target past 100 characters reads as prose, not an identifier, in the map Claude checks.
-const MAX_NAME = 100;
-// A backtick ends the code span a name sits in and a bar splits its table row; a comment delimiter would let render's
-// import check, which cuts HTML comments first, read two names as one word. `--!>` goes too, as browsers end a
-// comment there; Claude Code ends one only at `-->`, and withoutComments must keep to that.
-const BREAKS_MARKDOWN = /[`|]|<!--|--!?>/;
-const UNPRINTABLE_CHARACTER = new RegExp(`[${UNPRINTABLE}]`, 'u');
 const NO_LAYOUT = 'Run the `update-map` skill to list the project folders here.';
 const NO_ENTRY_POINTS = 'None found in `package.json` or `pyproject.toml`.';
 const PACKAGE_JSON = '`package.json`';
@@ -36,17 +28,6 @@ function stackLine(profile: StackProfile): string {
   if (summary === '') return 'not detected';
   const frameworks = profile.frameworks.length === 0 ? '' : `; frameworks: ${profile.frameworks.join(', ')}`;
   return `${summary}${frameworks}`;
-}
-
-/**
- * Whether the names a line quotes are short and plain, and the line passes what render checks: no control character,
- * block marker or refused `@` import in a value, and no likely secret in the file.
- */
-export function writable(names: readonly string[], line: string, brand: Brand): boolean {
-  const plain = names.every(
-    (name) => name.length <= MAX_NAME && !BREAKS_MARKDOWN.test(name) && !UNPRINTABLE_CHARACTER.test(name),
-  );
-  return plain && unsafeValue({ line }, brand) === undefined && findSecret(line) === undefined;
 }
 
 // A folder sits in the Layout table, which the kit pads as Prettier does, so a name it cannot measure is left out.

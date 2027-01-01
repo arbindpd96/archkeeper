@@ -4,7 +4,7 @@ import { addClaudeFolders } from '../src/core/inspect/claude-folder.js';
 import { AGENT_KEYS, SKILL_KEYS, UNKNOWN_KEY } from '../src/core/inspect/known-frontmatter.js';
 import { findingTally, type Listing } from '../src/core/inspect/listing.js';
 import { addOtherAgents } from '../src/core/inspect/other-agents.js';
-import { shownPath } from '../src/core/inspect/shown.js';
+import { shownPath } from '../src/core/shown.js';
 import { addSkillFindings } from '../src/core/inspect/skill-findings.js';
 import type { InspectView } from '../src/core/inspect/view.js';
 import { canSymlink, foldsCase } from './helpers.js';

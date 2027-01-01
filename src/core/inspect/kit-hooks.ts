@@ -7,7 +7,7 @@ import { eachOf, itemsOf, valueAt, wordsOf } from '../json-nodes.js';
 import { asLfText } from '../text.js';
 import { addAt, jsonAt, type JsonPlace } from './json-places.js';
 import type { Words } from './known-settings.js';
-import { shownText } from './shown.js';
+import { shownText } from '../shown.js';
 import type { InspectView } from './view.js';
 
 interface KitScript {

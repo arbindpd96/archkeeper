@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { EVENTS, HOOK_TYPES, PERMISSION_KEYS, SETTING_KEYS } from '../src/core/inspect/known-settings.js';
 import type { ListedFinding } from '../src/core/inspect/listing.js';
-import { shownPath } from '../src/core/inspect/shown.js';
+import { shownPath } from '../src/core/shown.js';
 import { HOOK_EVENTS } from '../src/core/manifest-schema.js';
 import { realTemp } from './helpers.js';
 import { buildProject, cannotBuild, recipe, RECIPES } from './inspect-recipes.js';

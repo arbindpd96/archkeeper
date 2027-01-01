@@ -1,5 +1,5 @@
 import type { Node } from 'jsonc-parser';
-import { shownPath } from '../inspect/shown.js';
+import { shownPath } from '../shown.js';
 import type { TokenTree } from './groups.js';
 import { CIRCLE, MAX_CHAIN, Misread } from './misread.js';
 import { type Reference, referenceIn } from './references.js';

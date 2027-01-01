@@ -11,7 +11,7 @@ import {
   UNKNOWN_SETTING,
   variableKind,
 } from './known-settings.js';
-import { shownText, shownUrl } from './shown.js';
+import { shownText, shownUrl } from '../shown.js';
 import type { InspectView } from './view.js';
 
 const SHARED_SETTINGS = '.claude/settings.json';
