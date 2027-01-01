@@ -41,8 +41,8 @@ export function isInside(root: string, real: string): boolean {
   );
 }
 
-// Reads one byte past the limit, so a file that grew after its fstat is refused instead of read to its end, or cut
-// at the limit when only its head is wanted.
+// Reads one byte past the limit, which shows that a file grew after its fstat. Such a file is refused, or cut at the
+// limit when only its head is wanted.
 function readCapped(descriptor: number, limit: number, head: boolean): string | null {
   const buffer = Buffer.alloc(limit + 1);
   let length = 0;
@@ -56,9 +56,9 @@ function readCapped(descriptor: number, limit: number, head: boolean): string | 
 }
 
 /**
- * Reads a regular file of at most `maxBytes`, or with `head` the first `maxBytes` of a larger one, through one
- * descriptor that follows no symlink and never waits on a FIFO; null for anything else, or for a file that grew while
- * it was read. Throws when the path cannot be opened.
+ * Reads a regular file of at most `maxBytes`, or with `head` the first `maxBytes` of a larger one.
+ * Null for anything else, and for a file that grew while it was read. Throws when the path cannot be opened, as for a
+ * symlink where the platform can tell.
  */
 export function readRegularFile(file: string, maxBytes: number, head = false): string | null {
   const descriptor = openSync(file, SAFE_READ);
@@ -76,8 +76,8 @@ export type ProjectRead =
   { readonly text: string } | { readonly missing: true } | { readonly problem: string };
 
 /**
- * Reads a file of the project by its project-relative path, only when it is a regular file of at most `maxBytes`
- * (or, with `head`, its first `maxBytes`) whose real path is inside the project and which is no symlink (ADR-0015).
+ * Reads a file by its project-relative path, if it is a regular one that really lies inside the project (ADR-0015).
+ * A symlink counts as a problem. With `head`, it reads the first `maxBytes` of a larger file.
  */
 export function readProjectFile(
   projectDir: string,

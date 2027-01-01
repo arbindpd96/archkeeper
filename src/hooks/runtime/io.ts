@@ -18,8 +18,9 @@ export type Decision = 'allow' | 'ask' | 'deny';
 export type HookOutput = Readonly<Record<string, unknown>>;
 
 /**
- * What a hook answers: exit 0 with optional JSON on stdout and an optional one-line note on stderr, or exit 2
- * with a message on stderr, which Claude Code shows Claude. It never prints JSON and exits 2 (ADR-0015).
+ * What a hook answers, never both at once (ADR-0015).
+ * `done` is exit 0, with optional JSON on stdout and an optional one-line note on stderr.
+ * `refuse` is exit 2, with a message on stderr that Claude Code shows Claude.
  */
 export type Answer =
   | { readonly kind: 'done'; readonly output?: HookOutput; readonly note?: string | undefined }
@@ -62,8 +63,8 @@ export function stringField(record: unknown, name: string): string | undefined {
 }
 
 /**
- * Whether a Stop hook's block already keeps Claude working: Claude Code sets `stop_hook_active` then, and a Stop hook
- * returns at once so it never loops (ADR-0015). Any value but false counts; a missing field reads as false.
+ * Whether the block of a Stop hook already keeps Claude working, so that a hook can return at once and never loops.
+ * Any value of `stop_hook_active` but false counts. A missing field reads as false.
  */
 export function stopHookActive(payload: Payload): boolean {
   const active = payload.stop_hook_active;
@@ -109,10 +110,7 @@ export function block(reason: string): Answer {
   return { kind: 'done', output: { decision: 'block', reason } };
 }
 
-/**
- * A message for the user, not Claude: a top-level `systemMessage` with exit 0, which lets the action stand
- * (reference §1.5), and an optional one-line note for stderr.
- */
+/** A message for the user, not for Claude, which lets the action stand (reference §1.5); `note` goes to stderr. */
 export function systemMessage(text: string, note?: string): Answer {
   return { ...noAnswer(note), output: { systemMessage: text } };
 }

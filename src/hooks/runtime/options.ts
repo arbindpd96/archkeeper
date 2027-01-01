@@ -43,9 +43,9 @@ export function configPreset(projectDir: string, brand: Brand = BRAND): string |
 }
 
 /**
- * Reads one module's `options` from the project config (ADR-0014), the user's reviewed record of intent. A
- * missing config or entry gives no values; a config that is a symlink, outside the project, too large or not
- * JSON gives the problem, so a hook can meet its failure policy instead of silently dropping an option.
+ * Reads the `options` of one module from the project config (ADR-0014).
+ * A missing config or entry gives no values. A config that cannot be read gives the problem, so that a hook can follow
+ * its failure policy and never drops an option silently.
  */
 export function readModuleOptions(projectDir: string, moduleId: string, brand: Brand = BRAND): ModuleOptions {
   const read = readConfig(projectDir, brand);
@@ -89,8 +89,8 @@ export function numberOption(
 }
 
 /**
- * A command-list option's value, `[]` when it is unset, or undefined when it is not a list of argument arrays that
- * each name a program first.
+ * A command-list option's value: argument arrays that each name a program first.
+ * It is `[]` when the option is unset, and undefined when it holds anything else.
  */
 export function commandListOption(
   values: Readonly<Record<string, unknown>>,
