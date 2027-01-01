@@ -18,7 +18,7 @@ import {
   stringListOption,
 } from '../options.js';
 import { forgetAsked, keepingProof } from '../change-set.js';
-import type { ProjectTool } from '../project-tools.js';
+import type { CommandLookup, ProjectTool } from '../project-tools.js';
 import { commandMeaning, isAgreed } from './agreement.js';
 import { changeFingerprint } from './fingerprint.js';
 import { blocksOf, readMemory, remember, type StopMemory, withBlocks } from './memory.js';
@@ -44,6 +44,9 @@ interface Check {
   /** How often this turn was sent back already. */
   readonly blocks: number;
 }
+
+/** The program a check runs, as {@link stopCommand} found it, and its arguments. */
+type FoundCommand = Extract<CommandLookup, { readonly tool: ProjectTool }>;
 
 /** A finished run, and whether an earlier run of the same change set had failed. */
 interface Result extends SupervisedRun {
@@ -72,7 +75,7 @@ function hint({ projectDir, name, memory }: Check, why: string, key: string): An
 
 // A failing run is repeated once inside the same time limit, since a flaky test is no reason to send Claude back. A
 // run that used over half the time is not, as its repeat could not end in time.
-function resultOf({ projectDir, seconds }: Check, tool: ProjectTool, args: readonly string[]): Result {
+function resultOf({ projectDir, seconds }: Check, { tool, args }: FoundCommand): Result {
   const command = 'entry' in tool ? [process.execPath, tool.entry, ...args] : [tool.program, ...args];
   const limit = seconds * 1000;
   const started = Date.now();
@@ -90,7 +93,7 @@ function howItEnded({ name, seconds }: Check, { status, timedOut }: Result): str
 
 // Silence for a pass, a block for a failure while tries are left, and a message to the user for whatever else lets
 // Claude stop.
-function answered(check: Check, result: Result): Answer {
+function answerOf(check: Check, result: Result): Answer {
   const { status, retried } = result;
   if (status === null) return say(`${howItEnded(check, result)}, so Claude may stop untested`);
   if (status !== 0) {
@@ -103,26 +106,28 @@ function answered(check: Check, result: Result): Answer {
 
 // The run's own files, such as the caches tests write, join the change set it checked. A result that cannot be recorded
 // never blocks, since nothing would then count the tries (ADR-0015).
-function checked(check: Check, tool: ProjectTool, args: readonly string[]): Answer {
+function runAndRecord(check: Check, found: FoundCommand): Answer {
   const { projectDir, blocks, session } = check;
-  const result = keepingProof(projectDir, () => resultOf(check, tool, args));
+  const result = keepingProof(projectDir, () => resultOf(check, found));
   const { status } = result;
   if (status) forgetAsked(projectDir);
   const fingerprint = changeFingerprint(projectDir, check.command) ?? check.fingerprint;
   const kind = status === null ? 'unknown' : status === 0 ? 'green' : 'blocked';
   const count = kind === 'blocked' ? Math.min(blocks + 1, MAX_BLOCKS) : blocks;
-  const turn = withBlocks(check.memory, session, count);
-  const memory = { ...turn, last: kind, [kind]: fingerprint };
-  const problem = remember(projectDir, memory);
+  const problem = remember(projectDir, {
+    ...withBlocks(check.memory, session, count),
+    last: kind,
+    [kind]: fingerprint,
+  });
   return problem === undefined
-    ? answered(check, result)
+    ? answerOf(check, result)
     : noAnswer(`${problem}: ${howItEnded(check, result)}`);
 }
 
 // A change set already settled runs nothing. Where Claude was sent back over it and stops with nothing changed, the
 // user hears that the tests still fail, since Claude's own last message may not say so. Where Claude committed or undid
 // the changes instead, nothing is left to run on, and the user hears that once.
-function settled({ projectDir, memory, fingerprint, blocks, name }: Check): Answer | undefined {
+function settledAnswer({ projectDir, memory, fingerprint, blocks, name }: Check): Answer | undefined {
   const gone = fingerprint === undefined;
   if (memory.last === 'blocked' && (gone || memory.green === fingerprint)) {
     remember(projectDir, { ...memory, last: 'green' });
@@ -137,9 +142,9 @@ function settled({ projectDir, memory, fingerprint, blocks, name }: Check): Answ
   return [memory.green, memory.blocked, memory.unknown].includes(fingerprint) ? noAnswer() : undefined;
 }
 
-function judged(check: Check): Answer {
+function decide(check: Check): Answer {
   const { projectDir, command } = check;
-  const known = settled(check);
+  const known = settledAnswer(check);
   if (known !== undefined) return known;
   const found = stopCommand(projectDir, command);
   if (!('tool' in found)) {
@@ -148,7 +153,7 @@ function judged(check: Check): Answer {
   }
   const meaning = commandMeaning(projectDir, command);
   if ('problem' in meaning) return hint(check, meaning.problem, meaning.problem);
-  if (isAgreed(projectDir, meaning.id)) return checked(check, found.tool, found.args);
+  if (isAgreed(projectDir, meaning.id)) return runAndRecord(check, found);
   const why = `nobody agreed to run it in this folder as it stands now; run npx ${BRAND.npmName} update in a terminal to see it and agree`;
   return hint(check, why, meaning.id);
 }
@@ -184,7 +189,7 @@ function answer(input: HookInput, { projectDir }: HookContext): Answer {
   const memory = memoryFor(projectDir, session, stopHookActive(input.payload));
   const blocks = blocksOf(memory, session);
   const name = quoted(command.join(' '));
-  return judged({ projectDir, command, name, seconds, fingerprint, session, memory, blocks });
+  return decide({ projectDir, command, name, seconds, fingerprint, session, memory, blocks });
 }
 
 /**
