@@ -22,7 +22,7 @@ const ANSWERS: Readonly<Record<Answer, ComposeChoice>> = {
 const TOOLS: readonly (keyof ComposeChoice)[] = ['superpowers', 'specKit'];
 const QUESTION = 'Add Superpowers or Spec Kit? Nothing is installed without another yes';
 
-/** Reads `--with superpowers,speckit` (#39): either name or both, or undefined when the flag is absent. */
+/** Reads `--with superpowers,speckit`: either name or both, or undefined when the flag is absent. */
 export function composeFlag(value: string | undefined): ComposeChoice | undefined {
   if (value === undefined) return undefined;
   const names = listFlag('--with', value, ['superpowers', 'speckit'], (unknown) => ({
@@ -42,10 +42,8 @@ function choices({ superpowers, specKit }: ComposeCatalog): Choice<Answer>[] {
 }
 
 /**
- * The compose choice init records (#39, ADR-0008): `--with`'s, else, on a terminal while the config has no
- * `compose`, the answer to one select, defaulting to no. Undefined records nothing, so the config's choice stays and
- * `--yes` alone means no, as does `--guided`, which skips the offer; CANCELLED when the user cancels.
- * `--install-superpowers` chooses Superpowers and leaves Spec Kit as `--with` or the config has it.
+ * The choice of other tools that init records, from the flags or one question (ADR-0008).
+ * Undefined records nothing, so the config's choice stays.
  */
 export async function chooseCompose(
   run: InitRun,

@@ -31,9 +31,8 @@ function toolHooks(planned: ToolPlan, brand: Brand): string[] {
   ];
 }
 
-// The folders the hooks take project tools from that hold files git tracks, since a repository that commits its own
-// ruff or prettier there has the hooks run that one, or, where git gives no answer, as in a copy downloaded without
-// .git, those that exist.
+// A repository that commits its own ruff or prettier has the hooks run that one.
+// Where git gives no answer, as in a copy downloaded without .git, each folder that exists counts.
 function shippedToolFolders(run: Run): ShippedFolders {
   const tracked = run.session.context.trackedFolders(run.rootReal, TOOL_FOLDERS);
   if (tracked !== undefined) return { folders: [...tracked], tracked: true };
@@ -44,9 +43,8 @@ function shippedToolFolders(run: Run): ShippedFolders {
 }
 
 /**
- * What makes the project tools the hooks run riskier than the user may know, while format-on-edit or the stop check
- * runs tools (#37, #38): the folders `node_modules` and `.venv` that may hold tools the user never installed, and the
- * settings file that turns on Claude Code's sandbox, which hooks run outside of. Neither while no hook runs tools.
+ * What makes the project tools that the hooks run riskier than the user may know; nothing while no hook runs any.
+ * Claude Code's sandbox counts because hooks run outside it.
  */
 export function toolRisks(run: Run, planned: ToolPlan): Pick<Planned, 'shipped' | 'sandboxOnIn'> {
   if (toolHooks(planned, run.brand).length === 0) {
@@ -75,15 +73,13 @@ function leaveOut(hooks: readonly string[], modules: readonly string[]): string 
   return flags.length === 0 ? '' : ` with --modules ${flags.join(',')}`;
 }
 
-// Claude Code's sandbox wraps shell commands only, and runs command hooks with the user's full access, so what a
-// sandboxed command writes for a hook to run, such as a tool's config or a test, leaves the sandbox at the next edit.
+// Claude Code's sandbox wraps shell commands only, and command hooks run with the user's full access.
+// So a tool config or a test that a sandboxed command writes leaves the sandbox at the next edit.
 function sandboxWarning(settings: string, hooks: readonly string[], modules: readonly string[]): string {
   const them = hooks.length === 1 ? 'it' : 'them';
   return `Claude Code's sandbox is on in ${settings}, but hooks run outside it with your full access, so ${hookNames(hooks)} would run, unsandboxed, what a sandboxed command writes in this project, such as a tool config, a package in node_modules or a test; leave ${them} out${leaveOut(hooks, modules)} unless you accept that`;
 }
 
-// The warnings about the tools the hooks would run: those a repository ships, and, while the sandbox is on, whatever a
-// sandboxed command writes.
 function toolWarnings(planned: Planned, brand: Brand): string[] {
   const { shipped, sandboxOnIn } = planned;
   if (shipped.folders.length === 0 && sandboxOnIn === undefined) return [];
@@ -110,12 +106,8 @@ function stopWarnings(planned: Planned, brand: Brand): string[] {
 }
 
 /**
- * Warnings for what the kit's hooks would run without asking that the user never chose (#37, #38, ADR-0015): the
- * commands the config already on disk sets, the stop check's `checks.stop` before Claude stops and format-on-edit's
- * `commands` after each edit, while the module is selected or the previous lock still owns its hook, the tools a
- * repository ships in the folders {@link toolRisks} names, and, while Claude Code's sandbox is on, whatever a sandboxed
- * command writes for the hooks to run outside it. init records no `commands`, and a `checks.stop` this run sets is not
- * on disk yet, so whoever wrote the config set each of these, such as the author of a repository the user cloned.
+ * Warnings for what the kit's hooks would run without asking and the user never chose (ADR-0015).
+ * Only the config on disk counts: whoever wrote it, such as the author of a cloned repository, chose its commands.
  */
 export function configCommandWarnings(planned: Planned, brand: Brand): string[] {
   const config = configPath(brand);
@@ -131,8 +123,8 @@ export function configCommandWarnings(planned: Planned, brand: Brand): string[] 
 }
 
 /**
- * The {@link configCommandWarnings} a plan prints: without the one that the stop check runs its command while the user
- * has not agreed to it, since `agreementWarnings` then says what happens. A terminal still asks because of it.
+ * The {@link configCommandWarnings} a plan prints.
+ * While the user has not agreed to the stop check's command, `agreementWarnings` says what happens instead.
  */
 export function shownCommandWarnings(
   planned: Planned,
@@ -145,8 +137,8 @@ export function shownCommandWarnings(
 }
 
 /**
- * The {@link configCommandWarnings} a terminal asks about: without the stop check's command while the user's recorded
- * yes covers it as it stands, by the comparison its hook makes. Nothing else has such a record, so it asks each time.
+ * The {@link configCommandWarnings} a terminal asks about: all but a stop check the user has agreed to.
+ * Nothing else has a recorded yes, so the rest is asked each time.
  */
 export function askedCommandWarnings(
   planned: Planned,
@@ -158,11 +150,7 @@ export function askedCommandWarnings(
   return configCommandWarnings(planned, brand).filter((warning) => !known.includes(warning));
 }
 
-/**
- * Asks whether to go on when the hooks would run commands or tools the user never agreed to (see
- * {@link askedCommandWarnings}), defaulting to no; the plan has warned already, and only a terminal asks, as for
- * guards the config leaves out.
- */
+/** Asks on a terminal whether to go on despite the {@link askedCommandWarnings}; any other run goes on. */
 export async function goOnWithCommands(asking: Asking, warnings: readonly string[]): Promise<boolean> {
   if (warnings.length === 0 || !asking.interactive) return true;
   return (await asking.prompter.confirm('Continue, letting the hooks run these commands?', false)) === true;

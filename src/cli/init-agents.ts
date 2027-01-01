@@ -103,10 +103,8 @@ function choices(detected: readonly Agent[], guided: boolean): Choice<string>[] 
 }
 
 /**
- * The agents this run sets up besides Claude Code: `--agents`, else, on a terminal while the project has no config,
- * the answer to one select that suggests the agents it holds files of; `--guided` asks it in a newcomer's words, and
- * only where there are such files. Undefined leaves the config's choice as it is, so a scripted run without the flag
- * writes no agent file; CANCELLED when the user cancels the question.
+ * The agents this run sets up besides Claude Code, from `--agents` or one question in a project without a config.
+ * Undefined leaves the config's choice as it is, so a scripted run without the flag writes no agent file.
  */
 export async function chooseAgents(
   run: InitRun,
@@ -216,10 +214,7 @@ function leftoverLines(run: InitRun, planned: Planned): string[] {
   return left.map((what) => `  ${what} until ${run.brand.binName} update takes out what you did not change.`);
 }
 
-/**
- * init's "Other agents" lines: a note per agent the run names, where the guards stop and that the hooks may block
- * Copilot, or none without agents.
- */
+/** init's "Other agents" lines: a note per agent the run names and where the guards stop; none without agents. */
 export function agentLines(run: InitRun, planned: Planned): string[] {
   const notes = agentNotes(run, planned);
   if (notes.length === 0) return [];

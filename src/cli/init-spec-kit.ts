@@ -73,8 +73,8 @@ async function installSpecKit(run: InitRun, tool: ComposeTool, specKit: SpecKit)
   return answer ? ended(specKit.setUp(true)) : 'declined';
 }
 
-// Only a terminal asks, and only in the run that chose Spec Kit: no flag stands for the yes, and a choice someone
-// committed in the config never leads to the question. A yes gives what git says of the project as it is now.
+// No flag stands for the yes, and a choice someone committed in the config never leads to the question.
+// A yes gives what git says of the project as it is now.
 async function consent(
   run: InitRun,
   tool: ComposeTool,
@@ -122,9 +122,8 @@ async function installAndReport(
 }
 
 /**
- * Offers to install Spec Kit before init plans its own files (ADR-0008, ADR-0018), so that what Spec Kit writes is
- * there first and counts as the user's. It does so only after a yes on a terminal. A failure is one warning with the
- * commands to run by hand, never an error.
+ * Offers to install Spec Kit, only after a yes on a terminal (ADR-0008, ADR-0018); a failure is a warning.
+ * Call it before init plans its own files, so that what Spec Kit writes counts as the user's.
  */
 export async function offerSpecKit(
   run: InitRun,

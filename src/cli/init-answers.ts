@@ -15,7 +15,7 @@ import type { Choice } from './prompts.js';
 
 const STACK_HINT = 'pass --stack ts, python, ts,python or none';
 
-/** Reads `--stack ts|python|ts,python|none` (#27), or undefined when the flag is absent. */
+/** Reads `--stack ts|python|ts,python|none`, or undefined when the flag is absent. */
 export function stackFlag(value: string | undefined): Stack[] | undefined {
   if (value === undefined) return undefined;
   if (value.trim() === 'none') return [];
@@ -25,7 +25,7 @@ export function stackFlag(value: string | undefined): Stack[] | undefined {
   }));
 }
 
-/** Checks init's own flags before anything is read or asked, so a typo fails at once with the flag to fix (#27). */
+/** Checks init's own flags before anything is read or asked, so a typo fails at once with the flag to fix. */
 export function checkInitFlags(
   flags: Pick<InitFlags, 'preset' | 'modules' | 'stack' | 'with' | 'permissions'>,
   catalog: Catalog,
@@ -55,11 +55,7 @@ export function guardsOffWarning(guards: readonly string[], installed: boolean, 
   );
 }
 
-/**
- * The preset to install (#27): `--preset`, else the config's, as `update` would, else the user's pick from a list
- * that shows each preset's always-on token budget from budgets.json, else the catalog's default. CANCELLED when the
- * user cancels.
- */
+/** The preset to install: the flag's, else the config's, else the user's pick, else the catalog's default. */
 export async function choosePreset(
   asking: Asking,
   catalog: Catalog,

@@ -68,9 +68,8 @@ function isOpen(run: InitRun, existing: ExistingConfig | undefined): boolean {
 }
 
 /**
- * Whether to offer the plugin to everyone who works on the project: `--offer-plugin` or `--no-offer-plugin`, else, on
- * a terminal, one question that defaults to no and is not asked again once the config has an answer. Undefined leaves
- * the config as it is, as `--yes` alone does; CANCELLED when the user cancels the question.
+ * Whether to offer the plugin to everyone who works on the project, from the flags or one question.
+ * Undefined leaves the config as it is.
  */
 export async function chooseOffer(
   run: InitRun,
