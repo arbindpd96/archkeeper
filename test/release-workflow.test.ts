@@ -53,8 +53,8 @@ function ancestors(jobs: ReadonlyMap<string, Job>, name: string): string[] {
 }
 
 /**
- * Plays the workflow as GitHub does and returns each job's result. A condition without a status function has an
- * implicit success(), which fails when any job up the whole `needs` chain failed or was skipped.
+ * Plays the workflow as GitHub does and returns each job's result.
+ * Without a status function in its condition, a job needs every job up the whole `needs` chain to succeed.
  */
 function play(scenario: Scenario, cancelledAfter?: string): Record<string, Result> {
   const jobs = readJobs();

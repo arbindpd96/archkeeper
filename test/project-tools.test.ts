@@ -13,8 +13,7 @@ import { canSymlink, stubEnv, tempDir, writeFiles } from './helpers.js';
 
 const onWindows = process.platform === 'win32';
 const ECHO = 'process.stdout.write(JSON.stringify(process.argv.slice(2)));\n';
-// Every name project-tools refuses, held here word by word, so a word dropped from its lists fails a test: shells,
-// wrappers, package runners and task runners (ADR-0015, ADR-0018).
+// A copy of every name project-tools refuses, so that a word dropped from its lists fails a test (ADR-0015).
 const REFUSED_NAMES = [
   ...'sh bash zsh dash ksh fish csh tcsh cmd powershell pwsh'.split(' '),
   ...'env xargs sudo doas nohup timeout nice exec'.split(' '),

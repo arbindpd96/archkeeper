@@ -87,8 +87,8 @@ function expectOursKept(ours: string, theirs: string, plan: ImportPlan): void {
 }
 
 /**
- * Every token of the export means what it says there, and none it does not understand means anything. Where the export
- * only inherits a token, what the file itself has there comes first.
+ * Expects every token of the export to mean what it says there, and one it cannot read to mean nothing.
+ * Where the export only inherits a token, what the file itself has there comes first.
  */
 function expectTheirsMeant(ours: string, theirs: string, plan: ImportPlan): void {
   const [said, now] = [read(theirs), read(plan.text)];

@@ -11,7 +11,7 @@ import { composeData, kitFiles, type ManifestData, memoryReader, plainManifest }
 const catalog = readKit(REPO_ROOT);
 const SKILL_FILE = /(?:^|\/)skills\/([^/]+)\/SKILL\.md$/;
 
-// Checked with gh on 2026-12-30: the skill folders of obra/superpowers at its v7.1.0 tag.
+// The skill folders of obra/superpowers at its v7.1.0 tag, checked on `2026-12-30`.
 const SUPERPOWERS_SKILLS = [
   'brainstorming',
   'diagnosing-superpowers',

@@ -8,8 +8,8 @@ const LIMITS = { fetchMb: 5, fetchSeconds: 30, files: 100, checkoutMb: 5 };
 const REPOSITORY = { address: 'https://github.com/example/one', commit: 'a'.repeat(40) };
 
 /**
- * Fetches with a stand-in git first on PATH, so no network is needed. It hands `init` to the real git, and runs
- * `script` for the rest, with `command`, the `settings` before it and `real`, which runs the real git with both.
+ * Fetches with a stand-in git first on PATH, so no network is needed.
+ * Only `init` goes to the real git. Every other call runs `script`, which has `command`, `settings` and `real`.
  */
 function fetchWith(script: string, limits: Partial<typeof LIMITS> = {}): Promise<string | undefined> {
   const home = tempDir();
