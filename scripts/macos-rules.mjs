@@ -14,6 +14,7 @@ const GATE_FILES = new Set([
   'scripts/macos-wait.mjs',
   'scripts/pack-release.mjs',
   'scripts/previous-release.mjs',
+  'scripts/pull-request.mjs',
   'scripts/tight-tarball.mjs',
 ]);
 

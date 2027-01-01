@@ -1,18 +1,8 @@
 #!/usr/bin/env node
-import { exitWith, git, gitRevision, setOutputs } from './lib.mjs';
+import { exitWith, setOutputs } from './lib.mjs';
+import { baseAndHead, changedFiles, historyGit, mergeBase, versionAt } from './pull-request.mjs';
 
 const USAGE = 'Usage: node scripts/check-plugin-changes.mjs <base> <head>';
-const NEXT_STEP = 'Fetch the full history (actions/checkout fetch-depth: 0) and pass two existing commits.';
-
-/** Runs git for this check, whose failures all have the same cause. */
-function ask(args, action) {
-  return git(args, { action, nextStep: NEXT_STEP });
-}
-
-/** The version in package.json at a commit. */
-function versionAt(commit) {
-  return JSON.parse(ask(['show', `${commit}:package.json`], `read package.json at ${commit}`)).version;
-}
 
 /**
  * The final version the pull request changes package.json to, if it does: compared with where the branch left its base,
@@ -22,26 +12,19 @@ function versionAt(commit) {
 function newFinalVersion(base, head) {
   const version = versionAt(head);
   if (version.includes('-')) return undefined;
-  const start = ask(['merge-base', base, head], `find where ${head} left ${base}`).trim();
-  return version === versionAt(start) ? undefined : version;
+  return version === versionAt(mergeBase(base, head)) ? undefined : version;
 }
 
 /** Whether one of the pull request's commits is the version's `chore(release): vX.Y.Z` (ADR-0013). */
 function hasReleaseCommit(base, head, version) {
-  const subjects = ask(['log', '--format=%s', `${base}..${head}`, '--'], 'list the commits').split('\n');
-  return subjects.includes(`chore(release): v${version}`);
+  const subjects = historyGit(['log', '--format=%s', `${base}..${head}`, '--'], 'list the commits');
+  return subjects.split('\n').includes(`chore(release): v${version}`);
 }
 
-const [base, head] = [process.argv[2], process.argv[3]].map((value) => gitRevision(value, USAGE));
+const [base, head] = baseAndHead(USAGE);
 const version = newFinalVersion(base, head);
 const release = version !== undefined && hasReleaseCommit(base, head, version);
-const range = `${base}...${head}`;
-const changed = ask(
-  ['diff', '--name-only', '--no-renames', '-z', range, '--', 'plugin', '.claude-plugin'],
-  `compare ${base} with ${head}`,
-)
-  .split('\0')
-  .filter(Boolean);
+const changed = changedFiles(base, head, ['plugin', '.claude-plugin']).map(({ file }) => file);
 if (!release && changed.length > 0) {
   exitWith(
     'check-plugin-changes: only the pull request of a final release may change the plugin (ADR-0016), and this one ' +

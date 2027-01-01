@@ -1,34 +1,20 @@
 #!/usr/bin/env node
-import { git, gitRevision, setOutputs } from './lib.mjs';
+import { setOutputs } from './lib.mjs';
 import { whyMacosIsRequired } from './macos-rules.mjs';
+import { baseAndHead, changedFiles, mergeBase, versionAt } from './pull-request.mjs';
 
 const USAGE =
   'Usage: node scripts/macos-mode.mjs <base> <head>\n' +
   'Writes mode=required, mode=when-available or mode=draft to GITHUB_OUTPUT. Only a pull_request event can be one of\n' +
   'the last two, and only PR_DRAFT=true makes it a draft.';
-const NEXT_STEP = 'Fetch the full history (actions/checkout fetch-depth: 0) and pass two existing commits.';
-
-const versionAt = (commit) =>
-  JSON.parse(
-    git(['show', `${commit}:package.json`], {
-      action: `read package.json at ${commit}`,
-      nextStep: NEXT_STEP,
-    }),
-  ).version;
 
 function whyRequired() {
-  const [base, head] = [process.argv[2], process.argv[3]].map((value) => gitRevision(value, USAGE));
-  const start = git(['merge-base', base, head], {
-    action: `compare ${base} with ${head}`,
-    nextStep: NEXT_STEP,
-  }).trim();
-  const files = git(['diff', '--name-only', '--no-renames', '-z', start, head, '--'], {
-    action: `list the files changed from ${start} to ${head}`,
-    nextStep: NEXT_STEP,
-  })
-    .split('\0')
-    .filter(Boolean);
-  return whyMacosIsRequired({ files, versionBefore: versionAt(start), versionAfter: versionAt(head) });
+  const [base, head] = baseAndHead(USAGE);
+  return whyMacosIsRequired({
+    files: changedFiles(base, head).map(({ file }) => file),
+    versionBefore: versionAt(mergeBase(base, head)),
+    versionAfter: versionAt(head),
+  });
 }
 
 /** The mode of this run and why, worded to follow "since". */

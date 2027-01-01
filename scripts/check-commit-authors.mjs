@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { AI_ATTRIBUTION } from './attribution.mjs';
-import { exitWith, git, gitRevision } from './lib.mjs';
+import { exitWith } from './lib.mjs';
+import { baseAndHead, historyGit } from './pull-request.mjs';
 
 const USAGE =
   'Usage: node scripts/check-commit-authors.mjs <base> <head>\n' +
@@ -25,11 +26,9 @@ const FIELD = '\x1f';
 /** Reads every commit in `base..head` with its author and full message. */
 function commits(base, head) {
   // -z ends each commit with NUL, which a message cannot hold; the message is everything after the third field.
-  const output = git(['log', '-z', `--format=%H${FIELD}%an${FIELD}%ae${FIELD}%B`, `${base}..${head}`, '--'], {
-    action: `list the commits in ${base}..${head}`,
-    nextStep: 'Fetch the full history (actions/checkout fetch-depth: 0) and pass two existing commits.',
-  });
-  return output
+  const format = `--format=%H${FIELD}%an${FIELD}%ae${FIELD}%B`;
+  const range = `${base}..${head}`;
+  return historyGit(['log', '-z', format, range, '--'], `list the commits in ${range}`)
     .split('\0')
     .filter(Boolean)
     .map((record) => {
@@ -63,7 +62,7 @@ function commitProblems(commit, dependabotAllowed) {
   return problems;
 }
 
-const [base, head] = [process.argv[2], process.argv[3]].map((value) => gitRevision(value, USAGE));
+const [base, head] = baseAndHead(USAGE);
 const dependabotAllowed = process.env.PR_AUTHOR === DEPENDABOT.login;
 const checked = commits(base, head);
 const problems = checked.flatMap((commit) => commitProblems(commit, dependabotAllowed));
