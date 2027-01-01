@@ -160,12 +160,9 @@ function entryPointLines(view: ProjectView, brand: Brand): string[] {
 }
 
 /**
- * The template values that seed `docs/architecture.md` (#36), the same bytes for the same project: `map.stack`,
- * one line of the detected languages, package managers and frameworks; `map.layout`, a table of the folders in
- * `tracked`, the files git tracks, or a line asking for the `update-map` skill when git gave no list; and `map.entryPoints`,
- * from package.json and pyproject.toml, none from a malformed one, each value in a code span. A name over 100
- * characters, one that could break the Markdown, or one that render refuses, is left out, so no file name can make
- * render throw.
+ * The template values that seed `docs/architecture.md`: the stack, the folders and the entry points.
+ * `tracked` lists the files git tracks, or is undefined when git gave no list.
+ * A name that render would refuse is left out, so no file name can stop a run.
  */
 export function mapValues(
   profile: StackProfile,

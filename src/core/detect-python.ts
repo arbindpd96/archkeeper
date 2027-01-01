@@ -28,8 +28,8 @@ const TOOLS: readonly (readonly [tool: Tool, configs: readonly string[]])[] = [
 ];
 const PYTHON_FRAMEWORKS: readonly Framework[] = ['django', 'fastapi'];
 /**
- * Each command a Python tool gives, by purpose, in the order the first present tool wins. black formats before
- * ruff: a project with both keeps black as its formatter and ruff for linting.
+ * The command each Python tool gives; the first present tool wins for a purpose.
+ * A project with both black and ruff formats with black and lints with ruff.
  */
 export const TOOL_COMMANDS: readonly (readonly [CommandPurpose, tool: Tool, command: string])[] = [
   ['test', 'pytest', 'pytest'],
@@ -154,10 +154,7 @@ function hasPython(names: readonly string[]): boolean {
   return names.some((name) => PROJECT_FILES.includes(name) || REQUIREMENTS.test(name) || PYLOCK.test(name));
 }
 
-/**
- * The Python manager and signals of a project root, or undefined when it has no Python files (#25). pyproject.toml
- * and pylock files are parsed with smol-toml; a malformed one becomes a warning and the rest still counts.
- */
+/** What a project root says about its Python, or undefined when it has no Python files. */
 export function pythonSignals(
   view: ProjectView,
   names: readonly string[],
