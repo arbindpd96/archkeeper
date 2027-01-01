@@ -28,6 +28,7 @@ function handlerWords(root: Node): string[] {
 /**
  * Whether a settings text registers the hook script at a path, on any event.
  * A handler of the user's counts too when its command or arguments name that path.
+ * Text that is not a JSON object registers nothing.
  */
 export function scriptRegistrations(settings: string | undefined): (path: string) => boolean {
   const root = lenientRoot(settings);
@@ -38,7 +39,7 @@ export function scriptRegistrations(settings: string | undefined): (path: string
     words.some((word) => word.includes(path));
 }
 
-/** Why a hook bundle stays where a plan would delete it, in update and uninstall alike, so no hook runs a missing file. */
+/** Why a hook bundle stays where a plan would delete it: a hook that runs a missing file fails on every call. */
 export const HELD_REASONS = {
   registered: `a hook registration in ${SETTINGS_FILE} still runs it`,
   unread: `${SETTINGS_FILE} is not a file the kit reads, so a registration there may still run it`,

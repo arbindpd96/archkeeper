@@ -14,9 +14,8 @@ export function blocksAlone(job: Judged, blocks: readonly NewBlock[]): string {
 }
 
 /**
- * Whether `text` is the kit's own sidecar of a blocks file: the file as it is now with each pending block holding
- * its pending content. Any other byte, in a block or between blocks, is the user's, and a sidecar that holds one is
- * never rewritten (ADR-0014).
+ * Whether `text` is the kit's own sidecar: the file as it is now, with each pending block at its pending version.
+ * Any other byte is the user's, and a sidecar that holds one is never rewritten (ADR-0014).
  */
 export function uneditedSidecar(job: Judged, file: BlocksFile, text: string): boolean {
   const pending = [...(job.lock ?? [])].filter(([, entry]) => entry.pending !== undefined);
@@ -38,9 +37,8 @@ export function uneditedSidecar(job: Judged, file: BlocksFile, text: string): bo
 }
 
 /**
- * Whether `text` is the kit's own sidecar of a blocks path it never writes through: only kit blocks, laid out as
- * {@link blocksAlone} writes them, each with content the lock records as its base or pending. Any other byte
- * in it is the user's, and such a sidecar is never rewritten or deleted (ADR-0014).
+ * {@link uneditedSidecar} for a path the kit never writes through, whose sidecar is {@link blocksAlone}.
+ * Each block must hold the base or the pending version of the lock.
  */
 export function unwritableKitSidecar(job: Judged, text: string): boolean {
   try {

@@ -63,7 +63,7 @@ function missingBlock(block: KitBlock): Decision {
   return { id, op: 'respectRemoval', reason, removal: true };
 }
 
-// While a sidecar waits, its kit version is not in the block yet, so a merge from the older base would offer it twice.
+// No merge while a sidecar waits: its kit version is not in the block yet, so a merge would offer it twice.
 function bothChanged(job: BlocksJob, block: KitBlock, base: string, found: FoundBlock): Decision {
   const { id, body, kitHash } = block;
   const mergeWith = (baseText: string): MergeOutcome =>
@@ -152,8 +152,8 @@ function decide(job: BlocksJob, file: BlocksFile): Decision[] {
   return decisions;
 }
 
-// A dropped block stays, with the reason, while taking its lines out would change what the user's text imports or
-// would put a file it ignores in git status.
+// A dropped block stays if the user's text would import other files without it.
+// It also stays if git would then show a file that the block ignores.
 function guardedStrips(job: BlocksJob, file: BlocksFile, decisions: readonly Decision[]): Decision[] {
   const strips = new Set(decisions.filter((d) => d.strip === true).map((d) => d.id));
   const change = importChange(job.path, file, strips);
@@ -204,8 +204,8 @@ function changesAny({ replace, merged, remove, insert }: Required<BlockEdits>): 
   return replace.size + merged.size + remove.size + insert.length > 0;
 }
 
-// The lock keeps no hash of the whole sidecar, so once the user edits the file outside its blocks, the kit's own
-// sidecar no longer matches and is kept like an edited one, though ADR-0014 would rewrite it (a known gap).
+// A known gap: ADR-0014 would rewrite the kit's own sidecar, but the lock keeps no hash of the whole sidecar.
+// Once the user edits the file outside its blocks, that sidecar looks edited too, so it is kept.
 function keptBlocksSidecarReason(sidecar: string, path: string): string {
   return `${sidecar} no longer matches ${path} with the kit blocks swapped in, so the kit cannot tell it from one the user edited and leaves it alone; delete it and run again to get the newest kit version`;
 }
@@ -240,8 +240,8 @@ function withSidecar(
   };
 }
 
-// A file that held nothing but the blocks taken out goes, since the lock names it no more and no later run could take
-// it. One blank line of the user's keeps it, as every other byte outside the blocks stays.
+// The lock names the emptied file no more, so no later run could delete it.
+// One blank line of the user's keeps it.
 function deletedIfEmpty(outcome: PathOutcome, path: string, strips: boolean): PathOutcome {
   if (!strips || outcome.content !== '') return outcome;
   const reason = 'the kit took out every block it wrote, and nothing else is left in it, so it goes';
@@ -285,12 +285,8 @@ function blocksReject(
 }
 
 /**
- * Plans a blocks file (#22, ADR-0014): the kit owns only the regions between its markers, and every byte outside
- * them stays as it is. Blocks are judged one by one against their base: an unchanged block is replaced in place,
- * a block the user changed is kept and the file's one sidecar holds the file with the kit version, and a block
- * the user deleted goes to `removed[]`. A file left empty by the blocks the kit no longer writes goes with them.
- * While git's own conflict waits anywhere in the file, `update` leaves all of it as it is. Broken markers throw
- * MergeError naming the line, before any write.
+ * Plans a blocks file block by block; every byte outside the kit's markers stays as it is (ADR-0014).
+ * Throws MergeError naming the line where the markers are broken.
  */
 export function planBlocks(job: BlocksJob): PathOutcome {
   const { state } = job;

@@ -110,9 +110,9 @@ function importsProblem(
 }
 
 /**
- * Why a draft may not be applied to the text of its file, worded to follow "the draft", or undefined when it may
- * (ADR-0019). Two drafts that pass alone can make a marker, a secret or an import together, so a caller that applies
- * several checks each on the text the earlier ones left. `editable` judges the file.
+ * Why a draft may not be applied to its file's text, worded to follow "the draft", or undefined when it may (ADR-0019).
+ * Check each of several drafts on the text the earlier ones left: two that pass alone can form a secret together.
+ * `editable` judges the file.
  */
 export function draftProblem(project: FixProject, draft: Draft, text: string): string | undefined {
   const { file } = draft;

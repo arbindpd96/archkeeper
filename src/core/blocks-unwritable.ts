@@ -11,8 +11,8 @@ function op(job: BlocksJob, kind: OpKind, reason: string): PathOutcome['ops'] {
 }
 
 /**
- * Plans a blocks file where git left a conflict, for `update`, and undefined where it left none: nothing in the file
- * changes and its lock entries stay, since a block added, replaced or taken out could land between the markers.
+ * Plans no change for a blocks file where git left a conflict, or undefined where it left none.
+ * Any edit of a block could land between git's markers.
  */
 export function conflictedBlocks(job: BlocksJob): PathOutcome | undefined {
   if (job.merge === undefined || job.state?.kind !== 'file') return undefined;
@@ -32,9 +32,8 @@ function nothingNew(job: BlocksJob, lock: ReadonlyMap<string, BlockEntry>, why: 
 }
 
 /**
- * Plans a blocks path the kit never writes through, such as a symlinked `CLAUDE.md` (ADR-0014): the kit blocks
- * whose version the user has not seen go to the path's sidecar, each recording that version as `pending`. Once
- * the user deletes the sidecar, those versions count as seen; a sidecar the user edited is never overwritten.
+ * Plans a blocks path the kit never writes through, such as a symlinked `CLAUDE.md` (ADR-0014).
+ * Blocks the user has not seen go to a sidecar and count as seen once the user deletes it.
  */
 export function planUnwritableBlocks(
   job: BlocksJob,
