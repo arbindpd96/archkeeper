@@ -219,6 +219,12 @@ describe('packs in a project', () => {
     expect(existsSync(path.join(dir, `${JAVASCRIPT}${TEST_BRAND.sidecarSuffix}`))).toBe(false);
   });
 
+  it('tells how to run the tests with little output, in the rules of each language', async () => {
+    const dir = await initialised('mixed');
+    expect(read(dir, PYTHON)).toContain('Run the tests quietly first (`pytest -q`)');
+    expect(read(dir, JAVASCRIPT)).toContain('(`vitest run --reporter=dot`, `jest --silent`)');
+  });
+
   it('uninstall removes the rules and their folder, and keeps one the user edited', async () => {
     const clean = await initialisedProject({ fixture: 'mixed' });
     await runUninstall(clean, ['--yes']);
