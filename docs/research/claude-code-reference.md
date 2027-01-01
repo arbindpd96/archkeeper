@@ -333,6 +333,11 @@ paths:
 
 To re-inject context, use `SessionStart` with matcher `compact`. Use `PreCompact` to save state before summarization [src](https://code.claude.com/docs/en/hooks-guide).
 
+**The two compaction hooks** [src](https://code.claude.com/docs/en/hooks), read on 2027-01-01 and not tried in a live session (§12):
+- `PreCompact` gets `trigger` (`manual` or `auto`) and `custom_instructions`. What it prints on stdout with exit 0 becomes instructions for the summary, up to 10,000 characters for each hook. The page does not say whether they add to the default instructions or replace them.
+- `PostCompact` gets `trigger` and `compact_summary`, the summary itself. Claude never sees what it prints, and it can decide nothing.
+- The page names no version that brought either event.
+
 ---
 
 ## 3. Skills, commands, subagents
@@ -924,6 +929,7 @@ Cross-collection aliases use `com.figma.aliasData`. Tokens that use `rem`, `ms`,
 | `sandbox.enabled` across project and user settings outside an admin-required sandbox: a project's `false` turns off the user's `true`, and a project's `true` turns on the sandbox over the user's `false` | **Inferred, not stated** (checked 2026-11-15). The sandboxing and settings reference pages limit project and local settings only while the sandbox is admin-required (§1.8), so the general precedence is taken to hold; init's sandbox warning follows it (`src/cli/init-sandbox.ts`). Re-check before relying on it. |
 | `dontAsk` = "full autonomy" | Confirmed by the verifier, but earlier docs described `dontAsk` as auto-denying anything not pre-approved. Re-read permission-modes before using it in presets. |
 | Hook env vars beyond `CLAUDE_PROJECT_DIR`, `CLAUDE_PLUGIN_ROOT`, `CLAUDE_PLUGIN_DATA` (`$CLAUDE_SESSION_ID`, `$CLAUDE_CWD`, `$HOOK_EVENT_NAME`, `$TOOL_NAME`, `$PERMISSION_MODE`) | Listed in H7 but corroborated only for the first three (E18). Read the same values from stdin JSON instead. |
+| PreCompact's plain stdout as instructions for the summary, and PostCompact's field `compact_summary` | Documented (§2, read 2027-01-01), never tried in a live session. pre-compact uses both. If either does nothing, a compaction goes as it did before, and nothing is counted. |
 | SessionStart stdin field name `source` | Implied by the matcher values; the field name was not verified. Read it defensively. |
 | Hook JSON honored on non-zero exits | One verifier note says "non-zero exit codes with valid JSON are honored". Not relied on: exit 0 with JSON, or exit 2 with stderr. |
 | Settings key `enabledMcpServers` | Listed in S2. The verified MCP keys are `enabledMcpjsonServers` and `disabledMcpjsonServers` (E26). Don't emit `enabledMcpServers`. |

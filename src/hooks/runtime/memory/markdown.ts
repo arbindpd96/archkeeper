@@ -2,7 +2,8 @@ import { withoutComments } from '../../../core/imports.js';
 import { markdownHeadings } from '../../../core/markdown-headings.js';
 import { toLf } from '../../../core/text.js';
 
-const LIST_ITEM = /^(?:[-*+]|\d{1,9}[.)])[ \t]/;
+/** The marker that starts a top-level list item, with the blank after it. */
+export const LIST_ITEM = /^(?:[-*+]|\d{1,9}[.)])[ \t]/;
 
 /**
  * Markdown as the memory hooks read it, with LF line endings and no HTML comments.

@@ -159,9 +159,9 @@ export function readState(projectDir: string, name: string, brand: Brand = BRAND
 }
 
 /** Reads hook state that is kept as JSON, or undefined when {@link readState} finds none or it is damaged. */
-export function readJsonState(projectDir: string, name: string): unknown {
+export function readJsonState(projectDir: string, name: string, brand: Brand = BRAND): unknown {
   try {
-    return JSON.parse(readState(projectDir, name) ?? '');
+    return JSON.parse(readState(projectDir, name, brand) ?? '');
   } catch {
     return undefined;
   }
