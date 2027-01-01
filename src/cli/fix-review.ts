@@ -1,6 +1,8 @@
 import type { DoctorFinding } from '../core/doctor/finding.js';
 import { UsageError } from '../core/errors.js';
-import { editable, escapeHidden, type StoredDraft } from '../core/fix-plan.js';
+import { escapeHidden } from '../core/fix/draft-checks.js';
+import type { StoredDraft } from '../core/fix/draft-format.js';
+import { editable } from '../core/fix/editable.js';
 import { exactHash } from '../core/hash.js';
 import { countedBlanks, escapeUnprintable, quoted } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';

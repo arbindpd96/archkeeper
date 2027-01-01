@@ -17,7 +17,7 @@ import type { Session } from '../src/cli/context.js';
 import { setupFix } from '../src/cli/fix.js';
 import { recordRun } from '../src/cli/fix-record.js';
 import { BRAND } from '../src/core/brand.js';
-import type { Draft } from '../src/core/fix-plan.js';
+import type { Draft } from '../src/core/fix/draft-format.js';
 import { exactHash } from '../src/core/hash.js';
 import { decide, FIX, type FixSetup, LOCAL, proposed, treeAt } from './fix-helpers.js';
 import { canSymlink, realTemp, stubEnv, writeFiles } from './helpers.js';

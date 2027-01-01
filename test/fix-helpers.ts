@@ -8,7 +8,7 @@ import { type KeptDraft, keptDrafts, storeDrafts } from '../src/cli/fix-store.js
 import { printError } from '../src/cli/output.js';
 import type { Choice, Prompter } from '../src/cli/prompts.js';
 import { BRAND } from '../src/core/brand.js';
-import type { Draft } from '../src/core/fix-plan.js';
+import type { Draft } from '../src/core/fix/draft-format.js';
 import { exactHash } from '../src/core/hash.js';
 import { realTemp, writeFiles } from './helpers.js';
 import { INFO, KIT } from './init-helpers.js';

@@ -4,15 +4,12 @@ import type { DoctorFinding } from '../core/doctor/finding.js';
 import { targetFinder } from '../core/doctor/import-target.js';
 import { loads } from '../core/doctor/load-graph.js';
 import type { MemoryView } from '../core/doctor/view.js';
-import { withLf } from '../core/fix-blocks.js';
-import {
-  applied,
-  type Draft,
-  draftProblem,
-  editable,
-  type FixProject,
-  goneFindings,
-} from '../core/fix-plan.js';
+import { draftProblem } from '../core/fix/draft-checks.js';
+import type { Draft } from '../core/fix/draft-format.js';
+import { editable, type FixProject } from '../core/fix/editable.js';
+import { withLf } from '../core/fix/fix-blocks.js';
+import { goneFindings } from '../core/fix/gone-findings.js';
+import { applied } from '../core/fix/place.js';
 import type { Lock } from '../core/lock.js';
 import type { Session } from './context.js';
 import { type DoctorMode, todayInUtc } from './doctor.js';

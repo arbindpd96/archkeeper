@@ -11,7 +11,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { removeDraft } from '../src/cli/fix-store.js';
 import { BRAND } from '../src/core/brand.js';
-import { type Draft, PROPOSAL_BYTES } from '../src/core/fix-plan.js';
+import { type Draft, PROPOSAL_BYTES } from '../src/core/fix/draft-format.js';
 import { exactHash } from '../src/core/hash.js';
 import { calmPrograms, editLock, installed } from './doctor-install-helpers.js';
 import {
