@@ -8,6 +8,7 @@ import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { CHECKS_OPTION, GUARDS, hasBashGuard, RELAXED } from '../core/relaxed-rules.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { isStringList, quoted } from '../core/text.js';
+import { isAgentShell } from './context.js';
 import type { ConfigAnswers } from './init-config.js';
 import { type InitRun, type Planned, textAt } from './init-run.js';
 import type { Settled } from './init-tools.js';
@@ -92,13 +93,27 @@ export function newCheckWarnings(run: ChecksRun, planned: Planned): string[] {
   ];
 }
 
+// The commands are the agent's own, so its shell can give no yes to them, not by a flag and not on a terminal.
+function refuseAgent({ brand }: ChecksRun, checks: readonly string[], byName: boolean): void {
+  if (!isAgentShell()) return;
+  const command = byName ? `init --permissions ${RELAXED}` : 'update';
+  throw new UsageError({
+    file: configPath(brand),
+    location: `options.${PERMISSIONS}.preset`,
+    problem: `would let ${checks.map(quoted).join(', ')} run without asking, which only a person may allow, and this shell belongs to a coding agent; nothing was changed`,
+    hint: `run npx ${brand.npmName} ${command} in your own terminal`,
+  });
+}
+
 /**
  * Asks before the first rule is written that lets a command run without a prompt, defaulting to no. A scripted run
- * has said yes only where it names the preset, `byName` (ADR-0023, limit 6): `--yes` alone never is that yes.
+ * has said yes only where it names the preset, `byName` (ADR-0023, limit 6): `--yes` alone never is that yes, and
+ * nothing is in a shell that an agent started.
  */
 export async function goOnWithChecks(run: ChecksRun, planned: Planned, byName: boolean): Promise<boolean> {
   const checks = newChecks(run, planned);
   if (checks.length === 0) return true;
+  refuseAgent(run, checks, byName);
   const { interactive, prompter } = run.asking;
   const these = checks.length === 1 ? 'this command' : `these ${String(checks.length)} commands`;
   if (interactive) return (await prompter.confirm(`Let Claude run ${these} without asking?`, false)) === true;

@@ -1,55 +1,33 @@
 import { rmSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { fixtureCopy, tempDir, writeFiles } from './helpers.js';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { stubEnv } from './helpers.js';
 import { type InitRan, runDoctor, runInit, runModules, runUninstall, runUpdate } from './init-helpers.js';
+import {
+  allowed,
+  CHECKS,
+  choose,
+  inOneLine,
+  initialised,
+  project,
+  recorded,
+  RELAXED,
+  RULES,
+  settingsWith,
+} from './relaxed-helpers.js';
 import { CONFIG, configure, edit, read, SETTINGS } from './update-helpers.js';
 
-const RELAXED = ['--yes', '--permissions', 'relaxed'];
-const CHECKS = ['npm run build', 'npm run test', 'npm run lint'];
-const RULES = CHECKS.map((command) => `Bash(${command})`);
 const UNCONFIRMED = 'nobody has said yes to that here';
-
-interface Config {
-  readonly options?: { readonly safety?: { readonly checkCommands?: readonly string[] } };
-}
-
-function allowed(dir: string): readonly string[] | undefined {
-  return (JSON.parse(read(dir, SETTINGS)) as { permissions: { allow?: string[] } }).permissions.allow;
-}
-
-function recorded(dir: string): readonly string[] | undefined {
-  return (JSON.parse(read(dir, CONFIG)) as Config).options?.safety?.checkCommands;
-}
-
-function choose(dir: string, preset: string, safety: object = {}): void {
-  configure(dir, { options: { permissions: { preset }, safety } });
-}
 
 function nothingWritten(dir: string): void {
   expect(() => read(dir, SETTINGS)).toThrow();
   expect(() => read(dir, CONFIG)).toThrow();
 }
 
-const inOneLine = (text: string): string => text.replaceAll(/\s+/g, ' ');
-
-async function initialised(args: readonly string[], ownRules: readonly string[] = []): Promise<string> {
-  const { dir } = fixtureCopy('ts-app');
-  if (ownRules.length > 0) writeFiles(dir, { [SETTINGS]: settingsWith(ownRules) });
-  const result = await runInit(dir, args);
-  expect(result.code, result.stderr).toBe(0);
-  return dir;
-}
-
-function settingsWith(allow: readonly string[]): string {
-  return `${JSON.stringify({ permissions: { allow } }, null, 2)}\n`;
-}
-
-function project(scripts: object): string {
-  const dir = tempDir();
-  writeFiles(dir, { 'package.json': JSON.stringify({ name: 'x', scripts }) });
-  return dir;
-}
+beforeEach(() => {
+  // A coding agent that runs these tests has its mark set, and no rule is written there.
+  stubEnv('CLAUDECODE', '');
+});
 
 describe('init --permissions relaxed (ADR-0023)', () => {
   it('writes one exact rule for each command it records in the config', async () => {

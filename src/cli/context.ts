@@ -42,6 +42,11 @@ export interface CliContext {
   readonly specKitFor: (rootReal: string, home: string) => SpecKit;
 }
 
+/** Whether an agent started this shell, by the mark Claude Code sets in those it starts (ADR-0019). */
+export function isAgentShell(): boolean {
+  return (process.env.CLAUDECODE ?? '') !== '';
+}
+
 /** The global flags of every command (#26). */
 export interface GlobalFlags {
   readonly cwd?: string;

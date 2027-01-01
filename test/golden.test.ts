@@ -3,7 +3,7 @@ import { cpSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readBlob } from '../src/cli/blob-store.js';
-import { fixtureCopy, REPO_ROOT, tempDir } from './helpers.js';
+import { fixtureCopy, REPO_ROOT, stubEnv, tempDir } from './helpers.js';
 import { filesUnder, projectText } from './install-helpers.js';
 import { doneCode, existingClaudeSetup, KIT, runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -100,6 +100,7 @@ describe('init --offer-plugin', () => {
 
 describe('init --permissions relaxed', () => {
   it.each(['ts-app', 'mixed'] as const)('on %s writes its golden tree', async (fixture) => {
+    stubEnv('CLAUDECODE', '');
     const dir = projectOf(fixture);
     const args = ['--yes', '--preset', 'small', '--permissions', 'relaxed'];
     expect((await runInit(dir, args)).code).toBe(0);
