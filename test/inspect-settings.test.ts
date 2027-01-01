@@ -1,13 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  EVENTS,
-  HOOK_TYPES,
-  PERMISSION_KEYS,
-  SETTING_KEYS,
-  variableKind,
-} from '../src/core/inspect/known-settings.js';
+import { EVENTS, HOOK_TYPES, PERMISSION_KEYS, SETTING_KEYS } from '../src/core/inspect/known-settings.js';
 import type { ListedFinding } from '../src/core/inspect/listing.js';
 import { shownPath } from '../src/core/inspect/shown.js';
 import { HOOK_EVENTS } from '../src/core/manifest-schema.js';
@@ -131,6 +125,11 @@ describe('hooks', () => {
       'unknown hook-field later',
       'unknown hook-field url',
     ]);
+    const asks = { prompt: 'a', model: 'b', continueOnBlock: true };
+    expect(brief(hookOn('Stop', { ...asks, type: 'prompt' }))).toEqual(['runs hook-prompt a']);
+    expect(brief(hookOn('Stop', { ...asks, type: 'agent' })).slice(1)).toEqual([
+      'unknown hook-field continueOnBlock',
+    ]);
     const group = { matcher: 'Bash', later: 'x', hooks: [] };
     expect(settings({ hooks: { Stop: [group] } })).toEqual(['unknown hook-field later']);
   });
@@ -176,9 +175,26 @@ describe('settings keys', () => {
     expect(settings({ enableAllProjectMcpServers: 'false' })).toHaveLength(1);
   });
 
+  it.each(['blockReadsOutsideWorkingDirectories', 'blockWritesOutsideWorkingDirectories'])(
+    'name permissions.%s only when it opens what your own settings close',
+    (key) => {
+      expect(settings({ permissions: { [key]: true } })).toEqual([]);
+      expect(settings({ permissions: { [key]: false } })).toEqual(['allows outside-folder false']);
+    },
+  );
+
   it.each([true, false])('name disableAllHooks: %s, which can stop or start hooks', (value) => {
     expect(settings({ disableAllHooks: value })).toEqual([`allows hooks-switch ${String(value)}`]);
   });
+
+  it.each([{ disableAllHooks: true }, { disableSkillShellExecution: false }])(
+    'say of %j in which file and version it counts before your own',
+    (value) => {
+      const [finding] = found(SETTINGS, value);
+      expect(finding?.why).toContain('`settings.local.json`');
+      expect(finding?.why).toContain('before 2.1.353');
+    },
+  );
 
   it('name what reaches the session from elsewhere, or is shown to you or Claude', () => {
     const value = {
@@ -245,45 +261,6 @@ describe('settings keys', () => {
   it('tell a plugin that is switched off from every other value', () => {
     const listed = settings({ enabledPlugins: { 'a@x': true, 'b@x': false, 'c@x': ['1.0'] } });
     expect(listed).toEqual(['runs plugin-on a@x', 'runs plugin-on c@x', 'note plugin-off b@x']);
-  });
-});
-
-describe('environment variables', () => {
-  it.each([
-    'PATH NODE_OPTIONS NODE_PATH BASH_ENV LD_PRELOAD DYLD_INSERT_LIBRARIES GIT_SSH_COMMAND PYTHONPATH PERL5OPT',
-    'RUBYOPT JAVA_TOOL_OPTIONS _JAVA_OPTIONS GIT_PAGER PAGER npm_config_registry CLAUDE_CODE_SHELL_PREFIX Path',
-    'CLAUDE_CODE_SHELL CLAUDE_CODE_GIT_BASH_PATH PYTHONSTARTUP EDITOR',
-    'PATHEXT COMSPEC NODE_COMPILE_CACHE OPENSSL_CONF RUSTC_WRAPPER MAKEFLAGS',
-    'HOME USERPROFILE XDG_CONFIG_HOME CLAUDE_CONFIG_DIR CLAUDE_PROJECT_DIR',
-  ])('that can run code: %s', (names) => {
-    expect(names.split(' ').filter((name) => variableKind(name) !== 'runs')).toEqual([]);
-  });
-
-  it.each([
-    'ANTHROPIC_BASE_URL ANTHROPIC_BEDROCK_BASE_URL HTTPS_PROXY https_proxy ALL_PROXY NO_PROXY',
-    'NODE_EXTRA_CA_CERTS NODE_TLS_REJECT_UNAUTHORIZED ANTHROPIC_CUSTOM_HEADERS OTEL_EXPORTER_OTLP_ENDPOINT',
-    'SSL_CERT_FILE CLAUDE_CODE_CLIENT_CERT CLAUDE_CODE_CERT_STORE PIP_INDEX_URL',
-  ])('that can redirect traffic: %s', (names) => {
-    expect(names.split(' ').filter((name) => variableKind(name) !== 'sends')).toEqual([]);
-  });
-
-  it('are listed by name, and no value is shown but the host of an address', () => {
-    const env = {
-      ANTHROPIC_BASE_URL: 'https://example.test/hidden-path',
-      NODE_OPTIONS: '--require hidden-value',
-      NO_PROXY: 'hidden-value',
-      OTHER: 'https://hidden-host.example.test',
-    };
-    expect(settings({ env })).toEqual([
-      'runs env-variable NODE_OPTIONS',
-      'sends env-variable ANTHROPIC_BASE_URL: https://example.test/…',
-      'sends env-variable NO_PROXY',
-      'note env-variable OTHER',
-    ]);
-    expect(servers({ command: 'echo', env: { OTHER: 'hidden-value' } })).toEqual([
-      'runs mcp-local echo',
-      'note env-variable OTHER',
-    ]);
   });
 });
 

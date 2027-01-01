@@ -27,7 +27,7 @@ Would run (1):
 | ------------------------------ | ----------------------------------------------------------------------------------------- |
 | Would run                      | Hooks, local MCP servers, plugins, workflows, and commands that run as a skill loads      |
 | Would allow                    | Permissions, folders outside the project, and changes to the sandbox                      |
-| Would send                     | Servers on other machines, and variables that redirect traffic                            |
+| Would send                     | Servers on other machines, and variables that redirect traffic or name another account    |
 | Not recognised by this version | Settings and files that this version of the kit does not know                             |
 | Notes                          | Files for other agents, which are only named, and lines with characters no editor shows   |
 | Not checked                    | What could not be read in full: a link out of the folder, a huge file, JSON with comments |
