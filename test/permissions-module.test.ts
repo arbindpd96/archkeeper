@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ManifestError } from '../src/core/errors.js';
 import { loadModule } from '../src/core/loader.js';
 import { choiceProblem } from '../src/core/options.js';
-import { fixtureCopy, writeFiles } from './helpers.js';
+import { fixtureCopy, stubEnv, writeFiles } from './helpers.js';
 import { KIT, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { memoryReader } from './kit-fixtures.js';
 import { changesIn, CONFIG, configure, read, reportOf, SETTINGS } from './update-helpers.js';
@@ -223,6 +223,7 @@ describe('what a preset may write (ADR-0023, N1)', () => {
     ) as unknown;
 
   it.each(['strict', 'normal', 'relaxed'])('is no key but the rule lists with %s', async (value) => {
+    stubEnv('CLAUDECODE', '');
     const before = { ...OTHER_KEYS, permissions: OTHER_PERMISSIONS };
     const { hooks, $schema, permissions, ...others } = settingsOf(
       await initialised(['--yes', '--permissions', value], before),

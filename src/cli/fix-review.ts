@@ -5,7 +5,7 @@ import { exactHash } from '../core/hash.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
 import type { ApplyResult } from './apply.js';
-import type { CliContext } from './context.js';
+import { type CliContext, isAgentShell } from './context.js';
 import { findingLines, reportedFindings } from './doctor-report.js';
 import { type FixAudit, type GoodDraft, judgedOn, type Verdict } from './fix-audit.js';
 import { diffLines, type Reporter, RESTART_STEP } from './init-report.js';
@@ -18,11 +18,6 @@ const ONE_SCREEN = 40;
 
 /** What a person decides about one draft; quitting decides nothing about any. */
 export type Answer = 'yes' | 'no' | 'quit';
-
-// The mark Claude Code sets in the shells it starts.
-function isAgentShell(): boolean {
-  return (process.env.CLAUDECODE ?? '') !== '';
-}
 
 /**
  * Whether a person can be asked: not without a terminal, in CI or in a shell that an agent started. The agent's mark
