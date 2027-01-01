@@ -8,7 +8,7 @@ import { isBlocking, type OfferClash, offerClashes, offersPlugin, withOffer } fr
 import type { RenderTree } from '../core/render-tree.js';
 import { pluginRepository } from '../core/skill-delivery.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
-import type { ExistingConfig } from './init-config.js';
+import type { ExistingConfig } from './project-config.js';
 import type { InitRun } from './init-run.js';
 import { settingsTextThroughLinks } from './project-files.js';
 

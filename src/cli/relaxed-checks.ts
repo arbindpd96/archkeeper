@@ -12,9 +12,9 @@ import { safetyGaps } from '../core/safety-gaps.js';
 import { recordOf, type StackProfile } from '../core/stack-profile.js';
 import { countedBlanks, isStringList, quoted } from '../core/text.js';
 import { isAgentShell } from './context.js';
-import type { ConfigAnswers } from './init-config.js';
 import { type InitRun, type Planned, textAt } from './init-run.js';
 import type { Settled } from './init-tools.js';
+import type { ConfigAnswers } from './project-config.js';
 
 const CLASSIFY_ALL = JSON.stringify({ autoMode: { classifyAllShell: true } });
 

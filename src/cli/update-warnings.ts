@@ -6,7 +6,7 @@ import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { moduleOptions } from '../core/options.js';
 import { type SafetyGap, safetyGaps } from '../core/safety-gaps.js';
 import { agentNoteWarnings } from './agent-notes.js';
-import { confirmApply, goOnWithoutGuards, guardsLeftOut } from './init-answers.js';
+import { confirmApply, goOnWithoutGuards, guardsLeftOut } from './asking.js';
 import { askedCommandWarnings, goOnWithCommands, shownCommandWarnings } from './init-config-commands.js';
 import { presetWarnings } from './permission-warnings.js';
 import { goOnWithChecks, newCheckWarnings } from './relaxed-checks.js';

@@ -6,7 +6,7 @@ import { snapshotPaths } from '../core/plan.js';
 import type { Snapshot } from '../core/plan-types.js';
 import type { RenderTree } from '../core/render-tree.js';
 import { assertRealStateFolders } from './backup.js';
-import { type ExistingConfig, readExistingConfig } from './init-config.js';
+import { type ExistingConfig, readExistingConfig } from './project-config.js';
 import { blobNames, type ProjectLock, readProjectLock } from './install.js';
 import { readSnapshot } from './project-files.js';
 import {

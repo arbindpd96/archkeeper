@@ -2,7 +2,7 @@ import { PERMISSIONS } from '../core/check-commands.js';
 import { UsageError } from '../core/errors.js';
 import type { Catalog } from '../core/loader.js';
 import { choiceProblem } from '../core/options.js';
-import type { ConfigAnswers } from './init-config.js';
+import type { ConfigAnswers } from './project-config.js';
 
 const FLAG = '--permissions';
 

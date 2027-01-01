@@ -5,7 +5,7 @@ import {
   type ExistingConfig,
   nextConfig,
   readExistingConfig,
-} from '../src/cli/init-config.js';
+} from '../src/cli/project-config.js';
 import { configVersionFor } from '../src/core/config-schema.js';
 import { tempDir, writeFiles } from './helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { moduleChanges, stackFlag } from '../src/cli/init-answers.js';
+import { stackFlag } from '../src/cli/init-answers.js';
+import { moduleChanges } from '../src/cli/project-config.js';
 import type { ProjectConfig } from '../src/core/config-schema.js';
 import { UsageError } from '../src/core/errors.js';
 import { KIT } from './init-helpers.js';

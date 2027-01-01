@@ -10,7 +10,7 @@ import type { TokensReport } from '../core/tokens/report.js';
 import { isInside } from '../system/project.js';
 import { applyPlan, type ApplyResult, applyWrites } from './apply.js';
 import type { Session } from './context.js';
-import { confirmApply } from './init-answers.js';
+import { confirmApply } from './asking.js';
 import { type Reporter, reporterFor, sayDiffs } from './reporter.js';
 import { readFileBytes, STRICT_UTF8 } from './project-files.js';
 import { projectRoot } from './project-root.js';

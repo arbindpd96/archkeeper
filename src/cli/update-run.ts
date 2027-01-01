@@ -1,6 +1,6 @@
 import type { ConflictStyle } from '../core/merge3/merge-step.js';
 import type { ResolvedOptions } from '../core/options.js';
-import type { ConfigAnswers, ExistingConfig } from './init-config.js';
+import type { ConfigAnswers, ExistingConfig } from './project-config.js';
 import type { InitRun, Planned } from './init-run.js';
 
 /** The flags of `update` itself (#40); the global ones come from the session. */

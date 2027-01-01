@@ -8,7 +8,7 @@ import { agentNotesLine } from './agent-notes.js';
 import { applyPlan } from './apply.js';
 import { superpowersStaysLine } from './compose-install.js';
 import type { CommandSetup, Session } from './context.js';
-import { type Asking, confirmApply } from './init-answers.js';
+import { type Asking, confirmApply } from './asking.js';
 import { reporterFor, sayDiffs } from './reporter.js';
 import { projectRoot } from './project-root.js';
 import { doneLines, printUninstallJson, uninstallPlanLines } from './uninstall-report.js';
