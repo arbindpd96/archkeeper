@@ -1,7 +1,7 @@
 import { registerHooks } from 'node:module';
 
-// src/ imports its siblings as `./x.js` (NodeNext); Node's type stripping finds the `.ts` file only by its name.
-// Importing this file (or passing it to node --import) lets plain Node.js run src/ without a build.
+// Importing this file lets plain Node.js run src/ without a build.
+// The sources import `./x.js`, as TypeScript wants it, but Node.js finds the `.ts` file only by its real name.
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (!specifier.startsWith('.') || !specifier.endsWith('.js')) return nextResolve(specifier, context);

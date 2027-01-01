@@ -159,8 +159,8 @@ export function newTests(project) {
 }
 
 /**
- * Makes the projects in `work` and checks what needs no person: one set up with PREVIOUS that waits for its update,
- * and a teammate's clone of one whose settings offer the plugin from `branch`.
+ * Makes the projects of the live check in `work`, or exits when doctor finds an error in one.
+ * `design` was set up by the previous version and waits for its update. `teammate` is offered the plugin from `branch`.
  */
 export function prepareProjects(work, branch) {
   const design = path.join(work, 'live design');

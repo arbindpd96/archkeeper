@@ -4,8 +4,8 @@ const MARKED_EXPORTS = 'export { _Hooks as Hooks,';
 const LEXER_EXPORTS = 'export { _Lexer as Lexer, _Tokenizer as Tokenizer };\n';
 
 /**
- * Leaves out the half of marked that turns tokens into HTML. The kit only lexes, but marked's one file sets up an
- * instance of everything when it loads, so tree-shaking keeps it all.
+ * Leaves out the half of marked that turns tokens into HTML, which the kit never does.
+ * Tree-shaking keeps it, because marked sets up an instance of everything when it loads.
  */
 export function onlyMarkedLexer() {
   return {
@@ -36,8 +36,8 @@ function descriptionsIn(node) {
 }
 
 /**
- * Empties the descriptions of schema fields. Only `npm run schema` uses them, and it reads the sources; the CLI never
- * shows one. Blanks take their place, so a source map of the bundle stays right.
+ * Empties the descriptions of schema fields, which the CLI never shows. `npm run schema` reads them from the sources.
+ * Blanks take their place, so a source map of the bundle stays right.
  */
 export function noSchemaDescriptions() {
   return {

@@ -7,15 +7,12 @@ const BYTES_PER_MB = 1_000_000;
 const WATCH_MS = 200;
 const LISTING_BYTES = 64 * BYTES_PER_MB;
 
-/**
- * No config but these lines reaches git, so no hook, filter program, credential helper or submodule can run. Only
- * the one protocol is allowed, and a redirect is refused. GitHub serves a renamed repository under its old address
- * without one; that is accepted, since the full commit pins the content.
- */
+/** All the config that git gets, so no hook, filter program, credential helper or submodule of a repository runs. */
 const settingsFor = (protocol) =>
   [
     'protocol.allow=never',
     `protocol.${protocol}.allow=always`,
+    // GitHub still serves a renamed repository at its old address, which is fine: the full commit pins the content.
     'http.followRedirects=false',
     // Only read behind a proxy that asks for a password; some close the connection on git's first try without one.
     'http.proxyAuthMethod=basic',
@@ -29,16 +26,14 @@ const settingsFor = (protocol) =>
     'advice.detachedHead=false',
   ].flatMap((setting) => ['-c', setting]);
 
-/**
- * The environment for a git that never asks for a password, reads no home folder and fetches nothing later. The empty
- * GIT_ASKPASS keeps git from the helper that the user's SSH_ASKPASS names.
- */
+/** The environment for a git that never asks for a password, reads no home folder and fetches nothing later. */
 const gitEnv = (home) => ({
   ...isolatedGitEnv(),
   HOME: home,
   USERPROFILE: home,
   XDG_CONFIG_HOME: home,
   GIT_TERMINAL_PROMPT: '0',
+  // Empty, or git would start the helper that the user's SSH_ASKPASS names.
   GIT_ASKPASS: '',
   GIT_NO_LAZY_FETCH: '1',
   GIT_ATTR_NOSYSTEM: '1',
@@ -93,9 +88,8 @@ function sizeProblem(listing, limits) {
 }
 
 /**
- * Writes the pinned commit of a repository into the new folder `project` and returns undefined, or returns why it
- * could not. Nothing of the repository runs: no hook, no filter, no submodule. Its size is known before a file is
- * written.
+ * Writes the pinned commit of a repository into the new folder `project`. Returns why it could not, or undefined.
+ * Nothing of the repository runs, and its size is checked before a file is written.
  */
 export async function fetchRepository(repository, { project, home, limits }) {
   const { protocol } = new URL(repository.address);

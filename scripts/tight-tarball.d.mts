@@ -6,8 +6,8 @@ export interface TarballFacts {
 }
 
 /**
- * Compresses the content of a gzip file again, better, and throws unless Node.js's own zlib reads the same bytes from
- * the result. `deflate` stands in for the compressor in tests.
+ * Compresses the content of a gzip file again, better.
+ * Throws unless Node.js's own zlib reads the same bytes from the result. Only tests give their own `deflate`.
  */
 export declare function tightGzip(gzipped: Uint8Array, deflate?: (bytes: Buffer) => Buffer): Buffer;
 

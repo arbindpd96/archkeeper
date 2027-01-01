@@ -32,9 +32,8 @@ export declare function whyMacosIsRequired(change: {
 }): string | undefined;
 
 /**
- * Judges the macOS jobs called by `caller` in this `attempt` of a run, from GitHub's list of the jobs of every attempt.
- * Only a job without a machine is excused, once `timeUp` is true also one still waiting for it, and never when somebody
- * cancelled it or it failed the last time it had one; a job that has started is always waited for.
+ * Judges the macOS jobs that `caller` started in this `attempt`, from GitHub's list of the jobs of every attempt.
+ * Only a job that never got a machine is excused. Once `timeUp` is true, one still waiting for a machine is too.
  */
 export declare function judgeMacosJobs(
   jobs: readonly ListedJob[],

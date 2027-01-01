@@ -8,7 +8,7 @@ const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
 const write = (content) => ({ tool_name: 'Write', tool_input: { file_path: 'src/new.ts', content } });
 // The tools init records for a TS project; the timing project installs neither.
 const RECORDED = { formatters: ['prettier'], linters: ['eslint'] };
-// A stop-check command no runner takes, so the check reads git and hashes the change set but starts no test (#38).
+// No runner takes this command, so stop-check reads git and hashes the changes but starts no test.
 const STOP = { 'checks.stop': ['npx', 'vitest', 'run'] };
 /** A payload to answer in another timing project, such as one whose config sets no stop-check command. */
 const elsewhere = (project, payload) => ({ project, payload });
@@ -55,14 +55,14 @@ export const SAMPLES = {
     { stop_hook_active: true, last_assistant_message: 'Done.' },
   ],
   'session-start': [{ source: 'startup' }, { source: 'compact' }, { source: 'resume' }],
-  // A recorded tool that is not installed, a file outside the project and a file no tool takes, so no formatter's
-  // own time is timed (ADR-0015).
+  // The first file's tool is not installed, the second is outside the project, and no tool takes the third.
+  // So the time of a formatter itself never counts (ADR-0015).
   'format-on-edit': [
     { tool_name: 'Write', tool_input: { file_path: EDITED_FILE } },
     { tool_name: 'Edit', tool_input: { file_path: '../outside.ts' } },
     { tool_name: 'Edit', tool_input: { file_path: '.gitignore' } },
   ],
-  // A second copy of a function, an edit that adds no function, and a file that is not source code (v0.2 M4).
+  // A second copy of a function, an edit that adds no function, and a file that is not source code.
   duplicates: [
     {
       tool_name: 'Write',
@@ -72,8 +72,8 @@ export const SAMPLES = {
     { tool_name: 'Edit', tool_input: { file_path: EDITED_FILE, old_string: 'line 1', new_string: 'line 2' } },
     { tool_name: 'Edit', tool_input: { file_path: MEMORY_FILE, old_string: 'a', new_string: 'b' } },
   ],
-  // A style sheet of 500 rules whose values are tokens, one without a fixed value, and a file that is no UI file, in a
-  // project with 2,000 design tokens (v0.3 M4).
+  // A style sheet of 500 rules whose values are all among the project's 2,000 design tokens.
+  // Then an edit without a fixed value, and a file that is no UI file.
   'design-values': [
     {
       tool_name: 'Write',

@@ -1,7 +1,4 @@
-/**
- * The files that decide which tests run on macOS, and the scripts that check a release, pack it and fetch the version
- * its update is tested from: a change to one needs a real macOS run.
- */
+/** The files that decide which tests run on macOS or how a release is made: a change to one needs a real macOS run. */
 const GATE_FILES = new Set([
   '.github/workflows/ci.yml',
   '.github/workflows/platforms.yml',
@@ -82,9 +79,8 @@ function judgeExecutions(executions, { attempt, timeUp }) {
 }
 
 /**
- * Judges the macOS jobs called by `caller` in this `attempt` of a run, from GitHub's list of the jobs of every attempt.
- * Only a job without a machine is excused, once `timeUp` is true also one still waiting for it, and never when somebody
- * cancelled it or it failed the last time it had one; a job that has started is always waited for.
+ * Judges the macOS jobs that `caller` started in this `attempt`, from GitHub's list of the jobs of every attempt.
+ * Only a job that never got a machine is excused. Once `timeUp` is true, one still waiting for a machine is too.
  */
 export function judgeMacosJobs(jobs, { caller, attempt, timeUp }) {
   const results = MACOS_JOBS.map((name) => {

@@ -10,8 +10,8 @@ const STRONGEST = 12;
 const GZIP_HEADER = Buffer.from([0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 2, 0xff]);
 
 /**
- * Starts libdeflate from its WebAssembly file alone. The package's own JavaScript never runs, and the only thing the
- * module can call is an empty function, so it reaches no file, no network and nothing of Node.js.
+ * Starts libdeflate from its WebAssembly file alone, so the package's own JavaScript never runs.
+ * The module can call only an empty function, so it reaches no file, no network and nothing of Node.js.
  */
 function loadLibdeflate() {
   const file = createRequire(import.meta.url).resolve('libdeflate-wasm/libdeflate.wasm');
@@ -41,8 +41,8 @@ function holds(stream, bytes) {
 }
 
 /**
- * Compresses the content of a gzip file again, better. It throws unless Node.js's own zlib reads the same bytes from
- * the result, so the compressor (`deflate`) can change the size of a package but never what is in it.
+ * Compresses the content of a gzip file again, better.
+ * Throws unless Node.js's own zlib reads the same bytes from the result, so a faulty compressor cannot change a package.
  */
 export function tightGzip(gzipped, deflate = strongDeflate) {
   const bytes = gunzipSync(gzipped);
@@ -75,8 +75,8 @@ function parsePackOutput(stdout) {
 }
 
 /**
- * Packs the package in `root` into `destination` as a release does. Returns what `npm pack --json` reports, with the
- * size, integrity and shasum of the tighter tarball in place of npm's own, and the tarball's `path`.
+ * Packs the package in `root` into `destination` as a release does.
+ * Returns npm's report with the tarball's `path`; size and digests are those of the tighter tarball.
  */
 export function packTight(root, destination, nextStep) {
   mkdirSync(destination, { recursive: true });

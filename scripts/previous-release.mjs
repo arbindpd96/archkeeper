@@ -81,15 +81,13 @@ function announce(title, text) {
   process.stdout.write(`${notice}previous-release: ${text}\n`);
 }
 
-/**
- * Finds the version to upgrade from, or says why there is none. npm alone never decides that: when its `latest` is
- * unusable, as after a rollback, the changelog names the release to take.
- */
+/** Finds the version to upgrade from, or says why there is none. */
 function findPrevious(from, version) {
   const previous = listed(from);
   const reason = reasonToSkip(previous.version, version);
   if (reason === undefined) return { previous };
   if (from !== 'latest') return { reason };
+  // npm's `latest` can be unusable, as after a rollback. Then the changelog names the release to take.
   const older = lastInChangelog(version);
   if (older === undefined) return { reason: `${reason}, and CHANGELOG.md has no older release` };
   announce('Upgrade tested from the changelog', `npm's latest is no use: ${reason}. Taking ${older}.`);
