@@ -18,7 +18,7 @@ export type Decision = 'allow' | 'ask' | 'deny';
 export type HookOutput = Readonly<Record<string, unknown>>;
 
 /**
- * What a hook answers, never both at once (ADR-0015).
+ * What a hook answers: one of two kinds, never both at once (ADR-0015).
  * `done` is exit 0, with optional JSON on stdout and an optional one-line note on stderr.
  * `refuse` is exit 2, with a message on stderr that Claude Code shows Claude.
  */
