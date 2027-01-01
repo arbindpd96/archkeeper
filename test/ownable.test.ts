@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { HELD_REASONS, keepingRegisteredScripts } from '../src/core/held-scripts.js';
 import { loadModule } from '../src/core/loader.js';
 import { SETTINGS_FILE } from '../src/core/manifest-schema.js';
-import {
-  catalogOwnable,
-  HELD_REASONS,
-  keepingRegisteredScripts,
-  planKeepingRegistered,
-} from '../src/core/ownable.js';
-import { planInstall } from '../src/core/plan.js';
+import { catalogOwnable } from '../src/core/ownable.js';
+import { planInstall, planKeepingRegistered } from '../src/core/plan.js';
 import type { Ownable } from '../src/core/plan-types.js';
 import { LOCAL_SETTINGS_FILE } from '../src/core/targets.js';
 import { KIT, renderedKit } from './init-helpers.js';

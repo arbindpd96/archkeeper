@@ -2,7 +2,7 @@ import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
-import { HELD_REASONS } from '../src/core/ownable.js';
+import { HELD_REASONS } from '../src/core/held-scripts.js';
 import { writeFiles } from './helpers.js';
 import {
   calmPrograms,

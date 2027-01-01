@@ -3,7 +3,7 @@ import { configPath } from '../core/config.js';
 import { UsageError } from '../core/errors.js';
 import { detectedTools } from '../core/format-tools.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
-import { HELD_REASONS } from '../core/ownable.js';
+import { HELD_REASONS } from '../core/held-scripts.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
 import { type Stack, STACK_NAMES, STACKS } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';

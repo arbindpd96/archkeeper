@@ -4,6 +4,7 @@ import { caseClash, foldedPaths } from './case-clash.js';
 import { PathSafetyError, RenderError } from './errors.js';
 import { planFile } from './file-plan.js';
 import { contentHash, exactHash } from './hash.js';
+import { keepingRegisteredScripts } from './held-scripts.js';
 import { planJson } from './json-plan.js';
 import {
   type BlockEntry,
@@ -331,4 +332,20 @@ export function planInstall(
   const after = { tree: full, snapshot, writes: plan.writes, lock: plan.lock, brand };
   const conflicts = conflictsAfter(after, context.merge);
   return { ...plan, moves: [], blobs: blobContents(full, plan.lock), expected, ...held, ...conflicts };
+}
+
+/**
+ * Plans an install, then plans it again without deleting a hook script that the settings the first plan leaves may
+ * still run (`keepingRegisteredScripts`), each kept with why: what init and update plan with their `Ownable`.
+ */
+export function planKeepingRegistered(
+  tree: RenderTree,
+  snapshot: Snapshot,
+  lock: Lock | undefined,
+  context: PlanContext,
+): Plan {
+  const first = planInstall(tree, snapshot, lock, context);
+  if (context.ownable === undefined) return first;
+  const held = keepingRegisteredScripts(first, snapshot, context.brand ?? BRAND);
+  return held.size === 0 ? first : planInstall(tree, snapshot, lock, { ...context, held });
 }
