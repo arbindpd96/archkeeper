@@ -7,7 +7,7 @@ import type { PlanOp } from '../core/plan-types.js';
 import { repositoryRoot } from '../system/git.js';
 import type { CliContext } from './context.js';
 import { lookupIn } from './doctor-lookup.js';
-import { isOuterGit } from './doctor-repository.js';
+import { isOuterGit } from './outer-repository.js';
 import { textAfter } from './init-agents.js';
 import type { Planned, Run } from './run.js';
 

@@ -7,7 +7,7 @@ import {
   textLines,
   trustedProgram,
 } from './compose-program.js';
-import { outerRepository } from './doctor-repository.js';
+import { outerRepository } from './outer-repository.js';
 import { lstatOrUndefined } from './project-files.js';
 import { unsafeForSpecKit } from './spec-kit-links.js';
 

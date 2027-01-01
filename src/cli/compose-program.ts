@@ -2,7 +2,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { quoted } from '../core/text.js';
 import { trustedPath } from '../system/git.js';
 import { findProgram, runProgram } from '../system/tools.js';
-import { outerRepository } from './doctor-repository.js';
+import { outerRepository } from './outer-repository.js';
 
 const MAX_REASON = 200;
 /** Bytes of output, past which a program is stopped; an install that lists each file prints a few MB. */

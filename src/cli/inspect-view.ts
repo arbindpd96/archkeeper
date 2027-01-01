@@ -4,10 +4,9 @@ import { INSPECT_LIMITS, type InspectLimits } from '../core/inspect/limits.js';
 import type { InspectRead, InspectView, NotCheckedReason, SkippedPlace } from '../core/inspect/view.js';
 import { compareText } from '../core/text.js';
 import { isInside, realOrUndefined } from '../system/project.js';
-import { stillAt } from './doctor-view.js';
 import { inspectLookup } from './inspect-lookup.js';
 import { entriesBelow, type EntryBudget, skipped, type WalkContext, walkFolders } from './inspect-walk.js';
-import { lstatOrUndefined, readFileBytes, STRICT_UTF8 } from './project-files.js';
+import { lstatOrUndefined, readFileBytes, stillAt, STRICT_UTF8 } from './project-files.js';
 
 /** A file that Windows can start as `node`. */
 const NODE_PROGRAM = /(?:^|\/)node\.(?:exe|com|bat|cmd)$/i;

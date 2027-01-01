@@ -1,7 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, realpathSync, renameSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { outerRepository } from '../src/cli/doctor-repository.js';
+import { outerRepository } from '../src/cli/outer-repository.js';
 import { doctorView } from '../src/cli/doctor-view.js';
 import { installed, onlyFinding } from './doctor-install-helpers.js';
 import { git, realTemp, stubEnv, tempDir, tempRepo, writeFiles } from './helpers.js';
