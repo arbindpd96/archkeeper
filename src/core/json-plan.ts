@@ -20,7 +20,7 @@ import { lineAndColumn } from './json.js';
 import type { Removal } from './lock.js';
 import { SETTINGS_FILE } from './manifest-schema.js';
 import type { OpKind, Ownable, PathOutcome, PathState, PlanOp, ScriptState } from './plan-types.js';
-import { UNOWNABLE } from './plan-types.js';
+import { UNOWNABLE, unwritableReason } from './plan-types.js';
 import type { RenderedJson } from './render-tree.js';
 import { sidecarAction, sidecarPath } from './sidecar.js';
 import { splitBom } from './text.js';
@@ -245,14 +245,13 @@ function mergeSchema(merge: Merge, schema: KitEntry): void {
   merge.ops.push(...others);
 }
 
-function unwritable(job: JsonJob, kit: readonly KitEntry[], what: string): PathOutcome {
+function unwritable(job: JsonJob, kit: readonly KitEntry[], why: string): PathOutcome {
   const merge: Merge = { job, owned: new Map(), ops: [], removed: [], text: NEW_DOCUMENT, edited: false };
   for (const entry of kit.filter((candidate) => !job.isRemoved(candidate.key))) {
     edit(merge, entry.key, entry.value);
   }
   const kept = { removed: [], ...(job.lock === undefined ? {} : { json: job.lock }) };
   if (!merge.edited) return { ops: [], ...kept };
-  const why = `is ${what}, which the kit never writes through`;
   const action = sidecarAction(job.sidecar, merge.text, () => false);
   const sidecar = sidecarPath(job.path, job.brand);
   if (action === 'write') {
@@ -293,7 +292,7 @@ export function planJson(job: JsonJob): PathOutcome {
   const kit = kitEntries(job);
   const { state } = job;
   if (state !== undefined && state.kind !== 'file') {
-    return unwritable(job, kit, state.kind === 'symlink' ? 'a symlink' : 'not a regular text file');
+    return unwritable(job, kit, unwritableReason(state));
   }
   const content = state === undefined ? NEW_DOCUMENT : state.content;
   const { bom, body: text } = splitBom(content);
