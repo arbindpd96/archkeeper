@@ -69,9 +69,13 @@ describe('build-plugin', () => {
     }
     const running = [...texts].filter(([, text]) => text.includes(`${BRAND.npmName}@${VERSION}`));
     expect(running.map(([file]) => file).sort()).toEqual([README_FILE, ...RUNNING_SKILLS].sort());
-    for (const [file, text] of texts) {
-      expect(new RegExp(`npx (?:-y )?${BRAND.npmName}(?!@${VERSION})`).exec(text), file).toBeNull();
-    }
+    const others = [...texts].flatMap(([file, text]) =>
+      [...text.matchAll(new RegExp(`npx (?:-y )?${BRAND.npmName}(?!@${VERSION})[^\`\n]*`, 'g'))].map(
+        ([found]) => [file, found],
+      ),
+    );
+    // The person types this one in their own terminal: an older plugin could not bring a project to the newest version.
+    expect(others).toEqual([[SETUP, `${run}@latest update`]]);
   });
 
   it('gives the same bytes on every run, with LF line ends, and a second run changes nothing', () => {
