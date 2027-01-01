@@ -241,6 +241,17 @@ describe('the way back from relaxed', () => {
     expect((await runUpdate(dir, ['--yes'])).code).toBe(0);
     expect(allowed(dir)).toEqual(RULES);
   });
+
+  it('says that they stay when the lock that recorded them is lost', async () => {
+    const dir = await initialised(RELAXED);
+    rmSync(path.join(dir, path.dirname(CONFIG), 'lock.json'));
+    const left = await runInit(dir, ['--yes', '--permissions', 'normal']);
+    for (const { code, stderr } of [left, await runUpdate(dir, ['--yes'])]) {
+      expect(code, stderr).toBe(0);
+      expect(inOneLine(stderr)).toContain(`${RULES.join(', ')} stay in ${SETTINGS}`);
+    }
+    expect(allowed(dir)).toEqual(RULES);
+  });
 });
 
 describe('doctor on a relaxed project', () => {

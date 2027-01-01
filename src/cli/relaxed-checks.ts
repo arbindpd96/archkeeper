@@ -117,10 +117,17 @@ export function lostScriptFindings(run: Pick<InitRun, 'rootReal' | 'brand'>, pla
  */
 export function newCheckWarnings(run: ChecksRun, planned: Planned): string[] {
   const checks = newChecks(run, planned);
+  const standing = allowedChecks(run, planned);
+  if (standing.length > 0 && planned.next.config.options[PERMISSIONS]?.preset !== RELAXED) {
+    const rules = standing.map(checkRule).join(', ');
+    return [
+      `${rules} stay in ${SETTINGS_FILE}: no record says that the kit wrote them, so delete them yourself unless they are yours`,
+    ];
+  }
   const folders = checkFolders(planned.next.config.options[GUARDS]).map(quoted).join(', ');
   if (checks.length === 0) {
     return [
-      ...(folders === '' || allowedChecks(run, planned).length === 0
+      ...(folders === '' || standing.length === 0
         ? []
         : [`relaxed lets Claude run the confirmed commands without asking in ${folders} too`]),
       ...lostScriptFindings(run, planned).map(({ problem, fix }) => `${problem} If it stays so, ${fix}`),
