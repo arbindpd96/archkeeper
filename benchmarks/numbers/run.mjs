@@ -75,8 +75,9 @@ async function measure(options) {
   return resultOf([...commands, ...tripRows(done), ...costs, ...times], tripDifferences(done));
 }
 
+// A foreign file name may hold control characters, which JSON escapes.
 const named = ({ project, file, bytes, problem }) =>
-  `${file === undefined ? project : `${project}: ${file}`}: ${problem ?? `${bytes} bytes differ`}`;
+  `${project}${file === undefined ? '' : `, ${JSON.stringify(file)}`}: ${problem ?? `bytes that differ: ${bytes}`}`;
 
 async function main(options) {
   const result = await measure(options);
