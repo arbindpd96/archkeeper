@@ -15,6 +15,11 @@ export function entriesOf(node: Node | undefined): JsonEntry[] {
   );
 }
 
+/** The values of an object by key, the last one for a key that stands twice; none for any other value. */
+export function membersIn(node: Node | undefined): ReadonlyMap<string, Node> {
+  return new Map(entriesOf(node).map(({ key, value }) => [key, value]));
+}
+
 /** The items of a list; none for any other value. */
 export function itemsOf(node: Node | undefined): readonly Node[] {
   return node?.type === 'array' ? (node.children ?? []) : [];

@@ -1,5 +1,5 @@
 import { type Node, parseTree } from 'jsonc-parser';
-import { entriesOf } from '../json-nodes.js';
+import { entriesOf, membersIn } from '../json-nodes.js';
 import { entryHash } from '../json-entries.js';
 import { keptBeside } from './keep.js';
 import type { Work } from './misread.js';
@@ -41,7 +41,7 @@ export class GroupMerge {
   }
 
   #merge({ names, ours, theirs }: Pair): void {
-    const mine = new Map(entriesOf(ours).map(({ key, value }) => [key, value]));
+    const mine = membersIn(ours);
     // A group without members is replaced and not merged, so there is a last one.
     const last = ours.children?.at(-1) ?? ours;
     const separator = separatorAfter(this.#ours.text, last);
