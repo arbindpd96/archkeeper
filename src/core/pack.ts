@@ -1,6 +1,7 @@
 import { fail, type KitModule, readJson, type ReadKitFile, templatePath, validate } from './loader.js';
 import { moduleManifestSchema } from './manifest-schema.js';
 import { packSchema } from './pack-schema.js';
+import { baseName } from './paths.js';
 
 const PACK_SCHEMA = 'packSchema in src/core/pack-schema.ts';
 
@@ -65,7 +66,7 @@ function lintConfigs(folder: string, read: ReadKitFile): LintConfig[] {
 export function loadPack(folder: string, read: ReadKitFile): KitModule {
   const file = `${folder}/pack.json`;
   const pack = validate(packSchema, readJson(file, read), file, PACK_SCHEMA);
-  const id = `${folder.slice(folder.lastIndexOf('/') + 1)}-rules`;
+  const id = `${baseName(folder)}-rules`;
   const configs = lintConfigs(folder, read);
   const data = {
     schemaVersion: 1,

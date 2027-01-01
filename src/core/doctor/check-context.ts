@@ -1,6 +1,6 @@
 import { DEPENDENCY_FIELDS, PACKAGE_JSON, WORKSPACE_FILES } from '../detect-node.js';
 import { parseJson } from '../json.js';
-import { folderOf } from '../paths.js';
+import { baseName, folderOf } from '../paths.js';
 import { recordOf } from '../stack-profile.js';
 import { compareText } from '../text.js';
 import type { DoctorFinding, Severity } from './finding.js';
@@ -57,17 +57,12 @@ export type Manifest = Readonly<Record<string, unknown>> | 'absent' | 'unread';
 export const LOCAL_MEMORY = 'CLAUDE.local.md';
 const MEMORY_NAMES: ReadonlySet<string> = new Set(['CLAUDE.md', LOCAL_MEMORY, 'AGENTS.md']);
 
-/** The last name of a path. */
-export function lastName(path: string): string {
-  return path.slice(path.lastIndexOf('/') + 1);
-}
-
 function byName(view: MemoryView): Map<string, string[]> {
   const names = new Map<string, string[]>();
   for (const file of view.walk().files) {
     if (isPrivatePath(file)) continue;
-    const same = names.get(lastName(file));
-    if (same === undefined) names.set(lastName(file), [file]);
+    const same = names.get(baseName(file));
+    if (same === undefined) names.set(baseName(file), [file]);
     else same.push(file);
   }
   return names;
@@ -129,7 +124,7 @@ export function withFoldersAbove(folder: string): string[] {
 function lazyRoutes(view: MemoryView, graph: LoadGraph): Routes {
   const own: ReadonlySet<string> = new Set([...MEMORY_FILES, ...AGENTS_FILES, ...graph.roots.certain]);
   return graph.routesFrom(
-    view.walk().files.filter((file) => MEMORY_NAMES.has(lastName(file)) && !own.has(file)),
+    view.walk().files.filter((file) => MEMORY_NAMES.has(baseName(file)) && !own.has(file)),
   );
 }
 
@@ -196,7 +191,7 @@ export function surelyLoads({ graph }: CheckContext, path: string): boolean {
 
 /** Whether a file is written for Claude, not a document that one of its memory files imports. */
 export function isMemoryFile({ graph: { roots } }: CheckContext, path: string): boolean {
-  return MEMORY_NAMES.has(lastName(path)) || [...roots.certain, ...roots.uncertain].includes(path);
+  return MEMORY_NAMES.has(baseName(path)) || [...roots.certain, ...roots.uncertain].includes(path);
 }
 
 /** An error where the import surely counts, and a warning on a route Claude Code may not follow (#42). */

@@ -1,6 +1,7 @@
 import { lstatSync, readlinkSync } from 'node:fs';
 import path from 'node:path';
 import type { InspectLimits } from '../core/inspect/limits.js';
+import { baseName, folderOf } from '../core/paths.js';
 import { isInside } from '../system/project.js';
 import { STRICT_UTF8 } from './project-files.js';
 
@@ -109,7 +110,7 @@ export function inspectLookup(
   const folders = new Map<string, Found>();
   const stepTo = (folder: string, file: string): Found => {
     try {
-      const reached = follow(root, folder, file.slice(file.lastIndexOf('/') + 1), budget);
+      const reached = follow(root, folder, baseName(file), budget);
       if (typeof reached !== 'string') return reached;
       return reached === 'missing' ? MISSING : { kind: reached, file };
     } catch {
@@ -126,7 +127,7 @@ export function inspectLookup(
   };
   const locate = (relative: string): Found => {
     if (relative === '') return { kind: 'folder', real: root };
-    const above = relative.slice(0, Math.max(relative.lastIndexOf('/'), 0));
+    const above = folderOf(relative);
     if (empty.has(above)) return MISSING;
     const parent = folderAt(above);
     if (parent.kind === 'folder') return stepTo(parent.real, relative);

@@ -1,10 +1,9 @@
-import { folderOf } from '../paths.js';
+import { baseName, folderOf } from '../paths.js';
 import {
   type CheckContext,
   type Draft,
   errorIf,
   filesWithin,
-  lastName,
   LOCAL_MEMORY,
   type ReadFile,
   surelyLoads,
@@ -37,7 +36,7 @@ export type ImportCheck = (checked: CheckedImport) => Finding | undefined;
 function outsideFinding({ import: { path }, file }: Checked): Finding | undefined {
   const mayBeAlias = /^\/[^/]/.test(path);
   if (mayBeAlias && !looksLikeFile(path)) return undefined;
-  const personal = lastName(file.path) === LOCAL_MEMORY;
+  const personal = baseName(file.path) === LOCAL_MEMORY;
   const dropped = GUARDED.test(path)
     ? ' Claude Code may also refuse this kind of path without saying so.'
     : '';
@@ -112,7 +111,7 @@ export function rewrittenFinding(checked: CheckedImport): Finding | undefined {
   const name = shown(meant.named);
   const advice = meant.named.includes(' ') ? 'write ' : 'end the import with a space or a line break: ';
   // A word that only lacks an extension, such as a person's name, may not mean the file.
-  const isGuess = lastName(meant.named) === `${lastName(found.path)}.md`;
+  const isGuess = baseName(meant.named) === `${baseName(found.path)}.md`;
   return {
     id: 'MEM-02',
     severity: loaded ? 'info' : errorIf(file.certain && !isGuess),
@@ -152,7 +151,7 @@ function fragmentFinding({ import: { raw, path }, target }: Checked): Finding | 
 function suggestion({ context, file, import: { path } }: Checked): string | undefined {
   const fromRoot = folderOf(file.path) === '' ? undefined : context.graph.find('', path);
   if (fromRoot?.kind === 'file') return fromRoot.named;
-  const [only, other] = context.filesNamed(lastName(path));
+  const [only, other] = context.filesNamed(baseName(path));
   return other === undefined && only !== file.path ? only : undefined;
 }
 

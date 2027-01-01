@@ -1,5 +1,6 @@
 import { UsageError } from '../core/errors.js';
 import { memoryImports } from '../core/memory-imports.js';
+import { baseName, folderOf } from '../core/paths.js';
 import { quoted } from '../core/text.js';
 import type { ConfigAnswers, ExistingConfig } from './init-config.js';
 import { type InitRun, type Planned, textAt } from './init-run.js';
@@ -76,9 +77,8 @@ function isUnreadable(error: unknown): boolean {
 export function detectedAgents(rootReal: string): Agent[] {
   const view = projectView(rootReal);
   const holds = (file: string): boolean => {
-    const slash = file.lastIndexOf('/');
     try {
-      return view.list(file.slice(0, Math.max(slash, 0))).includes(file.slice(slash + 1));
+      return view.list(folderOf(file)).includes(baseName(file));
     } catch (error) {
       if (isUnreadable(error)) return false;
       throw error;

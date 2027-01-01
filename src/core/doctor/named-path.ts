@@ -1,6 +1,6 @@
 import { resolvedImport } from '../imports.js';
-import { folderOf } from '../paths.js';
-import { type CheckContext, type Draft, isMemoryFile, lastName } from './check-context.js';
+import { baseName, folderOf } from '../paths.js';
+import { type CheckContext, type Draft, isMemoryFile } from './check-context.js';
 import { pathFrom, shown } from './fix-text.js';
 import { danglingAt, type Target } from './import-target.js';
 
@@ -46,7 +46,7 @@ function moved(context: CheckContext, named: NamedPath): Pick<Finding, 'severity
   }
   const { capped, unread } = view.walk();
   const severity = capped || unread.length > 0 ? 'info' : 'warn';
-  const [only, other] = filesNamed(lastName(plain));
+  const [only, other] = filesNamed(baseName(plain));
   const fix =
     only === undefined || other !== undefined
       ? 'correct the path, or delete the reference.'
@@ -64,7 +64,7 @@ function isThere({ view, shortNames }: CheckContext, { file, path }: NamedPath, 
   if (targets.some(isFound)) return true;
   const isShort = [folderOf(file), ''].some((folder) => {
     const at = resolvedImport(folder, path);
-    return at !== undefined && shortNames(folderOf(at)).has(lastName(at));
+    return at !== undefined && shortNames(folderOf(at)).has(baseName(at));
   });
   const fromTop = resolvedImport('', path);
   return (

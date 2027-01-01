@@ -3,7 +3,7 @@ import { CHECK_RULES, MAX_CHECKS, PERMISSIONS } from './check-commands.js';
 import type { Finding } from './errors.js';
 import { finding, type Rule, whenOptions } from './manifest-when-rules.js';
 import { GITIGNORE_FILE, MCP_FILE, type ModuleManifest, SETTINGS_FILE } from './manifest-schema.js';
-import { foldedPath } from './paths.js';
+import { baseName, foldedPath } from './paths.js';
 import { type KitFolders, reservedTarget, type TargetProblem } from './targets.js';
 
 const PLUGIN_FOLDERS = ['.claude/skills/', '.claude/agents/'];
@@ -121,9 +121,7 @@ const reservedTargets: Rule = ({ files }) => {
 
 // Every path a module writes as a target template, its hook bundles in the hook folder included.
 function writtenTargets(manifest: ModuleManifest): Set<string> {
-  const bundles = manifest.hooks.map(
-    ({ script }) => `${HOOK_FOLDER}/${script.slice(script.lastIndexOf('/') + 1)}`,
-  );
+  const bundles = manifest.hooks.map(({ script }) => `${HOOK_FOLDER}/${baseName(script)}`);
   return new Set(
     [...manifest.files.map((entry) => entry.to), ...bundles].map((to) => foldedPath(spaced(to))),
   );

@@ -6,6 +6,11 @@ export function folderOf(path: string): string {
   return path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
 }
 
+/** The last name of a path: of `docs/notes.md`, `notes.md`. */
+export function baseName(path: string): string {
+  return path.slice(path.lastIndexOf('/') + 1);
+}
+
 /** True when the text holds a control character, such as a newline or NUL, that no kit path may contain. */
 export function hasControlCharacter(path: string): boolean {
   for (let index = 0; index < path.length; index += 1) {

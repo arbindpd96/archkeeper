@@ -1,6 +1,6 @@
 import { type Brand, slugNames } from './brand.js';
 import { MCP_FILE, SETTINGS_FILE } from './manifest-schema.js';
-import { foldedPath as folded } from './paths.js';
+import { baseName, foldedPath as folded } from './paths.js';
 
 /** The personal settings file of Claude Code, which the kit never writes. */
 export const LOCAL_SETTINGS_FILE = '.claude/settings.local.json';
@@ -63,7 +63,7 @@ export function reservedTarget(path: string, folders: KitFolders): TargetProblem
 }
 
 function personalFile(name: string): TargetProblem | undefined {
-  const base = name.slice(name.lastIndexOf('/') + 1);
+  const base = baseName(name);
   if (!isPrivateFileName(base)) return undefined;
   return base === PERSONAL_MEMORY
     ? { problem: 'is CLAUDE.local.md', hint: 'remove it: the kit never writes personal memory' }

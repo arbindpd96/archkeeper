@@ -3,6 +3,7 @@ import { contentHash } from '../hash.js';
 import { PROJECT_SETTINGS } from '../import-blocks.js';
 import { SETTINGS_FILE } from '../manifest-schema.js';
 import { scriptRegistrations } from '../held-scripts.js';
+import { baseName } from '../paths.js';
 import { LOCAL_SETTINGS_FILE } from '../targets.js';
 import { shown } from './fix-text.js';
 import type { Found, Install } from './install.js';
@@ -89,7 +90,7 @@ function otherVersion({ lock, running, hookDir }: Install, paths: readonly strin
   if (paths.length === 1) {
     return [{ ...place, ...told, file: only, problem: `this hook is ${from}, so doctor did not run it.` }];
   }
-  const names = paths.map((path) => shown(path.slice(path.lastIndexOf('/') + 1))).join(', ');
+  const names = paths.map((path) => shown(baseName(path))).join(', ');
   const problem = `${String(paths.length)} hooks are ${from}, so doctor did not run them.`;
   return [{ ...place, ...told, file: hookDir, problem, why: `${told.why} They are ${names}.` }];
 }
