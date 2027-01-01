@@ -1,0 +1,87 @@
+== 40 columns, plain
+   /^\  ‹name›
+   webshop is set up
+
+   Version  0.4.0
+   Size     medium
+   Parts    11 on, 10 off
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
+   ‹grey›webshop is set up‹/›
+
+   ‹grey›Version‹/›  0.4.0
+   ‹grey›Size‹/›     medium
+   ‹grey›Parts‹/›    11 on, 10 off
+
+== 80 columns, plain
+
+
+                                  VVVVVVVVVV
+                           ####### VVVVVVVV #######
+                   ####### ####### VVVVVVVV ####### #######
+           ####### ####### #######  VVVVVV  ####### ####### #######
+           ####### #######                          ####### #######
+   ####### #######           a r c h k e e p e r            ####### #######
+   #######                    webshop is set up                     #######
+   #####                                                              #####
+   #####   Version  0.4.0                                             #####
+   #####   Size     medium                                            #####
+   #####   Parts    11 on, 10 off                                     #####
+   #####                                                              #####
+   #####                                                              #####
+   ########################################################################
+
+== 80 columns, colour
+
+
+                                  ‹amber›██████████‹/›
+                           ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/›
+                   ‹teal›███████‹/› ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/› ‹teal›███████‹/›
+           ‹teal›▄▄▄▄▄▄▄‹/› ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›  ‹amber›██████‹/›  ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/› ‹teal›▄▄▄▄▄▄▄‹/›
+           ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›                          ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/› ‹teal›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹teal›███████‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/›                    ‹grey›webshop is set up‹/›                     ‹teal›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   ‹grey›Version‹/›  0.4.0                                             ‹teal›█████‹/›
+   ‹teal›█████‹/›   ‹grey›Size‹/›     medium                                            ‹teal›█████‹/›
+   ‹teal›▄▄▄▄▄‹/›   ‹grey›Parts‹/›    11 on, 10 off                                     ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
+   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
+   ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+
+== 120 columns, plain
+
+
+                                  VVVVVVVVVV
+                           ####### VVVVVVVV #######
+                   ####### ####### VVVVVVVV ####### #######
+           ####### ####### #######  VVVVVV  ####### ####### #######
+           ####### #######                          ####### #######
+   ####### #######           a r c h k e e p e r            ####### #######
+   #######                    webshop is set up                     #######
+   #####                                                              #####
+   #####   Version  0.4.0                                             #####
+   #####   Size     medium                                            #####
+   #####   Parts    11 on, 10 off                                     #####
+   #####                                                              #####
+   #####                                                              #####
+   ########################################################################
+
+== 120 columns, colour
+
+
+                                  ‹amber›██████████‹/›
+                           ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/›
+                   ‹teal›███████‹/› ‹teal›███████‹/› ‹amber›████████‹/› ‹teal›███████‹/› ‹teal›███████‹/›
+           ‹teal›▄▄▄▄▄▄▄‹/› ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›  ‹amber›██████‹/›  ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/› ‹teal›▄▄▄▄▄▄▄‹/›
+           ‹teal›███████‹/› ‹teal›▀▀▀▀▀▀▀‹/›                          ‹teal›▀▀▀▀▀▀▀‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/› ‹teal›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹teal›███████‹/› ‹teal›███████‹/›
+   ‹teal›███████‹/›                    ‹grey›webshop is set up‹/›                     ‹teal›███████‹/›
+   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›   ‹grey›Version‹/›  0.4.0                                             ‹teal›█████‹/›
+   ‹teal›█████‹/›   ‹grey›Size‹/›     medium                                            ‹teal›█████‹/›
+   ‹teal›▄▄▄▄▄‹/›   ‹grey›Parts‹/›    11 on, 10 off                                     ‹teal›▄▄▄▄▄‹/›
+   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
+   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
+   ‹teal›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›

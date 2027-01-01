@@ -44,13 +44,27 @@ export function padded(text: string, columns: number): string {
 export function cut(theme: Theme, text: string, columns = theme.width): string {
   const line = escapeUnprintable(text);
   if (columnsOf(line) <= columns) return line;
+  return beginningOf(Array.from(line), columns - columnsOf(theme.signs.more)).join('') + theme.signs.more;
+}
+
+/** A name of a project on one line, escaped, and cut in its middle, since its end tells names apart as well. */
+export function shortened(theme: Theme, name: string, columns: number): string {
+  const line = escapeUnprintable(name);
+  if (columnsOf(line) <= columns) return line;
+  const characters = Array.from(line);
   const room = columns - columnsOf(theme.signs.more);
-  let kept = '';
-  for (const character of line) {
-    if (columnsOf(kept + character) > room) break;
-    kept += character;
-  }
-  return kept + theme.signs.more;
+  const first = beginningOf(characters, Math.ceil(room / 2));
+  const last = beginningOf(characters.reverse(), Math.floor(room / 2)).reverse();
+  return first.join('') + theme.signs.more + last.join('');
+}
+
+function beginningOf(characters: readonly string[], room: number): string[] {
+  let used = 0;
+  const end = characters.findIndex((character) => {
+    used += columnsOf(character);
+    return used > room;
+  });
+  return characters.slice(0, end === -1 ? undefined : end);
 }
 
 /** Breaks a text between words into painted lines; a command stays in one piece when a line can hold it. */

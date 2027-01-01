@@ -29,7 +29,10 @@ function groupOf(plan: Summarized, path: string, ops: readonly PlanOp[]): PlanGr
 }
 
 /** The sidecars a plan leaves waiting for review, sorted; those of earlier runs count too (ADR-0014). */
-export function pendingSidecars(plan: Plan, brand: Pick<Brand, 'sidecarSuffix'> = BRAND): string[] {
+export function pendingSidecars(
+  plan: Pick<Plan, 'ops' | 'lock'>,
+  brand: Pick<Brand, 'sidecarSuffix'> = BRAND,
+): string[] {
   const written = plan.ops.filter((op) => op.kind === 'sidecar').map((op) => op.path);
   const files = [...plan.lock.files].filter(([, entry]) => entry.pending !== undefined).map(([path]) => path);
   const blocks = [...plan.lock.blocks]
