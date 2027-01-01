@@ -1248,12 +1248,13 @@ Why: archkeeper should be useful to everyone who starts with coding agents today
 - **Release decisions.** The owner settled the questions open before `0.1.0-rc.0`, question A among them (2026-12-29). The [decision log](decisions.md) lists them.
   - The soft launch asks 5 to 10 developers the owner knows directly. At least 5 external installs reporting back stays the bar for the public launch.
 - **E.** Guided fixes: the approval of the exact diff comes only from a terminal, through `fix`, and the backup goes under `.archkeeper/local/backup/`, also in a project without the kit ([ADR-0019](adr/0019-guided-fixes.md); the owner, 2026-12-30).
-- **F.** The guided-fix skill is written into the project in v0.2 and travels with the plugin from v0.3 (ADR-0019; the owner, 2026-12-30).
+- **F.** The guided-fix skill is written into the project in v0.2 and travels with the plugin from v0.3 (ADR-0019; the owner, 2026-12-30). With ADR-0024 it lives in the project only.
 - **G.** The CLI build is minified with class names kept, and the tarball cap is 350 kB (the owner, 2026-12-29). From v0.4 the cap is 360 kB (ADR-0017's note of 2027-01-01; the owner).
 - **H.** In v0.2 `init` sets up no project without `.claude/` files; Claude Code stays the base, and other agents share its AGENTS.md, feature memory and skills (the owner, 2026-12-30).
 - **I.** The README says "tested" only for a tool the owner ran; Copilot is "may block, not tested" (the owner, 2026-12-30).
 - **J.** Proof is in every preset, and `proof-stop` is a bundle of its own (the owner, 2026-12-30).
 - **K.** `inspect` is a command of its own, run from outside the folder, and it only prints in v0.3 ([ADR-0020](adr/0020-inspect-threat-model.md); the owner, 2026-12-30).
+- **Commands.** The kit's commands always live in the project; the plugin does the setup and brings the five agents ([ADR-0024](adr/0024-commands-live-in-the-project.md); the owner, 2027-01-01).
 
 ### Proposed defaults (we proceed with these unless the owner objects)
 
