@@ -98,6 +98,7 @@ export function newCheckWarnings(run: ChecksRun, planned: Planned): string[] {
         `relaxed lets Claude run ${quoted(command)} without asking (${scriptsOf(command, scripts)})`,
     ),
     `this holds in the project folder${places}, also after someone changes what a script does`,
+    `${BASH_GUARD} keeps to that folder, and it needs Node.js: for a teammate without it, the rules hold in every folder`,
     `the rules are in ${SETTINGS_FILE}, which you commit, so they hold for every teammate who trusts this folder`,
     `in auto mode, the classifier no longer sees these commands; to have it check them again, add this to your own ~/.claude/settings.json: ${CLASSIFY_ALL}`,
   ];
