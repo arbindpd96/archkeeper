@@ -68,7 +68,7 @@
     ".claude/rules/archkeeper/javascript.md": {
       "module": "typescript-rules",
       "strategy": "owned",
-      "base": "d6445de16f0261c6f9b266511a2f0b22aa7dd284043979e3b0c2622559337518"
+      "base": "a5ed69bc6a9e4e0164f51ff92ae122242ee687a8b43e93a013731df1985f888c"
     },
     ".claude/rules/archkeeper/typescript.md": {
       "module": "typescript-rules",
@@ -98,12 +98,12 @@
     ".claude/skills/save/SKILL.md": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "2f73c5fbc206cbdcc3bed3e6c1d3586935b48cc519e9a65e83f773f46633409d"
+      "base": "583322c035f4cec3272f768882b50e9cff1a2b1d110e3d69b1a48a03f5eac5a3"
     },
     ".claude/skills/start/SKILL.md": {
       "module": "feature-memory",
       "strategy": "owned",
-      "base": "7714cfee9b8e327c6657df22b892547e44cb1a72c71227e7439bc4f731dcbaf9"
+      "base": "9ae937216c500cf7b39f2317cf66de2be77d60cfee925967280517c4e5eef17b"
     },
     ".claude/skills/why/SKILL.md": {
       "module": "knowledge",
@@ -129,7 +129,7 @@
     },
     "AGENTS.md": {
       "agent-rules": {
-        "base": "395163ccc3a3e12c2ad3810a4d821f292a2f63397f6fbcbae1987f1afc51ec1f"
+        "base": "a0b802c3d35d027844bc743791e1daaea9d3e5563bf309c05f16cea78bfd8292"
       },
       "architecture-map": {
         "base": "869ae27e7351b8045077e2a24e19bc1608b76679be51445a75332d99a5221002"
@@ -147,12 +147,12 @@
         "base": "e6d9ce450a311395d2d2dbf864eee81e6e0ccdee237c1ad9f7dab6691632b88a"
       },
       "safety": {
-        "base": "3e329d04132f1add1a2371954481f78a402f8598accc73991bc6a6bf97195653"
+        "base": "8fb968df6bca92d9893b6ad8645f420e0e8a0a23c9061468c611b1fe46d10d2c"
       }
     },
     "CLAUDE.md": {
       "claude-code": {
-        "base": "e38e889fbf621e34d08d4e994c36f7f1da5720aa7be33604a155f4544aefa02a"
+        "base": "61a2124cfdf47c1ee44631abd1e217e80a7c83f28f3c236762ff3f4ab2416fa2"
       }
     }
   },

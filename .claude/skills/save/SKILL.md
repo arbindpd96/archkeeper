@@ -13,5 +13,5 @@ Save this session's progress in the active feature's memory, editing only its ME
    - **Gotchas / don't try again**: what failed and why. If others could hit it too, add it to `docs/mistakes.md` as well.
    - **Open questions**: add new ones and remove the ones answered.
 3. Keep the file at 80 lines or fewer by merging old Done items into one line each.
-4. When the goal is met, set `Status: done`.
+4. When the goal is met, set `Status: done`, and say once that `/code-review` in Claude Code looks for bugs in the change before it ships.
 5. Show the user three lines: what was done, what is next, and any open question.
