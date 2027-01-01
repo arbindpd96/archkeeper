@@ -15,16 +15,16 @@ export interface RegisteredEvents {
   readonly disabled: boolean | undefined;
 }
 
-const itemsIn = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+const listIn = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
 function handlersOn(hooks: Readonly<Record<string, unknown>>, event: HookEvent): Record<string, unknown>[] {
-  const groups = itemsIn(hooks[event]).filter(isRecord);
-  return groups.flatMap((group) => itemsIn(group.hooks).filter(isRecord));
+  const groups = listIn(hooks[event]).filter(isRecord);
+  return groups.flatMap((group) => listIn(group.hooks).filter(isRecord));
 }
 
 // The kit's handler, in its exec form or a shell form the user gave it, names a script in the kit's hook folder.
 function runsKit(handler: Readonly<Record<string, unknown>>, brand: Brand): boolean {
-  return [handler.command, ...itemsIn(handler.args)].some(
+  return [handler.command, ...listIn(handler.args)].some(
     (word) => typeof word === 'string' && word.replaceAll('\\', '/').includes(`${brand.hookDir}/`),
   );
 }

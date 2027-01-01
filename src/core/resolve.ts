@@ -207,8 +207,8 @@ function dropUnmatched(context: Context): Map<string, string> {
   let changed = true;
   while (changed) {
     changed = false;
-    const left = manifests.filter(({ id }) => !dropped.has(id));
-    for (const { id, requires } of left) {
+    const remaining = manifests.filter(({ id }) => !dropped.has(id));
+    for (const { id, requires } of remaining) {
       const missing = requires.find((required) => dropped.has(required));
       if (missing === undefined) continue;
       dropped.set(id, `requires ${missing}, which was left out`);
