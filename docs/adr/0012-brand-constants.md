@@ -1,6 +1,6 @@
 # ADR-0012: Brand constants as the single source of the product slug
 
-- Status: accepted
+- Status: accepted; the section "Renames", `legacySlugs` and the search for earlier names superseded by [ADR-0025](0025-the-name-is-final.md)
 - Date: 2026-10-09
 - Deciders: arbindpd96 (owner)
 - Supersedes: none. The name itself is decided in [ADR-0010](0010-rename-to-archkeeper.md).
