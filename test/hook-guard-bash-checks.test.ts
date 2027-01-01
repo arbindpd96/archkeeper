@@ -177,6 +177,19 @@ describe('guard-bash: confirmed check commands (ADR-0023, limits 7 and 8)', () =
     },
   );
 
+  it.each([
+    ['node_modules/x', `${PROJECT}/node_modules/x`],
+    ['packages/api/Node_Modules/x', `${PROJECT}/packages/api/Node_Modules/x`],
+    ['../other', `${path.posix.dirname(PROJECT)}/other`],
+    ['/', '/'],
+    ['/srv/other', '/srv/other'],
+  ])('asks in the folder %s although the config names it', (folder, cwd) => {
+    const options = { checkCommands: ['npm test'], checkFolders: [folder, 'packages/api'] };
+    expect(bashDecision('npm test', bashContext(options, { cwd }))).toBe('ask');
+    expect(bashDecision(`cd ${cwd} && npm test`, bashContext(options))).toBe('ask');
+    expect(bashDecision('cd packages/api && npm test', bashContext(options))).toBe('allow');
+  });
+
   it('leaves a denied command denied', () => {
     expect(bashDecision('cd node_modules/x && npm test; rm -rf ~', confirmed)).toBe('deny');
   });
