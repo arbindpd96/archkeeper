@@ -1,7 +1,7 @@
 import type { ReadStream, WriteStream } from 'node:tty';
 import { CANCEL_SYMBOL, ConfirmPrompt, getRows, SelectPrompt, type State, TextPrompt } from '@clack/core';
 import type { Choice, Prompter } from '../prompts.js';
-import { beside, fold, toned } from './lines.js';
+import { beside, fold, indented, toned } from './lines.js';
 import { inRole, MARGIN, type Theme, within } from './theme.js';
 
 /** Where a question is read and written. */
@@ -22,6 +22,8 @@ const ASCII_LIST: typeof UNICODE_LIST = { bar: '|', step: '*', on: '>', off: ' '
 /** What stands around the answers of a question: an empty line, the question, the end and the cursor's line. */
 const LINES_AROUND = 5;
 const FEWEST_ANSWERS = 3;
+/** Where the words of an answer begin, beside its sign. */
+const SIGN_COLUMN = 2;
 
 /**
  * Asks on a terminal in the colours of the theme (#27); `@clack/core` reads the keys and keeps the cursor in place. Only
@@ -45,14 +47,19 @@ async function select<Value extends string>(
   initialValue: Value,
 ): Promise<Value | undefined> {
   const { theme, streams } = question;
+  const around = LINES_AROUND + Math.max(0, ...choices.map((choice) => aboutLines(theme, choice).length));
   const prompt = new SelectPrompt<Choice<Value>>({
     ...streams,
     options: [...choices],
     initialValue,
     render() {
       const picked = choices[this.cursor];
-      const shown = nearCursor(choices, this.cursor, getRows(streams.output) - LINES_AROUND);
-      const open = shown.flatMap((choice) => answerLines(theme, choice, choice === picked));
+      const shown = nearCursor(choices, this.cursor, getRows(streams.output) - around);
+      const open = shown.flatMap((choice) =>
+        choice === picked
+          ? [...answerLines(theme, choice, true), ...aboutLines(theme, choice)]
+          : answerLines(theme, choice, false),
+      );
       return drawn(question, this.state, open, picked?.label);
     },
   });
@@ -116,12 +123,16 @@ function answerLines(
 ): string[] {
   const signs = theme.unicode ? UNICODE_LIST : ASCII_LIST;
   const words = hint === undefined ? label : `${label} (${hint})`;
-  const column = 2;
   return beside(
     inRole(theme, picked ? 'command' : 'quiet', picked ? signs.on : signs.off),
-    column,
-    fold(within(theme, theme.width - column), picked ? words : toned('quiet', words)),
+    SIGN_COLUMN,
+    fold(within(theme, theme.width - SIGN_COLUMN), picked ? words : toned('quiet', words)),
   );
+}
+
+function aboutLines(theme: Theme, { about }: Pick<Choice<string>, 'about'>): string[] {
+  if (about === undefined) return [];
+  return indented(fold(within(theme, theme.width - SIGN_COLUMN), toned('quiet', about)), SIGN_COLUMN);
 }
 
 // A list longer than the window would scroll away under the cursor, so only the answers near it are drawn.

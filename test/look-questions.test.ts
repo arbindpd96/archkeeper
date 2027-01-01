@@ -89,6 +89,31 @@ describe('a select question', () => {
     expect(shownLines(first).length).toBeLessThanOrEqual(12);
   });
 
+  it('says what an answer is about only while the cursor is on it', async () => {
+    const parts = [
+      { value: 'safety', label: 'safety', hint: 'on', about: 'guards for dangerous commands' },
+      { value: 'proof', label: 'proof', hint: 'off', about: 'asks Claude to say what it ran' },
+    ] as const;
+    const { ask, press, written } = asked();
+    const answer = ask.select('Which part?', parts, 'safety');
+    const first = tagged(written());
+    press(DOWN);
+    const second = written().slice(first.length);
+    press(ENTER);
+    await answer;
+
+    expect(first).toContain(
+      [
+        '‹teal›│‹/›  ‹bold teal›●‹/› safety (on)',
+        '‹teal›│‹/›    ‹grey›guards for dangerous commands‹/›',
+        '‹teal›│‹/›  ‹grey›○‹/› ‹grey›proof (off)‹/›',
+      ].join('\n'),
+    );
+    expect(first).not.toContain('asks Claude');
+    expect(written()).toContain('asks Claude to say what it ran');
+    expect(second).not.toContain('guards for');
+  });
+
   it('stays inside a narrow window', async () => {
     const { ask, press, written } = asked({ columns: 40 });
     const long = { value: 'a', label: 'a long answer that needs more than one line here' };
