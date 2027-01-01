@@ -376,7 +376,7 @@ M9 adds three more things:
 - TS/JS and Python standards packs
 - quality hooks, permission presets and module toggles
 - a "prove it works" report: before an agent calls a task done, it says what changed, what it ran and saw, and what the person should check
-- every coding agent: the same rules, feature memory and skills for Codex, Cursor, Copilot and Gemini CLI as for Claude Code, with a tested list of what works where
+- every coding agent: the same rules, feature memory and skills for Codex, Cursor, Copilot and Gemini CLI as for Claude Code, with a list of what works where
 - a beginner start: a few plain questions in `init`, then a short guided first task
 - a consented Superpowers install
 - the benchmark harness
@@ -509,7 +509,7 @@ A tick means that the feature is built, and that it has run where its item asks 
 - **Every coding agent.**
   - After `init --agents codex,cursor,copilot,gemini` on each fixture, `GEMINI.md` imports AGENTS.md, each kit skill is written once to each folder it goes to, and AGENTS.md names no Claude Code command without saying in plain words what it does.
   - The README's table of what works in which agent matches the research note, where every row cites the tool's own documentation and the date checked, and says so where a claim was not checked.
-  - The maintainer's live check in each of the four tools is ticked, with the tool's version.
+  - The README says "untested" of each of the four tools that nobody has tried. A tool counts as tested only once its live check is ticked, with the tool's version (the owner, 2026-12-31; before, this asked for a tick in all four).
 - **Beginner start.**
   - `init --guided` asks at most three questions, and none uses a kit term such as preset or module.
   - The first session starts with the guided task's next step, inside the preset's SessionStart cap.
@@ -1126,7 +1126,7 @@ Every feature in handoff §6, mapped to the phase where it ships. Rows marked Ne
 | 15   | Local dashboard                                                        | v0.7                                                                                                              |
 | 16   | Stale file alerts                                                      | v0.2                                                                                                              |
 | 17   | Auto stack detection                                                   | v0.1                                                                                                              |
-| 18   | Works with Cursor, Codex, Gemini, Copilot                              | v0.1 (AGENTS.md); v0.2 (Gemini CLI pointer, shared skills, tested support list); v0.8 (hooks, rule imports)       |
+| 18   | Works with Cursor, Codex, Gemini, Copilot                              | v0.1 (AGENTS.md); v0.2 (Gemini CLI pointer, shared skills, support list); v0.8 (hooks, rule imports)              |
 | 19   | Safe updates                                                           | v0.1 (never overwrite, sidecars); v0.2 (3-way merge)                                                              |
 | 20   | Presets small / medium / full                                          | v0.1; full grows in v0.2                                                                                          |
 | 21   | Shared team rules                                                      | v0.3 (team marketplace settings); v1.0                                                                            |

@@ -91,7 +91,7 @@ Our tests fail above a limit. A token is about four characters. About 125 of the
 - **The guards miss some commands,** and block some harmless ones, such as `rm -rf dist`. [What they see, and how to change them](docs/guards.md).
 - **On Windows, install Git Bash.** Without it, Claude Code runs commands through PowerShell, and archkeeper checks none of them. Our automatic tests run on Windows, but nobody has tried it in Claude Code there yet.
 - **Formatting and tests run your project's tools with full access to your computer.** archkeeper's scripts (hooks) start them, and Claude Code runs hooks outside its sandbox. [Read what to trust](docs/format-and-tests.md#trust-and-known-limits) first.
-- **The guards are made for Claude Code.** Sharing the rules with Codex, Cursor and Gemini CLI is untested. In GitHub Copilot, the hooks may block commands and edits. [What works where](docs/other-agents.md).
+- **The guards are made for Claude Code.** Sharing the rules with Codex, Cursor, GitHub Copilot and Gemini CLI is untested, and in Copilot the hooks may block commands and edits. [What works where](docs/other-agents.md).
 
 ## Questions
 
