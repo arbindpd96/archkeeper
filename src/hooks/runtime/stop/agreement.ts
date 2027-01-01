@@ -2,9 +2,9 @@ import { lstatSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { BRAND, type Brand } from '../../../core/brand.js';
+import { exactHash } from '../../../core/hash.js';
 import { isRecord, withoutBom } from '../../../core/text.js';
 import { type ProjectRead, readProjectFile, realOrUndefined } from '../../../system/project.js';
-import { sha256 } from './fingerprint.js';
 import { prepareLocalState, readState, type StateWrite, writeState } from '../state.js';
 
 const STATE = 'stop-agreed';
@@ -35,14 +35,14 @@ function npmSettings(folder: string): ProjectRead[] {
  * package.json here npm would take a parent folder's, so there is nothing to agree to.
  */
 export function commandMeaning(projectDir: string, command: readonly string[]): CommandMeaning {
-  if (!NPM.test(command[0] ?? '')) return { id: sha256(JSON.stringify(command)) };
+  if (!NPM.test(command[0] ?? '')) return { id: exactHash(JSON.stringify(command)) };
   const manifest = readProjectFile(projectDir, 'package.json', MAX_BYTES);
   const settings = npmSettings(realpathSync.native(projectDir));
   if ('text' in manifest && !settings.some((read) => 'problem' in read)) {
     try {
       const scripts = scriptsOf(manifest.text);
       const script = scripts[command[1] === 'test' ? 'test' : (command[2] ?? '')];
-      const id = sha256(JSON.stringify([command, scripts, settings]));
+      const id = exactHash(JSON.stringify([command, scripts, settings]));
       return typeof script === 'string' ? { id, script } : { id };
     } catch {
       // A package.json that is no JSON is a problem the user hears of, as below.
@@ -56,7 +56,7 @@ export function commandMeaning(projectDir: string, command: readonly string[]): 
 function sealed(projectDir: string, meaning: string, brand: Brand): string {
   const local = path.join(projectDir, brand.stateDir, 'local');
   const place = `${realpathSync.native(projectDir)}\0${String(lstatSync(local, { bigint: true }).ino)}`;
-  return sha256(`${place}\0${meaning}`);
+  return exactHash(`${place}\0${meaning}`);
 }
 
 /** Whether the user agreed, in this folder on this computer, to exactly what the command now means. */

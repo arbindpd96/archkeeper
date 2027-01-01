@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto';
-import { projectStatus } from '../git-status.js';
+import { exactHash } from '../../../core/hash.js';
+import { changedFiles, projectStatus } from '../git-status.js';
 import { isFeatureWork } from '../work-files.js';
 
 /**
@@ -12,9 +12,6 @@ export function proofChangeSet(projectDir: string, untracked = true): string | n
   const status = projectStatus(projectDir, untracked);
   if (status === undefined) return null;
   if (status.head === undefined) return undefined;
-  const files = status.entries.map((entry) => entry.path).filter(isFeatureWork);
-  if (files.length === 0) return undefined;
-  return createHash('sha256')
-    .update([status.head, ...files.sort()].join('\0'))
-    .digest('hex');
+  const files = changedFiles(status, isFeatureWork);
+  return files.length === 0 ? undefined : exactHash([status.head, ...files].join('\0'));
 }

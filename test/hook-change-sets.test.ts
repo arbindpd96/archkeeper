@@ -19,7 +19,12 @@ const stateOf = (dir: string, name: string): string =>
 
 /** A repository with an active feature, two changed work files, a new one and a changed doc; and its commit. */
 function changedRepo(): { dir: string; head: string } {
-  const dir = tempRepo({ [LOGIN]: memoryText(), 'src/a.ts': 'a\n', 'src/Z.ts': 'z\n', 'README.md': '# App\n' });
+  const dir = tempRepo({
+    [LOGIN]: memoryText(),
+    'src/a.ts': 'a\n',
+    'src/Z.ts': 'z\n',
+    'README.md': '# App\n',
+  });
   setModified(dir, LOGIN, -3_600_000);
   writeFiles(dir, { 'src/a.ts': 'a2\n', 'src/Z.ts': 'z2\n', 'src/new.ts': 'n\n', 'README.md': '# New\n' });
   return { dir, head: git(dir, 'rev-parse', 'HEAD').trim() };

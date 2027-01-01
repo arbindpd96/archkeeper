@@ -1,9 +1,9 @@
-import { createHash } from 'node:crypto';
 import { lstatSync } from 'node:fs';
 import path from 'node:path';
 import { BRAND } from '../../../core/brand.js';
-import { compareText, escapeUnprintable, isRecord } from '../../../core/text.js';
-import { projectStatus } from '../git-status.js';
+import { exactHash } from '../../../core/hash.js';
+import { escapeUnprintable, isRecord } from '../../../core/text.js';
+import { changedFiles, projectStatus } from '../git-status.js';
 import { type Answer, block, type HookInput, noAnswer, stopHookActive } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
 import { slashed } from '../../../system/project.js';
@@ -37,14 +37,10 @@ function unsavedWork(projectDir: string, memory: FeatureMemory): UnsavedWork | u
   const savedAt = modifiedAt(projectDir, memory.file);
   const status = savedAt === undefined ? undefined : projectStatus(projectDir, false);
   if (savedAt === undefined || status === undefined) return undefined;
-  const work = status.entries
-    .map((entry) => entry.path)
-    .filter(isFeatureWork)
-    .sort(compareText);
+  const work = changedFiles(status, isFeatureWork);
   const files = work.filter((file) => (modifiedAt(projectDir, file) ?? 0) > savedAt);
   if (files.length === 0) return undefined;
-  const changeSet = createHash('sha256').update([status.head ?? '', memory.file, ...work].join('\0'));
-  return { changeSet: changeSet.digest('hex'), files };
+  return { changeSet: exactHash([status.head ?? '', memory.file, ...work].join('\0')), files };
 }
 
 function askedBefore(projectDir: string, changeSet: string): boolean {
