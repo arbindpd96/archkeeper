@@ -98,6 +98,16 @@ describe('init --offer-plugin', () => {
   );
 });
 
+describe('init --permissions relaxed', () => {
+  it.each(['ts-app', 'mixed'] as const)('on %s writes its golden tree', async (fixture) => {
+    const dir = projectOf(fixture);
+    const args = ['--yes', '--preset', 'small', '--permissions', 'relaxed'];
+    expect((await runInit(dir, args)).code).toBe(0);
+    await expect(goldenText(dir)).toMatchFileSnapshot(`__snapshots__/golden/${fixture}.small.relaxed.txt`);
+    expect(generatedProblems(dir, TEST_BRAND, true)).toEqual([]);
+  });
+});
+
 // No preset has the design-system module, so it gets a golden tree of its own.
 describe('init --modules=+design-system on next', () => {
   it('writes its golden tree, and nothing on a second run', async () => {

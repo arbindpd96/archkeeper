@@ -57,6 +57,16 @@
       "type": "string-list",
       "default": [],
       "description": "Commands guard-bash denies, each as its program and words, such as terraform destroy, wherever they appear in a command line."
+    },
+    "checkCommands": {
+      "type": "string-list",
+      "default": [],
+      "description": "The check commands the relaxed permission preset lets run without asking, as init --permissions relaxed records them after your yes; guard-bash asks about one outside the project folder and checkFolders."
+    },
+    "checkFolders": {
+      "type": "string-list",
+      "default": [],
+      "description": "Package folders, such as packages/api, where the commands in checkCommands may run without asking too."
     }
   },
   "internal": true

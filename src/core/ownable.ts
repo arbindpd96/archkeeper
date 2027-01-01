@@ -1,5 +1,6 @@
 import { findNodeAtLocation, type Node } from 'jsonc-parser';
 import { BRAND, type Brand, slugNames } from './brand.js';
+import { CHECK_RULES, PERMISSIONS } from './check-commands.js';
 import { findEntry } from './json-entries.js';
 import { lenientRoot } from './json.js';
 import { entryKey, offerKeys, SCHEMA_KEY } from './json-keys.js';
@@ -65,6 +66,7 @@ function addModule(owned: Owned, manifest: ModuleManifest, brand: Brand): void {
   if (manifest.gitignore.length > 0) addEntry(owned, GITIGNORE_FILE, manifest.id);
   const servers = manifest.mcpServers.map((server) => server.name);
   addJsonKeys(owned, manifest.permissions, servers);
+  if (manifest.id === PERMISSIONS) addJsonKeys(owned, { allow: CHECK_RULES }, []);
   addJsonKeys(owned, gone.permissions, gone.mcpServers);
   const retired = manifest.retired.map(target);
   for (const path of retired) owned.files.add(path);

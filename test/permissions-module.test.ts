@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ManifestError } from '../src/core/errors.js';
 import { loadModule } from '../src/core/loader.js';
+import { choiceProblem } from '../src/core/options.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
-import { KIT, runDoctor, runInit, runUninstall, runUpdate } from './init-helpers.js';
+import { KIT, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { memoryReader } from './kit-fixtures.js';
 import { changesIn, CONFIG, configure, read, reportOf, SETTINGS } from './update-helpers.js';
 
@@ -54,11 +55,10 @@ describe('the permissions module (ADR-0023)', () => {
     expect(manifest?.permissions).toEqual({ ask: ASK });
   });
 
-  it('defaults to normal, and does not offer relaxed', () => {
+  it('defaults to normal, and offers strict and relaxed', () => {
     expect(manifest?.options.preset).toMatchObject({
       default: 'normal',
-      choices: ['strict', 'normal'],
-      later: ['relaxed'],
+      choices: ['strict', 'normal', 'relaxed'],
     });
   });
 
@@ -150,27 +150,32 @@ describe('the permission presets through init, update and uninstall', () => {
   });
 });
 
-describe('relaxed and other values', () => {
+describe('a value that is no preset', () => {
   it('is refused by init with one sentence, before anything is written', async () => {
     const { dir } = fixtureCopy('ts-app');
-    const result = await runInit(dir, ['--yes', '--permissions', 'relaxed']);
+    const result = await runInit(dir, ['--yes', '--permissions', 'relaxt']);
     expect(result.code).not.toBe(0);
-    expect(result.stderr).toContain('--permissions: relaxed comes later: this version does not have it yet');
-    expect(result.stderr).toContain('use one of: strict, normal');
+    expect(result.stderr).toContain('--permissions: "relaxt" is not one of its values');
+    expect(result.stderr).toContain('use one of: strict, normal, relaxed');
     expect(() => read(dir, SETTINGS)).toThrow();
   });
 
-  it.each([
-    ['relaxed', 'relaxed comes later'],
-    ['strickt', '"strickt" is not one of its values'],
-  ])('is refused by update for %s in the config, and changes nothing', async (value, sentence) => {
+  it('is refused by update, and changes nothing', async () => {
     const dir = await initialised(STRICT);
-    preset(dir, value);
+    preset(dir, 'strickt');
     const before = read(dir, SETTINGS);
     const result = await runUpdate(dir, ['--yes']);
     expect(result.code).not.toBe(0);
-    expect(result.stderr).toContain(sentence);
+    expect(result.stderr).toContain('"strickt" is not one of its values');
     expect(read(dir, SETTINGS)).toBe(before);
+  });
+
+  it('is refused with other words where a later version will take it', () => {
+    const spec = { type: 'string', default: 'a', choices: ['a'], later: ['b'], description: 'x' } as const;
+    expect(choiceProblem({ ...spec, choices: ['a'], later: ['b'] }, 'b')).toEqual({
+      problem: 'b comes later: this version does not have it yet',
+      hint: 'use one of: a',
+    });
   });
 
   it('refuses a preset the run would not act on', async () => {
@@ -217,7 +222,7 @@ describe('what a preset may write (ADR-0023, N1)', () => {
       JSON.stringify(hooks, (key, value: unknown) => (key === 'onFailure' ? undefined : value)),
     ) as unknown;
 
-  it.each(['strict', 'normal'])('is no key but the rule lists with %s', async (value) => {
+  it.each(['strict', 'normal', 'relaxed'])('is no key but the rule lists with %s', async (value) => {
     const before = { ...OTHER_KEYS, permissions: OTHER_PERMISSIONS };
     const { hooks, $schema, permissions, ...others } = settingsOf(
       await initialised(['--yes', '--permissions', value], before),
@@ -225,21 +230,11 @@ describe('what a preset may write (ADR-0023, N1)', () => {
     expect(others).toEqual(OTHER_KEYS);
     const { ask, deny, allow, ...rest } = permissions;
     expect(rest).toEqual(OTHER_PERMISSIONS);
-    expect(allow).toBeUndefined();
+    const checks = ['Bash(npm run build)', 'Bash(npm run test)', 'Bash(npm run lint)'];
+    expect(allow).toEqual(value === 'relaxed' ? checks : undefined);
     expect(ask).toEqual(value === 'strict' ? ASK : undefined);
     const plain = settingsOf(await initialised(['--yes', '--modules', '-permissions'], before));
     expect([deny, $schema]).toEqual([plain.permissions.deny, plain.$schema]);
     expect(withoutOnFailure(hooks)).toEqual(plain.hooks);
-  });
-});
-
-describe('doctor and a preset this version lacks', () => {
-  it('reports relaxed in the config as an error', async () => {
-    const dir = await initialised(['--yes']);
-    preset(dir, 'relaxed');
-    const programs = { version: () => '99.0.0', selfTest: () => 0 };
-    const result = await runDoctor(dir, [], { programs });
-    expect(result.code).toBe(1);
-    expect(result.stdout).toContain('relaxed comes later');
   });
 });

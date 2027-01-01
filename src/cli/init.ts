@@ -5,6 +5,7 @@ import { offerKeys } from '../core/json-keys.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { type OptedOut, optOutOwnable } from '../core/opt-out.js';
 import type { Ownable } from '../core/plan-types.js';
+import { checkRulesOwnable, RELAXED } from '../core/relaxed-rules.js';
 import { skillsOwnable } from '../core/skill-delivery.js';
 import { condensePlan, summarizePlan } from '../core/plan-summary.js';
 import type { StackProfile } from '../core/stack-profile.js';
@@ -63,6 +64,7 @@ import { presetWarnings, rulesKeptWarnings } from './permission-warnings.js';
 import { chooseOffer, offeredTree } from './plugin-offer.js';
 import { projectRoot } from './project-root.js';
 import { projectView } from './project-view.js';
+import { goOnWithChecks, newCheckWarnings } from './relaxed-checks.js';
 import { agreementWarnings, agrees, type StopAgreement, stopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
 import { kitSchema, movedSchema } from './update-config.js';
@@ -104,8 +106,8 @@ function optionAnswers(
   return Object.keys(options).length === 0 ? {} : { options };
 }
 
-// Init removes only what the config itself says: an optOut entry, the skill copies once the plugin brings the skills, or
-// an offer of the plugin that is taken back.
+// Init removes only what the config itself says: an optOut entry, the skill copies once the plugin brings the skills, an
+// offer of the plugin that is taken back, or an allow rule whose command the config no longer lets run unasked.
 function ownableBy(run: InitRun, optOuts: readonly OptedOut[], source: SkillSource): Ownable {
   const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
   const optedOut = optOutOwnable(optOuts);
@@ -114,6 +116,7 @@ function ownableBy(run: InitRun, optOuts: readonly OptedOut[], source: SkillSour
   return (path, entry) =>
     optedOut(path, entry) ||
     skillCopy(path, entry) ||
+    checkRulesOwnable(path, entry) ||
     (path === SETTINGS_FILE && offer.includes(entry ?? ''));
 }
 
@@ -184,6 +187,7 @@ function hookWarnings(run: InitRun, planned: Planned, agreement: StopAgreement |
   return [
     ...presetWarnings(run, planned),
     ...rulesKeptWarnings(run, planned),
+    ...newCheckWarnings(run, planned),
     ...ownHooksWarnings(run, planned),
     ...shownCommandWarnings(planned, run.brand, agreement),
     ...agreementWarnings(agreement, { asks, brand: run.brand }),
@@ -248,6 +252,7 @@ async function goAhead(
 ): Promise<boolean> {
   const leftOut = [...guardsLeftOut(planned.next.config), ...planned.optedOut];
   if (!(await goOnWithoutGuards(run.asking, leftOut))) return false;
+  if (!(await goOnWithChecks(run, planned, run.flags.permissions === RELAXED))) return false;
   const commands = askedCommandWarnings(planned, run.brand, agreement);
   if (!(await goOnWithCommands(run.asking, commands))) return false;
   const git = planned.gitBefore ?? run.session.context.gitState(run.rootReal);
@@ -308,7 +313,7 @@ export const setupInit: CommandSetup = (command, session) => {
     .option('--no-offer-plugin', 'Take the offer back')
     .option(
       '--permissions <preset>',
-      'strict asks before a push, publish or release; normal (default) does not',
+      'strict asks before a push, publish or release, normal (default) does not; relaxed lets your checks run unasked',
     )
     .option('--guided', 'New to this? Answer plain questions, then start with a small guided task')
     .action(async (flags: InitFlags) => {

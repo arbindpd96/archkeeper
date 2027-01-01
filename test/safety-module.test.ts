@@ -53,6 +53,8 @@ describe('the safety module (#33, ADR-0015)', () => {
       blockAiAttribution: false,
       blockNoVerify: false,
       denyCommands: [],
+      checkCommands: [],
+      checkFolders: [],
     });
   });
 
