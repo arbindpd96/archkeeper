@@ -1,9 +1,9 @@
 import { lstatSync, readlinkSync } from 'node:fs';
 import path from 'node:path';
+import { STRICT_UTF8 } from '../core/doctor/memory-file.js';
 import type { InspectLimits } from '../core/inspect/limits.js';
 import { baseName, folderOf } from '../core/paths.js';
 import { isInside } from '../system/project.js';
-import { STRICT_UTF8 } from './project-files.js';
 
 interface Place {
   readonly kind: 'file' | 'folder' | 'other';

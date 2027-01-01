@@ -11,6 +11,7 @@ import {
   statSync,
 } from 'node:fs';
 import path from 'node:path';
+import { STRICT_UTF8 } from '../core/doctor/memory-file.js';
 import { ApplyError, PathSafetyError } from '../core/errors.js';
 import { MAX_NESTING, tooDeepAt } from '../core/json.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
@@ -21,8 +22,6 @@ import { quoted } from '../core/text.js';
 import { isInside, realOrUndefined, SAFE_READ } from '../system/project.js';
 import { codeOf } from './thrown.js';
 
-/** Decodes UTF-8 text, keeping a byte-order mark, and throws where the bytes are not valid. */
-export const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 const SETTINGS: ReadonlySet<string> = new Set([SETTINGS_FILE, LOCAL_SETTINGS_FILE]);
 
 /** An absolute path as the kit names it: from the project root, with `/` on every system. */
