@@ -102,23 +102,12 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci --ignore-scripts
-      # TODO(#49): take the previous release from npm once 0.1.0 is there; until then this commit of main stands in.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: 33e71d8e630a735166f08d649eb7374afba002a1
-          path: previous
-          persist-credentials: false
-      - name: Pack it as the previous release, 0.1.0
+      - name: Fetch the version people have from npm
         id: previous
         shell: bash
-        working-directory: previous
         run: |
-          npm ci --ignore-scripts
-          npm pkg set version=0.1.0
-          npm run build
-          mkdir "$RUNNER_TEMP/previous"
-          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/previous"
-          echo "tarball=$(ls -d "$RUNNER_TEMP"/previous/*.tgz)" >> "$GITHUB_OUTPUT"
+          version="$(node -p "require('./package.json').version")"
+          node scripts/previous-release.mjs "$version" "$RUNNER_TEMP/previous" --unreleased
       # Without a file in KIT_E2E_FROM the update test would skip itself, hence the check.
       - name: Require the tarball of the previous release
         shell: bash
