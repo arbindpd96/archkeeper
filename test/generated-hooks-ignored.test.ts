@@ -8,7 +8,7 @@ import { REPO_ROOT, runScript, tempRepo } from './helpers.js';
 const GENERATED = `${BRAND.hookDir}/guard-bash.mjs`;
 const COMMENTED_OUT_CODE = 'export const a = 1;\n// return a;\n';
 
-// The kit compares its hook bundles with the bytes it wrote, so a tool that rewrites one makes it look edited (#45).
+// The kit compares its hook bundles with the bytes it wrote, so a tool that rewrites one makes it look edited.
 describe("this repo's own tools and the hook folder init generates", () => {
   it.each([
     [GENERATED, true],

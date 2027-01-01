@@ -9,8 +9,8 @@ import { agreeTo, blockReason, memoryText, setModified } from './hook-helpers.js
 
 const LOGIN = 'docs/features/login/MEMORY.md';
 const REPORT = '**What changed:** the total.\n**What I ran:** npm test, all passed.';
-// Fails while src/a.ts says broken, and leaves a report of its own behind, as a coverage tool does. While src/a.ts says
-// meanwhile, it also changes src/b.ts, as a user who edits during the run.
+// A stand-in test runner that leaves a report behind, as a coverage tool does. A word in src/a.ts decides the rest:
+// `meanwhile` plays a user who edits during the run.
 const RUNNER = `const fs = require('node:fs');
 const source = fs.readFileSync('src/a.ts', 'utf8');
 fs.mkdirSync('coverage', { recursive: true });

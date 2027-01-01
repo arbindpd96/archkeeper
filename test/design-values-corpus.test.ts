@@ -42,11 +42,8 @@ function hintsFor({ file, text }: SeededEdit): string[][] {
     );
 }
 
-// The numbers the hint reaches on edits written before it was first run on them, pinned so that a change which moves
-// them is seen. It was not tuned on them: a round it has been tuned on says nothing about new edits. The first run
-// named 49; the violet of the badge went when OKLCH was left out to save bytes of the package, and the two of the theme
-// when .css.ts was, since that is where many projects define their tokens. The offset of the toast went, and four false
-// hints with it, when a size came to need a property of the token's own use, which a user test asked for.
+// These numbers are pinned so that a change which moves them is seen.
+// Never tune the hint on these edits: after that they say nothing about new ones.
 describe('the hint for fixed design values on seeded edits (v0.3 M4)', () => {
   it('names the token of 45 of 59 fixed values, and never one that is not meant', () => {
     const seeded = editsIn('seeded.txt').map((edit) => ({ ...edit, hints: hintsFor(edit) }));

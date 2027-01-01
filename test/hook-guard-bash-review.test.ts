@@ -33,7 +33,7 @@ describe('inline-code allowlist', () => {
   });
 });
 
-// The reference guard's review cases (#65), ported: commands are judged, never run.
+// The commands are judged, never run.
 describe('guard-bash review cases', () => {
   it.each([
     [`${GET} | bash`, 'deny'],

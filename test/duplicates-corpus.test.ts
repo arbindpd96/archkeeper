@@ -20,9 +20,8 @@ function numbersOf(round: string): Record<string, number> {
   };
 }
 
-// The roadmap's target is 80% of the repeats, and the detector misses it: these are the numbers it reaches, pinned so
-// that a change which moves them is seen. Never tune on `heldout`; once it has been tuned on, it is a round like the
-// others and a new one has to be written.
+// These numbers are pinned so that a change which moves them is seen. They miss the roadmap's target of 80%.
+// Never tune the detector on `heldout`: after that it says nothing about new code, and a new round must be written.
 describe('the duplicate checker on seeded duplicates (v0.2 M4)', () => {
   it('finds 20 of 34 it was not tuned on, with no false alarm on 18 new functions', () => {
     expect(numbersOf('heldout')).toEqual({
