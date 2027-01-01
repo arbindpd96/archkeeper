@@ -2,13 +2,14 @@ const PATHS_KEY = /^(?:paths|"paths"|'paths')[ \t]*:/m;
 const NEXT_KEY = /\n(?=[^\s#-])/;
 const COMMENT = /(?:^|\s)#.*$/gm;
 const NOTHING = /^(?:\[\s*\]|""|''|~|null)?$/;
-const TEXT_BLOCK = /^[^\s:]+[ \t]*:[ \t]*[|>]/;
+const ANCHOR = /(?:^|[\s[,{])&\S/;
+const STARTS_WITH_TEXT = /^[^\n:]+:[ \t]*[^\s*[#]/;
 const BRACKETS = /^[^\s:]+[ \t]*:\s*\[/;
 const QUOTED_OR_COMMENT = /"[^"\n]*"|'[^'\n]*'|(?<!\S)#.*/g;
 const ALIAS_IN_BRACKETS = /\*(?<=[[,]\s*\*)/;
 // No two runs of spaces may meet here, or a long one takes the square of its length.
-const ALIAS_IN_LINE = /^(?:[^\s:]+[ \t]*:[ \t]*|[ \t]*-[ \t]*)\*/m;
-const TAB_INDENT = /^ *\t[ \t]*\S/m;
+const ALIAS_IN_LINE = /^(?:[^\s:#][^\s:]*[ \t]*:[ \t]*|[ \t]*-[ \t]*)\*/m;
+const TAB_INDENT = /^ *\t[ \t]*[^\s#]/m;
 
 /** The `paths:` key of a YAML frontmatter with its value. */
 export interface PathsValue {
@@ -37,14 +38,14 @@ export function pathsIn(yaml: string): PathsValue | undefined {
 }
 
 function aliasIn(entry: string): number {
-  if (TEXT_BLOCK.test(entry)) return -1;
+  if (STARTS_WITH_TEXT.test(entry)) return -1;
   if (!BRACKETS.test(entry)) return entry.search(ALIAS_IN_LINE);
   return entry.replace(QUOTED_OR_COMMENT, (text) => '_'.repeat(text.length)).search(ALIAS_IN_BRACKETS);
 }
 
 // YAML reads an unquoted glob that starts with `*` as an alias, which is invalid without its `&` anchor.
 function bareAlias(yaml: string): number | undefined {
-  if (yaml.includes('&')) return undefined;
+  if (ANCHOR.test(yaml)) return undefined;
   let start = 0;
   for (const entry of yaml.split(NEXT_KEY)) {
     const at = aliasIn(entry);
@@ -54,7 +55,7 @@ function bareAlias(yaml: string): number | undefined {
   return undefined;
 }
 
-/** Finds what makes a frontmatter with a `paths:` key invalid, with which the rule loads in every session. */
+/** Finds the YAML fault that makes Claude Code ignore `paths:`, or undefined when none is found. */
 export function yamlFault(yaml: string): YamlFault | undefined {
   const paths = pathsIn(yaml);
   if (paths === undefined) return undefined;
