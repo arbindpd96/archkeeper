@@ -4,7 +4,7 @@ import type { ShownText } from './finding.js';
 import { addAt, commandIn, type JsonPlace } from './json-places.js';
 import type { IsKitHook } from './kit-hooks.js';
 import { EVENTS, HOOK_FIELDS, HOOK_TYPES, type Words } from './known-settings.js';
-import { shownText, shownUrl } from './shown.js';
+import { shownText, shownUrl } from '../shown.js';
 
 const GROUP_FIELDS: ReadonlySet<string> = new Set(['matcher', 'hooks']);
 

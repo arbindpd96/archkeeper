@@ -2,7 +2,7 @@ import { BRAND } from '../brand.js';
 import { compareText } from '../text.js';
 import { INSPECT_KINDS, type InspectFinding, type InspectKind, type NotChecked } from './finding.js';
 import { INSPECT_LIMITS } from './limits.js';
-import { shownPath } from './shown.js';
+import { shownPath } from '../shown.js';
 
 /** The most findings of one kind, and the most places not checked, that a report lists (ADR-0020, R4). */
 export const MAX_LISTED = INSPECT_LIMITS.listed;

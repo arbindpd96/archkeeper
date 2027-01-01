@@ -3,7 +3,7 @@ import { entriesOf, type JsonEntry, valueAt, wordsOf } from '../json-nodes.js';
 import { addAt, commandIn, jsonAt, type JsonPlace } from './json-places.js';
 import type { Words } from './known-settings.js';
 import { addVariables } from './settings-findings.js';
-import { shownText, shownUrl } from './shown.js';
+import { shownText, shownUrl } from '../shown.js';
 import type { InspectView } from './view.js';
 
 /** The server types that https://code.claude.com/docs/en/mcp named on 2026-12-29; without one it is `stdio`. */

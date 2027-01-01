@@ -1,8 +1,7 @@
 import type { Brand } from '../brand.js';
 import type { SkillSource } from '../config-schema.js';
-import { shownPath } from '../inspect/shown.js';
-import { writable } from '../map-seed.js';
-import { markdownTable, measuredAsPrettier } from '../markdown-table.js';
+import { markdownTable, measuredAsPrettier, writable } from '../markdown-table.js';
+import { shownPath } from '../shown.js';
 import { skillCommand } from '../skill-delivery.js';
 import type { TemplateScope } from '../template.js';
 import { isRecord } from '../text.js';

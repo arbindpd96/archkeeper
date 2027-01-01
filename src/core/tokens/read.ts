@@ -1,4 +1,4 @@
-import { shownPath } from '../inspect/shown.js';
+import { shownPath } from '../shown.js';
 import { readStrictJson, type StrictJson, type Unread } from '../strict-json.js';
 import { TokenTree } from './groups.js';
 import { MAX_TOKEN_TEXT, Misread, TooMuch, Work } from './misread.js';

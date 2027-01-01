@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import type { InspectFinding, NotChecked } from '../src/core/inspect/finding.js';
 import { findingTally, MAX_LISTED } from '../src/core/inspect/listing.js';
-import { shownText } from '../src/core/inspect/shown.js';
+import { shownText } from '../src/core/shown.js';
 import { recipeText, TOKEN } from './inspect-texts.js';
 
 const SETTINGS = '.claude/settings.json';

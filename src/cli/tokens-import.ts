@@ -1,7 +1,7 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { exactHash } from '../core/hash.js';
-import { shownPath } from '../core/inspect/shown.js';
+import { shownPath } from '../core/shown.js';
 import type { Plan } from '../core/plan.js';
 import { quoted } from '../core/text.js';
 import { type ImportPlan, planImport } from '../core/tokens/import.js';

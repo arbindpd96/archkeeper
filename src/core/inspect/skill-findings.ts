@@ -2,7 +2,7 @@ import { linesAt } from '../token-places.js';
 import { type FrontmatterField, readFrontmatter } from './frontmatter.js';
 import { AGENT_KEYS, type KeyRule, type KnownKeys, SKILL_KEYS, UNKNOWN_KEY } from './known-frontmatter.js';
 import { MAX_LISTED, type Tally } from './listing.js';
-import { shownText } from './shown.js';
+import { shownText } from '../shown.js';
 import type { InspectView } from './view.js';
 
 type Sink = Pick<Tally, 'add' | 'skip'>;

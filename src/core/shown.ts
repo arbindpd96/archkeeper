@@ -1,7 +1,7 @@
-import { findSecret } from '../secrets.js';
-import { quoted } from '../text.js';
-import type { ShownText } from './finding.js';
-import { INSPECT_LIMITS } from './limits.js';
+import type { ShownText } from './inspect/finding.js';
+import { INSPECT_LIMITS } from './inspect/limits.js';
+import { findSecret } from './secrets.js';
+import { quoted } from './text.js';
 
 /** The most characters of one piece of the folder's text that a report shows (ADR-0020, R8). */
 export const MAX_SHOWN = INSPECT_LIMITS.shown;

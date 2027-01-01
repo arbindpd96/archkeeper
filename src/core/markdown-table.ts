@@ -1,8 +1,33 @@
+import type { Brand } from './brand.js';
+import { findSecret } from './secrets.js';
+import { unsafeValue } from './template.js';
+import { UNPRINTABLE } from './text.js';
+
 // Prettier counts every character below U+1100 as one column but a combining diacritic, which takes none; the East
 // Asian wide and fullwidth characters and the emoji it counts as two columns all lie at U+1100 and above.
 const MEASURED = /^[\u0020-\u007e\u00a0-\u10ff]*$/u;
 const COMBINING = /[\u0300-\u036f]/gu;
 const MIN_WIDTH = 3;
+// A name, condition or target past 100 characters reads as prose, not an identifier, in the map Claude checks.
+const MAX_NAME = 100;
+/**
+ * A backtick ends the code span a name sits in and a bar splits its table row; a comment delimiter would let render's
+ * import check, which cuts HTML comments first, read two names as one word. `--!>` goes too, as browsers end a
+ * comment there; Claude Code ends one only at `-->`, and withoutComments must keep to that.
+ */
+const BREAKS_MARKDOWN = /[`|]|<!--|--!?>/;
+const UNPRINTABLE_CHARACTER = new RegExp(`[${UNPRINTABLE}]`, 'u');
+
+/**
+ * Whether the names a line quotes are short and plain, and the line passes what render checks: no control character,
+ * block marker or refused `@` import in a value, and no likely secret in the file.
+ */
+export function writable(names: readonly string[], line: string, brand: Brand): boolean {
+  const plain = names.every(
+    (name) => name.length <= MAX_NAME && !BREAKS_MARKDOWN.test(name) && !UNPRINTABLE_CHARACTER.test(name),
+  );
+  return plain && unsafeValue({ line }, brand) === undefined && findSecret(line) === undefined;
+}
 
 /**
  * Whether the kit measures text in a table cell as Prettier does: printable characters below U+1100 only, so a

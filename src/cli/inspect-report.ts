@@ -2,7 +2,7 @@ import type { Brand } from '../core/brand.js';
 import type { InspectKind } from '../core/inspect/finding.js';
 import { INSPECT_LIMITS } from '../core/inspect/limits.js';
 import type { ListedFinding } from '../core/inspect/listing.js';
-import { inQuotes, shownPath } from '../core/inspect/shown.js';
+import { inQuotes, shownPath } from '../core/shown.js';
 import type { CommandReport } from '../core/report-schema.js';
 import type { Reporter } from './init-report.js';
 import type { StyleFormat } from './output.js';

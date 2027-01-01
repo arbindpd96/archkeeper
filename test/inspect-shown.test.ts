@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inQuotes, MAX_SHOWN, shownPath, shownText, shownUrl } from '../src/core/inspect/shown.js';
+import { inQuotes, MAX_SHOWN, shownPath, shownText, shownUrl } from '../src/core/shown.js';
 import { recipeText, TOKEN } from './inspect-texts.js';
 import { SECRET_SAMPLES } from './secret-samples.js';
 import { processorTime, timeLimit } from './time-limit.js';

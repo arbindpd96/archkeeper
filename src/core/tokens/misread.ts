@@ -1,5 +1,5 @@
 import type { Node } from 'jsonc-parser';
-import { shownPath } from '../inspect/shown.js';
+import { shownPath } from '../shown.js';
 
 /** The most characters of a token file the kit reads; a file of thousands of tokens stays far below it. */
 export const MAX_TOKEN_TEXT = 4_000_000;

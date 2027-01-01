@@ -1,6 +1,6 @@
 import type { Node } from 'jsonc-parser';
-import { shownPath } from '../inspect/shown.js';
 import { MAX_NESTING } from '../json.js';
+import { shownPath } from '../shown.js';
 import type { Place, TokenTree } from './groups.js';
 import { TooMuch } from './misread.js';
 import { isReserved } from './references.js';

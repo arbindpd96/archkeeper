@@ -1,6 +1,6 @@
 import type { InspectFinding } from './finding.js';
 import type { Tally } from './listing.js';
-import { shownText } from './shown.js';
+import { shownText } from '../shown.js';
 import type { InspectView } from './view.js';
 
 type Words = Pick<InspectFinding, 'id' | 'kind' | 'problem' | 'why' | 'fix'>;
