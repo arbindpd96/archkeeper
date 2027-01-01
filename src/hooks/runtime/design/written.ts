@@ -36,13 +36,13 @@ function keyOf([, hex, space, inside = '', amount, unit = '', font = '']: Groups
 }
 
 /**
- * The fixed colours, sizes, durations and fonts of a style sheet or component, in their order. Every pattern reads a
- * run once, so a long text takes linear time.
+ * The fixed colours, sizes, durations and fonts of a style sheet or component, in their order.
+ * Every pattern reads a run once, so a long text takes linear time.
  */
 export function writtenValues(source: string): WrittenValue[] {
-  // Comments, the text between two tags, the fallback of a variable that is in use, and the declaration of a CSS, SCSS
-  // or Less variable, which is where a token's own value is written: up to the end of its line, or of a Less map or
-  // brackets three deep that go on over lines. Line breaks stay, so a value keeps its line.
+  // No value to report: comments, text between tags, a used variable's fallback, and a CSS, SCSS or Less declaration.
+  // A declaration is where a token's own value is written. It ends with its line, a Less map or brackets three deep.
+  // Line breaks stay, so a value keeps its line.
   const text = source.replace(
     /\/\*[^]*?(?:\*\/|$)|<!--[^]*?(?:-->|$)|(?<![:\w"'(])\/\/[^\n]*|>[^<>{}=;]*(?=<)|,(?<=var\(\s{0,9}--[\w-]{1,99}\s{0,9},)(?:[^(){};]|\([^()]*\))*|(?<![\w&$@-])(?:@[\w-]+\s*:\s*\{[^{}]*\}|(?:--|\$|@)[\w-]+["']?\s*:(?:[^;{}\n()]*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*[^;{}\n]*)/g,
     (run) => run.replace(/[^\n]/g, ' '),
