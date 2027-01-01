@@ -12,8 +12,9 @@ export const MAX_CHECKS = 8;
 
 // A formatter changes files, so it is no check.
 const CHECKS: readonly CommandPurpose[] = PURPOSES.filter((purpose) => purpose !== 'format');
-// The package managers whose `run` takes nothing but a script here: the others detection knows are interpreters or
-// unknown to guard-bash, as `poetry run` is, and it reads what follows `uv run` as a command of its own.
+// The package managers whose `run` takes a script here: the others detection knows are interpreters or unknown to
+// guard-bash, as `poetry run` is, and it reads what follows `uv run` as a command of its own. Yarn also runs a
+// package's program where no script has the name, so update and doctor say when a script is gone.
 const MANAGERS = ['npm', 'pnpm', 'yarn'];
 
 /**

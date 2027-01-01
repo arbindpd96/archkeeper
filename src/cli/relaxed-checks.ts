@@ -2,6 +2,7 @@ import { findNodeAtLocation } from 'jsonc-parser';
 import { CHECK_RULES, checkRule, detectedChecks, PERMISSIONS } from '../core/check-commands.js';
 import { configPath } from '../core/config.js';
 import { PACKAGE_JSON } from '../core/detect-node.js';
+import type { Found } from '../core/doctor/install.js';
 import { UsageError } from '../core/errors.js';
 import { lenientRoot, parseJson } from '../core/json.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
@@ -50,7 +51,7 @@ function allowed(settings: string | null | undefined): Set<unknown> {
 }
 
 /** The recorded check commands that the settings let run without a prompt once the plan is applied. */
-function allowedChecks({ rootReal }: ChecksRun, { plan, next }: Planned): string[] {
+function allowedChecks({ rootReal }: Pick<InitRun, 'rootReal'>, { plan, next }: Planned): string[] {
   const text = plan.writes.get(SETTINGS_FILE);
   const recorded = next.config.options[GUARDS]?.[CHECKS_OPTION];
   if (!isStringList(recorded)) return [];
@@ -87,6 +88,20 @@ function scriptsOf(command: string, scripts: Readonly<Record<string, unknown>>):
     : `${PACKAGE_JSON} ${bodies.join(', ')}`;
 }
 
+/** INS-10 for allowed commands whose script is gone, which update says too. */
+export function lostScriptFindings(run: Pick<InitRun, 'rootReal' | 'brand'>, planned: Planned): Found[] {
+  const scripts = scriptsIn(run.rootReal);
+  const lost = allowedChecks(run, planned).filter((command) => {
+    const [, script] = command.split(' run ');
+    return script !== undefined && typeof scripts[script] !== 'string';
+  });
+  if (lost.length === 0) return [];
+  const problem = `${lost.map(quoted).join(', ')} may run without asking, but ${PACKAGE_JSON} has no such script.`;
+  const why = "with Yarn, it then runs a package's program of that name.";
+  const fix = `run init --permissions ${RELAXED}, which looks for the commands anew.`;
+  return [{ id: 'INS-10', severity: 'warn', file: configPath(run.brand), line: null, problem, why, fix }];
+}
+
 /**
  * What a plan prints before it lets commands run without a prompt (ADR-0023, limit 9): each command with the body of
  * the script it runs, that the rules hold for the whole team, and what they mean for auto mode. Once no command is
@@ -96,8 +111,12 @@ export function newCheckWarnings(run: ChecksRun, planned: Planned): string[] {
   const checks = newChecks(run, planned);
   const folders = checkFolders(planned.next.config.options[GUARDS]).map(quoted).join(', ');
   if (checks.length === 0) {
-    if (folders === '' || allowedChecks(run, planned).length === 0) return [];
-    return [`relaxed lets Claude run the confirmed commands without asking in ${folders} too`];
+    return [
+      ...(folders === '' || allowedChecks(run, planned).length === 0
+        ? []
+        : [`relaxed lets Claude run the confirmed commands without asking in ${folders} too`]),
+      ...lostScriptFindings(run, planned).map(({ problem, fix }) => `${problem} If it stays so, ${fix}`),
+    ];
   }
   const scripts = scriptsIn(run.rootReal);
   const places = folders === '' ? '' : ` and in ${folders}`;

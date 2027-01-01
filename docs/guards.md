@@ -105,7 +105,7 @@ In auto mode, strict's rules still ask about the plain forms. A run that turns s
 - guard-bash still asks when such a command may run outside the project folder and `checkFolders`, through `xargs`, or with a variable set. That needs Node.js: without it the guards do not run, and the rules still hold.
 - In auto mode, the classifier no longer sees these commands. To have it check them again, add `{"autoMode": {"classifyAllShell": true}}` to your own `~/.claude/settings.json`.
 
-To change the list, edit `checkCommands` and run `update` in a terminal, which asks before it adds a rule. Or run `init --permissions relaxed` again, which looks for the commands anew. A rule stays when its script is gone from `package.json`, and holds again if the script comes back.
+To change the list, edit `checkCommands` and run `update` in a terminal, which asks before it adds a rule. Or run `init --permissions relaxed` again, which looks for the commands anew. A rule stays when its script is gone from `package.json`, and holds again if the script comes back. Until then, `yarn run lint` runs a package's program called `lint`, if there is one. `update` and `doctor` name such a command.
 
 To go back, run `init --permissions normal`, or change the preset in the config and run `update`. Both remove these rules and keep the ones you wrote, an equal one too. `uninstall` does the same.
 

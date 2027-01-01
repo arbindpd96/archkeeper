@@ -34,7 +34,7 @@ import { STOP_CHECK_OFF, stopCheckFindings } from './doctor-stop-check.js';
 import { baseTexts, readProjectLock } from './install.js';
 import { hasForeignMarketplace, offerFindings } from './plugin-offer.js';
 import { lstatOrUndefined, readConfined } from './project-files.js';
-import { ignoredPresetFindings } from './permission-warnings.js';
+import { presetFindings } from './permission-warnings.js';
 import { isReject } from './update-conflicts.js';
 import { stateFolder } from './update-legacy.js';
 import { planUpdateRun } from './update-project.js';
@@ -235,7 +235,7 @@ function comparedFindings(run: UpdateRun, place: InstallPlace, lock: Lock): Comp
     ...skillSourceFindings(planned.next.config.skills, install, skillPlace, brand),
     ...offerFindings(run, planned.next.config),
     ...safetyFindings(planned, install, run),
-    ...ignoredPresetFindings(planned, brand),
+    ...presetFindings(run, planned),
     ...stopCheckFindings(run, planned),
   ];
   return { found, strict: failClosed.size > 0 };
