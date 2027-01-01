@@ -1,7 +1,7 @@
 import { BRAND, type Brand } from './brand.js';
 import { configPath } from './config.js';
 import type { DirectDependencies } from './direct-dependencies.js';
-import { ResolveError } from './errors.js';
+import { type ProblemReport, ResolveError } from './errors.js';
 import { installOrder } from './install-order.js';
 import type { Catalog, KitModule, Preset } from './loader.js';
 import type { ModuleManifest } from './manifest-schema.js';
@@ -39,37 +39,41 @@ export interface Resolution {
 /** Why a module was selected: named by the preset or `modules.add`, or required by another module. */
 type Origin = { readonly label: string } | { readonly requiredBy: string };
 
+/** The selected modules by id. */
+type Selection = ReadonlyMap<string, { readonly kit: KitModule; readonly origin: Origin }>;
+
+type Failure = ProblemReport & { readonly chain: readonly string[] };
+
 interface Context {
   readonly request: ResolveRequest;
   readonly catalog: Catalog;
   readonly configFile: string;
-  readonly origins: Map<string, Origin>;
+  readonly selected: Map<string, { readonly kit: KitModule; readonly origin: Origin }>;
   /** Requirements that `modules.remove` drops; an error only if the module that needs one is kept. */
   readonly removedRequirements: Failure[];
 }
 
-interface Failure {
-  readonly file: string;
-  readonly location: string;
-  readonly chain: readonly string[];
-  readonly problem: string;
-  readonly hint: string;
-}
-
-function fail({ file, location, chain, problem, hint }: Failure): never {
+function fail(failure: Failure): never {
+  const { chain, problem } = failure;
   const shown = chain.length === 0 ? problem : `${problem}: ${chain.join(' → ')}`;
-  throw new ResolveError({ file, location, problem: shown, hint, chain });
+  throw new ResolveError({ ...failure, problem: shown });
 }
 
-function chainOf(id: string, origins: ReadonlyMap<string, Origin>): string[] {
+function chainOf(id: string, selected: Selection): string[] {
   const chain = [id];
-  let origin = origins.get(id);
+  let origin = selected.get(id)?.origin;
   while (origin !== undefined && 'requiredBy' in origin) {
     chain.unshift(origin.requiredBy);
-    origin = origins.get(origin.requiredBy);
+    origin = selected.get(origin.requiredBy)?.origin;
   }
   if (origin !== undefined) chain.unshift(origin.label);
   return chain;
+}
+
+function kitsById(selected: Selection): KitModule[] {
+  return [...selected.values()]
+    .map(({ kit }) => kit)
+    .sort((left, right) => compareText(left.manifest.id, right.manifest.id));
 }
 
 function knownIds(catalog: Catalog): string {
@@ -90,31 +94,29 @@ function findPreset({ request, catalog, configFile }: Context): Preset {
 }
 
 function checkRequestedIds({ request, catalog, configFile }: Context): void {
-  for (const [list, ids] of [
-    ['add', request.add ?? []],
-    ['remove', request.remove ?? []],
-  ] as const) {
-    const index = ids.findIndex((id) => !catalog.modules.has(id));
-    if (index === -1) continue;
-    const problem = `${JSON.stringify(ids[index] ?? '')} is not a module`;
+  const { add = [], remove = [] } = request;
+  for (const [list, ids] of Object.entries({ add, remove })) {
+    for (const [index, id] of ids.entries()) {
+      if (catalog.modules.has(id)) continue;
+      fail({
+        file: configFile,
+        location: `modules.${list}[${String(index)}]`,
+        chain: [],
+        problem: `${JSON.stringify(id)} is not a module`,
+        hint: `use one of ${knownIds(catalog)}`,
+      });
+    }
+  }
+  for (const [index, id] of remove.entries()) {
+    if (!add.includes(id)) continue;
     fail({
       file: configFile,
-      location: `modules.${list}[${String(index)}]`,
+      location: `modules.remove[${String(index)}]`,
       chain: [],
-      problem,
-      hint: `use one of ${knownIds(catalog)}`,
+      problem: `${JSON.stringify(id)} is also in modules.add`,
+      hint: 'list it in add or in remove, not both',
     });
   }
-  const both = (request.remove ?? []).findIndex((id) => (request.add ?? []).includes(id));
-  if (both === -1) return;
-  const problem = `${JSON.stringify(request.remove?.[both] ?? '')} is also in modules.add`;
-  fail({
-    file: configFile,
-    location: `modules.remove[${String(both)}]`,
-    chain: [],
-    problem,
-    hint: 'list it in add or in remove, not both',
-  });
 }
 
 // A pack for a language or framework the project lacks is not selected, so init does not list every such pack as left
@@ -126,31 +128,32 @@ function isOtherProjectsPack({ pack }: KitModule, { stack, dependencies }: Resol
   return !pack.packages.some((name) => shared.some((language) => dependencies?.[language].has(name)));
 }
 
-function seed(context: Context, preset: Preset): void {
-  const removed = new Set(context.request.remove ?? []);
-  for (const [id, kit] of context.catalog.modules) {
-    if (isOtherProjectsPack(kit, context.request)) continue;
-    if (kit.manifest.presets.includes(preset.name) && !removed.has(id)) {
-      context.origins.set(id, { label: `preset ${preset.name}` });
+function seed({ request, catalog, selected }: Context, preset: Preset): void {
+  const { add = [], remove = [] } = request;
+  for (const [id, kit] of catalog.modules) {
+    if (isOtherProjectsPack(kit, request)) continue;
+    if (kit.manifest.presets.includes(preset.name) && !remove.includes(id)) {
+      selected.set(id, { kit, origin: { label: `preset ${preset.name}` } });
     }
   }
-  for (const id of context.request.add ?? []) {
-    if (!context.origins.has(id)) context.origins.set(id, { label: 'modules.add' });
+  for (const id of add) {
+    const kit = catalog.modules.get(id);
+    if (kit !== undefined && !selected.has(id)) selected.set(id, { kit, origin: { label: 'modules.add' } });
   }
 }
 
-function requireModule(context: Context, kit: KitModule, index: number): string | undefined {
-  const { catalog, configFile, origins, request } = context;
-  const id = kit.manifest.requires[index] ?? '';
-  const chain = [...chainOf(kit.manifest.id, origins), id];
-  if (!catalog.modules.has(id)) {
-    const hint = `fix the id in ${kit.file}, or add modules/${id}/module.json`;
-    fail({
+/** Selects the module at `index` of what `kit` requires; undefined when that adds none. */
+function requireModule(context: Context, kit: KitModule, index: number, id: string): KitModule | undefined {
+  const { catalog, configFile, selected, request } = context;
+  const chain = [...chainOf(kit.manifest.id, selected), id];
+  const required = catalog.modules.get(id);
+  if (required === undefined) {
+    return fail({
       file: kit.file,
       location: `requires[${String(index)}]`,
       chain,
       problem: `requires "${id}", which is not a module`,
-      hint,
+      hint: `fix the id in ${kit.file}, or add modules/${id}/module.json`,
     });
   }
   const removed = (request.remove ?? []).indexOf(id);
@@ -164,17 +167,17 @@ function requireModule(context: Context, kit: KitModule, index: number): string 
     });
     return undefined;
   }
-  if (origins.has(id)) return undefined;
-  origins.set(id, { requiredBy: kit.manifest.id });
-  return id;
+  if (selected.has(id)) return undefined;
+  selected.set(id, { kit: required, origin: { requiredBy: kit.manifest.id } });
+  return required;
 }
 
 function addRequirements(context: Context): void {
-  const queue = [...context.origins.keys()].sort(compareText);
-  for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
-    const kit = context.catalog.modules.get(next);
-    for (let index = 0; kit !== undefined && index < kit.manifest.requires.length; index += 1) {
-      const added = requireModule(context, kit, index);
+  const queue = kitsById(context.selected);
+  // The loop also reaches the modules it adds to the queue.
+  for (const kit of queue) {
+    for (const [index, id] of kit.manifest.requires.entries()) {
+      const added = requireModule(context, kit, index, id);
       if (added !== undefined) queue.push(added);
     }
   }
@@ -184,11 +187,10 @@ function isPluginOnly({ files }: ModuleManifest): boolean {
   return files.length > 0 && files.every((file) => file.target === 'plugin');
 }
 
-function unmatched({ request, catalog, origins }: Context): Map<string, string> {
+function unmatched({ request, selected }: Context): Map<string, string> {
   const dropped = new Map<string, string>();
-  for (const id of [...origins.keys()].sort(compareText)) {
-    const manifest = catalog.modules.get(id)?.manifest;
-    if (manifest === undefined) continue;
+  for (const [id, { kit }] of selected) {
+    const { manifest } = kit;
     const options = moduleOptions(request.options, manifest);
     const reason = isPluginOnly(manifest)
       ? 'comes with the Claude Code plugin, not with init'
@@ -201,14 +203,13 @@ function unmatched({ request, catalog, origins }: Context): Map<string, string> 
 // A module that requires a left-out module is left out too, until nothing changes.
 function dropUnmatched(context: Context): Map<string, string> {
   const dropped = unmatched(context);
-  const requires = (id: string): readonly string[] =>
-    context.catalog.modules.get(id)?.manifest.requires ?? [];
-  for (let changed = true; changed;) {
+  const manifests = kitsById(context.selected).map(({ manifest }) => manifest);
+  let changed = true;
+  while (changed) {
     changed = false;
-    for (const id of [...context.origins.keys()]
-      .sort(compareText)
-      .filter((candidate) => !dropped.has(candidate))) {
-      const missing = requires(id).find((required) => dropped.has(required));
+    const left = manifests.filter(({ id }) => !dropped.has(id));
+    for (const { id, requires } of left) {
+      const missing = requires.find((required) => dropped.has(required));
       if (missing === undefined) continue;
       dropped.set(id, `requires ${missing}, which was left out`);
       changed = true;
@@ -218,17 +219,18 @@ function dropUnmatched(context: Context): Map<string, string> {
 }
 
 // A module added only because a left-out module required it is not needed any more.
-function dropOrphans({ catalog, origins }: Context, dropped: Map<string, string>): void {
+function dropOrphans({ catalog, selected }: Context, dropped: Map<string, string>): void {
   const needed = new Set<string>();
   const visit = (id: string): void => {
     if (needed.has(id) || dropped.has(id)) return;
     needed.add(id);
+    // The way can lead through a module that modules.remove names, which is not selected.
     for (const required of catalog.modules.get(id)?.manifest.requires ?? []) visit(required);
   };
-  for (const [id, origin] of origins) {
+  for (const [id, { origin }] of selected) {
     if ('label' in origin) visit(id);
   }
-  for (const [id, origin] of origins) {
+  for (const [id, { origin }] of selected) {
     if (needed.has(id) || dropped.has(id) || !('requiredBy' in origin)) continue;
     dropped.set(id, `only left-out modules need it, such as ${origin.requiredBy}`);
   }
@@ -241,8 +243,8 @@ function checkRemovedRequirements(context: Context, kept: ReadonlyMap<string, Ki
 }
 
 // The config change that leaves `id` out: the module the preset or modules.add named, and with it `id`.
-function leaveOutFix({ origins, request }: Context, id: string): string {
-  const [label, root = id] = chainOf(id, origins);
+function leaveOutFix({ selected, request }: Context, id: string): string {
+  const [label, root = id] = chainOf(id, selected);
   const named = root === id ? root : `${root}, which needs ${id},`;
   if (label === 'modules.add') return `drop ${named} from modules.add`;
   if ((request.add ?? []).includes(root)) {
@@ -252,8 +254,8 @@ function leaveOutFix({ origins, request }: Context, id: string): string {
 }
 
 function conflictHint(context: Context, id: string, other: string): string {
-  const root = chainOf(id, context.origins)[1];
-  if (root !== undefined && root === chainOf(other, context.origins)[1]) {
+  const root = chainOf(id, context.selected)[1];
+  if (root !== undefined && root === chainOf(other, context.selected)[1]) {
     return `${leaveOutFix(context, root)} in ${context.configFile}: it needs both ${id} and ${other}`;
   }
   const [first, second] = [leaveOutFix(context, id), leaveOutFix(context, other)];
@@ -261,20 +263,18 @@ function conflictHint(context: Context, id: string, other: string): string {
 }
 
 function checkConflicts(context: Context, kept: ReadonlyMap<string, KitModule>): void {
-  const { origins } = context;
+  const { selected } = context;
   for (const [id, kit] of kept) {
-    const index = kit.manifest.conflicts.findIndex((other) => kept.has(other));
-    if (index === -1) continue;
-    const other = kit.manifest.conflicts[index] ?? '';
-    const problem = `conflicts with "${other}" (${chainOf(other, origins).join(' → ')}), and both are selected`;
-    const hint = conflictHint(context, id, other);
-    fail({
-      file: kit.file,
-      location: `conflicts[${String(index)}]`,
-      chain: chainOf(id, origins),
-      problem,
-      hint,
-    });
+    for (const [index, other] of kit.manifest.conflicts.entries()) {
+      if (!kept.has(other)) continue;
+      fail({
+        file: kit.file,
+        location: `conflicts[${String(index)}]`,
+        chain: chainOf(id, selected),
+        problem: `conflicts with "${other}" (${chainOf(other, selected).join(' → ')}), and both are selected`,
+        hint: conflictHint(context, id, other),
+      });
+    }
   }
 }
 
@@ -288,7 +288,7 @@ export function resolveModules(request: ResolveRequest, catalog: Catalog, brand:
     request,
     catalog,
     configFile: configPath(brand),
-    origins: new Map(),
+    selected: new Map(),
     removedRequirements: [],
   };
   const preset = findPreset(context);
@@ -298,13 +298,9 @@ export function resolveModules(request: ResolveRequest, catalog: Catalog, brand:
   const dropped = dropUnmatched(context);
   dropOrphans(context, dropped);
   const kept = new Map(
-    [...context.origins.keys()]
-      .filter((id) => !dropped.has(id))
-      .sort(compareText)
-      .flatMap((id) => {
-        const kit = catalog.modules.get(id);
-        return kit === undefined ? [] : [[id, kit] as const];
-      }),
+    kitsById(context.selected)
+      .filter(({ manifest }) => !dropped.has(manifest.id))
+      .map((kit) => [kit.manifest.id, kit]),
   );
   checkRemovedRequirements(context, kept);
   checkConflicts(context, kept);

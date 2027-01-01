@@ -137,6 +137,24 @@ describe('resolveModules', () => {
     );
   });
 
+  it('keeps a module that is needed through a removed one, and names what that module lacks', () => {
+    const catalog = catalogOf([
+      plainManifest('a-python', { presets: ALL, requires: ['shared'], when: { stack: ['python'] } }),
+      plainManifest('b-start', { presets: ALL, requires: ['b-middle'] }),
+      plainManifest('b-middle', { requires: ['removed'] }),
+      plainManifest('removed', { requires: ['shared'] }),
+      plainManifest('shared', { requires: ['also-removed'] }),
+      plainManifest('also-removed', {}),
+    ]);
+    const request = { preset: 'small', stack: ['ts'], remove: ['removed', 'also-removed'] } as const;
+    expect(resolveError(request, catalog).chain).toEqual([
+      'preset small',
+      'a-python',
+      'shared',
+      'also-removed',
+    ]);
+  });
+
   it('honours modules.remove and returns the preset it resolved', () => {
     const resolution = resolveModules({ preset: 'small', stack: [], remove: ['safety'] }, CATALOG);
     expect(resolution.modules.map((kit) => kit.manifest.id)).toEqual(['base', 'alpha']);
