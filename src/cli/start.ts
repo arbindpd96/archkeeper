@@ -7,6 +7,7 @@ import { BUILT, gate, UNBUILT } from './look/banner.js';
 import { badge, type Row, rows } from './look/blocks.js';
 import { fold, page, shortened, toned } from './look/lines.js';
 import { type Theme, themeFor } from './look/theme.js';
+import { PART_LINES } from './part-lines.js';
 import { isFolder } from './project-root.js';
 import type { Choice } from './prompts.js';
 import { type KnownProject, type NewProject, type StartFacts, startFacts } from './start-facts.js';
@@ -170,7 +171,11 @@ async function downloadedFolder({ context, flags }: Session, theme: Theme): Prom
 async function partLine({ context, catalog }: Session, facts: StartFacts): Promise<string[] | undefined> {
   const on = facts.kind === 'known' ? (facts.written?.on ?? []) : [];
   const parts = [...catalog.modules.keys()].filter((id) => id !== BASE);
-  const choices = parts.map((id) => ({ value: id, label: id, hint: on.includes(id) ? 'on' : 'off' }));
+  const choices = parts.map((id): Choice<string> => {
+    const about = PART_LINES[id];
+    const hint = on.includes(id) ? 'on' : 'off';
+    return { value: id, label: id, hint, ...(about === undefined ? {} : { about }) };
+  });
   const part = await context.prompter.select('Which part?', choices, parts[0] ?? '');
   return part === undefined ? undefined : ['modules', on.includes(part) ? 'disable' : 'enable', part];
 }
