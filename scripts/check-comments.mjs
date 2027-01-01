@@ -179,6 +179,8 @@ const CODE_STATEMENT_KINDS = new Set([
 ]);
 
 const args = process.argv.slice(2);
+const unknownFlag = args.find((arg) => arg.startsWith('-') && arg !== LENGTHS_FLAG);
+if (unknownFlag) exitWith(`check-comments: unknown flag ${unknownFlag}. The only one is ${LENGTHS_FLAG}.`, 1);
 const withLengths = args.includes(LENGTHS_FLAG);
 const findings = targetFiles(args.filter((arg) => arg !== LENGTHS_FLAG)).flatMap((file) =>
   checkFile(file, withLengths),
