@@ -11,6 +11,7 @@ import type { CommandSetup, Session } from './context.js';
 import { type Asking, confirmApply } from './asking.js';
 import { reporterFor, sayDiffs } from './reporter.js';
 import { projectRoot } from './project-root.js';
+import { kitOf } from './run.js';
 import { doneLines, printUninstallJson, uninstallPlanLines } from './uninstall-report.js';
 import {
   readUninstallState,
@@ -45,7 +46,7 @@ function refuseScriptedForce(flags: UninstallFlags, asking: Asking): void {
 }
 
 function startUninstall(session: Session, flags: UninstallFlags): UninstallRun {
-  const { context, info } = session;
+  const { context } = session;
   const globals = session.flags();
   const [json, yes] = [globals.json === true, globals.yes === true];
   const report = reporterFor(context.output, json);
@@ -53,8 +54,7 @@ function startUninstall(session: Session, flags: UninstallFlags): UninstallRun {
   const asking = { interactive, yes, json, prompter: context.prompter, report };
   refuseScriptedForce(flags, asking);
   const [root, rootReal] = projectRoot(context, globals.cwd, 'uninstall');
-  const kit = { name: context.brand.npmName, version: info.version };
-  return { session, flags, root, rootReal, brand: context.brand, kit, asking, json };
+  return { session, flags, root, rootReal, brand: context.brand, kit: kitOf(session), asking, json };
 }
 
 function plannedRun(run: UninstallRun): Planned {

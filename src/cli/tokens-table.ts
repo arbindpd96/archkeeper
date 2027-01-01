@@ -11,7 +11,7 @@ import { readTokens } from '../core/tokens/read.js';
 import { designValues, EXAMPLE_TOKENS, isEmptyDesign } from '../core/tokens/table.js';
 import type { Session } from './context.js';
 import { readExistingConfig } from './project-config.js';
-import type { Planned, Run } from './run.js';
+import { kitOf, type Planned, type Run } from './run.js';
 import { planProject, previousLock } from './install.js';
 import { readConfined } from './project-files.js';
 import { TOKENS_FILE } from './tokens-file.js';
@@ -96,12 +96,12 @@ function namedSkills(rootReal: string, text: string, brand: Brand): SkillSource 
  * where the user changed the table, which only update merges.
  */
 export function renewedTable(
-  { context, info, catalog }: Session,
+  session: Session,
   { rootReal, ours, text }: TokensWrite,
 ): Plan | 'stale' | undefined {
-  const { brand } = context;
-  const kit = catalog.modules.get(DESIGN_MODULE);
-  const lock = previousLock(rootReal, { name: brand.npmName, version: info.version }, brand);
+  const { brand } = session.context;
+  const kit = session.catalog.modules.get(DESIGN_MODULE);
+  const lock = previousLock(rootReal, kitOf(session), brand);
   const isOn = lock?.modules.includes(DESIGN_MODULE) === true;
   if (kit === undefined || !isOn || !lock.blocks.has(DESIGN_FILE)) return undefined;
   const values = designValues(text, brand, namedSkills(rootReal, text, brand));
