@@ -23,7 +23,11 @@ const ASCII_LIST: typeof UNICODE_LIST = { bar: '|', step: '*', on: '>', off: ' '
 const LINES_AROUND = 5;
 const FEWEST_ANSWERS = 3;
 
-/** Asks on a terminal in the colours of the theme; `@clack/core` reads the keys and keeps the cursor in place. */
+/**
+ * Asks on a terminal in the colours of the theme (#27); `@clack/core` reads the keys and keeps the cursor in place. Only
+ * ever called when stdin is a TTY: with another stdin a question never resolves and Node.js exits with code 13
+ * (reference §7.1).
+ */
 export function questionsIn(
   theme: Theme,
   streams: Streams = { input: process.stdin, output: process.stdout },

@@ -77,7 +77,6 @@ const KEEP_CLASS_NAMES = { class: true, function: false };
 // A package missing here fails the build, so none, such as a YAML parser, enters the bundle unnoticed.
 const CLI_PACKAGES = [
   '@clack/core',
-  '@clack/prompts',
   'commander',
   'fast-string-truncated-width',
   'fast-string-width',

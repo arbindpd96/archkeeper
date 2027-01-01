@@ -1,5 +1,4 @@
-import { inCi } from '../main.js';
-import type { Terminal } from './terminal.js';
+import { inCi, type Terminal } from './terminal.js';
 
 type Background = 'dark' | 'light' | 'unknown';
 

@@ -16,9 +16,11 @@ import { gitState, ignoredBy, trackedFiles, trackedFolders } from './git-state.j
 import { setupInit } from './init.js';
 import { setupInspect } from './inspect.js';
 import { packageRoot, readKit } from './kit.js';
+import { questionsIn } from './look/questions.js';
+import { inCi, terminalOf } from './look/terminal.js';
+import { themeFor } from './look/theme.js';
 import { setupModules } from './modules.js';
 import { PROCESS_OUTPUT, printError, styled } from './output.js';
-import { CLACK_PROMPTER } from './prompts.js';
 import { specKitFor } from './spec-kit.js';
 import { setupTokens } from './tokens.js';
 import { setupUninstall } from './uninstall.js';
@@ -65,13 +67,8 @@ export function readPackageInfo(fromUrl: string = import.meta.url): PackageInfo 
   return { version, description };
 }
 
-/** Whether the environment says it is CI, as most CI services set `CI`; `false` and `0` say it is not. */
-export function inCi(env: NodeJS.ProcessEnv): boolean {
-  const ci = env.CI?.trim().toLowerCase();
-  return ci !== undefined && ci !== '' && ci !== 'false' && ci !== '0';
-}
-
 function defaultContext(): CliContext {
+  const terminal = terminalOf(process.stdout);
   return {
     output: PROCESS_OUTPUT,
     readInfo: readPackageInfo,
@@ -79,9 +76,10 @@ function defaultContext(): CliContext {
     brand: BRAND,
     cwd: process.cwd(),
     home: homedir(),
+    terminal,
     // A clack prompt on a stdin that is not a terminal never resolves (reference §7.1), so prompts need both ends.
     interactive: process.stdin.isTTY && process.stdout.isTTY && !inCi(process.env),
-    prompter: CLACK_PROMPTER,
+    prompter: questionsIn(themeFor(terminal)),
     gitState,
     ignoredBy,
     trackedFiles,

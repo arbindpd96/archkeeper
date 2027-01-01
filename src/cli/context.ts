@@ -4,6 +4,7 @@ import type { Catalog } from '../core/loader.js';
 import type { ClaudePlugins } from './compose-install.js';
 import type { Programs } from './doctor-programs.js';
 import type { GitState, IgnoredBy } from './git-state.js';
+import type { Terminal } from './look/terminal.js';
 import type { CliOutput } from './output.js';
 import type { Prompter } from './prompts.js';
 import type { SpecKit } from './spec-kit.js';
@@ -17,6 +18,8 @@ export interface PackageInfo {
 /** Everything the CLI takes from its surroundings, so a test can run it without the process or the package. */
 export interface CliContext {
   readonly output: CliOutput;
+  /** What is known about the terminal that `output` prints to, which decides how a screen looks. */
+  readonly terminal: Terminal;
   readonly readInfo: () => PackageInfo;
   readonly loadKit: () => Catalog;
   readonly brand: Brand;

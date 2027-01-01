@@ -5,6 +5,7 @@ import type { GlobalFlags, Session } from '../src/cli/context.js';
 import { setupFix } from '../src/cli/fix.js';
 import { runFixPropose } from '../src/cli/fix-propose.js';
 import { type KeptDraft, keptDrafts, storeDrafts } from '../src/cli/fix-store.js';
+import { terminalOf } from '../src/cli/look/terminal.js';
 import { printError } from '../src/cli/output.js';
 import type { Choice, Prompter } from '../src/cli/prompts.js';
 import { BRAND } from '../src/core/brand.js';
@@ -40,6 +41,7 @@ export function sessionIn(
   return {
     context: {
       output,
+      terminal: terminalOf({}),
       readInfo: unused,
       loadKit: unused,
       brand: BRAND,
