@@ -161,6 +161,19 @@ describe('the colours of text', () => {
   });
 });
 
+describe('the stones of the arch', () => {
+  const WHITE = [0xff, 0xff, 0xff] as const;
+
+  it('weigh more once they are laid, also on a white window that does not say so', () => {
+    const theme = { ...themeFor(terminal()), palette: PALETTES.unknown };
+    const onWhite = (colour: 'stone' | 'sketch', share: number): number =>
+      contrast(shownColour(ink(theme, colour, share)), WHITE);
+
+    expect(onWhite('sketch', 0)).toBeLessThan(3);
+    expect(onWhite('sketch', 1)).toBeLessThan(onWhite('stone', 1));
+  });
+});
+
 describe('ink', () => {
   const at = (depth: number): Theme => ({ ...themeFor(terminal({ depth })), palette: PALETTES.dark });
 

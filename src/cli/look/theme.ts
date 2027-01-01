@@ -77,7 +77,7 @@ export const PALETTES: Readonly<Record<Background, Palette>> = {
     grey: ['#7d8a87'],
     stone: ['#46c2ae', '#2a9988', 36],
     keystone: ['#ffcf6e', '#f59e0b', 214],
-    sketch: ['#5d7a74', '#4f6a64', 245],
+    sketch: ['#8c9a97', '#8c9a97', 245],
   },
 };
 
