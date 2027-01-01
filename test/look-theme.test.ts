@@ -1,5 +1,6 @@
 import type { WriteStream } from 'node:tty';
 import { describe, expect, it } from 'vitest';
+import { gate, HIGHEST_LIFT } from '../src/cli/look/banner.js';
 import { canAsk, type Terminal, terminalOf } from '../src/cli/look/terminal.js';
 import { ink, inRole, PALETTES, type Palette, type Theme, themeFor } from '../src/cli/look/theme.js';
 import { terminal } from './look-helpers.js';
@@ -173,6 +174,17 @@ describe('ink', () => {
     expect(ink(at(24), 'keystone', 0)).toBe('38;2;255;207;110');
     expect(ink(at(24), 'keystone', 1)).toBe('38;2;245;158;11');
   });
+
+  it.each(['dark', 'light', 'unknown'] as const)(
+    'has one colour for each surface of the arch with 256 colours, when the background is %s',
+    (background) => {
+      const theme = { ...at(8), palette: PALETTES[background] };
+      const drawn = gate(theme, { title: '', inside: () => [] }, { laid: 5, lift: HIGHEST_LIFT }).join('\n');
+      const colours = [...drawn.matchAll(/38;5;(\d+)/g)].map(([, number]) => number);
+
+      expect(new Set(colours).size).toBe(3);
+    },
+  );
 
   it('gives a text its weight, and ends it', () => {
     expect(inRole(at(4), 'command', 'claude')).toBe('\u001b[1;36mclaude\u001b[0m');
