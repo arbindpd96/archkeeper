@@ -24,7 +24,7 @@ function deepestFirst(left: string, right: string): number {
 // write through it no more.
 function linkedFrom(rootReal: string, folder: string): string[] {
   try {
-    const absolute = path.join(rootReal, ...folder.split('/'));
+    const absolute = path.join(rootReal, folder);
     if (lstatOrUndefined(absolute)?.isSymbolicLink() !== true) return [];
     return [linkTarget(absolute) ?? absolute];
   } catch {
@@ -55,7 +55,7 @@ export function removeEmptiedFolders(rootReal: string, deleted: readonly string[
   const candidates = new Set([...deleted.flatMap(foldersAbove), baseFolder(brand)]);
   const linked = new Set([...candidates].flatMap((folder) => linkedFrom(rootReal, folder)));
   const isLinked = (folder: string): boolean =>
-    linked.has(realOrUndefined(path.join(rootReal, ...folder.split('/'))) ?? '');
+    linked.has(realOrUndefined(path.join(rootReal, folder)) ?? '');
   const goes = [...candidates].filter((folder) => !backup.has(folder) && !isLinked(folder));
   return goes.sort(deepestFirst).flatMap((folder) => removeIfEmpty(rootReal, folder));
 }

@@ -19,7 +19,7 @@ interface Searched {
 // A folder the search cannot read may hold such a name, so the caller counts every name not found yet as `unsearched`.
 function searchedEntries(rootReal: string, folder: string): Dirent[] | undefined {
   try {
-    return readdirSync(path.join(rootReal, ...folder.split('/')), { withFileTypes: true });
+    return readdirSync(path.join(rootReal, folder), { withFileTypes: true });
   } catch {
     return undefined;
   }

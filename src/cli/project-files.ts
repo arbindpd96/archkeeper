@@ -25,6 +25,11 @@ import { codeOf } from './thrown.js';
 export const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 const SETTINGS: ReadonlySet<string> = new Set([SETTINGS_FILE, LOCAL_SETTINGS_FILE]);
 
+/** An absolute path as the kit names it: from the project root, with `/` on every system. */
+export function projectPath(rootReal: string, absolute: string): string {
+  return path.relative(rootReal, absolute).split(path.sep).join('/');
+}
+
 /** The status of a path without following a symlink, or undefined when nothing is there. */
 export function lstatOrUndefined(absolute: string): Stats | undefined {
   try {
@@ -93,7 +98,7 @@ function resolvedFolder(
       const hint = 'make the folders on its path readable to you, and run again';
       throw refused(relative, source, `cannot be resolved (${code})`, hint);
     }
-    const link = path.relative(rootReal, existing).split(path.sep).join('/');
+    const link = projectPath(rootReal, existing);
     const hint = `remove or repoint the broken symlink ${link}, and run again`;
     throw refused(relative, source, `resolves through ${link}, a symlink to nothing (${code})`, hint);
   }
@@ -105,7 +110,7 @@ function resolvedFolder(
  */
 export function confinedPath(rootReal: string, relative: string, source: string): string {
   assertSafePath(relative, source);
-  const target = path.join(rootReal, ...relative.split('/'));
+  const target = path.join(rootReal, relative);
   const folder = resolvedFolder(rootReal, path.dirname(target), relative, source);
   const { existing } = folder;
   if (!isInside(rootReal, folder.real)) {

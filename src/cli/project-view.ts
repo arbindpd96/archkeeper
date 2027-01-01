@@ -10,7 +10,7 @@ function folderView(rootReal: string): ProjectView {
   return {
     list: (folder) => {
       if (folder === '') return readdirSync(rootReal).sort(compareText);
-      if (lstatOrUndefined(path.join(rootReal, ...folder.split('/')))?.isDirectory() !== true) return [];
+      if (lstatOrUndefined(path.join(rootReal, folder))?.isDirectory() !== true) return [];
       return readdirSync(confinedPath(rootReal, folder, SOURCE)).sort(compareText);
     },
     read: (file) => {

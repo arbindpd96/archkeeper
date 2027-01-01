@@ -13,20 +13,20 @@ import type { Run } from './run.js';
 // A memory file such as .claude/CLAUDE.md is read only in a real folder: one linked elsewhere, as in a dotfiles
 // setup, is never read through, and the kit then keeps its own import block.
 function memoryText(rootReal: string, file: string): string | undefined {
-  const folder = path.dirname(path.join(rootReal, ...file.split('/')));
+  const folder = path.dirname(path.join(rootReal, file));
   if (folder !== rootReal && lstatOrUndefined(folder)?.isDirectory() !== true) return undefined;
   return textAt(rootReal, file);
 }
 
 function realPathOf(rootReal: string, file: string): string | undefined {
-  return realOrUndefined(path.join(rootReal, ...file.split('/')));
+  return realOrUndefined(path.join(rootReal, file));
 }
 
 // Claude Code follows a link, so AGENTS.md linked to .env or to a file elsewhere would load it in every session
 // with no Read deny rule applying: the kit imports through no link, as it writes through none, and a link it cannot
 // resolve counts as outside. A CLAUDE.md linked to AGENTS.md loads it already; the import would be AGENTS.md's own.
 function importRefusal(rootReal: string, target: string, file: string): string | undefined {
-  const stats = lstatOrUndefined(path.join(rootReal, ...target.split('/')));
+  const stats = lstatOrUndefined(path.join(rootReal, target));
   if (stats === undefined) return undefined;
   const fix = `make ${target} a regular file in the project to have it imported`;
   const real = realPathOf(rootReal, target);
