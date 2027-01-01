@@ -9,6 +9,7 @@ import {
   readFileSync,
   realpathSync,
   type Stats,
+  statSync,
 } from 'node:fs';
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
@@ -22,7 +23,7 @@ import type { PathState, Snapshot } from '../core/plan-types.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
 import { quoted } from '../core/text.js';
 import { type Ignored, ignoreTargets } from '../core/uninstall-ignore.js';
-import { SAFE_READ } from '../system/project.js';
+import { realOrUndefined, SAFE_READ } from '../system/project.js';
 
 /** Decodes UTF-8 text, keeping a byte-order mark, and throws where the bytes are not valid. */
 export const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -136,6 +137,47 @@ export function readFileBytes(
   } finally {
     closeSync(descriptor);
   }
+}
+
+/**
+ * Whether the path still leads to the file that was opened, and not through a folder swapped for a link meanwhile. File
+ * numbers are 64 bits wide on Windows, where two files can share one once it is rounded to a number.
+ */
+export function stillAt(real: string, opened: BigIntStats): boolean {
+  const now = lstatSync(real, { bigint: true, throwIfNoEntry: false });
+  return now?.ino === opened.ino && now.dev === opened.dev && realOrUndefined(real) === real;
+}
+
+// The device and inode of a folder, since two real paths can name one: macOS shows /Users under /System/Volumes/Data.
+function identityOf(folder: string): string {
+  try {
+    const { dev, ino } = statSync(folder, { bigint: true });
+    return `${String(dev)}:${String(ino)}`;
+  } catch {
+    return folder;
+  }
+}
+
+/** What a folder goes by, whichever real path names it: that path, and its device and inode. */
+export function namesOf(folder: string): string[] {
+  return [folder, identityOf(folder)];
+}
+
+/** Whether a folder is one of those whose {@link namesOf} are `known`. */
+export function isOneOf(folder: string, known: ReadonlySet<string>): boolean {
+  return namesOf(folder).some((name) => known.has(name));
+}
+
+/** A folder and every folder above it, the nearest first. */
+export function withFoldersAbove(folder: string): string[] {
+  const parent = path.dirname(folder);
+  return parent === folder ? [folder] : [folder, ...withFoldersAbove(parent)];
+}
+
+/** Whether a folder is `top` or lies below it, whichever real paths name the two. */
+export function isAtOrBelow(folder: string, top: string): boolean {
+  const known = new Set(namesOf(top));
+  return withFoldersAbove(folder).some((one) => isOneOf(one, known));
 }
 
 /**

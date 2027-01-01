@@ -6,13 +6,14 @@ import { folderSandbox } from '../core/inspect/settings-findings.js';
 import { REPORT_VERSION } from '../core/report-version.js';
 import { quoted } from '../core/text.js';
 import type { CliContext, CommandSetup, Session } from './context.js';
-import { isAtOrBelow, isInUserFolder } from './doctor-view.js';
+import { isInUserFolder } from './doctor-view.js';
 import { reporterFor } from './reporter.js';
 import { userSandbox } from './init-sandbox.js';
 import { DATA_NOTICE, inspectLines, type InspectReport, NOT_LOOKED_AT } from './inspect-report.js';
 import { inspectView } from './inspect-view.js';
 import { packageRoot } from './kit.js';
 import { jsonLine } from './output.js';
+import { isAtOrBelow } from './project-files.js';
 import { projectRoot } from './project-root.js';
 
 const helpText = (npmName: string): string => `

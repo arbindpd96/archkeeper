@@ -7,7 +7,7 @@ import { joined } from '../core/paths.js';
 import { compareText } from '../core/text.js';
 import { type Git, gitRunner, repositoryRoot, unsafeForStatus } from '../system/git.js';
 import { realOrUndefined } from '../system/project.js';
-import { isOuterGit } from './doctor-repository.js';
+import { isOuterGit } from './outer-repository.js';
 import { lstatOrUndefined } from './project-files.js';
 
 /** Asks git about some paths of the project, none of which may run through a symlink. */

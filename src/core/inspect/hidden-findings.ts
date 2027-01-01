@@ -1,4 +1,4 @@
-import { hiddenIn } from '../doctor/audit/text-audit.js';
+import { hiddenIn } from '../hidden-text.js';
 import { withoutBom } from '../text.js';
 import type { Tally } from './listing.js';
 import type { InspectView } from './view.js';

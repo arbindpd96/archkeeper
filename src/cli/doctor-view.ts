@@ -1,4 +1,3 @@
-import { type BigIntStats, lstatSync, statSync } from 'node:fs';
 import path from 'node:path';
 import {
   type FolderAbove,
@@ -13,37 +12,26 @@ import { MEMORY_FILE_BYTES } from '../core/memory-frontmatter.js';
 import { realOrUndefined } from '../system/project.js';
 import { type Lookup, lookupIn } from './doctor-lookup.js';
 import { type AskIgnored, ignoreAsker, walkProject } from './doctor-walk.js';
-import { lstatOrUndefined, readFileBytes, STRICT_UTF8 } from './project-files.js';
+import {
+  isOneOf,
+  lstatOrUndefined,
+  namesOf,
+  readFileBytes,
+  stillAt,
+  STRICT_UTF8,
+  withFoldersAbove,
+} from './project-files.js';
 import { foldersAbove } from './project-view.js';
 
 const SERVED: ReadonlySet<string> = new Set(MEMORY_FILES);
 const MAX_ENTRIES = 50_000;
 
-/** The user's home folder and Claude Code user folder, by real path and by {@link identityOf}. */
+/** The user's home folder and Claude Code user folder, by {@link namesOf}. */
 interface PrivateFolders {
   readonly home: ReadonlySet<string>;
   readonly user: ReadonlySet<string>;
   /** Both folders and every folder above the home folder. */
   readonly closed: ReadonlySet<string>;
-}
-
-// The device and inode of a folder, since two real paths can name one: macOS shows /Users under /System/Volumes/Data.
-function identityOf(folder: string): string {
-  const stats = attempt(() => statSync(folder, { bigint: true }));
-  return stats === undefined ? folder : `${String(stats.dev)}:${String(stats.ino)}`;
-}
-
-function namesOf(folder: string): string[] {
-  return [folder, identityOf(folder)];
-}
-
-function isOneOf(folder: string, known: ReadonlySet<string>): boolean {
-  return namesOf(folder).some((name) => known.has(name));
-}
-
-function withFoldersAbove(folder: string): string[] {
-  const parent = path.dirname(folder);
-  return parent === folder ? [folder] : [folder, ...withFoldersAbove(parent)];
 }
 
 function privateFolders(home: string): PrivateFolders {
@@ -57,12 +45,6 @@ function privateFolders(home: string): PrivateFolders {
 function isPersonal(root: string, file: string, { user }: PrivateFolders): boolean {
   const folders = withFoldersAbove(path.dirname(file));
   return folders.slice(0, folders.indexOf(root)).some((folder) => isOneOf(folder, user));
-}
-
-/** Whether a folder is `top` or lies below it, whichever real paths name the two. */
-export function isAtOrBelow(folder: string, top: string): boolean {
-  const known = new Set(namesOf(top));
-  return withFoldersAbove(folder).some((one) => isOneOf(one, known));
 }
 
 /** Whether a folder, by its real path, is `~/.claude` or below it, where the files are the user's own. */
@@ -81,15 +63,6 @@ function attempt<T>(read: () => T | undefined): T | undefined {
 
 function relativeTo(root: string, absolute: string): string {
   return path.relative(root, absolute).split(path.sep).join('/');
-}
-
-/**
- * Whether the path still leads to the file that was opened, and not through a folder swapped for a link meanwhile. File
- * numbers are 64 bits wide on Windows, where two files can share one once it is rounded to a number.
- */
-export function stillAt(real: string, opened: BigIntStats): boolean {
-  const now = lstatSync(real, { bigint: true, throwIfNoEntry: false });
-  return now?.ino === opened.ino && now.dev === opened.dev && realOrUndefined(real) === real;
 }
 
 function realPath(root: string, lookup: Lookup, relative: string): RealPath {

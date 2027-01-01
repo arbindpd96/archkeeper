@@ -28,7 +28,7 @@ import { baseFolder } from './blob-store.js';
 import type { Session } from './context.js';
 import { failure, lockFinding, namingConflict } from './doctor-failure.js';
 import { claudeFindings, nodeFindings } from './doctor-programs.js';
-import { isOuterGit } from './doctor-repository.js';
+import { isOuterGit } from './outer-repository.js';
 import { type SkillPlace, skillSourceFindings } from './doctor-skills.js';
 import { STOP_CHECK_OFF, stopCheckFindings } from './doctor-stop-check.js';
 import { baseTexts, readProjectLock } from './install.js';

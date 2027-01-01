@@ -6,7 +6,7 @@ import { compareVersions, SEMVER } from '../core/version.js';
 import { trustedPath } from '../system/git.js';
 import { realOrUndefined } from '../system/project.js';
 import { findProgram, runNodeTool, runProgram, type ToolRun } from '../system/tools.js';
-import { outerRepository } from './doctor-repository.js';
+import { outerRepository } from './outer-repository.js';
 import { nodeVersionProblem } from './node-version.js';
 import { readFileBytes } from './project-files.js';
 
