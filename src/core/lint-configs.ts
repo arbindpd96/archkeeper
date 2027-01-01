@@ -1,7 +1,13 @@
-import { parse } from 'smol-toml';
-import { DEPENDENCY_FIELDS, PACKAGE_JSON } from './detect-node.js';
-import { parseJson } from './json.js';
+import {
+  DEPENDENCY_FIELDS,
+  PACKAGE_JSON,
+  packageManifest,
+  PYPROJECT,
+  tomlTable,
+} from './project-manifests.js';
 import { recordOf } from './stack-profile.js';
+
+export { packageManifest } from './project-manifests.js';
 
 /**
  * What a project file says about linting: it configures this linter, it sets up another one, or it cannot be read,
@@ -27,7 +33,6 @@ export interface Linter {
   readonly takeOver: (file: string) => string;
 }
 
-const PYPROJECT = 'pyproject.toml';
 const OTHER_JS_LINTERS = ['@biomejs/biome', 'oxlint', 'semistandard', 'standard', 'ts-standard', 'xo'];
 const CONFIG_FLAG = /\beslint\b[^&|;]*\s(?:-c|--config)\b/;
 const COPY = 'copy the lines you want into it';
@@ -35,12 +40,6 @@ const COPY = 'copy the lines you want into it';
 /** The packages a package.json lists in any of its dependency fields. */
 export function packageNames(manifest: Readonly<Record<string, unknown>>): string[] {
   return DEPENDENCY_FIELDS.flatMap((field) => Object.keys(recordOf(manifest[field]) ?? {}));
-}
-
-/** The object in a package.json text, or undefined when it holds none. */
-export function packageManifest(text: string): Readonly<Record<string, unknown>> | undefined {
-  const parsed = parseJson(text);
-  return parsed.ok ? recordOf(parsed.value) : undefined;
 }
 
 function packageSetup(_file: string, text: string): LintSetup | undefined {
@@ -53,19 +52,10 @@ function packageSetup(_file: string, text: string): LintSetup | undefined {
   return OTHER_JS_LINTERS.some((linter) => known.includes(linter)) ? 'other' : undefined;
 }
 
-function isToml(text: string): boolean {
-  try {
-    parse(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 // A name anywhere counts, as a section, a dependency, a tox command or a pre-commit hook: a project that runs a linter
 // without a config would get new findings from one.
 function pythonSetup(file: string, text: string): LintSetup | undefined {
-  if (file === PYPROJECT && !isToml(text)) return 'unread';
+  if (file === PYPROJECT && tomlTable(text) === undefined) return 'unread';
   if (/\bruff\b/i.test(text)) return 'own';
   return /\b(?:flake8|pylint)\b/i.test(text) ? 'other' : undefined;
 }
