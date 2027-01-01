@@ -29,6 +29,16 @@ describe('what the question shows', () => {
     expect(shown).toContain('(package.json test: "node other.js")');
     expect(shown).not.toContain('vitest run');
   });
+
+  it('counts long blanks and says how much of a long script it leaves out', async () => {
+    const test = `vitest run${' '.repeat(60_000)}&& ./other.sh`;
+    const dir = project({ test, build: 'x'.repeat(700) });
+    const { stderr } = await runInit(dir, RELAXED);
+    const shown = inOneLine(stderr);
+    expect(shown).toContain('"vitest run[60000 blanks]&& ./other.sh"');
+    expect(shown).toContain(`"${'x'.repeat(500)}" and 200 MORE CHARACTERS, read them in the file`);
+    expect(stderr.length).toBeLessThan(5000);
+  });
 });
 
 interface Hooks {
