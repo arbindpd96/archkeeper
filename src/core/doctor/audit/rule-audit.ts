@@ -1,6 +1,6 @@
 import { splitFrontmatter } from '../../memory-frontmatter.js';
 import { pathsIn, yamlFault } from '../../rule-paths.js';
-import { linesAt } from '../../token-places.js';
+import { lineAt } from '../../token-places.js';
 import { type CheckContext, type Draft, filesWithin, surelyLoads } from '../check-context.js';
 import { MAX_HOPS } from '../load-graph.js';
 
@@ -64,7 +64,7 @@ function frontmatterFinding(lfText: string): Told | undefined {
   const ignored = invalidYaml(frontmatter) ?? ignoredKey(frontmatter);
   if (ignored === undefined) return undefined;
   const { index, ...told } = ignored;
-  const [line = 1] = linesAt(lfText, [lfText.indexOf(frontmatter) + index]);
+  const line = lineAt(lfText, lfText.indexOf(frontmatter) + index);
   return { severity: 'warn', line, ...told };
 }
 
@@ -89,7 +89,7 @@ function idlePaths(context: CheckContext, file: string): Draft[] {
   const { frontmatter } = splitFrontmatter(lfText);
   const key = pathsIn(frontmatter ?? '');
   if (key === undefined || !surelyLoads(context, file)) return [];
-  const [line = 1] = linesAt(lfText, [lfText.indexOf(frontmatter ?? '') + key.index]);
+  const line = lineAt(lfText, lfText.indexOf(frontmatter ?? '') + key.index);
   return [
     {
       id: 'MEM-24',

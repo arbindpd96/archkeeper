@@ -2,7 +2,7 @@ import { BRAND } from '../brand.js';
 import { splitFrontmatter } from '../memory-frontmatter.js';
 import { baseName } from '../paths.js';
 import { isScoped, pathsIn } from '../rule-paths.js';
-import { linesAt } from '../token-places.js';
+import { lineAt } from '../token-places.js';
 import { type CheckContext, type Draft, filesWithin } from './check-context.js';
 import { exemptIn } from './exempt.js';
 import { named } from './fix-text.js';
@@ -130,7 +130,7 @@ function idleRules({ graph, view }: CheckContext): Draft[] {
         id: 'MEM-15',
         severity: 'info',
         file,
-        line: linesAt(lfText, [lfText.indexOf(frontmatter) + paths.index])[0] ?? 1,
+        line: lineAt(lfText, lfText.indexOf(frontmatter) + paths.index),
         problem: `every paths: glob in this rule starts in a folder that does not exist (${named(folders)}).`,
         why: 'a path-scoped rule loads only when Claude reads, writes or edits a matching file.',
         fix: 'point paths: at a folder that exists, or delete the rule.',

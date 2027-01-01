@@ -1,7 +1,7 @@
 import { findNodeAtLocation, type Node } from 'jsonc-parser';
 import { loadedText } from '../loaded-text.js';
 import { MCP_FILE, SETTINGS_FILE } from '../manifest-schema.js';
-import { linesAt } from '../token-places.js';
+import { lineLookup } from '../token-places.js';
 import { toLf } from '../text.js';
 import type { Found } from './install.js';
 import { textOf, treeOf } from './project-settings.js';
@@ -55,10 +55,8 @@ function checkedJson(view: MemoryView, file: string, id: string, check: (root: N
   }
   const marks = check(root);
   // One pass over the text for all of them: a hostile file can hold tens of thousands.
-  const offsets = marks.map(([{ offset }]) => offset).sort((left, right) => left - right);
-  const lines = linesAt(text, offsets);
-  const lineOf = new Map(offsets.map((offset, index) => [offset, lines[index]]));
-  return marks.map(([{ offset }, told]) => ({ id, file, line: lineOf.get(offset) ?? null, ...told }));
+  const lineOf = lineLookup(text);
+  return marks.map(([{ offset }, told]) => ({ id, file, line: lineOf(offset), ...told }));
 }
 
 /** A warning at a node, or nothing where the node is not there. */

@@ -3,7 +3,7 @@ import { uncommentedSegments } from '../imports.js';
 import { type LocatedImport, locatedImports } from '../located-imports.js';
 import { splitFrontmatter } from '../memory-frontmatter.js';
 import { toLf } from '../text.js';
-import { extentOf, linesAt, type Span, visitPlaced } from '../token-places.js';
+import { extentOf, lineAt, linesAt, type Span, visitPlaced } from '../token-places.js';
 import { looksLikeFile } from './import-target.js';
 
 /** Where an `@path` sits that Claude Code does not read as an import (#42). */
@@ -176,7 +176,7 @@ export function unclosedBlock(text: string, lex: typeof lexedTokens): Unclosed |
   if (open === undefined) return undefined;
   const at = start + raw.indexOf(open.opening);
   const above = toLf(text).length - lexed.source.length;
-  const [line = 1] = linesAt(toLf(text), [above + at]);
+  const line = lineAt(toLf(text), above + at);
   // The rest is read as text of its own; the line break before it keeps a `---` there from reading as frontmatter.
   const rest = locatedImports(`\n${lexed.source.slice(at + open.opening.length)}`);
   const imports = rest.kind === 'read' ? rest.imports.filter(({ path }) => looksLikeFile(path)) : [];
