@@ -3,7 +3,7 @@ import { configPath, configSchemaUrl, kitSchemaVersion, parseConfig } from '../c
 import { ConfigError } from '../core/errors.js';
 import { isRecord, lenientRoot, parseJson } from '../core/json.js';
 import type { StackProfile } from '../core/stack-profile.js';
-import { BYTE_ORDER_MARK } from '../core/text.js';
+import { splitBom } from '../core/text.js';
 import { compareVersions } from '../core/version.js';
 import { moduleChanges } from './init-answers.js';
 import type { ExistingConfig, NextConfig } from './init-config.js';
@@ -32,8 +32,7 @@ export function kitSchema(text: string, version: string, brand: Brand): string |
 
 // JSON readers take the last of two equal keys, where jsonc-parser's own edit would change the first.
 function withSchema(text: string, url: string): string {
-  const bom = text.startsWith(BYTE_ORDER_MARK) ? BYTE_ORDER_MARK : '';
-  const body = text.slice(bom.length);
+  const { bom, body } = splitBom(text);
   const property = lenientRoot(body)?.children?.findLast((node) => node.children?.[0]?.value === '$schema');
   const old = property?.children?.[1];
   if (old === undefined) return text;

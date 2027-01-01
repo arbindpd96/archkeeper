@@ -1,7 +1,7 @@
 import { findNodeAtLocation, parseTree } from 'jsonc-parser';
 import { CONFIG_VERSION, configVersionFor } from '../config-schema.js';
 import { editDocument, repeatedKeyFinding, withoutNode } from '../json-entries.js';
-import { BYTE_ORDER_MARK } from '../text.js';
+import { splitBom } from '../text.js';
 import { type Migrated, migrateText } from './chain.js';
 import { CONFIG_STEPS } from './steps.js';
 
@@ -12,8 +12,7 @@ function withoutKey(text: string, key: string): string {
 }
 
 function inLocalFormat(text: string, version: unknown): Migrated {
-  const bom = text.startsWith(BYTE_ORDER_MARK) ? BYTE_ORDER_MARK : '';
-  const body = text.slice(bom.length);
+  const { bom, body } = splitBom(text);
   const finding = repeatedKeyFinding(body, parseTree(body));
   if (finding !== undefined) return { ok: false, finding };
   const kept = ['skills', 'offerPlugin'].reduce(withoutKey, body);

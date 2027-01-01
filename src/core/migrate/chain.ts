@@ -1,7 +1,7 @@
 import { parseTree } from 'jsonc-parser';
 import type { Finding } from '../errors.js';
 import { editDocument, repeatedKeyFinding } from '../json-entries.js';
-import { BYTE_ORDER_MARK } from '../text.js';
+import { splitBom } from '../text.js';
 
 /**
  * One format change (ADR-0014): a file's JSON text in one version, as the next version writes it. It must take any
@@ -44,8 +44,7 @@ export function migrateText(text: string, from: unknown, format: FileFormat): Mi
   if (typeof from !== 'number' || !Number.isInteger(from) || from < 1 || from > format.steps.length) {
     return { ok: true, text };
   }
-  const bom = text.startsWith(BYTE_ORDER_MARK) ? BYTE_ORDER_MARK : '';
-  const body = text.slice(bom.length);
+  const { bom, body } = splitBom(text);
   const finding = repeatedKeyFinding(body, parseTree(body));
   if (finding !== undefined) return { ok: false, finding };
   const migrated = stepsFrom(body, from, format);

@@ -13,7 +13,7 @@ import { repeatedKeyFinding } from '../core/json-entries.js';
 import { withValue } from '../core/json-set.js';
 import type { Plan } from '../core/plan.js';
 import type { Stack } from '../core/schema-parts.js';
-import { BYTE_ORDER_MARK } from '../core/text.js';
+import { splitBom } from '../core/text.js';
 import { readConfined } from './project-files.js';
 
 const SOURCE = 'the project config';
@@ -115,8 +115,7 @@ function changesTo(existing: ExistingConfig, answers: ConfigAnswers): Change[] {
 // Edits in place, so a number no double holds, the layout, the line ends and a byte-order mark stay as the user
 // wrote them; of a key written twice the edit would change the one no reader uses, so that is refused.
 function edited(text: string, changes: readonly Change[], file: string): string {
-  const bom = text.startsWith(BYTE_ORDER_MARK) ? BYTE_ORDER_MARK : '';
-  const body = text.slice(bom.length);
+  const { bom, body } = splitBom(text);
   const repeated = repeatedKeyFinding(body, lenientRoot(body));
   if (repeated !== undefined) throw new ConfigError({ file, ...repeated });
   return bom + changes.reduce((current, [path, value]) => withValue(current, path, value), body);

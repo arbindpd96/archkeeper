@@ -67,6 +67,12 @@ export function withoutBom(text: string): string {
   return text.startsWith(BYTE_ORDER_MARK) ? text.slice(BYTE_ORDER_MARK.length) : text;
 }
 
+/** Splits off the byte-order mark a text may start with, for an edit of `body` that puts it back: `bom + body`. */
+export function splitBom(text: string): { readonly bom: string; readonly body: string } {
+  const body = withoutBom(text);
+  return { bom: text.slice(0, text.length - body.length), body };
+}
+
 /** Converts CRLF and CR line endings to LF and changes nothing else. */
 export function toLf(text: string): string {
   return text.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
