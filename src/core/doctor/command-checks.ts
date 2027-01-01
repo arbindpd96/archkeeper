@@ -1,5 +1,5 @@
 import { PACKAGE_JSON } from '../detect-node.js';
-import { folderOf } from '../import-blocks.js';
+import { folderOf } from '../paths.js';
 import type { Span } from '../token-places.js';
 import {
   type CheckContext,

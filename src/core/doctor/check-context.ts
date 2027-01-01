@@ -1,6 +1,6 @@
 import { DEPENDENCY_FIELDS, PACKAGE_JSON, WORKSPACE_FILES } from '../detect-node.js';
-import { folderOf } from '../import-blocks.js';
 import { parseJson } from '../json.js';
+import { folderOf } from '../paths.js';
 import { recordOf } from '../stack-profile.js';
 import { compareText } from '../text.js';
 import type { DoctorFinding, Severity } from './finding.js';

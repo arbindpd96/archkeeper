@@ -1,6 +1,6 @@
 import { LOCKS } from 'package-manager-detector/constants';
 import { nodeSignals, PACKAGE_JSON } from '../../detect-node.js';
-import { folderOf } from '../../import-blocks.js';
+import { folderOf } from '../../paths.js';
 import {
   type CheckContext,
   type Draft,

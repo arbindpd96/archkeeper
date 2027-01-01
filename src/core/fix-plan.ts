@@ -6,12 +6,12 @@ import { type FileProblem, memoryText } from './doctor/memory-file.js';
 import type { FolderView } from './doctor/view.js';
 import { blockProblem, kitImports, type Placed, withLf } from './fix-blocks.js';
 import { HASH } from './hash.js';
-import { folderOf, resolved } from './import-blocks.js';
+import { resolvedImport } from './imports.js';
 import { type Checked, checkSchema } from './issues.js';
 import { parseJson } from './json.js';
 import { locatedImports } from './memory-imports.js';
 import { pathSafetyProblem } from './path-safety.js';
-import { foldedPath, relativePathProblem } from './paths.js';
+import { foldedPath, folderOf, relativePathProblem } from './paths.js';
 import { findSecret, secretKinds } from './secrets.js';
 import { isPrivateFileName } from './targets.js';
 import { escapeUnprintable, UNPRINTABLE } from './text.js';
@@ -242,7 +242,7 @@ function isPrivateImport(name: string): boolean {
 }
 
 function importProblem(file: string, path: string, find: FindTarget): string | undefined {
-  const target = resolved(folderOf(file), path);
+  const target = resolvedImport(folderOf(file), path);
   const { kind } = find(file, path);
   if (target === undefined || kind === 'outside' || kind === 'linked-out') {
     return 'adds an import of a file outside the project';

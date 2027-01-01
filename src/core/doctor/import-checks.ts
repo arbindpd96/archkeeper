@@ -1,4 +1,4 @@
-import { folderOf } from '../import-blocks.js';
+import { folderOf } from '../paths.js';
 import {
   type CheckContext,
   type Draft,

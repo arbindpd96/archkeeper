@@ -1,5 +1,6 @@
-import { folderOf, resolved } from '../import-blocks.js';
+import { resolvedImport } from '../imports.js';
 import { locatedImports } from '../memory-imports.js';
+import { folderOf } from '../paths.js';
 import { isPrivatePath } from './import-target.js';
 import { memoryText } from './memory-file.js';
 import { type FolderAbove, MEMORY_FILES } from './view.js';
@@ -39,7 +40,7 @@ function filesAbove(folders: readonly FolderAbove[], project: string): FileAbove
     return names.flatMap((name): FileAbove[] => {
       const real = folder.real(name);
       if (real.kind === 'missing') return [];
-      const own = real.kind === 'file' ? resolved(prefix, `./${real.path}`) : undefined;
+      const own = real.kind === 'file' ? resolvedImport(prefix, `./${real.path}`) : undefined;
       return [{ folder, name, own: own === undefined || isPrivatePath(own) ? undefined : own }];
     });
   });
@@ -54,7 +55,7 @@ function importsAbove(
   const reading = typeof text === 'string' ? locatedImports(text) : undefined;
   if (reading?.kind === 'skipped') return {};
   if (reading?.kind !== 'read') return { unseen: true };
-  const targets = reading.imports.map(({ path }) => resolved(folderOf(own), path));
+  const targets = reading.imports.map(({ path }) => resolvedImport(folderOf(own), path));
   const isUnseen = (target: string | undefined): boolean =>
     target === undefined || (inProject(target) === undefined && top.real(target).kind !== 'missing');
   return {
@@ -88,7 +89,7 @@ export function aboveRoots(folders: readonly FolderAbove[]): AboveRoots {
     present: files.length > 0,
     unseen: folders.some(hasRules) || loaded.some(({ unseen = false }) => unseen),
     holds: (importer, path) => {
-      const target = resolved(folderOf(`${top.project}/${importer}`), path);
+      const target = resolvedImport(folderOf(`${top.project}/${importer}`), path);
       return target !== undefined && top.real(target).kind !== 'missing';
     },
   };
