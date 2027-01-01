@@ -12,9 +12,9 @@ function byCheckAndFile(findings: readonly DoctorFinding[]): Map<string, DoctorF
 }
 
 /**
- * The findings that `before` has more of than `after`, by check and file: those a change answers or, the other way
- * round, those it causes. One that only reads differently, with a new number of lines, is not gone. Of several alike it
- * gives the first that is not where it was, since a change moves only what is below it.
+ * The findings `before` has more of than `after`, by check and file: those a change answers.
+ * Swap the two for those it causes. A finding whose words changed, such as a number of lines, is not gone.
+ * Of several alike it gives the first that is not where it was, since a change moves only what is below it.
  */
 export function goneFindings(
   before: readonly DoctorFinding[],

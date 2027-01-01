@@ -33,9 +33,8 @@ function isImportBlock(entry: RenderedEntry): boolean {
   return entry.strategy === 'blocks' && lines.length > 0 && lines.every((line) => IMPORT_LINE.test(line));
 }
 
-// The user's own text, where each line of the kit's managed blocks reads as an empty comment, as their markers do.
-// Its byte-order mark and line endings stay, since Claude Code finds frontmatter only before an LF; markers are
-// read as the block parser reads them, after the mark and without the line ending.
+// The user's own text, with each line of the kit's blocks turned into an empty comment.
+// Byte-order mark and line endings stay, since Claude Code finds frontmatter only before an LF.
 function userText(text: string, brand: Brand): string {
   const pattern = markerPattern(brand);
   const { bom, body } = splitBom(text);
@@ -50,9 +49,9 @@ function userText(text: string, brand: Brand): string {
   return bom + lines.join('');
 }
 
-// The file as Claude Code reads it once the kit writes it, without the import blocks being decided on: as it is
-// now, which a kept conflict leaves, and with the kit's other blocks as rendered. Undefined for broken markers,
-// where the kit writes nothing.
+// The two texts the file may have after the run, both without the import blocks being decided on.
+// One has the kit's blocks as they are now, which a kept conflict leaves, and one has them as rendered.
+// Undefined for broken markers, where the kit writes nothing.
 function writtenTexts(
   path: string,
   text: string,
@@ -85,8 +84,8 @@ function importedPaths(text: string, folder: string): Set<string> {
   );
 }
 
-// The texts an import must be made in to count: the user's text with the kit's blocks masked, and the file as Claude
-// Code reads it once written, since a block's lines can open HTML or a fence, or end one, where a mask cannot.
+// An import counts only if each of these texts makes it. The user's text alone is not enough.
+// A line of a kit block can open or close a code fence, and so switch off an import of the user's.
 // Undefined for broken markers, where the kit writes nothing.
 function viewsOf(
   path: string,
@@ -114,15 +113,12 @@ export function namesExcludes(text: string): boolean {
   return isRecord(settings) && Object.hasOwn(settings, 'claudeMdExcludes');
 }
 
-/**
- * The {@link COMPANIONS} of a file that surely load. Claude Code drops a project memory file that a
- * `claudeMdExcludes` pattern matches before it reads it, so they count only while no project settings file sets that
- * key. Its patterns are not matched: counting fewer imports costs at most a redundant import line, while counting one
- * Claude Code drops never loads AGENTS.md.
- */
+/** The {@link COMPANIONS} of a file that surely load: none once a project settings file sets `claudeMdExcludes`. */
 export function companionsOf(path: string, read: (path: string) => string | undefined): readonly string[] {
   const companions = COMPANIONS[path] ?? [];
   if (companions.length === 0) return [];
+  // The patterns are not matched. Counting too few imports costs one redundant line.
+  // Counting a file that Claude Code leaves out would mean AGENTS.md is never loaded.
   const excludes = PROJECT_SETTINGS.some((file) => {
     const text = read(file);
     return text !== undefined && namesExcludes(text);
@@ -130,9 +126,9 @@ export function companionsOf(path: string, read: (path: string) => string | unde
   return excludes ? [] : companions;
 }
 
-// Claude Code loads a companion after CLAUDE.md's import chain, and loads a file once, so a chain that reaches the
-// companion at its fourth hop cuts the companion's own imports. A companion counts only when no view holds an `@`
-// but in an AGENTS.md import, which needs no lexing, so a CLAUDE.md the kit gives up on counts no companion either.
+// Claude Code loads each file once. If CLAUDE.md's imports reach a companion at their last hop, its own are cut.
+// So a companion counts only beside a CLAUDE.md with no `@` except in AGENTS.md imports.
+// That needs no lexer, so it also holds for a CLAUDE.md the kit cannot read.
 function importsOnlyAgents(view: string): boolean {
   return !view.replace(AGENTS_IMPORT, '').includes('@');
 }
@@ -155,12 +151,9 @@ function importsMade(
 }
 
 /**
- * Leaves out each rendered block made only of `@` imports, such as base's `@AGENTS.md`, that its Markdown file, or
- * a memory file loaded with it such as `.claude/CLAUDE.md` while no project settings set `claudeMdExcludes` and
- * CLAUDE.md holds no `@` but in an AGENTS.md import, already makes outside the kit's blocks, code and HTML comments,
- * and still makes once the kit writes the file, so an import a user wrote is never duplicated (#28). An import that
- * may name a file outside the project, such as `@../../AGENTS.md` in a workspace package, never counts. `read`
- * gives a file's current text, or undefined when it is absent or not a text file.
+ * Leaves out each rendered import block, such as `@AGENTS.md`, whose imports the user's own text already makes.
+ * The user's text is that of the file and of its {@link companionsOf}. An import of a file outside the project never counts.
+ * `read` gives a file's text, or undefined when it is absent or not a text file.
  */
 export function withoutImportedBlocks(
   tree: RenderTree,
@@ -190,9 +183,8 @@ export interface RefusedImport {
 }
 
 /**
- * Leaves out each rendered block made only of `@` imports with an import `refusal` gives a reason against, such as
- * AGENTS.md linked to a private file, or one that may name a file outside the project, which `refusal` never sees,
- * and lists each one with its file, its project-relative target (or the import as written) and that reason.
+ * Leaves out each rendered import block with an import that `refusal` gives a reason against, and lists them.
+ * An import that may name a file outside the project is always refused; `refusal` never sees it.
  */
 export function withoutRefusedImports(
   tree: RenderTree,

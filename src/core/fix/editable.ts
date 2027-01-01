@@ -67,8 +67,8 @@ const TEXT_PROBLEMS: Readonly<Record<FileProblem, string>> = {
 export type EditableFile = { readonly text: string } | { readonly problem: string };
 
 /**
- * Whether a fix may change a file at all (ADR-0019): only a memory file, a rule or a Markdown file one of them imports,
- * at its real path, readable as UTF-8 and neither the kit's own nor a package's.
+ * The text of a file a fix may change, or why it may not (ADR-0019).
+ * Only Markdown files that Claude Code loads qualify, and neither the kit's own nor a package's.
  */
 export function editable(project: FixProject, file: string): EditableFile {
   const problem = nameProblem(file, project);

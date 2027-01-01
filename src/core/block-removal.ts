@@ -27,10 +27,8 @@ function droppedBlankAbove(parts: Part[]): boolean {
 }
 
 /**
- * The file without the blocks `ids` names, each taken out with the one blank line `editBlocks` put beside it while
- * that line is still there: the empty line right above the block, else the one right below it. A file the kit
- * only added blocks to so comes back byte for byte, but for the final newline `editBlocks` gave a file that ended
- * without one, which nothing records; every other byte stays as it is.
+ * The file without the named blocks and the one blank line `editBlocks` put beside each.
+ * A file the kit only added blocks to comes back byte for byte, except for a final newline it did not have.
  */
 export function withoutBlocks(file: BlocksFile, ids: ReadonlySet<string>): BlocksFile {
   if (ids.size === 0) return file;
@@ -71,16 +69,16 @@ function changeWords(lost: readonly string[], gained: readonly string[]): string
 }
 
 /**
- * Why taking the blocks `ids` out of a Markdown file would change which files its own text imports, or undefined
- * when it would not: the text with the blocks' lines actually taken out must import what the text imports now,
- * repeats counted, less the blocks' own imports, since joined lines can drop or add an import, as `[rules]:`
- * above a block and `@AGENTS.md` below it do (#40, #41). A file whose imports the kit cannot read keeps them too.
+ * Why the named blocks of a Markdown file must stay, or undefined when they can go.
+ * They stay if the user's own text would then import other files, or if the kit cannot read the imports.
  */
 export function importChange(path: string, file: BlocksFile, ids: ReadonlySet<string>): string | undefined {
   if (markerStyle(path) !== 'html' || ids.size === 0) return undefined;
   const own = [...blockParts(file)]
     .filter(([id]) => ids.has(id))
     .map(([, part]) => memoryImportList(part.body));
+  // Taking lines out joins the text around them, which can drop or add an import.
+  // An example is `[rules]:` above a block and `@AGENTS.md` below it.
   const now = memoryImportList(blocksText(file));
   const after = memoryImportList(blocksText(withoutBlocks(file, ids)));
   if (now === undefined || after === undefined || own.includes(undefined)) {

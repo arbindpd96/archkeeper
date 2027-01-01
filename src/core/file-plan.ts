@@ -163,8 +163,8 @@ function holds(state: PathState | undefined, hash: string): boolean {
   return state?.kind === 'file' && contentHash(state.content) === hash;
 }
 
-// As for a file the kit still writes, a sidecar that is gone means its kit version was seen (ADR-0014). A file the kit
-// never wrote stays the user's then, unless it holds that version.
+// A sidecar that is gone means the user has seen its kit version (ADR-0014).
+// A file the kit never wrote still stays the user's, unless it holds that version.
 function settledEntry({ state, sidecar }: FileJob, lock: FileEntry): FileEntry {
   const { module, strategy, base, pending } = lock;
   if (pending === undefined || sidecar !== undefined) return lock;
@@ -191,7 +191,7 @@ function planDropped(job: FileJob, lock: FileEntry): PathOutcome {
   }
   const settled = settledEntry(job, lock);
   const keep = { file: settled };
-  // The catalog says which files are docs, as the lock is untrusted; a doc the lock records as one stays a doc too.
+  // The lock is untrusted, so the catalog alone is enough to make a file a doc that stays.
   if (lock.strategy === 'create-only' || job.createOnly === true) {
     return outcome(job, 'skip', 'create-only files stay after the kit stops writing them', keep);
   }
@@ -209,10 +209,8 @@ function planDropped(job: FileJob, lock: FileEntry): PathOutcome {
 }
 
 /**
- * Plans an owned or create-only path (#22, ADR-0014). An owned file unchanged since the kit wrote it is rewritten;
- * a file the user changed, or found different on first contact, is never overwritten and the kit version goes
- * to its sidecar; a file identical to the kit version is adopted; a kit file the user deleted goes to `removed[]`.
- * A create-only file is written only where none exists. A symlink is never written through.
+ * Plans an owned or create-only path, and never overwrites what the user wrote (ADR-0014).
+ * A create-only file is written once, only where none exists.
  */
 export function planFile(job: FileJob): PathOutcome {
   const { entry, lock } = job;

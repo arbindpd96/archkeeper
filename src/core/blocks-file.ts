@@ -134,9 +134,8 @@ function readLine(state: ParseState, raw: string, line: number): void {
 }
 
 /**
- * Splits a blocks file into user text and managed blocks (ADR-0014). Every line that holds a marker of the brand
- * or a legacy slug, in any case, must be a whole marker line in the file's style, and the markers must pair up,
- * each id once and each end under its begin's prefix; anything else throws MergeError naming the line.
+ * Splits a blocks file into user text and managed blocks (ADR-0014).
+ * Throws MergeError naming the line where a marker is damaged, repeated or has no partner.
  */
 export function parseBlocks(path: string, text: string, brand: MarkerBrand): BlocksFile {
   const bom = text.startsWith(BYTE_ORDER_MARK);

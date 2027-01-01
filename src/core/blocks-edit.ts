@@ -49,16 +49,16 @@ function keptParts(file: BlocksFile, edits: BlockEdits): KeptPart[] {
   });
 }
 
-// Claude Code closes frontmatter at the first `---`, even inside a value such as `title: a---b`, while YAML readers
-// close it at a line of its own: the block goes after that line when one follows, so the user's YAML stays whole.
+// Claude Code ends frontmatter at the first `---`, even inside a value such as `title: a---b`.
+// YAML readers want `---` on its own line, so a block goes after that line and the user's YAML stays whole.
 function lineClose(text: string, close: number): number {
   if (close === 0 || text[close - 4] === '\n') return close;
   const line = LINE_CLOSE.exec(text.slice(close));
   return line === null ? close : close + line.index + line[0].length;
 }
 
-// Claude Code reads YAML frontmatter only at the very top of a Markdown memory file, so the first new block goes
-// on the line after a frontmatter's closing `---`, or after the kept block that line falls in, never inside it.
+// Claude Code reads frontmatter only at the very top of a file, so the first new block goes below it.
+// Where the closing `---` falls inside a kept block, the new one goes after that block.
 function firstBlockAt(file: BlocksFile, parts: readonly KeptPart[]): number {
   const text = parts.map((part) => part.text).join('');
   const close = file.style === 'html' ? lineClose(text, frontmatterEnd(text)) : 0;
@@ -82,10 +82,8 @@ function withFirst(file: BlocksFile, text: string, at: number, blocks: readonly 
 }
 
 /**
- * Applies block edits to a parsed file and returns its new text. Bytes outside managed blocks, the byte-order
- * mark and the line endings stay as they are. A new block of `@` imports goes first, after any YAML frontmatter
- * of a Markdown file (after the managed block its closing line falls in), followed by a blank line; any other new
- * block is appended after a blank line. New markers use `prefix`; existing ones keep theirs.
+ * Applies block edits to a parsed file and returns its new text, with every byte outside the blocks as it was.
+ * New blocks of `@` imports go first and all others last. New markers use `prefix`; existing ones keep theirs.
  */
 export function editBlocks(file: BlocksFile, edits: BlockEdits, prefix: string): string {
   const { eol } = file;
