@@ -1,9 +1,11 @@
+import type { Credential } from './credential.js';
 import { leakIn } from './leaks.js';
 import type { Arm, Check, RunRecord, Scenario, Transcript } from './types.js';
 
 /** What the harness knows about a run once its session has ended. */
 export interface EndedRun {
   readonly mode: RunRecord['mode'];
+  readonly paidBy: RunRecord['paidBy'];
   readonly commit: string;
   readonly date: string;
   readonly start: string;
@@ -29,12 +31,13 @@ function measured(result: Transcript['result']): Measured {
 
 /** The results line of a run, as an object. */
 export function recordOf(ended: EndedRun): RunRecord {
-  const { mode, commit, date, start, plannedRuns, scenario, arm, run } = ended;
+  const { mode, paidBy, commit, date, start, plannedRuns, scenario, arm, run } = ended;
   const { transcript, reason, checks, chargedUsd } = ended;
   return {
     schema: 1,
     mode,
     madeUp: transcript.madeUp,
+    paidBy,
     date,
     start,
     plannedRuns,
@@ -57,9 +60,9 @@ export function recordOf(ended: EndedRun): RunRecord {
  * Returns the line to save for a run. When it would hold a likely secret, `leak` names the kind of secret.
  * The line then keeps only the run's numbers, so that its cost is not lost.
  */
-export function savedLine(record: RunRecord, key: string | undefined): { line: string; leak?: string } {
+export function savedLine(record: RunRecord, used?: Credential): { line: string; leak?: string } {
   const line = JSON.stringify(record);
-  const leak = leakIn(line, key);
+  const leak = leakIn(line, used?.value, used?.called);
   if (leak === undefined) return { line };
   const numbers: RunRecord = {
     ...record,

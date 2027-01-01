@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { type Budget, createBudget, type Limits } from './budget.js';
+import type { Credential } from './credential.js';
 import { gradeRun } from './grading.js';
 import { endedAtLimit, invalidReason } from './hook-log.js';
 import { pairsOf, type Slot } from './order.js';
@@ -17,8 +18,8 @@ export interface Plan {
   readonly commit: string;
   /** The pinned Claude Code version; a run on any other does not count. */
   readonly claudeVersion?: string | undefined;
-  /** The API key in use, only so that no result line can hold it. */
-  readonly key?: string | undefined;
+  /** What pays. Each line says which kind, and none may hold its value. */
+  readonly credential?: Credential | undefined;
   /** Whether it is too late to start two more runs and finish them. */
   readonly timeUp?: (() => boolean) | undefined;
 }
@@ -88,11 +89,11 @@ function runSlot({ plan, start, session, sink, budget }: Bench, slot: Slot<Scena
       failureReason(end, transcript) ?? invalidReason(arm, transcript) ?? versionProblem(plan, transcript);
     const { reason, checks } =
       invalid === undefined ? grades(scenario, project.dir, transcript) : { reason: invalid, checks: [] };
-    const { mode, commit, runs: plannedRuns } = plan;
+    const { mode, commit, runs: plannedRuns, credential } = plan;
     const date = new Date().toISOString().slice(0, 10);
-    const about = { mode, commit, date, start, plannedRuns, ...slot };
+    const about = { mode, commit, date, start, plannedRuns, paidBy: credential?.paidBy ?? null, ...slot };
     const record = recordOf({ ...about, transcript, reason, checks, chargedUsd });
-    const { line, leak } = savedLine(record, plan.key);
+    const { line, leak } = savedLine(record, credential);
     sink.result(line);
     if (leak !== undefined) {
       throw new Error(`A result held a likely secret (${leak}), so only its numbers were saved. Stopped.`);

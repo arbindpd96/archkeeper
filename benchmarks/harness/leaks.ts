@@ -8,11 +8,14 @@ function textsIn(value: unknown): string[] {
   return isRecord(value) ? Object.entries(value).flatMap(([name, item]) => [name, ...textsIn(item)]) : [];
 }
 
-/** Names the kind of secret in one JSON line, never the secret itself; `key` is the API key in use, if any. */
-export function leakIn(line: string, key?: string): string | undefined {
+/**
+ * Names the kind of secret in one JSON line, never the secret itself.
+ * `used` is the key or token that pays, if any, and `called` what to name it.
+ */
+export function leakIn(line: string, used?: string, called = 'the API key in use'): string | undefined {
   const texts = [line, ...textsIn(JSON.parse(line))];
-  const holdsKey = key !== undefined && key !== '' && texts.some((text) => text.includes(key));
-  if (holdsKey) return 'the API key in use';
+  const holdsIt = used !== undefined && used !== '' && texts.some((text) => text.includes(used));
+  if (holdsIt) return called;
   for (const text of texts) {
     const found = findSecret(text);
     if (found !== undefined) return found.name;
