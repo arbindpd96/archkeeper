@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { readTokens, type TokenFile, understoodTokens } from '../src/core/tokens/read.js';
 import { timesReference } from './time-limit.js';
 
-/** The slowest file here, the one with thousands of properties, took 8 to 13 times the reference on a Mac, idle or busy. */
-const MOST_TIMES_REFERENCE = 40;
+/** Strict on Linux, where CI runs every test, and twice as much elsewhere, since the ratio differs between systems. */
+const MOST_TIMES_REFERENCE = process.platform === 'linux' ? 40 : 80;
 
 const reasonOf = (text: string): string => {
   const file = readTokens(text);
