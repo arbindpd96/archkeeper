@@ -1,6 +1,7 @@
 import { styleText } from 'node:util';
 import { ArchkeeperError } from '../core/errors.js';
 import { escapeUnprintable, UNPRINTABLE } from '../core/text.js';
+import { reasonOf } from './thrown.js';
 
 /** A `node:util` styleText format, such as `red` or `['bold', 'green']`. */
 export type StyleFormat = Parameters<typeof styleText>[0];
@@ -102,8 +103,7 @@ function problemAndHint(error: ArchkeeperError): [string, string] {
 }
 
 function unexpected(error: unknown): [string, string] {
-  const message = error instanceof Error ? error.message : String(error);
-  return [`unexpected error: ${message}`, 'run again with --debug to see where it failed'];
+  return [`unexpected error: ${reasonOf(error)}`, 'run again with --debug to see where it failed'];
 }
 
 /**

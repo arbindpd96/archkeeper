@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Catalog, type KitModule, loadCatalog, type ReadKitFile } from '../core/loader.js';
 import { loadPack } from '../core/pack.js';
+import { codeOf } from './thrown.js';
 
 /** The nearest folder above `fromUrl` that holds a package.json: the package root, both in src/ and in dist/. */
 export function packageRoot(fromUrl: string = import.meta.url): string {
@@ -21,7 +22,7 @@ export function kitReader(root: string): ReadKitFile {
     try {
       return readFileSync(path.join(root, file), 'utf8');
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+      if (codeOf(error) === 'ENOENT') return undefined;
       throw error;
     }
   };

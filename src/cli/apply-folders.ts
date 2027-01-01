@@ -6,6 +6,7 @@ import { realOrUndefined } from '../system/project.js';
 import { backupsFolder } from './backup.js';
 import { baseFolder } from './blob-store.js';
 import { confinedPath, linkTarget, lstatOrUndefined } from './project-files.js';
+import { codeOf, reasonOf } from './thrown.js';
 
 const LEFT_WHEN = new Set(['ENOTEMPTY', 'EEXIST', 'ENOENT']);
 
@@ -38,9 +39,8 @@ function removeIfEmpty(rootReal: string, folder: string): string[] {
     if (lstatOrUndefined(absolute)?.isDirectory() === true) rmdirSync(absolute);
     return [];
   } catch (error) {
-    if (LEFT_WHEN.has((error as NodeJS.ErrnoException).code ?? '')) return [];
-    const reason = error instanceof Error ? error.message : String(error);
-    return [`${folder} is empty but could not be removed: ${reason}`];
+    if (LEFT_WHEN.has(codeOf(error))) return [];
+    return [`${folder} is empty but could not be removed: ${reasonOf(error)}`];
   }
 }
 

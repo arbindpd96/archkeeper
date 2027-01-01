@@ -4,12 +4,12 @@ import { ApplyError } from '../core/errors.js';
 import { HASH } from '../core/hash.js';
 import { checkSchema } from '../core/issues.js';
 import { parseJson } from '../core/json.js';
-import { reasonOf } from './apply-transaction.js';
 import { removeFile, writeAtomically } from './atomic-files.js';
 import { fixFolder, PRIVATE_FILE } from './backup.js';
 import { madeHere, RUN_ID } from './backup-prune.js';
 import { textOf } from './fix-store.js';
 import { confinedPath, lstatOrUndefined } from './project-files.js';
+import { reasonOf } from './thrown.js';
 
 const SOURCE = 'the record of the last fix';
 const RUN_VERSION = 1;

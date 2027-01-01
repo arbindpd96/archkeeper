@@ -8,7 +8,6 @@ import { pathSafetyProblem } from '../core/path-safety.js';
 import { quoted } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
 import { applyWrites } from './apply.js';
-import { reasonOf } from './apply-transaction.js';
 import { assertRealStateFolders, backupsFolder, readBackupBlob } from './backup.js';
 import type { CliContext, Session } from './context.js';
 import { modeFor } from './doctor.js';
@@ -29,6 +28,7 @@ import {
 import { type Reporter, reporterFor } from './reporter.js';
 import { confinedPath, lstatOrUndefined, STRICT_UTF8 } from './project-files.js';
 import { projectRoot } from './project-root.js';
+import { reasonOf } from './thrown.js';
 import { uninterrupted } from './uninterrupted.js';
 
 const COMMAND = 'fix --undo';

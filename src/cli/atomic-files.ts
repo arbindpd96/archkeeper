@@ -16,6 +16,7 @@ import path from 'node:path';
 import { PathSafetyError } from '../core/errors.js';
 import { NO_FOLLOW } from '../system/project.js';
 import { lstatOrUndefined } from './project-files.js';
+import { codeOf } from './thrown.js';
 
 const EXCLUSIVE_WRITE = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW;
 const RETRIED = new Set(['EPERM', 'EBUSY']);
@@ -39,7 +40,7 @@ export function renameWithRetry(from: string, to: string, rename: Rename = renam
       return;
     } catch (error) {
       const delay = BACKOFF_MS[attempt];
-      if (delay === undefined || !RETRIED.has((error as NodeJS.ErrnoException).code ?? '')) throw error;
+      if (delay === undefined || !RETRIED.has(codeOf(error))) throw error;
       pause(delay);
     }
   }
@@ -107,7 +108,7 @@ function removeWithRetry(file: string): void {
       return;
     } catch (error) {
       const delay = BACKOFF_MS[attempt];
-      if (delay === undefined || !RETRIED.has((error as NodeJS.ErrnoException).code ?? '')) return;
+      if (delay === undefined || !RETRIED.has(codeOf(error))) return;
       pause(delay);
     }
   }
@@ -148,7 +149,7 @@ export function removeFolders(created: readonly string[]): string[] {
     try {
       rmdirSync(folder);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') left.push(folder);
+      if (codeOf(error) !== 'ENOENT') left.push(folder);
     }
   }
   return left;

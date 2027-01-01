@@ -15,6 +15,7 @@ import {
   type SavedPath,
 } from './backup.js';
 import { confinedPath } from './project-files.js';
+import { reasonOf } from './thrown.js';
 
 /** How an apply's refusals name where its writes come from, since only some come from a plan. */
 export interface ApplyWords {
@@ -34,11 +35,6 @@ export interface ApplyTarget {
 export interface Written {
   readonly backup: string;
   readonly changes: readonly Change[];
-}
-
-/** The message of anything thrown. */
-export function reasonOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function refuseUnwritable(paths: readonly SavedPath[], { by, since, retry }: ApplyWords): void {

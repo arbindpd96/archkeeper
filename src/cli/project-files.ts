@@ -18,7 +18,8 @@ import { assertSafePath, pathSafetyProblem } from '../core/path-safety.js';
 import type { PathState, Snapshot } from '../core/plan-types.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
 import { quoted } from '../core/text.js';
-import { realOrUndefined, SAFE_READ } from '../system/project.js';
+import { isInside, realOrUndefined, SAFE_READ } from '../system/project.js';
+import { codeOf } from './thrown.js';
 
 /** Decodes UTF-8 text, keeping a byte-order mark, and throws where the bytes are not valid. */
 export const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -29,8 +30,7 @@ export function lstatOrUndefined(absolute: string): Stats | undefined {
   try {
     return lstatSync(absolute);
   } catch (error) {
-    const { code } = error as NodeJS.ErrnoException;
-    if (code === 'ENOENT' || code === 'ENOTDIR') return undefined;
+    if (['ENOENT', 'ENOTDIR'].includes(codeOf(error))) return undefined;
     throw error;
   }
 }
@@ -55,10 +55,6 @@ function refused(relative: string, source: string, problem: string, hint = UNLIN
     problem: `is refused as a write or delete target: it ${problem}`,
     hint,
   });
-}
-
-function codeOf(error: unknown): string {
-  return (error as NodeJS.ErrnoException).code ?? String(error);
 }
 
 /** Where a symlink leads, or undefined when that is nothing or a loop; throws when it cannot be looked up. */
@@ -103,10 +99,10 @@ export function confinedPath(rootReal: string, relative: string, source: string)
   const target = path.join(rootReal, ...relative.split('/'));
   const folder = resolvedFolder(rootReal, path.dirname(target), relative, source);
   const { existing } = folder;
-  const real = path.relative(rootReal, folder.real);
-  if (real === '..' || real.startsWith(`..${path.sep}`) || path.isAbsolute(real)) {
+  if (!isInside(rootReal, folder.real)) {
     throw refused(relative, source, 'resolves through a symlink to a place outside the project');
   }
+  const real = path.relative(rootReal, folder.real);
   const resolved = [...real.split(path.sep), ...path.relative(existing, target).split(path.sep)];
   const problem = pathSafetyProblem(resolved.filter((segment) => segment !== '').join('/'));
   if (problem !== undefined) {
@@ -195,8 +191,7 @@ function readText(absolute: string): PathState {
     return { kind: 'file', content: STRICT_UTF8.decode(bytes) };
   } catch (error) {
     // A file that is not UTF-8 text cannot be merged without changing its bytes, so it counts as not a text file.
-    const notText = (error as NodeJS.ErrnoException).code === 'ERR_ENCODING_INVALID_ENCODED_DATA';
-    if (notText) return { kind: 'other' };
+    if (codeOf(error) === 'ERR_ENCODING_INVALID_ENCODED_DATA') return { kind: 'other' };
     throw error;
   }
 }
