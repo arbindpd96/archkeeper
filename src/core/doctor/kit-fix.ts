@@ -63,8 +63,8 @@ function kitFix({ id, fix }: Draft, edited: boolean | undefined, restore: string
 }
 
 /**
- * A finding with the fix that fits text the kit wrote (#42, rule 5): `update` replaces what the user left alone, and
- * `--restore` only puts back what is gone.
+ * A finding with the fix that fits text the kit wrote.
+ * `update` replaces only what the user left alone, and `--restore` only puts back what is gone.
  */
 export function withKitFix(context: CheckContext, draft: Draft, lock?: Lock): Draft {
   const { file, line } = draft;

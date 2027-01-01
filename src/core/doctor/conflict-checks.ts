@@ -75,8 +75,8 @@ function findingsIn(context: CheckContext, { path, certain }: ReadFile): Draft[]
 }
 
 /**
- * MEM-18: a conflict that git or an update left in a file Claude Code loads, unless a code block shows all of it as an
- * example, and what is left of one that update wrote.
+ * MEM-18: a conflict that git or an update left in a file Claude Code loads, or what is left of an update's.
+ * One that stands whole in a code block is an example, and is not reported.
  */
 export function conflictFindings(context: CheckContext): Draft[] {
   return reachedFiles(context).flatMap((file) => findingsIn(context, file));

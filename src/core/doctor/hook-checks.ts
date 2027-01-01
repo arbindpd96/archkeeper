@@ -20,8 +20,8 @@ function textAt({ state }: Install, path: string): string | undefined {
 }
 
 /**
- * The kit hook scripts that the project's shared or personal settings run, read as Claude Code reads them. Shared
- * settings that are there and cannot be read may run each one that is there, as update takes it too.
+ * The kit hook scripts that the project's shared or personal settings run.
+ * Shared settings that cannot be read may run any of them, so then each script that is there counts, as in update.
  */
 export function registeredHooks({ view, state, tree, lock, hookDir, ownable }: Install): string[] {
   const runs = PROJECT_SETTINGS.map((file) => scriptRegistrations(textOf(view, file)));
@@ -141,10 +141,9 @@ function personalFinding({ view }: Install): Told | undefined {
 }
 
 /**
- * INS-08: each kit hook that the settings run must be there, as the running kit writes it, and pass its self-test. One
- * that differs from the running kit's is reported and never started, whatever the lock says of it (ADR-0014); those
- * that are only from another version share one finding. The personal settings must be readable and must not turn all
- * hooks off.
+ * INS-08: each kit hook that the settings run is there, unchanged and passes its self-test.
+ * A changed one is reported and never started, whatever the lock says of it (ADR-0014).
+ * It also reports personal settings that cannot be read or that turn all hooks off.
  */
 export function hookFindings(install: Install, hooks: readonly string[]): Found[] {
   const older = hooks.filter((file) => isFromOtherVersion(install, file));

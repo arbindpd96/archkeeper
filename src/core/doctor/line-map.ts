@@ -6,7 +6,7 @@ import { toLf } from '../text.js';
 import { extentOf, lineAt, linesAt, type Span, visitPlaced } from '../token-places.js';
 import { looksLikeFile } from './import-target.js';
 
-/** Where an `@path` sits that Claude Code does not read as an import (#42). */
+/** Where an `@path` sits that Claude Code does not read as an import. */
 export type UnreadPlace = 'frontmatter' | 'code-span' | 'html' | 'quoted' | 'after-character';
 
 /** An `@path` that looks like an import and is not read as one. */
@@ -115,8 +115,8 @@ function placeInRegion(
 }
 
 /**
- * Finds each `@path` in a memory file that `imports`, its {@link locatedImports}, leaves out for where it sits: none
- * in code, in a comment, or in a code span that is only part of its line, where people write about an import.
+ * Finds each `@path` in a memory file that `imports`, its {@link locatedImports}, leaves out for where it sits.
+ * In code, in a comment, or in a code span within a line, people write about an import, so those do not count.
  */
 export function unreadWords(
   text: string,
@@ -163,7 +163,7 @@ function openingOf(raw: string, type: string): Pick<Unclosed, 'kind' | 'opening'
   return last.startsWith(opening) && /^[`~]+$/.test(last) ? undefined : { kind: 'fence', opening };
 }
 
-/** Finds the fence or comment that runs to the end of a memory file unclosed and hides imports there (#42). */
+/** Finds the fence or comment that runs to the end of a memory file unclosed and hides imports there. */
 export function unclosedBlock(text: string, lex: typeof lexedTokens): Unclosed | undefined {
   if (!text.includes('@') || !/```|~~~|<!--/.test(text)) return undefined;
   const lexed = lex(splitFrontmatter(text).body);

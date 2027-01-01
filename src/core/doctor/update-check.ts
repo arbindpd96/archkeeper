@@ -63,8 +63,8 @@ function entriesVouched({ lock }: Install, file: string, text: string, kit: Rend
 }
 
 /**
- * Whether the lock says that the kit wrote text here which this kit writes otherwise, for no reason a project file
- * gives: an older version wrote it, or someone changed the text and the lock, which is committed (ADR-0014).
+ * Whether only the lock vouches for the kit's text here: this kit writes it otherwise, and no project file says why.
+ * An older version wrote it, or someone changed both the text and the lock, which is committed (ADR-0014).
  */
 function isVouched(install: Install, file: string, fromProject: string): boolean {
   const entries = install.tree.get(file) ?? [];
@@ -89,8 +89,8 @@ function oldFormats({ lock }: Install, { oldConfig }: Pending, brand: Brand): st
 }
 
 /**
- * INS-04: what update would do, one line for all of it, naming first each of the kit's records in an older format,
- * then the text that only the lock vouches for.
+ * INS-04: what update would change, as one finding.
+ * It names records in an older format first, then the text that only the lock vouches for.
  */
 export function updateFindings(install: Install, pending: Pending, brand: Brand): Found[] {
   const { lock, running } = install;

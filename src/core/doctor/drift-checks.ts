@@ -88,10 +88,8 @@ function goneFinding(file: string, entries: readonly string[]): Found {
   };
 }
 
-/**
- * Only a file that is the kit's alone may be deleted: a shared one holds the user's own text too. The render says which
- * it is, since the lock is untrusted (ADR-0014).
- */
+// Only a file that is the kit's alone may be deleted, since a shared one holds the user's own text too.
+// The render says which it is, since the lock is untrusted (ADR-0014).
 function kitVersionFix({ tree }: Install, file: string, entries: readonly string[]): string {
   const restore = `run ${UPDATE} --restore ${shown(file)}`;
   const [kit] = tree.get(file) ?? [];
@@ -155,8 +153,8 @@ function unowned({ lock, ownable }: Install, lockFile: string): Found[] {
 }
 
 /**
- * INS-05: where the project and the lock disagree, a path at a time: what is gone, and what the user changed. A file
- * the kit retired is no drift, nor is what `reported` or a safety gap covers, nor a path no module could own.
+ * INS-05: what is gone and what the user changed since the lock was written, one path at a time.
+ * A file the kit retired is no drift, nor is what `reported` or a safety gap covers, nor a path no module could own.
  */
 export function driftFindings(install: Install, reported: ReadonlySet<string>, lockFile: string): Found[] {
   const { tree } = install;

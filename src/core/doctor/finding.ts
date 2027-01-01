@@ -1,4 +1,4 @@
-/** How serious a finding is, most serious first: a definite defect, a likely mistake, or context (#42). */
+/** How serious a finding is, most serious first: a definite defect, a likely mistake, or context. */
 export const SEVERITIES = ['error', 'warn', 'info'] as const;
 
 /** A severity from {@link SEVERITIES}. */
@@ -17,7 +17,7 @@ type FindingPlace =
       readonly line: null;
     };
 
-/** One thing doctor found, as its report prints it and `--json` emits it (#42). */
+/** One thing doctor found, as its report prints it and `--json` emits it. */
 export type DoctorFinding = FindingPlace & {
   /** The check that found it, such as `MEM-01`. */
   readonly id: string;
@@ -26,7 +26,7 @@ export type DoctorFinding = FindingPlace & {
   readonly why: string;
   /** One exact fix, which the user applies: doctor changes nothing. */
   readonly fix: string;
-  /** Whether it is in a file that only this machine has, such as a gitignored `CLAUDE.local.md`, or depends on what this machine has installed. */
+  /** Whether it is about this machine alone: a file that git ignores, or what is installed here. */
   readonly local: boolean;
 };
 

@@ -12,8 +12,8 @@ function safe(text: string): string {
 }
 
 /**
- * A path or word as a finding prints it: on one line, with what a terminal could act on or hide escaped, cut when
- * long, and never one that looks like a secret.
+ * A path or word as a finding prints it: on one line, cut when long, and hidden when it looks like a secret.
+ * What a terminal could act on or hide is escaped.
  */
 export function shown(text: string): string {
   const plain = safe(text);
@@ -36,8 +36,8 @@ export function pathFrom(folder: string, target: string): string {
 }
 
 /**
- * The import to write in `importer` for the project file `target`: relative to its folder, a `..` allowed, each space
- * escaped (#42). Undefined for a name no import can spell, such as one with a `#`, as Claude Code's own grammar says.
+ * The import to write in `importer` for the project file `target`, relative to the importer's folder.
+ * Undefined for a name that no import can spell, such as one with a `#`.
  */
 export function importText(importer: string, target: string): string | undefined {
   const folder = folderOf(importer);

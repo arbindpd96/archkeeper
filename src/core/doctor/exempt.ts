@@ -7,16 +7,13 @@ function words(source: string): RegExp {
 }
 
 const PLANNED = 'never|avoid|removed|created?|creates|generated?|generates|will|planned';
-/** Words that exempt their whole line, as #42 lists them. */
+/** Words that exempt their whole line. */
 const ON_LINE = words(PLANNED);
 /** Words so common that they exempt only the sentence they are in. */
 const GONE = words('remove|deleted?|moved|renamed');
 /** Words that say a name is an example or need not be there. */
 const OPTIONAL = words('optional|e\\.g|for example|if (?:it |they )?(?:exists?|present)');
-/**
- * Words that may be about something else in their sentence, or that say it names an example or what comes to be, so
- * what it names is still worth a note.
- */
+/** Words that leave it open whether a missing path is a fault, so it is reported as a note, not a warning. */
 const UNSURE = words("not|no|cannot|[a-z]+n['’]t|like|such as|copy|name|rename");
 /** Words that forbid what follows them in their clause. */
 const NOT = words("not|cannot|[a-z]+n['’]t");
@@ -41,7 +38,10 @@ function sentenceAround(text: string, { from, to }: Span): readonly [before: str
   return [before, after];
 }
 
-/** Whether a "not" before a place in a text is about it, as in "do not use X", and not in "if it does not work, use X". */
+/**
+ * Whether a "not" before a place in a text is about it.
+ * It is in "do not use X", and it is not in "if it does not work, use X".
+ */
 export function followsNot(text: string, place: Span): boolean {
   const [before] = sentenceAround(text, place);
   return !TURNED.test(before) && NOT.test(before.split(/[,:]\s/).at(-1) ?? '');

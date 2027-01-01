@@ -5,7 +5,7 @@ import { isPrivatePath } from './import-target.js';
 import { memoryText } from './memory-file.js';
 import { type FolderAbove, MEMORY_FILES } from './view.js';
 
-/** What the memory files in the folders above the project load in it (#42). */
+/** What the memory files in the folders above the project load in it. */
 export interface AboveRoots {
   /** The project files they import, by project path, in load order. */
   readonly imported: readonly string[];
@@ -14,8 +14,8 @@ export interface AboveRoots {
   /** Whether there are any, which stops Claude Code reading the project's AGENTS.md by itself. */
   readonly present: boolean;
   /**
-   * Whether one could load more than doctor sees: it was not read, it imports a file outside the project, or it is a
-   * rule, which doctor never reads there.
+   * Whether one could load more than doctor sees.
+   * It was not read, it imports a file outside the project, or it is a rule, which doctor never reads there.
    */
   readonly unseen: boolean;
   /** Whether a path that a project file imports names something in the repository outside the project. */

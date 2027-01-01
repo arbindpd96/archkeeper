@@ -60,8 +60,8 @@ export interface ExcludeAudit {
 }
 
 /**
- * MEM-25: a `claudeMdExcludes` pattern of the project that matches one of its own memory files. Claude Code matches
- * them against absolute paths, so `root` is the project's, with forward slashes.
+ * MEM-25: a `claudeMdExcludes` pattern of the project that matches one of its own memory files.
+ * Claude Code matches them against absolute paths, so `root` is the project's, with forward slashes.
  */
 export function excludeAudit(context: CheckContext, root: string): ExcludeAudit {
   const own = memoryPaths(context, root);
