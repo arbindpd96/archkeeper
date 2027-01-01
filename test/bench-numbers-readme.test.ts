@@ -154,6 +154,10 @@ describe('scripts/readme-benchmark.mjs', () => {
     expect(stderr).toMatch(/README\.md, line \d+\n {2}stands: .*1,590 of.*\n {2}should: .*1,550 of/);
   });
 
+  it('agrees with the files in this repository', () => {
+    expect(script(REPO_ROOT, '--check')).toMatchObject({ status: 0, stderr: '' });
+  });
+
   it('leaves a README without the marks alone', () => {
     const root = project('# Kit\n');
     script(root, '--write');
