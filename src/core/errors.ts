@@ -15,6 +15,7 @@ export class ArchkeeperError extends Error {
   override readonly name: string = 'ArchkeeperError';
   readonly file: string;
   readonly location: string;
+  readonly problem: string;
   readonly hint: string;
 
   constructor({ file, location, problem, hint }: ProblemReport) {
@@ -22,6 +23,7 @@ export class ArchkeeperError extends Error {
     super(`${where}: ${problem}\nTry: ${hint}`);
     this.file = file;
     this.location = location;
+    this.problem = problem;
     this.hint = hint;
   }
 }
