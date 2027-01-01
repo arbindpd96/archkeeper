@@ -91,6 +91,21 @@ describe('the SessionStart caps (ADR-0015, ADR-0017)', () => {
     },
   );
 
+  it('sends Claude to the file where the cut takes some of the notes, and not where only the Overview is cut', () => {
+    const fully = 'Read that file fully before changing code.';
+    for (const [size, cutsNotes] of [
+      [300, false],
+      [3000, true],
+    ] as const) {
+      const dir = projectOf('full', size);
+      writeFiles(dir, { 'docs/architecture.md': `# Map\n\n## Overview\n\n${'overview '.repeat(900)}\n` });
+      const context = contextOf(dir);
+      expect(context).toMatch(/\n…\(truncated\)$/);
+      expect(context.includes(fully), String(size)).toBe(cutsNotes);
+      expect(context.includes('read it when you need more.'), String(size)).toBe(!cutsNotes);
+    }
+  });
+
   it('cuts the Next step itself, marking the cut, when it alone is longer than the cap', () => {
     const context = contextOf(projectOf('small', 5_000));
     expect(context).toHaveLength(SESSION_START_CAPS.small);
@@ -185,7 +200,7 @@ describe('session-start after compaction (#35)', () => {
     const dir = tempDir();
     writeFiles(dir, { [SNAPSHOT_FILE]: snapshotJson(['?? a.ts']) });
     const context = contextOf(dir, { source: 'compact' });
-    expect(context).toMatch(/^\S+ feature memory: no feature is active\.[^\n]*\n\n## Before compaction/);
+    expect(context).toMatch(/^\S+ feature memory: No feature notes yet\.[^\n]*\n\n## Before compaction/);
   });
 
   it.each([

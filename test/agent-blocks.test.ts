@@ -50,10 +50,11 @@ describe('the AGENTS.md blocks hold for any agent', () => {
     expect(lines.filter((line) => !line.includes('Claude Code'))).toEqual([]);
   });
 
-  it('asks every agent to read the active memory when a session starts, as the session-start hook does', () => {
+  it('asks every agent to read the active memory before it changes code, and no question of the user first', () => {
     const memory = new Map(BLOCKS).get('feature-memory');
     expect(memory).toContain(
-      "When a session starts, and before changing code, read the active feature's MEMORY.md fully.",
+      "Before changing code, read the active feature's MEMORY.md, unless the session began with it.",
     );
+    expect(memory).toContain('With none in progress, do what the user asks;');
   });
 });

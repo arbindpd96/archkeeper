@@ -193,6 +193,6 @@ describe('the memory hooks name the skills where they are', () => {
     const projectDir = tempRepo({ [CONFIG]: config, 'a.txt': '' });
     const payload = { session_id: 's1', source: 'startup' };
     const answer = sessionStart.answer({ payload }, { projectDir, home: tempDir() });
-    expect(JSON.stringify(answer)).toContain(`offer ${command} <name>`);
+    expect(JSON.stringify(answer)).toContain(`offer \`${command} <name>\``);
   });
 });
