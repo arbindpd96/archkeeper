@@ -119,12 +119,13 @@ function startsOf(project: Project): string[] {
   return logged(project.log).flatMap((entry) => (entry.kind === 'start' ? [entry.what] : []));
 }
 
-// All of doctor's self-tests share 10 seconds, which a busy machine can use up before the last one ends. So a run with
-// an unfinished one gets a second, and only what the first one really started counts; a hook that hangs fails that too.
+// All of doctor's self-tests share 10 seconds, which a busy machine can use up before the last one ends.
+// So doctor gets a second try then. A hook that really hangs fails that one too.
 async function finishedDoctor(project: Project, kit: InstalledKit): Promise<Ran> {
   const before = startsOf(project).length;
   let ran = await project.kit(kit, 'doctor', '--json');
   if (ran.stdout.includes('did not finish its self-test')) {
+    // The first try may not have started every self-test, so only those it did start are expected in the log.
     const [, ...selfTests] = startsOf(project).slice(before);
     project.scripts.push(...selfTests);
     ran = await project.kit(kit, 'doctor', '--json');
@@ -134,9 +135,8 @@ async function finishedDoctor(project: Project, kit: InstalledKit): Promise<Ran>
 }
 
 /**
- * Runs an installed kit's doctor, which must write nothing, self-test every registered hook and find exactly
- * `expected`, each as its ID and file. Severities and wording are the unit tests' business; only the exit code
- * is held to them here.
+ * Runs an installed kit's doctor, which must write nothing and find exactly `expected`, each as its ID and file.
+ * The unit tests cover severities and wording.
  */
 export async function checkDoctor(
   project: Project,
@@ -182,8 +182,8 @@ function isLocalGit([program = '', ...args]: readonly string[]): boolean {
 }
 
 /**
- * Checks that the stub was loaded into every run and every self-test doctor starts, that none reached for the
- * network, and that no program ran but local git, those self-tests and `claude --version`, which has a stand-in.
+ * Checks that no run reached for the network, and that none started a program it should not.
+ * The stub must have been loaded into every run, or an empty log would prove nothing.
  */
 export function checkOffline(project: Project): void {
   const entries = logged(project.log);
