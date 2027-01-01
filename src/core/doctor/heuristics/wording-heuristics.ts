@@ -1,5 +1,6 @@
 import type { CheckContext, Draft } from '../check-context.js';
 import { type MemoryText, memoryTexts } from './paragraphs.js';
+import { withoutMarker } from './plain-lines.js';
 import { ruleHeuristic } from './rule-heuristic.js';
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -33,7 +34,7 @@ const BAD = /\b(?:bad|vague|wrong|avoid|never|don['’]t|instead of|examples?)\b
 
 function isExample(text: string, intro: string): boolean {
   if (/:[*_`]*$/.test(intro.slice(-9))) return true;
-  const isBelow = /^(?:[-*+]|\d{1,9}[.)])\s/.test(text) || intro.startsWith('#');
+  const isBelow = withoutMarker(text) !== text || intro.startsWith('#');
   return isBelow && BAD.test(intro.slice(0, 300));
 }
 
@@ -86,7 +87,7 @@ function pastDates({ file, paragraphs }: MemoryText, today: string): Draft[] {
 
 function platitudes({ file, paragraphs }: MemoryText): Draft[] {
   return paragraphs.flatMap(({ text, lineAt, intro, goesOn }): Draft[] => {
-    const words = text.replace(/^(?:[-*+]|\d{1,9}[.)])\s+/, '');
+    const words = withoutMarker(text);
     if (goesOn || !PLATITUDE.test(words) || isExample(text, intro)) return [];
     return [
       {

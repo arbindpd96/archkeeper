@@ -7,6 +7,16 @@ export interface PlainLine {
   readonly line: number;
 }
 
+/** The source of a pattern for the sign that starts a list item, such as `-` or `1.`, without the space after it. */
+export const LIST_MARKER = String.raw`(?:[-*+]|\d{1,9}[.)])`;
+
+const MARKED = new RegExp(String.raw`^${LIST_MARKER}\s+`);
+
+/** A line without the marker of the list item it starts; any other line as it is. */
+export function withoutMarker(line: string): string {
+  return line.replace(MARKED, '');
+}
+
 /** The lines of a memory file outside its frontmatter, its code blocks and its comments; none where it was not read. */
 export function plainLines({ graph, pieces }: CheckContext, path: string): PlainLine[] {
   const { lfText, reading } = graph.file(path);
