@@ -70,10 +70,9 @@ function verdictFor(interpreter: InterpreterRun, literal: Source, maybe: Source)
 }
 
 /**
- * Judges what interpreters run. Code from a curl or wget download is denied when it is the program itself, a
- * script the same command downloaded, built from an expansion (`c=$(curl …); sh -c "$c"`), or able to run its
- * input; other inline code a download feeds asks. The same flows from a program named by a variable or a function
- * ask, and inline code built from an expansion asks even without a download.
+ * Judges what interpreters run: code that comes from a curl or wget download is denied.
+ * It asks where the download is less certain, such as from a program a variable names, or only feeds inline code.
+ * Inline code built from an expansion asks even without a download.
  */
 export function interpreterVerdict(commands: readonly Command[]): Verdict | null {
   const literal = downloadSources(commands, isLiteralDownload);

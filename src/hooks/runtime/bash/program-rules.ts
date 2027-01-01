@@ -56,8 +56,8 @@ export function ghRule({ args }: Command): Verdict | null {
 }
 
 /**
- * Judges package managers: publishing, deprecating, retagging, and approving or rejecting a staged publish ask;
- * 2FA still gates `npm stage approve`, but the guard surfaces it (#31).
+ * Asks before a package manager publishes, deprecates or retags, or settles a staged publish.
+ * For `npm stage approve` npm wants a second factor anyway. The user should still see it coming.
  */
 export function publishRule({ args }: Command): Verdict | null {
   const publishes = args.some((arg) => PUBLISH_COMMANDS.has(arg));
@@ -83,9 +83,9 @@ function isEnvFile(word: string): boolean {
 }
 
 /**
- * Asks before any command that names a `.env`, `.env.*` or `.envrc` file at any depth, templates aside, and before
- * a bare assignment of one, since later commands can use the variable. A search pattern that only matches such a name
- * as a glob is no file name.
+ * Asks before any command that names a secrets file such as `.env`, at any depth, templates aside.
+ * A bare assignment of one asks too, since later commands can use the variable.
+ * A search pattern that only matches such a name as a glob is no file name.
  */
 export function secretsFileRule(command: Command, { searches }: JudgeContext): Verdict | null {
   const { program, args, redirects, assignments } = command;

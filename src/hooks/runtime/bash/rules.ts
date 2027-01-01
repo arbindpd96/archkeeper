@@ -50,8 +50,8 @@ function rulesFor(command: Command): readonly Rule[] {
   return programRule === undefined ? COMMAND_RULES : [programRule, ...COMMAND_RULES];
 }
 
-// Text piped into a shell, or its decoded form, may not parse; that text alone becomes unknown, and the verdicts
-// on the rest of the command still count.
+// Text piped into a shell, or its decoded form, may not parse. Then that text alone is unknown, and the verdicts on the
+// rest of the command still count.
 function judgeScriptAt(depth: number, context: JudgeContext): (script: string) => Verdict | null {
   return (script) => {
     if (depth >= MAX_SCRIPT_DEPTH) return PIPED_SCRIPT;

@@ -9,8 +9,8 @@ const STACK_ROTATION = /^[+-]\d+$/;
 
 type FolderChange = { readonly to: string } | 'none' | 'unknown';
 
-// `pushd -n`, a bare `pushd` and a stack rotation (`pushd +1`) only reorder folders this line already reached, and
-// popd is left out for the same reason; `cd -` returns to a folder an earlier call chose.
+// `pushd -n`, a bare `pushd` and a stack rotation such as `pushd +1` only reorder folders this line already reached. So
+// does popd, which is why it is left out. `cd -` returns to a folder an earlier call chose.
 function folderChange({ program, args }: Command): FolderChange {
   const optionCount = args.findIndex((arg) => !OPTION.test(arg));
   const options = optionCount === -1 ? args : args.slice(0, optionCount);
@@ -54,8 +54,8 @@ export interface WorkingFolders {
 /** Follows `cd`, `chdir` and `pushd` through a command line: the folders each command may run in. */
 export function workingFolders(commands: readonly Command[], paths: PathContext): WorkingFolders {
   const contexts = new Map<Command, PathContext>();
-  // A literal target adds the folder it reaches; one an expansion decides, or a program named by an expansion,
-  // makes the folder unknown (null), after which a relative recursive delete asks.
+  // A literal target adds the folder it reaches. A target or program that an expansion decides makes the folder unknown,
+  // and a relative recursive delete after it asks.
   let last = paths;
   for (const command of commands) {
     contexts.set(command, last);

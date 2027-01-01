@@ -10,8 +10,8 @@ const GIT_WRITERS: ReadonlyMap<string, ValueOptions> = new Map([
 ]);
 const TOP = ':/';
 
-// `git stash -u` or `-a` takes untracked files away, such as bundles not committed yet: those its paths name, or,
-// with none named, every one, the tree's `.claude` folder included.
+// `git stash -u` or `-a` takes untracked files away, such as bundles not committed yet. With no path named it takes
+// every one, and so the tree's `.claude` folder.
 function stashedPaths(options: ParsedOptions): string[] {
   const [action = 'push', ...named] = options.operands;
   const untracked = isSet(options, 'u', '--include-untracked', 5) || isSet(options, 'a', '--all', 4);
@@ -32,8 +32,8 @@ function fromWhereGitRuns(path: string, folder: string, paths: PathContext): str
 }
 
 /**
- * The paths a git command deletes, moves or takes away from the working tree: `git rm` without `--cached`,
- * both sides of `git mv`, and what `git stash -u` or `-a` stashes, each as seen from the folder the command runs in.
+ * The paths a git command deletes, moves or takes away from the working tree.
+ * Each is given as seen from the folder that git runs in, which `git -C` can change.
  */
 export function gitWrittenPaths(args: readonly string[], paths: PathContext): string[] {
   const { folder, subcommand, rest } = globalOptions(args);
