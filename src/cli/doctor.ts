@@ -77,7 +77,7 @@ function setUpAbove(brand: Brand, folder: string): string | undefined {
 function hasTraces(brand: Brand, rootReal: string): boolean {
   const at = (folder: string): Stats | undefined => lstatOrUndefined(path.join(rootReal, folder));
   try {
-    // Only what the kit commits there counts: guided fixes make `local/` in a project without the kit too (ADR-0019),
+    // Only what the kit commits there counts. Guided fixes make `local/` in a project without the kit too (ADR-0019),
     // and a desktop adds files of its own, such as .DS_Store.
     const isNoFolder = at(brand.stateDir)?.isDirectory() === false;
     return isNoFolder || [brand.hookDir, baseFolder(brand)].some((folder) => at(folder) !== undefined);
@@ -205,8 +205,8 @@ function runDoctor(session: Session, strict: boolean): number {
 }
 
 /**
- * `doctor` (#42, ADR-0018): checks the install and the memory files Claude Code loads, and prints each finding with
- * why it matters and one fix. It writes nothing, asks nothing and stays offline.
+ * `doctor`: checks the install and the memory files Claude Code loads, and prints each finding with one fix.
+ * It writes nothing, asks nothing and stays offline (ADR-0018).
  */
 export const setupDoctor: CommandSetup = (command, session) => {
   command

@@ -143,11 +143,9 @@ export function readFileBytes(
   }
 }
 
-/**
- * Whether the path still leads to the file that was opened, and not through a folder swapped for a link meanwhile. File
- * numbers are 64 bits wide on Windows, where two files can share one once it is rounded to a number.
- */
+/** Whether the path still leads to the file that was opened, and not through a folder swapped for a link meanwhile. */
 export function stillAt(real: string, opened: BigIntStats): boolean {
+  // File numbers are 64 bits wide on Windows, so two files could share one that is rounded to a plain number.
   const now = lstatSync(real, { bigint: true, throwIfNoEntry: false });
   return now?.ino === opened.ino && now.dev === opened.dev && realOrUndefined(real) === real;
 }

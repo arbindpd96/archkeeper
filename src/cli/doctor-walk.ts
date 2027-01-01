@@ -83,8 +83,8 @@ function placeAnswers(batch: readonly string[], stdout: string, answer: Answer):
   }
 }
 
-// Git answers nothing for a batch that holds a path it refuses, so the paths of a submodule it names are taken out,
-// and for any other refusal the batch is halved until the refused path is alone.
+// Git answers nothing for a batch that holds a path it refuses. If it names a submodule, the paths in that are taken
+// out. Otherwise the batch is halved until the refused path is alone.
 function askBatch(git: Git, batch: readonly string[], answer: Answer): void {
   if (batch.length === 0) return;
   const run = git([...CHECK_IGNORE, ...batch.map((one) => `./${one}`)]);
@@ -109,8 +109,8 @@ function askBatch(git: Git, batch: readonly string[], answer: Answer): void {
   }
 }
 
-// Whether git would read its ignore rules from the repository alone: `core.worktree` can name any folder as the one
-// git works in, and `.git/info/exclude` can be a link to any file.
+// Whether git would read its ignore rules from the repository alone. A hostile one can point elsewhere:
+// `core.worktree` can name any folder, and `.git/info/exclude` can be a link to any file.
 function readsOnlyRepository(git: Git, rootReal: string, repository: string): boolean {
   const run = git('rev-parse --show-toplevel --git-path info/exclude'.split(' '));
   const [top = '', named = ''] = run.status === 0 ? run.stdout.split(/\r?\n/) : [];
@@ -142,10 +142,9 @@ function safeGit(rootReal: string, repository: string): Git | undefined {
 }
 
 /**
- * Asks git which paths of the project the repository's own ignore files ignore (#42): `check-ignore` with no global
- * ignore file, through the hardened runner, and never in a repository whose config sets a filter program, a promisor
- * remote or another work tree, or whose `info/exclude` is a link. All calls share 5 seconds of git's own time; past
- * them every path is unanswered. Outside a repository nothing is ignored, and no git runs.
+ * Asks git which paths of the project the repository's own ignore files ignore, without the user's global one.
+ * Every path is unanswered where the repository's config is unsafe, and once git has used its 5 seconds for all calls.
+ * Outside a repository nothing is ignored, and no git runs.
  */
 export function ignoreAsker(rootReal: string): AskIgnored {
   const repository = repositoryRoot(rootReal);
@@ -166,8 +165,7 @@ function entriesOf(absolute: string): Dirent[] | undefined {
   }
 }
 
-// The folders git does not ignore. It is not asked about those in `foreign`, the submodules and the folders in them,
-// as it cannot say there.
+// The folders git does not ignore. `foreign` holds the submodules and the folders in them, where git gives no answer.
 function unignored(ask: AskIgnored, foreign: Set<string>): (folders: readonly string[]) => string[] {
   const top = ask(['']);
   if (top.ignored.has('') || top.unanswered.has('')) return (folders) => [...folders];
@@ -184,8 +182,8 @@ function isLeftOut(name: string): boolean {
 }
 
 /**
- * Walks the project level by level, so that git is asked once a level, until it has visited `maxEntries` entries. A
- * project that lies in an ignored folder itself is walked whole, and so is a submodule.
+ * Walks the project level by level, so that git is asked once a level, up to `maxEntries` entries.
+ * A submodule is walked whole, and so is a project that lies in an ignored folder itself.
  */
 export function walkProject(rootReal: string, ask: AskIgnored, maxEntries: number): ProjectWalk {
   const foreign = new Set<string>();

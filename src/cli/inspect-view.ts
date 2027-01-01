@@ -54,9 +54,9 @@ function readOnce(open: InspectView['read']): InspectView['read'] {
 }
 
 /**
- * The folder at the real path `root` as `inspect` reads it (ADR-0020, R1 to R6): it starts no program, opens no
- * connection, writes nothing and opens only regular files inside `root`, each of them and all together up to a cap.
- * The walk is done once, here.
+ * The folder at the real path `root` as `inspect` reads it, walked once, here.
+ * It starts no program, opens no connection and writes nothing (ADR-0020).
+ * It opens only regular files inside `root`, up to a cap for each and one for all.
  */
 export function inspectView(root: string, limits: InspectLimits = INSPECT_LIMITS): InspectView {
   const unchecked = new Map<string, SkippedPlace>();

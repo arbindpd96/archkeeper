@@ -120,8 +120,9 @@ function foldersOver(rootReal: string, folders: PrivateFolders): FolderAbove[] {
   });
 }
 
-// Git refuses a path that runs through a link, so it is asked about the path past the links. It refuses one in a
-// submodule too, so there it is asked about the submodule, which it may ignore whole, as it does a clone in tmp/.
+// Git refuses a path that runs through a link, so it is asked about the path past the links.
+// It refuses one in a submodule too, so there it is asked about the submodule.
+// The answer can be yes: a clone in an ignored tmp/ is ignored whole.
 function sortedOut(
   rootReal: string,
   lookup: Lookup,
@@ -150,10 +151,9 @@ function sortedOut(
 }
 
 /**
- * The project at `rootReal` as doctor's memory-file checks see it (#42). It writes nothing, starts no program but the
- * hardened git, opens regular files only, and reads nothing in the user's home folder or above it. Folder listings are
- * kept, so a view shows the project as it first met it; git has 5 seconds in all from its first use, and the walk stops
- * after `maxEntries` entries.
+ * The project at `rootReal` as doctor's memory-file checks see it, read without writing anything.
+ * It starts only the hardened git and opens only regular files, and none where the root is the home folder or above it.
+ * Folder listings are kept, so later changes on disk may not show. The walk stops after `maxEntries` entries.
  */
 export function doctorView(rootReal: string, home: string, maxEntries = MAX_ENTRIES): MemoryView {
   const folders = privateFolders(home);

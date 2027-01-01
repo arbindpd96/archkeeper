@@ -5,13 +5,14 @@ import { compareText } from '../core/text.js';
 import { isInside } from '../system/project.js';
 import { linkTarget, lstatOrUndefined } from './project-files.js';
 
-/** What a path names, with its absolute real path, and its own absolute path past every folder link on its way. */
+/** What a path names in the folder. */
 export interface Located {
   readonly kind: RealPath['kind'];
+  /** The absolute path with every link followed, or where the lookup stopped. */
   readonly real: string;
   /**
-   * Undefined for a path that is written as leaving the folder, that no system can look up, or that goes on past a
-   * link which leads to no folder inside.
+   * The absolute path with only the links of its folders followed.
+   * Undefined for a path that leaves the folder, that no system can look up, or that goes on past a link out of it.
    */
   readonly own: string | undefined;
 }

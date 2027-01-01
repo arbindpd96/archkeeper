@@ -21,11 +21,7 @@ const CURRENT_CLAUDE = '2.1.283';
 /** The first Claude Code whose documentation has `onFailure` on a hook, which the strict preset rests on (ADR-0023). */
 const STRICT_CLAUDE = '2.1.295';
 
-/**
- * Why doctor has no version of a program: PATH holds `none`; the only one is `untrusted`, in the repository, a
- * `node_modules` or a relative folder; it is there but `unasked`, since it is a script that starts another program; or
- * it was asked and stayed `silent`.
- */
+/** Why doctor has no version of a program; {@link WITHOUT} says what each word means. */
 export interface NoVersion {
   readonly without: 'none' | 'untrusted' | 'unasked' | 'silent';
 }
@@ -46,16 +42,14 @@ function envWith(folders: string): NodeJS.ProcessEnv {
 /** Neither an update nor telemetry may come of asking Claude Code its version (ADR-0018). */
 const QUIET = { DISABLE_AUTOUPDATER: '1', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' };
 
-/**
- * A version manager's `node` is a script, or a link to the manager, that picks a Node.js by folder: in the project's a
- * file of the project may name the program it runs, and in any other folder it answers for another Node.js. One that
- * cannot be read may be such a script too.
- */
+// A version manager's `node` is a script, or a link to the manager, that picks a Node.js by folder.
+// In the project, a file of the project could choose the program. Elsewhere it answers for another Node.js.
 function isShim(real: string): boolean {
   if (!/^node(?:js)?-?[\d.]*(?:\.exe)?$/i.test(path.basename(real))) return true;
   try {
     return readFileBytes(real, SHIM_BYTES)?.toString('latin1', 0, 2) === '#!';
   } catch {
+    // One that cannot be read may be such a script too.
     return true;
   }
 }
@@ -72,9 +66,8 @@ function whyNone(name: string, rootReal: string, folders: string): NoVersion {
 }
 
 /**
- * The real programs for a project: found only on PATH, in no `node_modules` and in no repository around it,
- * started outside the project through the hooks' runner with a PATH of such folders only, with 5 seconds each and
- * `budgetMs` in all from the first. A version manager's `node` is not started.
+ * The real programs for a project, taken only from PATH folders outside its repositories and any `node_modules`.
+ * They run outside the project and share `budgetMs`, which starts to count with the first one.
  */
 export function programsFor(rootReal: string, budgetMs = BUDGET_MS): Programs {
   const repository = outerRepository(rootReal) ?? rootReal;

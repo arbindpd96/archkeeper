@@ -57,8 +57,8 @@ export interface InstallPlace extends SkillPlace {
   readonly view: MemoryView;
 }
 
-// Planning asks git what the project ships and reads the user's own settings for update's warnings, which doctor does
-// not give: here it starts nothing and never looks in the home folder.
+// Planning starts git and reads the user's own settings, but only for warnings that doctor does not give.
+// So this run answers for git itself and takes the project as the home folder.
 function quietRun(session: Session, { root, rootReal }: InstallPlace): UpdateRun {
   const { context } = session;
   const quiet = { home: rootReal, trackedFiles: () => undefined, trackedFolders: () => [] };
@@ -182,12 +182,8 @@ function kitFindings(
 }
 
 /**
- * Checks the kit's install in a project (#42): INS-01 and INS-02 for the programs on this machine, INS-03 to INS-10
- * for the lock, the kit's files and its guards against what the running kit would write, INS-11 to INS-14 for the
- * settings, the MCP servers, CLAUDE.md and the state folder, INS-15 for a skill name that a chosen tool uses too,
- * INS-16 for the plugin that brings the skills, INS-17 for a stop check nobody agreed to here, INS-18 for notes of the
- * user's agents that git shares, and INS-19 for settings that stand against the plugin. It writes nothing and starts
- * only git, `node --version`, `claude --version` and the self-test of each hook that is exactly the running kit's.
+ * Runs every INS check on the kit's install in a project, and writes nothing.
+ * It starts only git, `node --version`, `claude --version` and the self-tests of unchanged kit hooks.
  */
 export function doctorInstall(session: Session, place: InstallPlace): InstallReport {
   const { view, programs, rootReal } = place;
