@@ -7,7 +7,7 @@ import { changedFiles, projectStatus } from '../git-status.js';
 import { type Answer, block, type HookInput, noAnswer, stopHookActive } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
 import { slashed } from '../../../system/project.js';
-import { readState, writeState } from '../state.js';
+import { readJsonState, writeState } from '../state.js';
 import { skillCommand } from '../options.js';
 import { MEMORY_ASKED } from '../stop/asked.js';
 import { isFeatureWork } from '../work-files.js';
@@ -44,14 +44,8 @@ function unsavedWork(projectDir: string, memory: FeatureMemory): UnsavedWork | u
 }
 
 function askedBefore(projectDir: string, changeSet: string): boolean {
-  const text = readState(projectDir, STATE);
-  if (text === null) return false;
-  try {
-    const state: unknown = JSON.parse(text);
-    return isRecord(state) && state.askedFor === changeSet;
-  } catch {
-    return false;
-  }
+  const state = readJsonState(projectDir, STATE);
+  return isRecord(state) && state.askedFor === changeSet;
 }
 
 function reason(projectDir: string, memory: FeatureMemory, files: readonly string[]): string {
