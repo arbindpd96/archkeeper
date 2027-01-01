@@ -81,3 +81,11 @@ export function projectStatus(projectDir: string, untracked: boolean): ProjectSt
   );
   return status.status === 0 ? parseStatus(status.stdout, prefix.stdout.replace(/\r?\n$/, '')) : undefined;
 }
+
+/** The changed files that `isWork` counts, in an order that is the same on every OS and locale. */
+export function changedFiles(status: ProjectStatus, isWork: (file: string) => boolean): string[] {
+  return status.entries
+    .map((entry) => entry.path)
+    .filter(isWork)
+    .sort();
+}
