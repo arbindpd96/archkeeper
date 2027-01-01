@@ -332,8 +332,8 @@ class Parser extends WordReader {
 }
 
 /**
- * Splits shell source into simple commands (see RawCommand). A function name (`f() …` or `function f …`) is a
- * command with `definesFunction` set. Throws ShellSyntaxError for source it cannot read the way every shell does.
+ * Splits shell source into simple commands. A function's name is one too, with `definesFunction` set.
+ * Throws ShellSyntaxError for source it cannot read the way every shell does.
  */
 export function tokenize(source: string): RawCommand[] {
   const context: ParseContext = { commands: [], frames: [], pipelines: 0 };

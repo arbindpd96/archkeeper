@@ -10,8 +10,8 @@ const NON_BLOCKING = (constants as Optional).O_NONBLOCK ?? 0;
 export const SAFE_READ = constants.O_RDONLY | NO_FOLLOW | NON_BLOCKING;
 
 /**
- * The project folder a hook works in: `CLAUDE_PROJECT_DIR`, or the working folder when it is unset or empty. Both
- * guards and the runtime take it from here, so they never disagree about where the project is.
+ * The project folder a hook works in: `CLAUDE_PROJECT_DIR`, or the working folder when it is unset or empty.
+ * Both guards and the runtime take it from here, so they never disagree about where the project is.
  */
 export function projectDirOf(env: NodeJS.ProcessEnv, cwd: string): string {
   const named = env.CLAUDE_PROJECT_DIR;
