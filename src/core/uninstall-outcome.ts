@@ -28,7 +28,6 @@ export const UNINSTALL_REASONS = {
   unknown: 'its base copy is missing or damaged, so the kit cannot tell whether it is yours',
   left: UNOWNABLE,
   registered: HELD_REASONS.registered,
-  unread: HELD_REASONS.unread,
   symlink: 'it is a symlink, which the kit never writes through or deletes',
   other: 'it is not a regular text file, which the kit never writes through or deletes',
   comment: 'it holds a comment, which uninstall never removes',

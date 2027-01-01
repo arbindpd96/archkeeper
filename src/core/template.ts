@@ -2,8 +2,7 @@ import type { Brand } from './brand.js';
 import { RenderError } from './errors.js';
 import { importProblem } from './imports.js';
 import { markerIn, type MarkerBrand } from './markers.js';
-import { hasControlCharacter, relativePathProblem } from './paths.js';
-import { quoted } from './text.js';
+import { hasControlCharacter } from './paths.js';
 
 /**
  * The values a template can read, nested in plain objects: `{{brand.hookDir}}` reads `scope.brand.hookDir`. A list
@@ -60,7 +59,7 @@ function unsafeLine(key: string, lines: readonly string[], markers: MarkerBrand)
  * Finds the first string in `scope`, or line in a list of lines, that holds a control character, an `@` import
  * that `importProblem` refuses, or a block marker of `markers` (see `markerPattern`). Values carry project data,
  * such as detected commands, into templates as is: an `@path` in CLAUDE.md is an import, and a marker could end a
- * managed block early. Imports of ordinary project files, such as `toImport('AGENTS.md')`, stay allowed.
+ * managed block early. Imports of ordinary project files, such as `@AGENTS.md`, stay allowed.
  */
 export function unsafeValue(scope: TemplateScope, markers: MarkerBrand): UnsafeValue | undefined {
   for (const [key, value] of Object.entries(scope)) {
@@ -138,27 +137,4 @@ export function renderTemplate(template: string, scope: TemplateScope, file: str
     }
     return lookup(scope, name, { file, location });
   });
-}
-
-/**
- * Writes a CLAUDE.md import of a project path: `@path`, never quoted (a quoted path is not imported), with each
- * space escaped as `\ ` (reference §2.1). `toImport('Design Docs/api.md')` is `@Design\ Docs/api.md`. A path
- * that leaves the project, such as `../x`, `/etc/x` or `~/x`, throws RenderError: it would pull an outside
- * file into Claude's context. Claude Code resolves an import from the importing file, so the result is right
- * only in a file at the project root, such as `CLAUDE.md`; a nested file needs a path relative to itself.
- */
-export function toImport(path: string): string {
-  const privateFile =
-    importProblem(`@${path.replaceAll(' ', '\\ ')}`) === undefined ? undefined : 'names a private file';
-  const problem =
-    relativePathProblem(path) ?? (path.startsWith('~') ? 'starts with ~, the home folder' : privateFile);
-  if (problem !== undefined) {
-    throw new RenderError({
-      file: quoted(path),
-      location: '',
-      problem: `cannot be written as an @import: it ${problem}`,
-      hint: 'pass a path inside the project with forward slashes, such as docs/api.md',
-    });
-  }
-  return `@${path.replaceAll(' ', '\\ ')}`;
 }

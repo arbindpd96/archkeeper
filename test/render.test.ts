@@ -7,7 +7,6 @@ import { BRAND, type Brand } from '../src/core/brand.js';
 import { RenderError } from '../src/core/errors.js';
 import { type KitModule, loadModule, type ReadKitFile } from '../src/core/loader.js';
 import { render, type RenderContext, type RenderTree } from '../src/core/render.js';
-import { toImport } from '../src/core/template.js';
 import { git, REPO_ROOT } from './helpers.js';
 import { memoryReader, plainManifest } from './kit-fixtures.js';
 
@@ -23,7 +22,7 @@ const MODULES: readonly KitModule[] = ['core-docs', 'guard', 'servers'].map((id)
 );
 const CONTEXT: RenderContext = {
   stack: ['ts', 'python'],
-  values: { imports: { agents: toImport('AGENTS.md'), design: toImport('Design Docs/api.md') } },
+  values: { imports: { agents: '@AGENTS.md', design: '@Design\\ Docs/api.md' } },
 };
 
 const ACME: Brand = Object.freeze({

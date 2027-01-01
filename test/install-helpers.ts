@@ -5,7 +5,6 @@ import type { InstallOptions } from '../src/cli/install.js';
 import { loadModule, type ReadKitFile } from '../src/core/loader.js';
 import { render } from '../src/core/render.js';
 import type { RenderTree } from '../src/core/render-tree.js';
-import { toImport } from '../src/core/template.js';
 import { compareText } from '../src/core/text.js';
 import { REPO_ROOT } from './helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -21,7 +20,7 @@ const readFixture: ReadKitFile = (file) => {
 /** The render fixture's three modules rendered for the test brand. */
 export function fixtureTree(): RenderTree {
   const modules = ['core-docs', 'guard', 'servers'].map((id) => loadModule(id, readFixture));
-  const values = { imports: { agents: toImport('AGENTS.md'), design: toImport('Design Docs/api.md') } };
+  const values = { imports: { agents: '@AGENTS.md', design: '@Design\\ Docs/api.md' } };
   return render(modules, { stack: ['ts', 'python'], values }, TEST_BRAND);
 }
 

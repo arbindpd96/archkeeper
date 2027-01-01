@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
 import { RenderError } from '../src/core/errors.js';
-import {
-  brandScope,
-  renderTemplate,
-  type TemplateScope,
-  toImport,
-  unsafeValue,
-} from '../src/core/template.js';
+import { brandScope, renderTemplate, type TemplateScope, unsafeValue } from '../src/core/template.js';
 
 const SCOPE: TemplateScope = { brand: brandScope(BRAND), docs: { map: 'docs/architecture.md' }, cap: 1200 };
 const FILE = 'modules/base/files/AGENTS.md';
@@ -79,22 +73,4 @@ describe('a list of lines, the one multi-line value', () => {
     expect(unsafe?.name).toBe(`detected.${name}`);
     expect(unsafe?.problem).toContain(problem);
   });
-});
-
-describe('toImport', () => {
-  it('writes an unquoted @path with each space escaped', () => {
-    expect(toImport('Design Docs/api.md')).toBe('@Design\\ Docs/api.md');
-    expect(toImport('AGENTS.md')).toBe('@AGENTS.md');
-  });
-
-  it.each(['', 'docs\\api.md', 'docs/a\nb.md'])('refuses %j, which no import can name', (path) => {
-    expect(() => toImport(path)).toThrow(RenderError);
-  });
-
-  it.each(['/etc/passwd', '~/.aws/credentials', '../../secret.md', 'docs/../../x.md', 'C:/x.md'])(
-    'refuses %j, which lies outside the project',
-    (path) => {
-      expect(() => toImport(path)).toThrow('pass a path inside the project');
-    },
-  );
 });
