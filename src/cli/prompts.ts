@@ -3,6 +3,8 @@ export interface Choice<Value extends string> {
   readonly value: Value;
   readonly label: string;
   readonly hint?: string;
+  /** What the answer is about, shown below it only while the cursor is on it, so that a long list stays short. */
+  readonly about?: string;
 }
 
 /** The questions a command may ask; each resolves to undefined when the user cancels, as with Ctrl+C. */
