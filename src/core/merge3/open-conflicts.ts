@@ -1,6 +1,5 @@
-import { type BlockPart, blockParts, parseBlocks } from '../blocks-file.js';
+import { type BlockPart, blockParts, tryParseBlocks } from '../blocks-file.js';
 import type { Brand } from '../brand.js';
-import { MergeError } from '../errors.js';
 import type { Lock } from '../lock.js';
 import type { Snapshot } from '../plan-types.js';
 import type { RenderTree } from '../render-tree.js';
@@ -32,12 +31,8 @@ function open(after: AfterPlan, text: string, kit: string, base: string | null |
 
 // A `--restore` plans one path, so broken block markers in another file must not stop it: a full update names them.
 function partsOf(path: string, text: string, brand: Brand): ReadonlyMap<string, BlockPart> {
-  try {
-    return blockParts(parseBlocks(path, text, brand));
-  } catch (error) {
-    if (error instanceof MergeError) return new Map();
-    throw error;
-  }
+  const file = tryParseBlocks(path, text, brand);
+  return file === undefined ? new Map<string, BlockPart>() : blockParts(file);
 }
 
 function holdsOpenConflict(after: AfterPlan, path: string, text: string): boolean {

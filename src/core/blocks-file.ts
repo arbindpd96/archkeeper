@@ -159,6 +159,16 @@ export function parseBlocks(path: string, text: string, brand: MarkerBrand): Blo
   return { bom, eol: source.includes('\r\n') ? '\r\n' : '\n', style, parts: state.parts };
 }
 
+/** What {@link parseBlocks} gives, or undefined where it throws MergeError, for a caller that reports no marker. */
+export function tryParseBlocks(path: string, text: string, brand: MarkerBrand): BlocksFile | undefined {
+  try {
+    return parseBlocks(path, text, brand);
+  } catch (error) {
+    if (error instanceof MergeError) return undefined;
+    throw error;
+  }
+}
+
 /** An empty blocks file in the style of `path`, for a file the kit is about to create. */
 export function emptyBlocks(path: string): BlocksFile {
   return { bom: false, eol: '\n', style: markerStyle(path), parts: [] };
