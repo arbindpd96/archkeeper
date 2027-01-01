@@ -12,8 +12,8 @@ export const TAPE_NAME = /^_?[a-z0-9][a-z0-9-]*$/;
 export const LIVE = /^#\s*live\s*$/m;
 
 const PLACEHOLDER = /\{\{\s*([^{}]*?)\s*\}\}/g;
-// VHS's lexer: comments run to the end of the line, strings and regexes end at a newline, JSON ends at the
-// first }, and every other word is an identifier, so a command can start anywhere on a line.
+// Splits a tape as VHS's own lexer does, where a command can start anywhere on a line.
+// An unclosed string or regex ends at the newline, and JSON ends at the first `}`.
 const TAPE_TOKEN =
   /#[^\n]*|"[^"\n]*"?|'[^'\n]*'?|`[^`\n]*`?|\/(?:\\.|[^/\n\\])*\/?|\{[^}]*\}?|([A-Za-z][\w.%/-]*)|[\s\S]/g;
 const COMMANDS = new Set(
@@ -24,8 +24,8 @@ const COMMANDS = new Set(
     .join(' ')
     .split(' '),
 );
-// A tape is a shell script that the maintainer may record locally with --live, so it may not set the
-// environment, hide what it types, write files, read another tape or use the clipboard.
+// The maintainer records some tapes in their own shell. So a tape may not hide what it types, write files, or reach
+// their environment or clipboard.
 const REFUSED_IN_TAPES = new Set(['Env', 'Hide', 'Output', 'Source', 'Screenshot', 'Copy', 'Paste']);
 // A feature tape may type faster and, where a command prints more than the shared 23 rows hold, be taller.
 const TAPE_SETTINGS = new Set(['TypingSpeed', 'Height']);

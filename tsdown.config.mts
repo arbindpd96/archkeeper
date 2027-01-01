@@ -8,13 +8,12 @@ const HOOK_SOURCES = path.join(ROOT, 'src/hooks');
 const NODE_MODULES = /(?:^|\/)node_modules\//;
 
 /**
- * Writes `<bundle>.inlined.json` beside each bundle, listing the `node_modules` files in its build's module
- * graph, relative to `root` and sorted. scripts/third-party-licenses.mjs reads these lists, so the license file
- * comes from the bundler rather than from comments in the output (#71). package.json `files` leaves them out.
+ * Writes `<bundle>.inlined.json` beside each bundle, with the `node_modules` files it inlines, relative to `root`.
+ * The license file is made from these lists; the package leaves them out.
  */
 export function inlinedModules(root: string): Rolldown.Plugin {
-  // Module ids may be real paths (macOS /var is a symlink) or keep the root as given (a Windows 8.3 short
-  // name), so each id is made relative to whichever form contains it.
+  // A module id may be a real path, as macOS links /var elsewhere. It may also keep the root as given, such as a
+  // Windows 8.3 short name.
   const roots = [...new Set([realpathSync.native(root), path.resolve(root)])];
   const relative = (id: string): string => {
     const inside = roots.map((base) => path.relative(base, id)).find((file) => !file.startsWith('..'));
@@ -23,8 +22,8 @@ export function inlinedModules(root: string): Rolldown.Plugin {
   return {
     name: 'inlined-modules',
     generateBundle(_options, bundle) {
-      // The whole graph, not chunk.moduleIds: a module whose constants were folded into another module drops
-      // out of moduleIds, yet its code still ships. Listing a package that tree-shaking emptied costs nothing.
+      // `chunk.moduleIds` leaves out a module whose constants were folded into another, yet its code still ships.
+      // The whole graph may name a package of which nothing is left, which does no harm.
       const files = [...this.getModuleIds()]
         .filter((id) => !id.startsWith('\0'))
         .map(relative)
@@ -38,9 +37,8 @@ export function inlinedModules(root: string): Rolldown.Plugin {
   };
 }
 
-// The target comes from engines.node, and onlyImport fails a bundle that imports anything but node: built-ins. Bundles
-// drop JSDoc, whose licenses THIRD_PARTY_LICENSES.md holds, and the `//#region` line of each source file, for their
-// size. Hooks stay unminified: users commit them, and a stack trace points at readable code (ADR-0017).
+// Bundles drop JSDoc and `//#region` lines for their size; THIRD_PARTY_LICENSES.md holds the licenses.
+// Hooks stay unminified, since users commit and review them (ADR-0017).
 const shared = {
   platform: 'node',
   format: 'esm',
@@ -91,8 +89,8 @@ const CLI_PACKAGES = [
   'zod',
 ];
 
-// Node.js links static imports before code runs, so the program is a chunk behind the bin's version check. Hidden maps
-// change no bundle; a GitHub Release carries app.mjs.map, and package.json `files` keeps maps out (ADR-0017).
+// Node.js links static imports before any code runs, so the program is a chunk behind the bin's version check.
+// The source maps are hidden: a GitHub Release carries one, the package none (ADR-0017).
 const cliBuild = {
   ...shared,
   sourcemap: 'hidden',
