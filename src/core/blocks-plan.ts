@@ -5,7 +5,7 @@ import type { BlocksJob } from './blocks-job.js';
 import { uneditedSidecar } from './blocks-sidecar.js';
 import { conflictedBlocks, planUnwritableBlocks } from './blocks-unwritable.js';
 import { contentHash } from './hash.js';
-import type { BlockEntry, Removal } from './lock.js';
+import { type BlockEntry, type Removal, withPending } from './lock.js';
 import { mergeStep, type MergeTaken } from './merge3/merge-step.js';
 import { mergeBlockBody, type MergeOutcome } from './merge3/merge-text.js';
 import { rejectedInFile } from './merge3/reject-blocks.js';
@@ -48,10 +48,6 @@ interface FoundBlock {
   readonly eol: BlocksFile['eol'];
 }
 
-function entryOf(base: string | null, pending?: string): BlockEntry {
-  return pending === undefined ? { base } : { base, pending };
-}
-
 function kitBlock(entry: RenderedBlock, lock: BlockEntry | undefined): KitBlock {
   const body = entry.content;
   const base = lock?.base ?? null;
@@ -74,7 +70,7 @@ function bothChanged(job: BlocksJob, block: KitBlock, base: string, found: Found
     mergeBlockBody({ base: baseText, yours: found.body, kit: body, eol: found.eol }, job.brand);
   const step = mergeStep(block.pending === undefined ? job.merge : undefined, base, found.body, mergeWith);
   if (step.op === 'sidecar') {
-    return { id, op: 'sidecar', reason: step.reason, entry: entryOf(base, kitHash), body };
+    return { id, op: 'sidecar', reason: step.reason, entry: withPending(base, kitHash), body };
   }
   return { id, op: step.op, reason: step.reason, entry: { base: kitHash }, merged: step };
 }
@@ -93,11 +89,11 @@ function presentBlock(job: BlocksJob, block: KitBlock, found: FoundBlock): Decis
   }
   if (base === kitHash) {
     const reason = 'the user changed it and the kit has nothing new';
-    return { id, op: 'skip', reason, entry: entryOf(base, block.pending) };
+    return { id, op: 'skip', reason, entry: withPending(base, block.pending) };
   }
   if (base !== null) return bothChanged(job, block, base, found);
   const reason = 'you already have this block';
-  return { id, op: 'sidecar', reason, entry: entryOf(base, kitHash), body };
+  return { id, op: 'sidecar', reason, entry: withPending(base, kitHash), body };
 }
 
 function droppedDecision(

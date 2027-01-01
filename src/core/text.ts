@@ -70,6 +70,11 @@ export function toLf(text: string): string {
   return text.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
 }
 
+/** An LF text with the given line endings. */
+export function withEol(text: string, eol: '\n' | '\r\n'): string {
+  return eol === '\n' ? text : text.replaceAll('\n', eol);
+}
+
 /** Converts CRLF and CR line endings to LF and ends the text with exactly one LF unless it is empty. */
 export function asLfText(text: string): string {
   const lf = toLf(text);
