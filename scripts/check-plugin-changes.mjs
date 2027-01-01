@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-import { appendFileSync } from 'node:fs';
-import { exitWith, git, gitRevision } from './lib.mjs';
+import { exitWith, git, gitRevision, setOutputs } from './lib.mjs';
 
 const USAGE = 'Usage: node scripts/check-plugin-changes.mjs <base> <head>';
 const NEXT_STEP = 'Fetch the full history (actions/checkout fetch-depth: 0) and pass two existing commits.';
@@ -60,7 +59,7 @@ if (version !== undefined && !release) {
     1,
   );
 }
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `release=${String(release)}\n`);
+setOutputs({ release });
 process.stdout.write(
   release
     ? 'check-plugin-changes: a final release, so the plugin must match its build.\n'

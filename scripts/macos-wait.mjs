@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-import { appendFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
-import { exitWith } from './lib.mjs';
+import { addToSummary, exitWith } from './lib.mjs';
 import { endedWithoutMachine, judgeMacosJobs } from './macos-rules.mjs';
 
 const USAGE =
@@ -11,7 +10,7 @@ const POLL_MS = 30_000;
 const REQUEST_TIMEOUT_MS = 20_000;
 const FAILED_READS_ALLOWED = 5;
 
-const { GH_TOKEN, GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_STEP_SUMMARY } = process.env;
+const { GH_TOKEN, GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID } = process.env;
 const [caller, minutes] = [process.argv[2], Number(process.argv[3])];
 const attempt = Number(process.env.GITHUB_RUN_ATTEMPT);
 if (!caller || !(minutes >= 0) || !GH_TOKEN || !GITHUB_RUN_ID || !(attempt >= 1)) exitWith(USAGE, 2);
@@ -78,7 +77,7 @@ const untested = results
 if (untested.length > 0) {
   const message = `Not tested on macOS. ${untested.join('; ')}. The push to main and the nightly run test it there.`;
   process.stdout.write(`::warning title=Not tested on macOS::${message}\n`);
-  if (GITHUB_STEP_SUMMARY) appendFileSync(GITHUB_STEP_SUMMARY, `${message}\n`);
+  addToSummary(`${message}\n`);
 }
 if (state === 'fail') {
   exitWith(

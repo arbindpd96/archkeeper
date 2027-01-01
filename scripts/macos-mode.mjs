@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-import { appendFileSync } from 'node:fs';
-import { git, gitRevision } from './lib.mjs';
+import { git, gitRevision, setOutputs } from './lib.mjs';
 import { whyMacosIsRequired } from './macos-rules.mjs';
 
 const USAGE =
@@ -49,5 +48,5 @@ function decide() {
 }
 
 const [mode, why] = decide();
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `mode=${mode}\n`);
+setOutputs({ mode });
 process.stdout.write(`macos-mode: ${mode}, since ${why}.\n`);

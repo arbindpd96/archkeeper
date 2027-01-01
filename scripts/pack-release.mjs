@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { appendFileSync, readFileSync } from 'node:fs';
-import { exitWith, git } from './lib.mjs';
+import { readFileSync } from 'node:fs';
+import { exitWith, git, setOutputs } from './lib.mjs';
 import { packTight } from './tight-tarball.mjs';
 
 const USAGE = 'Usage: node scripts/pack-release.mjs <destination>';
@@ -32,7 +32,6 @@ if (changes.length > 0) {
     1,
   );
 }
-const packed = packTight(process.cwd(), destination, 'Run npm run build first.');
-const outputs = `tarball=${packed.filename}\nintegrity=${packed.integrity}\nshasum=${packed.shasum}\n`;
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, outputs);
-process.stdout.write(`pack-release: packed ${packed.filename} (shasum ${packed.shasum}).\n`);
+const { filename, integrity, shasum } = packTight(process.cwd(), destination, 'Run npm run build first.');
+setOutputs({ tarball: filename, integrity, shasum });
+process.stdout.write(`pack-release: packed ${filename} (shasum ${shasum}).\n`);

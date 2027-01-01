@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { exitWith, npm } from './lib.mjs';
+import { exitWith, npm, setOutputs } from './lib.mjs';
 
 const MIN_NPM = '11.15.0';
 const RELEASE_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
@@ -109,8 +109,7 @@ function writeOutputs(manifest) {
   if (unsafe.length > 0) {
     exitWith(`check-release: package.json has an unusable ${unsafe.map(([key]) => key).join(', ')}.`, 1);
   }
-  const lines = Object.entries(outputs).map(([key, value]) => `${key}=${value}\n`);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, lines.join(''));
+  setOutputs(outputs);
   return outputs;
 }
 

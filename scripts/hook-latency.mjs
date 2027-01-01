@@ -16,7 +16,7 @@ import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { parseArgs } from 'node:util';
 import { BRAND } from '../src/core/brand.ts';
-import { exitWith, isolatedGitEnv } from './lib.mjs';
+import { exitWith, isolatedGitEnv, reportTable } from './lib.mjs';
 
 const USAGE = 'Usage: node scripts/hook-latency.mjs [<root>] [--gate] [--runs <n>]';
 const EDITED_FILE = 'src/latency.ts';
@@ -257,15 +257,6 @@ function measure(hook, samples, projects, runs) {
   return { p50: quantile(times, 0.5), p95: quantile(times, 0.95) };
 }
 
-/** Prints the table, and appends it to the GitHub job summary when one is available. */
-function report(rows, footer) {
-  const table = ['| Hook | p50 | p95 | Budget (p95) |', '| --- | --- | --- | --- |', ...rows];
-  process.stdout.write(`${table.join('\n')}\n\n${footer}\n`);
-  if (process.env.GITHUB_STEP_SUMMARY) {
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Hook latency\n\n${table.join('\n')}\n\n${footer}\n`);
-  }
-}
-
 const options = readOptions();
 const budget = readBudget(options.root);
 const hooksDir = path.join(options.root, 'dist', 'hooks');
@@ -288,11 +279,12 @@ const problems = [];
 for (const file of hooks) {
   const name = path.basename(file, '.mjs');
   const { p50, p95 } = measure(path.join(hooksDir, file), SAMPLES[name], projects, options.runs);
-  rows.push(`| ${name} | ${p50.toFixed(1)} ms | ${p95.toFixed(1)} ms | ${budget} ms |`);
+  rows.push([name, `${p50.toFixed(1)} ms`, `${p95.toFixed(1)} ms`, `${budget} ms`]);
   if (p95 > budget) problems.push(`${name} has a p95 of ${p95.toFixed(1)} ms, over its ${budget} ms.`);
 }
 const where = `${process.platform}, Node.js ${process.versions.node}`;
-report(rows, options.gate ? `Gated on ${where}.` : `Reported, not gated, on ${where}.`);
+const footer = options.gate ? `Gated on ${where}.` : `Reported, not gated, on ${where}.`;
+reportTable('Hook latency', ['Hook', 'p50', 'p95', 'Budget (p95)'], rows, footer);
 if (options.gate && problems.length > 0) {
   exitWith(`Hook latency over budget (ADR-0015, ADR-0017):\n${problems.join('\n')}`, 1);
 }
