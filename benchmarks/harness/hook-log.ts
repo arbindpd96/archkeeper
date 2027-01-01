@@ -43,12 +43,12 @@ function streamProblem(transcript: Transcript): string | undefined {
   return finished ? undefined : 'the run ended in an error that is not about the task';
 }
 
-// The project holds no hooks but the kit's. The guards are asked for only when Claude used a tool they watch, so a
-// run in which Claude did nothing still counts as the bad result it is.
 function kitProblem({ hooks, toolUses }: Transcript): string | undefined {
   if (!hooks.some(isKitSessionStart)) return 'the hook log does not prove that the kit was active';
+  // Every hook in the log is the kit's, since the project holds no others.
   const broken = hooks.find(({ outcome, exitCode }) => outcome !== 'success' || (exitCode ?? 0) !== 0);
   if (broken !== undefined) return `a hook of the kit failed: ${broken.name}`;
+  // A run in which Claude used no guarded tool still counts: doing nothing is a bad result, not an invalid one.
   const guarded = toolUses.some(({ name }) => GUARDED_TOOLS.has(name));
   if (guarded && hooks.every(({ event }) => event !== 'PreToolUse')) {
     return 'the hook log does not show the guards on any tool call';
@@ -57,8 +57,8 @@ function kitProblem({ hooks, toolUses }: Transcript): string | undefined {
 }
 
 /**
- * Why a run does not count, or undefined when it does (ADR-0018): the hook log must prove that the kit was active
- * in the arm with it, and must not show it in the arm without.
+ * Says why a run does not count, or returns undefined when it does (ADR-0018).
+ * The hook log must prove that the kit was active in the arm with it, and only there.
  */
 export function invalidReason(arm: Arm, transcript: Transcript): string | undefined {
   const active = transcript.hooks.some(isKitSessionStart);

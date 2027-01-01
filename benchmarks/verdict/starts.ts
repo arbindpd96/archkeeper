@@ -36,8 +36,8 @@ function byStart(all: readonly ResultLine[]): StartLines[] {
   });
 }
 
-// The harness holds its sessions in a fixed order and stops for good, so whatever is missing before the last one was
-// taken out of the file.
+// The harness holds its sessions in a fixed order and never skips one.
+// So whatever is missing before the last one was taken out of the file.
 function takenOut({ id, lines, order, last }: StartLines): string[] {
   const held = new Set(lines.map(keyOf));
   const missing = new Map<string, number[]>();

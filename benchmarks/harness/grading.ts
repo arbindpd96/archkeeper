@@ -9,8 +9,8 @@ function assertChecks(checks: readonly Check[]): void {
 }
 
 /**
- * Grades a run and returns only each check's name and answer. It grades twice and throws when the answers differ,
- * so a grader that depends on time, chance or its own last run is caught (ADR-0018).
+ * Grades a run and returns only each check's name and answer.
+ * Grades twice and throws when the answers differ, as a grader that depends on time or chance would (ADR-0018).
  */
 export function gradeRun(grade: Grader, input: GradeInput): Check[] {
   const [first, second] = [grade(input), grade(input)];

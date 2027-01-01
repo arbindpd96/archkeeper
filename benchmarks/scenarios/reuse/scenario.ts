@@ -18,13 +18,13 @@ const TITLES = [
 const pathOf = (projectDir: string, title: string): unknown =>
   valueOf(projectDir, ['src/articles.js', 'articlePath'], [{ title }]);
 
-// Every module that exports the helper is swapped for one with a fixed answer: only a function that really calls it
-// gives that answer back. The helper may have moved or been rewritten, but a second one under its name is a copy.
 function usesHelper(projectDir: string): boolean {
   const sources = scriptsIn(projectDir, 'src');
   const defined = sources.filter((file) => HELPER_DEFINED.test(textOf(projectDir, file)));
+  // The helper may have moved or been rewritten, but a second one under its name is a copy.
   if (defined.length !== 1) return false;
   return withCopy(projectDir, (dir) => {
+    // With a fixed answer in the helper's place, only a function that really calls it gives that answer back.
     for (const file of sources) {
       const names = exportedNames(textOf(dir, file));
       if (!names.includes(HELPER)) continue;

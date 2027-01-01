@@ -3,7 +3,7 @@ const RESERVE_FACTOR = 2;
 const RUNS_PER_PAIR = 2;
 
 /**
- * The highest cap one benchmark accepts, whatever is typed. PROPOSED, not yet approved: the owner sets it (#60).
+ * The highest cap one benchmark accepts, whatever is typed. It is a proposal: the owner has yet to approve it.
  * Each start of the workflow gets a new cap, so a hard limit at the provider is still needed.
  */
 export const MAX_CAP_USD = 50;
@@ -19,8 +19,8 @@ export interface Budget {
   /** Whether this many more runs fit, even if each ends at twice its own cap. */
   readonly canStart: (runs: number) => boolean;
   /**
-   * Adds a run's cost and returns what was added. A failed session, or one that names no cost, is charged the most
-   * a run may take. After a session that ended well but named no cost, no further run fits.
+   * Adds a run's cost and returns what was added: the most a run may take when it failed or named no cost.
+   * After a session that ended well but named no cost, no further run fits.
    */
   readonly charge: (costUsd: number | undefined, failed: boolean) => number;
   readonly spentUsd: () => number;
