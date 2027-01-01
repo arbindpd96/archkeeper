@@ -18,6 +18,7 @@ export const GUARDS = 'safety';
 /** The option of that module which records the confirmed commands. */
 export const CHECKS_OPTION = 'checkCommands';
 const FOLDERS_OPTION = 'checkFolders';
+const PATTERN = /[*?[]/;
 
 const GUARD_SCRIPT = 'dist/hooks/guard-bash.mjs';
 const KEYS: ReadonlySet<string> = new Set(CHECK_RULES.map((rule) => permissionKey('allow', rule)));
@@ -44,12 +45,16 @@ export function checkFolders(safety: Readonly<Record<string, unknown>> | undefin
 
 function refuseFolders(options: ResolvedOptions | undefined, brand: Brand): void {
   const folders = checkFolders(options?.get(GUARDS));
-  const index = folders.findIndex((folder) => !isPackageFolder(folder));
-  if (index === -1) return;
+  const index = folders.findIndex((folder) => !isPackageFolder(folder) || PATTERN.test(folder));
+  const folder = folders[index];
+  if (folder === undefined) return;
+  const why = PATTERN.test(folder)
+    ? 'a pattern, and only the path of one folder counts'
+    : 'where no command may run without a prompt';
   throw new ConfigError({
     file: configPath(brand),
     location: `options.${GUARDS}.${FOLDERS_OPTION}[${String(index)}]`,
-    problem: `is ${quoted(folders[index] ?? '')}, where no command may run without a prompt`,
+    problem: `is ${quoted(folder)}, ${why}`,
     hint: 'remove it, or name a folder inside the project and outside node_modules by its path from the root',
   });
 }
