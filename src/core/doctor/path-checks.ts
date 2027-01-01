@@ -94,13 +94,14 @@ function goneFindings(context: CheckContext, file: string): Draft[] {
   });
 }
 
+// A dot stops at U+2028, and a comment that ends there would take the square of its length, so `[^]` stands for it.
 function globsIn(value: string): string[] {
   const [first = '', ...below] = value.split('\n');
-  const plain = first.replace(/(?:^|\s)#.*$/, '').trim();
+  const plain = first.replace(/(?:^|\s)#[^]*$/, '').trim();
   if (/^[|>&*!{]/.test(plain)) return [];
   const items =
     plain === ''
-      ? below.flatMap((line) => /^[ \t]*-[ \t]+(.*?)(?:\s#.*)?$/.exec(line)?.[1] ?? [])
+      ? below.flatMap((line) => /^[ \t]*-[ \t]+([^]*?)(?:\s#[^]*)?$/.exec(line)?.[1] ?? [])
       : plain.replace(/^\[(.*)\]$/, '$1').split(',');
   return items.map((item) => item.trim().replace(/^(["'])(.*)\1$/, '$2')).filter((item) => item !== '');
 }
