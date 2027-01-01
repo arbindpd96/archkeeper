@@ -1,5 +1,5 @@
 // Stands in for npm, offline: installs this repository's kit, or with --prefix an older one, without the proof module
-// and with fewer words in /adr.
+// and with fewer words in /decide.
 const { cpSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
 
@@ -17,7 +17,7 @@ if (isOld || args.includes('--no-save')) {
   writeFileSync(path.join(kit, 'package.json'), JSON.stringify({ ...manifest, version }));
   if (isOld) {
     rmSync(path.join(kit, 'modules/proof'), { recursive: true });
-    const skill = path.join(kit, 'modules/knowledge/files/skill-adr.md');
+    const skill = path.join(kit, 'modules/knowledge/files/skill-decide.md');
     const text = readFileSync(skill, 'utf8');
     writeFileSync(skill, text.replace('Only when the user asks for it, record', 'Record'));
   }
