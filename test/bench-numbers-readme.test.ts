@@ -214,6 +214,8 @@ describe('the sums over several round trips', () => {
         trip: { ...clean, changed: [{ file: 'a.md', before: 5, after: 6, bytes: 1 }], left: ['new.md'] },
       },
       { project: 'three', problem: 'the download is over 400 MB' },
+      { project: 'four', trip: { ...clean, left: ['old.md'] } },
+      { project: 'five', trip: { ...clean, gone: ['b.md'] } },
     ],
   };
 
@@ -222,14 +224,15 @@ describe('the sums over several round trips', () => {
       tripRows(trips).map(({ id, value }) => [id.replace('roundTrip.', ''), value]),
     );
     expect(values).toMatchObject({
-      projects: 2,
+      projects: 4,
       same: 1,
-      filesEdited: 4,
+      filesEdited: 8,
       filesChanged: 1,
       bytesChanged: 1,
-      filesLeft: 1,
+      filesLeft: 2,
+      filesGone: 1,
     });
-    expect(tripRows(trips)[0]).toMatchObject({ value: 2, of: 3 });
+    expect(tripRows(trips)[0]).toMatchObject({ value: 4, of: 5 });
   });
 
   it('names everything that differs', () => {
@@ -237,6 +240,8 @@ describe('the sums over several round trips', () => {
       { project: 'two', file: 'a.md', bytes: 1 },
       { project: 'two', file: 'new.md', problem: 'left behind' },
       { project: 'three', problem: 'the download is over 400 MB' },
+      { project: 'four', file: 'old.md', problem: 'left behind' },
+      { project: 'five', file: 'b.md', problem: 'missing' },
     ]);
   });
 });
