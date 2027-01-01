@@ -1,3 +1,4 @@
+import { SIZE_NOTE, TOO_LONG } from '../core/doctor/check-traits.js';
 import { type DoctorFinding, SEVERITIES, type Severity } from '../core/doctor/finding.js';
 import { shown } from '../core/doctor/fix-text.js';
 import { memoryScore, type MemoryScore, nextFix, type ScoredMemory } from '../core/doctor/score.js';
@@ -101,10 +102,6 @@ export function scoreText(scored: ScoredMemory, found: readonly DoctorFinding[])
   const gain = next.value > value ? ` for ${String(next.value)}` : '';
   return escapeUnprintable(`Memory files score ${String(value)} of 100; fix ${place} first${gain}.${caveat}`);
 }
-
-/** The estimate of what the memory files load, and the warning about a file of too many lines. */
-const SIZE_NOTE = 'MEM-13';
-const TOO_LONG = 'MEM-12';
 
 /**
  * The report doctor prints (#42): each finding under its severity as its place, `Why:` and `Try:`, then the counts and

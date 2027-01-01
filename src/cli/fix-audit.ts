@@ -1,5 +1,6 @@
 import { auditFindings } from '../core/doctor/audit/audit-checks.js';
 import { checkContext } from '../core/doctor/check-context.js';
+import { BY_HAND, BY_LINE } from '../core/doctor/check-traits.js';
 import type { DoctorFinding } from '../core/doctor/finding.js';
 import { targetFinder } from '../core/doctor/import-target.js';
 import { loads } from '../core/doctor/load-graph.js';
@@ -90,15 +91,6 @@ export interface GoodDraft {
   readonly answers: DoctorFinding;
   readonly causes: readonly DoctorFinding[];
 }
-
-// A draft would copy the secret, or the hidden text, into the kit's folder, and answers neither finding in full.
-const BY_HAND: ReadonlyMap<string, string> = new Map([
-  ['MEM-26', 'take the secret out by hand, and replace it where it was issued'],
-  ['MEM-27', 'type the line again by hand, and see in git who added it'],
-]);
-
-// Checks whose lines stand far apart, so that a draft, which changes one place, may answer some of them.
-const BY_LINE: ReadonlySet<string> = new Set(['MEM-32', 'MEM-37']);
 
 /** The findings with the text of their lines, by which a line that only moved is known again. */
 function linesFound(findings: readonly DoctorFinding[], text: string): string[] {

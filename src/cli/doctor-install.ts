@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { configPath } from '../core/config.js';
+import { HERE_ONLY } from '../core/doctor/check-traits.js';
 import { driftFindings, skillFindings } from '../core/doctor/drift-checks.js';
 import type { DoctorFinding } from '../core/doctor/finding.js';
 import { named } from '../core/doctor/fix-text.js';
@@ -30,7 +31,7 @@ import { failure, lockFinding, namingConflict } from './doctor-failure.js';
 import { claudeFindings, nodeFindings } from './doctor-programs.js';
 import { isOuterGit } from './outer-repository.js';
 import { type SkillPlace, skillSourceFindings } from './doctor-skills.js';
-import { STOP_CHECK_OFF, stopCheckFindings } from './doctor-stop-check.js';
+import { stopCheckFindings } from './doctor-stop-check.js';
 import { baseTexts, readProjectLock } from './install.js';
 import { hasForeignMarketplace, offerFindings } from './plugin-offer.js';
 import { lstatOrUndefined, readConfined } from './project-files.js';
@@ -44,8 +45,6 @@ import { failClosedIn, gapsIn, gapWords, SAFETY } from './update-warnings.js';
 
 /** Planning parses a JSON file about ten times, so a far larger one than any real one would take many seconds. */
 const MOST_JSON_BYTES = 1_048_576;
-// Checks about this computer, though the files their findings name are the team's.
-const HERE_ONLY = new Set(['INS-16', STOP_CHECK_OFF]);
 
 /** What the install checks give: their findings, and the lock, which the memory checks choose their fixes by. */
 export interface InstallReport {
