@@ -30,9 +30,8 @@ function inside(path: string, folder: string): boolean {
 }
 
 /**
- * Says why a file written from a template (owned, create-only or blocks) may not use `path`, or returns
- * undefined when it may. The settings and MCP files are built from objects (ADR-0014, #20), and `.git`, the
- * personal settings file and the kit's own folders are never written from a template. Case is ignored.
+ * Why a file written from a template may not use `path`, or undefined when it may; case is ignored.
+ * The settings and MCP files are refused too, since the kit builds them from objects (ADR-0014).
  */
 export function reservedTarget(path: string, folders: KitFolders): TargetProblem | undefined {
   const name = folded(path);

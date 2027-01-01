@@ -109,8 +109,8 @@ function entryOf(draft: Draft): RenderedEntry {
 }
 
 /**
- * Groups drafts by path in sorted order, refusing two writers of one owned path, block or JSON entry, and two
- * spellings of one path that differ only in case or Unicode normalisation.
+ * Groups drafts by path in sorted order.
+ * Throws RenderError when two write the same thing, or spell one path in two ways that macOS reads as one.
  */
 export function collectEntries(drafts: readonly Draft[]): RenderTree {
   const byFile = new Map<string, Draft[]>();

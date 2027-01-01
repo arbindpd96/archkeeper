@@ -37,20 +37,17 @@ export interface PlanContext {
   /** The selected modules in install order, recorded in the lock. */
   readonly modules: readonly string[];
   readonly brand?: Brand;
-  /**
-   * What the plan may delete once the tree no longer renders it (ADR-0014: the lock is untrusted). By default nothing
-   * outside the tree is deleted.
-   */
+  /** What the plan may delete once the tree no longer renders it; nothing by default, as the lock is untrusted. */
   readonly ownership?: Ownership;
   /** Hook scripts the plan keeps, though the kit no longer writes them, since a registration may still run them. */
   readonly held?: ReadonlyMap<string, string>;
-  /** The files the project holds that a kit `.gitignore` block names: a block that ignores one stays (#41). */
+  /** The files the project holds that a kit `.gitignore` block names: a block that ignores one stays. */
   readonly ignored?: Ignored;
   /** What `update` merges with where the user and the kit both changed a file or block (ADR-0014). */
   readonly merge?: MergeContext;
 }
 
-/** A reviewable install plan (#21): the operations, the bytes they write, and the lock to write last. */
+/** A reviewable install plan: the operations, the bytes they write, and the lock to write last. */
 export interface Plan {
   readonly ops: readonly PlanOp[];
   /** The new content of each path the plan writes, sidecars included; null deletes the path. */
@@ -62,9 +59,8 @@ export interface Plan {
   /** The LF content of every base and pending blob the new lock references and this run can provide, by hash. */
   readonly blobs: ReadonlyMap<string, string>;
   /**
-   * What each path in `writes`, and the lock once the caller that read it adds it, held when planned: the sha256
-   * of its exact bytes, or null when it was absent. The apply refuses to write when a path no longer matches, so
-   * an edit made after planning is never overwritten.
+   * The {@link stateHash} of each path in `writes` when planned; the caller adds the lock's.
+   * The apply stops when one no longer matches, so an edit made after planning is never overwritten.
    */
   readonly expected: ReadonlyMap<string, string | null>;
   /** Each hook script the plan keeps, though the kit no longer writes it, with the `HELD_REASONS` text of why. */
@@ -118,8 +114,8 @@ export function snapshotPaths(tree: RenderTree, locks: readonly Lock[], brand: B
 const OWNS_NOTHING: Ownership = { owns: () => false, isCreateOnly: () => false };
 
 /**
- * Refuses a path a plan would write or delete that fails path safety, and a lock entry inside the state folder: the
- * lock is untrusted, so none may name the kit's own state, such as the lock or a blob (ADR-0014).
+ * Throws PathSafetyError for a path no plan may write or delete.
+ * The lock is untrusted, so none of its entries may name the kit's own state folder (ADR-0014).
  */
 export function assertPlannable(path: string, rendered: boolean, brand: Brand): void {
   assertSafePath(path, rendered ? 'rendered by the kit' : 'listed in the lock');
@@ -163,8 +159,8 @@ function nextState(state: PathState | undefined, outcome: PathOutcome | undefine
 }
 
 /**
- * What a hook script at `path` holds in the given state. The lock is untrusted, so a base it names never vouches for a
- * script: only the kit's own bytes do (ADR-0014).
+ * What a hook script at `path` holds in the given state.
+ * The lock is untrusted, so only the kit's own bytes vouch for a script, never a base the lock names (ADR-0014).
  */
 export function scriptStateOf(tree: RenderTree, path: string, state: PathState | undefined): ScriptState {
   if (state === undefined) return 'missing';
@@ -249,10 +245,8 @@ function conflictsAfter(
 }
 
 /**
- * Plans an install without any IO (#21, ADR-0014): turns the rendered tree, a snapshot of the project and the lock
- * into ordered operations, each with a reason, plus the bytes to write and the lock to write last. Every path,
- * including each one the untrusted lock names, passes the path-safety checks. Planning against the state the
- * previous apply left yields only `skip` operations, so a second run writes nothing.
+ * Plans an install, without any IO, from the rendered tree, a snapshot of the project and the lock (ADR-0014).
+ * Planning again after the apply gives only `skip` operations, so a second run writes nothing.
  */
 export function planInstall(
   tree: RenderTree,
@@ -294,8 +288,8 @@ export function planInstall(
 }
 
 /**
- * Plans an install, then plans it again without deleting a hook script that the settings the first plan leaves may
- * still run (`keepingRegisteredScripts`), each kept with why: what init and update plan with their `Ownership`.
+ * {@link planInstall}, but it keeps every hook script that a registration may still run.
+ * Only a finished plan shows which registrations are left, so it may plan twice.
  */
 export function planKeepingRegistered(
   tree: RenderTree,

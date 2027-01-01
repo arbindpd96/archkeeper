@@ -4,10 +4,10 @@ import type { PlanOp } from './plan-types.js';
 import { sidecarPath } from './sidecar.js';
 import { compareText } from './text.js';
 
-/** The groups of a plan's paths, in the order a plan lists them (#27). */
+/** The groups of a plan's paths, in the order a plan lists them. */
 export const PLAN_GROUPS = ['create', 'modify', 'conflict', 'skip'] as const;
 
-/** How a path fares in a plan, as #27 groups it: created, modified, left with a sidecar, or left as it is. */
+/** How a path fares in a plan: created, modified, in conflict with the kit's version, or left as it is. */
 export type PlanGroup = (typeof PLAN_GROUPS)[number];
 
 /** One project path of a plan with its group and its operations. */
@@ -28,10 +28,7 @@ function groupOf(plan: Summarized, path: string, ops: readonly PlanOp[]): PlanGr
   return plan.expected.get(path) === null ? 'create' : 'modify';
 }
 
-/**
- * The sidecars a plan leaves waiting for review (ADR-0014): one written now, and one from an earlier run whose
- * kit version the lock still holds as `pending`, which a re-run plans as a skip. Sorted, each named once.
- */
+/** The sidecars a plan leaves waiting for review, sorted; those of earlier runs count too (ADR-0014). */
 export function pendingSidecars(plan: Plan, brand: Pick<Brand, 'sidecarSuffix'> = BRAND): string[] {
   const written = plan.ops.filter((op) => op.kind === 'sidecar').map((op) => op.path);
   const files = [...plan.lock.files].filter(([, entry]) => entry.pending !== undefined).map(([path]) => path);
@@ -42,11 +39,7 @@ export function pendingSidecars(plan: Plan, brand: Pick<Brand, 'sidecarSuffix'> 
   return [...paths].sort(compareText).map((path) => sidecarPath(path, brand));
 }
 
-/**
- * Groups a plan's operations by project path (#27): `conflict` when the kit's version goes to a sidecar, `create`
- * when the path is new, `modify` when an existing file changes or moves away, and `skip` when the plan leaves it as
- * it is. Paths come in group order, then path order.
- */
+/** A plan's operations by project path, in the order of the groups and then of the paths. */
 export function summarizePlan(plan: Summarized): PathSummary[] {
   const byPath = new Map<string, PlanOp[]>();
   for (const op of plan.ops) byPath.set(op.path, [...(byPath.get(op.path) ?? []), op]);
@@ -57,10 +50,7 @@ export function summarizePlan(plan: Summarized): PathSummary[] {
   );
 }
 
-/**
- * One row of init's short plan: one path with its summary, a group's files at the project root by name, or how many
- * of a group's files one top-level folder holds.
- */
+/** One row of init's short plan: a path, a group's files at the project root, or the count of files in a folder. */
 export type PlanRow =
   | { readonly kind: 'path'; readonly summary: PathSummary }
   | { readonly kind: 'root'; readonly group: PlanGroup; readonly names: readonly string[] }
@@ -80,10 +70,7 @@ function rowForFolder(group: PlanGroup, folder: string, summaries: readonly Path
   return { kind: 'folder', group, folder, count: summaries.length };
 }
 
-/**
- * A group's paths as init's short plan condenses them: the files at the project root by name, then a count per
- * top-level folder, a folder of one file showing its path, in text order.
- */
+/** A group's paths in short: the files at the project root by name, then a count per top-level folder. */
 export function rowsByFolder(group: PlanGroup, summaries: readonly PathSummary[]): PlanRow[] {
   const byFolder = new Map<string, PathSummary[]>();
   for (const summary of summaries) {
@@ -96,10 +83,8 @@ export function rowsByFolder(group: PlanGroup, summaries: readonly PathSummary[]
 }
 
 /**
- * The short plan init prints by default. The kit's new and unchanged files, `create` and `skip`, become a row of the
- * group's root files by name and a count per top-level folder, a folder of one file showing its path; each `modify`
- * and `conflict` path keeps its own row, since those touch the user's own files. Rows come in group order, then the
- * root files, then folders and paths in text order, whatever the order of `summaries`.
+ * The short plan init prints by default.
+ * New and unchanged files are counted by folder; every path that touches the user's own files keeps its own row.
  */
 export function condensePlan(summaries: readonly PathSummary[]): readonly PlanRow[] {
   return PLAN_GROUPS.flatMap((group) => {

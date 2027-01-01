@@ -1,8 +1,8 @@
 import type { BlockEntry, FileEntry, Removal } from './lock.js';
 
 /**
- * What the kit found at a project path, read without following symlinks: a text file with its content, a symlink
- * (never read or written through), or anything else, such as a folder, a FIFO or a file that is not UTF-8 text.
+ * What the kit found at a project path, read without following symlinks.
+ * `other` is anything else, such as a folder or a file that is not UTF-8 text.
  */
 export type PathState =
   | { readonly kind: 'file'; readonly content: string }
@@ -17,7 +17,7 @@ export function unwritableReason({ kind }: Exclude<PathState, { readonly kind: '
 /** The project as the planner sees it: the state of each path it asked for; a missing path is absent. */
 export type Snapshot = ReadonlyMap<string, PathState>;
 
-/** Every kind of planned operation (#21, ADR-0014), which the command reports list. */
+/** Every kind of planned operation, which the command reports list (ADR-0014). */
 export const OP_KINDS = [
   'create',
   'insertBlock',
@@ -32,7 +32,7 @@ export const OP_KINDS = [
   'respectRemoval',
 ] as const;
 
-/** What one planned operation does (#21, ADR-0014). */
+/** What one planned operation does. */
 export type OpKind = (typeof OP_KINDS)[number];
 
 /** One planned operation on a file, block or JSON entry, with the reason a user reads in the plan. */
@@ -60,8 +60,8 @@ export interface PathOutcome {
 }
 
 /**
- * What a hook script holds once a plan is applied: exactly the kit's script, nothing, or anything else, such as
- * a user's own script, a symlink or a kit script the user changed. Only the kit's script is registered (ADR-0014).
+ * What a hook script holds once a plan is applied; only `kit`, the exact kit script, is registered (ADR-0014).
+ * `other` is a user's own script, a symlink or a kit script the user changed.
  */
 export type ScriptState = 'kit' | 'missing' | 'other';
 
