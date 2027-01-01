@@ -5,8 +5,9 @@ import type { Ownable, Snapshot } from '../core/plan-types.js';
 import { kitFolders, type UninstallInput } from '../core/uninstall-plan.js';
 import { uninstallSnapshotPaths } from '../core/uninstall-sidecar.js';
 import { assertRealStateFolders, backupsFolder } from './backup.js';
+import { presentIgnoreTargets } from './ignored-files.js';
 import { baseTexts, blobNames, readProjectLock } from './install.js';
-import { presentIgnoreTargets, readSnapshot, regularFiles } from './project-files.js';
+import { readSnapshot, regularFiles } from './project-files.js';
 import type { Run } from './run.js';
 import { type StateFolder, stateFolder } from './update-legacy.js';
 

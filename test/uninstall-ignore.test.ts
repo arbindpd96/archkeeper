@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { presentIgnoreTargets } from '../src/cli/project-files.js';
+import { presentIgnoreTargets } from '../src/cli/ignored-files.js';
 import { planInstall } from '../src/core/plan.js';
 import { stillIgnoring } from '../src/core/uninstall-ignore.js';
 import { commitFiles, fixtureCopy, git, tempDir, writeFiles } from './helpers.js';
