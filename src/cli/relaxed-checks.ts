@@ -155,7 +155,7 @@ function refuseAgent({ brand }: ChecksRun, checks: readonly string[], byName: bo
   throw new UsageError({
     file: configPath(brand),
     location: `options.${PERMISSIONS}.preset`,
-    problem: `would let ${checks.map(quoted).join(', ')} run without asking, which only a person may allow, and this shell belongs to a coding agent; nothing was changed`,
+    problem: `would let ${checks.map(quoted).join(', ')} run without asking, and this shell belongs to a coding agent; nothing was changed`,
     hint: `run npx ${brand.npmName} ${command} in your own terminal`,
   });
 }
