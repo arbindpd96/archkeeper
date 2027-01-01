@@ -17,13 +17,14 @@ One script, `npm run live-permissions`, that answers T1, T3, T4, T7, T8 and T9 o
 
 ## Done
 
-- The script, its dry run and its tests with a stand-in for `claude`.
+- The script, its dry run and its tests with a stand-in for `claude` (#168), and T7 (#282).
+- 2027-01-01: The maintainer ran it with Claude Code 2.1.358 on macOS. All 12 claims hold; the results are in `docs/research/claude-code-reference.md`, §1.9.
 
 ## Next step
 
-The script is merged (#168). The maintainer runs it once, and the answers go into ADR-0023.
+The answers go into ADR-0023 with the work on `relaxed`. Then set `Status: done`.
 
 ## Open questions
 
-- It has never run against a real Claude Code: no agent can start one.
+- Windows and Linux: it has run only on macOS.
 - What a Claude Code older than 2.1.295 does with `onFailure` needs a run with such a version.
