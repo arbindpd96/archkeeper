@@ -19,6 +19,7 @@ import {
   unknownProgramRule,
 } from './program-rules.js';
 import { mayReplaceSearch } from './search-pattern.js';
+import { serviceRule } from './service-rules.js';
 import { strictest, type Verdict } from './verdicts.js';
 import { workingFolders } from './working-folders.js';
 
@@ -35,6 +36,7 @@ const PROGRAM_RULES: ReadonlyMap<string, Rule> = new Map<string, Rule>([
 ]);
 const ANY_PROGRAM_RULES: readonly Rule[] = [...new Set(PROGRAM_RULES.values())];
 const COMMAND_RULES: readonly Rule[] = [
+  serviceRule,
   sudoRule,
   secretsFileRule,
   unknownProgramRule,

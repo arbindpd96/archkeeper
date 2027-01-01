@@ -8,18 +8,39 @@ This page says what each one checks, what the fixed rules cost, how to change th
 
 guard-bash runs before every shell command Claude starts with its Bash tool:
 
-| Denies                                                                   | Asks before                                                                 |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| A recursive delete of `/`, `~`, your home, the project or a folder above | `git reset --hard`, `git clean -f`, `git checkout -- .`, `git restore .`    |
-| A plain force-push, wherever the flag is, and any force-push to main     | `git branch -D`, `git stash drop` or `clear`, `sudo`                        |
-| A download piped into a shell or interpreter, or given to one afterwards | `npm publish`, `unpublish`, `deprecate`, `dist-tag`, `npm stage approve`    |
-| `chmod 777` and other world-writable modes                               | Any command that names a `.env`, `.env.*` or `.envrc` file, templates aside |
-| `gh repo delete`, `gh release delete` and API `DELETE` calls             | git config or `GIT_*` variables through which git runs a program            |
-|                                                                          | Text a program such as `base64 -d`, `xxd -r`, `tr` or `rev` feeds a shell   |
-|                                                                          | A command whose program an array or `"$@"` supplies, quoted or not          |
-|                                                                          | Anything it cannot read, and any command over 8,000 characters              |
+| Denies                                                                   | Asks before                                                                                   |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| A recursive delete of `/`, `~`, your home, the project or a folder above | `git reset --hard`, `git clean -f`, `git checkout -- .`, `git restore .`                      |
+| A plain force-push, wherever the flag is, and any force-push to main     | `git branch -D`, `git stash drop` or `clear`, `sudo`                                          |
+| A download piped into a shell or interpreter, or given to one afterwards | `npm publish`, `unpublish`, `deprecate`, `dist-tag`, `npm stage approve`                      |
+| `chmod 777` and other world-writable modes                               | Any command that names a `.env`, `.env.*` or `.envrc` file, templates aside                   |
+| `gh repo delete`, `gh release delete` and API `DELETE` calls             | git config or `GIT_*` variables through which git runs a program                              |
+|                                                                          | [Deleting a database, cloud resources or a container's data](#databases-cloud-and-containers) |
+|                                                                          | Text a program such as `base64 -d`, `xxd -r`, `tr` or `rev` feeds a shell                     |
+|                                                                          | A command whose program an array or `"$@"` supplies, quoted or not                            |
+|                                                                          | Anything it cannot read, and any command over 8,000 characters                                |
 
 `git push --force-with-lease` to a feature branch and `cat .env.example` pass. guard-bash itself has nothing against `rm -rf dist`, but [a deny rule](#the-deny-rules) blocks it: run that one yourself, or [opt out](#options) of the rule.
+
+### Databases, cloud and containers
+
+Git cannot bring this data back, so guard-bash asks before these commands. It never refuses them.
+
+| Programs                                | Asks before                                                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `terraform`, `tofu`, `pulumi`, `cdk`    | `destroy`, and `apply -destroy`                                                                              |
+| `kubectl`, `helm`                       | `kubectl delete` of a namespace, `pvc` or `pv`, or with `--all`; `helm uninstall`                            |
+| `docker`                                | `system prune`, `volume rm`, `volume prune`, `compose down -v`                                               |
+| `psql`, `mysql`, `mariadb`, `sqlite3`   | `drop database`, `drop schema`, `drop table` or `truncate` in the command; also `dropdb`                     |
+| `redis-cli`                             | `flushall`, `flushdb`                                                                                        |
+| `prisma`, `supabase`                    | `prisma migrate reset`, `prisma db push --force-reset`, `supabase db reset`                                  |
+| `rails`, `rake`, `artisan`, `manage.py` | `db:drop`, `db:reset`, `migrate:fresh`, `db:wipe`, `flush`                                                   |
+| `aws`, `gcloud`, `az`                   | An action that starts with `delete`, `destroy`, `purge` or `terminate`; `aws s3 rb`, `aws s3 rm --recursive` |
+| `heroku`                                | `apps:destroy`, `pg:reset`                                                                                   |
+
+- The same words count behind `npx`, `pnpm exec`, `bunx`, `bundle exec`, `php` and `python`.
+- Commands that look, build or start pass: `terraform plan`, `kubectl get`, `kubectl delete pod`, `docker compose down`, `aws s3 ls`, a `select`. So does any of them with `--help`.
+- To refuse one for everybody on the project, add it to [`denyCommands`](#options).
 
 ### Details
 
@@ -36,6 +57,13 @@ A force-push to a named main or master is denied, `git send-pack --force` includ
 A pager or editor that runs nothing else, such as `GIT_PAGER=cat` or `GIT_EDITOR=true`, passes.
 
 On macOS and Linux, a quoted search pattern of `grep`, `egrep` or `rg` is not compared with the secrets file names as a glob when the whole line is plain. A pattern that is itself such a name still asks.
+
+### When nobody can answer
+
+We read this in Claude Code's documentation on 1 January 2027 and have not tried it:
+
+- In auto mode, a question from a hook normally still reaches you.
+- In a `claude -p` run where nobody can answer, a command that would ask is refused.
 
 ## guard-secrets
 
@@ -96,6 +124,7 @@ The guards are a safety net, not a sandbox. A guard judges the text of a command
 ### Commands
 
 - guard-bash does not look inside runners it does not know: package and task runners, remote shells, containers, and git commands that run a command they are given.
+- It knows the database, cloud and container commands [listed above](#databases-cloud-and-containers) by their text. It does not open an SQL file, a migration or a script, and it knows no other programs of this kind.
 - It does not see git aliases from your git config, or `.env` reads through tools that never name the file.
 - It checks the `GIT_*` variables through which git runs a program, but not the generic `EDITOR`, `VISUAL` and `PAGER` that git falls back on, since so many other tools read them.
 - `git checkout` with a single name can mean a branch or a file, and the text does not say which. guard-bash goes by whether a file or folder of that name exists in the session's folder, so it does not ask before every checkout that discards a file's edits. With `--ours` or `--theirs` a name is always a path, and it asks. A list of paths from a file or an array asks too.
