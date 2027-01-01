@@ -1,6 +1,6 @@
 # Feature: v0.2 M5, the permission presets strict, normal and relaxed (PERM-1)
 
-Status: strict and normal merged into v0.2 (#168), relaxed waits for its review | Branch: feat/permissions-relaxed
+Status: strict and normal merged into v0.2 (#168), relaxed reviewed and waiting to merge | Branch: feat/permissions-relaxed
 
 ## Goal
 
@@ -18,8 +18,7 @@ Build steps B3, B2, B1 and B6 of ADR-0023: a project can choose `strict`, which 
 - 2027-01-01: No rule for a command behind Bun, Deno, `uv run` or `poetry run`. Why: limit 3 names interpreters and wrappers, and guard-bash reads `uv run pytest` as `pytest`, so it would not ask in another folder.
 - 2027-01-01: No rule without guard-bash, and a run that would write a new one needs a yes on a terminal or `init --permissions relaxed`; `update --yes` stops. Why: limits 6 to 8.
 - 2027-01-01: `init --permissions relaxed` records what it detects now, in place of the old list, and init removes a rule whose command is no longer recorded at once. Why: guard-bash watches only the recorded commands, so a rule left behind would hold in every folder.
-- 2027-01-01: A rule stays when its script is gone from `package.json`. Why: the command then only fails, and a script that comes back is the same risk as one that changes.
-
+- 2027-01-01: A rule stays when its script is gone from `package.json`. Why: a script that comes back is the same risk as one that changes. Yarn may run a package's program of that name until then, so `update` and `doctor` name the command.
 - 2027-01-01: No new rule in a shell that an agent started (`CLAUDECODE`), by the flag or on a terminal, and none while the settings do not run guard-bash as the kit registers it. Why: the yes is a person's, as for `fix` (ADR-0019), and limits 7 and 8 need the guard.
 - 2027-01-01: init, update, modules and guard-bash refuse a folder in `checkFolders` outside the project or under `node_modules`, and every run names the others. Why: nothing records which folder is new, so no run can ask about only that one; the lock would need a new field.
 
@@ -34,7 +33,7 @@ Build steps B3, B2, B1 and B6 of ADR-0023: a project can choose `strict`, which 
 
 ## Next step
 
-The second look at relaxed, then its pull request. guard-bash changed, so that one needs `npm run dogfood` too. Tick "fewer guard prompts" in the roadmap once the review passes.
+Merge relaxed's pull request after 2027-01-08, once the maintainer has said yes to one more sentence for ADR-0023, limit 7, about folders written into `checkFolders` by hand.
 
 ## Gotchas / don't try again
 
