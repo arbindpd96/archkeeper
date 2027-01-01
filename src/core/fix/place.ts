@@ -1,3 +1,4 @@
+import { withEol } from '../text.js';
 import type { Draft } from './draft-format.js';
 import { type Placed, withLf } from './fix-blocks.js';
 
@@ -26,7 +27,7 @@ export function place(text: string, { old, new: added }: Draft): Placed | string
   const isCrlf = (replaced.includes('\n') ? replaced : text).includes('\r\n');
   // A diff shows no line ends, so the person would not see one of the two forms change.
   if (isCrlf && /(?<!\r)\n/.test(replaced)) return 'changes lines that mix CRLF and LF line ends';
-  const written = isCrlf ? withLf(added).replaceAll('\n', '\r\n') : withLf(added);
+  const written = withEol(withLf(added), isCrlf ? '\r\n' : '\n');
   return { start, end, after: text.slice(0, start) + written + text.slice(end) };
 }
 

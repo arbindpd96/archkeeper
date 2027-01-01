@@ -125,7 +125,8 @@ function mapOf<Value, Result>(
   return new Map(Object.entries(record).map(([key, value]) => [key, convert(value)]));
 }
 
-function withPending(base: string | null, pending: string | undefined): BlockEntry {
+/** A lock entry's hashes, without a `pending` key where no version waits in a sidecar. */
+export function withPending(base: string | null, pending: string | undefined): BlockEntry {
   return pending === undefined ? { base } : { base, pending };
 }
 

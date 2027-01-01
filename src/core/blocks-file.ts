@@ -26,6 +26,11 @@ export interface BlockPart {
   readonly end: string;
 }
 
+/** A part of a blocks file as it is in the file, a block with its marker lines. */
+export function partText(part: TextPart | BlockPart): string {
+  return part.kind === 'text' ? part.text : `${part.begin}${part.body}${part.end}`;
+}
+
 /** A blocks file split into user text and managed blocks; joining the parts gives back every byte. */
 export interface BlocksFile {
   readonly bom: boolean;

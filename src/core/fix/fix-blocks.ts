@@ -1,4 +1,4 @@
-import { type BlockPart, type BlocksFile, tryParseBlocks } from '../blocks-file.js';
+import { type BlockPart, type BlocksFile, partText, tryParseBlocks } from '../blocks-file.js';
 import type { Brand } from '../brand.js';
 import type { LocatedImport } from '../located-imports.js';
 import { BYTE_ORDER_MARK } from '../text.js';
@@ -30,8 +30,7 @@ function blockSpans({ bom, parts }: BlocksFile): BlockSpan[] {
   const spans: BlockSpan[] = [];
   let from = bom ? BYTE_ORDER_MARK.length : 0;
   for (const part of parts) {
-    const text = part.kind === 'text' ? part.text : part.begin + part.body + part.end;
-    const to = from + text.length;
+    const to = from + partText(part).length;
     if (part.kind === 'block') spans.push({ id: part.id, from, to });
     from = to;
   }

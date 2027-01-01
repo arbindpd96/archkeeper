@@ -1,6 +1,6 @@
 import type { Brand } from './brand.js';
 import { contentHash } from './hash.js';
-import type { FileEntry } from './lock.js';
+import { type FileEntry, withPending } from './lock.js';
 import { mergeStep, type PathMerge, USER_CHANGED } from './merge3/merge-step.js';
 import { mergeOwnedText } from './merge3/merge-text.js';
 import { isOwnText } from './merge3/own-text.js';
@@ -8,6 +8,7 @@ import { rejectChange } from './merge3/reject-text.js';
 import { type OpKind, type PathOutcome, type PathState, UNOWNABLE, unwritableReason } from './plan-types.js';
 import type { RenderedFile } from './render-tree.js';
 import { keptSidecarReason, settledOp, sidecarAction, sidecarPath } from './sidecar.js';
+import { withEol } from './text.js';
 
 /** Everything the planner knows about one owned or create-only path. */
 export interface FileJob {
@@ -50,7 +51,7 @@ function outcome(job: FileJob, kind: OpKind, reason: string, change: Change = {}
 
 function entryOf(file: KitFile, base: string | null, pending?: string): FileEntry {
   const { module, strategy } = file.entry;
-  return { module, strategy, base, ...(pending === undefined ? {} : { pending }) };
+  return { module, strategy, ...withPending(base, pending) };
 }
 
 // "The next run finds pending with no sidecar on disk and moves base to pending" (ADR-0014).
@@ -84,10 +85,6 @@ function toSidecar(file: KitFile, why: string): PathOutcome {
   return outcome(job, 'sidecar', reason, { file: next, sidecar: entry.content });
 }
 
-function withEolOf(content: string, previous: string): string {
-  return previous.includes('\r\n') ? content.replaceAll('\n', '\r\n') : content;
-}
-
 function planExisting(file: KitFile, content: string): PathOutcome {
   const { job, entry, kitHash, base } = file;
   const current = contentHash(content);
@@ -99,7 +96,7 @@ function planExisting(file: KitFile, content: string): PathOutcome {
   if (base !== null && current === base) {
     const reason = 'unchanged since the kit wrote it, so it is rewritten with the new kit version';
     return outcome(job, 'create', reason, {
-      content: withEolOf(entry.content, content),
+      content: withEol(entry.content, content.includes('\r\n') ? '\r\n' : '\n'),
       file: entryOf(file, kitHash),
     });
   }

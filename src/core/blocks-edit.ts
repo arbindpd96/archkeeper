@@ -1,7 +1,7 @@
 import type { BlocksFile } from './blocks-file.js';
 import { markerLine } from './markers.js';
 import { frontmatterEnd } from './memory-frontmatter.js';
-import { BYTE_ORDER_MARK } from './text.js';
+import { BYTE_ORDER_MARK, withEol } from './text.js';
 
 /** A block the kit adds to a file, with its LF content. */
 export interface NewBlock {
@@ -19,10 +19,6 @@ export interface BlockEdits {
 }
 
 const LINE_CLOSE = /\n---[ \t]*(?=\r?\n|\r?$)/;
-
-function withEol(text: string, eol: string): string {
-  return eol === '\n' ? text : text.replaceAll('\n', eol);
-}
 
 // A CLAUDE.md import block, such as `@AGENTS.md`, goes first so the shared rules load before anything else.
 function importsOnly(body: string): boolean {

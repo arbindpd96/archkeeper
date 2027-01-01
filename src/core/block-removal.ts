@@ -1,4 +1,4 @@
-import { blockParts, type BlockPart, type BlocksFile, type TextPart } from './blocks-file.js';
+import { blockParts, type BlockPart, type BlocksFile, partText, type TextPart } from './blocks-file.js';
 import { markerStyle } from './markers.js';
 import { memoryImportList } from './memory-imports.js';
 import { BYTE_ORDER_MARK, quoted } from './text.js';
@@ -8,10 +8,6 @@ type Part = TextPart | BlockPart;
 // An empty line ending the text before a block, and one starting the text after it; text parts start at a line.
 const BLANK_END = /(?:^|\n)(\r?\n)$/;
 const BLANK_START = /^\r?\n/;
-
-function partText(part: Part): string {
-  return part.kind === 'text' ? part.text : `${part.begin}${part.body}${part.end}`;
-}
 
 /** The whole text of a parsed blocks file, its byte-order mark included. */
 export function blocksText(file: BlocksFile): string {
