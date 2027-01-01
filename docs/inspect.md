@@ -23,14 +23,14 @@ Would run (1):
   Try: read the hook and every file it starts.
 ```
 
-| Group                          | What is in it                                                                             |
-| ------------------------------ | ----------------------------------------------------------------------------------------- |
-| Would run                      | Hooks, local MCP servers, plugins, workflows, and commands that run as a skill loads      |
-| Would allow                    | Permissions, folders outside the project, and changes to the sandbox                      |
-| Would send                     | Servers on other machines, and variables that redirect traffic or name another account    |
-| Not recognised by this version | Settings and files that this version of the kit does not know                             |
-| Notes                          | Files for other agents, which are only named, and lines with characters no editor shows   |
-| Not checked                    | What could not be read in full: a link out of the folder, a huge file, JSON with comments |
+| Group                          | What is in it                                                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Would run                      | Hooks, local MCP servers, plugins, workflows, commands that run as a skill loads, and variables that can start a program or load code |
+| Would allow                    | Permissions, folders outside the project, and changes to the sandbox                                                                  |
+| Would send                     | Servers on other machines, and variables that redirect traffic or name another account                                                |
+| Not recognised by this version | Settings and files that this version of the kit does not know                                                                         |
+| Notes                          | Files for other agents and all other variables, which are only named, and lines with characters no editor shows                       |
+| Not checked                    | What could not be read in full: a link out of the folder, a huge file, JSON with comments                                             |
 
 - Text after `text:` comes from the folder. It is cut at 200 characters, and secrets, values of variables and the paths of web addresses are left out. The report says how much is missing: open the file to see the rest.
 - A long list ends at 100 entries. The numbers in the headings count everything, and the report names up to 100 files that hold more and counts the others.
@@ -40,6 +40,8 @@ Would run (1):
 ## What it does not promise
 
 `inspect` never says that a project is harmless. It judges no command, and it does not look at the code, its dependencies, install and build scripts, `.git/`, editor settings, or what `CLAUDE.md`, `AGENTS.md` and the rules tell an agent. Your own and managed settings, plugins and connectors are not read either.
+
+It sorts environment variables by their names alone. Any program can read variables of its own, so no list of those that start a program, load code or redirect traffic is complete. Every other variable is a note: if you don't know what one does, look it up.
 
 It describes the folder as it was when you ran it, by Claude Code's documentation of the day it names. Run it again after a pull.
 
