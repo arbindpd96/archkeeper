@@ -1,11 +1,11 @@
-import { existsSync, readFileSync, symlinkSync } from 'node:fs';
+import { existsSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'jsonc-parser';
 import { loadCatalog } from '../src/core/loader.js';
 import { memoryImports } from '../src/core/memory-imports.js';
 import { BYTE_ORDER_MARK } from '../src/core/text.js';
-import { canSymlink, fixtureCopy, tempDir, writeFiles } from './helpers.js';
+import { canSymlink, fixtureCopy, read, tempDir, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { existingClaudeSetup as existingSetup, runInit, USER_SETUP } from './init-helpers.js';
 import { kitFiles, memoryReader, plainManifest, TEST_BRAND } from './kit-fixtures.js';
@@ -14,10 +14,6 @@ const USER_CLAUDE = USER_SETUP['CLAUDE.md'];
 const USER_AGENTS = USER_SETUP['AGENTS.md'];
 const USER_SETTINGS = USER_SETUP['.claude/settings.json'];
 const USER_SKILL = USER_SETUP['.claude/skills/why/SKILL.md'];
-
-function read(dir: string, file: string): string {
-  return readFileSync(path.join(dir, file), 'utf8');
-}
 
 describe('init on a project with its own Claude Code setup', () => {
   it("keeps every user byte, adds the kit's blocks and does not import AGENTS.md twice", async () => {

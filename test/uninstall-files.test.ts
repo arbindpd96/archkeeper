@@ -1,8 +1,8 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { slugNames } from '../src/core/brand.js';
-import { fixtureCopy, writeFiles } from './helpers.js';
+import { exists, fixtureCopy, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { existingClaudeSetup, initialisedProject, KIT, runInit, runUninstall } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -11,10 +11,6 @@ import { CONFIG, edit, LOCK, read } from './update-helpers.js';
 const STATE = TEST_BRAND.stateDir;
 const MINE = `${TEST_BRAND.hookDir}/mine.mjs`;
 const RULES = KIT.modules.get('safety')?.manifest.permissions.deny ?? [];
-
-function exists(dir: string, file: string): boolean {
-  return existsSync(path.join(dir, file));
-}
 
 describe('uninstall and the kit folders (#41, ADR-0014)', () => {
   it('lists every deny rule it removes by name on two rows, and each file with --verbose', async () => {

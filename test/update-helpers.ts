@@ -1,13 +1,15 @@
-import { readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { readdirSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import type { Brand } from '../src/core/brand.js';
 import { entryHash, findEntry, parseDocument } from '../src/core/json-entries.js';
 import { entryKey } from '../src/core/json-keys.js';
 import type { Catalog } from '../src/core/loader.js';
 import { type CommandReport, reportSchema } from '../src/core/report-schema.js';
-import { REPO_ROOT } from './helpers.js';
+import { edit, read, REPO_ROOT } from './helpers.js';
 import { kitFrom, standInReader } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
+
+export { edit, read };
 
 /** The report `update --json` prints. */
 export type UpdateReport = Extract<CommandReport, { command: 'update' }>;
@@ -38,16 +40,6 @@ export const NEXT = {
       text.replace('"Bash(git push -f:*)"', '"Bash(git push -f:*)", "Bash(git reset --hard:*)"'),
   }),
 } as const;
-
-/** A project file's text. */
-export function read(dir: string, file: string): string {
-  return readFileSync(path.join(dir, file), 'utf8');
-}
-
-/** Changes a project file in place, as a user would. */
-export function edit(dir: string, file: string, change: (text: string) => string): void {
-  writeFileSync(path.join(dir, file), change(read(dir, file)));
-}
 
 /** Deletes the kit's base copies, without which update merges nothing and offers its version in a sidecar. */
 export function dropBases(dir: string, brand: Brand = TEST_BRAND): void {

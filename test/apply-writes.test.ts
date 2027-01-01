@@ -9,7 +9,7 @@ import { compressed } from '../src/cli/blob-store.js';
 import { ApplyError, PathSafetyError } from '../src/core/errors.js';
 import { exactHash } from '../src/core/hash.js';
 import { MEMORY_FILE_BYTES } from '../src/core/memory-imports.js';
-import { canSymlink, realTemp } from './helpers.js';
+import { canSymlink, read, realTemp } from './helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
 vi.mock('node:fs', async (importOriginal) => {
@@ -34,10 +34,6 @@ const KIT_STATE = { [`${STATE}/lock.json`]: 'not a lock\n', [`${STATE}/base/${'a
 afterEach(() => {
   vi.mocked(fs.renameSync).mockImplementation(realRename);
 });
-
-function read(dir: string, file: string): string {
-  return fs.readFileSync(path.join(dir, file), 'utf8');
-}
 
 function contents(dir: string, files: readonly string[]): Record<string, string> {
   return Object.fromEntries(files.map((file) => [file, read(dir, file)]));

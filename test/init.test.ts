@@ -1,10 +1,10 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RESTART_STEP } from '../src/cli/init-report.js';
 import { BRAND } from '../src/core/brand.js';
 import { configVersionFor } from '../src/core/config-schema.js';
-import { fixtureCopy, git, runCliProcess, stubEnv, tempDir, withEnv, writeFiles } from './helpers.js';
+import { fixtureCopy, git, read, runCliProcess, stubEnv, tempDir, withEnv, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -13,10 +13,6 @@ const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
 const COMMIT = 'Commit what init wrote, so your team gets it too, then restart Claude Code.';
 const IGNORED =
   'Git ignores .claude/. To share its hooks and skills, take it out of .gitignore, then commit.';
-
-function read(dir: string, file: string): string {
-  return readFileSync(path.join(dir, file), 'utf8');
-}
 
 interface JsonResult {
   readonly plan: readonly { path: string; group: string }[];

@@ -1,12 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, utimesSync } from 'node:fs';
+import { existsSync, utimesSync } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'jsonc-parser';
 import { describe, expect, it } from 'vitest';
 import { readKit } from '../src/cli/kit.js';
 import { BRAND } from '../src/core/brand.js';
 import { frontmatterOf } from '../src/core/skill-rules.js';
-import { fixtureCopy, git, REPO_ROOT, withEnv, writeFiles } from './helpers.js';
+import { fixtureCopy, git, read, REPO_ROOT, withEnv, writeFiles } from './helpers.js';
 import { memoryText } from './hook-helpers.js';
 import { projectText } from './install-helpers.js';
 import { moduleContent, moduleEntries, renderedKit, runInit } from './init-helpers.js';
@@ -28,7 +28,7 @@ interface Handler {
 
 /** Each registered hook's event and its arguments, with the project folder filled in as Claude Code does. */
 function registered(dir: string): [string, string[]][] {
-  const settings = parse(readFileSync(path.join(dir, '.claude/settings.json'), 'utf8')) as {
+  const settings = parse(read(dir, '.claude/settings.json')) as {
     hooks: Record<string, { hooks: Handler[] }[]>;
   };
   return Object.entries(settings.hooks).flatMap(([event, groups]) =>
@@ -54,10 +54,6 @@ function runHook(dir: string, args: readonly string[], payload: unknown): string
 
 function written(file: string): string {
   return moduleContent(TREE, 'feature-memory', file);
-}
-
-function read(dir: string, file: string): string {
-  return readFileSync(path.join(dir, file), 'utf8');
 }
 
 describe('the feature-memory module (#34)', () => {

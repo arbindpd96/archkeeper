@@ -1,8 +1,6 @@
-import { existsSync } from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { type Brand, slugNames } from '../src/core/brand.js';
-import { fixtureCopy, writeFiles } from './helpers.js';
+import { exists, fixtureCopy, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -31,10 +29,6 @@ const GUARD = `${TEST_BRAND.hookDir}/guard-bash.mjs`;
 const OLD_GUARD = `${OLDKIT.hookDir}/guard-bash.mjs`;
 const MINE = `${OLDKIT.hookDir}/mine.mjs`;
 const [OLD_SIDECAR, SIDECAR] = [OLDKIT.sidecarSuffix, TEST_BRAND.sidecarSuffix];
-
-function exists(dir: string, file: string): boolean {
-  return existsSync(path.join(dir, file));
-}
 
 // The script and timeout of the guard-bash registration, the first PreToolUse entry the safety module writes.
 function guardRegistration(dir: string): unknown {
