@@ -1,5 +1,6 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
+import { runProbes } from '../probes/run.js';
 import { SCENARIOS } from '../scenarios/index.js';
 import { VERDICT_EXIT, verdictCommand } from '../verdict/command.js';
 import { MEASURES } from '../verdict/measures.js';
@@ -23,6 +24,8 @@ const USAGE = [
   '      Live run of a published version: costs money, and starts only from the Benchmark workflow.',
   '  npm run bench -- --dev [--kit-version <x.y.z>] and the rest as for --live',
   '      Development run: costs money too. Takes only scenarios no verdict judges, at most 3 runs per arm.',
+  '  npm run bench -- --probe --model <name> --claude-version <x.y.z> --cap-usd <n> --per-run-usd <n> --out <new file>',
+  '      Asks Claude Code how it behaves, in 6 short sessions without the kit. Costs money too.',
   '  npm run bench -- check <file>',
   '      Fails when a results file may not be published.',
   '  npm run bench -- verdict <file> [--chart <file.svg>]',
@@ -36,6 +39,7 @@ const MOST_DEV_RUNS = 3;
 const OPTIONS = {
   live: { type: 'boolean', default: false },
   dev: { type: 'boolean', default: false },
+  probe: { type: 'boolean', default: false },
   runs: { type: 'string', default: '1' },
   scenario: { type: 'string', multiple: true, default: [] as string[] },
   'cap-usd': { type: 'string' },
@@ -178,13 +182,21 @@ function report({ planned, records, spentUsd, stopped }: Summary, mode: Plan['mo
   return stopped === undefined ? totals : `${totals} Stopped early: ${stopped}.`;
 }
 
+function probe(values: Values, io: Io): number {
+  const plan = { ...paidSettings(values, io.env), commit: headCommit() };
+  return runProbes(plan, sinkFor(values.out, io)) ? 0 : 1;
+}
+
 function modeOf({ live, dev }: Values): Plan['mode'] {
-  if (live && dev) throw new Error('Choose one of --live and --dev.');
   if (live) return 'live';
   return dev ? 'dev' : 'dry';
 }
 
 function bench(values: Values, io: Io): number {
+  if ([values.live, values.dev, values.probe].filter(Boolean).length > 1) {
+    throw new Error('Choose one of --live, --dev and --probe.');
+  }
+  if (values.probe) return probe(values, io);
   const mode = modeOf(values);
   const base = {
     scenarios: chosenScenarios(values.scenario, mode),
