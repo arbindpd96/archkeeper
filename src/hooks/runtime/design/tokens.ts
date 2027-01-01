@@ -77,8 +77,8 @@ function place(group: Members, path: string, typeAbove: unknown, found: Map<stri
 const NOTHING: readonly unknown[] = [];
 
 /**
- * The type and value of a token, through the tokens it stands for: 20 at most, where the full reader takes 100. Tokens
- * that stand for the same one get the same array.
+ * The type and value of a token, through the tokens it stands for: 20 at most, where the full reader takes 100.
+ * Tokens that stand for the same one get the same array.
  */
 function resolve(
   token: Token | undefined,
@@ -111,9 +111,9 @@ function withName(known: string[] | undefined, name: string): string[] {
 }
 
 /**
- * The names of a token file's colours in sRGB and HSL, dimensions, durations and fonts by the key of their value. The
- * full reader is built on an npm package, which no hook may hold (ADR-0015), so this one reads less: it leaves out what
- * a group inherits and `$ref`, and takes no token that the full reader refuses.
+ * The names of a token file's colours, dimensions, durations and fonts, by the key of their value.
+ * It reads less than the full reader, which is built on an npm package that no hook may hold (ADR-0015). It leaves out
+ * `$ref` and what a group inherits, and takes no token that the full reader refuses.
  */
 export function tokensByValue(text: string): ReadonlyMap<string, readonly string[]> {
   const byValue = new Map<string, string[]>();

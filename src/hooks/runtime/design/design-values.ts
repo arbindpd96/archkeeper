@@ -107,9 +107,8 @@ function checkDesignValues({ payload }: HookInput, { projectDir }: HookContext):
 }
 
 /**
- * design-values (v0.3 M4): after an Edit, Write or MultiEdit of a style sheet or component, tells Claude which fixed
- * colours, sizes, durations and fonts of the new text are design tokens of the project. It never blocks, and says
- * nothing whenever it cannot tell: no token file, a broken one, or an edit too large to read in time.
+ * design-values: tells Claude which fixed values it wrote into a style sheet or component are design tokens.
+ * It never blocks, and says nothing whenever it cannot tell.
  */
 export const designValues: HookModule = {
   answer: checkDesignValues,

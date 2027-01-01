@@ -62,7 +62,10 @@ function kindOf(match: RegExpExecArray | null): string {
   return KINDS[match?.findIndex((group, index) => index > 0 && group) ?? 1] ?? '';
 }
 
-/** Splits source code into tokens without comments, in linear time while its lines are short; code it cannot read gives odd tokens, no error. */
+/**
+ * Splits source code into tokens without comments, in linear time while its lines are short.
+ * Code it cannot read gives odd tokens, never an error.
+ */
 export function tokenize(source: string, language: Language): Token[] {
   const common = new RegExp(PATTERNS[language], 'uy');
   const tokens: Token[] = [];

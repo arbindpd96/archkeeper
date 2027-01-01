@@ -16,18 +16,14 @@ interface ToolSpec {
   readonly args: string;
 }
 
-// Formatters change the file in place and their output is dropped; eslint reports errors and fixes nothing, and ruff
-// applies only its safe fixes, even where the project's config sets unsafe-fixes, which could change what code does or
-// delete it, then reports the rest. Formatters come first, prettier before biome. eslint's --quiet
-// also drops the warning for an ignored file, which then exits 0 under flat config and eslintrc alike; eslintrc
-// refuses --no-warn-ignored. biome exits 1 on a file its config or a VCS ignore file leaves out, "No files were
-// processed", unless told not to. prettier takes no Markdown: it would re-pad the kit's blocks in AGENTS.md and
-// CLAUDE.md, which would then no longer match the lock and read as the user's edits.
+// They run in this order, so the formatters come first.
 const TOOLS: readonly ToolSpec[] = [
   {
     list: 'formatters',
     name: 'prettier',
     node: true,
+    // No Markdown: prettier would re-pad the kit's blocks in AGENTS.md and CLAUDE.md. They would then no longer match
+    // the lock and read as the user's edits.
     takes: `${SCRIPTS} ${DATA} .json5 .scss .less .html .vue .yaml .yml`,
     args: '--write --ignore-unknown --log-level warn',
   },
@@ -36,15 +32,19 @@ const TOOLS: readonly ToolSpec[] = [
     name: 'biome',
     node: true,
     takes: `${SCRIPTS} ${DATA}`,
+    // Without the last option biome exits 1 on a file that its config or a VCS ignore file leaves out.
     args: 'format --write --no-errors-on-unmatched',
   },
   { list: 'formatters', name: 'ruff', node: false, takes: '.py .pyi', args: 'format --force-exclude' },
+  // --quiet also drops the warning for an ignored file, under flat config and eslintrc alike. eslintrc refuses
+  // --no-warn-ignored.
   { list: 'linters', name: 'eslint', node: true, takes: SCRIPTS, args: '--quiet' },
   {
     list: 'linters',
     name: 'ruff',
     node: false,
     takes: '.py .pyi',
+    // Unsafe fixes could change what code does, or delete it, so they stay off even where the project's config sets them.
     args: 'check --fix --no-unsafe-fixes --force-exclude',
   },
 ];
@@ -81,8 +81,8 @@ function toolJob(spec: ToolSpec, projectDir: string): Job {
 }
 
 /**
- * The runs for an edited file, in order: the recorded formatter that takes its extension (biome only where prettier
- * does not run), the recorded linters that take it, then each extra command.
+ * The runs for an edited file, in order: one formatter, the linters, then each extra command.
+ * Biome formats only where prettier does not.
  */
 export function jobsFor(edited: EditedFile, settings: FormatSettings, projectDir: string): Job[] {
   const specs = TOOLS.filter(
