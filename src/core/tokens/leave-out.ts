@@ -68,8 +68,8 @@ function originsOf(names: Names, [ours, theirs]: readonly [Outline, Outline]): O
 }
 
 /**
- * Finds what an export brings that gives the token at a path its meaning: the token itself, else what a group on the
- * way extends only in the export, else the same for what the token inherits from or refers to.
+ * Finds the nearest thing that an export brings and that gives the token at a path its meaning.
+ * That is the token itself, else a link of a group on the way, else the same for what it inherits from or refers to.
  */
 export function causesOf(names: Names, files: readonly [Outline, Outline], work: Work): Names[] {
   const causes: Names[] = [];

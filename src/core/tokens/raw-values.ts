@@ -12,8 +12,8 @@ interface Steps {
 }
 
 /**
- * What the tokens of one file stand for, references and inherited tokens resolved but nothing checked: for the types
- * outside the format, whose values the reader leaves alone.
+ * What the tokens of one file stand for, with references resolved and nothing checked.
+ * It is for types outside the format, whose values the reader leaves alone.
  */
 export class RawValues {
   readonly #tree: TokenTree;
@@ -23,8 +23,8 @@ export class RawValues {
   }
 
   /**
-   * The value of the token at a path, to compare with that of another file; undefined where none is found. A reference
-   * past the first {@link MAX_CHAIN}, as in a circle, stays as it is written.
+   * The value of the token at a path, or undefined where there is none.
+   * A reference past the first {@link MAX_CHAIN}, as in a circle, stays as it is written.
    */
   at(names: Names): unknown {
     return this.#tokenAt(names, { left: MAX_CHAIN });
