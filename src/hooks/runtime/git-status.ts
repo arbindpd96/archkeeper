@@ -1,7 +1,7 @@
 import { gitRunner, unsafeForStatus } from '../../system/git.js';
 
-// One deadline for every git call of a status read, so a hook ends well inside its 10-second timeout even when git
-// hangs, and lets the action go on by itself instead of being killed.
+// One deadline for all git calls of a status read. Even when git hangs, the hook then answers well inside its 10-second
+// timeout and is not killed.
 const GIT_BUDGET_MS = 3000;
 // The space-separated fields before the path in each porcelain v2 record kind; a path may hold spaces.
 const FIELDS_BEFORE_PATH: Readonly<Record<string, number>> = { '1': 8, '2': 9, u: 10, '?': 1, '!': 1 };
@@ -66,16 +66,16 @@ export function parseStatus(stdout: string, prefix: string): ProjectStatus {
 }
 
 /**
- * `git status` of the project folder alone, untracked files included only when asked, through the hardened
- * runner. Undefined when git is missing, the folder is in no repository, git fails or its calls take over 3 seconds
- * in all, or the repository's own config sets a filter program or a promisor remote, which status would run or fetch
- * from.
+ * `git status` of the project folder alone, with untracked files only when asked.
+ * Undefined when git cannot say within 3 seconds: no git, no repository, or a failure.
+ * Also undefined when the repository's own config could make status run or fetch something: {@link unsafeForStatus}.
  */
 export function projectStatus(projectDir: string, untracked: boolean): ProjectStatus | undefined {
   const git = gitRunner(projectDir, GIT_BUDGET_MS);
   const prefix = git?.(['rev-parse', '--show-prefix']);
   if (git === undefined || prefix?.status !== 0 || unsafeForStatus(git) !== false) return undefined;
   const files = untracked ? 'normal' : 'no';
+  // Submodules are ignored because the config check above does not see theirs.
   const status = git(
     `status --porcelain=v2 -z --branch --ignore-submodules=all --untracked-files=${files} -- .`.split(' '),
   );

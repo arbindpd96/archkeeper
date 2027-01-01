@@ -34,8 +34,8 @@ function refused(folder: string, problem: string): never {
   throw new Error(`${folder} ${problem}`);
 }
 
-// Every folder on the way must be a real folder whose real path is inside the project; a missing one is created
-// only for a write, so a read changes nothing on disk.
+// Every folder on the way must be a real one that lies inside the project. A missing one is created only for a write,
+// so a read changes nothing on disk.
 function ensureRealFolder(folder: string, rootReal: string, create: boolean): void {
   const stats = lstatSync(folder, { throwIfNoEntry: false });
   if (stats === undefined) {
@@ -75,8 +75,8 @@ function writeExclusively(file: string, content: string, rootReal: string): void
   }
 }
 
-// Whatever creates local/ writes its .gitignore of `*`, which ignores the folder and itself (ADR-0014). A read finds
-// local/ only as a write leaves it, so state that a refused write could not have made, or replace, is never read.
+// Whatever creates local/ writes its .gitignore of `*`, which ignores the folder and itself (ADR-0014). A read asks for
+// it too, so it never takes state that a refused write could not have made or replaced.
 function ensureIgnoreAll(local: string, rootReal: string, create: boolean): void {
   const ignore = path.join(local, IGNORE_FILE);
   const text = hasFile(ignore) ? readRegularFile(ignore, MAX_STATE_BYTES) : null;
@@ -113,9 +113,9 @@ function stateFile(projectDir: string, name: string, brand: Brand, create: boole
 }
 
 /**
- * Writes hook state to `<state dir>/local/<name>` with mode 0600 through a temp file created without following
- * symlinks, then renamed into place, so neither a symlink nor a hardlink planted at the name is written through.
- * A refused write is skipped and its reason returned for the hook to report (ADR-0015).
+ * Writes hook state to `<state dir>/local/<name>`, readable by the user alone.
+ * It renames a new file into place, so a link planted at the name is replaced and never written through.
+ * A refused write is skipped, and the reason returned for the hook to report (ADR-0015).
  */
 export function writeState(
   projectDir: string,
@@ -133,9 +133,9 @@ export function writeState(
 }
 
 /**
- * Creates `<state dir>/local/` with its `.gitignore` of `*` where either is missing, as a state write does, so a
- * file a skill later writes there, such as the active-feature pointer, is ignored from the start (ADR-0014). A
- * refused folder is left alone and its reason returned for the hook to report.
+ * Creates `<state dir>/local/` with its `.gitignore`, as a state write does (ADR-0014).
+ * What a skill writes there later, such as the active-feature pointer, is then ignored from the start.
+ * A refused folder is left alone, and the reason returned for the hook to report.
  */
 export function prepareLocalState(projectDir: string, brand: Brand = BRAND): StateWrite {
   try {
@@ -147,8 +147,8 @@ export function prepareLocalState(projectDir: string, brand: Brand = BRAND): Sta
 }
 
 /**
- * Reads hook state from `<state dir>/local/<name>`, or null when it is missing or not a small regular file, or when
- * `local/` is not as a write leaves it: a real folder inside the project whose `.gitignore` ignores everything.
+ * Reads hook state from `<state dir>/local/<name>`, or null when it is missing or not a small regular file.
+ * Also null when `local/` is not as a write leaves it: a real folder whose `.gitignore` ignores everything.
  */
 export function readState(projectDir: string, name: string, brand: Brand = BRAND): string | null {
   try {

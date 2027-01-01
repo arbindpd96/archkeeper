@@ -18,16 +18,15 @@ const PACKAGE_OF: ReadonlyMap<string, string> = new Map([
   ['biome', '@biomejs/biome'],
   ['tsc', 'typescript'],
 ]);
-// Shells, wrappers and runners run whatever follows them, through a shell or after installing it over the network
-// (ADR-0015, ADR-0018): npm runs scripts through a shell, as make and just run recipes; pnpx is pnpm dlx, which fetches
-// a package and runs it, and yarnpkg is yarn by another name, both put on PATH by corepack; tox, nox and pre-commit
-// install packages into environments of their own; mamba and micromamba stand in for conda, and pixi run installs or
-// updates the project's environment before its task, as uv run does.
+// These run whatever follows them, through a shell or after installing it over the network (ADR-0015, ADR-0018).
 const SHELLS = 'bash sh zsh dash ksh fish csh tcsh cmd powershell pwsh';
 const WRAPPERS = 'env xargs sudo doas nohup timeout nice exec';
+// pnpx is `pnpm dlx`, which fetches a package and runs it. yarnpkg is yarn by another name. `pixi run` and `uv run`
+// update the project's environment before they start a task.
 const RUNNERS =
   'npm npx pnpm pnpx yarn yarnpkg bun bunx deno corepack uv uvx pip pip3 pipx poetry pipenv pdm hatch rye pixi';
 const CONDA = 'conda mamba micromamba';
+// The first three install packages into environments of their own. make and just run their recipes through a shell.
 const TASK_RUNNERS = 'tox nox pre-commit make just';
 const REFUSED = new Set(`${SHELLS} ${WRAPPERS} ${RUNNERS} ${CONDA} ${TASK_RUNNERS}`.split(' '));
 
@@ -66,9 +65,9 @@ function binOf(folder: string, name: string): string | undefined {
 }
 
 /**
- * A Node.js tool's JS entry file: the `bin` of its package's package.json in the project's node_modules (a string,
- * or the tool's name in an object), whose real path stays inside the package's real folder. A package folder linked
- * elsewhere, as pnpm links it, is followed to its own entry. It runs with `process.execPath`, never npx or a shim.
+ * Finds the JS entry file of a Node.js tool: the `bin` of its package in the project's node_modules.
+ * A package folder that is a link, as pnpm makes them, is followed, and may lie outside the project (ADR-0015).
+ * The entry must lie inside that folder.
  */
 export function nodeTool(projectDir: string, name: string): ToolLookup {
   if (!PROGRAM_NAME.test(name)) return { refused: `${name} is not a program name` };
@@ -95,8 +94,8 @@ function venvProgram(projectDir: string, name: string): string | undefined {
 }
 
 /**
- * A program such as ruff, as a real executable: the project's `.venv/bin/<name>`, or `.venv\Scripts\<name>.exe` on
- * Windows, when it is a regular file and no symlink, else the one in an absolute PATH folder outside the project.
+ * Finds a program such as ruff: the one in the project's `.venv`, else one on PATH outside the project.
+ * In `.venv` it must be a real file, not a symlink.
  */
 export function pythonTool(projectDir: string, name: string): ToolLookup {
   if (!PROGRAM_NAME.test(name) || SHIM.test(name)) return { refused: `${name} is not a program name` };
@@ -119,9 +118,8 @@ function scriptCommand(projectDir: string, args: readonly string[]): CommandLook
 }
 
 /**
- * A program by its bare name, run with no shell (ADR-0015): a JS bin from node_modules, else a program from `.venv`
- * or PATH. A path, an option, a `.cmd` or `.bat` shim, a shell, a wrapper, and a package or task runner such as tox
- * or make are refused, npm included, since it runs scripts through a shell.
+ * Finds a program by its bare name: a JS bin from node_modules, else a program from `.venv` or PATH.
+ * It refuses a path, an option, an npm shim, a shell, a wrapper, and a package or task runner (ADR-0015).
  */
 export function programTool(projectDir: string, name: string): ToolLookup {
   const bare = name.replace(/\.exe$/i, '');
@@ -132,10 +130,7 @@ export function programTool(projectDir: string, name: string): ToolLookup {
   return 'tool' in found ? found : { missing: 'node_modules, .venv or PATH' };
 }
 
-/**
- * The tool an argument array names first, run with no shell (ADR-0015): `node` with a JS file of the project, else
- * the JS bin or program {@link programTool} finds.
- */
+/** Finds the tool an argument array names first: `node` with a JS file of the project, else {@link programTool}. */
 export function commandTool(projectDir: string, argv: readonly string[]): CommandLookup {
   const [first = '', ...rest] = argv;
   if (/^node(?:\.exe)?$/i.test(first)) return scriptCommand(projectDir, rest);
