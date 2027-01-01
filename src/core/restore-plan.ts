@@ -6,10 +6,10 @@ import { contentHash, exactHash } from './hash.js';
 import { findEntry, parseDocument } from './json-entries.js';
 import { entryKey, SCHEMA_KEY } from './json-keys.js';
 import { planJson } from './json-plan.js';
-import { blobHashes, type BlockEntry, type Lock, type Removal, serializeLock } from './lock.js';
+import { type BlockEntry, type Lock, removalKey, serializeLock } from './lock.js';
 import { assertSafePath } from './path-safety.js';
-import { type Plan, type PlanContext, withStateBlock } from './plan.js';
-import type { PathOutcome, PathState, ScriptState, Snapshot } from './plan-types.js';
+import { blobContents, type Plan, type PlanContext, scriptStateOf, withStateBlock } from './plan.js';
+import type { PathOutcome, PathState, PlanOp, Snapshot } from './plan-types.js';
 import {
   isRenderedBlock,
   isRenderedFile,
@@ -32,10 +32,6 @@ interface Restoring {
 }
 
 const NOTHING = 'nothing the user deleted is left to restore here';
-
-function removalKey(path: string, blockId = '', key = ''): string {
-  return JSON.stringify([path, blockId, key]);
-}
 
 function refused(path: string, problem: string, hint: string): UsageError {
   return new UsageError({ file: '--restore', location: quoted(path), problem, hint });
@@ -97,17 +93,6 @@ function restoredBlocks(job: Restoring, gone: (blockId: string) => boolean): Pat
   return { ...outcome, ops: outcome.ops.filter((op) => ids.has(op.entry ?? '')) };
 }
 
-// Only the kit's own script is registered (ADR-0014), as planning decides it, from the bytes on disk.
-function scriptOf(job: Restoring): (path: string) => ScriptState {
-  return (script) => {
-    const state = job.snapshot.get(script);
-    const kit = job.tree.get(script)?.[0]?.content;
-    if (state === undefined) return 'missing';
-    if (state.kind !== 'file' || kit === undefined) return 'other';
-    return contentHash(state.content) === contentHash(kit) ? 'kit' : 'other';
-  };
-}
-
 // The kit entries missing while the lock owns them or `removed[]` lists them; `$schema`, which serves the entries,
 // comes back beside them, never alone (ADR-0014's `--restore`).
 function entriesBack(
@@ -140,7 +125,7 @@ function restoredJson(job: Restoring, gone: (key: string) => boolean): PathOutco
     lock: new Map([...owned].filter(([key]) => !back.has(key))),
     isRemoved: (key) => gone(key) && !back.has(key),
     ownable: () => false,
-    script: scriptOf(job),
+    script: (script) => scriptStateOf(job.tree, script, job.snapshot.get(script)),
     brand,
   });
   // An entry left out, such as a hook whose script is not the kit's, keeps the lock entry it had.
@@ -153,18 +138,23 @@ function restoredJson(job: Restoring, gone: (key: string) => boolean): PathOutco
   return { ...outcome, ops, json };
 }
 
-function restoredItems(path: string, outcome: PathOutcome): Set<string> {
-  return new Set(
-    outcome.ops
-      .filter((op) => op.kind === 'create' || op.kind === 'insertBlock' || op.kind === 'mergeJson')
-      .map((op) =>
-        op.kind === 'insertBlock'
-          ? removalKey(path, op.entry)
-          : op.kind === 'mergeJson'
-            ? removalKey(path, '', op.entry)
-            : removalKey(path),
-      ),
-  );
+function restored(job: Restoring): PathOutcome {
+  const { path, entries, lock } = job;
+  const removals = new Set(lock.removed.map(removalKey));
+  switch (entries[0]?.strategy) {
+    case 'blocks':
+      return restoredBlocks(job, (blockId) => removals.has(removalKey({ path, blockId })));
+    case 'json':
+      return restoredJson(job, (key) => removals.has(removalKey({ path, key })));
+    default:
+      return restoredFile(job);
+  }
+}
+
+function restoredKey({ kind, path, entry }: PlanOp): string | undefined {
+  if (kind === 'create') return removalKey({ path });
+  if (kind === 'insertBlock') return removalKey({ path, blockId: entry });
+  return kind === 'mergeJson' ? removalKey({ path, key: entry }) : undefined;
 }
 
 function nextLock(job: Restoring, outcome: PathOutcome): Lock {
@@ -175,19 +165,9 @@ function nextLock(job: Restoring, outcome: PathOutcome): Lock {
   if (outcome.file !== undefined) files.set(path, outcome.file);
   if (outcome.blocks !== undefined) blocks.set(path, outcome.blocks);
   if (outcome.json !== undefined) json.set(path, outcome.json);
-  const restored = restoredItems(path, outcome);
-  const removed = lock.removed.filter((r: Removal) => !restored.has(removalKey(r.path, r.blockId, r.key)));
+  const back = new Set(outcome.ops.map(restoredKey));
+  const removed = lock.removed.filter((removal) => !back.has(removalKey(removal)));
   return { ...lock, files, blocks, json, removed };
-}
-
-function blobsOf(job: Restoring, lock: Lock): Map<string, string> {
-  const wanted = blobHashes(lock);
-  const kit = job.entries.filter((entry) => entry.strategy === 'owned' || entry.strategy === 'blocks');
-  return new Map(
-    kit
-      .map((entry) => [contentHash(entry.content), entry.content] as const)
-      .filter(([hash]) => wanted.has(hash)),
-  );
 }
 
 /** The project a restore reads: the rendered tree, the project as read, and the lock as it stands. */
@@ -231,15 +211,7 @@ function restoringJob(path: string, { tree, snapshot, lock }: RestoreInput, bran
 export function planRestore(path: string, input: RestoreInput, context: PlanContext): Plan {
   const brand = context.brand ?? BRAND;
   const job = restoringJob(path, input, brand);
-  const { lock } = input;
-  const removals = new Set(lock.removed.map((r) => removalKey(r.path, r.blockId, r.key)));
-  const strategy = job.entries[0]?.strategy;
-  const outcome =
-    strategy === 'blocks'
-      ? restoredBlocks(job, (id) => removals.has(removalKey(path, id)))
-      : strategy === 'json'
-        ? restoredJson(job, (key) => removals.has(removalKey(path, '', key)))
-        : restoredFile(job);
+  const outcome = restored(job);
   const next = nextLock(job, outcome);
   const writes = new Map<string, string | null>(
     outcome.content === undefined ? [] : [[path, outcome.content]],
@@ -256,7 +228,7 @@ export function planRestore(path: string, input: RestoreInput, context: PlanCont
     moves: [],
     lock: next,
     lockText: serializeLock(next),
-    blobs: blobsOf(job, next),
+    blobs: blobContents(job.entries, next),
     expected,
   };
 }

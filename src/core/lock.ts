@@ -92,6 +92,15 @@ export function lockPaths(lock: Lock): string[] {
   return [...new Set([...lock.files.keys(), ...lock.blocks.keys(), ...lock.json.keys()])];
 }
 
+/** What one entry of `removed[]` names, as text, to look it up by. */
+export function removalKey(removal: {
+  readonly path: string;
+  readonly blockId?: string | undefined;
+  readonly key?: string | undefined;
+}): string {
+  return JSON.stringify([removal.path, removal.blockId ?? '', removal.key ?? '']);
+}
+
 /** Whether a lock says the kit wrote a file, which may be gone since, or that the user deleted something in it. */
 export function isRecorded(lock: Lock | undefined, path: string): boolean {
   return lock !== undefined && (lock.files.has(path) || lock.removed.some((gone) => gone.path === path));

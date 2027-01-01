@@ -64,9 +64,13 @@ function withSettings(
   project.set(SETTINGS_FILE, { kind: 'file', content: JSON.stringify(value, null, 2) });
 }
 
+function withoutRm(value: ReturnType<typeof settings>): void {
+  value.permissions.deny = value.permissions.deny.filter((rule) => rule !== 'Bash(rm -rf:*)');
+}
+
 // The user deletes the kit's `rm -rf` deny rule and every hook registration.
 function withoutRmAndHooks(value: ReturnType<typeof settings>): void {
-  value.permissions.deny = value.permissions.deny.filter((rule) => rule !== 'Bash(rm -rf:*)');
+  withoutRm(value);
   delete value.hooks;
 }
 
@@ -151,6 +155,20 @@ describe('planRestore (#40, ADR-0014)', () => {
     expect(restore.lock.removed).toEqual([]);
     const owned = (lock: Plan['lock']): string | undefined => lock.json.get(SETTINGS_FILE)?.get(HOOK_KEY);
     expect(owned(restore.lock)).toBe(owned(plan.lock));
+  });
+
+  it('leaves the registration of a script the user changed while another entry comes back', () => {
+    const { project, plan } = edited((files) => {
+      withSettings(files, withoutRm);
+      files.set(SCRIPT, { kind: 'file', content: '// my guard\n' });
+    });
+    const restore = planRestore(SETTINGS_FILE, { tree: TREE, snapshot: project, lock: plan.lock }, CONTEXT);
+    const after = settings(applied(project, restore));
+    expect(after.permissions.deny).toContain('Bash(rm -rf:*)');
+    expect(after.hooks).toEqual(settings(project).hooks);
+    expect(restore.lock.json.get(SETTINGS_FILE)?.get(HOOK_KEY)).toBe(
+      plan.lock.json.get(SETTINGS_FILE)?.get(HOOK_KEY),
+    );
   });
 
   it('reads a byte-order mark only at the start, so a rule holding U+FEFF elsewhere is not the kit’s', () => {
