@@ -39,9 +39,9 @@ const bare = (line: string): string => line.replace(/\r$/, '');
 const linesIn = (files: Map<string, string>, file: string): string[] => (files.get(file) ?? '').split('\n');
 
 /**
- * The lines of each file that the user wrote, before `init` or after it: all but those `init` added, whatever their
- * line endings. Blank lines are left out, since the kit's blocks have them too, and the settings, where a comma moves
- * with every entry; those are compared as JSON.
+ * Returns the lines of each file that the user wrote, before `init` or after it.
+ * Blank lines are left out, since the kit's blocks have them too.
+ * So are the settings, where a comma moves with every entry; those are compared as JSON.
  */
 export function ownLines(
   original: Map<string, string>,
@@ -93,9 +93,8 @@ export function keepYours(dir: string, conflicts: readonly string[]): void {
 type Saved = Readonly<Record<string, { readonly type: string; readonly blob?: string }>>;
 
 /**
- * The files an apply changed or removed whose bytes from before are not in the project's newest backup. Left out are
- * the base blobs, the kit's own texts, of which an apply takes out those the lock no longer names, and the backups
- * themselves, of which it keeps three.
+ * Lists the files an apply changed or removed whose bytes from before are not in the project's newest backup.
+ * An apply also tidies up its base copies and old backups, which no backup holds and which are left out.
  */
 export function notBackedUp(dir: string, before: Map<string, string>, after: Map<string, string>): string[] {
   const folder = path.join(dir, newestBackup(dir));

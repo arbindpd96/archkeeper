@@ -39,8 +39,8 @@ const hookFile = (name: string): string => `${BRAND.hookDir}/${name}.mjs`;
 const LOCK = `${BRAND.stateDir}/lock.json`;
 const isState = (file: string): boolean => file.startsWith(`${BRAND.stateDir}/`);
 
-// What doctor finds at each step, by ID and file: always the size of the memory files (MEM-13), then each edit
-// (INS-05) and that update has something to record (INS-04), then the conflict that waits (INS-06).
+// What doctor finds at each step, by ID and file. MEM-13 is the size of the memory files, INS-05 an edit, INS-04
+// something for update to record, and INS-06 a conflict that waits.
 const EDITED = ['INS-05 AGENTS.md', `INS-05 ${EDITED_SKILL}`];
 const FOUND = {
   afterInit: ['MEM-13 AGENTS.md'],
@@ -70,8 +70,8 @@ const outsideState = (files: Map<string, string>): Map<string, string> =>
   new Map([...files].filter(([file]) => !isState(file)));
 
 /**
- * What the update merged: into the block the user edited elsewhere, cleanly, and into the skill both added a last line
- * to, as a conflict whose first side is the user's text to the byte.
+ * Checks the two merges: a clean one in AGENTS.md, and a conflict in the skill that got a last line from both sides.
+ * The first side of the conflict is the user's text to the byte.
  */
 function checkMerged(before: Map<string, string>, after: Map<string, string>): void {
   const agents = after.get('AGENTS.md') ?? '';
