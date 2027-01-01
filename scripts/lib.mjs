@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 
+/** The public npm registry, named on the command line so that no npm config can point elsewhere. */
+export const REGISTRY = 'https://registry.npmjs.org/';
 const REVISION = /^(?!-)[\w./^~@{}-]+$/;
 const OUTPUT = { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] };
 

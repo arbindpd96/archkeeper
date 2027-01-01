@@ -5,11 +5,10 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { BRAND } from '../src/core/brand.ts';
 import { compareVersions, SEMVER } from '../src/core/version.ts';
-import { exitWith, npm, setOutputs } from './lib.mjs';
+import { exitWith, npm, REGISTRY, setOutputs } from './lib.mjs';
 
 const USAGE =
   'Usage: node scripts/previous-release.mjs <version to release> <destination> [--from <version or dist-tag>]';
-const REGISTRY = 'https://registry.npmjs.org/';
 // Versions no update can be tested from, each with the reason. Only a pull request adds one, such as a broken release.
 const UNTESTABLE = new Map([['0.0.1', 'only holds the name on npm and has no init']]);
 const INTEGRITY = /^sha512-[A-Za-z0-9+/]{86}==$/;
