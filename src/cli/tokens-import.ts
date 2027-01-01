@@ -91,7 +91,7 @@ function exportText(file: string, folders: Folders): string {
   }
 }
 
-function planned(file: string, ours: string | undefined, theirs: string): ImportPlan {
+function importPlan(file: string, ours: string | undefined, theirs: string): ImportPlan {
   const plan = planImport(ours, theirs);
   if (plan.ok) return plan;
   const name = plan.side === 'ours' ? TOKENS_FILE : quoted(file);
@@ -174,7 +174,7 @@ export async function runImport(session: Session, file: string, flags: ImportFla
   const { root, rootReal } = run;
   const { report } = run.asking;
   const ours = projectTokens(rootReal);
-  const plan = planned(file, ours, exportText(file, { root, rootReal, cwd: session.context.cwd }));
+  const plan = importPlan(file, ours, exportText(file, { root, rootReal, cwd: session.context.cwd }));
   const checked = checkedTokens(plan.text);
   const changes = changesOf(plan);
   sayChanges(report, changes);
