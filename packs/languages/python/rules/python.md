@@ -7,3 +7,4 @@ Linters cover the rest. The project's own rules, and code that differs on purpos
 - **Errors.** Catch only where you can recover or add context. Never turn a failure into `None`, an empty list or a default: the caller cannot tell it from a real result. Say in the message which value was wrong and what to do about it.
 - **Types.** Turn data from outside into a dataclass or the project's model where it enters; do not pass raw dicts inward. Fix a type error where the wrong type starts; a `cast`, an `Any` or an ignore needs a comment that says what the checker cannot know.
 - **Comments.** Write why, not what: a limit from outside, an order that matters, the simpler way that failed. Never describe your change or the code it replaced; that belongs in the commit.
+- **Test runs.** Run the tests quietly first (`pytest -q`); rerun one failing test alone to see its full output.

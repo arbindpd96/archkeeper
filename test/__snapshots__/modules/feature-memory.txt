@@ -69,7 +69,7 @@ Save this session's progress in the active feature's memory, editing only its ME
    - **Gotchas / don't try again**: what failed and why. If others could hit it too, add it to `docs/mistakes.md` as well.
    - **Open questions**: add new ones and remove the ones answered.
 3. Keep the file at 80 lines or fewer by merging old Done items into one line each.
-4. When the goal is met, set `Status: done`.
+4. When the goal is met, set `Status: done`, and say once that `/code-review` in Claude Code looks for bugs in the change before it ships.
 5. Show the user three lines: what was done, what is next, and any open question.
 === .claude/skills/start/SKILL.md (owned, feature-memory)
 ---
@@ -82,7 +82,7 @@ argument-hint: <name>
 Only when the user asks for it, start the feature named in `$ARGUMENTS`. If no name was given, ask for one.
 
 1. Turn the name into a feature name: lowercase letters and digits joined by single hyphens or single dots, not starting with a Windows device name and a dot, such as `con.`. Keep the dots of a version, as in `v0.1-login`, and use hyphens elsewhere. If `docs/features/<name>/MEMORY.md` already exists, read it fully and resume that feature instead: set `Status: in progress` if it says otherwise, then go to step 4.
-2. Ask the user what "done" means for this feature, in one or two lines, unless the request already says. If the current git branch is the default branch, offer to create a branch for the feature first.
+2. Ask the user what "done" means for this feature, in one or two lines, unless the request already says. If the current git branch is the default branch, offer to create a branch for the feature first. If another session works in this folder at the same time, say that `claude --worktree <name>` gives this feature a folder of its own.
 3. Copy `docs/features/_template/MEMORY.md` to `docs/features/<name>/MEMORY.md`. Fill in the title (`# Feature: <name>`), `Status: in progress | Branch: <branch>` with the current git branch, the **Goal**, and the first concrete action under **Next step**. If the template is missing, write its sections yourself: Goal, Decisions (never undo without asking), Done, Next step, Gotchas / don't try again, and Open questions.
 4. Make it the active feature in `.acmekit/local/active-feature`. Read that file first: if it exists and holds anything other than one such feature name, stop and tell the user, since nothing else should be there. Otherwise write `<name>` as its only line. The file is for this machine only, so before you write it, run `git check-ignore .acmekit/local/active-feature`. If this is a git repository and that prints nothing, git would pick the file up: leave it out, and tell the user that `Status: in progress` alone marks the active feature, which works while only one feature says so.
 5. Search the codebase for code this feature should reuse, and note it under **Next step** or **Open questions**.
@@ -104,6 +104,7 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 2. **Simplicity first.** Write the least code that solves the problem. No speculative features or abstractions.
 3. **Surgical changes.** Touch only what the task needs. Never refactor unrelated working code.
 4. **Goal-driven.** Define what "done" means, such as the tests passing, and verify it yourself before you report.
+5. **Small reads.** Search first, then read the lines around the hit, not the whole file.
 
 ## Before creating anything new
 
@@ -140,8 +141,9 @@ Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: th
 ## Claude Code
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
-- Keep personal notes in CLAUDE.local.md, which git ignores.
-- Restart Claude Code after changing these instructions; permission and hook edits apply while it runs.
+- For a change that touches several files, propose plan mode before editing.
+- After a wrong turn, name `/rewind` to the user instead of patching on; it does not undo shell commands.
+- When the user turns to an unrelated task in a long session, say once that `/clear` starts it cheaper.
 
 === docs/features/_template/MEMORY.md (create-only, feature-memory)
 # Feature: <name>
@@ -249,7 +251,7 @@ Save this session's progress in the active feature's memory, editing only its ME
    - **Gotchas / don't try again**: what failed and why. If others could hit it too, add it to `docs/mistakes.md` as well.
    - **Open questions**: add new ones and remove the ones answered.
 3. Keep the file at 80 lines or fewer by merging old Done items into one line each.
-4. When the goal is met, set `Status: done`.
+4. When the goal is met, set `Status: done`, and say once that `/code-review` in Claude Code looks for bugs in the change before it ships.
 5. Show the user three lines: what was done, what is next, and any open question.
 === .claude/skills/start/SKILL.md (owned, feature-memory)
 ---
@@ -262,7 +264,7 @@ argument-hint: <name>
 Only when the user asks for it, start the feature named in `$ARGUMENTS`. If no name was given, ask for one.
 
 1. Turn the name into a feature name: lowercase letters and digits joined by single hyphens or single dots, not starting with a Windows device name and a dot, such as `con.`. Keep the dots of a version, as in `v0.1-login`, and use hyphens elsewhere. If `docs/features/<name>/MEMORY.md` already exists, read it fully and resume that feature instead: set `Status: in progress` if it says otherwise, then go to step 4.
-2. Ask the user what "done" means for this feature, in one or two lines, unless the request already says. If the current git branch is the default branch, offer to create a branch for the feature first.
+2. Ask the user what "done" means for this feature, in one or two lines, unless the request already says. If the current git branch is the default branch, offer to create a branch for the feature first. If another session works in this folder at the same time, say that `claude --worktree <name>` gives this feature a folder of its own.
 3. Copy `docs/features/_template/MEMORY.md` to `docs/features/<name>/MEMORY.md`. Fill in the title (`# Feature: <name>`), `Status: in progress | Branch: <branch>` with the current git branch, the **Goal**, and the first concrete action under **Next step**. If the template is missing, write its sections yourself: Goal, Decisions (never undo without asking), Done, Next step, Gotchas / don't try again, and Open questions.
 4. Make it the active feature in `.acmekit/local/active-feature`. Read that file first: if it exists and holds anything other than one such feature name, stop and tell the user, since nothing else should be there. Otherwise write `<name>` as its only line. The file is for this machine only, so before you write it, run `git check-ignore .acmekit/local/active-feature`. If this is a git repository and that prints nothing, git would pick the file up: leave it out, and tell the user that `Status: in progress` alone marks the active feature, which works while only one feature says so.
 5. Search the codebase for code this feature should reuse, and note it under **Next step** or **Open questions**.
@@ -284,6 +286,7 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 2. **Simplicity first.** Write the least code that solves the problem. No speculative features or abstractions.
 3. **Surgical changes.** Touch only what the task needs. Never refactor unrelated working code.
 4. **Goal-driven.** Define what "done" means, such as the tests passing, and verify it yourself before you report.
+5. **Small reads.** Search first, then read the lines around the hit, not the whole file.
 
 ## Before creating anything new
 
@@ -319,8 +322,9 @@ Each feature keeps its working memory in `docs/features/<feature>/MEMORY.md`: th
 ## Claude Code
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
-- Keep personal notes in CLAUDE.local.md, which git ignores.
-- Restart Claude Code after changing these instructions; permission and hook edits apply while it runs.
+- For a change that touches several files, propose plan mode before editing.
+- After a wrong turn, name `/rewind` to the user instead of patching on; it does not undo shell commands.
+- When the user turns to an unrelated task in a long session, say once that `/clear` starts it cheaper.
 
 === docs/features/_template/MEMORY.md (create-only, feature-memory)
 # Feature: <name>

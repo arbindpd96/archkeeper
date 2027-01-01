@@ -130,6 +130,11 @@ describe('the feature-memory module (#34)', () => {
     );
   });
 
+  it('names a worktree for a second session in /start, and /code-review once the goal is met in /save', () => {
+    expect(written('.claude/skills/start/SKILL.md')).toContain('`claude --worktree <name>`');
+    expect(written('.claude/skills/save/SKILL.md')).toMatch(/Status: done`, .*`\/code-review`/);
+  });
+
   it('saves progress only into the active MEMORY.md and the mistakes log', () => {
     const skill = written('.claude/skills/save/SKILL.md');
     expect(skill).toContain(`editing only its MEMORY.md and \`${MISTAKES}\``);

@@ -39,6 +39,7 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 2. **Simplicity first.** Write the least code that solves the problem. No speculative features or abstractions.
 3. **Surgical changes.** Touch only what the task needs. Never refactor unrelated working code.
 4. **Goal-driven.** Define what "done" means, such as the tests passing, and verify it yourself before you report.
+5. **Small reads.** Search first, then read the lines around the hit, not the whole file.
 
 ## Before creating anything new
 
@@ -63,8 +64,9 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 ## Claude Code
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
-- Keep personal notes in CLAUDE.local.md, which git ignores.
-- Restart Claude Code after changing these instructions; permission and hook edits apply while it runs.
+- For a change that touches several files, propose plan mode before editing.
+- After a wrong turn, name `/rewind` to the user instead of patching on; it does not undo shell commands.
+- When the user turns to an unrelated task in a long session, say once that `/clear` starts it cheaper.
 
 
 ##### resolve on examples/py-app
@@ -108,6 +110,7 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 2. **Simplicity first.** Write the least code that solves the problem. No speculative features or abstractions.
 3. **Surgical changes.** Touch only what the task needs. Never refactor unrelated working code.
 4. **Goal-driven.** Define what "done" means, such as the tests passing, and verify it yourself before you report.
+5. **Small reads.** Search first, then read the lines around the hit, not the whole file.
 
 ## Before creating anything new
 
@@ -131,6 +134,7 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 ## Claude Code
 
 - AGENTS.md holds the rules every AI tool shares: change shared rules there.
-- Keep personal notes in CLAUDE.local.md, which git ignores.
-- Restart Claude Code after changing these instructions; permission and hook edits apply while it runs.
+- For a change that touches several files, propose plan mode before editing.
+- After a wrong turn, name `/rewind` to the user instead of patching on; it does not undo shell commands.
+- When the user turns to an unrelated task in a long session, say once that `/clear` starts it cheaper.
 
