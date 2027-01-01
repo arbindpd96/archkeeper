@@ -7,6 +7,7 @@ import type { Arm, Check, RunRecord, Scenario, Transcript } from './types.js';
 export interface EndedRun {
   readonly mode: RunRecord['mode'];
   readonly paidBy: RunRecord['paidBy'];
+  readonly kit: RunRecord['kit'];
   readonly commit: string;
   readonly date: string;
   readonly start: string;
@@ -33,7 +34,7 @@ function measured(result: Transcript['result']): Measured {
 
 /** The results line of a run, as an object. */
 export function recordOf(ended: EndedRun): RunRecord {
-  const { mode, paidBy, commit, date, start, plannedRuns, scenario, arm, run } = ended;
+  const { mode, paidBy, kit, commit, date, start, plannedRuns, scenario, arm, run } = ended;
   const { held, reason, checks, chargedUsd } = ended;
   const { transcript } = held;
   return {
@@ -57,6 +58,7 @@ export function recordOf(ended: EndedRun): RunRecord {
     chargedUsd,
     model: transcript.model ?? null,
     claudeVersion: transcript.claudeVersion ?? null,
+    kit,
     commit,
   };
 }
