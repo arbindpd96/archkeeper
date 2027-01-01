@@ -1,3 +1,4 @@
+import { WORDS } from './command-words.js';
 import { HELD_REASONS } from './held-scripts.js';
 import { type PathState, type PlanOp, UNOWNABLE } from './plan-types.js';
 
@@ -30,7 +31,7 @@ export const UNINSTALL_REASONS = {
   registered: HELD_REASONS.registered,
   symlink: 'it is a symlink, which the kit never writes through or deletes',
   other: 'it is not a regular text file, which the kit never writes through or deletes',
-  comment: 'it holds a comment, which uninstall never removes',
+  comment: `it holds a comment, which ${WORDS.remove} never removes`,
   ambiguous: 'several groups run its bundle and none is as the kit wrote it, so it stays even with --force',
   kitSidecar: 'the kit version it offered, which goes with the kit',
   sidecar: 'edited, or not the version the lock records; review it, then delete it',

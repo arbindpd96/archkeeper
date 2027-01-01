@@ -67,7 +67,7 @@ describe('tokens validate', () => {
   it('says how to get a token file when there is none', async () => {
     const { code, stderr } = await runTokens(project(), ['validate']);
     expect(code).toBe(1);
-    expect(stderr).toContain('tokens import <file>');
+    expect(stderr).toContain('design import <file>');
   });
 
   it('prints names from the file escaped', async () => {

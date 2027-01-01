@@ -2,6 +2,7 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { slugNames } from '../src/core/brand.js';
+import { npxLine } from '../src/core/command-words.js';
 import { exists, fixtureCopy, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { existingClaudeSetup, initialisedProject, KIT, runInit, runUninstall } from './init-helpers.js';
@@ -115,7 +116,7 @@ describe('uninstall reads only the current state (#41, ADR-0012, ADR-0014)', () 
     const result = await runUninstall(dir, ['--yes']);
     expect(result.code).toBe(1);
     expect(result.stderr).toContain(
-      `Try: run ${TEST_BRAND.binName} update first, which moves it to ${STATE}, then uninstall`,
+      `Try: run ${npxLine('update')} first, which moves it to ${STATE}, then ${npxLine('remove')}`,
     );
     expect(projectText(dir)).toBe(before);
   });
@@ -124,7 +125,7 @@ describe('uninstall reads only the current state (#41, ADR-0012, ADR-0014)', () 
     const { dir } = fixtureCopy('ts-app');
     const result = await runUninstall(dir, ['--yes']);
     expect(result.code).toBe(1);
-    expect(result.stderr).toContain(`${LOCK}: is missing, so uninstall cannot tell what the kit wrote`);
+    expect(result.stderr).toContain(`${LOCK}: is missing, so remove cannot tell what the kit wrote`);
   });
 
   it('refuses a lock a newer kit wrote, and changes nothing', async () => {
@@ -143,7 +144,7 @@ describe('uninstall reads only the current state (#41, ADR-0012, ADR-0014)', () 
     writeFiles(dir, { [LOCK]: `<<<<<<< ours\n${lock}=======\n${lock}>>>>>>> theirs\n` });
     const result = await runUninstall(dir, ['--yes']);
     expect(result.code).toBe(0);
-    expect(result.stderr).toContain(`${LOCK} has git conflict markers, so uninstall rebuilds it`);
+    expect(result.stderr).toContain(`${LOCK} has git conflict markers, so remove rebuilds it`);
     expect(exists(dir, 'AGENTS.md')).toBe(false);
   });
 });

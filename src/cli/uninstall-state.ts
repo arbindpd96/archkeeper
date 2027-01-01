@@ -1,3 +1,4 @@
+import { npxLine, WORDS } from '../core/command-words.js';
 import { LockError, UsageError } from '../core/errors.js';
 import { type Lock, lockFilePath, lockSides } from '../core/lock.js';
 import { rebuildLock } from '../core/lock-rebuild.js';
@@ -30,7 +31,7 @@ export interface UninstallState {
   readonly hash: string;
 }
 
-const SOURCE = 'read for uninstall';
+const SOURCE = `read for ${WORDS.remove}`;
 
 function missingLock(run: UninstallRun, folder: StateFolder): UsageError {
   const { brand } = run;
@@ -38,15 +39,15 @@ function missingLock(run: UninstallRun, folder: StateFolder): UsageError {
     return new UsageError({
       file: folder.legacy.stateDir,
       location: '',
-      problem: "holds the kit's state under an earlier name of the kit, which uninstall does not read",
-      hint: `run ${brand.binName} update first, which moves it to ${brand.stateDir}, then uninstall`,
+      problem: `holds the kit's state under an earlier name of the kit, which ${WORDS.remove} does not read`,
+      hint: `run ${npxLine('update')} first, which moves it to ${brand.stateDir}, then ${npxLine('remove')}`,
     });
   }
   const file = lockFilePath(brand);
   return new UsageError({
     file,
     location: '',
-    problem: 'is missing, so uninstall cannot tell what the kit wrote',
+    problem: `is missing, so ${WORDS.remove} cannot tell what the kit wrote`,
     hint: `restore ${file} from git; without one, the kit is not set up here`,
   });
 }
@@ -54,16 +55,15 @@ function missingLock(run: UninstallRun, folder: StateFolder): UsageError {
 function rebuilt(run: UninstallRun, sides: readonly Lock[], snapshot: Snapshot): Lock {
   const file = lockFilePath(run.brand);
   run.asking.report.warn(
-    `${file} has git conflict markers, so uninstall rebuilds it from its readable sides and the files as they are`,
+    `${file} has git conflict markers, so ${WORDS.remove} rebuilds it from its readable sides and the files as they are`,
   );
   const lock = rebuildLock(sides, snapshot, blobNames(run.rootReal, run.brand), run.brand);
   if (lock !== undefined) return lock;
   throw new LockError({
     file,
     location: '',
-    problem:
-      'has git conflict markers and no side the kit can read, so uninstall cannot tell what the kit wrote',
-    hint: `restore ${file} from git, or resolve the conflict by hand, and run uninstall again`,
+    problem: `has git conflict markers and no side the kit can read, so ${WORDS.remove} cannot tell what the kit wrote`,
+    hint: `restore ${file} from git, or resolve the conflict by hand, and run ${npxLine('remove')} again`,
   });
 }
 
@@ -79,7 +79,7 @@ export function readUninstallState(run: UninstallRun, ownership: Ownership): Uni
   if (read === undefined || hash === null) throw missingLock(run, folder);
   for (const ignored of folder.ignored) {
     run.asking.report.warn(
-      `${ignored} holds the kit's state under an earlier name, which uninstall leaves as it is; delete it once you no longer need it`,
+      `${ignored} holds the kit's state under an earlier name, which ${WORDS.remove} leaves as it is; delete it once you no longer need it`,
     );
   }
   const snapshot = readSnapshot(rootReal, uninstallSnapshotPaths(lockSides(read), brand));

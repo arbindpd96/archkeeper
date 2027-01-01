@@ -1,6 +1,7 @@
 import { existsSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { npxLine } from '../src/core/command-words.js';
 import { exactHash } from '../src/core/hash.js';
 import { reportSchema } from '../src/core/report-schema.js';
 import { fixtureCopy, tempDir } from './helpers.js';
@@ -62,7 +63,7 @@ describe('modules without words', () => {
     const { code, stdout } = await unchangedBy(fixtureCopy('ts-app').dir, []);
     expect(code).toBe(0);
     expect(stdout).not.toMatch(/^ +on /mu);
-    expect(stdout).toContain(`run ${TEST_BRAND.binName} init`);
+    expect(stdout).toContain(`run ${npxLine('setup')}`);
   });
 });
 
@@ -78,16 +79,16 @@ describe('modules refuses what it cannot do, and changes nothing', () => {
     expect(stderr).toContain(hint);
   });
 
-  it.each([['enable'], ['remove knowledge']])('refuses the words %s', async (words) => {
+  it.each([['on'], ['enable'], ['remove knowledge']])('refuses the words %s', async (words) => {
     const { code, stderr } = await unchangedBy(await project('medium'), [...words.split(' '), '--yes']);
     expect(code).toBe(1);
-    expect(stderr).toContain('takes enable or disable and one module');
+    expect(stderr).toContain('takes on or off and one module');
   });
 
   it('refuses a project without a config, as update does', async () => {
     const { code, stderr } = await unchangedBy(fixtureCopy('ts-app').dir, ['enable', 'knowledge', '--yes']);
     expect(code).toBe(1);
-    expect(stderr).toContain('init');
+    expect(stderr).toContain(npxLine('setup'));
   });
 });
 
@@ -109,7 +110,7 @@ describe('modules shows the plan and asks before it writes', () => {
     const flags = flag === '' ? [] : [flag];
     const ran = await unchangedBy(await project('medium'), ['disable', 'knowledge', ...flags]);
     expect(ran.code).toBe(1);
-    expect(ran.stderr).toContain('modules: needs a yes to write');
+    expect(ran.stderr).toContain('parts: needs a yes to write');
   });
 
   it('prints the diff with --dry-run, and one report with --json', async () => {
@@ -190,7 +191,7 @@ describe("modules disable keeps what is the user's", () => {
     const { code, stderr } = await runUpdate(dir, ['--yes', '--restore', WHY]);
     expect(code).toBe(1);
     expect(stderr).toContain('belongs to knowledge, a module that is off');
-    expect(stderr).toContain('run modules enable knowledge');
+    expect(stderr).toContain(`run ${npxLine('parts', 'on', 'knowledge')}`);
     expect(projectText(dir)).toBe(before);
   });
 
@@ -239,7 +240,7 @@ describe('a module another one needs', () => {
     const { code, stderr } = await unchangedBy(await project('medium'), ['disable', 'base', '--yes']);
     expect(code).toBe(1);
     expect(stderr).toContain('base stays on, since every other module needs it');
-    expect(stderr).toContain(`run ${TEST_BRAND.binName} uninstall`);
+    expect(stderr).toContain(`run ${npxLine('remove')}`);
   });
 
   it('is only ever base, but for the first task of a guided start, which needs feature-memory', () => {

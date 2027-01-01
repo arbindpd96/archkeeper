@@ -1,4 +1,5 @@
 import type { Brand } from '../core/brand.js';
+import { npxLine, WORDS } from '../core/command-words.js';
 import type { InspectKind } from '../core/inspect/finding.js';
 import { INSPECT_LIMITS } from '../core/inspect/limits.js';
 import type { ListedFinding } from '../core/inspect/listing.js';
@@ -103,9 +104,9 @@ export function inspectLines(
 ): string[] {
   const { counts, findings, notChecked, leftOut, filesNotNamed } = report;
   const root = shownPath(report.root, INSPECT_LIMITS.pathLength);
-  const inside = `Started inside this folder or from a copy in it, so its code may have run. Next time: cd ~, then npx ${brand.npmName} inspect <folder>.`;
+  const inside = `Started inside this folder or from a copy in it, so its code may have run. Next time: cd ~, then ${npxLine('scan', '<folder>')}.`;
   return [
-    paint('bold', `${brand.displayName} inspect of ${root}`),
+    paint('bold', `${brand.displayName} ${WORDS.scan} of ${root}`),
     ...(report.startedInside ? [paint('red', inside)] : []),
     `Read as Claude Code's documentation of ${report.docs} describes it. Nothing was run, changed or sent.`,
     DATA_NOTICE,

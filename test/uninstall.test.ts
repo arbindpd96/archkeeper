@@ -188,7 +188,7 @@ describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
     await expect(after).toMatchFileSnapshot('__snapshots__/uninstall-kept.txt');
     const again = await runUninstall(dir, ['--yes']);
     expect(again.code).toBe(1);
-    expect(again.stderr).toContain('is missing, so uninstall cannot tell what the kit wrote');
+    expect(again.stderr).toContain('is missing, so remove cannot tell what the kit wrote');
     expect(projectText(dir)).toBe(after);
   });
 });

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { Command, CommanderError } from 'commander';
+import { Command, CommanderError, Help } from 'commander';
 import { BRAND } from '../core/brand.js';
 import { ArchkeeperError } from '../core/errors.js';
 import type { Catalog } from '../core/loader.js';
@@ -30,14 +30,14 @@ export { type CliOutput, outliveClosedPipes } from './output.js';
 
 /** The options and action of each command in the registry, by name. */
 const SETUPS: ReadonlyMap<string, CommandSetup> = new Map([
-  ['init', setupInit],
+  ['setup', setupInit],
   ['update', setupUpdate],
-  ['uninstall', setupUninstall],
-  ['doctor', setupDoctor],
+  ['remove', setupUninstall],
+  ['check', setupDoctor],
   ['fix', setupFix],
-  ['inspect', setupInspect],
-  ['modules', setupModules],
-  ['tokens', setupTokens],
+  ['scan', setupInspect],
+  ['parts', setupModules],
+  ['design', setupTokens],
 ]);
 
 // Every run registers every command, so a registry entry without a setup fails the first test that runs main.
@@ -113,6 +113,20 @@ function loadInstall(context: CliContext): { info: PackageInfo; catalog: Catalog
   }
 }
 
+// Commander writes `setup|init` for a command with a second name, and an old name works without being shown.
+function withoutOldName(text: string, command: Command): string {
+  return text.replace(`|${command.aliases()[0] ?? ''}`, '');
+}
+
+function helpSettings(): Partial<Help> {
+  const help = new Help();
+  return {
+    showGlobalOptions: true,
+    subcommandTerm: (command) => withoutOldName(help.subcommandTerm(command), command),
+    commandUsage: (command) => withoutOldName(help.commandUsage(command), command),
+  };
+}
+
 function programOf(context: CliContext, info: PackageInfo): Command {
   const { brand, output } = context;
   return new Command(brand.binName)
@@ -125,7 +139,7 @@ function programOf(context: CliContext, info: PackageInfo): Command {
     .option('--json', 'Print the result as JSON and run without prompts')
     .option('--debug', 'Print the stack trace of an error')
     .showHelpAfterError(`Try: ${brand.binName} --help`)
-    .configureHelp({ showGlobalOptions: true })
+    .configureHelp(helpSettings())
     .exitOverride()
     .configureOutput({
       writeOut: (text) => {
@@ -156,8 +170,8 @@ export async function main(args: readonly string[], overrides: Partial<CliContex
       exitCode = code;
     },
   };
-  for (const { name, summary } of COMMANDS) {
-    setupOf(name)(program.command(name).description(summary), session);
+  for (const { name, was = [], summary } of COMMANDS) {
+    setupOf(name)(program.command(name).aliases(was).description(summary), session);
   }
   try {
     await program.parseAsync(args.length === 0 ? ['--help'] : [...args], { from: 'user' });

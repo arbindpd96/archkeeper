@@ -1,4 +1,5 @@
 import type { Node } from 'jsonc-parser';
+import { WORDS } from '../command-words.js';
 import { entriesOf, itemsOf, valueAt } from '../json-nodes.js';
 import { loadedText } from '../loaded-text.js';
 import { MCP_FILE, SETTINGS_FILE } from '../manifest-schema.js';
@@ -34,7 +35,7 @@ function unread(id: string, file: string): Found {
     severity: 'info',
     file,
     line: null,
-    problem: 'doctor could not read this file as JSON, so it is not checked.',
+    problem: `${WORDS.check} could not read this file as JSON, so it is not checked.`,
     why: 'Claude Code may leave it out too.',
     fix: 'make it a regular file in the project that holds one JSON object.',
   };
@@ -43,7 +44,7 @@ function unread(id: string, file: string): Found {
 /** The shared settings register the guards, so nobody may take a report without them for a clean one. */
 const UNREAD_SETTINGS = {
   severity: 'warn',
-  why: 'they register the kit’s guards, so doctor cannot tell whether those run.',
+  why: `they register the kit’s guards, so ${WORDS.check} cannot tell whether those run.`,
 } as const;
 
 function checkedJson(view: MemoryView, file: string, id: string, check: (root: Node) => Mark[]): Found[] {

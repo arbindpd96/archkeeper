@@ -1,4 +1,5 @@
 import * as z from 'zod/mini';
+import { WORDS } from '../command-words.js';
 import { HASH } from '../hash.js';
 import { type Checked, checkSchema } from '../issues.js';
 import { parseJson } from '../json.js';
@@ -19,7 +20,9 @@ const draftFields = {
   file: z.string(),
   finding: z
     .string()
-    .check(z.regex(/^MEM-\d{2}$/, { error: 'name a finding doctor reports in that file, such as MEM-12' })),
+    .check(
+      z.regex(/^MEM-\d{2}$/, { error: `name a finding ${WORDS.check} reports in that file, such as MEM-12` }),
+    ),
   old: z.string(),
   new: z.string(),
 };

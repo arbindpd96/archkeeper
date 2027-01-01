@@ -10,7 +10,7 @@ import { runInit } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
 const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
-const COMMIT = 'Commit what init wrote, so your team gets it too, then restart Claude Code.';
+const COMMIT = 'Commit what setup wrote, so your team gets it too, then restart Claude Code.';
 const IGNORED =
   'Git ignores .claude/. To share its hooks and skills, take it out of .gitignore, then commit.';
 

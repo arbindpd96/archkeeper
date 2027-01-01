@@ -51,7 +51,7 @@ function describePlugin(components) {
   return (
     `Commands that keep notes on your work, your decisions and a map of your code.${agents} It is one part of ` +
     `${BRAND.displayName}, a setup tool for Claude Code. The safety checks, hooks, rules and settings are not in ` +
-    `the plugin: run npx ${BRAND.npmName} init once in a project for those.`
+    `the plugin: run npx ${BRAND.npmName} setup once in a project for those.`
   );
 }
 

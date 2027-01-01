@@ -2,6 +2,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { KIT, runInit, runModules, runUpdate } from './init-helpers.js';
+import { npxLine } from '../src/core/command-words.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 import { CONFIG, edit, LOCK, read, reportOf } from './update-helpers.js';
 
@@ -30,7 +31,7 @@ describe('the modules that are new with an update', () => {
         HEADING,
         `  proof: ${aboutOf('proof')}`,
         `  resolve: ${aboutOf('resolve')}`,
-        `Turn one off with: npx ${TEST_BRAND.npmName} modules disable <id>`,
+        `Turn one off with: ${npxLine('parts', 'off', '<id>')}`,
       ].toSorted(),
     );
     expect(at).toBeGreaterThan(0);
@@ -84,7 +85,7 @@ describe('modules enable for a module that stays off', () => {
       expect(lines.some((line) => line.startsWith(start))).toBe(true);
       expect(lines.at(-2)).toContain(`${id} stays off: ${reason}`);
       expect(lines.at(-1)).toContain('Your choice is saved');
-      expect(lines.at(-1)).toContain(`modules disable ${id}.`);
+      expect(lines.at(-1)).toContain(`${npxLine('parts', 'off', id)}.`);
     }
     const config = JSON.parse(read(dir, CONFIG)) as { modules: { add: string[] } };
     expect(config.modules.add).toContain(id);

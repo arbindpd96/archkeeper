@@ -1,3 +1,4 @@
+import { npxLine, WORDS } from '../core/command-words.js';
 import { memoryImports } from '../core/memory-imports.js';
 import { baseName, folderOf } from '../core/paths.js';
 import { quoted } from '../core/text.js';
@@ -54,7 +55,7 @@ const GUIDED_QUESTION = 'Do you also use another coding agent in this project?';
 /** Reads `--agents codex,cursor,copilot,gemini`, any of them in any order; an unknown name names the flag to fix. */
 export function agentsFlag(value: string): Agent[] {
   return listFlag('--agents', value, AGENTS, (unknown) => ({
-    problem: `${quoted(unknown)} is not an agent init knows`,
+    problem: `${quoted(unknown)} is not an agent ${WORDS.setup} knows`,
     hint: `pass one or more of ${AGENTS.join(',')}; Claude Code is always set up`,
   }));
 }
@@ -169,7 +170,7 @@ function geminiFix(run: InitRun, { plan }: Planned): string {
   const isGone = readConfined(run.rootReal, GEMINI_FILE, 'read for the report') === undefined;
   return isText && isGone
     ? `if you deleted the file, run ${run.brand.binName} update --restore ${GEMINI_FILE}`
-    : `make ${GEMINI_FILE} and AGENTS.md regular files in this project, then run init again`;
+    : `make ${GEMINI_FILE} and AGENTS.md regular files in this project, then run ${npxLine('setup')} again`;
 }
 
 function geminiNote(run: InitRun, planned: Planned): string {
@@ -180,7 +181,7 @@ function geminiNote(run: InitRun, planned: Planned): string {
     return `reads ${GEMINI_FILE}, which ${verb} AGENTS.md${skills === '' ? '' : `,${skills}`}`;
   }
   return text === undefined
-    ? `reads ${GEMINI_FILE}, which init did not write, so it does not see AGENTS.md; ${geminiFix(run, planned)}`
+    ? `reads ${GEMINI_FILE}, which ${WORDS.setup} did not write, so it does not see AGENTS.md; ${geminiFix(run, planned)}`
     : `reads ${GEMINI_FILE}, left as it is: check that it imports AGENTS.md`;
 }
 

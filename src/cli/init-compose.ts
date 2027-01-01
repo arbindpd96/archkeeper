@@ -1,3 +1,4 @@
+import { WORDS } from '../core/command-words.js';
 import type { ComposeCatalog, ComposeTool } from '../core/compose-schema.js';
 import type { ProjectConfig } from '../core/config-schema.js';
 import { quoted } from '../core/text.js';
@@ -26,7 +27,7 @@ const QUESTION = 'Add Superpowers or Spec Kit? Nothing is installed without anot
 export function composeFlag(value: string | undefined): ComposeChoice | undefined {
   if (value === undefined) return undefined;
   const names = listFlag('--with', value, ['superpowers', 'speckit'], (unknown) => ({
-    problem: `${quoted(unknown)} is not a tool init offers`,
+    problem: `${quoted(unknown)} is not a tool ${WORDS.setup} offers`,
     hint: 'pass --with superpowers, speckit or superpowers,speckit',
   }));
   return { superpowers: names.includes('superpowers'), specKit: names.includes('speckit') };

@@ -1,3 +1,4 @@
+import { WORDS } from '../command-words.js';
 import { baseName, folderOf } from '../paths.js';
 import {
   type CheckContext,
@@ -42,7 +43,7 @@ function outsideFinding({ import: { path }, file }: Checked): Unplaced | undefin
   return {
     id: 'MEM-07',
     severity: 'info',
-    problem: `@${shown(path)} is outside the project, so doctor did not check it.`,
+    problem: `@${shown(path)} is outside the project, so ${WORDS.check} did not check it.`,
     why: `Claude Code loads it only on machines that have this file, once the person approves outside imports.${dropped}`,
     fix: personal
       ? 'nothing is required; delete the line if you no longer need the file.'
@@ -52,7 +53,7 @@ function outsideFinding({ import: { path }, file }: Checked): Unplaced | undefin
 
 const UNCHECKED: Partial<Record<Target['kind'], readonly [reason: string, fix: string]>> = {
   private: [
-    'its name is one that holds secrets or personal settings, which doctor never reads',
+    `its name is one that holds secrets or personal settings, which ${WORDS.check} never reads`,
     'remove the import if the file holds secrets.',
   ],
   'linked-out': [
@@ -68,7 +69,7 @@ function uncheckedFinding({ import: { path }, target }: Checked): Unplaced | und
   return {
     id: 'MEM-19',
     severity: 'info',
-    problem: `doctor could not check the file @${shown(path)} names: ${words[0]}.`,
+    problem: `${WORDS.check} could not check the file @${shown(path)} names: ${words[0]}.`,
     why: 'its imports are not checked, and Claude Code may still load it.',
     fix: words[1],
   };
@@ -167,7 +168,7 @@ function missingFinding(checked: Checked): Unplaced | undefined {
     problem: `@${shown(path)} names a file that does not exist, so Claude Code loads nothing for this import.`,
     why:
       dependency === 'unknown'
-        ? 'the word may name a package instead: doctor could not read a package.json, or another one of this workspace may list it.'
+        ? `the word may name a package instead: ${WORDS.check} could not read a package.json, or another one of this workspace may list it.`
         : 'an import is looked up from the folder of the file that holds it, and a missing one is skipped without a message.',
     fix:
       meant === undefined

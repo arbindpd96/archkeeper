@@ -1,3 +1,4 @@
+import { npxLine } from '../core/command-words.js';
 import { escapeUnprintable } from '../core/text.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
@@ -31,18 +32,18 @@ export function newModuleLines(run: UpdateRun, planned: UpdatePlanned): string[]
     '',
     'New with this update:',
     ...news.map(({ id, description }) => escapeUnprintable(`  ${id}: ${description}`)),
-    `Turn one off with: npx ${run.brand.npmName} modules disable <id>`,
+    `Turn one off with: ${npxLine('parts', 'off', '<id>')}`,
   ];
 }
 
-/** The last lines of a `modules enable` whose module the resolver leaves out: that it stays off, why and until when. */
-export function staysOffLines({ choice, flags, brand }: UpdateRun, { dropped }: UpdatePlanned): string[] {
+/** The last lines of a `parts on` whose module the resolver leaves out: that it stays off, why and until when. */
+export function staysOffLines({ choice, flags }: UpdateRun, { dropped }: UpdatePlanned): string[] {
   if (choice?.isOn !== true) return [];
   const off = dropped.filter(({ id }) => choice.ids.includes(id));
   if (off.length === 0) return [];
   const kept =
     'Your choice is saved: once the project has that, the next update turns it on. ' +
-    `To keep it off, run npx ${brand.npmName} modules disable ${choice.ids[0] ?? ''}.`;
+    `To keep it off, run ${npxLine('parts', 'off', choice.ids[0] ?? '')}.`;
   return [
     '',
     ...off.map(({ id, reason }) => escapeUnprintable(`${id} stays off: it ${reason}.`)),

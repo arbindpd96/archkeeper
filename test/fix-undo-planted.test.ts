@@ -102,7 +102,7 @@ describe('the question of fix --undo', () => {
     const hidden = `One.${char(0x202e)}\n\n@docs/gone.md\n`;
     const ran = await undo(planted({ 'CLAUDE.md': ['One.\n', hidden] }));
     expect(ran.code).toBe(0);
-    const [, causes] = ran.stdout.split('With this change, doctor would also report:');
+    const [, causes] = ran.stdout.split('With this change, check would also report:');
     expect(causes).toContain('MEM-01');
     expect(causes).toContain('MEM-27');
   });

@@ -1,3 +1,4 @@
+import { WORDS } from '../command-words.js';
 import { contentHash } from '../hash.js';
 import { entryHash, findEntry } from '../json-entries.js';
 import { entryKey } from '../json-keys.js';
@@ -145,7 +146,7 @@ function unowned({ lock, ownable }: Install, lockFile: string): Found[] {
       severity: 'info',
       file: lockFile,
       line: null,
-      problem: `the lock lists ${named(strange)}, which no module of this kit writes, so doctor did not check it.`,
+      problem: `the lock lists ${named(strange)}, which no module of this kit writes, so ${WORDS.check} did not check it.`,
       why: 'another version of the kit wrote it, or someone changed the lock.',
       fix: 'compare lock.json with its history in git.',
     },

@@ -1,4 +1,5 @@
 import type { Brand } from '../brand.js';
+import { WORDS } from '../command-words.js';
 import { LOST, NOT_CHECKED, NOT_LOADED, UNSAFE } from './check-traits.js';
 import type { DoctorFinding } from './finding.js';
 
@@ -90,7 +91,7 @@ function badgePart(text: string): string {
  */
 export function scoreBadge({ value, partial }: MemoryScore, { displayName }: Brand): string | undefined {
   if (value === null) return undefined;
-  const label = `${displayName} doctor`;
+  const label = `${displayName} ${WORDS.check}`;
   const message = `memory files ${String(value)}/100${partial ? ' (partial)' : ''}`;
   const address = [label, message, badgeColour(value, partial)].map(badgePart).join('-');
   // encodeURIComponent keeps parentheses, and one would end a Markdown link early.

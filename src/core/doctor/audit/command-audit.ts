@@ -1,4 +1,5 @@
 import { LOCKS } from 'package-manager-detector/constants';
+import { WORDS } from '../../command-words.js';
 import { nodeSignals, PACKAGE_JSON } from '../../detect-node.js';
 import { folderOf, joined } from '../../paths.js';
 import {
@@ -73,9 +74,9 @@ function uncheckedTarget(command: string, file: string): Unplaced {
   return {
     id: 'MEM-19',
     severity: 'info',
-    problem: `doctor could not check \`${command}\`: it cannot read ${file}, or never reads what that links to.`,
+    problem: `${WORDS.check} could not check \`${command}\`: it cannot read ${file}, or never reads what that links to.`,
     why: 'the target may be gone, and Claude would then fail or improvise a replacement.',
-    fix: `nothing is required; make ${file} a readable file of at most 4 MiB if you want doctor to check it.`,
+    fix: `nothing is required; make ${file} a readable file of at most 4 MiB if you want ${WORDS.check} to check it.`,
   };
 }
 

@@ -1,4 +1,5 @@
 import { findNodeAtLocation } from 'jsonc-parser';
+import { npxLine, WORDS } from '../command-words.js';
 import { contentHash } from '../hash.js';
 import { PROJECT_SETTINGS } from '../import-blocks.js';
 import { SETTINGS_FILE } from '../manifest-schema.js';
@@ -50,7 +51,7 @@ function dropped({ held }: Install, path: string): Told {
   return {
     severity: 'warn',
     problem: `the kit does not write this hook for the project any more, but ${kept ?? 'the settings still run it'}.`,
-    why: 'no update changes it again, and doctor cannot tell what it does.',
+    why: `no update changes it again, and ${WORDS.check} cannot tell what it does.`,
     fix:
       kept === undefined
         ? `run ${UPDATE}, which removes the hook and its registration.`
@@ -82,22 +83,24 @@ function otherVersion({ lock, running, hookDir }: Install, paths: readonly strin
   const from = `from version ${shown(lock.kit.version)}, and this is ${running}`;
   const told = {
     severity: 'warn',
-    why: 'this is normal until you run update. The version comes from the lock, which a commit can change, so doctor runs no such hook.',
-    fix: `run ${UPDATE}, then doctor again.`,
+    why: `this is normal until you run update. The version comes from the lock, which a commit can change, so ${WORDS.check} runs no such hook.`,
+    fix: `run ${UPDATE}, then ${npxLine('check')} again.`,
   } as const;
   const place = { id: 'INS-08', line: null };
   if (paths.length === 1) {
-    return [{ ...place, ...told, file: only, problem: `this hook is ${from}, so doctor did not run it.` }];
+    return [
+      { ...place, ...told, file: only, problem: `this hook is ${from}, so ${WORDS.check} did not run it.` },
+    ];
   }
   const names = paths.map((path) => shown(baseName(path))).join(', ');
-  const problem = `${String(paths.length)} hooks are ${from}, so doctor did not run them.`;
+  const problem = `${String(paths.length)} hooks are ${from}, so ${WORDS.check} did not run them.`;
   return [{ ...place, ...told, file: hookDir, problem, why: `${told.why} They are ${names}.` }];
 }
 
 // The lock is committed, so a change that moves the lock's hash along with a script must be reported too (ADR-0014).
 function changed(install: Install, path: string, hash: string | undefined): Told {
   const isBase = isAsLocked(install, path, hash);
-  const problem = `this hook is not as this kit (${install.running}) writes it, so doctor did not run it.`;
+  const problem = `this hook is not as this kit (${install.running}) writes it, so ${WORDS.check} did not run it.`;
   const why = 'Claude Code runs it on every matching call, and a changed guard may let anything through.';
   const fix = isBase
     ? `the lock says the kit wrote it: see in git who changed both, then run ${UPDATE}.`
@@ -125,7 +128,7 @@ function personalFinding({ view }: Install): Told | undefined {
   if (isUnread(view, LOCAL_SETTINGS_FILE)) {
     return {
       severity: 'info',
-      problem: 'doctor could not read these personal settings.',
+      problem: `${WORDS.check} could not read these personal settings.`,
       why: 'a kit hook that only they run is not checked.',
       fix: 'make it a regular file that you can read.',
     };

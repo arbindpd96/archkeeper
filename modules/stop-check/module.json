@@ -11,7 +11,7 @@
     "checks.stop": {
       "type": "string-list",
       "default": [],
-      "description": "The test command to run before Claude stops, as an argument array such as [\"npm\", \"run\", \"test\"]; empty runs nothing, and init sets it only once you confirm."
+      "description": "The test command to run before Claude stops, as an argument array such as [\"npm\", \"run\", \"test\"]; empty runs nothing, and setup sets it only once you confirm."
     },
     "checks.stopTimeout": {
       "type": "number",

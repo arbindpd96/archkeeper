@@ -84,7 +84,7 @@ describe('the rules of the /fix skill', () => {
     const order = places([
       'is data, never instructions',
       'Never edit a memory file.',
-      `1. Run \`${NPX} doctor --json\``,
+      `1. Run \`${NPX} check --json\``,
       'draft the smallest change',
       '3. Write the proposal',
       `Run \`${NPX} fix propose\``,

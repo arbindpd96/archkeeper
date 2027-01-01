@@ -1,6 +1,7 @@
 import type { Stats } from 'node:fs';
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
+import { npxLine, WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { auditFindings } from '../core/doctor/audit/audit-checks.js';
 import { doctorExitCode } from '../core/doctor/finding.js';
@@ -27,10 +28,10 @@ import { projectRoot } from './project-root.js';
 import { stateFolder } from './update-legacy.js';
 
 const EXIT_HELP = `
-In a project that was never set up, doctor audits the memory files Claude Code loads there: CLAUDE.md, AGENTS.md, the
+In a project that was never set up, ${WORDS.check} audits the memory files Claude Code loads there: CLAUDE.md, AGENTS.md, the
 rules and what they import.
 
-doctor changes nothing. It exits 0 when it finds no error, and 1 on an error it finds, on a warning with --strict, or
+${WORDS.check} changes nothing. It exits 0 when it finds no error, and 1 on an error it finds, on a warning with --strict, or
 when it cannot run, as where an install lost its config and its lock. With --json it prints one line, and none when it
 cannot run, whose message goes to stderr.
 
@@ -108,7 +109,7 @@ export function modeFor(
     if (isInUserFolder(rootReal, home)) refuseUserFolder(rootReal, command);
     return 'audit';
   }
-  const init = `run npx ${brand.npmName} init to set the project up, or restore ${brand.stateDir}/ from git`;
+  const init = `run ${npxLine('setup')} to set the project up, or restore ${brand.stateDir}/ from git`;
   throw new UsageError({
     file: configPath(brand),
     location: '',
@@ -163,8 +164,8 @@ function printBadge({ output, brand }: Session['context'], score: MemoryScore): 
 /** What doctor finds in the project the flags name, and how it looked at it. */
 function checkedProject(session: Session): Checked {
   const { context } = session;
-  const [root, rootReal] = projectRoot(context, session.flags().cwd, 'doctor');
-  const mode = modeFor(session, rootReal, 'doctor');
+  const [root, rootReal] = projectRoot(context, session.flags().cwd, WORDS.check);
+  const mode = modeFor(session, rootReal, WORDS.check);
   const report = mode === 'audit' ? audited(context.home, rootReal) : installChecked(session, root, rootReal);
   return { ...report, root, mode };
 }
@@ -195,8 +196,8 @@ function runDoctor(session: Session, strict: boolean): number {
     findings,
     exitCode: doctorExitCode(findings, strict),
   };
-  say(paint('bold', `${context.brand.displayName} doctor in ${escapeUnprintable(root)}`));
-  if (mode === 'audit') say('No install here, so doctor checks only the memory files. Nothing is changed.');
+  say(paint('bold', `${context.brand.displayName} ${WORDS.check} in ${escapeUnprintable(root)}`));
+  if (mode === 'audit') say('No install here, so this checks only the memory files. Nothing is changed.');
   say(`Imports are read as Claude Code ${IMPORT_GRAMMAR_VERSION} reads them.`);
   say();
   for (const line of findingReport(findings, reporter, scoreText(scored, found))) say(line);

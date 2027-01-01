@@ -172,7 +172,7 @@ describe('what to fix first', () => {
     const none = (...rows: Row[]): string => scoreText({ findings: rows.map(found), isRead: false }, []);
     expect(none()).toBe('No score, since this folder has no shared memory file that loads at launch.');
     expect(none(['MEM-19', 'info'])).toBe(
-      'No score, since doctor could read no shared memory file that loads at launch.',
+      'No score, since check could read no shared memory file that loads at launch.',
     );
   });
 
@@ -193,7 +193,7 @@ describe('the badge text', () => {
   it('is one Markdown image with the score', () => {
     const name = BRAND.displayName;
     expect(badge(80)).toBe(
-      `![${name} doctor: memory files 80/100](https://img.shields.io/badge/${name}%20doctor-memory%20files%2080%2F100-yellow)`,
+      `![${name} check: memory files 80/100](https://img.shields.io/badge/${name}%20check-memory%20files%2080%2F100-yellow)`,
     );
   });
 
@@ -217,7 +217,7 @@ describe('the badge text', () => {
 
   it('writes a dash and an underscore of the name twice, as shields.io reads them', () => {
     const named = scoreBadge({ value: 100, partial: false }, { ...BRAND, displayName: 'my-kit_x' });
-    expect(named).toContain('/badge/my--kit__x%20doctor-');
+    expect(named).toContain('/badge/my--kit__x%20check-');
   });
 
   it('is none without a score', () => {

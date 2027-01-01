@@ -1,4 +1,5 @@
 import { BRAND } from '../brand.js';
+import { npxLine } from '../command-words.js';
 import type { SkillSource } from '../config-schema.js';
 import {
   pluginCommands,
@@ -32,7 +33,7 @@ export function duplicateSkillFindings(
   const fix =
     source === 'plugin'
       ? "delete this file, or keep it if you need your changes; the plugin's skill does not have them."
-      : `run ${pluginUninstallCommand(scope)}, or npx ${BRAND.npmName} init --skills plugin, which changes the ` +
+      : `run ${pluginUninstallCommand(scope)}, or ${npxLine('setup', '--skills', 'plugin')}, which changes the ` +
         'project for everyone: the unchanged copies go, and each person needs the plugin.';
   return files.map((file) => {
     const skill = projectSkillName(file) ?? file;

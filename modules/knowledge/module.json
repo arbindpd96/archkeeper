@@ -43,7 +43,7 @@
     "sharedSkills": {
       "type": "boolean",
       "default": false,
-      "description": "Also write the skills to .agents/skills/, where Codex and Gemini CLI look for them. init --agents sets it."
+      "description": "Also write the skills to .agents/skills/, where Codex and Gemini CLI look for them. setup --agents sets it."
     }
   },
   "internal": true

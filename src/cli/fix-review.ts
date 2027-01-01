@@ -1,3 +1,4 @@
+import { WORDS } from '../core/command-words.js';
 import type { DoctorFinding } from '../core/doctor/finding.js';
 import { UsageError } from '../core/errors.js';
 import { escapeHidden } from '../core/fix/draft-checks.js';
@@ -105,7 +106,7 @@ function sayFinding(say: Reporter['say'], finding: DoctorFinding): void {
 /** Prints what `doctor` would report with a change that it does not report now. */
 export function sayCauses({ say, paint }: Reporter, causes: readonly DoctorFinding[]): void {
   if (causes.length === 0) return;
-  say(paint('yellow', 'With this change, doctor would also report:'));
+  say(paint('yellow', `With this change, ${WORDS.check} would also report:`));
   for (const finding of causes) sayFinding(say, finding);
 }
 

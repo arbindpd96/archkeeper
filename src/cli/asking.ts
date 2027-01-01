@@ -1,3 +1,4 @@
+import { WORDS } from '../core/command-words.js';
 import type { ProjectConfig } from '../core/config-schema.js';
 import { UsageError } from '../core/errors.js';
 import type { Session } from './context.js';
@@ -25,23 +26,23 @@ export function askingOf({ context, flags }: Session): Asking {
 
 const GIT_PROBLEMS: Readonly<Record<Exclude<GitState, 'clean'>, readonly [problem: string, fix: string]>> = {
   dirty: [
-    'has uncommitted changes, so git cannot tell them apart from what init changes',
+    `has uncommitted changes, so git cannot tell them apart from what ${WORDS.setup} changes`,
     'commit or stash your changes first',
   ],
   'not-a-repo': [
-    'is not a git repository, so git cannot show or undo what init changes',
+    `is not a git repository, so git cannot show or undo what ${WORDS.setup} changes`,
     'run git init and commit first',
   ],
   ignored: [
-    'is ignored by its git repository, so git cannot show or undo what init changes',
+    `is ignored by its git repository, so git cannot show or undo what ${WORDS.setup} changes`,
     'stop ignoring it and commit it first',
   ],
   unknown: [
-    'could not be checked with git, so init cannot tell whether git can undo its changes',
+    `could not be checked with git, so ${WORDS.setup} cannot tell whether git can undo its changes`,
     'check that git is installed and works here',
   ],
   filters: [
-    "has a repository whose own config sets a filter program or a partial clone's promisor remote, which git status could run or fetch from, so init did not ask git",
+    `has a repository whose own config sets a filter program or a partial clone's promisor remote, which git status could run or fetch from, so ${WORDS.setup} did not ask git`,
     'check the filter and remote entries in its .git/config',
   ],
 };
@@ -103,7 +104,7 @@ export async function goOnWithoutGuards(asking: Asking, guards: readonly string[
 }
 
 /** Asks for a yes before `command` writes; without a terminal, --yes is that yes, and its absence is an error. */
-export async function confirmApply(asking: Asking, command = 'init'): Promise<boolean> {
+export async function confirmApply(asking: Asking, command: string = WORDS.setup): Promise<boolean> {
   if (asking.yes) return true;
   if (!asking.interactive) {
     throw new UsageError({

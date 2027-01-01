@@ -1,3 +1,4 @@
+import { WORDS } from '../command-words.js';
 import type { CheckContext, Draft } from './check-context.js';
 import type { Told } from './finding.js';
 import { importAdvice, shown } from './fix-text.js';
@@ -16,7 +17,7 @@ function tooFar(graph: LoadGraph, file: string, { import: one, target }: FoundIm
     severity: maybe ? 'info' : 'error',
     problem: `@${shown(one.path)} is a fifth hop (${chain.map(shown).join(' > ')}), and Claude Code follows imports at most ${String(MAX_HOPS)} hops, ${ending}`,
     why: maybe
-      ? 'doctor cannot tell whether a rule, a nested CLAUDE.md or a file it could not read loads it.'
+      ? `${WORDS.check} cannot tell whether a rule, a nested CLAUDE.md or a file it could not read loads it.`
       : 'none of its instructions reach Claude.',
     fix: importAdvice(start, target.named, `import it from ${shown(start)} instead: `),
   };

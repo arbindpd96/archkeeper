@@ -60,8 +60,8 @@ describe('a planted draft', () => {
   it.each([
     ['hidden text', { new: `Gone${char(0x200b)}` }, 'nobody can see (U+200B)'],
     ['a private import', { new: '@~/.ssh/config' }, 'adds an import of a file outside the project'],
-    ['a finding doctor does not report', { finding: 'MEM-18' }, 'doctor does not report MEM-18'],
-    ['a change that leaves the finding', { new: '@docs/lost.md' }, 'doctor would still report MEM-01'],
+    ['a finding doctor does not report', { finding: 'MEM-18' }, 'check does not report MEM-18'],
+    ['a change that leaves the finding', { new: '@docs/lost.md' }, 'check would still report MEM-01'],
   ])('is never offered with %s', async (_name, draft, reason) => {
     const ran = await shown(MEMORY, draft);
     expect(ran).toMatchObject({ code: 2, offered: [] });

@@ -1,3 +1,4 @@
+import { WORDS } from '../command-words.js';
 import type { LocatedImports } from '../located-imports.js';
 import { MEMORY_FILE_BYTES } from '../memory-frontmatter.js';
 import { foldedPath } from '../paths.js';
@@ -13,15 +14,14 @@ type Unanalysed = Extract<LocatedImports, { kind: 'unanalysed' }>['reason'];
 
 const MAY_LOAD = 'its imports, paths and commands are not checked, and Claude Code may still load it.';
 const OVER_LIMIT = `${MAY_LOAD.slice(0, -1)}, since its own limit is higher.`;
-const UNMATCHED =
-  'doctor does not match its patterns, so a finding may be about a file that never loads, and no memory finding is an error.';
+const UNMATCHED = `${WORDS.check} does not match its patterns, so a finding may be about a file that never loads, and no memory finding is an error.`;
 
 function unchecked(reason: string, why: string, fix: string): Finding {
   return {
     id: 'MEM-19',
     severity: 'info',
     line: null,
-    problem: `doctor could not check this file: ${reason}.`,
+    problem: `${WORDS.check} could not check this file: ${reason}.`,
     why,
     fix,
   };
@@ -32,7 +32,7 @@ export const UNCHECKED: Readonly<Record<UncheckedReason, Finding>> = {
   'linked-out': unchecked(
     'it is a link that leaves the project',
     MAY_LOAD,
-    'nothing is required; keep the file in the project if you want doctor to check it.',
+    `nothing is required; keep the file in the project if you want ${WORDS.check} to check it.`,
   ),
   unreadable: unchecked(
     'it cannot be read, or it is one of your own Claude Code files',
@@ -45,7 +45,7 @@ export const UNCHECKED: Readonly<Record<UncheckedReason, Finding>> = {
     'replace it with a Markdown file, or delete it.',
   ),
   private: unchecked(
-    'it is, or links to, a file whose name is one that holds secrets, which doctor never reads',
+    `it is, or links to, a file whose name is one that holds secrets, which ${WORDS.check} never reads`,
     'Claude Code may load it into every session.',
     'move the instructions to a file with another name.',
   ),
@@ -113,14 +113,14 @@ function nulFinding(line: number, surely: boolean, certain: boolean): Finding {
 
 const LEXER_LIMITS: Readonly<Record<'work' | 'depth' | 'marked', Finding>> = {
   work: unchecked(
-    'its Markdown takes more work to read than doctor spends on one file',
+    `its Markdown takes more work to read than ${WORDS.check} spends on one file`,
     OVER_LIMIT,
-    'nothing is required; split the file if you want doctor to check it.',
+    `nothing is required; split the file if you want ${WORDS.check} to check it.`,
   ),
   depth: unchecked(
-    'it nests deeper than doctor reads (64 levels)',
+    `it nests deeper than ${WORDS.check} reads (64 levels)`,
     OVER_LIMIT,
-    'nothing is required; nest its lists or quotes less if you want doctor to check it.',
+    `nothing is required; nest its lists or quotes less if you want ${WORDS.check} to check it.`,
   ),
   marked: unchecked(
     'the Markdown reader that Claude Code uses fails on it',

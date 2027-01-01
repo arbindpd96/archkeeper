@@ -1,4 +1,5 @@
 import { BRAND, type Brand } from './brand.js';
+import { WORDS } from './command-words.js';
 import { configPath } from './config.js';
 import type { DirectDependencies } from './direct-dependencies.js';
 import { type ProblemReport, ResolveError } from './errors.js';
@@ -193,7 +194,7 @@ function unmatched({ request, selected }: Context): Map<string, string> {
     const { manifest } = kit;
     const options = moduleOptions(request.options, manifest);
     const reason = isPluginOnly(manifest)
-      ? 'comes with the Claude Code plugin, not with init'
+      ? `comes with the Claude Code plugin, not with ${WORDS.setup}`
       : whenMismatch(manifest.when, request.stack, options, request.tools ?? []);
     if (reason !== undefined) dropped.set(id, reason);
   }

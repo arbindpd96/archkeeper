@@ -1,3 +1,4 @@
+import { WORDS } from '../command-words.js';
 import { loadedText } from '../loaded-text.js';
 import type { Lock } from '../lock.js';
 import { type CheckContext, type Draft, LOCAL_MEMORY, surelyLoads } from './check-context.js';
@@ -73,7 +74,7 @@ function verdictOn(context: CheckContext, agents: string, at: string): Verdict {
     return { severity: 'info', problem, why: 'an edit to one of the two does not reach the other.' };
   }
   if (!isRead || context.maybeLoads(agents)) {
-    const problem = `doctor cannot tell whether ${name} reaches Claude: a memory file turns off Claude Code's own AGENTS.md reading, and nothing that surely loads imports it.`;
+    const problem = `${WORDS.check} cannot tell whether ${name} reaches Claude: a memory file turns off Claude Code's own AGENTS.md reading, and nothing that surely loads imports it.`;
     return { severity: 'info', problem, why, fix: 'run /memory in Claude Code to see which files load.' };
   }
   const which = at === agents ? 'a memory file above the project' : 'this file';

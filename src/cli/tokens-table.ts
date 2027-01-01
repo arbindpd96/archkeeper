@@ -1,4 +1,5 @@
 import type { Brand } from '../core/brand.js';
+import { npxLine } from '../core/command-words.js';
 import type { SkillSource } from '../core/config-schema.js';
 import { exactHash } from '../core/hash.js';
 import { type KitModule, templatePath } from '../core/loader.js';
@@ -72,14 +73,14 @@ export function designSteps(
 
 /** What init and update warn of when the token file cannot be read, since the table they leave holds no token then. */
 export function tableWarnings(
-  { rootReal, brand }: Pick<Run, 'rootReal' | 'brand'>,
+  { rootReal }: Pick<Run, 'rootReal'>,
   { modules, plan }: Pick<Planned, 'modules' | 'plan'>,
 ): string[] {
   if (!modules.includes(DESIGN_MODULE) || !plan.lock.blocks.has(DESIGN_FILE)) return [];
   const state = readConfined(rootReal, TOKENS_FILE, 'the design tokens');
   if (state === undefined || (state.kind === 'file' && readTokens(state.content).ok)) return [];
   return [
-    `${TOKENS_FILE} cannot be read, so the table in ${DESIGN_FILE} is empty: run ${brand.binName} tokens validate`,
+    `${TOKENS_FILE} cannot be read, so the table in ${DESIGN_FILE} is empty: run ${npxLine('design', 'check')}`,
   ];
 }
 
