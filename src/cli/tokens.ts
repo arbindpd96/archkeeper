@@ -1,3 +1,4 @@
+import { npxLine, WORDS } from '../core/command-words.js';
 import type { CommandSetup, Session } from './context.js';
 import { reporterFor } from './reporter.js';
 import { projectRoot } from './project-root.js';
@@ -15,10 +16,10 @@ import { type ImportFlags, runImport } from './tokens-import.js';
 
 function runValidate(session: Session): number {
   const { context, flags } = session;
-  const [root, rootReal] = projectRoot(context, flags().cwd, 'tokens validate');
+  const [root, rootReal] = projectRoot(context, flags().cwd, `${WORDS.design} check`);
   const text = projectTokens(rootReal);
   if (text === undefined) {
-    const hint = `write it, or run ${context.brand.binName} tokens import <file> with an export of your design tool`;
+    const hint = `write it, or run ${npxLine('design', 'import', '<file>')} with an export of your design tool`;
     return refuseFile(TOKENS_FILE, 'is not there', hint);
   }
   const checked = checkedTokens(text);
@@ -37,12 +38,13 @@ function runValidate(session: Session): number {
 }
 
 /**
- * `tokens validate` checks the project's design tokens and writes nothing; `tokens import <file>` fills them from an
- * export of a design tool. Both are offline (ADR-0022).
+ * `design check` checks the project's design tokens and writes nothing.
+ * `design import <file>` fills them from an export of a design tool. Both are offline (ADR-0022).
  */
 export const setupTokens: CommandSetup = (command, session) => {
   command
-    .command('validate')
+    .command('check')
+    .alias('validate')
     .description(`Check ${TOKENS_FILE} and write nothing; exit 1 on an error`)
     .action(() => {
       session.finish(runValidate(session));

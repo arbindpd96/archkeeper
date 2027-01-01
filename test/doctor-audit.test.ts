@@ -33,7 +33,7 @@ describe('doctor in a project that was never set up', () => {
   });
 
   it('says that only the memory files are checked, which it does not say of an install', async () => {
-    const note = 'No install here, so doctor checks only the memory files.';
+    const note = 'No install here, so this checks only the memory files.';
     expect((await audit(realTemp({ 'CLAUDE.md': '' }))).stdout).toContain(note);
     expect((await checked(await installed())).stdout).not.toContain(note);
   });

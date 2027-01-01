@@ -73,7 +73,7 @@ describe('fix', () => {
   it('names what else doctor would report with the change', async () => {
     const files = { 'docs/new.md': 'See:\n\n@./lost.md\n' };
     const ran = await decide(drafted([change('a', '@docs/new.md')], files), { answers: ['no'] });
-    expect(ran.stdout).toMatch(/With this change, doctor would also report:\n {2}docs\/new\.md:3: .*MEM-01/);
+    expect(ran.stdout).toMatch(/With this change, check would also report:\n {2}docs\/new\.md:3: .*MEM-01/);
   });
 
   it.each([['quit'], [undefined]])('changes nothing and keeps every draft on %s', async (last) => {

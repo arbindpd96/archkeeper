@@ -1,4 +1,5 @@
 import { PERMISSIONS } from '../core/check-commands.js';
+import { npxLine } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import type { ProjectConfig } from '../core/config-schema.js';
 import type { Found } from '../core/doctor/install.js';
@@ -13,8 +14,8 @@ import type { Planned, Run } from './run.js';
 const FOR_EVERYONE =
   'strict applies to everyone who uses this project: each person needs Node.js and Claude Code 2.1.295 or later. ' +
   'Without Node.js, Claude Code refuses every shell command and every edit';
-const NO_RULE = `relaxed lets no command run without asking here: it needs guard-bash on and a check command in options.${GUARDS}.${CHECKS_OPTION}, which init --permissions relaxed records`;
-const IGNORED_FIX = `run modules enable ${PERMISSIONS}, or delete the option`;
+const NO_RULE = `relaxed lets no command run without asking here: it needs guard-bash on and a check command in options.${GUARDS}.${CHECKS_OPTION}, which ${npxLine('setup', '--permissions', RELAXED)} records`;
+const IGNORED_FIX = `run ${npxLine('parts', 'on', PERMISSIONS)}, or delete the option`;
 
 // `$defaults` keeps the built-in rules, and a soft rule still lets through what the person clearly asks for (ADR-0023).
 const SOFT_DENY = [

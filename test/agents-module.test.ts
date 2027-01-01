@@ -84,7 +84,7 @@ describe('the agents of the plugin (v0.3 M2)', () => {
     const { dir } = fixtureCopy('ts-app');
     const { code, stdout } = await runInit(dir, ['--yes', '--modules', '+agents']);
     expect(code).toBe(0);
-    expect(stdout).toContain('agents (comes with the Claude Code plugin, not with init)');
+    expect(stdout).toContain('agents (comes with the Claude Code plugin, not with setup)');
     expect(existsSync(path.join(dir, '.claude/agents'))).toBe(false);
   });
 

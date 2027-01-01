@@ -66,7 +66,7 @@ describe('init and update record the yes the stop check needs (HOOK-1)', () => {
     expect(agreed(dir)).toBe(false);
     expect(result.stderr).toContain('the stop check does not run "npm run test" (package.json: ');
     expect(result.stdout).toContain(
-      `The stop check does not run "npm run test" (checks.stop in ${CONFIG}) in this folder yet: run update in a terminal, or init with --stop-check, to agree.`,
+      `The stop check does not run "npm run test" (checks.stop in ${CONFIG}) in this folder yet: run update in a terminal, or setup with --stop-check, to agree.`,
     );
     expect(result.stdout).not.toContain('The stop check runs');
     expect((await runInit(dir, ['--yes', '--stop-check'])).code).toBe(0);

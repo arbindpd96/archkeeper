@@ -1,3 +1,4 @@
+import { WORDS } from '../command-words.js';
 import { LEFT_OUT_FOLDERS } from '../left-out-folders.js';
 import type { Lock } from '../lock.js';
 import { baseName } from '../paths.js';
@@ -57,8 +58,7 @@ function unanswered(files: readonly string[], answer: IgnoreAnswer): DoctorFindi
       severity: 'info',
       file: null,
       line: null,
-      problem:
-        'git could not say which memory files it ignores, so doctor cannot tell which findings are local.',
+      problem: `git could not say which memory files it ignores, so ${WORDS.check} cannot tell which findings are local.`,
       why: 'a finding in an ignored file concerns only this machine.',
       fix: 'run git status in the project to see why git gives no answer.',
       local: false,

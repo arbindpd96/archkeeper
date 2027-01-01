@@ -1,5 +1,6 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
+import { WORDS } from '../core/command-words.js';
 import { STRICT_UTF8 } from '../core/doctor/memory-file.js';
 import { exactHash } from '../core/hash.js';
 import { shownPath } from '../core/shown.js';
@@ -29,7 +30,9 @@ import {
 } from './tokens-file.js';
 import { DESIGN_FILE, renewedTable, type TokensWrite } from './tokens-table.js';
 
-/** The flags of `tokens import` itself. */
+const COMMAND = `${WORDS.design} import`;
+
+/** The flags of `design import` itself. */
 export interface ImportFlags {
   readonly dryRun?: boolean;
 }
@@ -162,7 +165,7 @@ async function applyImport(
     report.say('Nothing to change.');
     return null;
   }
-  if (!(await confirmApply(asking, 'tokens import'))) return CANCELLED;
+  if (!(await confirmApply(asking, COMMAND))) return CANCELLED;
   const applied = written(session, rewrite);
   for (const warning of applied.warnings) report.warn(warning);
   report.say(`Wrote ${TOKENS_FILE}. Backup: ${applied.backup ?? 'none'}`);
@@ -171,7 +174,7 @@ async function applyImport(
 
 /** Imports an export into the project's token file: the plan, the question, then the write with a backup. */
 export async function runImport(session: Session, file: string, flags: ImportFlags): Promise<number> {
-  const run = startRun(session, 'tokens import');
+  const run = startRun(session, COMMAND);
   const { root, rootReal } = run;
   const { report } = run.asking;
   const ours = projectTokens(rootReal);

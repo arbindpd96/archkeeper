@@ -1,3 +1,4 @@
+import { npxLine, WORDS } from '../core/command-words.js';
 import { SIZE_NOTE, TOO_LONG } from '../core/doctor/check-traits.js';
 import { type DoctorFinding, SEVERITIES, type Severity } from '../core/doctor/finding.js';
 import { shown } from '../core/doctor/fix-text.js';
@@ -30,7 +31,7 @@ function capped(findings: readonly DoctorFinding[], severity: Severity): DoctorF
       ...{ id, severity, file: null, line: null, local: false },
       problem: `this check found ${String(count - MOST)} more, which are not listed.`,
       why: 'a longer report hides what matters.',
-      fix: 'fix those above, then run doctor again.',
+      fix: `fix those above, then run ${npxLine('check')} again.`,
     })),
   ];
 }
@@ -70,7 +71,7 @@ function foldedLines(finding: DoctorFinding, fold: Reporter['fold']): string[] {
 /** Why there is no score, as the end of a sentence. */
 export function whyNoScore({ partial }: MemoryScore): string {
   return partial
-    ? 'doctor could read no shared memory file that loads at launch'
+    ? `${WORDS.check} could read no shared memory file that loads at launch`
     : 'this folder has no shared memory file that loads at launch';
 }
 

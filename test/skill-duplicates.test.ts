@@ -40,7 +40,7 @@ describe('INS-16: a skill that Claude Code has twice (ADR-0016)', () => {
     expect(why?.why).toContain('A plugin you turned off counts');
     expect(why?.why).toContain(`comes from ${pluginRepository(BRAND)} on GitHub`);
     expect(why?.fix).toMatch(
-      /^run claude plugin uninstall \S+ --scope user, or npx .+ init --skills plugin, which changes the project for everyone/u,
+      /^run claude plugin uninstall \S+ --scope user, or npx .+ setup --skills plugin, which changes the project for everyone/u,
     );
   });
 

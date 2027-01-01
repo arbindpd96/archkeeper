@@ -1,4 +1,5 @@
 import type { Brand } from '../core/brand.js';
+import { npxLine } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { UsageError } from '../core/errors.js';
 import { detectedTools } from '../core/format-tools.js';
@@ -68,7 +69,7 @@ function refuseWithoutCommand(profile: StackProfile, stack: readonly Stack[], wh
   if (profile.pnp === true && exitingTestScript(profile)) {
     refuseFlag(
       "found no test command: Yarn Plug'n'Play installs no node_modules for npm to run the test script from, and no pytest",
-      'set nodeLinker: node-modules in .yarnrc.yml and run yarn install, then run init with --stop-check again',
+      `set nodeLinker: node-modules in .yarnrc.yml and run yarn install, then run ${npxLine('setup', '--stop-check')} again`,
     );
   }
   refuseFlag(
@@ -153,7 +154,8 @@ export function detectedStopCommand({ profile, stack }: Planned): string[] | und
 
 // The step for a check with no command offers --stop-check only where init finds one for the flag to set.
 function offStep(planned: Planned, where: string): string {
-  const flag = detectedStopCommand(planned) === undefined ? '' : ', or run init with --stop-check';
+  const flag =
+    detectedStopCommand(planned) === undefined ? '' : `, or run ${npxLine('setup', '--stop-check')}`;
   return `The stop check is off: set ${where}${flag}.`;
 }
 

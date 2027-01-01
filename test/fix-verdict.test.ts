@@ -54,7 +54,7 @@ describe('a finding for lines that stand far apart', () => {
 
   it('is not answered by one that repairs a line and adds another, and says how many are left', () => {
     expect(verdict(text, { ...draft, new: '- Use common sense.\n' })).toContain(
-      'doctor would still report MEM-37 there, for 2 lines',
+      'check would still report MEM-37 there, for 2 lines',
     );
     const one = '- Write clean code.\n';
     expect(verdict(one, { ...draft, new: '- Use common sense.\n' })).toContain('there, for 1 line');

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import type { StoredDraft } from '../core/fix/draft-format.js';
 import { exactHash } from '../core/hash.js';
@@ -185,7 +186,7 @@ async function runFix(session: Session): Promise<number> {
   const drafts = waitingDrafts(context, rootReal, report);
   if (drafts.length === 0) {
     report.say(
-      `No draft waits. In Claude Code, ${skillWords(rootReal, context)} drafts fixes for what doctor finds.`,
+      `No draft waits. In Claude Code, ${skillWords(rootReal, context)} drafts fixes for what ${WORDS.check} finds.`,
     );
     return 0;
   }

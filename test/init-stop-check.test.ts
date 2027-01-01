@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
 import { runInit } from './init-helpers.js';
+import { npxLine } from '../src/core/command-words.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
 const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
@@ -144,7 +145,7 @@ describe('init sets the stop check in a scripted run only with --stop-check (#38
     expect(stopCheckOf(dir)).toBeUndefined();
     expect(result.stdout).not.toContain('The stop check runs');
     expect(result.stdout).toContain(
-      `\n  3. The stop check is off: set checks.stop under options.stop-check in ${CONFIG}, or run init with --stop-check.\n`,
+      `\n  3. The stop check is off: set checks.stop under options.stop-check in ${CONFIG}, or run ${npxLine('setup', '--stop-check')}.\n`,
     );
   });
 

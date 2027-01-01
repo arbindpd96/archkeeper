@@ -34,7 +34,7 @@ describe("init beside a project's own hooks (#45)", () => {
     const dir = project({ [SETTINGS]: settings({ PreToolUse: [own], Stop: [own], Notification: [own] }) });
     const result = await runInit(dir, ['--yes']);
     expect(result.code).toBe(0);
-    expect(result.stderr).toContain(`${WARNING} in ${SETTINGS} (PreToolUse, Stop); init keeps them`);
+    expect(result.stderr).toContain(`${WARNING} in ${SETTINGS} (PreToolUse, Stop); setup keeps them`);
     expect(result.stderr.split(WARNING)).toHaveLength(2);
     expect(result.stderr).not.toContain('Notification');
     expect(read(dir, SETTINGS)).toContain(own.command);
@@ -55,7 +55,7 @@ describe("init beside a project's own hooks (#45)", () => {
       [LOCAL]: settings({ SessionStart: [own], Stop: [own] }),
     });
     const { stderr } = await runInit(dir, ['--yes']);
-    expect(stderr).toContain(`in ${SETTINGS} (Stop) and ${LOCAL} (SessionStart, Stop); init`);
+    expect(stderr).toContain(`in ${SETTINGS} (Stop) and ${LOCAL} (SessionStart, Stop); setup`);
   });
 
   it('says nothing on a second run, which changes nothing', async () => {
@@ -74,7 +74,7 @@ describe("init beside a project's own hooks (#45)", () => {
 
   it("finds the user's handler in one group with a kit handler", async () => {
     const dir = project({ [LOCAL]: settings({ Stop: [kit, own] }) });
-    expect((await runInit(dir, ['--yes'])).stderr).toContain(`in ${LOCAL} (Stop); init`);
+    expect((await runInit(dir, ['--yes'])).stderr).toContain(`in ${LOCAL} (Stop); setup`);
   });
 
   it.each([
@@ -138,6 +138,6 @@ describe("init beside a project's own hooks (#45)", () => {
     const without = '-safety,-feature-memory,-proof';
     expect((await runInit(dir, ['--yes', '--modules', without])).stderr).not.toContain(WARNING);
     const later = await runInit(dir, ['--yes', '--modules', '+safety,+feature-memory']);
-    expect(later.stderr).toContain(`in ${SETTINGS} (Stop); init`);
+    expect(later.stderr).toContain(`in ${SETTINGS} (Stop); setup`);
   });
 });

@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { Brand } from '../core/brand.js';
+import { WORDS } from '../core/command-words.js';
 import { type HookEvent, registeredEvents, type RegisteredEvents } from '../core/hook-events.js';
 import { HOOK_EVENTS, SETTINGS_FILE } from '../core/manifest-schema.js';
 import type { PlanOp } from '../core/plan-types.js';
@@ -26,7 +27,7 @@ function plannedEvents(
     return { events: registeredEvents(offered, brand).kit, effect };
   }
   const events = HOOK_EVENTS.filter((event) => plan.ops.some((op) => registers(op, event)));
-  const effect = "init keeps them and adds the kit's on the same events, so Claude Code would run both";
+  const effect = `${WORDS.setup} keeps them and adds the kit's on the same events, so Claude Code would run both`;
   return { events, effect };
 }
 

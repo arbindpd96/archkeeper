@@ -1,3 +1,4 @@
+import { WORDS } from '../command-words.js';
 import { PACKAGE_JSON } from '../detect-node.js';
 import { baseName, folderOf, joined } from '../paths.js';
 import type { Span } from '../token-places.js';
@@ -136,7 +137,7 @@ function scriptFinding(context: Context, command: Command): Unplaced | undefined
     return {
       id: 'MEM-19',
       severity: 'info',
-      problem: `doctor could not check \`${run.written}\`: ${manifest} cannot be read.`,
+      problem: `${WORDS.check} could not check \`${run.written}\`: ${manifest} cannot be read.`,
       why: 'the script it names may not exist.',
       fix: `fix the JSON of ${manifest}, or check its size and permissions.`,
     };

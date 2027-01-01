@@ -1,3 +1,4 @@
+import { WORDS } from '../core/command-words.js';
 import { formerName, SLASH } from '../core/slash-names.js';
 import { type StackProfile, stackSummary } from '../core/stack-profile.js';
 import { RESTART_STEP } from './plan-lines.js';
@@ -43,7 +44,7 @@ export function detectedLines(profile: StackProfile): string[] {
 const START_NAMES = [SLASH.start, formerName(SLASH.start) ?? SLASH.start];
 
 // One step, not two, since the demo tapes' frames have no row left under init's output.
-const COMMIT_STEP = 'Commit what init wrote, so your team gets it too, then restart Claude Code.';
+const COMMIT_STEP = `Commit what ${WORDS.setup} wrote, so your team gets it too, then restart Claude Code.`;
 
 const IGNORED_STEP =
   'Git ignores .claude/. To share its hooks and skills, take it out of .gitignore, then commit.';

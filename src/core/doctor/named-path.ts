@@ -1,3 +1,4 @@
+import { WORDS } from '../command-words.js';
 import { resolvedImport } from '../imports.js';
 import { baseName, folderOf } from '../paths.js';
 import { type CheckContext, isMemoryFile, type Unplaced } from './check-context.js';
@@ -84,7 +85,7 @@ export function pathFinding(context: CheckContext, named: NamedPath, words: Word
     return {
       id: 'MEM-19',
       severity: 'info',
-      problem: `doctor could not check whether ${name} exists: the system refuses to look it up, or a link on the way leaves the project.`,
+      problem: `${WORDS.check} could not check whether ${name} exists: the system refuses to look it up, or a link on the way leaves the project.`,
       why: words.why,
       fix: 'nothing is required; check the path by hand.',
     };

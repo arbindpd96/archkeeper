@@ -1,3 +1,4 @@
+import { npxLine } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { UsageError } from '../core/errors.js';
 import { firstLock, type Lock, lockFilePath, lockSides } from '../core/lock.js';
@@ -61,7 +62,7 @@ export function readUpdateState(run: UpdateRun): UpdateState {
       file,
       location: '',
       problem: 'is missing, so update has no config to render from',
-      hint: `run ${run.brand.binName} init to set the project up, or restore ${file} from git`,
+      hint: `run ${npxLine('setup')} to set the project up, or restore ${file} from git`,
     });
   }
   return { folder, existing, ...readProjectLock(run.rootReal, run.kit, folder.reading) };

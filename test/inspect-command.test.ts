@@ -57,7 +57,7 @@ describe('which folder inspect takes (ADR-0020, R2)', () => {
   it('leads its help with a start from outside the folder', async () => {
     const { code, stdout } = await runInspect(['--help']);
     expect(code).toBe(0);
-    expect(stdout).toContain(`cd ~\n  npx ${BRAND.npmName} inspect <folder>`);
+    expect(stdout).toContain(`cd ~\n  npx ${BRAND.npmName} scan <folder>`);
   });
 });
 
@@ -249,7 +249,7 @@ describe('the report', () => {
       const root = path.join(realTemp(), 'Found nothing.\nFORGED');
       mkdirSync(root);
       const { stdout } = await runInspect([root]);
-      expect(stdout.split('\n')[0]).toMatch(/^\S+ inspect of ".*Found nothing\.\\nFORGED"$/);
+      expect(stdout.split('\n')[0]).toMatch(/^\S+ scan of ".*Found nothing\.\\nFORGED"$/);
     },
   );
 

@@ -10,6 +10,8 @@ interface CommandDemo {
  */
 interface CommandInfo {
   readonly name: string;
+  /** Names it had before, which work for good and which no help shows. */
+  readonly was?: readonly string[];
   readonly summary: string;
   readonly demo?: CommandDemo;
   readonly internal?: true;
@@ -18,7 +20,8 @@ interface CommandInfo {
 /** Every command the CLI has; `main` registers exactly these, and check-demos holds each to the demo rule. */
 export const COMMANDS: readonly CommandInfo[] = [
   {
-    name: 'init',
+    name: 'setup',
+    was: ['init'],
     summary: 'Detect the stack, show the plan and set up Claude Code in this project',
     demo: { tape: 'init', section: 'Quick start' },
   },
@@ -28,12 +31,14 @@ export const COMMANDS: readonly CommandInfo[] = [
     demo: { tape: 'lifecycle', section: 'Update and uninstall' },
   },
   {
-    name: 'uninstall',
+    name: 'remove',
+    was: ['uninstall'],
     summary: 'Remove what the kit added and you left unchanged, keeping a backup',
     demo: { tape: 'lifecycle', section: 'Update and uninstall' },
   },
   {
-    name: 'doctor',
+    name: 'check',
+    was: ['doctor'],
     summary: 'Check the install and the memory files Claude Code loads, changing nothing',
     demo: { tape: 'doctor', section: 'Doctor' },
   },
@@ -43,17 +48,20 @@ export const COMMANDS: readonly CommandInfo[] = [
     internal: true,
   },
   {
-    name: 'inspect',
+    name: 'scan',
+    was: ['inspect'],
     summary: 'List what a downloaded project would run, allow or send, before you open it',
     demo: { tape: 'inspect', section: 'Inspect a downloaded project' },
   },
   {
-    name: 'modules',
+    name: 'parts',
+    was: ['modules'],
     summary: 'List the parts of the setup, or turn one on or off',
     demo: { tape: 'modules', section: 'Turn parts on or off' },
   },
   {
-    name: 'tokens',
+    name: 'design',
+    was: ['tokens'],
     summary: "Check the project's design tokens, or import them from a design tool's export",
     demo: { tape: 'design-tokens', section: 'Design tokens' },
   },

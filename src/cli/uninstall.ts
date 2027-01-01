@@ -1,3 +1,4 @@
+import { WORDS } from '../core/command-words.js';
 import { UsageError } from '../core/errors.js';
 import { lockFilePath } from '../core/lock.js';
 import { catalogOwnership } from '../core/ownable.js';
@@ -21,7 +22,7 @@ import {
 } from './uninstall-state.js';
 
 const EXIT_HELP = `
-uninstall exits 0 when everything the kit added is gone, 1 on an error or a cancel, and 2 when it kept what it
+${WORDS.remove} exits 0 when everything the kit added is gone, 1 on an error or a cancel, and 2 when it kept what it
 lists as kept or left, such as a file you changed. With --dry-run it writes nothing and exits 0. With --json it
 prints one line, and none on an error, whose message goes to stderr.`;
 
@@ -48,7 +49,7 @@ function refuseScriptedForce(flags: UninstallFlags, asking: Asking): void {
 function startUninstall(session: Session, flags: UninstallFlags): UninstallRun {
   const asking = askingOf(session);
   refuseScriptedForce(flags, asking);
-  return { ...startRun(session, 'uninstall', asking), flags };
+  return { ...startRun(session, WORDS.remove, asking), flags };
 }
 
 function plannedRun(run: UninstallRun): Planned {
@@ -123,7 +124,7 @@ function applyUninstall(run: UninstallRun, plan: UninstallPlan, planned: Planned
 
 async function runUninstall(run: UninstallRun): Promise<number> {
   const { say, paint } = run.asking.report;
-  say(paint('bold', `${run.brand.displayName} uninstall in ${escapeUnprintable(run.root)}`));
+  say(paint('bold', `${run.brand.displayName} ${WORDS.remove} in ${escapeUnprintable(run.root)}`));
   const planned = plannedRun(run);
   const force = run.flags.force === true;
   const shown = force ? planned.forced : planned.plain;
@@ -137,7 +138,7 @@ async function runUninstall(run: UninstallRun): Promise<number> {
   if (superpowers !== undefined) say(superpowers);
   if (run.flags.dryRun === true) return finishDryRun(run, shown, force);
   const plan = await chosenPlan(run, planned);
-  if (plan === CANCELLED || !(await confirmApply(run.asking, 'uninstall'))) {
+  if (plan === CANCELLED || !(await confirmApply(run.asking, WORDS.remove))) {
     say('Cancelled. Nothing was written.');
     return 1;
   }
