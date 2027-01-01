@@ -566,6 +566,30 @@ Commit this to `.claude/settings.json` [src](https://code.claude.com/docs/en/plu
 - **Headless `-p` and CI** do process these keys, but only in folders that are already trusted (or that have `hasTrustDialogAccepted` set). Installs run in the background unless `CLAUDE_CODE_SYNC_PLUGIN_INSTALL=1`.
 - Plugins listed by relative path load from the marketplace copy at every start only for a local `directory` or `file` marketplace. For one on GitHub, and for plugins with an external source, each contributor runs `claude plugin install <name>@<marketplace> --scope project`; without that, `/reload-plugins` loads a plugin with a relative path for the current session only (from the documentation, 2026-12-30, not tried).
 
+### 4.4 Code intelligence plugins
+From the documentation, 2027-01-01, not tried [src](https://code.claude.com/docs/en/plugins/code-intelligence). `src/core/code-intelligence.ts` holds the same table, and a test keeps the two equal.
+
+| Language | Plugin | Binary |
+| :- | :- | :- |
+| C/C++ | clangd-lsp | clangd |
+| C# | csharp-lsp | csharp-ls, a .NET tool |
+| Go | gopls-lsp | gopls, installed with go install |
+| Java | jdtls-lsp | jdtls, from Eclipse JDT.LS |
+| Kotlin | kotlin-lsp | kotlin-lsp, from JetBrains' Homebrew tap |
+| Liquid | liquid-lsp | shopify, from the Shopify CLI |
+| Lua | lua-lsp | lua-language-server, from Homebrew, a Linux package manager or its releases page |
+| PHP | php-lsp | intelephense, installed with npm |
+| Python | pyright-lsp | pyright-langserver, from the pyright package |
+| Ruby | ruby-lsp | ruby-lsp, a gem |
+| Rust | rust-analyzer-lsp | rust-analyzer, a rustup component |
+| Swift | swift-lsp | sourcekit-lsp, included with the Swift toolchain |
+| TypeScript and JavaScript | typescript-lsp | typescript-language-server, installed with npm |
+
+- The person installs the binary first, then the plugin: `/plugin install typescript-lsp@claude-plugins-official`, typed in Claude Code, where a panel asks for the scope. For TypeScript the page gives `npm install -g typescript-language-server typescript`; for the others it points to the plugin's README.
+- Claude then gets *"diagnostics and code navigation"*: the errors the server reports after an edit, and a read-only `LSP` tool that looks up symbols.
+- Anthropic maintains every plugin in the table but `liquid-lsp`, which Shopify maintains.
+- The page warns of high memory use while a server indexes the project, and of imports wrongly reported as unresolved in a monorepo. Cloud sessions start no language server of a plugin.
+
 ---
 
 ## 5. MCP config and target servers
