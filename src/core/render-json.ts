@@ -3,7 +3,7 @@ import { HOOK_EVENTS, type ModuleManifest } from './manifest-schema.js';
 import { baseName } from './paths.js';
 import { compareText } from './text.js';
 
-/** A JSON value built in code, never from a text template (#20). */
+/** A JSON value built in code, never from a text template. */
 export type JsonValue =
   string | number | boolean | readonly JsonValue[] | { readonly [key: string]: JsonValue };
 
@@ -65,8 +65,8 @@ function withoutUndefined(entries: Record<string, JsonValue | undefined>): Recor
 }
 
 /**
- * The group that registers one hook in exec form, as the kit writes it into `.claude/settings.json` (ADR-0015); a
- * hook whose script is in `failClosed` gets `onFailure: "block"` (ADR-0023).
+ * The group that registers one hook in `.claude/settings.json` (ADR-0015).
+ * A hook whose script is in `failClosed` gets `onFailure: "block"` (ADR-0023).
  */
 export function hookGroup(hook: Hook, brand: Brand, failClosed: ReadonlySet<string>): JsonValue {
   const handler = withoutUndefined({

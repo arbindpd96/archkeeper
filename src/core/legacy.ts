@@ -47,10 +47,7 @@ export function legacyNames(brand: Brand): SlugNames[] {
   return brand.legacySlugs.map(slugNames);
 }
 
-/**
- * A project path under the current names: in a legacy state, hook or rules folder it moves to the current folder,
- * and a legacy sidecar suffix becomes the current one; any other path stays as it is.
- */
+/** A project path with each legacy folder name and sidecar suffix replaced by the current one. */
 export function currentName(path: string, brand: Brand): string {
   let name = path;
   for (const legacy of legacyNames(brand)) {
@@ -126,8 +123,8 @@ function migratedJson(input: LegacyInput, lock: Lock, rewrites: Map<string, stri
   return new Map(lock.json).set(SETTINGS_FILE, settings.keys);
 }
 
-// Only a file where a module could own one of the lock's blocks: the lock is untrusted, and a file of the user's
-// may quote a legacy marker.
+// The lock is untrusted and a file of the user's may quote a legacy marker.
+// So a file counts only where a module could own one of the blocks the lock lists.
 function blockOwned(input: LegacyInput, path: string, blocks: ReadonlyMap<string, BlockEntry>): boolean {
   return [...blocks.keys()].some((id) => input.ownable(path, id));
 }
@@ -166,8 +163,8 @@ function textOf(state: PathState | undefined): string | undefined {
   return state?.kind === 'file' ? state.content : undefined;
 }
 
-// The kit's blocks sidecar holds the file, or beside a link only the blocks, with each pending block's pending content
-// once both carry the current markers; the renamed text, or undefined for one the user edited.
+// The kit's own sidecar with its markers renamed, or undefined for one the user edited.
+// It is judged after the renaming, since the file beside it has its current markers by now.
 function renamedKitSidecar(moving: Moving, path: string, sidecar: string): string | undefined {
   const { input, rewrites } = moving;
   const state = input.snapshot.get(path);
@@ -246,11 +243,8 @@ function movedSnapshot(
 }
 
 /**
- * Moves a legacy install to the current names before planning (ADR-0012, #40): the lock's paths, hook keys and
- * removals that the kit could own take their current names, legacy markers take the current prefix, and each kit
- * hook registration runs its script from the current hook folder, the user's other changes to it kept. The legacy
- * state folder moves whole, and each file the lock lists in a legacy hook or rules folder moves with its unedited
- * sidecar, byte for byte; files the kit did not write, and sidecars the user edited, stay and are listed.
+ * Moves a legacy install to the current names before planning (ADR-0012).
+ * Files the kit did not write, and sidecars the user edited, stay where they are and come back in `left`.
  */
 export function migrateLegacy(input: LegacyInput): LegacyMigration {
   const { lock, brand } = input;

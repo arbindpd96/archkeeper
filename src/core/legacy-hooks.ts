@@ -31,11 +31,8 @@ function argumentPaths(value: unknown, argument: string): JSONPath[] {
 }
 
 /**
- * Moves the kit's own registration of a legacy hook bundle to the current hook folder (ADR-0012): of the groups that
- * run the bundle, the one whose hash is the lock's base wins over the first, so a user's own group stays as it is;
- * only the script it runs changes, every other change the user made to it stays, and one still as the kit wrote it
- * takes the hash of its new form, so it still reads as unchanged. Where several groups run the bundle and none is
- * as the kit wrote it, none is surely the kit's, so every group stays and the key keeps its legacy name and base.
+ * Points the kit's own registration of a legacy hook bundle at the current hook folder (ADR-0012).
+ * Only the script path changes, so the user's other changes to the group stay.
  */
 export function moveRegistration(settings: MigratingSettings, moving: MovingRegistration): void {
   const { text } = settings;
@@ -46,6 +43,7 @@ export function moveRegistration(settings: MigratingSettings, moving: MovingRegi
     settings.keys.set(next, base);
     return;
   }
+  // No group is surely the kit's, so all stay, and the key keeps its legacy name.
   if (found.ambiguous === true) {
     settings.keys.set(key, base);
     return;
@@ -56,6 +54,7 @@ export function moveRegistration(settings: MigratingSettings, moving: MovingRegi
   }
   const moved = findNodeAtLocation(parseDocument(SETTINGS_FILE, edited), [...found.path]);
   settings.text = edited;
+  // A registration still as the kit wrote it gets the hash of its new form, so it still counts as unchanged.
   const unchanged = entryHash(found.node) === base && moved !== undefined;
   settings.keys.set(next, unchanged ? entryHash(moved) : base);
 }

@@ -69,11 +69,8 @@ function addModule(owned: Owned, manifest: ModuleManifest, brand: Brand): void {
 }
 
 /**
- * Whether the kit could own a path, block or JSON entry (ADR-0014: the lock is untrusted), from every module of the
- * catalog, selected or not: its owned and create-only targets, hook bundles, blocks, permission rules, MCP servers,
- * retired files and retired entries, each bundle's registration on any event, the offer of the plugin, the kit's
- * `$schema` and `base-blobs` block, and the same under each legacy slug's names. update and uninstall delete or change
- * nothing else the lock lists. A create-only target stays once the user changed it, whatever strategy the lock records.
+ * What the kit could own, judged by every module of the catalog, selected or not.
+ * The lock is untrusted, so update and uninstall touch nothing else that it lists (ADR-0014).
  */
 export function catalogOwnership(manifests: readonly ModuleManifest[], brand: Brand = BRAND): Ownership {
   const { files, entries, createOnly } = catalogOwned(manifests, brand);
