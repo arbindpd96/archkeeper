@@ -1,6 +1,6 @@
 import { removedCopies } from '../core/skill-delivery.js';
 import { escapeUnprintable } from '../core/text.js';
-import { RESTART_STEP } from './plan-lines.js';
+import { doneLine, RESTART_STEP } from './plan-lines.js';
 import { sayDiffs } from './reporter.js';
 import type { ApplyResult } from './apply.js';
 import { lintSteps } from './init-lint.js';
@@ -88,8 +88,7 @@ function updateSteps(run: UpdateRun, planned: UpdatePlanned, waiting: Waiting): 
 
 function sayDone(run: UpdateRun, applied: ApplyResult, waiting: Waiting, steps: readonly string[]): void {
   const { say } = run.asking.report;
-  const backup = applied.backup === undefined ? '' : ` A backup of what changed is in ${applied.backup}.`;
-  say(escapeUnprintable(`Done.${backup}`));
+  say(doneLine(applied));
   if (!waits(waiting) && steps.length === 0) return;
   say();
   for (const line of updateStepLines(waiting, steps, run.brand)) say(line);

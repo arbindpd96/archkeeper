@@ -29,14 +29,11 @@ function pause(milliseconds: number): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
 }
 
-/**
- * Renames `from` over `to`, retrying with backoff on EPERM and EBUSY, which Windows raises while an antivirus or
- * an editor briefly holds the target (#24). Any other error, or the last retry's, is thrown.
- */
-export function renameWithRetry(from: string, to: string, rename: Rename = renameSync): void {
+// Any error but the two retried ones, or the last retry's, is thrown.
+function withRetry(step: () => void): void {
   for (let attempt = 0; ; attempt += 1) {
     try {
-      rename(from, to);
+      step();
       return;
     } catch (error) {
       const delay = BACKOFF_MS[attempt];
@@ -44,6 +41,16 @@ export function renameWithRetry(from: string, to: string, rename: Rename = renam
       pause(delay);
     }
   }
+}
+
+/**
+ * Renames `from` over `to`, retrying with backoff on EPERM and EBUSY, which Windows raises while an antivirus or
+ * an editor briefly holds the target (#24). Any other error, or the last retry's, is thrown.
+ */
+export function renameWithRetry(from: string, to: string, rename: Rename = renameSync): void {
+  withRetry(() => {
+    rename(from, to);
+  });
 }
 
 /**
@@ -102,15 +109,12 @@ function asError(error: unknown): Error {
 // Windows holds a just-written file briefly for scanning; a cleanup that still fails leaves the caller's error
 // to report, since that names the real cause.
 function removeWithRetry(file: string): void {
-  for (let attempt = 0; ; attempt += 1) {
-    try {
+  try {
+    withRetry(() => {
       rmSync(file, { force: true });
-      return;
-    } catch (error) {
-      const delay = BACKOFF_MS[attempt];
-      if (delay === undefined || !RETRIED.has(codeOf(error))) return;
-      pause(delay);
-    }
+    });
+  } catch {
+    return;
   }
 }
 

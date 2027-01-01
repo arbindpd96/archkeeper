@@ -6,13 +6,13 @@ import { type PathSummary, type PlanRow, rowsByFolder, summarizePlan } from '../
 import type { PlanOp } from '../core/plan-types.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
-import { compareText, escapeUnprintable } from '../core/text.js';
+import { compareText } from '../core/text.js';
 import { jsonLine } from './output.js';
 import { UNINSTALL_REASONS, type Kept } from '../core/uninstall-outcome.js';
 import type { UninstallPlan } from '../core/uninstall-plan.js';
 import type { ApplyResult } from './apply.js';
 import { backupsFolder } from './backup.js';
-import { verboseHintLines } from './plan-lines.js';
+import { doneLine, verboseHintLines } from './plan-lines.js';
 import type { UninstallRun } from './uninstall-state.js';
 import { DENY_OR_ASK_RULE, type Notice, noticeLine } from './update-report.js';
 
@@ -148,10 +148,8 @@ export function uninstallPlanLines(
  * could not tell what the kit wrote.
  */
 export function doneLines(plan: UninstallPlan, applied: ApplyResult): string[] {
-  const backup = applied.backup === undefined ? '' : ` A backup of what changed is in ${applied.backup}.`;
-  const done = escapeUnprintable(`Done.${backup}`);
-  if (plan.kept.length === 0) return [done];
-  return [done, 'Kept what the plan lists above; everything else the kit added is gone.'];
+  if (plan.kept.length === 0) return [doneLine(applied)];
+  return [doneLine(applied), 'Kept what the plan lists above; everything else the kit added is gone.'];
 }
 
 /** Prints the run as the one JSON line `uninstall --json` gives, as `schema/report.schema.json` describes it (#41). */

@@ -3,7 +3,7 @@ import { parseJson } from '../core/json.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
 import { isRecord } from '../core/text.js';
-import { lstatOrUndefined, settingsTextThroughLinks } from './project-files.js';
+import { isThere, settingsTextThroughLinks } from './project-files.js';
 
 function sandboxIn(settings: unknown): boolean | undefined {
   const sandbox = isRecord(settings) ? settings.sandbox : undefined;
@@ -16,14 +16,6 @@ function sandboxIn(settings: unknown): boolean | undefined {
 function sandboxSetting(file: string): boolean | undefined {
   const parsed = parseJson(settingsTextThroughLinks(file) ?? '');
   return parsed.ok ? sandboxIn(parsed.value) : undefined;
-}
-
-function isThere(file: string): boolean {
-  try {
-    return lstatOrUndefined(file) !== undefined;
-  } catch {
-    return true;
-  }
 }
 
 /** Whether the user's own settings turn the sandbox on, which it is not by default; `unknown` when they are unreadable. */

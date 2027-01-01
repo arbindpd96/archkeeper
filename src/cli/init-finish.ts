@@ -2,7 +2,6 @@ import { configPath } from '../core/config.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { pendingSidecars, summarizePlan } from '../core/plan-summary.js';
 import { REPORT_VERSION } from '../core/report-version.js';
-import { escapeUnprintable } from '../core/text.js';
 import { jsonLine } from './output.js';
 import type { ApplyResult } from './apply.js';
 import { offerSuperpowers } from './compose-install.js';
@@ -10,7 +9,7 @@ import { agentLines, agentNotes } from './init-agents.js';
 import { composeSteps } from './init-compose.js';
 import { guidedSteps } from './init-guided.js';
 import { nextSteps, type TeamAdvice } from './init-report.js';
-import { numberedSteps, SIDECAR_MEANING, sidecarLines, stepLines } from './plan-lines.js';
+import { doneLine, numberedSteps, SIDECAR_MEANING, sidecarLines, stepLines } from './plan-lines.js';
 import { diffsOf } from './reporter.js';
 import { lintSteps } from './init-lint.js';
 import type { InitRun } from './init-run.js';
@@ -193,10 +192,7 @@ export async function applyPlanned(
   for (const warning of applied.warnings) warn(warning);
   const sidecars = pendingSidecars(plannedBefore.plan, run.brand);
   say();
-  if (applied.changed) {
-    const backup = applied.backup === undefined ? '' : ` A backup of what changed is in ${applied.backup}.`;
-    say(escapeUnprintable(`Done.${backup}`));
-  }
+  if (applied.changed) say(doneLine(applied));
   const superpowers = await offerSuperpowers(run, plannedBefore, applied.changed);
   const planned: Planned = { ...plannedBefore, stopCheckOff: off, superpowers };
   sayAgents(run, planned);

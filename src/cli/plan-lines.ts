@@ -11,6 +11,7 @@ import type { DroppedModule } from '../core/resolve.js';
 import { type Stack, STACK_NAMES } from '../core/schema-parts.js';
 import { sidecarPath } from '../core/sidecar.js';
 import { escapeUnprintable } from '../core/text.js';
+import type { ApplyResult } from './apply.js';
 import { baseFolder } from './blob-store.js';
 import type { Planned } from './run.js';
 import type { StyleFormat } from './output.js';
@@ -146,9 +147,16 @@ export function verboseHintLines(rows: readonly PlanRow[]): string[] {
 /** What a sidecar is, said where a person first meets the word. */
 export const SIDECAR_MEANING = "the kit's version, saved beside yours";
 
-function listed(sidecars: readonly string[], advice: readonly string[]): string[] {
-  if (sidecars.length === 0) return [];
-  return [...sidecars.map((sidecar) => `  ${escapeUnprintable(sidecar)}`), ...advice];
+/** Files one to a line, with what to do about them below; nothing without files. */
+export function listed(files: readonly string[], advice: readonly string[]): string[] {
+  if (files.length === 0) return [];
+  return [...files.map((file) => `  ${escapeUnprintable(file)}`), ...advice];
+}
+
+/** The line that ends an apply, with the folder of its backup. */
+export function doneLine({ backup }: Pick<ApplyResult, 'backup'>): string {
+  const kept = backup === undefined ? '' : ` A backup of what changed is in ${backup}.`;
+  return escapeUnprintable(`Done.${kept}`);
 }
 
 /**
