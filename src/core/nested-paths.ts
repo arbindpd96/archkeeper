@@ -48,14 +48,13 @@ class NestingReader {
 
   #line(indent: number, anchor: string | undefined): void {
     if (anchor !== undefined) this.#enter({ anchor, indent: this.#indent });
-    for (
-      let top = this.#open.at(-1);
-      top?.indent !== undefined && indent <= top.indent;
-      top = this.#open.at(-1)
-    ) {
-      this.#leave();
-    }
+    while (this.#isClosedBy(indent)) this.#leave();
     this.#indent = indent;
+  }
+
+  #isClosedBy(indent: number): boolean {
+    const top = this.#open.at(-1);
+    return top?.indent !== undefined && indent <= top.indent;
   }
 }
 

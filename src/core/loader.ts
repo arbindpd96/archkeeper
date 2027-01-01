@@ -168,13 +168,13 @@ function presetFinding(manifest: ModuleManifest, chain: readonly string[]): Find
       hint: `use ${chain.join(', ')}`,
     };
   }
-  const first = chain.findIndex((name) => manifest.presets.includes(name));
-  const missing =
-    first === -1 ? undefined : chain.slice(first).find((name) => !manifest.presets.includes(name));
+  const first = chain.find((name) => manifest.presets.includes(name));
+  if (first === undefined) return undefined;
+  const missing = chain.slice(chain.indexOf(first)).find((name) => !manifest.presets.includes(name));
   if (missing === undefined) return undefined;
   return {
     location: 'presets',
-    problem: `lists "${chain[first] ?? ''}" but not "${missing}"`,
+    problem: `lists "${first}" but not "${missing}"`,
     hint: `add "${missing}": each preset contains the one before it (${chain.join(' ⊂ ')})`,
   };
 }
@@ -182,13 +182,14 @@ function presetFinding(manifest: ModuleManifest, chain: readonly string[]): Find
 // An unknown id in requires fails resolution with its chain; one in conflicts would silently turn the conflict off.
 function checkConflicts(modules: ReadonlyMap<string, KitModule>): void {
   for (const kit of modules.values()) {
-    const index = kit.manifest.conflicts.findIndex((id) => !modules.has(id));
-    if (index === -1) continue;
-    fail(kit.file, {
-      location: `conflicts[${String(index)}]`,
-      problem: `"${kit.manifest.conflicts[index] ?? ''}" is not a module`,
-      hint: `use one of ${[...modules.keys()].join(', ')}`,
-    });
+    for (const [index, id] of kit.manifest.conflicts.entries()) {
+      if (modules.has(id)) continue;
+      fail(kit.file, {
+        location: `conflicts[${String(index)}]`,
+        problem: `"${id}" is not a module`,
+        hint: `use one of ${[...modules.keys()].join(', ')}`,
+      });
+    }
   }
 }
 
