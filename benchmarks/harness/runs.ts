@@ -7,7 +7,7 @@ import { pairsOf, type Slot } from './order.js';
 import { withProject } from './project.js';
 import { describeRun, recordOf, savedLine } from './record.js';
 import { holdRun, requestsOf } from './steps.js';
-import type { Check, RunRecord, Scenario, Session, Transcript } from './types.js';
+import type { Check, Project, PublishedKit, RunRecord, Scenario, Session, Transcript } from './types.js';
 
 /** What a benchmark runs, and its limits. */
 export interface Plan {
@@ -16,6 +16,8 @@ export interface Plan {
   readonly runs: number;
   readonly limits: Limits;
   readonly commit: string;
+  /** The published version under test; without it, the kit built from `commit`. */
+  readonly kit?: PublishedKit | undefined;
   /** The pinned Claude Code version; a run on any other does not count. */
   readonly claudeVersion?: string | undefined;
   /** What pays. Each line says which kind, and none may hold its value. */
@@ -62,12 +64,20 @@ function grades(scenario: Scenario, projectDir: string, transcript: Transcript):
   }
 }
 
+const aboutPlan = ({ mode, commit, runs, credential, kit }: Plan) => ({
+  mode,
+  commit,
+  plannedRuns: runs,
+  paidBy: credential?.paidBy ?? null,
+  kit: kit?.version ?? null,
+});
+
 // The line is saved before the project is removed, so nothing after a paid session can lose it.
 function runSlot({ plan, start, session, sink, budget }: Bench, slot: Slot<Scenario>): RunRecord {
   const { scenario, arm } = slot;
-  const { mode, commit, runs: plannedRuns, credential, claudeVersion, limits } = plan;
+  const { credential, claudeVersion, limits, kit } = plan;
   const holding = { session, perRunUsd: limits.perRunUsd, claudeVersion, progress: sink.progress };
-  return withProject(scenario, arm, (project) => {
+  const hold = (project: Project): RunRecord => {
     const held = holdRun(holding, scenario, arm, project);
     const chargedUsd = budget.charge(held.transcript.result?.costUsd, held.failed);
     const { reason, checks } =
@@ -75,8 +85,7 @@ function runSlot({ plan, start, session, sink, budget }: Bench, slot: Slot<Scena
         ? grades(scenario, project.dir, held.transcript)
         : { reason: held.reason, checks: [] };
     const date = new Date().toISOString().slice(0, 10);
-    const about = { mode, commit, date, start, plannedRuns, paidBy: credential?.paidBy ?? null, ...slot };
-    const record = recordOf({ ...about, held, reason, checks, chargedUsd });
+    const record = recordOf({ ...aboutPlan(plan), date, start, ...slot, held, reason, checks, chargedUsd });
     const { line, leak } = savedLine(record, credential);
     sink.result(line);
     if (leak !== undefined) {
@@ -84,7 +93,8 @@ function runSlot({ plan, start, session, sink, budget }: Bench, slot: Slot<Scena
     }
     sink.progress(describeRun(record));
     return record;
-  });
+  };
+  return withProject(scenario, arm, hold, kit);
 }
 
 const TWO_PAIRS = 4;

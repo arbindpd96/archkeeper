@@ -9,6 +9,7 @@ import { SCENARIOS } from '../benchmarks/scenarios/index.js';
 import { scenario as smoke } from '../benchmarks/scenarios/smoke/scenario.js';
 import { MEASURES } from '../benchmarks/verdict/measures.js';
 import { BRAND } from '../src/core/brand.js';
+import { releaseWith, THIS_KIT } from './bench-release-helpers.js';
 import { fakeBin, stubEnv, tempDir } from './helpers.js';
 
 const FAKE_KEY = ['not', 'a', 'real', 'key'].join('-');
@@ -31,7 +32,8 @@ process.stdout.write(
 function bench(args: readonly string[], env: NodeJS.ProcessEnv = {}) {
   let said = '';
   const stderr = (text: string): void => void (said += text);
-  return { code: main(args, { env, stdout: stderr, stderr }), said };
+  const fetchRelease = releaseWith(THIS_KIT);
+  return { code: main(args, { env, stdout: stderr, stderr, fetchRelease }), said };
 }
 
 describe.skipIf(process.platform === 'win32')('the live path, with a stand-in for Claude Code', () => {
@@ -39,7 +41,7 @@ describe.skipIf(process.platform === 'win32')('the live path, with a stand-in fo
     stubEnv('PATH', `${fakeBin('claude', STAND_IN)}${path.delimiter}${process.env.PATH ?? ''}`);
     const out = path.join(tempDir(), 'results.jsonl');
     const limits = ['--cap-usd', '10', '--per-run-usd', '1'];
-    const pinned = ['--model', 'recorded', '--claude-version', VERSION];
+    const pinned = ['--model', 'recorded', '--claude-version', VERSION, '--kit-version', '1.2.3'];
     const byHand = { GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'workflow_dispatch' };
     const env = { ...byHand, CLAUDE_CODE_OAUTH_TOKEN: FAKE_KEY };
     const { code, said } = bench(['--live', '--runs', '1', ...limits, ...pinned, '--out', out], env);
@@ -55,7 +57,7 @@ describe.skipIf(process.platform === 'win32')('the live path, with a stand-in fo
     const held = Object.keys(MEASURES).flatMap((id) => [`${id} with`, `${id} without`]);
     expect(lines.map(({ scenario, arm }) => `${scenario} ${arm}`)).toEqual(held);
     expect(lines.every(({ mode, madeUp }) => mode === 'live' && madeUp)).toBe(true);
-    expect(new Set(lines.map(({ paidBy }) => paidBy))).toEqual(new Set(['plan']));
+    expect(lines.every(({ paidBy, kit }) => paidBy === 'plan' && kit === '1.2.3')).toBe(true);
     expect(saved).not.toContain(FAKE_KEY);
     expect(bench(['check', out]).code).toBe(0);
     const verdict = bench(['verdict', out]);
