@@ -1,6 +1,7 @@
 import { folderOf } from '../import-blocks.js';
 import { splitFrontmatter } from '../memory-imports.js';
 import { foldedPath } from '../paths.js';
+import { isScoped } from '../rule-paths.js';
 import { type AboveRoots, aboveRoots } from './above-roots.js';
 import { danglingAt, isPrivatePath } from './import-target.js';
 import type { TextOf } from './memory-file.js';
@@ -45,9 +46,6 @@ export interface RulePlaces extends Places {
 }
 
 const RULES = '.claude/rules';
-const PATHS_KEY = /^paths[ \t]*:/m;
-// An alias with no anchor, as in `paths: **/*.py`, is invalid YAML, with which a rule loads in every session.
-const BARE_ALIAS = /^(?:paths[ \t]*:|[ \t]*-)[ \t]*\*/m;
 
 function uncheckedAt(view: MemoryView, file: string): UncheckedReason | undefined {
   const real = view.real(file);
@@ -107,12 +105,6 @@ function rulePlaces(view: MemoryView): RulePlaces {
   return { paths: places.paths, unchecked: [...unchecked, ...places.unchecked], others };
 }
 
-/** Whether a rule's frontmatter scopes it to some paths, so that it does not load at launch. */
-function isScoped(text: string): boolean {
-  const { frontmatter = '' } = splitFrontmatter(text);
-  return PATHS_KEY.test(frontmatter) && (frontmatter.includes('&') || !BARE_ALIAS.test(frontmatter));
-}
-
 /** Finds the {@link LaunchRoots} of a project, and what the memory files above it load there. */
 export function launchRoots(view: MemoryView, textOf: TextOf, forScore = false): LaunchRoots {
   const above = aboveRoots(view.above());
@@ -127,7 +119,7 @@ export function launchRoots(view: MemoryView, textOf: TextOf, forScore = false):
   const rules = rulePlaces(view);
   const always = rules.paths.filter((path) => {
     const text = textOf(path);
-    return typeof text === 'string' && !isScoped(text);
+    return typeof text === 'string' && !isScoped(splitFrontmatter(text).frontmatter ?? '');
   });
   return {
     certain: [...new Set([...above.linked, ...own.paths, ...(forScore ? meant : [])])],
