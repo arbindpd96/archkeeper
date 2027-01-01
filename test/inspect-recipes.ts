@@ -166,8 +166,8 @@ function makeAll(folder: string, made: Readonly<Record<string, Made>>, most: Mad
 }
 
 /**
- * Builds a recipe's project in a temp folder that is deleted when the test ends, and gives the project's real path.
- * It starts `mkfifo` for a pipe, so build before counting programs. Nothing it writes is ever run.
+ * Builds a recipe's project in a temp folder that goes when the test ends, and returns its real path.
+ * It starts `mkfifo` for a pipe, so build before you count programs. Nothing it writes is ever run.
  */
 export function buildProject({ files = {}, made = {} }: Recipe, most: MadeAtMost = {}): string {
   const root = path.join(realTemp(), 'project');

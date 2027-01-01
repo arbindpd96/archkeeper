@@ -14,8 +14,8 @@ import {
 
 const TAPES = path.join(REPO_ROOT, 'docs/media/tapes');
 /**
- * The frame: 1100×560 in JetBrains Mono 16 holds 23 rows of 100 columns on the CI renderer (docs/mistakes.md,
- * 2026-11-15). A screen fills 22 of them at most.
+ * The most a screen may fill. The frame of 1100×560 in JetBrains Mono 16 holds 23 rows of 100 columns on the CI
+ * renderer (docs/mistakes.md).
  */
 export const SCREEN = { rows: 22, columns: 100 };
 /** VHS's bash prompt, which starts each line typed. */
@@ -29,8 +29,8 @@ export interface Ran {
   readonly code: number;
   readonly lines: readonly string[];
   /**
-   * A kit command's first line names the project folder: a short /tmp path on the renderer, a longer one here. Those of
-   * `tokens` name none.
+   * Whether the first line names the project folder, as all kit commands but `tokens` do.
+   * That is a short /tmp path on the renderer and a longer one here.
    */
   readonly named: boolean;
   readonly clears: boolean;
@@ -168,8 +168,8 @@ function show(screens: Row[][], ran: Ran): void {
 }
 
 /**
- * Plays a tape on a git copy of its fixture, as render-tapes makes one, with the real brand, whose names set the widths
- * the renderer shows. `own` plays the commands only this tape types.
+ * Plays a tape on a git copy of its fixture, as render-tapes does. `own` plays the commands only this tape types.
+ * It takes the real brand, since the length of its names decides how wide a line gets.
  */
 export async function playTape(tape: string, own: Players, more: InitSetup = {}): Promise<Played> {
   const { dir } = fixtureCopy(fixtureOf(tape));

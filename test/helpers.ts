@@ -44,9 +44,8 @@ export interface RunResult {
   stderr: string;
 }
 
-// Git exports these to hooks and `git rebase --exec` commands. A child git that inherits them works on the
-// caller's repository, so a test's `git init` in a temp folder re-initialised this repo and set core.bare.
-// The list is `git rev-parse --local-env-vars` (git 2.50).
+// Git exports these to its hooks and to `git rebase --exec`, and a git started there works on the caller's repository.
+// A test's `git init` in a temp folder would then change this one. `git rev-parse --local-env-vars` prints the list.
 const CALLER_GIT_ENV = new Set(
   [
     'GIT_ALTERNATE_OBJECT_DIRECTORIES',
@@ -74,13 +73,10 @@ export function isCallerGitEnv(name: string): boolean {
   return CALLER_GIT_ENV.has(lower) || CALLER_GIT_CONFIG_PAIR.test(lower);
 }
 
-/**
- * `process.env` with `overrides` applied, minus the calling git's repository and config variables, so no child
- * git can reach this repository. An override also drops every name that differs from it only in case: on
- * Windows, vitest gives its workers an uppercase copy of every variable, and Node passes a child only the
- * lexicographically first of such names, so `NPM_EXECPATH` would beat an `npm_execpath` override.
- */
+/** Returns `process.env` with `overrides`, without the variables that would lead a child git to this repository. */
 export function withEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  // On Windows, vitest's workers hold an uppercase copy of every variable, and Node.js passes on only the first of two
+  // names that differ in case. So `NPM_EXECPATH` would win over an override of `npm_execpath`.
   const overridden = new Set(Object.keys(overrides).map((name) => name.toLowerCase()));
   const kept = Object.entries(process.env).filter(
     ([name]) => !overridden.has(name.toLowerCase()) && !isCallerGitEnv(name),
@@ -110,8 +106,8 @@ export function runScript(
 }
 
 /**
- * Runs the CLI from its TypeScript sources in a child Node.js, the way a user runs the bin: `scripts/ts-resolve.mjs`
- * maps its `.js` imports to the `.ts` files. stdin is closed, so nothing waits on a prompt.
+ * Runs the CLI from its TypeScript sources in a child Node.js, as a user runs the bin.
+ * It has no stdin, so nothing waits on a prompt.
  */
 export function runCliProcess(
   args: readonly string[],

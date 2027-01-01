@@ -4,8 +4,8 @@ import net from 'node:net';
 import { vi } from 'vitest';
 
 /**
- * The `node:child_process` functions that were called, whatever module called them. Only for a test file that mocks
- * the module with spies: without them nothing is ever counted.
+ * Names the `node:child_process` functions that were called, whatever module called them.
+ * The test file must mock that module with spies, or the answer is always empty.
  */
 export function programsStarted(): string[] {
   return Object.entries(childProcess)
