@@ -17,45 +17,55 @@ import type { UpdatePlanned, UpdateRun } from './update-run.js';
 /** The module that holds the guards and deny rules. */
 export const SAFETY = 'safety';
 
+/** What {@link gapWords} calls the settings file at the start of a problem, and the command that a fix runs. */
+export interface GapNames {
+  readonly settings: string;
+  readonly update: string;
+}
+
 /** What is wrong with a safety gap, and what to do about it, as update and doctor word it. */
-export function gapWords(gap: SafetyGap, brand: Brand): readonly [problem: string, fix: string] {
+export function gapWords(
+  gap: SafetyGap,
+  brand: Brand,
+  { settings, update }: GapNames,
+): readonly [problem: string, fix: string] {
   const isGuard = !gap.key.startsWith('permissions.deny ');
   const what = `the safety ${isGuard ? 'guard' : 'deny rule'} ${gap.name}`;
   const optOut = `options.${SAFETY}.optOut in ${configPath(brand)}`;
   // The kit registers a guard only while its script is there and the kit's own, so that comes back first.
   const script = gap.key.slice(gap.key.indexOf(' ') + 1);
-  const first = isGuard ? `run update --restore ${script}, then ` : '';
+  const first = isGuard ? `run ${update} --restore ${script}, then ` : '';
   const orOut = `to put it back, or name it in ${optOut} to leave it out on purpose`;
   switch (gap.why) {
     case 'removed':
       return [
         `${what} is in removed[] of ${lockFilePath(brand)}, so update never adds it back`,
-        `${first}run update --restore ${SETTINGS_FILE} ${orOut}`,
+        `${first}run ${update} --restore ${SETTINGS_FILE} ${orOut}`,
       ];
     case 'disabled':
       return [
-        `${SETTINGS_FILE} sets disableAllHooks, so ${what} never runs`,
+        `${settings} sets disableAllHooks, so ${what} never runs`,
         `remove that setting, or name the guard in ${optOut} to leave it out on purpose`,
       ];
     case 'changed':
       return [
-        `${SETTINGS_FILE} registers ${what} otherwise than the kit writes it, so it may never run`,
-        `undo that change, or delete that registration and run update --restore ${SETTINGS_FILE}; to turn the guard off on purpose, name it in ${optOut}, which also stops update from updating its bundle`,
+        `${settings} registers ${what} otherwise than the kit writes it, so it may never run`,
+        `undo that change, or delete that registration and run ${update} --restore ${SETTINGS_FILE}; to turn the guard off on purpose, name it in ${optOut}, which also stops update from updating its bundle`,
       ];
     case 'vouched':
       return [
-        `${SETTINGS_FILE} registers ${what} as only the lock says the kit wrote it, not as this version writes it, so it may never run`,
-        `see in git who changed it and the lock, then run update, which writes it anew`,
+        `${settings} registers ${what} as only the lock says the kit wrote it, not as this version writes it, so it may never run`,
+        `see in git who changed it and the lock, then run ${update}, which writes it anew`,
       ];
     case 'shared':
       return [
-        `${SETTINGS_FILE} holds a hook of yours in the same group as ${what}; the guard runs, but update leaves that group as it is`,
+        `${settings} holds a hook of yours in the same group as ${what}; the guard runs, but update leaves that group as it is`,
         'better move your hook into a group of its own',
       ];
     case 'missing':
-      return [`${SETTINGS_FILE} lacks ${what}`, `${first}run update --restore ${SETTINGS_FILE} ${orOut}`];
+      return [`${settings} lacks ${what}`, `${first}run ${update} --restore ${SETTINGS_FILE} ${orOut}`];
     case 'unlisted':
-      return [`${SETTINGS_FILE} lacks ${what}`, `${first}run update ${orOut}`];
+      return [`${settings} lacks ${what}`, `${first}run ${update} ${orOut}`];
   }
 }
 
@@ -87,7 +97,8 @@ export function failClosedIn(run: UpdateRun, planned: UpdatePlanned): ReadonlySe
 function gapWarnings(run: UpdateRun, planned: UpdatePlanned): string[] {
   const all = gapsIn(run, planned, planned.settings, planned.plan.lock);
   const gaps = all.filter(({ why }) => why !== 'vouched');
-  return gaps.map((gap) => gapWords(gap, run.brand).join('; '));
+  const names = { settings: SETTINGS_FILE, update: 'update' };
+  return gaps.map((gap) => gapWords(gap, run.brand, names).join('; '));
 }
 
 // What the config leaves out, which update removes; --restore removes nothing, so it has no such warning or question.

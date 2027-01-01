@@ -23,6 +23,9 @@ describe('INS-10 and INS-14: protections', () => {
     const found = onlyFinding(dir, 'INS-10');
     expect(found).toMatchObject({ severity: 'warn', file: SETTINGS });
     expect(found.problem).toBe('this file lacks the safety deny rule Bash(rm -rf:*).');
+    expect(found.fix).toBe(
+      `run npx ${BRAND.npmName} update --restore ${SETTINGS} to put it back, or name it in options.safety.optOut in ${CONFIG} to leave it out on purpose.`,
+    );
     expect(installRows(dir).filter((row) => row.startsWith('INS-05'))).toEqual([]);
   });
 
