@@ -177,14 +177,12 @@ function readFirst(view: InspectView): void {
   }
 }
 
-/**
- * Adds what the settings files of every `.claude/` folder would run, allow or send, with the kit's hooks marked. No
- * hook in personal settings is the kit's, which writes none there, and none is where the settings read so far, those
- * of the folders above included, set a variable that can change what it starts, or could not be read.
- */
+/** Adds what the settings files of every `.claude/` folder would run, allow or send, with the kit's hooks marked. */
 export function addSettingsFindings(view: InspectView, tally: JsonPlace['tally'], kit: KitHooks): void {
   readFirst(view);
   const scripts = readKitScripts(view, tally, kit);
+  // Set once any settings so far, also of a folder above, could not be read or can change which program a hook starts.
+  // From then on no hook counts as the kit's. None in personal settings does either, since the kit writes none there.
   let isDoubtful = false;
   for (const folder of view.folders) {
     const isKit = kitHookCheck(kit, scripts, folder);

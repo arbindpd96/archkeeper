@@ -197,8 +197,9 @@ function knownSettings(rules: Readonly<Record<string, SettingRule>>, others: str
 }
 
 /**
- * The keys that count in a project's settings, as https://code.claude.com/docs/en/settings-reference listed them on
- * 2026-12-29. `hooks`, `env`, `permissions`, `sandbox` and the plugin keys are read apart from this list.
+ * The keys that count in a project's settings.
+ * https://code.claude.com/docs/en/settings-reference listed them on `2026-12-29`.
+ * `hooks`, `env`, `permissions`, `sandbox` and the plugin keys are read apart from this list.
  */
 export const SETTING_KEYS: KnownSettings = knownSettings(SETTING_RULES, SETTING_OTHERS);
 
@@ -214,7 +215,7 @@ export const UNKNOWN_SETTING: Words = {
   fix: LOOK_UP,
 };
 
-/** The hook events that https://code.claude.com/docs/en/hooks listed on 2026-12-29. */
+/** The hook events that https://code.claude.com/docs/en/hooks listed on `2026-12-29`. */
 export const EVENTS: ReadonlySet<string> = new Set(
   'SessionStart Setup InstructionsLoaded UserPromptSubmit UserPromptExpansion PreSkillShellCommand MessageDisplay PreToolUse PermissionRequest PostToolUse PostToolUseFailure PostToolBatch PermissionDenied Notification SubagentStart SubagentStop TaskCreated TaskCompleted Stop StopFailure Interrupt TeammateIdle ConfigChange CwdChanged DirectoryAdded FileChanged WorktreeCreate WorktreeRemove PreCompact PostCompact PreModelSwitch PostModelSwitch SessionEnd Elicitation ElicitationResult'.split(
     ' ',

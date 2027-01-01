@@ -87,10 +87,10 @@ function knownKeys(rules: Readonly<Record<string, KeyRule>>, others: string): Kn
   return new Map<string, KeyRule | null>([...silent, ...Object.entries(rules)]);
 }
 
-/** The keys of a skill or a command, as https://code.claude.com/docs/en/skills listed them on 2026-12-29. */
+/** The keys of a skill or a command, as https://code.claude.com/docs/en/skills listed them on `2026-12-29`. */
 export const SKILL_KEYS: KnownKeys = knownKeys(SKILL_RULES, SKILL_OTHERS);
 
-/** The keys of an agent, as https://code.claude.com/docs/en/sub-agents listed them on 2026-12-29. */
+/** The keys of an agent, as https://code.claude.com/docs/en/sub-agents listed them on `2026-12-29`. */
 export const AGENT_KEYS: KnownKeys = knownKeys(AGENT_RULES, AGENT_OTHERS);
 
 /** What the report says about a key that is in neither list. */

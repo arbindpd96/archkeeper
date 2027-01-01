@@ -33,10 +33,9 @@ export interface InspectBelow {
 }
 
 /**
- * An untrusted folder as `inspect` sees it, injected so that the checks stay pure. It follows a link only while that
- * leads to a place inside the folder, and whatever it could not read is in `notChecked`, never just missing. Paths are
- * relative, with `/`, and `''` is the folder itself. A caller asks for each name Claude Code knows and never compares
- * names from a listing, since some file systems open `.Claude` as `.claude`.
+ * An untrusted folder as `inspect` sees it, by relative paths with `/`, where `''` is the folder itself.
+ * It follows no link out of the folder, and what it could not read is in `notChecked`, never just missing.
+ * Ask for each name Claude Code knows, and compare none with a listing: some file systems open `.Claude` as `.claude`.
  */
 export interface InspectView {
   /** Every folder the walk entered, each folder before those below it: any of them can hold a configuration. */
