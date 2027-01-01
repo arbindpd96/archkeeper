@@ -21,6 +21,7 @@ const CATALOG = catalogOf([
   plainManifest('extras', { requires: ['knowledge'] }),
   plainManifest('python-rules', { presets: MEDIUM_UP, requires: ['base'], when: { stack: ['python'] } }),
   plainManifest('python-lint', { presets: ['full'], requires: ['python-rules'] }),
+  plainManifest('lint-report', { presets: ['full'], requires: ['python-lint'] }),
 ]);
 
 function ids(request: ResolveRequest, catalog = CATALOG): string[] {
@@ -68,9 +69,9 @@ describe('resolveModules', () => {
   });
 
   it('leaves out a module whose when does not match, with the reason, and the modules that need it', () => {
-    const resolution = resolveModules({ preset: 'full', stack: ['ts'] }, CATALOG);
-    expect(resolution.modules.map((kit) => kit.manifest.id)).not.toContain('python-rules');
-    expect(resolution.dropped).toEqual([
+    expect(ids({ preset: 'full', stack: ['ts'] })).not.toContain('python-rules');
+    expect(resolveModules({ preset: 'full', stack: ['ts'] }, CATALOG).dropped).toEqual([
+      { id: 'lint-report', reason: 'requires python-lint, which was left out' },
       { id: 'python-lint', reason: 'requires python-rules, which was left out' },
       { id: 'python-rules', reason: 'needs Python, and the project stack is TypeScript/JavaScript' },
     ]);
