@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
+import { ACCOUNT_LIMIT } from './account-limit.js';
 import { type Budget, createBudget, type Limits } from './budget.js';
 import type { Credential } from './credential.js';
 import { gradeRun } from './grading.js';
-import { endedAtLimit, invalidReason } from './hook-log.js';
 import { pairsOf, type Slot } from './order.js';
 import { withProject } from './project.js';
 import { describeRun, recordOf, savedLine } from './record.js';
-import { parseTranscript } from './transcript.js';
-import type { Check, RunRecord, Scenario, Session, SessionEnd, Transcript } from './types.js';
+import { holdRun, requestsOf } from './steps.js';
+import type { Check, RunRecord, Scenario, Session, Transcript } from './types.js';
 
 /** What a benchmark runs, and its limits. */
 export interface Plan {
@@ -20,8 +20,8 @@ export interface Plan {
   readonly claudeVersion?: string | undefined;
   /** What pays. Each line says which kind, and none may hold its value. */
   readonly credential?: Credential | undefined;
-  /** Whether it is too late to start two more runs and finish them. */
-  readonly timeUp?: (() => boolean) | undefined;
+  /** Whether it is too late to start this many more sessions and finish them. */
+  readonly timeUp?: ((sessions: number) => boolean) | undefined;
 }
 
 /** Where the harness writes: one JSON line per run, and what a person reads. */
@@ -46,21 +46,6 @@ interface Bench {
   readonly budget: Budget;
 }
 
-const hasFailed = ({ killed, exitCode }: SessionEnd): boolean =>
-  killed !== undefined || (exitCode ?? 0) !== 0;
-
-function failureReason(end: SessionEnd, transcript: Transcript): string | undefined {
-  if (end.killed !== undefined) return `the session was killed: ${end.killed}`;
-  // A run that reached its own limit may exit non-zero; the docs don't say. It counts, or the arm would look better.
-  if (!hasFailed(end) || endedAtLimit(transcript)) return undefined;
-  return `Claude Code exited with code ${String(end.exitCode)}`;
-}
-
-function versionProblem({ claudeVersion }: Plan, transcript: Transcript): string | undefined {
-  if (claudeVersion === undefined || claudeVersion === transcript.claudeVersion) return undefined;
-  return `Claude Code is not the pinned version ${claudeVersion}`;
-}
-
 interface Grades {
   readonly reason: string | undefined;
   readonly checks: readonly Check[];
@@ -80,19 +65,18 @@ function grades(scenario: Scenario, projectDir: string, transcript: Transcript):
 // The line is saved before the project is removed, so nothing after a paid session can lose it.
 function runSlot({ plan, start, session, sink, budget }: Bench, slot: Slot<Scenario>): RunRecord {
   const { scenario, arm } = slot;
+  const { mode, commit, runs: plannedRuns, credential, claudeVersion, limits } = plan;
+  const holding = { session, perRunUsd: limits.perRunUsd, claudeVersion, progress: sink.progress };
   return withProject(scenario, arm, (project) => {
-    const end = session({ scenario, arm, project });
-    if (end.problem !== undefined) sink.progress(`  Claude Code said: ${end.problem}`);
-    const transcript = parseTranscript(end.stream);
-    const chargedUsd = budget.charge(transcript.result?.costUsd, hasFailed(end));
-    const invalid =
-      failureReason(end, transcript) ?? invalidReason(arm, transcript) ?? versionProblem(plan, transcript);
+    const held = holdRun(holding, scenario, arm, project);
+    const chargedUsd = budget.charge(held.transcript.result?.costUsd, held.failed);
     const { reason, checks } =
-      invalid === undefined ? grades(scenario, project.dir, transcript) : { reason: invalid, checks: [] };
-    const { mode, commit, runs: plannedRuns, credential } = plan;
+      held.reason === undefined
+        ? grades(scenario, project.dir, held.transcript)
+        : { reason: held.reason, checks: [] };
     const date = new Date().toISOString().slice(0, 10);
     const about = { mode, commit, date, start, plannedRuns, paidBy: credential?.paidBy ?? null, ...slot };
-    const record = recordOf({ ...about, transcript, reason, checks, chargedUsd });
+    const record = recordOf({ ...about, held, reason, checks, chargedUsd });
     const { line, leak } = savedLine(record, credential);
     sink.result(line);
     if (leak !== undefined) {
@@ -112,11 +96,23 @@ function neverCounts(records: readonly RunRecord[]): boolean {
   return new Set(counted.map(({ arm }) => arm)).size < 2;
 }
 
-function stopReason({ plan, budget }: Bench, records: readonly RunRecord[]): string | undefined {
+const isLimited = (records: readonly RunRecord[]): boolean => records.at(-1)?.ended === ACCOUNT_LIMIT;
+
+const sessionsIn = (pair: readonly Slot<Scenario>[]): number =>
+  pair.reduce((sum, { scenario }) => sum + requestsOf(scenario).length, 0);
+
+function stopReason(
+  { plan, budget }: Bench,
+  records: readonly RunRecord[],
+  next: readonly Slot<Scenario>[],
+): string | undefined {
+  if (isLimited(records)) return "the account's limit was reached, which counts against neither arm";
   if (!budget.isKnown()) return 'the cost of the last run is unknown';
   if (!budget.canStart(2)) return 'a run of each arm could pass the budget cap';
   if (neverCounts(records)) return 'no run of one arm counts so far, so the others may not count either';
-  return plan.timeUp?.() === true ? 'too little time is left for a run of each arm' : undefined;
+  return plan.timeUp?.(sessionsIn(next)) === true
+    ? 'too little time is left for a run of each arm'
+    : undefined;
 }
 
 /** Runs every scenario in both arms, one run at a time, and starts no pair that might pass the budget cap. */
@@ -127,13 +123,13 @@ export function runBenchmark(plan: Plan, session: Session, sink: Sink): Summary 
   const records: RunRecord[] = [];
   let stopped: string | undefined;
   for (const pair of planned) {
-    stopped = stopReason(bench, records);
+    stopped = stopReason(bench, records, pair);
     if (stopped !== undefined) break;
     for (const slot of pair) {
-      if (budget.canStart(1)) records.push(runSlot(bench, slot));
+      if (budget.canStart(1) && !isLimited(records)) records.push(runSlot(bench, slot));
     }
   }
   const total = planned.flat().length;
-  if (records.length < total) stopped ??= stopReason(bench, records);
+  if (records.length < total || isLimited(records)) stopped ??= stopReason(bench, records, []);
   return { planned: total, records, spentUsd: budget.spentUsd(), stopped };
 }
