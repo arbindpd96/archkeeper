@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { exitWith, git, gitRevision } from './lib.mjs';
+import { exitWith } from './lib.mjs';
+import { baseAndHead, changedFiles } from './pull-request.mjs';
 
 const USAGE =
   'Usage: node scripts/check-changeset.mjs <base> <head>\n' +
@@ -10,21 +11,7 @@ const CHANGESET = /^\.changeset\/(?!README\.md$)[^/]+\.md$/;
 const SKIP_LABEL = 'no-release';
 const SHOWN_FILES = 5;
 
-/** Lists the files a pull request changes, with git's status letter, from the merge base of `base` and `head`. */
-function changedFiles(base, head) {
-  const output = git(['diff', '--name-status', '--no-renames', '-z', `${base}...${head}`, '--'], {
-    action: `compare ${base} with ${head}`,
-    nextStep: 'Fetch the full history (actions/checkout fetch-depth: 0) and pass two existing commits.',
-  });
-  const fields = output.split('\0').filter(Boolean);
-  const changes = [];
-  for (let index = 0; index + 1 < fields.length; index += 2) {
-    changes.push({ status: fields[index], file: fields[index + 1] });
-  }
-  return changes;
-}
-
-const [base, head] = [process.argv[2], process.argv[3]].map((value) => gitRevision(value, USAGE));
+const [base, head] = baseAndHead(USAGE);
 const labels = (process.env.PR_LABELS ?? '').split('\n').map((label) => label.trim());
 if (labels.includes(SKIP_LABEL)) {
   process.stdout.write(`check-changeset: skipped, the pull request is labelled ${SKIP_LABEL}.\n`);
