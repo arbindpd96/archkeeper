@@ -19,6 +19,7 @@ All of 2027-01-01:
 ## Done
 
 - [x] 2027-01-01: The rule, its tests and `docs/guards.md`.
+- [x] 2027-01-01: The reading's points, with `gsutil`, `gcloud storage rm` and `mysqladmin drop`.
 
 ## Next step
 
