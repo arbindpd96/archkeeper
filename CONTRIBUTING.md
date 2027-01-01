@@ -92,25 +92,25 @@ The pre-commit hook runs Prettier, ESLint and the comment check on staged files,
 Code says what happens. A comment says what code cannot: a promise to the caller, or a reason.
 
 1. **Everything exported gets a JSDoc. Its first sentence says what the thing does or promises, and fits in one line.**
-2. **A second or third line only for what a caller would get wrong:** what `undefined` or `null` means, what it throws, a unit, an order. Three lines of text is the limit. `@param` and `@returns` only where name and type don't say it.
+2. **A second or third line only for what a caller would get wrong:** what `undefined` or `null` means, what it throws, a unit, an order. Three lines of text is the limit. List items, tags and examples count as lines. `@param` and `@returns` only where name and type don't say it.
 3. **Inside code, a `//` gives one reason that is not obvious,** directly above the line it protects: a constraint, a workaround, a surprising choice. At most three lines. Never what the code does.
 4. **Short sentences:** at most 25 words, one fact each. Write "X, so Y." and not a chain of "while", "unless", "which" and brackets. A code span counts as one word.
 5. **Leave out:**
    - the branches retold ("when …, or while …, else …") and lists of what the function checks or calls: that is the code;
-   - history: issue numbers, dates, commit ids, milestones, "used to", "now". `git blame` leads there. Only `TODO(#123)` names an issue;
+   - history: issue numbers, dates, commit ids, milestones, "used to", "now". `git blame` leads there. A day on which something outside was checked is a fact: write it in a code span. Only `TODO(#123)` names an issue. A link to a bug in another project may stay: it says when the workaround can go;
    - ranges and lists of ids (`MEM-01 to MEM-19`): the next check makes them wrong;
    - the insides of another program (names from a binary, what a version did): that stands in `docs/research/claude-code-reference.md`, and the comment names the section.
 6. **An ADR number only where that ADR holds the long reason for this very line.** Not as a label on all a feature touches.
 7. **More than three lines?** Then it is documentation: it goes into the ADR, `docs/` or the reference, and the code keeps a pointer. Or the function does too much: split it.
 
 ```ts
-// ✗ retells the function, names an issue, 31 words in one sentence
+// ✗ retells the function, names an issue, 27 words in one sentence
 /** Plans `uninstall` (#41, ADR-0014) without any IO. Of what the lock lists and the catalog could own, it removes the owned and create-only files, blocks and JSON entries still as the kit wrote them, … */
 // ✓ the promise, and where the long reason is
 /** Plans an uninstall: removes what is still as the kit wrote it, and lists what it keeps with the reason (ADR-0014). */
 ```
 
-**The check holds** (`node scripts/check-comments.mjs --lengths <files>`): a JSDoc over three lines of text, a `//` block over three lines, a sentence over 25 words, an issue number outside `TODO(#n)`, a date. Review holds the rest. CI runs it without `--lengths` until the older comments are rewritten, so use the flag on the files you touch.
+**The check holds** (`node scripts/check-comments.mjs --lengths <files>`): a JSDoc over three lines of text, a `//` block over three lines, a sentence over 25 words, an issue number outside `TODO(#n)`, a date outside a code span. Review holds the rest. CI runs it without `--lengths` until the older comments are rewritten, so use the flag on the files you touch.
 
 **Not allowed** (CI fails):
 

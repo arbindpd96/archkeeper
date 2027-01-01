@@ -129,9 +129,20 @@ describe('check-comments --lengths', () => {
     ['signs that are no words', `/** ${words(25)} - + = /. */`],
     ['the issue of a TODO', '// TODO(#12): drop this.'],
     ['an issue number in a code span', '// Commit texts end in `(#12)`.'],
+    ['a date in a code span', '// Compared with the documentation on `2026-12-29`.'],
+    ['a number and a date in a web address', '// See https://example.com/2026-12-29/spec/#12.'],
+    ['a colour of six digits', '// The default is #123456.'],
+    ['a first line and a text after an empty line', `/**\n * ${words(20)}\n *\n * ${words(20)}.\n */`],
+    ['a sentence after one that ends in a bracket', `// (${words(20)}.) W ${words(19)}.`],
+    ['a sentence that starts with a digit', `// ${words(20)}. 3 ${words(19)}.`],
     ['a tool directive', `// eslint-disable-next-line no-console -- ${words(30)}`],
   ])('accepts %s', (_, comment) => {
     expect(checkLengths(comment)).toMatchObject({ status: 0, stderr: '' });
+  });
+
+  it('refuses a flag it does not know, so a mistyped one never passes for a clean file', () => {
+    const result = check('// See #1.\nexport const a = 1;\n', '.ts', ['--length']);
+    expect(result).toMatchObject({ status: 1, stderr: expect.stringContaining('--length.') as string });
   });
 
   it('prints every finding when they fill more than one pipe buffer', () => {
