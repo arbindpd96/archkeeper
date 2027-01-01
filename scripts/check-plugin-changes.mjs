@@ -4,14 +4,12 @@ import { baseAndHead, changedFiles, historyGit, mergeBase, versionAt } from './p
 
 const USAGE = 'Usage: node scripts/check-plugin-changes.mjs <base> <head>';
 
-/**
- * The final version the pull request changes package.json to, if it does: compared with where the branch left its base,
- * so a release merged from main is none. Nor is a prerelease: main is the plugin's only channel, so a candidate there
- * would reach every user.
- */
+/** The final version the pull request changes package.json to, or undefined when it does not release one. */
 function newFinalVersion(base, head) {
   const version = versionAt(head);
+  // main is the plugin's only channel, so a release candidate there would reach every user.
   if (version.includes('-')) return undefined;
+  // Compared with where the branch left its base, since a release merged from main is not this pull request's own.
   return version === versionAt(mergeBase(base, head)) ? undefined : version;
 }
 

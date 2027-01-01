@@ -53,11 +53,9 @@ export function git(args, { cwd = process.cwd(), env, action, nextStep }) {
 // Never created, so git reads no global config. Git for Windows cannot open os.devNull, whose name there is \\.\nul.
 const NO_GIT_CONFIG = path.join(import.meta.dirname, 'no-gitconfig');
 
-/**
- * This process's environment for a git isolated from the caller's setup: no `GIT_*` variable, which could point it
- * at another repository, no system config, and only `globalConfig` as global config.
- */
+/** Returns this process's environment for a git that reads no config but `globalConfig` and the repository's own. */
 export function isolatedGitEnv(globalConfig = NO_GIT_CONFIG) {
+  // A `GIT_*` variable of the caller could point git at another repository.
   const kept = Object.entries(process.env).filter(([name]) => !/^GIT_/i.test(name));
   return { ...Object.fromEntries(kept), GIT_CONFIG_GLOBAL: globalConfig, GIT_CONFIG_NOSYSTEM: '1' };
 }
@@ -74,8 +72,8 @@ function npmCli() {
 }
 
 /**
- * Runs npm without a shell (through Node.js when npm's entry is found, else `npm` on PATH), or exits 1.
- * A failure whose message matches `tolerate` (an expected one, such as E404) returns undefined instead.
+ * Runs npm without a shell and returns what it prints, or exits 1.
+ * An expected failure, whose message matches `tolerate`, returns undefined instead.
  */
 export function npm(args, { cwd = process.cwd(), nextStep, tolerate }) {
   const cli = npmCli();
