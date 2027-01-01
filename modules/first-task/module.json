@@ -2,7 +2,7 @@
   "$schema": "../../schema/module.schema.json",
   "schemaVersion": 1,
   "id": "first-task",
-  "description": "A first feature memory whose next step guides one small change; init --guided adds it.",
+  "description": "A first feature memory whose next step guides one small change; setup --guided adds it.",
   "requires": ["feature-memory"],
   "files": [
     {

@@ -19,12 +19,12 @@
     "formatters": {
       "type": "string-list",
       "default": [],
-      "description": "The formatters to run on each edited file: prettier or biome, and ruff. init records the ones it detects."
+      "description": "The formatters to run on each edited file: prettier or biome, and ruff. setup records the ones it detects."
     },
     "linters": {
       "type": "string-list",
       "default": [],
-      "description": "The linters to run on each edited file: eslint and ruff. init records the ones it detects."
+      "description": "The linters to run on each edited file: eslint and ruff. setup records the ones it detects."
     },
     "commands": {
       "type": "command-list",
