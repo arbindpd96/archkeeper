@@ -3,10 +3,11 @@ import { memoryImports } from '../core/memory-imports.js';
 import { baseName, folderOf } from '../core/paths.js';
 import { quoted } from '../core/text.js';
 import type { ConfigAnswers, ExistingConfig } from './project-config.js';
-import { type InitRun, type Planned, textAt } from './init-run.js';
+import type { InitRun } from './init-run.js';
 import { readConfined } from './project-files.js';
 import type { Choice } from './prompts.js';
 import { projectView } from './project-view.js';
+import { type Planned, type Run, textAt } from './run.js';
 
 /** The coding agents besides Claude Code that init knows, as `--agents` names them. */
 export const AGENTS = ['codex', 'cursor', 'copilot', 'gemini'] as const;
@@ -152,7 +153,7 @@ export function agentOptions(
 
 /** A file as the run leaves it: what the plan writes, else the text on disk. */
 export function textAfter(
-  run: Pick<InitRun, 'rootReal'>,
+  run: Pick<Run, 'rootReal'>,
   { plan }: Pick<Planned, 'plan'>,
   file: string,
 ): string | undefined {

@@ -12,7 +12,7 @@ import { type Stack, STACK_NAMES } from '../core/schema-parts.js';
 import { sidecarPath } from '../core/sidecar.js';
 import { escapeUnprintable } from '../core/text.js';
 import { baseFolder } from './blob-store.js';
-import type { Planned } from './init-run.js';
+import type { Planned } from './run.js';
 import type { StyleFormat } from './output.js';
 import type { Reporter } from './reporter.js';
 

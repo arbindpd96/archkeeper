@@ -5,10 +5,11 @@ import type { StackProfile } from '../core/stack-profile.js';
 import { quoted } from '../core/text.js';
 import { stackFlag } from './init-answers.js';
 import { type ExistingConfig, moduleChanges } from './project-config.js';
-import type { InitFlags, InitRun, Planned } from './init-run.js';
+import type { InitFlags, InitRun } from './init-run.js';
 import { proposedStopCommand } from './init-stop-check.js';
 import { lstatOrUndefined, regularFiles } from './project-files.js';
 import type { Choice } from './prompts.js';
+import type { Planned } from './run.js';
 
 const FIRST_TASK = 'first-task';
 /** The memory the first-task module writes, which the session-start hook finds as the feature in progress. */

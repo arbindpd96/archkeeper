@@ -16,12 +16,12 @@ import {
 } from '../core/skill-delivery.js';
 import { quoted } from '../core/text.js';
 import { realOrUndefined } from '../system/project.js';
-import type { InitRun, Planned } from './init-run.js';
 import { hasForeignMarketplace, offerWarnings } from './plugin-offer.js';
 import { regularFiles } from './project-files.js';
+import type { Planned, Run } from './run.js';
 
 type SkillPlan = Pick<Planned, 'next' | 'plan' | 'tree'>;
-type SkillRun = Pick<InitRun, 'rootReal' | 'brand' | 'session'>;
+type SkillRun = Pick<Run, 'rootReal' | 'brand' | 'session'>;
 
 /** Reads `--skills local` or `--skills plugin`; anything else names the flag to fix. */
 export function skillsFlag(value: string): SkillSource {

@@ -19,7 +19,7 @@ import {
   verboseHintLines,
 } from './plan-lines.js';
 import type { Reporter } from './reporter.js';
-import { textAt } from './init-run.js';
+import { textAt } from './run.js';
 import { newModules } from './module-news.js';
 import { jsonLine, type StyleFormat } from './output.js';
 import { isReject, waitingAfter } from './update-conflicts.js';

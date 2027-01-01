@@ -1,6 +1,6 @@
 import type { Brand } from '../core/brand.js';
 import { LINTERS } from '../core/lint-configs.js';
-import { type Planned, textAt } from './init-run.js';
+import { type Planned, textAt } from './run.js';
 
 // ESLint 8 skips folders such as `.claude/` by itself where its config is an `.eslintrc` file.
 const FLAT_CONFIGS = LINTERS.flatMap(({ configs }) => configs).filter((file) =>

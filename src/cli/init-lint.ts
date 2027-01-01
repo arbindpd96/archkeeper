@@ -15,7 +15,8 @@ import type { ProjectView, StackProfile } from '../core/stack-profile.js';
 import { escapeUnprintable } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
 import { diffLines, type Reporter } from './reporter.js';
-import { type InitRun, type Planned, textAt } from './init-run.js';
+import type { InitRun } from './init-run.js';
+import { type Planned, textAt } from './run.js';
 import { lstatOrUndefined, readFileBytes } from './project-files.js';
 
 const MOST_BYTES = 1_048_576;

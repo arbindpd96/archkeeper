@@ -2,13 +2,13 @@ import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { escapeUnprintable, isStringList, quoted } from '../core/text.js';
 import { commandMeaning, isAgreed, recordAgreement } from '../hooks/runtime/stop/agreement.js';
-import { hookRuns, type InitRun, type Planned } from './init-run.js';
 import { detectedStopCommand } from './init-stop-check.js';
+import { hookRuns, type Planned, type Run } from './run.js';
 
 const MODULE = 'stop-check';
 const OPTION = 'checks.stop';
 
-type AgreementRun = Pick<InitRun, 'rootReal' | 'brand' | 'asking'>;
+type AgreementRun = Pick<Run, 'rootReal' | 'brand' | 'asking'>;
 
 /** The stop check's command as the project's files define it when the plan is shown, and whether the user agreed to it. */
 export interface StopAgreement {

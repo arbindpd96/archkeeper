@@ -3,9 +3,9 @@ import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import { isCommandList, isStringList, quoted } from '../core/text.js';
 import type { Asking } from './asking.js';
-import { hookRuns, type InitRun, type Planned, type ShippedFolders } from './init-run.js';
 import { sandboxSettingsFile } from './init-sandbox.js';
 import { lstatOrUndefined } from './project-files.js';
+import { hookRuns, type Planned, type Run, type ShippedFolders } from './run.js';
 import type { StopAgreement } from './stop-agreement.js';
 
 const TOOL_FOLDERS = ['node_modules', '.venv'];
@@ -32,7 +32,7 @@ function toolHooks(planned: ToolPlan, brand: Brand): string[] {
 // The folders the hooks take project tools from that hold files git tracks, since a repository that commits its own
 // ruff or prettier there has the hooks run that one, or, where git gives no answer, as in a copy downloaded without
 // .git, those that exist.
-function shippedToolFolders(run: InitRun): ShippedFolders {
+function shippedToolFolders(run: Run): ShippedFolders {
   const tracked = run.session.context.trackedFolders(run.rootReal, TOOL_FOLDERS);
   if (tracked !== undefined) return { folders: [...tracked], tracked: true };
   const present = TOOL_FOLDERS.filter(
@@ -46,7 +46,7 @@ function shippedToolFolders(run: InitRun): ShippedFolders {
  * runs tools (#37, #38): the folders `node_modules` and `.venv` that may hold tools the user never installed, and the
  * settings file that turns on Claude Code's sandbox, which hooks run outside of. Neither while no hook runs tools.
  */
-export function toolRisks(run: InitRun, planned: ToolPlan): Pick<Planned, 'shipped' | 'sandboxOnIn'> {
+export function toolRisks(run: Run, planned: ToolPlan): Pick<Planned, 'shipped' | 'sandboxOnIn'> {
   if (toolHooks(planned, run.brand).length === 0) {
     return { shipped: { folders: [], tracked: true }, sandboxOnIn: undefined };
   }

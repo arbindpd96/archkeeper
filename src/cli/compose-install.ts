@@ -7,8 +7,9 @@ import { isRecord } from '../core/text.js';
 import { compareVersions, SEMVER } from '../core/version.js';
 import { realOrUndefined } from '../system/project.js';
 import { type InstallOutcome, startProgram } from './compose-program.js';
-import type { InitRun, Planned } from './init-run.js';
+import type { InitRun } from './init-run.js';
 import { readFileBytes, settingsTextThroughLinks } from './project-files.js';
+import type { Planned, Run } from './run.js';
 
 const PLUGIN = 'superpowers@claude-plugins-official';
 /** What a yes runs, fixed here: test/compose-install.test.ts holds it equal to the command init shows. */
@@ -116,7 +117,7 @@ export function installPlanLine({ name, knownGood }: ComposeTool): string {
 export function superpowersStaysLine({
   rootReal,
   brand,
-}: Pick<InitRun, 'rootReal' | 'brand'>): string | undefined {
+}: Pick<Run, 'rootReal' | 'brand'>): string | undefined {
   const holds = (file: string, ...keys: readonly string[]): boolean =>
     isTrueAt(settingsTextThroughLinks(path.join(rootReal, file)), ...keys);
   const isOn =

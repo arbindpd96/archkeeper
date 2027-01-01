@@ -11,7 +11,7 @@ import { readTokens } from '../core/tokens/read.js';
 import { designValues, EXAMPLE_TOKENS, isEmptyDesign } from '../core/tokens/table.js';
 import type { Session } from './context.js';
 import { readExistingConfig } from './project-config.js';
-import type { InitRun, Planned } from './init-run.js';
+import type { Planned, Run } from './run.js';
 import { planProject, previousLock } from './install.js';
 import { readConfined } from './project-files.js';
 import { TOKENS_FILE } from './tokens-file.js';
@@ -55,7 +55,7 @@ export function projectDesign(
 
 /** The step after init or update wrote a table without tokens: how to get the first one. */
 export function designSteps(
-  { rootReal, brand }: Pick<InitRun, 'rootReal' | 'brand'>,
+  { rootReal, brand }: Pick<Run, 'rootReal' | 'brand'>,
   { plan, next }: Pick<Planned, 'plan' | 'next'>,
 ): string[] {
   if (!plan.writes.has(DESIGN_FILE) || !plan.lock.blocks.has(DESIGN_FILE)) return [];
@@ -73,7 +73,7 @@ export function designSteps(
 
 /** What init and update warn of when the token file cannot be read, since the table they leave holds no token then. */
 export function tableWarnings(
-  { rootReal, brand }: Pick<InitRun, 'rootReal' | 'brand'>,
+  { rootReal, brand }: Pick<Run, 'rootReal' | 'brand'>,
   { modules, plan }: Pick<Planned, 'modules' | 'plan'>,
 ): string[] {
   if (!modules.includes(DESIGN_MODULE) || !plan.lock.blocks.has(DESIGN_FILE)) return [];

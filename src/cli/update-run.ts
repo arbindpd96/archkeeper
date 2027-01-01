@@ -1,7 +1,7 @@
 import type { ConflictStyle } from '../core/merge3/merge-step.js';
 import type { ResolvedOptions } from '../core/options.js';
 import type { ConfigAnswers, ExistingConfig } from './project-config.js';
-import type { InitRun, Planned } from './init-run.js';
+import type { Planned, Run } from './run.js';
 
 /** The flags of `update` itself (#40); the global ones come from the session. */
 export interface UpdateFlags {
@@ -22,8 +22,8 @@ export interface ModuleChoice {
   readonly options?: ConfigAnswers['options'];
 }
 
-/** One run of `update`: init's run with update's flags, and every warning it printed, for `--json`. */
-export interface UpdateRun extends Omit<InitRun, 'flags'> {
+/** One run of `update`, with its flags and every warning it printed, for `--json`. */
+export interface UpdateRun extends Run {
   readonly flags: UpdateFlags;
   /** The command the user typed, which update's title and errors name. */
   readonly command: string;

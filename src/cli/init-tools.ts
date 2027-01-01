@@ -7,10 +7,11 @@ import type { Stack } from '../core/schema-parts.js';
 import type { StackProfile } from '../core/stack-profile.js';
 import { chooseCompose } from './init-compose.js';
 import { type ConfigAnswers, type ExistingConfig, nextConfig, type NextConfig } from './project-config.js';
-import { type InitRun, isSelected } from './init-run.js';
+import type { InitRun } from './init-run.js';
 import { stopCheckOptions } from './init-stop-check.js';
 import { projectView } from './project-view.js';
 import { checkCommandOptions } from './relaxed-checks.js';
+import { isSelected, type Run } from './run.js';
 
 const FORMAT_ON_EDIT = 'format-on-edit';
 
@@ -31,7 +32,7 @@ export interface Settled {
  * detected tools, the options over each module's defaults, and the modules the resolver keeps and leaves out.
  */
 export function settle(
-  run: Pick<InitRun, 'session' | 'kit' | 'brand' | 'rootReal'>,
+  run: Pick<Run, 'session' | 'kit' | 'brand' | 'rootReal'>,
   profile: StackProfile,
   existing: ExistingConfig | undefined,
   answers: ConfigAnswers,

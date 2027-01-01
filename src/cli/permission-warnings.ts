@@ -7,8 +7,8 @@ import type { Lock } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { CHECKS_OPTION, GUARDS, RELAXED } from '../core/relaxed-rules.js';
 import { permissionKey } from '../core/render-json.js';
-import type { InitRun, Planned } from './init-run.js';
 import { lostScriptFindings } from './relaxed-checks.js';
+import type { Planned, Run } from './run.js';
 
 const FOR_EVERYONE =
   'strict applies to everyone who uses this project: each person needs Node.js and Claude Code 2.1.295 or later. ' +
@@ -29,7 +29,7 @@ const AUTO_MODE =
   'that list already: ' +
   JSON.stringify({ autoMode: { soft_deny: SOFT_DENY } });
 
-type PresetRun = Pick<InitRun, 'session' | 'brand'>;
+type PresetRun = Pick<Run, 'session' | 'brand'>;
 
 const IGNORED_WHY: Readonly<Record<string, string>> = {
   strict: 'the config promises more questions than Claude Code asks.',
@@ -99,7 +99,7 @@ export function rulesKeptWarnings({ session }: PresetRun, planned: Planned): str
  * INS-10 for a config that says strict or relaxed and leaves out the module that would act on it, or else for a command
  * that relaxed allows and whose script is gone.
  */
-export function presetFindings(run: Pick<InitRun, 'rootReal' | 'brand'>, planned: Planned): Found[] {
+export function presetFindings(run: Pick<Run, 'rootReal' | 'brand'>, planned: Planned): Found[] {
   const off = ignored(planned);
   if (off === undefined) return lostScriptFindings(run, planned);
   return [

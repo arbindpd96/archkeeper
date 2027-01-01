@@ -3,7 +3,8 @@ import type { InstallOutcome } from './compose-program.js';
 import type { GitState } from './git-state.js';
 import { gitProblem } from './asking.js';
 import type { ExistingConfig, NextConfig } from './project-config.js';
-import type { InitRun, Planned } from './init-run.js';
+import type { InitRun } from './init-run.js';
+import type { Planned } from './run.js';
 import type { SetUpProblem, SpecKit } from './spec-kit.js';
 
 /** How the offer ended, and what git said before Spec Kit wrote anything, once a program was started. */

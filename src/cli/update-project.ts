@@ -13,7 +13,7 @@ import { isSkillCopy } from '../core/skill-delivery.js';
 import { quoted } from '../core/text.js';
 import { planUpdate } from '../core/update-plan.js';
 import { plannedWrites } from './apply-changes.js';
-import { ownedHooks } from './init-answers.js';
+import { ownedHooks } from './run.js';
 import { type NextConfig, withConfig } from './project-config.js';
 import { toolRisks } from './init-config-commands.js';
 import { settleLint, withoutKitLint } from './init-lint.js';

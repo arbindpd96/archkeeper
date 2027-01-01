@@ -5,8 +5,8 @@ import { HOOK_EVENTS, SETTINGS_FILE } from '../core/manifest-schema.js';
 import type { PlanOp } from '../core/plan-types.js';
 import { sidecarPath } from '../core/sidecar.js';
 import { LOCAL_SETTINGS_FILE } from '../core/targets.js';
-import type { InitRun, Planned } from './init-run.js';
 import { settingsTextThroughLinks } from './project-files.js';
+import type { Planned, Run } from './run.js';
 
 function registers(op: PlanOp, event: HookEvent): boolean {
   return (
@@ -37,7 +37,7 @@ function plannedEvents(
  * already on was in an earlier run's plan, so it is left out; nothing is said while `disableAllHooks` is on.
  */
 export function ownHooksWarnings(
-  { rootReal, brand }: Pick<InitRun, 'rootReal' | 'brand'>,
+  { rootReal, brand }: Pick<Run, 'rootReal' | 'brand'>,
   { plan }: Pick<Planned, 'plan'>,
 ): string[] {
   const { events, effect } = plannedEvents(plan, brand);

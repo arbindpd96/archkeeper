@@ -7,8 +7,8 @@ import type { SkillSource } from '../core/config-schema.js';
 import type { KitModule } from '../core/loader.js';
 import { render, type RenderContext, type RenderTree } from '../core/render.js';
 import { deliveredTree, skillValues } from '../core/skill-delivery.js';
-import { type InitRun, textAt } from './init-run.js';
 import { lstatOrUndefined } from './project-files.js';
+import { type Run, textAt } from './run.js';
 
 // A memory file such as .claude/CLAUDE.md is read only in a real folder: one linked elsewhere, as in a dotfiles
 // setup, is never read through, and the kit then keeps its own import block.
@@ -68,7 +68,7 @@ export function withoutLinkedCopies<T extends Lock | undefined>(
  * make the import, or where the imported file is a link or resolves outside the project, with a warning for each.
  */
 export function treeToWrite(
-  run: Pick<InitRun, 'rootReal' | 'brand' | 'asking'>,
+  run: Pick<Run, 'rootReal' | 'brand' | 'asking'>,
   rendered: RenderTree,
 ): RenderTree {
   const read = (file: string): string | undefined => memoryText(run.rootReal, file);
