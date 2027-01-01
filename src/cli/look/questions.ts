@@ -1,0 +1,133 @@
+import type { ReadStream, WriteStream } from 'node:tty';
+import { CANCEL_SYMBOL, ConfirmPrompt, getRows, SelectPrompt, type State, TextPrompt } from '@clack/core';
+import type { Choice, Prompter } from '../prompts.js';
+import { beside, fold, toned } from './lines.js';
+import { inRole, MARGIN, type Theme, within } from './theme.js';
+
+/** Where a question is read and written. */
+export interface Streams {
+  readonly input: ReadStream;
+  readonly output: WriteStream;
+}
+
+interface Question {
+  readonly theme: Theme;
+  readonly streams: Streams;
+  readonly message: string;
+}
+
+const UNICODE_LIST = { bar: '│', step: '◆', on: '●', off: '○', end: '└' };
+const ASCII_LIST: typeof UNICODE_LIST = { bar: '|', step: '*', on: '>', off: ' ', end: '-' };
+
+/** What stands around the answers of a question: an empty line, the question, the end and the cursor's line. */
+const LINES_AROUND = 5;
+const FEWEST_ANSWERS = 3;
+
+/**
+ * Asks on a terminal in the colours of the theme (#27); `@clack/core` reads the keys and keeps the cursor in place. Only
+ * ever called when stdin is a TTY: with another stdin a question never resolves and Node.js exits with code 13
+ * (reference §7.1).
+ */
+export function questionsIn(
+  theme: Theme,
+  streams: Streams = { input: process.stdin, output: process.stdout },
+): Prompter {
+  return {
+    select: (message, choices, initial) => select({ theme, streams, message }, choices, initial),
+    confirm: (message, initial) => confirm({ theme, streams, message }, initial),
+    text: (message) => text({ theme, streams, message }),
+  };
+}
+
+async function select<Value extends string>(
+  question: Question,
+  choices: readonly Choice<Value>[],
+  initialValue: Value,
+): Promise<Value | undefined> {
+  const { theme, streams } = question;
+  const prompt = new SelectPrompt<Choice<Value>>({
+    ...streams,
+    options: [...choices],
+    initialValue,
+    render() {
+      const picked = choices[this.cursor];
+      const shown = nearCursor(choices, this.cursor, getRows(streams.output) - LINES_AROUND);
+      const open = shown.flatMap((choice) => answerLines(theme, choice, choice === picked));
+      return drawn(question, this.state, open, picked?.label);
+    },
+  });
+  return answered(await prompt.prompt());
+}
+
+async function confirm(question: Question, initialValue: boolean): Promise<boolean | undefined> {
+  const { theme, streams } = question;
+  const prompt = new ConfirmPrompt({
+    ...streams,
+    active: 'Yes',
+    inactive: 'No',
+    initialValue,
+    render() {
+      const yes = this.value === true;
+      const open = [
+        ...answerLines(theme, { label: 'Yes' }, yes),
+        ...answerLines(theme, { label: 'No' }, !yes),
+      ];
+      return drawn(question, this.state, open, yes ? 'Yes' : 'No');
+    },
+  });
+  return answered(await prompt.prompt());
+}
+
+async function text(question: Question): Promise<string | undefined> {
+  const prompt = new TextPrompt({
+    ...question.streams,
+    defaultValue: '',
+    render() {
+      return drawn(question, this.state, [this.userInputWithCursor], this.userInput);
+    },
+  });
+  return answered(await prompt.prompt());
+}
+
+function answered<Value>(answer: Value | typeof CANCEL_SYMBOL | undefined): Value | undefined {
+  return answer === CANCEL_SYMBOL ? undefined : answer;
+}
+
+/** A question with the lines to answer in while it is open, and with the answer once it is given. */
+function drawn({ theme, message }: Question, state: State, open: readonly string[], given = ''): string {
+  const signs = theme.unicode ? UNICODE_LIST : ASCII_LIST;
+  const isOpen = state === 'initial' || state === 'active';
+  const quietBar = inRole(theme, 'quiet', signs.bar);
+  const bar = isOpen ? inRole(theme, 'accent', signs.bar) : quietBar;
+  const [first = '', ...rest] = fold(theme, toned('strong', message));
+  const answer = state === 'submit' ? fold(theme, toned('quiet', given)) : [];
+  return [
+    quietBar,
+    ...beside(inRole(theme, 'accent', signs.step), MARGIN, [first]),
+    ...[...rest, ...(isOpen ? open : answer)].flatMap((line) => beside(bar, MARGIN, [line])),
+    ...(isOpen ? [inRole(theme, 'accent', signs.end), ''] : []),
+  ].join('\n');
+}
+
+function answerLines(
+  theme: Theme,
+  { label, hint }: Omit<Choice<string>, 'value'>,
+  picked: boolean,
+): string[] {
+  const signs = theme.unicode ? UNICODE_LIST : ASCII_LIST;
+  const words = hint === undefined ? label : `${label} (${hint})`;
+  const column = 2;
+  return beside(
+    inRole(theme, picked ? 'command' : 'quiet', picked ? signs.on : signs.off),
+    column,
+    fold(within(theme, theme.width - column), picked ? words : toned('quiet', words)),
+  );
+}
+
+// A list longer than the window would scroll away under the cursor, so only the answers near it are drawn.
+function nearCursor<Item>(items: readonly Item[], cursor: number, room: number): readonly Item[] {
+  const count = Math.max(FEWEST_ANSWERS, room);
+  const last = Math.max(0, items.length - count);
+  const first = Math.min(last, Math.max(0, cursor - Math.floor(count / 2)));
+  return items.slice(first, first + count);
+}

@@ -1,0 +1,185 @@
+== 40 columns, plain
+   /^\  ‹name› check  webshop
+
+   76 of 100  ######..  3 findings
+
+   x wrong   CLAUDE.md:16
+             docs/style-guide.md does
+             not exist.
+             Claude Code skips it and
+             says nothing.
+             -> Correct the path, or
+                delete the line.
+
+   ! look    AGENTS.md:42
+             package.json has no
+             script "e2e".
+             Claude would run a
+             command that fails.
+             -> Name the script you
+                have.
+
+   - note    CLAUDE.md:30
+             "until December 2026"
+             has passed.
+             Old facts lead to wrong
+             answers.
+
+   Next  Type /fix in Claude Code. It
+   drafts, you decide.
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
+
+   ‹bold›76‹/› of 100  ‹teal›██████‹/›‹grey›░░‹/›  3 findings
+
+   ‹bold red›✗ wrong‹/›   ‹bold›CLAUDE.md:16‹/›
+             docs/style-guide.md does
+             not exist.
+             ‹grey›Claude Code skips it and‹/›
+             ‹grey›says nothing.‹/›
+             ‹teal›→‹/› Correct the path, or
+               delete the line.
+
+   ‹bold amber›! look‹/›    ‹bold›AGENTS.md:42‹/›
+             package.json has no
+             script "e2e".
+             ‹grey›Claude would run a‹/›
+             ‹grey›command that fails.‹/›
+             ‹teal›→‹/› Name the script you
+               have.
+
+   ‹grey›· note‹/›    ‹bold›CLAUDE.md:30‹/›
+             "until December 2026"
+             has passed.
+             ‹grey›Old facts lead to wrong‹/›
+             ‹grey›answers.‹/›
+
+   ‹bold›Next‹/›  Type ‹bold teal›/fix‹/› in Claude Code. It
+   drafts, you decide.
+
+== 60 columns, plain
+   /^\  ‹name› check  webshop
+
+   76 of 100  ##########...  3 findings
+
+   x wrong   CLAUDE.md:16
+             docs/style-guide.md does not exist.
+             Claude Code skips it and says nothing.
+             -> Correct the path, or delete the line.
+
+   ! look    AGENTS.md:42
+             package.json has no script "e2e".
+             Claude would run a command that fails.
+             -> Name the script you have.
+
+   - note    CLAUDE.md:30
+             "until December 2026" has passed.
+             Old facts lead to wrong answers.
+
+   Next  Type /fix in Claude Code. It drafts, you decide.
+
+== 60 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
+
+   ‹bold›76‹/› of 100  ‹teal›██████████‹/›‹grey›░░░‹/›  3 findings
+
+   ‹bold red›✗ wrong‹/›   ‹bold›CLAUDE.md:16‹/›
+             docs/style-guide.md does not exist.
+             ‹grey›Claude Code skips it and says nothing.‹/›
+             ‹teal›→‹/› Correct the path, or delete the line.
+
+   ‹bold amber›! look‹/›    ‹bold›AGENTS.md:42‹/›
+             package.json has no script "e2e".
+             ‹grey›Claude would run a command that fails.‹/›
+             ‹teal›→‹/› Name the script you have.
+
+   ‹grey›· note‹/›    ‹bold›CLAUDE.md:30‹/›
+             "until December 2026" has passed.
+             ‹grey›Old facts lead to wrong answers.‹/›
+
+   ‹bold›Next‹/›  Type ‹bold teal›/fix‹/› in Claude Code. It drafts, you decide.
+
+== 80 columns, plain
+   /^\  ‹name› check  webshop
+
+   76 of 100  ###################......  3 findings
+
+   x wrong   CLAUDE.md:16
+             docs/style-guide.md does not exist.
+             Claude Code skips it and says nothing.
+             -> Correct the path, or delete the line.
+
+   ! look    AGENTS.md:42
+             package.json has no script "e2e".
+             Claude would run a command that fails.
+             -> Name the script you have.
+
+   - note    CLAUDE.md:30
+             "until December 2026" has passed.
+             Old facts lead to wrong answers.
+
+   Next  Type /fix in Claude Code. It drafts, you decide.
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
+
+   ‹bold›76‹/› of 100  ‹teal›███████████████████‹/›‹grey›░░░░░░‹/›  3 findings
+
+   ‹bold red›✗ wrong‹/›   ‹bold›CLAUDE.md:16‹/›
+             docs/style-guide.md does not exist.
+             ‹grey›Claude Code skips it and says nothing.‹/›
+             ‹teal›→‹/› Correct the path, or delete the line.
+
+   ‹bold amber›! look‹/›    ‹bold›AGENTS.md:42‹/›
+             package.json has no script "e2e".
+             ‹grey›Claude would run a command that fails.‹/›
+             ‹teal›→‹/› Name the script you have.
+
+   ‹grey›· note‹/›    ‹bold›CLAUDE.md:30‹/›
+             "until December 2026" has passed.
+             ‹grey›Old facts lead to wrong answers.‹/›
+
+   ‹bold›Next‹/›  Type ‹bold teal›/fix‹/› in Claude Code. It drafts, you decide.
+
+== 120 columns, plain
+   /^\  ‹name› check  webshop
+
+   76 of 100  ###################......  3 findings
+
+   x wrong   CLAUDE.md:16
+             docs/style-guide.md does not exist.
+             Claude Code skips it and says nothing.
+             -> Correct the path, or delete the line.
+
+   ! look    AGENTS.md:42
+             package.json has no script "e2e".
+             Claude would run a command that fails.
+             -> Name the script you have.
+
+   - note    CLAUDE.md:30
+             "until December 2026" has passed.
+             Old facts lead to wrong answers.
+
+   Next  Type /fix in Claude Code. It drafts, you decide.
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›check‹/›  ‹grey›webshop‹/›
+
+   ‹bold›76‹/› of 100  ‹teal›███████████████████‹/›‹grey›░░░░░░‹/›  3 findings
+
+   ‹bold red›✗ wrong‹/›   ‹bold›CLAUDE.md:16‹/›
+             docs/style-guide.md does not exist.
+             ‹grey›Claude Code skips it and says nothing.‹/›
+             ‹teal›→‹/› Correct the path, or delete the line.
+
+   ‹bold amber›! look‹/›    ‹bold›AGENTS.md:42‹/›
+             package.json has no script "e2e".
+             ‹grey›Claude would run a command that fails.‹/›
+             ‹teal›→‹/› Name the script you have.
+
+   ‹grey›· note‹/›    ‹bold›CLAUDE.md:30‹/›
+             "until December 2026" has passed.
+             ‹grey›Old facts lead to wrong answers.‹/›
+
+   ‹bold›Next‹/›  Type ‹bold teal›/fix‹/› in Claude Code. It drafts, you decide.
