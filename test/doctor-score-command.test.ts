@@ -17,7 +17,7 @@ async function scoreAt(dir: string): Promise<number | null> {
 
 /** The only text a badge may be: fixed words around a number. */
 const BADGE = new RegExp(
-  `^!\\[${BRAND.displayName} doctor: memory files \\d{1,3}/100(?: \\(partial\\))?\\]\\(https://img\\.shields\\.io/badge/[\\w%-]+\\)\\n$`,
+  `^!\\[${BRAND.displayName} check: memory files \\d{1,3}/100(?: \\(partial\\))?\\]\\(https://img\\.shields\\.io/badge/[\\w%-]+\\)\\n$`,
   'u',
 );
 

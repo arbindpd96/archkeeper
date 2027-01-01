@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { WORDS } from '../core/command-words.js';
 import type { DoctorFinding } from '../core/doctor/finding.js';
 import { compareVersions, SEMVER } from '../core/version.js';
 import { trustedPath } from '../system/git.js';
@@ -112,9 +113,8 @@ function machine(
 
 const WITHOUT: Record<NoVersion['without'], string> = {
   none: 'is not on PATH',
-  untrusted:
-    'is on PATH only in a repository around the project, a node_modules or a relative folder, so doctor did not start it',
-  unasked: 'on PATH is a script or a link to another program, so doctor did not start it',
+  untrusted: `is on PATH only in a repository around the project, a node_modules or a relative folder, so ${WORDS.check} did not start it`,
+  unasked: `on PATH is a script or a link to another program, so ${WORDS.check} did not start it`,
   silent: 'on PATH gave no version',
 };
 

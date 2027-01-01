@@ -8,6 +8,8 @@ import { TEST_BRAND } from './kit-fixtures.js';
 
 const DESIGN = 'docs/design/DESIGN.md';
 const MARKER = TEST_BRAND.markerPrefix;
+/** The kit's own command after the names it did not understand. */
+const SAYS_WHY = `\`npx ${TEST_BRAND.npmName} design check\` says why.`;
 const number = (value: number): object => ({ $type: 'number', $value: value });
 
 /** The block of `DESIGN.md` as render writes it, which throws on anything the kit must not write. */
@@ -67,9 +69,7 @@ describe('the token table', () => {
       odd: { $type: 'string', $value: 'hello' },
     });
     expect(rowsOf(block)).toHaveLength(1);
-    expect(block).toContain(
-      `Not understood (2): \`bad\`, \`odd\`. \`${TEST_BRAND.binName} tokens validate\``,
-    );
+    expect(block).toContain(`Not understood (2): \`bad\`, \`odd\`. ${SAYS_WHY}`);
     expect(block).not.toMatch(/987px|hello/);
   });
 
@@ -231,7 +231,7 @@ describe('a hostile token file', () => {
         const font = { $type: 'fontFamily', $value: ['Inter', text] };
         const block = blockOf({ [text]: number(1), font, bad: { [text]: { $value: 1 } } });
         expect(rowsOf(block)).toEqual([]);
-        expect(block).not.toMatch(/npx|evil/);
+        expect(block.replace(SAYS_WHY, '')).not.toMatch(/npx|evil/);
       }
     },
   );

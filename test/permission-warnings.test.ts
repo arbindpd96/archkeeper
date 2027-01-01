@@ -115,7 +115,7 @@ describe('a strict config that leaves the permissions module out', () => {
     const updated = await runUpdate(dir, ['--yes']);
     expect(updated.code).toBe(0);
     expect(updated.stderr).toContain(IGNORED);
-    expect(updated.stderr).toContain('run modules enable permissions, or delete the option');
+    expect(updated.stderr).toContain('parts on permissions, or delete the option');
     expect((await runInit(dir, ['--yes'])).stderr).toContain(IGNORED);
     expect(await doctorSays(dir)).toContain(IGNORED);
   });

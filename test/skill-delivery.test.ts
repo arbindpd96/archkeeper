@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, symlinkSync, unlinkSync } from 'no
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../src/core/brand.js';
+import { npxLine } from '../src/core/command-words.js';
 import { CONFIG_VERSION } from '../src/core/config-schema.js';
 import { contentHash } from '../src/core/hash.js';
 import { isSkillCopy, pluginCommands, projectSkillName } from '../src/core/skill-delivery.js';
@@ -220,7 +221,7 @@ describe('update and uninstall with either place', () => {
     await runInit(dir, TO_PLUGIN);
     const ran = await runUpdate(dir, ['--yes', '--restore', WHY]);
     expect(ran.code).not.toBe(0);
-    expect(ran.stderr).toContain('run init --skills local');
+    expect(ran.stderr).toContain(`run ${npxLine('setup', '--skills', 'local')}`);
     expect(skillsIn(dir)).toEqual([]);
   });
 

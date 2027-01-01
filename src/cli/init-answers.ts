@@ -1,4 +1,5 @@
 import type { Brand } from '../core/brand.js';
+import { WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import type { Catalog } from '../core/loader.js';
 import { type Stack, STACKS } from '../core/schema-parts.js';
@@ -47,11 +48,11 @@ export function checkInitFlags(
 export function guardsOffWarning(guards: readonly string[], installed: boolean, brand: Brand): string {
   const leaves = `modules.remove in ${configPath(brand)} leaves out ${guards.join(', ')}`;
   if (!installed) {
-    return `${leaves}, so the guards against dangerous commands and leaked secrets are off for everyone who runs init with this config`;
+    return `${leaves}, so the guards against dangerous commands and leaked secrets are off for everyone who runs ${WORDS.setup} with this config`;
   }
   return (
-    `${leaves}, but init removes nothing it installed earlier: the guards and deny rules already here stay on ` +
-    'until you remove them, and are off wherever init sets up this config fresh'
+    `${leaves}, but ${WORDS.setup} removes nothing it installed earlier: the guards and deny rules already here stay on ` +
+    `until you remove them, and are off wherever ${WORDS.setup} sets up this config fresh`
   );
 }
 

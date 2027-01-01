@@ -1,4 +1,5 @@
 import type { Brand } from '../brand.js';
+import { WORDS } from '../command-words.js';
 import type { SkillSource } from '../config-schema.js';
 import { markdownTable, measuredAsPrettier, writable } from '../markdown-table.js';
 import { shownPath } from '../shown.js';
@@ -99,8 +100,8 @@ function firstSteps(command: string, { npmName }: Brand): string {
   return `No tokens yet. To start, run \`${command}\` in Claude Code with an export of your design tool, or, ${byHand}. Until then, write values as the project does.`;
 }
 
-function reason({ binName }: Brand): string {
-  return `\`${binName} tokens validate\` says why.`;
+function reason({ npmName }: Brand): string {
+  return `\`npx ${npmName} ${WORDS.design} check\` says why.`;
 }
 
 function notUnderstood({ tokens, misread, problems }: TokenFile, brand: Brand): string[] {

@@ -73,7 +73,7 @@ describe('init --offer-plugin', () => {
   it('asks for one commit, not two, where git sees what init wrote', async () => {
     const ran = await runInit(fixtureCopy('ts-app').dir, OFFER, { git: 'dirty' });
     expect(ran.stdout.match(/^ +\d+\. Commit .*$/gm)).toEqual([
-      '  3. Commit what init wrote, so your team gets it too, then restart Claude Code.',
+      '  3. Commit what setup wrote, so your team gets it too, then restart Claude Code.',
     ]);
   });
 

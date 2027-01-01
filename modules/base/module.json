@@ -41,7 +41,7 @@
     "geminiCli": {
       "type": "boolean",
       "default": false,
-      "description": "Write a GEMINI.md that imports AGENTS.md, which Gemini CLI does not read by default. init --agents sets it."
+      "description": "Write a GEMINI.md that imports AGENTS.md, which Gemini CLI does not read by default. setup --agents sets it."
     }
   },
   "demo": { "tape": "init", "section": "Quick start" }

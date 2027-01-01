@@ -1,4 +1,5 @@
 import { detectStack } from '../core/detect.js';
+import { npxLine, WORDS } from '../core/command-words.js';
 import { UsageError } from '../core/errors.js';
 import type { Catalog } from '../core/loader.js';
 import type { CommandReport } from '../core/report-schema.js';
@@ -21,13 +22,20 @@ import type { ModuleChoice, UpdateFlags, UpdateRun } from './update-run.js';
 
 type ModulesReport = Extract<CommandReport, { command: 'modules' }>;
 
-const COMMAND = 'modules';
+const COMMAND = WORDS.parts;
 const BASE = 'base';
+// The second word of each line worked first, and works for good.
+const ACTIONS: ReadonlyMap<string | undefined, boolean> = new Map([
+  ['on', true],
+  ['enable', true],
+  ['off', false],
+  ['disable', false],
+]);
 const HELP = `
-Without words it lists every module and whether it is on, and writes nothing. enable and disable change modules.add and
+Without words it lists every module and whether it is on, and writes nothing. on and off change modules.add and
 modules.remove in the config, then do what update does: show the plan, ask, back up and write. A newer kit brings its
-other updates along. disable keeps what you changed and the documents you write in, such as decisions and memories.
-base stays on; uninstall takes the whole setup out. The exit codes are update's.`;
+other updates along. off keeps what you changed and the documents you write in, such as decisions and memories.
+base stays on; ${WORDS.remove} takes the whole setup out. The exit codes are update's.`;
 
 function refuse(problem: string, hint: string): never {
   throw new UsageError({ file: COMMAND, location: '', problem, hint });
@@ -54,7 +62,10 @@ function checkId(id: string, catalog: Catalog): void {
     .sort(([left], [right]) => left - right)
     .slice(0, 3);
   const names = near.map(([, name]) => name).join(', ');
-  refuse(`${quoted(id)} is not a module`, `the closest are ${names}; run ${COMMAND} to list them all`);
+  refuse(
+    `${quoted(id)} is not a module`,
+    `the closest are ${names}; run ${npxLine('parts')} to list them all`,
+  );
 }
 
 // Every module `id` needs, through others too.
@@ -144,8 +155,13 @@ function list(run: UpdateRun): number {
     const leftOut = reason === undefined ? '' : ` Left out: ${reason}.`;
     say(`  ${state}  ${id.padEnd(width)}  ${description}${leftOut}`);
   }
-  if (existing === undefined) say(`Not set up here yet: run ${run.brand.binName} init.`);
-  const report: ModulesReport = { reportVersion: REPORT_VERSION, command: COMMAND, root: run.root, modules };
+  if (existing === undefined) say(`Not set up here yet: run ${npxLine('setup')}.`);
+  const report: ModulesReport = {
+    reportVersion: REPORT_VERSION,
+    command: 'modules',
+    root: run.root,
+    modules,
+  };
   if (run.json) run.session.context.output.stdout(jsonLine(report));
   return 0;
 }
@@ -153,27 +169,28 @@ function list(run: UpdateRun): number {
 async function runModules(session: Session, flags: UpdateFlags, words: readonly string[]): Promise<number> {
   const [action, id] = words;
   if (action === undefined) return list(startUpdate(session, flags, COMMAND));
-  if ((action !== 'enable' && action !== 'disable') || id === undefined) {
+  const isOn = ACTIONS.get(action);
+  if (isOn === undefined || id === undefined) {
     refuse(
-      'takes enable or disable and one module',
-      `run ${COMMAND} to list them, or ${COMMAND} enable <id>`,
+      'takes on or off and one module',
+      `run ${npxLine('parts')} to list them, or ${npxLine('parts', 'on', '<id>')}`,
     );
   }
   checkId(id, session.catalog);
-  if (action === 'disable' && id === BASE) {
-    const hint = `to take the whole setup out, run ${session.context.brand.binName} uninstall`;
+  if (!isOn && id === BASE) {
+    const hint = `to take the whole setup out, run ${npxLine('remove')}`;
     refuse(`${BASE} stays on, since every other module needs it`, hint);
   }
-  return change(startUpdate(session, flags, COMMAND), id, action === 'enable');
+  return change(startUpdate(session, flags, COMMAND), id, isOn);
 }
 
 /**
- * `modules` lists the modules; `modules enable <id>` and `modules disable <id>` change the config's lists and hand
- * over to update, whose plan, questions, backup and report they share.
+ * `parts` lists the modules; `parts on <id>` and `parts off <id>` change the config's lists.
+ * They then hand over to update, whose plan, questions, backup and report they share.
  */
 export const setupModules: CommandSetup = (command, session) => {
   command
-    .argument('[action]', 'enable or disable')
+    .argument('[action]', 'on or off')
     .argument('[id]', 'The module, such as knowledge')
     .option('--dry-run', 'Print the plan and a diff of the files you have, and write nothing')
     .option('--verbose', 'List every file in the plan, and print every diff with --dry-run')

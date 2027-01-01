@@ -208,8 +208,8 @@ function scriptedPrompter(
   };
 }
 
-// Runs `<command> --cwd <dir> ...args` in-process with the test brand, or the setup's, as a terminal or as CI.
-async function runCommand(
+/** Runs `<command> --cwd <dir> ...args` in-process with the test brand, or the setup's, as a terminal or as CI. */
+export async function runCommand(
   command: string,
   dir: string,
   args: readonly string[],

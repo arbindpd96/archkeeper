@@ -41,7 +41,7 @@
     "optOut": {
       "type": "string-list",
       "default": [],
-      "description": "Deny rules (such as Bash(rm -rf:*)) and guards (guard-bash, guard-secrets) removed on purpose: the kit does not write them, and doctor and update stop warning about them."
+      "description": "Deny rules (such as Bash(rm -rf:*)) and guards (guard-bash, guard-secrets) removed on purpose: the kit does not write them, and check and update stop warning about them."
     },
     "blockAiAttribution": {
       "type": "boolean",

@@ -1,3 +1,4 @@
+import { WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { detectStack } from '../core/detect.js';
 import type { SkillSource } from '../core/config-schema.js';
@@ -65,9 +66,20 @@ import { tableWarnings } from './tokens-table.js';
 import { kitSchema, movedSchema } from './update-config.js';
 import { leftConflictWarnings } from './update-conflicts.js';
 
-function startInit(session: Session, flags: InitFlags): InitRun {
+interface PartsFlag {
+  readonly parts?: string;
+}
+
+// `--modules` was the first name of `--parts` and works for good; a run with both takes both lists.
+function withParts({ parts, ...flags }: InitFlags & PartsFlag): InitFlags {
+  if (parts === undefined) return flags;
+  return { ...flags, modules: flags.modules === undefined ? parts : `${flags.modules},${parts}` };
+}
+
+function startInit(session: Session, given: InitFlags & PartsFlag): InitRun {
+  const flags = withParts(given);
   checkInitFlags(flags, session.catalog);
-  return { ...startRun(session, 'init'), flags };
+  return { ...startRun(session, WORDS.setup), flags };
 }
 
 // One object for all that is recorded as module options: a second spread of `options` would drop the first. The guided
@@ -182,7 +194,7 @@ function showPlan(run: InitRun, planned: InitPlanned, agreement: StopAgreement |
   if (planned.optedOut.length > 0) {
     run.asking.report.warn(
       `optOut in ${configPath(run.brand)} leaves out ${planned.optedOut.join(', ')}, so these protections are ` +
-        'off for everyone who runs init with this config',
+        `off for everyone who runs ${WORDS.setup} with this config`,
     );
   }
   const warnings = [
@@ -206,7 +218,7 @@ function cancelled(run: InitRun, specKit?: Planned['specKit'] | SpecKitCancelled
 
 function detect(run: InitRun): StackProfile {
   const { say, paint } = run.asking.report;
-  say(paint('bold', `${run.brand.displayName} init in ${escapeUnprintable(run.root)}`));
+  say(paint('bold', `${run.brand.displayName} ${WORDS.setup} in ${escapeUnprintable(run.root)}`));
   const lock = previousLock(run.rootReal, run.kit, run.brand);
   const profile = detectStack(withoutKitLint(projectView(run.rootReal), lock));
   for (const line of detectedLines(profile)) say(escapeUnprintable(line));
@@ -260,13 +272,14 @@ async function runInit(started: InitRun): Promise<number> {
   return applyPlanned(run, planned, { agreement, yes: await agrees(run, agreement, given) });
 }
 
-/** `init`: detect the stack, show the plan, ask, then write it; scripted with flags, --yes or no terminal. */
+/** `setup`: detect the stack, show the plan, ask, then write it; scripted with flags, --yes or no terminal. */
 export const setupInit: CommandSetup = (command, session) => {
   const { catalog } = session;
   const presets = catalog.presets.map((preset) => preset.name).join(', ');
   command
     .option('--preset <name>', `The preset: ${presets} (default ${catalog.defaultPreset})`)
-    .option('--modules <list>', 'Modules to add or leave out, such as +knowledge,-format-on-edit')
+    .option('--parts <list>', 'Modules to add or leave out, such as +knowledge,-format-on-edit')
+    .option('--modules <list>', 'The same as --parts')
     .option('--stack <list>', 'The stack, kept in the config: ts, python, ts,python or none')
     .option('--dry-run', 'Print the plan and a diff of the files you have, and write nothing')
     .option('--verbose', 'List every file in the plan, and print every diff with --dry-run')

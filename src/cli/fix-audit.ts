@@ -1,3 +1,4 @@
+import { WORDS } from '../core/command-words.js';
 import { auditFindings } from '../core/doctor/audit/audit-checks.js';
 import { checkContext } from '../core/doctor/check-context.js';
 import { BY_HAND, BY_LINE } from '../core/doctor/check-traits.js';
@@ -116,10 +117,10 @@ function unanswered(
   const isByLine = BY_LINE.has(finding);
   if (left.length >= before.length) {
     const lines = `, for ${String(left.length)} ${left.length === 1 ? 'line' : 'lines'}`;
-    return `doctor would still report ${finding} there${isByLine ? lines : ''}`;
+    return `${WORDS.check} would still report ${finding} there${isByLine ? lines : ''}`;
   }
   return isByLine && hasNewLine(linesFound(before, text), linesFound(left, after))
-    ? `doctor would report ${finding} there for a new line`
+    ? `${WORDS.check} would report ${finding} there for a new line`
     : undefined;
 }
 
@@ -136,13 +137,13 @@ export function judgedOn(audit: FixAudit, draft: Draft, text: string): Verdict {
   const refused = draftProblem(project, draft, text);
   if (refused !== undefined) return { problem: `the draft ${refused}` };
   const before = findings.filter(isIt);
-  if (before.length === 0) return { problem: `doctor does not report ${finding} in that file` };
+  if (before.length === 0) return { problem: `${WORDS.check} does not report ${finding} in that file` };
   const after = applied(text, draft) ?? text;
   const next = audit.withText(file, after);
   const problem = unanswered(draft, [text, before], [after, next.findings.filter(isIt)]);
   const answers = goneFindings(findings, next.findings).find(isIt);
   if (problem !== undefined || answers === undefined) {
-    return { problem: problem ?? `doctor would still report ${finding} there` };
+    return { problem: problem ?? `${WORDS.check} would still report ${finding} there` };
   }
   return { text, after, next, answers, causes: goneFindings(next.findings, findings) };
 }

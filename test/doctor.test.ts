@@ -70,7 +70,7 @@ describe('what doctor prints', () => {
     writeFiles(dir, { 'CLAUDE.local.md': 'See `docs/none.md`.\n' });
     const { code, stdout, stderr } = await doctor(dir);
     expect([code, stderr]).toEqual([1, '']);
-    expect(stdout).toContain(`${BRAND.displayName} doctor in ${dir}\n`);
+    expect(stdout).toContain(`${BRAND.displayName} check in ${dir}\n`);
     expect(stdout).toContain(`Claude Code ${IMPORT_GRAMMAR_VERSION}`);
     expect(stdout).toMatch(/\nErrors:\nCLAUDE\.md:\d+: .+ \(MEM-01\)\nWhy: .+\nTry: .+\n\nWarnings:\n/);
     expect(stdout).toMatch(/\nCLAUDE\.local\.md:1: .+ \(MEM-14\) \(local\)\nWhy: .+\nTry: .+\n\nNotes:\n/);
@@ -251,7 +251,7 @@ describe('a project without an install', () => {
       const { code, stdout, stderr } = await doctor(dir, '--json');
       expect([code, stdout]).toEqual([1, '']);
       expect(stderr).toContain(`Error: ${CONFIG}: is missing`);
-      expect(stderr).toContain(`Try: run npx ${BRAND.npmName} init`);
+      expect(stderr).toContain(`Try: run npx ${BRAND.npmName} setup`);
     }
   });
 
@@ -260,7 +260,7 @@ describe('a project without an install', () => {
     writeFiles(dir, { 'packages/app/a.md': 'a\n' });
     const { code, stderr } = await doctor(path.join(dir, 'packages/app'));
     expect(code).toBe(1);
-    expect(stderr).toContain(`Try: run doctor in ${path.join('..', '..')}, which is set up`);
+    expect(stderr).toContain(`Try: run check in ${path.join('..', '..')}, which is set up`);
     git(path.join(dir, 'packages'), 'init', '-q');
     const nested = await doctor(path.join(dir, 'packages/app'));
     expect([nested.code, nested.stderr]).toEqual([0, '']);

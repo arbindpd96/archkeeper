@@ -1,6 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { npxLine } from '../src/core/command-words.js';
 import { CONFIG_VERSION, configVersionFor } from '../src/core/config-schema.js';
 import { contentHash } from '../src/core/hash.js';
 import { blobHashes, readLock } from '../src/core/lock.js';
@@ -234,7 +235,7 @@ describe('update refuses what it cannot do safely (#40, ADR-0014)', () => {
     expect(result.code).toBe(1);
     expect(result.stderr).toContain(`${CONFIG}: is missing, so update has no config to render from`);
     expect(result.stderr).toContain(
-      `Try: run acmekit init to set the project up, or restore ${CONFIG} from git`,
+      `Try: run ${npxLine('setup')} to set the project up, or restore ${CONFIG} from git`,
     );
   });
 

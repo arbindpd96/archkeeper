@@ -107,7 +107,7 @@ describe('init offers Superpowers and Spec Kit after the preset (#39, ADR-0008)'
       const { dir } = fixtureCopy('ts-app');
       const result = await runInit(dir, ['--yes', '--with', names]);
       expect(result.code).toBe(1);
-      expect(result.stderr).toMatch(/--with: ".*" is not a tool init offers/);
+      expect(result.stderr).toMatch(/--with: ".*" is not a tool setup offers/);
       expect(result.stderr).toContain('Try: pass --with superpowers, speckit or superpowers,speckit');
       expect(existsSync(path.join(dir, TEST_BRAND.stateDir))).toBe(false);
     },

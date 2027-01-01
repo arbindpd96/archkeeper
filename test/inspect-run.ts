@@ -16,9 +16,10 @@ export interface InspectRan {
 export async function runInspect(
   args: readonly string[],
   overrides: Partial<CliContext> = {},
+  name = 'inspect',
 ): Promise<InspectRan> {
   const written = { stdout: '', stderr: '' };
-  const code = await main(['inspect', ...args], {
+  const code = await main([name, ...args], {
     output: {
       stdout: (text) => {
         written.stdout += text;

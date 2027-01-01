@@ -57,7 +57,7 @@ describe('--agents', () => {
     const before = projectText(dir);
     const result = await runInit(dir, ['--yes', '--agents', value]);
     expect(result.code).toBe(1);
-    expect(result.stderr).toMatch(/--agents: ".*" is not an agent init knows/);
+    expect(result.stderr).toMatch(/--agents: ".*" is not an agent setup knows/);
     expect(result.stderr).toContain('Try: pass one or more of codex,cursor,copilot,gemini');
     expect(projectText(dir)).toBe(before);
   });
@@ -158,7 +158,7 @@ describe('GEMINI.md once init wrote it', () => {
     symlinkSync(outside, path.join(dir, GEMINI));
     for (let run = 0; run < 2; run += 1) {
       const { stdout } = await runInit(dir, ['--yes', '--agents', 'gemini']);
-      expect(stdout).toContain('which init did not write, so it does not see AGENTS.md');
+      expect(stdout).toContain('which setup did not write, so it does not see AGENTS.md');
     }
     expect(readFileSync(outside, 'utf8')).toBe(OWN);
   });

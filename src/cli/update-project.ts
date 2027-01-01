@@ -1,3 +1,4 @@
+import { npxLine } from '../core/command-words.js';
 import type { SkillSource } from '../core/config-schema.js';
 import { detectStack } from '../core/detect.js';
 import { UsageError } from '../core/errors.js';
@@ -86,7 +87,7 @@ function refuseOffModule(run: UpdateRun, tree: RenderTree, { modules, dropped }:
     file: '--restore',
     location: quoted(restore),
     problem: `belongs to ${owner.id}, a module that is off`,
-    hint: `run modules enable ${owner.id}`,
+    hint: `run ${npxLine('parts', 'on', owner.id)}`,
   });
 }
 
@@ -97,7 +98,7 @@ function refuseDelivered(restore: string | undefined, source: SkillSource): void
     file: '--restore',
     location: quoted(restore),
     problem: 'is a skill, and the config takes the skills from the plugin',
-    hint: 'run init --skills local to have the skills in the project again',
+    hint: `run ${npxLine('setup', '--skills', 'local')} to have the skills in the project again`,
   });
 }
 

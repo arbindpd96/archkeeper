@@ -1,4 +1,5 @@
 import { findNodeAtLocation } from 'jsonc-parser';
+import { WORDS } from '../../command-words.js';
 import { linesAt } from '../../token-places.js';
 import type { CheckContext, Draft } from '../check-context.js';
 import { named } from '../fix-text.js';
@@ -80,7 +81,7 @@ export function excludeAudit(context: CheckContext, root: string): ExcludeAudit 
         file,
         line,
         problem: `this sets ${EXCLUDES}, and none of its patterns matches the project's own CLAUDE.md files.`,
-        why: `doctor does not match them against rules and imports. ${NO_ERROR}`,
+        why: `${WORDS.check} does not match them against rules and imports. ${NO_ERROR}`,
         fix: 'nothing is required; run /memory in Claude Code to see which files load.',
       },
     ];

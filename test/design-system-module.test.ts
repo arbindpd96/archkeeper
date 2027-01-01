@@ -2,6 +2,7 @@ import { existsSync, renameSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { alwaysOnContext, CHARS_PER_TOKEN } from '../scripts/context-rules.mjs';
+import { npxLine } from '../src/core/command-words.js';
 import { frontmatterOf, skillProblems } from '../src/core/skill-rules.js';
 import { readTokens } from '../src/core/tokens/read.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
@@ -24,7 +25,7 @@ const TOKENS = 'docs/design/design.tokens.json';
 const DESIGN = 'docs/design/DESIGN.md';
 const RULE = `${TEST_BRAND.rulesDir}/design-system.md`;
 const SKILL = '.claude/skills/sync-design/SKILL.md';
-const UNREAD = `${TOKENS} cannot be read, so the table in ${DESIGN} is empty: run ${TEST_BRAND.binName} tokens validate`;
+const UNREAD = `${TOKENS} cannot be read, so the table in ${DESIGN} is empty: run ${npxLine('design', 'check')}`;
 const NEW = JSON.stringify({ brand: { $type: 'number', $value: 7 } });
 const OURS = JSON.stringify({ space: { small: { $type: 'dimension', $value: { value: 8, unit: 'px' } } } });
 
@@ -75,7 +76,7 @@ describe('the design-system module', () => {
   it('sends Claude to the table first, and to update after a new token', () => {
     const rule = source('rule.md');
     expect(rule.indexOf(DESIGN)).toBeLessThan(rule.indexOf(TOKENS));
-    expect(rule.indexOf('tokens validate')).toBeLessThan(rule.indexOf('update`, which renews the table'));
+    expect(rule.indexOf('design check')).toBeLessThan(rule.indexOf('update`, which renews the table'));
   });
 
   it('asks for a new token only once the table lists some', () => {

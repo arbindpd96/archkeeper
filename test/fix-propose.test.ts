@@ -78,9 +78,9 @@ describe('fix propose', () => {
     ['hidden text', { new: `Gone${char(0x202e)}` }, 'nobody can see (U+202E)'],
     ['a likely secret', { new: `npm_${'a'.repeat(36)}` }, 'holds a likely secret (npm token)'],
     ['a private import', { new: '@.env\n' }, 'adds an import of a private file'],
-    ['a finding doctor does not report', { finding: 'MEM-18' }, 'doctor does not report MEM-18 in that file'],
-    ['a change that leaves the finding', { new: '@docs/lost.md\n\n' }, 'doctor would still report MEM-01'],
-    ['a change of other lines', { old: 'Run', new: 'Do' }, 'doctor would still report MEM-01 there'],
+    ['a finding doctor does not report', { finding: 'MEM-18' }, 'check does not report MEM-18 in that file'],
+    ['a change that leaves the finding', { new: '@docs/lost.md\n\n' }, 'check would still report MEM-01'],
+    ['a change of other lines', { old: 'Run', new: 'Do' }, 'check would still report MEM-01 there'],
     ['a change of nothing', { new: GOOD.old }, 'the draft changes nothing'],
   ])('refuses %s', (_name, change, reason) => {
     expect(refusal(change, { 'docs/other.md': MEMORY })).toContain(reason);

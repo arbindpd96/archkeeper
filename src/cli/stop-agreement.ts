@@ -1,4 +1,5 @@
 import type { Brand } from '../core/brand.js';
+import { WORDS } from '../core/command-words.js';
 import { configPath } from '../core/config.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
 import { commandMeaning, isAgreed, recordAgreement } from '../hooks/runtime/stop/agreement.js';
@@ -24,7 +25,7 @@ export interface StopAgreement {
 }
 
 const howToAgree = ({ detected }: StopAgreement): string =>
-  `update in a terminal${detected ? ', or init with --stop-check,' : ''}`;
+  `update in a terminal${detected ? `, or ${WORDS.setup} with --stop-check,` : ''}`;
 
 /**
  * Reads the agreement before anything is asked, so a file that changes while a question waits is not agreed to

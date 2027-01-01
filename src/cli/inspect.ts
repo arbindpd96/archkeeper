@@ -1,4 +1,5 @@
 import { realpathSync } from 'node:fs';
+import { npxLine, WORDS } from '../core/command-words.js';
 import { UsageError } from '../core/errors.js';
 import { DOCS_DATE, inspectFolder } from '../core/inspect/inspect.js';
 import { kitHooksOf } from '../core/inspect/kit-hooks.js';
@@ -16,10 +17,10 @@ import { jsonLine } from './output.js';
 import { isAtOrBelow } from './project-files.js';
 import { projectRoot } from './project-root.js';
 
-const helpText = (npmName: string): string => `
+const HELP = `
 Start it from outside the folder, since npx can run code of the folder it starts in:
   cd ~
-  npx ${npmName} inspect <folder>
+  ${npxLine('scan', '<folder>')}
 
 It runs, changes and sends nothing. It exits 0 only when it read everything it looks at in full and found nothing;
 anything else, a note too, exits 1. No finding is no promise: the report ends with what was not looked at.`;
@@ -29,11 +30,11 @@ function refuse(file: string, problem: string, hint: string): never {
 }
 
 function folderOf(session: Session, folder: string): [root: string, rootReal: string] {
-  const { cwd, home, brand } = session.context;
-  const hint = `name the downloaded folder: npx ${brand.npmName} inspect <folder>`;
-  if (session.flags().cwd !== undefined) refuse('--cwd', 'cannot be used with inspect', hint);
+  const { cwd, home } = session.context;
+  const hint = `name the downloaded folder: ${npxLine('scan', '<folder>')}`;
+  if (session.flags().cwd !== undefined) refuse('--cwd', `cannot be used with ${WORDS.scan}`, hint);
   if (folder === '') refuse('<folder>', 'is empty', hint);
-  const [root, rootReal] = projectRoot({ cwd, home }, folder, 'inspect', hint);
+  const [root, rootReal] = projectRoot({ cwd, home }, folder, WORDS.scan, hint);
   if (isInUserFolder(rootReal, home)) refuse(quoted(root), 'is in your Claude Code user folder', hint);
   return [root, rootReal];
 }
@@ -74,13 +75,13 @@ function runInspect(session: Session, folder: string): number {
 }
 
 /**
- * `inspect`: lists what the agent configuration of a folder nobody trusts yet would run, allow or send.
+ * `scan`: lists what the agent configuration of a folder nobody trusts yet would run, allow or send.
  * It starts, writes and contacts nothing (ADR-0020).
  */
 export const setupInspect: CommandSetup = (command, session) => {
   command
     .argument('<folder>', 'The downloaded folder')
-    .addHelpText('after', helpText(session.context.brand.npmName))
+    .addHelpText('after', HELP)
     .action((folder: string) => {
       session.finish(runInspect(session, folder));
     });
