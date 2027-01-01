@@ -1,44 +1,10 @@
-import { editBlocks, type NewBlock } from './blocks-edit.js';
-import { blockParts, emptyBlocks, parseBlocks } from './blocks-file.js';
-import type { BlocksJob } from './blocks-plan.js';
-import { MergeError } from './errors.js';
+import type { BlocksJob } from './blocks-job.js';
+import { blocksAlone, unwritableKitSidecar } from './blocks-sidecar.js';
 import { contentHash } from './hash.js';
 import type { BlockEntry } from './lock.js';
 import { conflictProblem, gitConflict } from './merge3/marked-conflict.js';
 import type { OpKind, PathOutcome } from './plan-types.js';
 import { keptSidecarReason, sidecarAction, sidecarPath } from './sidecar.js';
-import { toLf } from './text.js';
-
-type Judged = Pick<BlocksJob, 'path' | 'lock' | 'brand'>;
-
-function sidecarText(job: Judged, blocks: readonly NewBlock[]): string {
-  const edits = { replace: new Map<string, string>(), remove: new Set<string>(), insert: blocks };
-  return editBlocks(emptyBlocks(job.path), edits, job.brand.markerPrefix);
-}
-
-/**
- * Whether `text` is the kit's own sidecar of a blocks path it never writes through: only kit blocks, laid out as
- * {@link planUnwritableBlocks} writes them, each with content the lock records as its base or pending. Any other byte
- * in it is the user's, and such a sidecar is never rewritten or deleted (ADR-0014).
- */
-export function unwritableKitSidecar(job: Judged, text: string): boolean {
-  try {
-    const parts = [...blockParts(parseBlocks(job.path, text, job.brand)).values()];
-    const known = parts.every((part) => {
-      const entry = job.lock?.get(part.id);
-      const hash = contentHash(part.body);
-      return entry !== undefined && (hash === entry.base || hash === entry.pending);
-    });
-    const layout = sidecarText(
-      job,
-      parts.map((part) => ({ id: part.id, body: toLf(part.body) })),
-    );
-    return known && toLf(layout) === toLf(text);
-  } catch (error) {
-    if (error instanceof MergeError) return false;
-    throw error;
-  }
-}
 
 function op(job: BlocksJob, kind: OpKind, reason: string): PathOutcome['ops'] {
   return [{ kind, path: job.path, reason }];
@@ -82,7 +48,7 @@ export function planUnwritableBlocks(
   if (blocks.length === 0) return { ops: [], blocks: lock, removed: [] };
   const offered = blocks.filter((block) => lock.get(block.id)?.base !== contentHash(block.body));
   if (offered.length === 0) return nothingNew(job, lock, why);
-  const text = sidecarText(job, blocks);
+  const text = blocksAlone(job, blocks);
   const action = sidecarAction(job.sidecar, text, (existing) => unwritableKitSidecar(job, existing));
   const sidecar = sidecarPath(job.path, job.brand);
   if (action === 'kept') {

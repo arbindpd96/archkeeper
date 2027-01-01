@@ -1,6 +1,5 @@
 import { parseBlocks } from './blocks-file.js';
-import { uneditedSidecar } from './blocks-plan.js';
-import { unwritableKitSidecar } from './blocks-unwritable.js';
+import { uneditedSidecar, unwritableKitSidecar } from './blocks-sidecar.js';
 import type { Brand } from './brand.js';
 import { contentHash } from './hash.js';
 import type { Lock } from './lock.js';
