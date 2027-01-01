@@ -137,10 +137,7 @@ const retiredTargets: Rule = (manifest) => {
   return undefined;
 };
 
-/**
- * The first retired path of a module in `manifests` that another module still writes, with the manifest it is in,
- * since update would delete that module's file while it is as the kit wrote it.
- */
+/** The first retired path that another module still writes, since update would delete that module's file. */
 export function retiredClash(
   manifests: readonly ModuleManifest[],
 ): { readonly id: string; readonly finding: Finding } | undefined {
@@ -157,8 +154,8 @@ export function retiredClash(
   return undefined;
 }
 
-// An allow rule skips the prompt, and a narrow-looking one can still give a shell (Bash(node:*)), the agent's own
-// guards (Edit(.claude/**)) or files outside the project. Only the permissions module may have one, for an exact
+// An allow rule skips the prompt. One that looks narrow can still give a shell (`Bash(node:*)`), the agent's own
+// guards (`Edit(.claude/**)`) or files outside the project. Only the permissions module may have one, for an exact
 // check command that detection builds (ADR-0023, limits 1 to 4 and 6).
 const allowRules: Rule = ({ id, permissions }) => {
   const rules = permissions.allow ?? [];

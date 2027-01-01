@@ -5,8 +5,8 @@ import { baseName } from './paths.js';
 
 const PACK_SCHEMA = 'packSchema in src/core/pack-schema.ts';
 
-// Claude Code loads a rule whose YAML is invalid in every session. A JSON string is valid YAML, and an unquoted `*`
-// is not. The comment keeps a project's Prettier from changing the quotes, which would read as the user's edit.
+// A JSON string is valid YAML, and an unquoted `*` is not: Claude Code would load such a rule in every session. The
+// comment keeps a project's Prettier from changing the quotes, which would read as the user's edit.
 function frontmatter(paths: readonly string[]): string {
   const items = paths.map((glob) => `  - ${JSON.stringify(glob)}\n`).join('');
   return `---\n# prettier-ignore\npaths:\n${items}---\n\n`;
@@ -59,9 +59,8 @@ function lintConfigs(folder: string, read: ReadKitFile): LintConfig[] {
 }
 
 /**
- * Loads the pack in `folder`, such as `packs/languages/python`, as the module `python-rules`, which owns one
- * path-scoped rule file per rule, and creates the linter config in the pack's `lint/` folder unless the module's
- * `lint` option is false. A rule's text is literal: a `{{` in it is no template variable; a config's is a template.
+ * Loads the pack in `folder`, such as `packs/languages/python`, as the module `python-rules`.
+ * The text of a rule is literal, so a `{{` in it is no variable; a linter config is a template.
  */
 export function loadPack(folder: string, read: ReadKitFile): KitModule {
   const file = `${folder}/pack.json`;

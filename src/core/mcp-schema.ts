@@ -135,8 +135,6 @@ function stdioValueRefusal(value: string, name: string | undefined): Refusal | u
   return holdsLiteralKey(value) ? { problem: LITERAL_KEY, hint: ARG_KEY_HINT } : undefined;
 }
 
-// The s flag lets .* take a newline, so a failed $ never makes these backtrack over the value.
-// A URL query in an argument, such as ?api_key=..., or a JSON argument, such as {"apiKey": "..."}.
 function queryCredential(value: string): string | undefined {
   const query = value.slice(value.indexOf('?') + 1).split('#')[0] ?? '';
   for (const part of query.split(/[&;]/)) {
@@ -153,11 +151,13 @@ function jsonCredential(value: string): string | undefined {
   return undefined;
 }
 
+// The name of a credential in a URL query, such as `?api_key=…`, or in a JSON argument, such as `{"apiKey": "…"}`.
 function embeddedCredential(value: string): string | undefined {
   const query = value.includes('?') ? queryCredential(value) : undefined;
   return query ?? (/^\s*[{[]/.test(value) ? jsonCredential(value) : undefined);
 }
 
+// The s flag lets `.*` take a newline, so a failed `$` never makes these two backtrack over the value.
 const PAIR = /^(--?[\w-]+|[A-Za-z_]\w*)=(.*)$/s;
 const HEADER = /^([A-Za-z][\w-]*)\s*:(.*)$/s;
 

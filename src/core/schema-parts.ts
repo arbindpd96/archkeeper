@@ -57,10 +57,7 @@ export const relativePath = z.string().check(
   }),
 );
 
-/**
- * A project path a module writes: a {@link relativePath} of portable names (see `targetPathProblem`), with
- * `{{name}}` variables that render to such names.
- */
+/** A project path a module writes, of portable names (see `targetPathProblem`) and `{{name}}` variables. */
 export const targetPath = relativePath.check(
   z.regex(/^(?:[\w. /-]|\{\{[^{}]*\}\})*$/, { error: TARGET_PATH_HINT }),
 );

@@ -5,7 +5,7 @@ import { type Stack, STACK_NAMES } from './schema-parts.js';
 /** A `when` predicate from a manifest: on the module itself or on one of its files. */
 export type When = ModuleManifest['when'];
 
-// The reason names the stacks in effect, since a tool detected only for a stack the run leaves out counts as none.
+// The reason names the stacks in effect, since a tool of another stack counts as not detected.
 function toolsMismatch(
   wanted: readonly string[],
   tools: readonly string[],
@@ -19,10 +19,7 @@ function toolsMismatch(
   return `needs ${needs}, ${none} for ${stack.map((name) => STACK_NAMES[name]).join(' and ')}`;
 }
 
-/**
- * Says why `when` does not hold for this stack, these option values and `tools`, the detected tools of the stacks in
- * effect, or returns undefined when it holds; a missing tool's reason names the stacks in effect.
- */
+/** Says why `when` does not hold, or returns undefined when it does; `tools` are the detected ones of `stack`. */
 export function whenMismatch(
   when: When,
   stack: readonly Stack[],

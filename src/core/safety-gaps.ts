@@ -10,24 +10,27 @@ import { hookName, withoutOptedOut } from './opt-out.js';
 import type { ModuleOptions } from './options.js';
 import { hookGroup, hookKey, hookScriptPath, permissionKey } from './render-json.js';
 
-/** A safety deny rule or guard registration that a project's settings lack, turn off or change, or that the lock removes. */
+/** A deny rule or a guard that does not stand in a project's settings as the kit writes it. */
 export interface SafetyGap {
-  /**
-   * What the safety module's optOut would list: the deny rule, such as `Bash(rm -rf:*)`, or the guard, such
-   * as `guard-bash`.
-   */
+  /** What optOut would list: the deny rule, such as `Bash(rm -rf:*)`, or the guard, such as `guard-bash`. */
   readonly name: string;
   /** Its owned key in `.claude/settings.json`. */
   readonly key: string;
-  /**
-   * `removed` while `removed[]` lists it, so update never adds it back; `missing` while the settings lack what the
-   * lock lists; `unlisted` while neither has it, as after an update that found a guard's script gone;
-   * `disabled` while they set `disableAllHooks`, so no guard runs; `changed` while the guard's registration is neither
-   * the kit's nor the one the lock records, so it may never fire; `vouched` while only the lock says the kit wrote it,
-   * as after an upgrade, or after someone changed both, since the lock is committed and untrusted; `shared` while the
-   * guard is as the kit writes it, so it runs, but a hook of the user's stands in its group.
-   */
-  readonly why: 'removed' | 'missing' | 'unlisted' | 'disabled' | 'changed' | 'vouched' | 'shared';
+  readonly why:
+    /** The lock's `removed[]` lists it, so update never adds it back. */
+    | 'removed'
+    /** The lock lists it, and the settings lack it. */
+    | 'missing'
+    /** Neither has it, as after an update that found a guard's script gone. */
+    | 'unlisted'
+    /** The settings set `disableAllHooks`, so no guard runs. */
+    | 'disabled'
+    /** The registration is neither the kit's nor the one in the lock, so the guard may never run. */
+    | 'changed'
+    /** Only the lock says that the kit wrote it. Anyone can change a committed lock, so that proves nothing. */
+    | 'vouched'
+    /** The guard is as the kit writes it and runs, with a hook of the user's in its group. */
+    | 'shared';
 }
 
 /** What {@link safetyGaps} reads: the safety module and its options, the settings as planned, and the next lock. */
@@ -97,11 +100,8 @@ function registrationGap(
 }
 
 /**
- * Each deny rule and guard registration of the safety module that the settings lack, or that the lock's `removed[]`
- * lists, and each guard that `disableAllHooks` turns off or whose registration is not the running kit's, unless the
- * module's optOut option names it (ADR-0014): update warns about each on every run, but for a `vouched` one, which it
- * writes anew, and doctor reports each, so a committed lock or settings file cannot turn a protection off for a whole
- * team without a word.
+ * The safety rules and guards that a project's settings lack, change or turn off, except those optOut names (ADR-0014).
+ * Update and doctor report them, so that no committed file can turn a protection off for a team without a word.
  */
 export function safetyGaps(state: SafetyState, brand: Brand = BRAND): SafetyGap[] {
   const root = lenientRoot(state.settings);
