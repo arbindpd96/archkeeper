@@ -25,6 +25,7 @@ import {
   TAPES,
   tapeProblems,
 } from './tape-rules.mjs';
+import { packTight } from './tight-tarball.mjs';
 
 // Pinned with the vhs-action input in .github/workflows/demo-gifs.yml; a test keeps the two equal.
 const VHS_VERSION = '0.12.1';
@@ -160,9 +161,7 @@ function installCli(root, work, tarball) {
     if (!existsSync(path.join(root, 'dist'))) {
       exitWith('render-tapes: dist/ is missing. Run npm run build first.', 1);
     }
-    const args = ['pack', '--ignore-scripts', '--json', '--pack-destination', work];
-    const nextStep = 'Run it from the repository root after npm run build.';
-    packed = path.join(work, JSON.parse(npm(args, { cwd: root, nextStep }))[0].filename);
+    packed = packTight(root, work, 'Run it from the repository root after npm run build.').path;
   }
   const prefix = path.join(work, 'cli');
   const install = ['install', '--global', '--prefix', prefix, '--ignore-scripts', '--no-audit', '--no-fund'];
