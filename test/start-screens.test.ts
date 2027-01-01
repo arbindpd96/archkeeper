@@ -13,6 +13,7 @@ import {
   plainTheme,
   shownLines,
   tagged,
+  widthOf,
 } from './look-helpers.js';
 
 const RUNNING = '0.4.0';
@@ -63,7 +64,7 @@ describe.each(Object.entries(SCREENS))('the screen %s', (name, draw) => {
 
   it.each([24, 40, 46, 78, 120, 400])('fits into %i columns', (columns) => {
     for (const theme of [plainTheme(columns), colourTheme(columns), asciiColourTheme(columns)]) {
-      expect(Math.max(...shownLines(draw(theme)).map(columnsOf))).toBeLessThanOrEqual(columns);
+      expect(widthOf(draw(theme))).toBeLessThanOrEqual(columns);
     }
   });
 
