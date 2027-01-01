@@ -1,4 +1,5 @@
 import { splitFrontmatter } from '../../memory-imports.js';
+import { pathsIn, yamlFault } from '../../rule-paths.js';
 import { linesAt } from '../../token-places.js';
 import { type CheckContext, type Draft, filesWithin, surelyLoads } from '../check-context.js';
 import { MAX_HOPS } from '../load-graph.js';
@@ -8,15 +9,9 @@ type Told = Pick<Draft, 'severity' | 'problem' | 'why' | 'fix'> & { readonly lin
 const EVERY_SESSION = 'the rule then loads in every session, not only for the files it is about.';
 const PATHS_FIX = 'write paths: with each glob in quotes, as in paths: "src/**/*.ts".';
 const SCOPE_KEY = /^(?:paths|globs|applyTo)[ \t]*:/;
-const PATHS_KEY = /^(?:paths|"paths"|'paths')[ \t]*:/m;
-const NEXT_KEY = /\n(?=[^\s#-])/;
 // The keys of Cursor and Copilot, and the singular, each with a value that is not every file.
 const OTHER_KEY = /^(globs|applyTo|path)[ \t]*:[ \t]*(?!["']?\*\*(?:\/\*)?["']?[ \t]*$)[^\s#]/m;
 const ALWAYS = /^alwaysApply[ \t]*:[ \t]*true\b/m;
-// An unquoted glob that starts with `*` is a YAML alias, and one with no anchor makes the whole text invalid. No two
-// runs of spaces may meet here, or a long one takes the square of its length.
-const BARE_ALIAS = /^(?:[^\s:]+[ \t]*:[ \t]*(?:\[[ \t]*)?|[ \t]*-[ \t]*)\*/m;
-const TAB_INDENT = /^ *\t[ \t]*\S/m;
 /** How many lines from the top frontmatter is looked for, and how many lines of it. */
 const NEAR = 20;
 const NEVER_READ = /\.(?:mdc|mdx|markdown|txt)$/i;
@@ -42,34 +37,35 @@ function misplaced(lfText: string): Told | undefined {
   };
 }
 
-function invalidYaml(yaml: string): readonly [index: number, problem: string] | undefined {
-  const from = PATHS_KEY.exec(yaml)?.index;
-  if (from === undefined) return undefined;
-  const [value = ''] = yaml.slice(from).split(NEXT_KEY, 1);
-  const alias = yaml.includes('&') ? null : BARE_ALIAS.exec(value);
-  if (alias !== null) {
-    return [from + alias.index, 'a glob here starts with * and has no quotes, which is invalid YAML.'];
-  }
-  const tab = TAB_INDENT.exec(value);
-  if (tab === null) return undefined;
-  return [from + tab.index, 'this line is indented with a tab, which is invalid YAML.'];
+type Ignored = Pick<Told, 'problem' | 'why' | 'fix'> & { readonly index: number };
+
+function invalidYaml(yaml: string): Ignored | undefined {
+  const fault = yamlFault(yaml);
+  if (fault === undefined) return undefined;
+  const { index, kind, inPaths } = fault;
+  const problem =
+    kind === 'tab'
+      ? 'this line is indented with a tab, which is invalid YAML.'
+      : `a ${inPaths ? 'glob' : 'value'} here starts with * and has no quotes, which is invalid YAML.`;
+  const why = `Claude Code may drop all of it, and ${EVERY_SESSION}`;
+  return { index, problem, why, fix: inPaths ? PATHS_FIX : 'put the value in quotes.' };
 }
 
-function ignoredKey(yaml: string): readonly [index: number, problem: string] | undefined {
-  const key = PATHS_KEY.test(yaml) || ALWAYS.test(yaml) ? null : OTHER_KEY.exec(yaml);
+function ignoredKey(yaml: string): Ignored | undefined {
+  const key = pathsIn(yaml) !== undefined || ALWAYS.test(yaml) ? null : OTHER_KEY.exec(yaml);
   if (key === null) return undefined;
-  return [key.index, `Claude Code does not read ${key[1] ?? ''}: in a rule, only paths:.`];
+  const problem = `Claude Code does not read ${key[1] ?? ''}: in a rule, only paths:.`;
+  return { index: key.index, problem, why: EVERY_SESSION, fix: PATHS_FIX };
 }
 
 function frontmatterFinding(lfText: string): Told | undefined {
   const { frontmatter } = splitFrontmatter(lfText);
   if (frontmatter === undefined) return misplaced(lfText);
-  const invalid = invalidYaml(frontmatter);
-  const [index, problem] = invalid ?? ignoredKey(frontmatter) ?? [];
-  if (index === undefined || problem === undefined) return undefined;
+  const ignored = invalidYaml(frontmatter) ?? ignoredKey(frontmatter);
+  if (ignored === undefined) return undefined;
+  const { index, ...told } = ignored;
   const [line = 1] = linesAt(lfText, [lfText.indexOf(frontmatter) + index]);
-  const why = invalid === undefined ? EVERY_SESSION : `Claude Code may drop all of it, and ${EVERY_SESSION}`;
-  return { severity: 'warn', line, problem, why, fix: PATHS_FIX };
+  return { severity: 'warn', line, ...told };
 }
 
 function unreadRule(file: string): Draft[] {
@@ -91,8 +87,8 @@ function unreadRule(file: string): Draft[] {
 function idlePaths(context: CheckContext, file: string): Draft[] {
   const { lfText } = context.graph.file(file);
   const { frontmatter } = splitFrontmatter(lfText);
-  const key = PATHS_KEY.exec(frontmatter ?? '');
-  if (key === null || !surelyLoads(context, file)) return [];
+  const key = pathsIn(frontmatter ?? '');
+  if (key === undefined || !surelyLoads(context, file)) return [];
   const [line = 1] = linesAt(lfText, [lfText.indexOf(frontmatter ?? '') + key.index]);
   return [
     {

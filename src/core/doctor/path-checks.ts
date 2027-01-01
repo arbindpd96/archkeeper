@@ -1,5 +1,6 @@
 import { BRAND } from '../brand.js';
 import { splitFrontmatter } from '../memory-imports.js';
+import { isScoped, pathsIn } from '../rule-paths.js';
 import { linesAt } from '../token-places.js';
 import { type CheckContext, type Draft, filesWithin, lastName } from './check-context.js';
 import { exemptIn } from './exempt.js';
@@ -20,7 +21,6 @@ const GLOB = /[*?[\]{}!]/;
 const NOT_IN_PATH = /[^\w./@-]+/;
 /** How many folders of one line are looked up, so that a very long line costs no more than a short one. */
 const MOST_FOLDERS = 50;
-const PATHS = /^paths[ \t]*:[ \t]*(.*)((?:\n[ \t]*(?:-[ \t].*|#.*)?)*)/m;
 const GONE: Wording = {
   id: 'MEM-14',
   gone: 'does not exist',
@@ -94,12 +94,13 @@ function goneFindings(context: CheckContext, file: string): Draft[] {
   });
 }
 
-function globsIn(value: string, below: string): string[] | undefined {
-  const plain = value.replace(/(?:^|\s)#.*$/, '').trim();
-  if (/^[|>&*!{]/.test(plain)) return undefined;
+function globsIn(value: string): string[] {
+  const [first = '', ...below] = value.split('\n');
+  const plain = first.replace(/(?:^|\s)#.*$/, '').trim();
+  if (/^[|>&*!{]/.test(plain)) return [];
   const items =
     plain === ''
-      ? below.split('\n').flatMap((line) => /^[ \t]*-[ \t]+(.*?)(?:\s#.*)?$/.exec(line)?.[1] ?? [])
+      ? below.flatMap((line) => /^[ \t]*-[ \t]+(.*?)(?:\s#.*)?$/.exec(line)?.[1] ?? [])
       : plain.replace(/^\[(.*)\]$/, '$1').split(',');
   return items.map((item) => item.trim().replace(/^(["'])(.*)\1$/, '$2')).filter((item) => item !== '');
 }
@@ -114,20 +115,20 @@ function literalFolder(glob: string): string {
 function idleRules({ graph, view }: CheckContext): Draft[] {
   return graph.roots.uncertain.flatMap((file): Draft[] => {
     const { lfText } = graph.file(file);
-    const head = lfText.slice(0, lfText.length - splitFrontmatter(lfText).body.length);
-    const match = PATHS.exec(head);
-    const globs = match === null ? undefined : globsIn(match[1] ?? '', match[2] ?? '');
-    const folders = [...new Set((globs ?? []).map(literalFolder))];
+    const { frontmatter = '' } = splitFrontmatter(lfText);
+    const paths = pathsIn(frontmatter);
+    if (paths === undefined || !isScoped(frontmatter)) return [];
+    const folders = [...new Set(globsIn(paths.value).map(literalFolder))];
     const isGone = (folder: string): boolean =>
       /^[^./"'\\]/.test(folder) && view.real(folder).kind === 'missing';
     const [first] = folders;
-    if (match === null || first === undefined || !folders.every(isGone)) return [];
+    if (first === undefined || !folders.every(isGone)) return [];
     return [
       {
         id: 'MEM-15',
         severity: 'info',
         file,
-        line: linesAt(head, [match.index])[0] ?? 1,
+        line: linesAt(lfText, [lfText.indexOf(frontmatter) + paths.index])[0] ?? 1,
         problem: `every paths: glob in this rule starts in a folder that does not exist (${named(folders)}).`,
         why: 'a path-scoped rule loads only when Claude reads, writes or edits a matching file.',
         fix: 'point paths: at a folder that exists, or delete the rule.',
