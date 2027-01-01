@@ -16,9 +16,16 @@ import {
 import { TOOLS } from './stack-profile.js';
 
 /** Hook events a module may register (ADR-0015). PreToolUse and PostToolUse are the tool events. */
-export const HOOK_EVENTS = ['SessionStart', 'PreToolUse', 'PostToolUse', 'PreCompact', 'Stop'] as const;
+export const HOOK_EVENTS = [
+  'SessionStart',
+  'PreToolUse',
+  'PostToolUse',
+  'PreCompact',
+  'PostCompact',
+  'Stop',
+] as const;
 const TOOL_EVENTS = ['PreToolUse', 'PostToolUse'] as const;
-const MATCHED_EVENTS = ['SessionStart', 'PreCompact'] as const;
+const MATCHED_EVENTS = ['SessionStart', 'PreCompact', 'PostCompact'] as const;
 
 /** The settings file the kit builds from hooks and permissions (ADR-0014). */
 export const SETTINGS_FILE = '.claude/settings.json';

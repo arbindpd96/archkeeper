@@ -625,7 +625,8 @@
 "type": "string",
 "enum": [
 "SessionStart",
-"PreCompact"
+"PreCompact",
+"PostCompact"
 ]
 },
 "matcher": {
