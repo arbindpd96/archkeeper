@@ -38,7 +38,7 @@ The choice came with 0.3.0, a few days ago, and the kit has not been announced. 
 - It comes only from the marketplace in the kit's own repository.
 - It is built from the module sources, and changes only in release pull requests.
 
-**A project that chose the plugin before** loses nothing it needs. Its next `update`:
+**A project that chose the plugin before** keeps every command. Its next `update`:
 
 - writes the commands into the project, and says so once in the plan;
 - takes the kit's own two entries out of `.claude/settings.json`; an entry that somebody added or changed stays;
@@ -55,7 +55,7 @@ This is planned for 0.4.0. Until it ships, `--skills` and `--offer-plugin` work 
 - **The plugin alone gives no commands any more.** Without a setup, a person has `/archkeeper:setup` and the agents.
 - **The kit's command folders are always in the repository.** Nobody can keep them out by choosing the plugin.
 - **New command texts arrive with `update`,** not with an update of the plugin.
-- **In a team that was offered the plugin, the agents can go off.** When the two entries leave the settings, Claude Code switches the plugin off for everybody who installed it with `--scope project`. They install it again if they want the agents. `update` has to say this when it takes the entries out.
+- **In a team that was offered the plugin, the agents go off.** When the two entries leave the settings, Claude Code switches the plugin off for everybody who installed it with `--scope project`. They install it again if they want the agents. `update` has to say this when it takes the entries out.
 - Somebody who updates the plugin before their project has no commands until the project's `update` ran.
 - Somebody with an older plugin and an updated project has each command twice. For two releases `doctor` says so and names the fix: update the plugin.
 
