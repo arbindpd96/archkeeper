@@ -15,7 +15,7 @@ import {
 import { isRecord } from '../../core/text.js';
 import { projectDirOf, slashed } from '../../system/project.js';
 
-/** What a hook does when it cannot do its job (ADR-0015): `ask`, which fails closed, or `open`, which lets the action go on. */
+/** What a hook does when it cannot do its job (ADR-0015): `ask` the user, or `open`, which lets the action go on. */
 export type FailurePolicy = 'ask' | 'open';
 
 /** Where a hook runs: the project folder Claude Code names and the user's home folder. */
@@ -25,8 +25,8 @@ export interface HookContext {
 }
 
 /**
- * What a hook's answer is, as its self-test samples name it: `allow` is no output, which lets the call go on, and
- * `message` a `systemMessage` for the user alone.
+ * What a hook's answer does, as its self-test samples name it.
+ * `allow` is no output, which lets the call go on. `message` is a message for the user alone.
  */
 export type Outcome = 'allow' | 'ask' | 'deny' | 'context' | 'block' | 'message' | 'refuse';
 
@@ -57,8 +57,8 @@ export interface LaunchIo {
   readonly input: () => HookInput;
   readonly context: () => HookContext;
   /**
-   * A fresh temp folder as the project of one `--self-test` sample, never the real project: no project config
-   * applies there, and no state a sample makes lands in the project (ROADMAP v0.1 M5).
+   * A fresh temp folder that is the project of one `--self-test` sample.
+   * In the real project its config would change the answer, and the sample would leave its state there.
    */
   readonly sampleRun: () => SampleRun;
   readonly streams: HookStreams;
@@ -149,9 +149,9 @@ function failure(name: string, policy: FailurePolicy, error: unknown): Answer {
 }
 
 /**
- * Runs a hook under its failure policy (ADR-0015): loads its logic, answers the payload on stdin (or runs its
- * samples with `--self-test`) and returns the exit code. A hook that cannot load or throws asks or lets the
- * action go on, as its policy says, so a crash never silently allows what a guard should check.
+ * Runs a hook on the payload from stdin, or on its samples with `--self-test`, and returns the exit code.
+ * A hook that cannot load, or throws, answers as its failure policy says (ADR-0015). Claude Code alone would let the
+ * action go on after a crash.
  */
 export async function launch(
   name: string,

@@ -32,8 +32,8 @@ function matchAt(tail: readonly string[], guard: GuardFile, same: SegmentMatch):
 }
 
 /**
- * Tells whether a path, as lower-cased segments, names a hook bundle under `.claude/hooks`, a Claude Code settings
- * file or the kit's config wherever they sit, or a folder that holds one; `inside` wins over `holds`.
+ * How a path, as lower-cased segments, relates to the files that keep the guards running, wherever they sit.
+ * `inside` wins over `holds`.
  */
 export function guardFileMatch(segments: readonly string[], same: SegmentMatch = equal): GuardFileMatch {
   let found: GuardFileMatch = null;

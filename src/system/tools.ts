@@ -8,12 +8,14 @@ import { isInside, realOrUndefined } from './project.js';
 export const SHIM = /\.(?:cmd|bat)$/i;
 
 /**
- * What a program printed and how it ended: `status` is its exit code, even when it exited before its deadline ended the
- * wait, 128 plus the signal's number when a signal ended it on its own, and null when it could not start, was killed
- * at its deadline, or printed past `maxBuffer`, which cuts its output. A program that could not start leaves `stdout`
- * and `stderr` undefined at run time, as spawnSync does, so read them only after `status`, or by truth.
+ * What a program printed and how it ended.
+ * One that could not start leaves `stdout` and `stderr` undefined, whatever the types say, so look at `status` first.
  */
 export interface ToolRun {
+  /**
+   * The exit code, or 128 plus the signal's number when a signal ended the program on its own.
+   * Null when it could not start, was killed at its deadline, or printed past `maxBuffer`, which cuts its output.
+   */
   readonly status: number | null;
   readonly stdout: string;
   readonly stderr: string;
@@ -42,10 +44,8 @@ function isProgram(file: string): boolean {
 }
 
 /**
- * Runs a program by its absolute path with an argument array, never through a shell, and never an npm `.cmd` or
- * `.bat` shim, which needs one on Windows (ADR-0015). At its deadline the program is killed with SIGKILL, so one that
- * ignores SIGTERM cannot keep the hook past it, though it gets no chance to clean up. Throws for a relative path or a
- * shim.
+ * Runs a program by its absolute path with an argument array, never through a shell (ADR-0015).
+ * Throws for a relative path, or for an npm shim, which needs a shell on Windows.
  */
 export function runProgram(file: string, args: readonly string[], options: ToolOptions): ToolRun {
   if (!path.isAbsolute(file) || SHIM.test(file)) {
@@ -58,16 +58,16 @@ export function runProgram(file: string, args: readonly string[], options: ToolO
     encoding: 'utf8' as const,
     stdio: ['ignore' as const],
     timeout: options.timeoutMs ?? 10_000,
+    // A program that ignores SIGTERM cannot hold the hook past its deadline, though it gets no chance to clean up.
     killSignal: 'SIGKILL' as const,
     windowsHide: true,
     env: options.env ?? { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' },
     maxBuffer: options.maxBuffer ?? 1_048_576,
   };
   const run = spawnSync(file, args, spawned);
-  // spawnSync waits for the output pipes to close, so a process the program left holding them, such as a server a test
-  // started, makes it wait out the deadline after the program exited; that exit status still counts. A signal with no
-  // error ended the program on its own, such as a crash's SIGSEGV, so it exits as a shell reports it, 128 plus the
-  // signal's number, while the deadline's kill, a failed start and output past maxBuffer leave null.
+  // spawnSync waits until the output pipes close, and a server that a test left running holds them up to the deadline.
+  // The program itself has exited then, so its status counts. A signal without an error, as after a crash, ended the
+  // program on its own and gets the status a shell gives it.
   const cut = (run.error as NodeJS.ErrnoException | undefined)?.code === 'ENOBUFS';
   return {
     status: cut ? null : !run.error && run.signal ? 128 + osConstants.signals[run.signal] : run.status,
@@ -82,8 +82,8 @@ export function runNodeTool(entry: string, args: readonly string[], options: Too
 }
 
 /**
- * The absolute folders of a PATH value, quotes taken off; an empty or relative entry is left out, and so is one in a
- * `node_modules`, since npm and npx put the `.bin` of every folder above the project on PATH.
+ * The absolute folders of a PATH value, with quotes taken off.
+ * One in a `node_modules` is left out, since npm and npx put the `.bin` of every folder above the project on PATH.
  */
 export function absoluteFolders(pathValue: string): string[] {
   return pathValue
@@ -93,9 +93,9 @@ export function absoluteFolders(pathValue: string): string[] {
 }
 
 /**
- * Finds a program such as git in the absolute PATH folders outside the project: Windows looks in the working
- * folder first and an empty or relative PATH entry means it on POSIX, so a program the project ships would run
- * instead. On Windows only a real `.exe` counts. Undefined when there is none.
+ * Finds a program such as git in the absolute PATH folders outside the project, or undefined when there is none.
+ * A plain start could run one the project ships. Windows looks in the working folder first, and on POSIX an empty or
+ * relative PATH entry means that folder. On Windows only a real `.exe` counts.
  */
 export function findProgram(
   name: string,
