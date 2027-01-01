@@ -39,26 +39,13 @@ From code.claude.com/docs/en/plugins-reference:
 
 - Agents are Markdown files in the plugin's `agents/`, and `reviewer` in the plugin `archkeeper` is called `archkeeper:reviewer`.
 
-## This repository's two agents: what to keep
+## This repository's two agents stay
 
-When the plugin's agents replace `.claude/agents/reviewer.md` and `security-reviewer.md`, these lines have no counterpart in the new ones. The project's instructions are in the new agents' context, AGENTS.md where CLAUDE.md imports it, so a line that is there already needs no new home.
+Decided on 2027-01-01, against the plan that the plugin's agents replace `.claude/agents/reviewer.md` and `security-reviewer.md`. Why:
 
-From `reviewer.md`:
-
-- Already in AGENTS.md or CONTRIBUTING.md, nothing to do: the size limits, the comment policy, updating `docs/architecture.md`, recording decisions, a README section for each feature.
-- **Keep:** "File-writing code has temp-dir snapshot tests and an idempotency check." Move it to AGENTS.md or a rule for `src/cli/`.
-- **Keep:** "Messages tell the user what to do." AGENTS.md has "actionable messages"; check that it is enough.
-- **Keep:** the base of the comparison, `git diff main...HEAD` plus uncommitted changes, for whoever calls the reviewer, which now cannot run git.
-
-From `security-reviewer.md`, for a path-scoped rule on `modules/`, `packs/`, `src/hooks/` and the file writer:
-
-- **Keep:** hooks in exec form with argument lists, never a shell string.
-- **Keep:** every write stays inside the project, and links are followed safely.
-- **Keep:** MCP config uses `${VAR}` or OAuth, and servers are configure-only (ADR-0007).
-- **Keep:** permission rules never widen access, and the deny rules for `.env` stay.
-- **Keep:** a change to a guard's patterns opens no way around it, and a test covers each pattern.
-- **Keep:** user content is never overwritten or deleted without a backup or a conflict marker.
-- Its description also names when to run it (`modules/`, `packs/`, `plugin/`, `.claude/hooks/`, the file writer). CLAUDE.md says so in other words; compare the two.
+- The own two fetch the change themselves with git. The plugin's see only what the caller gives them, so a part that is forgotten stays unseen.
+- The own two name this project's rules, such as configure-only MCP servers (ADR-0007) and a test for each pattern of a guard.
+- The plugin also brings the kit's skills, which this repository already has. Each would be there twice, and `doctor` would warn about it (INS-16).
 
 ## Done
 
@@ -71,10 +58,7 @@ From `security-reviewer.md`, for a path-scoped rule on `modules/`, `packs/`, `sr
 
 ## Next step
 
-CI validates the plugin with its five agents (`claude plugin validate --strict`). Two things are open, both in `docs/ROADMAP.md`:
-
-- This repository still has its own two agents. To replace them, move the lines marked "Keep" above, then delete both files; the change in `.claude/` needs the maintainer.
-- `agents.gif`, a live recording.
+CI validates the plugin with its five agents (`claude plugin validate --strict`). Only `agents.gif`, a live recording, is open.
 
 ## Shared-file edits
 
