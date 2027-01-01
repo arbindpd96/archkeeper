@@ -531,7 +531,7 @@ A tick means that the feature is built, and that it has run where its item asks 
 | Resolving conflicts                                   | `resolve.gif`      | live | M1        |
 | Doctor (refreshed: score, audit, badge, heuristics)   | `doctor.gif`       | CI   | M2        |
 | Guided fixes to memory files                          | `doctor-fix.gif`   | live | M2        |
-| Stale-file alerts                                     | `stale.gif`        | CI   | M2        |
+| Stale-file alerts                                     | `stale.gif`        | live | M2        |
 | Standards                                             | `standards.gif`    | live | M3        |
 | Linter configs                                        | `lint-configs.gif` | CI   | M3        |
 | Test guard                                            | `test-guard.gif`   | live | M4        |
