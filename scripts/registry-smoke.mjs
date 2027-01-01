@@ -5,10 +5,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { BRAND } from '../src/core/brand.ts';
-import { exitWith, npm } from './lib.mjs';
+import { exitWith, npm, REGISTRY } from './lib.mjs';
 
 const USAGE = 'Usage: node scripts/registry-smoke.mjs <version> [--package <spec>] [--retry-ms <n>]';
-const REGISTRY = 'https://registry.npmjs.org/';
 const EXAMPLES = path.resolve(import.meta.dirname, '..', 'examples');
 const FIXTURES = ['ts-app', 'py-app', 'mixed'];
 // npm lets its edges serve a package's metadata for 5 minutes, so one may not list a new version yet.

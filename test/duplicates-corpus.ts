@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { type FunctionCode, functionsIn, type Language } from '../src/hooks/runtime/duplicates/functions.js';
 import type { IndexedFunction } from '../src/hooks/runtime/duplicates/index-store.js';
@@ -69,12 +69,4 @@ export function runRound(round: string, project: readonly IndexedFunction[]): Se
     }
     return seeded;
   });
-}
-
-/** Every source file under a folder that `wanted` takes, in path order. */
-export function sourceFiles(folder: string, wanted: RegExp): string[] {
-  return readdirSync(folder, { recursive: true, encoding: 'utf8' })
-    .filter((file) => wanted.test(file))
-    .sort()
-    .map((file) => path.join(folder, file));
 }
