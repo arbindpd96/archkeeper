@@ -53,18 +53,15 @@ function entryFate(job: JsonUninstall, text: string, [key, base]: readonly [stri
   return { act: removes, reason: changed ? WHY.forced : WHY.unchanged, text: left };
 }
 
-// A file left as an empty object with no comment goes, as does one the user emptied, but only where a module could
-// own an entry: the lock is untrusted, so it names no user file to delete.
+// The lock is untrusted, so an empty file goes only where a module could own one of the entries.
 function emptiedFile(job: JsonUninstall, text: string): boolean {
   return isEmptyObject(text) && [...job.lock.keys()].some((key) => job.ownable(job.path, key));
 }
 
 /**
- * Plans uninstall for a co-owned JSON file (#41, ADR-0014): each entry the lock owns goes while it is as the kit wrote
- * it, `$schema` included, or, with `force`, also when the user changed it; a user's entry under a kit key is never
- * owned, so never touched, and a hook of theirs in a kit hook's group stays there. Every comment stays, so an entry or
- * container holding one stays too. A container the run empties goes, and so does the file once it is an empty object
- * with no comment. Malformed JSON throws MergeError.
+ * Plans uninstall for a JSON file the kit shares with the user (ADR-0014).
+ * Every comment stays, so an entry or container that holds one stays too, even with `force`.
+ * Throws MergeError for malformed JSON.
  */
 export function uninstallJson(job: JsonUninstall): Uninstalled {
   const into = outcome();

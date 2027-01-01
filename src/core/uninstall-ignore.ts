@@ -8,8 +8,8 @@ import type { Snapshot } from './plan-types.js';
 import { compareText } from './text.js';
 
 /**
- * One path a kit `.gitignore` block names line by line: a line with no slash, such as `CLAUDE.local.md`, ignores
- * that name in every folder (`anywhere`), while one with a leading or inner slash names a path from the root.
+ * One path that a line of a kit `.gitignore` block names.
+ * A line with no slash, such as `CLAUDE.local.md`, ignores that name in every folder (`anywhere`).
  */
 export interface IgnoreTarget {
   readonly path: string;
@@ -17,8 +17,8 @@ export interface IgnoreTarget {
 }
 
 /**
- * The project paths a kit `.gitignore` block names that exist (`found`), and each name the CLI looked for without
- * finding one, though it could not search every folder (`unsearched`).
+ * The project files that a kit `.gitignore` block names.
+ * `unsearched` marks a name that was not found, though the CLI could not search every folder.
  */
 export type Ignored = ReadonlyMap<string, 'found' | 'unsearched'>;
 
@@ -35,9 +35,8 @@ function literals(body: string): IgnoreTarget[] {
 }
 
 /**
- * The paths the kit's blocks in `.gitignore` name one by one, such as `CLAUDE.local.md` in any folder and
- * `.claude/settings.local.json` at the root; the CLI checks which of them the project holds before update and
- * uninstall plan.
+ * The paths the kit's blocks in `.gitignore` name one by one, without the lines that hold a glob.
+ * The CLI looks for them in the project before it plans an update or uninstall.
  */
 export function ignoreTargets(lock: Lock, snapshot: Snapshot, brand: Brand): IgnoreTarget[] {
   const state = snapshot.get(GITIGNORE_FILE);
@@ -47,7 +46,7 @@ export function ignoreTargets(lock: Lock, snapshot: Snapshot, brand: Brand): Ign
   return [...new Map(targets.map((target) => [JSON.stringify(target), target])).values()];
 }
 
-// In folded case, as git matches names where case does not count; elsewhere that keeps a block it could take out.
+// Git ignores case on some systems. Elsewhere this at most keeps a block that could go.
 function ignores({ path, anywhere }: IgnoreTarget, present: string): boolean {
   const [name, file] = [foldedPath(path), foldedPath(present)];
   return file === name || (anywhere && file.endsWith(`/${name}`));
@@ -60,10 +59,8 @@ function ignoredFiles(found: string, unsearched: string): string {
 }
 
 /**
- * Why a `.gitignore` block whose lines name files the project holds stays, or undefined when it names none: taking
- * it out would put them, such as personal memory or local settings with tokens, in `git status` (#41's security note).
- * `present` holds the project paths found, a nested `src/api/CLAUDE.local.md` among them, and a name whose search was
- * incomplete counts too, and is named beside those found. {@link ignoringBlock} asks it only for `.gitignore`.
+ * Why a `.gitignore` block stays, or undefined when it names no file the project holds.
+ * Without it, files such as local settings with tokens would show in `git status` and could be committed.
  */
 export function stillIgnoring(body: string, present: Ignored): string | undefined {
   const all = new Set(
@@ -78,10 +75,7 @@ export function stillIgnoring(body: string, present: Ignored): string | undefine
   return `it ignores ${ignoredFiles(found, unsearched)}, which would show in git status without it; delete the block once you ignore ${them} elsewhere`;
 }
 
-/**
- * Why a kit block that update or uninstall would take out of `path` stays: in `.gitignore`, while it ignores a file
- * the project holds (#41), so git status never shows that file; undefined otherwise.
- */
+/** {@link stillIgnoring} for a block of `.gitignore`; undefined for a block of any other file. */
 export function ignoringBlock(path: string, body: string, present: Ignored): string | undefined {
   return path === GITIGNORE_FILE ? stillIgnoring(body, present) : undefined;
 }

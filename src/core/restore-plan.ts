@@ -99,8 +99,7 @@ function restoredBlocks(job: Restoring, gone: (blockId: string) => boolean): Pat
   return { ...outcome, ops: outcome.ops.filter((op) => ids.has(op.entry ?? '')) };
 }
 
-// The kit entries missing while the lock owns them or `removed[]` lists them; `$schema`, which serves the entries,
-// comes back beside them, never alone (ADR-0014's `--restore`).
+// The kit entries the user deleted. `$schema` only serves the others, so it never comes back alone (ADR-0014).
 function entriesBack(
   job: Restoring,
   owned: ReadonlyMap<string, string>,
@@ -206,12 +205,9 @@ function restoringJob(path: string, { tree, snapshot, lock }: RestoreInput, bran
 }
 
 /**
- * Plans `update --restore <path>` (#40, ADR-0014): the running kit's content goes back at that one path, which the
- * apply backs up first, and the lock keeps every other entry, its kit and its modules. An owned file or create-only
- * doc is rewritten whole; in a blocks or JSON file only the blocks and entries the user deleted (listed in
- * `removed[]`, or missing while the lock records them) go back, a hook only while its script is the kit's; what
- * comes back leaves `removed[]`. An owned file the user changed, a symlink, an unsafe path and a path the config
- * does not render throw UsageError naming the fix.
+ * Plans `update --restore <path>`: the running kit's content goes back at that one path (ADR-0014).
+ * In a blocks or JSON file only what the user deleted comes back; a doc is rewritten whole, edits included.
+ * Throws UsageError, naming the fix, for a path it may not restore, such as a kit file the user changed.
  */
 export function planRestore(path: string, input: RestoreInput, context: PlanContext): Plan {
   const brand = context.brand ?? BRAND;

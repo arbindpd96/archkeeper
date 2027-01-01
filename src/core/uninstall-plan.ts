@@ -30,8 +30,8 @@ import {
 export interface UninstallInput {
   readonly lock: Lock;
   /**
-   * The project as read: each path the lock lists with its sidecar, `.claude/settings.json` and `.mcp.json` with
-   * theirs, and `.claude/settings.local.json`, whose registrations keep the bundles they run.
+   * The project as read: each path the lock lists, `.claude/settings.json` and `.mcp.json`, all with their sidecars.
+   * It needs `.claude/settings.local.json` too, whose registrations keep the bundles they run.
    */
   readonly snapshot: Snapshot;
   /** Every regular file of the state folder; all go but the backups, `local/.gitignore` and the lock, which goes last. */
@@ -91,8 +91,7 @@ function fileVerdict(job: Job, path: string, entry: FileEntry, held: Held): Verd
   return changedVerdict(job, path, entry.base, state.content);
 }
 
-// Force takes no file of the user's own, which only Markdown can be, as in update: every other owned file is a script
-// in the kit's own hook folder.
+// Even force takes no file of the user's own. Only Markdown can be one: every other owned file is a hook script.
 function changedVerdict({ input, force }: Job, path: string, base: string, yours: string): Verdict {
   if (!force) return [keeps, WHY.changed];
   if (input.bases === undefined || !path.endsWith('.md')) return [removes, WHY.forced];
@@ -128,16 +127,14 @@ function blockVerdict(
   return [removes, unchanged ? WHY.unchanged : WHY.forced];
 }
 
-// A file left with only white space goes, as does one the user emptied of the kit's blocks, since it held nothing
-// else, but only where a module could write a block: the lock is untrusted, so it names no user file to delete.
+// The lock is untrusted, so an empty file goes only where a module could write one of the blocks.
 function strippedText(job: Job, path: string, into: Uninstalled, text: string): void {
   const blocks = job.input.lock.blocks.get(path)?.keys() ?? [];
   if (text.trim() === '' && [...blocks].some((id) => job.ownable(path, id))) emptied(into, path);
   else if (into.ops.some((op) => op.kind === 'delete')) into.content = text;
 }
 
-// The blocks go with the blank line the kit put beside each, unless taking them out would change what the user's
-// own text imports, when they all stay (#41's M3 security comment).
+// All blocks stay when taking them out would change what the user's own text imports.
 function blocksOutcome(job: Job, path: string, file: BlocksFile): Uninstalled {
   const into = outcome();
   const entries = job.input.lock.blocks.get(path) ?? new Map<string, BlockEntry>();
@@ -165,8 +162,8 @@ function uninstallBlocks(job: Job, path: string): Uninstalled {
   return into;
 }
 
-// The hook scripts the settings uninstall leaves still run, so their bundles stay; settings the kit cannot read, such
-// as a symlink, may register any kit bundle, so every one stays.
+// The bundles that the settings left by uninstall still run.
+// Settings the kit cannot read, such as a symlink, may run any of them, so then all stay.
 function registeredAfter(job: Job, settings: Uninstalled | undefined): Held {
   const { snapshot } = job.input;
   return heldBundles(
@@ -197,8 +194,8 @@ function planned(job: Job): Map<string, Uninstalled> {
   return outcomes;
 }
 
-// Every file of the state folder goes, even when edited, but the backups and the ignore file that keeps them out
-// of git, in any case, as macOS and Windows open them; the lock goes last, through the apply (ADR-0014).
+// The backups stay, and so does the ignore file that keeps them out of git.
+// The lock is left to the apply, which deletes it last (ADR-0014).
 function stateOutcomes(job: Job): [string, Uninstalled][] {
   const { stateDir } = job.brand;
   const stays = new Set([lockFilePath(job.brand), `${stateDir}/local/.gitignore`].map(foldedPath));
@@ -220,9 +217,8 @@ function addedOutcome(path: string): Uninstalled {
 }
 
 /**
- * The kit's own folders (ADR-0014): the folder of each owned file the lock lists, the kit wrote and could own, such
- * as the hook folder and a kit skill's folder, where a file the user added is kept and listed. A path the catalog
- * writes as a create-only doc never names one, whatever strategy the untrusted lock records for it.
+ * The folders of the files the kit owns, such as the hook folder and the folder of a kit skill.
+ * The folder of a doc is never one, whatever strategy the untrusted lock records for it (ADR-0014).
  */
 export function kitFolders(lock: Lock, { owns, isCreateOnly }: Ownership): string[] {
   const folders = [...lock.files]
@@ -233,8 +229,7 @@ export function kitFolders(lock: Lock, { owns, isCreateOnly }: Ownership): strin
   return [...new Set(folders)].sort(compareText);
 }
 
-// Each path of the lock, and of its removals, that a module could own: its folders go once empty, so a crafted lock
-// names no folder of the user's.
+// Only paths that a module could own, so a crafted lock can name no folder of the user's.
 function vacatedPaths(job: Job): string[] {
   const { files, blocks, json, removed } = job.input.lock;
   const owns = (path: string, entries: Iterable<string>): boolean =>
@@ -252,12 +247,9 @@ function vacatedPaths(job: Job): string[] {
 }
 
 /**
- * Plans `uninstall` (#41, ADR-0014) without any IO. Of what the lock lists and the catalog could own, it removes the
- * owned and create-only files, blocks and JSON entries still as the kit wrote them, containers and files that held
- * only kit content, sidecars that hold the pending kit version and the state folder but its backups; `force` adds
- * what the user changed but a doc. It keeps, and lists with why, everything else: what the user changed, files the
- * kit never wrote, bundles a kept registration runs, edited sidecars, files the user added to a kit folder and lock
- * entries no manifest could own. The lock and every path it names pass the path-safety checks.
+ * Plans `uninstall`, without any IO (ADR-0014).
+ * It removes what is still as the kit wrote it, and lists in `kept` everything that stays, with why.
+ * Throws PathSafetyError when the lock names an unsafe path.
  */
 export function planUninstall(input: UninstallInput, context: UninstallContext): UninstallPlan {
   const job: Job = {
