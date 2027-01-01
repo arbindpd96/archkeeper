@@ -155,7 +155,7 @@ function installFindings(context: CheckContext, commands: readonly Command[], ma
   });
   // A guide that gives the command for each manager gives the right one too.
   if (installs.some(({ installer }) => installer === manager)) return [];
-  const { lfText } = context.graph.file(commands[0]?.file ?? '');
+  const { lfText } = context.graph.memoryFile(commands[0]?.file ?? '');
   const lines = lfText.split('\n');
   const namesTwo = memo((line) => new Set(lines[Number(line) - 1]?.match(MANAGERS)).size > 1);
   const isDescribed = memo((line) => DESCRIBED.test(lines[Number(line) - 1] ?? ''));

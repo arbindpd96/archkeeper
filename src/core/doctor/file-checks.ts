@@ -63,7 +63,7 @@ export const UNCHECKED: Readonly<Record<UncheckedReason, Finding>> = {
 function importedBy({ graph }: CheckContext, path: string): string {
   const from = (graph.certain.get(path) ?? graph.uncertain.get(path))?.from;
   const found =
-    from === undefined ? undefined : graph.file(from).imports.find(({ target }) => target.path === path);
+    from === undefined ? undefined : graph.memoryFile(from).imports.find(({ target }) => target.path === path);
   return found === undefined || from === undefined
     ? ''
     : `, although ${shown(from)} line ${String(found.import.line)} imports it`;
@@ -141,7 +141,7 @@ function unanalysedFinding(reason: Unanalysed, line: number): Finding {
 }
 
 function readingFinding(file: ReadFile, context: CheckContext): Finding | undefined {
-  const { problem, reading } = context.graph.file(file.path);
+  const { problem, reading } = context.graph.memoryFile(file.path);
   const skipped = reading?.kind === 'skipped' ? reading : undefined;
   if (problem === 'oversized' || skipped?.reason === 'size') return oversized(file, context);
   if (problem !== undefined) return problemFinding(problem);
@@ -162,7 +162,7 @@ function misspelledFinding(file: string): Draft {
   };
 }
 
-function settingsFindings({ graph }: CheckContext): Draft[] {
+function settingsExcludeFindings({ graph }: CheckContext): Draft[] {
   return graph.settings.flatMap(({ file, readable, lineOf }): Draft[] => {
     const line = lineOf(EXCLUDES);
     if (!readable) {
@@ -185,5 +185,5 @@ export function fileFindings(context: CheckContext): Draft[] {
     return finding === undefined ? [] : [{ ...finding, file: file.path }];
   });
   const places = roots.unchecked.map(({ file, reason }) => ({ ...UNCHECKED[reason], file }));
-  return [...settingsFindings(context), ...places, ...roots.misspelled.map(misspelledFinding), ...read];
+  return [...settingsExcludeFindings(context), ...places, ...roots.misspelled.map(misspelledFinding), ...read];
 }

@@ -85,7 +85,7 @@ function unreadRule(file: string): Draft[] {
 }
 
 function idlePaths(context: CheckContext, file: string): Draft[] {
-  const { lfText } = context.graph.file(file);
+  const { lfText } = context.graph.memoryFile(file);
   const { frontmatter } = splitFrontmatter(lfText);
   const key = pathsIn(frontmatter ?? '');
   if (key === undefined || !surelyLoads(context, file)) return [];
@@ -109,7 +109,7 @@ export function ruleAudit(context: CheckContext): Draft[] {
   const { paths, others } = graph.roots.rules;
   const rules = new Set(paths);
   const frontmatter = paths.flatMap((file): Draft[] => {
-    const told = frontmatterFinding(graph.file(file).lfText);
+    const told = frontmatterFinding(graph.memoryFile(file).lfText);
     return told === undefined ? [] : [{ id: 'MEM-22', file, ...told }];
   });
   const idle = reachedFiles(context).filter(({ path }) => !rules.has(path));

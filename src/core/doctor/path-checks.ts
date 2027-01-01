@@ -70,11 +70,11 @@ function foldersOn(line: string): string[] {
 function namesFolderOf({ graph }: CheckContext, { path, isLink }: NamedPath, line = ''): boolean {
   // A reader follows a link's address alone, whatever the text beside it says.
   if (isLink === true) return false;
-  return foldersOn(line).some((folder) => isFound(graph.find('', `${folder}/${path}`)));
+  return foldersOn(line).some((folder) => isFound(graph.targetOf('', `${folder}/${path}`)));
 }
 
 function goneFindings(context: CheckContext, file: string): Draft[] {
-  const { lfText } = context.graph.file(file);
+  const { lfText } = context.graph.memoryFile(file);
   const lines = lfText.split('\n');
   const isExempt = exemptIn(lfText);
   const seen = new Set<string>();
@@ -115,7 +115,7 @@ function literalFolder(glob: string): string {
 /** MEM-15: a rule whose every glob starts in a folder that is not there. */
 function idleRules({ graph, view }: CheckContext): Draft[] {
   return graph.roots.uncertain.flatMap((file): Draft[] => {
-    const { lfText } = graph.file(file);
+    const { lfText } = graph.memoryFile(file);
     const { frontmatter = '' } = splitFrontmatter(lfText);
     const paths = pathsIn(frontmatter);
     if (paths === undefined || !isScoped(frontmatter)) return [];

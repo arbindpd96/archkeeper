@@ -25,8 +25,8 @@ export type Routes = ReadonlyMap<string, Route>;
 
 /** What Claude Code loads of the project's memory files, as far as doctor can tell (#42). */
 export interface LoadGraph {
-  readonly find: FindTarget;
-  readonly file: (path: string) => MemoryFile;
+  readonly targetOf: FindTarget;
+  readonly memoryFile: (path: string) => MemoryFile;
   readonly roots: LaunchRoots;
   /** Over the imports that surely load, up to the first hop that does not. */
   readonly certain: Routes;
@@ -93,14 +93,14 @@ function hidesImports({ path, problem, reading, imports }: MemoryFile, { above }
  * in the wrong letter case for the one it is meant to be, and lets no setting leave out a file.
  */
 export function loadGraph(view: MemoryView, forScore = false): LoadGraph {
-  const find = targetFinder(view);
+  const targetOf = targetFinder(view);
   const textOf = memo((path) => memoryText(view, path));
-  const file = memoryFiles(textOf, find);
+  const memoryFile = memoryFiles(textOf, targetOf);
   const roots = launchRoots(view, textOf, forScore);
   const importsOf: Imports = (path) =>
-    file(path).imports.flatMap(({ target }) => (target.kind === 'file' ? [target.path] : []));
+    memoryFile(path).imports.flatMap(({ target }) => (target.kind === 'file' ? [target.path] : []));
   const fromAbove = roots.above.imported.flatMap((path): Step[] => {
-    const target = find('', path);
+    const target = targetOf('', path);
     return target.kind === 'file' ? [{ path: target.path, hop: 1 }] : [];
   });
   const atRoot = (paths: readonly string[]): Step[] => paths.map((path) => ({ path, hop: 0 }));
@@ -112,8 +112,8 @@ export function loadGraph(view: MemoryView, forScore = false): LoadGraph {
   const excluding =
     !forScore && settings.some(({ readable, lineOf }) => !readable || lineOf(EXCLUDES) !== undefined);
   return {
-    find,
-    file,
+    targetOf,
+    memoryFile,
     roots,
     certain,
     uncertain,
@@ -124,7 +124,7 @@ export function loadGraph(view: MemoryView, forScore = false): LoadGraph {
       excluding ||
       roots.above.unseen ||
       roots.unchecked.length > 0 ||
-      followed.some(([path]) => hidesImports(file(path), roots)),
+      followed.some(([path]) => hidesImports(memoryFile(path), roots)),
     routesFrom: (paths) => shortest(atRoot(paths), importsOf),
   };
 }

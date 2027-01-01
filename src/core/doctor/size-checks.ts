@@ -20,7 +20,7 @@ interface Loaded {
 
 function loadedFiles(context: CheckContext): Loaded[] {
   return reachedFiles(context).flatMap(({ path }): Loaded[] => {
-    const { lfText, problem, reading } = context.graph.file(path);
+    const { lfText, problem, reading } = context.graph.memoryFile(path);
     if (!surelyLoads(context, path) || problem !== undefined || reading?.kind === 'skipped') return [];
     const text = loadedText(lfText);
     const lines = text === '' ? 0 : text.replace(/\n$/, '').split('\n').length;

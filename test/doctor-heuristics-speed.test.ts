@@ -32,7 +32,12 @@ function contextOf(text: string, kind: Piece['kind']): CheckContext {
     pieces: () => [piece],
     graph: {
       ...graph,
-      file: (path) => ({ ...graph.file(path), text: lfText, lfText, reading: { kind: 'read', imports: [] } }),
+      memoryFile: (path) => ({
+        ...graph.memoryFile(path),
+        text: lfText,
+        lfText,
+        reading: { kind: 'read', imports: [] },
+      }),
     },
   };
 }

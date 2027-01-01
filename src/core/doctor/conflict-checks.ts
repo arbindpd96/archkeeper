@@ -23,7 +23,7 @@ export function withoutConflictCommands({ graph }: CheckContext, drafts: readonl
   );
   return drafts.filter(({ id, file, line }) => {
     if (conflicts.size === 0 || line === null || !COMMAND_CHECKS.has(id)) return true;
-    return !conflicts.has(`${String(conflictAround(graph.file(file).lfText, line))} ${file}`);
+    return !conflicts.has(`${String(conflictAround(graph.memoryFile(file).lfText, line))} ${file}`);
   });
 }
 
@@ -52,7 +52,7 @@ function leftWords(count: number, where: string): Words {
 
 function findingsIn(context: CheckContext, { path, certain }: ReadFile): Draft[] {
   const { graph } = context;
-  const { text, lfText, reading, lex } = graph.file(path);
+  const { text, lfText, reading, lex } = graph.memoryFile(path);
   if (reading?.kind === 'skipped') return [];
   const lines = lfText.split('\n');
   const whole = markedConflicts(lines);

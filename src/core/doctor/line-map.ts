@@ -174,11 +174,11 @@ export function unclosedBlock(text: string, lex: typeof lexedTokens): Unclosed |
   const raw = lexed.source.slice(start);
   const open = token === undefined ? undefined : openingOf(raw, token.type);
   if (open === undefined) return undefined;
-  const at = start + raw.indexOf(open.opening);
-  const above = toLf(text).length - lexed.source.length;
-  const line = lineAt(toLf(text), above + at);
+  const inBody = start + raw.indexOf(open.opening);
+  const inFile = toLf(text).length - lexed.source.length + inBody;
+  const line = lineAt(toLf(text), inFile);
   // The rest is read as text of its own; the line break before it keeps a `---` there from reading as frontmatter.
-  const rest = locatedImports(`\n${lexed.source.slice(at + open.opening.length)}`);
+  const rest = locatedImports(`\n${lexed.source.slice(inBody + open.opening.length)}`);
   const imports = rest.kind === 'read' ? rest.imports.filter(({ path }) => looksLikeFile(path)) : [];
   if (imports.length === 0) return undefined;
   return { ...open, line, imports: imports.map((one) => ({ ...one, line: one.line + line - 2 })) };

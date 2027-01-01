@@ -20,7 +20,7 @@ const MANAGER = /\b(?:npm|pnpm|yarn|bun|node --run)\b/;
 const GUIDE = /\b(?:contributing|development|developing|testing|hacking|readme)\.md\b/i;
 
 function mayNameOne({ graph, pieces }: CheckContext, path: string, scripts: ReadonlySet<string>): boolean {
-  const { lfText, reading } = graph.file(path);
+  const { lfText, reading } = graph.memoryFile(path);
   if (reading?.kind !== 'read' || IN_TEXT.test(lfText) || GUIDE.test(lfText)) return true;
   const isRun = lfText
     .split('\n')
@@ -42,7 +42,7 @@ export function checkCommandHeuristic(context: CheckContext): Draft[] {
   const scripts = scriptNames(found.scripts);
   const checks = CHECKS.filter((name) => scripts.has(name));
   const files = reachedFiles(context);
-  const main = files.find(({ path }) => MAIN.test(path) && graph.file(path).lfText.trim() !== '');
+  const main = files.find(({ path }) => MAIN.test(path) && graph.memoryFile(path).lfText.trim() !== '');
   if (checks.length === 0 || main === undefined) return [];
   const mayCheck = new Set([...scripts].filter((name) => !NO_CHECK.test(name)));
   // MEM-09 reports an AGENTS.md that does not load. One that names the command needs that fix, not a second line.

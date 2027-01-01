@@ -41,7 +41,7 @@ export function hopFindings(context: CheckContext): Draft[] {
   return [...graph.certain.keys()].filter(isLast).flatMap((file) => {
     // The one case that a run of Claude Code showed: CLAUDE.md's only way to `.claude/CLAUDE.md` is four hops long.
     const recorded = file === PROJECT_MEMORY && graph.routesFrom(['CLAUDE.md']).get(file)?.hop === MAX_HOPS;
-    return graph.file(file).imports.flatMap((found): Draft[] => {
+    return graph.memoryFile(file).imports.flatMap((found): Draft[] => {
       const { path, kind } = found.target;
       if (kind !== 'file' || graph.roots.atLaunch.has(path) || graph.inOrder.has(path)) return [];
       const at = { id: 'MEM-05', file, line: found.import.line };

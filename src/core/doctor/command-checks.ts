@@ -85,7 +85,7 @@ function commandsIn(file: string, piece: Piece, isExempt: ReturnType<typeof exem
 
 /** The commands a memory file holds, without those its own words say not to run. */
 export function commandsOf(context: CheckContext, file: string): Command[] {
-  const isExempt = exemptIn(context.graph.file(file).lfText);
+  const isExempt = exemptIn(context.graph.memoryFile(file).lfText);
   return context.pieces(file).flatMap((piece) => commandsIn(file, piece, isExempt));
 }
 

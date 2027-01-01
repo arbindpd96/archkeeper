@@ -124,7 +124,7 @@ function goneFrom(context: CheckContext, file: string, { root, entries }: Tree):
 }
 
 function treeFindings(context: CheckContext, file: string): Draft[] {
-  const { lfText } = context.graph.file(file);
+  const { lfText } = context.graph.memoryFile(file);
   if (!/[├└]|[|`+]--/.test(lfText)) return [];
   const lines = lfText.split('\n');
   const isExempt = exemptIn(lfText);
