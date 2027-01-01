@@ -602,10 +602,10 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 **M2: Agents.**
 
-- [ ] feat(plugin): reviewer, security-reviewer, planner, tester and docs agents
+- [x] feat(plugin): reviewer, security-reviewer, planner, tester and docs agents
   - Each has explicit `tools` and `disallowedTools`.
   - No agent of the kit sets `memory` (ADR-0021).
-  - They replace this repo's hand-written agents.
+  - This repository keeps its own two reviewers, because they fetch the change themselves, which the plugin's read-only ones can't.
 - [x] docs(adr): `.claude/agent-memory/` commit policy (ADR-0021)
 
 **M3: Spec Kit composition (ADR-0008).**
