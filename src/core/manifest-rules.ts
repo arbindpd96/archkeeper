@@ -68,13 +68,9 @@ const noSelfReference: Rule = ({ id, requires, conflicts }) => {
   if (required !== -1) return finding(['requires', required], 'names the module itself', 'remove it');
   const conflicting = conflicts.indexOf(id);
   if (conflicting !== -1) return finding(['conflicts', conflicting], 'names the module itself', 'remove it');
-  const both = requires.findIndex((other) => conflicts.includes(other));
-  if (both === -1) return undefined;
-  return finding(
-    ['conflicts', conflicts.indexOf(requires[both] ?? '')],
-    'is also in requires',
-    'keep it in one list',
-  );
+  const both = requires.find((other) => conflicts.includes(other));
+  if (both === undefined) return undefined;
+  return finding(['conflicts', conflicts.indexOf(both)], 'is also in requires', 'keep it in one list');
 };
 
 const pluginTargets: Rule = ({ files }) => {
@@ -182,13 +178,15 @@ function declares(manifest: ModuleManifest, strategy: 'blocks' | 'json', to: str
 }
 
 const blocksDeclared: Rule = (manifest) => {
-  const index = manifest.blocks.findIndex((entry) => !declares(manifest, 'blocks', entry.file));
-  if (index === -1) return undefined;
-  return finding(
-    ['blocks', index, 'file'],
-    'is not declared in files with the blocks strategy',
-    `add {to: "${manifest.blocks[index]?.file ?? ''}", strategy: "blocks", target: "project"} to files`,
-  );
+  for (const [index, { file }] of manifest.blocks.entries()) {
+    if (declares(manifest, 'blocks', file)) continue;
+    return finding(
+      ['blocks', index, 'file'],
+      'is not declared in files with the blocks strategy',
+      `add {to: "${file}", strategy: "blocks", target: "project"} to files`,
+    );
+  }
+  return undefined;
 };
 
 function hasRules({ permissions }: ModuleManifest): boolean {
