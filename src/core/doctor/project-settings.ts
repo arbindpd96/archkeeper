@@ -2,7 +2,7 @@ import { findNodeAtLocation, type Node, parseTree } from 'jsonc-parser';
 import { PROJECT_SETTINGS } from '../import-blocks.js';
 import { tooDeepAt } from '../json.js';
 import { toLf, withoutBom } from '../text.js';
-import { linesAt } from '../token-places.js';
+import { lineAt } from '../token-places.js';
 import { isPrivatePath } from './import-target.js';
 import type { MemoryView } from './view.js';
 
@@ -44,7 +44,7 @@ export function projectSettings(view: MemoryView): ProjectSettings[] {
       lineOf: (...key) => {
         const value = tree && findNodeAtLocation(tree, [...key]);
         if (value?.parent === undefined || value.children?.length === 0) return undefined;
-        return linesAt(text ?? '', [value.parent.offset])[0];
+        return lineAt(text ?? '', value.parent.offset);
       },
     };
   });

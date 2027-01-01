@@ -143,3 +143,30 @@ export function linesAt(source: string, offsets: readonly number[]): number[] {
     return line;
   });
 }
+
+/** The line, counted from 1, that one offset of a text with LF line ends is on. */
+export function lineAt(text: string, offset: number): number {
+  return linesAt(text, [offset])[0] ?? 1;
+}
+
+function lineBreaks(text: string): number[] {
+  const breaks: number[] = [];
+  for (let at = text.indexOf('\n'); at !== -1; at = text.indexOf('\n', at + 1)) breaks.push(at);
+  return breaks;
+}
+
+/** {@link lineAt} for many offsets of one text, in any order. */
+export function lineLookup(text: string): (offset: number) => number {
+  // A binary search: a file of thousands of findings would otherwise be read from its start for each of them.
+  const breaks = lineBreaks(text);
+  return (offset) => {
+    let from = 0;
+    let to = breaks.length;
+    while (from < to) {
+      const middle = Math.floor((from + to) / 2);
+      if ((breaks[middle] ?? 0) < offset) from = middle + 1;
+      else to = middle;
+    }
+    return from + 1;
+  };
+}

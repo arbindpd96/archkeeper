@@ -2,7 +2,7 @@ import { type Node, type ParseError, parseTree } from 'jsonc-parser';
 import { duplicateKey } from './json-entries.js';
 import { MAX_NESTING, parseErrorWords, tooDeepAt } from './json.js';
 import { withoutBom } from './text.js';
-import { linesAt } from './token-places.js';
+import { lineAt, lineLookup } from './token-places.js';
 
 /** Why a text could not be read exactly, in the kit's own words. */
 export interface Unread {
@@ -25,29 +25,7 @@ export interface StrictJson {
 const STRICT = { disallowComments: true, allowTrailingComma: false, allowEmptyContent: false };
 
 function unread(text: string, offset: number, reason: string, problem: string): Unread {
-  const line = linesAt(text, [offset])[0] ?? null;
-  return { ok: false, line, reason, problem };
-}
-
-function lineBreaks(text: string): number[] {
-  const breaks: number[] = [];
-  for (let at = text.indexOf('\n'); at !== -1; at = text.indexOf('\n', at + 1)) breaks.push(at);
-  return breaks;
-}
-
-// A binary search: a file of thousands of findings would otherwise be read from its start for each of them.
-function lineLookup(text: string): (node: Node) => number {
-  const breaks = lineBreaks(text);
-  return ({ offset }) => {
-    let from = 0;
-    let to = breaks.length;
-    while (from < to) {
-      const middle = Math.floor((from + to) / 2);
-      if ((breaks[middle] ?? 0) < offset) from = middle + 1;
-      else to = middle;
-    }
-    return from + 1;
-  };
+  return { ok: false, line: lineAt(text, offset), reason, problem };
 }
 
 /**
@@ -76,5 +54,6 @@ export function readStrictJson(text: string): StrictJson | Unread {
     const problem = 'an object in it holds one key twice, and readers differ on which one counts.';
     return unread(body, repeated.offset, 'two-readers', problem);
   }
-  return { ok: true, root, lineOf: lineLookup(body) };
+  const lineOfOffset = lineLookup(body);
+  return { ok: true, root, lineOf: ({ offset }) => lineOfOffset(offset) };
 }

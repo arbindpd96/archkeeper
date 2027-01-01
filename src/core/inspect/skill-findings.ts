@@ -1,5 +1,5 @@
 import { joined } from '../paths.js';
-import { linesAt } from '../token-places.js';
+import { lineAt } from '../token-places.js';
 import { type FrontmatterField, readFrontmatter } from './frontmatter.js';
 import { AGENT_KEYS, type KeyRule, type KnownKeys, SKILL_KEYS, UNKNOWN_KEY } from './known-frontmatter.js';
 import { MAX_LISTED, type Tally } from './listing.js';
@@ -63,7 +63,7 @@ function addInjected(tally: Sink, file: string, text: string): void {
     const command = commandAt(text, index);
     if (command === undefined) continue;
     const between = text.slice(from, index);
-    line += (linesAt(between, [between.length])[0] ?? 1) - 1;
+    line += lineAt(between, between.length) - 1;
     from = index;
     count += 1;
     tally.add({
