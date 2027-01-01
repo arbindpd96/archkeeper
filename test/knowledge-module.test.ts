@@ -22,7 +22,7 @@ function headings(text: string): string[] {
 describe('the knowledge module (#34)', () => {
   it('writes the decision log, the ADR template and the glossary once, and owns its two skills and AGENTS.md block', () => {
     expect(moduleEntries(TREE, 'knowledge')).toEqual([
-      ['.claude/skills/adr/SKILL.md', 'owned', ''],
+      ['.claude/skills/decide/SKILL.md', 'owned', ''],
       ['.claude/skills/why/SKILL.md', 'owned', ''],
       ['AGENTS.md', 'blocks', 'knowledge'],
       [ADR_TEMPLATE, 'create-only', ''],
@@ -65,7 +65,7 @@ describe('the knowledge module (#34)', () => {
   });
 
   it('records an ADR only when the user asks, from the template, numbered and listed in the decision log', () => {
-    const skill = written('.claude/skills/adr/SKILL.md');
+    const skill = written('.claude/skills/decide/SKILL.md');
     expect(frontmatterOf(skill)?.get('disable-model-invocation')).toBe('true');
     expect(skill).toContain(`Copy \`${ADR_TEMPLATE}\` to \`docs/adr/<NNNN>-<title>.md\``);
     expect(skill).toContain('the title in kebab-case: lowercase letters, digits and single hyphens');
@@ -75,22 +75,22 @@ describe('the knowledge module (#34)', () => {
   });
 
   it('marks the ADR a new one supersedes, in its file and in its row of the decision log', () => {
-    const skill = written('.claude/skills/adr/SKILL.md');
+    const skill = written('.claude/skills/decide/SKILL.md');
     expect(skill).toContain(
       `set that ADR's status, and the status in its row of \`${DECISIONS}\`, to \`superseded by ADR-<NNNN>\``,
     );
   });
 
-  it('hints the topic /why takes and the title /adr takes during autocomplete', () => {
+  it('hints the topic /why takes and the title /decide takes during autocomplete', () => {
     const hint = (skill: string): string | string[] | undefined =>
       frontmatterOf(written(`.claude/skills/${skill}/SKILL.md`))?.get('argument-hint');
     expect(hint('why')).toBe('<topic>');
-    expect(hint('adr')).toBe('<title>');
+    expect(hint('decide')).toBe('<title>');
   });
 
   it('tells agents where decisions and terms live, and to ask before contradicting an accepted ADR', () => {
     const block = written('AGENTS.md');
-    for (const doc of [DECISIONS, 'docs/adr/', GLOSSARY, '/why <topic>', '/adr <title>']) {
+    for (const doc of [DECISIONS, 'docs/adr/', GLOSSARY, '/why <topic>', '/decide <title>']) {
       expect(block).toContain(`\`${doc}\``);
     }
     expect(block).toContain('Never contradict an accepted ADR without asking the user first.');
@@ -116,7 +116,7 @@ describe('init with the knowledge module', () => {
   it('writes nothing of its own with the small preset', async () => {
     const { dir } = fixtureCopy('py-app');
     expect((await runInit(dir, ['--yes', '--preset', 'small'])).code).toBe(0);
-    for (const file of [DECISIONS, ADR_TEMPLATE, GLOSSARY, '.claude/skills/why', '.claude/skills/adr']) {
+    for (const file of [DECISIONS, ADR_TEMPLATE, GLOSSARY, '.claude/skills/why', '.claude/skills/decide']) {
       expect(existsSync(path.join(dir, file)), file).toBe(false);
     }
   });

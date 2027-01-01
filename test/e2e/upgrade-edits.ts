@@ -7,7 +7,12 @@ import { applyUserEdits, changesBetween, readText, SETTINGS } from './user-edits
 
 /** The kit's hook that the user changed; every kit keeps it and puts its own beside it. */
 export const EDITED_HOOK = `${BRAND.hookDir}/guard-bash.mjs`;
-/** A skill the user keeps with Windows line endings. */
+/** Two skills as releases before 0.4.0 call them: one the user edits, and one they delete. */
+export const OLD_SKILLS = {
+  edited: '.claude/skills/new-feature/SKILL.md',
+  deleted: '.claude/skills/handoff/SKILL.md',
+};
+/** A skill of such a release that the user keeps with Windows line endings. */
 export const WINDOWS_SKILL = '.claude/skills/adr/SKILL.md';
 export const MAP = 'docs/architecture.md';
 /** The user's words for a line of the kit's feature-memory block, which a later kit may reword too. */
@@ -27,7 +32,7 @@ function changed(dir: string, file: string, change: (text: string) => string): v
 
 /** The edits of the lifecycle test, and a hook, the map, a skill with Windows line endings and a reworded line. */
 export function applyUpgradeEdits(dir: string): void {
-  applyUserEdits(dir);
+  applyUserEdits(dir, OLD_SKILLS);
   changed(dir, 'AGENTS.md', (text) => text.replace(KIT_LINE, REWORDED));
   changed(dir, EDITED_HOOK, (text) => `${text}// Ours: keep.\n`);
   changed(dir, MAP, (text) => `${text}\nOurs: the ledger.\n`);

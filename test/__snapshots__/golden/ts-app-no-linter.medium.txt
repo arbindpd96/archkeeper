@@ -7,12 +7,12 @@ owned        .claude/hooks/acmekit/proof-stop.mjs
 owned        .claude/hooks/acmekit/session-start.mjs
 owned        .claude/rules/acmekit/javascript.md
 owned        .claude/rules/acmekit/typescript.md
-owned        .claude/skills/adr/SKILL.md
-owned        .claude/skills/doctor-fix/SKILL.md
-owned        .claude/skills/handoff/SKILL.md
-owned        .claude/skills/new-feature/SKILL.md
+owned        .claude/skills/decide/SKILL.md
+owned        .claude/skills/fix/SKILL.md
+owned        .claude/skills/map/SKILL.md
 owned        .claude/skills/resolve/SKILL.md
-owned        .claude/skills/update-map/SKILL.md
+owned        .claude/skills/save/SKILL.md
+owned        .claude/skills/start/SKILL.md
 owned        .claude/skills/why/SKILL.md
 create-only  docs/adr/0000-template.md
 create-only  docs/architecture.md

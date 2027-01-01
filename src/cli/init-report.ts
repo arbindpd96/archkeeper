@@ -1,3 +1,4 @@
+import { SLASH } from '../core/slash-names.js';
 import { type StackProfile, stackSummary } from '../core/stack-profile.js';
 import { RESTART_STEP } from './plan-lines.js';
 
@@ -39,7 +40,7 @@ export function detectedLines(profile: StackProfile): string[] {
   return [`Detected: ${found}`, ...toolLine(profile), ...extrasLine(profile)];
 }
 
-const NEW_FEATURE_SKILL = '.claude/skills/new-feature/SKILL.md';
+const START_SKILL = `.claude/skills/${SLASH.start}/SKILL.md`;
 
 // One step, not two, since the demo tapes' frames have no row left under init's output.
 const COMMIT_STEP = 'Commit what init wrote, so your team gets it too, then restart Claude Code.';
@@ -58,8 +59,8 @@ export function nextSteps(files: readonly string[], more: readonly string[], tea
   return [
     team === 'commit' ? COMMIT_STEP : RESTART_STEP,
     ...(team === 'ignored' ? [IGNORED_STEP] : []),
-    ...(files.includes(NEW_FEATURE_SKILL)
-      ? ['In Claude Code, run /new-feature <name> to start your first feature.']
+    ...(files.includes(START_SKILL)
+      ? [`In Claude Code, run /${SLASH.start} <name> to start your first feature.`]
       : []),
     ...more,
   ];

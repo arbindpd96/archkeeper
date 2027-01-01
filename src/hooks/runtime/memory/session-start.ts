@@ -1,4 +1,5 @@
 import { BRAND } from '../../../core/brand.js';
+import { SLASH } from '../../../core/slash-names.js';
 import { escapeUnprintable, escapeUnprintableKeepingLines } from '../../../core/text.js';
 import { additionalContext, type Answer, type HookInput, stringField } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
@@ -38,8 +39,8 @@ function memoryHeader(memory: FeatureMemory): string {
   return `${LABEL} the active feature is ${escapeUnprintable(memory.name)} (${where}). ${read} ${confirmFirst('acting on its Next step')}`;
 }
 
-function askLine(inProgress: readonly string[], newFeature: string): string {
-  const ask = `Ask the user which feature this session is for, and offer ${newFeature} <name>`;
+function askLine(inProgress: readonly string[], start: string): string {
+  const ask = `Ask the user which feature this session is for, and offer ${start} <name>`;
   if (inProgress.length === 0) return `${LABEL} no feature is active. ${ask} to start one.`;
   const more = inProgress.length > NAMES_SHOWN ? ` and ${String(inProgress.length - NAMES_SHOWN)} more` : '';
   const names = `${inProgress.slice(0, NAMES_SHOWN).map(escapeUnprintable).join(', ')}${more}`;
@@ -111,9 +112,8 @@ function contextText(projectDir: string, compact: boolean, preset: Preset): stri
   const alert = stale === undefined ? [] : [stale];
   const snapshot = compact ? snapshotSection(readSnapshot(projectDir, Date.now())) : [];
   if (!('memory' in found)) {
-    return [askLine(found.inProgress, skillCommand(projectDir, 'new-feature')), ...alert, ...snapshot].join(
-      '\n\n',
-    );
+    const ask = askLine(found.inProgress, skillCommand(projectDir, SLASH.start));
+    return [ask, ...alert, ...snapshot].join('\n\n');
   }
   const sections = [...memorySections(found.memory), ...snapshot, ...overviewSection(map)];
   return [memoryHeader(found.memory), ...alert, ...sections].join('\n\n');

@@ -18,6 +18,7 @@ import {
   lostLines,
   MAP,
   notBackedUp,
+  OLD_SKILLS,
   ownLines,
   REWORDED,
   waitingIn,
@@ -27,7 +28,6 @@ import {
   AROUND,
   BLOCK_EDIT,
   DELETED_SKILL,
-  EDITED_SKILL,
   OWN_MEMORY,
   readSettings,
   readText,
@@ -49,7 +49,7 @@ if (FROM === '') {
 }
 
 const MEMORY = ['AGENTS.md', 'CLAUDE.md'];
-const KEPT = [EDITED_HOOK, EDITED_SKILL, WINDOWS_SKILL, MAP, TEMPLATE_MEMORY, OWN_MEMORY];
+const KEPT = [EDITED_HOOK, OLD_SKILLS.edited, WINDOWS_SKILL, MAP, TEMPLATE_MEMORY, OWN_MEMORY];
 const SETUPS = ['ts-app', 'py-app', 'own setup'] as const;
 type Setup = (typeof SETUPS)[number];
 
@@ -150,7 +150,8 @@ async function update(project: Project, kit: InstalledKit): Promise<ReturnType<t
 function checkUserWork(dir: string, own: Map<string, string[]>, edited: Map<string, string>): void {
   const now = snapshot(dir);
   expect(lostLines(own, now)).toEqual([]);
-  expect(now.has(DELETED_SKILL)).toBe(false);
+  // Deleted under its old name, the skill does not come back under the new one.
+  for (const file of [OLD_SKILLS.deleted, DELETED_SKILL]) expect(now.has(file), file).toBe(false);
   for (const file of [EDITED_HOOK, MAP, TEMPLATE_MEMORY, OWN_MEMORY]) {
     expect(now.get(file) === edited.get(file), file).toBe(true);
   }

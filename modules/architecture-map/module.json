@@ -2,7 +2,7 @@
   "$schema": "../../schema/module.schema.json",
   "schemaVersion": 1,
   "id": "architecture-map",
-  "description": "A seeded docs/architecture.md and the /update-map skill.",
+  "description": "A seeded docs/architecture.md and the /map skill.",
   "presets": ["medium", "full"],
   "requires": ["base"],
   "files": [
@@ -13,20 +13,21 @@
       "target": "project"
     },
     {
-      "from": "skill-update-map.md",
-      "to": ".claude/skills/update-map/SKILL.md",
+      "from": "skill-map.md",
+      "to": ".claude/skills/{{slash.map}}/SKILL.md",
       "strategy": "owned",
       "target": "project"
     },
     {
-      "from": "skill-update-map.md",
-      "to": ".agents/skills/update-map/SKILL.md",
+      "from": "skill-map.md",
+      "to": ".agents/skills/{{slash.map}}/SKILL.md",
       "strategy": "owned",
       "target": "project",
       "when": { "options": { "sharedSkills": true } }
     },
     { "to": "AGENTS.md", "strategy": "blocks", "target": "project" }
   ],
+  "retired": [".claude/skills/update-map/SKILL.md", ".agents/skills/update-map/SKILL.md"],
   "blocks": [{ "file": "AGENTS.md", "id": "architecture-map", "template": "agents-architecture-map.md" }],
   "options": {
     "sharedSkills": {

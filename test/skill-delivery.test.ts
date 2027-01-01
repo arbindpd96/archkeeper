@@ -1,9 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, symlinkSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { BRAND } from '../src/core/brand.js';
 import { CONFIG_VERSION } from '../src/core/config-schema.js';
 import { contentHash } from '../src/core/hash.js';
 import { isSkillCopy, pluginCommands, projectSkillName } from '../src/core/skill-delivery.js';
+import { kitScope, renderTemplate } from '../src/core/template.js';
 import { canSymlink, fixtureCopy, realTemp, REPO_ROOT, writeFiles } from './helpers.js';
 import { existingClaudeSetup, KIT, runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { filesUnder } from './install-helpers.js';
@@ -15,7 +17,7 @@ const SHARED_WHY = '.agents/skills/why/SKILL.md';
 // Every copy the modules of the medium preset write with an agent that reads .agents/skills/.
 const COPIES = [...KIT.modules.values()]
   .filter(({ manifest }) => manifest.presets.includes('medium'))
-  .flatMap(({ manifest }) => manifest.files.map(({ to }) => to))
+  .flatMap(({ file, manifest }) => manifest.files.map(({ to }) => renderTemplate(to, kitScope(BRAND), file)))
   .filter(isSkillCopy)
   .sort();
 const SKILLS = COPIES.flatMap((file) => projectSkillName(file) ?? []);
@@ -93,7 +95,7 @@ describe('init --skills', () => {
     await runInit(dir, [...TO_PLUGIN, '--preset', 'full']);
     const bare = new RegExp(`\`/(?:${SKILLS.join('|')})\\b`);
     expect([...filesOf(dir)].filter(([, text]) => bare.test(text)).map(([file]) => file)).toEqual([]);
-    expect(read(dir, 'AGENTS.md')).toContain(`\`/${TEST_BRAND.pluginName}:new-feature <name>\``);
+    expect(read(dir, 'AGENTS.md')).toContain(`\`/${TEST_BRAND.pluginName}:start <name>\``);
   });
 
   it('takes the owner in the commands from the repository in package.json', () => {

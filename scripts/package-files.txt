@@ -22,7 +22,7 @@ modules/agents/files/tester.md
 modules/agents/module.json
 modules/architecture-map/files/agents-architecture-map.md
 modules/architecture-map/files/architecture.md
-modules/architecture-map/files/skill-update-map.md
+modules/architecture-map/files/skill-map.md
 modules/architecture-map/module.json
 modules/base/files/agents.md
 modules/base/files/claude-code.md
@@ -37,14 +37,14 @@ modules/design-system/files/design.tokens.json
 modules/design-system/files/rule.md
 modules/design-system/files/skill.md
 modules/design-system/module.json
-modules/doctor-fix/files/skill-doctor-fix.md
+modules/doctor-fix/files/skill-fix.md
 modules/doctor-fix/module.json
 modules/duplicate-check/module.json
 modules/feature-memory/files/agents-feature-memory.md
 modules/feature-memory/files/memory-template.md
 modules/feature-memory/files/mistakes.md
-modules/feature-memory/files/skill-handoff.md
-modules/feature-memory/files/skill-new-feature.md
+modules/feature-memory/files/skill-save.md
+modules/feature-memory/files/skill-start.md
 modules/feature-memory/module.json
 modules/first-task/files/first-task.md
 modules/first-task/module.json
@@ -53,7 +53,7 @@ modules/knowledge/files/adr-template.md
 modules/knowledge/files/agents-knowledge.md
 modules/knowledge/files/decisions.md
 modules/knowledge/files/glossary.md
-modules/knowledge/files/skill-adr.md
+modules/knowledge/files/skill-decide.md
 modules/knowledge/files/skill-why.md
 modules/knowledge/module.json
 modules/permissions/module.json

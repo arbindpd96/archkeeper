@@ -44,11 +44,11 @@ describe.each(['small', 'medium', 'full'])('init with the %s preset (#34)', (pre
     expect(missing).toEqual([]);
   });
 
-  it('names the architecture map and /update-map in AGENTS.md only where the preset writes them (#36)', async () => {
+  it('names the architecture map and /map in AGENTS.md only where the preset writes them (#36)', async () => {
     const { dir } = fixtureCopy('py-app');
     expect((await runInit(dir, ['--yes', '--preset', preset])).code).toBe(0);
     const agents = readFileSync(path.join(dir, 'AGENTS.md'), 'utf8');
-    for (const name of ['`docs/architecture.md`', '`/update-map`']) {
+    for (const name of ['`docs/architecture.md`', '`/map`']) {
       expect(agents.includes(name), name).toBe(MAP_PRESETS.includes(preset));
     }
   });

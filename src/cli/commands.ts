@@ -39,7 +39,7 @@ export const COMMANDS: readonly CommandInfo[] = [
   },
   {
     name: 'fix',
-    summary: 'Show each fix the doctor-fix skill drafted, and write the ones you approve',
+    summary: 'Show each fix drafted in Claude Code, and write the ones you approve',
     internal: true,
   },
   {

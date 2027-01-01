@@ -145,7 +145,7 @@ describe('update and the modules the config leaves out (#40, ADR-0014)', () => {
     );
     const result = await runUpdate(dir, ['--yes']);
     expect(result.code).toBe(0);
-    expect(existsSync(path.join(dir, '.claude/skills/adr'))).toBe(false);
+    expect(existsSync(path.join(dir, '.claude/skills/decide'))).toBe(false);
     expect(read(dir, 'AGENTS.md')).not.toContain('acmekit:begin knowledge');
     expect(read(dir, WHY)).toContain('Ask Ada first.');
     expect(read(dir, 'docs/decisions.md')).not.toBe('');

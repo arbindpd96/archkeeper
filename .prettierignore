@@ -14,6 +14,12 @@ CHANGELOG.md
 schema/
 test/fixtures/detect/
 test/fixtures/formats/
+# Their frontmatter holds a {{slash.*}} variable, which Prettier takes for YAML; it checks the rendered copies instead.
+modules/architecture-map/files/skill-map.md
+modules/doctor-fix/files/skill-fix.md
+modules/feature-memory/files/skill-save.md
+modules/feature-memory/files/skill-start.md
+modules/knowledge/files/skill-decide.md
 
 # archkeeper:begin kit-files
 .archkeeper/

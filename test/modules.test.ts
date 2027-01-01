@@ -1,9 +1,11 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readKit } from '../src/cli/kit.js';
+import { BRAND } from '../src/core/brand.js';
 import { templatePath } from '../src/core/loader.js';
 import { resolveModules } from '../src/core/resolve.js';
 import { frontmatterOf } from '../src/core/skill-rules.js';
+import { kitScope, renderTemplate } from '../src/core/template.js';
 import { PAYLOADS, PRESET_HOOKS } from './e2e/project.js';
 import { REPO_ROOT } from './helpers.js';
 
@@ -93,10 +95,11 @@ describe('the kit modules', () => {
     const skills = files.filter(({ file }) => file.to.startsWith('.claude/skills/'));
     expect(skills.length).toBeGreaterThan(0);
     for (const { kit, file } of skills) {
-      const folder = SKILL_FILE.exec(file.to)?.[1];
+      const rendered = (text: string): string => renderTemplate(text, kitScope(BRAND), kit.file);
+      const folder = SKILL_FILE.exec(rendered(file.to))?.[1];
       expect(folder, file.to).toBeDefined();
       const text = file.from === undefined ? '' : kit.sources.get(templatePath(kit.manifest.id, file.from));
-      expect(frontmatterOf(text ?? '')?.get('name'), file.to).toBe(folder);
+      expect(frontmatterOf(rendered(text ?? ''))?.get('name'), file.to).toBe(folder);
     }
   });
 

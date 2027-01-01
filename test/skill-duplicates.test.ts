@@ -15,7 +15,7 @@ import { runInit } from './init-helpers.js';
 import { edit } from './update-helpers.js';
 
 const ID = skillsPluginId(BRAND);
-const SKILL_FILES = ['adr', 'doctor-fix', 'handoff', 'new-feature', 'resolve', 'update-map', 'why'].map(
+const SKILL_FILES = ['decide', 'fix', 'map', 'resolve', 'save', 'start', 'why'].map(
   (skill) => `.claude/skills/${skill}/SKILL.md`,
 );
 const TO_PLUGIN = ['--yes', '--skills', 'plugin'];
@@ -177,8 +177,8 @@ describe('the memory hooks name the skills where they are', () => {
   }
 
   it.each([
-    ['local', '/handoff'],
-    ['plugin', `/${BRAND.pluginName}:handoff`],
+    ['local', '/save'],
+    ['plugin', `/${BRAND.pluginName}:save`],
   ])('memory-stop with %s asks for %s', (skills, command) => {
     const payload = { session_id: 's1', stop_hook_active: false };
     const answer = memoryStop.answer({ payload }, { projectDir: repoWith(skills), home: tempDir() });
@@ -186,8 +186,8 @@ describe('the memory hooks name the skills where they are', () => {
   });
 
   it.each([
-    ['local', '/new-feature'],
-    ['plugin', `/${BRAND.pluginName}:new-feature`],
+    ['local', '/start'],
+    ['plugin', `/${BRAND.pluginName}:start`],
   ])('session-start with %s offers %s', (skills, command) => {
     const config = JSON.stringify({ version: 2, preset: 'medium', skills });
     const projectDir = tempRepo({ [CONFIG]: config, 'a.txt': '' });

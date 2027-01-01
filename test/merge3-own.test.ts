@@ -2,6 +2,7 @@ import { readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { isOwnText } from '../src/core/merge3/own-text.js';
+import { FORMER_SLASH } from '../src/core/slash-names.js';
 import { fixtureCopy, REPO_ROOT, writeFiles } from './helpers.js';
 import { runInit, runUninstall, runUpdate } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -12,7 +13,7 @@ import { WHY } from './update-merge-paths.js';
 const SKILLS = ['adr', 'handoff', 'new-feature', 'update-map', 'why'];
 const ownSkill = (name: string): string =>
   readFileSync(path.join(REPO_ROOT, `test/fixtures/own-skills/${name}.txt`), 'utf8');
-const skillAt = (name: string): string => `.claude/skills/${name}/SKILL.md`;
+const skillAt = (name: string): string => `.claude/skills/${FORMER_SLASH.get(name) ?? name}/SKILL.md`;
 const SIDECAR = `${WHY}${TEST_BRAND.sidecarSuffix}`;
 const OURS = Array.from({ length: 30 }, (_, at) => `- Our own rule number ${String(at + 1)}.`).join('\n');
 
