@@ -2,8 +2,11 @@ import { inCi, type Terminal } from './terminal.js';
 
 type Background = 'dark' | 'light' | 'unknown';
 
-/** One colour, or two that a surface fades between from top to bottom. */
-type Shade = readonly [from: string, to?: string];
+/**
+ * One colour, or two that a surface fades between from top to bottom. Where a terminal has only 256 colours a fade would
+ * jump between a few of them, so such a surface names the one it has there.
+ */
+type Shade = readonly [only: string] | readonly [from: string, to: string, of256: number];
 
 /** The colours of the look by name. */
 export type Palette = Readonly<Record<keyof typeof TERMINALS_OWN, Shade>>;
@@ -52,9 +55,9 @@ export const PALETTES: Readonly<Record<Background, Palette>> = {
     red: ['#ff7b72'],
     green: ['#7ddb8a'],
     grey: ['#8aa39d'],
-    stone: ['#6fdcc8', '#2a9988'],
-    keystone: ['#ffcf6e', '#f59e0b'],
-    sketch: ['#2f5750', '#25463f'],
+    stone: ['#6fdcc8', '#2a9988', 79],
+    keystone: ['#ffcf6e', '#f59e0b', 214],
+    sketch: ['#2f5750', '#25463f', 238],
   },
   light: {
     teal: ['#0b7264'],
@@ -62,9 +65,9 @@ export const PALETTES: Readonly<Record<Background, Palette>> = {
     red: ['#b42318'],
     green: ['#1a7431'],
     grey: ['#566b66'],
-    stone: ['#2aa491', '#0e6a5d'],
-    keystone: ['#f0a021', '#c96f04'],
-    sketch: ['#bcd9d3', '#a9cbc4'],
+    stone: ['#2aa491', '#0e6a5d', 29],
+    keystone: ['#f0a021', '#c96f04', 172],
+    sketch: ['#bcd9d3', '#a9cbc4', 252],
   },
   unknown: {
     teal: ['#128f7f'],
@@ -72,9 +75,9 @@ export const PALETTES: Readonly<Record<Background, Palette>> = {
     red: ['#e5484d'],
     green: ['#2e8f46'],
     grey: ['#7d8a87'],
-    stone: ['#46c2ae', '#2a9988'],
-    keystone: ['#ffcf6e', '#f59e0b'],
-    sketch: ['#5d7a74', '#4f6a64'],
+    stone: ['#46c2ae', '#2a9988', 36],
+    keystone: ['#ffcf6e', '#f59e0b', 214],
+    sketch: ['#5d7a74', '#4f6a64', 245],
   },
 };
 
@@ -170,10 +173,12 @@ export function painted(theme: Theme, codes: string, text: string): string {
 /** The parameters that set a colour of the palette; `share` is how far down a surface that fades it is. */
 export function ink(theme: Theme, colour: keyof Palette, share = 0): string {
   if (theme.depth < 8) return String(TERMINALS_OWN[colour]);
-  const [from, to = from] = theme.palette[colour];
+  const [from, to = from, of256] = theme.palette[colour];
+  const start = channels(from);
+  if (theme.depth < 24) return `38;5;${String(of256 ?? nearestOf256(start))}`;
   const end = channels(to);
-  const mixed = channels(from).map((value, i) => Math.round(value + ((end[i] ?? value) - value) * share));
-  return theme.depth < 24 ? `38;5;${String(nearestOf256(mixed))}` : `38;2;${mixed.join(';')}`;
+  const mixed = start.map((value, i) => Math.round(value + ((end[i] ?? value) - value) * share));
+  return `38;2;${mixed.join(';')}`;
 }
 
 /** The same colour behind the text: in every notation its first number is 10 higher. */
