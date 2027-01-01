@@ -2,7 +2,7 @@ import { findNodeAtLocation } from 'jsonc-parser';
 import { contentHash } from '../hash.js';
 import { PROJECT_SETTINGS } from '../import-blocks.js';
 import { SETTINGS_FILE } from '../manifest-schema.js';
-import { scriptRegistrations } from '../ownable.js';
+import { scriptRegistrations } from '../held-scripts.js';
 import { LOCAL_SETTINGS_FILE } from '../targets.js';
 import { shown } from './fix-text.js';
 import type { Found, Install } from './install.js';

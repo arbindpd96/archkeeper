@@ -1,4 +1,4 @@
-import { HELD_REASONS } from './ownable.js';
+import { HELD_REASONS } from './held-scripts.js';
 import { type PathState, type PlanOp, UNOWNABLE } from './plan-types.js';
 
 /** Something uninstall leaves in place, a kit file, block or entry, a sidecar or a file in a kit folder, with why. */
