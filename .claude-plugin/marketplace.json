@@ -8,7 +8,7 @@
     {
       "name": "archkeeper",
       "source": "./plugin",
-      "description": "Skills for feature memory, recorded decisions and the architecture map, and agents that plan, review, test and write docs. The plugin has no hooks, rules or settings: run npx archkeeper init in a project for those."
+      "description": "Commands that keep notes on your work, your decisions and a map of your code. Also agents that plan, review, test and write docs. It is one part of archkeeper, a setup tool for Claude Code. The safety checks, hooks, rules and settings are not in the plugin: run npx archkeeper init once in a project for those."
     }
   ]
 }

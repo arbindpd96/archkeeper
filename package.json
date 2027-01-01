@@ -1,6 +1,6 @@
 {
   "name": "archkeeper",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "A setup tool for Claude Code that you run once in a project. It adds notes that the next session reads, checks that block many dangerous commands, and a rule to report what was done.",
   "keywords": [
     "claude-code",
