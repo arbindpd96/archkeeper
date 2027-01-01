@@ -1,6 +1,6 @@
 # Feature: v0.3-team-plugin
 
-Status: in progress | Branch: feat/v0.3-team-plugin, against feat/v0.3-integration
+Status: done, merged into v0.3 (#185) | Branch: feat/v0.3-team-plugin, against feat/v0.3-integration
 
 ## Goal
 
@@ -10,7 +10,7 @@ v0.3 milestone M1, PLUG-3: a project whose skills come from the plugin can offer
 
 All of 2026-12-30:
 
-- Proposed to the owner: the config key is `offerPlugin`, true or false, and part of config version 2, which is not released yet. Without the key `init` has not asked. A switch to local skills takes it out.
+- Proposed to the owner: the config key is `offerPlugin`, true or false, and part of config version 2, which was not released then. Without the key `init` has not asked. A switch to local skills takes it out.
 - The texts say that a teammate installs the plugin with one command, and that `/reload-plugins` loads it for one session without that. Why: Claude Code's docs say that `enabledPlugins` in a repository doesn't install the plugin, but a plugin at a relative path in a git marketplace, as ours, can load without an install. For a `-p` or CI run the docs differ, so the texts say "can load".
 - The question and the docs say that whoever controls our repository decides what teammates install. Why: no version is pinned, and a plugin can run programs.
 - Without the offer, the printed install command has `--scope local`. Why: `--scope project` writes to the shared settings, against a "no".
@@ -30,4 +30,4 @@ All of 2026-12-30:
 
 ## Next step
 
-A look at the review's fixes. Then the owner's live try with a second user account (trust the folder, then `/reload-plugins` without an install), and the GIF. The tape `plugin.tape` still types `--scope project`, which `init` prints only with the offer now.
+None here; only the GIF is open. Tried live on 2026-12-31 (#275): after the folder was trusted, Claude Code knew the marketplace, and the plugin installed with one command. Not on record: `/reload-plugins` without an install.

@@ -1,6 +1,6 @@
 # Feature: v0.3-inspect-d
 
-Status: in progress | Branch: feat/v0.3-inspect-d (on feat/v0.2-integration, with feat/v0.3-inspect-b and feat/v0.3-inspect-a merged in)
+Status: done, merged into v0.3 (#185) | Branch: feat/v0.3-inspect-d (on feat/v0.2-integration, with feat/v0.3-inspect-b and feat/v0.3-inspect-a merged in)
 
 ## Goal
 
@@ -27,7 +27,7 @@ Slice D of `inspect` (v0.3 M5, INS-2, ADR-0020 R6): what the skills, commands, a
 
 ## Next step
 
-The security review of the draft PR. Then slice E calls `addSkillFindings(view, tally)` and `addOtherAgents(view, tally)`, and adds `view.notChecked()` to what the tally holds.
+None. Slice E calls `addSkillFindings(view, tally)` and `addOtherAgents(view, tally)`, and adds `view.notChecked()` to what the tally holds.
 
 ## Shared-file edits
 

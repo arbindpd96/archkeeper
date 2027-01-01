@@ -1,6 +1,6 @@
 # Feature: v0.1-m2-apply
 
-Status: done, ready for review | Branch: feat/v0.1-m2-apply
+Status: done, merged into v0.1 (#81) | Branch: feat/v0.1-m2-apply
 
 ## Goal
 
@@ -95,7 +95,7 @@ No command imports the engine yet, so `dist/cli.mjs` barely moves; the probe (bu
 
 ## Next step
 
-Both reviews are answered (see Decisions, "review" and "second review"); the coordinator re-runs the reviewers if it wants, then pushes (the CI change needs `gh auth refresh -h github.com -s workflow`) and opens the M2 PR (closes #21, #22, #23, #24), saying in its description that eb7a557 (git isolation in the test helpers) is unrelated to the four issues and that bc0e37a amends ADR-0014's backup sentence for the maintainer to confirm. Confirm the Windows leg of CI runs the symlink, junction, CRLF and rename tests green. Then start M3 with `/new-feature v0.1-m3-init`: `init` calls `install(root, render(...), {kit, modules})` from `src/cli/install.ts` and prints `plan.ops`. When it prints them, escape every op's path, entry and reason for the terminal with `escapeUnprintable` from `src/core/text.ts`, as defence in depth: the lock schema already refuses control characters in keys, paths and the kit name, so no lock value reaches the ops raw.
+None. M3 followed (#82, #83).
 
 ## Gotchas / don't try again
 
@@ -117,5 +117,5 @@ Both reviews are answered (see Decisions, "review" and "second review"); the coo
 - A run killed outright (not an error) after writing JSON entries but before the lock leaves those entries unowned, so the next run treats them as the user's and uninstall keeps them. Recovering from the newest backup manifest would fix it; left for M7.
 - `update --check` (M7) must compare `lockText` as well as `ops`: a new kit version alone changes only the lock.
 - The Windows behaviour of the rename retry is proven with an injected rename; a real EPERM only happens on the Windows CI leg. Symlink tests skip where the runner cannot create symlinks (`canSymlink`).
-- For the maintainer: should the lock record a hash of each whole sidecar, so the kit's own blocks sidecar is rewritten after the user edits the file outside its blocks, as ADR-0014 says? It changes the lock shape, which is still free before 0.1.0.
+- **Answered 2026-12-29 (the owner): no, the lock stays as it is.** For the maintainer: should the lock record a hash of each whole sidecar, so the kit's own blocks sidecar is rewritten after the user edits the file outside its blocks, as ADR-0014 says? It changes the lock shape.
 - For M7: lock paths are not checked against tree paths that differ only in case (lock `agents.md`, tree `AGENTS.md` name one file on macOS and Windows). Harmless with the default `ownable`, but a catalog-based `ownable` could then delete a tree file; refuse such pairs, or map them as a rename, when M7 builds `ownable` and the retired-file migrations.

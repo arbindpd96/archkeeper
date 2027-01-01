@@ -1,6 +1,6 @@
 # Feature: runway-r2
 
-Status: in progress (ready for PR) | Branch: feat/runway-r2
+Status: done, merged into v0.0 (#75) | Branch: feat/runway-r2
 
 ## Goal
 
@@ -43,7 +43,7 @@ v0.0 Runway milestone R2 (issues #8–#13): fixture projects, a demo-GIF pipelin
 
 ## Next step
 
-Open the PR for `feat/runway-r2` (the coordinator does this). Watch the first `demo-gifs` run render `_smoke.tape` with the real VHS (not installed locally) and the first `release-dry-run`, `changeset` and `commit-authors` jobs. Owner actions are listed below. Then R3.
+None. R3 followed (#79).
 
 ## Gotchas / don't try again
 
@@ -58,8 +58,4 @@ Open the PR for `feat/runway-r2` (the coordinator does this). Watch the first `d
 
 ## Open questions
 
-- Deferred by the coordinator: an independent rebuild job that compares `dist/` hashes (an issue will be filed).
-
-- Owner actions: create the `no-release` label; create `NPM_STAGE_TOKEN` as a secret of the `npm-stage` environment, not the repository (#58 says repository secret), with the environment's deployment rule set to `v*` tags; add a `v*` tag ruleset (only the maintainer creates, no updates or deletes).
-- For the coordinator: PR #74's `npm publish --dry-run --tag ci-dry-run` (mirrored here) will fail on every PR once a stable version is published and `package.json` still holds it, and its comment "independent of what is on npm" is not quite right; `--force` (dry run only) or a skip like `release-dry-run`'s would fix it.
-- For the hooks owner (PR #70): `guard-bash`'s publish rules do not cover `npm stage approve` or `reject`; 2FA still gates approval.
+None. What stood here is settled: the rebuild job (#77), the `no-release` label, the stage-only token (#58) in an environment limited to `v*` tags, the ruleset for these tags, the publish dry run of a version that npm already has (#76), and `guard-bash`, which asks before `npm stage approve` and `reject`.

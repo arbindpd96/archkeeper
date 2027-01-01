@@ -1,6 +1,6 @@
 # Feature: v0.3-tapes
 
-Status: in progress | Branch: docs/v0.3-tapes
+Status: done, merged into v0.3 (#185) | Branch: docs/v0.3-tapes
 
 ## Goal
 
@@ -28,7 +28,7 @@ The four tapes the v0.3 demos table still wants: `agents` and `hardcoded` (live)
 
 ## Next step
 
-The branch holds #210 at 6fe72ac4 and the base with #214. Look at the `design-tokens` and `team-settings` GIFs once a run on the collecting branch has rendered them. Then the maintainer records `agents` and `hardcoded`.
+None here. The [launch README's memory](../v0.3-launch-readme/MEMORY.md#next-step) says where each GIF goes. The maintainer records `agents` and `hardcoded`.
 
 ## Open questions
 

@@ -1,6 +1,6 @@
 # Feature: v0.3-inspect-c
 
-Status: in progress | Branch: feat/v0.3-inspect-c (on feat/v0.2-integration, with feat/v0.3-inspect-a, -b and -d merged in)
+Status: done, merged into v0.3 (#185) | Branch: feat/v0.3-inspect-c (on feat/v0.2-integration, with feat/v0.3-inspect-a, -b and -d merged in)
 
 ## Goal
 
@@ -28,7 +28,7 @@ Slice C of `inspect` (v0.3 M5, INS-2, ADR-0020 R5 to R7): what the settings file
 
 ## Next step
 
-A short recheck of the review fixes, and an answer on the size. Then slice E calls `addSettingsFindings(view, tally, kitHooksOf(catalog.modules.values(), BRAND))` and `addMcpFindings(view, tally)`.
+None. Slice E calls `addSettingsFindings(view, tally, kitHooksOf(catalog.modules.values(), BRAND))` and `addMcpFindings(view, tally)`.
 
 ## Shared-file edits
 

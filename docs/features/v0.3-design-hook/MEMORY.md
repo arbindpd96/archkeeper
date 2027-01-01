@@ -1,6 +1,6 @@
 # Feature: v0.3-design-hook
 
-Status: in progress | Branch: feat/v0.3-design-hook
+Status: done, merged into v0.3 (#185) | Branch: feat/v0.3-design-hook
 
 ## Goal
 
@@ -38,7 +38,7 @@ DES-4 (ROADMAP v0.3 M4, ADR-0022): a PostToolUse hook, `design-values`, that tel
 
 ## Next step
 
-In #185 since 2026-12-30, registered by the module `design-system` (#214). Open: which properties a size hint fits (`fix/v0.3-design-hint-quality`), and `hardcoded.gif`.
+Only `hardcoded.gif`, a live recording, is open. The module `design-system` registers the hook (#214).
 
 ## Gotchas / don't try again
 

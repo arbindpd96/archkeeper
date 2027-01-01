@@ -1,6 +1,6 @@
 # Feature: v0.3-inspect-e
 
-Status: in progress | Branch: feat/v0.3-inspect-e (on feat/v0.2-integration, with feat/v0.3-inspect-a, -b, -c and -d merged in)
+Status: done, merged into v0.3 (#185) | Branch: feat/v0.3-inspect-e (on feat/v0.2-integration, with feat/v0.3-inspect-a, -b, -c and -d merged in)
 
 ## Goal
 
@@ -34,7 +34,7 @@ Slices E and F of `inspect` (v0.3 M5, INS-3 and INS-4, ADR-0020): the check of a
 
 ## Next step
 
-CI on the fixes. Then the maintainer pulls the GIF that CI renders; the README gets it, and `inspect` in `src/cli/commands.ts` gets its `demo` in place of `internal: true`.
+Only the GIF is open. CI renders it; `docs/inspect.md` gets it, and `inspect` in `src/cli/commands.ts` gets its `demo` in place of `internal: true`.
 
 ## Shared-file edits
 

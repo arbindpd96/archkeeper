@@ -1,6 +1,6 @@
 # Feature: v0.1-m3-init
 
-Status: done, the security review follow-up and two reviews of its fixes answered, ready for the PR | Branch: feat/v0.1-m3-init
+Status: done, merged into v0.1 (#82, #83) | Branch: feat/v0.1-m3-init
 
 ## Goal
 
@@ -132,11 +132,7 @@ Always-on context measured by `npm run context` (largest of ts-app, py-app and m
 
 ## Next step
 
-1. The coordinator pushes the branch (the ci.yml step for `npm run context` needs `gh auth refresh -h github.com -s workflow`), opens the M3 PR (closes #26; refs #28 until the maintainer answers its two Open questions, then the kit implements them, #28 is amended, or a follow-up issue takes them; closes #25, #27 and #29 only once the maintainer signs off the five "Sign-off" Open questions, which the PR body lists under "Acceptance deviations for sign-off", or the issues are amended).
-2. Done (e164b89): the merge gate. `docs/media/init.gif` is committed, and `init` (`src/cli/commands.ts`) and the base module (`modules/base/module.json`) show it as the Quick start demo.
-3. Run the `reviewer` and `security-reviewer` agents on the full diff; answer the Open questions with the maintainer in the PR.
-4. Then start M4 with `/new-feature v0.1-m4-safety`: the safety module's deny rules make `.claude/settings.json` appear, and the golden trees, static settings rules and context budget already cover it. Before safety writes its deny rules and hooks, settle the Open question on its `optOut` option, which `guardsLeftOut` does not read yet (third review).
-5. Release gate: the README's Quick start tells users to run `/new-feature`, which the feature-memory module adds only in M5, while init names it only once a module writes it; v0.1 does not release before M5 lands (third review).
+None. M4 followed (#85), and #25 to #29 are closed.
 
 ## Gotchas / don't try again
 

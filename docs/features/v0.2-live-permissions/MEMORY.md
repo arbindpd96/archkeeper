@@ -19,7 +19,7 @@ One script, `npm run live-permissions`, that answers T1, T3, T4, T8 and T9 of AD
 
 ## Next step
 
-The reviewer looks at the fixes. Then the maintainer runs it, and the answers go into ADR-0023.
+The script is merged (#168). The maintainer runs it once, and the answers go into ADR-0023.
 
 ## Open questions
 

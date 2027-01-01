@@ -1,6 +1,6 @@
 # Feature: v0.3-inspect-a
 
-Status: in progress | Branch: feat/v0.3-inspect-a
+Status: done, merged into v0.3 (#185) | Branch: feat/v0.3-inspect-a
 
 ## Goal
 
@@ -42,7 +42,7 @@ Slice A of `inspect` (INS-2, ADR-0020 R1, R3, R4 and part of R5 and R6): a view 
 
 ## Next step
 
-Slice E calls `inspectView` with the checks of slices C and D.
+None. Slice E calls `inspectView` with the checks of slices C and D.
 
 ## Shared-file edits
 

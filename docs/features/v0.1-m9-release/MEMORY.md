@@ -1,6 +1,6 @@
 # Feature: v0.1-m9-release
 
-Status: in progress | Branch: chore/v0.1-pre-rc
+Status: done, 0.1.0 is released (#194) | Branch: chore/v0.1-pre-rc
 
 ## Goal
 
@@ -46,10 +46,12 @@ Settled by the owner on 2026-12-30:
 - [x] 2026-12-29: `render-tapes --live` opens Claude Code in the example folder before it records, so the maintainer answers the trust question there. Why: Claude Code asks in every new repository, trusting a parent folder does not cover it, and its docs name neither the key nor the preselected answer, so a tape cannot answer safely. Not yet tried in a signed-in session.
 - [x] 2026-12-29: The VHS pin stays at 0.12.1, though Homebrew installs 2.0.1. Why: 2.0.0, from 2026-12-04, draws every frame with a new renderer, and CI rendered our GIFs with 0.12.1. Moving on is a change of its own, for CI and all tapes together.
 - [x] 2026-12-30: `0.1.0-rc.0` merged as #192 and tagged `v0.1.0-rc.0`.
+- [x] 2026-12-31: `0.1.0` merged as #194 and tagged `v0.1.0`; the release run 52914100610 is green.
+- [x] 2026-12-31: The shared live acceptance ran on 0.3.0. One point failed, after `/compact`, and the maintainer accepted the result (#275).
 
 ## Next step
 
-The live acceptance runs together with 0.3.0's. Its result goes into the release pull requests of 0.1.0, 0.2.0 and 0.3.0. Then tick #44 in `docs/ROADMAP.md`.
+None here. What is left is in #47 (the release) and #48 (the soft launch).
 
 ## Gotchas / don't try again
 

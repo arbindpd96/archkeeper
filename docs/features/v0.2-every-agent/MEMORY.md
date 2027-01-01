@@ -38,7 +38,7 @@ v0.2 M7: the kit's rules, feature memory and skills are useful in Codex, Cursor,
 
 ## Next step
 
-After 0.1.0 is tagged, the maintainer runs the live checks in `docs/research/other-agents.md`, Copilot's first two before anything else. Merge #122, then the skills PR (`feat/v0.2-agent-skills`), which stays a draft until the Codex and Gemini CLI checks pass; then render `adapters.gif` again, since init's lines for those two changed.
+Both parts are merged (#168). Open are the live checks in `docs/research/other-agents.md`, for a person who has the tools, Copilot's first two before anything else. Until then the docs say that these tools are not tested.
 
 ## Gotchas / don't try again
 
@@ -55,4 +55,3 @@ None left: the README texts are in `README.md`, `docs/other-agents.md` and `docs
 - Do the kit's hooks deny every tool call in Copilot CLI? See "Not verified" in the research note; it concerns 0.1.0 too.
 - Answered 2026-12-30 (the owner): a project that already has a config is not asked; `--agents` names them.
 - The live checks in `docs/research/other-agents.md`: nobody has run the kit in the four tools.
-- Neither PR merges before 0.1.0 is tagged.

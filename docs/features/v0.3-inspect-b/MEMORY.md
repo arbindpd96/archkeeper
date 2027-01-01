@@ -1,6 +1,6 @@
 # Feature: v0.3-inspect-b
 
-Status: in progress | Branch: feat/v0.3-inspect-b (on feat/v0.2-integration, with docs/adr-0020-inspect-threat-model merged in)
+Status: done, merged into v0.3 (#185) | Branch: feat/v0.3-inspect-b (on feat/v0.2-integration, with docs/adr-0020-inspect-threat-model merged in)
 
 ## Goal
 
@@ -27,7 +27,7 @@ Slice B of `inspect` (v0.3 M5, INS-2, ADR-0020): text of a hostile folder is sho
 
 ## Next step
 
-A short recheck of the review fixes. Slice E prints a finding's text with `inQuotes`, passes `hidesCommand` on, and prints `leftOut` and `filesNotNamed`.
+None. Slice E prints a finding's text with `inQuotes`, passes `hidesCommand` on, and prints `leftOut` and `filesNotNamed`.
 
 ## Shared-file edits
 

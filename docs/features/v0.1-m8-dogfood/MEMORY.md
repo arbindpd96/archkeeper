@@ -1,6 +1,6 @@
 # Feature: v0.1-m8-dogfood
 
-Status: in progress | Branch: chore/v0.1-m8-dogfood
+Status: done, merged into v0.1 (#150) | Branch: chore/v0.1-m8-dogfood
 
 ## Goal
 
@@ -20,10 +20,11 @@ v0.1 milestone M8: this repo runs on the setup its own kit generates (#45), and 
 - [x] Four rehearsals in throwaway clones, the first before `doctor` merged, the last with `chore/v0.1-pre-rc` merged in
 - [x] The old hooks' tests removed, the attribution test pointed at `src/hooks/runtime/bash/guard.ts`
 - [x] Config, agent rules, map and ignore files; the `dogfood` job, `npm run dogfood`, CONTRIBUTING
+- [x] 2026-12-29: The live check in a new Claude Code session: session start, a denied command, format on edit and the stop check worked
 
 ## Next step
 
-The maintainer runs the steps for `.claude/` in Terminal, opens the PR and does the live check in a new Claude Code session. Then tick #45 and #46 in `docs/ROADMAP.md` and set `Status: done`.
+None. #45 and #46 are closed.
 
 ## Gotchas / don't try again
 
@@ -35,4 +36,4 @@ The maintainer runs the steps for `.claude/` in Terminal, opens the PR and does 
 
 ## Open questions
 
-- Several finished features still say `Status: in progress`, so session start only lists names until `/new-feature <name>` picks one.
+None.

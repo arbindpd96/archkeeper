@@ -1,6 +1,6 @@
 # Feature: v0.2 M5, the permission presets strict and normal (PERM-1)
 
-Status: in progress | Branch: feat/v0.2-permission-presets
+Status: done, merged into v0.2 (#168) | Branch: feat/v0.2-permission-presets
 
 ## Goal
 
@@ -23,7 +23,7 @@ Build steps B3, B2 and B1 of ADR-0023: a project can choose `strict`, which asks
 
 ## Next step
 
-Merged into v0.2 (#168) with the shared-file edits. Live test T8, which the promise of `strict` waits for, is open.
+None here. Live test T8, which the promise of `strict` waits for, and the preset `relaxed` wait for the maintainer's run of `npm run live-permissions` ([its memory](../v0.2-live-permissions/MEMORY.md)).
 
 ## Gotchas / don't try again
 

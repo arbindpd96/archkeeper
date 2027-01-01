@@ -1,6 +1,6 @@
 # Feature: v0.3-agents
 
-Status: in progress | Branch: feat/v0.3-agents
+Status: done, merged into v0.3 (#185) | Branch: feat/v0.3-agents
 
 ## Goal
 
@@ -71,7 +71,10 @@ From `security-reviewer.md`, for a path-scoped rule on `modules/`, `packs/`, `sr
 
 ## Next step
 
-Now that this and the plugin build (#165) are together, run `claude plugin validate --strict` again: an agent whose frontmatter is not valid YAML loads with every field ignored, its tool list too, and #165 had no agents when it was checked.
+CI validates the plugin with its five agents (`claude plugin validate --strict`). Two things are open, both in `docs/ROADMAP.md`:
+
+- This repository still has its own two agents. To replace them, move the lines marked "Keep" above, then delete both files; the change in `.claude/` needs the maintainer.
+- `agents.gif`, a live recording.
 
 ## Shared-file edits
 
@@ -88,4 +91,4 @@ Now that this and the plugin build (#165) are together, run `claude plugin valid
 
 ## Open questions
 
-- Not tested: the agents in a live session. One run each should show that the caller really passes the diff to the reviewer.
+- The reviewer and the tester each did their work in the live acceptance of 2026-12-31 (#275). It does not cover planner, security-reviewer and docs, nor whether the caller really passes the diff to the reviewer.

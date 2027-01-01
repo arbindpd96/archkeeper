@@ -1,6 +1,6 @@
 # Feature: v0.3-design-tokens
 
-Status: in progress | Branch: feat/v0.3-design-tokens
+Status: done, merged into v0.3 (#185) | Branch: feat/v0.3-design-tokens
 
 ## Goal
 
@@ -33,7 +33,7 @@ DES-2 (ADR-0022): `tokens validate` checks `docs/design/design.tokens.json` agai
 
 ## Next step
 
-In #185 since 2026-12-30. The README section and the tape are still to come; until then the command stays out of `--help`. The first import rule waits for a real Figma export.
+None here. `docs/features.md` has the section, and the command stays out of `--help` until its GIF is there too. The import's rules for Figma moved to v0.4.
 
 ## Gotchas / don't try again
 
@@ -45,5 +45,4 @@ In #185 since 2026-12-30. The README section and the tape are still to come; unt
 
 ## Open questions
 
-- The first import rules need a real Figma export in `test/fixtures/tokens/` (the owner supplies it).
-- The package is at 342.8 of 350 kB with this and the room of #205.
+- The first import rules need a real Figma export in `test/fixtures/tokens/`. The owner has no Figma variables (2026-12-31), so it has to come from someone else.

@@ -1,6 +1,6 @@
 # Feature: v0.2-m6-bench-harness
 
-Status: in progress | Branch: build/bench-harness
+Status: done, merged into v0.2 (#168) | Branch: build/bench-harness
 
 ## Goal
 
@@ -36,7 +36,7 @@ v0.2 M6, package BENCH-1: the with-versus-without harness of ADR-0018, in dry mo
 
 ## Next step
 
-The first review's findings are fixed; have the fixes checked. Merge after 0.1.0 is tagged and make the shared-file edits below in the merge slot. Then BENCH-2 adds the four scenarios.
+None here. The four scenarios and the verdict followed. The first paid run waits for the owner's key and cap (#60).
 
 ## Gotchas / don't try again
 

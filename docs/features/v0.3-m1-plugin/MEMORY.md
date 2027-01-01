@@ -1,6 +1,6 @@
 # Feature: v0.3-m1-plugin
 
-Status: in progress | Branch: feat/v0.3-plugin
+Status: done, merged into v0.3 (#185) | Branch: feat/v0.3-plugin
 
 ## Goal
 
@@ -58,13 +58,7 @@ Of 2026-12-30:
 
 ## Next step
 
-Merge after 0.2.0. The first final release after that commits `plugin/` and `.claude-plugin/`. Then PLUG-2, which starts with step 1, before that release:
-
-1. Make the skills work for a user who has only the plugin. The plugin's bytes equal the project's, so the fix belongs in the skills' own texts under `modules/`:
-   - `adr` copies `docs/adr/0000-template.md` and adds a row to `docs/decisions.md`, and has no way on when they are missing. `new-feature` has such a fallback for its template.
-   - `new-feature` writes `.archkeeper/local/active-feature`, which only `init` puts in `.gitignore`, so without it the file can be committed.
-   - `why` offers `/adr` and `handoff` offers `/new-feature`; in the plugin they are `/archkeeper:adr` and `/archkeeper:new-feature`.
-2. `--skills local|plugin`, with the `doctor` check for duplicate copies.
+None here. The release commit of 0.3.0 brought `plugin/` and `.claude-plugin/`. PLUG-2 followed ([skill delivery](../v0.3-skills-delivery/MEMORY.md)).
 
 ## Gotchas / don't try again
 
@@ -72,5 +66,5 @@ Merge after 0.2.0. The first final release after that commits `plugin/` and `.cl
 
 ## Open questions
 
-- One plugin or two? ADR-0016 leaves it to v0.3 M1 whether the skills move into a plugin of their own, so that the agents can be installed alone. The owner decides before the first release with a plugin: a published plugin is hard to rename or split.
-- Nobody has installed the plugin in a live session yet; the roadmap's exit criterion asks for it, and `docs/testing/live-acceptance.md` now has the steps.
+- One plugin or two? ADR-0016 left it to v0.3 M1 whether the skills move into a plugin of their own, so that the agents can be installed alone. 0.3.0 went out with one plugin, which the maintainer had installed in the live check of 2026-12-31. The question was not put to them separately. A second plugin can still be added later, but a published one is hard to rename or split.
+- The maintainer installed the plugin live on 2026-12-31, from the branch of the tested commit, not from `main` (#275). An install from `main` is not on record.
