@@ -138,9 +138,10 @@ describe('the gate', () => {
     expect(text).toContain('What decides: the two ranges (IQR) of the measure must not touch.');
   });
 
-  it('names a measure for every scenario but the harness test, each with one sentence of reason', () => {
-    const real = SCENARIOS.map(({ id }) => id).filter((id) => id !== 'smoke');
-    expect(Object.keys(MEASURES)).toEqual(real);
+  it('names a measure for every scenario it judges, each with one sentence of reason', () => {
+    const notJudged = ['smoke', 'two-sessions', 'real-cost'];
+    const judged = SCENARIOS.map(({ id }) => id).filter((id) => !notJudged.includes(id));
+    expect(Object.keys(MEASURES)).toEqual(judged);
     for (const { reason } of Object.values(MEASURES)) expect(reason).toMatch(/^[A-Z][^.]+\.$/);
   });
 });
