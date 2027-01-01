@@ -1,6 +1,6 @@
 import { isRecord } from '../../../core/text.js';
 import { slashed } from '../../../system/project.js';
-import { readState, writeState } from '../state.js';
+import { readJsonState, writeState } from '../state.js';
 
 const STATE = 'stop-check.json';
 
@@ -20,13 +20,8 @@ export interface StopMemory {
 
 /** Reads what the last stops left, or nothing when it is missing or no JSON object. */
 export function readMemory(projectDir: string): StopMemory {
-  try {
-    const state: unknown = JSON.parse(readState(projectDir, STATE) ?? '');
-    if (isRecord(state)) return { ...state, blocks: isRecord(state.blocks) ? state.blocks : {} };
-  } catch {
-    // The first stop finds no file, and a damaged one counts as none.
-  }
-  return { blocks: {} };
+  const state = readJsonState(projectDir, STATE);
+  return isRecord(state) ? { ...state, blocks: isRecord(state.blocks) ? state.blocks : {} } : { blocks: {} };
 }
 
 /** Writes the memory; undefined once written, else the problem, for a one-line note. */

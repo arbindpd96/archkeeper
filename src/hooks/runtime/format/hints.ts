@@ -1,4 +1,4 @@
-import { readState, type StateWrite, writeState } from '../state.js';
+import { readJsonState, type StateWrite, writeState } from '../state.js';
 
 const STATE = 'format-on-edit.json';
 const MAX_KEPT = 100;
@@ -11,12 +11,8 @@ export interface Hint {
 
 /** The keys of the hints already shown on this machine, from `<state dir>/local/format-on-edit.json`. */
 export function shownHints(projectDir: string): ReadonlySet<string> {
-  try {
-    const keys: unknown = JSON.parse(readState(projectDir, STATE) ?? '[]');
-    return new Set(Array.isArray(keys) ? keys.filter((key) => typeof key === 'string') : []);
-  } catch {
-    return new Set();
-  }
+  const keys = readJsonState(projectDir, STATE);
+  return new Set(Array.isArray(keys) ? keys.filter((key) => typeof key === 'string') : []);
 }
 
 /** Records hints as shown through the runtime's confined state write, keeping the newest 100 keys. */

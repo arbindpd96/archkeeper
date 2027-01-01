@@ -3,7 +3,7 @@ import path from 'node:path';
 import { isRecord } from '../../../core/text.js';
 import { gitRunner } from '../../../system/git.js';
 import { readProjectFile } from '../../../system/project.js';
-import { readState, writeState } from '../state.js';
+import { readJsonState, writeState } from '../state.js';
 import { functionsIn, type Language } from './functions.js';
 import { hashOf, isComparable, type Keys, profileOf } from './profile.js';
 
@@ -84,13 +84,9 @@ const isEntry = (value: unknown): boolean =>
 
 // A shard that is missing, damaged or of another format counts as empty, and is written again.
 function readShard(projectDir: string, shard: number): Shard {
-  try {
-    const stored: unknown = JSON.parse(readState(projectDir, shardName(shard)) ?? '');
-    const files = isRecord(stored) && stored.format === FORMAT ? stored.files : undefined;
-    return isRecord(files) && Object.values(files).every(isEntry) ? (files as Shard) : {};
-  } catch {
-    return {};
-  }
+  const stored = readJsonState(projectDir, shardName(shard));
+  const files = isRecord(stored) && stored.format === FORMAT ? stored.files : undefined;
+  return isRecord(files) && Object.values(files).every(isEntry) ? (files as Shard) : {};
 }
 
 function readEntry(projectDir: string, file: string, version: string): Entry {
