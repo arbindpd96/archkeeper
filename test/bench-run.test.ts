@@ -309,6 +309,10 @@ describe('npm run bench', () => {
     [['--cap-usd', '1e9'], 'plain number'],
     [['--cap-usd', '1000000', '--runs', '99'], 'at most US$50'],
     [['--scenario', 'nope'], 'no scenario nope'],
+    [['--live', '--dev'], 'Choose one of'],
+    [['--dev', '--runs', '4'], 'at most 3 runs per arm'],
+    [['--dev', '--scenario', 'smoke', '--scenario', 'reuse'], 'may not touch reuse'],
+    [['--dev'], 'by hand'],
     [['publish'], 'Unknown command'],
   ])('refuses %j', (args, message) => {
     expect(bench(args)).toMatchObject({ code: 1, stderr: expect.stringContaining(message) as string });

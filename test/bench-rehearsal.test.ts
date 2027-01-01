@@ -65,6 +65,25 @@ describe.skipIf(process.platform === 'win32')('the live path, with a stand-in fo
     expect(verdict.said).toContain('so it is a trial: publish it, but judge a copy without it');
     expect(verdict.said).not.toContain('smoke');
   }, 120_000);
+
+  it('holds a development run on the kit built from the branch, and no verdict takes its lines', () => {
+    stubEnv('PATH', `${fakeBin('claude', STAND_IN)}${path.delimiter}${process.env.PATH ?? ''}`);
+    const out = path.join(tempDir(), 'results.jsonl');
+    const limits = ['--cap-usd', '10', '--per-run-usd', '1'];
+    const pinned = ['--model', 'recorded', '--claude-version', VERSION, '--kit-version', ''];
+    const env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_EVENT_NAME: 'workflow_dispatch',
+      ANTHROPIC_API_KEY: FAKE_KEY,
+    };
+    const { code, said } = bench(['--dev', '--scenario', 'smoke', ...limits, ...pinned, '--out', out], env);
+    expect(said).toContain('2 of 2 runs done, 2 counted, US$');
+    expect(said).not.toContain('10 runs per arm');
+    expect(code).toBe(0);
+    const [line = ''] = readFileSync(out, 'utf8').split('\n');
+    expect(JSON.parse(line)).toMatchObject({ mode: 'dev', kit: null, paidBy: 'key' });
+    expect(bench(['verdict', out]).code).toBe(2);
+  }, 120_000);
 });
 
 describe('the forecast after a live start', () => {

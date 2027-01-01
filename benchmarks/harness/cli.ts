@@ -3,8 +3,9 @@ import { parseArgs } from 'node:util';
 import { SCENARIOS } from '../scenarios/index.js';
 import { VERDICT_EXIT, verdictCommand } from '../verdict/command.js';
 import { MEASURES } from '../verdict/measures.js';
+import type { Limits } from './budget.js';
 import { claudeSession, liveClock } from './claude.js';
-import { liveCredential } from './credential.js';
+import { type Credential, liveCredential } from './credential.js';
 import { forecastText } from './forecast.js';
 import { publishProblems } from './leaks.js';
 import { headCommit } from './project.js';
@@ -20,6 +21,8 @@ const USAGE = [
   '  npm run bench -- --live --kit-version <x.y.z> --model <name> --claude-version <x.y.z> --cap-usd <n>',
   '      --per-run-usd <n> --out <new file>',
   '      Live run of a published version: costs money, and starts only from the Benchmark workflow.',
+  '  npm run bench -- --dev [--kit-version <x.y.z>] and the rest as for --live',
+  '      Development run: costs money too. Takes only scenarios no verdict judges, at most 3 runs per arm.',
   '  npm run bench -- check <file>',
   '      Fails when a results file may not be published.',
   '  npm run bench -- verdict <file> [--chart <file.svg>]',
@@ -28,9 +31,11 @@ const USAGE = [
 ].join('\n');
 
 const DRY_LIMITS = { capUsd: 5, perRunUsd: 1 };
+const MOST_DEV_RUNS = 3;
 
 const OPTIONS = {
   live: { type: 'boolean', default: false },
+  dev: { type: 'boolean', default: false },
   runs: { type: 'string', default: '1' },
   scenario: { type: 'string', multiple: true, default: [] as string[] },
   'cap-usd': { type: 'string' },
@@ -60,28 +65,61 @@ function amount(name: string, text: string): number {
   return Number(text);
 }
 
-function runCount(text: string): number {
+function runCount(text: string, mode: Plan['mode']): number {
   if (!/^[1-9]\d?$/.test(text)) throw new Error(`--runs needs a whole number from 1 to 99, not "${text}".`);
-  return Number(text);
+  const runs = Number(text);
+  if (mode === 'dev' && runs > MOST_DEV_RUNS) {
+    throw new Error(`A development run takes at most ${String(MOST_DEV_RUNS)} runs per arm, not ${text}.`);
+  }
+  return runs;
 }
 
+const isJudged = ({ id }: Scenario): boolean => Object.hasOwn(MEASURES, id);
+
 // The harness test says nothing about the kit and no verdict takes its lines, so a live start pays for it only by name.
-function chosenScenarios(ids: readonly string[], live: boolean): readonly Scenario[] {
-  if (ids.length === 0) return live ? SCENARIOS.filter(({ id }) => Object.hasOwn(MEASURES, id)) : SCENARIOS;
+function chosenScenarios(ids: readonly string[], mode: Plan['mode']): readonly Scenario[] {
   const unknown = ids.filter((id) => SCENARIOS.every((scenario) => scenario.id !== id));
   if (unknown.length > 0) {
     const known = SCENARIOS.map(({ id }) => id).join(', ');
     throw new Error(`There is no scenario ${unknown.join(', ')}. Choose from: ${known}.`);
   }
-  return SCENARIOS.filter(({ id }) => ids.includes(id));
+  const chosen = SCENARIOS.filter(({ id }) => ids.includes(id));
+  const judged = chosen.filter(isJudged).map(({ id }) => id);
+  if (mode === 'dev' && judged.length > 0) {
+    throw new Error(`A development run may not touch ${judged.join(', ')}: a verdict judges it.`);
+  }
+  if (chosen.length > 0 || mode === 'dry') return chosen.length > 0 ? chosen : SCENARIOS;
+  return SCENARIOS.filter((scenario) => isJudged(scenario) === (mode === 'live'));
 }
 
 type Needed = 'cap-usd' | 'per-run-usd' | 'model' | 'claude-version' | 'kit-version' | 'out';
 
 function required(values: Values, name: Needed): string {
   const value = values[name];
-  if (value === undefined || value === '') throw new Error(`A live run needs --${name}.`);
+  if (value === undefined || value === '') throw new Error(`A run that costs money needs --${name}.`);
   return value;
+}
+
+interface Paid {
+  readonly credential: Credential;
+  readonly limits: Limits;
+  readonly model: string;
+  readonly claudeVersion: string;
+}
+
+function paidSettings(values: Values, env: NodeJS.ProcessEnv): Paid {
+  const credential = liveCredential(env);
+  const limits = {
+    capUsd: amount('cap-usd', required(values, 'cap-usd')),
+    perRunUsd: amount('per-run-usd', required(values, 'per-run-usd')),
+  };
+  required(values, 'out');
+  return {
+    credential,
+    limits,
+    model: required(values, 'model'),
+    claudeVersion: required(values, 'claude-version'),
+  };
 }
 
 interface Setup {
@@ -89,7 +127,9 @@ interface Setup {
   readonly session: Session;
 }
 
-function dryRun(values: Values, base: Pick<Plan, 'scenarios' | 'runs' | 'commit'>): Setup {
+type Base = Pick<Plan, 'scenarios' | 'runs' | 'commit'>;
+
+function dryRun(values: Values, base: Base): Setup {
   const limits = {
     capUsd: amount('cap-usd', values['cap-usd'] ?? String(DRY_LIMITS.capUsd)),
     perRunUsd: amount('per-run-usd', values['per-run-usd'] ?? String(DRY_LIMITS.perRunUsd)),
@@ -97,21 +137,14 @@ function dryRun(values: Values, base: Pick<Plan, 'scenarios' | 'runs' | 'commit'
   return { plan: { ...base, mode: 'dry', limits }, session: recordedSession() };
 }
 
-function liveRun(
-  values: Values,
-  base: Pick<Plan, 'scenarios' | 'runs' | 'commit'>,
-  env: NodeJS.ProcessEnv,
-): Setup {
-  const credential = liveCredential(env);
-  const limits = {
-    capUsd: amount('cap-usd', required(values, 'cap-usd')),
-    perRunUsd: amount('per-run-usd', required(values, 'per-run-usd')),
+function paidRun(values: Values, mode: 'live' | 'dev', base: Base, env: NodeJS.ProcessEnv): Setup {
+  const { credential, limits, model, claudeVersion } = paidSettings(values, env);
+  // Nothing may still be tuned after a run that counts, so it takes only what people can install.
+  if (mode === 'live') required(values, 'kit-version');
+  return {
+    plan: { ...base, mode, limits, claudeVersion, credential, timeUp: liveClock() },
+    session: claudeSession({ credential, model }),
   };
-  required(values, 'out');
-  required(values, 'kit-version');
-  const claudeVersion = required(values, 'claude-version');
-  const session = claudeSession({ credential, model: required(values, 'model') });
-  return { plan: { ...base, mode: 'live', limits, claudeVersion, credential, timeUp: liveClock() }, session };
 }
 
 function sinkFor(out: string | undefined, io: Io): Sink {
@@ -145,19 +178,26 @@ function report({ planned, records, spentUsd, stopped }: Summary, mode: Plan['mo
   return stopped === undefined ? totals : `${totals} Stopped early: ${stopped}.`;
 }
 
+function modeOf({ live, dev }: Values): Plan['mode'] {
+  if (live && dev) throw new Error('Choose one of --live and --dev.');
+  if (live) return 'live';
+  return dev ? 'dev' : 'dry';
+}
+
 function bench(values: Values, io: Io): number {
+  const mode = modeOf(values);
   const base = {
-    scenarios: chosenScenarios(values.scenario, values.live),
-    runs: runCount(values.runs),
+    scenarios: chosenScenarios(values.scenario, mode),
+    runs: runCount(values.runs, mode),
     commit: headCommit(),
   };
-  const { plan, session } = values.live ? liveRun(values, base, io.env) : dryRun(values, base);
+  const { plan, session } = mode === 'dry' ? dryRun(values, base) : paidRun(values, mode, base, io.env);
   const start = (kit?: PublishedKit): Summary =>
     runBenchmark({ ...plan, kit }, session, sinkFor(values.out, io));
   const version = values['kit-version'] ?? '';
   const summary = version === '' ? start() : withPublishedKit(version, start, io.fetchRelease);
-  const forecast = plan.mode === 'live' ? forecastText(summary.records, plan.scenarios) : '';
-  io.stderr(`${[report(summary, plan.mode), forecast].join('\n').trimEnd()}\n`);
+  const forecast = mode === 'live' ? forecastText(summary.records, plan.scenarios) : '';
+  io.stderr(`${[report(summary, mode), forecast].join('\n').trimEnd()}\n`);
   return summary.stopped === undefined && summary.records.some(({ counted }) => counted) ? 0 : 1;
 }
 
