@@ -63,8 +63,8 @@ export function pluginRepository(brand: Brand = BRAND): string {
 }
 
 /**
- * The two commands that add the marketplace and install the plugin for this project, which the user runs. The scope
- * `project` writes to the settings the team shares, so only a project that offers the plugin gets it.
+ * The two commands with which the user adds the marketplace and installs the plugin for this project.
+ * The scope `project` writes to the settings the team shares, so only a project that offers the plugin gets it.
  */
 export function pluginCommands(
   brand: Brand = BRAND,
@@ -77,8 +77,8 @@ export function pluginCommands(
 }
 
 /**
- * The two commands that bring an installed plugin to the newest version, which the user runs. They name the scope, since
- * Claude Code before 2.1.281 looks only at `user` without it.
+ * The two commands with which the user brings an installed plugin to the newest version.
+ * They name the scope, since Claude Code before 2.1.281 looks only at `user` without it.
  */
 export function pluginUpdateCommands(
   scope: string,

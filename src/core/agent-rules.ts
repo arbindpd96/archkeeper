@@ -1,7 +1,8 @@
 import { frontmatterOf } from './skill-rules.js';
 
-// ADR-0015's allowlist of generated agent frontmatter; the skills' is in skill-rules.ts. It has no `memory`, which would
-// add Read, Write and Edit to an agent's tools, and those work on every file (ADR-0021).
+// The kit itself never uses this file. It serves `scripts/plugin-rules.mjs`, which checks the plugin's agents.
+
+// The allowlist of ADR-0015. It has no `memory`, which would give an agent Read, Write and Edit on every file (ADR-0021).
 const AGENT_KEYS = new Set([
   'name',
   'description',

@@ -4,9 +4,8 @@ import { editDocument, repeatedKeyFinding } from '../json-entries.js';
 import { splitBom } from '../text.js';
 
 /**
- * One format change (ADR-0014): a file's JSON text in one version, as the next version writes it. It must take any
- * JSON object, since an older file is not checked first, and edit in place, so what the user wrote stays. The chain
- * sets the version.
+ * Takes a file's JSON text from one version to the next (ADR-0014); the chain sets the version.
+ * It must take any JSON object, since nobody checked the older file, and edit in place, so what the user wrote stays.
  */
 export type FormatStep = (text: string) => string;
 
@@ -36,15 +35,15 @@ function stepsFrom(body: string, from: number, { versionKey, steps }: FileFormat
 }
 
 /**
- * The text in the current format: each step from version `from` on, in order. A text whose version is current,
- * newer or not a version comes back as it is, for the caller to accept or refuse. While a step is due, a key written
- * twice in one object is refused, since a step would change the first and every reader uses the last.
+ * Takes a text from version `from` to the current format.
+ * A text whose version is current, newer or none at all comes back as it is, for the caller to accept or refuse.
  */
 export function migrateText(text: string, from: unknown, format: FileFormat): Migrated {
   if (typeof from !== 'number' || !Number.isInteger(from) || from < 1 || from > format.steps.length) {
     return { ok: true, text };
   }
   const { bom, body } = splitBom(text);
+  // Of a key written twice, a step would change the first, and every reader uses the last.
   const finding = repeatedKeyFinding(body, parseTree(body));
   if (finding !== undefined) return { ok: false, finding };
   const migrated = stepsFrom(body, from, format);

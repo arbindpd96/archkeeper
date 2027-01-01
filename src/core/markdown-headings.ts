@@ -11,8 +11,8 @@ export interface MarkdownHeading {
   readonly title: string;
 }
 
-// As CommonMark has it: a backtick fence's info string holds no backtick, and only a fence of at least as many of the
-// same character, with nothing after it, closes a block.
+// As CommonMark has it: the text after an opening backtick fence holds no backtick. Only a fence at least as long, of
+// the same character and with nothing after it, closes the block.
 function fenceAfter(open: string | undefined, line: string): string | undefined {
   const match = FENCE.exec(line);
   if (match === null) return open;

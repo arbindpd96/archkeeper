@@ -27,9 +27,8 @@ export interface Brand {
 export type SlugNames = Pick<Brand, 'markerPrefix' | 'stateDir' | 'hookDir' | 'rulesDir' | 'sidecarSuffix'>;
 
 /**
- * The names `slug` gives the kit in a project (ADR-0012), for each legacy slug that `update` migrates from. BRAND
- * spells its own the same way rather than call this, which would cost every hook bundle 64 bytes; a test holds
- * the two equal.
+ * The names `slug` gives the kit in a project, for each legacy slug that `update` migrates from (ADR-0012).
+ * `BRAND` spells its own instead of calling this, to keep the hook bundles small; a test holds the two equal.
  */
 export function slugNames(slug: string): SlugNames {
   return {

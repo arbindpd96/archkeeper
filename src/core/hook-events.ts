@@ -30,9 +30,8 @@ function runsKit(handler: Readonly<Record<string, unknown>>, brand: Brand): bool
 }
 
 /**
- * The events on which a settings text registers hooks, the kit's apart from the user's, handler by handler, so a
- * group that holds both counts as both, and whether it turns every hook off. Only event names come back, never a
- * command from the settings.
+ * The events on which a settings text registers hooks, the kit's apart from the user's.
+ * Each handler counts alone, so a group that holds both counts as both. No command from the settings comes back.
  */
 export function registeredEvents(settings: string | undefined, brand: Brand): RegisteredEvents {
   const root = lenientRoot(settings);

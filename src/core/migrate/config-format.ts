@@ -24,12 +24,13 @@ function inLocalFormat(text: string, version: unknown): Migrated {
 }
 
 /**
- * A config's text in the format its skills ask for (`configVersionFor`): migrated, or, where the skills are files of the
- * project, without the keys of version 2 and back in the format older kits read. A value of `skills` that is none goes to the
- * newest format as it is, for the schema to refuse.
+ * A config's text in the format its skills ask for (`configVersionFor`).
+ * Where the skills are files of the project, it loses the keys of version 2 and goes back to version 1.
+ * A `skills` that is no valid value goes to the newest format as it is, for the schema to refuse.
  */
 export function inConfigFormat(text: string, raw: Readonly<Record<string, unknown>>): Migrated {
   const { version = 1, skills = 'local' } = raw;
+  // The second test is never true while version 2 is the newest.
   if (skills !== 'local' || configVersionFor('local') === CONFIG_VERSION) {
     return migrateText(text, version, { versionKey: 'version', steps: CONFIG_STEPS });
   }

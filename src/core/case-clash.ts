@@ -19,9 +19,8 @@ function lockEntriesOf(lock: Lock, path: string): Pick<PathOutcome, 'file' | 'bl
 }
 
 /**
- * The outcome for a lock path that differs from a rendered path only in case, or undefined for any other path:
- * where case does not count, as on macOS and Windows, both name one file, so deleting, replacing or moving the
- * lock's path would take the kit's file with it. It is skipped with a reason naming the clash, its lock entries kept.
+ * Skips a lock path that differs from a rendered one only in case; undefined for any other path.
+ * On macOS and Windows both name one file, so a change to the lock's path would take the kit's file with it.
  */
 export function caseClash(
   path: string,
