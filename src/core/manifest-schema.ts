@@ -1,9 +1,8 @@
 import * as z from 'zod/mini';
 import { mcpServerSchema, serverName } from './mcp-schema.js';
-import { hasControlCharacter } from './paths.js';
+import { hasControlCharacter, KEBAB_CASE } from './paths.js';
 import {
   described,
-  KEBAB_ID,
   kebabId,
   listOf,
   oneLine,
@@ -119,7 +118,7 @@ const askRule = z.string().check(
   }),
 );
 const SCRIPT_HINT = 'name a bundle under dist/hooks/, such as dist/hooks/guard-bash.mjs (ADR-0015)';
-const HOOK_SCRIPT = new RegExp(String.raw`^dist\/hooks\/${KEBAB_ID.source.slice(1, -1)}\.mjs$`);
+const HOOK_SCRIPT = new RegExp(String.raw`^dist\/hooks\/${KEBAB_CASE}\.mjs$`);
 const hookFields = {
   matcher: z.optional(z.string().check(z.minLength(1))),
   script: z.string().check(z.regex(HOOK_SCRIPT, { error: SCRIPT_HINT })),
