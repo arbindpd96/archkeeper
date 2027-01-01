@@ -36,8 +36,8 @@ export type Logged =
   | { readonly kind: 'program'; readonly what: readonly string[] };
 
 /**
- * How to run a script. Without `stdin` it has none: Node.js opens the null device over a closed one itself, so that is
- * what a closed stdin looks like from inside. With it, stdin is a pipe that gives the text and ends.
+ * How to run a script. With `stdin`, a pipe gives that text and ends.
+ * Without it the script gets the null device, which Node.js puts in the place of a closed stdin anyway.
  */
 export interface RunOptions {
   readonly cwd: string;
@@ -96,9 +96,8 @@ function makeClaudeStandIn(work: string): void {
 }
 
 /**
- * The environment of every run: HOME, npm's cache and its config moved under `work`, no `npm_*` variable of the
- * npm that runs the tests, no `GITHUB_*` variable and no token, a PATH that finds the stand-in `claude` and this
- * Node.js first, and the network stub in every Node.js, which logs to `log`.
+ * The environment of every run: a home folder of its own under `work`, and no token or setting of the caller's.
+ * PATH finds the stand-in `claude` first, and every Node.js loads the network stub, which logs to `log`.
  */
 function isolatedEnv(work: string, log: string): NodeJS.ProcessEnv {
   const home = path.join(work, 'home');
@@ -155,11 +154,10 @@ export class Runner {
     });
   }
 
-  /**
-   * Packs the package in `folder` as a release does. npm 10 runs `prepare` even with `--ignore-scripts` and prints what
-   * it says before its own JSON, so the tarball is found in a folder of its own, not read from the output.
-   */
+  /** Packs the package in `folder` as a release does. */
   async pack(folder: string): Promise<Packed> {
+    // npm 10 runs `prepare` even with `--ignore-scripts` and prints its output before the JSON.
+    // So the tarball gets a folder of its own, and npm's output is not read.
     const destination = mkdtempSync(path.join(this.work, 'tarball-'));
     await this.npm(['pack', '--ignore-scripts', '--pack-destination', destination], folder);
     const [name, ...more] = readdirSync(destination);
@@ -257,8 +255,8 @@ export function makeKitAfter(old: InstalledKit, kit: InstalledKit, folder: strin
 }
 
 /**
- * Makes the next kit version in `folder`: a copy of the installed package with `fixtures/kit-next` laid over it,
- * which changes templates and a hook, adds a file, and retires a skill and a hook.
+ * Makes the next kit version in `folder`: a copy of the installed package with `fixtures/kit-next` laid over it.
+ * That changes templates and a hook, adds a file, and retires a skill and a hook.
  */
 export function makeKitNext(kit: InstalledKit, folder: string): void {
   cpSync(kit.folder, folder, { recursive: true });

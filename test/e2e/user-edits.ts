@@ -76,7 +76,7 @@ function editSettings(dir: string): void {
   writeFiles(dir, { [SETTINGS]: [brace, `  ${SETTINGS_COMMENT}`, ...rest, ''].join('\n') });
 }
 
-/** The edits #43 names: around and inside a block, a hook in the settings, a skill, two memories, a deleted file. */
+/** Edits a project as a user may: around and inside a block, the settings, a skill, two memories, a deleted file. */
 export function applyUserEdits(dir: string): void {
   const around = (text: string): string => `${AROUND.above}${text}${AROUND.below}`;
   edit(dir, 'CLAUDE.md', around);

@@ -5,8 +5,8 @@ import { appendFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import net from 'node:net';
 
-// Loaded into every Node.js the e2e starts, through NODE_OPTIONS: it refuses the network and logs each attempt,
-// each program started and that it was loaded at all, so an empty log cannot mean a stub that never ran.
+// NODE_OPTIONS loads this into every Node.js that the end-to-end tests start. It refuses the network and logs.
+// It also logs that it was loaded, so an empty log cannot pass for a run without network calls.
 const log = process.env.KIT_E2E_LOG;
 if (log === undefined) throw new Error('network-stub: KIT_E2E_LOG must name the file to log to.');
 
