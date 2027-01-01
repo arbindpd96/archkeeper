@@ -30,6 +30,15 @@ describe('what the question shows', () => {
     expect(shown).not.toContain('vitest run');
   });
 
+  it('is there again, with a changed script, when the flag is given again', async () => {
+    const dir = project({ test: 'vitest run' });
+    await runInit(dir, RELAXED);
+    writeFiles(dir, { 'package.json': JSON.stringify({ name: 'x', scripts: { test: 'node other.js' } }) });
+    const again = await runInit(dir, RELAXED);
+    expect(again.code, again.stderr).toBe(0);
+    expect(inOneLine(again.stderr)).toContain('(package.json test: "node other.js")');
+  });
+
   it('counts long blanks and says how much of a long script it leaves out', async () => {
     const test = `vitest run${' '.repeat(60_000)}&& ./other.sh`;
     const dir = project({ test, build: 'x'.repeat(700) });

@@ -133,7 +133,7 @@ export function updateWarnings(
   return [
     ...leftOutWarnings(run, planned),
     ...(run.flags.restore === undefined ? presetWarnings(run, planned) : []),
-    ...newCheckWarnings(run, planned),
+    ...newCheckWarnings(run, planned, false),
     ...gapWarnings(run, planned),
     ...shownCommandWarnings(planned, run.brand, agreement),
     ...agentNoteWarnings(run, planned),
