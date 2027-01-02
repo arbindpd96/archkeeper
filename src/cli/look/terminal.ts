@@ -37,8 +37,8 @@ export function inCi(env: NodeJS.ProcessEnv): boolean {
 }
 
 /**
- * Whether a question can be asked. One whose keyboard is no terminal never resolves (reference §7.1), and a dumb
- * terminal cannot move its cursor, so no answers can be drawn there.
+ * Whether a question can be asked. One whose keyboard is no terminal ends as cancelled (reference §7.1).
+ * A dumb terminal cannot move its cursor, so no answers can be drawn there.
  */
 export function canAsk({ isScreen, env }: Terminal, keyboard: Partial<ReadStream>): boolean {
   return isScreen && keyboard.isTTY === true && env.TERM !== 'dumb' && !inCi(env);

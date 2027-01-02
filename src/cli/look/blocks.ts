@@ -43,8 +43,8 @@ export function badge(theme: Theme, kind: Kind, word: string): Toned {
 }
 
 /**
- * Labels in one column and what they say beside them. The column is as wide as the longest label, up to a third of the
- * width, or has `labels` columns, so that lists below each other can share it.
+ * Labels in one column and what they say beside them.
+ * The column fits the longest label, up to a third of the width; lists below each other share one through `labels`.
  */
 export function rows(theme: Theme, items: readonly Row[], labels = labelColumns(theme, items)): string[] {
   const column = labels + GAP;
