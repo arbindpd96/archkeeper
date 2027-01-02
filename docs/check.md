@@ -123,6 +123,20 @@ npx archkeeper check --strict
 
 `--strict` makes warnings exit 1 too. `--json` prints the result as one line of JSON, which `schema/report.schema.json` in the package describes. Its `mode` is `install` when `check` looked at an install, and `audit` when it looked only at the memory files of a project without one. `check` also exits 1 when it cannot run, such as in a project that lost `.archkeeper/config.json` and `.archkeeper/lock.json` but still has a folder of archkeeper; the message then goes to stderr.
 
+## For a team
+
+One person sets the project up and commits the files. The others pull them, and need only Node.js and Claude Code. On a build server, run these two lines after the checkout:
+
+```bash
+npx archkeeper check --strict
+npx archkeeper update --check
+```
+
+- **What they find:** the first fails on errors and warnings in the setup and the memory files, the second when `update` has something to change or a file waits for a decision. Neither changes a file.
+- **After a new release of archkeeper both fail** until someone runs `npx archkeeper update` and commits the result. To choose the day yourself, write `npx archkeeper@<version>` in both lines, with the version that set the project up, and change it with each update.
+- **What a build server cannot see:** that someone switched hooks off in their own settings. `check` warns that person on their own computer, and tells nobody else.
+- **When git leaves a conflict in `.archkeeper/lock.json`,** resolve the other files first, then run `npx archkeeper update`. It rebuilds that file from both sides.
+
 ## What it reads and runs
 
 - It makes no network calls.
