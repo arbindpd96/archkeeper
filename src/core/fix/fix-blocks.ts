@@ -11,7 +11,7 @@ export interface Placed {
 }
 
 /** A text with its CRLF line ends as LF. */
-export function withLf(text: string): string {
+export function crlfToLf(text: string): string {
   return text.replaceAll('\r\n', '\n');
 }
 
@@ -64,7 +64,7 @@ export function kitImports(
   brand: Brand,
 ): Set<string> {
   // The offsets of imports count LF line ends.
-  const blocks = tryParseBlocks(file, withLf(text), brand);
+  const blocks = tryParseBlocks(file, crlfToLf(text), brand);
   const spans = blocks === undefined ? [] : blockSpans(blocks);
   return new Set(
     spans.flatMap(({ id, from, to }) =>

@@ -7,7 +7,7 @@ import { isPrivateFileName } from '../targets.js';
 import { UNPRINTABLE } from '../text.js';
 import type { Draft } from './draft-format.js';
 import type { FixProject } from './editable.js';
-import { blockProblem, kitImports, type Placed, withLf } from './fix-blocks.js';
+import { blockProblem, crlfToLf, kitImports, type Placed } from './fix-blocks.js';
 import { place } from './place.js';
 
 // U+2800, the empty braille pattern, counts as a symbol but shows as a blank.
@@ -19,7 +19,7 @@ const EMOJI_STYLE = /(?<=\p{Extended_Pictographic})\uFE0F|\uFE0F(?=\u20E3)/gu;
 
 function hiddenIn(text: string): Map<string, number> {
   const found = new Map<string, number>();
-  for (const [character] of withLf(text).replace(EMOJI_STYLE, '').matchAll(HIDDEN)) {
+  for (const [character] of crlfToLf(text).replace(EMOJI_STYLE, '').matchAll(HIDDEN)) {
     found.set(character, (found.get(character) ?? 0) + 1);
   }
   return found;
