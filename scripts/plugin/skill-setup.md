@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Set up this project for Claude Code with rules, notes and guards. You see the plan first, and nothing is written before your yes.
+description: Set up this project for Claude Code with rules, notes and safety checks. You see the plan first, and nothing is written before your yes.
 disable-model-invocation: true
 ---
 

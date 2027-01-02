@@ -11,7 +11,7 @@ npx archkeeper scan Downloads/some-project
 
 `scan` only reads and prints. It starts no program, not even git, opens no connection and writes nothing.
 
-**Then, before you open the project:** open each file the report names, at its line. For a line with characters no editor shows, do what the report says after `Try:`. If you don't understand what an entry does, or something was not checked, don't trust the folder: ask somebody, or open it only in a container or a virtual machine.
+**Then, before you open the project:** open each file the report names, at its line. For a line with characters no editor shows, follow the advice below it, which a terminal shows with `--verbose`. If you don't understand what an entry does, or something was not checked, don't trust the folder: ask somebody, or open it only in a container or a virtual machine.
 
 <p align="center"><img src="media/scan.gif" alt="A project brings a hook that calls curl; archkeeper scan names its file, line and command, and runs nothing" width="100%"></p>
 
@@ -36,9 +36,9 @@ Would run (1):
 | Notes                          | Files for other agents and all other variables, which are only named, and lines with characters no editor shows                       |
 | Not checked                    | What could not be read in full: a link out of the folder, a huge file, JSON with comments                                             |
 
-- Text after `text:` comes from the folder. It is cut at 200 characters, and secrets, values of variables and the paths of web addresses are left out. The report says how much is missing: open the file to see the rest.
+- The quoted text comes from the folder. It is cut at 200 characters, and secrets, values of variables and the paths of web addresses are left out. The report says how much is missing: open the file to see the rest.
 - A long list ends at 100 entries. The numbers in the headings count everything, and the report names up to 100 files that hold more and counts the others.
-- "(archkeeper's own, byte for byte)" marks a hook that is the same as in the version you run. It is still listed, since it runs too.
+- "(archkeeper's own, byte for byte)", or "archkeeper's hook, unchanged" in a terminal, marks a hook that is the same as in the version you run. It is still listed, since it runs too.
 - It looks for characters no editor shows only in `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/loop.md` and the Markdown files of `.claude/` that instruct Claude, such as rules, skills, commands and agents. It does not follow their imports: read an imported file yourself.
 
 ## What it does not promise

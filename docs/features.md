@@ -1,6 +1,6 @@
 # Everything archkeeper adds
 
-You can leave most parts out: `npx archkeeper parts` lists them. The [size](../README.md#pick-a-size) decides which ones you start with.
+archkeeper sets up your project for Claude Code with rules, notes and safety checks. You can leave most parts out: `npx archkeeper parts` lists them. The [size](../README.md#pick-a-size) decides which ones you start with.
 
 ## The start screen
 
@@ -8,7 +8,7 @@ You can leave most parts out: `npx archkeeper parts` lists them. The [size](../R
 
 | Your project              | You see                                                                   | You choose from                                                                  |
 | ------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| is not set up yet         | The languages and tools it found, and whether git could undo the setup    | Set up this project · Look first, change nothing · Scan a project you downloaded |
+| is not set up yet         | The languages and tools it found, and whether you use git here            | Set up this project · Look first, change nothing · Scan a project you downloaded |
 | is set up with archkeeper | The version, the size, how many parts are on, and files that wait for you | Check · Update · Turn parts on or off · Remove                                   |
 
 `npx archkeeper help` lists the commands, and `npx archkeeper help all` says everything.
@@ -25,15 +25,15 @@ You can leave most parts out: `npx archkeeper parts` lists them. The [size](../R
 
 ## Safety and quality
 
-| Part               | What it does                                                                                                                           | Details                                           |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Safety guards      | Block or ask before dangerous commands and leaked secrets, and ask before a database, cloud resources or a container's data is deleted | [Guards](guards.md)                               |
-| Permission presets | `strict` asks before a push or a release; `relaxed` lets the checks you confirmed run without asking                                   | [Presets](guards.md#permission-presets)           |
-| Proof report       | Asks what changed, what was run and what you can check yourself                                                                        | [Proof](proof.md)                                 |
-| Format on edit     | Formats and lints each file Claude edits, with your own tools                                                                          | [Formatting](format-and-tests.md#format-on-edit)  |
-| Standards          | Short rules for TypeScript, JavaScript and Python, loaded only with matching files                                                     | [Standards](standards.md)                         |
-| Tests before done  | Runs the test command you agreed to before Claude finishes, and sends a failure back up to three times; off until you say yes          | [Tests](format-and-tests.md#tests-before-done)    |
-| Duplicate check    | Tells Claude when a function it just wrote already exists (59% found in our test); a hint that never blocks, in `full` only            | [Duplicates](format-and-tests.md#duplicate-check) |
+| Part               | What it does                                                                                                                     | Details                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Safety checks      | Block many dangerous commands and likely secrets, and ask before others, such as one that deletes a database; also called guards | [Guards](guards.md)                               |
+| Permission presets | `strict` asks before a push or a release; `relaxed` lets the checks you confirmed run without asking                             | [Presets](guards.md#permission-presets)           |
+| Proof report       | Asks what changed, what was run and what you can check yourself                                                                  | [Proof](proof.md)                                 |
+| Format on edit     | Formats and lints each file Claude edits, with your own tools                                                                    | [Formatting](format-and-tests.md#format-on-edit)  |
+| Standards          | Short rules for TypeScript, JavaScript and Python, loaded only with matching files                                               | [Standards](standards.md)                         |
+| Tests before done  | Runs the test command you agreed to before Claude finishes, and sends a failure back up to three times; off until you say yes    | [Tests](format-and-tests.md#tests-before-done)    |
+| Duplicate check    | Tells Claude when a function it just wrote already exists (59% found in our test); a hint that never blocks, in `full` only      | [Duplicates](format-and-tests.md#duplicate-check) |
 
 ## Commands and other tools
 

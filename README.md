@@ -7,7 +7,7 @@
 
 <h3 align="center">Set up your project once. Claude Code then starts with your notes,<br>and many dangerous commands are blocked.</h3>
 
-<p align="center">For anyone who codes with Claude Code. One command adds notes, rules and safety checks to your project, as files.<br>It is not a library you import, and not an app you keep open.</p>
+<p align="center">One command adds notes, rules and safety checks to your project, as files.<br>It is not a library you import, and not an app you keep open.<br>Claude Code also keeps notes of its own, by default in your home folder. archkeeper's are in your project, so your team gets them too.</p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/archkeeper"><img src="https://img.shields.io/npm/v/archkeeper?label=npm&color=cb3837" alt="npm version"></a>
@@ -19,22 +19,22 @@
 
 | What happens                            | Without archkeeper                        | With archkeeper                                                |
 | --------------------------------------- | ----------------------------------------- | -------------------------------------------------------------- |
-| You come back the next day              | You explain your work again               | Claude starts with the goal, decisions and next step you saved |
+| You come back the next day              | You may explain it all again              | Claude starts with the goal, decisions and next step you saved |
 | Claude tries to delete your home folder | Only Claude Code's own checks can stop it | [One more check](#what-the-safety-checks-stop) blocks it       |
 | Claude writes a secret key into code    | You may notice it too late                | Blocked, if archkeeper recognizes the key                      |
 | Claude says "Done"                      | You ask what it did                       | A rule tells it to list its changes and the checks it ran      |
 
 ## How it works
 
-It adds three kinds of files to your project:
+It adds three kinds of files:
 
 - **Rules:** `AGENTS.md` and `CLAUDE.md`, which Claude reads at every start.
 - **Notes:** your goal, decisions and next step, in `docs/`.
 - **Commands and small scripts,** in `.claude/`. You type the commands. Claude Code starts the scripts, which load your notes and check what Claude is about to do.
 
-You can change all of it, and [your own edits are never overwritten](docs/update-and-remove.md#files-you-already-have).
+You can change all of it, [your own edits are never overwritten](docs/update-and-remove.md#files-you-already-have), and [one command takes it out again](docs/update-and-remove.md#remove).
 
-**You work in Claude Code as before.** For work that takes more than one session, type `/start` with a short name, and `/save` before you stop. Claude writes the notes, and the next session continues from there.
+**You work in Claude Code as before.** For work that takes more than one session, type `/start` with a short name, and `/save` before you stop. Claude writes the notes.
 
 ## Quick start
 
