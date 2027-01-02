@@ -58,6 +58,8 @@ async function oldProject(): Promise<string> {
 
 const update = (dir: string, ...args: string[]): Promise<InitRan> =>
   runUpdate(dir, ['--yes', ...args], SETUP);
+const updateToNewer = (dir: string): Promise<InitRan> =>
+  runUpdate(dir, ['--yes'], { ...SETUP, catalog: NEWER_KIT, version: '9.0.0' });
 const has = (dir: string, file: string): boolean => existsSync(path.join(dir, file));
 const overlaps = (dir: string): DoctorFinding[] =>
   installAt(dir).findings.filter(({ id }) => id === 'INS-15');
@@ -164,17 +166,35 @@ describe('an update from the old names', () => {
     await update(dir);
     const conflict = `<<<<<<< ours\n${before}=======\n${read(dir, LOCK)}>>>>>>> theirs\n`;
     writeFiles(dir, { [LOCK]: conflict });
-    const { stderr } = await runUpdate(dir, ['--yes'], { ...SETUP, catalog: NEWER_KIT, version: '9.0.0' });
-    expect(stderr).not.toContain(IS_OWN);
+    expect((await updateToNewer(dir)).stderr).not.toContain(IS_OWN);
     expect(read(dir, START)).toContain('\nNewer.\n');
   });
 
-  it('knows its own new skill without a lock, though the kit has a newer text', async () => {
+  it.each([
+    ['as the kit wrote it', ''],
+    ['with a line of the user’s', '\nAsk Ada first.\n'],
+  ])('knows its own skill %s after a lost lock, in each run of a newer kit', async (_what, line) => {
     const { dir } = await init();
+    edit(dir, START, (text) => `${text}${line}`);
     unlinkSync(path.join(dir, LOCK));
-    const { stderr } = await runUpdate(dir, ['--yes'], { ...SETUP, catalog: NEWER_KIT, version: '9.0.0' });
-    expect(stderr).not.toContain(IS_OWN);
+    for (const run of ['first', 'second', 'third']) {
+      expect((await updateToNewer(dir)).stderr, run).not.toContain(IS_OWN);
+      expect([has(dir, START), has(dir, skillOf('new-feature'))], run).toEqual([true, false]);
+      expect(read(dir, 'AGENTS.md'), run).toContain('`/start <name>`');
+      expect(skillCommand(dir, SLASH.start), run).toBe('/start');
+    }
     expect(has(dir, `${START}${BRAND.sidecarSuffix}`)).toBe(true);
+  });
+
+  it('knows its own skill under the old name after a lost lock, in each run of a newer kit', async () => {
+    const { dir } = await init({ [START]: OWN });
+    unlinkSync(path.join(dir, LOCK));
+    for (const run of ['first', 'second', 'third']) {
+      expect((await updateToNewer(dir)).stderr, run).toContain(KEEPS_OLD);
+      expect(read(dir, START), run).toBe(OWN);
+      expect(read(dir, 'AGENTS.md'), run).toContain('`/new-feature <name>`');
+      expect(skillCommand(dir, SLASH.start), run).toBe('/new-feature');
+    }
   });
 
   it('replaces each unchanged skill, and says so in one row', async () => {
@@ -223,6 +243,48 @@ describe('an update from the old names', () => {
     await runUpdate(dir, ['--yes'], { ...SETUP, catalog: OLD_KIT, version: '0.3.1' });
     await update(dir);
     expect(has(dir, skillOf('save'))).toBe(false);
+  });
+});
+
+describe('the command the hooks name', () => {
+  const HANDOFF = skillOf('handoff');
+  const DEPLOY = '---\nname: handoff\ndescription: Send it to the night shift.\n---\n\nCommit and deploy.\n';
+
+  it.each([
+    ['a skill', { [HANDOFF]: DEPLOY }],
+    ['a skill, beside an own /save', { [HANDOFF]: DEPLOY, '.claude/commands/save.md': 'Commit.\n' }],
+    ['a command', { '.claude/commands/handoff.md': 'Deploy.\n' }],
+  ])('is never the user’s own /handoff, as %s in a new project', async (_what, files) => {
+    const { dir } = await init(files);
+    expect(skillCommand(dir, SLASH.save)).toBe('/save');
+    expect(read(dir, 'AGENTS.md')).toContain('(in Claude Code, `/save`)');
+  });
+
+  it('is never an own /handoff that an older kit left beside its own', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    writeFiles(dir, { [HANDOFF]: DEPLOY });
+    await runInit(dir, ['--yes'], { ...SETUP, catalog: OLD_KIT, version: '0.3.1' });
+    await update(dir);
+    expect(read(dir, HANDOFF)).toBe(DEPLOY);
+    expect(skillCommand(dir, SLASH.save)).toBe('/save');
+  });
+
+  it('is the new one where the user changed the kit’s old skill', async () => {
+    const dir = await oldProject();
+    edit(dir, HANDOFF, (text) => `${text}\nAsk Ada first.\n`);
+    for (let run = 0; run < 2; run += 1) {
+      await update(dir);
+      expect(has(dir, HANDOFF)).toBe(true);
+      expect(skillCommand(dir, SLASH.save)).toBe('/save');
+      expect(read(dir, 'AGENTS.md')).toContain('(in Claude Code, `/save`)');
+    }
+  });
+
+  it('is the old one the kit wrote, though git left the lock in conflict', async () => {
+    const { dir } = await init({ '.claude/commands/save.md': 'Commit.\n' });
+    const lock = read(dir, LOCK);
+    writeFiles(dir, { [LOCK]: `<<<<<<< ours\n${lock}=======\n${lock}>>>>>>> theirs\n` });
+    expect(skillCommand(dir, SLASH.save)).toBe('/handoff');
   });
 });
 
