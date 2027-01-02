@@ -108,7 +108,7 @@ export function expandBraces(
 ): string[] {
   if (positions.length === 0) return [text];
   if (text.length > MAX_WORD_LENGTH) tooLarge();
-  if ([OPEN, COMMA, CLOSE].some((marker) => text.includes(marker))) {
+  if ([...MARKERS.values()].some((marker) => text.includes(marker))) {
     throw new ShellSyntaxError('reserved private-use characters');
   }
   // Positions count UTF-16 code units, as the word reader measured them, so split the same way.

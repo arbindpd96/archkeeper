@@ -37,7 +37,8 @@ export function inlinedModules(root: string): Rolldown.Plugin {
   };
 }
 
-// Bundles drop JSDoc and `//#region` lines for their size; THIRD_PARTY_LICENSES.md holds the licenses.
+// For their size, bundles drop JSDoc, `//#region` lines and `@__PURE__`, a hint for a bundler that would read them again.
+// THIRD_PARTY_LICENSES.md holds the licenses.
 // Hooks stay unminified, since users commit and review them (ADR-0017).
 const shared = {
   platform: 'node',
@@ -46,7 +47,7 @@ const shared = {
   sourcemap: false,
   alias: { 'jsonc-parser': 'jsonc-parser/lib/esm/main.js' },
   inputOptions: { experimental: { attachDebugInfo: 'none' } },
-  outputOptions: { codeSplitting: false, comments: { legal: true, annotation: true, jsdoc: false } },
+  outputOptions: { codeSplitting: false, comments: { legal: true, annotation: false, jsdoc: false } },
   plugins: [inlinedModules(ROOT)],
 } satisfies UserConfig;
 
@@ -101,7 +102,6 @@ const cliBuild = {
   outputOptions: {
     ...shared.outputOptions,
     codeSplitting: true,
-    comments: { legal: true, annotation: false, jsdoc: false },
     // npm packs by base name: `main.mjs` would part the hooks, whose shared code gzip only finds within 32 kB.
     chunkFileNames: ({ name }) => `${name === 'main' ? 'app' : name}.mjs`,
   },
