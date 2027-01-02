@@ -86,8 +86,8 @@ function optionAnswers(
   return Object.keys(options).length === 0 ? {} : { options };
 }
 
-// Init removes only what the config itself gives up: an optOut entry, skill copies, an offer taken back, or an allow
-// rule whose command the config no longer lets run unasked.
+// Init removes only what the config itself gives up: an optOut entry, skill copies or an offer taken back.
+// It also removes an allow rule whose command the config no longer lets run unasked.
 function ownableBy(run: InitRun, optOuts: readonly OptedOut[], source: SkillSource): Ownable {
   const manifests = [...run.session.catalog.modules.values()].map((kit) => kit.manifest);
   const optedOut = optOutOwnable(optOuts);

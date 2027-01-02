@@ -19,8 +19,8 @@ export declare function exampleTrips(): Promise<Trips>;
 export declare function ownTrip(folder: string): Promise<Trips>;
 
 /**
- * The round trip on every public repository of `scripts/corpus.json`, fetched at its pinned commit: from its address,
- * or from `mirror`, a folder that holds each one fetched before, under its name.
+ * The round trip on every public repository of `scripts/corpus.json`, fetched at its pinned commit.
+ * `mirror` is a folder that holds each one fetched before, under its name; without it, each comes from its address.
  */
 export declare function publicTrips(report: (line: string) => void, mirror?: string): Promise<Trips>;
 
