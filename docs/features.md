@@ -8,7 +8,7 @@ You can leave most parts out: `npx archkeeper parts` lists them. The [size](../R
 
 | Your project              | You see                                                                   | You choose from                                                                  |
 | ------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| is not set up yet         | The languages and tools it found, and whether git could undo the setup    | Set up this project · Look first, change nothing · Scan a project you downloaded |
+| is not set up yet         | The languages and tools it found, and whether you use git here            | Set up this project · Look first, change nothing · Scan a project you downloaded |
 | is set up with archkeeper | The version, the size, how many parts are on, and files that wait for you | Check · Update · Turn parts on or off · Remove                                   |
 
 `npx archkeeper help` lists the commands, and `npx archkeeper help all` says everything.

@@ -7,7 +7,7 @@ archkeeper works alongside both tools and replaces neither. None of its skills s
 
 <p align="center"><img src="media/compose.gif" alt="archkeeper setup --yes --with superpowers,speckit records the choice and prints the Superpowers and Spec Kit install commands, then the warning to commit first; nothing is installed" width="100%"></p>
 
-You need neither of them: archkeeper works without. The setup asks nothing about them and only names them once at the end. To add one or both:
+You need neither of them: archkeeper works without. The setup asks about them only when you name them. To add one or both:
 
 ```bash
 npx archkeeper setup --with superpowers,speckit
@@ -23,7 +23,7 @@ With `--with superpowers` on a terminal, `setup` asks after it has written its f
 claude plugin install superpowers@claude-plugins-official --scope project
 ```
 
-The default is no, and then `setup` prints the command for later. If you say yes, Claude Code downloads the plugin from GitHub and turns it on in `.claude/settings.json`. Like any plugin, it brings skills and hooks that run in Claude Code. Commit that file; each teammate then runs the same command once in their own clone.
+The default is no. If you say yes, Claude Code downloads the plugin from GitHub and turns it on in `.claude/settings.json`. Like any plugin, it brings skills and hooks that run in Claude Code. Commit that file; each teammate then runs the same command once in their own clone.
 
 Without your yes on a terminal nothing is installed: not with `--yes`, `--with` or `--json`, and not in CI. A script has to ask for it by name:
 
@@ -55,7 +55,7 @@ specify init --here --integration claude
 - The first downloads the `specify` program, in the version we checked, from PyPI or the index your uv is set to. It is installed for you, not only for this project, and replaces another version that uv installed. uv may download Python too.
 - The second writes `.specify/` and the `speckit-*` skills in `.claude/skills/`. It needs `claude` on your PATH.
 
-The default is no. Only a yes on a terminal installs Spec Kit: no flag does, so a script gets the commands to run by hand.
+The default is no. Only a yes on a terminal installs Spec Kit: no flag does.
 
 ### The second question, about --force
 

@@ -1,6 +1,8 @@
 # Check
 
-`npx archkeeper check` checks two things: what archkeeper installed, and the memory files Claude Code loads, such as `CLAUDE.md` and `AGENTS.md`. It changes nothing. Each finding says where the problem is, why it matters and one thing to try:
+`npx archkeeper check` checks two things: what archkeeper installed, and the memory files Claude Code loads, such as `CLAUDE.md` and `AGENTS.md`. It changes nothing.
+
+In a terminal you get the score, the three findings that matter most, each with its place and a fix, and how many more there are. Add `--verbose` to see every finding and note with its reason. A pipe, a file and CI always get the whole report:
 
 ```text
 Errors:
@@ -17,7 +19,7 @@ It works in any project, set up with archkeeper or not. The memory files get the
 
 ## What it checks
 
-The code in brackets, such as `MEM-01`, names the check. `INS` checks are about the install, `MEM` checks about your memory files.
+In the whole report, the code in brackets, such as `MEM-01`, names the check. `INS` checks are about the install, `MEM` checks about your memory files.
 
 **The install**
 
@@ -54,13 +56,14 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 | Warnings | Probably a mistake, but it may be on purpose               | 0, or 1 with `--strict` |
 | Notes    | Good to know, or something `check` could not fully look at | 0                       |
 
-- `(local)` after a finding means that it is about your machine, or about a file only you have.
+- In a terminal they are marked `wrong`, `look` and `note`.
+- In the whole report, `(local)` after a finding means that it is about your machine, or about a file only you have.
 - After you upgrade archkeeper, you may see warnings until you run `npx archkeeper update`.
 - You can't silence a single finding yet.
 
 ## The score
 
-Your memory files get a score from 0 to 100, and `check` says what to fix first:
+Your memory files get a score from 0 to 100. The whole report ends with it, and with what to fix first:
 
 ```text
 Found 1 error, 0 warnings, 2 notes. Memory files score 80 of 100; fix CLAUDE.md:16 first for 100.
@@ -147,6 +150,6 @@ npx archkeeper update --check
 
 ## Known limits
 
-- It reads imports the way one version of Claude Code does, and prints that version. Another version may read them differently.
+- It reads imports the way one version of Claude Code does, which the whole report names. Another version may read them differently.
 - It checks the patterns of `claudeMdExcludes` only against your own `CLAUDE.md` files, so a finding may be about another file you left out.
 - It understands phrases such as "this file was deleted" only in English. In other languages it may warn about a path that you say is gone.
