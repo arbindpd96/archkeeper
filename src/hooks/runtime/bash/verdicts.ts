@@ -16,8 +16,12 @@ export function ask(reason: string): Verdict {
 
 /** Asks before a git command that throws away uncommitted or unmerged work. */
 export const DISCARDS_WORK = ask('This discards work irreversibly.');
-/** Asks when a value decided at run time could make a git command a forbidden one. */
-export const UNCHECKED_GIT = ask('A variable or command output decides what this git command does.');
+/** Asks when a value decided at run time could make a command a forbidden one. */
+export const UNCHECKED = ask('A variable or command output decides what this command does.');
+
+/** Denies `setting`, which turns the project's checks off. */
+export const skipsGates = (setting: string): Verdict =>
+  deny(`${setting} skips the quality gates. Fix the failing check instead.`);
 
 /** The verdict to report from several rules: the first deny, else the first ask, else null. */
 export function strictest(verdicts: readonly (Verdict | null)[]): Verdict | null {
