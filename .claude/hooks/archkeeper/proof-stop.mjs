@@ -28,8 +28,14 @@ var init_brand = __esmMin((() => {
 	SLUG = "archkeeper";
 	BRAND = Object.freeze({
 		npmName: SLUG,
+		binName: SLUG,
 		displayName: SLUG,
+		pluginName: SLUG,
+		marketplaceName: SLUG,
+		markerPrefix: SLUG,
 		stateDir: `.${SLUG}`,
+		hookDir: `.claude/hooks/${SLUG}`,
+		rulesDir: `.claude/rules/${SLUG}`,
 		sidecarSuffix: `.${SLUG}-new`
 	});
 }));

