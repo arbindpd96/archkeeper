@@ -38,6 +38,8 @@ import { leftConflictWarnings } from './update-conflicts.js';
 import { waitingNotices } from './update-report.js';
 import { fileRows, stateRows } from './update-screen.js';
 
+const FORMAT_ON_EDIT = 'format-on-edit';
+
 function planListing(run: InitRun, planned: InitPlanned): string[] {
   const { paint } = run.asking.report;
   const summaries = summarizePlan(planned.plan);
@@ -158,7 +160,8 @@ export function showPlan(run: InitRun, planned: InitPlanned, git?: string): void
   ];
   const { stack, dropped, written, next } = planned;
   const found = stackNames(stack) || 'no language we know';
-  const without = dropped.length === 0 ? '' : `, without ${dropped.map(({ id }) => id).join(', ')}`;
+  const named = dropped.map(({ id }) => (id === FORMAT_ON_EDIT ? `${id} (no formatter found)` : id));
+  const without = named.length === 0 ? '' : `, without ${named.join(', ')}`;
   const { stateDir } = run.brand;
   const words = {
     isNamed: !asksForSize(run, planned.existing),
