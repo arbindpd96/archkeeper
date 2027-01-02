@@ -8,7 +8,7 @@
           more: what Claude should
           know
    New    17 files in .claude/:
-          guards and skills
+          guards and commands
    New    6 files in docs/: notes for
           you and Claude
    Ours   our records in .‹name›/
@@ -27,7 +27,7 @@
           more: what Claude should
           know
    ‹bold green›New‹/›    17 files in .claude/:
-          guards and skills
+          guards and commands
    ‹bold green›New‹/›    6 files in docs/: notes for
           you and Claude
    ‹grey›Ours‹/›   our records in .‹name›/
@@ -41,7 +41,7 @@
 
    For    TypeScript and JavaScript, medium
    New    CLAUDE.md, AGENTS.md and 1 more: what Claude should know
-   New    17 files in .claude/: guards and skills
+   New    17 files in .claude/: guards and commands
    New    6 files in docs/: notes for you and Claude
    Ours   our records in .‹name›/
    Yours  your own lines stay as they are
@@ -52,7 +52,7 @@
 
    ‹grey›For‹/›    TypeScript and JavaScript, medium
    ‹bold green›New‹/›    CLAUDE.md, AGENTS.md and 1 more: what Claude should know
-   ‹bold green›New‹/›    17 files in .claude/: guards and skills
+   ‹bold green›New‹/›    17 files in .claude/: guards and commands
    ‹bold green›New‹/›    6 files in docs/: notes for you and Claude
    ‹grey›Ours‹/›   our records in .‹name›/
    ‹grey›Yours‹/›  your own lines stay as they are
@@ -63,7 +63,7 @@
 
    For    TypeScript and JavaScript, medium
    New    CLAUDE.md, AGENTS.md and 1 more: what Claude should know
-   New    17 files in .claude/: guards and skills
+   New    17 files in .claude/: guards and commands
    New    6 files in docs/: notes for you and Claude
    Ours   our records in .‹name›/
    Yours  your own lines stay as they are
@@ -74,7 +74,7 @@
 
    ‹grey›For‹/›    TypeScript and JavaScript, medium
    ‹bold green›New‹/›    CLAUDE.md, AGENTS.md and 1 more: what Claude should know
-   ‹bold green›New‹/›    17 files in .claude/: guards and skills
+   ‹bold green›New‹/›    17 files in .claude/: guards and commands
    ‹bold green›New‹/›    6 files in docs/: notes for you and Claude
    ‹grey›Ours‹/›   our records in .‹name›/
    ‹grey›Yours‹/›  your own lines stay as they are

@@ -87,7 +87,7 @@ function purposeOf(row: PlanRow, created: readonly PathSummary[]): string {
   if (row.kind === 'path') return '';
   if (row.folder === 'docs') return ': notes for you and Claude';
   const holds = (part: string): boolean => created.some(({ path }) => path.includes(part));
-  const parts = [...(holds('/guard-') ? ['guards'] : []), ...(holds('/skills/') ? ['skills'] : [])];
+  const parts = [...(holds('/guard-') ? ['guards'] : []), ...(holds('/skills/') ? ['commands'] : [])];
   return row.folder === '.claude' && parts.length > 0 ? `: ${parts.join(' and ')}` : '';
 }
 

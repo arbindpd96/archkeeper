@@ -39,7 +39,7 @@ describe('what the plan says besides its files', () => {
     expect(given.stdout).toMatch(/For +TypeScript and JavaScript, small\n/);
     expect(given.stdout).toMatch(/Ours +our records in \S+\/\n/);
     const empty = await runInit(tempDir(), [], { interactive: true, answers: ['medium', false] });
-    expect(empty.stdout).toMatch(/For +no language yet, medium, without format-on-edit\n/);
+    expect(empty.stdout).toMatch(/For +no language we know, medium, without format-on-edit\n/);
   });
 
   it('says that only its own records changed, where no other file did', async () => {

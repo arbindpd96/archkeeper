@@ -153,7 +153,7 @@ export function showPlan(run: InitRun, planned: InitPlanned, git?: string): void
     ...(installs ? [installPlanLine(run.session.catalog.compose.superpowers)] : []),
   ];
   const { stack, dropped, written, next } = planned;
-  const found = stack.map((name) => STACK_NAMES[name].replace('/', ' and ')).join(', ') || 'no language yet';
+  const found = stack.map((name) => STACK_NAMES[name].replace('/', ' and ')).join(', ') || 'no language we know';
   const without = dropped.length === 0 ? '' : `, without ${dropped.map(({ id }) => id).join(', ')}`;
   const { stateDir } = run.brand;
   const words = {

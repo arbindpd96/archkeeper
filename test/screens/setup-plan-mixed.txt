@@ -9,7 +9,7 @@
             1 more: what Claude
             should know
    New      17 files in .claude/:
-            guards and skills
+            guards and commands
    New      6 files in docs/: notes
             for you and Claude
    Gone     .claude/rules/old.md
@@ -38,7 +38,7 @@
             1 more: what Claude
             should know
    ‹bold green›New‹/›      17 files in .claude/:
-            guards and skills
+            guards and commands
    ‹bold green›New‹/›      6 files in docs/: notes
             for you and Claude
    ‹bold red›Gone‹/›     .claude/rules/old.md
@@ -61,7 +61,7 @@
 
    For      TypeScript and JavaScript, medium
    New      CLAUDE.md, AGENTS.md and 1 more: what Claude should know
-   New      17 files in .claude/: guards and skills
+   New      17 files in .claude/: guards and commands
    New      6 files in docs/: notes for you and Claude
    Gone     .claude/rules/old.md
    Changed  README.md: our lines come in, yours stay
@@ -76,7 +76,7 @@
 
    ‹grey›For‹/›      TypeScript and JavaScript, medium
    ‹bold green›New‹/›      CLAUDE.md, AGENTS.md and 1 more: what Claude should know
-   ‹bold green›New‹/›      17 files in .claude/: guards and skills
+   ‹bold green›New‹/›      17 files in .claude/: guards and commands
    ‹bold green›New‹/›      6 files in docs/: notes for you and Claude
    ‹bold red›Gone‹/›     .claude/rules/old.md
    ‹bold amber›Changed‹/›  README.md: our lines come in, yours stay
@@ -91,7 +91,7 @@
 
    For      TypeScript and JavaScript, medium
    New      CLAUDE.md, AGENTS.md and 1 more: what Claude should know
-   New      17 files in .claude/: guards and skills
+   New      17 files in .claude/: guards and commands
    New      6 files in docs/: notes for you and Claude
    Gone     .claude/rules/old.md
    Changed  README.md: our lines come in, yours stay
@@ -106,7 +106,7 @@
 
    ‹grey›For‹/›      TypeScript and JavaScript, medium
    ‹bold green›New‹/›      CLAUDE.md, AGENTS.md and 1 more: what Claude should know
-   ‹bold green›New‹/›      17 files in .claude/: guards and skills
+   ‹bold green›New‹/›      17 files in .claude/: guards and commands
    ‹bold green›New‹/›      6 files in docs/: notes for you and Claude
    ‹bold red›Gone‹/›     .claude/rules/old.md
    ‹bold amber›Changed‹/›  README.md: our lines come in, yours stay

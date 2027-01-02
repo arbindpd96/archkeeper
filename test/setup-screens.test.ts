@@ -146,10 +146,10 @@ describe('the plan', () => {
     expect(shown.join('\n')).toMatch(/Kept +x\.md: yours stays, ours is next to it/);
   });
 
-  it('promises guards and skills only where it brings them', () => {
+  it('promises guards and commands only where it brings them', () => {
     const shown = rowsOf(inGroup('create', numbered('.claude', 3))).join('\n');
     expect(shown).toMatch(/3 files in \.claude\/$/m);
-    expect(rowsOf(FRESH).join('\n')).toContain('17 files in .claude/: guards and skills');
+    expect(rowsOf(FRESH).join('\n')).toContain('17 files in .claude/: guards and commands');
   });
 });
 
