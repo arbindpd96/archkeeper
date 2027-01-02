@@ -45,14 +45,8 @@ jobs:
         run: npm run schema:check
       - name: Demos (GIFs within 2 MB and 20 s, or 30 s for hero and live; each module has a demo or is internal)
         run: npm run demos
-      # The state-folder test searches the project with ripgrep (#24); REQUIRE_RIPGREP fails it if rg is missing.
-      - name: Install ripgrep
-        run: sudo apt-get update && sudo apt-get install --yes ripgrep
-      - name: Tests
-        env:
-          REQUIRE_RIPGREP: '1'
-        run: npm test
 
+  # The tests run here alone. Ubuntu with the Node.js of .nvmrc also has ripgrep, which one test needs.
   platforms:
     name: Platforms
     uses: ./.github/workflows/platforms.yml
@@ -60,11 +54,16 @@ jobs:
       targets: >-
         [{ "os": "ubuntu-latest", "node": 22 }, { "os": "ubuntu-latest", "node": 24 },
         { "os": "ubuntu-latest", "node": 26 }, { "os": "windows-latest", "node": 24 }]
-      # The same machines, with the tests on Windows in three parts: whole, they take three times as long as on Linux.
+      # The same machines, with the tests in parts of about equal time, each under five minutes. More parts would end no
+      # sooner: GitHub runs 20 jobs of this account at once, and the others wait.
       test-targets: >-
-        [{ "os": "ubuntu-latest", "node": 22 }, { "os": "ubuntu-latest", "node": 24 },
-        { "os": "ubuntu-latest", "node": 26 }, { "os": "windows-latest", "node": 24, "part": "1/3" },
-        { "os": "windows-latest", "node": 24, "part": "2/3" }, { "os": "windows-latest", "node": 24, "part": "3/3" }]
+        [{ "os": "ubuntu-latest", "node": 22, "part": "1/2" }, { "os": "ubuntu-latest", "node": 22, "part": "2/2" },
+        { "os": "ubuntu-latest", "node": 24, "part": "1/2", "ripgrep": true },
+        { "os": "ubuntu-latest", "node": 24, "part": "2/2", "ripgrep": true },
+        { "os": "ubuntu-latest", "node": 26, "part": "1/2" }, { "os": "ubuntu-latest", "node": 26, "part": "2/2" },
+        { "os": "windows-latest", "node": 24, "part": "1/5" }, { "os": "windows-latest", "node": 24, "part": "2/5" },
+        { "os": "windows-latest", "node": 24, "part": "3/5" }, { "os": "windows-latest", "node": 24, "part": "4/5" },
+        { "os": "windows-latest", "node": 24, "part": "5/5" }]
       smoke-os: '["ubuntu-latest", "windows-latest"]'
 
   # Decides whether macOS is required, from what the pull request changes: a push, a version change (a release) and
@@ -168,18 +167,9 @@ jobs:
           node scripts/compare-builds.mjs dist "$rebuild/dist"
 
   node-gate:
-    name: Node.js gate (Node ${{ matrix.node }})
+    name: Node.js gate
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { node: '18', expect: reject }
-          - { node: '20', expect: reject }
-          - { node: '22.17.0', expect: reject }
-          - { node: '23', expect: reject }
-          - { node: '22.17.1', expect: run }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -190,23 +180,27 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run build
+      # One build for the five versions. Each runs the script itself, so the script needs nothing newer than Node.js 18.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ matrix.node }}
-      - name: Run the built bin
-        env:
-          EXPECT: ${{ matrix.expect }}
-        run: |
-          node --version
-          if printed="$(node dist/cli.mjs --version 2>&1)"; then status=0; else status=$?; fi
-          echo "exit $status: $printed"
-          if [ "$EXPECT" = reject ]; then
-            test "$status" = 1
-            grep -q 'needs Node.js' <<< "$printed"
-          else
-            test "$status" = 0
-            test "$printed" = "$(node -p "require('./package.json').version")"
-          fi
+          node-version: '18'
+      - run: node scripts/node-gate.mjs 18 reject
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '20'
+      - run: node scripts/node-gate.mjs 20 reject
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.17.0'
+      - run: node scripts/node-gate.mjs 22.17.0 reject
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '23'
+      - run: node scripts/node-gate.mjs 23 reject
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.17.1'
+      - run: node scripts/node-gate.mjs 22.17.1 run
 
   package:
     name: Package checks
