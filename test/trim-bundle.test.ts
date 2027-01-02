@@ -3,7 +3,6 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type Command, Command as WholeCommand } from 'commander';
 import { Lexer } from 'marked';
-import { build, type Rolldown } from 'tsdown';
 import { describe, expect, it } from 'vitest';
 import {
   eachLicenseCommentOnce,
@@ -15,17 +14,8 @@ import {
 } from '../scripts/trim-bundle.mjs';
 import { COMMANDS } from '../src/cli/commands.js';
 import { lexedTokens } from '../src/core/bounded-lexer.js';
+import { bundled } from './bundle-helpers.js';
 import { REPO_ROOT, tempDir } from './helpers.js';
-
-/** Bundles one source file with a plugin, and returns the path of the bundle. */
-async function bundled(entry: string, plugin: Rolldown.Plugin): Promise<string> {
-  const outDir = tempDir();
-  await build({
-    ...{ entry: { out: entry }, outDir, cwd: REPO_ROOT, config: false, logLevel: 'silent' },
-    ...{ format: 'esm', platform: 'node', dts: false, plugins: [plugin], deps: { onlyBundle: false } },
-  });
-  return path.join(outDir, 'out.mjs');
-}
 
 describe('the schemas that the CLI bundles', () => {
   it('drop the description of a field and nothing else', async () => {
