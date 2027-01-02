@@ -16,7 +16,8 @@ import {
 } from './tape-player.js';
 import { read } from './update-helpers.js';
 
-const DRY_RUN = new RegExp(`^${npxLine('setup')} --dry-run --verbose \\| grep -A (\\d+) '([^']+)'$`, 'u');
+const SETUP = npxLine('setup').replace('npx', 'npx --yes');
+const DRY_RUN = new RegExp(`^${SETUP} --dry-run --verbose \\| grep -A (\\d+) '([^']+)'$`, 'u');
 
 const dryRunGrep: Player = async (dir, [command, after = '', text = ''], setup) => {
   const lines = (await runInit(dir, ['--dry-run', '--verbose'], setup)).stdout.split('\n');
