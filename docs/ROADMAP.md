@@ -44,12 +44,12 @@ The slug lives only in `src/core/brand.ts` (ADR-0012). The state dir `.archkeepe
 - **What comes next.** v0.5 checks Claude's "done", saves tokens and helps a team.
 - **What comes later, in this order.** Live design sync, codebase intelligence, workflow skills, health reports, more languages and tools, then 1.0.
 - **Why the order changed.** On 1 January 2027 the owner put first what people struggle with in Claude Code every day: a hard start, too many questions, a "done" that nobody checked, and the cost in tokens. The phases planned before keep all their content and moved two numbers back.
-- **The public announcement** has no date: it comes when the maintainer is satisfied with the whole. Until then, releases go on as usual. Where this page says "public launch" or "launch week", it means that announcement, which was first planned together with v0.3.
+- **The public announcement** comes when the owner decides, and has no date. Until then, releases go on as usual. Where this page says "public launch" or "launch week", it means that announcement, which was first planned together with v0.3.
 
 | Phase | Theme                      | Headline outcome                                                                                                                                                                                          | Size |
 | ----- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
 | v0.0  | Runway                     | One zero-dependency package; GIF, staged-release and authorship pipelines; architecture ADRs accepted                                                                                                     | M    |
-| v0.1  | Foundation                 | `npx archkeeper init` sets up TS/JS and Python repos safely; update never overwrites; uninstall is clean; published; soft launch                                                                          | L    |
+| v0.1  | Foundation                 | `npx archkeeper init` sets up TS/JS and Python repos safely; update never overwrites; uninstall is clean; on npm                                                                                          | L    |
 | v0.2  | Trust and proof            | 3-way updates, N-1 upgrade gate, doctor score and audit mode, standards packs, quality hooks with a "prove it works" report, every coding agent, a beginner start, Superpowers install, benchmark harness | L    |
 | v0.3  | Distribution               | Plugin and marketplace, agents, Spec Kit composition, design-tokens lite, a safety check for downloaded projects; on npm. Still to come, without a date: the benchmark run and the public announcement    | L    |
 | v0.4  | Easy to start              | A start screen and shorter names, setup from inside Claude Code, a first session without questions, a question before a database or cloud resources are deleted, measured numbers in the README; on npm   | M    |
@@ -65,8 +65,8 @@ The slug lives only in `src/core/brand.ts` (ADR-0012). The state dir `.archkeepe
 
 ```mermaid
 flowchart LR
-  v00[v0.0 Runway] --> v01[v0.1 Foundation<br/>soft launch]
-  v01 --> v02[v0.2 Trust and proof]
+  v00[v0.0 Runway] --> v01[v0.1 Foundation<br/>on npm]
+  v01 --> v02[v0.2 Trust and proof<br/>on npm]
   v02 --> v03[v0.3 Distribution<br/>on npm]
   v03 -.-> announcement([Public announcement<br/>no date yet])
   v03 --> v04[v0.4 Easy to start<br/>on npm]
@@ -293,10 +293,10 @@ The first contact with existing user files loses nothing.
 - [x] chore(dogfood): migrate this repo to the kit-generated setup
 - [x] ci(dogfood): self-check job keeps this repo on the kit
 
-**M9: Release 0.1.0 and soft launch.** The first npm release goes out through staged publishing, and early users get a feedback channel.
+**M9: Release 0.1.0.** The first npm release goes out through staged publishing, and early users get a feedback channel.
 
 - [x] chore(release): publish 0.1.0-rc.0 and 0.1.0 through staged publishing [gate]
-- [ ] docs: README v0.1 pass, soft launch and feedback intake
+- [ ] docs: README v0.1 pass and feedback intake
 
 ### Exit criteria (Definition of Done)
 
@@ -400,7 +400,7 @@ M9 adds three more things:
 **Why now.**
 
 - Once real users exist, every release must flow into their repos without loss, and v0.1 already recorded the bases that 3-way merge needs.
-- Soft-launch feedback will centre on "is my setup healthy?" and "what changed?".
+- Feedback from the first users will centre on "is my setup healthy?" and "what changed?".
 - The standards packs complete ADR-0006.
 - The benchmark needs a working harness well before the public launch.
 - People who start with coding agents today often use more than one, and trust what they can check for themselves. On 2026-12-28 the owner moved the support for other agents up from v0.10 and added the proof report and the beginner start (see [Five additions](#five-additions-2026-12-28)).
@@ -585,7 +585,7 @@ State on 2027-01-01:
 
 ## v0.3 — Distribution and public announcement (L)
 
-**Today.** 0.3.0, 0.3.1 and 0.3.2 are on npm. The boxes without a tick below are still open. The public announcement (M7) has no date.
+**Today.** 0.3.0, 0.3.1 and 0.3.2 are on npm. The boxes without a tick below are still open. The public announcement (M7) comes when the owner decides.
 
 **Goal.** This phase does five things:
 
@@ -656,7 +656,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 - [ ] chore(bench): launch run with at least 4 scenarios × 2 arms × 10 runs and a gate check. Raw JSONL, methodology and negative results are published, and the chart goes in the README.
   - The gate check and the chart script exist (`npm run bench -- verdict`). The launch run is still to come.
 
-**M7: Releases and the public announcement.** The releases are out. The announcement comes when the maintainer is satisfied with the whole (the owner, 2027-01-01). Before that day this milestone was called "Public launch", and both were to come together.
+**M7: Releases and the public announcement.** The releases are out. The announcement comes when the owner decides (the owner, 2027-01-01). Before that day this milestone was called "Public launch", and both were to come together.
 
 - [ ] docs(readme): launch README with a hero GIF of 30 s or less, the benchmark chart, the Lightness table, "Works with Superpowers and Spec Kit" and an FAQ
 - [ ] chore: launch-week runbook and a rehearsed staged-publish hotfix path
@@ -682,7 +682,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
   - The README and `inspect --help` say to run it from outside the downloaded folder, since `npx` reads a folder's `.npmrc` and local packages.
 - **Demos.** Every item in the table below has its README section and GIF.
 - **Launch gate.**
-  - At least 5 external installs have reported back from the soft launch.
+  - At least 5 external installs have reported back.
   - At least 2 benchmark scenarios improve, by Fisher's exact test (yes-or-no results) or non-overlapping IQRs (cost). Results are published whatever they show.
 - **Launch.** v0.3.0 is released (met), and the week of the announcement ran per the runbook (still to come).
 
@@ -1274,9 +1274,9 @@ This repo migrates to kit-generated files in v0.1 M8, before any publish. From t
 
 ### G4: Public launch, which is the announcement (v0.3 M7)
 
-It has no date. The maintainer announces when satisfied with the whole (2027-01-01). Releases on npm do not wait for this gate. For the announcement, all of these must hold too:
+It comes when the owner decides, and has no date (2027-01-01). Releases on npm do not wait for this gate. For the announcement, all of these must hold too:
 
-- At least 5 external installs have reported back from the soft launch.
+- At least 5 external installs have reported back.
 - 3-way update has shipped (v0.2).
 - Design-tokens lite has shipped.
 - The safety check for downloaded projects has shipped (v0.3 M5).
@@ -1426,7 +1426,7 @@ Why: archkeeper should be useful to everyone who starts with coding agents today
   - The private-file import, rule frontmatter and rule file-name checks (MEM-21 to MEM-23) stay in v0.2.
   - v0.1 has no way to silence a finding. Adding an ignore list after 0.1.0 will need a config migration.
 - **Release decisions.** The owner settled the questions open before `0.1.0-rc.0`, question A among them (2026-12-29). The [decision log](decisions.md) lists them.
-  - The soft launch asks 5 to 10 developers the owner knows directly. At least 5 external installs reporting back stays the bar for the public launch.
+  - Before the public announcement, 5 to 10 developers the owner knows directly are asked to try it. At least 5 external installs reporting back stays the bar for it.
 - **E.** Guided fixes: the approval of the exact diff comes only from a terminal, through `fix`, and the backup goes under `.archkeeper/local/backup/`, also in a project without the kit ([ADR-0019](adr/0019-guided-fixes.md); the owner, 2026-12-30).
 - **F.** The guided-fix skill is written into the project in v0.2 and travels with the plugin from v0.3 (ADR-0019; the owner, 2026-12-30). With ADR-0024 it lives in the project only.
 - **G.** The CLI build is minified with class names kept, and the tarball cap is 350 kB (the owner, 2026-12-29). From v0.4 the cap is 360 kB (ADR-0017's note of 2027-01-01; the owner).
@@ -1460,10 +1460,10 @@ Why: archkeeper should be useful to everyone who starts with coding agents today
 
 ### Questions for the owner, asked when they become relevant
 
-| #   | Question                                                                                                       | Needed by |
-| --- | -------------------------------------------------------------------------------------------------------------- | --------- |
-| B   | Benchmark: which API key, what monthly cap, how many runs per arm, and may raw transcripts be published?       | v0.2 M6   |
-| C   | Announce with v0.3, or wait for live design sync in v0.6? On 2027-01-01: no date, when the owner is satisfied. | v0.3 M6   |
+| #   | Question                                                                                                  | Needed by |
+| --- | --------------------------------------------------------------------------------------------------------- | --------- |
+| B   | Benchmark: which API key, what monthly cap, how many runs per arm, and may raw transcripts be published?  | v0.2 M6   |
+| C   | Announce with v0.3, or wait for live design sync in v0.6? On 2027-01-01: no date, when the owner decides. | v0.3 M6   |
 
 ### Owner actions (tracked as `owner-action` issues)
 
