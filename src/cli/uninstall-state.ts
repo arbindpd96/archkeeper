@@ -2,7 +2,7 @@ import { LockError, UsageError } from '../core/errors.js';
 import { type Lock, lockFilePath, lockSides } from '../core/lock.js';
 import { rebuildLock } from '../core/lock-rebuild.js';
 import type { Ownership, Snapshot } from '../core/plan-types.js';
-import { kitFolders, type UninstallInput } from '../core/uninstall-plan.js';
+import { foldersOfKitFiles, type UninstallInput } from '../core/uninstall-plan.js';
 import { uninstallSnapshotPaths } from '../core/uninstall-sidecar.js';
 import { assertRealStateFolders, backupsFolder } from './backup.js';
 import { presentIgnoreTargets } from './ignored-files.js';
@@ -86,7 +86,9 @@ export function readUninstallState(run: UninstallRun, ownership: Ownership): Uni
   const lock = read.conflicted ? rebuilt(run, read.sides, snapshot) : read.lock;
   const backups = backupsFolder(brand);
   const state = regularFiles(rootReal, brand.stateDir, SOURCE, (inner) => inner === backups);
-  const folders = kitFolders(lock, ownership).flatMap((inner) => regularFiles(rootReal, inner, SOURCE));
+  const folders = foldersOfKitFiles(lock, ownership).flatMap((inner) =>
+    regularFiles(rootReal, inner, SOURCE),
+  );
   const present = presentIgnoreTargets(rootReal, lock, snapshot, brand);
   const bases = baseTexts(rootReal, brand, lock);
   return { input: { lock, snapshot, state, folders: [...new Set(folders)], ignored: present, bases }, hash };

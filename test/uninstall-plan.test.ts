@@ -7,7 +7,7 @@ import type { RenderedEntry } from '../src/core/render-tree.js';
 import { compareText } from '../src/core/text.js';
 import { UNINSTALL_REASONS as WHY } from '../src/core/uninstall-outcome.js';
 import {
-  kitFolders,
+  foldersOfKitFiles,
   planUninstall,
   type UninstallContext,
   type UninstallInput,
@@ -280,7 +280,7 @@ describe('planUninstall (#41, ADR-0014)', () => {
 
   it("names the folders of the kit's own files, where a file the user added is listed", () => {
     const { lock } = installed({ [WHY_SKILL]: '# My own why\n' });
-    expect(kitFolders(lock, OWNS_ALL)).toEqual([TEST_BRAND.hookDir]);
-    expect(kitFolders(installed().lock, OWNS_ALL)).toEqual([TEST_BRAND.hookDir, '.claude/skills/why']);
+    expect(foldersOfKitFiles(lock, OWNS_ALL)).toEqual([TEST_BRAND.hookDir]);
+    expect(foldersOfKitFiles(installed().lock, OWNS_ALL)).toEqual([TEST_BRAND.hookDir, '.claude/skills/why']);
   });
 });

@@ -36,7 +36,7 @@ export interface UninstallInput {
   readonly snapshot: Snapshot;
   /** Every regular file of the state folder; all go but the backups, `local/.gitignore` and the lock, which goes last. */
   readonly state: readonly string[];
-  /** Every regular file of the folders {@link kitFolders} names, so one the user added there is listed. */
+  /** Every regular file of the folders {@link foldersOfKitFiles} names, so one the user added there is listed. */
   readonly folders: readonly string[];
   /** Each path the kit's `.gitignore` blocks name (`ignoreTargets`) that the project holds, whose block stays. */
   readonly ignored?: Ignored;
@@ -220,7 +220,7 @@ function addedOutcome(path: string): Uninstalled {
  * The folders of the files the kit owns, such as the hook folder and the folder of a kit skill.
  * The folder of a doc is never one, whatever strategy the untrusted lock records for it (ADR-0014).
  */
-export function kitFolders(lock: Lock, { owns, isCreateOnly }: Ownership): string[] {
+export function foldersOfKitFiles(lock: Lock, { owns, isCreateOnly }: Ownership): string[] {
   const folders = [...lock.files]
     .filter(([, entry]) => entry.strategy === 'owned' && entry.base !== null)
     .filter(([path]) => owns(path) && !isCreateOnly(path))
