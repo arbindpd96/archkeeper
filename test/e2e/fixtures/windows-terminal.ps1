@@ -1,5 +1,6 @@
 # Runs a program in Windows' own pseudo-console: its screen goes to stdout, keys come from stdin.
 # At the end stderr says "exit:" and the program's exit code. Windows PowerShell 5.1 compiles C# 5 only.
+# The steps are those of https://learn.microsoft.com/windows/console/creating-a-pseudoconsole-session
 param([string]$CommandLine64, [int]$Columns, [int]$Rows, [string]$Pace)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'

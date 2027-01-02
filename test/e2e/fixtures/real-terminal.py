@@ -1,6 +1,7 @@
 """Runs a program in a real pseudo-terminal, types keys once it has printed what they answer, and reports as JSON.
 
 Called as: real-terminal.py '{"steps": [["text to wait for", "keys"]], "slow": false}' program argument...
+The report has every byte the terminal got; terminal-run.ts lays them out, as it does for the driver on Windows.
 """
 
 import fcntl
@@ -16,7 +17,7 @@ import termios
 import time
 
 ROWS, COLUMNS = 50, 100
-QUIET_SECONDS = 15
+QUIET_SECONDS, LIMIT_SECONDS = 15, 40
 SLOW_BYTES, SLOW_PAUSE = 300, 0.02
 ESCAPES = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b[()][A-Z0-9]|\x1b[=>78]")
 
@@ -46,34 +47,36 @@ def read(terminal, slow):
         return b""
 
 
-def play(terminal, steps, slow):
-    """Types each step's keys once its text is there; returns the output, the steps left and whether it went quiet."""
-    output, seen, left = b"", 0, list(steps)
-    while True:
+def play(terminal, steps, slow, limit):
+    """Types each step's keys once its text is there; returns the output, the steps left and why it has to stop."""
+    output, seen, left, end = b"", 0, list(steps), time.monotonic() + limit
+    while time.monotonic() < end:
         data = read(terminal, slow)
         if not data:
-            return output, left, data is None
+            return output, left, "stalled" if data is None else None
         output += data
         plain = ESCAPES.sub("", output.decode("utf-8", "ignore"))
         if left and left[0][0] in plain[seen:]:
             seen = len(plain)
             os.write(terminal, left.pop(0)[1].encode())
+    return output, left, "endless"
 
 
 def main():
     plan, command = json.loads(sys.argv[1]), sys.argv[2:]
     child, terminal = start(command)
-    output, left, quiet = play(terminal, plan["steps"], plan["slow"])
-    if quiet:
+    output, left, stop = play(terminal, plan["steps"], plan["slow"], plan.get("limit", LIMIT_SECONDS))
+    if stop:
         os.kill(child, signal.SIGKILL)
+        # macOS keeps an ended program until somebody reads its last output or closes the terminal.
+        os.close(terminal)
     status = os.waitpid(child, 0)[1]
-    text = output.decode("utf-8", "replace")
     report = {
         "code": os.WEXITSTATUS(status) if os.WIFEXITED(status) else None,
-        "stalled": quiet,
+        "stalled": stop == "stalled",
+        "endless": stop == "endless",
         "unanswered": [step[0] for step in left],
-        "colour": "\x1b[38;" in text,
-        "text": ESCAPES.sub("", text).replace("\r", ""),
+        "raw": output.decode("utf-8", "replace"),
     }
     print(json.dumps(report))
 
