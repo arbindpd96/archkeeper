@@ -27,6 +27,10 @@ export interface InitFlags {
 /** One run of `init`, with its flags. */
 export interface InitRun extends Run {
   readonly flags: InitFlags;
+  /** Whether a person reads along on a terminal; a `--dry-run` asks them nothing, and still shows its screens. */
+  readonly inPerson: boolean;
+  /** Whether the person typed `--stop-check`, a yes to the command; an answer that only turns the check on is none. */
+  readonly agreesByFlag: boolean;
   /** Module options the run's answers record in the config, such as what the person is building. */
   readonly options?: ConfigAnswers['options'];
 }

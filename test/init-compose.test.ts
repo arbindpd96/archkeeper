@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gitState } from '../src/cli/git-state.js';
 import { fixtureCopy, tempDir, writeFiles } from './helpers.js';
 import { projectText } from './install-helpers.js';
-import { KIT, runInit } from './init-helpers.js';
+import { runInit, unfolded } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
 vi.mock('node:child_process', async (importOriginal) => {
@@ -23,7 +23,6 @@ afterEach(() => {
 });
 
 const CONFIG = `${TEST_BRAND.stateDir}/config.json`;
-const QUESTION = 'Add Superpowers or Spec Kit? Nothing is installed without another yes';
 const SUPERPOWERS =
   'Add Superpowers: claude plugin install superpowers@claude-plugins-official --scope project';
 const SPEC_KIT =
@@ -56,36 +55,37 @@ function changesOf(stdout: string): readonly { readonly kind: string }[] {
   return (JSON.parse(stdout) as Json).plan.flatMap((entry) => entry.ops).filter((op) => op.kind !== 'skip');
 }
 
-describe('init offers Superpowers and Spec Kit after the preset (#39, ADR-0008)', () => {
-  it('asks one select after the preset, defaulting to no, and records a no with no command', async () => {
+describe('init composes with Superpowers and Spec Kit where --with names them (#39, ADR-0008)', () => {
+  it('asks nothing about them, records nothing and names the flag last of all', async () => {
     const { dir } = fixtureCopy('ts-app');
-    const result = await runInit(dir, [], { interactive: true, answers: ['medium', 'no', true] });
-    expect(result.code).toBe(0);
-    expect(result.asked[0]).toMatch(/^Choose a preset/);
-    expect(result.asked[1]).toMatch(new RegExp(`^${QUESTION.replace('?', String.raw`\?`)}: `));
-    expect(result.defaults[1]).toBe('no');
-    expect(configOf(dir).compose).toEqual({ superpowers: false, specKit: false });
+    const result = await runInit(dir, [], { interactive: true, answers: ['medium', true] });
+    expect([result.code, result.asked.slice(1)]).toEqual([0, ['Write these files?']]);
+    expect(Object.hasOwn(configOf(dir), 'compose')).toBe(false);
     expect(result.stdout).not.toContain('Add Superpowers');
     expect(result.stdout).not.toContain('Add Spec Kit');
-    const again = await runInit(dir, [], { interactive: true });
-    expect([again.code, again.asked]).toEqual([0, []]);
-  });
-
-  it('offers no, Superpowers, Spec Kit and both, each tool with what it is', async () => {
-    const { dir } = fixtureCopy('ts-app');
-    const result = await runInit(dir, [], { interactive: true, answers: ['medium', 'no', true] });
-    const { superpowers, specKit } = KIT.compose;
-    expect(result.asked[1]).toBe(
-      `${QUESTION}: No () | Superpowers (${superpowers.description}) | Spec Kit (${specKit.description}) | Both ()`,
+    expect(unfolded(result.stdout)).toMatch(
+      /Superpowers and Spec Kit\. --with adds them, see: [^:]+ --help $/,
     );
   });
 
-  it('records a yes in config.json and prints the exact commands, then the --force warning', async () => {
+  it('says nothing of them where the config has made the choice', async () => {
     const { dir } = fixtureCopy('ts-app');
-    const result = await runInit(dir, [], { interactive: true, answers: ['medium', 'both', true, false] });
+    writeConfig(dir, { superpowers: false, specKit: false });
+    const result = await runInit(dir, [], { interactive: true, answers: [true] });
+    expect([result.code, result.stdout.includes('Ready.')]).toEqual([0, true]);
+    expect(result.stdout).not.toMatch(/Superpowers|Spec Kit/);
+  });
+
+  it('records --with on a terminal too, and prints the exact commands, then the --force warning', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    const setup = { interactive: true, answers: ['medium', true, false] };
+    const result = await runInit(dir, ['--with', 'superpowers,speckit'], setup);
     expect(result.code).toBe(0);
     expect(configOf(dir).compose).toEqual({ superpowers: true, specKit: true });
-    expect(result.stdout).toContain(`\n  3. ${SUPERPOWERS}\n  4. ${SPEC_KIT}\n  5. ${WARNING}\n`);
+    const said = unfolded(result.stdout);
+    const places = [SUPERPOWERS, SPEC_KIT.replace(', then ', ' '), WARNING].map((line) => said.indexOf(line));
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((left, right) => left - right));
   });
 
   it.each([
@@ -126,9 +126,9 @@ describe('init offers Superpowers and Spec Kit after the preset (#39, ADR-0008)'
     writeConfig(dir, { superpowers: true });
     const result = await runInit(dir, [], { interactive: true, answers: [true] });
     expect(result.code).toBe(0);
-    expect(result.asked).toEqual(['Apply this plan?']);
+    expect(result.asked).toEqual(['Write these files?']);
     expect(configOf(dir).compose).toEqual({ superpowers: true });
-    expect(result.stdout).toContain(`  3. ${SUPERPOWERS}\n`);
+    expect(unfolded(result.stdout)).toContain(SUPERPOWERS);
     expect(result.stdout).not.toContain('Add Spec Kit');
   });
 
@@ -171,15 +171,6 @@ describe('init offers Superpowers and Spec Kit after the preset (#39, ADR-0008)'
     expect(result.code).toBe(0);
     expect((JSON.parse(result.stdout) as Json).nextSteps.slice(-2)).toEqual([SPEC_KIT, WARNING]);
   });
-
-  it('writes nothing when the select is cancelled', async () => {
-    const { dir } = fixtureCopy('ts-app');
-    const before = projectText(dir);
-    const result = await runInit(dir, [], { interactive: true, answers: ['medium', undefined] });
-    expect(result.code).toBe(1);
-    expect(result.stdout).toContain('Cancelled. Nothing was written.');
-    expect(projectText(dir)).toBe(before);
-  });
 });
 
 describe('init composes offline (#39, ADR-0018)', () => {
@@ -192,12 +183,12 @@ describe('init composes offline (#39, ADR-0018)', () => {
     const fetch = vi.fn(refuse);
     vi.stubGlobal('fetch', fetch);
     const scripted = await runInit(fixtureCopy('ts-app').dir, ['--yes', '--with', 'superpowers,speckit']);
-    const asked = await runInit(fixtureCopy('py-app').dir, [], {
+    const asked = await runInit(fixtureCopy('py-app').dir, ['--with', 'superpowers,speckit'], {
       interactive: true,
-      answers: ['full', 'both', true, true, false],
+      answers: ['full', true, true, false],
     });
     expect([scripted.code, asked.code]).toEqual([0, 0]);
-    expect(asked.stdout).toContain(SPEC_KIT);
+    expect(asked.stdout).toContain('Add Spec Kit:');
     expect(programsStarted()).toEqual([]);
     expect([connect, lookup, fetch].map((spy) => spy.mock.calls.length)).toEqual([0, 0, 0]);
   });

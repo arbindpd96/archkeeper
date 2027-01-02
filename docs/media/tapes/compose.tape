@@ -10,16 +10,13 @@
 Type "clear && {{brand.binName}} setup --preset medium --with superpowers,speckit"
 Sleep 800ms
 Enter
-Wait+Screen /Do you use another coding agent/
-Sleep 1s
-Enter
 Wait+Screen /Install Spec Kit now/
 Sleep 5s
 Type "y"
 Wait+Screen@240s /Spec Kit stopped/
 Sleep 5s
 Type "y"
-Wait+Screen@120s /Apply this plan/
+Wait+Screen@120s /Write these files/
 Sleep 2s
 Enter
 Wait+Screen /Install Superpowers now/

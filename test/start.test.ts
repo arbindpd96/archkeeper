@@ -48,7 +48,7 @@ describe('the start screen in a new project', () => {
 
   it('sets the project up', async () => {
     const { dir } = fixtureCopy('ts-app');
-    const ran = await runStart(dir, [], { ...PERSON, answers: ['setup', 'small', 'no', true] });
+    const ran = await runStart(dir, [], { ...PERSON, answers: ['setup', 'small', true] });
 
     expect(ran.code).toBe(0);
     expect((await runStart(dir, [], { ...PERSON, answers: [undefined] })).stdout).toContain(' is set up');
@@ -57,7 +57,7 @@ describe('the start screen in a new project', () => {
   it('looks first and changes nothing', async () => {
     const { dir } = fixtureCopy('ts-app');
     const before = treeOf(dir);
-    const ran = await runStart(dir, [], { ...PERSON, answers: ['look', 'small', 'no'] });
+    const ran = await runStart(dir, [], { ...PERSON, answers: ['look'] });
 
     expect(ran.code).toBe(0);
     expect(treeOf(dir)).toEqual(before);

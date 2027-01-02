@@ -29,6 +29,8 @@ interface ApplyTarget {
   readonly rootReal: string;
   readonly brand: Brand;
   readonly words: ApplyWords;
+  /** Hears of each path just before it is written; what it throws stops the run, which then puts everything back. */
+  readonly onWrite?: ((relative: string) => void) | undefined;
 }
 
 function refuseUnwritable(paths: readonly SavedPath[], { by, since, retry }: ApplyWords): void {
@@ -181,7 +183,7 @@ function failure(error: unknown, file: string, backup: Backup, unrestored: reado
  * A file that changes meanwhile stops the run. A failure puts back each path but one that changed again since.
  */
 export function writeChanges(
-  { rootReal, brand, words }: ApplyTarget,
+  { rootReal, brand, words, onWrite }: ApplyTarget,
   changes: readonly Change[],
   expected: ReadonlyMap<string, string | null>,
 ): string {
@@ -193,6 +195,7 @@ export function writeChanges(
     const change = changes[index];
     if (change === undefined) continue;
     try {
+      onWrite?.(change.relative);
       const absolute = confinedPath(rootReal, change.relative, words.by);
       refuseSavedMeanwhile(absolute, change, saved);
       reached.push({ change, saved });

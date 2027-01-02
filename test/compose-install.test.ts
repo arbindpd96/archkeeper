@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { claudePlugins } from '../src/cli/compose-install.js';
 import type { SpecKit } from '../src/cli/spec-kit.js';
 import { fakeBin, fixtureCopy, realTemp, REPO_ROOT, stubEnv, writeFiles } from './helpers.js';
-import { type InitSetup, KIT, runInit } from './init-helpers.js';
+import { type InitSetup, KIT, runInit, unfolded } from './init-helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
 
 const POSIX = process.platform !== 'win32';
@@ -56,20 +56,24 @@ beforeEach(() => {
   stubEnv('CLAUDE_CONFIG_DIR', realTemp());
 });
 
+const ONE = ['--with', 'superpowers'];
+const BOTH = ['--with', 'superpowers,speckit'];
+
 describe('init installs Superpowers only after a clear yes (ADR-0008, ADR-0018)', () => {
   it('asks after writing, naming what, from where and the exact command, and defaults to no', async () => {
     const { install, setup } = spied();
-    const answers = ['medium', 'superpowers', true, false];
-    const ran = await runInit(fixtureCopy('ts-app').dir, [], { ...setup, interactive: true, answers });
+    const answers = ['medium', true, false];
+    const ran = await runInit(fixtureCopy('ts-app').dir, ONE, { ...setup, interactive: true, answers });
     const question = ran.asked.at(-1) ?? '';
     expect(question).toMatch(/^Install Superpowers now\?/);
     for (const part of [COMMAND, 'obra/superpowers on GitHub', 'marketplace', 'hooks', SETTINGS]) {
       expect(question).toContain(part);
     }
     expect(ran.defaults.at(-1)).toBe(false);
-    expect(ran.transcript.indexOf('Done.')).toBeLessThan(ran.transcript.indexOf('[? Install Superpowers'));
+    expect(ran.transcript).toContain('Ready.');
+    expect(ran.transcript.indexOf('Ready.')).toBeLessThan(ran.transcript.indexOf('[? Install Superpowers'));
     expect(ran.code).toBe(0);
-    expect(ran.stdout).toContain(`Add Superpowers: ${COMMAND}`);
+    expect(ran.stdout).toContain(`Add Superpowers:\n     ${COMMAND}\n`);
     expect(install).not.toHaveBeenCalled();
   });
 
@@ -79,7 +83,7 @@ describe('init installs Superpowers only after a clear yes (ADR-0008, ADR-0018)'
     ['--json', ['--json', '--yes', '--with', 'superpowers'], { interactive: true }],
     ['--yes on a terminal', ['--yes', '--with', 'superpowers'], { interactive: true }],
     ['--dry-run', ['--dry-run', '--install-superpowers'], {}],
-    ['Ctrl+C at the question', [], { interactive: true, answers: ['medium', 'both', true, undefined] }],
+    ['Ctrl+C at the question', BOTH, { interactive: true, answers: ['medium', true, undefined] }],
     ['a no to the plan', ['--install-superpowers'], { interactive: true, answers: ['medium', false] }],
   ] satisfies [string, string[], InitSetup][])('installs nothing with %s', async (_name, args, how) => {
     const { install, setup } = spied();
@@ -93,15 +97,15 @@ describe('init installs Superpowers only after a clear yes (ADR-0008, ADR-0018)'
     writeFiles(dir, { [`${TEST_BRAND.stateDir}/config.json`]: config });
     const { install, setup } = spied();
     const ran = await runInit(dir, [], { ...setup, interactive: true, answers: [true] });
-    expect(ran.asked).toEqual(['Apply this plan?']);
-    expect(ran.stdout).toContain(`Add Superpowers: ${COMMAND}`);
+    expect(ran.asked).toEqual(['Write these files?']);
+    expect(ran.stdout).toContain(`Add Superpowers:\n     ${COMMAND}\n`);
     expect(install).not.toHaveBeenCalled();
   });
 
   it('installs after a yes, and leaves the command out of the next steps', async () => {
     const { install, setup } = spied();
-    const answers = ['medium', 'both', true, true];
-    const ran = await runInit(fixtureCopy('ts-app').dir, [], { ...setup, interactive: true, answers });
+    const answers = ['medium', true, true];
+    const ran = await runInit(fixtureCopy('ts-app').dir, BOTH, { ...setup, interactive: true, answers });
     expect(ran.code).toBe(0);
     expect(install).toHaveBeenCalledTimes(1);
     expect(ran.stdout).toContain('Superpowers is installed. Restart Claude Code to load it.');
@@ -123,9 +127,9 @@ describe('init installs Superpowers only after a clear yes (ADR-0008, ADR-0018)'
   });
 
   it('says in the question that the version may differ from the last one checked', async () => {
-    const answers = ['medium', 'superpowers', true, true];
+    const answers = ['medium', true, true];
     const how = { ...spied().setup, interactive: true, answers };
-    const ran = await runInit(fixtureCopy('ts-app').dir, [], how);
+    const ran = await runInit(fixtureCopy('ts-app').dir, ONE, how);
     expect(ran.asked.at(-1)).toContain(`The version may differ from ${LAST_CHECKED}`);
     expect(ran.stdout).not.toContain(PLAN_LINE);
   });
@@ -133,12 +137,13 @@ describe('init installs Superpowers only after a clear yes (ADR-0008, ADR-0018)'
   it.each([
     ['a dry run', ['--dry-run'], {}, 'Dry run: nothing was written.'],
     ['--yes', ['--yes'], {}, 'Done.'],
-    ['a terminal', [], { interactive: true, answers: ['medium', true] }, '[? Apply this plan?'],
+    ['a terminal', [], { interactive: true, answers: ['medium', true] }, '[? Write these files?'],
   ] satisfies [string, string[], InitSetup, string][])(
     'names the download of --install-superpowers in the plan, before anything is written, with %s',
     async (_name, args, how, next) => {
       const flags = [...args, '--install-superpowers'];
-      const { transcript } = await runInit(fixtureCopy('ts-app').dir, flags, { ...spied().setup, ...how });
+      const ran = await runInit(fixtureCopy('ts-app').dir, flags, { ...spied().setup, ...how });
+      const transcript = unfolded(ran.transcript);
       expect(transcript.split(PLAN_LINE)).toHaveLength(2);
       expect(transcript).toContain(next);
       expect(transcript.indexOf(PLAN_LINE)).toBeLessThan(transcript.indexOf(next));
@@ -169,9 +174,9 @@ describe('init installs Superpowers only after a clear yes (ADR-0008, ADR-0018)'
 describe.runIf(POSIX)('the install, with a stand-in for claude', () => {
   it('starts no process without a yes', async () => {
     const log = standIn();
-    const answers = ['medium', 'superpowers', true, false];
+    const answers = ['medium', true, false];
     const setup: InitSetup = { plugins: claudePlugins, interactive: true, answers };
-    await runInit(fixtureCopy('ts-app').dir, [], setup);
+    await runInit(fixtureCopy('ts-app').dir, ONE, setup);
     await runInit(fixtureCopy('ts-app').dir, ['--yes', '--with', 'superpowers'], { plugins: claudePlugins });
     expect(runsOf(log)).toEqual([]);
   });
@@ -295,13 +300,12 @@ describe('compose.tape', () => {
     const ran = await runInit(fixtureCopy('ts-app').dir, args, {
       ...spied().setup,
       specKit,
-      agents: 'none',
       interactive: true,
       answers,
     });
     const places = waits.map((text) => ran.transcript.indexOf(text));
-    expect(ran.asked).toHaveLength(5);
-    expect(waits).toHaveLength(6);
+    expect(ran.asked).toHaveLength(4);
+    expect(waits).toHaveLength(5);
     expect(places).not.toContain(-1);
     expect(places).toEqual([...places].sort((a, b) => a - b));
   });

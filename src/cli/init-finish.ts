@@ -8,7 +8,10 @@ import { offerSuperpowers } from './compose-install.js';
 import { agentLines, agentNotes } from './init-agents.js';
 import { composeSteps } from './init-compose.js';
 import { guidedSteps } from './init-guided.js';
-import { nextSteps, type TeamAdvice } from './init-report.js';
+import type { GitState } from './git-state.js';
+import { IGNORED_STEP, nextSteps, type TeamAdvice } from './init-report.js';
+import { fold, toned } from './look/lines.js';
+import { showReady, writeInPerson } from './setup-ready.js';
 import { doneLine, numberedSteps, SIDECAR_MEANING, sidecarLines, stepLines } from './plan-lines.js';
 import { diffsOf } from './reporter.js';
 import type { InitRun } from './init-run.js';
@@ -20,11 +23,7 @@ import { settleAgreement, type StopAnswer } from './stop-agreement.js';
 import { waitingAfter, waitingLines } from './update-conflicts.js';
 
 function moreSteps(run: InitRun, planned: Planned): string[] {
-  return [
-    ...sharedSteps(run, planned),
-    ...autoModeSteps(run, planned),
-    ...composeSteps(planned, run.session.catalog.compose),
-  ];
+  return [...sharedSteps(run, planned), ...autoModeSteps(run, planned)];
 }
 
 // Printed also by a run that changes nothing, since nothing records whether the user ran these commands.
@@ -44,7 +43,7 @@ function teamAdvice({ session, rootReal }: InitRun): TeamAdvice {
 
 function doneSteps(run: InitRun, planned: Planned): string[] {
   const guided = guidedSteps(run, planned);
-  const more = moreSteps(run, planned);
+  const more = [...moreSteps(run, planned), ...composeSteps(planned, run.session.catalog.compose)];
   if (guided !== undefined) return [...more, ...guided];
   return nextSteps([...planned.tree.keys()], more, teamAdvice(run));
 }
@@ -95,7 +94,7 @@ function sayAgents(run: InitRun, planned: Planned): void {
 
 /** Ends a `--dry-run`: the diffs first, then the plan, so that a long diff never pushes it off the screen. */
 export function finishDryRun(run: InitRun, planned: Planned, showPlan: () => void): number {
-  const { say } = run.asking.report;
+  const { say, show, theme } = run.asking.report;
   const { diffs, notShown } = diffsOf(run, planned.plan.writes);
   for (const line of diffs) say(line);
   if (diffs.length > 0) say();
@@ -103,15 +102,16 @@ export function finishDryRun(run: InitRun, planned: Planned, showPlan: () => voi
   for (const line of notShown) say(line);
   say();
   sayAgents(run, planned);
-  say('Dry run: nothing was written.');
+  if (run.inPerson) show(fold(theme, 'You only looked. Nothing was written.'));
+  else say('Dry run: nothing was written.');
   printJson(run, planned, { applied: null, steps: [], exitCode: 0 });
   return 0;
 }
 
-function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[]): void {
-  const { say } = run.asking.report;
+function stillWaiting(run: InitRun, planned: Planned): string[] {
+  const sidecars = pendingSidecars(planned.plan, run.brand);
   const conflicts = { ...waitingAfter(planned, run.brand), sidecars: [] };
-  const waiting = [
+  return [
     ...(sidecars.length === 0
       ? []
       : [
@@ -120,7 +120,19 @@ function sayUnchanged(run: InitRun, planned: Planned, sidecars: readonly string[
         ]),
     ...waitingLines(conflicts, run.brand, 'Nothing to change, but'),
   ];
-  if (waiting.length === 0) say('Nothing to change: the project already matches the plan.');
+}
+
+/** Tells a person that there is nothing to write, before anything else is asked; silent while something waits. */
+export function sayInPlace(run: InitRun, planned: Planned): void {
+  const { theme, show } = run.asking.report;
+  if (stillWaiting(run, planned).length > 0) return;
+  show(fold(theme, toned('done', 'Everything is in place already. Nothing was written.')));
+}
+
+function sayUnchanged(run: InitRun, planned: Planned): void {
+  const { say } = run.asking.report;
+  const waiting = stillWaiting(run, planned);
+  if (waiting.length === 0 && !run.inPerson) say('Nothing to change: the project already matches the plan.');
   for (const line of waiting) say(line);
 }
 
@@ -130,31 +142,58 @@ function sayChosen(run: InitRun, chosen: readonly string[]): void {
   for (const line of numberedSteps(chosen)) say(line);
 }
 
+async function written(run: InitRun, planned: Planned, waiting: number): Promise<ApplyResult> {
+  const options = { kit: run.kit, modules: planned.modules, brand: run.brand };
+  const apply = (onWrite?: (file: string) => void): ApplyResult => {
+    const heard = onWrite === undefined ? options : { ...options, onWrite };
+    return install(run.rootReal, planned.tree, heard, planned.plan).applied;
+  };
+  return run.inPerson && planned.written.length > 0 ? writeInPerson(run, planned, waiting, apply) : apply();
+}
+
+// Where the backup is matters to somebody whose own file changed; a new file has none.
+function backupLines({ plan }: Planned, { backup }: ApplyResult): string[] {
+  const hadOne = [...plan.writes.keys()].some((file) => typeof plan.expected.get(file) === 'string');
+  return backup === undefined || !hadOne ? [] : [`A backup of what changed is in ${backup}.`];
+}
+
+function sayDone(run: InitRun, planned: Planned, applied: ApplyResult, before: GitState): void {
+  const sidecars = pendingSidecars(planned.plan, run.brand);
+  if (!run.inPerson) {
+    for (const line of stepLines(sidecars, doneSteps(run, planned), run.brand)) run.asking.report.say(line);
+    return;
+  }
+  const ignored = teamAdvice(run) === 'ignored' ? [IGNORED_STEP] : [];
+  const more = [...ignored, ...moreSteps(run, planned), ...backupLines(planned, applied)];
+  showReady(run, planned, { before, sidecars, more });
+}
+
 /**
  * Applies the plan init showed, offers to install Superpowers, then reports; refused when a file changed since.
- * It exits with 2 while any sidecar waits for review, from this run or an earlier one.
+ * `before` is what git said before anything was written. It exits with 2 while any sidecar waits for review, from this
+ * run or an earlier one.
  */
 export async function applyPlanned(
   run: InitRun,
   plannedBefore: Planned,
   answer: StopAnswer,
+  before: GitState,
 ): Promise<number> {
   const { say, warn } = run.asking.report;
-  const options = { kit: run.kit, modules: plannedBefore.modules, brand: run.brand };
-  const { applied } = install(run.rootReal, plannedBefore.tree, options, plannedBefore.plan);
+  const sidecars = pendingSidecars(plannedBefore.plan, run.brand);
+  const applied = await written(run, plannedBefore, sidecars.length);
   const off = settleAgreement(run, answer.agreement, answer.yes);
   for (const warning of applied.warnings) warn(warning);
-  const sidecars = pendingSidecars(plannedBefore.plan, run.brand);
   say();
-  if (applied.changed) say(doneLine(applied));
+  if (applied.changed && !run.inPerson) say(doneLine(applied));
   const superpowers = await offerSuperpowers(run, plannedBefore, applied.changed);
   const planned: Planned = { ...plannedBefore, stopCheckOff: off, superpowers };
   sayAgents(run, planned);
   const steps = printedSteps(run, planned, applied);
   if (applied.changed) {
-    for (const line of stepLines(sidecars, steps, run.brand)) say(line);
+    sayDone(run, planned, applied, before);
   } else {
-    sayUnchanged(run, planned, sidecars);
+    sayUnchanged(run, planned);
     sayChosen(run, steps);
   }
   const exitCode = sidecars.length > 0 ? 2 : 0;

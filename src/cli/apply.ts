@@ -70,12 +70,17 @@ function prunedBackups(rootReal: string, backup: string, brand: Brand): string[]
 }
 
 /** Applies a plan all or nothing, after a backup, then removes old backups, unused blobs and emptied folders. */
-export function applyPlan(root: string, plan: Applicable, brand: Brand = BRAND): ApplyResult {
+export function applyPlan(
+  root: string,
+  plan: Applicable,
+  brand: Brand = BRAND,
+  onWrite?: (relative: string) => void,
+): ApplyResult {
   const rootReal = realpathSync.native(root);
   assertRealStateFolders(rootReal, brand);
   const listed = changes(rootReal, plan, brand);
   if (listed.length === 0) return prunedAlone(rootReal, plan, brand);
-  const backup = writeChanges({ rootReal, brand, words: PLAN_WORDS }, listed, plan.expected);
+  const backup = writeChanges({ rootReal, brand, words: PLAN_WORDS, onWrite }, listed, plan.expected);
   const deleted = listed.filter((change) => change.data === null).map((change) => change.relative);
   const warnings = [
     ...cleanup(baseFolder(brand), () => pruneBlobs(rootReal, plan.lock, brand)),

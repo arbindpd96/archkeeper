@@ -7,7 +7,8 @@ import { listFlag } from './flags.js';
 import type { ConfigAnswers, ExistingConfig } from './project-config.js';
 import type { InitRun } from './init-run.js';
 import { readConfined, textAt } from './project-files.js';
-import type { Choice } from './prompts.js';
+import { chosen } from './asking.js';
+import { fold } from './look/lines.js';
 import { projectView } from './project-view.js';
 import type { Planned, Run } from './run.js';
 
@@ -46,11 +47,8 @@ const SWITCHES = new Set(AGENTS.flatMap((agent) => FACTS[agent].switches));
 const GEMINI_FILE = 'GEMINI.md';
 const SKILLS = '.claude/skills/';
 const SHARED_SKILLS = '.agents/skills/';
-const NONE = 'none';
 const COPILOT_WARNING = "The hooks may block GitHub Copilot's commands and edits: this is not tested.";
 const UNREADABLE = new Set(['EACCES', 'EPERM']);
-const QUESTION = 'Do you use another coding agent here? (for several, pass --agents, such as codex,gemini)';
-const GUIDED_QUESTION = 'Do you also use another coding agent in this project?';
 
 /** Reads `--agents codex,cursor,copilot,gemini`, any of them in any order; an unknown name names the flag to fix. */
 export function agentsFlag(value: string): Agent[] {
@@ -86,24 +84,9 @@ function agentNames(agents: readonly Agent[]): string {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
 }
 
-// A newcomer is offered only what the project has files of, all of it or one agent.
-function choices(detected: readonly Agent[], guided: boolean): Choice<string>[] {
-  const singles = (guided ? detected : AGENTS).map((agent) => [agent]);
-  const sets = guided ? singles : [...singles, AGENTS];
-  const known = sets.some((set) => set.join(',') === detected.join(','));
-  const offered = known || detected.length === 0 ? sets : [detected, ...sets];
-  return [
-    { value: NONE, label: 'No, only Claude Code' },
-    ...offered.map((set) => ({
-      value: set.join(','),
-      label: agentNames(set),
-      ...(set.join(',') === detected.join(',') ? { hint: 'found in this project' } : {}),
-    })),
-  ];
-}
-
 /**
- * The agents this run sets up besides Claude Code, from `--agents` or one question in a project without a config.
+ * The agents this run sets up besides Claude Code, from `--agents` or, in a project without a config that holds files of
+ * some, from one question about these.
  * Undefined leaves the config's choice as it is, so a scripted run without the flag writes no agent file.
  */
 export async function chooseAgents(
@@ -113,13 +96,14 @@ export async function chooseAgents(
   if (run.flags.agents !== undefined) return run.flags.agents;
   if (!run.asking.interactive || existing !== undefined) return undefined;
   const detected = detectedAgents(run.rootReal);
-  const guided = run.flags.guided === true;
-  if (guided && detected.length === 0) return undefined;
-  const question = guided ? GUIDED_QUESTION : QUESTION;
-  const suggested = detected.join(',') || NONE;
-  const answer = await run.asking.prompter.select(question, choices(detected, guided), suggested);
+  if (detected.length === 0) return undefined;
+  const { theme, show } = run.asking.report;
+  const names = agentNames(detected);
+  show(fold(theme, `This project also has files for ${names}.`));
+  const words = { yes: 'Yes', no: 'No, only Claude Code' };
+  const answer = await chosen(run.asking, `Set up ${names} too?`, words, 'yes');
   if (answer === undefined) return CANCELLED;
-  return answer === NONE ? [] : agentsFlag(answer);
+  return answer ? detected : [];
 }
 
 /**
