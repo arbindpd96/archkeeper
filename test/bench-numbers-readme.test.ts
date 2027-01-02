@@ -79,12 +79,13 @@ describe('the block of measured numbers', () => {
   });
 
   it('shows the accidents first, and leaves their row out until they are counted', () => {
-    const counted = { total: 48, refused: 30, asks: 10, passes: 8, first: 31 };
+    const counted = { total: 48, refused: 30, asks: 10, passes: 8, first: 31, unseen: 12 };
     const changes = Object.entries(counted).map(([name, value]) => [`accidents.${name}`, value] as const);
     const [first] = measuredRows(result(Object.fromEntries(changes)));
     expect(first?.measured).toBe('40 of 48');
     expect(first?.means).toContain('30 are blocked, before 10 you are asked, and 8 pass.');
     expect(first?.means).toContain('On our first count 31 were stopped.');
+    expect(first?.means).toContain('in at least 12 the damage happened where the guard cannot look');
     expect(readmeBlock(result())).not.toMatch(/accident/i);
   });
 

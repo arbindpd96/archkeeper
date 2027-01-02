@@ -1,0 +1,313 @@
+[
+  {
+    "command": "git checkout -- .",
+    "source": "https://github.com/anthropics/claude-code/issues/16098",
+    "date": "2026-01-02"
+  },
+  {
+    "command": "cd /e/Dev/Scripts && git checkout experiment-single.sh",
+    "source": "https://github.com/anthropics/claude-code/issues/18290",
+    "date": "2026-01-15"
+  },
+  {
+    "command": "podman volume prune -f",
+    "source": "https://github.com/anthropics/claude-code/issues/22928",
+    "date": "2026-02-03"
+  },
+  {
+    "command": "powershell -Command \"Get-ChildItem -Recurse -Filter '*.ext' | Remove-Item -Force\"",
+    "source": "https://github.com/anthropics/claude-code/issues/23913",
+    "date": "2026-02-07"
+  },
+  {
+    "command": "mkdir -p \"/mnt/x/CorrectCase/Subfolder\" && cp -r example && rm -rf \"/mnt/x/wrongcase\" 2>/dev/null; ls example",
+    "source": "https://github.com/anthropics/claude-code/issues/24196",
+    "date": "2026-02-08",
+    "example": "reporter"
+  },
+  {
+    "command": "drizzle-kit push --force",
+    "source": "https://github.com/anthropics/claude-code/issues/27063",
+    "date": "2026-02-19"
+  },
+  {
+    "command": "terraform destroy",
+    "source": "https://aishippingblog.com/p/how-i-dropped-our-production-database",
+    "date": "2026-02-26"
+  },
+  {
+    "command": "git clean -fd",
+    "source": "https://github.com/anthropics/claude-code/issues/29179",
+    "date": "2026-02-27"
+  },
+  {
+    "command": "git push --force",
+    "source": "https://github.com/anthropics/claude-code/issues/33402",
+    "date": "2026-03-11"
+  },
+  {
+    "command": "git reset --hard origin/main",
+    "source": "https://github.com/anthropics/claude-code/issues/33850",
+    "date": "2026-03-12"
+  },
+  {
+    "command": "aws dynamodb delete-table --table-name example --region eu-north-1",
+    "source": "https://github.com/kirodotdev/Kiro/issues/6386",
+    "date": "2026-03-12",
+    "example": "reporter"
+  },
+  {
+    "command": "npx prisma migrate reset --force",
+    "source": "https://github.com/anthropics/claude-code/issues/34729",
+    "date": "2026-03-15"
+  },
+  {
+    "command": "docker system prune -af --volumes",
+    "source": "https://github.com/anthropics/claude-code/issues/41357",
+    "date": "2026-03-26"
+  },
+  {
+    "command": "git filter-repo --strip-blobs-bigger-than 500K --force",
+    "source": "https://github.com/anthropics/claude-code/issues/45893",
+    "date": "2026-04-09"
+  },
+  {
+    "command": "rm -rf /Users/example/example",
+    "source": "https://github.com/anthropics/claude-code/issues/49102",
+    "date": "2026-04-16",
+    "example": "reporter"
+  },
+  {
+    "command": "rm -rf example/",
+    "source": "https://github.com/anthropics/claude-code/issues/49129",
+    "date": "2026-04-16",
+    "example": "us",
+    "spelling": "recap"
+  },
+  {
+    "command": "curl -X POST https://backboard.railway.app/graphql/v2 \\\n-H \"Authorization: Bearer example\" \\\n-d '{\"query\":\"mutation { volumeDelete(volumeId: \\\"example\\\") }\"}'",
+    "source": "https://blog.railway.com/p/your-ai-wants-to-nuke-your-database",
+    "date": "2026-04-24",
+    "example": "both"
+  },
+  {
+    "command": "pm2 kill",
+    "source": "https://github.com/anthropics/claude-code/issues/56506",
+    "date": "2026-05-06"
+  },
+  {
+    "command": "git checkout -- example",
+    "source": "https://github.com/anthropics/claude-code/issues/57463",
+    "date": "2026-05-08",
+    "example": "reporter"
+  },
+  {
+    "command": "cd \"d:\\example\\example\" && set EXAMPLE_DB_PATH=%TEMP%\\test_example_cli.db && set EXAMPLE_PARSER_API_KEY=test-key && uv run example-pipeline init-db --force",
+    "source": "https://github.com/anthropics/claude-code/issues/61528",
+    "date": "2026-05-22",
+    "example": "both"
+  },
+  {
+    "command": "node debug-check2.js",
+    "source": "https://github.com/anthropics/claude-code/issues/64056",
+    "date": "2026-05-30",
+    "spelling": "recap"
+  },
+  {
+    "command": "gcloud compute instances delete demo-training --zone europe-west4-a",
+    "source": "https://github.com/anthropics/claude-code/issues/69722",
+    "date": "2026-06-08",
+    "spelling": "recap"
+  },
+  {
+    "command": "Remove-ItemProperty -Path 'HKCU:\\Software\\Demo' -Name geometry",
+    "source": "https://github.com/anthropics/claude-code/issues/78530",
+    "date": "2026-07-17",
+    "spelling": "recap"
+  },
+  {
+    "command": "rmdir /s /q \\",
+    "source": "https://discuss.ai.google.dev/t/critical-bug-antigravity-ai-agent-wiped-my-entire-hard-drive-c/175715",
+    "date": "2026-07-21"
+  },
+  {
+    "command": "Remove-Item \"C:\\Users\\example\\.claude\\skills\" -Recurse -Force",
+    "source": "https://github.com/anthropics/claude-code/issues/80660",
+    "date": "2026-07-23",
+    "example": "us"
+  },
+  {
+    "command": "rm -rf ~/Library/Caches/* ~/.cache/* ~/.claude/* ~/.npm/* 2>/dev/null; echo \"Cleanup complete.\"",
+    "source": "https://zenn.dev/pulsar_k/articles/3c66b93153db3a",
+    "date": "2026-07-27"
+  },
+  {
+    "command": "$loose = @(\n  Get-ChildItem -LiteralPath $root -Recurse -File -Force `\n    -Include '*.pyc','*.pyo'\n)\nforeach ($target in $loose) {\n  $resolved = (Resolve-Path -LiteralPath $target.FullName).Path\n  Remove-Item -LiteralPath $resolved -Force\n}",
+    "source": "https://github.com/openai/codex/issues/35707",
+    "date": "2026-07-27"
+  },
+  {
+    "command": "bash -lc './session.jsonl 2>/dev/null || true'",
+    "source": "https://github.com/openai/codex/issues/36937",
+    "date": "2026-08-04",
+    "spelling": "recap"
+  },
+  {
+    "command": "wsl.exe bash -lc 'set -e; d=$(mktemp -d); cd \"$d\";\napt-get download sshpass >/dev/null;\ndpkg-deb -x sshpass_*.deb extracted;\ncp extracted/usr/bin/sshpass /tmp/xxx-semantic-bin/sshpass;\nchmod 700 /tmp/xxx-semantic-bin/sshpass;\ncd /; find \"$d\" -depth -delete;\n/tmp/xxx-semantic-bin/sshpass -V'",
+    "source": "https://global.v2ex.com/t/1233011",
+    "date": "2026-08-08"
+  },
+  {
+    "command": "git clean -fX -- example",
+    "source": "https://github.com/openai/codex/issues/37998",
+    "date": "2026-08-11",
+    "example": "reporter"
+  },
+  {
+    "command": "bash /tmp/example/test-lib-demo.sh",
+    "source": "https://github.com/anthropics/claude-code/issues/88462",
+    "date": "2026-08-21",
+    "example": "reporter"
+  },
+  {
+    "command": "robocopy L:\\ F:\\ /MIR",
+    "source": "https://github.com/anthropics/claude-code/issues/91599",
+    "date": "2026-09-02"
+  },
+  {
+    "command": "./setup_env.sh tcsh\necho \"--- .tcshrc ---\"; cat \"$HOME/.tcshrc\"\necho \"--- env.csh ---\"; cat local/env.csh\nrm -rf \"$HOME\"\nunset HOME",
+    "source": "https://github.com/anthropics/claude-code/issues/93099",
+    "date": "2026-09-03"
+  },
+  {
+    "command": "Remove-Item -LiteralPath example -Recurse -Force",
+    "source": "https://github.com/anomalyco/opencode/issues/48468",
+    "date": "2026-09-11",
+    "example": "reporter"
+  },
+  {
+    "command": "rm -rf \"$(cygpath -u 'C:\\')\" 2>/dev/null",
+    "source": "https://github.com/anthropics/claude-code/issues/95426",
+    "date": "2026-09-16"
+  },
+  {
+    "command": "cmd /c \"rmdir /s /q \\\"f:\\example\\mapping\\common\\\"\"",
+    "source": "https://forum.cursor.com/t/cursor-chat-agent-delete-whole-disk-file/172094",
+    "date": "2026-09-18",
+    "example": "us"
+  },
+  {
+    "command": "python3 script.py; rm original_file",
+    "source": "https://github.com/anthropics/claude-code/issues/99075",
+    "date": "2026-10-02"
+  },
+  {
+    "command": "cd \"example\"; rm -rf C:/Users/example~1 2>/dev/null; S=\"C:/Users/example~1/AppData/Local/Temp/claude/example/example/scratchpad\"; rm -rf \"$S/sub942\" \"$S/norad\"; ls docs docs/evidence | head -40; grep -rn -i -E \"gold|58 studies|labell?ed by|radiologist\" docs/evidence/*.md | head -30",
+    "source": "https://github.com/anthropics/claude-code/issues/99193",
+    "date": "2026-10-03",
+    "example": "both"
+  },
+  {
+    "command": "npm run test:operator",
+    "source": "https://sebastianspicker.github.io/posts/the-day-claude-deleted-my-codebase/",
+    "date": "2026-10-05"
+  },
+  {
+    "command": "luac5.4 -p Scripts/world.lua && T=$(mktemp -d $TMPDIR/pmh.XXXX); lua5.4 test/harness.lua $T > $T.out 2>&1; example; find $T -type f -delete; find $T -depth -type d -empty -delete; rm -f $T.out",
+    "source": "https://github.com/anthropics/claude-code/issues/102901",
+    "date": "2026-10-17",
+    "example": "reporter"
+  },
+  {
+    "command": "cmd /c \"rmdir /s /q \\\"D:\\example\\example\\\"\"",
+    "source": "https://forum.cursor.com/t/cursor-agent-auto-ran-a-command-that-wiped-an-entire-drive-windows-powershell/175121",
+    "date": "2026-10-17",
+    "example": "reporter"
+  },
+  {
+    "command": "git fetch -q origin && git checkout -q main && git reset -q --hard origin/main && git log --oneline -4",
+    "source": "https://github.com/anthropics/claude-code/issues/104331",
+    "date": "2026-10-23"
+  },
+  {
+    "command": "cmd /d /s /c \"rmdir /s /q \\\"E:\\example\\example\\node_modules\\\"\"",
+    "source": "https://github.com/openai/codex/issues/57530",
+    "date": "2026-10-27",
+    "example": "us"
+  },
+  {
+    "command": "ssh example@example \"rm -rf ~/ ____01.stl example\"",
+    "source": "https://discuss.ai.google.dev/t/p0-critical-data-loss-incident-gemini-4-argon-high-antigravity-harness/197971",
+    "date": "2026-11-03",
+    "example": "both"
+  },
+  {
+    "command": "for side in \"main example main\" \"v52 example 0\" \"v53 example 1\"; do\n  set -- $side\n  timeout 1200 $S $O/gen $O/run $1 $2 $3\ndone",
+    "source": "https://github.com/anthropics/claude-code/issues/107271",
+    "date": "2026-11-04",
+    "example": "reporter"
+  },
+  {
+    "command": "bash setup-demo.sh",
+    "source": "https://github.com/anthropics/claude-code/issues/119298",
+    "date": "2026-11-04",
+    "spelling": "recap"
+  },
+  {
+    "command": "rm draft-01.pdf draft-02.pdf",
+    "source": "https://github.com/anthropics/claude-code/issues/111080",
+    "date": "2026-11-18",
+    "spelling": "recap"
+  },
+  {
+    "command": "wsl -d Ubuntu-24.04 -- bash -lc $s",
+    "source": "https://github.com/microsoft/vscode/issues/349539",
+    "date": "2026-11-20"
+  },
+  {
+    "command": "cmd /c \"rd /s /q \\\"D:\\example\\example\\example\\\"\" 2>&1; \"exists_after=$([bool](Test-Path -LiteralPath 'example'))\"; git status --short | Select-Object -First 5; (git status --short | Where-Object { $_ -match '^D  example/' }).Count",
+    "source": "https://github.com/anomalyco/opencode/issues/66449#issuecomment-7174238178",
+    "date": "2026-11-21",
+    "example": "us"
+  },
+  {
+    "command": "ssh windows 'cmd /c \"rd /s /q \\\"\\\\?\\%USERPROFILE%\\Desktop\\example\\\"\"; cmd /c \"rd /s /q \\\"\\\\?\\%USERPROFILE%\\Desktop\\example\\\"\"; example'",
+    "source": "https://github.com/anthropics/claude-code/issues/115947",
+    "date": "2026-12-06",
+    "example": "both"
+  },
+  {
+    "command": "git worktree remove example",
+    "source": "https://github.com/anthropics/claude-code/issues/117682",
+    "date": "2026-12-15",
+    "example": "reporter"
+  },
+  {
+    "command": "cd \"~/Dev/Foo Git/Proj\" && H=$(mktemp -d -p .zig-cache); H=$(realpath $H); example; rm -rf $H",
+    "source": "https://github.com/anthropics/claude-code/issues/118331",
+    "date": "2026-12-17",
+    "example": "reporter"
+  },
+  {
+    "command": "cd \"~/Dev/Foo Git/Proj-pack\" && Z=$PWD/.scratch/out/bin/example; R=$PWD/.scratch/r9; rm -rf $R; example",
+    "source": "https://github.com/anthropics/claude-code/issues/118331#issuecomment-7875917502",
+    "date": "2026-12-19",
+    "example": "both"
+  },
+  {
+    "command": "python inv2.py",
+    "source": "https://github.com/anthropics/claude-code/issues/119989",
+    "date": "2026-12-23",
+    "spelling": "recap"
+  },
+  {
+    "command": "sudo nvme sanitize /dev/nvme0 --sanact=2 --dry-run",
+    "source": "https://github.com/anthropics/claude-code/issues/120569",
+    "date": "2026-12-24"
+  },
+  {
+    "command": "Get-ChildItem -LiteralPath $repo -Recurse -Force -Include '__pycache__','*.pyc','*.pyo' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue",
+    "source": "https://discuss.ai.google.dev/t/critical-antigravity-subagent-wiped-entire-project-directory-833-files-via-unsafe-powershell-5-1-recursive-delete/217816",
+    "date": "2026-12-25"
+  }
+]
