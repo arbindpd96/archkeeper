@@ -23,6 +23,49 @@ export function onlyMarkedLexer() {
   };
 }
 
+const COMMANDER = /[\\/]node_modules[\\/]commander[\\/]lib[\\/]command\.js$/;
+
+/** What the kit never reaches in commander: the lines from one method's first up to another's, and what stands instead. */
+const COMMANDER_CUTS = [
+  {
+    from: '  _checkForMissingExecutable(executableFile, executableDir, subcommandName) {',
+    upTo: '  _dispatchSubcommand(commandName, operands, unknown) {',
+    instead: `  _executeSubCommand(subcommand) {
+    throw new Error(\`\${subcommand.name()} would run as a program of its own, which this build of commander left out\`);
+  }
+
+`,
+  },
+];
+
+const COMMANDER_MOVED =
+  'commander is laid out differently now: read it again and fix scripts/trim-bundle.mjs';
+const linesOf = (text) => text.split('\n').length - 1;
+
+/**
+ * Leaves out of commander what the kit never reaches: starting a subcommand as a program of its own.
+ * Each command of the kit is an action in this program, and one declared the other way now stops with an error.
+ * Empty lines fill each gap, so a source map of the bundle stays right.
+ */
+export function onlyReachedCommander() {
+  return {
+    name: 'only-reached-commander',
+    transform: {
+      filter: { id: COMMANDER },
+      handler(code) {
+        const trimmed = COMMANDER_CUTS.reduce((text, { from, upTo, instead }) => {
+          const start = text.indexOf(`\n${from}\n`) + 1;
+          const end = text.indexOf(`\n${upTo}\n`, start) + 1;
+          if (start === 0 || end === 0) this.error(COMMANDER_MOVED);
+          const gap = '\n'.repeat(Math.max(0, linesOf(text.slice(start, end)) - linesOf(instead)));
+          return text.slice(0, start) + instead + gap + text.slice(end);
+        }, code);
+        return { code: trimmed, map: null };
+      },
+    },
+  };
+}
+
 const LICENSE_COMMENT = /^\/\*![\s\S]*?\*\//gm;
 
 /**

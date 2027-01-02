@@ -3,6 +3,9 @@ import type { Rolldown } from 'tsdown';
 /** Leaves the half of marked that turns tokens into HTML out of a bundle. */
 export declare function onlyMarkedLexer(): Rolldown.Plugin;
 
+/** Leaves what the kit never reaches in commander out of a bundle. */
+export declare function onlyReachedCommander(): Rolldown.Plugin;
+
 /** Keeps a license comment that stands in a bundle several times only once. */
 export declare function eachLicenseCommentOnce(): Rolldown.Plugin;
 

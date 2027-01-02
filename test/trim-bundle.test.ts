@@ -1,10 +1,16 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { Command } from 'commander';
 import { Lexer } from 'marked';
 import { build, type Rolldown } from 'tsdown';
 import { describe, expect, it } from 'vitest';
-import { eachLicenseCommentOnce, noSchemaDescriptions, onlyMarkedLexer } from '../scripts/trim-bundle.mjs';
+import {
+  eachLicenseCommentOnce,
+  noSchemaDescriptions,
+  onlyMarkedLexer,
+  onlyReachedCommander,
+} from '../scripts/trim-bundle.mjs';
 import { REPO_ROOT, tempDir } from './helpers.js';
 
 /** Bundles one source file with a plugin, and returns the path of the bundle. */
@@ -45,6 +51,40 @@ describe('the license comments that the CLI bundles', () => {
     const second = whole.lastIndexOf(comment);
     const withoutSecond = whole.slice(0, second) + whole.slice(second + comment.length);
     expect(program.replaceAll(/\s+/g, ' ')).toBe(withoutSecond.replaceAll(/\s+/g, ' '));
+  });
+});
+
+/** Bundles commander with what the kit never reaches left out, and returns the bundle's path and its Command. */
+async function smallCommander(): Promise<{ file: string; Command: typeof Command }> {
+  const entry = path.join(tempDir(), 'entry.mjs');
+  const commander = path.join(REPO_ROOT, 'node_modules/commander/index.js');
+  writeFileSync(entry, `export { Command } from ${JSON.stringify(commander)};\n`);
+  const file = await bundled(entry, onlyReachedCommander());
+  const small = (await import(pathToFileURL(file).href)) as { Command: typeof Command };
+  return { file, Command: small.Command };
+}
+
+describe('the commander that the CLI bundles', () => {
+  it('runs a command as an action, and cannot start one as a program of its own', async () => {
+    const small = await smallCommander();
+    const greeted: string[] = [];
+    const program = new small.Command().exitOverride();
+    program.command('greet <name>').action((name: string) => {
+      greeted.push(name);
+    });
+    program.command('own', 'a program of its own');
+    program.parse(['greet', 'Ada'], { from: 'user' });
+    expect(greeted).toEqual(['Ada']);
+    expect(() => program.parse(['own'], { from: 'user' })).toThrow('own would run as a program of its own');
+    expect(readFileSync(small.file, 'utf8')).not.toContain('incrementNodeInspectorPort');
+  });
+
+  it('fails the build when commander is laid out differently', async () => {
+    const folder = path.join(tempDir(), 'node_modules/commander/lib');
+    const entry = path.join(folder, 'command.js');
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(entry, 'export class Command {}\n');
+    await expect(bundled(entry, onlyReachedCommander())).rejects.toThrow('laid out differently');
   });
 });
 
