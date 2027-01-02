@@ -18,8 +18,7 @@ export function configFile(brand: Brand = BRAND): string {
 
 type ConfigRead = { readonly config: unknown } | { readonly missing: true } | { readonly problem: string };
 
-/** Reads the project config as JSON, whatever it holds. */
-export function readConfig(projectDir: string, brand: Brand): ConfigRead {
+function readConfig(projectDir: string, brand: Brand): ConfigRead {
   const read = readProjectFile(projectDir, configFile(brand), MAX_CONFIG_BYTES);
   if (!('text' in read)) return read;
   try {
