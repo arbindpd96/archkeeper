@@ -109,8 +109,8 @@ function applyChange(absolute: string, change: Change, { saved }: SavedPath, cre
   writeAtomically(absolute, change.data, change.mode ?? (saved.type === 'file' ? saved.mode : undefined));
 }
 
-// Leaves a path that no longer holds what the run left there.
-// It is an edit saved since, or another file that a folder swapped inside the project points at.
+// Leaves a path that the failed write never touched, and refuses one that no longer holds what the run left there.
+// That is an edit saved since, or another file that a folder swapped inside the project points at.
 function restoreConfined(rootReal: string, saved: SavedPath, change: Change): void {
   const absolute = confinedPath(rootReal, saved.relative, 'restored by the rollback');
   const now = held(absolute);

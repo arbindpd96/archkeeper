@@ -5,7 +5,7 @@ import { rejectPath } from '../core/merge3/reject-text.js';
 import { pendingSidecars } from '../core/plan-summary.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
 import { choiceFlag } from './flags.js';
-import { listed, SIDECAR_MEANING, sidecarLines, stepLines } from './plan-lines.js';
+import { SIDECAR_MEANING, sidecarLines, stepLines, withAdvice } from './plan-lines.js';
 import type { UpdatePlanned } from './update-run.js';
 
 /** What waits for the user once a plan is applied, from this run or an earlier one; any of it makes update exit 2. */
@@ -80,7 +80,7 @@ function fromUpdate({ conflicts, gitConflicts }: Waiting): string[] {
 
 // Update leaves such a file as it is, so it has to run once more.
 function gitLines(files: readonly string[], brand: Brand): string[] {
-  return listed(files, [
+  return withAdvice(files, [
     KEEP,
     `  then run npx ${brand.npmName} update and commit the file together with ${lockName(brand)}.`,
   ]);
@@ -89,11 +89,11 @@ function gitLines(files: readonly string[], brand: Brand): string[] {
 function conflictLines(conflicts: readonly string[], brand: Brand): string[] {
   const lock = lockName(brand);
   return [
-    ...listed(
+    ...withAdvice(
       conflicts.filter((file) => !isReject(file)),
       [KEEP, `  and commit the file together with ${lock}.`],
     ),
-    ...listed(conflicts.filter(isReject), [
+    ...withAdvice(conflicts.filter(isReject), [
       '  Take the kit changes you want from each into the file beside it, delete the .rej file,',
       `  and commit the change together with ${lock}.`,
     ]),

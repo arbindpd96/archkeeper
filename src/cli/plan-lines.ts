@@ -148,7 +148,7 @@ export function verboseHintLines(rows: readonly PlanRow[]): string[] {
 export const SIDECAR_MEANING = "the kit's version, saved beside yours";
 
 /** Files one to a line, with what to do about them below; nothing without files. */
-export function listed(files: readonly string[], advice: readonly string[]): string[] {
+export function withAdvice(files: readonly string[], advice: readonly string[]): string[] {
   if (files.length === 0) return [];
   return [...files.map((file) => `  ${escapeUnprintable(file)}`), ...advice];
 }
@@ -161,21 +161,22 @@ export function doneLine({ backup }: Pick<ApplyResult, 'backup'>): string {
 
 /**
  * How to resolve the sidecars waiting for review (ADR-0014).
- * The lock records no reviewed version for a JSON file, so update writes a deleted sidecar of one again.
+ * The lock records no reviewed version for a JSON file.
+ * So update writes a deleted sidecar of one again until a regular UTF-8 file is there.
  */
 export function sidecarLines(sidecars: readonly string[], brand: Brand): string[] {
   const json = new Set([SETTINGS_FILE, MCP_FILE].map((file) => sidecarPath(file, brand)));
   const update = `npx ${brand.npmName} update`;
   const lock = escapeUnprintable(lockFilePath(brand));
   return [
-    ...listed(
+    ...withAdvice(
       sidecars.filter((sidecar) => !json.has(sidecar)),
       [
         `  Take what you want from each into its file, delete the sidecar, then run ${update}`,
         `  and commit the change together with ${lock}.`,
       ],
     ),
-    ...listed(
+    ...withAdvice(
       sidecars.filter((sidecar) => json.has(sidecar)),
       [
         '  The kit adds JSON entries only to a regular UTF-8 text file, never to a symlink or a folder.',

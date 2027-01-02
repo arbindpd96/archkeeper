@@ -131,7 +131,8 @@ export function checkWrites(
 
 /**
  * Writes files all or nothing as {@link applyPlan} does, but without the lock, so also in a project never set up.
- * `expected` gives the sha256 of the bytes each file held, null for a new file; any difference refuses the run.
+ * `expected` gives the sha256 of the bytes each file held, null for a new file.
+ * Any difference refuses the run, and so does a file without an entry.
  */
 export function applyWrites(
   root: string,
