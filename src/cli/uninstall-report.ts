@@ -82,8 +82,8 @@ function listRows(place: string, rules: readonly string[]): string[] {
   return [...rows, row];
 }
 
-// The deny and ask rules the run removes, by name: one list for each file and kind, over as few rows as it fits.
-function ruleNotices(plan: UninstallPlan): Notice[] {
+// The deny and ask rules the run removes, by name: one list for each file and kind.
+function ruleLists(plan: UninstallPlan): Map<string, string[]> {
   const lists = new Map<string, string[]>();
   for (const op of plan.ops) {
     const entry = op.entry ?? '';
@@ -92,7 +92,11 @@ function ruleNotices(plan: UninstallPlan): Notice[] {
     const place = `${op.path} ${list.trimEnd()}`;
     lists.set(place, [...(lists.get(place) ?? []), entry.slice(list.length)]);
   }
-  return [...lists].flatMap(([place, rules]) =>
+  return lists;
+}
+
+function ruleNotices(plan: UninstallPlan): Notice[] {
+  return [...ruleLists(plan)].flatMap(([place, rules]) =>
     listRows(place, rules).map((row, at): Notice => [at === 0 ? 'removes' : '', 'red', row]),
   );
 }
@@ -124,15 +128,32 @@ export function uninstallPlanLines(
   forcible: number,
 ): string[] {
   const { paint } = run.asking.report;
-  const rows = deletedRows(run, plan);
-  const notices = [
-    ...rows.map((row): Notice => ['removes', 'red', deletedText(row, plan, run.brand)]),
+  const notices = uninstallNotices(run, plan, lock);
+  const hints = hintLines(deletedRows(run, plan), forcible);
+  return [...notices.map((notice) => noticeLine(notice, paint)), ...hints];
+}
+
+/** Every row of {@link uninstallPlanLines}: what goes, each deny or ask rule by name, and what stays. */
+export function uninstallNotices(run: UninstallRun, plan: UninstallPlan, lock: Lock): Notice[] {
+  return [
+    ...deletedRows(run, plan).map((row): Notice => ['removes', 'red', deletedText(row, plan, run.brand)]),
     ...modifiedNotices(run, plan, lock),
     ...ruleNotices(plan),
     ...forcedNotices(plan),
     ...keptNotices(plan),
   ];
-  return [...notices.map((notice) => noticeLine(notice, paint)), ...hintLines(rows, forcible)];
+}
+
+/** What a short plan still names one by one: the deny and ask rules that go, and what goes only with `--force`. */
+export function namedRemovals(plan: UninstallPlan): Notice[] {
+  return [
+    ...[...ruleLists(plan)].map(([place, rules]): Notice => [
+      'Rule out',
+      'red',
+      `${place}: ${rules.join(', ')}`,
+    ]),
+    ...plan.ops.filter(isForced).map((op): Notice => ['Gone too', 'red', `${named(op)}, which you changed`]),
+  ];
 }
 
 /**

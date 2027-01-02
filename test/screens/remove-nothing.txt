@@ -1,0 +1,31 @@
+== 40 columns, plain
+   /^\  ‹name› remove
+
+   ‹name› is not set up here.
+   There is nothing to remove.
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›
+
+   ‹name› is not set up here.
+   There is nothing to remove.
+
+== 80 columns, plain
+   /^\  ‹name› remove
+
+   ‹name› is not set up here. There is nothing to remove.
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›
+
+   ‹name› is not set up here. There is nothing to remove.
+
+== 120 columns, plain
+   /^\  ‹name› remove
+
+   ‹name› is not set up here. There is nothing to remove.
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›
+
+   ‹name› is not set up here. There is nothing to remove.

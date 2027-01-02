@@ -57,7 +57,7 @@ describe('update, uninstall and doctor stay offline (ADR-0018)', () => {
     const network = refusingNetwork();
     const runs = [
       await runUninstall(dir, ['--dry-run', '--force']),
-      await runUninstall(dir, ['--force'], { interactive: true, answers: [false, false] }),
+      await runUninstall(dir, ['--force'], { interactive: true, answers: [false, 'no'] }),
       await runUninstall(dir, ['--yes', '--json']),
     ];
     expect(runs.map((run) => run.code)).toEqual([0, 1, 2]);
