@@ -201,7 +201,7 @@ export function readmeBlock(result, typed) {
     '',
     '**Does Claude work better with it?** Not measured yet. ' +
       '[The rule that decides](benchmarks/scenarios/README.md#how-the-arms-are-compared) is public, and so are all ' +
-      'tasks but one. That one is kept from those who work on this project, so that nobody can build for it. ' +
+      'tasks but one. That one becomes public with its first run. Three of those who worked on this version knew it. ' +
       'We will publish the result, whatever it shows.',
     '',
     '<!-- prettier-ignore-end -->',
