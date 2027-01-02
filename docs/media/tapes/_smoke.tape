@@ -7,5 +7,5 @@ Wait+Screen /\d+\.\d+\.\d+/
 Sleep 1s
 Type "{{brand.binName}} --help"
 Enter
-Wait+Screen /Usage:/
+Wait+Screen /Good to know/
 Sleep 2s
