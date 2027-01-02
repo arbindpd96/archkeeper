@@ -221,7 +221,7 @@ describe('update at a terminal', () => {
 
   it('names every deny and ask rule that goes', async () => {
     const dir = await project('medium');
-    const ran = await runModules(dir, ['off', 'safety'], answers(true, 'no'));
+    const ran = await runModules(dir, ['off', 'safety'], answers('no'));
     const script = await runModules(dir, ['off', 'safety', '--dry-run', '--json']);
     const rules = [...script.stdout.matchAll(/"entry":"permissions\.(?:deny|ask) ([^"]+)"/gu)];
     const shown = ran.stdout.replaceAll(/\s+/gu, '');
@@ -267,11 +267,11 @@ describe('parts on and off at a terminal', () => {
     expect(update.stdout.match(/No longer needs your yes here:/gu)).toHaveLength(1);
   });
 
-  it('turns off the guards only after a warning, with No picked', async () => {
+  it('turns off the guards after one question with No picked, below what that means', async () => {
     const dir = await project('medium');
     const before = read(dir, SETTINGS);
-    const ran = await runModules(dir, ['off', 'safety'], answers(true, 'no'));
-    expect(ran.defaults).toEqual([false, 'no']);
+    const ran = await runModules(dir, ['off', 'safety'], answers('no'));
+    expect(ran.defaults).toEqual(['no']);
     expect(ran.stdout).toContain('Then nothing stops dangerous commands or leaked passwords here.');
     expect(read(dir, SETTINGS)).toBe(before);
   });
