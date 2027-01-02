@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { Command } from 'commander';
+import { type Command, Command as WholeCommand } from 'commander';
 import { Lexer } from 'marked';
 import { build, type Rolldown } from 'tsdown';
 import { describe, expect, it } from 'vitest';
@@ -94,7 +94,112 @@ async function smallCommander(): Promise<{ file: string; Command: typeof Command
   return { file, Command: small.Command };
 }
 
+/** A program shaped like the kit's, which tells `say` what ran: flags for all, old names, arguments, subcommands. */
+function shaped(Kind: typeof Command, say: (text: string) => void): Command {
+  const program = new Kind('tool')
+    .version('1.2.3', '-v, --version', 'Print the version')
+    .helpOption('-h, --help', 'Print this help')
+    .helpCommand(false)
+    .option('-C, --cwd <dir>', 'Run in <dir>')
+    .option('-y, --yes', 'Answer yes')
+    .showHelpAfterError('Try: tool --help')
+    .exitOverride()
+    .configureOutput({ writeOut: say, writeErr: say });
+  const setup = program.command('setup').aliases(['init']).description('Set it up');
+  setup
+    .option('--preset <name>', 'The preset')
+    .option('--agents <list>', 'Other agents', (list: string) => list.split(','))
+    .addOption(setup.createOption('--modules <list>').hideHelp())
+    .addHelpText('after', 'Exit codes: 0 or 1')
+    .action((flags: object) => {
+      say(`setup ${JSON.stringify(flags)} ${JSON.stringify(program.opts())}`);
+    });
+  const parts = program.command('parts').argument('[action]', 'on or off').argument('[id]', 'The part');
+  parts.action((action?: string, id?: string) => {
+    say(`parts ${String(action)} ${String(id)}`);
+  });
+  const design = program.command('design').description('Design tokens');
+  design
+    .command('check')
+    .alias('validate')
+    .action(() => {
+      say('design check');
+    });
+  design
+    .command('import')
+    .argument('<file>', 'An export')
+    .action((file: string) => {
+      say(`design import ${file}`);
+    });
+  return program;
+}
+
+/** Everything one command line makes a program say, and the code it ends with. */
+async function ran(Kind: typeof Command, line: string): Promise<string[]> {
+  const said: string[] = [];
+  const program = shaped(Kind, (text) => said.push(text));
+  try {
+    await program.parseAsync(line === '' ? [] : line.split(' '), { from: 'user' });
+    return [...said, 'ended'];
+  } catch (error) {
+    // Each build of commander has an error class of its own, so the fields tell what it is.
+    const { code, exitCode } = error as { code?: unknown; exitCode?: unknown };
+    return [...said, typeof code === 'string' ? `${code} ${String(exitCode)}` : String(error)];
+  }
+}
+
+const LINES = [
+  'setup --preset small --yes',
+  'init --agents a,b --modules x -y',
+  '-C there parts on knowledge',
+  'parts',
+  'parts a b c',
+  'design validate',
+  'design import tokens.json',
+  'design import',
+  'design help',
+  'design help import',
+  'design',
+  '',
+  '--help',
+  'setup --help',
+  'design import -h',
+  '--version',
+  'setpu',
+  'design chekc',
+  'setup --prest x',
+  'setup --preset',
+  'setup --preset=full --cwd=here',
+  'setup -- --preset',
+];
+
+const GONE = [
+  ...['addCommand', 'addHelpCommand', 'hook', 'requiredOption', 'combineFlagAndOptionalValue'],
+  ...['allowUnknownOption', 'allowExcessArguments', 'enablePositionalOptions', 'passThroughOptions'],
+  ...['storeOptionsAsProperties', 'getOptionValueSourceWithGlobals', 'optsWithGlobals', 'commandsGroup'],
+  ...['optionsGroup', 'nameFromFilename', 'executableDir'],
+];
+
 describe('the commander that the CLI bundles', () => {
+  it.each(LINES)('answers "%s" as the whole library does', async (line) => {
+    const small = await smallCommander();
+    const whole = await ran(WholeCommand, line);
+    expect(whole.length).toBeGreaterThan(0);
+    expect(await ran(small.Command, line)).toEqual(whole);
+  });
+
+  it('has none of the methods that the kit never calls, and parses only the arguments of a user', async () => {
+    const small = await smallCommander();
+    const program = new small.Command();
+    expect(GONE.filter((name) => name in program)).toEqual([]);
+    expect(GONE.filter((name) => !(name in new WholeCommand()))).toEqual([]);
+    const option = program.createOption('--one');
+    expect(['preset', 'conflicts', 'implies', 'env', 'choices'].filter((name) => name in option)).toEqual([]);
+    expect(() => program.parse(['node', 'tool'])).toThrow(
+      "only an array of arguments, with { from: 'user' }",
+    );
+  });
+
   it('runs a command as an action, and cannot start one as a program of its own', async () => {
     const small = await smallCommander();
     const greeted: string[] = [];
