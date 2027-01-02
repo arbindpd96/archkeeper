@@ -115,7 +115,7 @@ const ROLES: Readonly<Record<Role, { readonly bold?: true; readonly colour?: key
 
 /**
  * Decides how to look in a terminal, and is plain whenever it is not sure that more is wanted and works there.
- * `scripted` says that the command runs with `--json` or `--yes`.
+ * `scripted` says that the command runs with `--json`.
  */
 export function themeFor(terminal: Terminal, scripted = false): Theme {
   const plain = scripted || isPlain(terminal);

@@ -20,10 +20,10 @@ Sleep 5500ms
 Type "clear && {{brand.binName}} parts off knowledge --yes"
 Sleep 400ms
 Enter
-Wait+Screen /Restart Claude Code/
+Wait+Screen /knowledge is off\./
 Sleep 3500ms
 Type "clear && {{brand.binName}} parts on knowledge --yes"
 Sleep 400ms
 Enter
-Wait+Screen /Restart Claude Code/
+Wait+Screen /knowledge is on\./
 Sleep 3s

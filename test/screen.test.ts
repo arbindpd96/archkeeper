@@ -13,15 +13,15 @@ describe('who gets a screen', () => {
     expect(screenFor(sessionWith({}))).toMatchObject({ depth: 24, unicode: true });
   });
 
-  it('is a person in a dumb terminal too, without colour', () => {
-    expect(screenFor(sessionWith({}, { env: { TERM: 'dumb' } }))).toMatchObject({ depth: 1, unicode: false });
+  it('is a person who says --yes too, in the same look', () => {
+    expect(screenFor(sessionWith({ yes: true }))).toEqual(screenFor(sessionWith({})));
   });
 
   it.each([
     ['--json', { json: true }, {}],
-    ['--yes', { yes: true }, {}],
-    ['a pipe', {}, { isScreen: false }],
-    ['CI', {}, { env: { CI: 'true' } }],
+    ['a dumb terminal', { yes: true }, { env: { TERM: 'dumb' } }],
+    ['a pipe', { yes: true }, { isScreen: false }],
+    ['CI', { yes: true }, { env: { CI: 'true' } }],
   ])('is not a script with %s', (_, flags, changed) => {
     expect(screenFor(sessionWith(flags, changed))).toBeUndefined();
   });

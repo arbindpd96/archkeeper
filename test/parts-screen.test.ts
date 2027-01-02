@@ -52,7 +52,7 @@ describe('the list of parts', () => {
     const yes = await runModules(dir, ['--yes'], { interactive: true });
     expect(screen.stdout).toContain('Turn one on or off with:');
     expect(script.stdout).not.toContain('Turn one on or off with:');
-    expect(yes.stdout).toBe(script.stdout);
+    expect(yes.stdout).toBe(screen.stdout);
   });
 
   it('says what to run where nothing is set up', async () => {

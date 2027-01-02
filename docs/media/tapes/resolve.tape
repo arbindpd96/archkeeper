@@ -18,7 +18,7 @@ Type "perl -pi -e 's/(Format .*)/$1\n\nAsk Ada first./' AGENTS.md && echo '# ts-
 Enter
 Type "clear && {{brand.binName}} update --yes"
 Enter
-Wait+Screen /Restart Claude Code/
+Wait+Screen /1 file waits for your decision/
 Sleep 1500ms
 Type "clear && claude"
 Enter

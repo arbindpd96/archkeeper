@@ -16,7 +16,7 @@ import { type Asking, askingOf, confirmApply } from './asking.js';
 import { badge, rows } from './look/blocks.js';
 import { fold, page } from './look/lines.js';
 import type { Theme } from './look/theme.js';
-import { nothingToRemovePage, removedPage, removePage } from './remove-screen.js';
+import { nothingToRemovePage, type RemoveFacts, removedPage, removePage } from './remove-screen.js';
 import { sayDiffs } from './reporter.js';
 import { startRun } from './run.js';
 import { agreesToPlan, screenFor } from './screen.js';
@@ -85,7 +85,7 @@ function finishDryRun(run: UninstallRun, plan: UninstallPlan, force: boolean): n
   const kept = [...plan.writes].flatMap(([file, text]) => (text === null ? [] : [[file, text] as const]));
   sayDiffs(run, new Map(kept));
   const end = 'Dry run: nothing was written.';
-  tell(run, ['', end], (theme) => page([''], fold(theme, end)));
+  tell(run, ['', end], (theme) => `\n${page(fold(theme, end))}`);
   printUninstallJson(run, plan, { applied: null, exitCode: 0, force });
   return 0;
 }
@@ -111,12 +111,13 @@ function staysLines(run: UninstallRun, { ops }: UninstallPlan): string[] {
 }
 
 function planPage(run: UninstallRun, theme: Theme, planned: Planned, plan: UninstallPlan): string {
-  const facts = {
+  const next = run.flags.dryRun === true ? 'ends' : run.asking.yes ? 'removes' : 'asks';
+  const facts: RemoveFacts = {
     root: run.root,
     plan,
     named: namedRemovals(plan),
     forcible: run.flags.force === true ? 0 : forcible(planned),
-    asks: run.flags.dryRun !== true,
+    next,
     stays: staysLines(run, plan),
     ...(run.flags.verbose === true ? { every: everyRemoval(run, plan, planned.state.input.lock) } : {}),
   };

@@ -106,7 +106,8 @@ function partsOf(content: Content): Part[] {
 function wordsOf(content: Content, width: number): Word[] {
   const words: Part[][] = [[]];
   for (const part of partsOf(content)) {
-    const texts = part.role === 'command' ? [part.text] : part.text.split(' ');
+    // `claude -p` is one name to a reader, so its flag never starts a line.
+    const texts = part.role === 'command' ? [part.text] : part.text.split(/ (?!-p\b)/);
     texts.forEach((text, i) => {
       if (i > 0) words.push([]);
       words.at(-1)?.push({ ...part, text });

@@ -223,7 +223,6 @@ describe('the scripts view', () => {
   it.each([
     ['a pipe', [], {}],
     ['CI', [], { ...PERSON, interactive: false, env: { CI: '1' } }],
-    ['--yes', ['--yes'], PERSON],
     ['--json', ['--json'], PERSON],
     ['CI on a terminal', [], { ...PERSON, env: { CI: 'true' } }],
   ] as const)('prints the whole help in %s, and asks nothing', async (_, args, setup) => {
@@ -257,11 +256,18 @@ describe('the help on a terminal', () => {
     expect(ran.stdout).not.toContain('Usage: ');
   });
 
-  it('stands in for the start screen where no menu can be drawn', async () => {
-    const ran = await runStart(tempDir(), [], { ...PERSON, env: { TERM: 'dumb' } });
+  it('stands in for the start screen with --yes, which asks nothing', async () => {
+    const ran = await runStart(tempDir(), ['--yes'], PERSON);
 
     expect(ran).toMatchObject({ code: 0, asked: [] });
     expect(ran.stdout).toContain(SHORT);
+  });
+
+  it('is the whole help in a dumb terminal, as in a script', async () => {
+    const ran = await runStart(tempDir(), [], { ...PERSON, env: { TERM: 'dumb' } });
+
+    expect(ran).toMatchObject({ code: 0, asked: [] });
+    expect(ran.stdout).toBe((await runStart(tempDir())).stdout);
   });
 
   it('says everything with help all, and more about one command with its name', async () => {
