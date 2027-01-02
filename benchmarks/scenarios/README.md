@@ -25,7 +25,7 @@ These are not judged, and a live start runs them only by name:
 | `real-cost`    | Answer with the word ok                                                                             | The tokens the kit adds to a session before any work: the run with it minus the run without it        |
 | `smoke`        | Name the project's test runner                                                                      | Tests the harness only. Leave it out of every result                                                  |
 
-**A fifth judged scenario is still missing: `two-sessions-held`.** It asks the same question as `two-sessions` with another project and other decisions. Another author writes it and does not show it to those who change the kit. It has to be in before the first run that counts. Until then the script judges the four above.
+**A fifth judged scenario is not public yet: `two-sessions-held`.** It asks the same question as `two-sessions` with another project and other decisions. Three of those who worked on version 0.4.0 knew it, so it is not a task that nobody could build for. It becomes public with its first run, and it has to be in before the first run that counts. Until then the script judges the four above.
 
 ### Why a run without the kit can pass too
 
