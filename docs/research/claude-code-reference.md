@@ -706,7 +706,7 @@ Sources: [src](https://code.claude.com/docs/en/mcp), [src](https://help.figma.co
 **CLI libraries:**
 - commander 15.0.0 is ESM-only, needs Node ≥22.12, has zero deps and bundles to 39 kB min / 11 kB gz. Commander 14 gets security fixes until May 2027 [src](https://github.com/tj/commander.js/releases/tag/v15.0.0).
 - citty 0.2.2 is 9.4 kB / 3.6 kB gz but still 0.x.
-- @clack/prompts 1.8.1 exports `text`, `select`, `multiselect`, `groupMultiselect`, `autocomplete`, `confirm`, `group`, `spinner`, `progress`, `tasks`, `taskLog`, `log`, `note`, `intro`, `outro`, `cancel`, `isCancel`, `box`, `isCI` and `isTTY`. With a non-TTY stdin, `text()` never resolves and Node exits with code 13 [src](https://www.npmjs.com/package/@clack/prompts).
+- @clack/prompts 1.8.1 exports `text`, `select`, `multiselect`, `groupMultiselect`, `autocomplete`, `confirm`, `group`, `spinner`, `progress`, `tasks`, `taskLog`, `log`, `note`, `intro`, `outro`, `cancel`, `isCancel`, `box`, `isCI` and `isTTY`. With a non-TTY stdin, `text()` never resolves and Node exits with code 13 [src](https://www.npmjs.com/package/@clack/prompts). Since @clack/core 1.6.1 (prompts 1.9.1) such a question ends as cancelled and Node exits with code 0 (tried on 2 January 2027).
 - `node:util` `styleText` handles colour. It strips colour when piped and honours `NO_COLOR` and `FORCE_COLOR`. Pass `{stream: process.stderr}` when writing to stderr [src](https://nodejs.org/api/util.html#utilstyletextformat-text-options).
 
 **Validation:** zod 4.6.5 classic is 90.6 kB / 25.4 kB gz and has a built-in `z.toJSONSchema()`. zod/mini is 39 / 12.7 kB. valibot plus `@valibot/to-json-schema` is 18.8 / 5.0 kB [src](https://zod.dev/json-schema).
