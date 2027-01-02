@@ -8,11 +8,14 @@ import { installAt } from './doctor-install-helpers.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
 import { type InitRan, runInit, runUpdate } from './init-helpers.js';
 import { edit, kitWith, read } from './update-helpers.js';
+import { skillCommand } from '../src/hooks/runtime/skill-command.js';
 
 const skillOf = (name: string): string => `.claude/skills/${name}/SKILL.md`;
 const START = skillOf('start');
 const OWN = '---\nname: start\ndescription: Start the servers.\n---\n\nRun them.\n';
-const LEAVES_OUT = 'is your own /start, so the kit leaves out its /start';
+const IS_OWN = 'is your own /start';
+const KEEPS_OLD = "is your own /start, so the kit's is called /new-feature here";
+const LOCK = `${BRAND.stateDir}/lock.json`;
 const SETUP = { brand: BRAND } as const;
 
 function formerText(text: string): string {
@@ -37,6 +40,10 @@ const OLD_KIT = kitWith(
   ),
 );
 
+const NEWER_KIT = kitWith({
+  'modules/feature-memory/files/skill-start.md': (text: string) => `${text}\nNewer.\n`,
+});
+
 async function init(files: Record<string, string> = {}): Promise<{ dir: string; ran: InitRan }> {
   const { dir } = fixtureCopy('ts-app');
   writeFiles(dir, files);
@@ -60,16 +67,20 @@ describe('a project that has a command or skill with a short name of the kit', (
     ['a command', '.claude/commands/start.md', 'Start the servers.\n'],
     ['a skill in the same folder', START, OWN],
     ['a skill in another folder that is named so', skillOf('servers'), OWN],
-  ])('keeps %s, and the kit leaves out its own and says so once', async (_what, file, text) => {
+  ])('keeps %s, and the kit’s goes by its old name and says so once', async (_what, file, text) => {
     const { dir, ran } = await init({ [file]: text });
     expect(ran.code).toBe(0);
-    expect(ran.stderr.split(LEAVES_OUT)).toHaveLength(2);
+    expect(ran.stderr.split(KEEPS_OLD)).toHaveLength(2);
     expect(ran.stderr).toContain(file);
-    expect(ran.stdout).not.toContain('run /start');
+    expect(ran.stdout).toContain('run /new-feature <name>');
     expect(read(dir, file)).toBe(text);
     expect(has(dir, START)).toBe(file === START);
     expect(has(dir, `${START}${BRAND.sidecarSuffix}`)).toBe(false);
-    expect(has(dir, skillOf('save'))).toBe(true);
+    expect(read(dir, skillOf('new-feature'))).toMatch(/^name: new-feature$/m);
+    expect(read(dir, 'AGENTS.md')).toContain('(in Claude Code, `/new-feature <name>`)');
+    expect(read(dir, 'AGENTS.md')).not.toContain('`/start');
+    expect(skillCommand(dir, SLASH.start)).toBe('/new-feature');
+    expect(skillCommand(dir, SLASH.save)).toBe('/save');
     expect(overlaps(dir).map((one) => [one.file, one.severity])).toEqual([[file, 'info']]);
     expect((await update(dir, '--check')).code).toBe(0);
   });
@@ -79,7 +90,8 @@ describe('a project that has a command or skill with a short name of the kit', (
     const { dir } = await init({ [command]: 'Start the servers.\n' });
     renameSync(path.join(dir, command), path.join(dir, '.claude/commands/servers.md'));
     await update(dir);
-    expect(has(dir, START)).toBe(true);
+    expect([has(dir, START), has(dir, skillOf('new-feature'))]).toEqual([true, false]);
+    expect(read(dir, 'AGENTS.md')).toContain('`/start <name>`');
     const other = await init({ [command]: 'Start the servers.\n' });
     await update(other.dir, '--restore', START);
     expect(has(other.dir, START)).toBe(true);
@@ -87,10 +99,18 @@ describe('a project that has a command or skill with a short name of the kit', (
     expect(has(other.dir, START)).toBe(true);
   });
 
+  it('leaves the kit’s out where the old name is the user’s too', async () => {
+    const taken = { [START]: OWN, '.claude/commands/new-feature.md': 'Plan it.\n' };
+    const { dir, ran } = await init(taken);
+    expect(ran.stderr).toContain('is your own /start, so the kit leaves out its /start');
+    expect(has(dir, skillOf('new-feature'))).toBe(false);
+    expect(read(dir, START)).toBe(OWN);
+  });
+
   it('keeps a kit skill that was there first, and doctor warns of both', async () => {
     const { dir } = await init();
     writeFiles(dir, { '.claude/commands/start.md': 'Start the servers.\n' });
-    expect((await update(dir)).stderr).not.toContain(LEAVES_OUT);
+    expect((await update(dir)).stderr).not.toContain(IS_OWN);
     expect(has(dir, START)).toBe(true);
     expect(overlaps(dir).map((one) => [one.file, one.severity])).toEqual([
       ['.claude/commands/start.md', 'warn'],
@@ -100,7 +120,7 @@ describe('a project that has a command or skill with a short name of the kit', (
   it('takes a file with the kit’s own text for the kit’s, such as after a lost lock', async () => {
     const { dir } = await init();
     unlinkSync(path.join(dir, BRAND.stateDir, 'lock.json'));
-    expect((await update(dir)).stderr).not.toContain(LEAVES_OUT);
+    expect((await update(dir)).stderr).not.toContain(IS_OWN);
     expect(overlaps(dir)).toEqual([]);
   });
 
@@ -110,17 +130,53 @@ describe('a project that has a command or skill with a short name of the kit', (
     mkdirSync(path.join(dir, '.agents'));
     symlinkSync('../.claude/skills', path.join(dir, '.agents/skills'));
     const { stderr } = await runInit(dir, ['--yes', '--agents', 'codex'], SETUP);
-    expect(stderr).not.toContain(LEAVES_OUT);
+    expect(stderr).not.toContain(IS_OWN);
   });
 
   it('is no clash for a command in a folder, which Claude Code gives another name', async () => {
     const { dir, ran } = await init({ '.claude/commands/servers/start.md': 'Start the servers.\n' });
-    expect(ran.stderr).not.toContain(LEAVES_OUT);
+    expect(ran.stderr).not.toContain(IS_OWN);
     expect(has(dir, START)).toBe(true);
   });
 });
 
 describe('an update from the old names', () => {
+  it.each([
+    ['a command', '.claude/commands/start.md', 'Start the servers.\n'],
+    ['a skill', START, OWN],
+  ])('keeps the kit’s old command where the short name is %s of the user’s', async (_what, file, text) => {
+    const dir = await oldProject();
+    writeFiles(dir, { [file]: text });
+    for (let run = 0; run < 2; run += 1) {
+      const { code, stderr, stdout } = await update(dir);
+      expect(code).toBe(0);
+      expect(stderr).toContain(KEEPS_OLD);
+      expect(stdout).not.toContain('/new-feature to /start');
+      expect(read(dir, file)).toBe(text);
+      expect(read(dir, skillOf('new-feature'))).toMatch(/^name: new-feature$/m);
+      expect(has(dir, skillOf('save'))).toBe(true);
+    }
+  });
+
+  it('knows its own new skill by either side of a lock that git left in conflict', async () => {
+    const dir = await oldProject();
+    const before = read(dir, LOCK);
+    await update(dir);
+    const conflict = `<<<<<<< ours\n${before}=======\n${read(dir, LOCK)}>>>>>>> theirs\n`;
+    writeFiles(dir, { [LOCK]: conflict });
+    const { stderr } = await runUpdate(dir, ['--yes'], { ...SETUP, catalog: NEWER_KIT, version: '9.0.0' });
+    expect(stderr).not.toContain(IS_OWN);
+    expect(read(dir, START)).toContain('\nNewer.\n');
+  });
+
+  it('knows its own new skill without a lock, though the kit has a newer text', async () => {
+    const { dir } = await init();
+    unlinkSync(path.join(dir, LOCK));
+    const { stderr } = await runUpdate(dir, ['--yes'], { ...SETUP, catalog: NEWER_KIT, version: '9.0.0' });
+    expect(stderr).not.toContain(IS_OWN);
+    expect(has(dir, `${START}${BRAND.sidecarSuffix}`)).toBe(true);
+  });
+
   it('replaces each unchanged skill, and says so in one row', async () => {
     const dir = await oldProject();
     for (const old of FORMER_SLASH.keys()) expect(has(dir, skillOf(old)), old).toBe(true);

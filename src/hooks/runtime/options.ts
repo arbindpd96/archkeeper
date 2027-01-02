@@ -18,7 +18,8 @@ export function configFile(brand: Brand = BRAND): string {
 
 type ConfigRead = { readonly config: unknown } | { readonly missing: true } | { readonly problem: string };
 
-function readConfig(projectDir: string, brand: Brand): ConfigRead {
+/** Reads the project config as JSON, whatever it holds. */
+export function readConfig(projectDir: string, brand: Brand): ConfigRead {
   const read = readProjectFile(projectDir, configFile(brand), MAX_CONFIG_BYTES);
   if (!('text' in read)) return read;
   try {
@@ -26,13 +27,6 @@ function readConfig(projectDir: string, brand: Brand): ConfigRead {
   } catch {
     return { problem: 'it is not valid JSON' };
   }
-}
-
-/** The command that runs a kit skill in this project: the plugin puts its own name first (ADR-0016). */
-export function skillCommand(projectDir: string, skill: string, brand: Brand = BRAND): string {
-  const read = readConfig(projectDir, brand);
-  const isPlugin = 'config' in read && isRecord(read.config) && read.config.skills === 'plugin';
-  return isPlugin ? `/${brand.pluginName}:${skill}` : `/${skill}`;
 }
 
 /** The project config's `preset`, or undefined when the config is missing, unreadable or names no preset. */

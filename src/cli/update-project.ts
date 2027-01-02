@@ -1,7 +1,7 @@
 import type { SkillSource } from '../core/config-schema.js';
 import { detectStack } from '../core/detect.js';
 import { UsageError } from '../core/errors.js';
-import { emptyLock, lockFilePath } from '../core/lock.js';
+import { emptyLock, lockFilePath, lockSides } from '../core/lock.js';
 import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { waitingConflicts } from '../core/merge3/open-conflicts.js';
 import { catalogOwnership } from '../core/ownable.js';
@@ -126,7 +126,8 @@ export function planUpdateRun(run: UpdateRun): UpdatePlanned {
   const { next, stack, options, resolution } = settled;
   warnProblems(report, settled.warnings);
   const { restore } = run.flags;
-  const rendered = renderProject(run, settled, { profile, lock, restore });
+  const locks = lockSides(state.read);
+  const rendered = renderProject(run, settled, { profile, lock, locks, restore });
   const { tree, modules, optOuts, slashClashes } = rendered;
   refuseDelivered(run.flags.restore, next.config.skills);
   refuseOffModule(run, tree, resolution);

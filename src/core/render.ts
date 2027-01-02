@@ -13,6 +13,7 @@ import type { Stack } from './schema-parts.js';
 import { importProblem } from './imports.js';
 import { markerIn, markerStyle } from './markers.js';
 import { findSecret } from './secrets.js';
+import type { SlashNames } from './slash-names.js';
 import { reservedTarget } from './targets.js';
 import { kitScope, renderTemplate, type TemplateScope, unsafeValue } from './template.js';
 import { asLfText, quoted, UNPRINTABLE } from './text.js';
@@ -26,6 +27,8 @@ export interface RenderContext {
   readonly tools?: readonly string[];
   /** Values templates read next to `brand.*`, such as detected commands; `brand` is always the brand's. */
   readonly values?: TemplateScope;
+  /** The names of the slash commands where the user has one of them already. */
+  readonly slash?: SlashNames;
 }
 
 export type { RenderedEntry, RenderTree } from './render-tree.js';
@@ -293,7 +296,7 @@ export function render(
   brand: Brand = BRAND,
 ): RenderTree {
   checkValues(context.values, brand);
-  const scope: TemplateScope = { ...context.values, ...kitScope(brand) };
+  const scope: TemplateScope = { ...context.values, ...kitScope(brand, context.slash) };
   const manifests = modules.map((kit) => kit.manifest);
   const failClosed = failClosedScripts(manifests, context.options);
   const drafts = withCheckRules(modules, context.options, brand).flatMap((kit) =>

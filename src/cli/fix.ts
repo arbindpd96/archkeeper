@@ -4,7 +4,7 @@ import type { StoredDraft } from '../core/fix/draft-format.js';
 import { exactHash } from '../core/hash.js';
 import { SLASH } from '../core/slash-names.js';
 import { quoted } from '../core/text.js';
-import { skillCommand } from '../hooks/runtime/options.js';
+import { skillCommand } from '../hooks/runtime/skill-command.js';
 import { type ApplyResult, applyWrites, checkWrites } from './apply.js';
 import { assertRealStateFolders } from './backup.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';

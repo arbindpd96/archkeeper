@@ -48,8 +48,17 @@ function toolFindings(
   });
 }
 
-function clashFinding({ name, file, kitFile, hasBoth }: SlashClash): Found {
+function clashFinding({ name, file, kitFile, hasBoth, instead }: SlashClash): Found {
   const common = { id: 'INS-15', file, line: null } as const;
+  if (instead !== undefined) {
+    return {
+      ...common,
+      severity: 'info',
+      problem: `this is your own /${name}, so the kit's is called /${instead} here.`,
+      why: 'Claude Code runs only one of two commands with the same name.',
+      fix: `nothing is required; to have the kit's as /${name}, rename yours and run ${UPDATE}.`,
+    };
+  }
   if (hasBoth) {
     return {
       ...common,

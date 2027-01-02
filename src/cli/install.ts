@@ -113,6 +113,11 @@ export function blobNames(rootReal: string, brand: Brand): Set<string> {
   return new Set(names.filter((name) => validBlob(folder, name, brand) !== undefined));
 }
 
+/** The locks the project has: one, each readable side of one a git merge left with conflict markers, or none. */
+export function previousLocks(root: string, kit: KitId, brand: Brand = BRAND): readonly Lock[] {
+  return lockSides(readProjectLock(realpathSync.native(root), kit, brand).read);
+}
+
 /**
  * The project's lock as the last apply left it, or undefined when there is none.
  * Of a lock with git's conflict markers it gives the first readable side. One the kit cannot read throws.

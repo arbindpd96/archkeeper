@@ -4,7 +4,7 @@ import { BRAND } from '../../../core/brand.js';
 import { LEFT_OUT_FOLDERS } from '../../../core/left-out-folders.js';
 import { SLASH } from '../../../core/slash-names.js';
 import { type Git, gitRunner, unsafeForStatus } from '../../../system/git.js';
-import { skillCommand } from '../options.js';
+import { skillCommand } from '../skill-command.js';
 import { isWorkFile } from '../work-files.js';
 import { readableMarkdown, sectionText } from './markdown.js';
 

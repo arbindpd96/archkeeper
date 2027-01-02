@@ -15,6 +15,8 @@ export interface SlashClash {
   readonly kitFile: string;
   /** Whether the kit wrote its skill there before, so that it stays and Claude Code has both. */
   readonly hasBoth: boolean;
+  /** What the kit calls its command here instead; undefined when it has none, or both. */
+  readonly instead?: string;
 }
 
 /** The short slash command of a skill path, or undefined for any other path. */

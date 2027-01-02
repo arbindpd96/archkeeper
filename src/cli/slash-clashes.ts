@@ -3,19 +3,30 @@ import { contentHash } from '../core/hash.js';
 import type { Lock } from '../core/lock.js';
 import type { RenderTree } from '../core/render-tree.js';
 import { frontmatterOf } from '../core/skill-rules.js';
+import { formerName, SLASH, type SlashNames } from '../core/slash-names.js';
 import { type SlashClash, slashNameAt } from '../core/slash-skills.js';
 import { realOrUndefined } from '../system/project.js';
+import { blobNames, previousLocks } from './install.js';
 import { lstatOrUndefined, regularFiles, textAt } from './project-files.js';
+import type { Run } from './run.js';
 
 const SKILLS = '.claude/skills';
 
 interface Place {
   readonly rootReal: string;
   readonly tree: RenderTree;
-  readonly lock: Lock | undefined;
+  readonly locks: readonly Lock[];
+  /** The hashes of the texts the kit keeps as what it wrote, which vouch for a file when the lock is lost. */
+  readonly bases: ReadonlySet<string>;
 }
 
-/** The tree without the skills whose name the user took first, and every clash found. */
+/** What the caller knows already: the sides of the lock, and the path `--restore` names. */
+interface Known {
+  readonly locks?: readonly Lock[] | undefined;
+  readonly restore?: string | undefined;
+}
+
+/** The tree with a free name for each slash command, and every clash found. */
 export interface SettledSlashNames {
   readonly tree: RenderTree;
   readonly clashes: readonly SlashClash[];
@@ -25,19 +36,24 @@ function absolute(rootReal: string, file: string): string {
   return path.join(rootReal, ...file.split('/'));
 }
 
-function isKits({ lock }: Place, file: string): boolean {
-  return typeof lock?.files.get(file)?.base === 'string';
+function isKits({ locks }: Place, file: string): boolean {
+  return locks.some((lock) => typeof lock.files.get(file)?.base === 'string');
 }
 
-// A file with the kit's very text is the kit's, such as after a lost lock, and so is one a linked folder shows twice.
+function isKitText({ rootReal, tree, bases }: Place, file: string): boolean {
+  const text = textAt(rootReal, file);
+  if (text === undefined) return false;
+  const hash = contentHash(text);
+  return bases.has(hash) || hash === contentHash(tree.get(file)?.[0]?.content ?? '');
+}
+
+// A file with a text of the kit's is the kit's, such as after a lost lock, and so is one a linked folder shows twice.
 function isOwnAtPath(place: Place, file: string): boolean {
-  const { rootReal, tree } = place;
+  const { rootReal } = place;
   if (isKits(place, file) || lstatOrUndefined(absolute(rootReal, file)) === undefined) return false;
   const twin = file.replace('.agents/', '.claude/');
   const isLinked = realOrUndefined(absolute(rootReal, file)) === realOrUndefined(absolute(rootReal, twin));
-  if (twin !== file && isLinked) return false;
-  const text = textAt(rootReal, file);
-  return text === undefined || contentHash(text) !== contentHash(tree.get(file)?.[0]?.content ?? '');
+  return !(twin !== file && isLinked) && !isKitText(place, file);
 }
 
 /** The user's own project skills by the name in their frontmatter, which Claude Code takes as a command too. */
@@ -49,7 +65,8 @@ function namedSkills(place: Place): Map<string, string> {
     (child) => child.split('/').length > 3,
   );
   const theirs = files.filter(
-    (file) => file.endsWith('/SKILL.md') && !place.tree.has(file) && !isKits(place, file),
+    (file) =>
+      file.endsWith('/SKILL.md') && !place.tree.has(file) && !isKits(place, file) && !isKitText(place, file),
   );
   return new Map(
     theirs.flatMap((file) => {
@@ -59,47 +76,81 @@ function namedSkills(place: Place): Map<string, string> {
   );
 }
 
-function clashAt(
+/** The user's file that has the command `name` which the kit would write at `kitFile`. */
+function ownFile(
   place: Place,
   kitFile: string,
   name: string,
   named: ReadonlyMap<string, string>,
-): SlashClash | undefined {
+): string | undefined {
+  if (isOwnAtPath(place, kitFile)) return kitFile;
+  if (!kitFile.startsWith(`${SKILLS}/`)) return undefined;
   const command = `.claude/commands/${name}.md`;
   const hasCommand = lstatOrUndefined(absolute(place.rootReal, command)) !== undefined;
-  const beside = kitFile.startsWith(`${SKILLS}/`) ? (hasCommand ? command : named.get(name)) : undefined;
-  const file = isOwnAtPath(place, kitFile) ? kitFile : beside;
-  return file === undefined ? undefined : { name, file, kitFile, hasBoth: isKits(place, kitFile) };
+  return hasCommand ? command : named.get(name);
+}
+
+// One name for the command in every folder, so that the kit's texts name it right: a kit skill that is there keeps it.
+function nameInstead(
+  place: Place,
+  name: string,
+  kitFiles: readonly string[],
+  named: ReadonlyMap<string, string>,
+): string | undefined {
+  const former = formerName(name);
+  if (former === undefined || kitFiles.some((file) => isKits(place, file))) return undefined;
+  const isFree = kitFiles.every((file) => {
+    const other = file.replace(`/${name}/`, `/${former}/`);
+    return ownFile(place, other, former, named) === undefined;
+  });
+  return isFree ? former : undefined;
+}
+
+function clashesOf(place: Place, files: readonly string[]): SlashClash[] {
+  const named = namedSkills(place);
+  return files.flatMap((kitFile) => {
+    const name = slashNameAt(kitFile) ?? '';
+    const file = ownFile(place, kitFile, name, named);
+    if (file === undefined) return [];
+    const kitFiles = files.filter((one) => slashNameAt(one) === name);
+    const instead = nameInstead(place, name, kitFiles, named);
+    const clash = { name, file, kitFile, hasBoth: isKits(place, kitFile) };
+    return [instead === undefined ? clash : { ...clash, instead }];
+  });
 }
 
 /**
- * Leaves out of the tree each short slash command that the project has already, as a command or a skill of its own: a
- * kit skill of that name would hide it. One the kit wrote before stays, as does the path `--restore` names.
+ * Renders the tree with a name for each slash command that is free in the project. Where the user has a command or a
+ * skill of the short name, which the kit's would hide, the kit's keeps its old name; where that is taken too, the kit
+ * leaves it out. One the kit wrote before under the short name stays, as does the path `--restore` names.
  */
 export function settleSlashNames(
-  rootReal: string,
-  tree: RenderTree,
-  lock: Lock | undefined,
-  restore?: string,
+  run: Pick<Run, 'rootReal' | 'brand' | 'kit'>,
+  render: (slash: SlashNames) => RenderTree,
+  { locks = previousLocks(run.rootReal, run.kit, run.brand), restore }: Known = {},
 ): SettledSlashNames {
-  const place = { rootReal, tree, lock };
-  const removed = new Set(lock?.removed.map((one) => one.path));
+  const { rootReal } = run;
+  const tree = render(SLASH);
+  const removed = new Set(locks.flatMap((lock) => lock.removed.map((one) => one.path)));
   const files = [...tree.keys()].filter((file) => slashNameAt(file) !== undefined && !removed.has(file));
   if (files.length === 0) return { tree, clashes: [] };
-  const named = namedSkills(place);
-  const clashes = files.flatMap((file) => clashAt(place, file, slashNameAt(file) ?? '', named) ?? []);
-  const out = new Set(
-    clashes.filter(({ kitFile, hasBoth }) => !hasBoth && kitFile !== restore).map((one) => one.kitFile),
-  );
-  return { tree: new Map([...tree].filter(([file]) => !out.has(file))), clashes };
+  const clashes = clashesOf({ rootReal, tree, locks, bases: blobNames(rootReal, run.brand) }, files);
+  const moved = clashes.filter(({ hasBoth, kitFile }) => !hasBoth && kitFile !== restore);
+  if (moved.length === 0) return { tree, clashes };
+  const instead = new Map(moved.map((clash) => [clash.name, clash.instead ?? clash.name]));
+  const names = Object.entries(SLASH).map(([key, name]) => [key, instead.get(name) ?? name] as const);
+  const out = new Set(moved.map((clash) => clash.kitFile));
+  const settled = render({ ...SLASH, ...Object.fromEntries(names) });
+  return { tree: new Map([...settled].filter(([file]) => !out.has(file))), clashes };
 }
 
-/** What init and update say of each short slash command that is the user's own, so that the kit leaves out its skill. */
+/** What init and update say of each short slash command that is the user's own. */
 export function clashWarnings(clashes: readonly SlashClash[]): string[] {
   return clashes
     .filter(({ hasBoth }) => !hasBoth)
-    .map(
-      ({ name, file }) =>
-        `${file} is your own /${name}, so the kit leaves out its /${name}, though its texts still name it; rename yours and run update to get the kit's`,
+    .map(({ name, file, instead }) =>
+      instead === undefined
+        ? `${file} is your own /${name}, so the kit leaves out its /${name}, though its texts still name it; rename yours and run update to get the kit's`
+        : `${file} is your own /${name}, so the kit's is called /${instead} here; rename yours and run update to get the short name`,
     );
 }
