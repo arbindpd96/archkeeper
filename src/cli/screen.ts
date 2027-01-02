@@ -5,6 +5,7 @@ import { fold, page, shortened, toned } from './look/lines.js';
 import { inCi } from './look/terminal.js';
 import { type Theme, themeFor } from './look/theme.js';
 import type { Choice } from './prompts.js';
+import { reporterFor } from './reporter.js';
 
 /**
  * How a command looks where a person reads it, who may have said `--yes`: that only leaves the questions out.
@@ -14,6 +15,20 @@ export function screenFor({ context, flags }: Pick<Session, 'context' | 'flags'>
   const { isScreen, env } = context.terminal;
   const isPlain = flags().json === true || !isScreen || env.TERM === 'dumb' || inCi(env);
   return isPlain ? undefined : themeFor(context.terminal);
+}
+
+interface Told {
+  /** What a script gets; left out where only a person can come to this point. */
+  readonly lines?: readonly string[];
+  readonly page: (theme: Theme) => string;
+}
+
+/** Says one thing to whoever reads along, by {@link screenFor}: a page to a person, lines to a script. */
+export function tell(session: Pick<Session, 'context' | 'flags'>, { lines = [], page: pageIn }: Told): void {
+  const theme = screenFor(session);
+  const { context, flags } = session;
+  if (theme !== undefined) context.output.stdout(pageIn(theme));
+  else for (const line of lines) reporterFor(context, flags()).say(line);
 }
 
 const LONGEST_FOLDER = 24;
