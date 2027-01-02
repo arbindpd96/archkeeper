@@ -1,0 +1,51 @@
+== 40 columns, plain
+   /^\  ‹name›
+
+   x Stopped. Something went wrong
+   that we did not expect.
+
+   Why      x is undefined
+   Way out  Run it again with --debug
+            and send us what it says.
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
+
+   ‹bold red›✗ Stopped. Something went wrong‹/›
+   ‹bold red›that we did not expect.‹/›
+
+   ‹grey›Why‹/›      x is undefined
+   ‹grey›Way out‹/›  Run it again with --debug
+            and send us what it says.
+
+== 80 columns, plain
+   /^\  ‹name›
+
+   x Stopped. Something went wrong that we did not expect.
+
+   Why      x is undefined
+   Way out  Run it again with --debug and send us what it says.
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
+
+   ‹bold red›✗ Stopped. Something went wrong that we did not expect.‹/›
+
+   ‹grey›Why‹/›      x is undefined
+   ‹grey›Way out‹/›  Run it again with --debug and send us what it says.
+
+== 120 columns, plain
+   /^\  ‹name›
+
+   x Stopped. Something went wrong that we did not expect.
+
+   Why      x is undefined
+   Way out  Run it again with --debug and send us what it says.
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
+
+   ‹bold red›✗ Stopped. Something went wrong that we did not expect.‹/›
+
+   ‹grey›Why‹/›      x is undefined
+   ‹grey›Way out‹/›  Run it again with --debug and send us what it says.

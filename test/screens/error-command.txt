@@ -1,0 +1,49 @@
+== 40 columns, plain
+   /^\  ‹name› parts
+
+   x Stopped. parts takes on or off
+   and one module.
+
+   Run:
+   npx ‹name› parts
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›
+
+   ‹bold red›✗ Stopped. parts takes on or off‹/›
+   ‹bold red›and one module.‹/›
+
+   Run:
+   ‹bold teal›npx ‹name› parts‹/›
+
+== 80 columns, plain
+   /^\  ‹name› parts
+
+   x Stopped. parts takes on or off and one module.
+
+   Run:
+   npx ‹name› parts
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›
+
+   ‹bold red›✗ Stopped. parts takes on or off and one module.‹/›
+
+   Run:
+   ‹bold teal›npx ‹name› parts‹/›
+
+== 120 columns, plain
+   /^\  ‹name› parts
+
+   x Stopped. parts takes on or off and one module.
+
+   Run:
+   npx ‹name› parts
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›
+
+   ‹bold red›✗ Stopped. parts takes on or off and one module.‹/›
+
+   Run:
+   ‹bold teal›npx ‹name› parts‹/›

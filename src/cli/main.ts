@@ -10,6 +10,7 @@ import { claudePlugins } from './compose-install.js';
 import type { CliContext, CommandSetup, GlobalFlags, PackageInfo, Session } from './context.js';
 import { setupDoctor } from './doctor.js';
 import { programsFor } from './doctor-programs.js';
+import { printFailure } from './error-screen.js';
 import { setupFix } from './fix.js';
 import { gitState, ignoredBy, trackedFiles, trackedFolders } from './git-state.js';
 import { shortHelp } from './help.js';
@@ -21,7 +22,7 @@ import { canAsk, inCi, terminalOf } from './look/terminal.js';
 import { themeFor } from './look/theme.js';
 import { usageError } from './mistyped.js';
 import { setupModules } from './modules.js';
-import { PROCESS_OUTPUT, printError, styled } from './output.js';
+import { PROCESS_OUTPUT, styled } from './output.js';
 import { specKitFor } from './spec-kit.js';
 import { startScreen } from './start.js';
 import { reasonOf } from './thrown.js';
@@ -80,6 +81,7 @@ function defaultContext(): CliContext {
     cwd: process.cwd(),
     home: homedir(),
     terminal,
+    errors: terminalOf(process.stderr),
     interactive: canAsk(terminal, process.stdin),
     prompter: questionsIn(themeFor(terminal)),
     gitState,
@@ -222,7 +224,7 @@ async function run(args: readonly string[], context: CliContext, loaded: Install
     return exitCode;
   } catch (error) {
     if (error instanceof CommanderError) return error.exitCode === 0 ? 0 : 1;
-    printError(context.output, error, session.flags().debug === true);
+    printFailure(session, args, error);
     return 1;
   }
 }
