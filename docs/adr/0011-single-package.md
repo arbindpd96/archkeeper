@@ -75,3 +75,7 @@ Publish one npm package with zero runtime dependencies.
 - **Biome with `noRestrictedImports`.** Biome cannot enforce the comment policy.
 - **Compiled single binaries.** About 62 MB per platform.
 - **External runtime dependencies.** A slower `npx` and a larger supply-chain surface.
+
+## Notes
+
+- **2027-01-02: since 0.4.0 the questions are drawn with @clack/core, no longer with @clack/prompts (a clarification by the maintainer's agents, reported to the maintainer).** The screens are our own now. @clack/core is the library @clack/prompts itself is built on, so it was in the bundle before. It is still a devDependency that tsdown inlines, and there is still no runtime dependency. The lint rule that keeps core away from the terminal covers every `@clack` package.
