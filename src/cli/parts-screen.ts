@@ -1,7 +1,8 @@
 import type { Brand } from '../core/brand.js';
 import { npxLine } from '../core/command-words.js';
+import { counted } from '../core/text.js';
 import { mark } from './look/banner.js';
-import { rows, table } from './look/blocks.js';
+import { rows, table, withCommand } from './look/blocks.js';
 import { fold, page, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 import { PART_LINES } from './part-lines.js';
@@ -60,8 +61,8 @@ function group(theme: Theme, title: string, parts: readonly ListedPart[], verbos
       ...rows(theme, [{ label: state.text, role: state.role, text: id }], STATE_COLUMNS),
       ...rows(theme, [{ label: '', text: toned('quiet', about) }], STATE_COLUMNS),
     ]);
-  const count = `${String(parts.length)} ${parts.length === 1 ? 'part' : 'parts'}`;
-  return [...fold(theme, toned('strong', `${title}: ${count}`)), ...(theme.width < ROOMY ? narrow() : wide)];
+  const heading = toned('strong', `${title}: ${counted(parts.length, 'part')}`);
+  return [...fold(theme, heading), ...(theme.width < ROOMY ? narrow() : wide)];
 }
 
 // The commands name a real part each, so that a copied line works as it stands.
@@ -76,5 +77,5 @@ function howToTurn(theme: Theme, on: readonly ListedPart[], off: readonly Listed
 }
 
 function notSetUp(theme: Theme): string[] {
-  return [...fold(theme, 'Not set up here yet. Run:'), ...fold(theme, toned('command', npxLine()))];
+  return withCommand(theme, 'Not set up here yet. Run:', npxLine());
 }

@@ -1,6 +1,7 @@
 import type { Brand } from '../core/brand.js';
 import { WORDS } from '../core/command-words.js';
 import { type PathSummary, type PlanRow, rowsByFolder } from '../core/plan-summary.js';
+import { counted } from '../core/text.js';
 import { BUILT, gate, mark, UNBUILT } from './look/banner.js';
 import { badge, type Row, rows } from './look/blocks.js';
 import { columnsOf, fold, shortened, toned } from './look/lines.js';
@@ -190,7 +191,7 @@ function writingLines(theme: Theme, { done, label }: Scene, { files, replaced }:
 function readyLines(theme: Theme, { folder, files, waiting }: Written): string[] {
   const project = folder === '' ? 'Your project' : shortFolder(theme, folder);
   const { role, text } = badge(theme, 'done', `${project} is ready.`);
-  const wait = waiting === 1 ? '1 file waits' : `${String(waiting)} files wait`;
+  const wait = counted(waiting, 'file waits', 'files wait');
   const wrote = files === 0 ? 'Only our own records changed.' : `${countOf(files)} in place.`;
   return [
     ...fold(theme, [toned(role, text), ` ${wrote}`]),

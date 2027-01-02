@@ -1,5 +1,5 @@
 import { npxLine } from '../core/command-words.js';
-import { escapeUnprintable } from '../core/text.js';
+import { counted, escapeUnprintable } from '../core/text.js';
 import { commandLines } from './command-lines.js';
 import { doneLine, RESTART_STEP } from './plan-lines.js';
 import { countOf } from './plan-rows.js';
@@ -45,7 +45,7 @@ export function finishCheck(run: UpdateRun, planned: UpdatePlanned): number {
   if (run.flags.dryRun === true) sayDiffs(run, planned.plan.writes);
   const changes = planned.written.length;
   const exitCode = changes > 0 ? 1 : waits(waiting) ? 2 : 0;
-  const would = `Check: update would change ${String(changes)} ${changes === 1 ? 'path' : 'paths'}.`;
+  const would = `Check: update would change ${counted(changes, 'path')}.`;
   if (exitCode === 1) {
     const see = `To see them, run ${npxLine('update', '--dry-run')}`;
     tell(run, [would], `An update would change ${countOf(changes)}. ${see}`);

@@ -17,6 +17,7 @@ import { building } from './look/motion.js';
 import { type Theme, within } from './look/theme.js';
 import { numberedSteps } from './plan-lines.js';
 import type { Planned } from './run.js';
+import { backupLine } from './screen.js';
 import { writingGate } from './setup-screens.js';
 import { besideYours } from './updated-screen.js';
 
@@ -61,7 +62,7 @@ export function readyBlocks(theme: Theme, ready: Ready, brand: Brand): string[][
     nextSteps(theme, steps),
     more.flatMap((text) => point(theme, text)),
     ...tools.map((tool) => toolLines(theme, tool)),
-    backup === undefined ? [] : fold(theme, ['The files as they were: ', toned('strong', backup)]),
+    backupLine(theme, backup),
     namesExtras ? fold(theme, toned('quiet', `Extras for later are in ${npxLine('setup')} --help.`)) : [],
   ];
 }

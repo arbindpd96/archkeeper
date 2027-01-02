@@ -26,6 +26,11 @@ export function escapeUnprintableKeepingLines(text: string): string {
   return text.replace(new RegExp(`(?![\\n\\t])[${UNPRINTABLE}]`, 'gu'), unicodeEscape);
 }
 
+/** A number with the word for one or for many, such as `1 file` or `3 files`. */
+export function counted(count: number, one: string, many = `${one}s`): string {
+  return `${String(count)} ${count === 1 ? one : many}`;
+}
+
 /** Quotes a value from a file for a message, so that a crafted one cannot change what a terminal shows. */
 export function quoted(text: string): string {
   return escapeUnprintable(JSON.stringify(text));

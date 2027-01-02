@@ -141,6 +141,11 @@ function arrowed(theme: Theme, text: Content): string[] {
   );
 }
 
+/** A sentence and, on a line of its own below it, the command it speaks of. */
+export function withCommand(theme: Theme, said: string, command: string): string[] {
+  return [...fold(theme, said), ...fold(theme, toned('command', command))];
+}
+
 /** Numbered steps; each command has a line of its own, so that a triple click copies nothing else. */
 export function nextSteps(theme: Theme, steps: readonly Step[]): string[] {
   const column = 3;
