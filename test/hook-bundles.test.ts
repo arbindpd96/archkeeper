@@ -20,6 +20,9 @@ const POLICIES = Object.fromEntries(
 );
 const GUARDS = HOOK_SOURCES.filter((hook) => POLICIES[hook] === 'ask');
 const OPEN_HOOKS = HOOK_SOURCES.filter((hook) => POLICIES[hook] === 'open');
+// Claude Code takes what PreCompact prints as instructions for the summary, so this hook answers in plain words.
+const PLAIN_HOOK = 'pre-compact';
+const JSON_HOOKS = OPEN_HOOKS.filter((hook) => hook !== PLAIN_HOOK);
 // A bundle's static imports, one per line as tsdown writes them; its dynamic imports are inlined.
 const STATIC_IMPORT = /^import\s(?:[^'"]*\sfrom\s*)?["']([^"']+)["']/gm;
 const NETWORK = /node:(?:net|http|https|http2|tls|dgram|dns)\b|\bfetch\(|\bWebSocket\b/;
@@ -106,7 +109,13 @@ describe('hook bundles (#30, ADR-0015)', () => {
     },
   );
 
-  it.each(OPEN_HOOKS)('%s answers input it cannot read with exit 0, never asking or blocking', (hook) => {
+  it(`${PLAIN_HOOK} answers input it cannot read with exit 0 and its plain words, which cannot ask or block`, () => {
+    const result = run(isolatedCopy(PLAIN_HOOK), 'not json');
+    expect(result.status).toBe(0);
+    expect(result.stdout).toMatch(/^Keep in the summary, in this order:\n/);
+  });
+
+  it.each(JSON_HOOKS)('%s answers input it cannot read with exit 0, never asking or blocking', (hook) => {
     const result = run(isolatedCopy(hook), 'not json');
     expect(result.status).toBe(0);
     const output = (result.stdout === '' ? {} : JSON.parse(result.stdout)) as {
