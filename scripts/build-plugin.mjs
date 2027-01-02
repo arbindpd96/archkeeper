@@ -31,21 +31,21 @@ const TARGETS = {
     ]),
   ),
 };
-const KEYWORDS = ['setup', 'guardrails', 'memory', 'decisions', 'architecture', 'agents'];
+const KEYWORDS = ['setup', 'rules', 'memory', 'guardrails', 'agents'];
 const RUNS_PROGRAM = new RegExp(String.raw`\bnpx (?:-y )?${BRAND.npmName}(?![\w@/.-])`, 'g');
 
-/** The version, licence and repository of package.json, the repository as its URL and as `<owner>/<name>`. */
+/** What package.json says of the project, with the repository as its URL and as `<owner>/<name>`. */
 function packageFacts() {
-  const { version, license, repository } = JSON.parse(
+  const { version, description, license, repository } = JSON.parse(
     readFileSync(path.join(SOURCE, 'package.json'), 'utf8'),
   );
   const url = repository.url.replace(/^git\+/, '').replace(/\.git$/, '');
-  return { version, license, url, slug: new URL(url).pathname.slice(1) };
+  return { version, description, license, url, slug: new URL(url).pathname.slice(1) };
 }
 
 /** Renders the skill that starts the setup, the README its listing shows and the agents. */
-function renderedFiles({ slug }) {
-  const scope = { brand: brandScope(BRAND), disclaimer: DISCLAIMER, repository: slug };
+function renderedFiles({ slug, description }) {
+  const scope = { brand: brandScope(BRAND), description, disclaimer: DISCLAIMER, repository: slug };
   return Object.entries(TARGETS).map(([source, target]) => {
     const text = readFileSync(path.join(OWN_SOURCES, source), 'utf8');
     return [target, asLfText(renderTemplate(text, scope, `scripts/plugin/${source}`))];
@@ -63,15 +63,15 @@ function pinned([file, text], { version }) {
   return [file, text.replace(RUNS_PROGRAM, `$&@${version}`)];
 }
 
-// What users read before they install.
-const DESCRIPTION =
-  `Sets up a project for Claude Code with one command, /${BRAND.pluginName}:setup: rules, notes that the next ` +
-  'session starts from, recorded decisions, and guards that block many dangerous commands and likely secrets. You ' +
-  'see the plan first. The plugin itself has this command and five agents; the guards come from the setup.';
+// What users read before they install, after the sentence of package.json.
+const ABOUT_PLUGIN =
+  `Inside Claude Code the command is /${BRAND.pluginName}:setup. The plugin itself has only this command and five ` +
+  'agents; the safety checks come from the setup.';
 
 /** The two manifests, from the brand and package.json. No version in the marketplace: plugin.json's would win. */
-function manifestFiles(description, { version, license, url, slug }) {
+function manifestFiles({ version, description: sentence, license, url, slug }) {
   const owner = { name: slug.split('/')[0] };
+  const description = `${sentence} ${ABOUT_PLUGIN}`;
   const plugin = {
     name: BRAND.pluginName,
     displayName: BRAND.displayName,
@@ -167,7 +167,7 @@ if (folders.length > 1 || folders.some((folder) => folder.startsWith('-'))) exit
 const root = path.resolve(folders[0] ?? SOURCE);
 const facts = packageFacts();
 const texts = renderedFiles(facts).map((entry) => pinned(entry, facts));
-const files = new Map([...manifestFiles(DESCRIPTION, facts), ...texts, ...iconFile()]);
+const files = new Map([...manifestFiles(facts), ...texts, ...iconFile()]);
 const problems = pluginProblems(files);
 if (problems.length > 0) exitWith(`build-plugin: the build breaks its rules.\n${problems.join('\n')}`, 1);
 if (args.includes('--check')) check(root, files);
