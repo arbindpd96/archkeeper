@@ -3,6 +3,7 @@ name: Corpus
 # Runs doctor's audit on the public repositories in scripts/corpus.json, each at its pinned commit. It fails when
 # doctor crashes or is slow, never on a finding, and its summary holds counts, no text of a repository. Nothing of a
 # repository runs, and nothing is ever posted to one. It is not part of CI: no pull request starts or waits for it.
+# The job `numbers` measures the README's numbers, for which it sets the kit up in copies of the same repositories.
 on:
   schedule:
     - cron: '41 5 * * 3'
@@ -36,3 +37,29 @@ jobs:
       - run: npm run build
       - name: Run doctor on each repository
         run: node scripts/corpus.mjs
+
+  numbers:
+    name: the numbers in the README
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No package cache, as above.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      # Fails when a number that every machine gets is not the one in the README.
+      - name: Measure, and compare with the README's numbers
+        run: npm run numbers -- --public --out numbers.json --compare benchmarks/results/numbers.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: numbers
+          path: numbers.json
+          if-no-files-found: warn
+          retention-days: 30
