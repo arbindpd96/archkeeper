@@ -23,6 +23,31 @@ export function onlyMarkedLexer() {
   };
 }
 
+const BRAND_FIELDS = /(?<=\bBRAND = Object\.freeze\(\{\n)(?:\t+\w+: .+\n)+(?=\t*\}\);)/;
+const WHOLE_BRAND = /\bbrand\[|\.\.\.brand\b(?!\.)|\bObject\.\w+\(brand\b/i;
+
+/**
+ * Leaves the brand fields out of a hook that the hook never names, such as the notice only the CLI prints.
+ * Tree-shaking keeps every field of an object. A hook that takes the brand as a whole keeps them all.
+ */
+export function onlyReadBrandFields() {
+  return {
+    name: 'only-read-brand-fields',
+    renderChunk(code) {
+      const [fields] = BRAND_FIELDS.exec(code) ?? [];
+      if (fields === undefined) return null;
+      const rest = code.replace(fields, () => '');
+      if (WHOLE_BRAND.test(rest)) return null;
+      const read = fields
+        .trimEnd()
+        .split('\n')
+        .filter((line) => new RegExp(`\\b${line.trim().split(':', 1)[0]}\\b`).test(rest))
+        .map((line) => line.replace(/,$/, ''));
+      return { code: code.replace(fields, () => `${read.join(',\n')}\n`), map: null };
+    },
+  };
+}
+
 const CORE_SOURCE = /[\\/]src[\\/]core[\\/].*\.ts$/;
 const DESCRIBING = new Set(['described', 'listOf']);
 

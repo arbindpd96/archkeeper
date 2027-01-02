@@ -4,7 +4,9 @@ import { pathToFileURL } from 'node:url';
 import { Lexer } from 'marked';
 import { build, type Rolldown } from 'tsdown';
 import { describe, expect, it } from 'vitest';
-import { noSchemaDescriptions, onlyMarkedLexer } from '../scripts/trim-bundle.mjs';
+import { HOOK_ORDER } from '../scripts/tight-tarball.mjs';
+import { noSchemaDescriptions, onlyMarkedLexer, onlyReadBrandFields } from '../scripts/trim-bundle.mjs';
+import { BRAND } from '../src/core/brand.js';
 import { REPO_ROOT, tempDir } from './helpers.js';
 
 /** Bundles one source file with a plugin, and returns the path of the bundle. */
@@ -16,6 +18,41 @@ async function bundled(entry: string, plugin: Rolldown.Plugin): Promise<string> 
   });
   return path.join(outDir, 'out.mjs');
 }
+
+describe('the brand that a hook bundles', () => {
+  const brandIn = async (use: string): Promise<unknown> => {
+    const entry = path.join(tempDir(), 'entry.ts');
+    const source = JSON.stringify(path.join(REPO_ROOT, 'src/core/brand.ts'));
+    writeFileSync(
+      entry,
+      `import { BRAND } from ${source};\nexport const used = ${use};\nexport { BRAND };\n`,
+    );
+    const file = await bundled(entry, onlyReadBrandFields());
+    return ((await import(pathToFileURL(file).href)) as { BRAND: unknown }).BRAND;
+  };
+
+  it('has the fields the hook names, with their values, and no other', async () => {
+    expect(await brandIn('((brand = BRAND) => brand.stateDir + BRAND.disclaimer)()')).toEqual({
+      stateDir: BRAND.stateDir,
+      disclaimer: BRAND.disclaimer,
+    });
+  });
+
+  it.each(['{ ...BRAND }', 'Object.keys(BRAND).map((key) => BRAND[key as "stateDir"])'])(
+    'is whole for a hook that takes it whole: %s',
+    async (use) => {
+      expect(await brandIn(use)).toEqual(BRAND);
+    },
+  );
+
+  it('lacks the notice in every hook the kit ships', () => {
+    for (const name of HOOK_ORDER) {
+      const hook = readFileSync(path.join(REPO_ROOT, `dist/hooks/${name}.mjs`), 'utf8');
+      expect(hook, name).toContain('BRAND = Object.freeze({');
+      expect(hook, name).not.toContain('disclaimer');
+    }
+  });
+});
 
 describe('the schemas that the CLI bundles', () => {
   it('drop the description of a field and nothing else', async () => {
