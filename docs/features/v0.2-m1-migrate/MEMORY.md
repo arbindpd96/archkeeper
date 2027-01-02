@@ -28,7 +28,7 @@ A project set up by 0.1.0 opens with any later kit. An older `.archkeeper/config
 2. Add what the last release wrote under `test/fixtures/formats/<release>/`. A test fails while a version has no such file.
 3. If a hook reads the changed field, remember that a hook script the user edited keeps its old code after the update.
 4. Leave a file that already has the new shape alone: one without `version` counts as version 1. Where both the old and the new key are there, a rename would write the new one twice, so the step has to choose.
-5. Compare the fixtures with what the tagged 0.1.0 writes: they come from a build of 891c3ec. It ran on a copy of `examples/ts-app` with `init --yes --preset <setup>`. For `full-edited`, the project had a why skill of its own. It was set up with `--stop-check --with superpowers`, and then updated with `update --yes` after the adr skill was deleted.
+5. Compare the fixtures with what the tagged 0.1.0 writes: they come from a build of b09c056c. It ran on a copy of `examples/ts-app` with `init --yes --preset <setup>`. For `full-edited`, the project had a why skill of its own. It was set up with `--stop-check --with superpowers`, and then updated with `update --yes` after the adr skill was deleted.
 
 ## Limits to know
 
@@ -40,7 +40,7 @@ A project set up by 0.1.0 opens with any later kit. An older `.archkeeper/config
 ## Done
 
 - The chain, its use in `config.ts`, `lock.ts` and `init-config.ts`, and doctor's words in INS-04.
-- Fixtures from a real build of 891c3ec, for each preset and for a full setup with edits.
+- Fixtures from a real build of b09c056c, for each preset and for a full setup with edits.
 - Tests: a table from every version to the current one, a property test of 1,000 random files compared byte for byte, and `update`, `doctor`, `init` and `uninstall` on old files with stand-in steps.
 
 ## Next step
