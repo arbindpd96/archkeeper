@@ -50,12 +50,12 @@ describe('permissions.tape shows what strict says and writes, within its frame',
     }
   });
 
-  it('shows the warning, the next steps with the rule for auto mode, and all fifteen ask rules', async () => {
+  it('shows what strict asks of everyone, the next steps with the rule for auto mode, and all fifteen ask rules', async () => {
     const { runs } = await played();
     const [setup, , rules] = runs;
     expect(runs.map(({ code }) => code)).toEqual([0, 0, 0]);
     const shown = setup?.lines.join('\n');
-    expect(shown).toContain('strict applies to everyone');
+    expect(shown).toContain('Strict  for everyone who uses this project');
     expect(shown).toMatch(/\n {3}1 {2}Commit\n/u);
     expect(shown).toContain('{"autoMode":{"soft_deny":');
     expect(rules?.lines.filter((line) => line.includes('Bash('))).toHaveLength(15);
