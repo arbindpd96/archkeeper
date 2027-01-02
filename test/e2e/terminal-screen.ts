@@ -3,23 +3,26 @@ const ESC = '\u001b';
 const SEQUENCE = new RegExp(
   `^${ESC}(?:\\[([0-9;?<=>]*)[ -/]*([@-~])|\\][^\\u0007${ESC}]*(?:\\u0007|${ESC}\\\\)|[()][A-Z0-9]|[^\\[\\]()])`,
 );
+/** What changes no sign on the screen: colours, modes, and questions to the terminal. */
+const HARMLESS = new RegExp(`^${ESC}(?:\\[[0-9;?<=>]*[mhltcnq]|\\]|[()=>])`);
 
 type Row = string[];
 
 /**
- * What stands on a terminal after all a program printed, also above the window.
+ * What stands on a terminal after all a program printed, also above the window, on every system.
  * Windows' pseudo-console draws the screen anew and moves the cursor in place of printing spaces.
  * So its output is no text until it is laid out like this.
  */
 export class TerminalScreen {
   readonly #columns: number;
   readonly #rows: number;
-  readonly #above: Row[] = [];
+  #above: Row[] = [];
   readonly #window: Row[];
   #row = 0;
   #column = 0;
   #saved: readonly [row: number, column: number] = [0, 0];
   #rest = '';
+  #isCursorShown = true;
 
   constructor(columns: number, rows: number) {
     this.#columns = columns;
@@ -27,7 +30,14 @@ export class TerminalScreen {
     this.#window = Array.from({ length: rows }, () => []);
   }
 
-  /** Takes the next output; a sequence that is not whole yet waits for the rest of it. */
+  get isCursorShown(): boolean {
+    return this.#isCursorShown;
+  }
+
+  /**
+   * Takes the next output; a sequence that is not whole yet waits for the rest of it.
+   * Throws for a sequence it does not know, since the text would be wrong from there on.
+   */
   write(output: string): void {
     let left = this.#rest + output;
     this.#rest = '';
@@ -88,13 +98,23 @@ export class TerminalScreen {
   }
 
   #obey(whole: string, parameters: string, command: string): void {
-    if (whole === `${ESC}7` || command === 's') this.#saved = [this.#row, this.#column];
-    if (whole === `${ESC}8` || command === 'u') this.#moveTo(...this.#saved);
-    if (command === '' || /[?<=>]/.test(parameters)) return;
+    if (parameters === '?25') this.#isCursorShown = command === 'h';
+    if (HARMLESS.test(whole)) return;
     const [first = 0, second = 0] = parameters.split(';').map(Number);
     const moved = this.#movedBy(command, Math.max(1, first), Math.max(1, second));
     if (moved !== undefined) this.#moveTo(...moved);
-    else this.#erase(command, first);
+    else if (this.#keepPlace(whole, command) || this.#changeLine(command, first)) return;
+    else if (!this.#changeWindow(command, first)) {
+      throw new Error(`The screen does not know ${JSON.stringify(whole)}: teach it, or the text is wrong.`);
+    }
+  }
+
+  /** Notes where the cursor is or goes back there; false for a command that does something else. */
+  #keepPlace(whole: string, command: string): boolean {
+    if (whole === `${ESC}7` || command === 's') this.#saved = [this.#row, this.#column];
+    else if (whole === `${ESC}8` || command === 'u') this.#moveTo(...this.#saved);
+    else return false;
+    return true;
   }
 
   #movedBy(command: string, first: number, second: number): readonly [number, number] | undefined {
@@ -114,31 +134,49 @@ export class TerminalScreen {
     return moves[command];
   }
 
-  #erase(command: string, amount: number): void {
-    const row = this.#window[this.#row] ?? [];
-    const empty = Array.from(
-      { length: Math.min(Math.max(1, amount), this.#rows - this.#row) },
-      (): Row => [],
-    );
-    if (command === 'L') this.#window.splice(this.#row, 0, ...empty);
-    if (command === 'M') this.#window.splice(this.#row, empty.length);
-    if (command === 'M') this.#window.push(...empty);
-    this.#window.length = this.#rows;
-    if (command === 'X') this.#blank(row, this.#column, this.#column + Math.max(1, amount));
-    if (command === 'K') this.#eraseInLine(row, amount);
-    if (command !== 'J') return;
-    if (amount < 2) this.#eraseInLine(row, amount);
-    this.#window.forEach((other, at) => {
-      if (amount >= 2 || (amount === 0 ? at > this.#row : at < this.#row)) other.length = 0;
+  /** Erases signs of the cursor's line; false for a command that does something else. */
+  #changeLine(command: string, amount: number): boolean {
+    if (command === 'X') this.#blank(this.#column, this.#column + Math.max(1, amount));
+    else if (command === 'K') this.#eraseInLine(amount);
+    else return false;
+    return true;
+  }
+
+  /** Erases, puts in or takes out whole lines; false for a command that does something else. */
+  #changeWindow(command: string, amount: number): boolean {
+    const count = Math.min(Math.max(1, amount), this.#rows - this.#row);
+    const empty = Array.from({ length: count }, (): Row => []);
+    if (command === 'J') this.#eraseWindow(amount);
+    else if (command === 'L') {
+      this.#window.splice(this.#row, 0, ...empty);
+      this.#window.length = this.#rows;
+    } else if (command === 'M') {
+      this.#window.splice(this.#row, count);
+      this.#window.push(...empty);
+    } else return false;
+    return true;
+  }
+
+  // 0 is from the cursor on, 1 up to the cursor, 2 the whole window, and 3 only what scrolled out of it.
+  #eraseWindow(amount: number): void {
+    if (amount === 3) {
+      this.#above = [];
+      return;
+    }
+    if (amount < 2) this.#eraseInLine(amount);
+    this.#window.forEach((row, at) => {
+      if (amount === 2 || (amount === 0 ? at > this.#row : at < this.#row)) row.length = 0;
     });
   }
 
-  #eraseInLine(row: Row, amount: number): void {
+  #eraseInLine(amount: number): void {
+    const row = this.#window[this.#row] ?? [];
     if (amount === 0) row.length = Math.min(row.length, this.#column);
-    else this.#blank(row, 0, amount === 1 ? this.#column + 1 : row.length);
+    else this.#blank(0, amount === 1 ? this.#column + 1 : row.length);
   }
 
-  #blank(row: Row, from: number, to: number): void {
+  #blank(from: number, to: number): void {
+    const row = this.#window[this.#row] ?? [];
     for (let at = from; at < Math.min(to, row.length); at += 1) row[at] = ' ';
   }
 }
