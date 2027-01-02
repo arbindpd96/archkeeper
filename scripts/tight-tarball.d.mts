@@ -5,8 +5,8 @@ export interface TarballFacts {
   readonly shasum: string;
 }
 
-/** The names of the hooks in the order that packs best. */
-export declare const HOOK_ORDER: readonly string[];
+/** The order of the files that packs best; a file without a line stands where `*` is. */
+export declare const ORDER: readonly string[];
 
 /**
  * Compresses the content of a gzip file again, better.
@@ -14,8 +14,11 @@ export declare const HOOK_ORDER: readonly string[];
  */
 export declare function tightGzip(gzipped: Uint8Array, deflate?: (bytes: Buffer) => Buffer): Buffer;
 
-/** Puts the hooks of a packed tar archive in `HOOK_ORDER`, and changes nothing else. */
-export declare function hooksInOrder(tar: Buffer): Buffer;
+/** Throws unless two tar archives hold the same files, each with the same header and content, in any order. */
+export declare function assertSameFiles(before: Buffer, after: Buffer): void;
+
+/** Puts the files of a tar archive in `order`, and proves that each is still there. Only tests give their own `order`. */
+export declare function placedTar(tar: Buffer, order?: readonly string[]): Buffer;
 
 /** Replaces the tarball npm packed by the tighter one, and returns its new facts. */
 export declare function tightenTarball(file: string): TarballFacts;
