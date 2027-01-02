@@ -97,7 +97,7 @@ export function rulesKeptWarnings({ session }: PresetRun, planned: Planned): str
 
 /**
  * INS-10 for a config that says strict or relaxed and leaves out the module that would act on it.
- * Otherwise INS-10 for each command that relaxed allows and whose script is gone.
+ * Otherwise one INS-10 that names the commands relaxed allows whose script is gone.
  */
 export function presetFindings(run: Pick<Run, 'rootReal' | 'brand'>, planned: Planned): Found[] {
   const off = ignored(planned);
