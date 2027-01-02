@@ -87,3 +87,4 @@ The first three budgets are enforced from v0.0 by `scripts/check-package.mjs` (i
   - Alternatives, not taken:
     - **Keep 350 kB.** v0.4 may fit once the code that ADR-0024 and ADR-0025 name is out, but v0.5 would have hardly any room. Making the three stop hooks one would save more, but it touches files that projects already have, so it gets a release of its own.
     - **Keep 40,000 bytes for every hook.** The three stop hooks would stay three files of 85 kB.
+- **2027-01-02, on the note of 2026-12-30 about the uploaded tarball: a clarification by the maintainer's agents, reported to the maintainer.** Before it compresses, `scripts/tight-tarball.mjs` also puts the hooks next to each other in a fixed order, because they share the same runtime and gzip finds a text again only within 32 kB. No file changes, and the package gets about 5 kB smaller. The limit stays.
