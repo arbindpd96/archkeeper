@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { contentHash } from '../core/hash.js';
 import type { Lock } from '../core/lock.js';
+import { isOwnText } from '../core/merge3/own-text.js';
 import type { RenderTree } from '../core/render-tree.js';
 import { frontmatterOf } from '../core/skill-rules.js';
 import { formerName, SLASH, type SlashNames } from '../core/slash-names.js';
@@ -18,6 +19,8 @@ interface Place {
   readonly locks: readonly Lock[];
   /** The hashes of the texts the kit keeps as what it wrote, which vouch for a file when the lock is lost. */
   readonly bases: ReadonlySet<string>;
+  /** The kit's text at a path, under the short names and under the old ones. */
+  readonly kitText: (file: string) => string | undefined;
 }
 
 /** What the caller knows already: the sides of the lock, and the path `--restore` names. */
@@ -36,24 +39,27 @@ function absolute(rootReal: string, file: string): string {
   return path.join(rootReal, ...file.split('/'));
 }
 
-function isKits({ locks }: Place, file: string): boolean {
-  return locks.some((lock) => typeof lock.files.get(file)?.base === 'string');
-}
-
-function isKitText({ rootReal, tree, bases }: Place, file: string): boolean {
+// After a lost lock only the text tells whose a file is. The first update drops the base copies that no lock names, so
+// the next one needs the kit's own text, which also knows a file of an older kit or one the user changed.
+function isKitText({ rootReal, bases, kitText }: Place, file: string): boolean {
   const text = textAt(rootReal, file);
   if (text === undefined) return false;
-  const hash = contentHash(text);
-  return bases.has(hash) || hash === contentHash(tree.get(file)?.[0]?.content ?? '');
+  const kits = kitText(file);
+  return bases.has(contentHash(text)) || (kits !== undefined && !isOwnText(kits, text));
 }
 
-// A file with a text of the kit's is the kit's, such as after a lost lock, and so is one a linked folder shows twice.
+function isKits(place: Place, file: string): boolean {
+  const isRecorded = place.locks.some((lock) => typeof lock.files.get(file)?.base === 'string');
+  return isRecorded || isKitText(place, file);
+}
+
+// A file that a linked folder shows twice is no second one.
 function isOwnAtPath(place: Place, file: string): boolean {
   const { rootReal } = place;
-  if (isKits(place, file) || lstatOrUndefined(absolute(rootReal, file)) === undefined) return false;
+  if (lstatOrUndefined(absolute(rootReal, file)) === undefined || isKits(place, file)) return false;
   const twin = file.replace('.agents/', '.claude/');
   const isLinked = realOrUndefined(absolute(rootReal, file)) === realOrUndefined(absolute(rootReal, twin));
-  return !(twin !== file && isLinked) && !isKitText(place, file);
+  return twin === file || !isLinked;
 }
 
 /** The user's own project skills by the name in their frontmatter, which Claude Code takes as a command too. */
@@ -65,8 +71,7 @@ function namedSkills(place: Place): Map<string, string> {
     (child) => child.split('/').length > 3,
   );
   const theirs = files.filter(
-    (file) =>
-      file.endsWith('/SKILL.md') && !place.tree.has(file) && !isKits(place, file) && !isKitText(place, file),
+    (file) => file.endsWith('/SKILL.md') && !place.tree.has(file) && !isKits(place, file),
   );
   return new Map(
     theirs.flatMap((file) => {
@@ -119,6 +124,17 @@ function clashesOf(place: Place, files: readonly string[]): SlashClash[] {
   });
 }
 
+function kitTexts(tree: RenderTree, render: (slash: SlashNames) => RenderTree): Place['kitText'] {
+  const formerNames = Object.entries(SLASH).map(([key, name]) => [key, formerName(name) ?? name] as const);
+  let former: RenderTree | undefined;
+  return (file) => {
+    const now = tree.get(file);
+    if (now !== undefined) return now[0]?.content;
+    former ??= render({ ...SLASH, ...Object.fromEntries(formerNames) });
+    return former.get(file)?.[0]?.content;
+  };
+}
+
 /**
  * Renders the tree with a name for each slash command that is free in the project. Where the user has a command or a
  * skill of the short name, which the kit's would hide, the kit's keeps its old name; where that is taken too, the kit
@@ -134,7 +150,8 @@ export function settleSlashNames(
   const removed = new Set(locks.flatMap((lock) => lock.removed.map((one) => one.path)));
   const files = [...tree.keys()].filter((file) => slashNameAt(file) !== undefined && !removed.has(file));
   if (files.length === 0) return { tree, clashes: [] };
-  const clashes = clashesOf({ rootReal, tree, locks, bases: blobNames(rootReal, run.brand) }, files);
+  const bases = blobNames(rootReal, run.brand);
+  const clashes = clashesOf({ rootReal, tree, locks, bases, kitText: kitTexts(tree, render) }, files);
   const moved = clashes.filter(({ hasBoth, kitFile }) => !hasBoth && kitFile !== restore);
   if (moved.length === 0) return { tree, clashes };
   const instead = new Map(moved.map((clash) => [clash.name, clash.instead ?? clash.name]));
