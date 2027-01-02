@@ -1,4 +1,3 @@
-028e795650c8a341b5300c0f24fef64ddb841f94ce60a1f9a340041d90d5cd8f  state        .acmekit/base/028e795650c8a341b5300c0f24fef64ddb841f94ce60a1f9a340041d90d5cd8f
 0ec38718d28e14ba1a6219ce2eef6a462c6fa13a66ffc1fd5a2d2c4c5f2cfe47  state        .acmekit/base/0ec38718d28e14ba1a6219ce2eef6a462c6fa13a66ffc1fd5a2d2c4c5f2cfe47
 1ba8ebebed031c6194482427600c15c01337dcb1accada80d227372c76cbb3a2  state        .acmekit/base/1ba8ebebed031c6194482427600c15c01337dcb1accada80d227372c76cbb3a2
 1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21  state        .acmekit/base/1d6f9505476c4f0a62d416fc4eb76b6df678edb5fd5c5a5193a0f93600017c21
@@ -14,6 +13,7 @@
 78aa3291b646c9377145ceeffa2db3e32dd432c8d1b69ba7ec8d5b95083270d7  state        .acmekit/base/78aa3291b646c9377145ceeffa2db3e32dd432c8d1b69ba7ec8d5b95083270d7
 869ae27e7351b8045077e2a24e19bc1608b76679be51445a75332d99a5221002  state        .acmekit/base/869ae27e7351b8045077e2a24e19bc1608b76679be51445a75332d99a5221002
 8a809e82b87590a5ea6b79b35d4c4b309911945ea2f60057297d1a535cd274fb  state        .acmekit/base/8a809e82b87590a5ea6b79b35d4c4b309911945ea2f60057297d1a535cd274fb
+948764fab5e3edde50bb6026a29788f3b75f84a2cbca5b8e8e28c93805509213  state        .acmekit/base/948764fab5e3edde50bb6026a29788f3b75f84a2cbca5b8e8e28c93805509213
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  state        .acmekit/base/96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1
 9852e4de5773a53157229122043c70e7ab1204790a0fb66b209d914e80a25052  state        .acmekit/base/9852e4de5773a53157229122043c70e7ab1204790a0fb66b209d914e80a25052
 a5ed69bc6a9e4e0164f51ff92ae122242ee687a8b43e93a013731df1985f888c  state        .acmekit/base/a5ed69bc6a9e4e0164f51ff92ae122242ee687a8b43e93a013731df1985f888c
@@ -27,7 +27,7 @@ fbfbbcd1bdc7eaa7def18333d54775b7a97d33c72d3a7f18773fa75572c358cb  state        .
 feb406c22bbfa00aa81880f3e059185451959b721b71ca15bae6966923c078da  state        .acmekit/base/feb406c22bbfa00aa81880f3e059185451959b721b71ca15bae6966923c078da
 6d80fbac1f9cfb3d9063a6ee397772df29bf5900f29b6fce94791c4cfe564c19  state        .acmekit/config.json
 cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b  state        .acmekit/local/.gitignore
-ec80f43c7952a1531b4c1bc6b553f2bfd271927a3a4f6dfc056d4d169e1ee3cd  state        .acmekit/lock.json
+d5497660df6ba264dd0e1ac4134e952a76b20a8effa8d8073710cdfc7d5857f6  state        .acmekit/lock.json
 96504a525dd2b0b6c9b96b246230b3612da40695535c634b20dc30f79c5f45f1  owned        .claude/hooks/acmekit/guard-bash.mjs
 343cfbecf0eab8a622de43d172727d19e0989861bf82146f941b310089e32703  owned        .claude/hooks/acmekit/guard-secrets.mjs
 afd2a94d066fc1670fbeffc984dd72d35f0e58006dc803678a5b0cf76f2fcd2e  owned        .claude/hooks/acmekit/memory-stop.mjs
@@ -48,7 +48,7 @@ b2b50683bdfb39b9064b65c8d8739bab99eee605f65b0d90b2b439587d4a4a75  owned        .
 0ec38718d28e14ba1a6219ce2eef6a462c6fa13a66ffc1fd5a2d2c4c5f2cfe47  owned        .claude/skills/why/SKILL.md
 cd7366ce9cbf42d295cad1b0bfc1900a96028d33afe15008be380ab9bba0265c  blocks       .gitattributes
 19b9ca6c9c4111eddce0f6202437fb1df35740de8bf12cf31f9057660bd72ed9  blocks       .gitignore
-ef30bca2938d722592777be94d8ff1017851c502069a01762311506c092b2a11  blocks       AGENTS.md
+e0c7dffab210eae4bc036c2a6bb9d7527883fec29ae380ade75100a51b23fc21  blocks       AGENTS.md
 2ee7291358996498ac2ff8922d4cb25bd520d1a8cfbfeb0aae25538ce262a2ae  blocks       CLAUDE.md
 d57e648bada3d9c00192a1aaf99ab3cad4fbb4debd84abb07317bf7322449d0e  user         bun.lock
 352c829f9f658f90eef7a90183872c4f83e48f080bb6265fd34d0dd09a347d73  create-only  docs/adr/0000-template.md
@@ -164,7 +164,7 @@ Ask the user before any destructive or irreversible shell command, and before re
 
 - Only Claude Code's deny rules still apply when a hook cannot run. Unless opted out, `Bash(rm -rf:*)` denies every `rm -rf`, even `rm -rf dist`: ask the user to run those.
 - Unless opted out, Claude Code's `Read(**/.env.*)` rule also blocks reading templates such as `.env.example`.
-- Guards ask when a loop, variable or `$(…)` picks a program, file, push target, API path or file mode: write it out in that command.
+- Claude Code's guards ask when a loop, variable or `$(…)` picks a program, file, push target, API path or file mode: write it out.
 - Put long text, never a script, in a file with the Write tool.
 - In a quoted search pattern, group a dot-star at the start or after a slash: `grep -E 'dist/(.*)kB'`.
 - Never write a secret into a file git tracks: keep it in an environment variable. A test fixture that needs a token-like value takes `acmekit:allow-secret` on its line, and the user confirms each new one.
