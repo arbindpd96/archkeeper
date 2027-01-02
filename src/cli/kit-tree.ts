@@ -5,7 +5,7 @@ import type { Lock } from '../core/lock.js';
 import type { SkillSource } from '../core/config-schema.js';
 import type { KitModule } from '../core/loader.js';
 import { render, type RenderContext, type RenderTree } from '../core/render.js';
-import { deliveredTree, skillValues } from '../core/skill-delivery.js';
+import { deliveredTree } from '../core/skill-delivery.js';
 import { isInside, realOrUndefined } from '../system/project.js';
 import { lstatOrUndefined, textAt } from './project-files.js';
 import type { Run } from './run.js';
@@ -84,6 +84,5 @@ export function renderedTree(
   skills: SkillSource,
   brand: Brand,
 ): RenderTree {
-  const values = { ...context.values, ...skillValues(skills, brand) };
-  return deliveredTree(render(kits, { ...context, values }, brand), skills);
+  return deliveredTree(render(kits, context, brand), skills);
 }

@@ -12,10 +12,10 @@ const OURS = JSON.stringify({ space: { small: { $type: 'dimension', $value: { va
 const NEW = JSON.stringify({ brand: { $type: 'number', $value: 7 } });
 
 /** A project with the module on, and the files given. */
-async function designProject(files: Record<string, string>, args: readonly string[] = []): Promise<string> {
+async function designProject(files: Record<string, string>): Promise<string> {
   const { dir } = fixtureCopy('ts-app');
   writeFiles(dir, files);
-  const ran = await runInit(dir, ['--yes', '--preset', 'small', '--modules=+design-system', ...args]);
+  const ran = await runInit(dir, ['--yes', '--preset', 'small', '--modules=+design-system']);
   expect(ran.code, ran.stderr).toBe(0);
   return dir;
 }
@@ -62,11 +62,11 @@ describe('the design-system module in less common states', () => {
     expect(read(dir, DESIGN)).toContain('`brand`');
   });
 
-  it('names the skill of the plugin in a table an import leaves without tokens, as update does', async () => {
-    const dir = await designProject({}, ['--skills', 'plugin']);
+  it('names the command in a table an import leaves without tokens, as update does', async () => {
+    const dir = await designProject({});
     const ran = await importing(dir, '{ "$description": "Ours." }');
     expect(ran.code, ran.stderr).toBe(0);
-    expect(read(dir, DESIGN)).toContain(`\`/${TEST_BRAND.pluginName}:sync-design\``);
+    expect(read(dir, DESIGN)).toContain('`/sync-design`');
     expect((await runUpdate(dir, ['--check'])).code).toBe(0);
   });
 });

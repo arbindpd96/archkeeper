@@ -91,13 +91,10 @@ describe('fix', () => {
     expect(treeAt(dir)).toEqual(treeAt(realTemp({ 'CLAUDE.md': MEMORY })));
   });
 
-  it.each([
-    ['local', '/fix'],
-    ['plugin', `/${BRAND.pluginName}:fix`],
-  ])('names the skill as Claude Code has it with skills from %s', async (skills, command) => {
-    const config = JSON.stringify({ version: 2, preset: 'small', skills });
+  it('names the command in a project that is set up', async () => {
+    const config = JSON.stringify({ version: 1, preset: 'small' });
     const dir = realTemp({ 'CLAUDE.md': MEMORY, [`${BRAND.stateDir}/config.json`]: config });
-    expect((await decide(dir, {})).stdout).toContain(`In Claude Code, ${command} drafts fixes`);
+    expect((await decide(dir, {})).stdout).toContain('In Claude Code, /fix drafts fixes');
   });
 
   it('leaves the lock, the base files and all else of an install alone', async () => {

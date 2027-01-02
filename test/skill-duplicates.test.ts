@@ -5,20 +5,14 @@ import { claudePlugins } from '../src/cli/compose-install.js';
 import { BRAND } from '../src/core/brand.js';
 import type { DoctorFinding } from '../src/core/doctor/finding.js';
 import { contentHash } from '../src/core/hash.js';
-import { pluginCommands, pluginRepository, skillsPluginId } from '../src/core/skill-delivery.js';
-import { memoryStop } from '../src/hooks/runtime/memory/memory-stop.js';
-import { sessionStart } from '../src/hooks/runtime/memory/session-start.js';
-import { CONFIG, editLock, installAt, installed, type InstallSetup, WHY } from './doctor-install-helpers.js';
-import { canSymlink, realTemp, stubEnv, tempDir, tempRepo, writeFiles } from './helpers.js';
-import { blockReason, memoryText, setModified } from './hook-helpers.js';
-import { runInit } from './init-helpers.js';
-import { edit } from './update-helpers.js';
+import { pluginRepository, skillsPluginId } from '../src/core/skill-delivery.js';
+import { editLock, installAt, installed, type InstallSetup, WHY } from './doctor-install-helpers.js';
+import { canSymlink, realTemp, stubEnv, tempDir, writeFiles } from './helpers.js';
 
 const ID = skillsPluginId(BRAND);
 const SKILL_FILES = ['decide', 'fix', 'map', 'resolve', 'save', 'start', 'why'].map(
   (skill) => `.claude/skills/${skill}/SKILL.md`,
 );
-const TO_PLUGIN = ['--yes', '--skills', 'plugin'];
 type Plugin = NonNullable<InstallSetup['plugin']>;
 const pluginAt =
   (version?: string): Plugin =>
@@ -68,51 +62,6 @@ describe('INS-16: a skill that Claude Code has twice (ADR-0016)', () => {
     expect(duplicates(dir, () => undefined)).toEqual([]);
     expect(duplicates(dir, other)).toEqual([]);
   });
-
-  it('names only the changed copy once the plugin brings the skills', async () => {
-    const dir = await installed();
-    edit(dir, WHY, (text) => `${text}\nMine.\n`);
-    await runInit(dir, TO_PLUGIN, { brand: BRAND });
-    const found = duplicates(dir);
-    expect(found.map(({ file }) => file)).toEqual([WHY]);
-    expect(found[0]?.fix).toContain('delete this file');
-  });
-});
-
-describe('INS-16: the plugin that brings the skills', () => {
-  async function switched(): Promise<string> {
-    const dir = await installed();
-    await runInit(dir, TO_PLUGIN, { brand: BRAND });
-    return dir;
-  }
-
-  it('is missing on this machine, with the two commands as the fix', async () => {
-    const [missing, ...more] = duplicates(await switched(), () => undefined);
-    expect(more).toEqual([]);
-    expect(missing).toMatchObject({ severity: 'warn', file: CONFIG, local: true });
-    expect(missing?.fix).toContain(pluginCommands(BRAND).join(', then '));
-  });
-
-  it('is not missed where there is no Claude Code, as in CI with --strict', async () => {
-    const programs = {
-      version: (name: 'node' | 'claude') => (name === 'node' ? '24.4.1' : ({ without: 'none' } as const)),
-    };
-    expect(duplicates(await switched(), () => undefined, { programs })).toEqual([]);
-  });
-
-  it('is named when it is older than the kit, and only then', async () => {
-    const dir = await switched();
-    const [older] = duplicates(dir, pluginAt('0.9.0'));
-    expect(older).toMatchObject({ file: CONFIG, local: true });
-    expect(older?.problem).toContain('version 0.9.0, older than this kit (1.0.0)');
-    const fine = ['1.0.0', '1.1.0', undefined].flatMap((version) => duplicates(dir, pluginAt(version)));
-    expect(fine).toEqual([]);
-  });
-
-  it.each(['user', 'project', 'local', 'managed'])('is updated in the scope it has: %s', async (scope) => {
-    const [older] = duplicates(await switched(), () => ({ scope, version: '0.9.0' }));
-    expect(older?.fix).toContain(`, then claude plugin update ${ID} --scope ${scope}, and restart`);
-  });
 });
 
 describe('whether the plugin is installed', () => {
@@ -161,38 +110,5 @@ describe('whether the plugin is installed', () => {
     ['no list of installs', recorded('user')],
   ])('is a no with %s', (_name, record) => {
     expect(isInstalled(record, realTemp())).toBe(false);
-  });
-});
-
-describe('the memory hooks name the skills where they are', () => {
-  const LOGIN = 'docs/features/login/MEMORY.md';
-
-  function repoWith(skills: string): string {
-    const config = JSON.stringify({ version: 2, preset: 'medium', skills });
-    const files = { [LOGIN]: memoryText(), 'src/auth.ts': 'export {};\n', [CONFIG]: config };
-    const dir = tempRepo(files);
-    setModified(dir, LOGIN, -3_600_000);
-    writeFiles(dir, { 'src/auth.ts': 'export const refresh = 1;\n' });
-    return dir;
-  }
-
-  it.each([
-    ['local', '/save'],
-    ['plugin', `/${BRAND.pluginName}:save`],
-  ])('memory-stop with %s asks for %s', (skills, command) => {
-    const payload = { session_id: 's1', stop_hook_active: false };
-    const answer = memoryStop.answer({ payload }, { projectDir: repoWith(skills), home: tempDir() });
-    expect(blockReason(answer)).toContain(`Run ${command} to record`);
-  });
-
-  it.each([
-    ['local', '/start'],
-    ['plugin', `/${BRAND.pluginName}:start`],
-  ])('session-start with %s offers %s', (skills, command) => {
-    const config = JSON.stringify({ version: 2, preset: 'medium', skills });
-    const projectDir = tempRepo({ [CONFIG]: config, 'a.txt': '' });
-    const payload = { session_id: 's1', source: 'startup' };
-    const answer = sessionStart.answer({ payload }, { projectDir, home: tempDir() });
-    expect(JSON.stringify(answer)).toContain(`offer \`${command} <name>\``);
   });
 });

@@ -129,14 +129,12 @@ function composeChanges({ raw, config }: ExistingConfig, { compose }: ConfigAnsw
 // Each value the answers change in the config on disk; none when they match it.
 function changesTo(existing: ExistingConfig, answers: ConfigAnswers): Change[] {
   const { config } = existing;
-  const { preset, stack, skills, offerPlugin: offer } = answers;
+  const { preset, stack } = answers;
   return [
     ...(config.preset === preset ? [] : [[['preset'], preset] as const]),
     ...modulesChanges(existing, answers),
     ...(stack === undefined || sameList(config.stack, stack) ? [] : [[['stack'], stack] as const]),
     ...optionChanges(existing, answers),
-    ...(skills === undefined || config.skills === skills ? [] : [[['skills'], skills] as const]),
-    ...(offer === undefined || config.offerPlugin === offer ? [] : [[['offerPlugin'], offer] as const]),
     ...composeChanges(existing, answers),
   ];
 }
@@ -151,14 +149,13 @@ function edited(text: string, changes: readonly Change[], file: string): string 
 }
 
 function newConfig(answers: ConfigAnswers, version: string, brand: Brand): string {
-  const { preset, add, remove, stack, options, skills, offerPlugin, compose } = answers;
-  const fromPlugin = skills === 'plugin' ? { skills, offerPlugin } : {};
+  const { preset, add, remove, stack, options, compose } = answers;
   const value = {
     $schema: configSchemaUrl(version, brand),
-    version: configVersionFor(skills ?? 'local'),
+    version: configVersionFor('local'),
     preset,
     ...(add.length + remove.length === 0 ? {} : { modules: { add, remove } }),
-    ...{ stack, options, ...fromPlugin, compose },
+    ...{ stack, options, compose },
   };
   return `${JSON.stringify(value, null, 2)}\n`;
 }
