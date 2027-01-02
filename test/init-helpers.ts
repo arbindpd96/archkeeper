@@ -5,7 +5,7 @@ import type { CliContext, PackageInfo } from '../src/cli/context.js';
 import type { Programs } from '../src/cli/doctor-programs.js';
 import { type GitState, gitState, ignoredBy } from '../src/cli/git-state.js';
 import { kitReader, readPacks } from '../src/cli/kit.js';
-import { canAsk, terminalOf } from '../src/cli/look/terminal.js';
+import { canAsk, type Terminal, terminalOf } from '../src/cli/look/terminal.js';
 import { main } from '../src/cli/main.js';
 import type { Choice, Prompter } from '../src/cli/prompts.js';
 import type { Brand } from '../src/core/brand.js';
@@ -131,6 +131,8 @@ export interface InitSetup {
   readonly keyboard?: false;
   /** The height of the terminal's window; unknown by default. */
   readonly rows?: number;
+  /** What else the window is, such as its colours; by default it has none. */
+  readonly terminal?: Partial<Terminal>;
   /** Answers in the order the questions come; undefined cancels, as Ctrl+C does. */
   readonly answers?: readonly (string | boolean | undefined)[];
   /** What git says of the project, which ignores no file then, or `real` to ask it. */
@@ -237,7 +239,7 @@ export async function runCommand(
   const asked: string[] = [];
   const defaults: unknown[] = [];
   const screen = { isTTY: setup.interactive === true, rows: setup.rows ?? 0 };
-  const terminal = terminalOf(screen, setup.env ?? {});
+  const terminal = { ...terminalOf(screen, setup.env ?? {}), ...setup.terminal };
   const context: Partial<CliContext> = {
     output: {
       columns: setup.columns,
