@@ -65,10 +65,7 @@ On macOS and Linux, a quoted search pattern of `grep`, `egrep` or `rg` is not co
 
 ### When nobody can answer
 
-We read this in Claude Code's documentation on 1 January 2027 and have not tried it:
-
-- In auto mode, a question from a hook normally still reaches you.
-- In a `claude -p` run where nobody can answer, a command that would ask is refused.
+In a `claude -p` run where nobody can answer, a command that would ask is refused. We saw that with Claude Code 2.1.358 on macOS. In auto mode, a question from a hook normally still reaches you: that we only read in Claude Code's documentation.
 
 ## guard-secrets
 
