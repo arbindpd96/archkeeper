@@ -1,8 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { PACKAGE_JSON } from '../core/detect-node.js';
-import { escapeUnseen, shownPath } from '../core/shown.js';
-import { countedBlanks, quoted } from '../core/text.js';
+import { saidInFull, shownPath } from '../core/shown.js';
 import { NPM } from '../hooks/runtime/stop/agreement.js';
 import type { ProjectRead } from '../system/project.js';
 
@@ -14,11 +13,6 @@ const DECIDES_WHAT_RUNS = /^(?:script-shell|node-options|workspaces?)$/;
 const VARIABLE = /\\*\$\{[^${}?]+\??\}/g;
 const ENTRY = /^([^=]+)(?:=(.*))?$/;
 const COMMENT_OR_SECTION = /^\s*[;#]|^\[[^\]]*\]\s*$/;
-
-/** A script or a value in quotes as a person must see it: nothing in it can move, hide or push away the rest. */
-export function saidInFull(text: string): string {
-  return escapeUnseen(quoted(countedBlanks(text)));
-}
 
 function unquoted(text: string): string {
   const inner = text.startsWith("'") ? text.slice(1, -1) : text;

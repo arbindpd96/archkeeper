@@ -39,14 +39,16 @@ export function escapeUnseen(text: string): string {
   return text.replace(/(?! )[\p{Z}\p{Cf}\p{DI}\u2800]/gu, (character) => units(character));
 }
 
-/**
- * A command in quotes; a word that holds a blank or a quote has its own, so that no two commands look the same.
- * Nothing in it can hide the rest or push it out of sight.
- */
+/** A script or a value in quotes as a person must see it: nothing in it can move, hide or push away the rest. */
+export function saidInFull(text: string): string {
+  return escapeUnseen(quoted(countedBlanks(text)));
+}
+
+/** A command as {@link saidInFull}; a word that holds a blank or a quote has its own, so that no two look the same. */
 export function quotedCommand(words: readonly string[]): string {
   const own = (word: string): string =>
     /^$|[\s"]/.test(word) ? `"${word.replace(/["\\]/g, String.raw`\$&`)}"` : word;
-  return escapeUnseen(quoted(countedBlanks(words.map(own).join(' '))));
+  return saidInFull(words.map(own).join(' '));
 }
 
 // A mark at the start of a text would be drawn onto the quote before it.
