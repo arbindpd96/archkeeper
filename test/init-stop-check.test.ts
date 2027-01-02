@@ -22,7 +22,7 @@ function withTestScript(test: string): string {
 const step = (command: string): string =>
   `The stop check runs "${command}" before Claude stops (checks.stop in ${CONFIG}).`;
 
-const OFF = `The stop check is off: set checks.stop under options.stop-check in ${CONFIG}.`;
+const OFF = 'The stop check is off, since no test command that ends by itself was found.';
 
 interface Summary {
   readonly plan: readonly { readonly ops: readonly { readonly kind: string }[] }[];
@@ -90,6 +90,30 @@ describe('init asks to turn on the stop check in full (#38, ADR-0015)', () => {
     expect(result.stdout).not.toContain('--stop-check');
   });
 
+  it.each([
+    [
+      'whole, where the config has no options',
+      {},
+      / Add this in \S+, with your command: ("options": .+ \} \})/u,
+    ],
+    [
+      'under the options that are there',
+      { 'package.json': '{ "devDependencies": { "prettier": "^3.0.0" } }' },
+      / Add this under "options" in \S+, with your command: ("stop-check": .+? \})/u,
+    ],
+  ])('shows what to paste, %s, and it works as it stands', async (_, files, shown) => {
+    const dir = tempDir();
+    writeFiles(dir, files);
+    const first = await runInit(dir, ['--yes', '--preset', 'full'], { interactive: true });
+    const line = shown.exec(unfolded(first.stdout))?.[1] ?? '';
+    const before = readFileSync(path.join(dir, CONFIG), 'utf8');
+    const into = line.startsWith('"options"') ? '{' : '"options": {';
+    writeFiles(dir, { [CONFIG]: before.replace(into, `${into} ${line},`) });
+    expect(stopCheckOf(dir)).toEqual({ 'checks.stop': ['make', 'test'] });
+    const again = await runInit(dir, ['--yes', '--parts', '+knowledge'], { interactive: true });
+    expect(again.stdout + again.stderr).not.toContain('The stop check is off');
+  });
+
   it("asks nothing in a Yarn Plug'n'Play project, which leaves no node_modules for npm to run the script from", async () => {
     const { dir } = fixtureCopy('ts-app');
     writeFiles(dir, { '.pnp.cjs': '' });
@@ -140,7 +164,7 @@ describe('init sets the stop check in a scripted run only with --stop-check (#38
     expect(stopCheckOf(dir)).toBeUndefined();
     expect(result.stdout).not.toContain('The stop check runs');
     expect(result.stdout).toContain(
-      `\n  3. The stop check is off: set checks.stop under options.stop-check in ${CONFIG}, or run ${npxLine('setup', '--stop-check')}.\n`,
+      `\n  3. The stop check is off. Turn it on with ${npxLine('setup', '--stop-check')}.\n`,
     );
   });
 

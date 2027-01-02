@@ -198,11 +198,19 @@ export function detectedStopCommand({ profile, stack }: Planned): string[] | und
   return proposedStopCommand(profile, { stack, tools: detectedTools(profile, stack) });
 }
 
-// The step for a check with no command offers --stop-check only where init finds one for the flag to set.
-function offStep(planned: Planned, where: string): string {
-  const flag =
-    detectedStopCommand(planned) === undefined ? '' : `, or run ${npxLine('setup', '--stop-check')}`;
-  return `The stop check is off: set ${where}${flag}.`;
+// The step for a check with no command offers --stop-check only where init finds one for the flag to set; elsewhere it
+// shows what to paste, whole where the config has no options yet.
+function offStep(planned: Planned, brand: Brand): string {
+  if (detectedStopCommand(planned) !== undefined) {
+    return `The stop check is off. Turn it on with ${npxLine('setup', '--stop-check')}.`;
+  }
+  const own = `"${STOP_CHECK}": { "${STOP_OPTION}": ["make", "test"] }`;
+  const hasOptions = Object.keys(planned.next.config.options).length > 0;
+  const [place, line] = hasOptions ? [' under "options"', own] : ['', `"options": { ${own} }`];
+  return (
+    'The stop check is off, since no test command that ends by itself was found. ' +
+    `Add this${place} in ${configPath(brand)}, with your command: ${line}`
+  );
 }
 
 // Why the hook of a left-out stop check stays: init removes nothing, and update has a reason to keep it.
@@ -242,7 +250,7 @@ export function stopCheckSteps(planned: Planned, brand: Brand, updating = false)
   const command = stopCommand(planned.next.config);
   const where = optionPlace(brand);
   if (!hookRuns(planned, STOP_CHECK, brand)) return [];
-  if (selected && command === undefined) return [offStep(planned, where)];
+  if (selected && command === undefined) return [offStep(planned, brand)];
   if (command === undefined || command.length === 0) return [];
   if (planned.stopCheckOff !== undefined) return [planned.stopCheckOff];
   const runs = quotedCommand(command);
