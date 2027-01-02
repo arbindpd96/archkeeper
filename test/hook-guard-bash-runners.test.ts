@@ -15,6 +15,9 @@ const RUNNERS = [
   'npx dotenv-cli -e test.json --',
   'node_modules/.bin/cross-env A=1 npx env-cmd',
   'cross-env A=1 cross-env-shell B=2',
+  'wsl',
+  'wsl -d Ubuntu-24.04 --',
+  'wsl.exe -u root --cd /srv --exec',
 ];
 
 // Every line here is judged as text; none is run.
@@ -74,6 +77,23 @@ describe('guard-bash also judges a line with its runner as the program', () => {
   ])('and asks about the .env file in %s', (command) => {
     expect(bashDecision(command)).toBe('ask');
   });
+});
+
+describe('guard-bash on wsl', () => {
+  it.each([
+    "wsl.exe bash -lc 'cd /srv; git reset --hard'",
+    'wsl -d Ubuntu-24.04 -- bash -lc $s',
+    `wsl bash -c 'd=$(mktemp -d); cd "$d"; find "$d" -depth -delete'`,
+  ])('asks: %s', (command) => {
+    expect(bashDecision(command)).toBe('ask');
+  });
+
+  it.each(['wsl', 'wsl ls -la', 'wsl --list --verbose', 'wsl --shutdown', "wsl bash -lc 'npm test'"])(
+    'passes: %s',
+    (command) => {
+      expect(bashDecision(command)).toBe('allow');
+    },
+  );
 });
 
 describe('guard-bash reads the command line that npx is given', () => {

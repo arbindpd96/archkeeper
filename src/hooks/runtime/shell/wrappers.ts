@@ -35,8 +35,8 @@ function runnerAt(
   index: number,
   specs: typeof ALL_WRAPPERS,
 ): WrapperSpec | undefined {
-  // For npx a version can follow the name, such as `cross-env@7`.
-  const spec = specs.get(commandName(argv[index] ?? '').replace(/@.*/, ''));
+  // For npx a version can follow the name, such as `cross-env@7`. On Windows an ending can, such as `wsl.exe`.
+  const spec = specs.get(commandName(argv[index] ?? '').replace(/@.*|\.exe$/, ''));
   if (spec?.subcommand === undefined) return spec;
   return argv[index + 1] === spec.subcommand ? spec : undefined;
 }
