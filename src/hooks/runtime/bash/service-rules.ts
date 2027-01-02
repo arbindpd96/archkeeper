@@ -17,7 +17,11 @@ mysqladmin~drop
 (psql|mysql|mariadb|sqlite3)(\.exe)? [^]*\b(drop\s+(database|schema|table)|truncate\s+["\w\x60])[^]*
 redis-cli~flush(all|db)
 prisma~(migrate reset|db push .*--force-reset)
-(rails|rake)~db:(migrate:)?(drop|reset)(:\S*)?
+drizzle-kit~push .*--force
+typeorm\S*~schema:drop
+mix~ecto\.(drop|reset),?
+flyway~clean
+(rails|rake|sequelize(-cli)?)~db:(migrate:)?(drop|reset)(:\S*)?
 artisan~(migrate:fresh|db:wipe)
 (manage\.py|django-admin) flush
 supabase~db reset

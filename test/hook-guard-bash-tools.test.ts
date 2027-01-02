@@ -7,6 +7,34 @@ interface Tool {
 }
 
 const TOOLS: Readonly<Record<string, Tool>> = {
+  'database tools': {
+    asks: [
+      'drizzle-kit push --force',
+      'drizzle-kit push --config=prod.ts --force',
+      'sequelize db:drop',
+      'sequelize-cli db:drop:all --env production',
+      'typeorm schema:drop -d src/data-source.ts',
+      'typeorm-ts-node-commonjs schema:drop -d src/data-source.ts',
+      'mix ecto.drop',
+      'mix ecto.reset --quiet',
+      'mix do ecto.drop, ecto.create',
+      'flyway clean',
+      'flyway -url=jdbc:postgresql://db/shop clean',
+    ],
+    passes: [
+      'drizzle-kit push',
+      'drizzle-kit generate',
+      'drizzle-kit migrate',
+      'sequelize db:migrate',
+      'sequelize-cli db:create',
+      'typeorm migration:run -d src/data-source.ts',
+      'typeorm schema:log',
+      'mix ecto.migrate',
+      'mix test',
+      'flyway migrate',
+      'flyway info',
+    ],
+  },
   'git history': {
     asks: [
       'git filter-repo --strip-blobs-bigger-than 500K --force',
