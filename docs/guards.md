@@ -1,6 +1,6 @@
 # Safety guards
 
-Two small programs look at what Claude is about to do. **guard-bash** reads each shell command, and **guard-secrets** each file Claude writes. Each lets it pass, asks you, or refuses. Six fixed rules in `.claude/settings.json` work even when the two cannot run. Every preset has them, as the `safety` module.
+Two small programs look at what Claude is about to do. **guard-bash** reads each shell command, and **guard-secrets** each file Claude writes. Each lets it pass, asks you, or refuses. Six fixed rules in `.claude/settings.json` work even when the two cannot run. Every size has them, as the part `safety`.
 
 This page says what each one checks, what the fixed rules cost, how to change them, and what the guards do not see.
 
@@ -107,7 +107,7 @@ Set them under `options.safety` in `.archkeeper/config.json`; the repository pol
 }
 ```
 
-To turn all of it off, for everyone who uses the project: `npx archkeeper modules disable safety`. In a new project, `init --modules -safety` leaves it out from the start.
+To turn all of it off, for everyone who uses the project: `npx archkeeper parts off safety`. In a new project, `setup --parts -safety` leaves it out from the start.
 
 While an option has the wrong type, or `denyCommands` has an empty entry, one of more than 200 characters or more than 500 entries, guard-bash asks before every command it does not deny and names the config, so a typo never silently drops a rule.
 
@@ -117,7 +117,7 @@ While an option has the wrong type, or `denyCommands` has an empty entry, one of
 
 ### Strict
 
-`strict` (`init --permissions strict`, or `options.permissions.preset` in the config, then `update`) asks before the common push, publish and release commands, `git reset --hard`, `git clean` and `sudo`.
+`strict` (`setup --permissions strict`, or `options.permissions.preset` in the config, then `update`) asks before the common push, publish and release commands, `git reset --hard`, `git clean` and `sudo`.
 
 - It asks in acceptEdits and bypassPermissions mode too; in `dontAsk` mode its rules refuse.
 - It applies to everyone who uses the project, and needs Claude Code 2.1.295 or later.
@@ -125,26 +125,26 @@ While an option has the wrong type, or `denyCommands` has an empty entry, one of
 - Its fifteen rules match only the plain form of each command: `git -C . push` matches none.
 - It does not ask before everything that leaves the machine, such as an upload or a copy to another computer.
 
-In auto mode, strict's rules still ask about the plain forms. A run that turns strict on prints a rule for your own `~/.claude/settings.json` that tells auto mode to be careful with the other forms. It is no guarantee: pushes to the project's own repository may still go through. The kit never writes that file.
+In auto mode, strict's rules still ask about the plain forms. A run that turns strict on prints a rule for your own `~/.claude/settings.json` that tells auto mode to be careful with the other forms. It is no guarantee: pushes to the project's own repository may still go through. archkeeper never writes that file.
 
 <p align="center"><img src="media/permissions.gif" alt="archkeeper init --permissions strict warns that it applies to everyone on the project; then the fifteen commands it asks about" width="100%"></p>
 
 ### Relaxed
 
-`init --permissions relaxed` lets Claude run your project's own checks without asking: the build, test, lint and type check commands `init` finds, at most eight. `init` shows each command with the script it runs, and writes nothing until you say yes. In a script, `init --yes --permissions relaxed` is that yes; `--yes` alone is not. In a shell that Claude Code started, `init` refuses both: run it in your own terminal.
+`setup --permissions relaxed` lets Claude run your project's own checks without asking: the build, test, lint and type check commands `setup` finds, at most eight. `setup` shows each command with the script it runs, and writes nothing until you say yes. In a script, `setup --yes --permissions relaxed` is that yes; `--yes` alone is not. In a shell that Claude Code started, `setup` refuses both: run it in your own terminal.
 
-- Each command gets one exact rule in `.claude/settings.json`, so a command with another word still asks, and so does `npm test` where the rule says `npm run test`. `init` records the same list as `options.safety.checkCommands`.
+- Each command gets one exact rule in `.claude/settings.json`, so a command with another word still asks, and so does `npm test` where the rule says `npm run test`. `setup` records the same list as `options.safety.checkCommands`.
 - It takes only `npm run`, `pnpm run` and `yarn run` with a usual script name, such as `test` or `lint`, and plain `pytest`, `ruff check .`, `mypy .` and `pyright`. It takes nothing that Bun, Deno, `uv run` or `poetry run` starts.
 - You commit the rules, so they hold for every teammate who trusts the folder.
 - **A rule allows the command, not what the script does today.** Whoever changes the script changes what runs without asking.
-- No rule is written while `.claude/settings.json` does not run guard-bash as the kit registers it, or sets `disableAllHooks`.
-- A folder in `checkFolders` must lie inside the project and outside `node_modules`, and be a path, not a pattern. `init` and `update` name the folders on every run, but don't ask about one you add by hand.
+- No rule is written while `.claude/settings.json` does not run guard-bash as archkeeper registers it, or sets `disableAllHooks`.
+- A folder in `checkFolders` must lie inside the project and outside `node_modules`, and be a path, not a pattern. `setup` and `update` name the folders on every run, but don't ask about one you add by hand.
 - guard-bash still asks when such a command may run outside the project folder and `checkFolders`, through `xargs`, or with a variable set. That needs Node.js: without it the guards do not run, and the rules still hold.
 - In auto mode, the classifier no longer sees these commands. To have it check them again, add `{"autoMode": {"classifyAllShell": true}}` to your own `~/.claude/settings.json`.
 
-To change the list, edit `checkCommands` and run `update` in a terminal, which asks before it adds a rule. Or run `init --permissions relaxed` again, which looks for the commands anew. A rule stays when its script is gone from `package.json`, and holds again if the script comes back. Until then, `yarn run lint` runs a package's program called `lint`, if there is one. `update` and `doctor` name such a command.
+To change the list, edit `checkCommands` and run `update` in a terminal, which asks before it adds a rule. Or run `setup --permissions relaxed` again, which looks for the commands anew. A rule stays when its script is gone from `package.json`, and holds again if the script comes back. Until then, `yarn run lint` runs a package's program called `lint`, if there is one. `update` and `check` name such a command.
 
-To go back, run `init --permissions normal`, or change the preset in the config and run `update`. Both remove these rules and keep the ones you wrote, an equal one too. `uninstall` does the same.
+To go back, run `setup --permissions normal`, or change the preset in the config and run `update`. Both remove these rules and keep the ones you wrote, an equal one too. `remove` does the same.
 
 ## Known limits
 
@@ -175,7 +175,7 @@ The guards are a safety net, not a sandbox. A guard judges the text of a command
 
 ### Your setup
 
-- init warns about an `optOut` that leaves out a guard only until the lock records it, so a cloned repository whose committed config and lock both opt out sets up your copy without the guards and without a warning. Read `optOut` in `.archkeeper/config.json` before running init on a repository you do not trust.
+- `setup` warns about an `optOut` that leaves out a guard only until `.archkeeper/lock.json` records it, so a cloned repository whose committed `config.json` and `lock.json` both opt out sets up your copy without the guards and without a warning. Read `optOut` in `.archkeeper/config.json` before running `setup` on a repository you do not trust.
 - guard-bash and the deny rules don't see what format-on-edit and the stop check run: your tools with their configs and plugins, and your tests, also those Claude has just edited. [What to trust](format-and-tests.md#trust-and-known-limits) says more.
 - Other coding agents: see [what works where](other-agents.md#what-works-where).
 - Both guards need `node` on PATH. Without it they do not run, and only the deny rules apply.
