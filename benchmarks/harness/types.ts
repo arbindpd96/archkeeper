@@ -121,7 +121,8 @@ export type Session = (request: SessionRequest) => SessionEnd;
 
 /** One line of the results file. It holds no transcript text (ROADMAP question B). */
 export interface RunRecord {
-  readonly schema: 1;
+  /** 2 since a line says `paidBy`, `kit` and `steps`. The verdict reads 1 too. */
+  readonly schema: 2;
   /** `dev` lines are for learning only, so no verdict takes them. */
   readonly mode: 'dry' | 'live' | 'dev';
   /** Whether the session was written by hand: such a line may never pass as a result. */

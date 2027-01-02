@@ -30,7 +30,7 @@ export const EVEN: Readonly<Record<string, ScenarioPlan>> = {
 
 /** A line as a live run writes it. Everything about it is made up for the test. */
 export const lineOf = (overrides: Partial<ResultLine> = {}): ResultLine => ({
-  schema: 1,
+  schema: 2,
   mode: 'live',
   madeUp: false,
   date: '2027-01-10',
