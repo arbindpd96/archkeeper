@@ -27,7 +27,7 @@ export function permissionOptions(
   if (remove.includes(PERMISSIONS)) {
     refuse(
       `has no effect while the ${PERMISSIONS} module is left out`,
-      `add it with --modules +${PERMISSIONS}`,
+      `add it with --parts +${PERMISSIONS}`,
     );
   }
   return { [PERMISSIONS]: { preset: value } };

@@ -70,7 +70,7 @@ function shippedWarning({ folders, tracked }: ShippedFolders, hooks: readonly st
 // A hook the previous lock keeps for a module already left out runs until update removes it, so it gets no flag.
 function leaveOut(hooks: readonly string[], modules: readonly string[]): string {
   const flags = hooks.filter((id) => modules.includes(id)).map((id) => `-${id}`);
-  return flags.length === 0 ? '' : ` with --modules ${flags.join(',')}`;
+  return flags.length === 0 ? '' : ` with --parts ${flags.join(',')}`;
 }
 
 // Claude Code's sandbox wraps shell commands only, and command hooks run with the user's full access.

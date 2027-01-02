@@ -177,7 +177,7 @@ describe('init, scripted', () => {
 
   it.each([
     [['--stack', 'rust'], '--stack: "rust" is not a stack'],
-    [['--modules', '+nope'], '--modules: "nope" is not a module'],
+    [['--parts', '+nope'], '--parts: "nope" is not a module'],
     [['--preset', 'huge'], '--preset: "huge" is not a preset'],
     [['--cwd', 'missing'], 'is not a folder'],
   ])('refuses %j before it asks or writes anything', async (args, message) => {

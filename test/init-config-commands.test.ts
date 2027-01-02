@@ -175,7 +175,7 @@ describe("init warns while Claude Code's sandbox is on, since hooks run outside 
     writeFiles(dir, { '.claude/settings.local.json': SANDBOX_ON });
     const scripted = await runInit(dir, ['--yes', '--preset', 'full', '--stop-check', '--dry-run']);
     expect(scripted.stderr).toContain(
-      `${sandboxWarning('.claude/settings.local.json', 'format-on-edit and the stop check')} leave them out with --modules -format-on-edit,-stop-check unless you accept that`,
+      `${sandboxWarning('.claude/settings.local.json', 'format-on-edit and the stop check')} leave them out with --parts -format-on-edit,-stop-check unless you accept that`,
     );
     const setup = { interactive: true, answers: ['no', false] };
     const result = await runInit(dir, ['--preset', 'medium'], setup);
@@ -188,7 +188,7 @@ describe("init warns while Claude Code's sandbox is on, since hooks run outside 
     writeFiles(home, { '.claude/settings.json': SANDBOX_ON });
     const user = await runInit(fixtureCopy('py-app').dir, ['--yes'], { home });
     expect(user.stderr).toContain(
-      `${sandboxWarning('~/.claude/settings.json', 'format-on-edit')} leave it out with --modules -format-on-edit unless you accept that`,
+      `${sandboxWarning('~/.claude/settings.json', 'format-on-edit')} leave it out with --parts -format-on-edit unless you accept that`,
     );
     const { dir } = fixtureCopy('py-app');
     writeFiles(dir, { '.claude/settings.json': SANDBOX_OFF });
@@ -228,7 +228,7 @@ describe("init warns while Claude Code's sandbox is on, since hooks run outside 
     const result = await runInit(dir, ['--yes', '--modules', '-stop-check']);
     expect(result.code).toBe(0);
     expect(result.stderr).toContain(
-      `${sandboxWarning('.claude/settings.local.json', 'format-on-edit and the stop check')} leave them out with --modules -format-on-edit unless you accept that`,
+      `${sandboxWarning('.claude/settings.local.json', 'format-on-edit and the stop check')} leave them out with --parts -format-on-edit unless you accept that`,
     );
   });
 

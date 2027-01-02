@@ -19,6 +19,7 @@ import { packageRoot, readKit } from './kit.js';
 import { questionsIn } from './look/questions.js';
 import { canAsk, inCi, terminalOf } from './look/terminal.js';
 import { themeFor } from './look/theme.js';
+import { usageError } from './mistyped.js';
 import { setupModules } from './modules.js';
 import { PROCESS_OUTPUT, printError, styled } from './output.js';
 import { specKitFor } from './spec-kit.js';
@@ -130,7 +131,8 @@ function helpSettings(): Partial<Help> {
 
 function programOf(context: CliContext, info: PackageInfo): Command {
   const { brand, output } = context;
-  return new Command(brand.binName)
+  const program = new Command(brand.binName);
+  return program
     .description(info.description)
     .version(info.version, '-v, --version', 'Print the version')
     .helpOption('-h, --help', 'Print this help')
@@ -150,7 +152,7 @@ function programOf(context: CliContext, info: PackageInfo): Command {
         output.stderr(text);
       },
       outputError: (text, write) => {
-        write(`${styled(output, 'red', escapeUnprintable(text.trimEnd()), 'stderr')}\n`);
+        write(`${styled(output, 'red', usageError(text, program), 'stderr')}\n`);
       },
     })
     .addHelpText('afterAll', `\n${EXIT_CODES}\n\n${brand.disclaimer}\n`);
