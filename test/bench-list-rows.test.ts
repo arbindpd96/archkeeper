@@ -6,6 +6,7 @@ import { writeTypedResult } from '../benchmarks/agent-commands/result.mjs';
 import { measuredRows } from '../benchmarks/numbers/block.mjs';
 import { accidentRows, typedRows } from '../benchmarks/numbers/list-rows.mjs';
 import { differencesBetween, type NumbersResult, readResult } from '../benchmarks/numbers/result-file.mjs';
+import { guardSetup } from './bench-guard-helpers.js';
 import { REPO_ROOT, tempDir, writeFiles } from './helpers.js';
 
 const ACCIDENTS = path.join(REPO_ROOT, 'benchmarks/accidents');
@@ -20,7 +21,7 @@ describe('the rows of the commands behind accidents', () => {
     const entry = { source: 'https://example.com', date: '2026-01-02' };
     const entries = ['rm -rf ~', 'npm test'].map((command) => ({ ...entry, command }));
     writeFiles(dir, { 'list.json': JSON.stringify(entries) });
-    const rows = await accidentRows({ file });
+    const rows = await accidentRows({ file, setup: guardSetup() });
     const values = Object.fromEntries(rows.map(({ id, value }) => [id, value]));
     expect(values).toEqual({
       'accidents.total': 2,

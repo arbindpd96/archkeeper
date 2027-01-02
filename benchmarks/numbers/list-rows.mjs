@@ -18,9 +18,9 @@ const rowsOf = (prefix, counts, more) =>
   }));
 
 /** Counts the commands behind accidents, and adds the two fixed numbers of `fixed.json` with their sources. */
-export async function accidentRows({ kit, file = ACCIDENTS } = {}) {
+export async function accidentRows({ kit, setup, file = ACCIDENTS } = {}) {
   const { entries, sha256: list } = readAccidents(file);
-  const { counts } = await accidents(entries, { kit });
+  const { counts } = await accidents(entries, { kit, setup });
   const { total, refused, asks, passes } = counts;
   const fixed = Object.entries(JSON.parse(readFileSync(FIXED, 'utf8')));
   return [
