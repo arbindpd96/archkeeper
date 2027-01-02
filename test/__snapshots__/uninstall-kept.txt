@@ -15,6 +15,7 @@ Rules for AI coding agents, such as Claude Code, Codex, Cursor, Gemini CLI and C
 2. **Simplicity first.** Write the least code that solves the problem. No speculative features or abstractions.
 3. **Surgical changes.** Touch only what the task needs. Never refactor unrelated working code.
 4. **Goal-driven.** Define what "done" means, such as the tests passing, and verify it yourself before you report.
+5. **Small reads.** Search first, then read the lines around the hit, not the whole file.
 
 ## Before creating anything new
 
