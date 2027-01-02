@@ -34,7 +34,8 @@ const HEADINGS: readonly (readonly [kind: InspectKind, title: string, style: Sty
   ['note', 'Notes', 'cyan'],
 ];
 
-const SANDBOX: Readonly<Record<InspectReport['sandbox']['user'], string>> = {
+/** What the person's own settings say of the sandbox. */
+export const SANDBOX: Readonly<Record<InspectReport['sandbox']['user'], string>> = {
   on: 'your own settings turn it on.',
   off: 'your own settings do not turn it on; /sandbox in Claude Code does. Linux and WSL2 need bubblewrap and socat.',
   unknown: 'your own settings could not be read, so look with /sandbox in Claude Code.',

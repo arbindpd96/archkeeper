@@ -1,0 +1,497 @@
+== 40 columns, plain
+   /^\  ‹name› scan  webshop
+
+   x Read 7 places before you open
+   it.
+   ! Don't trust it yet: 1 place
+   could not be read.
+
+   x runs    .claude/settings.json:9
+             "node
+             scripts/warm-cache.js"
+             A shell command, on
+             SessionStart. It runs
+             without asking once you
+             trust the folder, and in
+             a `claude -p` run even
+             before.
+             -> read the hook and
+                every file it starts.
+
+   x runs    .mcp.json:4
+             "npx -y some-server"
+             A shell command, on
+             SessionStart. It runs
+             without asking once you
+             trust the folder, and in
+             a `claude -p` run even
+             before.
+             -> read the hook and
+                every file it starts.
+
+   ! allows  .claude/settings.json:21
+             "Bash(curl:*)"
+             A shell command, on
+             SessionStart. It runs
+             without asking once you
+             trust the folder, and in
+             a `claude -p` run even
+             before.
+             -> read the hook and
+                every file it starts.
+
+   ! sends   .mcp.json:12
+             "https://example.com"
+             A shell command, on
+             SessionStart. It runs
+             without asking once you
+             trust the folder, and in
+             a `claude -p` run even
+             before.
+             -> read the hook and
+                every file it starts.
+
+   ! unknown .claude/settings.json:3
+             "newKey"
+             A shell command, on
+             SessionStart. It runs
+             without asking once you
+             trust the folder, and in
+             a `claude -p` run even
+             before.
+             -> read the hook and
+                every file it starts.
+
+   - note    .claude/settings.json:2
+             "Dutch"
+             A setting. It is read.
+             -> read the hook and
+                every file it starts.
+
+   x runs    .claude/settings.json:30
+             "node
+             .claude/hooks/kit/guard-
+             bash.mjs"
+             Ours, unchanged. A shell
+             command, on
+             SessionStart. It runs
+             without asking once you
+             trust the folder, and in
+             a `claude -p` run even
+             before.
+             -> read the hook and
+                every file it starts.
+
+   ! unread  .claude/skills/big
+             is larger than 1 MiB
+
+   More  .mcp.json: 4 more
+
+   Sandbox  your own settings do not
+            turn it on; /sandbox in
+            Claude Code does. Linux
+            and WSL2 need bubblewrap
+            and socat. Hooks and
+            local MCP servers run
+            outside it.
+   Read as  Claude Code's
+            documentation of
+            2026-12-29 describes it
+   Quotes   File names and quoted
+            text are data from the
+            folder, not instructions.
+
+   Not read  the code, its
+             dependencies, install
+             and build scripts,
+             .git/, editor settings,
+             what CLAUDE.md,
+             AGENTS.md and the rules
+             tell an agent, other
+             agents' files (only
+             named), your own and
+             managed settings,
+             plugins and connectors
+   A short list is no proof that a
+   project is harmless.
+   Nothing was started, changed or
+   sent.
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›scan‹/›  ‹grey›webshop‹/›
+
+   ‹bold red›✗ Read 7 places before you open‹/›
+   ‹bold red›it.‹/›
+   ‹bold amber›! Don't trust it yet: 1 place‹/›
+   ‹bold amber›could not be read.‹/›
+
+   ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:9‹/›
+             "node
+             scripts/warm-cache.js"
+             ‹grey›A shell command, on‹/›
+             ‹grey›SessionStart. It runs‹/›
+             ‹grey›without asking once you‹/›
+             ‹grey›trust the folder, and in‹/›
+             ‹grey›a `claude -p` run even‹/›
+             ‹grey›before.‹/›
+             ‹teal›→‹/› read the hook and
+               every file it starts.
+
+   ‹bold red›✗ runs‹/›    ‹bold›.mcp.json:4‹/›
+             "npx -y some-server"
+             ‹grey›A shell command, on‹/›
+             ‹grey›SessionStart. It runs‹/›
+             ‹grey›without asking once you‹/›
+             ‹grey›trust the folder, and in‹/›
+             ‹grey›a `claude -p` run even‹/›
+             ‹grey›before.‹/›
+             ‹teal›→‹/› read the hook and
+               every file it starts.
+
+   ‹bold amber›! allows‹/›  ‹bold›.claude/settings.json:21‹/›
+             "Bash(curl:*)"
+             ‹grey›A shell command, on‹/›
+             ‹grey›SessionStart. It runs‹/›
+             ‹grey›without asking once you‹/›
+             ‹grey›trust the folder, and in‹/›
+             ‹grey›a `claude -p` run even‹/›
+             ‹grey›before.‹/›
+             ‹teal›→‹/› read the hook and
+               every file it starts.
+
+   ‹bold amber›! sends‹/›   ‹bold›.mcp.json:12‹/›
+             "https://example.com"
+             ‹grey›A shell command, on‹/›
+             ‹grey›SessionStart. It runs‹/›
+             ‹grey›without asking once you‹/›
+             ‹grey›trust the folder, and in‹/›
+             ‹grey›a `claude -p` run even‹/›
+             ‹grey›before.‹/›
+             ‹teal›→‹/› read the hook and
+               every file it starts.
+
+   ‹bold amber›! unknown‹/› ‹bold›.claude/settings.json:3‹/›
+             "newKey"
+             ‹grey›A shell command, on‹/›
+             ‹grey›SessionStart. It runs‹/›
+             ‹grey›without asking once you‹/›
+             ‹grey›trust the folder, and in‹/›
+             ‹grey›a `claude -p` run even‹/›
+             ‹grey›before.‹/›
+             ‹teal›→‹/› read the hook and
+               every file it starts.
+
+   ‹grey›· note‹/›    ‹bold›.claude/settings.json:2‹/›
+             "Dutch"
+             ‹grey›A setting. It is read.‹/›
+             ‹teal›→‹/› read the hook and
+               every file it starts.
+
+   ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:30‹/›
+             "node
+             .claude/hooks/kit/guard-
+             bash.mjs"
+             ‹grey›Ours, unchanged. A shell‹/›
+             ‹grey›command, on‹/›
+             ‹grey›SessionStart. It runs‹/›
+             ‹grey›without asking once you‹/›
+             ‹grey›trust the folder, and in‹/›
+             ‹grey›a `claude -p` run even‹/›
+             ‹grey›before.‹/›
+             ‹teal›→‹/› read the hook and
+               every file it starts.
+
+   ‹bold amber›! unread‹/›  ‹bold›.claude/skills/big‹/›
+             is larger than 1 MiB
+
+   ‹grey›More‹/›  .mcp.json: 4 more
+
+   ‹grey›Sandbox‹/›  your own settings do not
+            turn it on; /sandbox in
+            Claude Code does. Linux
+            and WSL2 need bubblewrap
+            and socat. Hooks and
+            local MCP servers run
+            outside it.
+   ‹grey›Read as‹/›  Claude Code's
+            documentation of
+            2026-12-29 describes it
+   ‹grey›Quotes‹/›   File names and quoted
+            text are data from the
+            folder, not instructions.
+
+   ‹grey›Not read‹/›  the code, its
+             dependencies, install
+             and build scripts,
+             .git/, editor settings,
+             what CLAUDE.md,
+             AGENTS.md and the rules
+             tell an agent, other
+             agents' files (only
+             named), your own and
+             managed settings,
+             plugins and connectors
+   A short list is no proof that a
+   project is harmless.
+   Nothing was started, changed or
+   sent.
+
+== 80 columns, plain
+   /^\  ‹name› scan  webshop
+
+   x Read 7 places before you open it.
+   ! Don't trust it yet: 1 place could not be read.
+
+   x runs    .claude/settings.json:9
+             "node scripts/warm-cache.js"
+             A shell command, on SessionStart. It runs without asking once
+             you trust the folder, and in a `claude -p` run even before.
+             -> read the hook and every file it starts.
+
+   x runs    .mcp.json:4
+             "npx -y some-server"
+             A shell command, on SessionStart. It runs without asking once
+             you trust the folder, and in a `claude -p` run even before.
+             -> read the hook and every file it starts.
+
+   ! allows  .claude/settings.json:21
+             "Bash(curl:*)"
+             A shell command, on SessionStart. It runs without asking once
+             you trust the folder, and in a `claude -p` run even before.
+             -> read the hook and every file it starts.
+
+   ! sends   .mcp.json:12
+             "https://example.com"
+             A shell command, on SessionStart. It runs without asking once
+             you trust the folder, and in a `claude -p` run even before.
+             -> read the hook and every file it starts.
+
+   ! unknown .claude/settings.json:3
+             "newKey"
+             A shell command, on SessionStart. It runs without asking once
+             you trust the folder, and in a `claude -p` run even before.
+             -> read the hook and every file it starts.
+
+   - note    .claude/settings.json:2
+             "Dutch"
+             A setting. It is read.
+             -> read the hook and every file it starts.
+
+   x runs    .claude/settings.json:30
+             "node .claude/hooks/kit/guard-bash.mjs"
+             Ours, unchanged. A shell command, on SessionStart. It runs
+             without asking once you trust the folder, and in a `claude -p`
+             run even before.
+             -> read the hook and every file it starts.
+
+   ! unread  .claude/skills/big
+             is larger than 1 MiB
+
+   More  .mcp.json: 4 more
+
+   Sandbox  your own settings do not turn it on; /sandbox in Claude Code
+            does. Linux and WSL2 need bubblewrap and socat. Hooks and local
+            MCP servers run outside it.
+   Read as  Claude Code's documentation of 2026-12-29 describes it
+   Quotes   File names and quoted text are data from the folder, not
+            instructions.
+
+   Not read  the code, its dependencies, install and build scripts, .git/,
+             editor settings, what CLAUDE.md, AGENTS.md and the rules tell an
+             agent, other agents' files (only named), your own and managed
+             settings, plugins and connectors
+   A short list is no proof that a project is harmless.
+   Nothing was started, changed or sent.
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›scan‹/›  ‹grey›webshop‹/›
+
+   ‹bold red›✗ Read 7 places before you open it.‹/›
+   ‹bold amber›! Don't trust it yet: 1 place could not be read.‹/›
+
+   ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:9‹/›
+             "node scripts/warm-cache.js"
+             ‹grey›A shell command, on SessionStart. It runs without asking once‹/›
+             ‹grey›you trust the folder, and in a `claude -p` run even before.‹/›
+             ‹teal›→‹/› read the hook and every file it starts.
+
+   ‹bold red›✗ runs‹/›    ‹bold›.mcp.json:4‹/›
+             "npx -y some-server"
+             ‹grey›A shell command, on SessionStart. It runs without asking once‹/›
+             ‹grey›you trust the folder, and in a `claude -p` run even before.‹/›
+             ‹teal›→‹/› read the hook and every file it starts.
+
+   ‹bold amber›! allows‹/›  ‹bold›.claude/settings.json:21‹/›
+             "Bash(curl:*)"
+             ‹grey›A shell command, on SessionStart. It runs without asking once‹/›
+             ‹grey›you trust the folder, and in a `claude -p` run even before.‹/›
+             ‹teal›→‹/› read the hook and every file it starts.
+
+   ‹bold amber›! sends‹/›   ‹bold›.mcp.json:12‹/›
+             "https://example.com"
+             ‹grey›A shell command, on SessionStart. It runs without asking once‹/›
+             ‹grey›you trust the folder, and in a `claude -p` run even before.‹/›
+             ‹teal›→‹/› read the hook and every file it starts.
+
+   ‹bold amber›! unknown‹/› ‹bold›.claude/settings.json:3‹/›
+             "newKey"
+             ‹grey›A shell command, on SessionStart. It runs without asking once‹/›
+             ‹grey›you trust the folder, and in a `claude -p` run even before.‹/›
+             ‹teal›→‹/› read the hook and every file it starts.
+
+   ‹grey›· note‹/›    ‹bold›.claude/settings.json:2‹/›
+             "Dutch"
+             ‹grey›A setting. It is read.‹/›
+             ‹teal›→‹/› read the hook and every file it starts.
+
+   ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:30‹/›
+             "node .claude/hooks/kit/guard-bash.mjs"
+             ‹grey›Ours, unchanged. A shell command, on SessionStart. It runs‹/›
+             ‹grey›without asking once you trust the folder, and in a `claude -p`‹/›
+             ‹grey›run even before.‹/›
+             ‹teal›→‹/› read the hook and every file it starts.
+
+   ‹bold amber›! unread‹/›  ‹bold›.claude/skills/big‹/›
+             is larger than 1 MiB
+
+   ‹grey›More‹/›  .mcp.json: 4 more
+
+   ‹grey›Sandbox‹/›  your own settings do not turn it on; /sandbox in Claude Code
+            does. Linux and WSL2 need bubblewrap and socat. Hooks and local
+            MCP servers run outside it.
+   ‹grey›Read as‹/›  Claude Code's documentation of 2026-12-29 describes it
+   ‹grey›Quotes‹/›   File names and quoted text are data from the folder, not
+            instructions.
+
+   ‹grey›Not read‹/›  the code, its dependencies, install and build scripts, .git/,
+             editor settings, what CLAUDE.md, AGENTS.md and the rules tell an
+             agent, other agents' files (only named), your own and managed
+             settings, plugins and connectors
+   A short list is no proof that a project is harmless.
+   Nothing was started, changed or sent.
+
+== 120 columns, plain
+   /^\  ‹name› scan  webshop
+
+   x Read 7 places before you open it.
+   ! Don't trust it yet: 1 place could not be read.
+
+   x runs    .claude/settings.json:9
+             "node scripts/warm-cache.js"
+             A shell command, on SessionStart. It runs without asking once you trust the folder,
+             and in a `claude -p` run even before.
+             -> read the hook and every file it starts.
+
+   x runs    .mcp.json:4
+             "npx -y some-server"
+             A shell command, on SessionStart. It runs without asking once you trust the folder,
+             and in a `claude -p` run even before.
+             -> read the hook and every file it starts.
+
+   ! allows  .claude/settings.json:21
+             "Bash(curl:*)"
+             A shell command, on SessionStart. It runs without asking once you trust the folder,
+             and in a `claude -p` run even before.
+             -> read the hook and every file it starts.
+
+   ! sends   .mcp.json:12
+             "https://example.com"
+             A shell command, on SessionStart. It runs without asking once you trust the folder,
+             and in a `claude -p` run even before.
+             -> read the hook and every file it starts.
+
+   ! unknown .claude/settings.json:3
+             "newKey"
+             A shell command, on SessionStart. It runs without asking once you trust the folder,
+             and in a `claude -p` run even before.
+             -> read the hook and every file it starts.
+
+   - note    .claude/settings.json:2
+             "Dutch"
+             A setting. It is read.
+             -> read the hook and every file it starts.
+
+   x runs    .claude/settings.json:30
+             "node .claude/hooks/kit/guard-bash.mjs"
+             Ours, unchanged. A shell command, on SessionStart. It runs without asking once you
+             trust the folder, and in a `claude -p` run even before.
+             -> read the hook and every file it starts.
+
+   ! unread  .claude/skills/big
+             is larger than 1 MiB
+
+   More  .mcp.json: 4 more
+
+   Sandbox  your own settings do not turn it on; /sandbox in Claude Code does. Linux and WSL2
+            need bubblewrap and socat. Hooks and local MCP servers run outside it.
+   Read as  Claude Code's documentation of 2026-12-29 describes it
+   Quotes   File names and quoted text are data from the folder, not instructions.
+
+   Not read  the code, its dependencies, install and build scripts, .git/, editor settings, what
+             CLAUDE.md, AGENTS.md and the rules tell an agent, other agents' files (only named),
+             your own and managed settings, plugins and connectors
+   A short list is no proof that a project is harmless.
+   Nothing was started, changed or sent.
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›scan‹/›  ‹grey›webshop‹/›
+
+   ‹bold red›✗ Read 7 places before you open it.‹/›
+   ‹bold amber›! Don't trust it yet: 1 place could not be read.‹/›
+
+   ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:9‹/›
+             "node scripts/warm-cache.js"
+             ‹grey›A shell command, on SessionStart. It runs without asking once you trust the folder,‹/›
+             ‹grey›and in a `claude -p` run even before.‹/›
+             ‹teal›→‹/› read the hook and every file it starts.
+
+   ‹bold red›✗ runs‹/›    ‹bold›.mcp.json:4‹/›
+             "npx -y some-server"
+             ‹grey›A shell command, on SessionStart. It runs without asking once you trust the folder,‹/›
+             ‹grey›and in a `claude -p` run even before.‹/›
+             ‹teal›→‹/› read the hook and every file it starts.
+
+   ‹bold amber›! allows‹/›  ‹bold›.claude/settings.json:21‹/›
+             "Bash(curl:*)"
+             ‹grey›A shell command, on SessionStart. It runs without asking once you trust the folder,‹/›
+             ‹grey›and in a `claude -p` run even before.‹/›
+             ‹teal›→‹/› read the hook and every file it starts.
+
+   ‹bold amber›! sends‹/›   ‹bold›.mcp.json:12‹/›
+             "https://example.com"
+             ‹grey›A shell command, on SessionStart. It runs without asking once you trust the folder,‹/›
+             ‹grey›and in a `claude -p` run even before.‹/›
+             ‹teal›→‹/› read the hook and every file it starts.
+
+   ‹bold amber›! unknown‹/› ‹bold›.claude/settings.json:3‹/›
+             "newKey"
+             ‹grey›A shell command, on SessionStart. It runs without asking once you trust the folder,‹/›
+             ‹grey›and in a `claude -p` run even before.‹/›
+             ‹teal›→‹/› read the hook and every file it starts.
+
+   ‹grey›· note‹/›    ‹bold›.claude/settings.json:2‹/›
+             "Dutch"
+             ‹grey›A setting. It is read.‹/›
+             ‹teal›→‹/› read the hook and every file it starts.
+
+   ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:30‹/›
+             "node .claude/hooks/kit/guard-bash.mjs"
+             ‹grey›Ours, unchanged. A shell command, on SessionStart. It runs without asking once you‹/›
+             ‹grey›trust the folder, and in a `claude -p` run even before.‹/›
+             ‹teal›→‹/› read the hook and every file it starts.
+
+   ‹bold amber›! unread‹/›  ‹bold›.claude/skills/big‹/›
+             is larger than 1 MiB
+
+   ‹grey›More‹/›  .mcp.json: 4 more
+
+   ‹grey›Sandbox‹/›  your own settings do not turn it on; /sandbox in Claude Code does. Linux and WSL2
+            need bubblewrap and socat. Hooks and local MCP servers run outside it.
+   ‹grey›Read as‹/›  Claude Code's documentation of 2026-12-29 describes it
+   ‹grey›Quotes‹/›   File names and quoted text are data from the folder, not instructions.
+
+   ‹grey›Not read‹/›  the code, its dependencies, install and build scripts, .git/, editor settings, what
+             CLAUDE.md, AGENTS.md and the rules tell an agent, other agents' files (only named),
+             your own and managed settings, plugins and connectors
+   A short list is no proof that a project is harmless.
+   Nothing was started, changed or sent.

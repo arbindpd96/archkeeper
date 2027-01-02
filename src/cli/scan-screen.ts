@@ -1,0 +1,155 @@
+import type { Brand } from '../core/brand.js';
+import { npxLine } from '../core/command-words.js';
+import { INSPECT_KINDS, type InspectKind } from '../core/inspect/finding.js';
+import type { ListedFinding } from '../core/inspect/listing.js';
+import { inQuotes } from '../core/shown.js';
+import { type InspectReport, SANDBOX } from './inspect-report.js';
+import { mark } from './look/banner.js';
+import { badge, finding, type Kind, rows } from './look/blocks.js';
+import { fold, page, shortened, toned } from './look/lines.js';
+import type { Theme } from './look/theme.js';
+import { meaningOf, wholeMeaning } from './scan-words.js';
+
+const LONGEST_FOLDER = 24;
+const SHOWN = 5;
+const PLAIN_PATH = /^[A-Za-z0-9._/\\:~-]+$/;
+const QUOTABLE_PATH = /^[^'\p{C}]+$/u;
+
+const KINDS: Readonly<Record<InspectKind, readonly [kind: Kind, word: string]>> = {
+  runs: ['danger', 'runs'],
+  allows: ['look', 'allows'],
+  sends: ['look', 'sends'],
+  unknown: ['look', 'unknown'],
+  note: ['note', 'note'],
+};
+
+const FOLDER_SANDBOX: Readonly<Record<InspectReport['sandbox']['folder'], string>> = {
+  on: ' This folder turns it on.',
+  off: ' This folder turns it off.',
+  unset: '',
+  unknown: ' This folder may change that: its settings could not be read in full.',
+};
+
+/** What the screen of a scan needs besides its report. */
+export interface ScanScreen {
+  /** The name of the scanned folder. */
+  readonly folder: string;
+  readonly verbose: boolean;
+  readonly brand: Brand;
+  readonly platform?: NodeJS.Platform;
+}
+
+/** What a scan found: the first findings, or all of them with `--verbose`. It never says that a folder is harmless. */
+export function scanPage(theme: Theme, report: InspectReport, screen: ScanScreen): string {
+  const { folder, verbose, brand } = screen;
+  return page(
+    mark(theme, 'scan', shortened(theme, folder, LONGEST_FOLDER), brand),
+    report.startedInside ? startedInside(theme) : [],
+    verdict(theme, report),
+    ...(verbose ? everything(theme, report) : firstFindings(theme, report, screen)),
+    [
+      ...rows(theme, [
+        {
+          label: 'Not read',
+          text: verbose ? report.notLookedAt.join(', ') : 'the code, its packages and its install scripts',
+        },
+      ]),
+      ...fold(theme, 'A short list is no proof that a project is harmless.'),
+      ...fold(theme, 'Nothing was started, changed or sent.'),
+    ],
+  );
+}
+
+function startedInside(theme: Theme): string[] {
+  const inside = 'You started inside this folder, so its code may have run already.';
+  return [
+    ...fold(theme, badge(theme, 'danger', inside)),
+    ...fold(theme, 'Next time, start from your home folder.'),
+  ];
+}
+
+const places = (count: number): string => `${String(count)} ${count === 1 ? 'place' : 'places'}`;
+
+function foundIn({ counts }: InspectReport): number {
+  return INSPECT_KINDS.reduce((sum, kind) => sum + counts[kind], 0);
+}
+
+function verdict(theme: Theme, report: InspectReport): string[] {
+  const { note, notChecked } = report.counts;
+  const found = foundIn(report);
+  const kind = found > note ? 'danger' : 'look';
+  const unread = `Don't trust it yet: ${places(notChecked)} could not be read.`;
+  if (found + notChecked === 0) return fold(theme, 'Found nothing that runs, is allowed or is sent.');
+  return [
+    ...(found === 0 ? [] : fold(theme, badge(theme, kind, `Read ${places(found)} before you open it.`))),
+    ...(notChecked === 0 ? [] : fold(theme, badge(theme, 'look', unread))),
+  ];
+}
+
+// The quote is never cut here: it says itself how much of a text is not shown.
+function findingBlock(theme: Theme, found: ListedFinding, verbose: boolean): string[] {
+  const { text, cut, hidesCommand, problem, fix } = found;
+  const [kind, word] = KINDS[found.kind];
+  const quote = text === null ? problem : inQuotes({ text, cut, ...(hidesCommand ? { hidesCommand } : {}) });
+  const meaning = verbose ? wholeMeaning(found) : meaningOf(found);
+  return finding(theme, {
+    kind,
+    word,
+    place: placeOf(found),
+    what: quote,
+    meaning: found.kit && verbose ? `Ours, unchanged. ${meaning}` : meaning,
+    ...(verbose ? { remedy: fix } : {}),
+  });
+}
+
+function placeOf({ file, line }: { readonly file: string; readonly line: number | null }): string {
+  return line === null ? file : `${file}:${String(line)}`;
+}
+
+// The kit's own hooks come last, so that they never push a stranger's out of the few that are shown.
+function inOrder({ findings }: InspectReport): ListedFinding[] {
+  const sorted = INSPECT_KINDS.flatMap((kind) => findings.filter((found) => found.kind === kind));
+  return [...sorted.filter(({ kit }) => !kit), ...sorted.filter(({ kit }) => kit)];
+}
+
+function firstFindings(theme: Theme, report: InspectReport, screen: ScanScreen): string[][] {
+  const first = inOrder(report).slice(0, SHOWN);
+  const more = foundIn(report) - first.length;
+  const unread = report.counts.notChecked;
+  const rest =
+    more > 0 ? `and ${String(more)} more. See them all with:` : 'See what could not be read, and why, with:';
+  const command = npxLine('scan', '--verbose', folderWord(report.root, screen.platform));
+  return [
+    ...first.map((found) => findingBlock(theme, found, false)),
+    more + unread > 0 ? [...fold(theme, rest), ...fold(theme, toned('command', command))] : [],
+  ];
+}
+
+// The name of the folder comes from a stranger, and the person pastes this line into a shell.
+function folderWord(root: string, platform: NodeJS.Platform = process.platform): string {
+  if (PLAIN_PATH.test(root)) return root;
+  return platform !== 'win32' && QUOTABLE_PATH.test(root) ? `'${root}'` : '<folder>';
+}
+
+function everything(theme: Theme, report: InspectReport): string[][] {
+  const { notChecked, leftOut, filesNotNamed, sandbox } = report;
+  const left = [
+    ...leftOut.map(({ file, count }) => `${file}: ${String(count)} more`),
+    ...(filesNotNamed > 0 ? [`files not named here: ${String(filesNotNamed)}`] : []),
+  ];
+  return [
+    ...inOrder(report).map((found) => findingBlock(theme, found, true)),
+    ...notChecked.map((place) =>
+      finding(theme, { kind: 'look', word: 'unread', place: placeOf(place), what: place.problem }),
+    ),
+    left.flatMap((line) => rows(theme, [{ label: 'More', text: line }])),
+    rows(theme, [
+      {
+        label: 'Sandbox',
+        text: `${SANDBOX[sandbox.user]}${FOLDER_SANDBOX[sandbox.folder]} Hooks and local MCP servers run outside it.`,
+      },
+      { label: 'Read as', text: `Claude Code's documentation of ${report.docs} describes it` },
+      { label: 'Quotes', text: report.dataNotice },
+    ]),
+  ];
+}
