@@ -145,7 +145,7 @@ describe('the map layout (#36)', () => {
     ['a zero-width space', `a${String.fromCodePoint(0x200b)}b`],
     ['a tag character, which spells text no one sees', `a${String.fromCodePoint(0xe0041)}b`],
     ['a block marker', `${TEST_BRAND.markerPrefix}:begin x`],
-    ['a legacy block marker', 'OLDKIT:END x'],
+    ['a block marker in upper case', `${TEST_BRAND.markerPrefix.toUpperCase()}:END x`],
     ['an HTML comment opener', 'a<!--b'],
     ['an HTML comment closer', 'a-->b'],
     ['the --!> comment closer', 'a--!>b'],
@@ -268,7 +268,8 @@ describe('the map entry points (#36)', () => {
   });
 
   it('leaves out an entry point whose name, condition or target could break the line or that render refuses', () => {
-    const bin = { 'a`b': './a.js', 'c|d': './c.js', ok: './ok.js', bad: '@~/x.js', marker: 'oldkit:begin x' };
+    const marker = `${TEST_BRAND.markerPrefix}:begin x`;
+    const bin = { 'a`b': './a.js', 'c|d': './c.js', ok: './ok.js', bad: '@~/x.js', marker };
     const exports = { '.': { 'a\nb': './a.js', 'x-->': './x.js' } };
     expect(entryPointsOf({ 'package.json': JSON.stringify({ bin, exports }) })).toEqual([
       '- `package.json` bin `ok`: `./ok.js`',

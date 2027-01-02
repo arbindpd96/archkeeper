@@ -1,4 +1,4 @@
-import { type Brand, slugNames } from '../brand.js';
+import type { Brand } from '../brand.js';
 import { type FindTarget, isPrivatePath } from '../doctor/import-target.js';
 import { type FileProblem, memoryText } from '../doctor/memory-file.js';
 import type { FolderView } from '../doctor/view.js';
@@ -36,11 +36,10 @@ function isMemoryText(file: string, loads: FixProject['loads']): boolean {
 }
 
 function kitProblem(file: string, { kitOwns, brand }: FixProject): string | undefined {
-  const names = [brand, ...brand.legacySlugs.map(slugNames)];
   // At any depth, since a package of a workspace may have the kit too.
   const isBelow = (folder: string): boolean => `/${foldedPath(file)}`.includes(`/${foldedPath(folder)}/`);
-  if (names.some(({ stateDir }) => isBelow(stateDir))) return "is in the kit's own state folder";
-  if (kitOwns(file) || names.some(({ rulesDir }) => isBelow(rulesDir))) {
+  if (isBelow(brand.stateDir)) return "is in the kit's own state folder";
+  if (kitOwns(file) || isBelow(brand.rulesDir)) {
     return 'is written by the kit, whose update command repairs it';
   }
   return undefined;

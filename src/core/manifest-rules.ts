@@ -16,7 +16,6 @@ const TEMPLATED_FOLDERS: KitFolders = {
   stateDir: '{{brand.stateDir}}',
   hookDir: '{{brand.hookDir}}',
   sidecarSuffix: '{{brand.sidecarSuffix}}',
-  legacySlugs: [],
 };
 
 function firstDuplicate(values: readonly string[]): { index: number; first: number } | undefined {

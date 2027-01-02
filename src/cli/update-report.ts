@@ -4,7 +4,7 @@ import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { CONFLICT_LEFT } from '../core/merge3/marked-conflict.js';
 import { rejectPath } from '../core/merge3/reject-text.js';
 import { condensePlan, type PathSummary, type PlanRow, summarizePlan } from '../core/plan-summary.js';
-import { type Move, type PlanOp, UNOWNABLE } from '../core/plan-types.js';
+import { type PlanOp, UNOWNABLE } from '../core/plan-types.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
 import { sidecarPath } from '../core/sidecar.js';
@@ -24,7 +24,6 @@ import { textAt } from './project-files.js';
 import { newModules } from './module-news.js';
 import { jsonLine, type Printed, type StyleFormat } from './output.js';
 import { isReject, waitingAfter } from './update-conflicts.js';
-import { LEFT_REASONS } from './update-legacy.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
 /** A row under update's or uninstall's plan: its label, the colour of the label, and what it says. */
@@ -50,43 +49,14 @@ export function noticeLine([label, style, text]: Notice, paint: Reporter['paint'
   return `  ${paint(style, label.padEnd(8))}  ${escapeUnprintable(text)}`;
 }
 
-const LEFT: ReadonlySet<string> = new Set([...Object.values(LEFT_REASONS), UNOWNABLE]);
-
 function opNotice(op: PlanOp): Notice[] {
   const named = `${op.entry === undefined ? op.path : `${op.path} ${op.entry}`}: ${op.reason}`;
   if (op.kind === 'delete' && op.path === SETTINGS_FILE && DENY_OR_ASK_RULE.test(op.entry ?? '')) {
     return [['removes', 'red', named]];
   }
   if (op.kind !== 'skip') return [];
-  if (LEFT.has(op.reason)) return [['left', 'yellow', named]];
+  if (op.reason === UNOWNABLE) return [['left', 'yellow', named]];
   return KEPT.some((reason) => reason.test(op.reason)) ? [['kept', 'yellow', named]] : [];
-}
-
-// Undefined when the two ends share no trailing segment, as for a sidecar whose suffix changes.
-function movedFolders({ from, to }: Move): readonly [from: string, to: string] | undefined {
-  const [source, target] = [from.split('/'), to.split('/')];
-  let shared = 0;
-  const most = Math.min(source.length, target.length) - 1;
-  while (shared < most && source.at(-1 - shared) === target.at(-1 - shared)) shared += 1;
-  if (shared === 0) return undefined;
-  return [source.slice(0, -shared).join('/'), target.slice(0, -shared).join('/')];
-}
-
-// A legacy install moves many files (ADR-0012), so a renamed folder gets one row with their count.
-function moveNotices(moves: readonly Move[], verbose: boolean): Notice[] {
-  const groups = new Map<string, { readonly folders: readonly [string, string]; readonly moves: Move[] }>();
-  for (const move of moves) {
-    const folders = (verbose ? undefined : movedFolders(move)) ?? [move.from, move.to];
-    const key = JSON.stringify(folders);
-    const group = groups.get(key) ?? { folders, moves: [] };
-    group.moves.push(move);
-    groups.set(key, group);
-  }
-  return [...groups.values()].map(({ folders: [from, to], moves: inGroup }): Notice => {
-    const [only] = inGroup;
-    if (inGroup.length === 1 && only !== undefined) return ['moves', 'yellow', `${only.from} to ${only.to}`];
-    return ['moves', 'yellow', `${String(inGroup.length)} files from ${from}/ to ${to}/`];
-  });
 }
 
 function renameNotices({ plan, tree }: UpdatePlanned): Notice[] {
@@ -178,7 +148,7 @@ function rowLines(
   return texts.map(([label, text]) => noticeLine([label, 'red', `${path}: ${text}`], paint));
 }
 
-/** The plan update prints: init's short plan, then a row for all that moves, waits, stays or goes. */
+/** The plan update prints: init's short plan, then a row for all that waits, stays or goes. */
 export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[] {
   const { paint } = run.asking.report;
   const verbose = run.flags.verbose === true;
@@ -187,7 +157,7 @@ export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[
   const listed = verbose
     ? planLines(summaries, paint)
     : rows.flatMap((row) => rowLines(row, run.brand, paint, planned.plan.writes));
-  const notices = updateNotices(run, planned, verbose);
+  const notices = updateNotices(run, planned);
   const state = [...stateLines(planned.written, run.brand), ...formatLines(planned, run.brand)];
   const hint = verbose ? [] : verboseHintLines(rows);
   return [...listed, ...state, ...notices.map((notice) => noticeLine(notice, paint)), ...hint];
@@ -195,17 +165,15 @@ export function updatePlanLines(run: UpdateRun, planned: UpdatePlanned): string[
 
 /** The paths of the plan without those that have a row among {@link updateNotices}. */
 export function plannedPaths({ plan }: UpdatePlanned): PathSummary[] {
-  const moved = new Set(plan.moves.map((move) => move.from));
   // A file that git's conflict holds back has its row among those that wait; one that --restore writes has both.
   const heldBack = new Set(plan.gitConflicts?.filter((file) => !plan.writes.has(file)));
-  return summarizePlan(plan).filter(({ path }) => !moved.has(path) && !heldBack.has(path));
+  return summarizePlan(plan).filter(({ path }) => !heldBack.has(path));
 }
 
-/** A row for all that moves, waits, stays or goes, each deny or ask rule by name (ADR-0014). */
-export function updateNotices(run: UpdateRun, planned: UpdatePlanned, verbose: boolean): Notice[] {
+/** A row for all that waits, stays or goes, each deny or ask rule by name (ADR-0014). */
+export function updateNotices(run: UpdateRun, planned: UpdatePlanned): Notice[] {
   return [
     ...renameNotices(planned),
-    ...moveNotices(planned.plan.moves, verbose),
     ...waitingNotices(planned, run.brand),
     ...planned.plan.ops.flatMap(opNotice),
     ...choiceNotices(run, planned),

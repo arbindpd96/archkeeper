@@ -53,6 +53,7 @@ describe('catalogOwnership (#40, ADR-0014)', () => {
   it.each([
     ['a user file', 'src/index.ts', undefined],
     ['a user file in the hook folder', `${HOOKS}/mine.mjs`, undefined],
+    ['a bundle in the hook folder of another kit', '.claude/hooks/otherkit/guard-bash.mjs', undefined],
     ['a block no module writes', 'AGENTS.md', 'team-rules'],
     ['a block id in a file no module writes it to', 'CLAUDE.md', 'knowledge'],
     ['a user deny rule', SETTINGS_FILE, 'permissions.deny Read(secrets/**)'],
@@ -78,13 +79,6 @@ describe('catalogOwnership (#40, ADR-0014)', () => {
     expect(ownable(SETTINGS_FILE, 'permissions.deny Bash(git push -f:*)')).toBe(true);
     expect(ownable('.mcp.json', 'mcpServers old-docs')).toBe(true);
     expect(ownable(SETTINGS_FILE, 'permissions.deny Bash(git push:*)')).toBe(false);
-  });
-
-  it("owns the same under each legacy slug's names", () => {
-    expect(OWNABLE('.claude/hooks/oldkit/guard-bash.mjs')).toBe(true);
-    expect(OWNABLE(SETTINGS_FILE, 'hooks.PreToolUse .claude/hooks/oldkit/guard-bash.mjs')).toBe(true);
-    expect(catalogOwnership([RICH], TEST_BRAND).owns('.claude/hooks/oldkit/old-guard.mjs')).toBe(true);
-    expect(OWNABLE('.claude/hooks/newkit/guard-bash.mjs')).toBe(false);
   });
 });
 

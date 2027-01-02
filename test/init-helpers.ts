@@ -150,7 +150,7 @@ export interface InitSetup {
   readonly version?: string;
   /** The home folder to run with, a fresh empty one by default, so no real or repository settings reach init. */
   readonly home?: string;
-  /** The brand to run as, such as one named after a legacy slug; the test brand by default. */
+  /** The brand to run as; the test brand by default. */
   readonly brand?: Brand;
   /** The programs doctor starts besides git; without them any use throws, so no test starts the real `claude`. */
   readonly programs?: Programs;

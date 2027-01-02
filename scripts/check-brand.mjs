@@ -78,9 +78,7 @@ function packageProblems(root) {
 }
 
 const root = path.resolve(process.argv[2] ?? '.');
-const slugs = [
-  ...new Set([BRAND.npmName, BRAND.binName, BRAND.pluginName, BRAND.marketplaceName, ...BRAND.legacySlugs]),
-];
+const slugs = [...new Set([BRAND.npmName, BRAND.binName, BRAND.pluginName, BRAND.marketplaceName])];
 const problems = [...packageProblems(root), ...slugLeaks(root, slugs)];
 if (problems.length > 0) {
   exitWith(`Brand check failed (see ${BRAND_SOURCE}):\n${problems.join('\n')}`, 1);

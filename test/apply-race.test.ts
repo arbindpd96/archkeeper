@@ -32,7 +32,7 @@ function hashes(files: Readonly<Record<string, string>>): Map<string, string> {
 
 function planOf(fields: Partial<Applicable>): Applicable {
   const lock = emptyLock({ name: 'acmekit', version: '1.0.0' });
-  const empty = { ops: [], writes: new Map(), moves: [], blobs: new Map(), expected: new Map() };
+  const empty = { ops: [], writes: new Map(), blobs: new Map(), expected: new Map() };
   return { ...empty, lock, lockText: serializeLock(lock), ...fields };
 }
 

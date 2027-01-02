@@ -1,12 +1,12 @@
-import { type Brand, slugNames } from './brand.js';
+import type { Brand } from './brand.js';
 import { MCP_FILE, SETTINGS_FILE } from './manifest-schema.js';
 import { baseName, foldedPath as folded } from './paths.js';
 
 /** The personal settings file of Claude Code, which the kit never writes. */
 export const LOCAL_SETTINGS_FILE = '.claude/settings.local.json';
 
-/** The kit names a file written from a template may not use: its state and hook folders and sidecar suffixes. */
-export type KitFolders = Pick<Brand, 'stateDir' | 'hookDir' | 'sidecarSuffix' | 'legacySlugs'>;
+/** The kit names a file written from a template may not use: its state and hook folders and sidecar suffix. */
+export type KitFolders = Pick<Brand, 'stateDir' | 'hookDir' | 'sidecarSuffix'>;
 
 // `.env`, `.env.local`, `.env-prod`, `.env_prod`, `.env~`, `.envrc` and docker-compose `app.env`.
 const ENV_FILE = /^\.env(?:rc)?(?:$|[.~_-])|\.env$/;
@@ -70,17 +70,10 @@ function personalFile(name: string): TargetProblem | undefined {
 }
 
 function kitName(name: string, folders: KitFolders): TargetProblem | undefined {
-  const suffixes = [
-    folders.sidecarSuffix,
-    ...folders.legacySlugs.map((slug) => slugNames(slug).sidecarSuffix),
-  ];
-  const segments = name.split('/');
-  const suffix = suffixes.find((candidate) =>
-    segments.some((segment) => segment.endsWith(folded(candidate))),
-  );
-  if (suffix !== undefined) {
+  const { sidecarSuffix } = folders;
+  if (name.split('/').some((segment) => segment.endsWith(folded(sidecarSuffix)))) {
     return {
-      problem: `has a name ending in ${suffix}, the suffix of the kit's sidecars`,
+      problem: `has a name ending in ${sidecarSuffix}, the suffix of the kit's sidecars`,
       hint: 'rename it: a kit file named like a sidecar would be taken for one (ADR-0014)',
     };
   }

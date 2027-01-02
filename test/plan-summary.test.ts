@@ -110,13 +110,3 @@ describe('condensePlan', () => {
     expect(condensePlan([])).toEqual([]);
   });
 });
-
-describe('summarizePlan', () => {
-  it("counts a move's source as modified, since the move takes it away (ADR-0012)", () => {
-    const plan = planInstall(TREE, snapshotOf(), undefined, CONTEXT);
-    const [from, to] = ['.claude/rules/oldkit/b.md', '.claude/rules/acmekit/b.md'];
-    const move: PlanOp = { kind: 'delete', path: from, reason: `moves byte for byte to ${to}` };
-    const moved = { ...plan, ops: [...plan.ops, move], moves: [{ from, to }] };
-    expect(summarizePlan(moved).find((row) => row.path === from)).toEqual(summary(from, 'modify', [move]));
-  });
-});

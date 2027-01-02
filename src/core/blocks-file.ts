@@ -41,7 +41,6 @@ export interface BlocksFile {
 
 interface OpenBlock {
   readonly id: string;
-  readonly prefix: string;
   readonly begin: string;
   readonly line: number;
   body: string;
@@ -86,7 +85,7 @@ function openBlock(state: ParseState, marker: Marker, raw: string, line: number)
   }
   if (state.text !== '') state.parts.push({ kind: 'text', text: state.text });
   state.text = '';
-  state.open = { id: marker.id, prefix: marker.prefix, begin: raw, line, body: '' };
+  state.open = { id: marker.id, begin: raw, line, body: '' };
 }
 
 function closeBlock(state: ParseState, marker: Marker, raw: string, line: number): void {
@@ -97,14 +96,6 @@ function closeBlock(state: ParseState, marker: Marker, raw: string, line: number
       path,
       line,
       `closes block "${marker.id}" while block "${open.id}" from line ${String(open.line)} is open`,
-    );
-  }
-  if (open.prefix !== marker.prefix) {
-    const opened = `${open.prefix}:begin on line ${String(open.line)}`;
-    throw malformed(
-      path,
-      line,
-      `closes block "${open.id}" with ${marker.prefix}:end, but it opens with ${opened}`,
     );
   }
   state.parts.push({ kind: 'block', id: open.id, begin: open.begin, body: open.body, end: raw });

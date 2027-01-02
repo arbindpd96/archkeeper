@@ -19,25 +19,6 @@ export interface Brand {
   readonly sidecarSuffix: string;
   /** Non-affiliation notice shown wherever the product presents itself. */
   readonly disclaimer: string;
-  /** Earlier slugs that `update` migrates from; empty until a rename happens after publish. */
-  readonly legacySlugs: readonly string[];
-}
-
-/** The names a slug gives the kit in a project: its marker prefix, state, hook and rules folders and sidecar suffix. */
-export type SlugNames = Pick<Brand, 'markerPrefix' | 'stateDir' | 'hookDir' | 'rulesDir' | 'sidecarSuffix'>;
-
-/**
- * The names `slug` gives the kit in a project, for each legacy slug that `update` migrates from (ADR-0012).
- * `BRAND` spells its own instead of calling this, to keep the hook bundles small; a test holds the two equal.
- */
-export function slugNames(slug: string): SlugNames {
-  return {
-    markerPrefix: slug,
-    stateDir: `.${slug}`,
-    hookDir: `.claude/hooks/${slug}`,
-    rulesDir: `.claude/rules/${slug}`,
-    sidecarSuffix: `.${slug}-new`,
-  };
 }
 
 /** The product's brand: the only place the slug is written (ADR-0012); `check-brand` enforces it. */
@@ -55,5 +36,4 @@ export const BRAND: Brand = Object.freeze({
   disclaimer:
     'Independent community project; not affiliated with, endorsed by, or sponsored by Anthropic. ' +
     'Claude and Claude Code are trademarks of Anthropic, PBC.',
-  legacySlugs: Object.freeze([]),
 });

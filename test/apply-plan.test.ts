@@ -3,9 +3,8 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Applicable, plannedWrites } from '../src/cli/apply-changes.js';
 import { applyPlan } from '../src/cli/apply.js';
-import { compressed } from '../src/cli/blob-store.js';
 import { ApplyError } from '../src/core/errors.js';
-import { contentHash, exactHash } from '../src/core/hash.js';
+import { contentHash } from '../src/core/hash.js';
 import { emptyLock, serializeLock } from '../src/core/lock.js';
 import { canSymlink, tempDir, writeFiles } from './helpers.js';
 import { TEST_BRAND } from './kit-fixtures.js';
@@ -20,7 +19,6 @@ const STATE = TEST_BRAND.stateDir;
 const LOCK = `${STATE}/lock.json`;
 const LOCAL = `${STATE}/local`;
 const POSIX = process.platform !== 'win32';
-const BLOB = compressed('Kit rules.\n');
 const KIT = { name: 'acmekit', version: '1.0.0' };
 
 afterEach(() => {
@@ -29,30 +27,9 @@ afterEach(() => {
 
 function planOf(fields: Partial<Applicable>): Applicable {
   const lock = emptyLock(KIT);
-  const empty = { ops: [], writes: new Map(), moves: [], blobs: new Map(), expected: new Map() };
+  const empty = { ops: [], writes: new Map(), blobs: new Map(), expected: new Map() };
   return { ...empty, lock, lockText: serializeLock(lock), ...fields };
 }
-
-// A legacy install's state, hook and memory files, the local ignore already as the kit writes it.
-function legacyProject(): string {
-  const dir = tempDir();
-  writeFiles(dir, {
-    '.oldkit/local/active-feature': 'login\n',
-    '.claude/hooks/oldkit/guard.mjs': '// guard\n',
-    '.claude/hooks/mine.mjs': '// mine\n',
-    [`${LOCAL}/.gitignore`]: '*\n',
-  });
-  fs.mkdirSync(path.join(dir, '.oldkit/base'));
-  fs.writeFileSync(path.join(dir, '.oldkit/base/abc'), BLOB);
-  if (POSIX) fs.chmodSync(path.join(dir, '.oldkit/local/active-feature'), 0o600);
-  return dir;
-}
-
-const MOVES = [
-  { from: '.oldkit/local/active-feature', to: `${LOCAL}/active-feature` },
-  { from: '.oldkit/base/abc', to: `${STATE}/base/abc` },
-  { from: '.claude/hooks/oldkit/guard.mjs', to: '.claude/hooks/acmekit/guard.mjs' },
-];
 
 function read(dir: string, file: string): Buffer {
   return fs.readFileSync(path.join(dir, file));
@@ -84,40 +61,28 @@ function failRenameAt(failing: number): void {
   });
 }
 
-describe('an apply that moves files (ADR-0012)', () => {
-  it('writes each source byte for byte, with its mode, at its target, then deletes the source', () => {
-    const dir = legacyProject();
-    const result = applyPlan(dir, planOf({ moves: MOVES }), TEST_BRAND);
-    expect(result.changed).toBe(true);
-    expect(read(dir, `${LOCAL}/active-feature`).toString()).toBe('login\n');
-    expect(read(dir, `${STATE}/base/abc`).equals(BLOB)).toBe(true);
-    expect(read(dir, '.claude/hooks/acmekit/guard.mjs').toString()).toBe('// guard\n');
-    if (POSIX) expect(fs.statSync(path.join(dir, `${LOCAL}/active-feature`)).mode & 0o777).toBe(0o600);
-    for (const { from } of MOVES) expect(fs.existsSync(path.join(dir, from))).toBe(false);
-    const manifest = JSON.parse(read(dir, `${result.backup ?? ''}/manifest.json`).toString()) as {
-      paths: Record<string, { type: string }>;
-    };
-    expect(manifest.paths['.oldkit/base/abc']?.type).toBe('file');
-    expect(manifest.paths[`${STATE}/base/abc`]?.type).toBe('absent');
-  });
-
-  it('removes the folders the moves emptied, deepest first, and keeps one that holds a user file', () => {
-    const dir = legacyProject();
-    applyPlan(dir, planOf({ moves: MOVES }), TEST_BRAND);
-    expect(fs.existsSync(path.join(dir, '.oldkit'))).toBe(false);
-    expect(fs.existsSync(path.join(dir, '.claude/hooks/oldkit'))).toBe(false);
-    expect(read(dir, '.claude/hooks/mine.mjs').toString()).toBe('// mine\n');
-    expect(fs.readdirSync(path.join(dir, LOCAL, 'backup'))).toHaveLength(1);
-  });
-
+describe('an apply that changes, deletes and creates files', () => {
   it('puts every file back, with its mode, wherever the apply fails', () => {
-    const dir = legacyProject();
+    const dir = tempDir();
+    writeFiles(dir, { 'kit.md': 'old\n', 'gone/kit.md': 'kit\n', [`${LOCAL}/.gitignore`]: '*\n' });
+    if (POSIX) for (const file of ['kit.md', 'gone/kit.md']) fs.chmodSync(path.join(dir, file), 0o600);
+    const base = contentHash('new\n');
+    const files = new Map([['kit.md', { module: 'm', strategy: 'owned', base }] as const]);
+    const lock = { ...emptyLock(KIT), files };
+    const writes = new Map([
+      ['kit.md', 'new\n'],
+      ['gone/kit.md', null],
+      ['new/kit.md', 'new\n'],
+    ]);
+    const plan = planOf({ lock, lockText: serializeLock(lock), blobs: new Map([[base, 'new\n']]), writes });
+    const order = [`${STATE}/base/${base}`, ...writes.keys(), LOCK];
+    expect(plannedWrites(fs.realpathSync.native(dir), plan, TEST_BRAND)).toEqual(order);
     const before = contents(dir);
     let failing = 1;
     for (; ; failing += 1) {
       failRenameAt(failing);
       try {
-        applyPlan(dir, planOf({ moves: MOVES }), TEST_BRAND);
+        applyPlan(dir, plan, TEST_BRAND);
         break;
       } catch (error) {
         expect(error, `failure at rename ${String(failing)}`).toBeInstanceOf(ApplyError);
@@ -125,62 +90,8 @@ describe('an apply that moves files (ADR-0012)', () => {
         expect(contents(dir), `after a failure at rename ${String(failing)}`).toEqual(before);
       }
     }
-    expect(failing).toBe(MOVES.length + 2);
-  });
-
-  it('refuses a move whose target is taken, or whose source changed or went, and writes nothing', () => {
-    const dir = tempDir();
-    writeFiles(dir, { 'old.md': 'kit\n', 'new.md': 'mine\n', 'other.md': 'edited\n' });
-    const taken = planOf({ moves: [{ from: 'old.md', to: 'new.md' }] });
-    expect(() => applyPlan(dir, taken, TEST_BRAND)).toThrow(
-      'new.md: is where the kit moves old.md, but something is there now, so the kit wrote nothing',
-    );
-    const gone = planOf({ moves: [{ from: 'gone.md', to: 'moved.md' }] });
-    expect(() => applyPlan(dir, gone, TEST_BRAND)).toThrow('gone.md: changed after the plan was made');
-    const edited = planOf({
-      moves: [{ from: 'other.md', to: 'moved.md' }],
-      expected: new Map([['other.md', exactHash('kit\n')]]),
-    });
-    expect(() => applyPlan(dir, edited, TEST_BRAND)).toThrow('other.md: changed after the plan was made');
-    expect(['old.md', 'new.md', 'other.md'].map((file) => read(dir, file).toString())).toEqual([
-      'kit\n',
-      'mine\n',
-      'edited\n',
-    ]);
-    expect(fs.existsSync(path.join(dir, 'moved.md'))).toBe(false);
-    expect(fs.existsSync(path.join(dir, LOCK))).toBe(false);
-  });
-
-  it('only deletes a source whose target the apply writes itself: a base blob, or the local ignore file', () => {
-    const dir = tempDir();
-    const content = 'Kit rules.\n';
-    const hash = contentHash(content);
-    writeFiles(dir, { '.oldkit/local/.gitignore': '*\n!keep\n' });
-    fs.mkdirSync(path.join(dir, '.oldkit/base'), { recursive: true });
-    fs.writeFileSync(path.join(dir, '.oldkit/base', hash), Buffer.from('not the blob'));
-    const lock = {
-      ...emptyLock(KIT),
-      files: new Map([['rules.md', { module: 'm', strategy: 'owned', base: hash }] as const]),
-    };
-    const plan = planOf({
-      lock,
-      lockText: serializeLock(lock),
-      blobs: new Map([[hash, content]]),
-      moves: [
-        { from: `.oldkit/base/${hash}`, to: `${STATE}/base/${hash}` },
-        { from: '.oldkit/local/.gitignore', to: `${LOCAL}/.gitignore` },
-      ],
-    });
-    expect(plannedWrites(fs.realpathSync.native(dir), plan, TEST_BRAND)).toEqual([
-      `${STATE}/base/${hash}`,
-      `.oldkit/base/${hash}`,
-      '.oldkit/local/.gitignore',
-      LOCK,
-    ]);
-    applyPlan(dir, plan, TEST_BRAND);
-    expect(read(dir, `${STATE}/base/${hash}`).equals(compressed(content))).toBe(true);
-    expect(read(dir, `${LOCAL}/.gitignore`).toString()).toBe('*\n');
-    expect(fs.existsSync(path.join(dir, '.oldkit'))).toBe(false);
+    // Every change but the delete renames one file into place.
+    expect(failing).toBe(order.length);
   });
 });
 

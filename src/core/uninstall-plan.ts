@@ -272,7 +272,6 @@ export function planUninstall(input: UninstallInput, context: UninstallContext):
   return {
     ops: sorted.flatMap(([, into]) => into.ops),
     writes,
-    moves: [],
     lock: emptyLock(input.lock.kit),
     lockText: null,
     blobs: new Map(),

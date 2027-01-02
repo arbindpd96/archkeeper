@@ -11,18 +11,10 @@ import { assertRealStateFolders } from './backup.js';
 import { type ExistingConfig, readExistingConfig } from './project-config.js';
 import { blobNames, type ProjectLock, readProjectLock } from './install.js';
 import { readSnapshot } from './project-files.js';
-import {
-  legacyFolderFiles,
-  legacyPaths,
-  refuseLegacyRestore,
-  type StateFolder,
-  stateFolder,
-} from './update-legacy.js';
 import type { UpdateRun } from './update-run.js';
 
-/** What update reads from the kit's state folder: where it is, the config it renders from, and the lock as read. */
+/** What update reads from the kit's state folder: the config it renders from, and the lock as read. */
 export interface UpdateState extends ProjectLock {
-  readonly folder: StateFolder;
   readonly existing: ExistingConfig;
 }
 
@@ -30,34 +22,18 @@ export interface UpdateState extends ProjectLock {
 export interface UpdateProject {
   readonly lock: Lock | undefined;
   readonly snapshot: Snapshot;
-  /** Every file in the legacy state, hook and rules folders while the state is under a legacy slug (ADR-0012). */
-  readonly legacyFiles: readonly string[];
-}
-
-// The kit reads and writes its state only in real folders, a legacy one included.
-function readFolder(run: UpdateRun): StateFolder {
-  assertRealStateFolders(run.rootReal, run.brand);
-  const folder = stateFolder(run.rootReal, run.brand);
-  if (folder.legacy !== undefined) assertRealStateFolders(run.rootReal, folder.reading);
-  if (run.flags.restore !== undefined) refuseLegacyRestore(folder);
-  const reading = folder.reading.stateDir;
-  for (const ignored of folder.ignored) {
-    run.asking.report.warn(
-      `${ignored} holds the kit's state under an earlier name, but update reads ${reading} and leaves ${ignored} as it is; delete it once you no longer need it`,
-    );
-  }
-  return folder;
 }
 
 /**
- * Reads the config and the lock, from a legacy state folder where there is no current one (ADR-0012).
+ * Reads the config and the lock from the state folder, which has to be a real one.
  * A missing config is a UsageError. A config or lock of a newer kit throws, so nothing downgrades (ADR-0014).
  */
 export function readUpdateState(run: UpdateRun): UpdateState {
-  const folder = readFolder(run);
-  const existing = readExistingConfig(run.rootReal, folder.reading);
+  const { rootReal, brand } = run;
+  assertRealStateFolders(rootReal, brand);
+  const existing = readExistingConfig(rootReal, brand);
   if (existing === undefined) {
-    const file = configPath(folder.reading);
+    const file = configPath(brand);
     throw new UsageError({
       file,
       location: '',
@@ -65,7 +41,7 @@ export function readUpdateState(run: UpdateRun): UpdateState {
       hint: `run ${npxLine('setup')} to set the project up, or restore ${file} from git`,
     });
   }
-  return { folder, existing, ...readProjectLock(run.rootReal, run.kit, folder.reading) };
+  return { existing, ...readProjectLock(rootReal, run.kit, brand) };
 }
 
 /** The lock the template values read: the lock as read, or the first readable side of a conflicted one. */
@@ -77,21 +53,14 @@ export function lockAsRead(state: UpdateState): Lock | undefined {
  * Reads every path the plan needs, and the lock it plans with.
  * A lock with git's conflict markers is rebuilt from its readable sides and the files, with a warning.
  */
-export function readProject(run: UpdateRun, tree: RenderTree, state: UpdateState): UpdateProject {
-  const { read, folder } = state;
-  const { legacy, reading } = folder;
-  const sides = lockSides(read);
-  const extra = legacy === undefined ? [] : legacyPaths(sides, legacy, run.brand);
-  const paths = new Set([...snapshotPaths(tree, sides, run.brand), ...extra]);
-  const snapshot = readSnapshot(run.rootReal, [...paths]);
-  const legacyFiles = legacy === undefined ? [] : legacyFolderFiles(run.rootReal, legacy);
+export function readProject(run: UpdateRun, tree: RenderTree, { read }: UpdateState): UpdateProject {
+  const { rootReal, brand } = run;
+  const snapshot = readSnapshot(rootReal, snapshotPaths(tree, lockSides(read), brand));
   const isThere = (file: string): boolean => snapshot.get(file) !== undefined;
-  if (read?.conflicted !== true) {
-    return { lock: withRenamedRemovals(read?.lock, isThere), snapshot, legacyFiles };
-  }
+  if (read?.conflicted !== true) return { lock: withRenamedRemovals(read?.lock, isThere), snapshot };
   run.asking.report.warn(
-    `${lockFilePath(reading)} has git conflict markers, so update rebuilds it from its readable sides and the files as they are`,
+    `${lockFilePath(brand)} has git conflict markers, so update rebuilds it from its readable sides and the files as they are`,
   );
-  const lock = rebuildLock(read.sides, snapshot, blobNames(run.rootReal, reading), reading);
-  return { lock: withRenamedRemovals(lock, isThere), snapshot, legacyFiles };
+  const lock = rebuildLock(read.sides, snapshot, blobNames(rootReal, brand), brand);
+  return { lock: withRenamedRemovals(lock, isThere), snapshot };
 }

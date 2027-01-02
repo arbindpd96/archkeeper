@@ -10,13 +10,9 @@ import { isInside, realOrUndefined, slashed } from '../../../system/project.js';
 import { editedText, type Edit, editsOf, writtenText } from './edits.js';
 import { locate, type Location, MAX_CHECKED_SIZE, readTarget } from './target.js';
 
-// The pragma is also accepted under every legacy slug, since it sits on users' own lines (ADR-0012).
-const PRAGMAS: readonly string[] = [BRAND.markerPrefix, ...BRAND.legacySlugs].map(
-  (prefix) => `${prefix}:allow-secret`,
-);
-const PRAGMA = PRAGMAS[0] ?? '';
+const PRAGMA = `${BRAND.markerPrefix}:allow-secret`;
 
-const hasPragma = (line: string): boolean => PRAGMAS.some((pragma) => line.includes(pragma));
+const hasPragma = (line: string): boolean => line.includes(PRAGMA);
 const hasSecret = (line: string): boolean => secretKinds(line).length > 0;
 const kindsIn = (lines: readonly string[]): string => [...new Set(lines.flatMap(secretKinds))].join(', ');
 const linesOf = (text: string): string[] => text.split('\n').map((line) => line.replace(/\r$/, ''));

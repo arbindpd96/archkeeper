@@ -37,7 +37,6 @@ import { readConfined } from './project-files.js';
 import { presetFindings } from './permission-warnings.js';
 import { reporterFor } from './reporter.js';
 import { kitOf } from './run.js';
-import { stateFolder } from './update-legacy.js';
 import { planUpdateRun } from './update-project.js';
 import type { UpdateRun } from './update-run.js';
 import { failClosedIn, gapsIn } from './update-warnings.js';
@@ -164,9 +163,8 @@ function kitFindings(
   const { rootReal } = place;
   let lock: Lock | undefined;
   try {
-    const { reading } = stateFolder(rootReal, run.brand);
-    const file = lockFilePath(reading);
-    const { read } = readProjectLock(rootReal, run.kit, reading);
+    const file = lockFilePath(run.brand);
+    const { read } = readProjectLock(rootReal, run.kit, run.brand);
     if (read?.conflicted === true) {
       const problem = 'git left conflict markers in the lock.';
       const fix = `run ${UPDATE}, which rebuilds the lock from both sides, and commit it.`;

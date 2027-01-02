@@ -29,12 +29,6 @@ describe('mergeBlockBody', () => {
     expect(written(mergeBlockBody(input, BRAND))).toEqual({ kind: 'cannot-merge', reason: 'block-markers' });
   });
 
-  it('does not merge a marker of an earlier name of the kit', () => {
-    const brand = { markerPrefix: 'new-name', legacySlugs: ['old-name'] };
-    const outcome = mergeBlockBody(versions('a\n', 'mine\na\n', 'a\n# old-name:end base\n'), brand);
-    expect(written(outcome)).toEqual({ kind: 'cannot-merge', reason: 'block-markers' });
-  });
-
   it('keeps the end marker on a line of its own when the kit text has no final newline', () => {
     const outcome = mergeBlockBody(versions('a\nb\nc\n', 'mine\nb\nc\n', 'a\nb\nkit'), BRAND);
     expect(written(outcome)).toEqual({ kind: 'clean', text: 'mine\nb\nkit\n' });

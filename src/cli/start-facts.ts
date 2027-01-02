@@ -14,7 +14,6 @@ import { readExistingConfig } from './project-config.js';
 import { confinedPath, lstatOrUndefined, readConfined } from './project-files.js';
 import { isFolder, projectRoot, sharedRootProblem } from './project-root.js';
 import { projectView } from './project-view.js';
-import { stateFolder } from './update-legacy.js';
 
 /** A project that is not set up yet. */
 export interface NewProject {
@@ -69,17 +68,16 @@ export function startFacts({ context, info, catalog, flags }: Session): StartFac
   const problem = isFolder(asked) ? sharedRootProblem(realpathSync.native(asked), home) : undefined;
   if (problem !== undefined) return { kind: 'shared', problem };
   const [root, rootReal] = projectRoot(context, cwd, brand.binName);
-  const { reading } = stateFolder(rootReal, brand);
-  const writer = writerOf(rootReal, reading);
+  const writer = writerOf(rootReal, brand);
   const folder = path.basename(root);
   if (writer !== undefined && compareVersions(writer, info.version) > 0) {
     return { kind: 'newer', folder, version: writer };
   }
-  const existing = readExistingConfig(rootReal, reading);
+  const existing = readExistingConfig(rootReal, brand);
   if (existing === undefined) return newProject(rootReal, context.gitState(root));
-  const lock = previousLock(rootReal, { name: brand.npmName, version: info.version }, reading);
+  const lock = previousLock(rootReal, { name: brand.npmName, version: info.version }, brand);
   const written = lock === undefined ? undefined : writtenSetup(lock, [...catalog.modules.keys()]);
-  const waiting = lock === undefined ? 0 : waitingFiles(rootReal, lock, reading);
+  const waiting = lock === undefined ? 0 : waitingFiles(rootReal, lock, brand);
   return {
     kind: 'known',
     folder,
