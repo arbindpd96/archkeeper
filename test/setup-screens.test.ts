@@ -3,14 +3,7 @@ import { BUILT, UNBUILT } from '../src/cli/look/banner.js';
 import { page } from '../src/cli/look/lines.js';
 import type { Theme } from '../src/cli/look/theme.js';
 import { type Ready, readyBlocks } from '../src/cli/setup-ready.js';
-import {
-  everyFile,
-  planPage,
-  type PlanWords,
-  sizeGate,
-  type Written,
-  writingGate,
-} from '../src/cli/setup-screens.js';
+import { planPage, type PlanWords, sizeGate, type Written, writingGate } from '../src/cli/setup-screens.js';
 import { BRAND } from '../src/core/brand.js';
 import type { PathSummary } from '../src/core/plan-summary.js';
 import { sidecarPath } from '../src/core/sidecar.js';
@@ -90,8 +83,6 @@ checkScreens({
   'setup-plan': plan(FRESH),
   'setup-plan-no-git': plan(FRESH, { isNamed: true, git: NO_GIT }),
   'setup-plan-mixed': plan(MIXED),
-  'setup-every-file': (theme) =>
-    page(everyFile(theme, MIXED, [{ label: 'Kept', text: 'eslint.config.js stays as it is' }])),
   'setup-writing': (theme) =>
     page(
       writingGate(
@@ -164,7 +155,6 @@ const HOSTILE = [...IN_EACH_GROUP, removed(NASTY)];
 checkHostile({
   'setup-size': (theme) => page(sizeGate(theme, NASTY, BRAND)),
   'setup-plan': plan(HOSTILE),
-  'setup-every-file': (theme) => page(everyFile(theme, HOSTILE, [])),
   'setup-writing': (theme) =>
     page(
       writingGate(
