@@ -127,6 +127,8 @@ export interface InitSetup {
   readonly columns?: number;
   /** Gets each text as it is printed on stdout, so a test can look at the project at that moment. */
   readonly onOutput?: (text: string) => void;
+  /** The height of the terminal's window; unknown by default. */
+  readonly rows?: number;
   /** Answers in the order the questions come; undefined cancels, as Ctrl+C does. */
   readonly answers?: readonly (string | boolean | undefined)[];
   /** What git says of the project, which ignores no file then, or `real` to ask it. */
@@ -232,7 +234,7 @@ export async function runCommand(
   const written = { stdout: '', stderr: '', transcript: '' };
   const asked: string[] = [];
   const defaults: unknown[] = [];
-  const screen = { isTTY: setup.interactive === true };
+  const screen = { isTTY: setup.interactive === true, rows: setup.rows ?? 0 };
   const terminal = terminalOf(screen, setup.env ?? {});
   const context: Partial<CliContext> = {
     output: {

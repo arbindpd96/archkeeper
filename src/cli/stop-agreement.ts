@@ -4,6 +4,7 @@ import { configPath } from '../core/config.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
 import { commandMeaning, isAgreed, recordAgreement } from '../hooks/runtime/stop/agreement.js';
 import { detectedStopCommand } from './init-stop-check.js';
+import { npmSettingsSaid, saidInFull } from './npm-settings.js';
 import { hookRuns, type Planned, type Run } from './run.js';
 import { STOP_CHECK, STOP_OPTION, stopCommand } from './stop-option.js';
 import { agreesToStop } from './unasked-commands.js';
@@ -18,6 +19,8 @@ export interface StopAgreement {
   readonly problem?: string;
   /** The package.json script npm runs, which the user sees before they agree. */
   readonly script?: string | undefined;
+  /** What each `.npmrc` sets for npm, as a clause such as `.npmrc sets registry`. */
+  readonly settings?: readonly string[];
   readonly agreed: boolean;
   /** Whether this run sets the command, so that the user has just chosen it. */
   readonly chosenNow: boolean;
@@ -44,7 +47,8 @@ export function stopAgreement(run: AgreementRun, planned: Planned): StopAgreemen
   const meaning = commandMeaning(run.rootReal, command);
   if ('problem' in meaning) return { ...shown, id: undefined, problem: meaning.problem, agreed: false };
   const agreed = isAgreed(run.rootReal, meaning.id, run.brand);
-  return { ...shown, id: meaning.id, script: meaning.script, agreed };
+  const settings = npmSettingsSaid(meaning.settings);
+  return { ...shown, id: meaning.id, script: meaning.script, settings, agreed };
 }
 
 /** The agreement a run ends with, and whether the user gave it. */
@@ -54,8 +58,13 @@ export interface StopAnswer {
 }
 
 function withScript(agreement: StopAgreement): string {
-  const { command, script } = agreement;
-  return script === undefined ? command : `${command} (package.json: ${quoted(script)})`;
+  const facts = standsFor(agreement);
+  return facts.length === 0 ? agreement.command : `${agreement.command} (${facts.join('; ')})`;
+}
+
+// What npm would run for the command, which its own words do not say.
+function standsFor({ script, settings = [] }: StopAgreement): string[] {
+  return [...(script === undefined ? [] : [`package.json: ${saidInFull(script)}`]), ...settings];
 }
 
 /** How a run can still get a yes to the stop check's command. */
@@ -78,10 +87,10 @@ export function agreementWarnings(
   { asks, interactive, seen, brand }: Chance,
 ): string[] {
   if (agreement === undefined || agreement.agreed) return [];
-  const { chosenNow, problem, script, id } = agreement;
+  const { chosenNow, problem, id } = agreement;
   if (problem !== undefined) return [waitsWarning(agreement, escapeUnprintable(problem))];
   if (chosenNow) {
-    return script === undefined || id === seen
+    return standsFor(agreement).length === 0 || id === seen
       ? []
       : [`the stop check will run ${withScript(agreement)} before Claude stops, without asking`];
   }
