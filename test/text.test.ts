@@ -1,5 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { BYTE_ORDER_MARK, splitBom, withoutBom } from '../src/core/text.js';
+import { BYTE_ORDER_MARK, quotedCommand, splitBom, withoutBom } from '../src/core/text.js';
+
+describe('quotedCommand', () => {
+  it('shows an ordinary command as it is typed', () => {
+    expect(quotedCommand(['npm', 'run', 'test'])).toBe('"npm run test"');
+  });
+
+  it('shows no two commands alike', () => {
+    const commands = [
+      ['node', 'a b.js'],
+      ['node', 'a', 'b.js'],
+      ['node a', 'b.js'],
+      ['node', '"a', 'b.js"'],
+      ['node', 'a\tb.js'],
+      ['node', 'a', '', 'b.js'],
+      ['node', String.raw`a\" b.js`],
+      ['node', 'a" b.js'],
+    ];
+    expect(new Set(commands.map(quotedCommand)).size).toBe(commands.length);
+    expect(quotedCommand(['node', 'a b.js'])).toBe(String.raw`"node \"a b.js\""`);
+  });
+});
 
 describe('splitBom', () => {
   it.each([

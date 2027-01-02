@@ -16,9 +16,10 @@ import type { ConfigAnswers } from './project-config.js';
 import type { InitRun } from './init-run.js';
 import type { Settled } from './init-tools.js';
 import { fold, toned } from './look/lines.js';
+import { npmSettingsSaid } from './npm-settings.js';
 import { hookRuns, isSelected, type Planned } from './run.js';
 import { STOP_CHECK, STOP_OPTION, stopCommand } from './stop-option.js';
-import { scriptLines } from './unasked-commands.js';
+import { scriptLines, showBeforeAsking } from './unasked-commands.js';
 
 const optionPlace = (brand: Brand): string =>
   `${STOP_OPTION} under options.${STOP_CHECK} in ${configPath(brand)}`;
@@ -128,12 +129,15 @@ export interface StopChoice {
 // Shows what the command stands for, then asks. What is shown and what a yes covers come from one reading.
 async function askStopCheck(run: InitRun, command: string[]): Promise<StopChoice | Cancelled> {
   const meaning = commandMeaning(run.rootReal, command);
-  const { theme, show } = run.asking.report;
+  const { theme } = run.asking.report;
+  const { script, settings } = 'id' in meaning ? meaning : {};
   const text = command.join(' ');
-  show([
-    ...fold(theme, toned('look', text)),
-    ...scriptLines(theme, 'script' in meaning ? meaning.script : undefined),
-    ...fold(theme, 'It runs without asking, and so does any code Claude wrote for it.'),
+  showBeforeAsking(run.asking.report, 1, [
+    [
+      ...fold(theme, toned('look', text)),
+      ...scriptLines(theme, script, npmSettingsSaid(settings)),
+      ...fold(theme, 'It runs without asking, and so does any code Claude wrote for it.'),
+    ],
   ]);
   const question = `Run ${text} each time Claude wants to stop?`;
   const yes = await chosen(run.asking, question, { no: 'No', yes: 'Yes' });

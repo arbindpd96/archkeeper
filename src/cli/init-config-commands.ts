@@ -2,7 +2,7 @@ import path from 'node:path';
 import type { Brand } from '../core/brand.js';
 import { configPath } from '../core/config.js';
 import type { ProjectConfig } from '../core/config-schema.js';
-import { isCommandList, quoted } from '../core/text.js';
+import { isCommandList, quotedCommand } from '../core/text.js';
 import { sandboxSettingsFile } from './init-sandbox.js';
 import { lstatOrUndefined } from './project-files.js';
 import { hookRuns, type Planned, type Run, type ShippedFolders } from './run.js';
@@ -13,8 +13,6 @@ const TOOL_FOLDERS = ['node_modules', '.venv'];
 
 /** What says which hooks run project tools once init is done: the modules, the hooks the lock keeps, the config. */
 type ToolPlan = Pick<Planned, 'modules' | 'hooksKept' | 'next'>;
-
-const shown = (command: readonly string[]): string => quoted(command.join(' '));
 
 const hookNames = (hooks: readonly string[]): string =>
   hooks.map((id) => (id === STOP_CHECK ? 'the stop check' : id)).join(' and ');
@@ -109,7 +107,7 @@ function stopWarnings(planned: Planned, brand: Brand): string[] {
   const stop = stopCommand(onDisk(planned, STOP_CHECK, brand)) ?? [];
   if (stop.length === 0) return [];
   return [
-    `checks.stop in ${configPath(brand)} runs ${shown(stop)} before Claude stops, without asking; remove it unless you trust whoever wrote it`,
+    `checks.stop in ${configPath(brand)} runs ${quotedCommand(stop)} before Claude stops, without asking; remove it unless you trust whoever wrote it`,
   ];
 }
 
@@ -124,7 +122,7 @@ export function configCommandWarnings(planned: Planned, brand: Brand): string[] 
   const warnings = stopWarnings(planned, brand);
   if (commands.length > 0) {
     warnings.push(
-      `commands in ${config} run ${commands.map(shown).join(', ')} after each edit Claude makes, without asking; remove them unless you trust whoever wrote them`,
+      `commands in ${config} run ${commands.map(quotedCommand).join(', ')} after each edit Claude makes, without asking; remove them unless you trust whoever wrote them`,
     );
   }
   return [...warnings, ...toolWarnings(planned, brand)];

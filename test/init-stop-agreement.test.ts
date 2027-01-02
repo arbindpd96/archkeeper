@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { commandMeaning, isAgreed } from '../src/hooks/runtime/stop/agreement.js';
 import { fixtureCopy, writeFiles } from './helpers.js';
@@ -51,6 +53,23 @@ describe('init and update record the yes the stop check needs (HOOK-1)', () => {
       expect(result.stdout).toContain('Runs  "node hostile.js", says package.json');
       expect(agreed(dir)).toBe(answer);
     }
+  });
+
+  it('writes nothing after a cancel at the last question, in setup and in update', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    const whileAsking = (question: string): void => {
+      if (question === STOP_QUESTION) changeScript(dir);
+    };
+    const answers = ['full', true, true, undefined];
+    const stopped = await runInit(dir, [], { interactive: true, answers, whileAsking });
+    expect([stopped.code, stopped.asked.at(-1)]).toEqual([1, UNASKED_QUESTION]);
+    expect(stopped.stdout).toContain('Stopped. Nothing was written.');
+    expect(existsSync(path.join(dir, TEST_BRAND.stateDir))).toBe(false);
+    const clone = cloned();
+    expect((await runInit(clone, ['--yes'])).code).toBe(0);
+    const updated = await runUpdate(clone, [], { interactive: true, answers: [undefined] });
+    expect([updated.code, updated.asked]).toEqual([1, [UNASKED_QUESTION]]);
+    expect(updated.stdout).toContain('Cancelled. Nothing was written.');
   });
 
   it('records nothing after a cancel or a dry run', async () => {

@@ -229,7 +229,9 @@ async function askAndApply(
   if (halt !== undefined) return stopped(run, planned.specKit, halt);
   if (run.inPerson && !writes) sayInPlace(run, planned);
   const given = { byFlag: run.agreesByFlag, seen: unasked?.stopId ?? planned.stopSeen };
-  return applyPlanned(run, planned, { agreement, yes: await agrees(run, agreement, given) }, git);
+  const yes = await agrees(run, agreement, given);
+  if (yes === CANCELLED) return stopped(run, planned.specKit);
+  return applyPlanned(run, planned, { agreement, yes }, git);
 }
 
 /** `setup`: detect the stack, show the plan, ask, then write it; scripted with flags, --yes or no terminal. */

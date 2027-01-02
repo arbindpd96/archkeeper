@@ -3,6 +3,7 @@ import { UsageError } from '../core/errors.js';
 import { pathSafetyProblem } from '../core/path-safety.js';
 import { GUARDS } from '../core/relaxed-rules.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
+import { CANCELLED } from './cancelled.js';
 import type { CommandSetup, Session } from './context.js';
 import { commandsMovedWarnings } from './commands-moved.js';
 import { badge } from './look/blocks.js';
@@ -187,6 +188,7 @@ export async function runUpdate(run: UpdateRun): Promise<number> {
   const unasked = writes ? unaskedCommands(run, planned, agreement) : undefined;
   if (writes && !(await goAhead(run, planned, unasked))) return cancelled(run);
   const yes = await agrees(run, agreement, { byFlag: false, seen: unasked?.stopId ?? run.stopSeen });
+  if (yes === CANCELLED) return cancelled(run);
   return applyUpdate(run, planned, { agreement, yes });
 }
 

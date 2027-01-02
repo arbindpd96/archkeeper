@@ -34,6 +34,11 @@ function units(character: string): string {
   return codes.map((code) => `\\u${code.toString(16).padStart(4, '0')}`).join('');
 }
 
+/** Writes each blank but a space, and each letter that draws nothing, as a JSON `\u` escape; for quoted text. */
+export function escapeUnseen(text: string): string {
+  return text.replace(/(?! )[\p{Z}\p{Cf}\p{DI}\u2800]/gu, (character) => units(character));
+}
+
 // A mark at the start of a text would be drawn onto the quote before it.
 function escaped(character: string, first: boolean, ascii: boolean): string {
   const unseen = character !== ' ' && /[\p{Z}\p{Cf}\p{DI}\u2800]/u.test(character);
