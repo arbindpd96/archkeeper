@@ -38,7 +38,7 @@ export function recordOf(ended: EndedRun): RunRecord {
   const { held, reason, checks, chargedUsd } = ended;
   const { transcript } = held;
   return {
-    schema: 1,
+    schema: 2,
     mode,
     madeUp: transcript.madeUp,
     paidBy,

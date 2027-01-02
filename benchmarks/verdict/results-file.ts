@@ -15,7 +15,7 @@ const MOST_PLANNED = 99;
 const amount = z.number().check(z.nonnegative());
 
 const LINE = z.object({
-  schema: z.literal(1),
+  schema: z.literal([1, 2]),
   mode: z.enum(['dry', 'live']),
   madeUp: z.boolean(),
   date: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/)),
