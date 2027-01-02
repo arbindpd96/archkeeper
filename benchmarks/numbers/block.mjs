@@ -171,7 +171,7 @@ export function readmeBlock(result) {
     '',
     '**Does Claude work better with it?** Not measured yet. ' +
       '[The rule that decides](benchmarks/scenarios/README.md#how-the-arms-are-compared) is public, and so are all ' +
-      'tasks but one. That one is kept from those who change the kit, so that nobody can build for it. ' +
+      'tasks but one. That one is kept from those who change archkeeper, so that nobody can build for it. ' +
       'We will publish the result, whatever it shows.',
     '',
     '<!-- prettier-ignore-end -->',

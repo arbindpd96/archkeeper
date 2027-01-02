@@ -95,7 +95,7 @@ In a project that is set up, `npx archkeeper` shows the version, the size, and a
 
 `npx archkeeper update` merges a new version with your changes. Where both changed the same lines of a text, it marks them and you choose. `npx archkeeper remove` takes out what it added and keeps what you changed. [More on both](docs/update-and-remove.md).
 
-**Used an earlier version?** The old commands still work, and the slash commands get [shorter names](docs/update-and-remove.md#the-shorter-names-of-040).
+**Used an earlier version?** The old commands still work, and the slash commands get [shorter names](docs/update-and-remove.md#the-shorter-names-of-040). If you installed the plugin, update the project first, then the plugin.
 
 <p align="center"><img src="docs/media/lifecycle.gif" alt="archkeeper setup, then an update that merges into an edited block, then remove" width="100%"></p>
 
@@ -124,7 +124,7 @@ In a project that is set up, `npx archkeeper` shows the version, the size, and a
 | Wait before each command Claude runs | **48 ms** | A second has 1,000. Node.js alone needs 38 of them to start. Timed on a computer with macOS (arm64), Node.js 26.5.1. |
 | Download | **346 kB** | No other package comes with it. It adds 57 files to a small project; 29 are its own records, for updates and removal. |
 
-**Does Claude work better with it?** Not measured yet. [The rule that decides](benchmarks/scenarios/README.md#how-the-arms-are-compared) is public, and so are all tasks but one. That one is kept from those who change the kit, so that nobody can build for it. We will publish the result, whatever it shows.
+**Does Claude work better with it?** Not measured yet. [The rule that decides](benchmarks/scenarios/README.md#how-the-arms-are-compared) is public, and so are all tasks but one. That one is kept from those who change archkeeper, so that nobody can build for it. We will publish the result, whatever it shows.
 
 <!-- prettier-ignore-end -->
 <!-- measured:end -->
