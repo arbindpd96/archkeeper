@@ -203,7 +203,7 @@ export function detectedStopCommand({ profile, stack }: Planned): string[] | und
 function lineToPaste({ text }: NextConfig): readonly [place: string, line: string] {
   const read = parseJson(text);
   const options = read.ok && isRecord(read.value) ? read.value.options : undefined;
-  const command = `"${STOP_OPTION}": ["make", "test"]`;
+  const command = `"${STOP_OPTION}": ["cargo", "test"]`;
   const whole = `"${STOP_CHECK}": { ${command} }`;
   if (!isRecord(options)) return ['', `"options": { ${whole} }`];
   return isRecord(options[STOP_CHECK]) ? [` under "${STOP_CHECK}"`, command] : [' under "options"', whole];

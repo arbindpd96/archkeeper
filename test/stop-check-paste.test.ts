@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { npxLine } from '../src/core/command-words.js';
+import { stopCommand } from '../src/hooks/runtime/stop/runner.js';
 import { tempDir, writeFiles } from './helpers.js';
 import { runInit, runUpdate, unfolded } from './init-helpers.js';
 import { CONFIG, edit, read } from './update-helpers.js';
@@ -31,11 +32,13 @@ it.each([
   const place = /under ("[\w-]+") in/u.exec(text)?.[1];
   const into = place === undefined ? '{' : `${place}: {`;
   edit(dir, CONFIG, (config) => config.replace(into, `${into} ${line},`).replace(/,(\s*\})/gu, '$1'));
+  const command = ['cargo', 'test'];
   expect(JSON.parse(read(dir, CONFIG))).toMatchObject({
-    options: { 'stop-check': { 'checks.stop': ['make', 'test'] } },
+    options: { 'stop-check': { 'checks.stop': command } },
   });
+  expect(stopCommand(dir, command)).not.toHaveProperty('refused');
   const update = await runUpdate(dir, [], { interactive: true, answers: [true] });
   expect(update.asked).toEqual(['Let it run without asking?']);
-  expect(update.stdout).toContain('"make test"');
+  expect(update.stdout).toContain('"cargo test"');
   expect(update.stdout + update.stderr).not.toContain('The stop check is off');
 });
