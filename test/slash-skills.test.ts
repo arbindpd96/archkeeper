@@ -16,7 +16,7 @@ const skillOf = (name: string): string => `.claude/skills/${name}/SKILL.md`;
 const START = skillOf('start');
 const OWN = '---\nname: start\ndescription: Start the servers.\n---\n\nRun them.\n';
 const IS_OWN = 'is your own /start';
-const KEEPS_OLD = "is your own /start, so the kit's is called /new-feature here";
+const KEEPS_OLD = `is your own /start, so ${BRAND.displayName}'s is called /new-feature here`;
 const LOCK = `${BRAND.stateDir}/lock.json`;
 const SETUP = { brand: BRAND } as const;
 
@@ -106,7 +106,7 @@ describe('a project that has a command or skill with a short name of the kit', (
   it('leaves the kit’s out where the old name is the user’s too', async () => {
     const taken = { [START]: OWN, '.claude/commands/new-feature.md': 'Plan it.\n' };
     const { dir, ran } = await init(taken);
-    expect(ran.stderr).toContain('is your own /start, so the kit leaves out its /start');
+    expect(ran.stderr).toContain(`is your own /start, so ${BRAND.displayName} leaves out its /start`);
     expect(has(dir, skillOf('new-feature'))).toBe(false);
     expect(read(dir, START)).toBe(OWN);
   });
