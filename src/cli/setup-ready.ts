@@ -84,7 +84,8 @@ export function extrasHelp(): string {
 // What a commit may take up depends on what was there before: `git add -A` would also take what nobody has looked at.
 function gitSteps(before: GitState, after: GitState, { displayName }: Brand): Step[] {
   if (before === 'not-a-repo') {
-    return [{ label: 'Start to use git, so that you can undo things', command: 'git init' }];
+    const label = 'Start to use git and commit your files, so that you can undo things';
+    return [{ label, command: 'git init' }];
   }
   if (before === 'dirty') return [{ label: 'Look at the changes, then commit them', command: 'git status' }];
   if (before !== 'clean' || after !== 'dirty') return [];

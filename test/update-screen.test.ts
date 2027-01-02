@@ -162,6 +162,19 @@ checkHostile({
   }),
 });
 
+it.each([
+  [
+    'a file of ours',
+    { ...NOTHING_WAITS, sidecars: ['docs/map.md.new'] },
+    'once and start Claude Code again:',
+  ],
+  ['a conflict', { ...NOTHING_WAITS, conflicts: [WHY] }, 'files above, then start Claude Code again.'],
+])('speaks of no commit without git while %s waits', (_, waiting, words) => {
+  const shown = end({ waiting, noGit: true })(plainTheme(100));
+  expect(shown).toContain(words);
+  expect(shown).not.toMatch(/commit/iu);
+});
+
 const answers = (...given: (string | boolean | undefined)[]) => ({ interactive: true, answers: given });
 
 describe('update at a terminal', () => {

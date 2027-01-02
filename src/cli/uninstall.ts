@@ -175,9 +175,10 @@ function applyUninstall(run: UninstallRun, plan: UninstallPlan, planned: Planned
   const command = pluginCommand(run);
   const plugin =
     command === undefined ? [] : [`The Claude Code plugin stays installed. To remove it, run: ${command}`];
-  tell(run, ['', ...doneLines(plan, result), ...plugin], (theme) =>
-    removedPage(theme, { plan, backup: result.backup, pluginCommand: command }),
-  );
+  tell(run, ['', ...doneLines(plan, result), ...plugin], (theme) => {
+    const noGit = run.session.context.gitState(run.rootReal) === 'not-a-repo';
+    return removedPage(theme, { plan, backup: result.backup, pluginCommand: command, noGit });
+  });
   const exitCode = plan.kept.length > 0 ? 2 : 0;
   printUninstallJson(run, plan, { applied: result, exitCode, force });
   return exitCode;
