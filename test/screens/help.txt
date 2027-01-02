@@ -8,7 +8,7 @@
    fix            go through the
                   drafted fixes, one
                   by one
-   update         get the newest
+   update         get a newer
                   version, keep your
                   changes
    parts          turn parts on or
@@ -48,7 +48,7 @@
    ‹bold teal›fix‹/›            go through the
                   drafted fixes, one
                   by one
-   ‹bold teal›update‹/›         get the newest
+   ‹bold teal›update‹/›         get a newer
                   version, keep your
                   changes
    ‹bold teal›parts‹/›          turn parts on or
@@ -84,7 +84,7 @@
    setup          set up this project
    check          find what is wrong or out of date
    fix            go through the drafted fixes, one by one
-   update         get the newest version, keep your changes
+   update         get a newer version, keep your changes
    parts          turn parts on or off
    scan <folder>  look into a downloaded project first
    remove         take ‹name› out again
@@ -108,7 +108,7 @@
    ‹bold teal›setup‹/›          set up this project
    ‹bold teal›check‹/›          find what is wrong or out of date
    ‹bold teal›fix‹/›            go through the drafted fixes, one by one
-   ‹bold teal›update‹/›         get the newest version, keep your changes
+   ‹bold teal›update‹/›         get a newer version, keep your changes
    ‹bold teal›parts‹/›          turn parts on or off
    ‹bold teal›scan <folder>‹/›  look into a downloaded project first
    ‹bold teal›remove‹/›         take ‹name› out again
@@ -132,7 +132,7 @@
    setup          set up this project
    check          find what is wrong or out of date
    fix            go through the drafted fixes, one by one
-   update         get the newest version, keep your changes
+   update         get a newer version, keep your changes
    parts          turn parts on or off
    scan <folder>  look into a downloaded project first
    remove         take ‹name› out again
@@ -156,7 +156,7 @@
    ‹bold teal›setup‹/›          set up this project
    ‹bold teal›check‹/›          find what is wrong or out of date
    ‹bold teal›fix‹/›            go through the drafted fixes, one by one
-   ‹bold teal›update‹/›         get the newest version, keep your changes
+   ‹bold teal›update‹/›         get a newer version, keep your changes
    ‹bold teal›parts‹/›          turn parts on or off
    ‹bold teal›scan <folder>‹/›  look into a downloaded project first
    ‹bold teal›remove‹/›         take ‹name› out again

@@ -10,7 +10,7 @@ const commandLines = ({ binName }: Brand): readonly Line[] => [
   [WORDS.setup, 'set up this project'],
   [WORDS.check, 'find what is wrong or out of date'],
   [WORDS.fix, 'go through the drafted fixes, one by one'],
-  [WORDS.update, 'get the newest version, keep your changes'],
+  [WORDS.update, 'get a newer version, keep your changes'],
   [WORDS.parts, 'turn parts on or off'],
   [`${WORDS.scan} <folder>`, 'look into a downloaded project first'],
   [WORDS.remove, `take ${binName} out again`],
