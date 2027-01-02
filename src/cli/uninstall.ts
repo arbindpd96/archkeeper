@@ -85,28 +85,23 @@ function finishDryRun(run: UninstallRun, plan: UninstallPlan, force: boolean): n
   const kept = [...plan.writes].flatMap(([file, text]) => (text === null ? [] : [[file, text] as const]));
   sayDiffs(run, new Map(kept));
   const end = 'Dry run: nothing was written.';
-  tell(run, ['', end], (theme) => `\n${page(fold(theme, end))}`);
+  tell(run, (theme) => `\n${page(fold(theme, end))}`, ['', end]);
   printUninstallJson(run, plan, { applied: null, exitCode: 0, force });
   return 0;
 }
 
-// Draws for a person at a terminal, and says whether there was one.
-function draw(run: UninstallRun, screen: (theme: Theme) => string): boolean {
+// A person at a terminal gets the screen, a script the lines of the report where it has any.
+function tell(run: UninstallRun, screen: (theme: Theme) => string, lines: readonly string[] = []): void {
   const theme = screenFor(run.session);
   if (theme !== undefined) run.session.context.output.stdout(screen(theme));
-  return theme !== undefined;
-}
-
-// A script gets the lines of the report, a person at a terminal the screen.
-function tell(run: UninstallRun, lines: readonly string[], screen: (theme: Theme) => string): void {
-  if (!draw(run, screen)) for (const line of lines) run.asking.report.say(line);
+  else for (const line of lines) run.asking.report.say(line);
 }
 
 // The plan without --force may differ beyond the forced rows, so it is shown before the yes.
 // A block that the larger set had to keep, so as not to change a file's imports, may go in the smaller one.
 // Only a no to the question leads here, and only a screen asks, so a script has no lines for it.
 function showPlain(run: UninstallRun, planned: Planned): void {
-  draw(run, (theme) => planPage(run, theme, planned, planned.plain));
+  tell(run, (theme) => planPage(run, theme, planned, planned.plain));
 }
 
 function staysLines(run: UninstallRun, { ops }: UninstallPlan): string[] {
@@ -131,7 +126,7 @@ function showPlan(run: UninstallRun, planned: Planned, plan: UninstallPlan): voi
   const unforced = run.flags.force === true ? 0 : forcible(planned);
   const lines = uninstallPlanLines(run, plan, planned.state.input.lock, unforced);
   const title = run.asking.report.paint('bold', 'Plan:');
-  tell(run, ['', title, ...lines, ...staysLines(run, plan)], (theme) => planPage(run, theme, planned, plan));
+  tell(run, (theme) => planPage(run, theme, planned, plan), ['', title, ...lines, ...staysLines(run, plan)]);
 }
 
 function isSetUp(run: UninstallRun): boolean {
@@ -180,10 +175,11 @@ function applyUninstall(run: UninstallRun, plan: UninstallPlan, planned: Planned
   const command = pluginCommand(run);
   const plugin =
     command === undefined ? [] : [`The Claude Code plugin stays installed. To remove it, run: ${command}`];
-  tell(run, ['', ...doneLines(plan, result), ...plugin], (theme) => {
+  const screen = (theme: Theme): string => {
     const noGit = run.session.context.gitState(run.rootReal) === 'not-a-repo';
     return removedPage(theme, { plan, backup: result.backup, pluginCommand: command, noGit });
-  });
+  };
+  tell(run, screen, ['', ...doneLines(plan, result), ...plugin]);
   const exitCode = plan.kept.length > 0 ? 2 : 0;
   printUninstallJson(run, plan, { applied: result, exitCode, force });
   return exitCode;
@@ -206,7 +202,7 @@ async function runUninstall(run: UninstallRun): Promise<number> {
   const plan = await chosenPlan(run, planned);
   if (plan === CANCELLED || !(await agreesToRemoval(run, plan, planned))) {
     // Only an answer stops the run here, and only a screen asks.
-    draw(run, (shownIn) => page(fold(shownIn, badge(shownIn, 'note', 'Stopped. Nothing was removed.'))));
+    tell(run, (shownIn) => page(fold(shownIn, badge(shownIn, 'note', 'Stopped. Nothing was removed.'))));
     return 1;
   }
   return applyUninstall(run, plan, planned);
