@@ -20,7 +20,7 @@
    Make it a plain file and delete
    ours, or keep both.
 
-   Then run this once and commit:
+   Then run this once:
    npx ‹name› update
 
    1  Commit
@@ -75,7 +75,7 @@
    Make it a plain file and delete
    ours, or keep both.
 
-   Then run this once and commit:
+   Then run this once:
    ‹bold teal›npx ‹name› update‹/›
 
    ‹grey›1‹/›  Commit
@@ -133,7 +133,7 @@
    a folder or not plain text. Make it a plain file and delete ours, or keep
    both.
 
-   Then run this once and commit:
+   Then run this once:
    npx ‹name› update
 
    1  Commit
@@ -185,7 +185,7 @@
    a folder or not plain text. Make it a plain file and delete ours, or keep
    both.
 
-   Then run this once and commit:
+   Then run this once:
    ‹bold teal›npx ‹name› update‹/›
 
    ‹grey›1‹/›  Commit
@@ -235,7 +235,7 @@
    Our new version. We could not add to .claude/settings.json: it is a link, a folder or not
    plain text. Make it a plain file and delete ours, or keep both.
 
-   Then run this once and commit:
+   Then run this once:
    npx ‹name› update
 
    1  Commit
@@ -283,7 +283,7 @@
    Our new version. We could not add to .claude/settings.json: it is a link, a folder or not
    plain text. Make it a plain file and delete ours, or keep both.
 
-   Then run this once and commit:
+   Then run this once:
    ‹bold teal›npx ‹name› update‹/›
 
    ‹grey›1‹/›  Commit

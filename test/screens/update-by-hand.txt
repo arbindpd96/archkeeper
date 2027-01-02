@@ -8,8 +8,9 @@
    You and the update changed the
    same line. Both are kept. Keep
    what you want of each side, and
-   delete the <<<<<<<, |||||||,
-   ======= and >>>>>>> lines.
+   delete the lines that mark them:
+   they begin with <<<<<<<, |||||||,
+   ======= and >>>>>>>.
 
    AGENTS.md.rej
    You and the update changed the
@@ -34,8 +35,9 @@
    You and the update changed the
    same line. Both are kept. Keep
    what you want of each side, and
-   delete the <<<<<<<, |||||||,
-   ======= and >>>>>>> lines.
+   delete the lines that mark them:
+   they begin with <<<<<<<, |||||||,
+   ======= and >>>>>>>.
 
    ‹bold›AGENTS.md.rej‹/›
    You and the update changed the
@@ -56,8 +58,8 @@
 
    .claude/skills/why/SKILL.md
    You and the update changed the same line. Both are kept. Keep what you
-   want of each side, and delete the <<<<<<<, |||||||, ======= and >>>>>>>
-   lines.
+   want of each side, and delete the lines that mark them: they begin with
+   <<<<<<<, |||||||, ======= and >>>>>>>.
 
    AGENTS.md.rej
    You and the update changed the same line. Yours stands, and the .rej file
@@ -73,8 +75,8 @@
 
    ‹bold›.claude/skills/why/SKILL.md‹/›
    You and the update changed the same line. Both are kept. Keep what you
-   want of each side, and delete the <<<<<<<, |||||||, ======= and >>>>>>>
-   lines.
+   want of each side, and delete the lines that mark them: they begin with
+   <<<<<<<, |||||||, ======= and >>>>>>>.
 
    ‹bold›AGENTS.md.rej‹/›
    You and the update changed the same line. Yours stands, and the .rej file
@@ -90,7 +92,7 @@
 
    .claude/skills/why/SKILL.md
    You and the update changed the same line. Both are kept. Keep what you want of each side, and
-   delete the <<<<<<<, |||||||, ======= and >>>>>>> lines.
+   delete the lines that mark them: they begin with <<<<<<<, |||||||, ======= and >>>>>>>.
 
    AGENTS.md.rej
    You and the update changed the same line. Yours stands, and the .rej file holds ours. Take
@@ -105,7 +107,7 @@
 
    ‹bold›.claude/skills/why/SKILL.md‹/›
    You and the update changed the same line. Both are kept. Keep what you want of each side, and
-   delete the <<<<<<<, |||||||, ======= and >>>>>>> lines.
+   delete the lines that mark them: they begin with <<<<<<<, |||||||, ======= and >>>>>>>.
 
    ‹bold›AGENTS.md.rej‹/›
    You and the update changed the same line. Yours stands, and the .rej file holds ours. Take
