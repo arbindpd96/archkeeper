@@ -180,7 +180,7 @@ function runBadge(session: Session, strict: boolean): number {
 function runDoctor(session: Session, strict: boolean): number {
   const { context, info } = session;
   const json = session.flags().json === true;
-  const reporter = reporterFor(context.output, json);
+  const reporter = reporterFor(context, session.flags());
   const { say, paint } = reporter;
   const { findings: found, scored, lock, root, mode } = checkedProject(session);
   const findings = reportedFindings(found);

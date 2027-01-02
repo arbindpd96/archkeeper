@@ -4,7 +4,10 @@ import { currentName } from '../core/legacy.js';
 import { lockFilePath } from '../core/lock.js';
 import { escapeUnprintable } from '../core/text.js';
 import { unifiedDiff } from '../core/unified-diff.js';
-import { type CliOutput, folded, type StyleFormat, styled } from './output.js';
+import type { CliContext } from './context.js';
+import { page } from './look/lines.js';
+import { type Theme, themeFor } from './look/theme.js';
+import { folded, type StyleFormat, styled } from './output.js';
 import { textAt } from './project-files.js';
 
 /** What init prints: lines on stdout unless --json is set, warnings on stderr always. */
@@ -14,11 +17,28 @@ export interface Reporter {
   readonly paint: (format: StyleFormat, text: string) => string;
   /** Breaks a sentence between words where the terminal is full; never for a command or path someone copies. */
   readonly fold: (sentence: string, whole?: number) => string;
+  /** How to look in this terminal; plain in a script, so the blocks of `look/` need to ask nothing. */
+  readonly theme: Theme;
+  /** Prints blocks as one screen, as {@link page} sets them; nothing with --json. */
+  readonly show: (...blocks: readonly (readonly string[])[]) => void;
 }
 
-/** A reporter over `output`; with `json` set, only warnings and the final JSON reach the terminal. */
-export function reporterFor(output: CliOutput, json: boolean): Reporter {
+/** What a reporter needs to know: whether the last line is JSON, and whether `--yes` answers for a person. */
+export interface Scripted {
+  readonly json?: boolean | undefined;
+  readonly yes?: boolean | undefined;
+}
+
+/** A reporter for a command; with `json` set, only warnings and the final JSON reach the terminal. */
+export function reporterFor(
+  { output, terminal }: Pick<CliContext, 'output' | 'terminal'>,
+  { json = false, yes = false }: Scripted = {},
+): Reporter {
   return {
+    theme: themeFor(terminal, json || yes),
+    show: (...blocks) => {
+      if (!json) output.stdout(page(...blocks));
+    },
     say: (text = '') => {
       if (!json) output.stdout(`${text}\n`);
     },

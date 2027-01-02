@@ -68,7 +68,7 @@ function runInspect(session: Session, folder: string): number {
     dataNotice: DATA_NOTICE,
     exitCode: isClean ? 0 : 1,
   };
-  const reporter = reporterFor(context.output, session.flags().json === true);
+  const reporter = reporterFor(context, session.flags());
   for (const line of inspectLines(report, context.brand, reporter)) reporter.say(line);
   if (session.flags().json === true) context.output.stdout(jsonLine(report));
   return report.exitCode;

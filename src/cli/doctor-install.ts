@@ -35,6 +35,7 @@ import { readProjectLock } from './install.js';
 import { hasForeignMarketplace, offerFindings } from './plugin-offer.js';
 import { readConfined } from './project-files.js';
 import { presetFindings } from './permission-warnings.js';
+import { reporterFor } from './reporter.js';
 import { kitOf } from './run.js';
 import { stateFolder } from './update-legacy.js';
 import { planUpdateRun } from './update-project.js';
@@ -78,7 +79,7 @@ function quietRun(session: Session, { root, rootReal }: InstallPlace): UpdateRun
       yes: false,
       json: true,
       prompter: context.prompter,
-      report: { say: nothing, warn: nothing, ...plain },
+      report: { ...reporterFor(context, { json: true }), warn: nothing, ...plain },
     },
     json: true,
     warnings: [],
