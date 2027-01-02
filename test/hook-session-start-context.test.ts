@@ -102,7 +102,7 @@ describe('the SessionStart caps (ADR-0015, ADR-0017)', () => {
       const context = contextOf(dir);
       expect(context).toMatch(/\n…\(truncated\)$/);
       expect(context.includes(fully), String(size)).toBe(cutsNotes);
-      expect(context.includes('read it when you need more.'), String(size)).toBe(!cutsNotes);
+      expect(context.includes('can wait until you need it.'), String(size)).toBe(!cutsNotes);
     }
   });
 
@@ -200,7 +200,7 @@ describe('session-start after compaction (#35)', () => {
     const dir = tempDir();
     writeFiles(dir, { [SNAPSHOT_FILE]: snapshotJson(['?? a.ts']) });
     const context = contextOf(dir, { source: 'compact' });
-    expect(context).toMatch(/^\S+ feature memory: No feature notes yet\.[^\n]*\n\n## Before compaction/);
+    expect(context).toMatch(/^\S+ feature memory: No feature is in progress\.[^\n]*\n\n## Before compaction/);
   });
 
   it.each([

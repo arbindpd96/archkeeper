@@ -8,7 +8,7 @@ import { skillCommand } from '../skill-command.js';
 import { readProjectFile, slashed } from '../../../system/project.js';
 import { prepareLocalState } from '../state.js';
 import { activeFeature, confirmFirst, type FeatureMemory, POINTER_FILE } from './active-feature.js';
-import { lastItems, readableMarkdown, sectionText } from './markdown.js';
+import { lastItems, readableMarkdown, sections, sectionText } from './markdown.js';
 import { readSnapshot, type Snapshot, SNAPSHOT_FILE } from './snapshot.js';
 import { type JudgedFile, staleLine } from './stale.js';
 
@@ -25,6 +25,9 @@ type Preset = keyof typeof SESSION_START_CAPS;
 const FALLBACK_PRESET: Preset = 'small';
 const LABEL = `${BRAND.displayName} feature memory:`;
 const DECISIONS_SHOWN = 5;
+const KNOWN_SECTIONS = ['next step', 'goal', 'decisions', 'done'];
+// The template's `- ...` and `- <what failed and why>`.
+const PLACEHOLDER = /^(?:- )?(?:\.{3}|<[^<>]*>)$/;
 const SNAPSHOT_LINES = 20;
 const NAMES_SHOWN = 5;
 const ARCHITECTURE = 'docs/architecture.md';
@@ -41,7 +44,7 @@ function memoryHeader(memory: FeatureMemory, read: string): string {
 
 function noFeatureLine(inProgress: readonly string[], start: string): string {
   if (inProgress.length === 0) {
-    return `${LABEL} No feature notes yet. Do what the user asks. If the work will clearly take more than one session, offer \`${start} <name>\` once, after your answer.`;
+    return `${LABEL} No feature is in progress. Do what the user asks. If the work will clearly take more than one session, offer \`${start} <name>\` once, after your answer.`;
   }
   const more = inProgress.length > NAMES_SHOWN ? ` and ${String(inProgress.length - NAMES_SHOWN)} more` : '';
   const names = `${inProgress.slice(0, NAMES_SHOWN).map(escapeUnprintable).join(', ')}${more}`;
@@ -71,13 +74,34 @@ function memorySections(memory: FeatureMemory): string[] {
   ];
 }
 
-// Notes the cap would cut are to be read in their file. Claude has the others already, so a second read costs twice.
+const withoutBlankLines = (text: string): string =>
+  text
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .join('\n');
+
+// Next step and Goal are shown whole, and what is done binds nobody. Any other section may hold what Claude must know,
+// such as what failed before, unless only the template's placeholders are in it.
+function leavesOutWhatBinds(memory: FeatureMemory): boolean {
+  const seen = new Set<string>();
+  return sections(readableMarkdown(memory.text)).some(({ title, text }) => {
+    const known = KNOWN_SECTIONS.find((name) => title.startsWith(name));
+    if (known === undefined || seen.has(known)) {
+      return text.split('\n').some((line) => line.trim() !== '' && !PLACEHOLDER.test(line));
+    }
+    seen.add(known);
+    const { items } = lastItems(text, DECISIONS_SHOWN);
+    return known === 'decisions' && items.length > 0 && items.join('\n') !== withoutBlankLines(text);
+  });
+}
+
+// Notes that lack something are to be read in their file. Claude has the others already, so a second read costs twice.
 function notesText(memory: FeatureMemory, alert: readonly string[], cap: number): string {
-  const sections = memorySections(memory);
-  const withRead = (read: string): string => [memoryHeader(memory, read), ...alert, ...sections].join('\n\n');
-  const notes = withRead('The rest is in that file; read it when you need more.');
-  const isWhole = escapeUnprintableKeepingLines(notes).length + TRUNCATED.length <= cap;
-  return isWhole ? notes : withRead('Read that file fully before changing code.');
+  const shown = memorySections(memory);
+  const withRead = (read: string): string => [memoryHeader(memory, read), ...alert, ...shown].join('\n\n');
+  const notes = withRead('The rest of that file can wait until you need it.');
+  const isCut = escapeUnprintableKeepingLines(notes).length + TRUNCATED.length > cap;
+  return isCut || leavesOutWhatBinds(memory) ? withRead('Read that file fully before changing code.') : notes;
 }
 
 // The summary and the line saying how many more there are count toward the limit. Each field is escaped, since a file

@@ -13,24 +13,19 @@ export function readableMarkdown(text: string): string {
   return withoutComments(toLf(text));
 }
 
-/**
- * The trimmed text under the first `##` heading whose title starts with `title`, in any case.
- * It ends at the next `#` or `##` heading. Undefined when there is no such heading.
- */
-export function sectionText(markdown: string, title: string): string | undefined {
+/** Each `##` section with its title in lower case and its trimmed text, which ends at the next `#` or `##` heading. */
+export function sections(markdown: string): { readonly title: string; readonly text: string }[] {
   const lines = markdown.split('\n');
-  const headings = markdownHeadings(lines);
-  const wanted = title.toLowerCase();
-  const at = headings.findIndex(
-    (heading) => heading.level === 2 && heading.title.toLowerCase().startsWith(wanted),
-  );
-  const start = headings[at];
-  if (start === undefined) return undefined;
-  const next = headings.slice(at + 1).find((heading) => heading.level <= 2);
-  return lines
-    .slice(start.line + 1, next?.line)
-    .join('\n')
-    .trim();
+  const headings = markdownHeadings(lines).filter(({ level }) => level <= 2);
+  return headings.flatMap(({ level, line, title }, index) => {
+    const text = lines.slice(line + 1, headings[index + 1]?.line).join('\n');
+    return level === 2 ? [{ title: title.toLowerCase(), text: text.trim() }] : [];
+  });
+}
+
+/** The text of the first section whose title starts with `title`, in any case. Undefined when there is none. */
+export function sectionText(markdown: string, title: string): string | undefined {
+  return sections(markdown).find((section) => section.title.startsWith(title.toLowerCase()))?.text;
 }
 
 /** The last `count` top-level list items of a section, each with the lines that continue it, and how many it has. */
