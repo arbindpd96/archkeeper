@@ -114,6 +114,9 @@ describe('guard-secrets high-entropy assignments (#32)', () => {
     ['a path behind apiKey', "apiKey: './config/2027/keys/service.json'"],
     ['a call behind accessToken', "const accessToken = core.getInput('ACCESS_TOKEN_V2');"],
     ['another name behind clientSecret', 'const clientSecret = settings.oauth2.clientSecret;'],
+    ['words behind cacheKey', "const cacheKey = 'user-profile-settings-v2';"],
+    ['a path behind objectKey', "objectKey: 'uploads/2024/invoices/summary-q3',"],
+    ['a long call behind accessToken', 'const accessToken = createAccessTokenForOAuth2Client(client);'],
     ['a masked value behind apiKey', `apiKey: '${'*'.repeat(32)}'`],
     ['a word that ends in key', `monkey: "${RANDOM}"`],
   ])('allows %s', (_name, content) => {
