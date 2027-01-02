@@ -8,17 +8,17 @@ This page says what each one checks, what the fixed rules cost, how to change th
 
 guard-bash runs before every shell command Claude starts with its Bash tool:
 
-| Denies                                                                   | Asks before                                                                 |
+| Denies                                                                   | Asks before                                                                                   |
 | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| A recursive delete of `/`, `~`, your home, the project or a folder above | `git reset --hard`, `git clean -f`, `git checkout -- .`, `git restore .`    |
-| A plain force-push, wherever the flag is, and any force-push to main     | `git branch -D`, `git stash drop` or `clear`, `sudo`                        |
-| A download piped into a shell or interpreter, or given to one afterwards | `npm publish`, `unpublish`, `deprecate`, `dist-tag`, `npm stage approve`    |
-| `chmod 777` and other world-writable modes                               | Any command that names a `.env`, `.env.*` or `.envrc` file, templates aside |
-| `gh repo delete`, `gh release delete` and API `DELETE` calls             | git config or `GIT_*` variables through which git runs a program            |
+| A recursive delete of `/`, `~`, your home, the project or a folder above | `git reset --hard`, `git clean -f`, `git checkout -- .`, `git restore .`                      |
+| A plain force-push, wherever the flag is, and any force-push to main     | `git branch -D`, `git stash drop` or `clear`, `sudo`                                          |
+| A download piped into a shell or interpreter, or given to one afterwards | `npm publish`, `unpublish`, `deprecate`, `dist-tag`, `npm stage approve`                      |
+| `chmod 777` and other world-writable modes                               | Any command that names a `.env`, `.env.*` or `.envrc` file, templates aside                   |
+| `gh repo delete`, `gh release delete` and API `DELETE` calls             | git config or `GIT_*` variables through which git runs a program                              |
 |                                                                          | [Deleting a database, cloud resources or a container's data](#databases-cloud-and-containers) |
-|                                                                          | Text a program such as `base64 -d`, `xxd -r`, `tr` or `rev` feeds a shell   |
-|                                                                          | A command whose program an array or `"$@"` supplies, quoted or not          |
-|                                                                          | Anything it cannot read, and any command over 8,000 characters              |
+|                                                                          | Text a program such as `base64 -d`, `xxd -r`, `tr` or `rev` feeds a shell                     |
+|                                                                          | A command whose program an array or `"$@"` supplies, quoted or not                            |
+|                                                                          | Anything it cannot read, and any command over 8,000 characters                                |
 
 `git push --force-with-lease` to a feature branch and `cat .env.example` pass. guard-bash itself has nothing against `rm -rf dist`, but [a deny rule](#the-deny-rules) blocks it: run that one yourself, or [opt out](#options) of the rule.
 
@@ -26,17 +26,17 @@ guard-bash runs before every shell command Claude starts with its Bash tool:
 
 Git cannot bring this data back, so guard-bash asks before these commands. It never refuses them.
 
-| Programs                                | Asks before                                                                                                  |
+| Programs                                | Asks before                                                                                                                                                       |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `terraform`, `tofu`, `pulumi`, `cdk`    | `destroy`, and `apply -destroy`                                                                              |
-| `kubectl`, `helm`                       | `kubectl delete` of a namespace, `pvc` or `pv`, or with `--all`; `helm uninstall`                            |
-| `docker`                                | `system prune`, `volume rm`, `volume prune`, `compose down -v`                                               |
+| `terraform`, `tofu`, `pulumi`, `cdk`    | `destroy`, and `apply -destroy`                                                                                                                                   |
+| `kubectl`, `helm`                       | `kubectl delete` of a namespace, `pvc` or `pv`, or with `--all`; `helm uninstall`                                                                                 |
+| `docker`                                | `system prune`, `volume rm`, `volume prune`, `compose down -v`                                                                                                    |
 | `psql`, `mysql`, `mariadb`, `sqlite3`   | `drop database`, `drop schema`, `drop table` or `truncate` in the command; also `dropdb` and `mysqladmin drop`                                                    |
-| `redis-cli`                             | `flushall`, `flushdb`                                                                                        |
-| `prisma`, `supabase`                    | `prisma migrate reset`, `prisma db push --force-reset`, `supabase db reset`                                  |
-| `rails`, `rake`, `artisan`, `manage.py` | `db:drop`, `db:reset`, `migrate:fresh`, `db:wipe`, `flush`                                                   |
+| `redis-cli`                             | `flushall`, `flushdb`                                                                                                                                             |
+| `prisma`, `supabase`                    | `prisma migrate reset`, `prisma db push --force-reset`, `supabase db reset`                                                                                       |
+| `rails`, `rake`, `artisan`, `manage.py` | `db:drop`, `db:reset`, `migrate:fresh`, `db:wipe`, `flush`                                                                                                        |
 | `aws`, `gcloud`, `az`                   | An action that starts with `delete`, `destroy`, `purge` or `terminate`; `aws s3 rb`, `aws s3 rm --recursive`, `gcloud storage rm -r`, `gsutil rb`, `gsutil rm -r` |
-| `heroku`                                | `apps:destroy`, `pg:reset`                                                                                   |
+| `heroku`                                | `apps:destroy`, `pg:reset`                                                                                                                                        |
 
 - The same words count behind `npx`, `pnpm exec`, `bunx`, `bundle exec`, `php` and `python`.
 - Commands that look, build or start pass: `terraform plan`, `kubectl get`, `kubectl delete pod`, `docker compose down`, `aws s3 ls`, a `select`. So does any of them with `--help`.

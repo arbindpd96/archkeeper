@@ -3,8 +3,8 @@ import { ask, type Verdict } from './verdicts.js';
 
 const DELETES_DATA = ask('This deletes data that git cannot bring back.');
 
-// One kind of program a line, as text so that the bundle stays small. `~` is an ending or a version and any words between. `.` stops
-// at the line break before the here-documents, so only the SQL line reads those.
+// One kind of program a line, as text so that the bundle stays small. `~` is an ending or a version and any words
+// between. `.` stops at the line break before the here-documents, so only the SQL line reads those.
 const DELETES_TABLE = String.raw`
 (terraform|tofu)~(apply .*--?)?destroy(=true)?
 (pulumi|(aws-)?cdk)~destroy
