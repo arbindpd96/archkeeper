@@ -20,6 +20,8 @@ export interface CliContext {
   readonly output: CliOutput;
   /** What is known about the terminal that `output` prints to, which decides how a screen looks. */
   readonly terminal: Terminal;
+  /** What is known about the terminal that errors go to; without it they print plain. */
+  readonly errors?: Terminal;
   readonly readInfo: () => PackageInfo;
   readonly loadKit: () => Catalog;
   readonly brand: Brand;
