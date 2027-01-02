@@ -15,10 +15,10 @@ Someone who can change `.claude/settings.json` in your project can give the name
 
 ## If your project had its commands from the plugin
 
-Up to version 0.3, a project could take its commands from the plugin and offer the plugin to the team. That is gone. Run `npx archkeeper update` once, and commit the result:
+Up to version 0.3, a project could take its commands from the plugin and offer the plugin to the team. That is gone. **Update the project first, then the plugin:** from version 0.4.0 the plugin has no commands, so a project that still waits for them from there has none. Run `npx archkeeper update` once, and commit the result:
 
 - **The commands become files in your project,** and their names get shorter: `/archkeeper:why` is now `/why`.
 - **The offer leaves `.claude/settings.json`.** An entry you changed stays, and `update` names it. For everyone who installed the plugin with `--scope project`, it goes off, and the five agents with it. To have them again, each person runs the two commands that `update` prints.
 - **`--skills` and `--offer-plugin` are unknown options now.** Take them out of your scripts.
 
-If you still have an older plugin, you see each command twice. `check` says so and names the two commands that update it.
+If you still have an older plugin, you see each command twice. `check` says so and names the two commands that update it. It also says when a project still waits for its commands from the plugin.

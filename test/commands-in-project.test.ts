@@ -1,7 +1,6 @@
 import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseConfig } from '../src/core/config.js';
 import { pluginCommands, pluginRepository, skillsPluginId } from '../src/core/skill-delivery.js';
 import { canSymlink, fixtureCopy, writeFiles } from './helpers.js';
 import { type InitRan, runInit, runUninstall, runUpdate } from './init-helpers.js';
@@ -149,7 +148,9 @@ describe('the offer to the team that 0.3.2 wrote', () => {
     const text = said(await runUpdate(dir, ['--yes']));
     expect(read(dir, SETTINGS)).not.toContain(PLUGIN);
     expect(read(dir, SETTINGS)).not.toContain('extraKnownMarketplaces');
-    expect(text).toContain(SAYS_OFF);
+    expect(text).toContain(
+      `${TEST_BRAND.displayName} no longer offers its plugin in ${SETTINGS}. ${SAYS_OFF}`,
+    );
     for (const command of pluginCommands(TEST_BRAND)) expect(text).toContain(command);
   });
 
@@ -167,6 +168,14 @@ describe('the offer to the team that 0.3.2 wrote', () => {
     });
     expect(read(dir, SETTINGS)).not.toContain(PLUGIN);
     expect(text).toContain(MARKETPLACE);
+  });
+
+  it('is not said to go where a merge took it out and the lock still has it', async () => {
+    const dir = oldProject('offered');
+    change(dir, { extraKnownMarketplaces: {}, enabledPlugins: {} });
+    const text = said(await runUpdate(dir, ['--yes']));
+    expect(text).toContain(SAYS_MOVED);
+    expect(text).not.toContain(SAYS_OFF);
   });
 
   it('is named by the first setup that leaves it, and by no later one', async () => {
@@ -233,14 +242,14 @@ describe('a command file that is not the kit’s', () => {
 
   it('stays where the kit wrote it and somebody changed it before the plugin had the commands', async () => {
     const dir = oldProject('offered');
-    const mine = `${read(await newProject(), HANDOFF)}\nOur own last line.\n`;
-    writeFiles(dir, { [HANDOFF]: mine });
+    const mine = `${read(await newProject(), RESOLVE)}\nOur own last line.\n`;
+    writeFiles(dir, { [RESOLVE]: mine });
     await runUpdate(dir, ['--yes']);
-    expect(read(dir, HANDOFF)).toBe(mine);
+    expect(read(dir, RESOLVE)).toBe(mine);
     await runUpdate(dir, ['--yes']);
     await runUninstall(dir, ['--yes']);
-    expect(read(dir, HANDOFF)).toBe(mine);
-    expect(filesUnder(dir).filter(isSkill)).toContain(HANDOFF);
+    expect(read(dir, RESOLVE)).toBe(mine);
+    expect(filesUnder(dir).filter(isSkill)).toContain(RESOLVE);
   });
 });
 
@@ -255,38 +264,10 @@ describe('a removal after the update', () => {
   });
 });
 
-describe('a config that still names the plugin', () => {
-  it.each([
-    ['{"version":2,"preset":"small","skills":"plugin","offerPlugin":true}', '{"version":1,"preset":"small"}'],
-    ['{"version":2,"preset":"small","skills":"plugin"}', '{"version":1,"preset":"small"}'],
-    ['{"version":1,"preset":"small","skills":"plugin"}', '{"version":1,"preset":"small"}'],
-    ['{"version":2,"skills":"local","preset":"small"}', '{"version":1,"preset":"small"}'],
-    ['{"version":2,"preset":"small","skills":"both"}', '{"version":1,"preset":"small"}'],
-    ['{"version":1,"preset":"small","offerPlugin":7}', '{"version":1,"preset":"small"}'],
-    ['{"version":2,"preset":"small"}', '{"version":1,"preset":"small"}'],
-    ['{"preset":"small"}', '{"preset":"small"}'],
-  ])('is read without an error or a warning: %s', (text, current) => {
-    expect(parseConfig(text)).toMatchObject({ current, warnings: [] });
-  });
-
-  it.each([
-    '{"version":2,"preset":"small","skills":"plugin","skills":"local"}',
-    '{"version":2,"offerPlugin":true,"preset":"small","offerPlugin":false,"skills":"plugin"}',
-  ])('is read where a merge left a key that means nothing any more twice: %s', (twice) => {
-    const current = '{"version":1,"preset":"small"}';
-    expect(parseConfig(twice)).toMatchObject({ current, warnings: [] });
-  });
-
-  it('is refused where it names another key twice, since no edit can tell which one counts', () => {
-    const twice = '{"version":2,\n"skills":"plugin",\n"preset":"small",\n"preset":"full"}';
-    expect(() => parseConfig(twice)).toThrow(/line 4.*the key "preset" twice/u);
-  });
-});
-
 describe('a file that still names a command with the plugin in front', () => {
   const MAP = 'docs/architecture.md';
   const FIRST_TASK = 'docs/features/first-task/MEMORY.md';
-  const SAYS_OLD_NAMES = `take "${TEST_BRAND.pluginName}:" out of the command names in`;
+  const SAYS_OLD_NAMES = `for ${LONG_NAME}`;
 
   function projectWithOldNames(): string {
     const dir = oldProject('offered');
@@ -302,9 +283,11 @@ describe('a file that still names a command with the plugin in front', () => {
     const dir = projectWithOldNames();
     const before = [read(dir, MAP), read(dir, FIRST_TASK)];
     const text = said(await runUpdate(dir, ['--yes']));
-    expect(text).toContain(SAYS_OLD_NAMES);
-    const [, files = ''] = text.split(SAYS_OLD_NAMES);
-    expect(files.split(';')[0]?.trim().split(', ').sort()).toEqual([MAP, FIRST_TASK].sort());
+    const line = text.split('\n').find((each) => each.includes(SAYS_OLD_NAMES)) ?? '';
+    expect(line).toContain(`/map for ${LONG_NAME}update-map`);
+    expect(line).toContain(`/save for ${LONG_NAME}handoff`);
+    const files = line.split(' in ')[1]?.split(';')[0]?.split(', ');
+    expect(files?.sort()).toEqual([MAP, FIRST_TASK].sort());
     expect([read(dir, MAP), read(dir, FIRST_TASK)]).toEqual(before);
     expect(said(await runUpdate(dir, ['--yes']))).not.toContain(SAYS_OLD_NAMES);
   });

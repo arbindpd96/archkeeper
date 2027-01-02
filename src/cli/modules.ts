@@ -6,6 +6,7 @@ import type { Catalog } from '../core/loader.js';
 import type { CommandReport } from '../core/report-schema.js';
 import { REPORT_VERSION } from '../core/report-version.js';
 import type { StackProfile } from '../core/stack-profile.js';
+import { RETIRED_HINT, RETIRED_MODULES } from '../core/retired-modules.js';
 import { quoted } from '../core/text.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
 import type { CommandSetup, Session } from './context.js';
@@ -57,8 +58,13 @@ function editsBetween(from: string, to: string): number {
   return row.at(-1) ?? 0;
 }
 
-function checkId(id: string, catalog: Catalog): void {
+// Turning off a module that is gone takes its name out of the config.
+function checkId(id: string, catalog: Catalog, isOn: boolean): void {
   if (catalog.modules.has(id)) return;
+  if (RETIRED_MODULES.has(id)) {
+    if (isOn) refuse(`${id} is no module any more`, RETIRED_HINT);
+    return;
+  }
   const near = [...catalog.modules.keys()]
     .map((name) => [editsBetween(id, name), name] as const)
     .sort(([left], [right]) => left - right)
@@ -187,7 +193,7 @@ async function runModules(session: Session, flags: UpdateFlags, words: readonly 
       `run ${npxLine('parts')} to list them, or ${npxLine('parts', 'on', '<id>')}`,
     );
   }
-  checkId(id, session.catalog);
+  checkId(id, session.catalog, isOn);
   if (!isOn && id === BASE) {
     const hint = `to take the whole setup out, run ${npxLine('remove')}`;
     refuse(`${BASE} stays on, since every other module needs it`, hint);

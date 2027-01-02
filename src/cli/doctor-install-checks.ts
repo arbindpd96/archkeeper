@@ -9,7 +9,7 @@ import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { optedOutEntries } from '../core/opt-out.js';
 import { moduleOptions } from '../core/options.js';
 import { pendingSidecars } from '../core/plan-summary.js';
-import { RETIRED_MODULES } from '../core/retired-modules.js';
+import { RETIRED_HINT, RETIRED_MODULES } from '../core/retired-modules.js';
 import { repositoryRoot } from '../system/git.js';
 import { untrackAdvice } from './agent-notes.js';
 import { baseFolder } from './blob-store.js';
@@ -121,21 +121,36 @@ function optOutFindings(planned: UpdatePlanned, run: UpdateRun, why: string): Fo
   return [{ id: 'INS-10', severity: 'info', file: configPath(run.brand), line: null, problem, why, fix }];
 }
 
-/** INS-20: each name in the config's module lists that was a module once and does nothing now. */
-export function retiredFindings(planned: UpdatePlanned, brand: Brand): Found[] {
-  return Object.entries(planned.next.config.modules).flatMap(([list, ids]) =>
+/** INS-21: a config from before 0.4.0 whose commands come from the plugin, which has them no longer. */
+function commandsGoneFindings({ existing }: UpdatePlanned, file: string): Found[] {
+  if (!existing.fromPlugin) return [];
+  const problem =
+    'this config takes the commands from the Claude Code plugin, which has none of them from version 0.4.0.';
+  const why = 'whoever has the newer plugin has no command here, such as /why.';
+  const fix = `run ${UPDATE}, which writes the commands into the project, and commit them.`;
+  return [{ id: 'INS-21', severity: 'warn', file, line: null, problem, why, fix }];
+}
+
+/**
+ * What the config still says of a kit before 0.4.0 (ADR-0024).
+ * INS-20 is each name in its module lists that is no module any more; INS-21 the commands of the plugin.
+ */
+export function outdatedConfigFindings(planned: UpdatePlanned, brand: Brand): Found[] {
+  const file = configPath(brand);
+  const names = Object.entries(planned.next.config.modules).flatMap(([list, ids]) =>
     ids
       .filter((id) => RETIRED_MODULES.has(id))
       .map((id) => ({
         id: 'INS-20',
-        severity: 'info',
-        file: configPath(brand),
+        severity: 'info' as const,
+        file,
         line: null,
         problem: `modules.${list} names ${id}, which is no module any more and does nothing.`,
-        why: 'only the Claude Code plugin brings the agents.',
-        fix: `take ${id} out of modules.${list}.`,
+        why: `${RETIRED_HINT}.`,
+        fix: `run npx ${brand.npmName} parts off ${id}, which takes the name out.`,
       })),
   );
+  return [...names, ...commandsGoneFindings(planned, file)];
 }
 
 /** INS-14: git keeps what it tracks whatever an ignore file says, and a backup may hold a token. */

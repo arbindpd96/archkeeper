@@ -2,6 +2,7 @@ import { BRAND } from '../brand.js';
 import { pluginUpdateCommands, projectSkillName } from '../skill-delivery.js';
 import { compareVersions } from '../version.js';
 import type { Found, Install } from './install.js';
+import { UPDATE } from './kit-fix.js';
 
 /** The first version of the plugin that leaves the kit's commands to the project (ADR-0024). */
 const WITHOUT_COMMANDS = '0.4.0';
@@ -20,6 +21,9 @@ export function oldPluginFindings(
   { scope, version }: { readonly scope: string; readonly version: string | undefined },
 ): Found[] {
   if (version === undefined || compareVersions(version, WITHOUT_COMMANDS) >= 0) return [];
+  // A plugin of the user serves their other projects too, which would lose their commands with it.
+  const first =
+    scope === 'user' ? `first run ${UPDATE} in your other projects with ${BRAND.displayName}, then ` : '';
   return [
     {
       id: 'INS-16',
@@ -27,10 +31,10 @@ export function oldPluginFindings(
       file,
       line: null,
       problem:
-        `your plugin has version ${version}, which still brings the kit's commands, so Claude Code has each of ` +
+        `your plugin has version ${version}, which still brings ${BRAND.displayName}'s commands, so Claude Code has each of ` +
         `them twice: from the project, and with ${BRAND.pluginName}: in front of its name.`,
       why: 'both descriptions take up context, and the two texts can differ.',
-      fix: `run ${pluginUpdateCommands(scope).join(', then ')}, and restart Claude Code.`,
+      fix: `${first}run ${pluginUpdateCommands(scope).join(', then ')}, and restart Claude Code.`,
     },
   ];
 }
