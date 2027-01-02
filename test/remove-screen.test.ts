@@ -9,7 +9,9 @@ import {
   type RemoveFacts,
   removePage,
 } from '../src/cli/remove-screen.js';
+import { noticeRows, ruleRows } from '../src/cli/plan-rows.js';
 import { BRAND } from '../src/core/brand.js';
+import type { PlanOp } from '../src/core/plan-types.js';
 import type { Kept } from '../src/core/uninstall-outcome.js';
 import { UNINSTALL_REASONS } from '../src/core/uninstall-outcome.js';
 import type { UninstallPlan } from '../src/core/uninstall-plan.js';
@@ -34,12 +36,19 @@ const WRITES = new Map<string, string | null>([
 const changed = (file: string, reason: string = UNINSTALL_REASONS.changed): Kept => ({ path: file, reason });
 const plan = (kept: readonly Kept[] = [], writes = WRITES): UninstallPlan =>
   ({ ops: [], writes, kept }) as unknown as UninstallPlan;
+const rule = (entry: string, file = '.claude/settings.json'): PlanOp => ({
+  kind: 'delete',
+  path: file,
+  entry: `permissions.${entry}`,
+  reason: UNINSTALL_REASONS.unchanged,
+});
 
 const FACTS: RemoveFacts = {
   root: '/Users/ada/webshop',
   plan: plan(),
-  named: [['Rule out', 'red', '.claude/settings.json permissions.deny: Bash(rm -rf:*), Read(**/id_rsa)']],
+  named: ruleRows([rule('deny Bash(rm -rf:*)'), rule('deny Read(**/id_rsa)'), rule('ask Bash(git push:*)')]),
   forcible: 0,
+  asks: true,
   stays: [],
 };
 const KEPT: RemoveFacts = {
@@ -64,7 +73,7 @@ const draw =
 checkScreens({
   'remove-plan': draw(FACTS),
   'remove-kept': draw(KEPT),
-  'remove-every': draw({ ...KEPT, every: [['removes', 'red', WHY], ...FACTS.named] }),
+  'remove-every': draw({ ...KEPT, every: [...noticeRows([['removes', 'red', WHY]]), ...FACTS.named] }),
   'remove-nothing': (theme) => nothingToRemovePage(theme, BRAND),
   'remove-done': (theme) => removedPage(theme, DONE),
   'remove-done-kept': (theme) =>
@@ -75,7 +84,7 @@ checkHostile({
     ...KEPT,
     root: `/tmp/${NASTY.replaceAll('/', '')}`,
     plan: plan([changed(NASTY)], new Map([[NASTY, 'a']])),
-    named: [['Rule out', 'red', NASTY]],
+    named: ruleRows([rule(`deny ${NASTY}`, NASTY)]),
   }),
 });
 
@@ -118,6 +127,17 @@ describe('remove at a terminal', () => {
     const ran = await runUninstall(dir, [], { interactive: true, answers: ['every', 'no'] });
     expect(ran.asked).toHaveLength(2);
     expect(ran.stdout).toContain(WHY);
+    expect(ran.stdout).not.toMatch(/^ *(?:removes|modify|kept|left) /mu);
+    expect(ran.stdout).not.toMatch(/[\da-f]{64}/u);
+  });
+
+  it('asks nothing in a dry run and does not speak of a question', async () => {
+    const dir = await initialisedProject();
+    edit(dir, WHY, (text) => `${text}\nAsk Ada.\n`);
+    const ran = await runUninstall(dir, ['--dry-run'], { interactive: true });
+    expect([ran.code, ran.asked]).toEqual([0, []]);
+    expect(ran.stdout).toContain('To remove what you changed too, run:');
+    expect(ran.stdout).toContain('\n   Dry run: nothing was written.\n');
   });
 
   it('says calmly that nothing is set up, with the exit code of before', async () => {
@@ -133,11 +153,12 @@ describe('remove at a terminal', () => {
     const ran = await runUninstall(dir, [], { interactive: true, answers: ['yes'] });
     expect(ran.code).toBe(2);
     expect(ran.stdout).toContain('remove --force');
-    expect(ran.stdout).toContain('Removed, except 1 file of yours.');
+    expect(ran.stdout).toMatch(/Removed, except 1 file you changed:\n +\.claude\/skills\/why\/SKILL\.md\n/u);
+    expect(ran.stdout).toContain('Commit, then start Claude Code again.');
     expect(exists(dir, WHY)).toBe(true);
   });
 });
 
-it('keeps the command in a sentence in one piece', () => {
-  expect(draw(KEPT)(plainTheme(40))).toContain('claude plugin disable a@b --scope project');
+it('gives the command in a sentence a line of its own', () => {
+  expect(draw(KEPT)(plainTheme(40))).toMatch(/^ +claude plugin disable a@b --scope project$/mu);
 });

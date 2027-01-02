@@ -103,14 +103,25 @@ function wordsOf(content: Content, width: number): Word[] {
   return words.flatMap((word) => broken(word, width));
 }
 
+const LONGEST_NAME = 40;
+/** A file's path in ordinary letters, perhaps in quotes or before a comma. */
+const PLAIN_PATH = /^"?[\w@-]*[./][\w@./-]*[":;,]*$/;
+
+// A path may use the margin, and breaks only after a slash. A name in it that is still too long runs past the edge, so
+// that it can be copied, up to a length that no window minds.
 function broken(word: Word, width: number): Word[] {
-  if (lengthOf([word]) <= width || word.some(({ role }) => role === 'command')) return [word];
+  const isPath = PLAIN_PATH.test(word.map(({ text }) => text).join(''));
+  const room = isPath ? width + MARGIN : width;
+  if (lengthOf([word]) <= room || word.some(({ role }) => role === 'command')) return [word];
+  const longest = isPath ? Math.max(width, LONGEST_NAME) : width;
+  const namesIn = (text: string): string[] =>
+    text.split(/(?<=\/)/).flatMap((name) => (columnsOf(name) > longest ? Array.from(name) : [name]));
   const pieces: Part[][] = [[]];
   let used = 0;
   for (const part of word) {
-    for (const text of part.text) {
+    for (const text of namesIn(part.text)) {
       used += columnsOf(text);
-      if (used > width) {
+      if (used > width && used > columnsOf(text)) {
         pieces.push([]);
         used = columnsOf(text);
       }

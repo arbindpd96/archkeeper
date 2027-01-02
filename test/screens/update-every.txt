@@ -1,64 +1,62 @@
 == 40 columns, plain
-   /^\  ‹name› update  0.3.2 ->
-        0.4.0
+   /^\  ‹name› update
+        0.3.2 -> 0.4.0
 
    Size      medium
    Found     typescript
    Parts     base, safety, proof
    New       .claude/rules/new.md
    Gone      .claude/rules/old.md
-   Better    .claude/settings.json
+   Changed   .claude/settings.json
    Both      AGENTS.md
-   Better    CLAUDE.md
-   Conflict  .claude/skills/why/SKILL
-             .md
-   Yours     docs/map.md; ours goes
+   Changed   CLAUDE.md
+   Conflict  .claude/skills/why/SKILL.md
+   Kept      docs/map.md; ours goes
              to
-             docs/map.md.‹name›-n
-             ew
-   Rule out  .claude/settings.json
-             permissions.deny Bash(rm
-             -rf:*): the kit no
-             longer writes it
-   Yours     .claude/settings.json
-             hooks.Stop a.mjs:
-             diverged: you changed it
+             docs/map.md.‹name›-new
+   Kept      .claude/settings.json
+             hooks.Stop a.mjs: you
+             changed it, so it stays
+   Rules     No longer refused here:
+             Bash(rm -rf:*). The rule
+             leaves
+             .claude/settings.json.
    New part  proof, asks Claude to
              say what it changed and
              ran
-   Config    .‹name›/config.json
-   Records   our own, in .‹name›/
+   Also      .‹name›/config.json,
+             and what ‹name›
+             wrote down
 
 == 40 columns, colour
-   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›  ‹grey›0.3.2 →‹/›
-        ‹grey›0.4.0‹/›
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›
+        ‹grey›0.3.2 → 0.4.0‹/›
 
    ‹grey›Size‹/›      medium
    ‹grey›Found‹/›     typescript
    ‹grey›Parts‹/›     base, safety, proof
    ‹bold green›New‹/›       .claude/rules/new.md
    ‹bold red›Gone‹/›      .claude/rules/old.md
-   ‹bold green›Better‹/›    .claude/settings.json
+   ‹bold green›Changed‹/›   .claude/settings.json
    ‹bold amber›Both‹/›      AGENTS.md
-   ‹bold green›Better‹/›    CLAUDE.md
-   ‹bold red›Conflict‹/›  .claude/skills/why/SKILL
-             .md
-   ‹bold amber›Yours‹/›     docs/map.md; ours goes
+   ‹bold green›Changed‹/›   CLAUDE.md
+   ‹bold red›Conflict‹/›  .claude/skills/why/SKILL.md
+   ‹bold amber›Kept‹/›      docs/map.md; ours goes
              to
-             docs/map.md.‹name›-n
-             ew
-   ‹bold red›Rule out‹/›  .claude/settings.json
-             permissions.deny Bash(rm
-             -rf:*): the kit no
-             longer writes it
-   ‹bold amber›Yours‹/›     .claude/settings.json
-             hooks.Stop a.mjs:
-             diverged: you changed it
+             docs/map.md.‹name›-new
+   ‹bold amber›Kept‹/›      .claude/settings.json
+             hooks.Stop a.mjs: you
+             changed it, so it stays
+   ‹bold red›Rules‹/›     No longer refused here:
+             Bash(rm -rf:*). The rule
+             leaves
+             .claude/settings.json.
    ‹bold green›New part‹/›  proof, asks Claude to
              say what it changed and
              ran
-   ‹grey›Config‹/›    .‹name›/config.json
-   ‹grey›Records‹/›   our own, in .‹name›/
+   ‹grey›Also‹/›      .‹name›/config.json,
+             and what ‹name›
+             wrote down
 
 == 80 columns, plain
    /^\  ‹name› update  0.3.2 -> 0.4.0
@@ -68,17 +66,17 @@
    Parts     base, safety, proof
    New       .claude/rules/new.md
    Gone      .claude/rules/old.md
-   Better    .claude/settings.json
+   Changed   .claude/settings.json
    Both      AGENTS.md
-   Better    CLAUDE.md
+   Changed   CLAUDE.md
    Conflict  .claude/skills/why/SKILL.md
-   Yours     docs/map.md; ours goes to docs/map.md.‹name›-new
-   Rule out  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit
-             no longer writes it
-   Yours     .claude/settings.json hooks.Stop a.mjs: diverged: you changed it
+   Kept      docs/map.md; ours goes to docs/map.md.‹name›-new
+   Kept      .claude/settings.json hooks.Stop a.mjs: you changed it, so it
+             stays
+   Rules     No longer refused here: Bash(rm -rf:*). The rule leaves
+             .claude/settings.json.
    New part  proof, asks Claude to say what it changed and ran
-   Config    .‹name›/config.json
-   Records   our own, in .‹name›/
+   Also      .‹name›/config.json, and what ‹name› wrote down
 
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›  ‹grey›0.3.2 → 0.4.0‹/›
@@ -88,17 +86,17 @@
    ‹grey›Parts‹/›     base, safety, proof
    ‹bold green›New‹/›       .claude/rules/new.md
    ‹bold red›Gone‹/›      .claude/rules/old.md
-   ‹bold green›Better‹/›    .claude/settings.json
+   ‹bold green›Changed‹/›   .claude/settings.json
    ‹bold amber›Both‹/›      AGENTS.md
-   ‹bold green›Better‹/›    CLAUDE.md
+   ‹bold green›Changed‹/›   CLAUDE.md
    ‹bold red›Conflict‹/›  .claude/skills/why/SKILL.md
-   ‹bold amber›Yours‹/›     docs/map.md; ours goes to docs/map.md.‹name›-new
-   ‹bold red›Rule out‹/›  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit
-             no longer writes it
-   ‹bold amber›Yours‹/›     .claude/settings.json hooks.Stop a.mjs: diverged: you changed it
+   ‹bold amber›Kept‹/›      docs/map.md; ours goes to docs/map.md.‹name›-new
+   ‹bold amber›Kept‹/›      .claude/settings.json hooks.Stop a.mjs: you changed it, so it
+             stays
+   ‹bold red›Rules‹/›     No longer refused here: Bash(rm -rf:*). The rule leaves
+             .claude/settings.json.
    ‹bold green›New part‹/›  proof, asks Claude to say what it changed and ran
-   ‹grey›Config‹/›    .‹name›/config.json
-   ‹grey›Records‹/›   our own, in .‹name›/
+   ‹grey›Also‹/›      .‹name›/config.json, and what ‹name› wrote down
 
 == 120 columns, plain
    /^\  ‹name› update  0.3.2 -> 0.4.0
@@ -108,16 +106,15 @@
    Parts     base, safety, proof
    New       .claude/rules/new.md
    Gone      .claude/rules/old.md
-   Better    .claude/settings.json
+   Changed   .claude/settings.json
    Both      AGENTS.md
-   Better    CLAUDE.md
+   Changed   CLAUDE.md
    Conflict  .claude/skills/why/SKILL.md
-   Yours     docs/map.md; ours goes to docs/map.md.‹name›-new
-   Rule out  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit no longer writes it
-   Yours     .claude/settings.json hooks.Stop a.mjs: diverged: you changed it
+   Kept      docs/map.md; ours goes to docs/map.md.‹name›-new
+   Kept      .claude/settings.json hooks.Stop a.mjs: you changed it, so it stays
+   Rules     No longer refused here: Bash(rm -rf:*). The rule leaves .claude/settings.json.
    New part  proof, asks Claude to say what it changed and ran
-   Config    .‹name›/config.json
-   Records   our own, in .‹name›/
+   Also      .‹name›/config.json, and what ‹name› wrote down
 
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›update‹/›  ‹grey›0.3.2 → 0.4.0‹/›
@@ -127,13 +124,12 @@
    ‹grey›Parts‹/›     base, safety, proof
    ‹bold green›New‹/›       .claude/rules/new.md
    ‹bold red›Gone‹/›      .claude/rules/old.md
-   ‹bold green›Better‹/›    .claude/settings.json
+   ‹bold green›Changed‹/›   .claude/settings.json
    ‹bold amber›Both‹/›      AGENTS.md
-   ‹bold green›Better‹/›    CLAUDE.md
+   ‹bold green›Changed‹/›   CLAUDE.md
    ‹bold red›Conflict‹/›  .claude/skills/why/SKILL.md
-   ‹bold amber›Yours‹/›     docs/map.md; ours goes to docs/map.md.‹name›-new
-   ‹bold red›Rule out‹/›  .claude/settings.json permissions.deny Bash(rm -rf:*): the kit no longer writes it
-   ‹bold amber›Yours‹/›     .claude/settings.json hooks.Stop a.mjs: diverged: you changed it
+   ‹bold amber›Kept‹/›      docs/map.md; ours goes to docs/map.md.‹name›-new
+   ‹bold amber›Kept‹/›      .claude/settings.json hooks.Stop a.mjs: you changed it, so it stays
+   ‹bold red›Rules‹/›     No longer refused here: Bash(rm -rf:*). The rule leaves .claude/settings.json.
    ‹bold green›New part‹/›  proof, asks Claude to say what it changed and ran
-   ‹grey›Config‹/›    .‹name›/config.json
-   ‹grey›Records‹/›   our own, in .‹name›/
+   ‹grey›Also‹/›      .‹name›/config.json, and what ‹name› wrote down

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Theme } from '../src/cli/look/theme.js';
+import { staysOffLines } from '../src/cli/module-news.js';
 import type { Waiting } from '../src/cli/update-conflicts.js';
 import type { UpdatePlanned, UpdateRun } from '../src/cli/update-run.js';
 import { updatePage } from '../src/cli/update-screen.js';
@@ -7,12 +8,13 @@ import { type UpdatedFacts, updatedPage } from '../src/cli/updated-screen.js';
 import { BRAND } from '../src/core/brand.js';
 import type { PlanOp } from '../src/core/plan-types.js';
 import { RESTART_STEP } from '../src/cli/plan-lines.js';
-import { initialisedProject, KIT, runModules, runUpdate } from './init-helpers.js';
+import { fixtureCopy } from './helpers.js';
+import { initialisedProject, KIT, runInit, runModules, runUpdate } from './init-helpers.js';
 import { projectText } from './install-helpers.js';
 import { plainTheme } from './look-helpers.js';
 import { project } from './modules-same.js';
 import { checkHostile, checkScreens, NASTY } from './screen-checks.js';
-import { edit, NEXT, read } from './update-helpers.js';
+import { CONFIG, edit, NEXT, read } from './update-helpers.js';
 import { inBlock, onKitLine } from './update-merge-paths.js';
 
 const WHY = '.claude/skills/why/SKILL.md';
@@ -80,7 +82,7 @@ const EVERYDAY: Parts = {
     op('conflict', WHY),
     op('sidecar', 'docs/map.md'),
     op('delete', SETTINGS, 'the kit no longer writes it', 'permissions.deny Bash(rm -rf:*)'),
-    op('skip', SETTINGS, 'diverged: you changed it', 'hooks.Stop a.mjs'),
+    op('skip', SETTINGS, 'diverged: the user changed it, so it is kept as it is', 'hooks.Stop a.mjs'),
   ],
   writes: {
     '.claude/rules/new.md': 'a',
@@ -136,7 +138,10 @@ checkScreens({
   'part-off': end({ choice: { ids: ['knowledge'], isOn: false } }),
   'part-stays-off': end({
     choice: { ids: ['format-on-edit'], isOn: true },
-    staysOff: ['', 'format-on-edit stays off: it needs a formatter.'],
+    staysOff: staysOffLines(
+      { choice: { ids: ['format-on-edit'], isOn: true }, flags: {} } as unknown as UpdateRun,
+      { dropped: [{ id: 'format-on-edit', reason: 'needs a formatter' }] } as unknown as UpdatePlanned,
+    ),
   }),
 });
 
@@ -188,7 +193,7 @@ describe('update at a terminal', () => {
     const ran = await runUpdate(dir, [], { ...NEXT, ...answers('yes') });
     expect(ran.code).toBe(2);
     expect(ran.stdout).toContain('Conflict');
-    expect(ran.stdout).toContain('Updated, with 1 file to settle.');
+    expect(ran.stdout).toContain('Updated. 1 file waits for your decision.');
   });
 
   it('names a file that both changed', async () => {
@@ -206,6 +211,13 @@ describe('update at a terminal', () => {
     const shown = ran.stdout.replaceAll(/\s+/gu, '');
     expect(rules.length).toBeGreaterThan(5);
     for (const [, rule = ''] of rules) expect(shown).toContain(rule.replaceAll(/\s+/gu, ''));
+  });
+
+  it('says with --check how many files would change, and how to see them', async () => {
+    const dir = await initialisedProject();
+    const ran = await runUpdate(dir, ['--check'], { ...NEXT, ...answers() });
+    expect(ran.stdout).toMatch(/An update would change \d+ files?\. To see them, run:\n/u);
+    expect(ran.stdout).toMatch(/^ +npx \S+ update --dry-run$/mu);
   });
 
   it.each([['--check'], ['--dry-run']])('keeps its exit code and writes nothing with %s', async (flag) => {
@@ -227,6 +239,18 @@ describe('parts on and off at a terminal', () => {
     expect(on.stdout).toContain('knowledge is on.');
   });
 
+  it('picks No where the plan takes out an ask rule, in parts off and in update', async () => {
+    const { dir } = fixtureCopy('ts-app');
+    await runInit(dir, ['--yes', '--permissions', 'strict']);
+    const off = await runModules(dir, ['off', 'permissions'], answers('no'));
+    expect(off.defaults).toEqual(['no']);
+    expect(off.stdout).toContain('No longer needs your yes here:');
+    edit(dir, CONFIG, (text) => text.replace('"strict"', '"normal"'));
+    const update = await runUpdate(dir, [], answers('no'));
+    expect(update.defaults).toEqual(['no']);
+    expect(update.stdout.match(/No longer needs your yes here:/gu)).toHaveLength(1);
+  });
+
   it('turns off the guards only after a warning, with No picked', async () => {
     const dir = await project('medium');
     const before = read(dir, SETTINGS);
@@ -242,6 +266,6 @@ it('a script gets the plan it always got', async () => {
   edit(dir, WHY, (text) => text);
   const { stdout } = await runUpdate(dir, ['--dry-run'], NEXT);
   expect(stdout).toContain('\nPlan:\n');
-  expect(stdout).not.toContain('Better');
+  expect(stdout).not.toContain('Changed');
   expect(draw({ from: '0.4.0' })(plainTheme(80))).not.toContain('Plan:');
 });

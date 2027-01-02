@@ -70,10 +70,7 @@ function checkId(id: string, catalog: Catalog, isOn: boolean): void {
     .sort(([left], [right]) => left - right)
     .slice(0, 3);
   const names = near.map(([, name]) => name).join(', ');
-  refuse(
-    `${quoted(id)} is not a module`,
-    `the closest are ${names}; run ${npxLine('parts')} to list them all`,
-  );
+  refuse(`${quoted(id)} is not a part`, `the closest are ${names}; to see them all, run ${npxLine('parts')}`);
 }
 
 // Every module `id` needs, through others too.
@@ -188,15 +185,12 @@ async function runModules(session: Session, flags: UpdateFlags, words: readonly 
   if (action === undefined) return list(startUpdate(session, flags, COMMAND));
   const isOn = ACTIONS.get(action);
   if (isOn === undefined || id === undefined) {
-    refuse(
-      'takes on or off and one module',
-      `run ${npxLine('parts')} to list them, or ${npxLine('parts', 'on', '<id>')}`,
-    );
+    refuse('takes on or off, and the name of one part', `to see the parts, run ${npxLine('parts')}`);
   }
   checkId(id, session.catalog, isOn);
   if (!isOn && id === BASE) {
     const hint = `to take the whole setup out, run ${npxLine('remove')}`;
-    refuse(`${BASE} stays on, since every other module needs it`, hint);
+    refuse(`${BASE} stays on, since every other part needs it`, hint);
   }
   return change(startUpdate(session, flags, COMMAND), id, isOn);
 }

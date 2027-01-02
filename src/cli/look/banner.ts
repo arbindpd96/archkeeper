@@ -113,12 +113,18 @@ export function mark(theme: Theme, command: string, about = '', brand: Brand = B
   const colours = ['stone', 'keystone', 'stone'] as const;
   const arch = signs.map((sign, i) => painted(theme, ink(theme, colours[i] ?? 'stone'), sign)).join('');
   const column = 5;
+  const room = within(theme, theme.width - column);
   const words = [
     toned('strong', brand.displayName),
     ...(command === '' ? [] : [' ', toned('accent', command)]),
-    ...(about === '' ? [] : ['  ', toned('quiet', about)]),
   ];
-  return beside(arch, column, fold(within(theme, theme.width - column), words));
+  const line = fold(room, [...words, ...(about === '' ? [] : ['  ', toned('quiet', about)])]);
+  // What it is about stays together, such as two versions, on a line of its own where the window is narrow.
+  return beside(
+    arch,
+    column,
+    line.length === 1 || about === '' ? line : [...fold(room, words), ...fold(room, toned('quiet', about))],
+  );
 }
 
 /** A painted text and the column of the gate where it begins. */

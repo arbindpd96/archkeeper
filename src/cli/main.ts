@@ -18,11 +18,12 @@ import { setupInit } from './init.js';
 import { setupInspect } from './inspect.js';
 import { packageRoot, readKit } from './kit.js';
 import { questionsIn } from './look/questions.js';
-import { canAsk, inCi, terminalOf } from './look/terminal.js';
+import { canAsk, terminalOf } from './look/terminal.js';
 import { themeFor } from './look/theme.js';
 import { usageError } from './mistyped.js';
 import { setupModules } from './modules.js';
 import { PROCESS_OUTPUT, styled } from './output.js';
+import { screenFor } from './screen.js';
 import { specKitFor } from './spec-kit.js';
 import { startScreen } from './start.js';
 import { reasonOf } from './thrown.js';
@@ -175,13 +176,6 @@ function requestOf(program: Command, args: readonly string[]): 'start' | 'help' 
   return unknown.every((flag) => HELP_FLAGS.includes(flag)) ? 'help' : args;
 }
 
-// A script gets the whole help, as it always has: only a person at a terminal is asked or gets the short one.
-function isScripted({ context, flags }: Session): boolean {
-  const { json, yes } = flags();
-  const { isScreen, env } = context.terminal;
-  return json === true || yes === true || !isScreen || inCi(env);
-}
-
 // Returns the command line that the person chose, or the exit code.
 async function show(screen: 'start' | 'help', session: Session): Promise<number | readonly string[]> {
   const { interactive, terminal, output, brand } = session.context;
@@ -216,7 +210,8 @@ async function run(args: readonly string[], context: CliContext, loaded: Install
   }
   try {
     const request = requestOf(program, args);
-    if (typeof request === 'string' && !isScripted(session)) {
+    // A script gets the whole help, as it always has: only a person at a terminal is asked or gets the short one.
+    if (typeof request === 'string' && screenFor(session) !== undefined) {
       const next = await show(request, session);
       return typeof next === 'number' ? next : await run(next, context, loaded);
     }
@@ -224,7 +219,7 @@ async function run(args: readonly string[], context: CliContext, loaded: Install
     return exitCode;
   } catch (error) {
     if (error instanceof CommanderError) return error.exitCode === 0 ? 0 : 1;
-    printFailure(session, args, error);
+    printFailure(session, program.parseOptions([...args]).operands[0], error);
     return 1;
   }
 }

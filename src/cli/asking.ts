@@ -1,6 +1,7 @@
 import { WORDS } from '../core/command-words.js';
 import type { ProjectConfig } from '../core/config-schema.js';
 import { UsageError } from '../core/errors.js';
+import { GUARDS } from '../core/relaxed-rules.js';
 import type { Session } from './context.js';
 import type { GitState } from './git-state.js';
 import type { Prompter } from './prompts.js';
@@ -86,12 +87,9 @@ export async function goOnWithoutGit(
   return (await asking.prompter.confirm('Continue anyway?', false)) === true;
 }
 
-/** Modules whose hooks and deny rules guard against dangerous commands and leaked secrets. */
-const GUARD_MODULES: readonly string[] = ['safety'];
-
 /** The guard modules a config leaves out in `modules.remove`, which turns them off for everyone who runs init. */
 export function guardsLeftOut(config: ProjectConfig): string[] {
-  return config.modules.remove.filter((id) => GUARD_MODULES.includes(id));
+  return config.modules.remove.filter((id) => id === GUARDS);
 }
 
 /**

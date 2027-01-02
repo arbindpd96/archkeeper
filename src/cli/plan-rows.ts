@@ -1,8 +1,10 @@
+import type { PlanOp } from '../core/plan-types.js';
+import { UNINSTALL_REASONS } from '../core/uninstall-outcome.js';
 import type { Row } from './look/blocks.js';
 import { shortened } from './look/lines.js';
 import type { Role, Theme } from './look/theme.js';
 import type { StyleFormat } from './output.js';
-import type { Notice } from './update-report.js';
+import { DENY_OR_ASK_RULE, type Notice } from './update-report.js';
 
 /** A number of files in words. */
 export function countOf(files: number): string {
@@ -24,7 +26,57 @@ function roleOf(style: StyleFormat): Role {
   return style === 'green' ? 'done' : 'look';
 }
 
+/** The labels a screen has for those of a script's rows. */
+const LABELS: Readonly<Record<string, string>> = {
+  renamed: 'Renamed',
+  waits: 'Waits',
+  removes: 'Gone',
+  modify: 'Edited',
+  kept: 'Kept',
+  left: 'Kept',
+  stays: 'Kept',
+  'left out': 'Left out',
+};
+const DIVERGED = /: diverged: the user changed it, so it is kept as it is$/;
+
 /** The rows a script gets under a plan, for a screen; the blocks escape and fold them. */
 export function noticeRows(notices: readonly Notice[]): Row[] {
-  return notices.map(([label, style, text]) => ({ label, role: roleOf(style), text }));
+  return notices.map(([label, style, text]) => ({
+    label: LABELS[label] ?? label,
+    role: roleOf(style),
+    text: text.replace(DIVERGED, ': you changed it, so it stays'),
+  }));
+}
+
+/** The deny and ask rules that a plan takes out, by name: one list for each file and kind (ADR-0014). */
+export function ruleLists(ops: readonly PlanOp[]): Map<string, string[]> {
+  const lists = new Map<string, string[]>();
+  for (const { kind, path, entry = '', reason } of ops) {
+    const [list] = DENY_OR_ASK_RULE.exec(entry) ?? [];
+    if (list === undefined || kind !== 'delete' || reason === UNINSTALL_REASONS.forced) continue;
+    const place = `${path} ${list.trimEnd()}`;
+    lists.set(place, [...(lists.get(place) ?? []), entry.slice(list.length)]);
+  }
+  return lists;
+}
+
+/** Whether a plan takes out protection, a deny or ask rule or a hook that guards, so that No is picked before the yes. */
+export function takesProtection(ops: readonly PlanOp[]): boolean {
+  const isGuard = ({ kind, entry = '' }: PlanOp): boolean =>
+    kind === 'delete' && entry.startsWith('hooks.PreToolUse ');
+  return ruleLists(ops).size > 0 || ops.some(isGuard);
+}
+
+/** What {@link ruleLists} means for a person: what is no longer refused, or no longer needs a yes. */
+export function ruleRows(ops: readonly PlanOp[]): Row[] {
+  return [...ruleLists(ops)].map(([place, rules]) => {
+    const [file, list] = place.split(' permissions.');
+    const lead = list === 'deny' ? 'No longer refused here' : 'No longer needs your yes here';
+    const leave = rules.length === 1 ? 'The rule leaves' : 'The rules leave';
+    return {
+      label: 'Rules',
+      role: 'danger',
+      text: `${lead}: ${rules.join(', ')}. ${leave} ${file ?? ''}.`,
+    };
+  });
 }

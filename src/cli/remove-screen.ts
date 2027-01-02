@@ -4,12 +4,12 @@ import { npxLine } from '../core/command-words.js';
 import { UNINSTALL_REASONS } from '../core/uninstall-outcome.js';
 import type { UninstallPlan } from '../core/uninstall-plan.js';
 import { backupsFolder } from './backup.js';
+import { commandLines } from './command-lines.js';
 import { mark } from './look/banner.js';
 import { badge, type Row, rows } from './look/blocks.js';
-import { fold, page, shortened, type Toned, toned } from './look/lines.js';
+import { fold, page, shortened, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
-import { countOf, noticeRows, someOf } from './plan-rows.js';
-import type { Notice } from './update-report.js';
+import { countOf, someOf } from './plan-rows.js';
 
 const LONGEST_FOLDER = 24;
 const CHANGED: ReadonlySet<string> = new Set([
@@ -24,34 +24,31 @@ export interface RemoveFacts {
   readonly root: string;
   readonly plan: UninstallPlan;
   /** The deny and ask rules that go, and what goes only with `--force`, each by name (ADR-0014). */
-  readonly named: readonly Notice[];
+  readonly named: readonly Row[];
   /** How many changed files, blocks and entries `--force` would take too. */
   readonly forcible: number;
+  /** Whether a question follows, which a dry run has none of. */
+  readonly asks: boolean;
   /** Sentences about what stays beside the plan, such as the notes of the person's own agents. */
   readonly stays: readonly string[];
   /** Every row of the plan, for `--verbose`. */
-  readonly every?: readonly Notice[];
+  readonly every?: readonly Row[];
 }
 
 /** What a removal takes, what it keeps and where the backup goes. */
 export function removePage(theme: Theme, facts: RemoveFacts, brand: Brand): string {
-  const { root, every, forcible, stays } = facts;
+  const { root, every, forcible, stays, asks } = facts;
   return page(
     mark(theme, 'remove', shortened(theme, path.basename(root), LONGEST_FOLDER), brand),
-    every === undefined ? rows(theme, planRows(theme, facts, brand)) : rows(theme, noticeRows(every)),
-    stays.flatMap((sentence) => fold(theme, withCommand(sentence))),
+    rows(theme, every ?? planRows(theme, facts, brand)),
+    stays.flatMap((sentence) => commandLines(theme, sentence)),
     forcible === 0
       ? []
       : [
-          ...fold(theme, 'To remove what you changed too, answer No and run:'),
+          ...fold(theme, `To remove what you changed too, ${asks ? 'answer No and ' : ''}run:`),
           ...fold(theme, toned('command', npxLine('remove', '--force'))),
         ],
   );
-}
-
-// A command in a sentence stays in one piece, so that it can be copied.
-function withCommand(sentence: string): (string | Toned)[] {
-  return sentence.split(/"(claude [^"]+)"/).map((part, i) => (i % 2 === 1 ? toned('command', part) : part));
 }
 
 function planRows(theme: Theme, { plan, named }: RemoveFacts, brand: Brand): Row[] {
@@ -61,17 +58,18 @@ function planRows(theme: Theme, { plan, named }: RemoveFacts, brand: Brand): Row
   return [
     { label: 'Gone', role: 'danger', text: `${countOf(gone)} of ${brand.displayName}` },
     ...(edited.length === 0 ? [] : [{ label: '', text: `its lines in ${someOf(theme, edited)}` }]),
-    ...noticeRows(named),
-    { label: 'Kept', role: 'done', text: keptText(theme, plan) },
+    ...named,
+    { label: 'Kept', role: 'done', text: keptWords(theme, plan)?.join(' ') ?? 'everything you wrote' },
     { label: 'Backup', text: `${backupsFolder(brand)}/` },
   ];
 }
 
-function keptText(theme: Theme, { kept }: UninstallPlan): string {
+// How many of the person's files stay, and their names; undefined when there are none among ours.
+function keptWords(theme: Theme, { kept }: UninstallPlan): [count: string, names: string] | undefined {
   const files = [...new Set(kept.map((one) => one.path))];
-  if (files.length === 0) return 'everything you wrote';
+  if (files.length === 0) return undefined;
   const what = kept.every(({ reason }) => CHANGED.has(reason)) ? 'you changed' : 'you changed or added';
-  return `${countOf(files.length)} ${what}: ${someOf(theme, files)}`;
+  return [`${countOf(files.length)} ${what}:`, someOf(theme, files)];
 }
 
 /** What was removed and where the copies are. */
@@ -84,14 +82,14 @@ export interface RemovedFacts {
 
 /** The last screen of a removal. */
 export function removedPage(theme: Theme, { plan, backup, pluginCommand }: RemovedFacts): string {
-  const files = new Set(plan.kept.map((one) => one.path)).size;
+  const kept = keptWords(theme, plan);
   const end =
-    files === 0
-      ? badge(theme, 'done', 'Removed. Your project is yours alone again.')
-      : badge(theme, 'look', `Removed, except ${countOf(files)} of yours.`);
+    kept === undefined
+      ? fold(theme, badge(theme, 'done', 'Removed. Your project is yours alone again.'))
+      : [...fold(theme, badge(theme, 'look', `Removed, except ${kept[0]}`)), ...fold(theme, kept[1])];
   return page(
     [
-      ...fold(theme, end),
+      ...end,
       ...(backup === undefined ? [] : fold(theme, ['The files as they were: ', toned('strong', backup)])),
     ],
     pluginCommand === undefined
@@ -100,6 +98,7 @@ export function removedPage(theme: Theme, { plan, backup, pluginCommand }: Remov
           ...fold(theme, 'The plugin in Claude Code is still there. Remove it with:'),
           ...fold(theme, toned('command', pluginCommand)),
         ],
+    fold(theme, 'Commit, then start Claude Code again.'),
     [
       ...fold(theme, 'Thank you for building with us.'),
       ...fold(theme, 'The way back:'),

@@ -1,5 +1,8 @@
+import { npxLine } from '../core/command-words.js';
 import { escapeUnprintable } from '../core/text.js';
+import { commandLines } from './command-lines.js';
 import { doneLine, RESTART_STEP } from './plan-lines.js';
+import { countOf } from './plan-rows.js';
 import { sayDiffs } from './reporter.js';
 import type { ApplyResult } from './apply.js';
 import { install } from './install.js';
@@ -19,14 +22,17 @@ function waits({ sidecars, conflicts }: Waiting): boolean {
   return sidecars.length + conflicts.length > 0;
 }
 
-// The last lines of a run that wrote nothing, after an empty one; on a screen they keep its margin and width.
-function tell(run: UpdateRun, lines: readonly string[]): void {
+// The last lines of a run that wrote nothing, after an empty one; a screen gets `shown` instead where that is given.
+function tell(run: UpdateRun, lines: readonly string[], shown?: string): void {
   const theme = screenFor(run.session);
   if (theme === undefined) {
     for (const line of ['', ...lines]) run.asking.report.say(line);
     return;
   }
-  const folded = lines.filter((line) => line !== '').flatMap((line) => fold(theme, line.trim()));
+  const folded =
+    shown === undefined
+      ? lines.filter((line) => line !== '').flatMap((line) => fold(theme, line.trim()))
+      : commandLines(theme, shown);
   run.session.context.output.stdout(page([''], folded));
 }
 
@@ -40,9 +46,13 @@ export function finishCheck(run: UpdateRun, planned: UpdatePlanned): number {
   const changes = planned.written.length;
   const exitCode = changes > 0 ? 1 : waits(waiting) ? 2 : 0;
   const would = `Check: update would change ${String(changes)} ${changes === 1 ? 'path' : 'paths'}.`;
-  const nothing = ['Check: nothing to change.'];
-  const lines = exitCode === 1 ? [would] : nothing;
-  tell(run, exitCode === 2 ? waitingLines(waiting, run.brand, 'Check: nothing to change, but') : lines);
+  if (exitCode === 1) {
+    const see = `To see them, run ${npxLine('update', '--dry-run')}`;
+    tell(run, [would], `An update would change ${countOf(changes)}. ${see}`);
+  } else {
+    const nothing = 'Check: nothing to change';
+    tell(run, exitCode === 2 ? waitingLines(waiting, run.brand, `${nothing}, but`) : [`${nothing}.`]);
+  }
   printUpdateJson(run, planned, null, { exitCode, nextSteps: [] });
   return exitCode;
 }
@@ -52,7 +62,8 @@ export function finishNoRestore(run: UpdateRun, planned: UpdatePlanned): number 
   const restore = run.flags.restore ?? '';
   const reasons = planned.plan.ops.filter((op) => op.path === restore).map((op) => op.reason);
   const why = [...new Set(reasons)].join('; ') || 'the kit writes nothing there that is missing';
-  tell(run, [escapeUnprintable(`Nothing to restore in ${restore}: ${why}.`)]);
+  const line = escapeUnprintable(`Nothing to restore in ${restore}: ${why}.`);
+  tell(run, [line], line.replace(': the kit ', `: ${run.brand.displayName} `));
   printUpdateJson(run, planned, null, { exitCode: 0, nextSteps: [] });
   return 0;
 }

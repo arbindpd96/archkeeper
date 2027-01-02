@@ -129,9 +129,9 @@ describe('the start screen in a project that is set up', () => {
 
   it.each([
     ['check', (dir: string) => ` check in ${dir}`],
-    ['update', () => ' update  1.0.0\n'],
-    ['remove', () => ' remove  ts-app\n'],
-  ])('runs %s in the same folder', async (answer, head) => {
+    ['update', () => `${TEST_BRAND.displayName} update  1.0.0`],
+    ['remove', (dir: string) => `${TEST_BRAND.displayName} remove  ${path.basename(dir)}`],
+  ])('runs the command behind %s in the same folder', async (answer, shown) => {
     const dir = await setUp();
     const ran = await runStart(dir, [], {
       ...PERSON,
@@ -140,11 +140,11 @@ describe('the start screen in a project that is set up', () => {
       git: 'clean',
     });
 
-    expect(ran.stdout).toContain(head(dir));
+    expect(ran.stdout).toContain(shown(dir));
   });
 });
 
-const scanned = (name: string): string => ` scan  ${name}\n`;
+const scanned = (name: string): string => `${TEST_BRAND.displayName} scan  ${name}\n`;
 
 describe('scanning from the start screen', () => {
   it('asks for the folder until there is one, and looks into that one', async () => {

@@ -1,57 +1,67 @@
 == 40 columns, plain
    ! format-on-edit stays off for
-   now.
+   now: it needs a formatter.
    The files as they were:
-   .‹name›/local/backup/2027-01-0
-   2
+   .‹name›/local/backup/2027-01-02
 
-   format-on-edit stays off: it needs
-   a formatter.
+   Your choice is saved: once the
+   project has that, the next update
+   turns it on. To keep it off, run:
+   npx ‹name› parts off format-on-edit
 
    Commit, then start Claude Code
    again.
 
 == 40 columns, colour
    ‹bold amber›! format-on-edit stays off for‹/›
-   ‹bold amber›now.‹/›
+   ‹bold amber›now: it needs a formatter.‹/›
    The files as they were:
-   ‹bold›.‹name›/local/backup/2027-01-0‹/›
-   ‹bold›2‹/›
+   ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
-   format-on-edit stays off: it needs
-   a formatter.
+   Your choice is saved: once the
+   project has that, the next update
+   turns it on. To keep it off, run:
+   ‹bold teal›npx ‹name› parts off format-on-edit‹/›
 
    Commit, then start Claude Code
    again.
 
 == 80 columns, plain
-   ! format-on-edit stays off for now.
+   ! format-on-edit stays off for now: it needs a formatter.
    The files as they were: .‹name›/local/backup/2027-01-02
 
-   format-on-edit stays off: it needs a formatter.
+   Your choice is saved: once the project has that, the next update turns it
+   on. To keep it off, run:
+   npx ‹name› parts off format-on-edit
 
    Commit, then start Claude Code again.
 
 == 80 columns, colour
-   ‹bold amber›! format-on-edit stays off for now.‹/›
+   ‹bold amber›! format-on-edit stays off for now: it needs a formatter.‹/›
    The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
-   format-on-edit stays off: it needs a formatter.
+   Your choice is saved: once the project has that, the next update turns it
+   on. To keep it off, run:
+   ‹bold teal›npx ‹name› parts off format-on-edit‹/›
 
    Commit, then start Claude Code again.
 
 == 120 columns, plain
-   ! format-on-edit stays off for now.
+   ! format-on-edit stays off for now: it needs a formatter.
    The files as they were: .‹name›/local/backup/2027-01-02
 
-   format-on-edit stays off: it needs a formatter.
+   Your choice is saved: once the project has that, the next update turns it on. To keep it off,
+   run:
+   npx ‹name› parts off format-on-edit
 
    Commit, then start Claude Code again.
 
 == 120 columns, colour
-   ‹bold amber›! format-on-edit stays off for now.‹/›
+   ‹bold amber›! format-on-edit stays off for now: it needs a formatter.‹/›
    The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
-   format-on-edit stays off: it needs a formatter.
+   Your choice is saved: once the project has that, the next update turns it on. To keep it off,
+   run:
+   ‹bold teal›npx ‹name› parts off format-on-edit‹/›
 
    Commit, then start Claude Code again.

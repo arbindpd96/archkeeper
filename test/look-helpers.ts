@@ -68,10 +68,18 @@ export function shownLines(text: string): string[] {
   return stripVTControlCharacters(text).replace(/\n$/, '').split('\n');
 }
 
-/** How many columns a screen fills; a command does not count, since it stays in one piece and the terminal wraps it. */
+/** A line that ends in a single name from a path, which stays in one piece up to 40 columns. */
+const ONLY_NAME = /^(?:.* {2,})?(?=\S*[./])[\w@./":;,-]{1,43}$/;
+
+/**
+ * How many columns a screen fills; a command, an address and a name in a path do not count, since each stays in one
+ * piece and the terminal wraps it.
+ */
 export function widthOf(text: string): number {
-  const lines = shownLines(text).filter((line) => !/ (?:git|npx|claude plugin) /.test(line));
-  return Math.max(...lines.map(columnsOf));
+  const lines = shownLines(text).filter(
+    (line) => !/ (?:git|npx|claude plugin|https:\S+)(?: |$)/.test(line) && !ONLY_NAME.test(line),
+  );
+  return Math.max(0, ...lines.map(columnsOf));
 }
 
 const inside = (theme: Theme): string[] =>

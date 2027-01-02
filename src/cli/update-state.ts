@@ -38,7 +38,7 @@ export function readUpdateState(run: UpdateRun): UpdateState {
       file,
       location: '',
       problem: 'is missing, so update has no config to render from',
-      hint: `run ${npxLine('setup')} to set the project up, or restore ${file} from git`,
+      hint: `restore ${file} from git, or set the project up: run ${npxLine('setup')}`,
     });
   }
   return { existing, ...readProjectLock(rootReal, run.kit, brand) };

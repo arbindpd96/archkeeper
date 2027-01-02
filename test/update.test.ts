@@ -235,7 +235,7 @@ describe('update refuses what it cannot do safely (#40, ADR-0014)', () => {
     expect(result.code).toBe(1);
     expect(result.stderr).toContain(`${CONFIG}: is missing, so update has no config to render from`);
     expect(result.stderr).toContain(
-      `Try: run ${npxLine('setup')} to set the project up, or restore ${CONFIG} from git`,
+      `Try: restore ${CONFIG} from git, or set the project up: run ${npxLine('setup')}`,
     );
   });
 

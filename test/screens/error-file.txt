@@ -3,45 +3,71 @@
 
    x Stopped. .‹name›/lock.json
    is missing, so remove cannot tell
-   what the kit wrote.
+   what ‹name› wrote.
 
-   Way out  Restore it from git.
+   Bring it back with:
+   git restore .‹name›/lock.json
+   If git never had it, ‹name› is
+   not set up here.
+
+   Nothing was written.
 
 == 40 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›
 
    ‹bold red›✗ Stopped. .‹name›/lock.json‹/›
    ‹bold red›is missing, so remove cannot tell‹/›
-   ‹bold red›what the kit wrote.‹/›
+   ‹bold red›what ‹name› wrote.‹/›
 
-   ‹grey›Way out‹/›  Restore it from git.
+   Bring it back with:
+   ‹bold teal›git restore .‹name›/lock.json‹/›
+   If git never had it, ‹name› is
+   not set up here.
+
+   Nothing was written.
 
 == 80 columns, plain
    /^\  ‹name› remove
 
    x Stopped. .‹name›/lock.json is missing, so remove cannot tell what
-   the kit wrote.
+   ‹name› wrote.
 
-   Way out  Restore it from git.
+   Bring it back with:
+   git restore .‹name›/lock.json
+   If git never had it, ‹name› is not set up here.
+
+   Nothing was written.
 
 == 80 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›
 
    ‹bold red›✗ Stopped. .‹name›/lock.json is missing, so remove cannot tell what‹/›
-   ‹bold red›the kit wrote.‹/›
+   ‹bold red›‹name› wrote.‹/›
 
-   ‹grey›Way out‹/›  Restore it from git.
+   Bring it back with:
+   ‹bold teal›git restore .‹name›/lock.json‹/›
+   If git never had it, ‹name› is not set up here.
+
+   Nothing was written.
 
 == 120 columns, plain
    /^\  ‹name› remove
 
-   x Stopped. .‹name›/lock.json is missing, so remove cannot tell what the kit wrote.
+   x Stopped. .‹name›/lock.json is missing, so remove cannot tell what ‹name› wrote.
 
-   Way out  Restore it from git.
+   Bring it back with:
+   git restore .‹name›/lock.json
+   If git never had it, ‹name› is not set up here.
+
+   Nothing was written.
 
 == 120 columns, colour
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›
 
-   ‹bold red›✗ Stopped. .‹name›/lock.json is missing, so remove cannot tell what the kit wrote.‹/›
+   ‹bold red›✗ Stopped. .‹name›/lock.json is missing, so remove cannot tell what ‹name› wrote.‹/›
 
-   ‹grey›Way out‹/›  Restore it from git.
+   Bring it back with:
+   ‹bold teal›git restore .‹name›/lock.json‹/›
+   If git never had it, ‹name› is not set up here.
+
+   Nothing was written.
