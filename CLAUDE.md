@@ -6,12 +6,12 @@
   - Block dangerous commands, secrets and AI attribution.
   - Format and lint every edited code file, and check its comments.
   - On stop, run `check:quick` when code has changed, and ask for a feature-memory update.
-- **Session start** injects the active feature's "Next step". When several features are in progress it only names them: ask which one we are on, then run `/new-feature <name>` to resume it.
+- **Session start** injects the active feature's "Next step". When several features are in progress it only names them: take the one that fits the first message and say so, or ask once. `/start <name>` resumes one.
 - **Skills**:
-  - `/new-feature`: start a feature with its memory file.
-  - `/handoff`: save progress before ending.
-  - `/update-map`: refresh `docs/architecture.md`.
-  - `/adr`: record a decision.
+  - `/start`: start a feature with its memory file.
+  - `/save`: save progress before ending.
+  - `/map`: refresh `docs/architecture.md`.
+  - `/decide`: record a decision.
   - `/why <topic>`: search past decisions.
   - `/demo-gif`: record a README GIF for a shipped feature.
 - **Agents**:

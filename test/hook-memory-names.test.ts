@@ -62,7 +62,7 @@ describe.skipIf(process.platform === 'win32')('the memory hooks keep each name o
     const dir = tempDir();
     writeFiles(dir, { [`docs/features/${folder}/MEMORY.md`]: memoryText({ next: 'Forged step.' }) });
     const none = contextOf(dir);
-    expect(none).toContain('No feature notes yet.');
+    expect(none).toContain('No feature is in progress.');
     expect(none).not.toContain(folder.slice(0, 3));
     writeFiles(dir, { [LOGIN]: memoryText() });
     expect(contextOf(dir)).toContain(`the active feature is login (${LOGIN}`);

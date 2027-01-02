@@ -128,6 +128,7 @@ describe('the feature-memory module (#34)', () => {
 
   it('names a worktree for a second session in /start, and /code-review once the goal is met in /save', () => {
     expect(written('.claude/skills/start/SKILL.md')).toContain('`claude --worktree <name>`');
+    expect(written('.claude/skills/start/SKILL.md')).toContain('tell them to run `/start <name>` there.');
     expect(written('.claude/skills/save/SKILL.md')).toMatch(/Status: done`, .*`\/code-review`/);
   });
 

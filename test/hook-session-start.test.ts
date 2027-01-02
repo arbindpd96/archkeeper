@@ -59,7 +59,7 @@ describe('session-start finds the active feature (#35)', () => {
     writeFiles(dir, { [LOGIN]: memoryText(), 'docs/features/old/MEMORY.md': memoryText({ status: 'done' }) });
     expect(contextOf(dir)).toContain(
       `the active feature is login (${LOGIN}, the only feature in progress, not chosen on this machine). ` +
-        `The rest is in that file; read it when you need more. ${CONFIRM}`,
+        `The rest of that file can wait until you need it. ${CONFIRM}`,
     );
   });
 
@@ -68,7 +68,7 @@ describe('session-start finds the active feature (#35)', () => {
     writeFiles(dir, { [POINTER]: 'login\n', [LOGIN]: memoryText() });
     expect(contextOf(dir).split('\n')[0]).toBe(
       `${BRAND.displayName} feature memory: the active feature is login (${LOGIN}). ` +
-        `The rest is in that file; read it when you need more. ${CONFIRM}`,
+        `The rest of that file can wait until you need it. ${CONFIRM}`,
     );
   });
 
@@ -104,7 +104,7 @@ describe('session-start finds the active feature (#35)', () => {
     const dir = tempDir();
     writeFiles(dir, { 'docs/features/old/MEMORY.md': memoryText({ status: 'done' }) });
     expect(contextOf(dir)).toBe(
-      `${BRAND.displayName} feature memory: No feature notes yet. Do what the user asks. If the work will clearly ` +
+      `${BRAND.displayName} feature memory: No feature is in progress. Do what the user asks. If the work will clearly ` +
         'take more than one session, offer `/start <name>` once, after your answer.',
     );
   });
@@ -195,7 +195,7 @@ describe.skipIf(!canSymlink())('session-start symlink safety (ADR-0015)', () => 
     symlinkSync(path.join(outside, 'pointer'), path.join(dir, POINTER));
     const context = contextOf(dir);
     expect(context).not.toContain('original secret');
-    expect(context).toContain('No feature notes yet.');
+    expect(context).toContain('No feature is in progress.');
   });
 
   it('notes a local state folder that is a symlink, writes nothing through it, and still injects the memory', () => {
