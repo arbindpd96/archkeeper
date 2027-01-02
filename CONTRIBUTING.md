@@ -70,9 +70,17 @@ The commit hook formats and checks your files. Open a pull request on GitHub, an
 
 - `macOS result` starts once Linux and Windows have passed. A macOS job that ran must have passed. One without a machine after 15 more minutes is excused, and a warning on the run names it, unless it failed in an earlier attempt of the same run and has not passed since. One that somebody cancelled while it waited is not excused: re-run the failed jobs.
 - An excused job can still get its machine later. Before you merge, look at the `macOS when available` jobs too: a red one is a real failure, even beside a green `CI passed`. Don't use auto-merge on such a PR: it would merge before anyone sees the red job.
-- macOS stays required on a push to `main`, before a release is staged, and on a PR that changes the `version` in `package.json`, the CI or release workflows, `scripts/macos-*.mjs`, `scripts/lib.mjs`, `scripts/pull-request.mjs`, or the scripts that check, pack and update-test a release (`check-release`, `pack-release`, `tight-tarball` and `previous-release`). The PR is compared with `main`, so a stacked PR counts what its base branch changes too. Title, labels and branch name play no part. If such a PR got no machine, re-run the failed jobs later.
+- macOS stays required on a push to `main`, before a release is staged, and on a PR that changes the `version` in `package.json`, the CI or release workflows, `scripts/macos-*.mjs`, `scripts/lib.mjs`, `scripts/pull-request.mjs`, how the tests are divided (`vitest.config.ts`, `test/parts-by-time.ts`), or the scripts that check, pack and update-test a release (`check-release`, `pack-release`, `tight-tarball` and `previous-release`). The PR is compared with `main`, so a stacked PR counts what its base branch changes too. Title, labels and branch name play no part. If such a PR got no machine, re-run the failed jobs later.
 - A draft PR runs no macOS tests, so its `CI passed` is always red: mark it as ready for review, which starts a new run with them.
 - `macOS nightly` tests `main` every night, on Apple chips; every other macOS job runs on Intel. It is red when a job failed or got no machine. It also tests the update from 0.1.0, on Linux. CI updates only from the version npm tags `latest`, and a release tests both.
+
+**Tests in parts.** CI divides the test files into parts that take about the same time, by the seconds in `test/file-times.json`. A new test file needs no entry: it counts as an average small one. When one part takes much longer than the others, save the logs of all the parts of that system from one green run, and measure again:
+
+```bash
+node scripts/test-times.mjs win32 part-1.log part-2.log part-3.log part-4.log part-5.log
+```
+
+The system is `linux`, `darwin` or `win32`.
 
 The pre-commit hook runs Prettier, ESLint and the comment check on staged files, and commit-msg runs commitlint. Types and tests run in CI (and in `npm run check`), not in the hook, to keep commits fast.
 
