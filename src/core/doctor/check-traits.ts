@@ -12,6 +12,9 @@ export const NOT_LOADED: ReadonlySet<string> = new Set(['MEM-09', 'MEM-25']);
 /** The checks whose errors and warnings mean that Claude does not get a file, or the imports in it. */
 export const LOST: ReadonlySet<string> = new Set([...NOT_LOADED, 'MEM-04', 'MEM-08', 'MEM-11', 'MEM-23']);
 
+/** The warnings about notes that only the kit sends Claude to, so the score, the same without the kit, leaves them out. */
+export const NOT_SCORED: ReadonlySet<string> = new Set(['MEM-39']);
+
 /** The checks of the scripts and commands that a line names. */
 export const COMMAND_CHECKS: ReadonlySet<string> = new Set(['MEM-16', 'MEM-17', 'MEM-28', 'MEM-29']);
 

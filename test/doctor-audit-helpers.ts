@@ -17,6 +17,14 @@ export function auditAt(dir: string, view?: MemoryView): DoctorFinding[] {
   return withoutEstimate(auditFindings(context, { root: real, today: TODAY }));
 }
 
+/** {@link auditAt} for a project that has the kit, whose lock cannot be read. */
+export function installedAt(dir: string): DoctorFinding[] {
+  const real = realpathSync.native(dir);
+  const context = checkContext(doctorView(real, realTemp()));
+  const project = { root: real, today: TODAY, install: { lock: undefined } };
+  return withoutEstimate(auditFindings(context, project));
+}
+
 /** What the audit finds in a temp folder with these files. */
 export function auditIn(files: Record<string, string>): DoctorFinding[] {
   return auditAt(realTemp(files));

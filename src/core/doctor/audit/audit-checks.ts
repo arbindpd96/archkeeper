@@ -6,6 +6,7 @@ import type { DoctorFinding } from '../finding.js';
 import { heuristicDrafts } from '../heuristics/heuristics.js';
 import { withKitFix } from '../kit-fix.js';
 import { memoryDrafts, settledFindings } from '../memory-checks.js';
+import { noteFindings } from '../size-checks.js';
 import { commandAudit } from './command-audit.js';
 import { excludeAudit } from './exclude-audit.js';
 import { auditImport } from './import-audit.js';
@@ -32,7 +33,7 @@ function alone(draft: Draft, index: number): Draft {
 
 /**
  * Runs every MEM check on the memory files of a project, and gives the findings by file, line and check.
- * An `install` only changes the fix for text the kit wrote. Without one no fix names a kit command, as none works there.
+ * With an `install` it also looks at the notes the kit sends Claude to, and names kit commands for the kit's own text.
  */
 export function auditFindings(
   context: CheckContext,
@@ -44,6 +45,7 @@ export function auditFindings(
     id === 'MEM-19' && line !== null && excludes.matched.has(file);
   const drafts = withoutConflictCommands(context, [
     ...memoryDrafts(context, { lock: install?.lock, auditImport }).filter((draft) => !isAnswered(draft)),
+    ...(install === undefined ? [] : noteFindings(context)),
     ...excludes.drafts,
     ...ruleAudit(context),
     ...textAudit(context),
