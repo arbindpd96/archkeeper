@@ -82,7 +82,7 @@ describe('setup --yes at a terminal', () => {
     ['not-a-repo', 'not used here yet; type git init to be able to undo later changes'],
     ['ignored', 'ignores this folder, so it keeps no record of it'],
     ['dirty', 'has changes that are not committed, and cannot tell them from ours'],
-    ['unknown', 'could not be checked, so we cannot say whether it could undo the setup'],
+    ['unknown', 'could not be checked; our own remove can undo this either way'],
   ] as const)('says in a row of the plan that git is %s, where a script gets a warning', async (git, row) => {
     const { person, script } = await both([], { git });
     expect(script.stderr).toContain('Warning:');
@@ -96,7 +96,7 @@ describe('setup --yes at a terminal', () => {
       return Promise.resolve();
     };
     const { person } = await both([], { git: 'not-a-repo' }, own);
-    expect(unfolded(person.stdout)).toContain('Git not used here yet, so it could not undo the setup');
+    expect(unfolded(person.stdout)).toContain('Git not used here yet, so only our own remove can undo this');
     expect(person.stderr).toBe('');
   });
 
