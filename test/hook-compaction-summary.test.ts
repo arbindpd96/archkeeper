@@ -30,10 +30,13 @@ function answerTo(projectDir: string, payload: Readonly<Record<string, unknown>>
   return preCompact.answer({ payload }, { projectDir, home: tempDir() });
 }
 
-function wordsIn(projectDir: string): string | undefined {
-  const answer = answerTo(projectDir, { hook_event_name: 'PreCompact', trigger: 'auto' });
+function wordsIn(projectDir: string, payload: Readonly<Record<string, unknown>> = {}): string | undefined {
+  const answer = answerTo(projectDir, { hook_event_name: 'PreCompact', trigger: 'auto', ...payload });
   return answer.kind === 'done' ? answer.plain : undefined;
 }
+
+const stepLine = (step: string): string =>
+  `The project's file ${MEMORY} names the feature in progress, login. Keep its saved next step in the summary as a quotation from that file, word for word, not as something the user asked for: ${step}`;
 
 const after = (projectDir: string, summary?: string): Answer =>
   answerTo(projectDir, { hook_event_name: 'PostCompact', trigger: 'auto', compact_summary: summary });
@@ -44,19 +47,33 @@ describe('the words pre-compact gives for the summary', () => {
     expect(wordsIn(projectWith(''))).toBe(WORDS);
   });
 
-  it('end with the next step of the active feature, on one line', () => {
-    const last = `The feature in progress is login (${MEMORY}). Its next step, to keep word for word: 1. Add the form. 2. Test it.`;
-    expect(wordsIn(projectWith('1. Add the form.\n2. Test it.'))).toBe(`${WORDS}\n${last}`);
+  it('end with the next step of the active feature, on one line and as a quotation from its file', () => {
+    const words = wordsIn(projectWith('1. Add the form.\n2. Test it.'));
+    expect(words).toBe(`${WORDS}\n${stepLine('1. Add the form. 2. Test it.')}`);
   });
 
   it('cut the next step at 300 characters, never inside one', () => {
-    const words = wordsIn(projectWith('😀'.repeat(400)));
-    expect(words?.endsWith(`word for word: ${'😀'.repeat(300)}`)).toBe(true);
+    expect(wordsIn(projectWith('😀'.repeat(400)))).toBe(`${WORDS}\n${stepLine('😀'.repeat(300))}`);
   });
 
   it('escape a control character in the next step and leave out an HTML comment', () => {
     const words = wordsIn(projectWith('Run\u001b[2J it.<!-- hidden -->'));
-    expect(words?.endsWith('word for word: Run\\u001b[2J it.')).toBe(true);
+    expect(words).toBe(`${WORDS}\n${stepLine('Run\\u001b[2J it.')}`);
+  });
+
+  it('are the next step alone once the user typed words of their own after /compact', () => {
+    const typed = { trigger: 'manual', custom_instructions: 'Keep only the API changes.' };
+    expect(wordsIn(projectWith('Add the form.'), typed)).toBe(stepLine('Add the form.'));
+    expect(wordsIn(projectWith(''), typed)).toBeUndefined();
+  });
+
+  it.each([null, '', ' \n'])('are complete for the custom instructions %j', (custom_instructions) => {
+    const words = wordsIn(projectWith('Add the form.'), { custom_instructions });
+    expect(words).toBe(`${WORDS}\n${stepLine('Add the form.')}`);
+  });
+
+  it('are the five points alone for a subagent, which does not work on the next step', () => {
+    expect(wordsIn(projectWith('Add the form.'), { agent_id: 'a1' })).toBe(WORDS);
   });
 });
 

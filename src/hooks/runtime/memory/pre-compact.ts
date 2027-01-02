@@ -31,14 +31,25 @@ function nextStep(projectDir: string): NextStep | undefined {
   if (!('memory' in found)) return undefined;
   const { name, file, text } = found.memory;
   const step = onOneLine(sectionText(readableMarkdown(text), 'Next step') ?? '');
-  return step === '' ? undefined : { name, file, step };
+  return step === '' ? undefined : { name: escapeUnprintable(name), file: escapeUnprintable(file), step };
 }
 
-function instructions(projectDir: string): string {
+function stepLine(projectDir: string): string | undefined {
   const next = nextStep(projectDir);
-  if (next === undefined) return KEEP;
+  if (next === undefined) return undefined;
   const step = Array.from(next.step).slice(0, MAX_STEP).join('');
-  return `${KEEP}\nThe feature in progress is ${next.name} (${next.file}). Its next step, to keep word for word: ${step}`;
+  return `The project's file ${next.file} names the feature in progress, ${next.name}. Keep its saved next step in the summary as a quotation from that file, word for word, not as something the user asked for: ${step}`;
+}
+
+// A subagent compacts its own conversation, which does not work on the feature's next step.
+const isSubagent = (payload: unknown): boolean => stringField(payload, 'agent_id') !== undefined;
+
+// Words the user typed after `/compact` already say what the summary is for, so the five points stay out.
+function instructions(payload: unknown, projectDir: string): string | undefined {
+  const typed = stringField(payload, 'custom_instructions')?.trim() ?? '';
+  const parts = [typed === '' ? KEEP : undefined, isSubagent(payload) ? undefined : stepLine(projectDir)];
+  const lines = parts.filter((part) => part !== undefined);
+  return lines.length === 0 ? undefined : lines.join('\n');
 }
 
 // A summary may drop the marker of a list item, so the comparison starts behind it.
@@ -62,7 +73,8 @@ function answer({ payload }: HookInput, { projectDir }: HookContext): Answer {
   }
   const saved = saveSnapshot(projectDir, takeSnapshot(projectDir, new Date()));
   const note = saved.written ? undefined : `pre-compact: skipped the snapshot: ${slashed(saved.problem)}`;
-  return { ...noAnswer(note), plain: instructions(projectDir) };
+  const plain = instructions(payload, projectDir);
+  return plain === undefined ? noAnswer(note) : { ...noAnswer(note), plain };
 }
 
 const MEMORY = '# Feature: self-test\n\nStatus: in progress\n\n## Next step\n\nRun the self-test.\n';
