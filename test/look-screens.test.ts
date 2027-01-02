@@ -9,11 +9,11 @@ import {
   BLOCKS,
   colourTheme,
   ESCAPE,
-  linesWithoutBar,
   plainTheme,
   shownLines,
   tagged,
   widthOf,
+  wordsOf,
 } from './look-helpers.js';
 
 // The gate has its small arch only from 46 to 77 columns.
@@ -39,7 +39,7 @@ describe.each(Object.entries(BLOCKS))('the screen %s', (name, draw) => {
   });
 
   it.each(COLUMNS)('says the same without its colours at %i columns', (columns) => {
-    expect(linesWithoutBar(draw(asciiColourTheme(columns)))).toEqual(shownLines(draw(plainTheme(columns))));
+    expect(wordsOf(draw(plainTheme(columns)))).toBe(wordsOf(draw(asciiColourTheme(columns))));
   });
 
   it.each(COLUMNS)('is printable ASCII and nothing else when plain at %i columns', (columns) => {
@@ -55,7 +55,7 @@ describe('gate', () => {
 
   it('lays more with each stone, and has no sketch left when the last one lies', () => {
     const sketched = Array.from({ length: STONES + 1 }, (_, laid) =>
-      count(stones(plainTheme(80), laid), ':'),
+      count(stones(asciiColourTheme(80), laid), ':'),
     );
 
     expect(sketched).toEqual([...new Set(sketched)].sort((a, b) => b - a));
@@ -63,7 +63,7 @@ describe('gate', () => {
   });
 
   it('keeps its height while it is built, so that one picture can be drawn over the other', () => {
-    for (const theme of [plainTheme(80), plainTheme(60)]) {
+    for (const theme of [colourTheme(80), colourTheme(60)]) {
       const heights = [UNBUILT, { laid: 4, lift: HIGHEST_LIFT }, { laid: STONES, lift: 1 }, BUILT].map(
         (building) => gate(theme, words, building).length,
       );
@@ -74,7 +74,8 @@ describe('gate', () => {
 
   it.each([1, 2, 3, 5, 6, 9])('makes the piers high enough for %i lines', (lines) => {
     const facts = Array.from({ length: lines }, (_, i) => `fact ${String(i)}`);
-    const drawn = gate(plainTheme(80), { title: 'setup', inside: () => facts }, BUILT);
+    const painted = gate(asciiColourTheme(80), { title: 'setup', inside: () => facts }, BUILT);
+    const drawn = shownLines(painted.join('\n'));
 
     for (const fact of facts) expect(drawn.find((line) => line.includes(fact))).toMatch(/^#####.*#####$/);
     expect(drawn.at(-1)).toBe('#'.repeat(72));
@@ -83,8 +84,23 @@ describe('gate', () => {
   it('takes its name from the brand', () => {
     const brand: Brand = { ...BRAND, displayName: 'stonework' };
 
-    expect(gate(plainTheme(80), words, BUILT, brand).join('\n')).toContain('s t o n e w o r k');
-    expect(mark(plainTheme(80), 'check', '', brand)).toEqual(['/^\\  stonework check']);
+    expect(gate(colourTheme(80), words, BUILT, brand).join('\n')).toContain('s t o n e w o r k');
+    expect(shownLines(mark(asciiColourTheme(80), 'check', '', brand).join('\n'))).toEqual([
+      '/^\\  stonework check',
+    ]);
+  });
+
+  it.each([24, 60, 80, 120])('is words only without colour at %i columns, for a screen reader', (columns) => {
+    const facts = { title: 'Notes for Claude.', inside: () => ['Git  clean'] };
+    for (const building of [UNBUILT, BUILT]) {
+      expect(gate(plainTheme(columns), facts, building)).toEqual([
+        BRAND.displayName,
+        'Notes for Claude.',
+        '',
+        'Git  clean',
+      ]);
+    }
+    expect(mark(plainTheme(columns), 'check')).toEqual([`${BRAND.displayName} check`]);
   });
 });
 

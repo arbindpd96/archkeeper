@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name› remove  webshop
+   ‹name› remove  webshop
 
    Gone    2 files of ‹name›
            its lines in CLAUDE.md,
@@ -67,7 +67,7 @@
    changed too.
 
 == 80 columns, plain
-   /^\  ‹name› remove  webshop
+   ‹name› remove  webshop
 
    Gone    2 files of ‹name›
            its lines in CLAUDE.md, .claude/settings.json, .gitignore and 1
@@ -111,7 +111,7 @@
    Only --force removes what you changed too.
 
 == 120 columns, plain
-   /^\  ‹name› remove  webshop
+   ‹name› remove  webshop
 
    Gone    2 files of ‹name›
            its lines in CLAUDE.md, .claude/settings.json, .gitignore and 1 file more

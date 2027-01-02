@@ -68,9 +68,18 @@ export function shownLines(text: string): string[] {
   return stripVTControlCharacters(text).replace(/\n$/, '').split('\n');
 }
 
-/** The lines of a coloured screen without the bar of a score, which a plain one leaves out. */
-export function linesWithoutBar(text: string): string[] {
-  return shownLines(text).map((line) => line.replace(/( of 100 points) {2}[#.]+/, '$1'));
+/**
+ * The words of a screen in ASCII, in their order. The arch, the mark and the bar of a score are left out, as a plain
+ * screen leaves them out. Line breaks do not count, since the arch has less room than the page.
+ */
+export function wordsOf(text: string): string {
+  return shownLines(text)
+    .map((line) => line.replace(/( of 100 points) {2}[#.]+/, '$1').replace(/^ *\/\^\\(?= )/, ''))
+    .join(' ')
+    .replace(/(?<!\S)[#V:]+(?!\S)/g, '')
+    .replaceAll(Array.from(BRAND.displayName).join(' '), BRAND.displayName)
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /** A line that ends in a single name from a path, such as a backup's, which stays in one piece up to 40 columns. */

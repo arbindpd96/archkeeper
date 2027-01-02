@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name› scan  webshop
+   ‹name› scan  webshop
 
    Found nothing that runs, is
    allowed or is sent.
@@ -25,7 +25,7 @@
    sent.
 
 == 80 columns, plain
-   /^\  ‹name› scan  webshop
+   ‹name› scan  webshop
 
    Found nothing that runs, is allowed or is sent.
 
@@ -43,7 +43,7 @@
    Nothing was started, changed or sent.
 
 == 120 columns, plain
-   /^\  ‹name› scan  webshop
+   ‹name› scan  webshop
 
    Found nothing that runs, is allowed or is sent.
 

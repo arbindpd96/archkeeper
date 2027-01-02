@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name› check  webshop
+   ‹name› check  webshop
 
    Your notes: 100 of 100 points
 
@@ -23,7 +23,7 @@
    No errors or warnings.
 
 == 80 columns, plain
-   /^\  ‹name› check  webshop
+   ‹name› check  webshop
 
    Your notes: 100 of 100 points
 
@@ -43,7 +43,7 @@
    No errors or warnings.
 
 == 120 columns, plain
-   /^\  ‹name› check  webshop
+   ‹name› check  webshop
 
    Your notes: 100 of 100 points
 

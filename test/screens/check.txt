@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name› check  webshop
+   ‹name› check  webshop
 
    76 of 100 points
 
@@ -55,7 +55,7 @@
    drafts, you decide.
 
 == 60 columns, plain
-   /^\  ‹name› check  webshop
+   ‹name› check  webshop
 
    76 of 100 points
 
@@ -95,7 +95,7 @@
    ‹bold›Next‹/›  Type ‹bold teal›/fix‹/› in Claude Code. It drafts, you decide.
 
 == 80 columns, plain
-   /^\  ‹name› check  webshop
+   ‹name› check  webshop
 
    76 of 100 points
 
@@ -135,7 +135,7 @@
    ‹bold›Next‹/›  Type ‹bold teal›/fix‹/› in Claude Code. It drafts, you decide.
 
 == 120 columns, plain
-   /^\  ‹name› check  webshop
+   ‹name› check  webshop
 
    76 of 100 points
 

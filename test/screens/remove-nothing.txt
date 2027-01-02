@@ -1,5 +1,5 @@
 == 40 columns, plain
-   /^\  ‹name› remove
+   ‹name› remove
 
    ‹name› is not set up here.
    There is nothing to remove.
@@ -11,7 +11,7 @@
    There is nothing to remove.
 
 == 80 columns, plain
-   /^\  ‹name› remove
+   ‹name› remove
 
    ‹name› is not set up here. There is nothing to remove.
 
@@ -21,7 +21,7 @@
    ‹name› is not set up here. There is nothing to remove.
 
 == 120 columns, plain
-   /^\  ‹name› remove
+   ‹name› remove
 
    ‹name› is not set up here. There is nothing to remove.
 
