@@ -12,7 +12,7 @@ import {
   parseDocument,
   removeEntry,
 } from './json-entries.js';
-import { entryKey, offerKeys, SCHEMA_KEY } from './json-keys.js';
+import { entryKey, SCHEMA_KEY } from './json-keys.js';
 import { holdsCommentAt } from './json-comments.js';
 import { isEmptyObject, withoutEmptyContainers } from './json-emptied.js';
 import { AMBIGUOUS, COMMENTED, decideEntry, type Step } from './json-step.js';
@@ -123,9 +123,7 @@ function edit(merge: Merge, key: string, value: unknown): void {
   const target = entryKey(key);
   const entry = lookup(merge, key);
   const at = entry?.path ?? [...target.container, target.match === 'property' ? target.id : -1];
-  // An offer's entry goes first too, since after the last one jsonc-parser lays that one out anew.
-  const isFirst = key === SCHEMA_KEY || offerKeys(merge.job.brand).includes(key);
-  merge.text = editDocument(merge.text, at, value, entry === undefined && isFirst);
+  merge.text = editDocument(merge.text, at, value, entry === undefined && key === SCHEMA_KEY);
   merge.edited = true;
 }
 

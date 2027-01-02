@@ -8,17 +8,23 @@ import { CONFIG_STEPS } from './steps.js';
 /** The keys of version 2, which said whether the plugin brings the commands; the project has them now (ADR-0024). */
 const GONE_KEYS = ['skills', 'offerPlugin'] as const;
 
+// A merge can leave such a key twice, and then both go.
 function withoutKey(text: string, key: string): string {
   const root = parseTree(text);
   const property = root === undefined ? undefined : findNodeAtLocation(root, [key])?.parent;
-  return property === undefined ? text : (withoutNode(text, property) ?? text);
+  const left = property === undefined ? undefined : withoutNode(text, property);
+  return left === undefined ? text : withoutKey(left, key);
 }
 
 function withoutGoneKeys(text: string, version: unknown): Migrated {
   const { bom, body } = splitBom(text);
-  const finding = repeatedKeyFinding(body, parseTree(body));
-  if (finding !== undefined) return { ok: false, finding };
   const kept = GONE_KEYS.reduce(withoutKey, body);
+  const finding = repeatedKeyFinding(kept, parseTree(kept));
+  if (finding !== undefined) {
+    // The same key in the user's own text has the line that they see.
+    const seen = repeatedKeyFinding(body, parseTree(body));
+    return { ok: false, finding: seen?.problem === finding.problem ? seen : finding };
+  }
   const isNewer = version === CONFIG_VERSION;
   return { ok: true, text: bom + (isNewer ? editDocument(kept, ['version'], WRITTEN_CONFIG_VERSION) : kept) };
 }
