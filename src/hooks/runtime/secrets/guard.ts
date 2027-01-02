@@ -7,7 +7,7 @@ import { guardFileMatch } from '../guard-files.js';
 import { type Answer, type HookInput, noAnswer, permission, stringField } from '../io.js';
 import type { HookContext, HookModule, Sample } from '../launch.js';
 import { isInside, realOrUndefined, slashed } from '../../../system/project.js';
-import { editedText, type Edit, editsOf, writtenText } from './edits.js';
+import { type Edit, editsOf, replayed, writtenText } from './edits.js';
 import { locate, type Location, MAX_CHECKED_SIZE, readTarget } from './target.js';
 
 const PRAGMA = `${BRAND.markerPrefix}:allow-secret`;
@@ -49,8 +49,8 @@ function judgeMarkedLines(lines: readonly string[], location: Location, file: st
  */
 function judgeEdits(location: Location, edits: readonly Edit[], file: string): Answer | null {
   const found = readTarget(location);
-  const before = 'text' in found ? found.text.replaceAll('\r\n', '\n') : '';
-  const after = 'text' in found ? editedText(before, edits) : found;
+  const { before, after } =
+    'text' in found ? replayed(found.text.replaceAll('\r\n', '\n'), edits) : { before: '', after: found };
   if ('cause' in after) {
     return ask(`could not check this edit of ${file} because ${after.cause}. Confirm with the user.`);
   }
