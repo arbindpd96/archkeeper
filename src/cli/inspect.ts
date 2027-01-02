@@ -1,4 +1,5 @@
 import { realpathSync } from 'node:fs';
+import path from 'node:path';
 import { npxLine, WORDS } from '../core/command-words.js';
 import { UsageError } from '../core/errors.js';
 import { DOCS_DATE, inspectFolder } from '../core/inspect/inspect.js';
@@ -16,6 +17,8 @@ import { packageRoot } from './kit.js';
 import { jsonLine } from './output.js';
 import { isAtOrBelow } from './project-files.js';
 import { projectRoot } from './project-root.js';
+import { scanPage } from './scan-screen.js';
+import { screenFor } from './screen.js';
 
 const HELP = `
 Start it from outside the folder, since npx can run code of the folder it starts in:
@@ -44,7 +47,7 @@ function isStartedInside({ cwd }: CliContext, rootReal: string): boolean {
   return [cwd, packageRoot()].some((folder) => isAtOrBelow(realpathSync.native(folder), rootReal));
 }
 
-function runInspect(session: Session, folder: string): number {
+function runInspect(session: Session, folder: string, verbose: boolean): number {
   const { context, info, catalog } = session;
   const [root, rootReal] = folderOf(session, folder);
   const view = inspectView(rootReal);
@@ -68,6 +71,12 @@ function runInspect(session: Session, folder: string): number {
     dataNotice: DATA_NOTICE,
     exitCode: isClean ? 0 : 1,
   };
+  const theme = screenFor(session);
+  if (theme !== undefined) {
+    const screen = { folder: path.basename(rootReal), verbose, brand: context.brand };
+    context.output.stdout(scanPage(theme, report, screen));
+    return report.exitCode;
+  }
   const reporter = reporterFor(context, session.flags());
   for (const line of inspectLines(report, context.brand, reporter)) reporter.say(line);
   if (session.flags().json === true) context.output.stdout(jsonLine(report));
@@ -81,8 +90,9 @@ function runInspect(session: Session, folder: string): number {
 export const setupInspect: CommandSetup = (command, session) => {
   command
     .argument('<folder>', 'The downloaded folder')
+    .option('--verbose', 'List every finding with its reason and advice, as a script always gets them')
     .addHelpText('after', HELP)
-    .action((folder: string) => {
-      session.finish(runInspect(session, folder));
+    .action((folder: string, flags: { readonly verbose?: boolean }) => {
+      session.finish(runInspect(session, folder, flags.verbose === true));
     });
 };
