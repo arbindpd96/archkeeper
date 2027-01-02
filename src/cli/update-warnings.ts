@@ -8,11 +8,12 @@ import { GUARDS } from '../core/relaxed-rules.js';
 import { type SafetyGap, safetyGaps } from '../core/safety-gaps.js';
 import { agentNoteWarnings } from './agent-notes.js';
 import { confirmApply, goOnWithoutGuards, guardsLeftOut } from './asking.js';
-import { askedCommandWarnings, goOnWithCommands, shownCommandWarnings } from './init-config-commands.js';
+import { shownCommandWarnings } from './init-config-commands.js';
 import { presetWarnings } from './permission-warnings.js';
 import { goOnWithChecks, newCheckWarnings } from './relaxed-checks.js';
 import type { StopAgreement } from './stop-agreement.js';
 import { tableWarnings } from './tokens-table.js';
+import { goOnWithCommands, type Unasked } from './unasked-commands.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
 /** What {@link gapWords} calls the settings file at the start of a problem, and the command that a fix runs. */
@@ -128,13 +129,14 @@ export function updateWarnings(
   run: UpdateRun,
   planned: UpdatePlanned,
   agreement: StopAgreement | undefined,
+  asks: boolean,
 ): string[] {
   return [
     ...leftOutWarnings(run, planned),
     ...(run.flags.restore === undefined ? presetWarnings(run, planned) : []),
     ...newCheckWarnings(run, planned, false),
     ...gapWarnings(run, planned),
-    ...shownCommandWarnings(planned, run.brand, agreement),
+    ...shownCommandWarnings(planned, run.brand, agreement, asks),
     ...agentNoteWarnings(run, planned),
     ...(run.flags.restore === undefined ? tableWarnings(run, planned) : []),
   ];
@@ -148,12 +150,11 @@ export function updateWarnings(
 export async function goAheadUpdate(
   run: UpdateRun,
   planned: UpdatePlanned,
-  agreement: StopAgreement | undefined,
+  unasked: Unasked | undefined,
   confirm = () => confirmApply(run.asking, run.command),
 ): Promise<boolean> {
   if (!(await goOnWithoutGuards(run.asking, leftOut(run, planned).flat()))) return false;
   if (!(await goOnWithChecks(run, planned, false))) return false;
-  const commands = askedCommandWarnings(planned, run.brand, agreement);
-  if (!(await goOnWithCommands(run.asking, commands))) return false;
+  if ((await goOnWithCommands(run, unasked)) !== undefined) return false;
   return confirm();
 }

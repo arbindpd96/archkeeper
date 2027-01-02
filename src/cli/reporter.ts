@@ -35,7 +35,7 @@ export function reporterFor(
   return {
     theme: themeFor(terminal, json),
     show: (...blocks) => {
-      if (!json) output.stdout(page(...blocks));
+      if (!json && blocks.some((block) => block.length > 0)) output.stdout(page(...blocks));
     },
     say: (text = '') => {
       if (!json) output.stdout(`${text}\n`);

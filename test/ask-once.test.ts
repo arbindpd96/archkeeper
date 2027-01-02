@@ -2,10 +2,9 @@ import { cpSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fixtureCopy, tempDir, writeFiles } from './helpers.js';
-import { runInit, runModules, runUpdate } from './init-helpers.js';
+import { runInit, runModules, runUpdate, UNASKED_QUESTION as QUESTION } from './init-helpers.js';
 import { CONFIG, edit } from './update-helpers.js';
 
-const QUESTION = 'Continue, letting the hooks run these commands?';
 const APPLY = 'Apply this plan?';
 const LATER = { version: '1.1.0', interactive: true };
 const COMMAND = '"npm run test"';

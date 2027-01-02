@@ -34,4 +34,6 @@ export interface InitRun extends Run {
 /** What init planned, with the linter configs it leaves out, whose settings it prints as a suggestion. */
 export interface InitPlanned extends Planned {
   readonly lintLeft: readonly LintLeft[];
+  /** The stop check's command as a yes to its question has seen it. */
+  readonly stopSeen: string | undefined;
 }

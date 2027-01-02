@@ -29,6 +29,8 @@ export interface UpdateRun extends Run {
   readonly command: string;
   /** What `modules` changes in the config; update itself takes the config as it is. */
   readonly choice?: ModuleChoice;
+  /** The stop check's command as a yes to its question has seen it, when turning its module on asked. */
+  readonly stopSeen?: string | undefined;
   readonly warnings: string[];
 }
 
