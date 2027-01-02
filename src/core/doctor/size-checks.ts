@@ -1,5 +1,6 @@
 import { loadedText } from '../loaded-text.js';
 import { MEMORY_FILE_BYTES } from '../memory-frontmatter.js';
+import { toLf } from '../text.js';
 import { type CheckContext, type Draft, reachedFiles, surelyLoads } from './check-context.js';
 import { shown } from './fix-text.js';
 import { chainTo } from './load-graph.js';
@@ -11,6 +12,18 @@ export const SHORTEN = 'move topic sections into .claude/rules/ files with paths
 /** Characters per token, as ADR-0017 estimates them. */
 const CHARS_PER_TOKEN = 4;
 const LARGEST = 3;
+/** A longer note costs nearly as much as all that the `full` preset loads at launch. */
+const BIG_CHARS = 16_000;
+/** What one read shows by default, 25,000 tokens (reference §2.6). */
+const SHOWN_CHARS = 100_000;
+const NOTES = ['docs/architecture.md', 'docs/decisions.md', 'docs/glossary.md', 'docs/mistakes.md'];
+const FEATURES = 'docs/features';
+/** Leaves out the template's folder `_template`; looser than the start hook's rule, since the status decides. */
+const FEATURE_START = /^[a-z0-9]/;
+const MAX_FEATURES = 200;
+/** How the start hook finds a feature in progress, and how far into its memory it looks. */
+const IN_PROGRESS = /^status:[ \t]*in progress\b/im;
+const STATUS_CHARS = 4096;
 
 interface Loaded {
   readonly file: string;
@@ -82,6 +95,52 @@ function total({ graph }: CheckContext, loaded: readonly Loaded[]): Draft[] {
       why: 'this context is spent before any work starts.',
       fix: 'nothing is required; to cut it, move rarely needed sections into rules with paths:.',
     },
+  ];
+}
+
+function noteDraft(file: string, chars: number): Draft {
+  const size = `${chars.toLocaleString('en-US')} characters, about ${tokens(chars)} tokens`;
+  if (chars <= SHOWN_CHARS) {
+    return {
+      id: 'MEM-38',
+      severity: 'info',
+      file,
+      line: null,
+      problem: `this note is ${size}, and Claude reads it whole when a rule or a skill sends it there.`,
+      why: 'each read costs that much and stays in the conversation.',
+      fix: 'move finished parts to a file beside it, or split it by topic.',
+    };
+  }
+  return {
+    id: 'MEM-39',
+    severity: 'warn',
+    file,
+    line: null,
+    problem: `this file is ${size}; Claude Code shows about ${tokens(SHOWN_CHARS)} tokens of a file at once, so a plain read never gives Claude all of it.`,
+    why: 'what stands after the first part is read only when Claude asks for it by line.',
+    fix: 'keep a short overview here and move the rest, by topic, to files of their own.',
+  };
+}
+
+function featureMemories({ view }: CheckContext): string[] {
+  const names = view.list(FEATURES).filter((name) => FEATURE_START.test(name));
+  return names.slice(0, MAX_FEATURES).map((name) => `${FEATURES}/${name}/MEMORY.md`);
+}
+
+/** MEM-38 and MEM-39 for the notes that the kit sends Claude to, so only for a project that has the kit. */
+export function noteFindings(context: CheckContext): Draft[] {
+  const { view } = context;
+  const sizeOf = (file: string, counts: (text: string) => boolean): Draft[] => {
+    // No file has more characters than bytes, so a small one is not read. One that loads at launch is MEM-12's.
+    if ((view.size(file) ?? 0) <= BIG_CHARS || surelyLoads(context, file)) return [];
+    const text = toLf(view.read(file) ?? '');
+    return text.length > BIG_CHARS && counts(text) ? [noteDraft(file, text.length)] : [];
+  };
+  return [
+    ...NOTES.flatMap((file) => sizeOf(file, () => true)),
+    ...featureMemories(context).flatMap((file) =>
+      sizeOf(file, (text) => IN_PROGRESS.test(text.slice(0, STATUS_CHARS))),
+    ),
   ];
 }
 

@@ -339,6 +339,12 @@ To re-inject context, use `SessionStart` with matcher `compact`. Use `PreCompact
 - `custom_instructions` holds what the user typed after `/compact`.
 - A subagent's conversation compacts too. Both events then carry `agent_id` and `agent_type`, since 2.1.323; before, nothing in the payload told them apart. `PostCompact` came with 2.1.76 [src](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md), read on 2027-01-02.
 
+### 2.6 How much of a file one read shows
+Read in the documentation on 2027-01-01, not tried:
+- One Read call returns up to a token limit, which is at least 25,000 tokens by default. `CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS` changes it [src](https://code.claude.com/docs/en/env-vars).
+- Of a longer text file Claude gets the first page with a `PARTIAL view` notice, and reads on with `offset` and `limit`. A whole read of a file over 256 KB gives an error instead [src](https://code.claude.com/docs/en/tools-reference).
+- From 2.1.296 on Claude can set `allow_large: true` to get the whole file, if the context window has room [src](https://code.claude.com/docs/en/tools-reference).
+
 ---
 
 ## 3. Skills, commands, subagents
