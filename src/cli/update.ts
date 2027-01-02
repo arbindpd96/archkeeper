@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { UsageError } from '../core/errors.js';
 import { pathSafetyProblem } from '../core/path-safety.js';
+import { GUARDS } from '../core/relaxed-rules.js';
 import { escapeUnprintable, quoted } from '../core/text.js';
 import type { CommandSetup, Session } from './context.js';
 import { commandsMovedWarnings } from './commands-moved.js';
@@ -10,6 +11,7 @@ import type { Theme } from './look/theme.js';
 import { foreignWarnings } from './plugin-offer.js';
 import { newModuleLines } from './module-news.js';
 import { droppedLines, presetLine, stackLine } from './plan-lines.js';
+import { takesProtection } from './plan-rows.js';
 import type { Reporter } from './reporter.js';
 import { startRun } from './run.js';
 import { agreesToPlan, screenFor } from './screen.js';
@@ -21,7 +23,7 @@ import { planUpdateRun } from './update-project.js';
 import { updatePlanLines } from './update-report.js';
 import type { UpdateFlags, UpdatePlanned, UpdateRun } from './update-run.js';
 import { everyFile, updatePage } from './update-screen.js';
-import { goAheadUpdate, SAFETY, updateWarnings } from './update-warnings.js';
+import { goAheadUpdate, updateWarnings } from './update-warnings.js';
 
 const EXIT_HELP = `
 Where you and the kit both changed a Markdown file or block, update merges the two. A conflict is marked in the
@@ -145,12 +147,12 @@ async function agreesOnScreen(run: UpdateRun, planned: UpdatePlanned, theme: The
   const show = (text: string): void => {
     run.session.context.output.stdout(text);
   };
-  const isSafetyOff = run.choice?.isOn === false && run.choice.ids.includes(SAFETY);
+  const isSafetyOff = run.choice?.isOn === false && run.choice.ids.includes(GUARDS);
   if (isSafetyOff) show(page(fold(theme, badge(theme, 'danger', SAFETY_OFF))));
   return agreesToPlan(run.asking, show, {
     command: run.command,
     question: questionOf(run),
-    careful: isSafetyOff,
+    careful: isSafetyOff || takesProtection(planned.plan.ops),
     everyFile: () => everyFile(theme, run, planned),
   });
 }

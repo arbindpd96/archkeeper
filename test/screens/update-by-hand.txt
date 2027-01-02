@@ -1,127 +1,115 @@
 == 40 columns, plain
-   ! Updated, with 2 files to settle.
+   ! Updated. 2 files wait for your
+   decision.
    The files as they were:
-   .‹name›/local/backup/2027-01-0
-   2
+   .‹name›/local/backup/2027-01-02
 
    .claude/skills/why/SKILL.md
    You and the update changed the
-   same line. Both are kept.
-
-   AGENTS.md.rej
-   You and the update changed the
-   same line. Yours stands, and this
-   file holds ours.
-
-   Keep what you want of each, and
+   same line. Both are kept. Keep
+   what you want of each side, and
    delete the <<<<<<<, |||||||,
    ======= and >>>>>>> lines.
 
-   Take what you want of each .rej
-   file into the file beside it, then
-   delete it.
+   AGENTS.md.rej
+   You and the update changed the
+   same line. Yours stands, and the
+   .rej file holds ours. Take what
+   you want of it into the file
+   beside it, then delete the .rej
+   file.
 
    1  To use a linter, add it.
-   2  Settle that and commit, then
-      start Claude Code again.
+   2  Settle the files above and
+      commit, then start Claude Code
+      again.
 
 == 40 columns, colour
-   ‹bold amber›! Updated, with 2 files to settle.‹/›
+   ‹bold amber›! Updated. 2 files wait for your‹/›
+   ‹bold amber›decision.‹/›
    The files as they were:
-   ‹bold›.‹name›/local/backup/2027-01-0‹/›
-   ‹bold›2‹/›
+   ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
    ‹bold›.claude/skills/why/SKILL.md‹/›
    You and the update changed the
-   same line. Both are kept.
-
-   ‹bold›AGENTS.md.rej‹/›
-   You and the update changed the
-   same line. Yours stands, and this
-   file holds ours.
-
-   Keep what you want of each, and
+   same line. Both are kept. Keep
+   what you want of each side, and
    delete the <<<<<<<, |||||||,
    ======= and >>>>>>> lines.
 
-   Take what you want of each .rej
-   file into the file beside it, then
-   delete it.
+   ‹bold›AGENTS.md.rej‹/›
+   You and the update changed the
+   same line. Yours stands, and the
+   .rej file holds ours. Take what
+   you want of it into the file
+   beside it, then delete the .rej
+   file.
 
    ‹grey›1‹/›  To use a linter, add it.
-   ‹grey›2‹/›  Settle that and commit, then
-      start Claude Code again.
+   ‹grey›2‹/›  Settle the files above and
+      commit, then start Claude Code
+      again.
 
 == 80 columns, plain
-   ! Updated, with 2 files to settle.
+   ! Updated. 2 files wait for your decision.
    The files as they were: .‹name›/local/backup/2027-01-02
 
    .claude/skills/why/SKILL.md
-   You and the update changed the same line. Both are kept.
+   You and the update changed the same line. Both are kept. Keep what you
+   want of each side, and delete the <<<<<<<, |||||||, ======= and >>>>>>>
+   lines.
 
    AGENTS.md.rej
-   You and the update changed the same line. Yours stands, and this file
-   holds ours.
-
-   Keep what you want of each, and delete the <<<<<<<, |||||||, ======= and
-   >>>>>>> lines.
-
-   Take what you want of each .rej file into the file beside it, then delete
-   it.
+   You and the update changed the same line. Yours stands, and the .rej file
+   holds ours. Take what you want of it into the file beside it, then delete
+   the .rej file.
 
    1  To use a linter, add it.
-   2  Settle that and commit, then start Claude Code again.
+   2  Settle the files above and commit, then start Claude Code again.
 
 == 80 columns, colour
-   ‹bold amber›! Updated, with 2 files to settle.‹/›
+   ‹bold amber›! Updated. 2 files wait for your decision.‹/›
    The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
    ‹bold›.claude/skills/why/SKILL.md‹/›
-   You and the update changed the same line. Both are kept.
+   You and the update changed the same line. Both are kept. Keep what you
+   want of each side, and delete the <<<<<<<, |||||||, ======= and >>>>>>>
+   lines.
 
    ‹bold›AGENTS.md.rej‹/›
-   You and the update changed the same line. Yours stands, and this file
-   holds ours.
-
-   Keep what you want of each, and delete the <<<<<<<, |||||||, ======= and
-   >>>>>>> lines.
-
-   Take what you want of each .rej file into the file beside it, then delete
-   it.
+   You and the update changed the same line. Yours stands, and the .rej file
+   holds ours. Take what you want of it into the file beside it, then delete
+   the .rej file.
 
    ‹grey›1‹/›  To use a linter, add it.
-   ‹grey›2‹/›  Settle that and commit, then start Claude Code again.
+   ‹grey›2‹/›  Settle the files above and commit, then start Claude Code again.
 
 == 120 columns, plain
-   ! Updated, with 2 files to settle.
+   ! Updated. 2 files wait for your decision.
    The files as they were: .‹name›/local/backup/2027-01-02
 
    .claude/skills/why/SKILL.md
-   You and the update changed the same line. Both are kept.
+   You and the update changed the same line. Both are kept. Keep what you want of each side, and
+   delete the <<<<<<<, |||||||, ======= and >>>>>>> lines.
 
    AGENTS.md.rej
-   You and the update changed the same line. Yours stands, and this file holds ours.
-
-   Keep what you want of each, and delete the <<<<<<<, |||||||, ======= and >>>>>>> lines.
-
-   Take what you want of each .rej file into the file beside it, then delete it.
+   You and the update changed the same line. Yours stands, and the .rej file holds ours. Take
+   what you want of it into the file beside it, then delete the .rej file.
 
    1  To use a linter, add it.
-   2  Settle that and commit, then start Claude Code again.
+   2  Settle the files above and commit, then start Claude Code again.
 
 == 120 columns, colour
-   ‹bold amber›! Updated, with 2 files to settle.‹/›
+   ‹bold amber›! Updated. 2 files wait for your decision.‹/›
    The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
 
    ‹bold›.claude/skills/why/SKILL.md‹/›
-   You and the update changed the same line. Both are kept.
+   You and the update changed the same line. Both are kept. Keep what you want of each side, and
+   delete the <<<<<<<, |||||||, ======= and >>>>>>> lines.
 
    ‹bold›AGENTS.md.rej‹/›
-   You and the update changed the same line. Yours stands, and this file holds ours.
-
-   Keep what you want of each, and delete the <<<<<<<, |||||||, ======= and >>>>>>> lines.
-
-   Take what you want of each .rej file into the file beside it, then delete it.
+   You and the update changed the same line. Yours stands, and the .rej file holds ours. Take
+   what you want of it into the file beside it, then delete the .rej file.
 
    ‹grey›1‹/›  To use a linter, add it.
-   ‹grey›2‹/›  Settle that and commit, then start Claude Code again.
+   ‹grey›2‹/›  Settle the files above and commit, then start Claude Code again.

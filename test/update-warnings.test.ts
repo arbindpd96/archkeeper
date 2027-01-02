@@ -91,6 +91,7 @@ describe('update asks about the guards it would take out, defaulting to no (#40)
     const result = await runUpdate(dir, [], { interactive: true, answers: [false] });
     expect(result.asked).toEqual(['Continue without safety: guard-bash?']);
     expect(result.defaults).toEqual([false]);
+    expect(result.stdout).toContain('No longer stopped here: dangerous commands.');
     expect(result.stderr).toContain(
       `optOut in ${CONFIG} leaves out safety: guard-bash, so update removes these protections`,
     );

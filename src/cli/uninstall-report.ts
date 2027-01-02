@@ -12,9 +12,11 @@ import { UNINSTALL_REASONS, type Kept } from '../core/uninstall-outcome.js';
 import type { UninstallPlan } from '../core/uninstall-plan.js';
 import type { ApplyResult } from './apply.js';
 import { backupsFolder } from './backup.js';
+import type { Row } from './look/blocks.js';
 import { doneLine, verboseHintLines } from './plan-lines.js';
+import { noticeRows, ruleLists, ruleRows } from './plan-rows.js';
 import type { UninstallRun } from './uninstall-state.js';
-import { DENY_OR_ASK_RULE, type Notice, noticeLine } from './update-report.js';
+import { type Notice, noticeLine } from './update-report.js';
 
 function named({ path, entry }: Pick<Kept, 'path' | 'entry'>): string {
   return entry === undefined ? path : `${path} ${entry}`;
@@ -82,21 +84,8 @@ function listRows(place: string, rules: readonly string[]): string[] {
   return [...rows, row];
 }
 
-// The deny and ask rules the run removes, by name: one list for each file and kind.
-function ruleLists(plan: UninstallPlan): Map<string, string[]> {
-  const lists = new Map<string, string[]>();
-  for (const op of plan.ops) {
-    const entry = op.entry ?? '';
-    const [list] = DENY_OR_ASK_RULE.exec(entry) ?? [];
-    if (list === undefined || op.kind !== 'delete' || isForced(op)) continue;
-    const place = `${op.path} ${list.trimEnd()}`;
-    lists.set(place, [...(lists.get(place) ?? []), entry.slice(list.length)]);
-  }
-  return lists;
-}
-
 function ruleNotices(plan: UninstallPlan): Notice[] {
-  return [...ruleLists(plan)].flatMap(([place, rules]) =>
+  return [...ruleLists(plan.ops)].flatMap(([place, rules]) =>
     listRows(place, rules).map((row, at): Notice => [at === 0 ? 'removes' : '', 'red', row]),
   );
 }
@@ -133,26 +122,44 @@ export function uninstallPlanLines(
   return [...notices.map((notice) => noticeLine(notice, paint)), ...hints];
 }
 
-/** Every row of {@link uninstallPlanLines}: what goes, each deny or ask rule by name, and what stays. */
-export function uninstallNotices(run: UninstallRun, plan: UninstallPlan, lock: Lock): Notice[] {
+function uninstallNotices(
+  run: UninstallRun,
+  plan: UninstallPlan,
+  lock: Lock,
+  byName = [...ruleNotices(plan), ...forcedNotices(plan)],
+): Notice[] {
   return [
     ...deletedRows(run, plan).map((row): Notice => ['removes', 'red', deletedText(row, plan, run.brand)]),
     ...modifiedNotices(run, plan, lock),
-    ...ruleNotices(plan),
-    ...forcedNotices(plan),
+    ...byName,
     ...keptNotices(plan),
   ];
 }
 
 /** What a short plan still names one by one: the deny and ask rules that go, and what goes only with `--force`. */
-export function namedRemovals(plan: UninstallPlan): Notice[] {
+export function namedRemovals(plan: UninstallPlan): Row[] {
+  const forced = plan.ops.filter(isForced);
   return [
-    ...[...ruleLists(plan)].map(([place, rules]): Notice => [
-      'Rule out',
-      'red',
-      `${place}: ${rules.join(', ')}`,
-    ]),
-    ...plan.ops.filter(isForced).map((op): Notice => ['Gone too', 'red', `${named(op)}, which you changed`]),
+    ...ruleRows(plan.ops),
+    ...forced.map((op): Row => ({
+      label: 'Gone too',
+      role: 'danger',
+      text: `${named(op)}, which you changed`,
+    })),
+  ];
+}
+
+/** Every file of a removal with what happens to it, for a screen. */
+export function everyRemoval(run: UninstallRun, plan: UninstallPlan, lock: Lock): Row[] {
+  const verbose = { ...run, flags: { ...run.flags, verbose: true } };
+  const own = `${run.brand.stateDir}/`;
+  const notices = uninstallNotices(verbose, plan, lock, []).filter(
+    ([label, , text]) => label !== 'removes' || !text.startsWith(own),
+  );
+  return [
+    ...noticeRows(notices),
+    { label: 'Gone', role: 'danger', text: `what ${run.brand.displayName} wrote down, in ${own}` },
+    ...namedRemovals(plan),
   ];
 }
 

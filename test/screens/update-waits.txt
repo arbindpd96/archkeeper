@@ -1,8 +1,14 @@
 == 40 columns, plain
-   ! Updated, with 5 files to settle.
+   ! Updated. 5 files wait for your
+   decision.
    The files as they were:
-   .‹name›/local/backup/2027-01-0
-   2
+   .‹name›/local/backup/2027-01-02
+
+   CLAUDE.md
+   Git left a conflict here. Keep
+   what you want of each side, and
+   delete the <<<<<<<, |||||||,
+   ======= and >>>>>>> lines.
 
    .claude/skills/why/SKILL.md
    You and the update changed the
@@ -10,54 +16,41 @@
 
    AGENTS.md.rej
    You and the update changed the
-   same line. Yours stands, and this
-   file holds ours.
+   same line. Yours stands, and the
+   .rej file holds ours.
 
-   CLAUDE.md
-   Git left a conflict in it. Settle
-   it first.
-
-   docs/map.md.new
-   Our new version, beside yours,
-   which stays as it is.
-
-   .claude/settings.json.‹name›-n
-   ew
-   Our new version, beside yours,
-   which stays as it is.
-
-   Type in Claude Code. It shows both
-   sides, you decide.
+   For these 2 files, type in Claude
+   Code. It shows both sides, you
+   decide.
    /resolve
 
-   For the conflict that git left:
-   Keep what you want of each, and
-   delete the <<<<<<<, |||||||,
-   ======= and >>>>>>> lines. Then
-   run:
-   npx ‹name› update
+   docs/map.md.new
+   Our new version, beside yours.
+   Take what you want of it into your
+   file, then delete ours.
 
-   Take what you want of our new
-   version into your file, and delete
-   ours. Then run:
-   npx ‹name› update
+   .claude/settings.json.‹name›-new
+   Our new version. We could not add
+   to .claude/settings.json: it is a
+   link or a folder here. Make it a
+   plain file and delete ours, or
+   keep both.
 
-   We add to a JSON file only where
-   it is a plain text file, no link
-   and no folder. Put such a file in
-   its place, delete our new version,
-   then run the line below; or keep
-   both as they are.
+   Then run this once, commit, and
+   start Claude Code again:
    npx ‹name› update
-
-   Settle that and commit, then start
-   Claude Code again.
 
 == 40 columns, colour
-   ‹bold amber›! Updated, with 5 files to settle.‹/›
+   ‹bold amber›! Updated. 5 files wait for your‹/›
+   ‹bold amber›decision.‹/›
    The files as they were:
-   ‹bold›.‹name›/local/backup/2027-01-0‹/›
-   ‹bold›2‹/›
+   ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   ‹bold›CLAUDE.md‹/›
+   Git left a conflict here. Keep
+   what you want of each side, and
+   delete the <<<<<<<, |||||||,
+   ======= and >>>>>>> lines.
 
    ‹bold›.claude/skills/why/SKILL.md‹/›
    You and the update changed the
@@ -65,191 +58,138 @@
 
    ‹bold›AGENTS.md.rej‹/›
    You and the update changed the
-   same line. Yours stands, and this
-   file holds ours.
+   same line. Yours stands, and the
+   .rej file holds ours.
 
-   ‹bold›CLAUDE.md‹/›
-   Git left a conflict in it. Settle
-   it first.
-
-   ‹bold›docs/map.md.new‹/›
-   Our new version, beside yours,
-   which stays as it is.
-
-   ‹bold›.claude/settings.json.‹name›-n‹/›
-   ‹bold›ew‹/›
-   Our new version, beside yours,
-   which stays as it is.
-
-   Type in Claude Code. It shows both
-   sides, you decide.
+   For these 2 files, type in Claude
+   Code. It shows both sides, you
+   decide.
    ‹bold teal›/resolve‹/›
 
-   For the conflict that git left:
-   Keep what you want of each, and
-   delete the <<<<<<<, |||||||,
-   ======= and >>>>>>> lines. Then
-   run:
-   ‹bold teal›npx ‹name› update‹/›
+   ‹bold›docs/map.md.new‹/›
+   Our new version, beside yours.
+   Take what you want of it into your
+   file, then delete ours.
 
-   Take what you want of our new
-   version into your file, and delete
-   ours. Then run:
-   ‹bold teal›npx ‹name› update‹/›
+   ‹bold›.claude/settings.json.‹name›-new‹/›
+   Our new version. We could not add
+   to .claude/settings.json: it is a
+   link or a folder here. Make it a
+   plain file and delete ours, or
+   keep both.
 
-   We add to a JSON file only where
-   it is a plain text file, no link
-   and no folder. Put such a file in
-   its place, delete our new version,
-   then run the line below; or keep
-   both as they are.
+   Then run this once, commit, and
+   start Claude Code again:
    ‹bold teal›npx ‹name› update‹/›
-
-   Settle that and commit, then start
-   Claude Code again.
 
 == 80 columns, plain
-   ! Updated, with 5 files to settle.
+   ! Updated. 5 files wait for your decision.
    The files as they were: .‹name›/local/backup/2027-01-02
+
+   CLAUDE.md
+   Git left a conflict here. Keep what you want of each side, and delete the
+   <<<<<<<, |||||||, ======= and >>>>>>> lines.
 
    .claude/skills/why/SKILL.md
    You and the update changed the same line. Both are kept.
 
    AGENTS.md.rej
-   You and the update changed the same line. Yours stands, and this file
+   You and the update changed the same line. Yours stands, and the .rej file
    holds ours.
 
-   CLAUDE.md
-   Git left a conflict in it. Settle it first.
-
-   docs/map.md.new
-   Our new version, beside yours, which stays as it is.
-
-   .claude/settings.json.‹name›-new
-   Our new version, beside yours, which stays as it is.
-
-   Type in Claude Code. It shows both sides, you decide.
+   For these 2 files, type in Claude Code. It shows both sides, you decide.
    /resolve
 
-   For the conflict that git left: Keep what you want of each, and delete the
-   <<<<<<<, |||||||, ======= and >>>>>>> lines. Then run:
-   npx ‹name› update
+   docs/map.md.new
+   Our new version, beside yours. Take what you want of it into your file,
+   then delete ours.
 
-   Take what you want of our new version into your file, and delete ours.
-   Then run:
-   npx ‹name› update
+   .claude/settings.json.‹name›-new
+   Our new version. We could not add to .claude/settings.json: it is a link
+   or a folder here. Make it a plain file and delete ours, or keep both.
 
-   We add to a JSON file only where it is a plain text file, no link and no
-   folder. Put such a file in its place, delete our new version, then run the
-   line below; or keep both as they are.
+   Then run this once, commit, and start Claude Code again:
    npx ‹name› update
-
-   Settle that and commit, then start Claude Code again.
 
 == 80 columns, colour
-   ‹bold amber›! Updated, with 5 files to settle.‹/›
+   ‹bold amber›! Updated. 5 files wait for your decision.‹/›
    The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   ‹bold›CLAUDE.md‹/›
+   Git left a conflict here. Keep what you want of each side, and delete the
+   <<<<<<<, |||||||, ======= and >>>>>>> lines.
 
    ‹bold›.claude/skills/why/SKILL.md‹/›
    You and the update changed the same line. Both are kept.
 
    ‹bold›AGENTS.md.rej‹/›
-   You and the update changed the same line. Yours stands, and this file
+   You and the update changed the same line. Yours stands, and the .rej file
    holds ours.
 
-   ‹bold›CLAUDE.md‹/›
-   Git left a conflict in it. Settle it first.
-
-   ‹bold›docs/map.md.new‹/›
-   Our new version, beside yours, which stays as it is.
-
-   ‹bold›.claude/settings.json.‹name›-new‹/›
-   Our new version, beside yours, which stays as it is.
-
-   Type in Claude Code. It shows both sides, you decide.
+   For these 2 files, type in Claude Code. It shows both sides, you decide.
    ‹bold teal›/resolve‹/›
 
-   For the conflict that git left: Keep what you want of each, and delete the
-   <<<<<<<, |||||||, ======= and >>>>>>> lines. Then run:
-   ‹bold teal›npx ‹name› update‹/›
+   ‹bold›docs/map.md.new‹/›
+   Our new version, beside yours. Take what you want of it into your file,
+   then delete ours.
 
-   Take what you want of our new version into your file, and delete ours.
-   Then run:
-   ‹bold teal›npx ‹name› update‹/›
+   ‹bold›.claude/settings.json.‹name›-new‹/›
+   Our new version. We could not add to .claude/settings.json: it is a link
+   or a folder here. Make it a plain file and delete ours, or keep both.
 
-   We add to a JSON file only where it is a plain text file, no link and no
-   folder. Put such a file in its place, delete our new version, then run the
-   line below; or keep both as they are.
+   Then run this once, commit, and start Claude Code again:
    ‹bold teal›npx ‹name› update‹/›
-
-   Settle that and commit, then start Claude Code again.
 
 == 120 columns, plain
-   ! Updated, with 5 files to settle.
+   ! Updated. 5 files wait for your decision.
    The files as they were: .‹name›/local/backup/2027-01-02
+
+   CLAUDE.md
+   Git left a conflict here. Keep what you want of each side, and delete the <<<<<<<, |||||||,
+   ======= and >>>>>>> lines.
 
    .claude/skills/why/SKILL.md
    You and the update changed the same line. Both are kept.
 
    AGENTS.md.rej
-   You and the update changed the same line. Yours stands, and this file holds ours.
+   You and the update changed the same line. Yours stands, and the .rej file holds ours.
 
-   CLAUDE.md
-   Git left a conflict in it. Settle it first.
-
-   docs/map.md.new
-   Our new version, beside yours, which stays as it is.
-
-   .claude/settings.json.‹name›-new
-   Our new version, beside yours, which stays as it is.
-
-   Type in Claude Code. It shows both sides, you decide.
+   For these 2 files, type in Claude Code. It shows both sides, you decide.
    /resolve
 
-   For the conflict that git left: Keep what you want of each, and delete the <<<<<<<, |||||||,
-   ======= and >>>>>>> lines. Then run:
-   npx ‹name› update
+   docs/map.md.new
+   Our new version, beside yours. Take what you want of it into your file, then delete ours.
 
-   Take what you want of our new version into your file, and delete ours. Then run:
-   npx ‹name› update
+   .claude/settings.json.‹name›-new
+   Our new version. We could not add to .claude/settings.json: it is a link or a folder here.
+   Make it a plain file and delete ours, or keep both.
 
-   We add to a JSON file only where it is a plain text file, no link and no folder. Put such a
-   file in its place, delete our new version, then run the line below; or keep both as they are.
+   Then run this once, commit, and start Claude Code again:
    npx ‹name› update
-
-   Settle that and commit, then start Claude Code again.
 
 == 120 columns, colour
-   ‹bold amber›! Updated, with 5 files to settle.‹/›
+   ‹bold amber›! Updated. 5 files wait for your decision.‹/›
    The files as they were: ‹bold›.‹name›/local/backup/2027-01-02‹/›
+
+   ‹bold›CLAUDE.md‹/›
+   Git left a conflict here. Keep what you want of each side, and delete the <<<<<<<, |||||||,
+   ======= and >>>>>>> lines.
 
    ‹bold›.claude/skills/why/SKILL.md‹/›
    You and the update changed the same line. Both are kept.
 
    ‹bold›AGENTS.md.rej‹/›
-   You and the update changed the same line. Yours stands, and this file holds ours.
+   You and the update changed the same line. Yours stands, and the .rej file holds ours.
 
-   ‹bold›CLAUDE.md‹/›
-   Git left a conflict in it. Settle it first.
-
-   ‹bold›docs/map.md.new‹/›
-   Our new version, beside yours, which stays as it is.
-
-   ‹bold›.claude/settings.json.‹name›-new‹/›
-   Our new version, beside yours, which stays as it is.
-
-   Type in Claude Code. It shows both sides, you decide.
+   For these 2 files, type in Claude Code. It shows both sides, you decide.
    ‹bold teal›/resolve‹/›
 
-   For the conflict that git left: Keep what you want of each, and delete the <<<<<<<, |||||||,
-   ======= and >>>>>>> lines. Then run:
-   ‹bold teal›npx ‹name› update‹/›
+   ‹bold›docs/map.md.new‹/›
+   Our new version, beside yours. Take what you want of it into your file, then delete ours.
 
-   Take what you want of our new version into your file, and delete ours. Then run:
-   ‹bold teal›npx ‹name› update‹/›
+   ‹bold›.claude/settings.json.‹name›-new‹/›
+   Our new version. We could not add to .claude/settings.json: it is a link or a folder here.
+   Make it a plain file and delete ours, or keep both.
 
-   We add to a JSON file only where it is a plain text file, no link and no folder. Put such a
-   file in its place, delete our new version, then run the line below; or keep both as they are.
+   Then run this once, commit, and start Claude Code again:
    ‹bold teal›npx ‹name› update‹/›
-
-   Settle that and commit, then start Claude Code again.

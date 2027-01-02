@@ -9,46 +9,35 @@ import type { Role, Theme } from './look/theme.js';
 import { newModules } from './module-news.js';
 import { PART_LINES } from './part-lines.js';
 import { formatLines } from './plan-lines.js';
-import { countOf, noticeRows, someOf } from './plan-rows.js';
+import { countOf, noticeRows, ruleRows, someOf } from './plan-rows.js';
 import { type Notice, plannedPaths, updateNotices } from './update-report.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
 
 const LONGEST_VERSION = 20;
 
-type Fate = 'New' | 'Better' | 'Both' | 'Yours' | 'Gone' | 'Conflict' | 'As it is';
+type Fate = 'New' | 'Changed' | 'Both' | 'Kept' | 'Gone' | 'Conflict' | 'As it is';
 
 const ROLES: Readonly<Record<Fate, Role>> = {
   New: 'done',
-  Better: 'done',
+  Changed: 'done',
   Both: 'look',
-  Yours: 'look',
+  Kept: 'look',
   Gone: 'danger',
   Conflict: 'danger',
   'As it is': 'quiet',
 };
 
-/** The labels a screen has for those of a script's rows. */
-const LABELS: Readonly<Record<string, string>> = {
-  renamed: 'Renamed',
-  waits: 'Waits',
-  removes: 'Rule out',
-  kept: 'Yours',
-  left: 'Left',
-  'left out': 'Left out',
-  stays: 'Kept',
-};
-
 function fateOf({ writes }: UpdatePlanned['plan'], { path, group, ops }: PathSummary): Fate {
   const has = (kind: PathSummary['ops'][number]['kind']): boolean => ops.some((op) => op.kind === kind);
   if (has('conflict')) return 'Conflict';
-  if (has('sidecar')) return 'Yours';
+  if (has('sidecar')) return 'Kept';
   if (group === 'skip') return 'As it is';
   if (writes.get(path) === null) return 'Gone';
   if (has('merge')) return 'Both';
-  return group === 'create' ? 'New' : 'Better';
+  return group === 'create' ? 'New' : 'Changed';
 }
 
-/** The plan of an update: how many files are new, better or gone, and by name all that concerns the person's own. */
+/** The plan of an update: how many files are new, changed or gone, and by name all that concerns the person's own. */
 export function updatePage(theme: Theme, run: UpdateRun, planned: UpdatePlanned): string {
   const verbose = run.flags.verbose === true;
   return page(
@@ -72,7 +61,7 @@ function shortRows(theme: Theme, run: UpdateRun, planned: UpdatePlanned): Row[] 
   const files = (fate: Fate): string[] => fates.flatMap(([file, one]) => (one === fate ? [file] : []));
   const notices = updateNotices(run, planned);
   const kept = planned.plan.ops.filter((op) => isKept(notices, op.path, op.entry)).map((op) => op.path);
-  const yours = [...new Set([...files('Yours'), ...kept])];
+  const yours = [...new Set([...files('Kept'), ...kept])];
   const counted = (fate: Fate, paths: readonly string[], words: string, names = false): Row[] =>
     paths.length === 0
       ? []
@@ -85,12 +74,15 @@ function shortRows(theme: Theme, run: UpdateRun, planned: UpdatePlanned): Row[] 
         ];
   return [
     ...counted('New', files('New'), ''),
-    ...counted('Better', files('Better'), ''),
+    ...counted('Changed', files('Changed'), ''),
     ...counted('Gone', files('Gone'), ` that ${run.brand.displayName} no longer needs`),
     ...counted('Both', files('Both'), ' changed by you and by us, put together', true),
-    ...counted('Yours', yours, ` you changed, left as ${yours.length === 1 ? 'it is' : 'they are'}`, true),
+    ...counted('Kept', yours, ` you changed, left as ${yours.length === 1 ? 'it is' : 'they are'}`, true),
     ...conflictRows(planned, files('Conflict')),
-    ...screenRows(notices.filter(([label]) => label !== 'kept')),
+    ...screenRows(
+      planned,
+      notices.filter(([label]) => label !== 'kept'),
+    ),
     ...partRows(run, planned),
     ...stateRows(run, planned),
   ];
@@ -101,8 +93,9 @@ function isKept(notices: readonly Notice[], path: string, entry: string | undefi
   return notices.some(([label, , text]) => label === 'kept' && text.startsWith(lead));
 }
 
-function screenRows(notices: readonly Notice[]): Row[] {
-  return noticeRows(notices).map((row) => ({ ...row, label: LABELS[row.label] ?? row.label }));
+// A script gets each rule that goes as a row that `removes`; a screen says what that means.
+function screenRows({ plan }: UpdatePlanned, notices: readonly Notice[]): Row[] {
+  return [...noticeRows(notices.filter(([label]) => label !== 'removes')), ...ruleRows(plan.ops)];
 }
 
 // Each conflict by name, since the person has to settle it.
@@ -113,7 +106,7 @@ function conflictRows({ plan }: UpdatePlanned, files: readonly string[]): Row[] 
     return {
       label: 'Conflict',
       role: 'danger',
-      text: `${file}: you and we changed the same line${where}`,
+      text: `${file}: you and the update changed the same line${where}`,
     };
   });
 }
@@ -129,10 +122,11 @@ function partRows(run: UpdateRun, planned: UpdatePlanned): Row[] {
 function stateRows({ brand }: UpdateRun, { written }: UpdatePlanned): Row[] {
   const config = configPath(brand);
   const inState = written.some((file) => file !== config && file.startsWith(`${brand.stateDir}/`));
-  return [
-    ...(written.includes(config) ? [{ label: 'Config', text: config }] : []),
-    ...(inState ? [{ label: 'Records', text: `our own, in ${brand.stateDir}/` }] : []),
+  const also = [
+    ...(written.includes(config) ? [config] : []),
+    ...(inState ? [`what ${brand.displayName} wrote down`] : []),
   ];
+  return also.length === 0 ? [] : [{ label: 'Also', text: also.join(', and ') }];
 }
 
 /** Every file of the plan with what happens to it, and everything the short plan leaves out. */
@@ -151,7 +145,7 @@ export function everyFile(theme: Theme, run: UpdateRun, planned: UpdatePlanned):
     { label: 'Parts', text: modules.join(', ') },
     ...dropped.map(({ id, reason }) => ({ label: 'Left out', text: `${id}: it ${reason}` })),
     ...files,
-    ...screenRows(updateNotices(run, planned)),
+    ...screenRows(planned, updateNotices(run, planned)),
     ...partRows(run, planned),
     ...stateRows(run, planned),
   ]);

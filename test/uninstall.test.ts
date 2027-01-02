@@ -110,7 +110,7 @@ describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
     const setup = { interactive: true, answers: [answer, 'yes'] };
     const result = await runUninstall(dir, ['--force'], setup);
     expect(result.asked).toEqual([
-      'Also remove the kit file, block or entry you changed?',
+      'Also remove the file, block or entry you changed?',
       expect.stringMatching(/^Remove .+ from this project\?/u),
     ]);
     expect(result.defaults).toEqual([false, 'no']);
@@ -128,7 +128,7 @@ describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
     const result = await runUninstall(dir, ['--force'], setup);
     const [forced = '', plain = ''] = result.transcript.split(/^\[\? Also .*\n/mu);
     expect(forced).toContain(`Gone too  ${WHY}, which you changed\n`);
-    expect(plain).toContain(`Kept      1 file you changed: ${WHY}\n`);
+    expect(plain).toMatch(/^ +Kept +1 file you changed: \.claude\/skills\/why\/SKILL\.md$/mu);
     expect(plain).not.toContain('Gone too');
     expect(result.code).toBe(2);
   });
@@ -189,7 +189,7 @@ describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
     await expect(after).toMatchFileSnapshot('__snapshots__/uninstall-kept.txt');
     const again = await runUninstall(dir, ['--yes']);
     expect(again.code).toBe(1);
-    expect(again.stderr).toContain('is missing, so remove cannot tell what the kit wrote');
+    expect(again.stderr).toContain('is missing, so remove cannot tell what ');
     expect(projectText(dir)).toBe(after);
   });
 });

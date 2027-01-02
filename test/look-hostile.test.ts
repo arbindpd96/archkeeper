@@ -64,6 +64,26 @@ describe.each(Object.entries(SCREENS))('%s', (_, draw) => {
   });
 });
 
+describe('a text that plays with the lines around it', () => {
+  it('gets no line of its own by many blanks', () => {
+    const text = `a${' '.repeat(70)}Found nothing that runs.`;
+    for (const theme of THEMES) {
+      const shown = fold(theme, text).join('\n').replaceAll(COLOUR_SEQUENCE, '');
+      expect(shown).toMatch(/^a\[70\sblanks\]Found/);
+    }
+  });
+
+  it('keeps a few marks on a letter, and not the many that paint over other lines', () => {
+    expect(fold(plainTheme(80), 'é'.normalize('NFD'))).toEqual(['é'.normalize('NFD')]);
+    expect(fold(plainTheme(80), `a${'\u0301'.repeat(200)}b`)).toEqual([`a${'\u0301'.repeat(4)}b`]);
+  });
+
+  it('changes no command, which is copied', () => {
+    const command = `cd 'a${' '.repeat(20)}b'`;
+    expect(fold(plainTheme(80), { role: 'command', text: command })).toEqual([command]);
+  });
+});
+
 describe('a plain page', () => {
   it('holds no escape sequence whatever the project says', () => {
     for (const draw of Object.values(SCREENS)) {

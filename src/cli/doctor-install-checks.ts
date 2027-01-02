@@ -9,6 +9,7 @@ import { SETTINGS_FILE } from '../core/manifest-schema.js';
 import { optedOutEntries } from '../core/opt-out.js';
 import { moduleOptions } from '../core/options.js';
 import { pendingSidecars } from '../core/plan-summary.js';
+import { GUARDS } from '../core/relaxed-rules.js';
 import { RETIRED_HINT, RETIRED_MODULES } from '../core/retired-modules.js';
 import { repositoryRoot } from '../system/git.js';
 import { untrackAdvice } from './agent-notes.js';
@@ -19,7 +20,7 @@ import { isOuterGit } from './outer-repository.js';
 import { lstatOrUndefined } from './project-files.js';
 import { isReject } from './update-conflicts.js';
 import type { UpdatePlanned, UpdateRun } from './update-run.js';
-import { gapWords, SAFETY } from './update-warnings.js';
+import { gapWords } from './update-warnings.js';
 
 /** INS-06 for each sidecar that waits beside a file of the user's. */
 export function sidecarFindings(planned: UpdatePlanned, { state }: Install, run: UpdateRun): Found[] {
@@ -89,7 +90,7 @@ export function blobFindings(rootReal: string, lock: Lock, run: UpdateRun): Foun
 /** INS-10: each protection that the project lacks, turns off or changes, and each one its config leaves out. */
 export function safetyFindings(planned: UpdatePlanned, { gaps }: Install, run: UpdateRun): Found[] {
   const why = 'a protection that is off for the whole team should be off on purpose.';
-  if (!planned.modules.includes(SAFETY)) {
+  if (!planned.modules.includes(GUARDS)) {
     const file = configPath(run.brand);
     const problem =
       'the config leaves out the safety module, so no kit guard or deny rule protects the project.';
@@ -112,7 +113,7 @@ export function safetyFindings(planned: UpdatePlanned, { gaps }: Install, run: U
 
 /** What optOut leaves out is off for the whole team too, by a line of the config that a commit can add. */
 function optOutFindings(planned: UpdatePlanned, run: UpdateRun, why: string): Found[] {
-  const safety = run.session.catalog.modules.get(SAFETY)?.manifest;
+  const safety = run.session.catalog.modules.get(GUARDS)?.manifest;
   if (safety === undefined) return [];
   const out = optedOutEntries(safety, moduleOptions(planned.options, safety), run.brand);
   if (out.length === 0) return [];

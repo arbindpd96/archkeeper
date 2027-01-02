@@ -32,13 +32,13 @@ export interface UninstallState {
 
 const SOURCE = `read for ${WORDS.remove}`;
 
-function missingLock(run: UninstallRun): UsageError {
-  const file = lockFilePath(run.brand);
+function missingLock({ brand }: UninstallRun): UsageError {
+  const file = lockFilePath(brand);
   return new UsageError({
     file,
     location: '',
-    problem: `is missing, so ${WORDS.remove} cannot tell what the kit wrote`,
-    hint: `restore ${file} from git; without one, the kit is not set up here`,
+    problem: `is missing, so ${WORDS.remove} cannot tell what ${brand.displayName} wrote`,
+    hint: `bring it back with git restore ${file}; if git never had it, ${brand.displayName} is not set up here`,
   });
 }
 
@@ -52,8 +52,10 @@ function rebuilt(run: UninstallRun, sides: readonly Lock[], snapshot: Snapshot):
   throw new LockError({
     file,
     location: '',
-    problem: `has git conflict markers and no side the kit can read, so ${WORDS.remove} cannot tell what the kit wrote`,
-    hint: `restore ${file} from git, or resolve the conflict by hand, and run ${npxLine('remove')} again`,
+    problem:
+      `has git conflict markers and no side ${run.brand.displayName} can read, ` +
+      `so ${WORDS.remove} cannot tell what it wrote`,
+    hint: `restore ${file} from git, or resolve the conflict by hand, then run ${npxLine('remove')}`,
   });
 }
 

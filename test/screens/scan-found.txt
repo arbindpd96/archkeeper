@@ -11,15 +11,17 @@
              scripts/warm-cache.js"
              Starts by itself once
              you trust the folder,
-             and with claude -p even
+             and in a run without a
+             window (claude -p) even
              before.
 
    x runs    .mcp.json:4
              "npx -y some-server"
-             A program that runs
-             outside the sandbox.
-             claude -p starts it
-             without asking.
+             A program that runs with
+             all your rights. A run
+             without a window (claude
+             -p) starts it without
+             asking.
 
    ! allows  .claude/settings.json:21
              "Bash(curl:*)"
@@ -61,15 +63,17 @@
              scripts/warm-cache.js"
              ‹grey›Starts by itself once‹/›
              ‹grey›you trust the folder,‹/›
-             ‹grey›and with claude -p even‹/›
+             ‹grey›and in a run without a‹/›
+             ‹grey›window (claude -p) even‹/›
              ‹grey›before.‹/›
 
    ‹bold red›✗ runs‹/›    ‹bold›.mcp.json:4‹/›
              "npx -y some-server"
-             ‹grey›A program that runs‹/›
-             ‹grey›outside the sandbox.‹/›
-             ‹grey›claude -p starts it‹/›
-             ‹grey›without asking.‹/›
+             ‹grey›A program that runs with‹/›
+             ‹grey›all your rights. A run‹/›
+             ‹grey›without a window (claude‹/›
+             ‹grey›-p) starts it without‹/›
+             ‹grey›asking.‹/›
 
    ‹bold amber›! allows‹/›  ‹bold›.claude/settings.json:21‹/›
              "Bash(curl:*)"
@@ -106,13 +110,13 @@
 
    x runs    .claude/settings.json:9
              "node scripts/warm-cache.js"
-             Starts by itself once you trust the folder, and with claude -p
-             even before.
+             Starts by itself once you trust the folder, and in a run without
+             a window (claude -p) even before.
 
    x runs    .mcp.json:4
              "npx -y some-server"
-             A program that runs outside the sandbox. claude -p starts it
-             without asking.
+             A program that runs with all your rights. A run without a window
+             (claude -p) starts it without asking.
 
    ! allows  .claude/settings.json:21
              "Bash(curl:*)"
@@ -141,13 +145,13 @@
 
    ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:9‹/›
              "node scripts/warm-cache.js"
-             ‹grey›Starts by itself once you trust the folder, and with claude -p‹/›
-             ‹grey›even before.‹/›
+             ‹grey›Starts by itself once you trust the folder, and in a run without‹/›
+             ‹grey›a window (claude -p) even before.‹/›
 
    ‹bold red›✗ runs‹/›    ‹bold›.mcp.json:4‹/›
              "npx -y some-server"
-             ‹grey›A program that runs outside the sandbox. claude -p starts it‹/›
-             ‹grey›without asking.‹/›
+             ‹grey›A program that runs with all your rights. A run without a window‹/›
+             ‹grey›(claude -p) starts it without asking.‹/›
 
    ‹bold amber›! allows‹/›  ‹bold›.claude/settings.json:21‹/›
              "Bash(curl:*)"
@@ -176,11 +180,13 @@
 
    x runs    .claude/settings.json:9
              "node scripts/warm-cache.js"
-             Starts by itself once you trust the folder, and with claude -p even before.
+             Starts by itself once you trust the folder, and in a run without a window (claude
+             -p) even before.
 
    x runs    .mcp.json:4
              "npx -y some-server"
-             A program that runs outside the sandbox. claude -p starts it without asking.
+             A program that runs with all your rights. A run without a window (claude -p) starts
+             it without asking.
 
    ! allows  .claude/settings.json:21
              "Bash(curl:*)"
@@ -209,11 +215,13 @@
 
    ‹bold red›✗ runs‹/›    ‹bold›.claude/settings.json:9‹/›
              "node scripts/warm-cache.js"
-             ‹grey›Starts by itself once you trust the folder, and with claude -p even before.‹/›
+             ‹grey›Starts by itself once you trust the folder, and in a run without a window (claude‹/›
+             ‹grey›-p) even before.‹/›
 
    ‹bold red›✗ runs‹/›    ‹bold›.mcp.json:4‹/›
              "npx -y some-server"
-             ‹grey›A program that runs outside the sandbox. claude -p starts it without asking.‹/›
+             ‹grey›A program that runs with all your rights. A run without a window (claude -p) starts‹/›
+             ‹grey›it without asking.‹/›
 
    ‹bold amber›! allows‹/›  ‹bold›.claude/settings.json:21‹/›
              "Bash(curl:*)"

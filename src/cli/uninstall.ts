@@ -8,7 +8,7 @@ import { pluginUninstallCommand, skillsPluginId } from '../core/skill-delivery.j
 import { escapeUnprintable } from '../core/text.js';
 import { planUninstall, type UninstallPlan } from '../core/uninstall-plan.js';
 import { agentNotesLine } from './agent-notes.js';
-import { applyPlan, type ApplyResult } from './apply.js';
+import { applyPlan } from './apply.js';
 import { CANCELLED, type Cancelled } from './cancelled.js';
 import { superpowersStaysLine } from './compose-install.js';
 import type { CommandSetup, Session } from './context.js';
@@ -16,19 +16,17 @@ import { type Asking, askingOf, confirmApply } from './asking.js';
 import { badge, rows } from './look/blocks.js';
 import { fold, page } from './look/lines.js';
 import type { Theme } from './look/theme.js';
-import { noticeRows } from './plan-rows.js';
 import { nothingToRemovePage, removedPage, removePage } from './remove-screen.js';
 import { sayDiffs } from './reporter.js';
 import { startRun } from './run.js';
 import { agreesToPlan, screenFor } from './screen.js';
 import {
   doneLines,
+  everyRemoval,
   namedRemovals,
   printUninstallJson,
-  uninstallNotices,
   uninstallPlanLines,
 } from './uninstall-report.js';
-import type { Notice } from './update-report.js';
 import {
   readUninstallState,
   type UninstallFlags,
@@ -84,78 +82,71 @@ function forcible({ plain, forced }: Planned): number {
 }
 
 function finishDryRun(run: UninstallRun, plan: UninstallPlan, force: boolean): number {
-  const { say } = run.asking.report;
   const kept = [...plan.writes].flatMap(([file, text]) => (text === null ? [] : [[file, text] as const]));
   sayDiffs(run, new Map(kept));
-  say();
-  say('Dry run: nothing was written.');
+  const end = 'Dry run: nothing was written.';
+  tell(run, ['', end], (theme) => page([''], fold(theme, end)));
   printUninstallJson(run, plan, { applied: null, exitCode: 0, force });
   return 0;
+}
+
+// A script gets the lines of the report, a person at a terminal the screen.
+function tell(run: UninstallRun, lines: readonly string[], screen: (theme: Theme) => string): void {
+  const theme = screenFor(run.session);
+  if (theme !== undefined) run.session.context.output.stdout(screen(theme));
+  else for (const line of lines) run.asking.report.say(line);
 }
 
 // The plan without --force may differ beyond the forced rows, so it is shown before the yes.
 // A block that the larger set had to keep, so as not to change a file's imports, may go in the smaller one.
 function showPlain(run: UninstallRun, planned: Planned): void {
-  const theme = screenFor(run.session);
-  if (theme !== undefined) {
-    showScreen(run, theme, planned, planned.plain);
-    return;
-  }
-  const { say } = run.asking.report;
-  say('Keeping what you changed; the plan without --force is:');
-  for (const line of uninstallPlanLines(run, planned.plain, planned.state.input.lock, 0)) say(line);
+  const lines = uninstallPlanLines(run, planned.plain, planned.state.input.lock, 0);
+  tell(run, ['Keeping what you changed; the plan without --force is:', ...lines], (theme) =>
+    planPage(run, theme, planned, planned.plain),
+  );
 }
 
-function everyRow(run: UninstallRun, planned: Planned, plan: UninstallPlan): Notice[] {
-  const verbose = { ...run, flags: { ...run.flags, verbose: true } };
-  return uninstallNotices(verbose, plan, planned.state.input.lock);
+function staysLines(run: UninstallRun, { ops }: UninstallPlan): string[] {
+  return [agentNotesLine(run.rootReal, ops), superpowersStaysLine(run)].filter((line) => line !== undefined);
 }
 
-function showScreen(run: UninstallRun, theme: Theme, planned: Planned, plan: UninstallPlan): void {
+function planPage(run: UninstallRun, theme: Theme, planned: Planned, plan: UninstallPlan): string {
   const facts = {
     root: run.root,
     plan,
     named: namedRemovals(plan),
     forcible: run.flags.force === true ? 0 : forcible(planned),
-    stays: [agentNotesLine(run.rootReal, plan.ops), superpowersStaysLine(run)].filter(
-      (sentence) => sentence !== undefined,
-    ),
-    ...(run.flags.verbose === true ? { every: everyRow(run, planned, plan) } : {}),
+    asks: run.flags.dryRun !== true,
+    stays: staysLines(run, plan),
+    ...(run.flags.verbose === true ? { every: everyRemoval(run, plan, planned.state.input.lock) } : {}),
   };
-  run.session.context.output.stdout(removePage(theme, facts, run.brand));
+  return removePage(theme, facts, run.brand);
+}
+
+function showPlan(run: UninstallRun, planned: Planned, plan: UninstallPlan): void {
+  const unforced = run.flags.force === true ? 0 : forcible(planned);
+  const lines = uninstallPlanLines(run, plan, planned.state.input.lock, unforced);
+  const title = run.asking.report.paint('bold', 'Plan:');
+  tell(run, ['', title, ...lines, ...staysLines(run, plan)], (theme) => planPage(run, theme, planned, plan));
 }
 
 function isSetUp(run: UninstallRun): boolean {
   return existsSync(path.join(run.rootReal, run.brand.stateDir));
 }
 
-/** The whole run for a person at a terminal: one plan, one question with No picked, and how it ended. */
-async function removeOnScreen(run: UninstallRun, theme: Theme): Promise<number> {
+// A person at a terminal gets one question, with No picked; a script says yes with --yes.
+async function agreesToRemoval(run: UninstallRun, plan: UninstallPlan, { state }: Planned): Promise<boolean> {
+  const theme = screenFor(run.session);
+  if (theme === undefined) return confirmApply(run.asking, WORDS.remove);
   const show = (text: string): void => {
     run.session.context.output.stdout(text);
   };
-  if (!isSetUp(run)) {
-    show(nothingToRemovePage(theme, run.brand));
-    return 1;
-  }
-  const planned = plannedRun(run);
-  const shown = run.flags.force === true ? planned.forced : planned.plain;
-  showScreen(run, theme, planned, shown);
-  if (run.flags.dryRun === true) return finishDryRun(run, shown, run.flags.force === true);
-  const plan = await chosenPlan(run, planned);
-  const question = {
+  return agreesToPlan(run.asking, show, {
     command: WORDS.remove,
     question: `Remove ${run.brand.displayName} from this project?`,
     careful: true,
-    everyFile: () => rows(theme, noticeRows(everyRow(run, planned, plan === CANCELLED ? shown : plan))),
-  };
-  if (plan === CANCELLED || !(await agreesToPlan(run.asking, show, question))) {
-    show(page(fold(theme, badge(theme, 'note', 'Stopped. Nothing was removed.'))));
-    return 1;
-  }
-  const { backup } = applied(run, plan, planned);
-  show(removedPage(theme, { plan, backup, pluginCommand: pluginCommand(run) }));
-  return plan.kept.length > 0 ? 2 : 0;
+    everyFile: () => rows(theme, everyRemoval(run, plan, state.input.lock)),
+  });
 }
 
 // --force lists what the user changed as rows that go, then asks, defaulting to no; --yes answers it in a script.
@@ -163,8 +154,7 @@ async function chosenPlan(run: UninstallRun, planned: Planned): Promise<Uninstal
   if (run.flags.force !== true) return planned.plain;
   const count = forcible(planned);
   if (count === 0 || run.asking.yes) return planned.forced;
-  const what =
-    count === 1 ? 'the kit file, block or entry' : `the ${String(count)} kit files, blocks and entries`;
+  const what = count === 1 ? 'the file, block or entry' : `the ${String(count)} files, blocks and entries`;
   const answer = await run.asking.prompter.confirm(`Also remove ${what} you changed?`, false);
   if (answer === undefined) return CANCELLED;
   if (answer) return planned.forced;
@@ -178,23 +168,17 @@ function pluginCommand({ session: { context }, rootReal, brand }: UninstallRun):
   return plugin === undefined ? undefined : pluginUninstallCommand(plugin.scope, brand);
 }
 
-function applied(run: UninstallRun, plan: UninstallPlan, planned: Planned): ApplyResult {
+function applyUninstall(run: UninstallRun, plan: UninstallPlan, planned: Planned): number {
   const expected = new Map(plan.expected).set(lockFilePath(run.brand), planned.state.hash);
   const result = applyPlan(run.rootReal, { ...plan, expected }, run.brand);
   for (const warning of result.warnings) run.asking.report.warn(warning);
-  return result;
-}
-
-function applyUninstall(run: UninstallRun, plan: UninstallPlan, planned: Planned): number {
-  const { say } = run.asking.report;
-  const result = applied(run, plan, planned);
   const force = plan === planned.forced && run.flags.force === true;
-  say();
-  for (const line of doneLines(plan, result)) say(line);
   const command = pluginCommand(run);
-  if (command !== undefined) {
-    say(`The Claude Code plugin stays installed. To remove it, run: ${command}`);
-  }
+  const plugin =
+    command === undefined ? [] : [`The Claude Code plugin stays installed. To remove it, run: ${command}`];
+  tell(run, ['', ...doneLines(plan, result), ...plugin], (theme) =>
+    removedPage(theme, { plan, backup: result.backup, pluginCommand: command }),
+  );
   const exitCode = plan.kept.length > 0 ? 2 : 0;
   printUninstallJson(run, plan, { applied: result, exitCode, force });
   return exitCode;
@@ -202,24 +186,23 @@ function applyUninstall(run: UninstallRun, plan: UninstallPlan, planned: Planned
 
 async function runUninstall(run: UninstallRun): Promise<number> {
   const theme = screenFor(run.session);
-  if (theme !== undefined) return removeOnScreen(run, theme);
   const { say, paint } = run.asking.report;
-  say(paint('bold', `${run.brand.displayName} ${WORDS.remove} in ${escapeUnprintable(run.root)}`));
+  if (theme === undefined) {
+    say(paint('bold', `${run.brand.displayName} ${WORDS.remove} in ${escapeUnprintable(run.root)}`));
+  } else if (!isSetUp(run)) {
+    run.session.context.output.stdout(nothingToRemovePage(theme, run.brand));
+    return 1;
+  }
   const planned = plannedRun(run);
   const force = run.flags.force === true;
   const shown = force ? planned.forced : planned.plain;
-  say();
-  say(paint('bold', 'Plan:'));
-  const unforced = force ? 0 : forcible(planned);
-  for (const line of uninstallPlanLines(run, shown, planned.state.input.lock, unforced)) say(line);
-  const notes = agentNotesLine(run.rootReal, shown.ops);
-  if (notes !== undefined) say(notes);
-  const superpowers = superpowersStaysLine(run);
-  if (superpowers !== undefined) say(superpowers);
+  showPlan(run, planned, shown);
   if (run.flags.dryRun === true) return finishDryRun(run, shown, force);
   const plan = await chosenPlan(run, planned);
-  if (plan === CANCELLED || !(await confirmApply(run.asking, WORDS.remove))) {
-    say('Cancelled. Nothing was written.');
+  if (plan === CANCELLED || !(await agreesToRemoval(run, plan, planned))) {
+    tell(run, ['Cancelled. Nothing was written.'], (shownIn) =>
+      page(fold(shownIn, badge(shownIn, 'note', 'Stopped. Nothing was removed.'))),
+    );
     return 1;
   }
   return applyUninstall(run, plan, planned);

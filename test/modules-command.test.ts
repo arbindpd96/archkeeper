@@ -78,14 +78,14 @@ describe('modules refuses what it cannot do, and changes nothing', () => {
   ])('names the closest modules to %s', async (id, hint) => {
     const { code, stderr } = await unchangedBy(await project('medium'), ['enable', id, '--yes']);
     expect(code).toBe(1);
-    expect(stderr).toContain(`"${id}" is not a module`);
+    expect(stderr).toContain(`"${id}" is not a part`);
     expect(stderr).toContain(hint);
   });
 
   it.each([['on'], ['enable'], ['remove knowledge']])('refuses the words %s', async (words) => {
     const { code, stderr } = await unchangedBy(await project('medium'), [...words.split(' '), '--yes']);
     expect(code).toBe(1);
-    expect(stderr).toContain('takes on or off and one module');
+    expect(stderr).toContain('takes on or off, and the name of one part');
   });
 
   it('refuses a project without a config, as update does', async () => {
@@ -193,7 +193,7 @@ describe("modules disable keeps what is the user's", () => {
     const before = projectText(dir);
     const { code, stderr } = await runUpdate(dir, ['--yes', '--restore', WHY]);
     expect(code).toBe(1);
-    expect(stderr).toContain('belongs to knowledge, a module that is off');
+    expect(stderr).toContain('belongs to knowledge, a part that is off');
     expect(stderr).toContain(`run ${npxLine('parts', 'on', 'knowledge')}`);
     expect(projectText(dir)).toBe(before);
   });
@@ -242,7 +242,7 @@ describe('a module another one needs', () => {
   it('refuses to turn base off, and names uninstall', async () => {
     const { code, stderr } = await unchangedBy(await project('medium'), ['disable', 'base', '--yes']);
     expect(code).toBe(1);
-    expect(stderr).toContain('base stays on, since every other module needs it');
+    expect(stderr).toContain('base stays on, since every other part needs it');
     expect(stderr).toContain(`run ${npxLine('remove')}`);
   });
 

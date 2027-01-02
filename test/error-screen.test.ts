@@ -1,3 +1,5 @@
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { CliContext } from '../src/cli/context.js';
 import { errorPage } from '../src/cli/error-screen.js';
@@ -8,26 +10,39 @@ import { npxLine } from '../src/core/command-words.js';
 import { ApplyError, ConfigError, UsageError } from '../src/core/errors.js';
 import { tempDir } from './helpers.js';
 import { INFO, KIT } from './init-helpers.js';
-import { terminal } from './look-helpers.js';
+import { plainTheme, shownLines, terminal } from './look-helpers.js';
 import { checkHostile, checkScreens, NASTY } from './screen-checks.js';
 
 const MISSING = new UsageError({
   file: `${BRAND.stateDir}/lock.json`,
   location: '',
-  problem: 'is missing, so remove cannot tell what the kit wrote',
-  hint: 'restore it from git',
+  problem: `is missing, so remove cannot tell what ${BRAND.displayName} wrote`,
+  hint: `bring it back with git restore ${BRAND.stateDir}/lock.json; if git never had it, ${BRAND.displayName} is not set up here`,
 });
 const COMMAND = new UsageError({
   file: 'parts',
   location: '',
-  problem: 'takes on or off and one module',
-  hint: `run ${npxLine('parts')}`,
+  problem: 'takes on or off, and the name of one part',
+  hint: `to see the parts, run ${npxLine('parts')}`,
 });
 const PLACED = new ConfigError({
   file: 'package.json',
   location: 'line 12',
   problem: 'a comma is missing',
   hint: 'add the comma, then run it again',
+});
+
+describe('a command in a hint', () => {
+  it('gets no line to copy where it is a part of a file name', () => {
+    const hint = `remove the broken link docs/${npxLine('remove')} --force`;
+    const page = errorPage(
+      plainTheme(200),
+      new UsageError({ file: 'a', location: '', problem: 'b', hint }),
+      'parts',
+      BRAND,
+    );
+    expect(page).toContain(`Remove the broken link docs/${npxLine('remove')} --force.`);
+  });
 });
 
 const draw =
@@ -50,7 +65,7 @@ checkHostile({
 describe('where an error goes', () => {
   async function failing(args: readonly string[], changed: Partial<CliContext> = {}) {
     const written = { stdout: '', stderr: '' };
-    const code = await main(['modules', 'on', 'nothing', ...args], {
+    const code = await main([...args, 'modules', 'on', 'nothing'], {
       output: {
         stdout: (text) => void (written.stdout += text),
         stderr: (text) => void (written.stderr += text),
@@ -71,8 +86,17 @@ describe('where an error goes', () => {
     const { code, stdout, stderr } = await failing([]);
     expect([code, stdout]).toEqual([1, '']);
     expect(stderr).toContain('parts');
-    expect(stderr).toContain('Stopped. parts "nothing" is not a module.');
+    expect(stderr).toContain('Stopped. parts "nothing" is not a part.');
+    expect(shownLines(stderr)).toContain(`   ${npxLine('parts')}`);
+    expect(stderr).toContain('Nothing was written.');
     expect(stderr).not.toContain('Error:');
+  });
+
+  it('is headed by the command, not by a folder with the name of one', async () => {
+    const cwd = tempDir();
+    mkdirSync(path.join(cwd, 'scan'));
+    const { stderr } = await failing(['-C', 'scan'], { cwd });
+    expect(shownLines(stderr)[0]).toMatch(/ parts$/u);
   });
 
   it.each([
@@ -83,7 +107,7 @@ describe('where an error goes', () => {
   ])('stays the two lines of before with %s', async (_, args, changed) => {
     const { code, stderr } = await failing(args, changed);
     expect(code).toBe(1);
-    expect(stderr).toMatch(/^Error: parts: "nothing" is not a module\nTry: .+\n$/u);
+    expect(stderr).toMatch(/^Error: parts: "nothing" is not a part\nTry: .+\n$/u);
   });
 
   it('has the stack trace only with --debug', async () => {
