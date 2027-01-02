@@ -46,7 +46,10 @@ export function isStringList(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
-/** True when a parsed JSON value is a list of commands, each a list of strings that is not empty. */
+/**
+ * True when a parsed JSON value is a list of commands, each a list of strings that is not empty.
+ * An empty list of commands is one too.
+ */
 export function isCommandList(value: unknown): value is string[][] {
   return Array.isArray(value) && value.every((item) => isStringList(item) && item.length > 0);
 }

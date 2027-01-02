@@ -27,7 +27,10 @@ export interface SafetyGap {
     | 'disabled'
     /** The registration is neither the kit's nor the one in the lock, so the guard may never run. */
     | 'changed'
-    /** Only the lock says that the kit wrote it. Anyone can change a committed lock, so that proves nothing. */
+    /**
+     * Only the lock says that the kit wrote it, as after an upgrade.
+     * Anyone can change a committed lock, so that proves nothing.
+     */
     | 'vouched'
     /** The guard is as the kit writes it and runs, with a hook of the user's in its group. */
     | 'shared';
@@ -101,7 +104,8 @@ function registrationGap(
 
 /**
  * The safety rules and guards that a project's settings lack, change or turn off, except those optOut names (ADR-0014).
- * Update and doctor report them, so that no committed file can turn a protection off for a team without a word.
+ * Doctor reports each, and update each but a `vouched` one, which it writes anew.
+ * So no committed file can turn a protection off for a team without a word.
  */
 export function safetyGaps(state: SafetyState, brand: Brand = BRAND): SafetyGap[] {
   const root = lenientRoot(state.settings);
