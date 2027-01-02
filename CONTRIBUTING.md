@@ -110,7 +110,7 @@ Code says what happens. A comment says what code cannot: a promise to the caller
 /** Plans an uninstall: removes what is still as the kit wrote it, and lists what it keeps with the reason (ADR-0014). */
 ```
 
-**The check holds** (`node scripts/check-comments.mjs --lengths <files>`): a JSDoc over three lines of text, a `//` block over three lines, a sentence over 25 words, an issue number outside `TODO(#n)`, a date outside a code span. Review holds the rest. CI runs it without `--lengths` until the older comments are rewritten, so use the flag on the files you touch.
+**The check holds** (`npm run comments`, or `node scripts/check-comments.mjs <files>`), and CI with it: a JSDoc over three lines of text, a `//` block over three lines, a sentence over 25 words, an issue number outside `TODO(#n)`, a date outside a code span. Review holds the rest.
 
 **Not allowed** (CI fails):
 
