@@ -9,7 +9,7 @@ import { badge } from './look/blocks.js';
 import { fold, page } from './look/lines.js';
 import type { Theme } from './look/theme.js';
 import { foreignWarnings } from './plugin-offer.js';
-import { newModuleLines } from './module-news.js';
+import { newModuleLines, stayingOff, staysOff } from './module-news.js';
 import { droppedLines, presetLine, stackLine } from './plan-lines.js';
 import { takesProtection } from './plan-rows.js';
 import type { Reporter } from './reporter.js';
@@ -150,6 +150,12 @@ async function agreesOnScreen(run: UpdateRun, planned: UpdatePlanned, theme: The
   };
   const isSafetyOff = turnsGuardsOff(run);
   if (isSafetyOff) show(`\n${page(fold(theme, badge(theme, 'danger', SAFETY_OFF)))}`);
+  // With --yes the last screen says it at once.
+  const [off] = run.asking.interactive ? stayingOff(run, planned) : [];
+  if (off !== undefined) {
+    const now = `${staysOff(off, ' for now')} Yes saves your choice until the project has that.`;
+    show(`\n${page(fold(theme, badge(theme, 'look', now)))}`);
+  }
   return agreesToPlan(run.asking, show, {
     command: run.command,
     question: questionOf(run),
