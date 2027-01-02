@@ -9,6 +9,10 @@ export interface NumberRow {
   readonly exact: boolean;
   /** Which projects it was measured on, as in "public projects". */
   readonly on?: string;
+  /** The SHA-256 of the list of commands it was counted on. */
+  readonly list?: string;
+  /** Where a number comes from that this run did not measure. */
+  readonly source?: string;
 }
 
 /** A file that differs after setup and removal, or a project that could not be measured. */
