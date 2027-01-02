@@ -38,10 +38,10 @@ The slug lives only in `src/core/brand.ts` (ADR-0012). The state dir `.archkeepe
 
 ## Phases at a glance
 
-**In a minute (2 January 2027).**
+**In a minute.**
 
-- **What exists.** v0.1, v0.2 and v0.3 are on npm, the last one as 0.3.2. One command sets a project up: notes that carry over between sessions, safety checks, checks of Claude's work, and a safe way to update or remove all of it.
-- **What comes next.** v0.4 makes the start easy. v0.5 checks Claude's "done", saves tokens and helps a team.
+- **What exists.** v0.1 to v0.4 are on npm, the last one as 0.4.0. One command sets a project up: notes that carry over between sessions, safety checks, checks of Claude's work, and a safe way to update or remove all of it. Since v0.4 the start is easy: a start screen, shorter names, and a setup from inside Claude Code.
+- **What comes next.** v0.5 checks Claude's "done", saves tokens and helps a team.
 - **What comes later, in this order.** Live design sync, codebase intelligence, workflow skills, health reports, more languages and tools, then 1.0.
 - **Why the order changed.** On 1 January 2027 the owner put first what people struggle with in Claude Code every day: a hard start, too many questions, a "done" that nobody checked, and the cost in tokens. The phases planned before keep all their content and moved two numbers back.
 - **The public announcement** has no date: it comes when the maintainer is satisfied with the whole. Until then, releases go on as usual. Where this page says "public launch" or "launch week", it means that announcement, which was first planned together with v0.3.
@@ -52,7 +52,7 @@ The slug lives only in `src/core/brand.ts` (ADR-0012). The state dir `.archkeepe
 | v0.1  | Foundation                 | `npx archkeeper init` sets up TS/JS and Python repos safely; update never overwrites; uninstall is clean; published; soft launch                                                                          | L    |
 | v0.2  | Trust and proof            | 3-way updates, N-1 upgrade gate, doctor score and audit mode, standards packs, quality hooks with a "prove it works" report, every coding agent, a beginner start, Superpowers install, benchmark harness | L    |
 | v0.3  | Distribution               | Plugin and marketplace, agents, Spec Kit composition, design-tokens lite, a safety check for downloaded projects; on npm. Still to come, without a date: the benchmark run and the public announcement    | L    |
-| v0.4  | Easy to start              | A start screen and shorter names, setup from inside Claude Code, a first session without questions, a question before a database or cloud resources are deleted, measured numbers in the README           | M    |
+| v0.4  | Easy to start              | A start screen and shorter names, setup from inside Claude Code, a first session without questions, a question before a database or cloud resources are deleted, measured numbers in the README; on npm   | M    |
 | v0.5  | Proof, tokens and the team | One check at the end of a turn that looks whether a test really ran, shorter output and a lookup list that save tokens, help for a team, a door for other coding agents                                   | M    |
 | v0.6  | Design-system sync         | Live Figma and Storybook sync, design change alerts, `doctor --online`, UI checks, design launch wave                                                                                                     | M    |
 | v0.7  | Codebase intelligence      | Generated map index, code-graph MCP opt-in, impact, dead-code, API and DB maps, adopt mode                                                                                                                | L    |
@@ -69,7 +69,7 @@ flowchart LR
   v01 --> v02[v0.2 Trust and proof]
   v02 --> v03[v0.3 Distribution<br/>on npm]
   v03 -.-> announcement([Public announcement<br/>no date yet])
-  v03 --> v04[v0.4 Easy to start]
+  v03 --> v04[v0.4 Easy to start<br/>on npm]
   v04 --> v05[v0.5 Proof, tokens<br/>and the team]
   v05 --> v06[v0.6 Design sync]
   v06 --> v07[v0.7 Codebase intelligence]
@@ -714,7 +714,7 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 ## v0.4 — Easy to start (M)
 
-**Today (2 January 2027).** In work, and not released. `relaxed` and the first part of the clean-up are merged. Every other box below is built in a draft pull request, whose number stands beside it, or is being built.
+**Today.** 0.4.0 is on npm, with everything below except two live recordings, which "README and demo" names.
 
 **Goal.** Somebody who has never seen archkeeper types one command, answers one question, and works. Nobody has to learn our words first, and Claude asks less. This phase adds:
 
@@ -731,38 +731,38 @@ Figma's native DTCG export means design tokens can ship without waiting on unver
 
 **M1: The terminal.**
 
-- [ ] feat(cli): `npx archkeeper` without a command opens a start screen: what it found in the folder, and what you can do there (#295)
-- [ ] feat(cli): one look for every screen, short by default, with the rest behind `--verbose`. A pipe, CI, a dumb terminal and `--json` print what they printed before; `--yes` at a terminal only leaves the questions out (#294)
-- [ ] feat(cli): shorter names: `setup` for `init`, `check` for `doctor`, `remove` for `uninstall`, `scan` for `inspect`, `parts` for `modules` and `design` for `tokens`. The old names keep working
-- [ ] feat(modules): shorter slash commands: `/start`, `/save`, `/decide`, `/map` and `/fix`. An update renames them, and one the user changed keeps its old name (#301)
+- [x] feat(cli): `npx archkeeper` without a command opens a start screen: what it found in the folder, and what you can do there (#312)
+- [x] feat(cli): one look for every screen, short by default, with the rest behind `--verbose`. A pipe, CI and `--json` print what they printed before (#312)
+- [x] feat(cli): shorter names: `setup` for `init`, `check` for `doctor`, `remove` for `uninstall`, `scan` for `inspect`, `parts` for `modules` and `design` for `tokens`. The old names keep working (#312)
+- [x] feat(modules): shorter slash commands: `/start`, `/save`, `/decide`, `/map` and `/fix`. An update renames them, and one the user changed keeps its old name (#306)
 
 **M2: Out of the box.**
 
-- [ ] feat(plugin): `/archkeeper:setup` sets a project up from inside Claude Code (#291)
-- [ ] refactor(cli): the commands always live in the project, so a team has them after a pull. The plugin does the setup and brings the five agents (ADR-0024)
-- [ ] feat(hooks): the first session starts without a question. Claude offers once to keep notes when the work looks larger (#302)
+- [x] feat(plugin): `/archkeeper:setup` sets a project up from inside Claude Code (#312)
+- [x] refactor(cli): the commands always live in the project, so a team has them after a pull. The plugin does the setup and brings the five agents (ADR-0024, #312)
+- [x] feat(hooks): the first session starts without a question. Claude offers once to keep notes when the work looks larger (#306)
 - [x] feat(permissions): `relaxed` lets the tests and checks you confirmed run without a question (#303)
-- [ ] feat(modules): a few short rules that save tokens, and one line each for what Claude Code has already: code navigation, the sandbox, planning first and undo. No limit on what Claude reads at every start rises (#302, and the setup's last screen)
+- [x] feat(modules): a few short rules that save tokens, and one line each for what Claude Code has already: code navigation, the sandbox, planning first and undo. No limit on what Claude reads at every start rises (#306, #312)
 
 **M3: Safety and memory.**
 
-- [ ] feat(hooks): guard-bash asks before a command that deletes a database, cloud resources or a container's data. It never refuses one (#296)
-- [ ] feat(memory): when Claude Code shortens a long conversation, the kit says what the summary must keep, and counts whether the next step survived (#300)
-- [ ] feat(cli): `check` warns before the notes or the map get too big to read in one go
+- [x] feat(hooks): guard-bash asks before a command that deletes a database, cloud resources or a container's data. It never refuses one (#306)
+- [x] feat(memory): when Claude Code shortens a long conversation, the kit says what the summary must keep, and counts whether the next step survived (#306)
+- [x] feat(cli): `check` warns before the notes or the map get too big to read in one go (#312)
 
 **M4: Measured numbers.**
 
-- [ ] feat(bench): `npm run numbers` measures without a model what the kit leaves alone, what it costs, and what stays after it is removed. A script writes the README's block from the result, and CI fails when the two differ
-- [ ] feat(bench): the benchmark with Claude can be paid from a Claude plan, follows work over two sessions, and tests a published version (#298, #299)
+- [x] feat(bench): `npm run numbers` measures without a model what the kit leaves alone, what it costs, and what stays after it is removed. A script writes the README's block from the result, and CI fails when the two differ (#304)
+- [x] feat(bench): the benchmark with Claude can be paid from a Claude plan, follows work over two sessions, and tests a published version (#304)
 
 The run with Claude that counts is still the open box of v0.3 M6. The maintainer starts it, and its result is published whatever it shows.
 
 **M5: A clean house, and the release.**
 
-- [ ] refactor: one pass through the whole code base: shared code in one place, names that say what a thing does, shorter comments (its first part is merged, #303)
-- [ ] refactor(core): the name `archkeeper` is final, so the code that could rename an installed kit goes (ADR-0025)
-- [ ] docs: README, pages, GIFs and changelog in the new names
-- [ ] chore(release): v0.4.0
+- [x] refactor: one pass through the whole code base: shared code in one place, names that say what a thing does, shorter comments (#303, #305)
+- [x] refactor(core): the name `archkeeper` is final, so the code that could rename an installed kit goes (ADR-0025, #312)
+- [x] docs: README, pages, GIFs and changelog in the new names (#312)
+- [x] chore(release): v0.4.0
 
 ### Exit criteria (Definition of Done)
 
@@ -779,10 +779,10 @@ The run with Claude that counts is still the open box of v0.3 M6. The maintainer
 
 The pages use the terminal's words: size, part, check. Every tape that types a renamed word is recorded again under the new word.
 
-- **The start screen** becomes the hero GIF.
+- **The start screen** is the hero GIF.
 - **Setup, check and remove:** the GIFs of `init`, `doctor` and the lifecycle, recorded again.
-- **Set up inside Claude Code** (live).
-- **The question before a database is deleted** (live).
+- **Set up inside Claude Code** (live, not recorded yet).
+- **The question before a database is deleted** (live, not recorded yet).
 - **Measured:** a table that the script writes, without a GIF.
 
 ### Risks and mitigations
@@ -799,7 +799,7 @@ The pages use the terminal's words: size, part, check. Every tape that types a r
 
 ## v0.5 — Proof, tokens and the team (M)
 
-**Today (2 January 2027).** Planned. Two parts were tried as prototypes to measure their size; nothing is built.
+**Today.** In work, and not released. The boxes get their tick when a part is merged.
 
 **Goal.** Claude's "done" is checked and not only reported, a session costs fewer tokens, and a team or another coding agent gets in without our help. This phase adds:
 
