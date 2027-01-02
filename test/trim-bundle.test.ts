@@ -299,6 +299,8 @@ describe('the marked that the CLI bundles', () => {
     expect(() => new small.Lexer()).toThrow('lexes only with gfm: false');
     expect(() => new small.Lexer({ gfm: true })).toThrow('lexes only with gfm: false');
     expect(() => new small.Lexer({ gfm: false, pedantic: true })).toThrow('without pedantic');
+    const extensions = { renderers: {}, childTokens: {} };
+    expect(() => new small.Lexer({ gfm: false, extensions })).toThrow('or extensions');
   });
 
   it('fails the build when marked has a line more', async () => {
