@@ -1,3 +1,23 @@
+import { createHash } from 'node:crypto';
+
+const sha256 = (text) => createHash('sha256').update(text).digest('hex');
+const linesOf = (text) => text.split('\n').length - 1;
+
+/**
+ * A source text without each stretch from the line that starts with `from` up to the one that starts with `upTo`.
+ * `instead` stands in its place, and empty lines fill the gap, so a source map of the bundle stays right.
+ * Undefined when one of the lines is not there.
+ */
+function withoutStretches(code, cuts) {
+  return cuts.reduce((text, [from, upTo, instead = '']) => {
+    const start = (text?.indexOf(`\n${from}`) ?? -1) + 1;
+    const end = (text?.indexOf(`\n${upTo}`, start) ?? -1) + 1;
+    if (start === 0 || end === 0) return undefined;
+    const gap = '\n'.repeat(Math.max(0, linesOf(text.slice(start, end)) - linesOf(instead)));
+    return text.slice(0, start) + instead + gap + text.slice(end);
+  }, code);
+}
+
 const MARKED = /[\\/]node_modules[\\/]marked[\\/]lib[\\/]marked\.esm\.js$/;
 const MARKED_HTML = 'class _Renderer {';
 const MARKED_EXPORTS = 'export { _Hooks as Hooks,';
@@ -23,7 +43,20 @@ export function onlyMarkedLexer() {
   };
 }
 
-const COMMANDER = /[\\/]node_modules[\\/]commander[\\/]lib[\\/](command|option|argument)\.js$/;
+const COMMANDER = /[\\/]node_modules[\\/]commander[\\/]lib[\\/](\w+)\.js$/;
+
+/**
+ * The sha256 of each file in commander's `lib/` as it was read for the cuts below, which are those of 15.1.0.
+ * Another text may call what is cut, or put something new into a cut, so it stops the build until it is read.
+ */
+const COMMANDER_READ = {
+  command: '99cecd3ca1720f9a9ae06c150a3b25e210d80713ae28591916b120319c228c2b',
+  option: '94c2b305718c5fcf222d2977505ff320f2b6d6b76e629e4ddcff8708c9c32371',
+  argument: 'a86c43174d904198b92ece266e97b6b711e640f3b89ac45291b682a753e145e4',
+  help: 'e3c4c079a2596b233a38c1d57b52e08408da0adb258369487ce4d69b87fb7941',
+  error: '98ac5e1b63894792fa7740e5fb2b79ef8c016d94fc41e55bb6ff85fff3346e72',
+  suggestSimilar: 'eaa0c4bd9f4d51259c9107e65173f7de37a5413cbd5de39a5795d83d3c7deb3f',
+};
 
 const ONLY_USER_ARGS = `  _prepareUserArgs(argv, parseOptions) {
     if (!Array.isArray(argv) || parseOptions?.from !== 'user') {
@@ -90,14 +123,13 @@ const COMMANDER_CUTS = {
   argument: [['  choices(values) {', '  argRequired() {']],
 };
 
-const COMMANDER_MOVED =
-  'commander is laid out differently now: read it again and fix scripts/trim-bundle.mjs';
-const linesOf = (text) => text.split('\n').length - 1;
+const COMMANDER_CHANGED =
+  'has changed: read it again, then fix the cuts and its sha256 in scripts/trim-bundle.mjs';
 
 /**
  * Leaves out of commander what the kit never reaches, such as starting a subcommand as a program of its own.
  * Each command of the kit is an action in this program, and one declared the other way now stops with an error.
- * Empty lines fill each gap, so a source map of the bundle stays right.
+ * The build stops when a file of commander is not the text that the cuts were read in.
  */
 export function onlyReachedCommander() {
   return {
@@ -106,14 +138,11 @@ export function onlyReachedCommander() {
       filter: { id: COMMANDER },
       handler(code, id) {
         const [, file = ''] = COMMANDER.exec(id) ?? [];
-        const trimmed = (COMMANDER_CUTS[file] ?? []).reduce((text, [from, upTo, instead = '']) => {
-          const start = text.indexOf(`\n${from}\n`) + 1;
-          const end = text.indexOf(`\n${upTo}\n`, start) + 1;
-          if (start === 0 || end === 0) this.error(COMMANDER_MOVED);
-          const gap = '\n'.repeat(Math.max(0, linesOf(text.slice(start, end)) - linesOf(instead)));
-          return text.slice(0, start) + instead + gap + text.slice(end);
-        }, code);
-        return { code: trimmed, map: null };
+        const trimmed = withoutStretches(code, COMMANDER_CUTS[file] ?? []);
+        if (sha256(code) !== COMMANDER_READ[file] || trimmed === undefined) {
+          this.error(`commander's lib/${file}.js ${COMMANDER_CHANGED}`);
+        }
+        return trimmed === code ? null : { code: trimmed, map: null };
       },
     },
   };
