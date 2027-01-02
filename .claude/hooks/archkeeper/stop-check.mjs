@@ -9,8 +9,14 @@ import { fileURLToPath } from "node:url";
 const SLUG = "archkeeper";
 const BRAND = Object.freeze({
 	npmName: SLUG,
+	binName: SLUG,
 	displayName: SLUG,
+	pluginName: SLUG,
+	marketplaceName: SLUG,
+	markerPrefix: SLUG,
 	stateDir: `.${SLUG}`,
+	hookDir: `.claude/hooks/${SLUG}`,
+	rulesDir: `.claude/rules/${SLUG}`,
 	sidecarSuffix: `.${SLUG}-new`
 });
 const UNPRINTABLE = String.raw`\p{Cc}\p{Cf}\u2028\u2029`;
@@ -589,8 +595,12 @@ function commandMeaning(projectDir, command) {
 		]));
 		return typeof script === "string" ? {
 			id,
+			settings,
 			script
-		} : { id };
+		} : {
+			id,
+			settings
+		};
 	} catch {}
 	return { problem: "package.json or .npmrc cannot be read" };
 }
@@ -661,8 +671,10 @@ const SECRET_PATTERNS = [
 	["credentialed URL", /(?<![a-z0-9+.-])[a-z][a-z0-9+.-]{0,31}:\/\/[^\s:/@]+:(?![$<{]|(password|pass|secret|changeme)@)[^\s@/]{3,}@/i]
 ];
 const ASSIGNED_SECRET = "high-entropy value assigned to a key, secret, token or password";
-const ASSIGNMENT = /(?<![\w-])([A-Za-z_][\w-]*)["']?\s*(?::=|[=:])\s*["']?([A-Za-z0-9+/=_-]+)/g;
+const ASSIGNMENT = /(?<![\w-])([A-Za-z_][\w-]*)["']?\s*(?::=|[=:])\s*["']?([A-Za-z0-9+/=_-]+)(\(?)/g;
 const SECRET_NAME = /[A-Za-z0-9][_-](?:KEY|SECRET|TOKEN)$|PASSWORD$/i;
+const CAMEL_CASE_SECRET_NAME = /[a-z\d](?:(?<!ublic)Key|Secret|Token)$/;
+const WORDS = /^[/_-]*(?:[A-Za-z]+\d{0,2}|\d{1,4})(?:[/_-]+(?:[A-Za-z]+\d{0,2}|\d{1,4}))+[/_-]*$/;
 const PLACEHOLDER_WORD = /example|sample|placeholder|dummy|fake|test|your|change|replace|redacted|insert|here|xxxx/i;
 const HEX = /^[0-9a-f]+$/i;
 function bitsPerCharacter(value) {
@@ -676,8 +688,9 @@ function looksRandom(value) {
 	if (!/[A-Za-z]/.test(value) || !/\d/.test(value) || PLACEHOLDER_WORD.test(value)) return false;
 	return HEX.test(value) ? value.length >= 32 && bitsPerCharacter(value) >= 3 : value.length >= 20 && bitsPerCharacter(value) >= 3.5;
 }
+const isCamelCaseSecret = (name, value, call) => CAMEL_CASE_SECRET_NAME.test(name) && call === "" && !WORDS.test(value);
 function hasAssignedSecret(line) {
-	for (const [, name = "", value = ""] of line.matchAll(ASSIGNMENT)) if (SECRET_NAME.test(name) && looksRandom(value)) return true;
+	for (const [, name = "", value = "", call = ""] of line.matchAll(ASSIGNMENT)) if ((SECRET_NAME.test(name) || isCamelCaseSecret(name, value, call)) && looksRandom(value)) return true;
 	return false;
 }
 function secretKinds(line) {
