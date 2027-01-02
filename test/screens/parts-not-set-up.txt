@@ -2,15 +2,15 @@
    /^\  ‹name› parts  webshop
 
    Off (3)
-   off  agents
-        five helpers for Claude, only
-        with the plugin
    off  architecture-map
         a map of your project, and
         /map
    off  base
         CLAUDE.md, AGENTS.md and the
         basic rules
+   off  design-system
+        colours and sizes in one
+        file, /sync-design
 
    Not set up here yet. Run:
    npx ‹name›
@@ -19,15 +19,15 @@
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
 
    ‹bold›Off (3)‹/›
-   ‹grey›off‹/›  agents
-        ‹grey›five helpers for Claude, only‹/›
-        ‹grey›with the plugin‹/›
    ‹grey›off‹/›  architecture-map
         ‹grey›a map of your project, and‹/›
         ‹grey›/map‹/›
    ‹grey›off‹/›  base
         ‹grey›CLAUDE.md, AGENTS.md and the‹/›
         ‹grey›basic rules‹/›
+   ‹grey›off‹/›  design-system
+        ‹grey›colours and sizes in one‹/›
+        ‹grey›file, /sync-design‹/›
 
    Not set up here yet. Run:
    ‹bold teal›npx ‹name›‹/›
@@ -36,9 +36,9 @@
    /^\  ‹name› parts  webshop
 
    Off (3)
-   off  agents            five helpers for Claude, only with the plugin
    off  architecture-map  a map of your project, and /map
    off  base              CLAUDE.md, AGENTS.md and the basic rules
+   off  design-system     colours and sizes in one file, /sync-design
 
    Not set up here yet. Run:
    npx ‹name›
@@ -47,9 +47,9 @@
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
 
    ‹bold›Off (3)‹/›
-   ‹grey›off‹/›  agents            five helpers for Claude, only with the plugin
    ‹grey›off‹/›  architecture-map  a map of your project, and /map
    ‹grey›off‹/›  base              CLAUDE.md, AGENTS.md and the basic rules
+   ‹grey›off‹/›  design-system     colours and sizes in one file, /sync-design
 
    Not set up here yet. Run:
    ‹bold teal›npx ‹name›‹/›
@@ -58,9 +58,9 @@
    /^\  ‹name› parts  webshop
 
    Off (3)
-   off  agents            five helpers for Claude, only with the plugin
    off  architecture-map  a map of your project, and /map
    off  base              CLAUDE.md, AGENTS.md and the basic rules
+   off  design-system     colours and sizes in one file, /sync-design
 
    Not set up here yet. Run:
    npx ‹name›
@@ -69,9 +69,9 @@
    ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›parts‹/›  ‹grey›webshop‹/›
 
    ‹bold›Off (3)‹/›
-   ‹grey›off‹/›  agents            five helpers for Claude, only with the plugin
    ‹grey›off‹/›  architecture-map  a map of your project, and /map
    ‹grey›off‹/›  base              CLAUDE.md, AGENTS.md and the basic rules
+   ‹grey›off‹/›  design-system     colours and sizes in one file, /sync-design
 
    Not set up here yet. Run:
    ‹bold teal›npx ‹name›‹/›

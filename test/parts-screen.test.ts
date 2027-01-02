@@ -41,7 +41,7 @@ describe('the list of parts', () => {
 
   it('names a part that can be turned on, and never base as one to turn off', () => {
     const shown = draw(FACTS)(plainTheme(80));
-    expect(shown).toMatch(/parts on agents$/mu);
+    expect(shown).toMatch(/parts on architecture-map$/mu);
     expect(shown).not.toMatch(/parts off base$/mu);
   });
 

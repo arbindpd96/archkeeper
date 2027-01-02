@@ -53,7 +53,7 @@ describe('the skills for Codex and Gemini CLI', () => {
     const missing = targets
       .map((file) => /^\.claude\/skills\/([^/]+)\/SKILL\.md$/u.exec(file)?.[1])
       .filter((name) => name !== undefined && !targets.includes(shared(name)));
-    const [, named = ''] = /get each skill but (.+?) in `\.agents/u.exec(read(REPO_ROOT, PAGE)) ?? [];
+    const [, named = ''] = /get each skill\b.*? but (.+?) in `\.agents/u.exec(read(REPO_ROOT, PAGE)) ?? [];
     const names = [...named.matchAll(/`\/([^`]+)`/gu)].map(([, name]) => name);
     expect(names.sort()).toEqual(missing.sort());
   });

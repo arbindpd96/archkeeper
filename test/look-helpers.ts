@@ -72,8 +72,8 @@ export function shownLines(text: string): string[] {
 const ONLY_NAME = /^(?:.* {2,})?(?=\S*[./])[\w@./":;,-]{1,43}$/;
 
 /**
- * How many columns a screen fills; a command, an address and a name in a path do not count, since each stays in one
- * piece and the terminal wraps it.
+ * How many columns a screen fills. A command, an address and a name in a path do not count.
+ * Each of them stays in one piece, and the terminal wraps it.
  */
 export function widthOf(text: string): number {
   const lines = shownLines(text).filter(

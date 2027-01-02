@@ -119,8 +119,8 @@ const LONGEST_NAME = 40;
 /** A file's path in ordinary letters, perhaps in quotes or before a comma. */
 const PLAIN_PATH = /^"?[\w@-]*[./][\w@./-]*[":;,]*$/;
 
-// A path may use the margin, and breaks only after a slash. A name in it that is still too long runs past the edge, so
-// that it can be copied, up to a length that no window minds.
+// A path may use the margin, and breaks only after a slash. A name in it that is still too long runs past the
+// edge, so that it can be copied. A very long one breaks all the same.
 function broken(word: Word, width: number): Word[] {
   const isPath = PLAIN_PATH.test(word.map(({ text }) => text).join(''));
   const room = isPath ? width + MARGIN : width;
