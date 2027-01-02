@@ -23,10 +23,10 @@ The code in brackets, such as `MEM-01`, names the check. `INS` checks are about 
 
 - Node.js and Claude Code are there and new enough.
 - archkeeper's own record, its files and its hooks are there and in order, and each hook passes its self-test.
-- The safety guards and deny rules are on.
+- The safety guards and the [six fixed rules](guards.md#the-deny-rules) in `.claude/settings.json` are on.
 - No file waits for your decision, and `update` has nothing to bring in.
-- A stop check in the config has [your yes](format-and-tests.md#tests-before-done) in this folder. Until then it runs nothing, and a note says so.
-- No skill of archkeeper has a name that Superpowers or Spec Kit uses too, if you chose that tool.
+- Tests before done, if the config has them, have [your yes](format-and-tests.md#tests-before-done) in this folder. Until then nothing runs, and a note says so.
+- No skill of archkeeper (a skill is the file behind a slash command) has a name that Superpowers or Spec Kit uses too, if you chose that tool.
 - `.claude/settings.json` sets nothing that Claude Code ignores there, and each MCP server in `.mcp.json` has its `type`.
 - No older plugin of archkeeper still brings the commands a second time. The fix is to update the plugin.
 - No settings file of the project has another marketplace under the name `archkeeper`.
@@ -120,7 +120,7 @@ Drafts and backups stay in `.archkeeper/local/`, which git ignores. To get a fil
 npx archkeeper check --strict
 ```
 
-`--strict` makes warnings exit 1 too. `--json` prints the result as one line of JSON, which `schema/report.schema.json` in the package describes. Its `mode` is `install` when `check` looked at an install, and `audit` when it looked only at the memory files of a project without one. `check` also exits 1 when it cannot run, such as in a project that lost its config and lock but still has a folder of archkeeper; the message then goes to stderr.
+`--strict` makes warnings exit 1 too. `--json` prints the result as one line of JSON, which `schema/report.schema.json` in the package describes. Its `mode` is `install` when `check` looked at an install, and `audit` when it looked only at the memory files of a project without one. `check` also exits 1 when it cannot run, such as in a project that lost `.archkeeper/config.json` and `.archkeeper/lock.json` but still has a folder of archkeeper; the message then goes to stderr.
 
 ## What it reads and runs
 

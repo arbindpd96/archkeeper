@@ -175,7 +175,7 @@ The guards are a safety net, not a sandbox. A guard judges the text of a command
 
 ### Your setup
 
-- `setup` warns about an `optOut` that leaves out a guard only until the lock records it, so a cloned repository whose committed config and lock both opt out sets up your copy without the guards and without a warning. Read `optOut` in `.archkeeper/config.json` before running `setup` on a repository you do not trust.
+- `setup` warns about an `optOut` that leaves out a guard only until `.archkeeper/lock.json` records it, so a cloned repository whose committed `config.json` and `lock.json` both opt out sets up your copy without the guards and without a warning. Read `optOut` in `.archkeeper/config.json` before running `setup` on a repository you do not trust.
 - guard-bash and the deny rules don't see what format-on-edit and the stop check run: your tools with their configs and plugins, and your tests, also those Claude has just edited. [What to trust](format-and-tests.md#trust-and-known-limits) says more.
 - Other coding agents: see [what works where](other-agents.md#what-works-where).
 - Both guards need `node` on PATH. Without it they do not run, and only the deny rules apply.

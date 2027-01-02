@@ -25,7 +25,7 @@ claude plugin install superpowers@claude-plugins-official --scope project
 
 The default is no, and then `setup` prints the command for later. If you say yes, Claude Code downloads the plugin from GitHub and turns it on in `.claude/settings.json`. Like any plugin, it brings skills and hooks that run in Claude Code. Commit that file; each teammate then runs the same command once in their own clone.
 
-`--yes`, `--with`, `--json` and CI never install anything. A script has to ask for it by name:
+Without your yes on a terminal nothing is installed: not with `--yes`, `--with` or `--json`, and not in CI. A script has to ask for it by name:
 
 ```bash
 npx archkeeper setup --yes --install-superpowers

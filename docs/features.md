@@ -15,13 +15,13 @@ You can leave most parts out: `npx archkeeper parts` lists them. The [size](../R
 
 ## Your project's memory
 
-| Part              | What it does                                                                                                                                      | Details                                            |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Shared rules      | `AGENTS.md` holds your project's rules and commands                                                                                               | [Files](#files)                                    |
-| Feature memory    | `/start` and `/save` keep the goal, decisions and next step; when Claude Code shortens a long conversation, its summary is asked to keep them too | [Memory](memory-and-decisions.md#feature-memory)   |
-| Decision records  | `/decide` records a decision, and `/why` finds the reason later                                                                                   | [Decisions](memory-and-decisions.md#decisions)     |
-| Architecture map  | `/map` keeps a list of what exists and where                                                                                                      | [Map](memory-and-decisions.md#architecture-map)    |
-| Stale-file alerts | Says at the start of a session when the map or the active memory no longer matches the code                                                       | [Stale files](memory-and-decisions.md#stale-files) |
+| Part              | What it does                                                                                                                                              | Details                                            |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Shared rules      | `AGENTS.md` holds your project's rules and commands                                                                                                       | [Files](#files)                                    |
+| Feature memory    | `/start` and `/save` keep the goal, decisions and next step; when Claude Code shortens a long conversation, archkeeper asks for a summary that keeps them | [Memory](memory-and-decisions.md#feature-memory)   |
+| Decision records  | `/decide` records a decision, and `/why` finds the reason later                                                                                           | [Decisions](memory-and-decisions.md#decisions)     |
+| Architecture map  | `/map` keeps a list of what exists and where                                                                                                              | [Map](memory-and-decisions.md#architecture-map)    |
+| Stale-file alerts | Says at the start of a session when the map or the active memory no longer matches the code                                                               | [Stale files](memory-and-decisions.md#stale-files) |
 
 ## Safety and quality
 
@@ -125,12 +125,12 @@ npx archkeeper design check
 npx archkeeper design import export.json
 ```
 
-- **`check`** names the file and line of each mistake, and changes nothing.
-- **`import`** takes an export from your design tool in the same format. It shows what it would add, change and keep, asks, and saves a backup before it writes. It never removes a token, and it lists what it does not understand. We have not tried a real export from Figma yet.
+- **`design check`** names the file and line of each mistake, and changes nothing.
+- **`design import`** takes an export from your design tool in the same format. It shows what it would add, change and keep, asks, and saves a backup before it writes. It never removes a token, and it lists what it does not understand. We have not tried a real export from Figma yet.
 
 <p align="center"><img src="media/design-tokens.gif" alt="archkeeper tokens validate names the line of a mistyped token; tokens import lists what it adds, changes and keeps" width="100%"></p>
 
-To let Claude use the design tokens, turn the part on. It comes with no size, and Claude then reads at most 60 tokens more in every session:
+To let Claude use the design tokens, turn the part on. No size includes it, and Claude then reads at most 60 tokens more in every session:
 
 ```bash
 npx archkeeper parts on design-system

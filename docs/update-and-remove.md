@@ -10,7 +10,7 @@ If your project already has hooks of its own, they stay and run beside archkeepe
 
 ## Update
 
-`npx archkeeper update` brings in the fixes of a newer version and your changes to `.archkeeper/config.json`. Above the plan it lists each part the new version turns on, and how to turn one off. It never overwrites an edit. Where you and the new version both changed a skill or a block, such as one in `AGENTS.md`, it merges the two after a backup.
+`npx archkeeper update` brings in the fixes of a newer version and your changes to `.archkeeper/config.json`. Above the plan it lists each part the new version turns on, and how to turn one off. It never overwrites an edit. Where you and the new version both changed a skill (the file behind a slash command) or a block, such as one in `AGENTS.md`, it merges the two after a backup.
 
 ### When both changed the same lines
 
@@ -46,6 +46,16 @@ Until you have done that, commit the `.archkeeper-new` file together with `.arch
 ### When the file is your own
 
 You may have a skill of your own with the name of one of archkeeper's, such as `why`. `update` never merges into it: it puts each new version next to yours, once, and leaves your file as it is. A file counts as yours while fewer than half of the lines of archkeeper's version are left in it, so you can take over a step or two. The same goes for a file of archkeeper's once you have rewritten more than half of it. Headings, the lines between the `---` at the top and lines of fewer than four words don't count.
+
+### The shorter names of 0.4.0
+
+The first `update` to 0.4.0 renames five commands: `/new-feature` is `/start`, `/handoff` is `/save`, `/adr` is `/decide`, `/update-map` is `/map` and `/doctor-fix` is `/fix`.
+
+- One you changed stays and keeps working under its old name, and the new one comes beside it.
+- One you deleted does not come back.
+- If your project has a command of its own with one of the new names, yours stays. archkeeper leaves out its own and says so, and `check` lists it.
+
+In the terminal, `init`, `doctor`, `uninstall`, `inspect`, `modules` and `tokens` keep working.
 
 ### When settings.json is a symlink
 

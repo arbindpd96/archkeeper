@@ -4,7 +4,7 @@ These parts help Claude pick up where you left off. Everything they save is plai
 
 ## Feature memory
 
-Every size includes feature memory. Each feature you start gets a `MEMORY.md` in `docs/features/<name>/` with its goal, its decisions, what is done and the next step. Hooks put it in front of Claude:
+Every size includes feature memory. Each feature you start gets a `MEMORY.md` in `docs/features/<name>/` with its goal, its decisions, what is done and the next step. Small programs that Claude Code starts by itself, called hooks, put it in front of Claude:
 
 | When                              | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -14,7 +14,7 @@ Every size includes feature memory. Each feature you start gets a `MEMORY.md` in
 | Claude finishes with code changed | When files git tracks, other than docs and archkeeper's own, changed after the memory was last saved, a hook asks Claude to run `/save`, once for each set of changes.                                                                                                                                                                                                                                                                                                      |
 | You or Claude run `/save`         | Claude records what is done, the next step, new decisions and what failed, and keeps the file short.                                                                                                                                                                                                                                                                                                                                                                        |
 
-What a session start adds is capped at 1,200 characters in the size small, 3,000 in medium and 4,000 in full.
+What a session start adds is capped at 1,200 characters in `small`, 3,000 in `medium` and 4,000 in `full`.
 
 ## Stale files
 
@@ -35,7 +35,7 @@ It can be wrong: a map may leave a folder out on purpose, and on a shared branch
 
 ## Decisions
 
-The sizes medium and full keep a decision log, so Claude can say why your code is the way it is instead of guessing:
+`medium` and `full` keep a decision log, so Claude can say why your code is the way it is instead of guessing:
 
 - `docs/decisions.md` lists the decisions.
 - `docs/adr/` holds a short record of each one, called an ADR (architecture decision record).
@@ -62,7 +62,7 @@ Above the block the line does nothing, since git goes by the last line that matc
 
 ## Architecture map
 
-The sizes medium and full add `docs/architecture.md`, a map of your project that Claude checks before it creates anything.
+`medium` and `full` add `docs/architecture.md`, a map of your project that Claude checks before it creates anything.
 
 `setup` writes the first version and never changes the file once it exists. It fills in:
 

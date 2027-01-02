@@ -35,7 +35,7 @@ With Biome, leave the same folder and `.archkeeper/` out in your `biome.json`; a
 
 ## Duplicate check
 
-The part `duplicate-check`, in the size full, runs none of your tools. After an Edit, Write or MultiEdit that adds a function at the top level of a TypeScript, JavaScript or Python file, its hook tells Claude when another file already has a function much like it, and names both with file and line.
+The `duplicate-check` part, in `full`, runs none of your tools. After an Edit, Write or MultiEdit that adds a function at the top level of a TypeScript, JavaScript or Python file, its hook tells Claude when another file already has a function much like it, and names both with file and line.
 
 - It is a hint and never blocks an edit. It compares names and structure only, so it can be wrong, and it misses many copies: it found 20 of the 34 duplicates we wrote to test it. So when it says nothing, that proves nothing.
 - It reads the files that git lists, without ignored, generated, test and secrets-named files or links. Without git it does nothing.
