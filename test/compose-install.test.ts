@@ -70,8 +70,10 @@ describe('init installs Superpowers only after a clear yes (ADR-0008, ADR-0018)'
       expect(question).toContain(part);
     }
     expect(ran.defaults.at(-1)).toBe(false);
-    expect(ran.transcript).toContain('Ready.');
-    expect(ran.transcript.indexOf('Ready.')).toBeLessThan(ran.transcript.indexOf('[? Install Superpowers'));
+    expect(ran.transcript).toContain('is ready.');
+    expect(ran.transcript.indexOf('is ready.')).toBeLessThan(
+      ran.transcript.indexOf('[? Install Superpowers'),
+    );
     expect(ran.code).toBe(0);
     expect(ran.stdout).toContain(`Add Superpowers:\n     ${COMMAND}\n`);
     expect(install).not.toHaveBeenCalled();

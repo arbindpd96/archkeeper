@@ -1,0 +1,207 @@
+== 40 columns, plain
+   New       CLAUDE.md
+   New       AGENTS.md
+   New       .gitignore
+   New       .claude/hooks/
+             guard-bash.mjs
+   New       .claude/skills/file-0.md
+   New       .claude/skills/file-1.md
+   New       .claude/skills/file-2.md
+   New       .claude/skills/file-3.md
+   New       .claude/skills/file-4.md
+   New       .claude/skills/file-5.md
+   New       .claude/skills/file-6.md
+   New       .claude/skills/file-7.md
+   New       .claude/skills/file-8.md
+   New       .claude/skills/file-9.md
+   New       .claude/skills/file-10.md
+   New       .claude/skills/file-11.md
+   New       .claude/skills/file-12.md
+   New       .claude/skills/file-13.md
+   New       .claude/skills/file-14.md
+   New       .claude/skills/file-15.md
+   New       docs/file-0.md
+   New       docs/file-1.md
+   New       docs/file-2.md
+   New       docs/file-3.md
+   New       docs/file-4.md
+   New       docs/file-5.md
+   Gone      .claude/rules/old.md
+   Changed   README.md
+   Changed   .gitattributes
+   Kept      docs/architecture.md
+   As it is  docs/glossary.md
+   Kept      eslint.config.js stays
+             as it is
+
+== 40 columns, colour
+   ‹bold green›New‹/›       CLAUDE.md
+   ‹bold green›New‹/›       AGENTS.md
+   ‹bold green›New‹/›       .gitignore
+   ‹bold green›New‹/›       .claude/hooks/
+             guard-bash.mjs
+   ‹bold green›New‹/›       .claude/skills/file-0.md
+   ‹bold green›New‹/›       .claude/skills/file-1.md
+   ‹bold green›New‹/›       .claude/skills/file-2.md
+   ‹bold green›New‹/›       .claude/skills/file-3.md
+   ‹bold green›New‹/›       .claude/skills/file-4.md
+   ‹bold green›New‹/›       .claude/skills/file-5.md
+   ‹bold green›New‹/›       .claude/skills/file-6.md
+   ‹bold green›New‹/›       .claude/skills/file-7.md
+   ‹bold green›New‹/›       .claude/skills/file-8.md
+   ‹bold green›New‹/›       .claude/skills/file-9.md
+   ‹bold green›New‹/›       .claude/skills/file-10.md
+   ‹bold green›New‹/›       .claude/skills/file-11.md
+   ‹bold green›New‹/›       .claude/skills/file-12.md
+   ‹bold green›New‹/›       .claude/skills/file-13.md
+   ‹bold green›New‹/›       .claude/skills/file-14.md
+   ‹bold green›New‹/›       .claude/skills/file-15.md
+   ‹bold green›New‹/›       docs/file-0.md
+   ‹bold green›New‹/›       docs/file-1.md
+   ‹bold green›New‹/›       docs/file-2.md
+   ‹bold green›New‹/›       docs/file-3.md
+   ‹bold green›New‹/›       docs/file-4.md
+   ‹bold green›New‹/›       docs/file-5.md
+   ‹bold red›Gone‹/›      .claude/rules/old.md
+   ‹bold amber›Changed‹/›   README.md
+   ‹bold amber›Changed‹/›   .gitattributes
+   ‹bold amber›Kept‹/›      docs/architecture.md
+   ‹grey›As it is‹/›  docs/glossary.md
+   ‹grey›Kept‹/›      eslint.config.js stays
+             as it is
+
+== 80 columns, plain
+   New       CLAUDE.md
+   New       AGENTS.md
+   New       .gitignore
+   New       .claude/hooks/guard-bash.mjs
+   New       .claude/skills/file-0.md
+   New       .claude/skills/file-1.md
+   New       .claude/skills/file-2.md
+   New       .claude/skills/file-3.md
+   New       .claude/skills/file-4.md
+   New       .claude/skills/file-5.md
+   New       .claude/skills/file-6.md
+   New       .claude/skills/file-7.md
+   New       .claude/skills/file-8.md
+   New       .claude/skills/file-9.md
+   New       .claude/skills/file-10.md
+   New       .claude/skills/file-11.md
+   New       .claude/skills/file-12.md
+   New       .claude/skills/file-13.md
+   New       .claude/skills/file-14.md
+   New       .claude/skills/file-15.md
+   New       docs/file-0.md
+   New       docs/file-1.md
+   New       docs/file-2.md
+   New       docs/file-3.md
+   New       docs/file-4.md
+   New       docs/file-5.md
+   Gone      .claude/rules/old.md
+   Changed   README.md
+   Changed   .gitattributes
+   Kept      docs/architecture.md
+   As it is  docs/glossary.md
+   Kept      eslint.config.js stays as it is
+
+== 80 columns, colour
+   ‹bold green›New‹/›       CLAUDE.md
+   ‹bold green›New‹/›       AGENTS.md
+   ‹bold green›New‹/›       .gitignore
+   ‹bold green›New‹/›       .claude/hooks/guard-bash.mjs
+   ‹bold green›New‹/›       .claude/skills/file-0.md
+   ‹bold green›New‹/›       .claude/skills/file-1.md
+   ‹bold green›New‹/›       .claude/skills/file-2.md
+   ‹bold green›New‹/›       .claude/skills/file-3.md
+   ‹bold green›New‹/›       .claude/skills/file-4.md
+   ‹bold green›New‹/›       .claude/skills/file-5.md
+   ‹bold green›New‹/›       .claude/skills/file-6.md
+   ‹bold green›New‹/›       .claude/skills/file-7.md
+   ‹bold green›New‹/›       .claude/skills/file-8.md
+   ‹bold green›New‹/›       .claude/skills/file-9.md
+   ‹bold green›New‹/›       .claude/skills/file-10.md
+   ‹bold green›New‹/›       .claude/skills/file-11.md
+   ‹bold green›New‹/›       .claude/skills/file-12.md
+   ‹bold green›New‹/›       .claude/skills/file-13.md
+   ‹bold green›New‹/›       .claude/skills/file-14.md
+   ‹bold green›New‹/›       .claude/skills/file-15.md
+   ‹bold green›New‹/›       docs/file-0.md
+   ‹bold green›New‹/›       docs/file-1.md
+   ‹bold green›New‹/›       docs/file-2.md
+   ‹bold green›New‹/›       docs/file-3.md
+   ‹bold green›New‹/›       docs/file-4.md
+   ‹bold green›New‹/›       docs/file-5.md
+   ‹bold red›Gone‹/›      .claude/rules/old.md
+   ‹bold amber›Changed‹/›   README.md
+   ‹bold amber›Changed‹/›   .gitattributes
+   ‹bold amber›Kept‹/›      docs/architecture.md
+   ‹grey›As it is‹/›  docs/glossary.md
+   ‹grey›Kept‹/›      eslint.config.js stays as it is
+
+== 120 columns, plain
+   New       CLAUDE.md
+   New       AGENTS.md
+   New       .gitignore
+   New       .claude/hooks/guard-bash.mjs
+   New       .claude/skills/file-0.md
+   New       .claude/skills/file-1.md
+   New       .claude/skills/file-2.md
+   New       .claude/skills/file-3.md
+   New       .claude/skills/file-4.md
+   New       .claude/skills/file-5.md
+   New       .claude/skills/file-6.md
+   New       .claude/skills/file-7.md
+   New       .claude/skills/file-8.md
+   New       .claude/skills/file-9.md
+   New       .claude/skills/file-10.md
+   New       .claude/skills/file-11.md
+   New       .claude/skills/file-12.md
+   New       .claude/skills/file-13.md
+   New       .claude/skills/file-14.md
+   New       .claude/skills/file-15.md
+   New       docs/file-0.md
+   New       docs/file-1.md
+   New       docs/file-2.md
+   New       docs/file-3.md
+   New       docs/file-4.md
+   New       docs/file-5.md
+   Gone      .claude/rules/old.md
+   Changed   README.md
+   Changed   .gitattributes
+   Kept      docs/architecture.md
+   As it is  docs/glossary.md
+   Kept      eslint.config.js stays as it is
+
+== 120 columns, colour
+   ‹bold green›New‹/›       CLAUDE.md
+   ‹bold green›New‹/›       AGENTS.md
+   ‹bold green›New‹/›       .gitignore
+   ‹bold green›New‹/›       .claude/hooks/guard-bash.mjs
+   ‹bold green›New‹/›       .claude/skills/file-0.md
+   ‹bold green›New‹/›       .claude/skills/file-1.md
+   ‹bold green›New‹/›       .claude/skills/file-2.md
+   ‹bold green›New‹/›       .claude/skills/file-3.md
+   ‹bold green›New‹/›       .claude/skills/file-4.md
+   ‹bold green›New‹/›       .claude/skills/file-5.md
+   ‹bold green›New‹/›       .claude/skills/file-6.md
+   ‹bold green›New‹/›       .claude/skills/file-7.md
+   ‹bold green›New‹/›       .claude/skills/file-8.md
+   ‹bold green›New‹/›       .claude/skills/file-9.md
+   ‹bold green›New‹/›       .claude/skills/file-10.md
+   ‹bold green›New‹/›       .claude/skills/file-11.md
+   ‹bold green›New‹/›       .claude/skills/file-12.md
+   ‹bold green›New‹/›       .claude/skills/file-13.md
+   ‹bold green›New‹/›       .claude/skills/file-14.md
+   ‹bold green›New‹/›       .claude/skills/file-15.md
+   ‹bold green›New‹/›       docs/file-0.md
+   ‹bold green›New‹/›       docs/file-1.md
+   ‹bold green›New‹/›       docs/file-2.md
+   ‹bold green›New‹/›       docs/file-3.md
+   ‹bold green›New‹/›       docs/file-4.md
+   ‹bold green›New‹/›       docs/file-5.md
+   ‹bold red›Gone‹/›      .claude/rules/old.md
+   ‹bold amber›Changed‹/›   README.md
+   ‹bold amber›Changed‹/›   .gitattributes
+   ‹bold amber›Kept‹/›      docs/architecture.md
+   ‹grey›As it is‹/›  docs/glossary.md
+   ‹grey›Kept‹/›      eslint.config.js stays as it is

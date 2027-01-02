@@ -117,7 +117,7 @@ async function withStopCheck(
   const profile = profileOf(run);
   const lists = moduleChanges(moduleWords(choice), config, run.session.catalog);
   const settled = settle(run, profile, existing, { preset: config.preset, ...lists });
-  const asker = { ...run, flags: {}, inPerson: run.asking.interactive, agreesByFlag: false };
+  const asker = { ...run, flags: {}, inPerson: screenFor(run.session) !== undefined, agreesByFlag: false };
   const stopCheck = await chooseStopCheck(asker, settled, profile);
   if (stopCheck === CANCELLED) return CANCELLED;
   const { options, seen } = stopCheck;

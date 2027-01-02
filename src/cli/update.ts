@@ -171,13 +171,16 @@ async function goAhead(
   return goAheadUpdate(run, planned, unasked, () => agreesOnScreen(run, planned, theme));
 }
 
+// Said before the plan is made, so that an error while planning has its title; a screen has its own.
+function sayTitle({ session, asking, brand, command, root }: UpdateRun): void {
+  if (screenFor(session) !== undefined) return;
+  const { say, paint } = asking.report;
+  say(paint('bold', `${brand.displayName} ${command} in ${escapeUnprintable(root)}`));
+}
+
 /** Plans the run, shows the plan, then checks, prints the diff or asks and applies; returns the exit code. */
 export async function runUpdate(run: UpdateRun): Promise<number> {
-  const { say, paint } = run.asking.report;
-  // Said before the plan is made, so that an error while planning has its title; a screen has its own.
-  if (screenFor(run.session) === undefined) {
-    say(paint('bold', `${run.brand.displayName} ${run.command} in ${escapeUnprintable(run.root)}`));
-  }
+  sayTitle(run);
   const planned = planUpdateRun(run);
   const agreement = stopAgreement(run, planned);
   showPlan(run, planned, agreement);

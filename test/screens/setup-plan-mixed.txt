@@ -1,131 +1,101 @@
 == 40 columns, plain
-   /^\  ‹name›
-   26 new files, 2 of yours get
-   lines.
+   /^\  ‹name› setup
+        27 new files, 2 of yours get
+        lines
 
-   new      CLAUDE.md and 1 more
-   new      17 files in .claude/
-   new      6 files in docs/
-   removes  .claude/rules/old.md
-   add to   CLAUDE.md
-   add to   .gitignore
-   beside   docs/architecture.md,
-            yours stays
-   yours    your own lines stay as
+   New      CLAUDE.md, AGENTS.md and
+            1 more: what Claude
+            should know
+   New      17 files in .claude/:
+            guards and skills
+   New      6 files in docs/: notes
+            for you and Claude
+   Gone     .claude/rules/old.md
+   Changed  README.md: our lines come
+            in, yours stay
+   Changed  .gitattributes: our lines
+            come in, yours stay
+   Kept     docs/architecture.md:
+            yours stays, ours is next
+            to it
+   Yours    your own lines stay as
             they are
-   undo     one command takes it out
+   Undo     one command takes it out
             again
 
 == 40 columns, colour
-   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/›
-   ‹grey›26 new files, 2 of yours get‹/›
-   ‹grey›lines.‹/›
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›setup‹/›
+        ‹grey›27 new files, 2 of yours get‹/›
+        ‹grey›lines‹/›
 
-   ‹bold green›new‹/›      CLAUDE.md and 1 more
-   ‹bold green›new‹/›      17 files in .claude/
-   ‹bold green›new‹/›      6 files in docs/
-   ‹bold red›removes‹/›  ‹bold red›.claude/rules/old.md‹/›
-   ‹bold amber›add to‹/›   ‹bold amber›CLAUDE.md‹/›
-   ‹bold amber›add to‹/›   ‹bold amber›.gitignore‹/›
-   ‹bold amber›beside‹/›   ‹bold amber›docs/architecture.md,‹/›
-            ‹bold amber›yours stays‹/›
-   ‹grey›yours‹/›    your own lines stay as
+   ‹bold green›New‹/›      CLAUDE.md, AGENTS.md and
+            1 more: what Claude
+            should know
+   ‹bold green›New‹/›      17 files in .claude/:
+            guards and skills
+   ‹bold green›New‹/›      6 files in docs/: notes
+            for you and Claude
+   ‹bold red›Gone‹/›     .claude/rules/old.md
+   ‹bold amber›Changed‹/›  README.md: our lines come
+            in, yours stay
+   ‹bold amber›Changed‹/›  .gitattributes: our lines
+            come in, yours stay
+   ‹bold amber›Kept‹/›     docs/architecture.md:
+            yours stays, ours is next
+            to it
+   ‹grey›Yours‹/›    your own lines stay as
             they are
-   ‹grey›undo‹/›     one command takes it out
+   ‹grey›Undo‹/›     one command takes it out
             again
 
 == 80 columns, plain
-                                  VVVVVVVVVV
-                                   VVVVVVVV
-                                   VVVVVVVV
-                           :::::::  VVVVVV  :::::::
-                   ::::::: :::::::          ::::::: :::::::
-           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
-           ::::::: :::::::                          ::::::: :::::::
-   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
-   :::::::           26 new files, 2 of yours get lines.            :::::::
-   #####                                                              #####
-   #####   new      CLAUDE.md and 1 more                              #####
-   #####   new      17 files in .claude/                              #####
-   #####   new      6 files in docs/                                  #####
-   #####   removes  .claude/rules/old.md                              #####
-   #####   add to   CLAUDE.md                                         #####
-   #####   add to   .gitignore                                        #####
-   #####   beside   docs/architecture.md, yours stays                 #####
-   #####   yours    your own lines stay as they are                   #####
-   #####   undo     one command takes it out again                    #####
-   #####                                                              #####
-   #####                                                              #####
-   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+   /^\  ‹name› setup  27 new files, 2 of yours get lines
+
+   New      CLAUDE.md, AGENTS.md and 1 more: what Claude should know
+   New      17 files in .claude/: guards and skills
+   New      6 files in docs/: notes for you and Claude
+   Gone     .claude/rules/old.md
+   Changed  README.md: our lines come in, yours stay
+   Changed  .gitattributes: our lines come in, yours stay
+   Kept     docs/architecture.md: yours stays, ours is next to it
+   Yours    your own lines stay as they are
+   Undo     one command takes it out again
 
 == 80 columns, colour
-                                  ‹amber›██████████‹/›
-                                   ‹amber›████████‹/›
-                                   ‹amber›████████‹/›
-                           ‹grey›███████‹/›  ‹amber›██████‹/›  ‹grey›███████‹/›
-                   ‹grey›███████‹/› ‹grey›███████‹/›          ‹grey›███████‹/› ‹grey›███████‹/›
-           ‹grey›▄▄▄▄▄▄▄‹/› ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/› ‹grey›▄▄▄▄▄▄▄‹/›
-           ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›                          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/›
-   ‹grey›███████‹/› ‹grey›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹grey›███████‹/› ‹grey›███████‹/›
-   ‹grey›███████‹/›           ‹grey›26 new files, 2 of yours get lines.‹/›            ‹grey›███████‹/›
-   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
-   ‹teal›█████‹/›   ‹bold green›new‹/›      CLAUDE.md and 1 more                              ‹teal›█████‹/›
-   ‹teal›█████‹/›   ‹bold green›new‹/›      17 files in .claude/                              ‹teal›█████‹/›
-   ‹teal›▄▄▄▄▄‹/›   ‹bold green›new‹/›      6 files in docs/                                  ‹teal›▄▄▄▄▄‹/›
-   ‹teal›█████‹/›   ‹bold red›removes‹/›  ‹bold red›.claude/rules/old.md‹/›                              ‹teal›█████‹/›
-   ‹teal›█████‹/›   ‹bold amber›add to‹/›   ‹bold amber›CLAUDE.md‹/›                                         ‹teal›█████‹/›
-   ‹teal›▄▄▄▄▄‹/›   ‹bold amber›add to‹/›   ‹bold amber›.gitignore‹/›                                        ‹teal›▄▄▄▄▄‹/›
-   ‹teal›█████‹/›   ‹bold amber›beside‹/›   ‹bold amber›docs/architecture.md, yours stays‹/›                 ‹teal›█████‹/›
-   ‹teal›█████‹/›   ‹grey›yours‹/›    your own lines stay as they are                   ‹teal›█████‹/›
-   ‹teal›▄▄▄▄▄‹/›   ‹grey›undo‹/›     one command takes it out again                    ‹teal›▄▄▄▄▄‹/›
-   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
-   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
-   ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›setup‹/›  ‹grey›27 new files, 2 of yours get lines‹/›
+
+   ‹bold green›New‹/›      CLAUDE.md, AGENTS.md and 1 more: what Claude should know
+   ‹bold green›New‹/›      17 files in .claude/: guards and skills
+   ‹bold green›New‹/›      6 files in docs/: notes for you and Claude
+   ‹bold red›Gone‹/›     .claude/rules/old.md
+   ‹bold amber›Changed‹/›  README.md: our lines come in, yours stay
+   ‹bold amber›Changed‹/›  .gitattributes: our lines come in, yours stay
+   ‹bold amber›Kept‹/›     docs/architecture.md: yours stays, ours is next to it
+   ‹grey›Yours‹/›    your own lines stay as they are
+   ‹grey›Undo‹/›     one command takes it out again
 
 == 120 columns, plain
-                                  VVVVVVVVVV
-                                   VVVVVVVV
-                                   VVVVVVVV
-                           :::::::  VVVVVV  :::::::
-                   ::::::: :::::::          ::::::: :::::::
-           ::::::: ::::::: :::::::          ::::::: ::::::: :::::::
-           ::::::: :::::::                          ::::::: :::::::
-   ::::::: :::::::           a r c h k e e p e r            ::::::: :::::::
-   :::::::           26 new files, 2 of yours get lines.            :::::::
-   #####                                                              #####
-   #####   new      CLAUDE.md and 1 more                              #####
-   #####   new      17 files in .claude/                              #####
-   #####   new      6 files in docs/                                  #####
-   #####   removes  .claude/rules/old.md                              #####
-   #####   add to   CLAUDE.md                                         #####
-   #####   add to   .gitignore                                        #####
-   #####   beside   docs/architecture.md, yours stays                 #####
-   #####   yours    your own lines stay as they are                   #####
-   #####   undo     one command takes it out again                    #####
-   #####                                                              #####
-   #####                                                              #####
-   ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+   /^\  ‹name› setup  27 new files, 2 of yours get lines
+
+   New      CLAUDE.md, AGENTS.md and 1 more: what Claude should know
+   New      17 files in .claude/: guards and skills
+   New      6 files in docs/: notes for you and Claude
+   Gone     .claude/rules/old.md
+   Changed  README.md: our lines come in, yours stay
+   Changed  .gitattributes: our lines come in, yours stay
+   Kept     docs/architecture.md: yours stays, ours is next to it
+   Yours    your own lines stay as they are
+   Undo     one command takes it out again
 
 == 120 columns, colour
-                                  ‹amber›██████████‹/›
-                                   ‹amber›████████‹/›
-                                   ‹amber›████████‹/›
-                           ‹grey›███████‹/›  ‹amber›██████‹/›  ‹grey›███████‹/›
-                   ‹grey›███████‹/› ‹grey›███████‹/›          ‹grey›███████‹/› ‹grey›███████‹/›
-           ‹grey›▄▄▄▄▄▄▄‹/› ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/› ‹grey›▄▄▄▄▄▄▄‹/›
-           ‹grey›███████‹/› ‹grey›▀▀▀▀▀▀▀‹/›                          ‹grey›▀▀▀▀▀▀▀‹/› ‹grey›███████‹/›
-   ‹grey›███████‹/› ‹grey›███████‹/›           ‹bold›a r c h k e e p e r‹/›            ‹grey›███████‹/› ‹grey›███████‹/›
-   ‹grey›███████‹/›           ‹grey›26 new files, 2 of yours get lines.‹/›            ‹grey›███████‹/›
-   ‹teal›▄▄▄▄▄‹/›                                                              ‹teal›▄▄▄▄▄‹/›
-   ‹teal›█████‹/›   ‹bold green›new‹/›      CLAUDE.md and 1 more                              ‹teal›█████‹/›
-   ‹teal›█████‹/›   ‹bold green›new‹/›      17 files in .claude/                              ‹teal›█████‹/›
-   ‹teal›▄▄▄▄▄‹/›   ‹bold green›new‹/›      6 files in docs/                                  ‹teal›▄▄▄▄▄‹/›
-   ‹teal›█████‹/›   ‹bold red›removes‹/›  ‹bold red›.claude/rules/old.md‹/›                              ‹teal›█████‹/›
-   ‹teal›█████‹/›   ‹bold amber›add to‹/›   ‹bold amber›CLAUDE.md‹/›                                         ‹teal›█████‹/›
-   ‹teal›▄▄▄▄▄‹/›   ‹bold amber›add to‹/›   ‹bold amber›.gitignore‹/›                                        ‹teal›▄▄▄▄▄‹/›
-   ‹teal›█████‹/›   ‹bold amber›beside‹/›   ‹bold amber›docs/architecture.md, yours stays‹/›                 ‹teal›█████‹/›
-   ‹teal›█████‹/›   ‹grey›yours‹/›    your own lines stay as they are                   ‹teal›█████‹/›
-   ‹teal›▄▄▄▄▄‹/›   ‹grey›undo‹/›     one command takes it out again                    ‹teal›▄▄▄▄▄‹/›
-   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
-   ‹teal›█████‹/›                                                              ‹teal›█████‹/›
-   ‹grey›▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄‹/›
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›setup‹/›  ‹grey›27 new files, 2 of yours get lines‹/›
+
+   ‹bold green›New‹/›      CLAUDE.md, AGENTS.md and 1 more: what Claude should know
+   ‹bold green›New‹/›      17 files in .claude/: guards and skills
+   ‹bold green›New‹/›      6 files in docs/: notes for you and Claude
+   ‹bold red›Gone‹/›     .claude/rules/old.md
+   ‹bold amber›Changed‹/›  README.md: our lines come in, yours stay
+   ‹bold amber›Changed‹/›  .gitattributes: our lines come in, yours stay
+   ‹bold amber›Kept‹/›     docs/architecture.md: yours stays, ours is next to it
+   ‹grey›Yours‹/›    your own lines stay as they are
+   ‹grey›Undo‹/›     one command takes it out again

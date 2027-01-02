@@ -69,7 +69,7 @@ describe('init and update record the yes the stop check needs (HOOK-1)', () => {
     expect((await runInit(clone, ['--yes'])).code).toBe(0);
     const updated = await runUpdate(clone, [], { interactive: true, answers: [undefined] });
     expect([updated.code, updated.asked]).toEqual([1, [UNASKED_QUESTION]]);
-    expect(updated.stdout).toContain('Cancelled. Nothing was written.');
+    expect(updated.stdout).toContain('Stopped. Nothing was written.');
   });
 
   it('records nothing after a cancel or a dry run', async () => {

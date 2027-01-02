@@ -1,4 +1,5 @@
 import budgets from '../../budgets.json' with { type: 'json' };
+import { WORDS } from '../core/command-words.js';
 import type { Catalog } from '../core/loader.js';
 import { RELAXED } from '../core/relaxed-rules.js';
 import {
@@ -16,20 +17,19 @@ import { leftBySpecKit, type SpecKitCancelled } from './init-spec-kit.js';
 import { badge } from './look/blocks.js';
 import { fold, toned } from './look/lines.js';
 import type { Theme } from './look/theme.js';
-import type { Choice } from './prompts.js';
 import { goOnWithChecks } from './relaxed-checks.js';
 import type { Planned } from './run.js';
-import { asksAboutGuards, sayEveryFile, showPlan } from './setup-plan.js';
+import { agreesToPlan } from './screen.js';
+import { asksAboutGuards, everyFileLines, showPlan } from './setup-plan.js';
+import { showsTokens } from './setup-screens.js';
 import { goOnWithCommands, type Halt, type Unasked } from './unasked-commands.js';
 
 const SIZES: Readonly<Record<string, string>> = {
-  small: 'notes for Claude, guards, memory',
-  medium: 'small + decisions, map, tidy code',
-  full: 'medium + double code and test checks',
+  small: 'the basics: notes, guards, memory',
+  medium: 'the basics, decisions, a map, tidy code',
+  full: 'all that, and test and double-code checks',
 };
 const SIZE_COLUMN = 8;
-/** Where an answer with its number of tokens no longer fits on one line. */
-const ROOMY = 72;
 
 const STOP: Halt = [];
 const STOP_HERE = 'No, stop here';
@@ -42,16 +42,10 @@ const GIT_LINES: Readonly<Record<Exclude<GitState, 'clean'>, string>> = {
   filters: "Git could not be checked, so we can't say whether it could undo the setup.",
 };
 
-const PLAN_ANSWERS: readonly Choice<'yes' | 'no' | 'all'>[] = [
-  { value: 'yes', label: 'Yes' },
-  { value: 'no', label: 'No' },
-  { value: 'all', label: 'Show every file' },
-];
-
 function sizeLabel(theme: Theme, { name, description }: Catalog['presets'][number]): string {
   const budget = (budgets.alwaysOnContext as Readonly<Record<string, unknown>>)[name];
   const about = `${name.padEnd(SIZE_COLUMN)}${SIZES[name] ?? description}`;
-  if (theme.width < ROOMY || typeof budget !== 'number') return about;
+  if (!showsTokens(theme) || typeof budget !== 'number') return about;
   return `${about} ${theme.signs.note} up to ${budget.toLocaleString('en-US')} tokens`;
 }
 
@@ -78,6 +72,21 @@ async function goOnLeavingOut(run: InitRun, planned: InitPlanned): Promise<Halt 
   return (await chosen(run.asking, 'Go on without the guards?', words)) === true ? undefined : STOP;
 }
 
+function onlyMakesNewFiles({ plan }: InitPlanned): boolean {
+  return [...plan.writes.keys()].every((file) => plan.expected.get(file) === null);
+}
+
+// Nothing of the person's can be lost where setup only makes new files, so the plan says it in a row and no question
+// comes. Without a clear answer from git the question stays.
+function gitRow({ flags }: InitRun, planned: InitPlanned, git: GitState): string | undefined {
+  if (!onlyMakesNewFiles(planned)) return undefined;
+  if (git === 'ignored') return 'ignores this folder, so it keeps no record of it';
+  if (git !== 'not-a-repo') return undefined;
+  return flags.guided === true
+    ? 'not used here yet; type git init to be able to undo later changes'
+    : 'not used here yet; the first step afterwards shows how';
+}
+
 async function goOnWithGit(
   { asking, root, brand, flags }: InitRun,
   git: GitState,
@@ -95,14 +104,17 @@ async function goOnWithGit(
   return (await chosen(asking, 'Go on anyway?', words)) === true ? undefined : STOP;
 }
 
-async function agreesToPlan(run: InitRun, planned: InitPlanned): Promise<Halt | undefined> {
-  showPlan(run, planned);
-  for (;;) {
-    const answer = await run.asking.prompter.select('Write these files?', PLAN_ANSWERS, 'yes');
-    if (answer === 'yes') return undefined;
-    if (answer !== 'all') return STOP;
-    sayEveryFile(run, planned);
-  }
+async function agreesToWrite(run: InitRun, planned: InitPlanned, git?: string): Promise<Halt | undefined> {
+  showPlan(run, planned, git);
+  const show = (text: string): void => {
+    run.session.context.output.stdout(text);
+  };
+  const yes = await agreesToPlan(run.asking, show, {
+    command: WORDS.setup,
+    question: 'Write these files?',
+    everyFile: () => everyFileLines(run, planned),
+  });
+  return yes ? undefined : STOP;
 }
 
 /** Asks a person what is open before the plan, shows the plan and asks for the yes to it; undefined means go on. */
@@ -114,10 +126,11 @@ export async function goAheadInPerson(
   const leavesOut = await goOnLeavingOut(run, planned);
   if (leavesOut !== undefined) return leavesOut;
   if (!(await goOnWithChecks(run, planned, run.flags.permissions === RELAXED))) return STOP;
+  const row = gitRow(run, planned, git);
   return (
     (await goOnWithCommands(run, unasked)) ??
-    (await goOnWithGit(run, git)) ??
-    (await agreesToPlan(run, planned))
+    (row === undefined ? await goOnWithGit(run, git) : undefined) ??
+    (await agreesToWrite(run, planned, row))
   );
 }
 

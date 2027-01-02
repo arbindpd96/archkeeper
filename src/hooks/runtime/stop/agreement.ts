@@ -13,8 +13,8 @@ const MAX_BYTES = 1_000_000;
 export const NPM = /^npm(?:\.exe)?$/i;
 
 /**
- * What a test command runs as the project's files stand: a hash to agree to, npm's script and the `.npmrc` files it
- * reads, the project's own first; or why it cannot be read.
+ * What a test command runs as the project's files stand, with a hash to agree to, or why that cannot be read.
+ * `settings` are the `.npmrc` files npm reads, the project's own first.
  */
 export type CommandMeaning =
   | { readonly id: string; readonly script?: string; readonly settings?: readonly ProjectRead[] }
