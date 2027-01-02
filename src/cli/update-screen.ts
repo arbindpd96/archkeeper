@@ -139,7 +139,8 @@ export function fileRows({ plan, dropped }: Pick<UpdatePlanned, 'plan' | 'droppe
     const beside = summary.ops.some((op) => op.kind === 'sidecar')
       ? `; ours goes to ${sidecarPath(summary.path, brand)}`
       : '';
-    return { label: fate, role: ROLES[fate], text: `${summary.path}${beside}` };
+    const both = fate === 'Both' ? ': your changes and ours' : '';
+    return { label: fate, role: ROLES[fate], text: `${summary.path}${beside}${both}` };
   });
   return [...dropped.map(({ id, reason }) => ({ label: 'Left out', text: `${id}: it ${reason}` })), ...files];
 }

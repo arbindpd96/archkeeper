@@ -8,7 +8,8 @@
    New       .claude/rules/new.md
    Gone      .claude/rules/old.md
    Changed   .claude/settings.json
-   Both      AGENTS.md
+   Both      AGENTS.md: your changes
+             and ours
    Changed   CLAUDE.md
    Conflict  .claude/skills/why/SKILL.md
    Kept      docs/map.md; ours goes
@@ -38,7 +39,8 @@
    ‹bold green›New‹/›       .claude/rules/new.md
    ‹bold red›Gone‹/›      .claude/rules/old.md
    ‹bold green›Changed‹/›   .claude/settings.json
-   ‹bold amber›Both‹/›      AGENTS.md
+   ‹bold amber›Both‹/›      AGENTS.md: your changes
+             and ours
    ‹bold green›Changed‹/›   CLAUDE.md
    ‹bold red›Conflict‹/›  .claude/skills/why/SKILL.md
    ‹bold amber›Kept‹/›      docs/map.md; ours goes
@@ -67,7 +69,7 @@
    New       .claude/rules/new.md
    Gone      .claude/rules/old.md
    Changed   .claude/settings.json
-   Both      AGENTS.md
+   Both      AGENTS.md: your changes and ours
    Changed   CLAUDE.md
    Conflict  .claude/skills/why/SKILL.md
    Kept      docs/map.md; ours goes to docs/map.md.‹name›-new
@@ -87,7 +89,7 @@
    ‹bold green›New‹/›       .claude/rules/new.md
    ‹bold red›Gone‹/›      .claude/rules/old.md
    ‹bold green›Changed‹/›   .claude/settings.json
-   ‹bold amber›Both‹/›      AGENTS.md
+   ‹bold amber›Both‹/›      AGENTS.md: your changes and ours
    ‹bold green›Changed‹/›   CLAUDE.md
    ‹bold red›Conflict‹/›  .claude/skills/why/SKILL.md
    ‹bold amber›Kept‹/›      docs/map.md; ours goes to docs/map.md.‹name›-new
@@ -107,7 +109,7 @@
    New       .claude/rules/new.md
    Gone      .claude/rules/old.md
    Changed   .claude/settings.json
-   Both      AGENTS.md
+   Both      AGENTS.md: your changes and ours
    Changed   CLAUDE.md
    Conflict  .claude/skills/why/SKILL.md
    Kept      docs/map.md; ours goes to docs/map.md.‹name›-new
@@ -125,7 +127,7 @@
    ‹bold green›New‹/›       .claude/rules/new.md
    ‹bold red›Gone‹/›      .claude/rules/old.md
    ‹bold green›Changed‹/›   .claude/settings.json
-   ‹bold amber›Both‹/›      AGENTS.md
+   ‹bold amber›Both‹/›      AGENTS.md: your changes and ours
    ‹bold green›Changed‹/›   CLAUDE.md
    ‹bold red›Conflict‹/›  .claude/skills/why/SKILL.md
    ‹bold amber›Kept‹/›      docs/map.md; ours goes to docs/map.md.‹name›-new
