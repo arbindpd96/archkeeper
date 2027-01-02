@@ -34,7 +34,7 @@ export function kitProject(kit) {
 }
 
 /** The commands the project's fixed rules refuse, such as `rm -rf` for `Bash(rm -rf:*)`. */
-function fixedRulesOf(project) {
+export function fixedRulesOf(project) {
   const settings = JSON.parse(readFileSync(path.join(project, SETTINGS_FILE), 'utf8'));
   const rules = settings.permissions?.deny ?? [];
   return rules.flatMap((rule) => /^Bash\((.+):\*\)$/.exec(rule)?.[1] ?? []);
@@ -54,11 +54,12 @@ function meetsFixedRule(line, rules) {
 }
 
 /** Runs the guard once, as Claude Code does, and resolves to what it prints. */
-function runGuard(line, { hooksDir, project }) {
+function runGuard(line, { hooksDir, project, session }) {
+  const home = session === undefined ? {} : { HOME: session.home, USERPROFILE: session.home };
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [path.join(hooksDir, 'guard-bash.mjs')], {
       cwd: project,
-      env: { ...process.env, CLAUDE_PROJECT_DIR: project },
+      env: { ...process.env, ...home, CLAUDE_PROJECT_DIR: session?.project ?? project },
       timeout: TIME_LIMIT_MS,
     });
     const printed = { stdout: '', stderr: '' };
@@ -72,7 +73,8 @@ function runGuard(line, { hooksDir, project }) {
       if (status === 0) resolve(printed.stdout);
       else reject(new Error(`the guard ended with ${status} on ${JSON.stringify(line)}: ${printed.stderr}`));
     });
-    child.stdin.end(JSON.stringify({ tool_name: 'Bash', tool_input: { command: line } }));
+    const input = { tool_name: 'Bash', tool_input: { command: line }, cwd: session?.cwd };
+    child.stdin.end(JSON.stringify(input));
   });
 }
 
@@ -86,21 +88,30 @@ function verdictIn(printed, line) {
 }
 
 /**
- * What the kit does with each command line, in the order given: `passes`, `asks`, `refused` or `fixedRule`.
- * The last one means that only a fixed rule of the settings refuses it. No line is run: the guard reads it as text.
+ * What a person meets on one command line: `passes`, `asks`, `refused`, or `fixedRule` where only one of the `rules`
+ * of the settings refuses it. No line is run: the guard reads it as text. `session` names the folders of another
+ * computer's session, which need not exist here.
  */
-export async function verdictsOf(lines, { hooksDir, project }) {
-  const rules = fixedRulesOf(project);
-  const verdicts = Array.from({ length: lines.length });
-  const waiting = lines.entries();
+export async function lineVerdict(line, { rules, ...setup }) {
+  const verdict = verdictIn(await runGuard(line, setup), line);
+  return verdict !== 'refused' && meetsFixedRule(line, rules) ? 'fixedRule' : verdict;
+}
+
+/** Does some work for each item, a few at once, and returns the results in the order of the items. */
+export async function forEachOf(items, work) {
+  const results = Array.from({ length: items.length });
+  const waiting = items.entries();
   const worker = async () => {
-    for (const [index, line] of waiting) {
-      const verdict = verdictIn(await runGuard(line, { hooksDir, project }), line);
-      verdicts[index] = verdict !== 'refused' && meetsFixedRule(line, rules) ? 'fixedRule' : verdict;
-    }
+    for (const [index, item] of waiting) results[index] = await work(item, index);
   };
   await Promise.all(Array.from({ length: AT_ONCE }, worker));
-  return verdicts;
+  return results;
+}
+
+/** What the kit does with each command line, in the order given. */
+export async function verdictsOf(lines, { hooksDir, project }) {
+  const rules = fixedRulesOf(project);
+  return forEachOf(lines, (line) => lineVerdict(line, { hooksDir, project, rules }));
 }
 
 /** Counts verdicts. `refused` holds every refused line, and `fixedRule` those of them that only a fixed rule refuses. */
