@@ -30,7 +30,8 @@
     "!dist/**/*.map",
     "modules",
     "packs",
-    "schema"
+    "schema",
+    "!schema/module.schema.json"
   ],
   "repository": {
     "type": "git",
