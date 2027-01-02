@@ -11,7 +11,7 @@
 # sandbox on.
 # fixture: py-app
 Set Height 1100
-Type@10ms "{{brand.binName}} setup --yes --preset full --stop-check"
+Type@10ms "npx {{brand.npmName}} setup --yes --preset full --stop-check"
 Enter
 Wait+Screen /Extras for later/
 Sleep 1s

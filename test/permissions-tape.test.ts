@@ -1,37 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { BRAND } from '../src/core/brand.js';
-import { runInit } from './init-helpers.js';
 import {
-  folded,
   MAX_TYPED_AND_SLEPT,
   type Played,
   type Player,
   playTape,
   PROMPT,
   ranOf,
+  rowLimit,
   rowsOf,
   SCREEN,
   typedAndSlept,
 } from './tape-player.js';
 import { read } from './update-helpers.js';
 
-const INIT = new RegExp(
-  `^${BRAND.binName} setup --yes --permissions strict 2>&1 \\| tail -n (\\d+) \\| fold -s -w (\\d+)$`,
-  'u',
-);
 const GREP = /^grep -A (\d+) '(\w+)' (\S+)$/u;
-
-// init prints its warning between the plan and the empty line before Done.
-const initTail: Player = async (dir, [command, count, width], setup) => {
-  const { stdout, stderr, code } = await runInit(dir, ['--yes', '--permissions', 'strict'], setup);
-  const text = stdout.trimEnd().replace('\n\nDone.', `\n${stderr.trimEnd()}\n\nDone.`);
-  const lines = text.split('\n').slice(-Number(count));
-  return ranOf(
-    command,
-    lines.flatMap((line) => folded(line, Number(width))),
-    { code },
-  );
-};
 
 const grepAfter: Player = (dir, [command, count, word = '', file = '']) => {
   const lines = read(dir, file).split('\n');
@@ -43,19 +25,17 @@ let playing: Promise<Played> | undefined;
 
 // The tape plays once, in whichever test asks first; each check reads what that run printed.
 function played(): Promise<Played> {
-  playing ??= playTape('permissions', [
-    [INIT, initTail],
-    [GREP, grepAfter],
-  ]);
+  playing ??= playTape('permissions', [[GREP, grepAfter]], { git: 'real' });
   return playing;
 }
 
 describe('permissions.tape shows what strict says and writes, within its frame', () => {
-  it('holds each screen to 22 rows, long lines wrapped', async () => {
+  it('holds each screen to the rows of its frame, long lines wrapped', async () => {
     const { screens, typed } = await played();
     expect(screens).toHaveLength(2);
     for (const screen of screens) {
-      expect(rowsOf(screen), screen.map((row) => row.text).join('\n')).toBeLessThanOrEqual(SCREEN.rows);
+      const shown = screen.map((row) => row.text).join('\n');
+      expect(rowsOf(screen), shown).toBeLessThanOrEqual(rowLimit('permissions'));
     }
     expect(typed.filter((line) => `${PROMPT}${line}`.length > SCREEN.columns)).toEqual([]);
   });
@@ -70,12 +50,14 @@ describe('permissions.tape shows what strict says and writes, within its frame',
     }
   });
 
-  it('shows the warning, all Next steps and all fifteen ask rules', async () => {
+  it('shows the warning, the next steps with the rule for auto mode, and all fifteen ask rules', async () => {
     const { runs } = await played();
-    const [init, , rules] = runs;
+    const [setup, , rules] = runs;
     expect(runs.map(({ code }) => code)).toEqual([0, 0, 0]);
-    expect(init?.lines.some((line) => line.includes('strict applies to everyone'))).toBe(true);
-    expect(init?.lines).toContain('Next steps:');
+    const shown = setup?.lines.join('\n');
+    expect(shown).toContain('strict applies to everyone');
+    expect(shown).toMatch(/\n {3}1 {2}Commit\n/u);
+    expect(shown).toContain('{"autoMode":{"soft_deny":');
     expect(rules?.lines.filter((line) => line.includes('Bash('))).toHaveLength(15);
   });
 

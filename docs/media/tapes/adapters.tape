@@ -4,7 +4,7 @@
 # note per agent, since the whole run with four agents is taller than the frame's 23 rows; cat then shows the
 # GEMINI.md it wrote. The fixture copy is a git repository, so setup warns about nothing.
 # fixture: ts-app
-Type@30ms "{{brand.binName}} setup --yes --agents codex,cursor,copilot,gemini | grep -A 5 'Other agents'"
+Type@30ms "npx {{brand.npmName}} setup --yes --agents codex,cursor,copilot,gemini | grep -A 5 'Other agents'"
 Sleep 800ms
 Enter
 Wait+Screen /do not count on them/

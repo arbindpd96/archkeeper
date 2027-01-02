@@ -7,8 +7,8 @@
 # each screen to its frame and each Wait+Screen to one line its command prints.
 # fixture: ts-app
 Set Height 860
-Set TypingSpeed 20ms
-Type "{{brand.binName}} setup --yes --preset small"
+Set TypingSpeed 15ms
+Type "npx {{brand.npmName}} setup --yes --preset small"
 Sleep 400ms
 Enter
 Wait+Screen /Extras for later/
@@ -16,12 +16,12 @@ Sleep 500ms
 Type "echo '@docs/style-guide.md' >> CLAUDE.md"
 Sleep 400ms
 Enter
-Type "clear && {{brand.binName}} check"
+Type "clear && npx {{brand.npmName}} check"
 Sleep 400ms
 Enter
 Wait+Screen /80 of 100/
 Sleep 7s
-Type "echo 'Use named exports.' > docs/style-guide.md && clear && {{brand.binName}} check"
+Type "echo 'Use named exports.' > docs/style-guide.md && clear && npx {{brand.npmName}} check"
 Sleep 400ms
 Enter
 Wait+Screen /All good/
