@@ -1,3 +1,4 @@
+import { Statements } from './statements.js';
 import { COMPOUND_ENDS, endsHead, isAssignment, wordSet } from './syntax.js';
 import type { RawCommand, Word } from './types.js';
 import {
@@ -34,6 +35,7 @@ export function newCommand(): RawCommand {
     definesFunction: false,
     caseSubject: false,
     owner: '',
+    sure: false,
   };
 }
 
@@ -68,6 +70,7 @@ class Parser extends WordReader {
   private mathEnd = 0;
   // The reserved word or `]]` that the words of the current command follow, or ''.
   private head = '';
+  private readonly top = new Statements();
 
   protected child(source: string): Parser {
     return new Parser(source, this.context);
@@ -171,6 +174,8 @@ class Parser extends WordReader {
   }
 
   private afterCommand(seq: Sequence, operator: string, adjacentToWord: boolean): void {
+    const { commands, frames } = this.context;
+    if (operator !== '(' && frames.length === 0) this.top.link(operator, commands);
     if (operator === '(') this.group(seq, adjacentToWord);
     else if (operator === '|' || operator === '|&') seq.pipe.stage += 1;
     else seq.pipe = this.newPipe();
@@ -214,6 +219,7 @@ class Parser extends WordReader {
   private record(cmd: RawCommand, pipe: Pipe): void {
     const { frames, commands } = this.context;
     cmd.pipes = [{ ...pipe }, ...frames.map((frame) => ({ ...frame.pipe }))];
+    cmd.sure = this.top.sure && frames.length === 0 && cmd.owner === '';
     commands.push(cmd);
     for (const frame of frames) frame.subs?.push(cmd);
   }
@@ -332,6 +338,7 @@ class Parser extends WordReader {
   private addReservedWord(seq: Sequence, word: string): void {
     const end = COMPOUND_ENDS.get(word);
     this.head = word;
+    this.top.sure &&= word !== '!' && word !== 'coproc';
     if (end !== undefined) {
       this.compound(seq, end);
     } else if (word === seq.terminator) {

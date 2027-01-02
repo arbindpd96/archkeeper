@@ -16,6 +16,8 @@ export interface Word {
   splits: boolean;
   /** It holds any expansion or substitution, quoted or not. */
   expands: boolean;
+  /** Its expansions are names whose values its line surely gives, so it is one word (see known-values.ts). */
+  known?: boolean;
 }
 
 /** One simple command as the tokenizer reads it, before wrappers and braces are resolved. */
@@ -37,4 +39,6 @@ export interface RawCommand {
   caseSubject: boolean;
   /** The function whose body it is written in, or ''. */
   owner: string;
+  /** It runs for certain, in the line's own shell and before whatever follows. */
+  sure: boolean;
 }

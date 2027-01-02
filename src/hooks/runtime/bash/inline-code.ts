@@ -44,7 +44,7 @@ const DATA_MODULES = '(?:json|sys|re|collections)';
 // Python only computes and prints if it imports only these modules and names nothing that opens, looks up or runs
 // something. Only plain ASCII code is read.
 const REACHES_OUT = new RegExp(
-  String.raw`\bimport\b(?!\s+${DATA_MODULES}(?:\s*,\s*${DATA_MODULES})*\s*(?:[;\n]|$))|\b_|[^\x00-\x7f]|(?<!['"])\b(?:from|open|getattr|globals|locals|vars|builtins|modules|breakpoint\w*|input|codecs|help|type|object|path|(?:f|tb|gi|cr|ag)_\w+)\b`,
+  String.raw`\bimport\b(?!\s+${DATA_MODULES}(?:\s*,\s*${DATA_MODULES})*\s*(?:[;\n]|$))|\b_|[^\x00-\x7f]|(?<!['"])\b(?:from|open|getattr|globals|locals|vars|builtins|modules|enum|breakpoint\w*|input|codecs|help|type|object|path|(?:f|tb|gi|cr|ag)_\w+)\b`,
 );
 // Of `sys`, only its streams, arguments, exit and version are known.
 const IMPORTS = /\bimport\b[\w\t ,]*/g;

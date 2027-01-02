@@ -1,6 +1,7 @@
 import { expandBraces, tooLarge } from './braces.js';
 import { arrayNamesProgram, expandCommands } from './expansions.js';
 import { readFindExpression } from './find-expression.js';
+import { writtenLines } from './known-values.js';
 import { hasExpansion, isShell, SHELL_VALUE_OPTIONS, ShellSyntaxError, splitAtEquals } from './syntax.js';
 import type { PipePosition, RawCommand, Word } from './types.js';
 import { newCommand, tokenize } from './words.js';
@@ -34,6 +35,8 @@ export interface Command {
   readonly splitArgs: boolean;
   /** For each argument, whether it holds an expansion. */
   readonly expands: boolean[];
+  /** For each argument, whether its expansions are names whose values the line surely gives. */
+  readonly known: boolean[];
   readonly definesFunction: boolean;
   readonly redirects: string[];
   /** The targets of redirects that write a file. */
@@ -123,6 +126,7 @@ function normalize(raw: RawCommand, outer: Outer, charge: Charge, specs?: typeof
     arrayProgram: !raw.caseSubject && arrayNamesProgram(argv, programIndex),
     splitArgs: args.some(({ splits }) => splits),
     expands: args.map(({ expands }) => expands),
+    known: args.map(({ known }) => known === true),
     definesFunction: raw.definesFunction,
     redirects: raw.redirects,
     outputs: raw.outputs,
@@ -159,7 +163,10 @@ function nestedCommands(command: Command, depth: number, charge: Charge): Comman
 
 function parseScript(source: string, outer: Outer, depth: number, charge: Charge): Command[] {
   charge('text', source.length);
-  const raws = tokenize(source);
+  return parseRaws(tokenize(source), outer, depth, charge);
+}
+
+function parseRaws(raws: readonly RawCommand[], outer: Outer, depth: number, charge: Charge): Command[] {
   const normalized = new Map(raws.map((raw) => [raw, normalize(raw, outer, charge)]));
   const commands: Command[] = [];
   for (const [raw, command] of normalized) {
@@ -209,9 +216,9 @@ function aliasExpansions(commands: readonly Command[], charge: Charge): Command[
  * Shell code that a command runs, as `sh -c` does, is parsed too, and inherits the outer assignments, wrappers and
  * pipes. So is what an alias, an array of the line or the arguments of its functions run.
  */
-export function parseCommands(source: string): Command[] {
+export function parseCommands(source: string, raws = tokenize(source)): Command[] {
   const charge = workBudget();
-  const written = parseScript(source, TOP_LEVEL, 0, charge);
+  const written = parseRaws(raws, TOP_LEVEL, 0, charge);
   const commands = [...written, ...aliasExpansions(written, charge)];
   return expandCommands(commands, {
     build: (raw, outer) => {
@@ -223,4 +230,14 @@ export function parseCommands(source: string): Command[] {
       return expandWords(command?.words ?? [], charge);
     },
   });
+}
+
+/**
+ * Parses a whole command line, then the same line once more for each combination of the values it surely gives its
+ * names, written out. Each has to be judged, since the first says only that such a name is one word.
+ */
+export function parseLine(source: string, home: string): Command[][] {
+  const raws = tokenize(source);
+  const lines = writtenLines(source, raws, home);
+  return [parseCommands(source, raws), ...lines.map((line) => parseCommands(line))];
 }

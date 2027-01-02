@@ -7,10 +7,10 @@ const SECRETS_FILE = /touches a secrets file/;
 
 describe('guard-bash asks when a variable or command output decides a gh call', () => {
   it.each([
-    'O=-XDELETE; gh api repos/o/r $O',
-    'O=-XDELETE; gh api repos/o/r "$O"',
+    'gh api repos/o/r $O',
+    'gh api repos/o/r "$O"',
     'gh api repos/o/r $(cat t)',
-    'O=-XDELETE; gh api $O repos/o/r',
+    'gh api $O repos/o/r',
     'gh api -X $M repos/o/r',
     'gh api repos/$R',
   ])('%s', (command) => {

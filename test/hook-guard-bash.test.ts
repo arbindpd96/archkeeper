@@ -195,7 +195,7 @@ describe('guard-bash asks before', () => {
     'cat .[e]nv.staging',
     `echo ${'{'.repeat(1000)}${'{a,b}'.repeat(8)}; rm -rf ~`,
     'rm -rf "$BUILD_DIR"',
-    'M=777; chmod $M f',
+    'chmod $M f',
     'git push $F origin main',
   ])('%s', (command) => {
     expect(bashDecision(command)).toBe('ask');

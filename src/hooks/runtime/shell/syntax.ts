@@ -1,4 +1,4 @@
-import type { Word } from './types.js';
+import type { RawCommand, Word } from './types.js';
 
 /** Splits a list of words written as text; the bundler would print an array literal with one word per line. */
 export function wordList(text: string): string[] {
@@ -54,6 +54,12 @@ export function splitAtEquals(text: string): [name: string, value?: string] {
 /** Tells whether a word starts with a `NAME=` or `NAME+=` variable assignment. */
 export function isAssignment(word: string): boolean {
   return ASSIGNMENT.test(word);
+}
+
+/** The assignments of a command that does nothing else, or of an `export`; such a command never fails. */
+export function assignmentsOf({ words, redirects, subs }: RawCommand): string[] {
+  const texts = words.map(({ text }) => text).filter((text, index) => index > 0 || text !== 'export');
+  return redirects.length + subs.length === 0 && texts.every(isAssignment) ? texts : [];
 }
 
 /** The reserved words that open a compound command, with the word that closes each. */
