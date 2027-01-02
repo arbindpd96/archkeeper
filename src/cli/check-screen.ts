@@ -96,9 +96,16 @@ function problemLines(theme: Theme, { problems, hasUncounted }: CheckFacts): str
   return fold(theme, `${counted(problems, 'finding')}${local}`);
 }
 
-function resultLines(theme: Theme, { score, findings, problems, isVerbose }: CheckFacts): string[] {
+/** The notes that are worth a line where there is no problem. */
+function notesToRead({ findings, problems }: CheckFacts): DoctorFinding[] {
+  return problems > 0 ? [] : findings.filter(({ id }) => !NOTHING_TO_DO.has(id));
+}
+
+function resultLines(theme: Theme, facts: CheckFacts): string[] {
+  const { score, problems, isVerbose } = facts;
   if (problems > 0) return [];
-  const notes = findings.filter(({ id }) => !NOTHING_TO_DO.has(id)).length;
+  const notes = notesToRead(facts).length;
+  if (notes === 1 && !isVerbose) return fold(theme, 'No errors or warnings.');
   if (notes > 0) {
     const said = `No errors or warnings. ${counted(notes, 'note')} to read`;
     return isVerbose ? fold(theme, `${said}.`) : withCommand(theme, `${said}:`, ALL_OF_THEM);
@@ -121,12 +128,23 @@ function linesBelow(theme: Theme, facts: CheckFacts, shown: number): string[][] 
   ];
 }
 
+// A single note stands there itself, since the command that shows it would take as many lines.
+function shownOf(facts: CheckFacts): readonly DoctorFinding[] {
+  const sorted = weightiestFirst(facts.findings);
+  if (facts.isVerbose) return sorted;
+  const notes = notesToRead(facts);
+  return notes.length === 1
+    ? notes
+    : weightiest(
+        sorted.filter(({ severity }) => severity !== 'info'),
+        MOST_SHOWN,
+      );
+}
+
 /** What `check` shows a person: the score, the findings that matter most and how to go on; all of them if verbose. */
 export function checkPage(theme: Theme, facts: CheckFacts, brand: Brand): string {
-  const { folder, isSetUp, findings, isVerbose } = facts;
-  const sorted = weightiestFirst(findings);
-  const isProblem = ({ severity }: DoctorFinding): boolean => severity !== 'info';
-  const shown = isVerbose ? sorted : weightiest(sorted.filter(isProblem), MOST_SHOWN);
+  const { folder, isSetUp, isVerbose } = facts;
+  const shown = shownOf(facts);
   const notSetUp = `${brand.displayName} is not set up here, so only your notes were checked. Set it up:`;
   return page(
     mark(theme, WORDS.check, shortened(theme, folder, LONGEST_FOLDER), brand),
