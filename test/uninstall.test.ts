@@ -33,7 +33,8 @@ const MCP_KIT = kitWith({
 });
 
 function backupOf(dir: string, stdout: string): { paths: Record<string, { type: string; blob?: string }> } {
-  const folder = /A backup of what changed is in (\S+)\.\n/u.exec(stdout)?.[1] ?? '';
+  const said = /A backup of what changed is in (\S+)\.\n|The files as they were: (\S+)\n/u.exec(stdout);
+  const folder = said?.[1] ?? said?.[2] ?? '';
   return JSON.parse(readFileSync(path.join(dir, folder, 'manifest.json'), 'utf8')) as {
     paths: Record<string, { type: string; blob?: string }>;
   };
@@ -106,13 +107,14 @@ describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
     const dir = await initialisedProject();
     edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);
     const changed = read(dir, WHY);
-    const result = await runUninstall(dir, ['--force'], { interactive: true, answers: [answer, true] });
+    const setup = { interactive: true, answers: [answer, 'yes'] };
+    const result = await runUninstall(dir, ['--force'], setup);
     expect(result.asked).toEqual([
       'Also remove the kit file, block or entry you changed?',
-      'Apply this plan?',
+      expect.stringMatching(/^Remove .+ from this project\?/u),
     ]);
-    expect(result.defaults).toEqual([false, true]);
-    expect(result.stdout).toContain(`  removes   ${WHY}: the user changed it; --force removes it\n`);
+    expect(result.defaults).toEqual([false, 'no']);
+    expect(result.stdout).toContain(`Gone too  ${WHY}, which you changed\n`);
     expect([result.code, exists(dir, WHY)]).toEqual(answer ? [0, false] : [2, true]);
     expect(backupOf(dir, result.stdout).paths[WHY]).toEqual(
       answer ? { type: 'file', blob: exactHash(changed), mode: expect.any(Number) as number } : undefined,
@@ -122,13 +124,12 @@ describe('uninstall keeps what the user changed (#41, ADR-0014)', () => {
   it('after a no to --force, shows the plan it then applies, without --force, before asking for the yes', async () => {
     const dir = await initialisedProject();
     edit(dir, WHY, (text) => `${text}\nAsk Ada first.\n`);
-    const result = await runUninstall(dir, ['--force'], { interactive: true, answers: [false, true] });
-    const [forced = '', plain = ''] = result.stdout.split(
-      'Keeping what you changed; the plan without --force is:\n',
-    );
-    expect(forced).toContain(`  removes   ${WHY}: the user changed it; --force removes it\n`);
-    expect(plain).toContain(`  kept      ${WHY}: the user changed it\n`);
-    expect(plain).not.toContain('--force removes it');
+    const setup = { interactive: true, answers: [false, 'yes'] };
+    const result = await runUninstall(dir, ['--force'], setup);
+    const [forced = '', plain = ''] = result.transcript.split(/^\[\? Also .*\n/mu);
+    expect(forced).toContain(`Gone too  ${WHY}, which you changed\n`);
+    expect(plain).toContain(`Kept      1 file you changed: ${WHY}\n`);
+    expect(plain).not.toContain('Gone too');
     expect(result.code).toBe(2);
   });
 

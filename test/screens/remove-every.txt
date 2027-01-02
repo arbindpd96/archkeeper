@@ -1,0 +1,87 @@
+== 40 columns, plain
+   /^\  ‹name› remove  webshop
+
+   removes   .claude/skills/why/SKILL
+             .md
+   Rule out  .claude/settings.json
+             permissions.deny:
+             Bash(rm -rf:*),
+             Read(**/id_rsa)
+
+   Superpowers stays on. To turn it
+   off, run
+   claude plugin disable a@b --scope project,
+   then commit.
+
+   To remove what you changed too,
+   answer No and run:
+   npx ‹name› remove --force
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›  ‹grey›webshop‹/›
+
+   ‹bold red›removes‹/›   .claude/skills/why/SKILL
+             .md
+   ‹bold red›Rule out‹/›  .claude/settings.json
+             permissions.deny:
+             Bash(rm -rf:*),
+             Read(**/id_rsa)
+
+   Superpowers stays on. To turn it
+   off, run
+   ‹bold teal›claude plugin disable a@b --scope project‹/›,
+   then commit.
+
+   To remove what you changed too,
+   answer No and run:
+   ‹bold teal›npx ‹name› remove --force‹/›
+
+== 80 columns, plain
+   /^\  ‹name› remove  webshop
+
+   removes   .claude/skills/why/SKILL.md
+   Rule out  .claude/settings.json permissions.deny: Bash(rm -rf:*),
+             Read(**/id_rsa)
+
+   Superpowers stays on. To turn it off, run
+   claude plugin disable a@b --scope project, then commit.
+
+   To remove what you changed too, answer No and run:
+   npx ‹name› remove --force
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›  ‹grey›webshop‹/›
+
+   ‹bold red›removes‹/›   .claude/skills/why/SKILL.md
+   ‹bold red›Rule out‹/›  .claude/settings.json permissions.deny: Bash(rm -rf:*),
+             Read(**/id_rsa)
+
+   Superpowers stays on. To turn it off, run
+   ‹bold teal›claude plugin disable a@b --scope project‹/›, then commit.
+
+   To remove what you changed too, answer No and run:
+   ‹bold teal›npx ‹name› remove --force‹/›
+
+== 120 columns, plain
+   /^\  ‹name› remove  webshop
+
+   removes   .claude/skills/why/SKILL.md
+   Rule out  .claude/settings.json permissions.deny: Bash(rm -rf:*), Read(**/id_rsa)
+
+   Superpowers stays on. To turn it off, run claude plugin disable a@b --scope project, then
+   commit.
+
+   To remove what you changed too, answer No and run:
+   npx ‹name› remove --force
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›  ‹grey›webshop‹/›
+
+   ‹bold red›removes‹/›   .claude/skills/why/SKILL.md
+   ‹bold red›Rule out‹/›  .claude/settings.json permissions.deny: Bash(rm -rf:*), Read(**/id_rsa)
+
+   Superpowers stays on. To turn it off, run ‹bold teal›claude plugin disable a@b --scope project‹/›, then
+   commit.
+
+   To remove what you changed too, answer No and run:
+   ‹bold teal›npx ‹name› remove --force‹/›

@@ -1,0 +1,121 @@
+== 40 columns, plain
+   /^\  ‹name› remove  webshop
+
+   Gone      3 files of ‹name›
+             its lines in CLAUDE.md,
+             .claude/settings.json,
+             .gitignore and 1 file
+             more
+   Rule out  .claude/settings.json
+             permissions.deny:
+             Bash(rm -rf:*),
+             Read(**/id_rsa)
+   Kept      2 files you changed or
+             added:
+             .claude/skills/why/SKILL
+             .md, docs/decisions.md
+   Backup    .‹name›/local/backup
+             /
+
+   Superpowers stays on. To turn it
+   off, run
+   claude plugin disable a@b --scope project,
+   then commit.
+
+   To remove what you changed too,
+   answer No and run:
+   npx ‹name› remove --force
+
+== 40 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›  ‹grey›webshop‹/›
+
+   ‹bold red›Gone‹/›      3 files of ‹name›
+             its lines in CLAUDE.md,
+             .claude/settings.json,
+             .gitignore and 1 file
+             more
+   ‹bold red›Rule out‹/›  .claude/settings.json
+             permissions.deny:
+             Bash(rm -rf:*),
+             Read(**/id_rsa)
+   ‹bold green›Kept‹/›      2 files you changed or
+             added:
+             .claude/skills/why/SKILL
+             .md, docs/decisions.md
+   ‹grey›Backup‹/›    .‹name›/local/backup
+             /
+
+   Superpowers stays on. To turn it
+   off, run
+   ‹bold teal›claude plugin disable a@b --scope project‹/›,
+   then commit.
+
+   To remove what you changed too,
+   answer No and run:
+   ‹bold teal›npx ‹name› remove --force‹/›
+
+== 80 columns, plain
+   /^\  ‹name› remove  webshop
+
+   Gone      3 files of ‹name›
+             its lines in CLAUDE.md, .claude/settings.json, .gitignore and 1
+             file more
+   Rule out  .claude/settings.json permissions.deny: Bash(rm -rf:*),
+             Read(**/id_rsa)
+   Kept      2 files you changed or added: .claude/skills/why/SKILL.md,
+             docs/decisions.md
+   Backup    .‹name›/local/backup/
+
+   Superpowers stays on. To turn it off, run
+   claude plugin disable a@b --scope project, then commit.
+
+   To remove what you changed too, answer No and run:
+   npx ‹name› remove --force
+
+== 80 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›  ‹grey›webshop‹/›
+
+   ‹bold red›Gone‹/›      3 files of ‹name›
+             its lines in CLAUDE.md, .claude/settings.json, .gitignore and 1
+             file more
+   ‹bold red›Rule out‹/›  .claude/settings.json permissions.deny: Bash(rm -rf:*),
+             Read(**/id_rsa)
+   ‹bold green›Kept‹/›      2 files you changed or added: .claude/skills/why/SKILL.md,
+             docs/decisions.md
+   ‹grey›Backup‹/›    .‹name›/local/backup/
+
+   Superpowers stays on. To turn it off, run
+   ‹bold teal›claude plugin disable a@b --scope project‹/›, then commit.
+
+   To remove what you changed too, answer No and run:
+   ‹bold teal›npx ‹name› remove --force‹/›
+
+== 120 columns, plain
+   /^\  ‹name› remove  webshop
+
+   Gone      3 files of ‹name›
+             its lines in CLAUDE.md, .claude/settings.json, .gitignore and 1 file more
+   Rule out  .claude/settings.json permissions.deny: Bash(rm -rf:*), Read(**/id_rsa)
+   Kept      2 files you changed or added: .claude/skills/why/SKILL.md, docs/decisions.md
+   Backup    .‹name›/local/backup/
+
+   Superpowers stays on. To turn it off, run claude plugin disable a@b --scope project, then
+   commit.
+
+   To remove what you changed too, answer No and run:
+   npx ‹name› remove --force
+
+== 120 columns, colour
+   ‹teal›█‹/›‹amber›▀‹/›‹teal›█‹/›  ‹bold›‹name›‹/› ‹teal›remove‹/›  ‹grey›webshop‹/›
+
+   ‹bold red›Gone‹/›      3 files of ‹name›
+             its lines in CLAUDE.md, .claude/settings.json, .gitignore and 1 file more
+   ‹bold red›Rule out‹/›  .claude/settings.json permissions.deny: Bash(rm -rf:*), Read(**/id_rsa)
+   ‹bold green›Kept‹/›      2 files you changed or added: .claude/skills/why/SKILL.md, docs/decisions.md
+   ‹grey›Backup‹/›    .‹name›/local/backup/
+
+   Superpowers stays on. To turn it off, run ‹bold teal›claude plugin disable a@b --scope project‹/›, then
+   commit.
+
+   To remove what you changed too, answer No and run:
+   ‹bold teal›npx ‹name› remove --force‹/›
